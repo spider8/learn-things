@@ -33,8 +33,16 @@ public final class PostgresServer: Sendable {
         "/usr/local/opt/postgresql@18/bin",
     ]
 
+    /// A libpq é ligada de forma fraca, para o app abrir sem o PostgreSQL. Sem ela carregada,
+    /// qualquer chamada PQ* salta para o endereço zero.
+    public static var isLibpqLoaded: Bool {
+        dlsym(UnsafeMutableRawPointer(bitPattern: -2), "PQconnectdb") != nil
+    }
+
     public init(root: URL = PostgresServer.defaultRoot, port: Int = 54318) throws {
-        guard let bin = Self.candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") }) else {
+        guard Self.isLibpqLoaded,
+              let bin = Self.candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") })
+        else {
             throw Failure.notInstalled
         }
         binDirectory = URL(fileURLWithPath: bin)
