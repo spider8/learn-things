@@ -1,0 +1,36 @@
+{
+  "title": "Three spaces",
+  "file": "predict-spaces.sh",
+  "concept": "cut and repeated separators",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. Note the three spaces after `ann`.",
+  "hints": [
+    "To `cut`, every space is a separator, even when several come in a row.",
+    "Between two neighbouring separators there is an empty field."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "notas",
+        "label": "`8.5` and `6.0`"
+      },
+      {
+        "id": "vazia",
+        "label": "An empty line and `6.0`"
+      },
+      {
+        "id": "espacos",
+        "label": "`  8.5`, with two spaces, and `6.0`"
+      },
+      {
+        "id": "so-uma",
+        "label": "Only `6.0`"
+      }
+    ],
+    "answer": "vazia",
+    "expect": {
+      "stdout": "\n6.0\n"
+    },
+    "explanation": "`cut` does not merge separators: in `ann   8.5`, field 1 is `ann`, field 2 is the empty one between the first and second spaces, field 3 is another empty one, and only field 4 is `8.5`. The empty line still comes out, because the line has the separator. With `tr -s ' '` before `cut`, the spaces become one and field 2 is the grade on both lines; `awk '{print $2}'` works too."
+  }
+}

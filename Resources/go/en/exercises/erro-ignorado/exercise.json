@@ -1,0 +1,21 @@
+{
+  "title": "The error thrown away",
+  "concept": "the result of a conversion that failed",
+  "kind": "predict",
+  "summary": "The program converts text that isn't a number and discards the error with `_`. Say what happens.",
+  "hints": [
+    "When `strconv.Atoi` fails, what number does it return along with the error?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "erro", "label": "Doesn't compile: the error has to be handled" },
+      { "id": "panico", "label": "Compiles, but panics at the conversion" },
+      { "id": "treze", "label": "Compiles and prints `13`" },
+      { "id": "um", "label": "Compiles and prints `1`" }
+    ],
+    "answer": "um",
+    "expect": { "output": "1\n" },
+    "explanation": "`Atoi` doesn't panic: it returns the error and, with it, the zero value of `int`. Since the error was discarded with `_`, the program goes on with `n` equal to 0 and prints `0 + 1`. The compiler accepts the `_` because discarding is an explicit decision, and that is exactly why it deserves care."
+  },
+  "file": "ignored_error"
+}

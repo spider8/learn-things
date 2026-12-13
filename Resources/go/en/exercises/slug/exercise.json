@@ -1,0 +1,11 @@
+{
+  "title": "A title becomes an address",
+  "concept": "using the standard library: strings.Fields, ToLower and Join",
+  "kind": "write",
+  "summary": "Implement `Slug`, which turns an article's title into the piece of the page's address: words in lowercase, separated by a hyphen, with no spaces left over.\n\n`Slug(\"  Learning   Go Today \")` returns `learning-go-today`. Accented letters stay as they are.",
+  "hints": [
+    "Look in the `strings` package: `Fields` splits the words ignoring repeated spaces, `ToLower` turns text into lowercase and `Join` joins a slice with a separator.",
+    "`strings.Join(strings.Fields(strings.ToLower(title)), \"-\")`."
+  ],
+  "file": "slug"
+}

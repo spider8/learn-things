@@ -1,0 +1,10 @@
+{
+  "title": "Com prazo",
+  "concept": "select com time.After",
+  "kind": "write",
+  "summary": "Implemente `ComPrazo`, que espera a resposta do canal `resposta` por no máximo `prazo`. Se a resposta chegar a tempo, devolva-a na hora, com `true`, sem esperar o resto do prazo; se o prazo acabar antes, devolva `\"\"` e `false`.",
+  "hints": [
+    "Um `select` com dois `case`: um recebe de `resposta`, o outro de `time.After(prazo)`.",
+    "`case r := <-resposta: return r, true` e `case <-time.After(prazo): return \"\", false`."
+  ]
+}

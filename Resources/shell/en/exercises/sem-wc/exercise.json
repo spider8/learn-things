@@ -1,0 +1,20 @@
+{
+  "title": "Without wc",
+  "file": "user-lines.sh",
+  "concept": "grep -c instead of grep | wc -l",
+  "kind": "refactor",
+  "summary": "This script counts how many lines of `app.log` belong to the user given as argument:\n\n```text\n$ bash user-lines.sh ana\nana: 3\n```\n\nIt passes the output of `grep` to `wc -l`, and still needs `tr` to strip the spaces that macOS `wc` puts in front of the number. Rewrite it without `wc`, with the same output.",
+  "hints": [
+    "`grep` can count the lines it finds by itself.",
+    "Keep the whole pattern, with the space after the name: without it, `an` would count the lines of `ana`."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "wc",
+      "reason": "`grep -c` already counts the lines, with no spaces in front."
+    }
+  ]
+}

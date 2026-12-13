@@ -1,0 +1,34 @@
+{
+  "title": "O resto de outro",
+  "concept": "..outra move os campos que não são Copy",
+  "kind": "predict",
+  "summary": "O segundo pedido é criado a partir do primeiro com `..primeiro`. Depois, o programa ainda lê dois campos do primeiro. Quais campos foram copiados e quais foram movidos?",
+  "hints": [
+    "`..primeiro` faz uma atribuição campo a campo. Quais dos três campos são `Copy`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "e0382",
+        "label": "Não compila: E0382, `primeiro` foi movido inteiro para `segundo`"
+      },
+      {
+        "id": "ok",
+        "label": "Compila e imprime `Rui true` e depois `2 false`"
+      },
+      {
+        "id": "ok2",
+        "label": "Compila e imprime `Rui true` e depois `2 true`"
+      },
+      {
+        "id": "e0063",
+        "label": "Não compila: E0063, falta o campo `cliente` em `segundo`"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "Rui true\n2 false\n"
+    },
+    "explanation": "`..primeiro` preenche `cliente` e `itens`, os campos que não foram escritos. `cliente` é `String` e é movido: `primeiro.cliente` deixa de valer. `itens` é `u32` e é copiado. `pago` não vem de `primeiro`, então `primeiro.pago` continua `false`. Como o último `println!` só lê `itens` e `pago`, o programa compila. Rust acompanha a posse campo a campo; se o programa lesse `primeiro.cliente`, aí seria E0382."
+  }
+}

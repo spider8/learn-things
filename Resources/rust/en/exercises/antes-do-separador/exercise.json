@@ -1,0 +1,11 @@
+{
+  "title": "Tied too tightly",
+  "concept": "E0597: tie only the parameter the output comes from",
+  "kind": "fix",
+  "file": "before_separator",
+  "summary": "`before` returns the part of the text before the separator, and the result always comes from `text`. But the signature also ties `separator` to `'a`, and `main`, which drops the separator before using the result, does not compile.\n\nFix **the signature**, without touching `main`.",
+  "hints": [
+    "E0597 points at `separator` in `main`, but the defect is in the function's promise.",
+    "The result never points to the separator. Take the `'a` off it: `separator: &str`."
+  ]
+}

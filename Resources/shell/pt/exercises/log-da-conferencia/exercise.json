@@ -1,0 +1,10 @@
+{
+  "title": "As queixas que escaparam do log",
+  "concept": "> arquivo 2>&1, nessa ordem",
+  "kind": "fix",
+  "summary": "Este script confere se os arquivos dos argumentos existem e deveria guardar tudo, as linhas `ok:` e as queixas `falta:`, em `conferencia.log`, deixando na tela só o resumo:\n\n```text\n$ bash log-da-conferencia.sh notas.txt nada.txt\nconferidos: 2\n$ cat conferencia.log\nok: notas.txt\nfalta: nada.txt\n```\n\nMas as queixas aparecem na tela e não vão para o arquivo. Conserte. Cada rodada começa o log do zero.",
+  "hints": [
+    "Leia os redirecionamentos do `done` da esquerda para a direita: para onde aponta a saída padrão quando o `2>&1` é lido?",
+    "Primeiro mande a saída padrão para o arquivo, depois a de erro atrás dela: `> conferencia.log 2>&1`."
+  ]
+}

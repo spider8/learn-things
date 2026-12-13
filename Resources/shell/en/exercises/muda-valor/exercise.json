@@ -1,0 +1,15 @@
+{
+  "title": "Change a config value",
+  "file": "set-value.sh",
+  "concept": "sed -i '' with s, ^ and another delimiter",
+  "kind": "write",
+  "summary": "Write a script that takes a config file, a key and a new value, and changes that key's value **in the file itself**. Lines look like `key = value`. The script prints nothing:\n\n```text\n$ bash set-value.sh server.conf port 9090\n$ grep port server.conf\nport = 9090\n```\n\nOnly the line that starts with the key changes: setting `user` must not touch `db_user`. The value may have slashes, like a path. If the key isn't there, write `set-value.sh: key not found: <key>` to standard error and exit with 1, leaving the file alone.",
+  "hints": [
+    "`sed -i ''` edits the file in place, on macOS. The `sed` script goes in double quotes so the variables get in.",
+    "`^` pins the key to the start of the line. So the value can have `/` in it, use another delimiter: `s|...|...|`.",
+    "Before editing, `grep -q \"^$key = \" \"$file\"` tells you whether the key exists."
+  ],
+  "data": [
+    "server.conf"
+  ]
+}

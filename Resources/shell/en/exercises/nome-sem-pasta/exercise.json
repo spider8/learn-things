@@ -1,0 +1,21 @@
+{
+  "title": "Just the name",
+  "file": "bare-name.sh",
+  "concept": "${path##*/} and ${name%.*} instead of basename and sed",
+  "kind": "refactor",
+  "summary": "This script takes file paths as arguments and prints, for each one, just the name, without the folder and without the last extension:\n\n```text\n$ bash bare-name.sh reports/sales.csv data/grades.final.txt\nsales\ngrades.final\n```\n\nIt works, but it starts two programs for every path. Rewrite it without `basename` and without `sed`, using the expansions from the chapter.",
+  "hints": [
+    "`${path##*/}` removes the folder: the longest piece ending in a `/`.",
+    "Then `${name%.*}` removes only the last extension. Do it in that order: a dot in a folder name must not get in the way."
+  ],
+  "forbidden": [
+    {
+      "word": "basename",
+      "reason": "`${path##*/}` removes the folder without starting another program."
+    },
+    {
+      "word": "sed",
+      "reason": "`${name%.*}` removes the extension without starting another program."
+    }
+  ]
+}

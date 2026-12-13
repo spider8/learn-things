@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Três letras",
+    "args": [
+      "a",
+      "b",
+      "c"
+    ],
+    "stdout": "c\nb\na\n"
+  },
+  {
+    "name": "Um nome com espaço",
+    "args": [
+      "minhas férias.jpg",
+      "notas.txt"
+    ],
+    "stdout": "notas.txt\nminhas férias.jpg\n"
+  },
+  {
+    "name": "Um asterisco",
+    "args": [
+      "*",
+      "x"
+    ],
+    "stdout": "x\n*\n"
+  },
+  {
+    "name": "Um argumento só",
+    "args": [
+      "sozinho"
+    ],
+    "stdout": "sozinho\n"
+  },
+  {
+    "name": "Sem argumentos",
+    "stdout": ""
+  }
+]

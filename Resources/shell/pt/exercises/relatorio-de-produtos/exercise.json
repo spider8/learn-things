@@ -1,0 +1,14 @@
+{
+  "title": "Relatório por produto",
+  "concept": "somar por grupo com awk, printf e sort por coluna numérica",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um CSV no formato de `vendas.csv` e imprime, para cada produto, o total de unidades vendidas e o faturamento (quantidade vezes preço, com duas casas), separados por um espaço. A ordem é do maior faturamento para o menor; num empate, pelo nome do produto:\n\n```text\n$ bash relatorio-de-produtos.sh vendas.csv\ncaderno 108 2041.20\nmochila 10 1290.00\nestojo 22 528.00\ncaneta 162 405.00\nlapis 185 222.00\n```\n\nUm CSV só com o cabeçalho não imprime nada.",
+  "hints": [
+    "Dois arrays indexados pelo produto, `$3`: um soma `$4`, o outro soma `$4 * $5`. Não esqueça do `NR > 1`.",
+    "No `END`, `printf \"%s %d %.2f\\n\"` para cada produto. A ordem do `for` não é garantida.",
+    "`sort -k3,3nr -k1,1`: a terceira coluna como número, decrescente, e o nome para desempatar."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

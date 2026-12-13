@@ -1,0 +1,14 @@
+{
+  "title": "A coluna pelo nome",
+  "concept": "read -a no cabeçalho e \"${!a[@]}\"",
+  "kind": "write",
+  "summary": "A primeira linha de `vendas.csv` é o cabeçalho, com o nome de cada coluna. Escreva um script que receba o nome de uma coluna e imprima os valores dela, um por linha, sem o cabeçalho:\n\n```text\n$ bash coluna-por-nome.sh produto\ncaderno\ncaneta\nmochila\n...\n```\n\nO nome precisa ser igual ao da coluna: `preco` não é `preco_antigo`. Se a coluna não existir, escreva `coluna não encontrada: <nome>` na saída de erro e termine com o código 1. Sem argumento, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "hints": [
+    "`IFS=, read -r -a colunas < vendas.csv` guarda os nomes das colunas num array, um por item.",
+    "Percorra os índices com `for i in \"${!colunas[@]}\"` e compare o nome inteiro com `[ \"${colunas[$i]}\" = \"$1\" ]`.",
+    "Os índices começam em 0 e os campos do `cut`, em 1: `tail -n +2 vendas.csv | cut -d, -f$((i + 1))`."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

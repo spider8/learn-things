@@ -1,0 +1,11 @@
+{
+  "title": "Inverter no lugar",
+  "concept": "uma função altera os elementos de quem chamou",
+  "kind": "write",
+  "summary": "Implemente `Inverter`, que inverte a ordem dos elementos da própria slice recebida, sem criar outra e sem devolver nada. Depois de `Inverter(v)`, quem chamou vê `v` ao contrário.",
+  "hints": [
+    "A função recebe uma cópia da slice, mas o array por baixo é o mesmo: escrever em `v[i]` muda o de quem chamou.",
+    "Troque as pontas e caminhe para o meio: `i` começa em 0, `j` em `len(v)-1`, e o laço vai enquanto `i < j`.",
+    "`v[i], v[j] = v[j], v[i]` troca os dois de uma vez."
+  ]
+}

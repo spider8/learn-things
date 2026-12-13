@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Uma saudação",
+    "args": [
+      "saudacao.txt"
+    ],
+    "files": {
+      "saudacao.txt": "Olá, Mundo!\nCOMO VAI?\n"
+    },
+    "stdout": "olá mundo\ncomo vai\n"
+  },
+  {
+    "name": "O poema inteiro",
+    "args": [
+      "poema.txt"
+    ],
+    "stdout": "minha terra tem palmeiras\nonde canta o sabiá\nas aves que aqui gorjeiam\nnão gorjeiam como lá\n\nnosso céu tem mais estrelas\nnossas várzeas têm mais flores\nnossos bosques têm mais vida\nnossa vida mais amores\n\nem cismar sozinho à noite\nmais prazer encontro eu lá\nminha terra tem palmeiras\nonde canta o sabiá\n\nminha terra tem primores\nque tais não encontro eu cá\nem cismar  sozinho à noite \nmais prazer encontro eu lá\nminha terra tem palmeiras\nonde canta o sabiá\n\nnão permita deus que eu morra\nsem que eu volte para lá\nsem que desfrute os primores\nque não encontro por cá\nsem quinda aviste as palmeiras\nonde canta o sabiá\n"
+  },
+  {
+    "name": "Um nome com espaço",
+    "args": [
+      "minha lista.txt"
+    ],
+    "files": {
+      "minha lista.txt": "Pão; Café.\nAÇÚCAR\n"
+    },
+    "stdout": "pão café\naçúcar\n"
+  }
+]

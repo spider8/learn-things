@@ -1,0 +1,35 @@
+{
+  "title": "The missed case",
+  "concept": "boundaries and assert_eq!",
+  "kind": "predict",
+  "summary": "A room with 10 seats is full. The function should refuse another person. What do these checks detect?",
+  "hints": [
+    "Which input distinguishes `<` from `<=`?"
+  ],
+  "file": "boundary_check",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "Panics"
+      },
+      {
+        "id": "1",
+        "label": "`true`"
+      },
+      {
+        "id": "2",
+        "label": "`false`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "true\n"
+    },
+    "explanation": "Both tests pass despite the defect. The rule fails exactly at 10. Add `assert!(!accepts(10))` to expose the mistake."
+  }
+}

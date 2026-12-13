@@ -1,0 +1,66 @@
+[
+  {
+    "name": "One photo",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/beach.jpeg": "A\n",
+      "photos/readme.txt": "K\n"
+    },
+    "filesAfter": {
+      "photos/beach.jpg": "A\n",
+      "photos/readme.txt": "K\n"
+    },
+    "absent": [
+      "photos/beach.jpeg"
+    ]
+  },
+  {
+    "name": "Subfolders and spaces",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/beach.jpeg": "A\n",
+      "photos/2026/new year party.jpeg": "B\n",
+      "photos/tree.png": "P\n"
+    },
+    "filesAfter": {
+      "photos/beach.jpg": "A\n",
+      "photos/2026/new year party.jpg": "B\n",
+      "photos/tree.png": "P\n"
+    },
+    "absent": [
+      "photos/beach.jpeg",
+      "photos/2026/new year party.jpeg"
+    ]
+  },
+  {
+    "name": "A folder with jpeg in its name",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/old jpegs/dinner.jpeg": "C\n"
+    },
+    "filesAfter": {
+      "photos/old jpegs/dinner.jpg": "C\n"
+    },
+    "absent": [
+      "photos/old jpegs/dinner.jpeg"
+    ]
+  },
+  {
+    "name": "Nothing to rename",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/readme.txt": "K\n"
+    },
+    "filesAfter": {
+      "photos/readme.txt": "K\n"
+    }
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "title": "O append que se perdeu",
+  "concept": "o resultado do append precisa ser guardado",
+  "kind": "fix",
+  "summary": "`Adicionar` devia devolver a lista com o item novo no fim. O arquivo não compila por causa da linha do `append`.\n\nFaça compilar, e que o item novo apareça na lista devolvida.",
+  "hints": [
+    "O compilador diz `is not used`: o `append` devolve a slice nova, e o resultado foi jogado fora.",
+    "Guarde o resultado: `lista = append(lista, item)`."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Changing a field",
+  "file": "predict-awk-fields.sh",
+  "concept": "changing a field rebuilds the line with OFS",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. Notice the spaces between the fields of the original line.",
+  "hints": [
+    "When a field changes, `awk` builds `$0` again from the fields with `OFS` between them.",
+    "The default `OFS` is a single space. And `NF` counts fields, not spaces."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "espacos",
+        "label": "`ann   10    7.0` and `3`"
+      },
+      {
+        "id": "um-espaco",
+        "label": "`ann 10 7.0` and `3`"
+      },
+      {
+        "id": "igual",
+        "label": "`ann   8.5    7.0` and `3`"
+      },
+      {
+        "id": "conta-espacos",
+        "label": "`ann 10 7.0` and `9`"
+      }
+    ],
+    "answer": "um-espaco",
+    "expect": {
+      "stdout": "ann 10 7.0\n3\n"
+    },
+    "explanation": "When `$2` changes, `awk` rebuilds the whole line from the fields, separated by `OFS`, which is a single space. The repeated spaces of the original line are lost. `NF` is still 3: repeated separators count as one when splitting the fields. If no field had changed, `print` would print the line as it came in, with all its spaces."
+  }
+}

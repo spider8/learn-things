@@ -1,0 +1,36 @@
+{
+  "title": "The value of a loop",
+  "concept": "break with a value",
+  "kind": "predict",
+  "file": "loop_value",
+  "summary": "The `loop` in this function returns a value through `break`. Follow `points` one iteration at a time and say what the program prints.",
+  "hints": [
+    "Write down the value of `points` at the end of each iteration: 3, 6, …",
+    "The `break` only happens once `points` goes above 10, and what it carries is `points * 2`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "20",
+        "label": "Prints `20`"
+      },
+      {
+        "id": "24",
+        "label": "Prints `24`"
+      },
+      {
+        "id": "12",
+        "label": "Prints `12`"
+      },
+      {
+        "id": "e0308",
+        "label": "Doesn't compile: a `loop` doesn't return a value"
+      }
+    ],
+    "answer": "24",
+    "expect": {
+      "output": "24\n"
+    },
+    "explanation": "`points` goes through 3, 6, 9 and 12. Only at 12 is the condition `points > 10` true, and the `break` carries `12 * 2`, which becomes the value of the whole `loop` and goes into `total`. If you picked 20, you stopped at 10, but 10 never shows up: the points go up 3 at a time."
+  }
+}

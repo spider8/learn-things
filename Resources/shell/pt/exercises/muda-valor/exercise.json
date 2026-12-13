@@ -1,0 +1,14 @@
+{
+  "title": "Trocar um valor da configuração",
+  "concept": "sed -i '' com s, ^ e outro delimitador",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um arquivo de configuração, uma chave e um valor novo, e troca o valor dessa chave **no próprio arquivo**. As linhas têm a forma `chave = valor`. O script não imprime nada:\n\n```text\n$ bash muda-valor.sh servidor.conf porta 9090\n$ grep porta servidor.conf\nporta = 9090\n```\n\nSó muda a linha que começa com a chave: trocar `banco` não pode mexer em `usuario_banco`. O valor pode ter barras, como um caminho. Se a chave não existir, escreva `muda-valor.sh: chave não encontrada: <chave>` na saída de erro e termine com 1, sem mexer no arquivo.",
+  "hints": [
+    "`sed -i ''` edita o arquivo no lugar, no macOS. O script do `sed` vai entre aspas duplas para as variáveis entrarem.",
+    "`^` prende a chave no começo da linha. Para o valor poder ter `/`, use outro delimitador: `s|...|...|`.",
+    "Antes de editar, `grep -q \"^$chave = \" \"$arquivo\"` diz se a chave existe."
+  ],
+  "data": [
+    "servidor.conf"
+  ]
+}

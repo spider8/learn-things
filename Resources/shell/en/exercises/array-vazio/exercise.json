@@ -1,0 +1,14 @@
+{
+  "title": "Works on Linux, breaks on the Mac",
+  "file": "search-poem.sh",
+  "concept": "\"${a[@]}\" on an empty array with set -u in bash 3.2",
+  "kind": "fix",
+  "summary": "This script shows the lines of `poem.txt` that contain the word in its first argument, with each line's number. With `-i` as the second argument, it ignores upper and lower case:\n\n```text\n$ bash search-poem.sh the\n1:Hope is the thing with feathers\n...\n```\n\nWhoever wrote it tested it on Linux with bash 5, and it works there. In the bash 3.2 on macOS, it works with `-i`, but without `-i` it dies with `unbound variable`. Fix it without removing `set -u`.",
+  "hints": [
+    "Without `-i`, the `options` array stays empty. In bash 3.2, with `set -u`, `\"${options[@]}\"` on an empty array counts as an unset variable.",
+    "`${options[@]+\"${options[@]}\"}` only expands the array when it has at least one item, and it works in every version."
+  ],
+  "data": [
+    "poem.txt"
+  ]
+}

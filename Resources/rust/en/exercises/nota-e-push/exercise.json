@@ -1,0 +1,12 @@
+{
+  "title": "Looking and changing at the same time",
+  "concept": "E0502: & and &mut together",
+  "kind": "fix",
+  "file": "grade_report",
+  "summary": "`report` keeps the highest grade in the list, adds an extra grade and returns a string with both pieces of information. The file doesn't compile.\n\nRead the E0502 and fix it without `.clone()` and without changing the string the function returns. `grades.iter().max()` returns a **reference** to the highest grade, inside the list.",
+  "hints": [
+    "`highest` is a `&u32` that points into `grades`, and it is still used in the `format!`, after the `push`. As long as it is alive, the list can't be changed.",
+    "You don't need a reference to a number: you need the number. A `u32` is `Copy`.",
+    "Copy the value out of the list with `*`: `let highest = *grades.iter().max().unwrap();`. Now `highest` is a `u32` and the borrow ends on that same line."
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "title": "Up to which quote?",
+  "file": "predict-greedy.sh",
+  "concept": ".* is greedy",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "`-o` prints the part that matched the pattern, and `.*` can cross quotes.",
+    "Among several ways to match, the repetition picks the longest."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "duas",
+        "label": "`\"Ann\"` and `\"Boston\"`, on two lines"
+      },
+      {
+        "id": "tudo",
+        "label": "`\"Ann\" city=\"Boston\"`"
+      },
+      {
+        "id": "primeira",
+        "label": "`\"Ann\"`"
+      },
+      {
+        "id": "nada",
+        "label": "Nothing: quotes are special in a regex"
+      }
+    ],
+    "answer": "tudo",
+    "expect": {
+      "stdout": "\"Ann\" city=\"Boston\"\n"
+    },
+    "explanation": "`.*` is greedy: it grabs as much as it can, as long as the pattern still matches. Starting at the first quote, the longest stretch ending in a quote runs to the last one on the line, so a single piece comes out, `\"Ann\" city=\"Boston\"`. To stop at the first closing quote, swap `.*` for `[^\"]*`, \"anything but a quote\": then `-o` prints `\"Ann\"` and `\"Boston\"`, each on its own line."
+  }
+}

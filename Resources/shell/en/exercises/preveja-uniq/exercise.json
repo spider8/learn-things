@@ -1,0 +1,36 @@
+{
+  "title": "uniq without sort",
+  "file": "predict-uniq.sh",
+  "concept": "uniq only merges neighbours",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. `uniq -c` lines the numbers up with spaces in front; the options leave the spaces out.",
+  "hints": [
+    "`uniq` compares each line only with the one before it.",
+    "Nobody sorted the lines first."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "agrupado",
+        "label": "`3 b` and `1 a`"
+      },
+      {
+        "id": "ordenado",
+        "label": "`1 a` and `3 b`"
+      },
+      {
+        "id": "vizinhos",
+        "label": "`1 b`, `1 a` and `2 b`"
+      },
+      {
+        "id": "todas",
+        "label": "`1 b`, `1 a`, `1 b` and `1 b`"
+      }
+    ],
+    "answer": "vizinhos",
+    "expect": {
+      "stdout": "   1 b\n   1 a\n   2 b\n"
+    },
+    "explanation": "`uniq` only merges equal lines that come one right after the other. The first `b` has an `a` after it, so it stands alone; so does the `a`; the last two `b` lines are adjacent and become `2 b`. To count each value once, sort first: `sort | uniq -c` would give `1 a` and `3 b`."
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "loja na 8080",
+    "args": [
+      "loja",
+      "8080"
+    ],
+    "stdout": "criado: loja.conf\n",
+    "filesAfter": {
+      "loja.conf": "[loja]\nporta = 8080\nlog = /var/log/loja.log\nsenha = $SENHA\n"
+    }
+  },
+  {
+    "name": "api na 3000",
+    "args": [
+      "api",
+      "3000"
+    ],
+    "stdout": "criado: api.conf\n",
+    "filesAfter": {
+      "api.conf": "[api]\nporta = 3000\nlog = /var/log/api.log\nsenha = $SENHA\n"
+    }
+  },
+  {
+    "name": "Não mexe num arquivo que já existe",
+    "args": [
+      "loja",
+      "9090"
+    ],
+    "files": {
+      "loja.conf": "antigo\n"
+    },
+    "stdout": "",
+    "stderr": "já existe: loja.conf",
+    "status": 1,
+    "filesAfter": {
+      "loja.conf": "antigo\n"
+    }
+  },
+  {
+    "name": "Sem a porta, mostra o uso",
+    "args": [
+      "loja"
+    ],
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2,
+    "absent": [
+      "loja.conf"
+    ]
+  }
+]

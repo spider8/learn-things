@@ -1,0 +1,35 @@
+{
+  "title": "Tuplas que copiam e que movem",
+  "concept": "Copy em tuplas",
+  "kind": "predict",
+  "summary": "Uma tupla é `Copy` quando tudo dentro dela é `Copy`. Leia com atenção as duas tuplas deste programa e o que o primeiro `println!` usa.",
+  "hints": [
+    "`(i32, i32)` só tem números. E `(String, i32)`?",
+    "`ficha.1` é um `i32`, mas ele mora dentro de `ficha`, que foi inteira para `copia`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Compila e imprime `3 4 31` e depois `Ana`"
+      },
+      {
+        "id": "ponto",
+        "label": "Não compila: E0382, `ponto` foi movido para `outro`"
+      },
+      {
+        "id": "ficha",
+        "label": "Não compila: E0382, `ficha` foi movida para `copia`"
+      },
+      {
+        "id": "panic",
+        "label": "Compila, mas entra em pânico no primeiro `println!`"
+      }
+    ],
+    "answer": "ficha",
+    "expect": {
+      "error": "E0382"
+    },
+    "explanation": "`ponto` é `(i32, i32)`, que é `Copy`: `let outro = ponto;` copia, e os dois continuam valendo. `ficha` é `(String, i32)`, e o `String` não é `Copy`, então a tupla inteira também não é: `let copia = ficha;` move. Ler `ficha.1` depois disso é usar um valor movido, mesmo sendo um número. O rustc responde com E0382, *borrow of moved value: `ficha`*."
+  }
+}

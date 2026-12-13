@@ -1,0 +1,12 @@
+{
+  "title": "Média e mediana",
+  "concept": "Vec, ordenação e Option",
+  "kind": "write",
+  "summary": "Duas medidas de uma lista de números:\n\n- `media(valores)`: a soma dividida pela quantidade.\n- `mediana(valores)`: o valor do meio da lista **ordenada**. Com quantidade par, a média dos dois do meio: a mediana de `[5, 1, 4, 2]` é `3.0`.\n\nUma lista vazia não tem nenhuma das duas: devolva `None`. A função recebe uma slice emprestada, que não pode ser reordenada.",
+  "hints": [
+    "`valores.is_empty()` testa a lista vazia. Trate esse caso primeiro, com `return None`.",
+    "Para dividir por `valores.len()`, converta: `valores.len() as f64`.",
+    "Para ordenar sem mexer na original, faça uma cópia com `valores.to_vec()` e chame `.sort()` nela.",
+    "Com quantidade ímpar, pegue o valor em `len / 2`. Com quantidade par, use esse valor e o anterior. Converta cada um para `f64` antes de somar para evitar estouro de `i32`."
+  ]
+}

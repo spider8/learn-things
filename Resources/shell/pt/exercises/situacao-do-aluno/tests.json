@@ -1,0 +1,70 @@
+[
+  {
+    "args": [
+      "100"
+    ],
+    "stdout": "aprovado\n",
+    "name": "100 é aprovado"
+  },
+  {
+    "args": [
+      "70"
+    ],
+    "stdout": "aprovado\n",
+    "name": "70 ainda é aprovado"
+  },
+  {
+    "args": [
+      "69"
+    ],
+    "stdout": "recuperação\n",
+    "name": "69 vai para a recuperação"
+  },
+  {
+    "args": [
+      "50"
+    ],
+    "stdout": "recuperação\n",
+    "name": "50 ainda é recuperação"
+  },
+  {
+    "args": [
+      "9"
+    ],
+    "stdout": "reprovado\n",
+    "name": "9 é reprovado"
+  },
+  {
+    "args": [
+      "abc"
+    ],
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "Texto é erro"
+  },
+  {
+    "args": [
+      "7.5"
+    ],
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "Nota com ponto é erro"
+  },
+  {
+    "args": [
+      "150"
+    ],
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "Acima de 100 é erro"
+  },
+  {
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "Sem argumento é erro"
+  }
+]

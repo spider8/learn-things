@@ -1,0 +1,37 @@
+{
+  "title": "Where set -e stops",
+  "file": "predict-set-e.sh",
+  "concept": "set -e does not apply on the left of &&",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints and what status it ends with.",
+  "hints": [
+    "The `check` function is called twice: once on the left of `&&` and once on its own.",
+    "`set -e` does not apply to a command that is being tested, or to anything that runs inside it."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "abc",
+        "label": "`a`, `b` and `c`, ending with 0"
+      },
+      {
+        "id": "ab",
+        "label": "`a` and `b`, ending with 1"
+      },
+      {
+        "id": "nada",
+        "label": "Nothing, ending with 1"
+      },
+      {
+        "id": "abac",
+        "label": "`a`, `b`, `a` and `c`, ending with 0"
+      }
+    ],
+    "answer": "ab",
+    "expect": {
+      "stdout": "a\nb\n",
+      "status": 1
+    },
+    "explanation": "In the first call, `check` is on the left of `&&`, where `set -e` does not apply, not even inside the function: the `false` goes through, `echo` prints `a`, the function returns 0 and `&&` prints `b`. In the second, the function runs on its own, `set -e` applies, and `false` ends the script right away with status 1. Neither the second `a` nor the `c` shows up."
+  }
+}

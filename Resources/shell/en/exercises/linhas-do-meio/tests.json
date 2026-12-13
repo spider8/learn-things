@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Two lines of grades",
+    "args": [
+      "2",
+      "3",
+      "grades.txt"
+    ],
+    "stdout": "bruno 6.0 5.5 7.5\ncarla 9.5 9.0 10.0\n"
+  },
+  {
+    "name": "The middle of the log",
+    "args": [
+      "5",
+      "7",
+      "app.log"
+    ],
+    "stdout": "2026-12-12 08:05:10 INFO user=ana action=search took=95ms\n2026-12-12 08:07:42 ERROR user=carla action=checkout took=3021ms payment gateway timeout\n2026-12-12 08:08:03 INFO user=carla action=checkout took=410ms\n"
+  },
+  {
+    "name": "Starting at the first",
+    "args": [
+      "1",
+      "2",
+      "poem.txt"
+    ],
+    "stdout": "Hope is the thing with feathers\nThat perches in the soul,\n"
+  },
+  {
+    "name": "A single line",
+    "args": [
+      "4",
+      "4",
+      "grades.txt"
+    ],
+    "stdout": "david 4.0 6.5 5.0\n"
+  },
+  {
+    "name": "The last ones",
+    "args": [
+      "13",
+      "14",
+      "poem.txt"
+    ],
+    "stdout": "Yet, never, in extremity,\nIt asked a crumb of me.\n"
+  }
+]

@@ -1,0 +1,2323 @@
+{
+ "c12:title": {
+  "src": "c2136d7f2f35",
+  "en": "Modeling patterns"
+ },
+ "c12:lede": {
+  "src": "ba0912b1aec1",
+  "en": "Modeling problems repeat themselves: trees, polymorphic associations, flexible attributes, soft deletes, history, many customers in the same database, states, money, identifiers. For each one, this chapter shows the implementations that work in PostgreSQL, running, and the price of each choice."
+ },
+ "c12-1:title": {
+  "src": "1b93fdd4f6ce",
+  "en": "Hierarchies: adjacency list and recursive CTE"
+ },
+ "c12-1/0:html": {
+  "src": "9cb19f05c006",
+  "en": "<p>Trees show up in every system: categories, org charts, comments with replies, charts of accounts, folders. SQL has no “tree” type, so you pick a representation, and each one makes some operations cheap and others expensive. The four classics:</p>"
+ },
+ "c12-1/1:html": {
+  "src": "631cbccb2a77",
+  "en": "<ul>\n  <li><strong>Adjacency list</strong>: each node stores its parent's id (<code>pai_id</code>). This is what <code>categorias</code> and <code>funcionarios</code> do.</li>\n  <li><strong>Materialized path</strong>: each node stores the whole path from the root (<code>1.2.3</code>). In PostgreSQL, with the <code>ltree</code> type.</li>\n  <li><strong>Nested sets</strong>: each node stores an interval <code>[lft, rgt]</code> that contains the intervals of its descendants.</li>\n  <li><strong>Closure table</strong>: a separate table with one (ancestor, descendant) pair for each path in the tree.</li>\n</ul>"
+ },
+ "c12-1/2:label": {
+  "src": "bdc6485217f3",
+  "en": "The same subtree in the four representations"
+ },
+ "c12-1/2:caption": {
+  "src": "a56a28dd7faa",
+  "en": "A subtree of the categories in the four representations. Adjacency stores only the edge to the parent; the other three materialize, in different ways, the information of “who is below whom”."
+ },
+ "c12-1/2:svg/0": {
+  "src": "db6ec718d059",
+  "en": "Eletrônicos (1)",
+  "allow": "portuguese"
+ },
+ "c12-1/2:svg/1": {
+  "src": "96a93b3ba8cf",
+  "en": "Computadores (2)"
+ },
+ "c12-1/2:svg/2": {
+  "src": "85406cc6e01a",
+  "en": "Celulares (5)"
+ },
+ "c12-1/2:svg/3": {
+  "src": "aa173b48c714",
+  "en": "Notebooks (3)"
+ },
+ "c12-1/2:svg/4": {
+  "src": "35ef63d5c047",
+  "en": "Periféricos (4)",
+  "allow": "portuguese"
+ },
+ "c12-1/2:svg/5": {
+  "src": "63b0bcccdcca",
+  "en": "on each node: ltree path · [lft, rgt]"
+ },
+ "c12-1/2:svg/6": {
+  "src": "8d0bf503e240",
+  "en": "Adjacency"
+ },
+ "c12-1/2:svg/7": {
+  "src": "aacd1f835246",
+  "en": "id  pai_id"
+ },
+ "c12-1/2:svg/8": {
+  "src": "0fd3bac7713e",
+  "en": "1   NULL"
+ },
+ "c12-1/2:svg/9": {
+  "src": "fdcf5dd0edc5",
+  "en": "Closure: pairs for Notebooks"
+ },
+ "c12-1/2:svg/10": {
+  "src": "9d7e7445d51b",
+  "en": "anc  desc  depth"
+ },
+ "c12-1/2:svg/11": {
+  "src": "878bd6754a82",
+  "en": "(5 nodes yield 11 pairs)"
+ },
+ "c12-1/2:svg/12": {
+  "src": "1a75d6dc5b36",
+  "en": "Subtree of Computadores, in each model"
+ },
+ "c12-1/2:svg/13": {
+  "src": "2e5f29439edb",
+  "en": "adjacency   WITH RECURSIVE … pai_id = s.id"
+ },
+ "c12-1/2:svg/14": {
+  "src": "e66a07d1c78e",
+  "en": "ltree       caminho &lt;@ '1.2'"
+ },
+ "c12-1/2:svg/15": {
+  "src": "27a478957375",
+  "en": "nested      lft BETWEEN 2 AND 7"
+ },
+ "c12-1/2:svg/16": {
+  "src": "e77f35949cc5",
+  "en": "closure     WHERE ancestral_id = 2"
+ },
+ "c12-1/3:html": {
+  "src": "d625c30ea67c",
+  "en": "<p>The setup created the store's categories in the four representations, plus a large tree (<code>nos</code>, 30 thousand nodes, 5 children per node) for looking at plans.</p>"
+ },
+ "c12-1/4:text": {
+  "src": "8bdd7add3db3",
+  "en": "Adjacency: writing is trivial, reading requires recursion"
+ },
+ "c12-1/5:html": {
+  "src": "ffdc58e284b2",
+  "en": "<p>The adjacency list is the normalized representation: each fact (“the parent of Notebooks is Computadores”) appears once. Inserting, moving and deleting are one-row operations. The price is in reading: “all descendants” has arbitrary depth, and SQL without recursion can only do a fixed number of joins. The standard answer is <code>WITH RECURSIVE</code>:</p>"
+ },
+ "c12-1/6:title": {
+  "src": "9cac4189fc2c",
+  "en": "Descendants of Eletrônicos",
+  "allow": "portuguese"
+ },
+ "c12-1/7:html": {
+  "src": "73cdf602eb8e",
+  "en": "<p>The non-recursive term (the anchor) selects the root; the recursive term joins the table with the rows produced in the previous step, and PostgreSQL repeats until a step produces nothing. The <code>trilha</code> column accumulates the ids from the root; ordering by it gives preorder (parent before children), because arrays compare element by element. Going up the tree is the same thing with the join reversed:</p>"
+ },
+ "c12-1/8:title": {
+  "src": "b211ab19335a",
+  "en": "Ancestors of Notebooks (breadcrumb)"
+ },
+ "c12-1/9:text": {
+  "src": "14456bca0e6c",
+  "en": "Cycles"
+ },
+ "c12-1/10:html": {
+  "src": "d6a318f6310c",
+  "en": "<p>Nothing in the schema prevents a cycle: all it takes is an <code>UPDATE</code> that makes a category a descendant of itself. With a cycle, the recursive CTE never ends (without a <code>statement_timeout</code>, it consumes memory and disk until someone cancels it). PostgreSQL 14 brought the <code>CYCLE</code> clause, from the SQL standard, which marks and stops paths that revisit a node:</p>"
+ },
+ "c12-1/11:title": {
+  "src": "7626b8139d4c",
+  "en": "A cycle and the CYCLE clause"
+ },
+ "c12-1/11:sql": {
+  "src": "b967cc457907",
+  "en": "-- Eletrônicos becomes a child of Notebooks, which is a grandchild of Eletrônicos\nUPDATE categorias SET pai_id = 3 WHERE id = 1;\n\nWITH RECURSIVE sub AS (\n  SELECT id, nome, pai_id FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id, c.nome, c.pai_id FROM categorias c JOIN sub s ON c.pai_id = s.id\n) CYCLE id SET em_ciclo USING caminho\nSELECT id, nome, em_ciclo, caminho FROM sub ORDER BY caminho;",
+  "allow": "portuguese"
+ },
+ "c12-1/12:html": {
+  "src": "1bd2d9eb81e6",
+  "en": "<p><code>CYCLE id SET em_ciclo USING caminho</code> makes PostgreSQL keep an array of the ids visited on each path (<code>caminho</code>) and set <code>em_ciclo = true</code> when an id repeats; the recursion does not continue from those rows. Look at the row with <code>em_ciclo = t</code>: it is Eletrônicos again, found as a child of Notebooks. Its sibling <code>SEARCH DEPTH FIRST BY id SET ordem</code> generates a depth-first ordering column without you building the trail by hand.</p>",
+  "allow": "portuguese"
+ },
+ "c12-1/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-1/13:title": {
+  "src": "4c16b0d79570",
+  "en": "Preventing cycles is your job"
+ },
+ "c12-1/13/0:html": {
+  "src": "656fbd6a0ca8",
+  "en": "<p><code>CHECK (pai_id &lt;&gt; id)</code> catches the cycle of length 1, and nothing else. Longer cycles require a trigger that, before changing <code>pai_id</code>, walks up from the new parent and checks that it does not find the node itself. And that trigger has a race: two concurrent transactions can move A below B and B below A, each seeing the old tree. Serialize the moves (a <code>SELECT … FOR UPDATE</code> on the nodes involved, or an advisory lock) or use <code>SERIALIZABLE</code>.</p>"
+ },
+ "c12-1/14:text": {
+  "src": "8a40cdd07710",
+  "en": "How the recursion executes"
+ },
+ "c12-1/15:html": {
+  "src": "99c1bbded2b3",
+  "en": "<p>In a large tree, the cost of each recursion step is a join between the current “frontier” and the table. With an index on <code>pai_id</code>, each step is a set of index lookups:</p>"
+ },
+ "c12-1/16:title": {
+  "src": "5b632982d6dd",
+  "en": "Plan of the recursive CTE on 30 thousand nodes"
+ },
+ "c12-1/17:html": {
+  "src": "63217255c8e0",
+  "en": "<p>Look for the <code>Recursive Union</code> node: below it, the first child is the anchor and the second is the recursive term, with a <code>WorkTable Scan</code> (the rows from the previous step) joined with <code>nos</code>. The recursive term's join shows <code>loops=6</code>: one execution per level of the subtree, each receiving the whole “frontier” of the previous level. For small subtrees this is fast. For “all descendants of the root” in millions of nodes, every query walks the entire tree, and that is where the other representations start to pay off.</p>"
+ },
+ "c12-1/18:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c12-1/18:title": {
+  "src": "adecef008114",
+  "en": "The CTO's team"
+ },
+ "c12-1/18:task": {
+  "src": "3d10f314f81e",
+  "en": "<p>List all subordinates, direct and indirect, of Marcos Tavares (CTO, <code>id = 2</code>) in the <code>funcionarios</code> table. Columns: <code>id</code>, <code>nome</code> and <code>nivel</code> (1 for direct subordinates, 2 for their subordinates, and so on). Do not include the CTO himself.</p>"
+ },
+ "c12-1/18:hints/0": {
+  "src": "ab1fdf15c401",
+  "en": "Anchor: the employees with <code>gerente_id = 2</code>, with <code>nivel = 1</code>."
+ },
+ "c12-1/18/x0:html": {
+  "src": "ad703ff4790f",
+  "en": "<p>Starting the anchor at the children (and not at the node itself) is the clean way to exclude the root. The alternative “anchor at the root with <code>nivel = 0</code> and <code>WHERE nivel &gt; 0</code> at the end” also works and generalizes better when you want both. Notice that the intern (id 20) appears at level 4: he reports to Bianca, who reports to Igor, who reports to Paulo, who reports to the CTO.</p>"
+ },
+ "c12-1/19:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c12-1/19:title": {
+  "src": "27df487de5dc",
+  "en": "Payroll per subtree"
+ },
+ "c12-1/19:task": {
+  "src": "2f419f1d369a",
+  "en": "<p>For each direct report of the CEO (<code>gerente_id = 1</code>), compute the sum of salaries in their subtree, including themselves. Columns: <code>id</code>, <code>nome</code>, <code>pessoas</code> (how many people are in the subtree, counting them) and <code>folha</code>.</p>"
+ },
+ "c12-1/19:hints/0": {
+  "src": "b2e534283782",
+  "en": "Carry the id of the subtree's “owner” through the recursion: the anchor is <code>SELECT id AS raiz, id, salario FROM funcionarios WHERE gerente_id = 1</code>."
+ },
+ "c12-1/19:hints/1": {
+  "src": "ed5f23545b70",
+  "en": "In the recursive term, propagate <code>raiz</code> unchanged. Then group by <code>raiz</code> and join with <code>funcionarios</code> to get the name."
+ },
+ "c12-1/19/x0:html": {
+  "src": "e1d47e27c4c4",
+  "en": "<p>Carrying the root through the recursion is the trick that turns “one query per subtree” into a single query. It is also what the closure table does in materialized form: each row of <code>sub</code> is an (ancestor, descendant) pair. If you need this for every node, not just the CEO's direct reports, start the anchor at all employees: the result has one row per pair, and the sum per ancestor is the payroll of each subtree.</p>"
+ },
+ "c12-1/20:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c12-1/20:title": {
+  "src": "30dbd3255a0e",
+  "en": "Full path of the leaves"
+ },
+ "c12-1/20:task": {
+  "src": "0e35ae522763",
+  "en": "<p>For each <strong>leaf</strong> category (no children), show the full path from the root, with the names separated by <code>' &gt; '</code>. Columns: <code>id</code> and <code>caminho</code>. For example, Notebooks should appear as <code>Eletrônicos &gt; Computadores &gt; Notebooks</code>.</p>"
+ },
+ "c12-1/20:hints/0": {
+  "src": "4042187b3aa4",
+  "en": "Walk down from the roots accumulating the text: <code>s.caminho || ' &gt; ' || c.nome</code>."
+ },
+ "c12-1/20:hints/1": {
+  "src": "8246a0ec05ef",
+  "en": "Leaf: <code>NOT EXISTS (SELECT 1 FROM categorias f WHERE f.pai_id = s.id)</code>."
+ },
+ "c12-1/20/x0:html": {
+  "src": "5894750b4428",
+  "en": "<p>A detail that often causes errors: the column's type in the anchor defines the type in the recursion. If the anchor's <code>nome</code> were of a type such as <code>varchar(40)</code>, the concatenation would produce <code>text</code> and PostgreSQL would reject it with “recursive query column has type … in non-recursive term but type text overall”. The cast <code>nome::text</code> in the anchor avoids this. Here <code>nome</code> is already <code>text</code>, but the habit is worth keeping.</p>"
+ },
+ "c12-2:title": {
+  "src": "d72300f64b2e",
+  "en": "Materialized path with ltree"
+ },
+ "c12-2/0:html": {
+  "src": "2aec2ed91c47",
+  "en": "<p>The materialized path stores in each node the path from the root. With that, “descendants of X” becomes “paths that start with X's path”, a condition on a single row, with no recursion. PostgreSQL has a type made for this in the <code>ltree</code> extension (already created in this database): a sequence of labels separated by dots, with operators and GiST index support. In <code>cat_path</code>, the labels are the ids:</p>"
+ },
+ "c12-2/1:title": {
+  "src": "c66ad9408551",
+  "en": "Categories as paths"
+ },
+ "c12-2/2:html": {
+  "src": "824385d535a6",
+  "en": "<p>Notice that <code>ORDER BY caminho</code> already returns preorder: <code>ltree</code> compares label by label. The main operators:</p>"
+ },
+ "c12-2/3:head/0": {
+  "src": "7a16ea42cab1",
+  "en": "Operator"
+ },
+ "c12-2/3:head/1": {
+  "src": "dec229c56d41",
+  "en": "Meaning"
+ },
+ "c12-2/3:head/2": {
+  "src": "6fbc0aa5c138",
+  "en": "Example"
+ },
+ "c12-2/3:rows/0/1": {
+  "src": "ff7067c1e293",
+  "en": "a is a descendant of b (or equal)"
+ },
+ "c12-2/3:rows/1/1": {
+  "src": "ad32e1892265",
+  "en": "a is an ancestor of b (or equal)"
+ },
+ "c12-2/3:rows/2/1": {
+  "src": "d734d13413cb",
+  "en": "matches a pattern"
+ },
+ "c12-2/3:rows/2/2": {
+  "src": "9205a3fa3c0a",
+  "en": "<code>caminho ~ '1.*{1}'</code> (direct children of 1)"
+ },
+ "c12-2/3:rows/3/1": {
+  "src": "a41a94a2bb1e",
+  "en": "matches any of the patterns"
+ },
+ "c12-2/3:rows/4/1": {
+  "src": "701e52c802a9",
+  "en": "depth, slice, common ancestor"
+ },
+ "c12-2/4:title": {
+  "src": "9d9a3b5b88e8",
+  "en": "Descendants, ancestors and patterns"
+ },
+ "c12-2/4:sql": {
+  "src": "8e54f302565a",
+  "en": "-- descendants of Computadores (1.2), including itself\nSELECT id, nome, caminho FROM cat_path WHERE caminho <@ '1.2' ORDER BY caminho;\n\n-- ancestors of Escritório (7.9.10)\nSELECT id, nome, caminho FROM cat_path WHERE caminho @> '7.9.10' ORDER BY caminho;\n\n-- direct children of Eletrônicos: \"1\" followed by exactly one label\nSELECT id, nome, caminho FROM cat_path WHERE caminho ~ '1.*{1}' ORDER BY caminho;",
+  "allow": "portuguese"
+ },
+ "c12-2/5:html": {
+  "src": "14160ce661e5",
+  "en": "<p>Aggregating per subtree is straightforward: join the products with their category's path and compare it with the subtree's path. “How many active products are there in each root category, counting subcategories”:</p>"
+ },
+ "c12-2/6:title": {
+  "src": "919331726c44",
+  "en": "Products per root category, including subcategories"
+ },
+ "c12-2/7:text": {
+  "src": "61dca231c266",
+  "en": "GiST index"
+ },
+ "c12-2/8:html": {
+  "src": "2ee10b36ffe8",
+  "en": "<p>In the large tree, <code>nos.caminho</code> has no index yet. Without one, <code>&lt;@</code> forces a read of the whole table. A GiST index on <code>ltree</code> supports <code>&lt;@</code>, <code>@&gt;</code>, <code>~</code> and <code>?</code>:</p>"
+ },
+ "c12-2/9:title": {
+  "src": "d959456f3a4b",
+  "en": "Descendants with and without a GiST index"
+ },
+ "c12-2/10:html": {
+  "src": "11a350dcea48",
+  "en": "<p>The first plan is a <code>Seq Scan</code> with a huge <code>Rows Removed by Filter</code>; the second is a <code>Bitmap Index Scan</code> on the new index. Compare the <code>Buffers</code> of the two. A plain B-tree on <code>ltree</code> also exists (it sorts paths) and serves equality and ranges, but it does not understand <code>&lt;@</code>.</p>"
+ },
+ "c12-2/11:text": {
+  "src": "011344549357",
+  "en": "The cost: moving a subtree"
+ },
+ "c12-2/12:html": {
+  "src": "a5e610506a0c",
+  "en": "<p>With adjacency, moving Escritório below Eletrônicos means changing one <code>pai_id</code>. With a materialized path, the path of every descendant contains the old path, and all of them must be rewritten:</p>",
+  "allow": "portuguese"
+ },
+ "c12-2/13:title": {
+  "src": "03bf64386f3b",
+  "en": "Moving a subtree rewrites every descendant"
+ },
+ "c12-2/13:sql": {
+  "src": "152d6040a70c",
+  "en": "-- move node 3 (and its subtree) below node 2\nSELECT count(*) AS linhas_a_reescrever FROM nos WHERE caminho <@ '1.3';\n\nUPDATE nos\nSET caminho = '1.2' || subpath(caminho, nlevel('1.3'::ltree) - 1),\n    pai_id  = CASE WHEN id = 3 THEN 2 ELSE pai_id END\nWHERE caminho <@ '1.3';\n\nSELECT id, pai_id, caminho FROM nos WHERE id IN (3, 13, 63) ORDER BY id;"
+ },
+ "c12-2/14:html": {
+  "src": "90744ee4c616",
+  "en": "<p>The expression <code>subpath(caminho, nlevel(antigo) - 1)</code> takes the path starting at the moved node itself (<code>3.13.63</code>) and prefixes it with the new parent. Almost 4 thousand rows were rewritten to move one node, each with a new version and new entries in every index. In trees that change little (categories, a chart of accounts), this is irrelevant; in trees that change a lot (comments that can be moved, user folders), it weighs.</p>"
+ },
+ "c12-2/15:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-2/15:title": {
+  "src": "34d45e0d5aee",
+  "en": "Two sources of truth"
+ },
+ "c12-2/15/0:html": {
+  "src": "116a51f73563",
+  "en": "<p>If the table has <code>pai_id</code> <em>and</em> <code>caminho</code>, the two can diverge. Choose one as the source: either the path is derived (a trigger that recomputes it from the parent, and the subtree's when the parent changes), or <code>pai_id</code> is derived from the path (<code>subpath(caminho, 0, -1)</code>). And choose stable labels: with names in the labels (<code>eletronicos.computadores</code>), renaming a category rewrites the subtree, and accents and spaces are not even valid labels (<code>ltree</code> accepts letters, digits, <code>_</code> and, since PostgreSQL 16, <code>-</code>).</p>"
+ },
+ "c12-2/16:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c12-2/16:title": {
+  "src": "2a49a2359f5f",
+  "en": "Everything below Casa"
+ },
+ "c12-2/16:task": {
+  "src": "f1b0272c9b3e",
+  "en": "<p>Using <code>cat_path</code>, list <code>id</code> and <code>nome</code> of every category that descends from Casa (<code>id = 7</code>), without including Casa itself.</p>"
+ },
+ "c12-2/16:hints/0": {
+  "src": "ba71d5ebd1ac",
+  "en": "Casa's path is <code>'7'</code>. Descendants: <code>caminho &lt;@ '7'</code>; to exclude the node itself, <code>nlevel(caminho) &gt; 1</code> or <code>caminho &lt;&gt; '7'</code>."
+ },
+ "c12-2/16/x0:html": {
+  "src": "fdd3feb9e493",
+  "en": "<p>An alternative that does not require knowing Casa's path: <code>WHERE caminho &lt;@ (SELECT caminho FROM cat_path WHERE id = 7) AND id &lt;&gt; 7</code>. Another, with lquery: <code>caminho ~ '7.*{1,}'</code> (“7 followed by one or more labels”), which excludes the node itself through the pattern.</p>"
+ },
+ "c12-2/17:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c12-2/17:title": {
+  "src": "1505a7a03f88",
+  "en": "Move Escritório",
+  "allow": "portuguese"
+ },
+ "c12-2/17:task": {
+  "src": "a2221ac81ef0",
+  "en": "<p>In <code>cat_path</code>, move the Escritório category (<code>id = 10</code>, path <code>7.9.10</code>) and its whole subtree to be a direct child of Eletrônicos (<code>id = 1</code>). Escritório's new path must be <code>1.10</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c12-2/17:hints/0": {
+  "src": "8669ecbe791f",
+  "en": "Rewrite every path <code>&lt;@ '7.9.10'</code>: new prefix <code>'1'</code> plus the slice starting at the moved node."
+ },
+ "c12-2/17:hints/1": {
+  "src": "916ae336751e",
+  "en": "<code>'1' || subpath(caminho, 2)</code>: the moved node is at position 2 (counting from zero) of the old path."
+ },
+ "c12-2/17/x0:html": {
+  "src": "3681852f2de5",
+  "en": "<p>The general form, to move the node with path <code>A</code> below the node with path <code>P</code>: <code>SET caminho = P || subpath(caminho, nlevel(A) - 1) WHERE caminho &lt;@ A</code>. Before running it, check that <code>P</code> is not a descendant of <code>A</code> (<code>NOT P &lt;@ A</code>): moving a node into its own subtree would create paths that correspond to no tree at all. The <code>UNIQUE (caminho)</code> constraint does not prevent this.</p>"
+ },
+ "c12-2/18:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c12-2/18:title": {
+  "src": "5c17d6e048a7",
+  "en": "Index the large tree"
+ },
+ "c12-2/18:task": {
+  "src": "ca04699a480c",
+  "en": "<p>The query below reads the whole <code>nos</code> table. Create an index that lets PostgreSQL find the descendants without reading the entire table.</p>\n    <p><code>SELECT id FROM nos WHERE caminho &lt;@ '1.4.18.88';</code></p>"
+ },
+ "c12-2/18:hints/0": {
+  "src": "6e78d59732eb",
+  "en": "A B-tree does not understand <code>&lt;@</code>. Which access method does the <code>ltree</code> extension support?"
+ },
+ "c12-2/18/x0:html": {
+  "src": "c8d09f50f1ec",
+  "en": "<p>The <code>ltree</code> GiST stores, in each internal page, a signature of the paths below it, and can discard entire branches. There is a signature size parameter (<code>gist_ltree_ops(siglen = …)</code>) that trades index size for precision. For very large sets of short paths, a B-tree on <code>ltree</code> with the condition rewritten as a range also works in specific cases, but GiST is the default choice.</p>"
+ },
+ "c12-3:title": {
+  "src": "98eb557f0d25",
+  "en": "Nested sets and closure table"
+ },
+ "c12-3/0:text": {
+  "src": "9010a3316b55",
+  "en": "Nested sets"
+ },
+ "c12-3/1:html": {
+  "src": "c5df01ecb87d",
+  "en": "<p>In the nested sets model (popularized by Joe Celko), a depth-first traversal numbers each node twice: on entering (<code>lft</code>) and on leaving (<code>rgt</code>). A node's interval contains exactly the intervals of its descendants. Reading is pure arithmetic:</p>"
+ },
+ "c12-3/2:html": {
+  "src": "75a0a09eb147",
+  "en": "<ul>\n  <li>descendants of X: <code>lft BETWEEN X.lft AND X.rgt</code>;</li>\n  <li>ancestors of X: <code>X.lft BETWEEN lft AND rgt</code>;</li>\n  <li>leaf: <code>rgt = lft + 1</code>; subtree size: <code>(rgt - lft + 1) / 2</code>.</li>\n</ul>"
+ },
+ "c12-3/3:title": {
+  "src": "eeab6d1d21ca",
+  "en": "Categories as nested sets"
+ },
+ "c12-3/4:title": {
+  "src": "153ec85287be",
+  "en": "Descendants and ancestors without recursion"
+ },
+ "c12-3/4:sql": {
+  "src": "dd14858cb103",
+  "en": "-- descendants of Computadores\nSELECT d.nome, d.lft, d.rgt\nFROM cat_nested x JOIN cat_nested d ON d.lft BETWEEN x.lft AND x.rgt\nWHERE x.id = 2 ORDER BY d.lft;\n\n-- ancestors of Escritório, from the root down\nSELECT a.nome\nFROM cat_nested x JOIN cat_nested a ON x.lft BETWEEN a.lft AND a.rgt\nWHERE x.id = 10 ORDER BY a.lft;",
+  "allow": "portuguese"
+ },
+ "c12-3/5:html": {
+  "src": "5ffa4656cac9",
+  "en": "<p>Reading a subtree becomes a range on a B-tree index on <code>lft</code>. That is why the model was popular in databases without recursive CTEs. Now the bad part: inserting a node. To make room for a new child of Computadores, every <code>lft</code> and <code>rgt</code> to the right of the insertion point has to increase by 2:</p>"
+ },
+ "c12-3/6:title": {
+  "src": "cd72967512fb",
+  "en": "Why inserts hurt"
+ },
+ "c12-3/6:sql": {
+  "src": "7bcbe9c7fc3e",
+  "en": "-- new child of Computadores (rgt = 7): everything to the right makes room\nUPDATE cat_nested SET rgt = rgt + 2 WHERE rgt >= 7;\nUPDATE cat_nested SET lft = lft + 2 WHERE lft > 7;\nINSERT INTO cat_nested VALUES (16, 'Tablets', 7, 8);\n\nSELECT nome, lft, rgt FROM cat_nested ORDER BY lft;"
+ },
+ "c12-3/7:html": {
+  "src": "f5eee104c362",
+  "en": "<p>The two <code>UPDATE</code>s touched more than half the table to insert one node. In a tree of a million nodes, an insert near the root rewrites hundreds of thousands of rows, and until the transaction ends, all of them hold row locks: any other insert or move in the tree waits. Moving a subtree is even worse (two shifts and a renumbering).</p>"
+ },
+ "c12-3/8:html": {
+  "src": "7975f5cfa8e1",
+  "en": "<p>Notice a detail of the setup: the <code>UNIQUE</code> constraints on <code>lft</code> and <code>rgt</code> were declared <code>DEFERRABLE</code>. Without that, the first <code>UPDATE</code> fails with <code>23505</code>. An ordinary unique constraint is checked <strong>row by row</strong>, as the <code>UPDATE</code> advances in physical order: when Computadores (<code>rgt = 7</code>) becomes 9 before Celulares (<code>rgt = 9</code>) becomes 11, there are two rows with 9 at that instant. A <code>DEFERRABLE</code> constraint (even <code>INITIALLY IMMEDIATE</code>) is checked at the end of the statement, when the values have all been shifted. This is a PostgreSQL behavior that departs from the SQL standard (which says to always check at the end of the statement), and it bites any <code>UPDATE … SET x = x + 1</code> on a unique column. The other way out is to shift in two steps, going through negative values.</p>"
+ },
+ "c12-3/9:html": {
+  "src": "4c13858d6a7e",
+  "en": "<p>Nested sets are for nearly static trees that are read nonstop.</p>"
+ },
+ "c12-3/10:text": {
+  "src": "fa9ebd28c32c",
+  "en": "Closure table"
+ },
+ "c12-3/11:html": {
+  "src": "5d454fb24825",
+  "en": "<p>The closure table stores, in a separate table, one pair for each ancestor-descendant relationship, including the pair of each node with itself (depth 0). The category tree, with 15 nodes, yields:</p>"
+ },
+ "c12-3/12:title": {
+  "src": "d4260ca0ea92",
+  "en": "The categories' closure table"
+ },
+ "c12-3/13:html": {
+  "src": "ed9084d4841d",
+  "en": "<p>Reading in either direction is an indexed join: descendants through the PK <code>(ancestral_id, descendente_id)</code>, ancestors through the index <code>(descendente_id, ancestral_id)</code>. And the depth comes for free:</p>"
+ },
+ "c12-3/14:title": {
+  "src": "98ed7c064b2b",
+  "en": "Descendants and ancestors by join"
+ },
+ "c12-3/15:html": {
+  "src": "d67420f50367",
+  "en": "<p>Maintenance is cheaper than with nested sets and more work than with adjacency. Inserting a leaf under parent P: one pair for each ancestor of P (P included) plus the reflexive pair. Moving a subtree S below P: delete the pairs that link outside ancestors to nodes of S, and insert the Cartesian product (ancestors of P) × (nodes of S):</p>"
+ },
+ "c12-3/16:title": {
+  "src": "f7dfefb48109",
+  "en": "Inserting and moving in the closure table"
+ },
+ "c12-3/16:sql": {
+  "src": "5d1767193a6e",
+  "en": "-- insert category 16 as a child of Celulares (5)\nINSERT INTO cat_closure (ancestral_id, descendente_id, profundidade)\nSELECT ancestral_id, 16, profundidade + 1 FROM cat_closure WHERE descendente_id = 5\nUNION ALL SELECT 16, 16, 0;\n\n-- move the subtree of Computadores (2) below Casa (7)\nDELETE FROM cat_closure\nWHERE descendente_id IN (SELECT descendente_id FROM cat_closure WHERE ancestral_id = 2)\n  AND ancestral_id NOT IN (SELECT descendente_id FROM cat_closure WHERE ancestral_id = 2);\n\nINSERT INTO cat_closure (ancestral_id, descendente_id, profundidade)\nSELECT a.ancestral_id, s.descendente_id, a.profundidade + s.profundidade + 1\nFROM cat_closure a CROSS JOIN cat_closure s\nWHERE a.descendente_id = 7 AND s.ancestral_id = 2;\n\nSELECT a.ancestral_id, a.descendente_id, a.profundidade\nFROM cat_closure a WHERE a.descendente_id IN (2, 3, 16) ORDER BY 2, 3;"
+ },
+ "c12-3/17:html": {
+  "src": "21e68e940907",
+  "en": "<p>The space cost is the main objection: the number of pairs is the sum, over all nodes, of (depth + 1), which in a balanced tree is O(n log n) and in a degenerate tree (a chain) is O(n²). For the <code>nos</code> tree, with 30 thousand nodes in 8 levels, it would be about 215 thousand pairs. In exchange, the closure table accepts FKs on both columns (<code>ltree</code> has no way to reference nodes) and works the same in any database.</p>"
+ },
+ "c12-3/18:text": {
+  "src": "0b0316acdba7",
+  "en": "Comparing the four"
+ },
+ "c12-3/19:head/1": {
+  "src": "8d0bf503e240",
+  "en": "Adjacency"
+ },
+ "c12-3/19:head/2": {
+  "src": "327e23daa63a",
+  "en": "Materialized path (ltree)"
+ },
+ "c12-3/19:head/3": {
+  "src": "9010a3316b55",
+  "en": "Nested sets"
+ },
+ "c12-3/19:head/4": {
+  "src": "fa9ebd28c32c",
+  "en": "Closure table"
+ },
+ "c12-3/19:rows/0/0": {
+  "src": "b4c75032cca7",
+  "en": "Direct children"
+ },
+ "c12-3/19:rows/0/1": {
+  "src": "bff2bdccfbe2",
+  "en": "index on <code>pai_id</code>"
+ },
+ "c12-3/19:rows/0/2": {
+  "src": "abe3c1b27d54",
+  "en": "<code>~ 'x.*{1}'</code> (GiST)"
+ },
+ "c12-3/19:rows/0/3": {
+  "src": "2018ad55089a",
+  "en": "complicated (needs the depth)"
+ },
+ "c12-3/19:rows/1/0": {
+  "src": "b2b87c0dde07",
+  "en": "Subtree"
+ },
+ "c12-3/19:rows/1/1": {
+  "src": "0d605183d696",
+  "en": "recursive CTE, one step per level"
+ },
+ "c12-3/19:rows/1/2": {
+  "src": "c0561ab969e3",
+  "en": "<code>&lt;@</code> with GiST"
+ },
+ "c12-3/19:rows/1/3": {
+  "src": "7e5e33121e1f",
+  "en": "range on <code>lft</code>"
+ },
+ "c12-3/19:rows/1/4": {
+  "src": "78b92c3385b1",
+  "en": "join on the PK"
+ },
+ "c12-3/19:rows/2/0": {
+  "src": "6ab5edf76e41",
+  "en": "Ancestors"
+ },
+ "c12-3/19:rows/2/1": {
+  "src": "0dc9970d37cf",
+  "en": "recursive CTE"
+ },
+ "c12-3/19:rows/2/3": {
+  "src": "90e0f37a7f23",
+  "en": "inverted range"
+ },
+ "c12-3/19:rows/2/4": {
+  "src": "adf593c95244",
+  "en": "join on the reverse index"
+ },
+ "c12-3/19:rows/3/0": {
+  "src": "7b58950ac210",
+  "en": "Insert a leaf"
+ },
+ "c12-3/19:rows/3/1": {
+  "src": "78aad2a8e5b1",
+  "en": "1 row"
+ },
+ "c12-3/19:rows/3/2": {
+  "src": "78aad2a8e5b1",
+  "en": "1 row"
+ },
+ "c12-3/19:rows/3/3": {
+  "src": "da5fa6f70661",
+  "en": "rewrites ~half the tree"
+ },
+ "c12-3/19:rows/3/4": {
+  "src": "70197d4a2050",
+  "en": "depth + 1 rows"
+ },
+ "c12-3/19:rows/4/0": {
+  "src": "f1b21f5ac58f",
+  "en": "Move a subtree"
+ },
+ "c12-3/19:rows/4/1": {
+  "src": "78aad2a8e5b1",
+  "en": "1 row"
+ },
+ "c12-3/19:rows/4/2": {
+  "src": "2c1c979ad758",
+  "en": "the whole subtree"
+ },
+ "c12-3/19:rows/4/3": {
+  "src": "1a6aac69c808",
+  "en": "renumbers a large part"
+ },
+ "c12-3/19:rows/4/4": {
+  "src": "4b50499d4205",
+  "en": "subtree pairs × ancestors"
+ },
+ "c12-3/19:rows/5/0": {
+  "src": "6ea7651d0189",
+  "en": "Integrity"
+ },
+ "c12-3/19:rows/5/1": {
+  "src": "e2e164430c5d",
+  "en": "FK on the parent; cycles via trigger"
+ },
+ "c12-3/19:rows/5/2": {
+  "src": "e9d4646df838",
+  "en": "no FK; a path can be orphaned"
+ },
+ "c12-3/19:rows/5/3": {
+  "src": "8ece5281157c",
+  "en": "none built in"
+ },
+ "c12-3/19:rows/5/4": {
+  "src": "e1a65b6486d9",
+  "en": "FKs on both columns"
+ },
+ "c12-3/19:rows/6/0": {
+  "src": "59ca6d49d62e",
+  "en": "Extra space"
+ },
+ "c12-3/19:rows/6/1": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c12-3/19:rows/6/2": {
+  "src": "e0d668175d10",
+  "en": "a path per node"
+ },
+ "c12-3/19:rows/6/3": {
+  "src": "51bd3f94bfce",
+  "en": "2 ints per node"
+ },
+ "c12-3/19:rows/6/4": {
+  "src": "831764787f30",
+  "en": "O(n · height) pairs"
+ },
+ "c12-3/20:html": {
+  "src": "4a29015c236e",
+  "en": "<p>In PostgreSQL, the practical recommendation: start with adjacency and a recursive CTE (it is normalized, it is simple, and with an index on <code>pai_id</code> it is fast enough for most trees). Add <code>ltree</code> (derived by a trigger) when large subtrees are read all the time. A closure table when you need FKs on the ancestors or portability. Nested sets almost never.</p>"
+ },
+ "c12-3/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c12-3/21:question": {
+  "src": "dd16b6c11b60",
+  "en": "A forum stores replies as a tree and shows entire threads thousands of times per second. New replies arrive all the time, always as leaves, and are never moved. Which representation is the worst choice?"
+ },
+ "c12-3/21:why": {
+  "src": "dd2560049f8f",
+  "en": "<p>Each new reply in nested sets shifts <code>lft</code>/<code>rgt</code> of every node to the right, and with constant concurrent inserts that turns into a queue of locks. The other three insert leaves at a small cost; ltree and the closure table also read the whole thread without recursion. Since replies are never moved, the weak point of the materialized path (moving subtrees) never even comes up.</p>"
+ },
+ "c12-3/21:options/0": {
+  "src": "56dfa60eaf56",
+  "en": "Adjacency list with a recursive CTE."
+ },
+ "c12-3/21:options/1": {
+  "src": "ff0ad90d1c7e",
+  "en": "Materialized path with <code>ltree</code>."
+ },
+ "c12-3/21:options/2": {
+  "src": "e1d850e13cdf",
+  "en": "Nested sets."
+ },
+ "c12-3/21:options/3": {
+  "src": "5163235ec64b",
+  "en": "Closure table."
+ },
+ "c12-3/22:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c12-3/22:title": {
+  "src": "921bb39c69ef",
+  "en": "Leaves and depth in nested sets"
+ },
+ "c12-3/22:task": {
+  "src": "bcd69cd99cd3",
+  "en": "<p>Using only <code>cat_nested</code>, list the leaf categories and the depth of each one (roots have depth 0). Columns: <code>nome</code> and <code>profundidade</code>.</p>"
+ },
+ "c12-3/22:hints/0": {
+  "src": "b2443494145f",
+  "en": "Leaf: <code>rgt = lft + 1</code>."
+ },
+ "c12-3/22:hints/1": {
+  "src": "39cfb6f08c33",
+  "en": "Depth: how many nodes contain the node's interval, that is, how many <code>a</code> have <code>a.lft &lt; n.lft AND a.rgt &gt; n.rgt</code>."
+ },
+ "c12-3/22/x0:html": {
+  "src": "662c595cb4a5",
+  "en": "<p>The <code>LEFT JOIN</code> is needed for roots that are leaves (there are none in this tree, but the query has to be correct for any tree): with no ancestors, <code>count(a.id)</code> gives 0. Depth is the information the model does not store and has to recompute with a self-join; many implementations keep an extra <code>profundidade</code> column, which also has to be maintained on moves.</p>"
+ },
+ "c12-3/23:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c12-3/23:title": {
+  "src": "fc8a273872ae",
+  "en": "New category in the closure table"
+ },
+ "c12-3/23:task": {
+  "src": "00f429017272",
+  "en": "<p>Insert into <code>categorias</code> the category <code>16</code>, <code>'Monitores'</code>, a child of Periféricos (<code>id = 4</code>), and add to <code>cat_closure</code> all the pairs it requires.</p>",
+  "allow": "portuguese"
+ },
+ "c12-3/23:hints/0": {
+  "src": "66c6a7ddefb6",
+  "en": "The new category's ancestors are the ancestors of Periféricos (Periféricos included), with depth + 1. The reflexive pair is still missing.",
+  "allow": "portuguese"
+ },
+ "c12-3/23/x0:html": {
+  "src": "f60daeafbec7",
+  "en": "<p>Four pairs: (16,16,0), (4,16,1), (2,16,2), (1,16,3). In practice this insert lives in an <code>AFTER INSERT</code> trigger on <code>categorias</code>, so that the closure table is derived from the adjacency list and never the other way around. That way you keep the normalized model as the source of truth and the closure as a materialized index.</p>"
+ },
+ "c12-3/24:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c12-3/24:title": {
+  "src": "35dfe2eb52ff",
+  "en": "Size of each subtree"
+ },
+ "c12-3/24:task": {
+  "src": "a9dd4154cd34",
+  "en": "<p>Using <code>cat_closure</code>, show for each category how many descendants it has (not counting itself) and the height of its subtree (the greatest depth below it; 0 for leaves). Columns: <code>id</code>, <code>descendentes</code>, <code>altura</code>.</p>"
+ },
+ "c12-3/24:hints/0": {
+  "src": "49c9dd345424",
+  "en": "Group by <code>ancestral_id</code>. The reflexive pairs have depth 0."
+ },
+ "c12-3/24/x0:html": {
+  "src": "d089db247102",
+  "en": "<p>The reflexive pairs guarantee that every category appears in the result, leaves included, without needing a <code>LEFT JOIN</code> with <code>categorias</code>. That is one of the reasons to keep the depth-0 pairs: many queries get simpler when “X is an ancestor of itself”.</p>"
+ },
+ "c12-4:title": {
+  "src": "e6c217336dc3",
+  "en": "Polymorphism: a comment on a product or an order"
+ },
+ "c12-4/0:html": {
+  "src": "abc17170428c",
+  "en": "<p>Comments can be made on products and on orders. Attachments can be on any entity. A notification can refer to an order, a review or a payment. How do you model “this row points to one of several tables”? ORMs popularized one answer, and it is the worst of the three.</p>"
+ },
+ "c12-4/1:text": {
+  "src": "2b49ec581263",
+  "en": "Polymorphic association: type + id, no FK"
+ },
+ "c12-4/2:html": {
+  "src": "d5ea79fdc556",
+  "en": "<p>Two columns: the type name and the id. It is Rails's <code>commentable_type</code>/<code>commentable_id</code>, Laravel's <code>morphTo</code>:</p>"
+ },
+ "c12-4/3:title": {
+  "src": "d8c1ae58b31e",
+  "en": "Polymorphic comments"
+ },
+ "c12-4/4:html": {
+  "src": "71b27bc5b1d1",
+  "en": "<p>No FK is possible: an FK points to <strong>one</strong> table, and <code>comentavel_id</code> points to different tables depending on the value of another column. The database does not know what these columns mean, and the consequences show up quickly:</p>"
+ },
+ "c12-4/5:title": {
+  "src": "8bb154358096",
+  "en": "Orphans and invalid types"
+ },
+ "c12-4/6:html": {
+  "src": "df4cfc0e75c4",
+  "en": "<p>Three comments point to nothing: a product that left the catalog, a type written with a capital letter (which the application will never find) and an order that does not exist. With an FK, the first and third cases would have been prevented (or handled with <code>ON DELETE</code>), and the second could not have been typed in. Even the join is awkward: to show the “target” of each comment, you need one <code>LEFT JOIN</code> per type, with the type in the condition:</p>"
+ },
+ "c12-4/7:title": {
+  "src": "d68c1dc2b951",
+  "en": "The polymorphic join"
+ },
+ "c12-4/8:text": {
+  "src": "41c27692fc03",
+  "en": "Exclusive arcs: one FK per type + CHECK"
+ },
+ "c12-4/9:html": {
+  "src": "93ded025af3a",
+  "en": "<p>The simplest alternative: one column per target type, each with its own FK, and a <code>CHECK</code> guaranteeing that exactly one is filled in. The function <code>num_nonnulls(...)</code> counts non-null arguments and makes the <code>CHECK</code> readable:</p>"
+ },
+ "c12-4/10:title": {
+  "src": "9c21d7cbe66b",
+  "en": "Exclusive arc: the constraint in action"
+ },
+ "c12-4/10:sql": {
+  "src": "9509374d814b",
+  "en": "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'comentarios_arco'::regclass ORDER BY conname;\n\nSAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (10, 999, NULL, 'Produto inexistente');      -- FK: 23503\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (11, 1, 10, 'Produto e pedido ao mesmo tempo'); -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;\nINSERT INTO comentarios_arco VALUES (12, NULL, NULL, 'Nenhum alvo');               -- CHECK: 23514\nROLLBACK TO SAVEPOINT s;"
+ },
+ "c12-4/11:html": {
+  "src": "631f49d4805c",
+  "en": "<p>The three invalid inserts fail, each for the right reason. FKs work normally, including <code>ON DELETE CASCADE</code> per column, and the join is an ordinary <code>LEFT JOIN</code> on an FK. The cost: one column (and one index) per target type, and an <code>ALTER TABLE</code> for each new type. With 2 to 5 types, it gives the best simplicity/integrity ratio. The partial indexes (<code>WHERE produto_id IS NOT NULL</code>) keep each index only as large as the rows that use that column.</p>"
+ },
+ "c12-4/12:text": {
+  "src": "5812fa4d3116",
+  "en": "Supertable: a common parent for every target"
+ },
+ "c12-4/13:html": {
+  "src": "78c21d487262",
+  "en": "<p>The third way out reverses the direction: instead of the comment knowing which table it points to, all the “commentables” share a supertable, and the comment points to it. Products and orders get an FK to <code>comentaveis</code>; comments have a plain FK:</p>"
+ },
+ "c12-4/14:title": {
+  "src": "6a5edfe4f430",
+  "en": "Supertable of commentables"
+ },
+ "c12-4/14:sql": {
+  "src": "f0cbebff8a3e",
+  "en": "CREATE TABLE comentaveis (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, tipo text NOT NULL);\nALTER TABLE produtos ADD COLUMN comentavel_id bigint UNIQUE REFERENCES comentaveis;\nALTER TABLE pedidos  ADD COLUMN comentavel_id bigint UNIQUE REFERENCES comentaveis;\nCREATE TABLE comentarios_super (\n  id            int PRIMARY KEY,\n  comentavel_id bigint NOT NULL REFERENCES comentaveis,\n  texto         text NOT NULL\n);\n\n-- each product and order that gets a comment gets a row in comentaveis\nWITH novo AS (INSERT INTO comentaveis (tipo) VALUES ('produto') RETURNING id)\nUPDATE produtos SET comentavel_id = (SELECT id FROM novo) WHERE id = 1;\nWITH novo AS (INSERT INTO comentaveis (tipo) VALUES ('pedido') RETURNING id)\nUPDATE pedidos SET comentavel_id = (SELECT id FROM novo) WHERE id = 10;\n\nINSERT INTO comentarios_super\nSELECT 1, comentavel_id, 'Chegou rápido.' FROM produtos WHERE id = 1\nUNION ALL\nSELECT 2, comentavel_id, 'Entregue ao porteiro.' FROM pedidos WHERE id = 10;\n\nSELECT c.id, c.texto, k.tipo, coalesce(pr.nome, 'pedido ' || pe.id) AS alvo\nFROM comentarios_super c\nJOIN comentaveis k ON k.id = c.comentavel_id\nLEFT JOIN produtos pr ON pr.comentavel_id = k.id\nLEFT JOIN pedidos  pe ON pe.comentavel_id = k.id\nORDER BY c.id;"
+ },
+ "c12-4/15:html": {
+  "src": "8e3d285183d7",
+  "en": "<p>Full integrity, and no new column in <code>comentarios</code> when a new type comes along. The cost is one more indirection and the fact that every commentable entity has to be “born” in the supertable. This is the form that scales when there are many target tables and several cross-cutting features (comments, attachments, tags, auditing) pointing at them.</p>"
+ },
+ "c12-4/16:text": {
+  "src": "0cbfe9b1f064",
+  "en": "Table per type (class table inheritance)"
+ },
+ "c12-4/17:html": {
+  "src": "68f0dfc78067",
+  "en": "<p>The same pattern solves another polymorphism problem: entities with subtypes that have different attributes. Marketplace partners are individuals (CPF, date of birth) or companies (CNPJ, legal name). <code>parceiros</code> holds the common attributes and the type; <code>parceiros_pf</code> and <code>parceiros_pj</code> hold the specific ones. The composite FK trick, which we saw in the normalization chapter, ties down the subtype:</p>"
+ },
+ "c12-4/18:title": {
+  "src": "135e9b5a49f9",
+  "en": "Subtypes tied down by a composite FK"
+ },
+ "c12-4/18:sql": {
+  "src": "65b2e8dd4aa8",
+  "en": "SELECT p.id, p.tipo, p.nome, f.cpf, j.cnpj, j.razao_social\nFROM parceiros p\nLEFT JOIN parceiros_pf f ON f.id = p.id\nLEFT JOIN parceiros_pj j ON j.id = p.id\nORDER BY p.id;\n\n-- Joana (id 1) is PF (an individual): trying to register her as PJ too fails on the FK (id, tipo) = (1, 'PJ')\nINSERT INTO parceiros_pj (id, cnpj, razao_social) VALUES (1, '11.111.111/0001-11', 'Joana ME');"
+ },
+ "c12-4/19:html": {
+  "src": "e3d5c19f4f56",
+  "en": "<p>The <code>parceiros_pj</code> table has <code>tipo text DEFAULT 'PJ' CHECK (tipo = 'PJ')</code> and the FK <code>(id, tipo)</code> to <code>parceiros (id, tipo)</code>. Since Joana is in <code>parceiros</code> with <code>tipo = 'PF'</code>, the pair <code>(1, 'PJ')</code> does not exist and the insert fails with <code>23503</code>. Without this trick, nothing would stop a partner from being in both subtype tables at once. What the schema still does <em>not</em> guarantee: that every PF partner has its row in <code>parceiros_pf</code> (mandatory subtype). That requires a <code>DEFERRABLE INITIALLY DEFERRED</code> constraint trigger, checked at <code>COMMIT</code>.</p>"
+ },
+ "c12-4/20:html": {
+  "src": "6990856e1959",
+  "en": "<p>The alternatives to this design: <strong>single table</strong> (one <code>parceiros</code> table with <code>cpf</code>, <code>cnpj</code>, <code>razao_social</code> all nullable and one <code>CHECK</code> per type: <code>CHECK (tipo = 'PF' AND cpf IS NOT NULL AND cnpj IS NULL OR tipo = 'PJ' AND cnpj IS NOT NULL AND cpf IS NULL)</code>), good when the subtypes have few attributes; and <strong>concrete table per type</strong> (no supertable), which rules out FKs to “any partner”.</p>"
+ },
+ "c12-4/21:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c12-4/21:title": {
+  "src": "338d4205db81",
+  "en": "What about PostgreSQL's INHERITS?"
+ },
+ "c12-4/21/0:html": {
+  "src": "8026c7bff8bb",
+  "en": "<p>PostgreSQL has table inheritance (<code>CREATE TABLE pf (...) INHERITS (parceiros)</code>). It looks made for this, and it is not: the parent's <code>UNIQUE</code> and <code>PRIMARY KEY</code> constraints do not apply to the children (two children can have the same id), FKs <em>to</em> the parent do not see the children's rows, and FKs declared on the parent are not inherited by the children. Today inheritance serves basically as the foundation for declarative partitioning, which has its own rules. To model subtypes, use ordinary tables with FKs.</p>"
+ },
+ "c12-4/22:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c12-4/22:title": {
+  "src": "91734b80cfee",
+  "en": "Orphaned comments"
+ },
+ "c12-4/22:task": {
+  "src": "e1fc36551f50",
+  "en": "<p>In <code>comentarios_poli</code>, list the <code>id</code> of the comments whose target does not exist: type <code>'produto'</code> with no matching product, type <code>'pedido'</code> with no matching order, or any other type.</p>"
+ },
+ "c12-4/22:hints/0": {
+  "src": "16cbf997a02a",
+  "en": "One <code>CASE</code> per type with <code>EXISTS</code>, or two <code>LEFT JOIN</code>s conditioned on the type and a filter “neither of the two matched”."
+ },
+ "c12-4/22/x0:html": {
+  "src": "f522621c227f",
+  "en": "<p>This query is the “FK check” you need to run periodically when you use a polymorphic association, and it gets slower and longer with each new type. Notice that comment 6 (<code>'Produto'</code> with a capital P) is orphaned because of a difference in case. A <code>CHECK (comentavel_tipo IN ('produto', 'pedido'))</code> would solve that case, but not the other two.</p>"
+ },
+ "c12-4/23:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c12-4/23:title": {
+  "src": "914be8b52711",
+  "en": "Violating the arc"
+ },
+ "c12-4/23:task": {
+  "src": "91e8742fa74e",
+  "en": "<p>Try to insert into <code>comentarios_arco</code> a comment with no target at all (neither product nor order). The insert must fail with <code>23514</code>.</p>"
+ },
+ "c12-4/23:hints/0": {
+  "src": "1c1383979d0e",
+  "en": "Columns: <code>(id, produto_id, pedido_id, texto)</code>."
+ },
+ "c12-4/23/x0:html": {
+  "src": "c59851a7463c",
+  "en": "<p><code>23514</code> is <code>check_violation</code>, and the message cites the constraint by name (<code>um_alvo</code>). Naming business constraints pays off: the application can translate the name into a useful message, and whoever reads the log understands what broke without opening the DDL.</p>"
+ },
+ "c12-4/24:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c12-4/24:title": {
+  "src": "695c7cf54946",
+  "en": "A third target for the arc"
+ },
+ "c12-4/24:task": {
+  "src": "14f9f13e588e",
+  "en": "<p>Comments can now also be made on reviews. Add to <code>comentarios_arco</code> the column <code>avaliacao_id int</code> with an FK to <code>avaliacoes(id)</code> and replace the <code>um_alvo</code> constraint with a new one, with the same name, that requires exactly one of the three targets.</p>"
+ },
+ "c12-4/24:hints/0": {
+  "src": "b5cda953afc6",
+  "en": "Drop the old constraint with <code>ALTER TABLE … DROP CONSTRAINT um_alvo</code> and create the new one in the same statement or in the next."
+ },
+ "c12-4/24/x0:html": {
+  "src": "eaabd2fa046c",
+  "en": "<p>A single <code>ALTER TABLE</code> with several actions runs everything in one pass and takes the lock once. <code>ADD CONSTRAINT … CHECK</code> validates every existing row; on a large table, use <code>NOT VALID</code> and then <code>VALIDATE CONSTRAINT</code>, which holds a weaker lock. That is the cost of exclusive arcs: every new type is a migration.</p>"
+ },
+ "c12-4/25:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c12-4/25:title": {
+  "src": "e12356bfa578",
+  "en": "One partner, one subtype"
+ },
+ "c12-4/25:task": {
+  "src": "128723481cfd",
+  "en": "<p>Rui Campos (<code>id = 3</code>) is PF. Try to register him in <code>parceiros_pj</code>. The insert must fail with <code>23503</code>.</p>"
+ },
+ "c12-4/25:hints/0": {
+  "src": "9d86ff34a35a",
+  "en": "Do not provide <code>tipo</code>: the column's default is <code>'PJ'</code>."
+ },
+ "c12-4/25/x0:html": {
+  "src": "205ce054f2be",
+  "en": "<p>And what if you try to provide <code>tipo = 'PF'</code> to “get past” the FK? Then the one that blocks it is the <code>CHECK (tipo = 'PJ')</code>, with <code>23514</code>. The two constraints together guarantee that a row in <code>parceiros_pj</code> can only exist for a partner of type PJ. Changing a partner's type requires deleting the row from the old subtype, changing the type in the supertable and inserting into the new subtype, in that order.</p>"
+ },
+ "c12-5:title": {
+  "src": "151a415f5fb9",
+  "en": "EAV, jsonb or columns"
+ },
+ "c12-5/0:html": {
+  "src": "49673eab4375",
+  "en": "<p>Products from different categories have different attributes: a notebook has RAM, a book has an author and pages, a bicycle has gears. Three models compete:</p>"
+ },
+ "c12-5/1:html": {
+  "src": "7faf480a8e93",
+  "en": "<ul>\n  <li><strong>Columns</strong>: one column per attribute. Perfect types, constraints and statistics; one migration per new attribute, and empty columns for whoever lacks the attribute.</li>\n  <li><strong>EAV</strong> (entity-attribute-value): a table <code>(entidade, atributo, valor)</code>. Any attribute without a migration; no types, no useful constraints.</li>\n  <li><strong><code>jsonb</code></strong>: one document per row. As flexible as EAV, but with JSON types, operators and GIN indexes.</li>\n</ul>"
+ },
+ "c12-5/2:html": {
+  "src": "66b97a4d37a6",
+  "en": "<p>The setup turned <code>produtos.atributos</code> into EAV in the <code>eav_produto</code> table:</p>"
+ },
+ "c12-5/3:title": {
+  "src": "1cd35008f8d5",
+  "en": "EAV: the model"
+ },
+ "c12-5/4:html": {
+  "src": "46352049b488",
+  "en": "<p>To read a product “as a row”, EAV requires a pivot: a conditional aggregation per attribute. Every attribute the screen shows is one more <code>FILTER</code> (or one more self-join, in the naive version):</p>"
+ },
+ "c12-5/5:title": {
+  "src": "d8a294161f96",
+  "en": "Pivoting the EAV"
+ },
+ "c12-5/6:html": {
+  "src": "95396de810c4",
+  "en": "<p>The most treacherous problem is the type. <code>valor</code> is <code>text</code> so that anything fits, and text comparison is not number comparison:</p>"
+ },
+ "c12-5/7:title": {
+  "src": "62fb55981728",
+  "en": "Text is not a number"
+ },
+ "c12-5/7:sql": {
+  "src": "70f5f3f6b128",
+  "en": "-- \"notebooks with more than 8 GB of RAM\", the wrong way\nSELECT produto_id, valor FROM eav_produto WHERE atributo = 'ram_gb' AND valor > '8';\n\n-- the right way, with a cast\nSELECT produto_id, valor FROM eav_produto WHERE atributo = 'ram_gb' AND valor::int > 8;"
+ },
+ "c12-5/8:html": {
+  "src": "6d85c16e4594",
+  "en": "<p>The first query returns nothing: as text, <code>'16' &lt; '8'</code> and <code>'32' &lt; '8'</code>, because the comparison stops at the first character. The second one gets it right, and breaks on the first <code>valor</code> that is not a number (the planner may even apply the cast before the attribute filter and fail on rows of other attributes; guard it with <code>CASE</code>). EAV also cannot say “every notebook has <code>ram_gb</code>” (a mandatory constraint), nor “<code>ram_gb</code> is between 4 and 256”, nor “<code>marca</code> references the brands table”. And the planner's statistics cover the whole <code>valor</code> column, mixing brands, page counts and colors: per-attribute selectivity estimates come out bad.</p>"
+ },
+ "c12-5/9:text": {
+  "src": "6a893d48db79",
+  "en": "jsonb: the same problem, with better tools"
+ },
+ "c12-5/10:html": {
+  "src": "a5dc7c6e547d",
+  "en": "<p><code>jsonb</code> stores JSON types (number, string, boolean), has containment and path operators, and GIN indexes that serve queries on any key:</p>"
+ },
+ "c12-5/11:title": {
+  "src": "d3d1ddd6e205",
+  "en": "jsonb: containment, types and an index"
+ },
+ "c12-5/11:sql": {
+  "src": "c1833040df7c",
+  "en": "-- containment: Vex products with 32 GB (the number is a number)\nSELECT id, nome FROM produtos WHERE atributos @> '{\"marca\": \"Vex\", \"ram_gb\": 32}';\n\n-- path with a typed comparison (SQL/JSON path)\nSELECT id, nome, atributos->'ram_gb' AS ram FROM produtos WHERE atributos @? '$.ram_gb ? (@ > 8)';\n\nCREATE INDEX produtos_atributos_gin ON produtos USING gin (atributos jsonb_path_ops);\nSET LOCAL enable_seqscan = off;   -- only to see the index on a 34-row table\nEXPLAIN (COSTS OFF) SELECT id FROM produtos WHERE atributos @> '{\"marca\": \"Vex\"}';"
+ },
+ "c12-5/12:html": {
+  "src": "d0b91afaa149",
+  "en": "<p>The <code>jsonb_path_ops</code> operator class produces a smaller index than the default (<code>jsonb_ops</code>) and serves <code>@&gt;</code>, <code>@?</code> and <code>@@</code>, but not the key-existence operators (<code>?</code>, <code>?|</code>, <code>?&amp;</code>). <code>SET LOCAL enable_seqscan = off</code> is a lab trick: with 34 products the planner correctly prefers to read the table. For a specific attribute that is queried all the time, an expression index is smaller and has its own statistics: <code>CREATE INDEX ON produtos ((atributos-&gt;&gt;'marca'))</code>.</p>"
+ },
+ "c12-5/13:text": {
+  "src": "21c5dadfcde7",
+  "en": "The criterion"
+ },
+ "c12-5/14:head/0": {
+  "src": "2d3abf3de54d",
+  "en": "Situation"
+ },
+ "c12-5/14:head/1": {
+  "src": "b3a01bef14b4",
+  "en": "Model"
+ },
+ "c12-5/14:rows/0/0": {
+  "src": "26d0f79587dd",
+  "en": "The attribute exists for all (or nearly all) rows"
+ },
+ "c12-5/14:rows/0/1": {
+  "src": "b101ecb78f19",
+  "en": "column"
+ },
+ "c12-5/14:rows/1/0": {
+  "src": "1e3d9aeb73ed",
+  "en": "The attribute is filtered, sorted, aggregated or joined on frequently"
+ },
+ "c12-5/14:rows/1/1": {
+  "src": "d8a7ca935af7",
+  "en": "column (or a generated column from the <code>jsonb</code>)"
+ },
+ "c12-5/14:rows/2/0": {
+  "src": "113521f18374",
+  "en": "The attribute needs an FK, a valid range, or must be mandatory"
+ },
+ "c12-5/14:rows/2/1": {
+  "src": "b101ecb78f19",
+  "en": "column"
+ },
+ "c12-5/14:rows/3/0": {
+  "src": "360673a64787",
+  "en": "Sparse attributes that vary by category, read together with the row"
+ },
+ "c12-5/14:rows/4/0": {
+  "src": "40d78be5d192",
+  "en": "Attributes defined by users at run time"
+ },
+ "c12-5/14:rows/4/1": {
+  "src": "e47c58bfae3d",
+  "en": "<code>jsonb</code> with validation (CHECK, trigger or JSON Schema in the application)"
+ },
+ "c12-5/14:rows/5/0": {
+  "src": "9e71c3c1a4ac",
+  "en": "Attribute metadata (unit, label, display order, who defined it)"
+ },
+ "c12-5/14:rows/5/1": {
+  "src": "c73b64969031",
+  "en": "an attribute definition table + values in <code>jsonb</code> or a typed table"
+ },
+ "c12-5/15:html": {
+  "src": "eab276005aeb",
+  "en": "<p>Pure EAV, with <code>valor text</code>, has almost no place in a modern PostgreSQL: everything it offers, <code>jsonb</code> offers better. The exception is when each value needs its own per-row metadata (who filled it in, when, from what source); then a values table with typed columns (<code>valor_num numeric</code>, <code>valor_texto text</code>, <code>valor_data date</code>, with <code>CHECK (num_nonnulls(...) = 1)</code>) is an EAV that at least keeps types.</p>"
+ },
+ "c12-5/16:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c12-5/16:title": {
+  "src": "921a17e97e47",
+  "en": "Promoting a jsonb key to a column"
+ },
+ "c12-5/16/0:html": {
+  "src": "681867e85fda",
+  "en": "<p>When a <code>jsonb</code> field becomes important, a generated column promotes it without duplicating the write: <code>ALTER TABLE produtos ADD COLUMN marca text GENERATED ALWAYS AS (atributos-&gt;&gt;'marca') STORED</code>. It can be indexed, it has its own statistics (<code>pg_stats</code>), and the application keeps writing only the document. The price is the table rewrite on <code>ADD COLUMN … STORED</code>.</p>"
+ },
+ "c12-5/17:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c12-5/17:title": {
+  "src": "263a7bc458ac",
+  "en": "Notebooks with plenty of RAM, via EAV"
+ },
+ "c12-5/17:task": {
+  "src": "1c4eb1fbd208",
+  "en": "<p>Using <code>eav_produto</code>, list <code>produto_id</code> and the RAM in GB (as an integer, column <code>ram_gb</code>) of the products with at least 16 GB.</p>"
+ },
+ "c12-5/17:hints/0": {
+  "src": "bd807e92d1de",
+  "en": "Filter <code>atributo = 'ram_gb'</code> and convert the value with <code>::int</code> before comparing."
+ },
+ "c12-5/17/x0:html": {
+  "src": "031d418c86c2",
+  "en": "<p>It works here because every <code>ram_gb</code> value is numeric. To be robust against the first <code>'16GB'</code> someone saves, guard the cast: <code>CASE WHEN valor ~ '^\\d+$' THEN valor::int END &gt;= 16</code>. With <code>jsonb</code>, the same query would be <code>WHERE (atributos-&gt;&gt;'ram_gb')::int &gt;= 16</code> or, typed, <code>WHERE atributos @? '$.ram_gb ? (@ &gt;= 16)'</code> (the GIN index only helps with equality JSON paths; for a range, the right index is a B-tree on <code>((atributos-&gt;&gt;'ram_gb')::int)</code>).</p>"
+ },
+ "c12-5/18:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c12-5/18:title": {
+  "src": "3eb6adef0b8e",
+  "en": "Books with more than 350 pages"
+ },
+ "c12-5/18:task": {
+  "src": "de87e895a936",
+  "en": "<p>Using <code>produtos.atributos</code> (jsonb), list <code>id</code>, <code>nome</code> and the author (column <code>autor</code>, text) of the products with more than 350 pages.</p>"
+ },
+ "c12-5/18:hints/0": {
+  "src": "28ecb6e9f605",
+  "en": "<code>atributos-&gt;&gt;'autor'</code> returns text; <code>(atributos-&gt;&gt;'paginas')::int</code> or a JSON path to compare the number."
+ },
+ "c12-5/18/x0:html": {
+  "src": "91f890a5bd79",
+  "en": "<p><code>-&gt;</code> returns <code>jsonb</code>, <code>-&gt;&gt;</code> returns <code>text</code>. A common mistake is comparing <code>atributos-&gt;'paginas' &gt; '350'</code>: it compiles (it compares <code>jsonb</code> with <code>jsonb</code>) and, for numbers, it even works, because <code>jsonb</code> ordering among numbers is numeric. But mixing types (a string <code>\"paginas\": \"400\"</code>) silently changes the order: in <code>jsonb</code>, strings and numbers have different type orderings. The JSON path version, <code>atributos @? '$.paginas ? (@ &gt; 350)'</code>, ignores values that are not numbers.</p>"
+ },
+ "c12-6:title": {
+  "src": "3340c460e208",
+  "en": "Soft delete"
+ },
+ "c12-6/0:html": {
+  "src": "69d60a156dac",
+  "en": "<p>“Don't delete anything, mark it as deleted.” The request comes from support (undo a deletion), from auditing (what existed), from referential integrity (old orders point to the customer). The common implementation is a column <code>excluido_em timestamptz</code> (better than a boolean: it records when, and <code>NULL</code> means active). It looks simple and changes the semantics of everything: every query, every uniqueness constraint, every FK.</p>"
+ },
+ "c12-6/1:text": {
+  "src": "e518da32e84f",
+  "en": "Uniqueness only among active rows"
+ },
+ "c12-6/2:html": {
+  "src": "35bd9733a37d",
+  "en": "<p>Carla deleted her account in March and came back with the same email. An ordinary <code>UNIQUE (email)</code> would stop her. A <strong>partial</strong> unique index solves it: uniqueness holds only among the rows that satisfy the <code>WHERE</code>. In <code>contas_usuario</code>, the index is <code>UNIQUE (lower(email)) WHERE excluido_em IS NULL</code>:</p>"
+ },
+ "c12-6/3:title": {
+  "src": "d18d02ad75dc",
+  "en": "The same email, one deleted account and one active"
+ },
+ "c12-6/4:title": {
+  "src": "ad96787ce2a1",
+  "en": "Two active accounts with the same email: no"
+ },
+ "c12-6/5:html": {
+  "src": "7ecdbb697a96",
+  "en": "<p>The index is on <code>lower(email)</code>, so a difference in case does not fool it. And since it is partial, it is also smaller: it contains only the active accounts. Note that a declared <code>UNIQUE</code> constraint (<code>ALTER TABLE … ADD UNIQUE</code>) accepts neither <code>WHERE</code> nor expressions; you have to use <code>CREATE UNIQUE INDEX</code>. The practical difference: a partial unique index cannot be the target of an FK, and for <code>ON CONFLICT</code> you need to repeat the predicate (<code>ON CONFLICT (lower(email)) WHERE excluido_em IS NULL</code>).</p>"
+ },
+ "c12-6/6:text": {
+  "src": "526a0b5e08cc",
+  "en": "Hiding the deleted rows"
+ },
+ "c12-6/7:html": {
+  "src": "5002cf4db709",
+  "en": "<p>Every query has to remember the <code>WHERE excluido_em IS NULL</code>. A view centralizes the filter:</p>"
+ },
+ "c12-6/8:title": {
+  "src": "9ca0b3c134b9",
+  "en": "The view of active accounts"
+ },
+ "c12-6/8:sql": {
+  "src": "bdaec56dfcc7",
+  "en": "SELECT * FROM contas_ativas ORDER BY id;\n\n-- simple views are updatable: the UPDATE goes through to the table\nUPDATE contas_ativas SET nome = 'Bruno L.' WHERE id = 2;\n-- ... but it only sees active rows: account 3 (deleted) is not updated\nUPDATE contas_ativas SET nome = 'fantasma' WHERE id = 3;\nSELECT id, nome, excluido_em FROM contas_usuario WHERE id IN (2, 3) ORDER BY id;"
+ },
+ "c12-6/9:html": {
+  "src": "23a3203f320f",
+  "en": "<p>The view is <em>automatically updatable</em> (one table, no aggregation): <code>UPDATE</code> and <code>DELETE</code> on it become operations on the table, restricted to the visible rows. With <code>WITH CHECK OPTION</code>, an <code>INSERT</code> or <code>UPDATE</code> through the view that would produce an invisible row is rejected. You can go further: rename the table to <code>contas_usuario_todas</code>, create the view with the old name and an <code>INSTEAD OF DELETE</code> rule/trigger that does the soft delete. The application does not even notice. The more robust alternative, which does not depend on every query using the right view, is Row Level Security, the subject of the security chapter.</p>"
+ },
+ "c12-6/10:text": {
+  "src": "d78b4611397c",
+  "en": "The FK problem"
+ },
+ "c12-6/11:html": {
+  "src": "deb83c292ce1",
+  "en": "<p>The FK still looks at the physical row, which still exists. Soft-deleting an account does nothing to its addresses:</p>"
+ },
+ "c12-6/12:title": {
+  "src": "3a09fff4a50d",
+  "en": "Children of a deleted account"
+ },
+ "c12-6/13:html": {
+  "src": "551e5f69beca",
+  "en": "<p>“Zombie” addresses: valid for the FK, invalid for the business. <code>ON DELETE CASCADE</code> does not help because there is no <code>DELETE</code>. The ways out: propagate the soft delete with a trigger (the addresses get their own <code>excluido_em</code>), or prevent the deletion while there are active children. That second case has a declarative implementation using the composite FK trick: the account exposes a generated column <code>ativa</code>, the children reference the pair <code>(id, ativa)</code> and accept only <code>ativa = true</code>:</p>"
+ },
+ "c12-6/14:title": {
+  "src": "4a038ae7bb1f",
+  "en": "An FK that prevents deleting an account with a card"
+ },
+ "c12-6/14:sql": {
+  "src": "5480bdd0d23f",
+  "en": "ALTER TABLE contas_usuario ADD COLUMN ativa boolean GENERATED ALWAYS AS (excluido_em IS NULL) STORED;\nALTER TABLE contas_usuario ADD CONSTRAINT contas_id_ativa UNIQUE (id, ativa);\n\nCREATE TABLE cartoes (\n  id          int PRIMARY KEY,\n  conta_id    int NOT NULL,\n  conta_ativa boolean NOT NULL DEFAULT true CHECK (conta_ativa),\n  final       text NOT NULL,\n  FOREIGN KEY (conta_id, conta_ativa) REFERENCES contas_usuario (id, ativa)\n);\nINSERT INTO cartoes (id, conta_id, final) VALUES (1, 6, '4242');\n\n-- soft-delete Elisa, who has a card: the FK blocks it\nUPDATE contas_usuario SET excluido_em = now() WHERE id = 6;"
+ },
+ "c12-6/15:html": {
+  "src": "e3543201746d",
+  "en": "<p>The <code>UPDATE</code> changes <code>excluido_em</code>, which changes the generated column <code>ativa</code>, which changes the key <code>(6, true)</code> to <code>(6, false)</code>, which the card references: the FK (with the default <code>NO ACTION</code>) rejects it with <code>23503</code>. Registering a card for a deleted account also fails, because <code>(id, true)</code> does not exist for it. The example ends in this error on purpose.</p>"
+ },
+ "c12-6/16:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-6/16:title": {
+  "src": "ee2d68540285",
+  "en": "Soft delete has a permanent cost"
+ },
+ "c12-6/16/0:html": {
+  "src": "ba6db7f716bf",
+  "en": "<p>The table only grows, and the dead rows share pages and indexes with the live ones (use partial indexes <code>WHERE excluido_em IS NULL</code> for the hot access paths). Every new query is a bug waiting for the forgotten <code>WHERE</code>. LGPD (Brazil's data protection law): “deleting” an account while keeping the name and email is not deletion; you still need a process that actually anonymizes or erases it. Before adopting soft delete everywhere, consider the alternative of <strong>moving to an archive table</strong> on <code>DELETE</code> (a trigger or a <code>WITH apagados AS (DELETE … RETURNING *) INSERT INTO arquivo SELECT * FROM apagados</code>): the main table keeps normal semantics, normal uniqueness, normal FKs.</p>"
+ },
+ "c12-6/17:title": {
+  "src": "02cab462a0c1",
+  "en": "Alternative: move to the archive on DELETE"
+ },
+ "c12-6/18:html": {
+  "src": "9cf7f309fb48",
+  "en": "<p>The result is empty: accounts 3 and 5 are deleted, but both have an address, and the <code>NOT EXISTS</code> protected both. Remove the <code>NOT EXISTS</code> condition and run it again to see the FK from <code>enderecos_usuario</code> block the <code>DELETE</code>. The point: with an archive, the FK works as an FK again.</p>"
+ },
+ "c12-6/19:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c12-6/19:title": {
+  "src": "73f2cc09087d",
+  "en": "Active email twice"
+ },
+ "c12-6/19:task": {
+  "src": "190eac64f0d8",
+  "en": "<p>Try to create a new account (<code>id = 8</code>) with the email <code>'Elisa@EXEMPLO.com'</code>. It must fail with <code>23505</code>, because Elisa already has an active account.</p>"
+ },
+ "c12-6/19:hints/0": {
+  "src": "8eccaec62a40",
+  "en": "Columns: <code>(id, email, nome)</code>."
+ },
+ "c12-6/19/x0:html": {
+  "src": "e306ebcde7e4",
+  "en": "<p>The index is on <code>lower(email)</code>, so case does not matter. If the email were <code>'diego@exemplo.com'</code>, the insert would go through: Diego's account is deleted and outside the partial index. An alternative to <code>lower()</code> is the <code>citext</code> type (also available here), which compares case-insensitively and makes the expression in the index unnecessary.</p>"
+ },
+ "c12-6/20:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c12-6/20:title": {
+  "src": "8260f88fa99c",
+  "en": "Addresses of active accounts"
+ },
+ "c12-6/20:task": {
+  "src": "b0731b3f1225",
+  "en": "<p>Count how many addresses each <strong>active</strong> account has, including active accounts with no address (with 0). Columns: <code>id</code>, <code>nome</code>, <code>enderecos</code>.</p>"
+ },
+ "c12-6/20:hints/0": {
+  "src": "d7c7c220e443",
+  "en": "Start from the <code>contas_ativas</code> view and do a <code>LEFT JOIN</code> with <code>enderecos_usuario</code>."
+ },
+ "c12-6/20/x0:html": {
+  "src": "a13ee6cfa40e",
+  "en": "<p>Starting from the view, deleted accounts never get in. The classic mistake is to start from <code>enderecos_usuario JOIN contas_usuario</code> and forget the filter: Carla's and Diego's zombie addresses get into the count. PostgreSQL expands the view in the plan (it becomes a subquery, which gets flattened), so there is no extra cost in using it.</p>"
+ },
+ "c12-6/21:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c12-6/21:title": {
+  "src": "6057f834f30c",
+  "en": "Undoing the deletion"
+ },
+ "c12-6/21:task": {
+  "src": "ce5fab2aec2f",
+  "en": "<p>Support wants to restore Carla's old account (<code>id = 3</code>) by clearing <code>excluido_em</code>. Write the <code>UPDATE</code>. It must fail with <code>23505</code>: explain to yourself why.</p>"
+ },
+ "c12-6/21:hints/0": {
+  "src": "808237f6108a",
+  "en": "Which active account already uses the same email, ignoring case?"
+ },
+ "c12-6/21/x0:html": {
+  "src": "ef8bd47f1342",
+  "en": "<p>On restore, account 3 goes back into the partial index with <code>lower(email) = 'carla@exemplo.com'</code>, which already belongs to account 4. This is a business decision that soft delete hides until someone clicks “restore”: merge the accounts, refuse, or restore with a different email. A good reason for the restore routine to exist in the system (and be tested) before it turns into a support ticket.</p>"
+ },
+ "c12-7:title": {
+  "src": "f666b7091db9",
+  "en": "Temporal data: validity, history and bitemporality"
+ },
+ "c12-7/0:html": {
+  "src": "01fc52f8b7b5",
+  "en": "<p>Many facts hold for a period: the list price from April 1 to August 15, the customer's address until they move, the salary from the raise onward. Storing only the current value loses the past; storing the value with a validity interval lets you ask “what was it like on a given date”. PostgreSQL has the right ingredients: <em>range</em> types (<code>tstzrange</code>, <code>daterange</code>), overlap and containment operators, exclusion constraints and, in PostgreSQL 18, temporal keys.</p>"
+ },
+ "c12-7/1:text": {
+  "src": "8fff8fd6fc2b",
+  "en": "Validity without overlap"
+ },
+ "c12-7/2:html": {
+  "src": "f27c61943d7d",
+  "en": "<p>In <code>precos_hist</code>, each row says “product X cost P during this interval”. The essential rule: two prices for the same product cannot be valid at the same time. PostgreSQL 18 expresses this directly in the primary key, with <code>WITHOUT OVERLAPS</code>:</p>"
+ },
+ "c12-7/3:title": {
+  "src": "6795beee0e2c",
+  "en": "Price history with a temporal key"
+ },
+ "c12-7/4:html": {
+  "src": "70cdc8b8b149",
+  "en": "<p>Look at the index method: <code>gist</code>. A temporal PK is, underneath, an exclusion constraint: “there can be no other row with an equal <code>produto_id</code> <em>and</em> an overlapping <code>vigencia</code>”. Equality in a GiST over integers comes from the <code>btree_gist</code> extension. The intervals are half-open (<code>[start, end)</code>), so a price that ends on April 1 and another that starts on April 1 do not overlap: the exact instant of the switch belongs only to the second.</p>",
+  "allow": "code"
+ },
+ "c12-7/5:title": {
+  "src": "9de984f68510",
+  "en": "Overlap rejected"
+ },
+ "c12-7/5:sql": {
+  "src": "11fab15f837a",
+  "en": "-- a notebook promotion in May, without closing the current price\nINSERT INTO precos_hist VALUES (1, 8499.00, '[2025-05-01 00:00-03, 2025-06-01 00:00-03)');"
+ },
+ "c12-7/6:html": {
+  "src": "dff3dfbf1f14",
+  "en": "<p><code>23P01</code> is <code>exclusion_violation</code>. Before PostgreSQL 18, and for richer rules, you write the exclusion constraint by hand, and it accepts any combination of commutative operators:</p>"
+ },
+ "c12-7/7:title": {
+  "src": "26b17c208fb2",
+  "en": "The classic form, with EXCLUDE"
+ },
+ "c12-7/8:html": {
+  "src": "9cabc45a9cb7",
+  "en": "<p>The <code>CHECK (NOT isempty(vigencia))</code> closes a hole: an empty range overlaps nothing and would get past any exclusion. The PK with <code>WITHOUT OVERLAPS</code> already rejects empty ranges on its own.</p>"
+ },
+ "c12-7/9:text": {
+  "src": "6e03a8ef019e",
+  "en": "“What was it like on a given date”"
+ },
+ "c12-7/10:html": {
+  "src": "c77b15e35522",
+  "en": "<p>The <em>as-of</em> query uses containment: <code>vigencia @&gt; instante</code>. And the temporal join matches each event with the version valid at its moment. For the products that have a history, compare the price charged in each sale with that day's list price:</p>"
+ },
+ "c12-7/11:title": {
+  "src": "8e4ead4e0c76",
+  "en": "List price valid at the time of each sale"
+ },
+ "c12-7/11:sql": {
+  "src": "9c0e09656a8b",
+  "en": "-- prices on May 15\nSELECT produto_id, preco FROM precos_hist WHERE vigencia @> timestamptz '2025-05-15 12:00-03' ORDER BY produto_id;\n\n-- each item sold against the list price on the day of the sale\nSELECT p.id AS pedido, p.criado_em::date AS dia, i.produto_id, h.preco AS tabela_no_dia, i.preco_unitario\nFROM itens_pedido i\nJOIN pedidos p     ON p.id = i.pedido_id\nJOIN precos_hist h ON h.produto_id = i.produto_id AND h.vigencia @> p.criado_em\nWHERE i.produto_id IN (1, 4)\nORDER BY p.criado_em\nLIMIT 8;"
+ },
+ "c12-7/12:html": {
+  "src": "405ab1474bc3",
+  "en": "<p>The temporal join only works if coverage is complete: an order placed at an instant with no valid price disappears from the <code>JOIN</code>. Checking for gaps is a useful query on its own: with <code>range_agg(vigencia)</code> per product you get a <em>multirange</em>, and if it has more than one interval there is a hole.</p>"
+ },
+ "c12-7/13:text": {
+  "src": "0a969aa301aa",
+  "en": "Temporal FK (PostgreSQL 18)"
+ },
+ "c12-7/14:html": {
+  "src": "da85c9e1aac4",
+  "en": "<p>PostgreSQL 18 also brought temporal FKs: the referencing row must be <strong>covered</strong> by the referenced table for its whole period. A storefront campaign can only exist while the product has a defined price:</p>"
+ },
+ "c12-7/15:title": {
+  "src": "b9634edbcca6",
+  "en": "FOREIGN KEY ... PERIOD"
+ },
+ "c12-7/15:sql": {
+  "src": "ad0ed10a5ab4",
+  "en": "CREATE TABLE vitrine (\n  produto_id int NOT NULL,\n  periodo    tstzrange NOT NULL,\n  FOREIGN KEY (produto_id, PERIOD periodo) REFERENCES precos_hist (produto_id, PERIOD vigencia)\n);\n-- covered: March to September spans three validity periods of product 1, with no gap\nINSERT INTO vitrine VALUES (1, '[2025-03-01 00:00-03, 2025-09-01 00:00-03)');\n-- not covered: the history starts in 2025\nINSERT INTO vitrine VALUES (4, '[2024-12-01 00:00-03, 2025-02-01 00:00-03)');"
+ },
+ "c12-7/16:html": {
+  "src": "a506038cde52",
+  "en": "<p>The first insert goes through, even though it spans three price rows: the rule is that the <em>union</em> of the validity periods covers the period. The second fails because December 2024 is not covered. Doing this by hand used to require a trigger with <code>range_agg</code> and care about concurrency. What PostgreSQL 18 still does not have is SQL:2011's <code>UPDATE … FOR PORTION OF</code> (updating only part of the period, splitting the row); “change the price starting tomorrow” is still two statements: close the current validity period and open the new one.</p>"
+ },
+ "c12-7/17:text": {
+  "src": "49700cb392cf",
+  "en": "History table"
+ },
+ "c12-7/18:html": {
+  "src": "0ba99d64307b",
+  "en": "<p>When the main table should stay simple (one row per entity, the current value), the past goes into a history table fed by a trigger. Each old version is written with the interval during which it was the current version:</p>"
+ },
+ "c12-7/19:title": {
+  "src": "8a2deba8bd4a",
+  "en": "History by trigger and the now() pitfall"
+ },
+ "c12-7/20:html": {
+  "src": "2e9f7d2f12df",
+  "en": "<p>The two old versions ended up with an <code>empty</code> interval. The reason: <code>now()</code> is the <strong>start of the transaction</strong>, constant throughout it, and the example runs entirely in one transaction. A half-open interval from <code>now()</code> to <code>now()</code> is empty. In production this happens every time a transaction changes the same row twice. The options: accept it (the transaction is atomic, the intermediate versions were never visible to anyone, and discarding empty ranges is correct), or use <code>clock_timestamp()</code>, which advances within the transaction but records instants that no other session saw. For <em>transaction</em> history (what the database knew), <code>now()</code> is the right one, and the empty versions can be discarded in the trigger.</p>"
+ },
+ "c12-7/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c12-7/21:question": {
+  "src": "08b5199d6067",
+  "en": "A history trigger writes <code>tstzrange(OLD.desde, now())</code>. A job updates the same row three times within one transaction. What ends up in the history?"
+ },
+ "c12-7/21:why": {
+  "src": "f06238cd8554",
+  "en": "<p><code>now()</code>, <code>current_timestamp</code> and <code>transaction_timestamp()</code> return the start of the transaction. <code>tstzrange(x, x)</code> with <code>[)</code> bounds is the empty range, valid and without error. <code>statement_timestamp()</code> changes with each statement and <code>clock_timestamp()</code> with each call.</p>"
+ },
+ "c12-7/21:options/0": {
+  "src": "fdf144bddc88",
+  "en": "Three versions with intervals of milliseconds between the <code>UPDATE</code>s."
+ },
+ "c12-7/21:options/1": {
+  "src": "d72477568417",
+  "en": "Versions with an empty interval: <code>now()</code> is the same throughout the transaction."
+ },
+ "c12-7/21:options/2": {
+  "src": "3ad0f339f36c",
+  "en": "An error: <code>tstzrange</code> rejects a start equal to the end."
+ },
+ "c12-7/21:options/3": {
+  "src": "655baa4bd7cf",
+  "en": "Only the last version, because PostgreSQL merges the UPDATEs."
+ },
+ "c12-7/22:text": {
+  "src": "228c25edb0fc",
+  "en": "Bitemporality"
+ },
+ "c12-7/23:html": {
+  "src": "31d2f1c4e2ed",
+  "en": "<p>There are two different times at play. <strong>Valid time</strong> is when the fact holds in the world: the salary of 13,200 holds since February 1. <strong>Transaction time</strong> is when the database came to believe it: the raise was only recorded on March 10, retroactively. A bitemporal table stores both, and answers questions such as “what did the February payroll say when it was closed?”, essential in accounting, payroll and regulatory auditing.</p>"
+ },
+ "c12-7/24:title": {
+  "src": "3e15b2b8be55",
+  "en": "Two dimensions of time"
+ },
+ "c12-7/24:sql": {
+  "src": "cd334ce381d3",
+  "en": "SELECT salario, valido, registrado FROM salarios_bitemporal ORDER BY lower(registrado), lower(valido);\n\n-- on Feb 20, what did the database say about the salary valid on Feb 15?\nSELECT salario AS dizia_em_20_02 FROM salarios_bitemporal\nWHERE funcionario_id = 8 AND valido @> date '2025-02-15' AND registrado @> timestamptz '2025-02-20 12:00-03';\n\n-- and today (record still open), about the same date?\nSELECT salario AS diz_hoje FROM salarios_bitemporal\nWHERE funcionario_id = 8 AND valido @> date '2025-02-15' AND upper_inf(registrado);"
+ },
+ "c12-7/25:html": {
+  "src": "1f2a44376ed0",
+  "en": "<p>The March 10 correction did not delete anything: it <em>closed</em> the old record (“from Jan 5 to Mar 10, we believed in 12,500 since Jan 1”) and opened two new ones. The exclusion constraint has three parts: same employee, overlapping validity and overlapping records cannot coexist. In other words, at each instant of transaction time, the valid-time timeline has no conflict. It is more work on every write; in exchange, no question about the past goes unanswered.</p>"
+ },
+ "c12-7/26:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c12-7/26:title": {
+  "src": "452d0d8cd377",
+  "en": "The mouse's price in May"
+ },
+ "c12-7/26:task": {
+  "src": "cdbc15ed898f",
+  "en": "<p>What was the list price of product 4 (mouse) at the instant <code>2025-05-15 12:00-03</code>, according to <code>precos_hist</code>? One column, <code>preco</code>.</p>"
+ },
+ "c12-7/26/x0:html": {
+  "src": "b6bec6a30e11",
+  "en": "<p>It was the May promotion, 119.90. The temporal PK guarantees that this query never returns two rows. And it is served by the PK's own GiST index, which supports <code>=</code> on <code>produto_id</code> (via <code>btree_gist</code>) and <code>@&gt;</code> on the range.</p>"
+ },
+ "c12-7/27:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c12-7/27:title": {
+  "src": "c1c86e20b1bc",
+  "en": "Two prices at the same time"
+ },
+ "c12-7/27:task": {
+  "src": "b4875decb8f8",
+  "en": "<p>Try to record for product 23 a price of 249.00 valid from <code>2025-06-15 00:00-03</code> to <code>2025-07-15 00:00-03</code>, without touching the existing validity periods. The insert must fail with <code>23P01</code>.</p>"
+ },
+ "c12-7/27:hints/0": {
+  "src": "2800b8a0b61f",
+  "en": "The interval spans the July 1 price change."
+ },
+ "c12-7/27/x0:html": {
+  "src": "8f092f120803",
+  "en": "<p>The new interval overlaps both validity periods of product 23. To insert a promotion “on top of” an existing price, without <code>FOR PORTION OF</code>, you split the affected validity period into pieces: shorten the previous one, insert the promotion and reinsert the remainder. It is worth wrapping this in a function, because every place that does it by hand will get an edge wrong.</p>"
+ },
+ "c12-7/28:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c12-7/28:title": {
+  "src": "d06ea084420c",
+  "en": "New price starting in October"
+ },
+ "c12-7/28:task": {
+  "src": "c185afb44b77",
+  "en": "<p>Book 23 now costs 279.00 starting at <code>2025-10-01 00:00-03</code>, indefinitely. Close the current validity period (the one with no end) at that instant and insert the new one.</p>"
+ },
+ "c12-7/28:hints/0": {
+  "src": "a065b6f8b3d7",
+  "en": "The current validity period is the one with <code>upper_inf(vigencia)</code>. Rewrite it with <code>tstzrange(lower(vigencia), '2025-10-01 00:00-03')</code>."
+ },
+ "c12-7/28:hints/1": {
+  "src": "f00a1c15c6dc",
+  "en": "Order matters: if you insert the new one before closing the old one, the temporal PK rejects it."
+ },
+ "c12-7/28/x0:html": {
+  "src": "2e587a5259fb",
+  "en": "<p><code>tstzrange(a, b)</code> uses <code>[)</code> bounds by default, which is what you want for contiguous validity periods. With two transactions doing this at the same time for the same product, the temporal PK guarantees that at most one manages to insert the open-ended period; the other gets <code>23P01</code> and should retry with the updated data.</p>"
+ },
+ "c12-7/29:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c12-7/29:title": {
+  "src": "ba06b2586068",
+  "en": "The March payroll and today's"
+ },
+ "c12-7/29:task": {
+  "src": "05552448ceb4",
+  "en": "<p>For the reference dates <code>2025-01-20</code> and <code>2025-02-20</code> (valid time), show employee 8's salary according to what the database recorded at <code>2025-03-01 12:00-03</code> and according to the current record (open transaction time). Columns: <code>data_ref</code>, <code>em_marco</code>, <code>hoje</code>.</p>"
+ },
+ "c12-7/29:hints/0": {
+  "src": "3914360accee",
+  "en": "Generate the two dates with <code>VALUES</code> and use two scalar subqueries per date."
+ },
+ "c12-7/29:hints/1": {
+  "src": "d518ed1cc8eb",
+  "en": "“Current record”: <code>upper_inf(registrado)</code>."
+ },
+ "c12-7/29/x0:html": {
+  "src": "2ac51921ce43",
+  "en": "<p>For Jan 20 the two views agree (12,500). For Feb 20, the payroll someone ran on March 1 showed 12,500, and the current view shows 13,200: the difference is exactly the back pay owed. Without the transaction dimension, the table could only answer the second column, and nobody could explain why the February pay stub came out with a different amount.</p>"
+ },
+ "c12-8:title": {
+  "src": "437ca7ee46f7",
+  "en": "Multi-tenancy"
+ },
+ "c12-8/0:html": {
+  "src": "d3c6e0f04b9b",
+  "en": "<p>A SaaS serves many customers (tenants) with the same code. Three data arrangements are common:</p>"
+ },
+ "c12-8/1:head/1": {
+  "src": "ae4015a81934",
+  "en": "<code>tenant_id</code> column"
+ },
+ "c12-8/1:head/2": {
+  "src": "5080ad6bcbf3",
+  "en": "Schema per tenant"
+ },
+ "c12-8/1:head/3": {
+  "src": "b8132fe82550",
+  "en": "Database per tenant"
+ },
+ "c12-8/1:rows/0/0": {
+  "src": "5976f1780007",
+  "en": "Isolation"
+ },
+ "c12-8/1:rows/0/1": {
+  "src": "7d754c6fe688",
+  "en": "logical: depends on every query filtering (or on RLS)"
+ },
+ "c12-8/1:rows/0/2": {
+  "src": "18d730bd1cc3",
+  "en": "via <code>search_path</code>; a configuration error mixes them"
+ },
+ "c12-8/1:rows/0/3": {
+  "src": "8f63b10e920f",
+  "en": "physical; separate connections"
+ },
+ "c12-8/1:rows/1/0": {
+  "src": "a4a50071525d",
+  "en": "Scale in number of tenants"
+ },
+ "c12-8/1:rows/1/1": {
+  "src": "61574ab20de7",
+  "en": "millions"
+ },
+ "c12-8/1:rows/1/2": {
+  "src": "fe01c3e13768",
+  "en": "hundreds to a few thousand (the catalog grows by tables × tenants)"
+ },
+ "c12-8/1:rows/1/3": {
+  "src": "d60e6be9b81e",
+  "en": "tens to hundreds per server"
+ },
+ "c12-8/1:rows/2/0": {
+  "src": "8b41a3b32b3e",
+  "en": "Migrations"
+ },
+ "c12-8/1:rows/2/1": {
+  "src": "44710d6b8ec8",
+  "en": "one"
+ },
+ "c12-8/1:rows/2/2": {
+  "src": "816bac467a47",
+  "en": "one per schema"
+ },
+ "c12-8/1:rows/2/3": {
+  "src": "706133881dcf",
+  "en": "one per database"
+ },
+ "c12-8/1:rows/3/0": {
+  "src": "ba123d44b4cb",
+  "en": "Cross-tenant queries"
+ },
+ "c12-8/1:rows/3/1": {
+  "src": "73e1f82c62a1",
+  "en": "trivial"
+ },
+ "c12-8/1:rows/3/2": {
+  "src": "0850afc78118",
+  "en": "possible, verbose"
+ },
+ "c12-8/1:rows/3/3": {
+  "src": "a6794baecf0d",
+  "en": "require FDW or ETL"
+ },
+ "c12-8/1:rows/4/0": {
+  "src": "b2da350d4b5c",
+  "en": "Backup/restore of one tenant"
+ },
+ "c12-8/1:rows/4/1": {
+  "src": "adebb717c68b",
+  "en": "hard (filter by tenant)"
+ },
+ "c12-8/1:rows/4/3": {
+  "src": "f2fc8123700c",
+  "en": "trivial"
+ },
+ "c12-8/1:rows/5/0": {
+  "src": "c18b1e5f0a83",
+  "en": "Noisy neighbor"
+ },
+ "c12-8/1:rows/5/1": {
+  "src": "85668f2179cf",
+  "en": "shares everything"
+ },
+ "c12-8/1:rows/5/2": {
+  "src": "85668f2179cf",
+  "en": "shares everything"
+ },
+ "c12-8/1:rows/5/3": {
+  "src": "eb65743226f5",
+  "en": "shares the server"
+ },
+ "c12-8/2:text": {
+  "src": "e82711c5b2f9",
+  "en": "tenant_id column and composite FKs"
+ },
+ "c12-8/3:html": {
+  "src": "a2964ce06a56",
+  "en": "<p>In the column model, the pitfall is the cross reference: an order from tenant 1 pointing to a customer from tenant 2. If the FK is just <code>cliente_id → clientes(id)</code>, the database has no way of knowing that the tenants must match. The solution is to include <code>tenant_id</code> in the PK of every table and in <strong>every</strong> FK:</p>"
+ },
+ "c12-8/4:title": {
+  "src": "80caff509aa9",
+  "en": "Keys with a tenant"
+ },
+ "c12-8/5:html": {
+  "src": "9f8aaaf6a7c4",
+  "en": "<p>Customer ids repeat across tenants (each store has its own customer 1), which is natural when the PK is <code>(tenant_id, id)</code>. Elisa is customer 3 of Loja Brisa. An order from Loja Aurora pointing to her cannot exist:</p>"
+ },
+ "c12-8/6:title": {
+  "src": "886e3c58f29e",
+  "en": "Cross reference between tenants"
+ },
+ "c12-8/7:html": {
+  "src": "78078b6128cb",
+  "en": "<p>Compare with the design in which the id is global and the FK ignores the tenant. It accepts the cross reference without complaint, and the leak only shows up when someone runs the audit:</p>"
+ },
+ "c12-8/8:title": {
+  "src": "59b2a68559e3",
+  "en": "Without the tenant in the FK, the leak gets through"
+ },
+ "c12-8/8:sql": {
+  "src": "4537ede805eb",
+  "en": "CREATE TABLE r_clientes (id int PRIMARY KEY, tenant_id int NOT NULL, nome text NOT NULL);\nCREATE TABLE r_pedidos  (id int PRIMARY KEY, tenant_id int NOT NULL, cliente_id int NOT NULL REFERENCES r_clientes);\nINSERT INTO r_clientes VALUES (1, 1, 'Ana'), (2, 2, 'Carla');\nINSERT INTO r_pedidos  VALUES (10, 1, 1), (11, 1, 2);   -- order 11 belongs to Aurora, Carla belongs to Brisa\n\nSELECT p.id AS pedido, p.tenant_id AS tenant_do_pedido, c.nome, c.tenant_id AS tenant_do_cliente\nFROM r_pedidos p JOIN r_clientes c ON c.id = p.cliente_id\nWHERE p.tenant_id <> c.tenant_id;"
+ },
+ "c12-8/9:html": {
+  "src": "6a339043e80b",
+  "en": "<p>The composite FK has good side effects. The PK indexes start with <code>tenant_id</code>, which is exactly the filter of every query the application runs. Partitioning by tenant (or moving a large tenant to another server, with tools such as Citus) becomes natural, because every table has the same distribution key and joins always stay within the tenant. And the cost is small: one more column in each FK and in each index.</p>"
+ },
+ "c12-8/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-8/10:title": {
+  "src": "ce122bf41e09",
+  "en": "Filtering by tenant in every query"
+ },
+ "c12-8/10/0:html": {
+  "src": "2ef4bf91cab0",
+  "en": "<p>The composite FK prevents mixed data, but it does not prevent mixed <em>reads</em>: a <code>SELECT * FROM mt_pedidos WHERE id = 100</code> without the tenant returns order 100 from every store. Defense in depth is Row Level Security, with the tenant in a session variable (<code>current_setting('app.tenant_id')</code>) and policies on every table. The security chapter goes deeper into RLS, including the pitfalls with connection pools and with the table owner.</p>"
+ },
+ "c12-8/11:text": {
+  "src": "5080ad6bcbf3",
+  "en": "Schema per tenant"
+ },
+ "c12-8/12:html": {
+  "src": "a836056e7b64",
+  "en": "<p>Each tenant gets a schema with the same set of tables, and the application picks the tenant by setting <code>search_path</code> at the start of each request (or transaction):</p>"
+ },
+ "c12-8/13:title": {
+  "src": "d3d87a83c19f",
+  "en": "Schemas and search_path"
+ },
+ "c12-8/14:html": {
+  "src": "767aace70379",
+  "en": "<p>Isolation comes for free in queries, and FKs between tables in the same schema do not need <code>tenant_id</code>. The costs show up at scale: every table of every tenant is an entry in <code>pg_class</code>, with its indexes, sequences and files on disk; with 5 thousand tenants and 80 tables, that is hundreds of thousands of relations, the catalog gets large, autovacuum has a lot to go through, and every migration has to run 5 thousand times (and fail partway through one of them). And with a connection pool in transaction mode (PgBouncer), a <code>SET search_path</code> outside a transaction leaks into the next request that gets the connection: use <code>SET LOCAL</code> inside the transaction.</p>"
+ },
+ "c12-8/15:text": {
+  "src": "b8132fe82550",
+  "en": "Database per tenant"
+ },
+ "c12-8/16:html": {
+  "src": "56e52fb68197",
+  "en": "<p>Maximum isolation, at the cost of one connection (or one pool) per database. The application routes:</p>"
+ },
+ "c12-8/17:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c12-8/17:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c12-8/17:text": {
+  "src": "e37b17ce43b0",
+  "en": "// One pool per tenant, created on demand. Each pool keeps connections open:\n// 300 tenants x 5 connections = 1500 connections on the server. Use PgBouncer or cap the pool.\nconst pools = new Map<string, Pool>();\n\nfunction poolDoTenant(tenant: string): Pool {\n  let p = pools.get(tenant);\n  if (!p) {\n    p = new Pool({ host: 'db.interno', database: `loja_${tenant}`, max: 5 });\n    pools.set(tenant, p);\n  }\n  return p;\n}"
+ },
+ "c12-8/18:html": {
+  "src": "5e2573192d0c",
+  "en": "<p>It is the right choice when tenants are few and large, or when contracts and regulation demand physical isolation (a customer's data on a dedicated server, an encryption key per customer, independent restores).</p>"
+ },
+ "c12-8/19:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c12-8/19:title": {
+  "src": "980484831ec2",
+  "en": "Moving an order to another store"
+ },
+ "c12-8/19:task": {
+  "src": "e39ae0dae8de",
+  "en": "<p>Someone tries to transfer order 100 from Loja Brisa (<code>tenant_id = 2</code>) to Loja Aurora, renumbering it to 200: <code>tenant_id</code> becomes 1 and <code>id</code> becomes 200, keeping the <code>cliente_id</code>. Write this <code>UPDATE</code>. It must fail with <code>23503</code>.</p>"
+ },
+ "c12-8/19:hints/0": {
+  "src": "298c12d14117",
+  "en": "Brisa's order 100 belongs to Elisa, customer 3. Is there a customer 3 at Aurora?"
+ },
+ "c12-8/19/x0:html": {
+  "src": "6bbb43d960bb",
+  "en": "<p>The composite FK looks for <code>(1, 3)</code> in <code>mt_clientes</code> and does not find it. Now the pitfall: do the same with Brisa's order 101, which belongs to customer 1 (Carla). The <code>UPDATE</code> goes through, and the order now belongs to <em>Ana</em>, Aurora's customer 1. With per-tenant ids, the composite FK prevents references to nothing, but it does not prevent an id from “landing” on a customer with the same id in another tenant. That is why moving data between tenants should never be an <code>UPDATE</code> of <code>tenant_id</code>, and why many systems use globally unique ids even with the composite key.</p>"
+ },
+ "c12-8/20:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c12-8/20:title": {
+  "src": "398bed098175",
+  "en": "Order items with a tenant"
+ },
+ "c12-8/20:task": {
+  "src": "7bac23d350ee",
+  "en": "<p>Create the <code>mt_itens</code> table with <code>tenant_id int</code>, <code>pedido_id int</code>, <code>produto text</code> and <code>quantidade int</code> (all <code>NOT NULL</code>, positive quantity), PK <code>(tenant_id, pedido_id, produto)</code> and an FK that guarantees the order belongs to the same tenant.</p>"
+ },
+ "c12-8/20:hints/0": {
+  "src": "43c7e5ca2b75",
+  "en": "The FK references the PK of <code>mt_pedidos</code>, which is <code>(tenant_id, id)</code>."
+ },
+ "c12-8/20/x0:html": {
+  "src": "4482cdfd6bec",
+  "en": "<p>A separate FK <code>tenant_id → tenants(id)</code> on <code>mt_itens</code> would be redundant: the tenant is already guaranteed by the composite FK to <code>mt_pedidos</code>, which in turn references <code>tenants</code>. The PK index, which starts with <code>(tenant_id, pedido_id)</code>, also serves the FK (PostgreSQL does not create an index on the referencing side by itself, and without one every <code>DELETE</code> on <code>mt_pedidos</code> would scan <code>mt_itens</code>).</p>"
+ },
+ "c12-8/21:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c12-8/21:title": {
+  "src": "5d05ccbbcd1d",
+  "en": "Revenue per store"
+ },
+ "c12-8/21:task": {
+  "src": "4b0aeafc821c",
+  "en": "<p>Show, for each tenant (including a tenant with no orders, if any), the name, the number of orders and the total billed (0 when there are no orders). Columns: <code>tenant</code>, <code>pedidos</code>, <code>total</code>.</p>"
+ },
+ "c12-8/21:hints/0": {
+  "src": "c26764dd183b",
+  "en": "<code>LEFT JOIN</code> from <code>tenants</code> to <code>mt_pedidos</code>, <code>coalesce(sum(...), 0)</code>."
+ },
+ "c12-8/21/x0:html": {
+  "src": "dc59939aa934",
+  "en": "<p>Cross-tenant queries like this one (the company's internal dashboard) are the strong point of the column model. In the schema-per-tenant model, the same question would require a dynamically generated <code>UNION ALL</code> over every schema; in the database-per-tenant model, one query per database and the aggregation in the application.</p>"
+ },
+ "c12-9:title": {
+  "src": "0bb126d6854b",
+  "en": "State machines"
+ },
+ "c12-9/0:html": {
+  "src": "407e80006d43",
+  "en": "<p>An order's status does not change arbitrarily: pending becomes paid or canceled, paid becomes shipped or canceled, shipped becomes delivered. A <code>CHECK (status IN (…))</code>, like the one on the <code>pedidos</code> table, guarantees that the value is one of the states, but not that the <em>transition</em> is valid:</p>"
+ },
+ "c12-9/1:title": {
+  "src": "3dfc9cb20c94",
+  "en": "CHECK does not protect transitions"
+ },
+ "c12-9/1:sql": {
+  "src": "1cd8a27ee222",
+  "en": "-- a delivered order goes back to pending: the CHECK accepts it\nUPDATE pedidos SET status = 'pendente' WHERE id = 1 AND status = 'entregue' RETURNING id, status;"
+ },
+ "c12-9/2:html": {
+  "src": "f2ebeed5ad90",
+  "en": "<p>For the database to enforce the transitions, they have to be data. In <code>transicoes_status</code> each row is an allowed edge of the graph, and a trigger on <code>sm_pedidos</code> refuses any status change that is not an edge:</p>"
+ },
+ "c12-9/3:title": {
+  "src": "76d65bb745c9",
+  "en": "The transition graph"
+ },
+ "c12-9/3:sql": {
+  "src": "c9e8a940ce25",
+  "en": "SELECT de, string_agg(para, ', ' ORDER BY para) AS pode_ir_para\nFROM transicoes_status GROUP BY de ORDER BY de;\n\n-- terminal states have no way out\nSELECT s.status FROM status_pedido s\nWHERE NOT EXISTS (SELECT 1 FROM transicoes_status t WHERE t.de = s.status);"
+ },
+ "c12-9/4:title": {
+  "src": "e6f59375ae42",
+  "en": "Valid and invalid transition"
+ },
+ "c12-9/4:sql": {
+  "src": "dcdcf5386c2e",
+  "en": "UPDATE sm_pedidos SET status = 'enviado' WHERE id = 2;     -- pago -> enviado: ok\nSELECT id, status FROM sm_pedidos WHERE id = 2;\nUPDATE sm_pedidos SET status = 'pendente' WHERE id = 4;    -- entregue -> pendente: refused"
+ },
+ "c12-9/5:html": {
+  "src": "0f5bbed6e962",
+  "en": "<p>The trigger raises the exception with <code>ERRCODE = 'check_violation'</code>, so the application receives the same SQLSTATE as a <code>CHECK</code> constraint (<code>23514</code>) and can handle it the same way. Having the transitions in a table has advantages beyond validation: the screen can ask “where can this order go?” with a <code>SELECT</code>, and changing the process (allowing returns after delivery) is an <code>INSERT</code>, not a deploy. The states table with the <code>terminal</code> column allows constraints such as “a terminal order cannot have its items changed”.</p>"
+ },
+ "c12-9/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-9/6:title": {
+  "src": "fa3e534a668b",
+  "en": "Transition validated against a stale read"
+ },
+ "c12-9/6/0:html": {
+  "src": "6ff466e80737",
+  "en": "<p>The trigger compares <code>OLD.status</code> with <code>NEW.status</code>, and <code>OLD</code> is the version the <code>UPDATE</code> actually locked, not the one the application read earlier. That is good. The risk is in the pattern “read the status in the application, decide, write the new status unconditionally”: two requests can read <code>pago</code> and write <code>enviado</code> and <code>cancelado</code>; the second one fails in the trigger (<code>cancelado</code> from <code>enviado</code> is invalid) or, worse, gets through if the transition exists. Write the transition as <code>UPDATE … SET status = 'cancelado' WHERE id = $1 AND status = 'pago'</code> and check the number of affected rows: zero means someone changed the state first.</p>"
+ },
+ "c12-9/7:text": {
+  "src": "90d77d037489",
+  "en": "State history"
+ },
+ "c12-9/8:html": {
+  "src": "282bfca3d8ff",
+  "en": "<p>With an events table (<code>sm_historico</code>: order, sequence, status), the current state is the last event, and auditing transitions becomes a query with <code>lag()</code>. You can even enforce the transitions fully declaratively, with no trigger, by chaining each event to the previous one with an FK:</p>"
+ },
+ "c12-9/9:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c12-9/9:title": {
+  "src": "a4ad076909f8",
+  "en": "Transitions enforced by constraints alone"
+ },
+ "c12-9/9/0:html": {
+  "src": "0d6fd4252f6e",
+  "en": "<p>Each event stores <code>de</code> and <code>para</code>. An FK <code>(de, para) → transicoes_status</code> guarantees that the edge exists. A second FK, <code>(pedido_id, seq - 1, de) → eventos (pedido_id, seq, para)</code>, guarantees that <code>de</code> is exactly the <code>para</code> of the previous event. Since an FK does not accept expressions, <code>seq - 1</code> becomes a generated column. On the first event, <code>de</code> is NULL and the FK (with <code>MATCH SIMPLE</code>, the default) does not apply.</p>"
+ },
+ "c12-9/10:title": {
+  "src": "5501c5a703e4",
+  "en": "Events chained by FK"
+ },
+ "c12-9/10:sql": {
+  "src": "c2f3c5afebeb",
+  "en": "CREATE TABLE eventos_status (\n  pedido_id    int  NOT NULL,\n  seq          int  NOT NULL CHECK (seq >= 1),\n  de           text,\n  para         text NOT NULL,\n  seq_anterior int  GENERATED ALWAYS AS (seq - 1) STORED,\n  PRIMARY KEY (pedido_id, seq),\n  UNIQUE (pedido_id, seq, para),\n  FOREIGN KEY (de, para) REFERENCES transicoes_status (de, para),\n  FOREIGN KEY (pedido_id, seq_anterior, de) REFERENCES eventos_status (pedido_id, seq, para),\n  CHECK ((seq = 1) = (de IS NULL)),\n  CHECK (seq > 1 OR para = 'pendente')\n);\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 1, NULL, 'pendente'), (1, 2, 'pendente', 'pago');\nSAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pendente', 'cancelado'); -- de does not match the previous event\nROLLBACK TO SAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pago', 'entregue');      -- edge does not exist\nROLLBACK TO SAVEPOINT s;\nINSERT INTO eventos_status (pedido_id, seq, de, para) VALUES (1, 3, 'pago', 'enviado');       -- ok\nSELECT pedido_id, seq, de, para FROM eventos_status ORDER BY seq;"
+ },
+ "c12-9/11:html": {
+  "src": "d2d875f4975f",
+  "en": "<p>The two invalid inserts fail with <code>23503</code>, each on a different FK (read the constraint name in the message). The PK <code>(pedido_id, seq)</code> also prevents two concurrent transactions from writing event 3 at the same time: the second gets <code>23505</code>. It is a demanding design, but the database enforces the whole state machine, including against writes that do not go through the application.</p>"
+ },
+ "c12-9/12:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c12-9/12:title": {
+  "src": "5ba8f8672479",
+  "en": "Invalid transitions in the history"
+ },
+ "c12-9/12:task": {
+  "src": "3fb2fc78d23f",
+  "en": "<p>In <code>sm_historico</code> (written before any validation existed), find the transitions that are not in <code>transicoes_status</code>. Columns: <code>pedido_id</code>, <code>de</code>, <code>para</code>.</p>"
+ },
+ "c12-9/12:hints/0": {
+  "src": "7b9fdbb0cca6",
+  "en": "For each event, the previous state is <code>lag(status) OVER (PARTITION BY pedido_id ORDER BY seq)</code>."
+ },
+ "c12-9/12:hints/1": {
+  "src": "4a42d1c05a95",
+  "en": "Discard the first event of each order (<code>de IS NULL</code>) and do an anti-join with <code>transicoes_status</code>."
+ },
+ "c12-9/12/x0:html": {
+  "src": "ec02cf8d8724",
+  "en": "<p>Order 3 skipped payment (pendente → enviado) and order 4 was canceled after being delivered. This is the query you run before turning on validation in a system that already has history: each row here is a case the business has to decide (fix the history, or add the transition because it is legitimate, like a return).</p>"
+ },
+ "c12-9/13:num": {
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
+ },
+ "c12-9/13:title": {
+  "src": "c24a6e54a0f5",
+  "en": "Canceling what has already shipped"
+ },
+ "c12-9/13:task": {
+  "src": "38ec4f440992",
+  "en": "<p>Order 3 in <code>sm_pedidos</code> is <code>enviado</code>. Try to cancel it. The trigger must refuse with <code>23514</code>.</p>"
+ },
+ "c12-9/13:hints/0": {
+  "src": "9b8a1cf92e4c",
+  "en": "An <code>UPDATE</code> of <code>status</code>."
+ },
+ "c12-9/13/x0:html": {
+  "src": "ed9f9aa71492",
+  "en": "<p>According to the graph, <code>cancelado</code> is only reachable from <code>pendente</code> or <code>pago</code>. If the business decides that a shipped order can be canceled (with a pickup), the fix is an <code>INSERT INTO transicoes_status VALUES ('enviado', 'cancelado')</code>, without touching the code.</p>"
+ },
+ "c12-9/14:num": {
+  "src": "61cba2ad62bf",
+  "en": "Exercise 28"
+ },
+ "c12-9/14:title": {
+  "src": "26319dc86c42",
+  "en": "Reachable states"
+ },
+ "c12-9/14:task": {
+  "src": "1b9f23342174",
+  "en": "<p>Using <code>transicoes_status</code>, list every state reachable from <code>'pago'</code> through one or more transitions (not including <code>'pago'</code> itself, unless there is a cycle that leads back to it). Column: <code>status</code>.</p>"
+ },
+ "c12-9/14:hints/0": {
+  "src": "479680066348",
+  "en": "Recursive CTE over the graph: the anchor is the edges leaving <code>'pago'</code>."
+ },
+ "c12-9/14:hints/1": {
+  "src": "1489a17e0747",
+  "en": "Use <code>UNION</code> (not <code>UNION ALL</code>) so the recursion stops even if there are cycles."
+ },
+ "c12-9/14/x0:html": {
+  "src": "cc92bd8c70b4",
+  "en": "<p>With <code>UNION</code>, each state enters once and the recursion ends when there is no new state, even in a graph with cycles (a return transition from <code>entregue</code> to <code>pago</code>, for example). With <code>UNION ALL</code> and a cycle, the query would not end. It is the same technique for reachability search in any graph stored as an edge list.</p>"
+ },
+ "c12-10:title": {
+  "src": "44ef4607e59a",
+  "en": "Money"
+ },
+ "c12-10/0:html": {
+  "src": "034eb2ff3c5a",
+  "en": "<p>Money requires exact arithmetic in decimal. <code>float</code>/<code>double precision</code> are binary: 0.10 has no exact representation in base 2, and the error shows up in sums, comparisons and rounding.</p>"
+ },
+ "c12-10/1:title": {
+  "src": "f9efd2edc9c4",
+  "en": "Float gets it wrong, numeric does not"
+ },
+ "c12-10/2:html": {
+  "src": "c546d9ad3679",
+  "en": "<p>A thousand entries of 10 cents in <code>float8</code> do not add up to 100. On a statement, that is a cent that appears or vanishes depending on the order of the sum (floating-point addition is not even associative). PostgreSQL's <code>numeric</code> is arbitrary-precision decimal: exact for addition, subtraction and multiplication, slower than integers and floats (it is implemented in software, in base-10000 digits), and more than enough for monetary amounts.</p>"
+ },
+ "c12-10/3:text": {
+  "src": "a85b2a408fce",
+  "en": "Rounding"
+ },
+ "c12-10/4:html": {
+  "src": "6511ad4cd50e",
+  "en": "<p>Rounding is where the one-cent differences live. <code>round()</code> on <code>numeric</code> rounds half away from zero; on <code>float8</code> it follows the platform's rule, usually round half to even (“banker's” rounding). And a <code>numeric(10,2)</code> column silently rounds whatever you write to it:</p>"
+ },
+ "c12-10/5:title": {
+  "src": "24b482610d2d",
+  "en": "Rounding rules"
+ },
+ "c12-10/6:html": {
+  "src": "b4e66de4de6b",
+  "en": "<p>The three values were rounded to two decimal places on write, without warning. This is the defined behavior of <code>numeric(p, s)</code> (and a value that does not fit the precision raises error <code>22003</code>). Decide <em>where</em> to round: in general, store the precision the business rule defines (cents for amounts, more places for rates and for unit prices of fuel or exchange rates) and round once, at the point the rule says, never at every intermediate step.</p>"
+ },
+ "c12-10/7:text": {
+  "src": "80dc337b89d3",
+  "en": "Allocation: the parts must add up"
+ },
+ "c12-10/8:html": {
+  "src": "449b3a3704b8",
+  "en": "<p>Splitting 100.00 into 3 installments gives 33.33 + 33.33 + 33.33 = 99.99. The leftover cent has to go somewhere, by a deterministic rule. The most common rule: compute the floor in cents and distribute the cents left over, one per installment, starting with the first:</p>"
+ },
+ "c12-10/9:title": {
+  "src": "e4540092bee5",
+  "en": "Installments that add up to the total"
+ },
+ "c12-10/10:html": {
+  "src": "9cb73e3c84b3",
+  "en": "<p>For proportional allocation (a discount distributed among items according to each one's amount), the fair rule is the <em>largest remainder</em> method: each item gets the floor of its exact share in cents, and the missing cents go to the items with the largest discarded fractional part. Exercise 30 implements this with window functions.</p>"
+ },
+ "c12-10/11:text": {
+  "src": "9a737d090b59",
+  "en": "Cents in bigint"
+ },
+ "c12-10/12:html": {
+  "src": "3927eaabf572",
+  "en": "<p>The alternative to <code>numeric</code> is to store cents in a <code>bigint</code>. Integer arithmetic is exact, fast, and maps without loss to any language (in JavaScript, up to 2⁵³ with <code>number</code>, or <code>BigInt</code>; drivers such as <code>pg</code> return <code>numeric</code> as a string precisely because <code>number</code> cannot represent it). The cost: every division and every percentage needs explicit rounding, and the scale is implicit (cents? thousandths?). A currency column next to it makes the unit clear, since not every currency has 2 decimal places (the yen has 0, the Kuwaiti dinar has 3).</p>"
+ },
+ "c12-10/13:title": {
+  "src": "44ea554a296c",
+  "en": "Cents as an integer"
+ },
+ "c12-10/13:sql": {
+  "src": "217d6b8312c8",
+  "en": "SELECT 1999 AS preco_centavos,\n       1999 * 3 AS total_centavos,\n       to_char((1999 * 3) / 100.0, 'FM999G999D00') AS formatado,\n       (1999 * 15 + 50) / 100 AS quinze_por_cento_arredondado,  -- integer division truncates: add 50 to round\n       1999 * 15 / 100 AS quinze_por_cento_truncado;"
+ },
+ "c12-10/14:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-10/14:title": {
+  "src": "8fa781884bee",
+  "en": "The money type"
+ },
+ "c12-10/14/0:html": {
+  "src": "fa2dcb34a74c",
+  "en": "<p>PostgreSQL has a <code>money</code> type. Avoid it: its input and output format depends on <code>lc_monetary</code> (in this database, <code>en_US.UTF-8</code>, which shows <code>$</code> and separates thousands with a comma), so the same dump restored on a server with another locale changes meaning; it has a fixed scale defined by the locale, does not store the currency, and division and multiplication by non-integers round in unobvious ways. <code>numeric</code> with a currency column, or a <code>bigint</code> of minimal units, are the serious choices.</p>"
+ },
+ "c12-10/15:num": {
+  "src": "8c0688772ff6",
+  "en": "Exercise 29"
+ },
+ "c12-10/15:title": {
+  "src": "f493244bd53b",
+  "en": "A thousand reais in seven installments"
+ },
+ "c12-10/15:task": {
+  "src": "8c1c34ddb285",
+  "en": "<p>Split R$ 1,000.00 into 7 installments whose sum is exactly 1,000.00. Every installment gets the value truncated to cents, and the leftover cents go, one per installment, to the first ones. Columns: <code>parcela</code> (1 to 7) and <code>valor</code>, in installment order.</p>"
+ },
+ "c12-10/15:hints/0": {
+  "src": "94c31cdf591d",
+  "en": "<code>trunc(1000.00 / 7, 2)</code> gives the base value. How many cents are left over?"
+ },
+ "c12-10/15/x0:html": {
+  "src": "224f91476cb4",
+  "en": "<p>The base value is 142.85; seven times that is 999.95, 5 cents are left over, and installments 1 to 5 get 142.86. Sum the column to check. Sending the cent to the first or to the last installment is a business rule (some prefer the last, so the first installment is a “round” number in the ad); what matters is that the rule exists and is the same everywhere installments are computed.</p>"
+ },
+ "c12-10/16:num": {
+  "src": "b39a7b323191",
+  "en": "Exercise 30"
+ },
+ "c12-10/16:title": {
+  "src": "2fa8f3cf490a",
+  "en": "Discount allocated by largest remainder"
+ },
+ "c12-10/16:task": {
+  "src": "7e0dd433d607",
+  "en": "<p>Order 3 got a discount of R$ 50.00, to be distributed among the items in proportion to each item's total (<code>quantidade * preco_unitario</code>). Rule: each item gets the floor, in cents, of its exact share; the cents still needed to reach 50.00 go, one per item, to the items with the largest discarded fractional part (tie: lowest <code>produto_id</code>). Columns: <code>produto_id</code> and <code>desconto</code> (in reais).</p>"
+ },
+ "c12-10/16:hints/0": {
+  "src": "79a1b74c9141",
+  "en": "Work in cents: the item's exact share is <code>5000 * total_item / sum(total_item) OVER ()</code>."
+ },
+ "c12-10/16:hints/1": {
+  "src": "6bb1b81f40db",
+  "en": "Floor: <code>floor(cota)</code>; remainder: <code>cota - floor(cota)</code>. The leftover cents are <code>5000 - sum(piso) OVER ()</code>."
+ },
+ "c12-10/16:hints/2": {
+  "src": "191e8647184f",
+  "en": "Rank by <code>resto DESC, produto_id</code> with <code>row_number()</code> and add 1 cent where <code>rank &lt;= sobra</code>."
+ },
+ "c12-10/16/x0:html": {
+  "src": "1331b0e06e57",
+  "en": "<p>The sum of the discounts comes to exactly 50.00 by construction: the floors add up to at most 5000 cents and the difference (less than the number of items) is distributed. This is Hamilton's method, the same one used to apportion seats in proportional elections. The simplistic alternative, “round each one and the last absorbs the difference”, also makes the sum come out right, but it can give the last item a disproportionate discount when there are many items.</p>"
+ },
+ "c12-11:title": {
+  "src": "7bb75d9812d5",
+  "en": "Identifiers"
+ },
+ "c12-11/0:html": {
+  "src": "7c0f4f8ab396",
+  "en": "<p>Every table needs a key, and most end up with a surrogate key (no business meaning). The options in PostgreSQL:</p>"
+ },
+ "c12-11/1:html": {
+  "src": "057a987c6096",
+  "en": "<ul>\n  <li><strong><code>bigint GENERATED … AS IDENTITY</code></strong>: sequential integer, SQL standard. 8 bytes, compact index, inserts always at the end of the index.</li>\n  <li><strong><code>serial</code>/<code>bigserial</code></strong>: the old way. It is just a <code>DEFAULT nextval(...)</code> with a sequence “owned” by the column.</li>\n  <li><strong><code>uuid</code> v4</strong> (<code>gen_random_uuid()</code>): 16 random bytes. Can be generated anywhere without coordination, reveals neither volume nor order.</li>\n  <li><strong><code>uuid</code> v7</strong> (<code>uuidv7()</code>, native in PostgreSQL 18): 48 bits of millisecond timestamp followed by random bits. Sortable by creation time.</li>\n</ul>"
+ },
+ "c12-11/2:text": {
+  "src": "1c222aeb3e28",
+  "en": "identity versus serial"
+ },
+ "c12-11/3:title": {
+  "src": "37e0c597aa80",
+  "en": "serial leaves the sequence behind"
+ },
+ "c12-11/3:sql": {
+  "src": "98cad264829d",
+  "en": "CREATE TABLE t_serial (id serial PRIMARY KEY, x text);\nINSERT INTO t_serial (id, x) VALUES (1, 'carga manual com id explícito');\nINSERT INTO t_serial (x) VALUES ('primeira inserção normal');   -- the sequence is still at 1"
+ },
+ "c12-11/4:html": {
+  "src": "580c0d17ba92",
+  "en": "<p>A <code>serial</code> column accepts explicit ids without telling the sequence, and the next normal insert collides. It is the classic bug after a data load or a partial restore. <code>GENERATED ALWAYS AS IDENTITY</code> refuses the explicit value unless you ask for it in so many words:</p>"
+ },
+ "c12-11/5:title": {
+  "src": "625faa58b3d6",
+  "en": "identity: the id belongs to the database"
+ },
+ "c12-11/5:sql": {
+  "src": "b3a89f8da1df",
+  "en": "CREATE TABLE t_ident (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, x text);\nSAVEPOINT s;\nINSERT INTO t_ident (id, x) VALUES (1, 'manual');                           -- 428C9\nROLLBACK TO SAVEPOINT s;\nINSERT INTO t_ident (id, x) OVERRIDING SYSTEM VALUE VALUES (100, 'migração');\nINSERT INTO t_ident (x) VALUES ('normal');\nSELECT * FROM t_ident ORDER BY id;\nSELECT pg_get_serial_sequence('t_ident', 'id') AS sequence;"
+ },
+ "c12-11/6:html": {
+  "src": "4e1bc5c8322b",
+  "en": "<p>Notice: even with <code>OVERRIDING SYSTEM VALUE</code>, the sequence does not advance by itself, and the normal insert got id 1. After a load with explicit ids, adjust it with <code>ALTER TABLE t_ident ALTER COLUMN id RESTART WITH …</code> or <code>setval()</code>. The advantage of identity is that this error becomes visible. It is also part of the column definition (no loose dependency on a sequence, no separate <code>GRANT</code> on the sequence) and it is the SQL standard.</p>"
+ },
+ "c12-11/7:text": {
+  "src": "044da0b3529d",
+  "en": "uuid v4 versus v7: locality in the index"
+ },
+ "c12-11/8:html": {
+  "src": "89f72ae25ae7",
+  "en": "<p>A B-tree index on an increasing key receives every insert on the rightmost page: pages fill up completely (PostgreSQL does an asymmetric split when the insert is at the end, leaving the old page nearly full) and only the right edge needs to be in memory. With random keys, each insert lands on an arbitrary page, pages split in half and spend most of their time half full or a bit more, and the working set is the entire index. The example below inserts 50 thousand rows into each variant (it takes a few seconds):</p>"
+ },
+ "c12-11/9:title": {
+  "src": "cb672e76498b",
+  "en": "Index size, leaf fill and correlation"
+ },
+ "c12-11/10:html": {
+  "src": "2730f93ea858",
+  "en": "<p>Three numbers tell the story. The uuid v4 index is the largest, with visibly less full leaves; the v7 one comes close to the <code>bigint</code> one in fill, larger only because each key is 16 bytes instead of 8. The <code>correlacao</code> column (from <code>pg_stats</code>) measures how closely the table's physical order follows the column's order: close to 1 for <code>bigint</code> and v7, close to 0 for v4. High correlation makes scans over an id range (and over “most recent”) read few heap pages. In production, with the table larger than memory, the difference turns into I/O: each insert with v4 needs the right index page in the cache, and it could be anywhere.</p>"
+ },
+ "c12-11/11:title": {
+  "src": "0e58a208bac2",
+  "en": "What a uuid v7 carries"
+ },
+ "c12-11/12:html": {
+  "src": "ae38342b7ed2",
+  "en": "<p>v7 carries the creation instant, and anyone who sees the id can extract it. That is useful (sorting by id is sorting by creation, and you can partition by id range) and it is a leak: a customer id exposed in a URL reveals when the account was created. If that matters, expose a v4 (or another opaque identifier) in the API and use v7 or <code>bigint</code> internally. <code>uuid_extract_timestamp</code> of a v4 is <code>NULL</code>: there is no time inside it.</p>"
+ },
+ "c12-11/13:text": {
+  "src": "2a70f23207e0",
+  "en": "Natural or surrogate?"
+ },
+ "c12-11/14:html": {
+  "src": "70dee746b462",
+  "en": "<p>Natural keys (email, CPF, SKU, IBGE code) are tempting because they already exist and are already unique. The problem is that almost all of them change: emails change, SKUs are reused, CPFs are mistyped and corrected. A natural PK that changes requires <code>ON UPDATE CASCADE</code> on every FK, and each change rewrites rows in every child table. The practical recommendation: a surrogate key as the PK, the natural key as <code>UNIQUE NOT NULL</code> (to enforce the business rule). The exceptions are small, stable natural keys (ISO country and currency codes, the state abbreviation (UF)) and associative tables, whose natural key is the combination of the FKs, as we will see in the next section.</p>"
+ },
+ "c12-11/15:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c12-11/15:question": {
+  "src": "99f3825dd862",
+  "en": "An events table receives 5 thousand inserts per second and already has 2 billion rows, much larger than memory. Why does switching the PK from uuid v4 to uuid v7 reduce write I/O?"
+ },
+ "c12-11/15:why": {
+  "src": "8d39f04152ba",
+  "en": "<p>Both are 16 bytes. The difference is the distribution of the keys: v7 increases over time, so the index's “hot spot” is small and stays in memory; v4 spreads inserts uniformly, and with an index larger than the cache almost every insert causes a random read, plus splits that leave pages half full and generate more WAL (full page writes after a checkpoint).</p>"
+ },
+ "c12-11/15:options/0": {
+  "src": "cba2fea0fc78",
+  "en": "Because v7 takes fewer bytes than v4."
+ },
+ "c12-11/15:options/1": {
+  "src": "6a3e415e0cc0",
+  "en": "Because inserts with v7 land on the rightmost pages of the index, which stay in the cache; with v4, each insert may need a cold index page."
+ },
+ "c12-11/15:options/2": {
+  "src": "2d5691472005",
+  "en": "Because PostgreSQL does not index uuid v4 with a B-tree."
+ },
+ "c12-11/15:options/3": {
+  "src": "b6ad46db4625",
+  "en": "Because v7 makes the PK index unnecessary."
+ },
+ "c12-11/16:num": {
+  "src": "80e8d3b6d4f0",
+  "en": "Exercise 31"
+ },
+ "c12-11/16:title": {
+  "src": "1cf99d821478",
+  "en": "The id belongs to the database"
+ },
+ "c12-11/16:task": {
+  "src": "d719d98d9d87",
+  "en": "<p>The <code>auditoria</code> table has <code>id bigint GENERATED ALWAYS AS IDENTITY</code>. Try to insert a row providing <code>id = 1</code> explicitly (with <code>tabela = 'x'</code> and <code>operacao = 'INSERT'</code>), without <code>OVERRIDING</code>. It must fail with <code>428C9</code>.</p>"
+ },
+ "c12-11/16/x0:html": {
+  "src": "b3d3696a8850",
+  "en": "<p><code>428C9</code> is <code>generated_always</code>. With <code>GENERATED BY DEFAULT AS IDENTITY</code>, the insert would be accepted and you would be back to the <code>serial</code> problem. <code>ALWAYS</code> is the safe choice for tables whose ids never come from outside; <code>BY DEFAULT</code> makes sense for tables that receive replicated or migrated data with preserved ids.</p>"
+ },
+ "c12-11/17:num": {
+  "src": "26fe54042220",
+  "en": "Exercise 32"
+ },
+ "c12-11/17:title": {
+  "src": "86d33ec87cbd",
+  "en": "When was this id born?"
+ },
+ "c12-11/17:task": {
+  "src": "845e38c47090",
+  "en": "<p>Given the identifier <code>'01936f2c-4b7a-7c3e-8f00-000000000000'</code>, show the uuid's version and the instant embedded in it. Columns: <code>versao</code> and <code>criado_em</code>.</p>"
+ },
+ "c12-11/17:hints/0": {
+  "src": "cbef14e0b164",
+  "en": "<code>uuid_extract_version</code> and <code>uuid_extract_timestamp</code>, with the literal cast to <code>uuid</code>."
+ },
+ "c12-11/17/x0:html": {
+  "src": "bed86b82d967",
+  "en": "<p>The first 48 bits (<code>01936f2c4b7a</code>) are milliseconds since 1970: you can do the math by hand with <code>to_timestamp(x'01936f2c4b7a'::bigint / 1000.0)</code>. The digit <code>7</code> at the start of the third group is the version. That is why sorting by a uuid v7 sorts by creation, with millisecond granularity (PostgreSQL also guarantees monotonicity within the same session using extra sub-millisecond bits).</p>"
+ },
+ "c12-12:title": {
+  "src": "f6618ba6ea02",
+  "en": "Many-to-many with attributes and auditing"
+ },
+ "c12-12/0:text": {
+  "src": "5e99213f53bb",
+  "en": "The associative table"
+ },
+ "c12-12/1:html": {
+  "src": "51550fcad933",
+  "en": "<p>Customers wish for products; one customer wishes for several products, one product is wished for by several customers. The associative table <code>lista_desejos</code> (wish list) has the two FKs, and their combination is the natural key. It also carries attributes <em>of the association</em>: when the product was added and with what priority. These attributes belong neither to the customer nor to the product, by the same logic as <code>preco_unitario</code> in the normalization chapter.</p>"
+ },
+ "c12-12/2:title": {
+  "src": "a52194d1c73c",
+  "en": "The most wished-for"
+ },
+ "c12-12/3:html": {
+  "src": "122d590fc208",
+  "en": "<p>The PK <code>(cliente_id, produto_id)</code> does three things: it prevents the same product twice on the same customer's list, it serves as the index for “customer X's list” and it serves the FK on <code>cliente_id</code>. The reverse direction, “who wishes for product Y” (and the <code>DELETE</code> of a product, which has to check the FK), needs the index on <code>(produto_id)</code>, which the setup created. The two access paths:</p>"
+ },
+ "c12-12/4:title": {
+  "src": "b7675803efe1",
+  "en": "One index for each direction"
+ },
+ "c12-12/4:sql": {
+  "src": "ebd7eef274b4",
+  "en": "SET LOCAL enable_seqscan = off;   -- small table: we force the index to see which one would be used\nEXPLAIN (COSTS OFF) SELECT produto_id FROM lista_desejos WHERE cliente_id = 7;\nEXPLAIN (COSTS OFF) SELECT cliente_id FROM lista_desejos WHERE produto_id = 12;"
+ },
+ "c12-12/5:html": {
+  "src": "6c8814faa994",
+  "en": "<p>A surrogate id (<code>id bigint</code>) on an associative table is almost always noise: you would still need <code>UNIQUE (cliente_id, produto_id)</code> for the rule, so you would have two indexes instead of one. The exception is when the association has an identity of its own, because other tables reference it or because the same pair can occur several times. In <code>alocacoes</code>, the same employee can be on the same project in different periods (Igor led checkout in 2024 and came back as a reviewer in 2025). The key stops being the pair and comes to include the period, enforced by an exclusion constraint:</p>"
+ },
+ "c12-12/6:title": {
+  "src": "a9e03fe52a80",
+  "en": "Association with a period"
+ },
+ "c12-12/6:sql": {
+  "src": "1d1df927967b",
+  "en": "SELECT f.nome, a.projeto, a.papel, a.periodo\nFROM alocacoes a JOIN funcionarios f ON f.id = a.funcionario_id\nORDER BY a.projeto, lower(a.periodo);\n\n-- who is on each project on 2025-06-01?\nSELECT projeto, string_agg(f.nome, ', ' ORDER BY f.nome) AS equipe\nFROM alocacoes a JOIN funcionarios f ON f.id = a.funcionario_id\nWHERE a.periodo @> date '2025-06-01'\nGROUP BY projeto ORDER BY projeto;\n\n-- Luana cannot be on checkout twice at the same time\nINSERT INTO alocacoes VALUES (7, 'checkout', 'revisora', '[2025-06-01,2025-07-01)');"
+ },
+ "c12-12/7:text": {
+  "src": "53a80a1722cb",
+  "en": "Generic auditing"
+ },
+ "c12-12/8:html": {
+  "src": "7808a1ef7b95",
+  "en": "<p>“Who changed what, and when?” is a requirement of almost every system with money or personal data. A generic audit table, fed by a single reusable trigger, captures the row before and after as <code>jsonb</code>. The setup created the <code>auditoria</code> table and the <code>audita()</code> function; all you need is to attach the trigger to the tables that matter:</p>"
+ },
+ "c12-12/9:title": {
+  "src": "8860d8b75ae7",
+  "en": "Turning on auditing and reading the differences"
+ },
+ "c12-12/9:sql": {
+  "src": "e25b62ecafbf",
+  "en": "CREATE TRIGGER audita_contas AFTER INSERT OR UPDATE OR DELETE ON contas_usuario\nFOR EACH ROW EXECUTE FUNCTION audita();\n\nUPDATE contas_usuario SET nome = 'Ana Souza', email = 'ana.souza@exemplo.com' WHERE id = 1;\nDELETE FROM contas_usuario WHERE id = 2;\n\nSELECT id, operacao, usuario, antes->>'nome' AS nome_antes, depois->>'nome' AS nome_depois\nFROM auditoria ORDER BY id;\n\n-- only the fields that changed in each UPDATE\nSELECT a.id, k.key AS campo, a.antes->k.key AS de, a.depois->k.key AS para\nFROM auditoria a, jsonb_object_keys(a.depois) AS k(key)\nWHERE a.operacao = 'UPDATE' AND a.antes->k.key IS DISTINCT FROM a.depois->k.key;"
+ },
+ "c12-12/10:html": {
+  "src": "42ff37395134",
+  "en": "<p><code>to_jsonb(OLD)</code> serializes the whole row, so the trigger works on any table without knowing its columns. The differences query compares key by key. The <code>xid</code> column (via <code>pg_current_xact_id()</code>) groups the changes from the same transaction, which lets you reconstruct a business operation that touched several tables.</p>"
+ },
+ "c12-12/11:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c12-12/11:title": {
+  "src": "48312803ecb5",
+  "en": "Trigger-based auditing: what it does not see"
+ },
+ "c12-12/11/0:html": {
+  "src": "666e4ff322bf",
+  "en": "<p><code>current_user</code> is the database user, which in an application with a pool is always the same. Pass the application user in a session variable (<code>SET LOCAL app.usuario = '…'</code> at the start of the transaction, read with <code>current_setting('app.usuario', true)</code>). <code>TRUNCATE</code> does not fire row triggers (there is <code>AFTER TRUNCATE … FOR EACH STATEMENT</code>). The audit table grows without end: partition it by month and define retention. And auditing that the DBA can delete is weak for regulatory purposes; for that, send the events out of the database (logical decoding of the WAL, as Debezium does) or use an extension such as <code>pgaudit</code> for the server log.</p>"
+ },
+ "c12-12/12:num": {
+  "src": "3d767332bec3",
+  "en": "Exercise 33"
+ },
+ "c12-12/12:title": {
+  "src": "6c8920c094dc",
+  "en": "Wished for by many"
+ },
+ "c12-12/12:task": {
+  "src": "d61362cde573",
+  "en": "<p>List the products that are on the wish list of at least 3 customers, with the product name, the number of customers and the date of the most recent addition. Columns: <code>nome</code>, <code>clientes</code>, <code>ultima_adicao</code>.</p>"
+ },
+ "c12-12/12:hints/0": {
+  "src": "55103a7920ca",
+  "en": "Group <code>lista_desejos</code> by product, <code>HAVING count(*) &gt;= 3</code>, <code>max(adicionado_em)</code>."
+ },
+ "c12-12/12/x0:html": {
+  "src": "ab18fb52d770",
+  "en": "<p>Since the PK prevents the same customer twice for the same product, <code>count(*)</code> is already the number of distinct customers. Without that PK (in an associative table with a surrogate id and no <code>UNIQUE</code> on the pair), you would need <code>count(DISTINCT cliente_id)</code>, and the duplicate would be a silent bug in every report that forgot the <code>DISTINCT</code>.</p>"
+ },
+ "c12-12/13:num": {
+  "src": "d46bbf9e3e61",
+  "en": "Exercise 34"
+ },
+ "c12-12/13:title": {
+  "src": "513f3a3d16a2",
+  "en": "Auditing the wish list"
+ },
+ "c12-12/13:task": {
+  "src": "f52e34e2c44a",
+  "en": "<p>Attach the <code>audita()</code> function to <code>lista_desejos</code> with a trigger named <code>audita_desejos</code>, for <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>, row by row. The checker will insert, change and delete list items and read the <code>auditoria</code> table.</p>"
+ },
+ "c12-12/13:hints/0": {
+  "src": "4cffcd67c1dd",
+  "en": "Same form as the example: <code>AFTER INSERT OR UPDATE OR DELETE … FOR EACH ROW EXECUTE FUNCTION audita()</code>."
+ },
+ "c12-12/13/x0:html": {
+  "src": "2cfced0dac92",
+  "en": "<p>Three rows: the <code>INSERT</code> only has <code>depois</code>, the <code>DELETE</code> only has <code>antes</code>, and the <code>UPDATE</code> has both. A <code>BEFORE</code> trigger would also work, but <code>AFTER</code> is the right one for auditing: it only runs after the row has passed every constraint and any other <code>BEFORE</code> triggers that could change it, so it records what was actually written. For tables with many batch writes, a <code>FOR EACH STATEMENT</code> trigger with transition tables (<code>REFERENCING OLD TABLE AS … NEW TABLE AS …</code>) writes the audit with a single <code>INSERT … SELECT</code> per statement.</p>"
+ },
+ "c12-13:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c12-13/0:html": {
+  "src": "2b67eeb4c4e5",
+  "en": "<ul>\n  <li>Trees: adjacency + <code>WITH RECURSIVE</code> is the default (normalized, cheap writes, <code>CYCLE</code> against cycles, index on <code>pai_id</code>). <code>ltree</code> with GiST for subtrees read all the time (moving rewrites the subtree). A closure table when you need FKs on the ancestors. Nested sets only for static trees: inserting shifts half the table and collides with a non-deferrable <code>UNIQUE</code>.</li>\n  <li>Polymorphism: a polymorphic association (type + id) has no FK and produces orphans. Exclusive arcs (one FK per target + <code>CHECK (num_nonnulls(...) = 1)</code>) for few targets; a supertable for many. Subtypes with a composite FK <code>(id, tipo)</code>. <code>INHERITS</code> does not serve this purpose.</li>\n  <li>EAV with <code>valor text</code> loses types, constraints and statistics (<code>'16' &lt; '8'</code>). <code>jsonb</code> with <code>@&gt;</code>, JSON path and GIN covers the flexible case; columns (or columns generated from the <code>jsonb</code>) for what is filtered and enforced.</li>\n  <li>Soft delete: uniqueness with a partial unique index <code>WHERE excluido_em IS NULL</code>; a view (or RLS) to hide rows; FKs do not know about the soft delete (a composite FK with the generated column <code>ativa</code> prevents deleting with children). Consider an archive table. Restoring can collide with uniqueness.</li>\n  <li>Temporal: half-open <code>[)</code> ranges; PK <code>WITHOUT OVERLAPS</code> and FK <code>PERIOD</code> in PG 18; <code>EXCLUDE USING gist</code> before that (with <code>CHECK (NOT isempty(...))</code>). As-of queries with <code>@&gt;</code>. <code>now()</code> is constant within the transaction. Bitemporal separates when the fact holds from when the database learned it.</li>\n  <li>Column-based multi-tenancy: <code>tenant_id</code> in the PK and in <strong>every</strong> FK. Schema per tenant runs into catalog size and migrations; database per tenant, into connections. Isolated reads require a filter in every query, or RLS.</li>\n  <li>States: <code>CHECK</code> validates values, not transitions. A transitions table + trigger (or chained FKs in an event log). Transition with <code>UPDATE … WHERE status = 'esperado'</code>.</li>\n  <li>Money: <code>numeric</code> or a <code>bigint</code> of cents, never <code>float</code> or <code>money</code>. <code>numeric(p,s)</code> rounds on write; <code>round</code> on numeric rounds half away from zero. Allocations need a rule for distributing the remainder.</li>\n  <li>Ids: <code>GENERATED ALWAYS AS IDENTITY</code> instead of <code>serial</code>. uuid v7 keeps locality in the index (correlation ~1) and leaks the creation instant; v4 scatters inserts and bloats the index. Natural key as <code>UNIQUE</code>, rarely as the PK.</li>\n  <li>Associative tables: the PK is the pair of FKs; an extra index for the reverse direction; a surrogate id only when the association has its own identity (e.g., periods). Generic auditing with <code>to_jsonb(OLD/NEW)</code>, the application user via a session variable, partitioning and retention.</li>\n</ul>"
+ },
+ "c12-13/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c12-13/2:html": {
+  "src": "b0028ea6703b",
+  "en": "<ul>\n  <li>Bill Karwin, <em>SQL Antipatterns, Volume 1</em> (Pragmatic Bookshelf, 2022): naive trees, polymorphic associations and EAV, with the solutions from this chapter.</li>\n  <li>PostgreSQL documentation: <a href=\"https://www.postgresql.org/docs/current/ltree.html\">ltree</a>, <a href=\"https://www.postgresql.org/docs/current/rangetypes.html\">Range Types</a> (includes exclusion constraints) and <a href=\"https://www.postgresql.org/docs/current/sql-createtable.html\">CREATE TABLE</a> (<code>WITHOUT OVERLAPS</code> and <code>PERIOD</code>).</li>\n  <li>Richard T. Snodgrass, <em>Developing Time-Oriented Database Applications in SQL</em> (Morgan Kaufmann, 1999, freely available on the author's website): the reference on valid time, transaction time and bitemporal tables.</li>\n  <li><a href=\"https://www.rfc-editor.org/rfc/rfc9562\">RFC 9562</a>: the UUID specification, including version 7.</li>\n</ul>"
+ }
+}

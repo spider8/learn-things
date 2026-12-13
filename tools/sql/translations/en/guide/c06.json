@@ -1,0 +1,1375 @@
+{
+ "c06:title": {
+  "src": "e49393e82a3b",
+  "en": "Aggregation"
+ },
+ "c06-1:title": {
+  "src": "e70fcc5edff1",
+  "en": "count, NULL and the empty set"
+ },
+ "c06-1/0:html": {
+  "src": "09429f58dd32",
+  "en": "<p>An aggregate function takes a set of rows and returns one value. Three rules account for almost every surprise:</p>"
+ },
+ "c06-1/1:html": {
+  "src": "c989701896a7",
+  "en": "<ol>\n  <li><strong>Aggregates ignore <code>NULL</code></strong>. <code>sum(x)</code>, <code>avg(x)</code>, <code>max(x)</code> and <code>count(x)</code> only consider the rows where <code>x</code> is not null. The exception is <code>count(*)</code>, which counts rows, not values.</li>\n  <li><strong>Over an empty set, the ordinary aggregates return <code>NULL</code>, except <code>count</code></strong>, which returns 0 (so does <code>regr_count</code>; the hypothetical-set aggregates of section 9 have their own rule). “The sum of nothing” is <code>NULL</code> in SQL, not zero.</li>\n  <li><strong>Without <code>GROUP BY</code>, one row always comes out</strong>, even if the <code>WHERE</code> finds nothing. With <code>GROUP BY</code>, an empty set produces zero groups, hence zero rows.</li>\n</ol>"
+ },
+ "c06-1/2:title": {
+  "src": "832942f969a5",
+  "en": "The three forms of count"
+ },
+ "c06-1/3:html": {
+  "src": "08bb05437aec",
+  "en": "<p><code>count(*)</code> counts the 30 rows. <code>count(cidade)</code> counts non-null values (two customers have no city). <code>count(DISTINCT cidade)</code> counts distinct non-null values: <code>NULL</code> does not count as one more value. If you want “no city” to count as a distinct value, you have to say so: <code>count(DISTINCT COALESCE(cidade, '?'))</code>.</p>"
+ },
+ "c06-1/4:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c06-1/4:title": {
+  "src": "6c5bf4f5b439",
+  "en": "count(*) reads no columns"
+ },
+ "c06-1/4/0:html": {
+  "src": "55982d659ab8",
+  "en": "<p><code>count(*)</code> and <code>count(1)</code> are equivalent in PostgreSQL: neither examines any column, both just count rows. <code>count(col)</code> has to read the column and test it for null, which costs a little more (and changes the result). The myth that <code>count(1)</code> is faster comes from other databases. The real cost of <code>count(*)</code> on a large table lies elsewhere: because of MVCC, PostgreSQL has to visit the rows (or the visibility map) to know which ones are visible to your transaction. There is no magic per-table counter.</p>"
+ },
+ "c06-1/5:title": {
+  "src": "6e00d632ead6",
+  "en": "Aggregates over an empty set"
+ },
+ "c06-1/5:sql": {
+  "src": "2df9466692ec",
+  "en": "-- No payment uses 'cripto'\nSELECT count(*) AS n, sum(valor) AS soma, avg(valor) AS media, max(valor) AS maior,\n       COALESCE(sum(valor), 0) AS soma_ou_zero\nFROM pagamentos\nWHERE metodo = 'cripto';\n\n-- With GROUP BY, the same filter produces no rows at all\nSELECT metodo, count(*), sum(valor)\nFROM pagamentos\nWHERE metodo = 'cripto'\nGROUP BY metodo;"
+ },
+ "c06-1/6:html": {
+  "src": "23fabd03deab",
+  "en": "<p>The first query returns one row with <code>n = 0</code> and <code>NULL</code> everywhere else. The second returns zero rows. The difference matters in application code: the first form always has <code>rows[0]</code>; the second can come back empty. It also matters in scalar subqueries: <code>(SELECT sum(valor) FROM … WHERE …)</code> returns <code>NULL</code> when there are no rows, and any arithmetic with that <code>NULL</code> becomes <code>NULL</code>. <code>COALESCE(sum(…), 0)</code> is the idiom for “the sum of nothing is zero”.</p>"
+ },
+ "c06-1/7:text": {
+  "src": "db61e21d28f1",
+  "en": "Return types and precision"
+ },
+ "c06-1/8:html": {
+  "src": "52f599d1783c",
+  "en": "<p>The result type depends on the aggregate and on the input type, and it is not always the column's type:</p>"
+ },
+ "c06-1/9:title": {
+  "src": "2c9e5239cafa",
+  "en": "The type of each aggregate"
+ },
+ "c06-1/10:html": {
+  "src": "8c44f4f8dca8",
+  "en": "<ul>\n  <li><code>count</code> returns <code>bigint</code>. <code>sum</code> of <code>int</code> returns <code>bigint</code> (it does not overflow with millions of rows); <code>sum</code> of <code>bigint</code> returns <code>numeric</code>.</li>\n  <li><code>avg</code> of integers returns <code>numeric</code>, with many decimal places. Round on output with <code>round(avg(x), 2)</code>.</li>\n  <li><code>sum</code> and <code>avg</code> of <code>numeric</code> are exact. Of <code>float8</code>/<code>real</code>, they are approximate and can depend on the order of summation.</li>\n  <li><code>min</code> and <code>max</code> return the input type, and they work with any sortable type: text, dates, arrays.</li>\n</ul>"
+ },
+ "c06-1/11:title": {
+  "src": "fd4400a62083",
+  "en": "float versus numeric, and integer division"
+ },
+ "c06-1/12:html": {
+  "src": "ea83f67e3ce3",
+  "en": "<p>Ten times 0.1 in <code>float8</code> is not 1. For money, always use <code>numeric</code>. And look at the second query: <code>sum(nota) / count(*)</code> is <code>bigint / bigint</code>, an integer division that truncates 3.81 to 3. This is a common bug in metrics computed “by hand” (conversion rate, cancellation percentage): cast one side to <code>numeric</code> before dividing, or multiply by <code>100.0</code>.</p>"
+ },
+ "c06-1/13:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c06-1/13:question": {
+  "src": "77135bb310fe",
+  "en": "Which of these queries can return <strong>zero rows</strong>?"
+ },
+ "c06-1/13:why": {
+  "src": "2d56ee76803c",
+  "en": "<p>Aggregation without <code>GROUP BY</code> always produces exactly one row (with 0 or <code>NULL</code>, depending on the aggregate). With <code>GROUP BY</code>, each group becomes a row, and an empty set has no groups. In application code, the third form requires handling <code>rows.length === 0</code>.</p>"
+ },
+ "c06-1/14:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c06-1/14:title": {
+  "src": "254ea08d0fc2",
+  "en": "Coupon usage"
+ },
+ "c06-1/14:task": {
+  "src": "20c1602bfcf9",
+  "en": "<p>In a single row, show: the total number of orders (<code>pedidos</code>), how many used a coupon (<code>com_cupom</code>) and how many different coupons were used (<code>cupons_distintos</code>).</p>"
+ },
+ "c06-1/14:hints/0": {
+  "src": "ae9168326e5d",
+  "en": "Three forms of <code>count</code>: <code>*</code>, column and <code>DISTINCT</code> column."
+ },
+ "c06-1/14/x0:html": {
+  "src": "bc186217f96d",
+  "en": "<p><code>count(cupom)</code> is the idiomatic way to count “how many have a value”. The alternative <code>count(*) FILTER (WHERE cupom IS NOT NULL)</code> gives the same number and generalizes to any condition (next section). <code>sum(CASE WHEN cupom IS NOT NULL THEN 1 ELSE 0 END)</code> also works, but it returns <code>NULL</code> on an empty set, while the <code>count</code>s return 0.</p>"
+ },
+ "c06-1/15:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c06-1/15:title": {
+  "src": "0f38738ecd5b",
+  "en": "Revenue for a month with no sales"
+ },
+ "c06-1/15:task": {
+  "src": "b7e6146ed8cd",
+  "en": "<p>Compute the revenue (sum of <code>pagamentos.valor</code>) from payments made in <strong>January 2026</strong> (<code>pago_em</code>), a month in which there are none. The result must be one row with the value <code>0</code>, not <code>NULL</code>. Column: <code>receita</code>.</p>"
+ },
+ "c06-1/15:hints/0": {
+  "src": "f786e6f78789",
+  "en": "Without <code>GROUP BY</code> one row comes out; <code>sum</code> over nothing is <code>NULL</code>."
+ },
+ "c06-1/15/x0:html": {
+  "src": "abec80c1097c",
+  "en": "<p>The <code>COALESCE</code> goes <em>outside</em> the <code>sum</code>. <code>sum(COALESCE(valor, 0))</code> does not fix it: the problem is not a null value inside the set, it is the set being empty. This detail shows up in dashboards that display “—” for a month with no sales and break month-over-month change calculations.</p>"
+ },
+ "c06-1/16:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c06-1/16:title": {
+  "src": "3c3caae5ce66",
+  "en": "Percentage of top ratings"
+ },
+ "c06-1/16:task": {
+  "src": "c1ba35aeea85",
+  "en": "<p>Over all reviews, compute the percentage of reviews with <code>nota = 5</code>, rounded to 1 decimal place. Column: <code>pct_cinco</code>. Watch out for integer division.</p>"
+ },
+ "c06-1/16:hints/0": {
+  "src": "78c12e6d8cb5",
+  "en": "<code>count(*) FILTER (WHERE nota = 5)</code> or <code>sum(CASE …)</code> gives the count; divide by <code>count(*)</code> after multiplying by <code>100.0</code>."
+ },
+ "c06-1/16/x0:html": {
+  "src": "c4316bac56dd",
+  "en": "<p>The order of operations matters: <code>100.0 * a / b</code> is <code>(100.0 * a) / b</code>, and <code>100.0</code> is <code>numeric</code>, so everything becomes <code>numeric</code>. <code>100 * a / b</code> is integer division and would give 41 instead of 41.4 (multiplying before dividing only preserves the integer part of the percentage), and <code>a / b * 100</code> would give 0. Another readable form: <code>round(avg((nota = 5)::int) * 100, 1)</code>; the average of a 0/1 indicator is the proportion.</p>"
+ },
+ "c06-2:title": {
+  "src": "2407f32b12f3",
+  "en": "FILTER: conditional aggregation and pivots"
+ },
+ "c06-2/0:html": {
+  "src": "effbd9ee60ad",
+  "en": "<p>The <code>FILTER (WHERE …)</code> clause, from the SQL:2003 standard, restricts the rows that one specific aggregate sees, without affecting the other aggregates in the same query. It replaces the old <code>sum(CASE WHEN … THEN x END)</code> idiom, with two advantages: it is more readable and it works with any aggregate (including <code>array_agg</code>, <code>percentile_cont</code>, <code>count(DISTINCT …)</code>).</p>"
+ },
+ "c06-2/1:title": {
+  "src": "280787e2a898",
+  "en": "Several metrics, one GROUP BY"
+ },
+ "c06-2/2:html": {
+  "src": "aebf18785f77",
+  "en": "<p>One pass over the data, four metrics with different filters. Without <code>FILTER</code>, you would have four subqueries or four <code>CASE</code>s. The <code>CASE</code> form is still needed in databases that lack <code>FILTER</code> (MySQL, SQL Server); in PostgreSQL, prefer <code>FILTER</code>.</p>"
+ },
+ "c06-2/3:title": {
+  "src": "8e137c0295f8",
+  "en": "FILTER and the CASE equivalent"
+ },
+ "c06-2/4:html": {
+  "src": "4c5b375fdea0",
+  "en": "<p>All three give the same number here. The difference shows up when no row passes the filter: the first two return <code>NULL</code>, the third returns 0 (because it summed zeros). Choose deliberately what you want to show.</p>"
+ },
+ "c06-2/5:text": {
+  "src": "7549a33f63bb",
+  "en": "Pivot: rows become columns"
+ },
+ "c06-2/6:html": {
+  "src": "a17e0ca52688",
+  "en": "<p>A pivot turns the values of a column (status, method, month) into columns of the result. With <code>FILTER</code>, each column is a filtered aggregate. The list of columns has to be known when you write the query: SQL does not generate columns dynamically.</p>"
+ },
+ "c06-2/7:title": {
+  "src": "64f74e999380",
+  "en": "Monthly revenue by method, pivoted"
+ },
+ "c06-2/8:title": {
+  "src": "9d56a8c58ec3",
+  "en": "Rates: proportions with FILTER"
+ },
+ "c06-2/9:html": {
+  "src": "370233491e9b",
+  "en": "<p><code>FILTER</code> also works in <code>HAVING</code>: <code>HAVING count(*) FILTER (WHERE status = 'cancelado') &gt; 0</code> keeps only the groups with at least one cancellation.</p>"
+ },
+ "c06-2/10:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c06-2/10:title": {
+  "src": "7635e2f24899",
+  "en": "Orders with and without a coupon by month"
+ },
+ "c06-2/10:task": {
+  "src": "5b7390f9a8f0",
+  "en": "<p>For each month of 2025 (<code>date_trunc('month', criado_em)::date</code>, column <code>mes</code>), show <code>com_cupom</code> and <code>sem_cupom</code> (number of orders).</p>"
+ },
+ "c06-2/10:hints/0": {
+  "src": "a3c82ca25483",
+  "en": "Two <code>count(*) FILTER (WHERE …)</code> with complementary conditions."
+ },
+ "c06-2/10/x0:html": {
+  "src": "4ae0f07629f3",
+  "en": "<p>Notice that the two columns add up to <code>count(*)</code> because the conditions are complementary in three-valued logic: <code>IS NULL</code> and <code>IS NOT NULL</code> never yield <code>NULL</code>. With <code>cupom = 'X'</code> and <code>cupom &lt;&gt; 'X'</code>, the nulls would be left out of both.</p>"
+ },
+ "c06-2/11:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c06-2/11:title": {
+  "src": "6d45e916d9d1",
+  "en": "State × method matrix"
+ },
+ "c06-2/11:task": {
+  "src": "9140aa31ec48",
+  "en": "<p>For each customer state (UF), including the unknown one, which will appear as <code>NULL</code>, show the number of <strong>payments</strong> in each method, as columns: <code>uf</code>, <code>pix</code>, <code>cartao</code>, <code>boleto</code>.</p>"
+ },
+ "c06-2/11:hints/0": {
+  "src": "94576bbc8fba",
+  "en": "Join <code>pagamentos</code> → <code>pedidos</code> → <code>clientes</code> and group by <code>c.uf</code>."
+ },
+ "c06-2/11/x0:html": {
+  "src": "306f2760d515",
+  "en": "<p><code>GROUP BY</code> treats all <code>NULL</code>s as a single group, unlike <code>=</code>, which never considers two nulls equal. It is one of the few parts of SQL in which nulls are “not distinct” from each other (the others are <code>DISTINCT</code>, <code>UNION</code> and <code>UNIQUE … NULLS NOT DISTINCT</code> constraints).</p>"
+ },
+ "c06-2/12:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c06-2/12:title": {
+  "src": "01e0caf0af2d",
+  "en": "Customers with cancellations"
+ },
+ "c06-2/12:task": {
+  "src": "44e8129524fc",
+  "en": "<p>List the customers who have at least one canceled order, with <code>cliente_id</code>, <code>pedidos</code> (total), <code>cancelados</code> and <code>pct_cancelado</code> (percentage, 1 decimal place).</p>"
+ },
+ "c06-2/12:hints/0": {
+  "src": "f7ed6f1df52c",
+  "en": "Group <code>pedidos</code> by <code>cliente_id</code>; the “has a canceled order” filter goes in <code>HAVING</code>, with <code>FILTER</code>."
+ },
+ "c06-2/12/x0:html": {
+  "src": "aabc23b2bc75",
+  "en": "<p>Filtering with <code>WHERE status = 'cancelado'</code> would change the denominator: <code>count(*)</code> would count only canceled orders and the percentage would always be 100. When the metric compares a part with the whole, the whole has to pass through the <code>WHERE</code>; the part is selected with <code>FILTER</code>.</p>"
+ },
+ "c06-3:title": {
+  "src": "30e5501a784d",
+  "en": "GROUP BY on several columns and on expressions"
+ },
+ "c06-3/0:html": {
+  "src": "9134d11aef45",
+  "en": "<p><code>GROUP BY</code> accepts any list of expressions, not just columns. Each distinct combination of values of that list is a group. Grouping by <code>date_trunc('month', criado_em)</code>, by <code>extract(isodow FROM criado_em)</code>, by a <code>CASE</code> that defines ranges or by <code>atributos-&gt;&gt;'marca'</code> is as normal as grouping by <code>uf</code>.</p>"
+ },
+ "c06-3/1:title": {
+  "src": "431f27f01a78",
+  "en": "Two columns: state and city"
+ },
+ "c06-3/2:title": {
+  "src": "1c9730672f6d",
+  "en": "By expression: day of the week"
+ },
+ "c06-3/3:html": {
+  "src": "1d290448eed8",
+  "en": "<p><code>isodow</code> numbers from 1 (Monday) to 7 (Sunday); <code>dow</code> numbers from 0 (Sunday) to 6. <code>to_char</code> with <code>TMDy</code> uses the language set in <code>lc_time</code> (here <code>C</code>, which is why the names come out in English). Notice that we group by both expressions (<code>GROUP BY 1, 2</code>): <code>to_char(…)</code> is a function of <code>criado_em</code>, but PostgreSQL does not infer functional dependency between expressions, only from the PK.</p>"
+ },
+ "c06-3/4:text": {
+  "src": "340d73e226f2",
+  "en": "Ranges with CASE and width_bucket"
+ },
+ "c06-3/5:title": {
+  "src": "53e069b600f8",
+  "en": "Products by price range"
+ },
+ "c06-3/5:sql": {
+  "src": "61dda5e8eaac",
+  "en": "SELECT CASE WHEN preco < 200  THEN '1. up to 200'\n            WHEN preco < 1000 THEN '2. 200 to 1000'\n            WHEN preco < 5000 THEN '3. 1000 to 5000'\n            ELSE '4. 5000+' END AS faixa,\n       count(*) AS produtos,\n       min(preco), max(preco)\nFROM produtos\nGROUP BY 1\nORDER BY 1;\n\n-- width_bucket: 5 equal-width ranges between 0 and 12000\nSELECT width_bucket(preco, 0, 12000, 5) AS faixa, count(*) AS produtos,\n       min(preco), max(preco)\nFROM produtos\nGROUP BY 1\nORDER BY 1;",
+  "allow": "literals"
+ },
+ "c06-3/6:html": {
+  "src": "55332f8feb89",
+  "en": "<p>The numeric prefix in the <code>CASE</code> label is a trick to sort the ranges in the right order (text sorting would put “200 to 1000” before “up to 200”). <code>width_bucket(valor, min, max, n)</code> divides the interval into <code>n</code> equal ranges and returns 0 or <code>n+1</code> for values outside it. There is also the form <code>width_bucket(valor, ARRAY[…])</code>, with arbitrary bounds.</p>"
+ },
+ "c06-3/7:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c06-3/7:title": {
+  "src": "78b4ad2b0fe8",
+  "en": "GROUP BY 1 and repeated expressions"
+ },
+ "c06-3/7/0:html": {
+  "src": "5582f92ec18d",
+  "en": "<p>With a long expression in the <code>SELECT</code>, you can repeat it in the <code>GROUP BY</code>, use its position (<code>GROUP BY 1</code>) or the alias (a PostgreSQL extension). Careful: if the alias has the same name as an input column, <code>GROUP BY</code> uses the <strong>column</strong>, not the alias. <code>SELECT date_trunc('month', criado_em) AS criado_em … GROUP BY criado_em</code> groups by the original timestamp, one group per order.</p>"
+ },
+ "c06-3/8:title": {
+  "src": "bc6d4852a576",
+  "en": "Alias named like a column: GROUP BY uses the column"
+ },
+ "c06-3/9:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c06-3/9:title": {
+  "src": "3c4db09018cb",
+  "en": "Orders by hour of the day"
+ },
+ "c06-3/9:task": {
+  "src": "e2f1078bde72",
+  "en": "<p>Count the orders by the hour of the day in which they were created (0 to 23, in the session time zone). Columns: <code>hora</code> (integer) and <code>pedidos</code>.</p>"
+ },
+ "c06-3/9/x0:html": {
+  "src": "bf14669861bf",
+  "en": "<p><code>extract</code> from a <code>timestamptz</code> uses the session time zone (<code>America/Sao_Paulo</code>). The same query on a client configured for UTC would shift every hour by three. Hourly or daily reports should pin the time zone, for example with <code>extract(hour FROM criado_em AT TIME ZONE 'America/Sao_Paulo')</code>.</p>"
+ },
+ "c06-3/10:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c06-3/10:title": {
+  "src": "64fe84b28a0d",
+  "en": "Revenue by parent category and quarter"
+ },
+ "c06-3/10:task": {
+  "src": "0df3e6233a79",
+  "en": "<p>For the items of non-canceled orders, sum the revenue (<code>quantidade * preco_unitario</code>) by <strong>the product's parent category</strong> (<code>categorias.pai_id</code> of the product's category; for categories with no parent, use the category's own id) and by quarter (<code>extract(quarter FROM criado_em)::int</code>). Columns: <code>categoria_grupo</code> (the id), <code>trimestre</code>, <code>receita</code>.</p>"
+ },
+ "c06-3/10:hints/0": {
+  "src": "998377eeaa5c",
+  "en": "<code>COALESCE(ca.pai_id, ca.id)</code> is the grouping expression for the category."
+ },
+ "c06-3/10/x0:html": {
+  "src": "d7a57d1382df",
+  "en": "<p>This goes up exactly one level in the hierarchy: Notebooks (3) becomes Computadores (2), not Eletrônicos (1). To group by the root of a hierarchy of variable depth, you need <code>WITH RECURSIVE</code> (chapter 8) or a materialized column with the path (<code>ltree</code>).</p>",
+  "allow": "portuguese"
+ },
+ "c06-4:title": {
+  "src": "e01b74508ca6",
+  "en": "GROUPING SETS, ROLLUP and CUBE"
+ },
+ "c06-4/0:html": {
+  "src": "4000e3ea4da4",
+  "en": "<p>A report with subtotals (by month and method, plus each month's total, plus the grand total) is the union of several aggregations at different granularities. <code>GROUPING SETS</code> does it in a single query: you list the grouping sets and PostgreSQL computes each one, filling with <code>NULL</code> the columns that are not part of that set.</p>"
+ },
+ "c06-4/1:html": {
+  "src": "de0b2d552274",
+  "en": "<ul>\n  <li><code>GROUPING SETS ((a, b), (a), ())</code>: exactly the sets listed. <code>()</code> is the grand total.</li>\n  <li><code>ROLLUP (a, b)</code>: shorthand for <code>((a, b), (a), ())</code>, the hierarchy of subtotals from left to right.</li>\n  <li><code>CUBE (a, b)</code>: every combination, <code>((a, b), (a), (b), ())</code>. With <em>n</em> columns, 2<sup>n</sup> sets.</li>\n</ul>"
+ },
+ "c06-4/2:label": {
+  "src": "6d5313b595df",
+  "en": "The three levels of a ROLLUP (mes, metodo)"
+ },
+ "c06-4/2:caption": {
+  "src": "b20f022e5a60",
+  "en": "<code>ROLLUP (mes, metodo)</code> is the union of three aggregations: by (month, method), by month, and the total. The rows are told apart by the value of <code>GROUPING()</code>, not by the <code>NULL</code>s."
+ },
+ "c06-4/2:svg/0": {
+  "src": "7004611c78af",
+  "en": "(mes, metodo)"
+ },
+ "c06-4/2:svg/1": {
+  "src": "56187da757c8",
+  "en": "Oct | boleto | 39966"
+ },
+ "c06-4/2:svg/2": {
+  "src": "c8fa1f3a548e",
+  "en": "Oct | cartao | 31131"
+ },
+ "c06-4/2:svg/3": {
+  "src": "8b9b25d632d8",
+  "en": "Oct | pix    | 28466"
+ },
+ "c06-4/2:svg/4": {
+  "src": "f5e146ea0f20",
+  "en": "GROUPING = 0"
+ },
+ "c06-4/2:svg/5": {
+  "src": "a166da4c46b6",
+  "en": "(mes)"
+ },
+ "c06-4/2:svg/6": {
+  "src": "a83e1d311f3d",
+  "en": "Oct | NULL   | 99563"
+ },
+ "c06-4/2:svg/7": {
+  "src": "176c8ab64f55",
+  "en": "Nov | NULL   | 95294"
+ },
+ "c06-4/2:svg/8": {
+  "src": "674b95229be3",
+  "en": "GROUPING(mes, metodo) = 1"
+ },
+ "c06-4/2:svg/9": {
+  "src": "838a692a27f9",
+  "en": "NULL | NULL | 209080"
+ },
+ "c06-4/2:svg/10": {
+  "src": "7c6fc1cfd9ad",
+  "en": "GROUPING(mes, metodo) = 3"
+ },
+ "c06-4/2:svg/11": {
+  "src": "1dfb0017f1d3",
+  "en": "Each grouping set is a complete aggregation; the columns outside the set come out as NULL."
+ },
+ "c06-4/3:title": {
+  "src": "ca4d2597f4b9",
+  "en": "ROLLUP: subtotals by month and a grand total"
+ },
+ "c06-4/4:html": {
+  "src": "a2a038375716",
+  "en": "<p>Each month appears with its rows per method and one row with <code>metodo = NULL</code>, the month's subtotal. At the end, a row with <code>mes</code> and <code>metodo</code> both null: the grand total. <code>NULLS LAST</code> puts the subtotals after the details.</p>"
+ },
+ "c06-4/5:text": {
+  "src": "8aa6eb03b3df",
+  "en": "GROUPING(): a NULL from the data or a NULL from the subtotal?"
+ },
+ "c06-4/6:html": {
+  "src": "dde311e009c8",
+  "en": "<p>The problem shows up when the column itself has nulls. In the loja database, one customer has no state (UF). In a <code>ROLLUP (uf)</code>, there are <strong>two</strong> rows with <code>uf = NULL</code>: the one for the unknown state and the grand total.</p>"
+ },
+ "c06-4/7:title": {
+  "src": "529c1d0c0e38",
+  "en": "Two NULLs with different meanings"
+ },
+ "c06-4/8:html": {
+  "src": "e4c2a8773999",
+  "en": "<p><code>GROUPING(col)</code> returns 1 when the column was “aggregated away” in that row (it is a subtotal) and 0 when the <code>NULL</code>, if any, came from the data. With several columns, <code>GROUPING(a, b)</code> returns a bitmask (the bit for <code>a</code> is the most significant): 0 for detail, 1 for a subtotal of <code>a</code>, 3 for the grand total. Use it to label the rows:</p>"
+ },
+ "c06-4/9:title": {
+  "src": "709abe1090cd",
+  "en": "Readable labels with GROUPING"
+ },
+ "c06-4/10:text": {
+  "src": "fe73f18bea0d",
+  "en": "CUBE and explicit GROUPING SETS"
+ },
+ "c06-4/11:title": {
+  "src": "b33a46f972d5",
+  "en": "CUBE: every combination"
+ },
+ "c06-4/12:html": {
+  "src": "4cba65043a00",
+  "en": "<p><code>nivel = 0</code> are the cells; <code>1</code>, the subtotals by status (method aggregated away); <code>2</code>, the subtotals by method; <code>3</code>, the total. When you don't want every combination, list only the ones you care about:</p>"
+ },
+ "c06-4/13:title": {
+  "src": "a4c2b6bb5e91",
+  "en": "Two independent views in one query"
+ },
+ "c06-4/14:html": {
+  "src": "4f770f44c705",
+  "en": "<p>Careful with the last row: <code>status</code> and <code>cupom</code> null, count 198. It is <strong>not</strong> a grand total (we did not ask for the <code>()</code> set); it is the group of orders without a coupon, from the <code>(cupom)</code> set. The <code>GROUPING(status, cupom)</code> in the <code>ORDER BY</code> is what separates it from the per-status rows, which have the same <code>cupom = NULL</code> for a different reason.</p>"
+ },
+ "c06-4/15:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c06-4/15:question": {
+  "src": "50904891b260",
+  "en": "In <code>GROUP BY ROLLUP (uf)</code> over customers, a row has <code>uf = NULL</code> and <code>GROUPING(uf) = 0</code>. What does it represent?"
+ },
+ "c06-4/15:why": {
+  "src": "adc039ec10c8",
+  "en": "<p><code>GROUPING(uf) = 0</code> means that <code>uf</code> is part of that row's grouping set: the <code>NULL</code> came from the data. The grand total row has <code>GROUPING(uf) = 1</code>. Without looking at <code>GROUPING</code>, the two are indistinguishable.</p>"
+ },
+ "c06-4/15:options/0": {
+  "src": "ad1e35025921",
+  "en": "The grand total across all states."
+ },
+ "c06-4/15:options/1": {
+  "src": "d79baf59d128",
+  "en": "The group of customers whose state is unknown (null in the data)."
+ },
+ "c06-4/15:options/2": {
+  "src": "62848db89d42",
+  "en": "A partial subtotal, which PostgreSQL emits before the grand total."
+ },
+ "c06-4/15:options/3": {
+  "src": "93641bbfadd1",
+  "en": "A control row from <code>MixedAggregate</code>, which should be filtered out."
+ },
+ "c06-4/16:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c06-4/16:title": {
+  "src": "2026e12616ca",
+  "en": "One pass, several groupings"
+ },
+ "c06-4/16/0:html": {
+  "src": "cd71ac05ce7f",
+  "en": "<p>PostgreSQL executes grouping sets with the <code>MixedAggregate</code> node (or <code>GroupAggregate</code> with several keys), maintaining several hash tables or sorts at the same time over a single read of the input. The alternative with a <code>UNION ALL</code> of several queries reads the input once per set. See the last section.</p>"
+ },
+ "c06-4/17:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c06-4/17:title": {
+  "src": "cdcb49914f8c",
+  "en": "Revenue by status with a total"
+ },
+ "c06-4/17:task": {
+  "src": "65651ffebf44",
+  "en": "<p>Sum <code>pagamentos.valor</code> by the order's <code>status</code>, with an extra grand total row. In the total row, the <code>status</code> column must show <code>'TOTAL'</code>. Columns: <code>status</code>, <code>receita</code>.</p>"
+ },
+ "c06-4/17:hints/0": {
+  "src": "a93f738c2066",
+  "en": "<code>GROUP BY ROLLUP (p.status)</code> and <code>CASE WHEN GROUPING(p.status) = 1 THEN 'TOTAL' ELSE p.status END</code>."
+ },
+ "c06-4/17/x0:html": {
+  "src": "716f13c64713",
+  "en": "<p><code>COALESCE(p.status, 'TOTAL')</code> would work here only because <code>status</code> is <code>NOT NULL</code>. On nullable columns, <code>COALESCE</code> would label the “unknown” category as the total. <code>GROUPING()</code> is the form that does not depend on the data.</p>"
+ },
+ "c06-4/18:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c06-4/18:title": {
+  "src": "be76ad04bd43",
+  "en": "Orders by state, including the unknown state"
+ },
+ "c06-4/18:task": {
+  "src": "58afb219b061",
+  "en": "<p>Count orders by the customer's state (UF) with a grand total. The null state must appear as <code>'??'</code> and the total as <code>'Brasil'</code>. Columns: <code>uf</code>, <code>pedidos</code>.</p>"
+ },
+ "c06-4/18:hints/0": {
+  "src": "905d32f29aed",
+  "en": "First decide whether the row is a subtotal (<code>GROUPING</code>), then handle the <code>NULL</code> from the data."
+ },
+ "c06-4/18/x0:html": {
+  "src": "44b9abffbb94",
+  "en": "<p>The order of the tests is the point: <code>COALESCE(c.uf, …)</code> alone does not distinguish the two null rows. An alternative is to eliminate the <code>NULL</code> from the data <em>before</em> grouping: <code>GROUP BY ROLLUP (COALESCE(c.uf, '??'))</code>. Then the only <code>NULL</code> left is the total's.</p>"
+ },
+ "c06-4/19:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c06-4/19:title": {
+  "src": "e143b91c1bf8",
+  "en": "Payroll with subtotals by department"
+ },
+ "c06-4/19:task": {
+  "src": "3ac6f43c7833",
+  "en": "<p>Build the payroll with subtotals: one row per (department, job title), one subtotal row per department (with <code>cargo = 'Subtotal'</code>) and one grand total row (<code>departamento = 'Total'</code>, <code>cargo = 'Total'</code>). Columns: <code>departamento</code>, <code>cargo</code>, <code>pessoas</code>, <code>folha</code>.</p>"
+ },
+ "c06-4/19:hints/1": {
+  "src": "79ea5d49afd8",
+  "en": "<code>GROUPING(departamento, cargo)</code> is 0, 1 or 3; use one <code>CASE</code> per column."
+ },
+ "c06-4/19/x0:html": {
+  "src": "42929ac11b8b",
+  "en": "<p>The bitmask of <code>GROUPING(departamento, cargo)</code> has the bit for <code>departamento</code> as the highest: 0 (nothing aggregated away), 1 (only cargo aggregated away), 3 (both). The value 2 would appear in a <code>CUBE</code>, for the subtotal by job title across departments.</p>"
+ },
+ "c06-5:title": {
+  "src": "4beadbec9bfc",
+  "en": "string_agg and array_agg"
+ },
+ "c06-5/0:html": {
+  "src": "ead087d0d0e9",
+  "en": "<p>Not every aggregate reduces to a number. <code>string_agg(texto, separador)</code> concatenates values; <code>array_agg(x)</code> collects values into an array. Both accept <code>ORDER BY</code> <strong>inside</strong> the parentheses, which defines the order of the elements, and <code>DISTINCT</code>. Without an inner <code>ORDER BY</code>, the order of the elements is the order in which the rows reached the aggregate, that is, undefined.</p>"
+ },
+ "c06-5/1:title": {
+  "src": "4d95efd5af89",
+  "en": "List of products per category"
+ },
+ "c06-5/2:html": {
+  "src": "f2aead39037c",
+  "en": "<p>Notice that each aggregate's <code>ORDER BY</code> is independent: the string is sorted by price and the array by id, in the same row. Both are also independent of the query's <code>ORDER BY</code>, which sorts the rows of the result.</p>"
+ },
+ "c06-5/3:text": {
+  "src": "2cdc4283bc95",
+  "en": "DISTINCT, NULL and empty arrays"
+ },
+ "c06-5/4:title": {
+  "src": "e7f54d97c01d",
+  "en": "Distinct cities per state"
+ },
+ "c06-5/5:html": {
+  "src": "0804f0146d2f",
+  "en": "<p>Two differences between the aggregates: <code>string_agg</code> ignores null values (like every ordinary aggregate), but <code>array_agg</code> <strong>includes</strong> them as <code>NULL</code> elements of the array. To drop them, use <code>FILTER (WHERE x IS NOT NULL)</code>. And over an empty set both return <code>NULL</code>, not <code>''</code> or <code>'{}'</code>.</p>"
+ },
+ "c06-5/6:title": {
+  "src": "20822256b75a",
+  "en": "DISTINCT requires the ORDER BY to use the same argument"
+ },
+ "c06-5/7:html": {
+  "src": "53fc9840cb62",
+  "en": "<p>The rule makes sense: after duplicates of <code>cidade</code> are eliminated, each distinct city may have come from several rows, with several dates. Which one should it sort by? If you need “cities in order of their first customer”, aggregate first: <code>min(criado_em)</code> per city in a subquery, then <code>string_agg(cidade, ', ' ORDER BY primeira)</code>.</p>"
+ },
+ "c06-5/8:text": {
+  "src": "c6968043aaad",
+  "en": "Top-N inside an array"
+ },
+ "c06-5/9:html": {
+  "src": "217a7d0b084e",
+  "en": "<p>Slicing the result of <code>array_agg</code> is a compact way to get the first N of each group without a window function:</p>"
+ },
+ "c06-5/10:title": {
+  "src": "16eebb93513b",
+  "en": "The 3 customers who spent the most, per state"
+ },
+ "c06-5/11:html": {
+  "src": "b272ad4f70e2",
+  "en": "<p>The whole array is built and then sliced, so this does not save work the way a <code>LATERAL … LIMIT 3</code> with an index would. For small groups it is great; for groups with millions of elements, prefer window functions or <code>LATERAL</code>.</p>"
+ },
+ "c06-5/12:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c06-5/12:title": {
+  "src": "8ae27fe22f44",
+  "en": "Active products per category"
+ },
+ "c06-5/12:task": {
+  "src": "0b3fc2a32b2d",
+  "en": "<p>For each <code>categoria_id</code>, show the list of names of active products separated by <code>'; '</code>, in alphabetical order. Columns: <code>categoria_id</code>, <code>produtos</code>.</p>"
+ },
+ "c06-5/12:hints/0": {
+  "src": "1fe3e3a2fb09",
+  "en": "<code>string_agg(nome, '; ' ORDER BY nome)</code> with <code>WHERE ativo</code>."
+ },
+ "c06-5/12/x0:html": {
+  "src": "7eb5f0095fdb",
+  "en": "<p>Alphabetical order here follows the database's <code>C</code> collation: uppercase before lowercase and accented letters at the end. To sort the way a Brazilian reader expects, use <code>ORDER BY nome COLLATE \"pt-BR-x-icu\"</code> (when ICU is available) or a column normalized with <code>unaccent</code> and <code>lower</code>.</p>"
+ },
+ "c06-5/13:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c06-5/13:title": {
+  "src": "e820c598b111",
+  "en": "Coupons used per customer"
+ },
+ "c06-5/13:task": {
+  "src": "3cb9b2e8841c",
+  "en": "<p>For each customer who has used some coupon, show <code>cliente_id</code>, <code>cupons</code> (the array of the <strong>distinct</strong> coupons they used, in alphabetical order, of type <code>text[]</code>) and <code>usos</code> (how many orders with a coupon they placed).</p>"
+ },
+ "c06-5/13:hints/0": {
+  "src": "af35777cc2b7",
+  "en": "<code>array_agg(DISTINCT cupom ORDER BY cupom)</code>; the orders without a coupon can be filtered out in the <code>WHERE</code>."
+ },
+ "c06-5/13/x0:html": {
+  "src": "bc35eca76984",
+  "en": "<p>Without the <code>WHERE cupom IS NOT NULL</code>, every customer would appear and the array would have a <code>NULL</code> at the end (<code>array_agg</code> includes nulls, and <code>NULL</code> sorts last). Arrays are compared element by element, so the internal order is part of the value: <code>{BEMVINDO10,FRETEGRATIS}</code> and <code>{FRETEGRATIS,BEMVINDO10}</code> are different. Whenever an aggregated array is compared, stored or used as a key, pin the order with <code>ORDER BY</code> inside the aggregate.</p>"
+ },
+ "c06-6:title": {
+  "src": "660910a8f991",
+  "en": "Aggregating JSON: nested documents"
+ },
+ "c06-6/0:html": {
+  "src": "488fb210767c",
+  "en": "<p>APIs want documents, not rows. PostgreSQL builds the document in the database with four pieces: <code>json_build_object</code>/<code>jsonb_build_object</code> (an object from key, value pairs), <code>json_agg</code>/<code>jsonb_agg</code> (an array from rows), <code>jsonb_object_agg</code> (an object from pairs that come from rows) and <code>to_jsonb(linha)</code> (the whole row as an object). Combining aggregation and subqueries, you get a nested document ready for the client, in one round trip to the database.</p>"
+ },
+ "c06-6/1:title": {
+  "src": "b8f6827b7922",
+  "en": "An order with its items"
+ },
+ "c06-6/2:html": {
+  "src": "8eec15814fa8",
+  "en": "<p><code>jsonb_agg</code> and <code>sum</code> operate on the same group (the item rows of order 3), and the outer <code>jsonb_build_object</code> builds the envelope. Notice that in the result the keys are not in the order you wrote them: <code>jsonb</code> stores objects with keys sorted by length and then by bytes, and removes duplicate keys. <code>json</code> preserves the text exactly, including order and duplicates. For API responses where key order matters to humans, use <code>json_build_object</code>/<code>json_agg</code>; for processing and storage, <code>jsonb</code>.</p>"
+ },
+ "c06-6/3:text": {
+  "src": "df55ea8ed8f5",
+  "en": "Several levels: one subquery per level"
+ },
+ "c06-6/4:html": {
+  "src": "a86e54e1b37d",
+  "en": "<p>To nest two children (items and payment) or more than one level, don't join everything and aggregate at the end: that is the fan-out of chapter 5 in JSON form, with duplicated items in the array. Build each level in a correlated subquery or in a <code>LATERAL</code>.</p>"
+ },
+ "c06-6/5:title": {
+  "src": "f677bcfcbcde",
+  "en": "Customer with orders, and each order with its items"
+ },
+ "c06-6/6:text": {
+  "src": "83355eb1845a",
+  "en": "The [null] and NULL trap"
+ },
+ "c06-6/7:html": {
+  "src": "f711fbc181c0",
+  "en": "<p>With a <code>LEFT JOIN</code>, a customer with no orders reaches the aggregate as one row whose <code>pedidos</code> columns are null. <code>json_agg</code> does not ignore that row: the result is <code>[null]</code>, or an array with one object full of nulls. And with a subquery, an empty set produces <code>NULL</code>, not <code>[]</code>. The API client receives three formats for “no orders”.</p>"
+ },
+ "c06-6/8:title": {
+  "src": "77e135e08117",
+  "en": "Three ways to represent “nothing”"
+ },
+ "c06-6/9:html": {
+  "src": "210318ae3532",
+  "en": "<p>The form <code>COALESCE(json_agg(x) FILTER (WHERE x IS NOT NULL), '[]')</code> is the idiom that always guarantees an array. The SQL standard (implemented in PostgreSQL 16) has a more direct form: <code>JSON_ARRAYAGG(p.id ABSENT ON NULL)</code> discards nulls, but still returns <code>NULL</code> over an empty set.</p>"
+ },
+ "c06-6/10:text": {
+  "src": "c717cfcee621",
+  "en": "jsonb_object_agg: rows become keys"
+ },
+ "c06-6/11:title": {
+  "src": "f2c07cf528be",
+  "en": "Revenue by method as an object"
+ },
+ "c06-6/11:sql": {
+  "src": "deacaa7fef43",
+  "en": "SELECT jsonb_object_agg(metodo, total) AS receita_por_metodo\nFROM (SELECT metodo, sum(valor) AS total FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY metodo) t;\n\n-- The SQL standard form (PostgreSQL 16+)\nSELECT JSON_OBJECTAGG(metodo VALUE total) AS receita_por_metodo\nFROM (SELECT metodo, sum(valor) AS total FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY metodo) t;"
+ },
+ "c06-6/12:html": {
+  "src": "8f323ae3a9b0",
+  "en": "<p><code>jsonb_object_agg</code> is the dynamic pivot that tabular SQL lacks: the keys come from the data, so a new method shows up without changing the query. If there are repeated keys, <code>jsonb</code> keeps the last value; <code>json_object_agg</code> keeps all of them in the text.</p>"
+ },
+ "c06-6/13:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c06-6/13:title": {
+  "src": "8f884dbca22b",
+  "en": "A customer's orders as an array"
+ },
+ "c06-6/13:task": {
+  "src": "45ba8a5c64b2",
+  "en": "<p>For each customer in state <code>'RJ'</code>, return <code>id</code> and <code>pedidos</code>: a <code>jsonb</code> with the array of the ids of their <strong>canceled or pending</strong> orders, in ascending order. Customers with none must appear with <code>[]</code>.</p>"
+ },
+ "c06-6/13:hints/0": {
+  "src": "357dfd20210e",
+  "en": "<code>LEFT JOIN pedidos</code> with the status condition in the <code>ON</code>."
+ },
+ "c06-6/13/x0:html": {
+  "src": "d46c6558795d",
+  "en": "<p>An alternative with no <code>GROUP BY</code> in the outer query: <code>COALESCE((SELECT jsonb_agg(id ORDER BY id) FROM pedidos WHERE …), '[]')</code> as a scalar subquery. It avoids the <code>[null]</code> by construction (with no rows, the aggregate is <code>NULL</code>, and the <code>COALESCE</code> takes care of it), and it scales better when each customer has a large document.</p>"
+ },
+ "c06-6/14:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c06-6/14:title": {
+  "src": "a98b182e5acc",
+  "en": "Stock by brand as an object"
+ },
+ "c06-6/14:task": {
+  "src": "defeb9907584",
+  "en": "<p>Return a single row with a <code>jsonb</code> object (column <code>estoque_por_marca</code>) in which each key is a brand (<code>atributos-&gt;&gt;'marca'</code>) and the value is the sum of the <code>estoque</code> of that brand's products. Ignore products without a brand.</p>"
+ },
+ "c06-6/14:hints/0": {
+  "src": "9f69eda3dbe7",
+  "en": "Aggregate stock by brand in a subquery; then <code>jsonb_object_agg(marca, estoque)</code>."
+ },
+ "c06-6/14/x0:html": {
+  "src": "b1ef2bb52ce2",
+  "en": "<p><code>jsonb_object_agg</code> fails with an error if a key is <code>NULL</code> (JSON object keys cannot be null). Filtering with <code>atributos ? 'marca'</code> (the key exists) or <code>atributos-&gt;&gt;'marca' IS NOT NULL</code> avoids it. And since <code>jsonb</code> normalizes key order, the order in which rows reach the aggregate does not change the final value; with <code>json_object_agg</code>, it would.</p>"
+ },
+ "c06-6/15:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c06-6/15:title": {
+  "src": "5bd922563a65",
+  "en": "Complete order document"
+ },
+ "c06-6/15:task": {
+  "src": "4c65d9fd54fa",
+  "en": "<p>For the order <code>id = 1</code>, return a column <code>doc</code> (<code>jsonb</code>) with the keys <code>id</code>, <code>status</code>, <code>itens</code> (array of <code>{\"produto_id\", \"qtd\"}</code> objects in <code>produto_id</code> order) and <code>pagamento</code> (a <code>{\"metodo\", \"valor\"}</code> object, or <code>null</code> if there is none).</p>"
+ },
+ "c06-6/15:hints/0": {
+  "src": "00701a0cfccd",
+  "en": "Build <code>itens</code> and <code>pagamento</code> with scalar subqueries, so there is no fan-out."
+ },
+ "c06-6/15:hints/1": {
+  "src": "22941253b3c7",
+  "en": "For the payment: <code>(SELECT jsonb_build_object('metodo', metodo, 'valor', valor) FROM pagamentos WHERE pedido_id = p.id)</code>."
+ },
+ "c06-6/15/x0:html": {
+  "src": "5e1bfc61bde0",
+  "en": "<p>The payment subquery returns at most one row because there is one payment per order; if there could be more, it would fail with <code>21000</code> (<em>more than one row returned by a subquery used as an expression</em>), a welcome error that exposes the broken assumption. With <code>jsonb_build_object</code>, an SQL <code>NULL</code> becomes JSON <code>null</code>, so pending orders would come out with <code>\"pagamento\": null</code>.</p>"
+ },
+ "c06-7:title": {
+  "src": "c8cf0864a5a4",
+  "en": "bool_and, bool_or and other useful aggregates"
+ },
+ "c06-7/0:html": {
+  "src": "d868497c3b11",
+  "en": "<p>Some questions are about quantification: “were all of this customer's orders delivered?”, “is any product in the category out of stock?”. <code>bool_and(cond)</code> is true if the condition holds for every (non-null) row in the group; <code>bool_or(cond)</code>, if it holds for at least one. <code>every</code> is the SQL standard name for <code>bool_and</code>.</p>"
+ },
+ "c06-7/1:title": {
+  "src": "46df01151475",
+  "en": "Quantifiers per category"
+ },
+ "c06-7/2:html": {
+  "src": "0d61ec82f8b2",
+  "en": "<p>Both follow the rules for aggregates: they ignore nulls and return <code>NULL</code> over an empty set. With <code>HAVING bool_and(…)</code>, the quantifier becomes a group filter, a readable way to express “for all”, which would otherwise require a <code>NOT EXISTS</code> with a negated condition.</p>"
+ },
+ "c06-7/3:title": {
+  "src": "bce2eaaa8bba",
+  "en": "Customers whose orders were all delivered"
+ },
+ "c06-7/4:text": {
+  "src": "dceb314e8958",
+  "en": "min, max, any_value and bit_or"
+ },
+ "c06-7/5:title": {
+  "src": "ff03016ee221",
+  "en": "Aggregates over non-numeric types"
+ },
+ "c06-7/6:html": {
+  "src": "248968847251",
+  "en": "<p><code>min</code>/<code>max</code> work with any sortable type. <code>any_value</code> (PostgreSQL 16) returns some value from the group; it is meant for columns you know are constant within the group but that PostgreSQL cannot prove are (for example, through a <code>UNIQUE</code> that is not the PK). Don't use <code>any_value</code> to hide a modeling error: if the values vary, the result is arbitrary. <code>bit_or</code> and <code>bit_and</code> aggregate bit masks.</p>"
+ },
+ "c06-7/7:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c06-7/7:title": {
+  "src": "987a4675416e",
+  "en": "Categories with no idle product"
+ },
+ "c06-7/7:task": {
+  "src": "485997148b00",
+  "en": "<p>List the <code>categoria_id</code>s in which <strong>all</strong> products are active and have stock greater than zero.</p>"
+ },
+ "c06-7/7/x0:html": {
+  "src": "e0532ad3ed8f",
+  "en": "<p>The anti-join equivalent: categories of <code>produtos</code> for which there does <code>NOT EXISTS</code> a product with <code>NOT ativo OR estoque = 0</code>. Both express “for all”; <code>bool_and</code> reads better when you are already grouping. Remember that <code>bool_and</code> ignores nulls: if <code>ativo</code> could be null, a product with <code>ativo = NULL</code> would not break the “all”.</p>"
+ },
+ "c06-7/8:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c06-7/8:title": {
+  "src": "9351e447e329",
+  "en": "Coupon hunters"
+ },
+ "c06-7/8:task": {
+  "src": "91b0d15a9d73",
+  "en": "<p>List the <code>cliente_id</code> of customers who have used the coupon <code>BEMVINDO10</code> <strong>and</strong> the coupon <code>FRETEGRATIS</code> (in different orders) and who have <strong>never</strong> had a canceled order.</p>"
+ },
+ "c06-7/8:hints/0": {
+  "src": "6b29d9f3569f",
+  "en": "Group <code>pedidos</code> by customer and combine three <code>bool_or</code>s in the <code>HAVING</code>."
+ },
+ "c06-7/8/x0:html": {
+  "src": "dfd3fb12aa4e",
+  "en": "<p>This pattern (“has A, has B, does not have C”) is relational division applied in practice. With <code>EXISTS</code>/<code>NOT EXISTS</code> it would take three correlated subqueries; with <code>bool_or</code> it is one pass and a <code>HAVING</code>. Notice that <code>cupom = 'BEMVINDO10'</code> is <code>NULL</code> on orders without a coupon, and <code>bool_or</code> simply ignores those rows. An equivalent with counts: <code>count(*) FILTER (WHERE status = 'cancelado') = 0</code>.</p>"
+ },
+ "c06-8:title": {
+  "src": "f62d05b56a03",
+  "en": "Statistics: dispersion, correlation and regression"
+ },
+ "c06-8/0:html": {
+  "src": "a713571e271e",
+  "en": "<p>PostgreSQL ships the statistical aggregates of the SQL standard. An average alone hides the shape of the data; standard deviation and variance measure dispersion, and the <code>corr</code> and <code>regr_*</code> aggregates do simple linear regression without leaving the database.</p>"
+ },
+ "c06-8/1:head/0": {
+  "src": "82bce9266d41",
+  "en": "Aggregate"
+ },
+ "c06-8/1:head/1": {
+  "src": "65fbcedd89d3",
+  "en": "What it computes"
+ },
+ "c06-8/1:rows/0/0": {
+  "src": "92ce9702371c",
+  "en": "<code>stddev_samp</code> (= <code>stddev</code>), <code>stddev_pop</code>"
+ },
+ "c06-8/1:rows/0/1": {
+  "src": "5aa3ce1e0357",
+  "en": "Sample standard deviation (divides by n−1) and population standard deviation (divides by n)."
+ },
+ "c06-8/1:rows/1/0": {
+  "src": "3fe3b79d6ac5",
+  "en": "<code>var_samp</code> (= <code>variance</code>), <code>var_pop</code>"
+ },
+ "c06-8/1:rows/1/1": {
+  "src": "5199ce56cec7",
+  "en": "Variance, the square of the deviation."
+ },
+ "c06-8/1:rows/2/1": {
+  "src": "0f17e2fd1254",
+  "en": "Pearson correlation coefficient, from −1 to 1."
+ },
+ "c06-8/1:rows/3/1": {
+  "src": "dca225159d12",
+  "en": "Slope and intercept of the least-squares line <em>y = a·x + b</em>."
+ },
+ "c06-8/1:rows/4/1": {
+  "src": "a9a8e5ff6a6c",
+  "en": "Coefficient of determination and number of non-null pairs used."
+ },
+ "c06-8/1:rows/5/1": {
+  "src": "9058abb0f8cf",
+  "en": "Covariance."
+ },
+ "c06-8/2:title": {
+  "src": "e2cc0bbabdb5",
+  "en": "Spread of the ticket by method"
+ },
+ "c06-8/3:html": {
+  "src": "7e39eb60c516",
+  "en": "<p>A coefficient of variation (deviation divided by the mean) above 1 says the deviation is larger than the mean: the distribution is very spread out and skewed, with a few huge tickets (laptops) and many small ones. In that situation, the mean is a poor summary; the median (next section) tells you more.</p>"
+ },
+ "c06-8/4:title": {
+  "src": "f0d23498a05a",
+  "en": "Salary and tenure"
+ },
+ "c06-8/5:html": {
+  "src": "6248a7ef0a2a",
+  "en": "<p>The correlation is high: at this company, those who have been there longer earn more (the founders are the executive team). The slope says how many reais of salary each year of tenure “explains” on the fitted line. The <code>corr</code> and <code>regr_*</code> aggregates take and return <code>double precision</code> (except <code>regr_count</code>, which returns <code>bigint</code>); hence the cast to <code>numeric</code> before the two-place <code>round</code> (there is no <code>round(double precision, int)</code>).</p>"
+ },
+ "c06-8/6:title": {
+  "src": "b75e78f66681",
+  "en": "Price and rating are unrelated"
+ },
+ "c06-8/7:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c06-8/7:title": {
+  "src": "59759d306fbf",
+  "en": "Correlation in a small GROUP BY"
+ },
+ "c06-8/7/0:html": {
+  "src": "4aaf5840826e",
+  "en": "<p>Statistics over small groups are noise. <code>stddev_samp</code> of a one-row group is <code>NULL</code> (it divides by zero degrees of freedom); <code>corr</code> of three points can give 0.99 by chance. In per-group reports, always show the <code>count(*)</code> or <code>regr_count</code> alongside, and filter out small groups with <code>HAVING</code>.</p>"
+ },
+ "c06-8/8:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c06-8/8:title": {
+  "src": "337e82de51e0",
+  "en": "Department with the most unequal salaries"
+ },
+ "c06-8/8:task": {
+  "src": "7f6c6b154e16",
+  "en": "<p>For each department with at least 2 people, show <code>departamento</code>, <code>pessoas</code>, <code>media</code> (2 decimal places) and <code>desvio</code> (sample standard deviation of <code>salario</code>, 2 decimal places).</p>"
+ },
+ "c06-8/8:hints/0": {
+  "src": "0a75b6102088",
+  "en": "<code>round(stddev_samp(salario), 2)</code>; the size filter goes in the <code>HAVING</code>."
+ },
+ "c06-8/8/x0:html": {
+  "src": "65ea93838ecc",
+  "en": "<p>Over <code>numeric</code>, <code>stddev_samp</code> returns <code>numeric</code>, so <code>round(…, 2)</code> works directly. The Diretoria department, with a single person, would have a <code>NULL</code> deviation; the <code>HAVING</code> removes it. If you used <code>stddev_pop</code>, it would come out with a deviation of 0, which is mathematically correct and statistically misleading.</p>",
+  "allow": "portuguese"
+ },
+ "c06-8/9:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c06-8/9:title": {
+  "src": "787005157119",
+  "en": "Quantity elasticity"
+ },
+ "c06-8/9:task": {
+  "src": "64f5e8bcf9f7",
+  "en": "<p>Using the order items, compute the slope of the line relating <code>quantidade</code> (y) to <code>preco_unitario</code> (x), in units per thousand reais: <code>regr_slope(quantidade, preco_unitario) * 1000</code>, rounded to 4 decimal places. Also show the correlation (3 places) and the number of pairs. Columns: <code>inclinacao_por_mil</code>, <code>correlacao</code>, <code>pares</code>.</p>"
+ },
+ "c06-8/9:hints/0": {
+  "src": "edb6062d2d84",
+  "en": "The arguments of <code>regr_slope</code> are <code>(y, x)</code>, in that order."
+ },
+ "c06-8/9:hints/1": {
+  "src": "72e57b4ffad4",
+  "en": "Cast to <code>numeric</code> before rounding: <code>round((regr_slope(…) * 1000)::numeric, 4)</code>."
+ },
+ "c06-8/9/x0:html": {
+  "src": "8d715f73f9e7",
+  "en": "<p>The negative slope says that more expensive items sell in smaller quantities, which makes sense (no one buys three laptops, but people do buy three cases). The <code>(y, x)</code> order is the SQL standard's and the most common source of errors with these aggregates: <code>regr_slope(x, y)</code> computes the inverse regression, which has a different slope.</p>"
+ },
+ "c06-9:title": {
+  "src": "6234f3dad98b",
+  "en": "Percentiles, mode and hypothetical-set aggregates"
+ },
+ "c06-9/0:html": {
+  "src": "90d61ffe3c3a",
+  "en": "<p>Median and percentiles cannot be computed by simple accumulation, like sum and count: they need the values <strong>sorted</strong>. The SQL standard has its own syntax for these <em>ordered-set aggregates</em>: the sort argument goes in a <code>WITHIN GROUP (ORDER BY …)</code> clause, and the parameter (the percentile fraction) goes in the aggregate's parentheses.</p>"
+ },
+ "c06-9/1:title": {
+  "src": "99931077077e",
+  "en": "Mean, continuous median and discrete median"
+ },
+ "c06-9/2:html": {
+  "src": "11a07460a8b0",
+  "en": "<p>The median sits well below the mean for every method: the distribution is right-skewed, and the mean is pulled up by the few large payments. The difference between the two medians: <code>percentile_cont</code> interpolates between the two middle values when the number of rows is even (and returns <code>double precision</code>, or <code>interval</code> for intervals); <code>percentile_disc</code> always returns a value that <strong>exists</strong> in the set, the first one whose cumulative position reaches the fraction, and keeps the input type. For money, dates and anything that has to be a real value, use <code>percentile_disc</code>.</p>"
+ },
+ "c06-9/3:title": {
+  "src": "04efd4fb5af4",
+  "en": "Several percentiles at once"
+ },
+ "c06-9/4:html": {
+  "src": "25506459f84c",
+  "en": "<p>Passing an array of fractions returns an array of percentiles, with a single sort and a single aggregate. Five separate <code>percentile_disc</code>s with the same <code>ORDER BY</code> also share the sort (since PostgreSQL 11) and cost only a little more; the data is sorted again when the sort expression changes from one aggregate to the next.</p>"
+ },
+ "c06-9/5:text": {
+  "src": "2b905a430440",
+  "en": "mode(): the most frequent value"
+ },
+ "c06-9/6:title": {
+  "src": "bcbc88654fae",
+  "en": "The most common quantity and the most common method per state"
+ },
+ "c06-9/7:html": {
+  "src": "ad8d5e2f16ac",
+  "en": "<p>When frequencies tie, <code>mode()</code> returns the first value in the <code>WITHIN GROUP</code> order. It is deterministic, but arbitrary from the business point of view; if the tie matters, compute the frequencies with <code>count(*)</code> and decide the rule explicitly.</p>"
+ },
+ "c06-9/8:text": {
+  "src": "bf8081594fff",
+  "en": "Hypothetical-set aggregates: where would this value land?"
+ },
+ "c06-9/9:html": {
+  "src": "337abc1e4266",
+  "en": "<p><em>Hypothetical-set aggregates</em> answer “if I inserted this value, what position would it have?”. They are the aggregate versions of <code>rank</code>, <code>dense_rank</code>, <code>percent_rank</code> and <code>cume_dist</code>: the argument is the hypothetical value and the <code>WITHIN GROUP</code> defines the ordering of the set.</p>"
+ },
+ "c06-9/10:title": {
+  "src": "5c4458c2f77a",
+  "en": "A new R$ 1,000 product"
+ },
+ "c06-9/11:html": {
+  "src": "edf58e268607",
+  "en": "<p>An R$ 1,000 product would be the 12th most expensive in the catalog. <code>percent_rank</code> tells you what fraction of the existing products would sort below it in ascending order. Per group, the question gets more useful: “what position would a salary of R$ 15,000 have in each department?”.</p>"
+ },
+ "c06-9/12:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c06-9/12:title": {
+  "src": "7bf347626473",
+  "en": "Median ticket by state"
+ },
+ "c06-9/12:task": {
+  "src": "ca0bd32ac549",
+  "en": "<p>For each customer state (UF) with at least 10 payments (with <code>pago_em</code> filled in), show <code>uf</code>, <code>pagamentos</code> and <code>mediana</code>: the discrete median of <code>valor</code>.</p>"
+ },
+ "c06-9/12/x0:html": {
+  "src": "27eaab115ac2",
+  "en": "<p>Ordered-set aggregates accept <code>FILTER</code> and work in <code>HAVING</code>, but they don't accept <code>DISTINCT</code> and can't be used as window functions (<code>percentile_cont(0.5) WITHIN GROUP (…) OVER (…)</code> is an error). For a “moving median”, you need <code>LATERAL</code> or one subquery per window.</p>"
+ },
+ "c06-9/13:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c06-9/13:title": {
+  "src": "47c66b39d8c6",
+  "en": "Interquartile range of prices"
+ },
+ "c06-9/13:task": {
+  "src": "7975c69a290a",
+  "en": "<p>Compute the first quartile (<code>q1</code>), the third quartile (<code>q3</code>) and the difference between them (<code>iqr</code>) of the prices of active products, using <code>percentile_cont</code> and rounding all three to 2 decimal places.</p>"
+ },
+ "c06-9/13:hints/0": {
+  "src": "fe769503af27",
+  "en": "Compute both quartiles in a subquery (or with an array) and subtract outside."
+ },
+ "c06-9/13/x0:html": {
+  "src": "ab2c29b48f76",
+  "en": "<p>The interquartile range is the robust measure of dispersion that goes with the median, just as the standard deviation goes with the mean. It is the basis of Tukey's outlier criterion: values above <code>q3 + 1.5 * iqr</code>. Try listing the products that exceed that limit.</p>"
+ },
+ "c06-9/14:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c06-9/14:title": {
+  "src": "88ea9612576b",
+  "en": "Position of a hypothetical salary"
+ },
+ "c06-9/14:task": {
+  "src": "694e4b96d1e5",
+  "en": "<p>For each department, report what position (from highest to lowest salary) a person hired at <strong>R$ 15,000</strong> would have, and how many people the department has today. Columns: <code>departamento</code>, <code>posicao</code>, <code>pessoas</code>.</p>"
+ },
+ "c06-9/14:hints/0": {
+  "src": "4b248c982c6a",
+  "en": "<code>rank(15000) WITHIN GROUP (ORDER BY salario DESC)</code>, grouped by department."
+ },
+ "c06-9/14/x0:html": {
+  "src": "b61384cb661c",
+  "en": "<p>The hypothetical value is inserted into the set only for the calculation: in the Diretoria department (just the CEO, who earns more), the position is 2; in a team where everyone earns less, it would be 1. Without the hypothetical-set aggregate, you would need <code>1 + count(*) FILTER (WHERE salario &gt; 15000)</code>, which is exactly what <code>rank</code> computes.</p>",
+  "allow": "portuguese"
+ },
+ "c06-10:title": {
+  "src": "02c7a180c5b0",
+  "en": "crosstab versus FILTER"
+ },
+ "c06-10/0:html": {
+  "src": "2ad647e35a75",
+  "en": "<p>The <code>tablefunc</code> extension (already installed in this database) provides <code>crosstab</code>, a function that pivots a three-column result (row, category, value) into columns. It predates <code>FILTER</code> and still shows up a lot in legacy code. Its pitfalls are worth knowing.</p>"
+ },
+ "c06-10/1:title": {
+  "src": "a78c847d16da",
+  "en": "One-argument crosstab: the values slide"
+ },
+ "c06-10/2:html": {
+  "src": "1232e29334ad",
+  "en": "<p>In the one-argument form, <code>crosstab</code> fills the columns <strong>in the order the values arrive</strong>, ignoring the category name. MG has no canceled orders, so MG's first value (the delivered ones) landed in the <code>cancelado</code> column, and every following value slid one position. No error, wrong numbers.</p>"
+ },
+ "c06-10/3:title": {
+  "src": "4f43d79da7d6",
+  "en": "Two-argument crosstab: fixed categories"
+ },
+ "c06-10/4:html": {
+  "src": "c110d2338718",
+  "en": "<p>With the second query listing the categories, each value goes to its category's column and the missing ones stay <code>NULL</code>. Even so, <code>crosstab</code> has costs: the inner query is a string (no checking until it runs, no syntax highlighting, quotes to escape), the types in the column list must match the query's exactly (the <code>c.uf::text</code> is mandatory because <code>uf</code> is <code>char(2)</code>), and the planner cannot see inside the function.</p>"
+ },
+ "c06-10/5:title": {
+  "src": "bcc9518cbde4",
+  "en": "The same pivot with FILTER"
+ },
+ "c06-10/6:html": {
+  "src": "66f8da317b75",
+  "en": "<p>With <code>FILTER</code>, absence is 0 (not <code>NULL</code>), there is no string, the types come from the query, and the planner optimizes everything. The only advantage of <code>crosstab</code> is the short syntax when there are dozens of categories. For truly dynamic pivots (categories known only at run time), neither one solves it: generate the SQL in the application, or return <code>jsonb_object_agg</code> and pivot on the client.</p>"
+ },
+ "c06-10/7:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c06-10/7:title": {
+  "src": "8c04a1604bdc",
+  "en": "Pivot of methods by quarter"
+ },
+ "c06-10/7:task": {
+  "src": "a569a58d3908",
+  "en": "<p>Using <code>FILTER</code>, show by quarter of <code>pago_em</code> (<code>extract(quarter …)::int</code>, column <code>trimestre</code>) the sum of values in <code>pix</code>, <code>cartao</code> and <code>boleto</code>, with 0 where there are none. Only payments with <code>pago_em</code> filled in.</p>"
+ },
+ "c06-10/7/x0:html": {
+  "src": "93b06ce71d00",
+  "en": "<p>In <code>crosstab</code> you would write the same pivot with <code>sum(valor)::numeric</code> in the inner query and <code>pix numeric, cartao numeric, boleto numeric</code> in the column list, plus the categories query. The result would be the same, except for the <code>NULL</code>s in place of zeros.</p>"
+ },
+ "c06-11:title": {
+  "src": "4bb2564a6b3b",
+  "en": "Aggregation after a join: double counting"
+ },
+ "c06-11/0:html": {
+  "src": "56c9ccc1eed9",
+  "en": "<p>Chapter 5 showed fan-out: joining two children of the same parent multiplies the rows. In aggregation, the symptom is a plausible, wrong number. The most common patch is <code>count(DISTINCT …)</code>; it fixes counts, but not sums, and it comes at a price. Look at the three versions of “orders and items per customer”:</p>"
+ },
+ "c06-11/1:title": {
+  "src": "e283850aecd6",
+  "en": "Double counting, patch and fix"
+ },
+ "c06-11/1:sql": {
+  "src": "c68e804b7a90",
+  "en": "-- 1. Naive: orders counted once per item\nSELECT p.cliente_id, count(p.id) AS pedidos, count(*) AS itens\nFROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id\nWHERE p.cliente_id <= 3\nGROUP BY p.cliente_id ORDER BY 1;\n\n-- 2. Patch: count(DISTINCT) on the entity that was replicated\nSELECT p.cliente_id, count(DISTINCT p.id) AS pedidos, count(*) AS itens\nFROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id\nWHERE p.cliente_id <= 3\nGROUP BY p.cliente_id ORDER BY 1;\n\n-- 3. Fix: aggregate items per order before rolling up to the customer\nSELECT p.cliente_id, count(*) AS pedidos, sum(n.itens) AS itens\nFROM pedidos p\nJOIN (SELECT pedido_id, count(*) AS itens FROM itens_pedido GROUP BY pedido_id) n ON n.pedido_id = p.id\nWHERE p.cliente_id <= 3\nGROUP BY p.cliente_id ORDER BY 1;"
+ },
+ "c06-11/2:html": {
+  "src": "2a5da3bf5530",
+  "en": "<p>Versions 2 and 3 agree. The difference is in cost and extensibility. <code>count(DISTINCT)</code> forces PostgreSQL to deduplicate each group, which historically means sorting the input (<code>HashAggregate</code> does not implement <code>DISTINCT</code> inside aggregates). And if tomorrow someone asks for the sum of the orders' value, version 2 cannot be fixed, while version 3 just gains one more column.</p>"
+ },
+ "c06-11/3:title": {
+  "src": "a3d625124368",
+  "en": "The cost of DISTINCT in the plan"
+ },
+ "c06-11/4:html": {
+  "src": "04a3adebe751",
+  "en": "<p>In the first form, the plan is a <code>GroupAggregate</code> over a sort by <code>(loja, produto)</code> (here, an <code>Incremental Sort</code> taking advantage of the index on <code>loja</code>). In the second, deduplication is a separate step that can use hashing, and the count per store comes afterward. On large tables, the rewrite with <code>DISTINCT</code> in a subquery is usually much faster, because it trades a sort of every row for two hash aggregations.</p>"
+ },
+ "c06-11/5:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c06-11/5:title": {
+  "src": "4128678b4f7d",
+  "en": "Customers, orders, items and reviews"
+ },
+ "c06-11/5:task": {
+  "src": "50edfbc0e636",
+  "en": "<p>For each customer with orders, show <code>cliente_id</code>, <code>pedidos</code>, <code>unidades</code> (sum of <code>quantidade</code>) and <code>avaliacoes</code> (how many reviews they wrote, 0 if none). The numbers must match each table taken on its own.</p>"
+ },
+ "c06-11/5:hints/0": {
+  "src": "042e4eb20b61",
+  "en": "Three granularities: orders and units come from orders/items; reviews come from another child table of customers."
+ },
+ "c06-11/5:hints/1": {
+  "src": "83bb5226a4d1",
+  "en": "Aggregate reviews per customer in one subquery and units per order in another, before joining."
+ },
+ "c06-11/5/x0:html": {
+  "src": "7ee0dc29655f",
+  "en": "<p>Joining everything at once, each review would be repeated for every item bought and each item for every review written: <code>unidades</code> and <code>avaliacoes</code> would come out multiplied by each other, and only <code>count(DISTINCT)</code> would save the counts (not the sum of units). The rule that always works: each CTE delivers exactly one row per <code>cliente_id</code>, and only then do the results meet.</p>"
+ },
+ "c06-12:title": {
+  "src": "19485e2f5f3e",
+  "en": "HashAggregate and GroupAggregate in EXPLAIN"
+ },
+ "c06-12/0:html": {
+  "src": "bd4fb747ad2c",
+  "en": "<p>The executor has two strategies for <code>GROUP BY</code> (chapter 24 goes deeper; this is enough to read the plan):</p>"
+ },
+ "c06-12/1:html": {
+  "src": "9d4a1dde94b5",
+  "en": "<ul>\n  <li><strong><code>HashAggregate</code></strong>: reads the input in any order and keeps a hash table with one aggregation state per group. Good for lots of data and few groups. The output has no defined order. If the hash table doesn't fit in <code>work_mem</code> (times <code>hash_mem_multiplier</code>), since PostgreSQL 13 it spills partitions to disk.</li>\n  <li><strong><code>GroupAggregate</code></strong>: requires the input sorted by the grouping keys and emits each group as soon as the key changes. It uses constant memory and the output comes out sorted. It pays off when the order comes for free (an index) or when the aggregate needs sorting anyway (<code>DISTINCT</code>, <code>ORDER BY</code> inside the aggregate).</li>\n  <li><strong><code>MixedAggregate</code></strong>: appears with <code>ROLLUP</code>/<code>CUBE</code>/<code>GROUPING SETS</code>, combining several hash tables (and possibly a sort) in a single read.</li>\n</ul>"
+ },
+ "c06-12/2:title": {
+  "src": "ba205b6d2584",
+  "en": "The three forms in the plan"
+ },
+ "c06-12/3:html": {
+  "src": "e86abd17bd22",
+  "en": "<p>In the first, 2,000 products in 150 thousand rows: <code>HashAggregate</code> over <code>Seq Scan</code>. In the second, each <code>id</code> is a group and the PK index already delivers the order: <code>GroupAggregate</code> over <code>Index Scan</code>, with no hashing at all. In the third, <code>MixedAggregate</code> lists one <code>Hash Key</code> per set and <code>Group Key: ()</code> for the grand total.</p>"
+ },
+ "c06-12/4:title": {
+  "src": "42791ec6a4f7",
+  "en": "A HashAggregate that spills to disk"
+ },
+ "c06-12/5:html": {
+  "src": "2fdcfdd32850",
+  "en": "<p>With minimal memory, the line <code>Batches: … Memory Usage: … Disk Usage: …</code> shows several partitions and disk usage, and the buffers include <code>temp read/written</code>. With the default <code>work_mem</code>, the same node shows <code>Batches: 1</code>. Up to PostgreSQL 12, a badly estimated <code>HashAggregate</code> could blow up the process's memory; today it degrades to disk, which is safer, but slow.</p>"
+ },
+ "c06-12/6:title": {
+  "src": "f0dddb136b20",
+  "en": "Forcing the alternative to compare"
+ },
+ "c06-12/7:html": {
+  "src": "19316b9bb4b8",
+  "en": "<p>Without hashing, the planner sorts the 150 thousand rows (<code>Sort</code>) to feed a <code>GroupAggregate</code>. That is the plan it rejected for being more expensive. As with joins, <code>enable_*</code> is for diagnosis, not for production.</p>"
+ },
+ "c06-12/8:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c06-12/8:title": {
+  "src": "d878a4a26d30",
+  "en": "GroupAggregate without a Sort"
+ },
+ "c06-12/8:task": {
+  "src": "973a86cb2725",
+  "en": "<p>The query below uses <code>GroupAggregate</code> over a <code>Sort</code> of 150 thousand rows, because of the <code>count(DISTINCT)</code>. Create an index that delivers the rows already in the required order, so that the plan has no sort node (neither <code>Sort</code> nor <code>Incremental Sort</code>) and reads only the index. The checker uses <code>EXPLAIN (FORMAT JSON)</code>, in which <code>GroupAggregate</code> appears as an <code>Aggregate</code> node with <code>\"Strategy\": \"Sorted\"</code> (<code>HashAggregate</code> is <code>\"Strategy\": \"Hashed\"</code>).</p>\n    <p><code>SELECT produto, count(DISTINCT loja) FROM vendas_g GROUP BY produto</code></p>"
+ },
+ "c06-12/8:hints/0": {
+  "src": "c3e491551e3f",
+  "en": "The aggregate needs the rows sorted by <code>(produto, loja)</code>."
+ },
+ "c06-12/8:hints/1": {
+  "src": "eed3fdb32433",
+  "en": "An index on <code>produto</code> alone would still leave an <code>Incremental Sort</code> by <code>loja</code>."
+ },
+ "c06-12/8/x0:html": {
+  "src": "90b14eec6ec5",
+  "en": "<p>The composite index delivers exactly the <code>(produto, loja)</code> order and contains both columns the query uses, so the plan becomes <code>GroupAggregate</code> over <code>Index Only Scan</code>. On a freshly loaded table, the index-only scan still visits the heap to check visibility (the visibility map is empty until a <code>VACUUM</code>); look at the <code>Heap Fetches</code> line with <code>EXPLAIN ANALYZE</code>.</p>"
+ },
+ "c06-12/9:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c06-12/9:question": {
+  "src": "66c94471dd53",
+  "en": "A report with <code>GROUP BY cliente_id</code> over 50 million rows and 2 million customers has become slow, and the plan shows <code>HashAggregate</code> with <code>Batches: 64</code> and a high <code>Disk Usage</code>. What is the correct reading?"
+ },
+ "c06-12/9:why": {
+  "src": "e8f19f3ce655",
+  "en": "<p>Since PostgreSQL 13, <code>HashAggregate</code> spills to disk when it exceeds <code>work_mem × hash_mem_multiplier</code>, instead of growing without limit. The batches show how many times that happened. The fix is to give the query memory (<code>SET LOCAL work_mem</code> in the report's transaction), reduce the groups or the volume before aggregating, or have an index that allows <code>GroupAggregate</code> without sorting.</p>"
+ },
+ "c06-12/9:options/0": {
+  "src": "abbfe2c6b7fa",
+  "en": "The <code>HashAggregate</code> is corrupted; run <code>REINDEX</code>."
+ },
+ "c06-12/9:options/1": {
+  "src": "42a6d278e772",
+  "en": "The hash table of 2 million groups did not fit in <code>work_mem</code> and was partitioned to disk; raising <code>work_mem</code> for that session or pre-aggregating helps."
+ },
+ "c06-12/9:options/2": {
+  "src": "55712615d198",
+  "en": "PostgreSQL will abort the query for lack of memory when the batches go past 64."
+ },
+ "c06-12/9:options/3": {
+  "src": "624f25a835e1",
+  "en": "<code>HashAggregate</code> only works with fewer than 1 million groups; above that, the planner should have chosen <code>GroupAggregate</code>."
+ },
+ "c06-13:title": {
+  "src": "4d51f7f1fa4e",
+  "en": "Business reports"
+ },
+ "c06-13/0:html": {
+  "src": "0f1d85c06ccb",
+  "en": "<p>The final exercises are reports a product team would actually ask for. Each one combines several techniques from the chapter; before writing, decide the granularity and where double counting could happen.</p>"
+ },
+ "c06-13/1:num": {
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
+ },
+ "c06-13/1:title": {
+  "src": "78b1f3d83cc4",
+  "en": "Revenue by month and method with a monthly subtotal"
+ },
+ "c06-13/1:task": {
+  "src": "df66b82a9e8a",
+  "en": "<p>For payments with <code>pago_em</code> in the <strong>second half of 2025</strong>, show revenue by month and method, plus one subtotal row per month (with <code>metodo = 'total do mês'</code>). Columns: <code>mes</code> (<code>date</code>), <code>metodo</code>, <code>receita</code>. Sort by <code>mes</code>, then with the methods in alphabetical order and the subtotal last within each month. No grand total.</p>"
+ },
+ "c06-13/1:hints/1": {
+  "src": "d857ef13509f",
+  "en": "To put the subtotal at the end of each month: <code>ORDER BY mes, GROUPING(metodo), metodo</code>."
+ },
+ "c06-13/1/x0:html": {
+  "src": "44ea73a1db65",
+  "en": "<p>Look at the <code>ORDER BY</code>: the output alias <code>metodo</code> hides the column of the same name, and sorting by the string <code>'total do mês'</code> would put it last only by an accident of alphabetical order (“t” comes after “pix”; a method called “transferencia” would already break the rule). Qualifying <code>pagamentos.metodo</code> forces the use of the original column, and <code>GROUPING()</code> puts the subtotal at the end. With <code>ROLLUP (mes, metodo)</code> you would also get the grand total.</p>",
+  "allow": "portuguese"
+ },
+ "c06-13/2:num": {
+  "src": "61cba2ad62bf",
+  "en": "Exercise 28"
+ },
+ "c06-13/2:title": {
+  "src": "9ca6e1351faa",
+  "en": "Mean and median ticket by month"
+ },
+ "c06-13/2:task": {
+  "src": "59d7cffea1c8",
+  "en": "<p>By month in which the order was created (<code>mes</code>, <code>date</code>), considering only <code>entregue</code> orders with a payment, show <code>pedidos</code>, <code>ticket_medio</code> (mean of <code>valor</code>, 2 decimal places) and <code>ticket_mediano</code> (<code>percentile_disc(0.5)</code> of <code>valor</code>).</p>"
+ },
+ "c06-13/2:hints/0": {
+  "src": "002068973046",
+  "en": "Join <code>pedidos</code> with <code>pagamentos</code> (1:1); <code>WHERE status = 'entregue'</code>."
+ },
+ "c06-13/2/x0:html": {
+  "src": "9cf2ac856d94",
+  "en": "<p>The join is safe because <code>pagamentos</code> has at most one row per order. If there were installment payments (several rows per order), the “ticket” would be the sum per order, computed in a subquery before the mean and the median. The large gap between mean and median in almost every month is the portrait of a long-tailed distribution.</p>"
+ },
+ "c06-13/3:num": {
+  "src": "8c0688772ff6",
+  "en": "Exercise 29"
+ },
+ "c06-13/3:title": {
+  "src": "a231f81cd768",
+  "en": "Top 5 categories by revenue, with share"
+ },
+ "c06-13/3:task": {
+  "src": "092d07ae4f7b",
+  "en": "<p>Considering items of non-canceled orders, compute the revenue (<code>quantidade * preco_unitario</code>) per product category, and show the top 5 with the category name (<code>categoria</code>), the revenue (<code>receita</code>), the share of the total across all categories (<code>pct</code>, 1 decimal place) and the 3 top-grossing products in it (<code>top_produtos</code>, names separated by <code>', '</code>, from highest to lowest, tie-breaker by product id). Sort by revenue descending.</p>"
+ },
+ "c06-13/3:hints/0": {
+  "src": "3b0f44216f20",
+  "en": "First aggregate by product (revenue per product). Then aggregate that result by category: the category's revenue is the sum of its products' revenues."
+ },
+ "c06-13/3:hints/1": {
+  "src": "1d13cc7a49e3",
+  "en": "The share uses <code>sum(…) OVER ()</code> over the grouped result; the top 3 come from <code>(array_agg(nome ORDER BY receita DESC, id))[1:3]</code> with <code>array_to_string</code>."
+ },
+ "c06-13/3/x0:html": {
+  "src": "e2020503f948",
+  "en": "<p>Two-level aggregation is what makes this possible in one query: the first level defines the “product” granularity (needed for the inner ranking), the second rolls up to “category”. The window <code>sum(sum(…)) OVER ()</code> is computed before the <code>LIMIT</code>, so the percentage is over the total of <strong>all</strong> categories, not just the five shown. If <code>pct</code> were computed in an outer layer after the <code>LIMIT</code>, the five would add up to 100%.</p>"
+ },
+ "c06-13/4:num": {
+  "src": "b39a7b323191",
+  "en": "Exercise 30"
+ },
+ "c06-13/4:title": {
+  "src": "34be056522e9",
+  "en": "Customer cohorts by sign-up quarter"
+ },
+ "c06-13/4:task": {
+  "src": "649bd615e6e1",
+  "en": "<p>Group customers by sign-up quarter (<code>date_trunc('quarter', criado_em)::date</code>, column <code>coorte</code>) and show: <code>clientes</code> (everyone in the cohort), <code>compradores</code> (how many have at least one order), <code>pct_compradores</code> (1 decimal place) and <code>receita_media</code> (paid revenue per customer in the cohort, counting zero for those who didn't buy, 2 decimal places).</p>"
+ },
+ "c06-13/4:hints/0": {
+  "src": "c4341c43c88b",
+  "en": "Pre-aggregate revenue per customer (payments with <code>pago_em</code> filled in) and <code>LEFT JOIN</code> it with <code>clientes</code>."
+ },
+ "c06-13/4:hints/1": {
+  "src": "13ada4d3a7dd",
+  "en": "<code>avg(COALESCE(receita, 0))</code> treats those who didn't buy as zero; <code>avg(receita)</code> would ignore them."
+ },
+ "c06-13/4/x0:html": {
+  "src": "6c60d8a936f0",
+  "en": "<p>The choice between <code>avg(COALESCE(x, 0))</code> and <code>avg(x)</code> is a business decision that SQL forces you to make explicit: “average revenue per registered customer” and “average revenue per customer who bought” are different metrics, and the second always looks better. 2025 cohorts have had less time as customers; a serious cohort report normalizes by time (revenue in the first N days), which calls for a join with a range condition.</p>"
+ },
+ "c06-14:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c06-14/0:html": {
+  "src": "e7ab74bccdf7",
+  "en": "<ul>\n  <li>Aggregates ignore <code>NULL</code>; <code>count(*)</code> counts rows, <code>count(col)</code> counts non-null values, <code>count(DISTINCT col)</code> counts distinct non-null values.</li>\n  <li>Over an empty set, the ordinary aggregates return <code>NULL</code>, except <code>count</code> (0). <code>COALESCE(sum(x), 0)</code> goes on the outside. Without <code>GROUP BY</code> one row always comes out; with <code>GROUP BY</code>, none.</li>\n  <li><code>sum(int)</code> is <code>bigint</code>, <code>avg(int)</code> is <code>numeric</code>; <code>sum(a)/count(*)</code> is integer division. Money in <code>numeric</code>: in <code>float8</code>, adding 0.1 ten times does not give 1.</li>\n  <li><code>FILTER (WHERE …)</code> does conditional aggregation and pivots in one pass; keep the denominator in the <code>WHERE</code> and select the part with <code>FILTER</code>.</li>\n  <li><code>GROUP BY</code> accepts expressions; an alias with the name of an input column loses to the column. <code>GROUP BY</code> treats all <code>NULL</code>s as one group.</li>\n  <li><code>ROLLUP</code>, <code>CUBE</code> and <code>GROUPING SETS</code> compute subtotals in one read (<code>MixedAggregate</code>). Use <code>GROUPING()</code> to tell the subtotal's <code>NULL</code> from the data's <code>NULL</code>.</li>\n  <li><code>string_agg</code> ignores nulls, <code>array_agg</code> includes them; both return <code>NULL</code> on an empty set. The order of the elements is only defined with <code>ORDER BY</code> inside the aggregate; with <code>DISTINCT</code>, the <code>ORDER BY</code> must use the argument.</li>\n  <li>JSON: build each level with a subquery or <code>LATERAL</code> to avoid fan-out; <code>COALESCE(json_agg(x) FILTER (WHERE x IS NOT NULL), '[]')</code> avoids both <code>[null]</code> and <code>NULL</code>. <code>jsonb</code> reorders keys and drops duplicates; <code>json</code> preserves the text.</li>\n  <li><code>bool_and</code>/<code>every</code> and <code>bool_or</code> express “for all” and “there exists” per group, great in <code>HAVING</code>.</li>\n  <li>Statistics: <code>stddev_samp</code> vs <code>stddev_pop</code>; <code>corr</code> and <code>regr_*</code> take <code>(y, x)</code> and return <code>double precision</code>. Always show the group size.</li>\n  <li>Median and percentiles: <code>percentile_cont</code> interpolates, <code>percentile_disc</code> returns an existing value; pass an array for several percentiles with one sort. <code>mode()</code> breaks ties by the ordering. Hypothetical-set aggregates (<code>rank(x) WITHIN GROUP</code>) tell you where a value would land.</li>\n  <li>One-argument <code>crosstab</code> slides values when a category is missing; use the two-argument form or, better, <code>FILTER</code>.</li>\n  <li>After a join with fan-out, <code>count(DISTINCT)</code> fixes counts (at the cost of a sort), but not sums. Pre-aggregate each child at the right granularity.</li>\n  <li><code>HashAggregate</code> (any order, memory proportional to the number of groups, spills to disk since PG 13) versus <code>GroupAggregate</code> (sorted input, constant memory, ideal with an index). <code>count(DISTINCT)</code> and <code>ORDER BY</code> inside the aggregate push toward sorting.</li>\n</ul>"
+ },
+ "c06-14/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c06-14/2:html": {
+  "src": "45945150cd45",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-aggregate.html\">PostgreSQL documentation: Aggregate Functions</a>, with the tables of general-purpose, statistical, ordered-set and hypothetical-set aggregates.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUPING-SETS\">GROUPING SETS, CUBE and ROLLUP</a> in the manual's Queries chapter.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-expressions.html#SYNTAX-AGGREGATES\">Aggregate Expressions</a>: the full syntax of <code>DISTINCT</code>, <code>ORDER BY</code>, <code>FILTER</code> and <code>WITHIN GROUP</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/tablefunc.html\">tablefunc</a>: <code>crosstab</code> and its variants.</li>\n</ul>"
+ }
+}

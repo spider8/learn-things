@@ -1,0 +1,10 @@
+{
+  "title": "Verbos trocados",
+  "concept": "go vet confere os verbos do Printf",
+  "kind": "fix",
+  "summary": "`Resumo` monta uma frase como `Ana fez 3 pedidos`. O código compila, mas o `go vet`, que roda antes dos testes, recusa o modelo do `Sprintf`.\n\nConserte para que a frase saia certa.",
+  "hints": [
+    "O go vet diz `has arg nome of wrong type string`: o primeiro verbo é `%d`, mas o primeiro valor é o nome.",
+    "Os verbos são preenchidos na ordem dos valores. Troque os verbos (`%s fez %d pedidos`) ou troque a ordem dos valores, mas não os dois."
+  ]
+}

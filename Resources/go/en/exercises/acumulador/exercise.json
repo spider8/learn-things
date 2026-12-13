@@ -1,0 +1,12 @@
+{
+  "title": "A total that remembers",
+  "concept": "closures keep state between calls",
+  "kind": "write",
+  "summary": "Implement `Accumulator`, which takes an initial value and returns a function. Each call to that function adds the value it receives to the total and returns the total so far.\n\n```go,ignore\nbalance := Accumulator(10)\nbalance(5)  // 15\nbalance(-3) // 12\n```\n\nEach `Accumulator` has its own total: two accumulators created separately don't mix.",
+  "hints": [
+    "The total has to survive from one call to the next. A variable created **inside** the returned function is born again on every call.",
+    "Declare `total := initial` in the body of `Accumulator`, before the `return`. The anonymous function sees that `total` and can change it.",
+    "Inside the returned function: `total += value` and `return total`."
+  ],
+  "file": "accumulator"
+}

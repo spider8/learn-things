@@ -1,0 +1,12 @@
+{
+  "title": "Titled list",
+  "file": "titled-list.sh",
+  "concept": "shift, $# and \"$@\"",
+  "kind": "write",
+  "summary": "The first argument is the title of a list, and the rest are its items. The script prints the title with the number of items in parentheses, then one item per line, with two spaces and a hyphen in front. `bash titled-list.sh Groceries rice \"black beans\" coffee` prints:\n\n```text\nGroceries (3)\n  - rice\n  - black beans\n  - coffee\n```\n\nWith no items, only the first line comes out: `Groceries (0)`. With no arguments at all, the script writes a message starting with `usage:` to standard error and ends with status 2.",
+  "hints": [
+    "Keep `$1` in a variable and call `shift`: from then on, `$#` and `\"$@\"` are just the items.",
+    "`printf '  - %s\\n' \"$@\"` prints one item per line.",
+    "With no arguments, `printf` still uses the template once and prints a lone `  - `. Only call `printf` when there are items: `if [ $# -gt 0 ]; then ...; fi`."
+  ]
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Os mesmos alunos nos dois",
+    "files": {
+      "medias.txt": "davi 5.2\nana 8.2\ncarla 9.5\nbruno 6.3\n",
+      "nomes.txt": "carla Carla Dias\nana Ana Souza\nbruno Bruno Lima\ndavi Davi Rocha\n"
+    },
+    "stdout": "ana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\ncarla 9.5 Carla Dias\ndavi 5.2 Davi Rocha\n"
+  },
+  {
+    "name": "Alunos que só estão num dos arquivos",
+    "files": {
+      "medias.txt": "eva 7.2\nana 8.2\nfabio 5.3\n",
+      "nomes.txt": "fabio Fábio Nunes\ncarla Carla Dias\nana Ana Souza\n"
+    },
+    "stdout": "ana 8.2 Ana Souza\nfabio 5.3 Fábio Nunes\n"
+  },
+  {
+    "name": "Já em ordem",
+    "files": {
+      "medias.txt": "ana 8.2\nbruno 6.3\n",
+      "nomes.txt": "ana Ana Souza\nbruno Bruno Lima\n"
+    },
+    "stdout": "ana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\n"
+  }
+]

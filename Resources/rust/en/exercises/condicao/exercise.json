@@ -1,0 +1,35 @@
+{
+  "title": "A number as a condition",
+  "concept": "if only accepts bool",
+  "kind": "predict",
+  "file": "condition",
+  "summary": "In many languages, a nonzero number counts as true. Read the program and pick what happens **before** compiling it.",
+  "hints": [
+    "Reread the first section of the chapter: what can go in the condition of an `if`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tem",
+        "label": "Compiles and prints `in stock`"
+      },
+      {
+        "id": "esgotado",
+        "label": "Compiles and prints `sold out`"
+      },
+      {
+        "id": "e0308",
+        "label": "Doesn't compile: E0308, the condition must be a `bool`"
+      },
+      {
+        "id": "panic",
+        "label": "Compiles, but panics at runtime"
+      }
+    ],
+    "answer": "e0308",
+    "expect": {
+      "error": "E0308"
+    },
+    "explanation": "The condition of an `if` must be a `bool`, and Rust doesn't convert numbers to `bool` on its own. The compiler rejects the program with E0308, *expected `bool`, found integer*. To say \"there is stock\", write the comparison: `if stock > 0`."
+  }
+}

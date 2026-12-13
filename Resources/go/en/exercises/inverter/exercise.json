@@ -1,0 +1,12 @@
+{
+  "title": "Reverse in place",
+  "concept": "a function changes the caller's elements",
+  "kind": "write",
+  "summary": "Implement `Reverse`, which reverses the order of the elements of the slice it receives, without creating another one and without returning anything. After `Reverse(v)`, the caller sees `v` backwards.",
+  "hints": [
+    "The function receives a copy of the slice, but the array underneath is the same: writing to `v[i]` changes the caller's.",
+    "Swap the ends and walk toward the middle: `i` starts at 0, `j` at `len(v)-1`, and the loop goes on while `i < j`.",
+    "`v[i], v[j] = v[j], v[i]` swaps both at once."
+  ],
+  "file": "reverse_in_place"
+}

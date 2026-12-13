@@ -1,0 +1,10 @@
+{
+  "title": "Serializar para JSON",
+  "concept": "escape de strings e formato JSON",
+  "kind": "write",
+  "summary": "Implemente `escapar_string(s: &str) -> String` (envolvendo o texto em aspas duplas e escapando `\"`, `\\`, `\\n` e `\\t`) e `para_json(r: &Registro) -> String`, produzindo `{\"nome\":...,\"ativo\":...,\"pontos\":...}` sem espaços extras.",
+  "hints": [
+    "Percorra `s.chars()` e faça `match` em `'\"'`, `'\\\\'`, `'\\n'` e `'\\t'`.",
+    "Use `format!(\"{{\\\"nome\\\":{},\\\"ativo\\\":{},\\\"pontos\\\":{}}}\", ...)` reutilizando `escapar_string`."
+  ]
+}

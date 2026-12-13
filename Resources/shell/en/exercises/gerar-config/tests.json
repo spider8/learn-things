@@ -1,0 +1,52 @@
+[
+  {
+    "name": "shop on 8080",
+    "args": [
+      "shop",
+      "8080"
+    ],
+    "stdout": "created: shop.conf\n",
+    "filesAfter": {
+      "shop.conf": "[shop]\nport = 8080\nlog = /var/log/shop.log\npassword = $PASSWORD\n"
+    }
+  },
+  {
+    "name": "api on 3000",
+    "args": [
+      "api",
+      "3000"
+    ],
+    "stdout": "created: api.conf\n",
+    "filesAfter": {
+      "api.conf": "[api]\nport = 3000\nlog = /var/log/api.log\npassword = $PASSWORD\n"
+    }
+  },
+  {
+    "name": "Leaves an existing file alone",
+    "args": [
+      "shop",
+      "9090"
+    ],
+    "files": {
+      "shop.conf": "old\n"
+    },
+    "stdout": "",
+    "stderr": "already exists: shop.conf",
+    "status": 1,
+    "filesAfter": {
+      "shop.conf": "old\n"
+    }
+  },
+  {
+    "name": "No port: shows the usage",
+    "args": [
+      "shop"
+    ],
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2,
+    "absent": [
+      "shop.conf"
+    ]
+  }
+]

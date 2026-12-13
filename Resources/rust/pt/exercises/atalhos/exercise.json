@@ -1,0 +1,10 @@
+{
+  "title": "Atalhos válidos",
+  "concept": "Weak::upgrade e filter_map",
+  "kind": "write",
+  "summary": "Uma lista de atalhos pode apontar para itens já descartados. Devolva os `Rc` ainda acessíveis, na ordem original e com repetições. Preserve a identidade de cada item.",
+  "hints": [
+    "O que `upgrade` devolve quando o último dono desaparece?",
+    "`filter_map` junta os valores internos de cada `Some` e pula os `None`."
+  ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Ann's average",
+    "stdin": "ann 8.5 7.0 9.0\n",
+    "stdout": "ann: 8.17\n"
+  },
+  {
+    "name": "Exact average, with a trailing zero",
+    "stdin": "carla 9.5 9.0 10.0\n",
+    "stdout": "carla: 9.50\n"
+  },
+  {
+    "name": "Rounds up",
+    "stdin": "david 4.0 6.5 5.0\n",
+    "stdout": "david: 5.17\n"
+  },
+  {
+    "name": "Rounds down",
+    "stdin": "fabio 5.5 4.5 6.0\n",
+    "stdout": "fabio: 5.33\n"
+  }
+]

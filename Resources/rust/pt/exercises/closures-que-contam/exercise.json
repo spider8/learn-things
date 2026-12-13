@@ -1,0 +1,10 @@
+{
+  "title": "Closure que altera",
+  "concept": "E0596: chamar uma closure FnMut",
+  "kind": "fix",
+  "summary": "A closure `contar` soma um em `total` a cada vogal. O código parece certo, mas não compila.\n\nFaça compilar mudando uma palavra.",
+  "hints": [
+    "O E0596 diz que `contar` precisa ser emprestada como mutável para ser chamada.",
+    "Uma closure que altera o que capturou é `FnMut`, e chamá-la a altera também: declare `let mut contar`."
+  ]
+}

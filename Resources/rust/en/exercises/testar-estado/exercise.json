@@ -1,0 +1,11 @@
+{
+  "title": "Return value and state",
+  "concept": "side effects on &mut Vec",
+  "kind": "write",
+  "summary": "Check a function that removes and returns the last element of a `Vec<i32>`, like `Vec::pop`. Your assertions must check both the returned value and what remains in the vector — on a list with more than one item and on an empty list.",
+  "hints": [
+    "After calling `f(&mut v)`, verify both the returned `Option` and `v` itself.",
+    "Use a vector with two distinct items to tell first from last and inspect what remains."
+  ],
+  "file": "test_state"
+}

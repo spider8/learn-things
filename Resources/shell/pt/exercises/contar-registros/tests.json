@@ -1,0 +1,39 @@
+[
+  {
+    "name": "vendas.csv",
+    "args": [
+      "vendas.csv"
+    ],
+    "stdout": "registros: 20\n"
+  },
+  {
+    "name": "Três registros",
+    "args": [
+      "estoque.csv"
+    ],
+    "files": {
+      "estoque.csv": "produto,quantidade\ncaneta,40\nlapis,60\nestojo,7\n"
+    },
+    "stdout": "registros: 3\n"
+  },
+  {
+    "name": "Um registro",
+    "args": [
+      "um.csv"
+    ],
+    "files": {
+      "um.csv": "produto,quantidade\ncaneta,40\n"
+    },
+    "stdout": "registros: 1\n"
+  },
+  {
+    "name": "Só o cabeçalho",
+    "args": [
+      "vazio.csv"
+    ],
+    "files": {
+      "vazio.csv": "produto,quantidade\n"
+    },
+    "stdout": "registros: 0\n"
+  }
+]

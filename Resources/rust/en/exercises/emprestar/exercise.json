@@ -1,0 +1,12 @@
+{
+  "title": "Borrowing to read and to change",
+  "concept": "& and &mut as parameters",
+  "kind": "fix",
+  "file": "borrow",
+  "summary": "Two functions that use a string without keeping it:\n\n- `vowels(text)`: how many vowels (`a e i o u`, uppercase or lowercase) the text has. It only reads.\n- `add_period(text)`: appends a period, unless the text already ends in `.`. It changes the caller's text.\n\n`main` already calls the functions the right way, but the parameters ask for ownership, and the file doesn't compile. Start with the types; then write the bodies.",
+  "hints": [
+    "`main` calls `vowels(&sentence)` and `add_period(&mut sentence)`. The parameters need to be `&String` and `&mut String`.",
+    "To go through the letters: `for letter in text.chars()`. And `\"aeiouAEIOU\".contains(letter)` tells you whether `letter` is a vowel.",
+    "`text.ends_with('.')` tells you whether the text already ends in a period, and `text.push('.')` appends one."
+  ]
+}

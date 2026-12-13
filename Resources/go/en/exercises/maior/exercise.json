@@ -1,0 +1,12 @@
+{
+  "title": "The largest in the list",
+  "concept": "walking a slice and the empty-slice case",
+  "kind": "write",
+  "summary": "Implement `Largest`, which returns the largest number in the slice and `true`. For an empty (or `nil`) slice, there is no largest: return `0` and `false`.\n\nThe numbers may all be negative.",
+  "hints": [
+    "Handle the empty slice first: `if len(v) == 0 { return 0, false }`.",
+    "Start the largest with the first element, not with `0`: with `[-5, -2]`, starting at zero would give the wrong answer.",
+    "Walk with `for _, n := range v[1:]` and replace the largest when `n` is bigger."
+  ],
+  "file": "largest"
+}

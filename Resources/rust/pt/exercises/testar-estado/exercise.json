@@ -1,0 +1,10 @@
+{
+  "title": "Retorno e estado",
+  "concept": "efeito colateral em &mut Vec",
+  "kind": "write",
+  "summary": "Verifique uma função que remove e devolve o último elemento de um `Vec<i32>`, como `Vec::pop`. Suas asserções devem conferir tanto o valor devolvido quanto o conteúdo que sobra no vetor — em uma lista com mais de um item e em uma lista vazia.",
+  "hints": [
+    "Depois de chamar `f(&mut v)`, verifique tanto o `Option` devolvido quanto o próprio `v`.",
+    "Use um vetor com dois itens diferentes para distinguir o primeiro do último e ver o que sobra."
+  ]
+}

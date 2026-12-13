@@ -1,0 +1,21 @@
+{
+  "title": "How many characters are in café?",
+  "concept": "len of a string and of a []rune",
+  "kind": "predict",
+  "summary": "The program measures the word `café` in two ways. Say what it prints.",
+  "hints": [
+    "How many bytes does `é` take in UTF-8? And how many runes?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "44", "label": "`4 4`" },
+      { "id": "54", "label": "`5 4`" },
+      { "id": "45", "label": "`4 5`" },
+      { "id": "55", "label": "`5 5`" }
+    ],
+    "answer": "54",
+    "expect": { "output": "5 4\n" },
+    "explanation": "`len` of a `string` counts bytes. The `c`, the `a` and the `f` take one byte each, and the `é` takes two: 5 bytes. Converted to `[]rune`, the text becomes a list with one rune per character, and the `len` of that list is 4."
+  },
+  "file": "bytes_and_runes"
+}

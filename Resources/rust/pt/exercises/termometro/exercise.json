@@ -1,0 +1,11 @@
+{
+  "title": "Termômetro",
+  "concept": "campo privado que garante uma regra",
+  "kind": "write",
+  "summary": "Nenhuma temperatura fica abaixo do zero absoluto, **−273,15 °C**. Como o campo `celsius` é privado, as funções do módulo são a única porta de entrada, e podem garantir isso:\n\n- `de_celsius(graus)`: `Some` com a temperatura, ou `None` abaixo do zero absoluto;\n- `de_fahrenheit(graus)`: o mesmo, a partir de Fahrenheit, com °C = (°F − 32) × 5/9;\n- `celsius()` e `fahrenheit()`: o valor em cada escala, com °F = °C × 9/5 + 32.",
+  "hints": [
+    "Dentro do módulo, o campo é visível: `Some(Temperatura { celsius: graus })` cria o valor.",
+    "`de_fahrenheit` pode converter e chamar `Temperatura::de_celsius`, que já faz a conferência.",
+    "Uma constante `const ZERO_ABSOLUTO: f64 = -273.15;` dentro do módulo deixa a conta legível."
+  ]
+}

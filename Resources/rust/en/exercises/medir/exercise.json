@@ -1,0 +1,12 @@
+{
+  "title": "Measure and give back",
+  "concept": "returning ownership in a tuple",
+  "kind": "write",
+  "file": "measure",
+  "summary": "Two functions that take ownership of strings:\n\n- `measure(text)`: returns the text itself and its length in bytes (`text.len()`), in a tuple. That way the caller gets the text back.\n- `longer(a, b)`: returns the string with more bytes. On a tie, the first one. The other one is dropped when the function returns.\n\nNotice that `\"café\"` has four letters and **five** bytes, because the `é` takes two: `len()` counts bytes, not letters. This comes back in the chapter on text.",
+  "hints": [
+    "In `measure`, compute the length **before** putting the text in the tuple: once it goes into the tuple, it has been moved.",
+    "`(text, length)` at the end of the function, with no semicolon, returns the tuple.",
+    "`longer` fits in an `if` used as an expression: `if b.len() > a.len() { b } else { a }`. With `>` (not `>=`) a tie goes to `a`."
+  ]
+}

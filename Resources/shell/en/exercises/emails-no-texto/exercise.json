@@ -1,0 +1,12 @@
+{
+  "title": "Emails in the text",
+  "file": "emails-in-text.sh",
+  "concept": "POSIX classes and where the pattern ends",
+  "kind": "write",
+  "summary": "Write a script that reads text from standard input and prints the email addresses, one per line, in the order they appear:\n\n```text\n$ echo 'Write to ana@example.co.uk or to bruno.lee@mail.org.' | bash emails-in-text.sh\nana@example.co.uk\nbruno.lee@mail.org\n```\n\nAn address here is: letters, digits, `.`, `_` or `-`; an `@`; a domain with letters, digits, `.` or `-`; and at the end a dot followed only by letters. The full stop at the end of the sentence, commas and the `< >` around an address are not part of it.",
+  "hints": [
+    "Build the pattern in three parts: before the `@`, the domain, and the ending `\\.[[:alpha:]]+`.",
+    "Inside brackets a dot is a dot: `[[:alnum:]._-]+` takes letters, digits, dot, `_` and `-`. The `-` goes last in the list so it does not become a range.",
+    "`grep -oE '[[:alnum:]._-]+@[[:alnum:].-]+\\.[[:alpha:]]+'`"
+  ]
+}

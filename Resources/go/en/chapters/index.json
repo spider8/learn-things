@@ -1,0 +1,197 @@
+[
+  {
+    "id": "primeiros-passos",
+    "title": "Hello, Go",
+    "summary": "Why Go is small on purpose, how a file becomes an executable, and why the compiler rejects leftover variables and imports.",
+    "exercises": [
+      "ola",
+      "sem-uso",
+      "import-sobrando"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "title": "Variables, types and constants",
+    "summary": "var and :=, the zero value of each type, the sizes of integers, conversions that are always explicit, and constants computed at compile time.",
+    "exercises": [
+      "valor-zero",
+      "recontagem",
+      "media",
+      "lugares"
+    ]
+  },
+  {
+    "id": "formatacao",
+    "title": "Formatting and text",
+    "summary": "Printf and its verbs, Sprintf to build text, go vet checking the templates, and why len(\"née\") is 4: strings are bytes, letters are runes.",
+    "exercises": [
+      "etiqueta",
+      "resumo",
+      "bytes-e-runas",
+      "letras"
+    ]
+  },
+  {
+    "id": "condicionais",
+    "title": "Conditionals",
+    "summary": "if with no parentheses and only bool, the init statement and its scope, switch without break, and the return-early style.",
+    "exercises": [
+      "estoque",
+      "conceito",
+      "escopo-do-if",
+      "nivel-de-acesso",
+      "frete"
+    ]
+  },
+  {
+    "id": "funcoes",
+    "title": "Functions",
+    "summary": "Parameters and multiple results, _ to discard, named results, copies in the arguments, functions as values, defer, closures and functions that build functions.",
+    "exercises": [
+      "divide",
+      "amplitude",
+      "ordem-do-defer",
+      "compoe",
+      "acumulador"
+    ]
+  },
+  {
+    "id": "lacos",
+    "title": "Loops",
+    "summary": "Go's single for in its three forms, continue, break and labels, range over numbers and over text, and the new variable on every iteration since Go 1.22.",
+    "exercises": [
+      "indices-do-range",
+      "indice-sobrando",
+      "inverte",
+      "passos-ate-um",
+      "defer-no-laco"
+    ]
+  },
+  {
+    "id": "structs",
+    "title": "Structs",
+    "summary": "Fields grouped into a type, literals and the zero value, nested, anonymous and embedded structs, methods with value receivers, comparison with == and how field order affects memory.",
+    "exercises": [
+      "intervalo",
+      "nao-e-heranca",
+      "placar-copiado",
+      "ordem-dos-campos",
+      "envelope"
+    ]
+  },
+  {
+    "id": "interfaces",
+    "title": "Interfaces",
+    "summary": "Method contracts satisfied without declaring anything, small interfaces like Stringer and Writer, type assertions and type switches, any, the nil interface and where each interface should live.",
+    "exercises": [
+      "assinatura-errada",
+      "moeda",
+      "para-texto",
+      "assercao-sem-ok",
+      "sem-switch-de-tipo"
+    ]
+  },
+  {
+    "id": "erros",
+    "title": "Errors",
+    "summary": "An error is a value the function returns, the error interface, custom error types, wrapping with %w, errors.Is and errors.As, and panic with recover for what can't be fixed.",
+    "exercises": [
+      "dividir",
+      "erro-ignorado",
+      "retorno-faltando",
+      "porta",
+      "tentar-de-novo"
+    ]
+  },
+  {
+    "id": "slices",
+    "title": "Arrays and slices",
+    "summary": "Fixed-size arrays, slices as windows over an array, len and cap, slicing without copying, append that sometimes reallocates, range, variadic functions and the slices package.",
+    "exercises": [
+      "maior",
+      "append-compartilhado",
+      "pares",
+      "guardar-o-append",
+      "inverter"
+    ]
+  },
+  {
+    "id": "mapas",
+    "title": "Maps",
+    "summary": "Key and value, reading with ok, counting with m[k]++, the nil map that rejects writes, the random order of range, comparable keys and maps of slices.",
+    "exercises": [
+      "contar-palavras",
+      "chave-composta",
+      "tem-nota",
+      "mapa-nil",
+      "por-inicial"
+    ]
+  },
+  {
+    "id": "ponteiros",
+    "title": "Pointers",
+    "summary": "& and *, changing the caller's value, nil and the panic, new, pointer receivers, who implements the interface and when to prefer values.",
+    "exercises": [
+      "trocar",
+      "receptor-copia",
+      "ponteiro-na-interface",
+      "contador",
+      "usuario-nil"
+    ]
+  },
+  {
+    "id": "pacotes",
+    "title": "Packages and modules",
+    "summary": "A package is a folder, a capital letter exports, go.mod and dependencies, internal, the order of init, table-driven tests and documentation with go doc.",
+    "exercises": [
+      "nome-exportado",
+      "ordem-do-init",
+      "slug",
+      "bissexto"
+    ]
+  },
+  {
+    "id": "canais",
+    "title": "Goroutines and channels",
+    "summary": "go before a call, buffered and unbuffered channels, deadlock, close and range, direction in parameters, select with a timeout, WaitGroup and the worker pattern.",
+    "exercises": [
+      "soma-paralela",
+      "canal-sem-leitor",
+      "fechar-o-canal",
+      "primeiro-a-responder"
+    ]
+  },
+  {
+    "id": "mutexes",
+    "title": "Mutexes",
+    "summary": "Data races and the -race detector, sync.Mutex next to the data it protects, defer Unlock, a mutex that must not be copied, RWMutex, atomics and when to use a channel or a lock.",
+    "exercises": [
+      "contador-seguro",
+      "presenca",
+      "unlock-esquecido",
+      "saque"
+    ]
+  },
+  {
+    "id": "genericos",
+    "title": "Generics",
+    "summary": "Type parameters, constraints like comparable and cmp.Ordered, type lists with ~, generic types with methods, when inference fails and when not to use them.",
+    "exercises": [
+      "filtrar",
+      "maior-generico",
+      "fila",
+      "til-que-falta"
+    ]
+  },
+  {
+    "id": "enums",
+    "title": "Enums",
+    "summary": "Go has no enum: a type of your own, iota, String for printing, a meaningful zero value, combined bits, validating outside text and the default that switch doesn't require.",
+    "exercises": [
+      "dia-da-semana",
+      "contar-com-iota",
+      "tamanho-da-camisa",
+      "permissoes"
+    ]
+  }
+]

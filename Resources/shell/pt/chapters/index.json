@@ -1,0 +1,230 @@
+[
+  {
+    "id": "ola-shell",
+    "part": "course",
+    "title": "Olá, shell",
+    "summary": "Comandos, argumentos, printf, o arquivo de script e o código de saída.",
+    "exercises": [
+      "ola",
+      "tabela",
+      "codigo-de-saida",
+      "preveja-printf"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "part": "course",
+    "title": "Variáveis e aspas",
+    "summary": "Atribuição, aspas duplas e simples, divisão em palavras, $( ), contas com $(( )) e read.",
+    "exercises": [
+      "repita-a-linha",
+      "total-do-pedido",
+      "media-das-notas",
+      "preveja-chaves"
+    ]
+  },
+  {
+    "id": "argumentos",
+    "part": "course",
+    "title": "Argumentos do script",
+    "summary": "$1, $#, \"$@\" e $*, shift, valores padrão e a mensagem de uso.",
+    "exercises": [
+      "saudar-todos",
+      "copia-de-seguranca",
+      "lista-com-titulo",
+      "preveja-contagem"
+    ]
+  },
+  {
+    "id": "condicionais",
+    "part": "course",
+    "title": "Condicionais",
+    "summary": "if e o código de saída, [ ], [[ ]], (( )), && e ||, elif e case.",
+    "exercises": [
+      "tipo-do-caminho",
+      "sim-ou-nao",
+      "situacao-do-aluno",
+      "preveja-comparacoes"
+    ]
+  },
+  {
+    "id": "lacos",
+    "part": "course",
+    "title": "Laços",
+    "summary": "for em listas, argumentos e globs, while read linha a linha, campos de CSV, break e continue.",
+    "exercises": [
+      "nomes-dos-usuarios",
+      "valor-da-config",
+      "conte-sem-laco",
+      "preveja-cano"
+    ]
+  },
+  {
+    "id": "funcoes",
+    "part": "course",
+    "title": "Funções",
+    "summary": "Declarar e chamar, argumentos próprios, local, devolver texto com $( ) e código com return, predicados e uma função para desistir.",
+    "exercises": [
+      "shell-do-usuario",
+      "tabuada",
+      "mensagem-no-resultado",
+      "preveja-contador"
+    ]
+  },
+  {
+    "id": "expansoes",
+    "part": "course",
+    "title": "Expansões",
+    "summary": "Tamanho e pedaços, cortar com # e %, trocar com /, valores padrão, chaves e globs.",
+    "exercises": [
+      "preveja-cortes",
+      "troca-extensao",
+      "fotos-numeradas",
+      "nome-sem-pasta"
+    ]
+  },
+  {
+    "id": "redirecionamento",
+    "part": "course",
+    "title": "Redirecionamento e pipes",
+    "summary": "Os três canais, >, >>, <, 2>&1 e a ordem, here-documents, o código de um pipeline, tee, <( ) e grupos.",
+    "exercises": [
+      "preveja-ordem",
+      "gerar-config",
+      "log-da-conferencia",
+      "sem-cat"
+    ]
+  },
+  {
+    "id": "arrays",
+    "part": "course",
+    "title": "Arrays",
+    "summary": "Listas numa variável, \"${a[@]}\", +=, fatias, arrays a partir de comandos, arquivos com espaço e a vida sem declare -A.",
+    "exercises": [
+      "preveja-array",
+      "ao-contrario",
+      "coluna-por-nome",
+      "lista-de-arquivos"
+    ]
+  },
+  {
+    "id": "robustez",
+    "part": "course",
+    "title": "Scripts robustos",
+    "summary": "set -e e os limites dele, set -u, pipefail, trap e mktemp, mensagens e códigos de saída, bash -x e um script completo.",
+    "exercises": [
+      "preveja-set-e",
+      "regiao-sem-vendas",
+      "array-vazio",
+      "soma-da-coluna"
+    ]
+  },
+  {
+    "id": "grep",
+    "part": "guide",
+    "title": "grep: buscar linhas",
+    "summary": "Texto fixo e padrões, -i, -v, -c, -n, -o, -w e -x, vários padrões, -F, contexto, vários arquivos e pastas, -q e o código de saída.",
+    "exercises": [
+      "acessos-do-ip",
+      "ha-erro-no-log",
+      "sem-wc",
+      "preveja-grep-c"
+    ]
+  },
+  {
+    "id": "regex",
+    "part": "guide",
+    "title": "Expressões regulares",
+    "summary": "Básica e estendida, . * ^ $, classes e classes POSIX, + ? {n,m}, grupos e alternativas, retrovisores, bordas de palavra, gulodice e como escapar.",
+    "exercises": [
+      "datas-no-texto",
+      "emails-no-texto",
+      "ips-no-texto",
+      "preveja-gulosa"
+    ]
+  },
+  {
+    "id": "cut-paste",
+    "part": "guide",
+    "title": "cut, paste e colunas",
+    "summary": "Campos e faixas com cut, -c por caractere, separadores repetidos, paste lado a lado e paste -s, column -t, join pela chave e rev para o último campo.",
+    "exercises": [
+      "preveja-espacos",
+      "logins-numa-linha",
+      "extensao-do-arquivo",
+      "notas-com-nome"
+    ]
+  },
+  {
+    "id": "sort-uniq",
+    "part": "guide",
+    "title": "sort e uniq: ordenar e contar",
+    "summary": "Ordem de texto e o idioma, -n e -h, chaves com -t e -k, -u, -f, -s e -c, uniq e os vizinhos, -c, -d, -u, os N mais frequentes e comm.",
+    "exercises": [
+      "regioes-sem-uniq",
+      "paginas-mais-pedidas",
+      "ranking-da-prova",
+      "preveja-uniq"
+    ]
+  },
+  {
+    "id": "tr-wc-head-tail",
+    "part": "guide",
+    "title": "tr, wc, head e tail",
+    "summary": "Trocar, apagar e espremer caracteres, classes e acentos, uma palavra por linha, contar com wc, o começo e o fim de um arquivo, pular o cabeçalho e as linhas do meio.",
+    "exercises": [
+      "preveja-wc",
+      "contar-registros",
+      "linhas-do-meio",
+      "minusculas-sem-cat"
+    ]
+  },
+  {
+    "id": "sed",
+    "part": "guide",
+    "title": "sed: editar o fluxo",
+    "summary": "O modelo do sed, s com g, número e I, outro delimitador, & e grupos, endereços e faixas, -n e p, d, ! e vários comandos, inserir e anexar linhas no macOS, sed -i e receitas para arquivos de configuração.",
+    "exercises": [
+      "preveja-sed-p",
+      "muda-valor",
+      "inverte-datas",
+      "bloco-sem-laco"
+    ]
+  },
+  {
+    "id": "awk",
+    "part": "guide",
+    "title": "awk: colunas e contas",
+    "summary": "Padrão e ação, campos, NF e NR, -F e OFS, print e printf, filtros por regex e por condição, BEGIN e END, somas, médias e máximos, arrays para contar por grupo, -v e as funções de texto.",
+    "exercises": [
+      "preveja-campos-awk",
+      "acoes-por-usuario",
+      "regiao-por-argumento",
+      "total-sem-laco"
+    ]
+  },
+  {
+    "id": "find-xargs",
+    "part": "guide",
+    "title": "find e xargs: arquivos em lote",
+    "summary": "Procurar por nome, tipo, tamanho, data e profundidade, combinar testes, -path e -prune, -exec e -delete, xargs com -print0 e -0, -n, -I e -J, e laços seguros com read -d ''.",
+    "exercises": [
+      "preveja-xargs",
+      "apagar-temporarios",
+      "contar-por-extensao",
+      "renomear-recursivo"
+    ]
+  },
+  {
+    "id": "receitas",
+    "part": "guide",
+    "title": "Receitas",
+    "summary": "Doze tarefas reais com os arquivos do curso, cada uma num pipeline: os IPs que mais acessam, status por hora, páginas 404, totais por região, a maior venda, chaves repetidas, palavras frequentes, join, CSV a partir do log e um relatório em uma linha.",
+    "exercises": [
+      "relatorio-de-produtos",
+      "mais-lento-por-usuario",
+      "log-para-csv",
+      "logins-por-shell"
+    ]
+  }
+]

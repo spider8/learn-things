@@ -1,0 +1,14 @@
+{
+  "title": "Frete sem else",
+  "concept": "sair cedo em vez de aninhar",
+  "kind": "refactor",
+  "summary": "`Frete` funciona, mas as regras estão enterradas em `if`s aninhados. Reescreva saindo cedo, com um `if` e um `return` por regra, sem nenhum `else`.\n\nAs regras: peso zero ou negativo não tem frete; para Recife o frete é 10, e para outras cidades é 25; acima de 20 kg, somam-se 15.",
+  "forbidden": [
+    { "word": "else", "reason": "cada regra deve sair cedo com return, sem else." }
+  ],
+  "hints": [
+    "Comece pela regra que encerra tudo: `if peso <= 0 { return 0 }`.",
+    "Guarde o valor base numa variável (`valor := 25`) e corrija para Recife com um `if` que só troca o valor.",
+    "Depois some os 15 quando `peso > 20` e devolva `valor` no fim."
+  ]
+}

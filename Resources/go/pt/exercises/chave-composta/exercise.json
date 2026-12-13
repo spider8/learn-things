@@ -1,0 +1,10 @@
+{
+  "title": "Chave que não compara",
+  "concept": "a chave de um mapa precisa ser comparável",
+  "kind": "fix",
+  "summary": "`Marcar` guarda a jogada de cada casa de um tabuleiro num mapa indexado pela posição. A posição foi escrita como uma slice de dois números, e o arquivo não compila.\n\nFaça compilar trocando o tipo da chave. Os testes chamam `Marcar(t, 1, 2, \"X\")` e `t[[2]int{1, 2}]`.",
+  "hints": [
+    "O compilador diz `invalid map key type`: uma slice não pode ser comparada com `==`, e por isso não serve de chave.",
+    "Um array de tamanho fixo é comparável: troque `[]int` por `[2]int` no tipo do mapa e no literal da chave."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Attendance list",
+  "concept": "a shared map needs a lock",
+  "kind": "write",
+  "race": true,
+  "summary": "`Attendance` records how many times each person went through the turnstile. The turnstiles are goroutines, and a map written by several goroutines at the same time crashes the program with `concurrent map writes`.\n\nImplement `NewAttendance`, `Mark` and `Count` with a mutex protecting the map.",
+  "hints": [
+    "The struct holds `mu sync.Mutex` and `counts map[string]int`. `NewAttendance` creates the map: writing to a `nil` map is a panic.",
+    "`Mark` locks, adds one to `a.counts[name]` and unlocks. `Count` locks to read.",
+    "Use `defer a.mu.Unlock()` right after each `Lock`."
+  ],
+  "file": "attendance"
+}

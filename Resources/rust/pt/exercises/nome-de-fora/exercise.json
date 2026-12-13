@@ -1,0 +1,34 @@
+{
+  "title": "Dois nomes iguais",
+  "concept": "sombreamento e escopo",
+  "kind": "predict",
+  "summary": "Acompanhe o valor de `x` dentro e fora das chaves.",
+  "hints": [
+    "Qual dos dois nomes deixa de existir quando o bloco termina?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`6 6`"
+      },
+      {
+        "id": "1",
+        "label": "Não compila"
+      },
+      {
+        "id": "2",
+        "label": "`6 4`"
+      },
+      {
+        "id": "3",
+        "label": "`4 4`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "6 4\n"
+    },
+    "explanation": "O segundo `let` cria um nome local. O primeiro continua guardando 4 e volta a ficar visível depois do bloco."
+  }
+}

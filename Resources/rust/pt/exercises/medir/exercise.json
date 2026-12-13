@@ -1,0 +1,11 @@
+{
+  "title": "Medir e devolver",
+  "concept": "devolver a posse numa tupla",
+  "kind": "write",
+  "summary": "Duas funções que recebem a posse de textos:\n\n- `medir(texto)`: devolve o próprio texto e o tamanho dele em bytes (`texto.len()`), numa tupla. Assim quem chamou recebe o texto de volta.\n- `mais_longo(a, b)`: devolve o texto com mais bytes. No empate, o primeiro. O outro é descartado quando a função termina.\n\nRepare que `\"céu\"` tem três letras e **quatro** bytes, porque o `é` ocupa dois: o `len()` conta bytes, não letras. Isso volta no capítulo de texto.",
+  "hints": [
+    "Em `medir`, calcule o tamanho **antes** de pôr o texto na tupla: depois que ele vai para a tupla, foi movido.",
+    "`(texto, tamanho)` no fim da função, sem ponto e vírgula, devolve a tupla.",
+    "`mais_longo` cabe num `if` como expressão: `if b.len() > a.len() { b } else { a }`. Com `>` (e não `>=`) o empate fica com `a`."
+  ]
+}

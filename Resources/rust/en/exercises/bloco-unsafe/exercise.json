@@ -1,0 +1,11 @@
+{
+  "title": "Reading through a raw pointer",
+  "concept": "raw pointers and E0133",
+  "kind": "fix",
+  "summary": "The file creates a raw pointer `*const i32` from a valid reference and dereferences it outside an `unsafe` block, triggering `E0133`. Wrap the dereference in `unsafe { ... }` with a `// SAFETY:` comment explaining why the pointer is valid.",
+  "hints": [
+    "E0133 says dereferencing a raw pointer requires an `unsafe` block.",
+    "Replace `*p` with `unsafe { *p }` since `p` came from a valid, aligned `&i32`."
+  ],
+  "file": "unsafe_block"
+}

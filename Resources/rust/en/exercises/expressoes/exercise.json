@@ -1,0 +1,11 @@
+{
+  "title": "One semicolon too many",
+  "concept": "statement, expression and E0308",
+  "kind": "fix",
+  "summary": "Both functions compute the right thing, but neither one returns the result: the file does not compile.\n\nRead the error label for each one (*implicitly returns `()`*) and fix them **without** writing `return`.",
+  "hints": [
+    "The semicolon turns the final expression into a statement, and the function ends up returning `()`, the empty tuple.",
+    "In `rectangle_area`, remove the `;` from the last line. In `square`, `let y = …` is a statement: the last line of the body must be an expression, like `x * x`."
+  ],
+  "file": "expressions"
+}

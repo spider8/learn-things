@@ -1,0 +1,197 @@
+[
+  {
+    "id": "primeiros-passos",
+    "title": "Olá, Go",
+    "summary": "Por que o Go é pequeno de propósito, como um arquivo vira um executável e por que o compilador recusa variáveis e imports sobrando.",
+    "exercises": [
+      "ola",
+      "sem-uso",
+      "import-sobrando"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "title": "Variáveis, tipos e constantes",
+    "summary": "var e :=, o valor zero de cada tipo, os tamanhos dos inteiros, conversões sempre explícitas e constantes calculadas na compilação.",
+    "exercises": [
+      "valor-zero",
+      "recontagem",
+      "media",
+      "lugares"
+    ]
+  },
+  {
+    "id": "formatacao",
+    "title": "Formatação e texto",
+    "summary": "Printf e seus verbos, Sprintf para montar texto, o go vet conferindo os modelos, e por que len(\"pão\") é 4: strings são bytes, letras são runas.",
+    "exercises": [
+      "etiqueta",
+      "resumo",
+      "bytes-e-runas",
+      "letras"
+    ]
+  },
+  {
+    "id": "condicionais",
+    "title": "Condicionais",
+    "summary": "if sem parênteses e só com bool, a instrução inicial e o seu escopo, switch sem break e o estilo de sair cedo.",
+    "exercises": [
+      "estoque",
+      "conceito",
+      "escopo-do-if",
+      "nivel-de-acesso",
+      "frete"
+    ]
+  },
+  {
+    "id": "funcoes",
+    "title": "Funções",
+    "summary": "Parâmetros e vários resultados, o _ para descartar, retornos com nome, cópias nos argumentos, funções como valores, defer, closures e funções que fabricam funções.",
+    "exercises": [
+      "divide",
+      "amplitude",
+      "ordem-do-defer",
+      "compoe",
+      "acumulador"
+    ]
+  },
+  {
+    "id": "lacos",
+    "title": "Laços",
+    "summary": "O for único de Go nas suas três formas, continue, break e rótulos, o range sobre números e sobre texto, e a variável nova a cada volta desde o Go 1.22.",
+    "exercises": [
+      "indices-do-range",
+      "indice-sobrando",
+      "inverte",
+      "passos-ate-um",
+      "defer-no-laco"
+    ]
+  },
+  {
+    "id": "structs",
+    "title": "Structs",
+    "summary": "Campos agrupados num tipo, literais e valor zero, structs aninhadas, anônimas e embutidas, métodos com receptor por valor, comparação com == e o efeito da ordem dos campos na memória.",
+    "exercises": [
+      "intervalo",
+      "nao-e-heranca",
+      "placar-copiado",
+      "ordem-dos-campos",
+      "envelope"
+    ]
+  },
+  {
+    "id": "interfaces",
+    "title": "Interfaces",
+    "summary": "Contratos de métodos satisfeitos sem declarar nada, interfaces pequenas como Stringer e Writer, asserção e switch de tipos, any, a interface nil e onde cada interface deve morar.",
+    "exercises": [
+      "assinatura-errada",
+      "moeda",
+      "para-texto",
+      "assercao-sem-ok",
+      "sem-switch-de-tipo"
+    ]
+  },
+  {
+    "id": "erros",
+    "title": "Erros",
+    "summary": "Erro é um valor que a função devolve, a interface error, tipos de erro próprios, embrulhar com %w, errors.Is e errors.As, e o pânico com recover para o que não tem conserto.",
+    "exercises": [
+      "dividir",
+      "erro-ignorado",
+      "retorno-faltando",
+      "porta",
+      "tentar-de-novo"
+    ]
+  },
+  {
+    "id": "slices",
+    "title": "Arrays e slices",
+    "summary": "Arrays de tamanho fixo, slices como janelas sobre um array, len e cap, fatiar sem copiar, append que às vezes realoca, range, funções variádicas e o pacote slices.",
+    "exercises": [
+      "maior",
+      "append-compartilhado",
+      "pares",
+      "guardar-o-append",
+      "inverter"
+    ]
+  },
+  {
+    "id": "mapas",
+    "title": "Mapas",
+    "summary": "Chave e valor, a leitura com ok, contar com m[k]++, o mapa nil que não aceita escrita, a ordem sorteada do range, chaves comparáveis e mapas de slices.",
+    "exercises": [
+      "contar-palavras",
+      "chave-composta",
+      "tem-nota",
+      "mapa-nil",
+      "por-inicial"
+    ]
+  },
+  {
+    "id": "ponteiros",
+    "title": "Ponteiros",
+    "summary": "& e *, alterar o valor de quem chamou, nil e o pânico, new, receptores por ponteiro, quem implementa a interface e quando preferir valores.",
+    "exercises": [
+      "trocar",
+      "receptor-copia",
+      "ponteiro-na-interface",
+      "contador",
+      "usuario-nil"
+    ]
+  },
+  {
+    "id": "pacotes",
+    "title": "Pacotes e módulos",
+    "summary": "Pacote é uma pasta, maiúscula exporta, go.mod e dependências, internal, a ordem do init, testes em tabela e a documentação com go doc.",
+    "exercises": [
+      "nome-exportado",
+      "ordem-do-init",
+      "slug",
+      "bissexto"
+    ]
+  },
+  {
+    "id": "canais",
+    "title": "Goroutines e canais",
+    "summary": "go antes de uma chamada, canais com e sem buffer, deadlock, close e range, direção nos parâmetros, select com prazo, WaitGroup e o padrão de trabalhadores.",
+    "exercises": [
+      "soma-paralela",
+      "canal-sem-leitor",
+      "fechar-o-canal",
+      "primeiro-a-responder"
+    ]
+  },
+  {
+    "id": "mutexes",
+    "title": "Mutexes",
+    "summary": "Corridas de dados e o detector -race, sync.Mutex junto do dado que protege, defer Unlock, mutex que não pode ser copiado, RWMutex, atômicos e quando usar canal ou trava.",
+    "exercises": [
+      "contador-seguro",
+      "presenca",
+      "unlock-esquecido",
+      "saque"
+    ]
+  },
+  {
+    "id": "genericos",
+    "title": "Genéricos",
+    "summary": "Parâmetros de tipo, restrições como comparable e cmp.Ordered, listas de tipos com ~, tipos genéricos com métodos, quando a dedução falha e quando não usar.",
+    "exercises": [
+      "filtrar",
+      "maior-generico",
+      "fila",
+      "til-que-falta"
+    ]
+  },
+  {
+    "id": "enums",
+    "title": "Enums",
+    "summary": "Go não tem enum: tipo próprio, iota, String para imprimir, o valor zero com significado, bits combinados, validação de texto de fora e o default que o switch não exige.",
+    "exercises": [
+      "dia-da-semana",
+      "contar-com-iota",
+      "tamanho-da-camisa",
+      "permissoes"
+    ]
+  }
+]

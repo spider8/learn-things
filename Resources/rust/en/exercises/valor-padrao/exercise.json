@@ -1,0 +1,31 @@
+{
+  "title": "Does the fallback run?",
+  "concept": "evaluation of unwrap_or",
+  "kind": "predict",
+  "summary": "The option already holds a value. What gets printed?",
+  "hints": [
+    "When does Rust evaluate method arguments?"
+  ],
+  "file": "eager_default",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`8`"
+      },
+      {
+        "id": "1",
+        "label": "`B 5`"
+      },
+      {
+        "id": "2",
+        "label": "`B 8`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "B 8\n"
+    },
+    "explanation": "The argument `backup()` runs before the call to `unwrap_or`. The method receives 5 and returns 8. Try `unwrap_or_else(backup)` to delay the call."
+  }
+}

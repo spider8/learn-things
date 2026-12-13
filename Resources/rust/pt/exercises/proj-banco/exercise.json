@@ -1,0 +1,10 @@
+{
+  "title": "Projeto · Sistema bancário",
+  "concept": "invariantes, centavos em i64 e transferências atômicas",
+  "kind": "write",
+  "summary": "Implemente a struct `Banco` que gerencia contas identificadas por nome com saldos em centavos (`i64`) e um histórico de operações. Métodos: `new()`, `abrir(&mut self, conta: &str) -> bool` (false se nome vazio ou já existir), `saldo(&self, conta: &str) -> Option<i64>`, `depositar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco>`, `sacar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco>`, `transferir(&mut self, de: &str, para: &str, centavos: i64) -> Result<(), ErroBanco>` (atômica: valida tudo antes de alterar qualquer saldo; proíbe transferir para a mesma conta) e `historico(&self) -> &[String]`.",
+  "hints": [
+    "Use `HashMap<String, i64>` para os saldos e `Vec<String>` para registrar cada operação bem-sucedida.",
+    "Na transferência, valide valor positivo, `de != para`, existência de ambas as contas e saldo suficiente antes de debitar ou creditar."
+  ]
+}

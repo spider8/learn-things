@@ -1,0 +1,30 @@
+[
+  {
+    "name": "Sul",
+    "args": [
+      "Sul"
+    ],
+    "stdout": "caderno 12\nestojo 7\ncaneta 22\nmochila 2\n"
+  },
+  {
+    "name": "Centro-Oeste",
+    "args": [
+      "Centro-Oeste"
+    ],
+    "stdout": "caneta 35\nestojo 4\ncaderno 14\n"
+  },
+  {
+    "name": "Norte",
+    "args": [
+      "Norte"
+    ],
+    "stdout": "lapis 60\ncaderno 9\ncaneta 15\n"
+  },
+  {
+    "name": "Região sem vendas",
+    "args": [
+      "Antártida"
+    ],
+    "stdout": ""
+  }
+]

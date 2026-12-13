@@ -1,0 +1,24 @@
+{
+  "title": "O caminho curto",
+  "concept": "propagação com ?",
+  "kind": "refactor",
+  "summary": "Leia dois inteiros `i32` e devolva a soma em `i64`. Troque os dois `match` por `?` e preserve o primeiro erro de conversão.",
+  "hints": [
+    "Deixe o operador `?` propagar as falhas.",
+    "A conversão para `i64` deve acontecer depois de cada `parse::<i32>()?`."
+  ],
+  "forbidden": [
+    {
+      "word": "match",
+      "reason": "Deixe o operador `?` propagar as falhas."
+    },
+    {
+      "word": "unwrap",
+      "reason": "Deixe o operador `?` propagar as falhas."
+    },
+    {
+      "word": "expect",
+      "reason": "Deixe o operador `?` propagar as falhas."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "title": "From log to CSV, without a loop",
+  "file": "log-to-csv.sh",
+  "concept": "awk with BEGIN, a filter and sub instead of a while read",
+  "kind": "refactor",
+  "summary": "This script turns the lines with a user in a log shaped like `app.log` into a CSV with a header:\n\n```text\n$ bash log-to-csv.sh app.log | head -3\ntime,user,action,ms\n08:03:17,ana,login,120\n08:04:55,bruno,login,1830\n```\n\nIt works, but it reads the log in a `while read`, with a `case` to skip lines without a user and four expansions to clean up the fields. Rewrite it without `while`, with the same output.",
+  "hints": [
+    "`awk` already splits the fields: the time is `$2`, and the user, action and duration are `$4`, `$5` and `$6`.",
+    "`$4 ~ /^user=/` picks the lines, and `sub(/^user=/, \"\", $4)` cleans up a field. The duration needs two `sub`s, one for `took=` and one for `ms`.",
+    "The header comes out in `BEGIN`, and each line with `print $2 \",\" $4 \",\" $5 \",\" $6`."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "`awk` reads each line and already splits the fields."
+    }
+  ]
+}

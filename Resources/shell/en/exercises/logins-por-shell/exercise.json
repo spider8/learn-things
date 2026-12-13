@@ -1,0 +1,15 @@
+{
+  "title": "Logins per shell",
+  "file": "logins-per-shell.sh",
+  "concept": "collecting values per group in an array and sorting before and after",
+  "kind": "write",
+  "summary": "Write a script that takes a file shaped like `users.txt` and prints one line per shell, with the logins that use it, in alphabetical order and separated by commas. The lines come out in shell order:\n\n```text\n$ bash logins-per-shell.sh users.txt\n/bin/bash: bruno,davi,fabio\n/bin/sh: root\n/bin/zsh: ana,carla,eva\n/usr/bin/false: backup,daemon,www\n```",
+  "hints": [
+    "The login is field 1 and the shell is the last one, `$NF`, with `-F:`.",
+    "If the file reaches `awk` already sorted by login (`sort -t: -k1,1`), you just keep appending each login to the end of its shell's list, with a comma when the list already has someone in it.",
+    "`l[s] = (s in l) ? l[s] \",\" $1 : $1` appends with no stray comma. In `END`, print each shell and run it all through `sort`."
+  ],
+  "data": [
+    "users.txt"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "title": "User names",
+  "file": "user-names.sh",
+  "concept": "while read instead of for over $(cat)",
+  "kind": "fix",
+  "summary": "The script should list the login and full name of each person in `users.txt`, the users with a uid from 500 to 599:\n\n```text\nana: Ann Smith\nbruno: Bruno Lee\n...\n```\n\nBut the names come out cut in pieces, and bash complains about arithmetic along the way. Fix the loop.",
+  "hints": [
+    "Unquoted `$(cat users.txt)` goes through word splitting: `Ann Smith` becomes two passes of the loop, and each one reads a piece of the line.",
+    "Read the file line by line: `while IFS=: read -r login uid gid name rest; do ... done < users.txt`."
+  ],
+  "data": [
+    "users.txt"
+  ]
+}

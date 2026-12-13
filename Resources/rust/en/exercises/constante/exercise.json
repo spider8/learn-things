@@ -1,0 +1,11 @@
+{
+  "title": "Points per correct answer",
+  "concept": "const with an explicit type",
+  "kind": "fix",
+  "summary": "In a quiz game, each correct answer is worth 10 points, and there is a fixed 5-point bonus for getting every question right. Both values became constants, but the file does not compile: constants require their type to be written out.\n\nFix the declarations. The `points` and `points_with_bonus` functions are already correct.",
+  "hints": [
+    "The `help` suggests `: i32`, the default integer type. Before you accept it, look at the functions: they work with `u32`. With `i32` you get a new error, E0308, because Rust does not mix `i32` and `u32`.",
+    "Use the same type as the functions: `const POINTS_PER_ANSWER: u32 = 10;`."
+  ],
+  "file": "quiz_points"
+}

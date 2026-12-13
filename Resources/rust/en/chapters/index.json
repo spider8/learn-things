@@ -1,0 +1,298 @@
+[
+  {
+    "id": "primeiros-passos",
+    "title": "Hello, compiler",
+    "summary": "What Rust is, how a text file becomes an executable, and why it pays to read every compiler message carefully.",
+    "exercises": [
+      "ola",
+      "formatacao",
+      "coluna-longa"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "title": "Variables and mutability",
+    "summary": "In Rust, a name holds a value that does not change unless you ask for it. Mutability, shadowing, constants and scope.",
+    "exercises": [
+      "variaveis1",
+      "sombreamento",
+      "constante",
+      "nome-de-fora"
+    ]
+  },
+  {
+    "id": "tipos-funcoes",
+    "title": "Types, functions and expressions",
+    "summary": "Sized integers, explicit conversions, tuples and arrays, and the idea that changes how you write code: almost everything in Rust is an expression.",
+    "exercises": [
+      "expressoes",
+      "forno",
+      "porcentagem",
+      "volume",
+      "tuplas",
+      "cast-tardio",
+      "sem-temporaria"
+    ]
+  },
+  {
+    "id": "controle-de-fluxo",
+    "title": "Control flow",
+    "summary": "if that returns a value, loop with a break that carries a result, while and for. And why the condition of an if can only be a bool.",
+    "exercises": [
+      "condicao",
+      "loop-valor",
+      "collatz",
+      "fibonacci",
+      "intervalo-fechado",
+      "revisao-tarifa"
+    ]
+  },
+  {
+    "id": "ownership",
+    "title": "Ownership",
+    "summary": "Every value has an owner, and its memory is given back when the owner goes out of scope. Stack and heap, moves, clone and Copy types.",
+    "exercises": [
+      "copia-ou-move",
+      "tupla-movida",
+      "enfatizar",
+      "medir",
+      "array-copy"
+    ]
+  },
+  {
+    "id": "emprestimo",
+    "title": "References and borrowing",
+    "summary": "Using a value without taking ownership of it. & and &mut, the rule of many readers or one writer, and how long a borrow lasts.",
+    "exercises": [
+      "emprestar",
+      "ordem-importa",
+      "nota-e-push",
+      "placar",
+      "sem-clone"
+    ]
+  },
+  {
+    "id": "slices",
+    "title": "Slices",
+    "summary": "A reference to a piece of a text or of a list. &str, &[T], why ranges count bytes, and why a parameter that only reads text takes &str.",
+    "exercises": [
+      "palavras",
+      "corte-no-acento",
+      "meio-da-lista",
+      "iniciais",
+      "bytes-do-cafe",
+      "sem-alocacao"
+    ]
+  },
+  {
+    "id": "structs",
+    "title": "Structs and methods",
+    "summary": "Named data that belongs together. Creating instances, struct update with ..other, tuple structs, #[derive(Debug)], and methods with &self, &mut self and self.",
+    "exercises": [
+      "retangulo",
+      "ponto-debug",
+      "resto-de-outro",
+      "conta"
+    ]
+  },
+  {
+    "id": "enums",
+    "title": "Enums and match",
+    "summary": "A value that is one of a few forms, each with its own data. A match that has to cover everything, Option instead of null, if let and let else.",
+    "exercises": [
+      "semaforo",
+      "faixa-etaria",
+      "formas",
+      "sinal-esquecido",
+      "dividir",
+      "opcao-direta"
+    ]
+  },
+  {
+    "id": "colecoes",
+    "title": "Vec, String and HashMap",
+    "summary": "The collections that grow: reading and iterating over a Vec, String's UTF-8 insides, and HashMap for finding a value by its key.",
+    "exercises": [
+      "get-ou-indice",
+      "media-mediana",
+      "contar-palavras",
+      "palindromo",
+      "sem-indice",
+      "limpar-fila"
+    ]
+  },
+  {
+    "id": "erros",
+    "title": "Errors with Result",
+    "summary": "Panic for bugs, Result for failures that are part of the world. unwrap and expect, the ? operator, an error enum of your own and converting between Option and Result.",
+    "exercises": [
+      "para-no-erro",
+      "ler-porta",
+      "dobro-com-erro",
+      "somar-linhas",
+      "valor-padrao",
+      "propagar",
+      "revisao-pedido"
+    ]
+  },
+  {
+    "id": "modulos",
+    "title": "Modules and visibility",
+    "summary": "mod to group, pub to open up, paths with crate, self and super, use, and private fields that let a type guarantee its own rules.",
+    "exercises": [
+      "quem-e-quem",
+      "placar-fechado",
+      "termometro"
+    ]
+  },
+  {
+    "id": "genericos-traits",
+    "title": "Generics and traits",
+    "summary": "One function for many types, traits as shared behavior, default methods, Display by hand, and From so that ? can convert errors.",
+    "exercises": [
+      "maior-generico",
+      "padrao-ou-proprio",
+      "bichos",
+      "ponto-na-tela",
+      "converter-erro",
+      "conversao-segura"
+    ]
+  },
+  {
+    "id": "lifetimes",
+    "title": "Lifetimes",
+    "summary": "How long a reference is valid. Annotating 'a on a function that returns a reference, tying only what is needed, the elision rules, structs that hold references, and 'static.",
+    "exercises": [
+      "mais-longo",
+      "escopo-curto",
+      "antes-do-separador",
+      "frase"
+    ]
+  },
+  {
+    "id": "closures-iteradores",
+    "title": "Closures and iterators",
+    "summary": "Functions written in place that capture their environment, Fn, FnMut and FnOnce, and iterators: next, adapters, consumers and why nothing runs until someone asks.",
+    "exercises": [
+      "closures-que-contam",
+      "preguicoso",
+      "estatisticas",
+      "contagem-regressiva",
+      "sem-for",
+      "sem-coletar",
+      "revisao-ranking"
+    ]
+  },
+  {
+    "id": "ponteiros-concorrencia",
+    "title": "Box, Rc and Weak",
+    "summary": "One owner, several owners and a reference that can expire. Break cycles and predict when a value will be dropped.",
+    "exercises": [
+      "pasta-infinita",
+      "lista-ligada",
+      "donos-do-rc",
+      "ultimo-dono",
+      "atalhos"
+    ]
+  },
+  {
+    "id": "mutabilidade-interior",
+    "title": "Interior mutability",
+    "summary": "Use Cell to update a counter and control how long a RefCell stays borrowed.",
+    "exercises": [
+      "guarda-viva",
+      "soltar-guarda",
+      "zerar-cell",
+      "acesso-ocupado"
+    ]
+  },
+  {
+    "id": "concorrencia",
+    "title": "Threads and communication",
+    "summary": "Split work, send results over channels and share state with Arc and Mutex.",
+    "exercises": [
+      "mover-para-thread",
+      "soma-em-threads",
+      "canal-fechado",
+      "canal-em-ordem",
+      "dobrar-em-thread"
+    ]
+  },
+  {
+    "id": "testes",
+    "title": "Writing tests",
+    "summary": "Write tests that distinguish a correct solution from a plausible mistake. Run them with rustc and learn the Cargo workflow.",
+    "exercises": [
+      "teste-de-limite",
+      "testar-capacidade",
+      "testar-faixa",
+      "testar-estado",
+      "testar-erro"
+    ]
+  },
+  {
+    "id": "revisao",
+    "title": "Cumulative review",
+    "summary": "Turn a line of text into a station report. Combine references, Result, collections, iterators and tests.",
+    "exercises": [
+      "ler-leitura",
+      "agrupar-leituras",
+      "resumo-estacoes",
+      "relatorio-estacoes"
+    ]
+  },
+  {
+    "id": "projetos-praticos",
+    "title": "Practical projects",
+    "summary": "Build the core of five complete projects: terminal calculator, banking system, text analyzer, task manager and parallel file processor.",
+    "exercises": [
+      "proj-calculadora",
+      "proj-banco",
+      "proj-analisador",
+      "proj-tarefas",
+      "proj-processador"
+    ]
+  },
+  {
+    "id": "arquivos-json",
+    "title": "Files, JSON and tooling",
+    "summary": "Persist data with std::fs, learn Serde and JSON, and use Clippy and Rustfmt for idiomatic Rust.",
+    "exercises": [
+      "caminho-join",
+      "salvar-config",
+      "json-escapar",
+      "clippy-idiomatico"
+    ]
+  },
+  {
+    "id": "trait-objects",
+    "title": "Trait objects",
+    "summary": "Dynamic dispatch with &dyn Trait and Box<dyn Trait>, fat pointers, vtables and dyn compatibility.",
+    "exercises": [
+      "tamanho-dyn",
+      "objeto-seguro",
+      "despacho-dinamico"
+    ]
+  },
+  {
+    "id": "async-tokio",
+    "title": "Async/await and Tokio",
+    "summary": "How Future, Poll and executors work in the standard library and how to structure async concurrency with Tokio.",
+    "exercises": [
+      "futuro-preguicoso",
+      "executar-futuro",
+      "combinar-futuros"
+    ]
+  },
+  {
+    "id": "macros-unsafe",
+    "title": "Macros and Unsafe Rust",
+    "summary": "Write hygienic declarative macros with macro_rules! and wrap raw pointers inside safe abstractions.",
+    "exercises": [
+      "macro-higiene",
+      "macro-mapa",
+      "bloco-unsafe",
+      "trocar-ponteiro"
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+use std::future::Future;
+use std::pin::Pin;
+use std::task::{Context, Poll, Waker};
+fn join_pair<A: Future + Unpin, B: Future + Unpin>(mut a: A, mut b: B) -> (A::Output, B::Output) {
+    let mut cx = Context::from_waker(Waker::noop());
+    let ra = loop { if let Poll::Ready(v) = Pin::new(&mut a).poll(&mut cx) { break v; } };
+    let rb = loop { if let Poll::Ready(v) = Pin::new(&mut b).poll(&mut cx) { break v; } };
+    (ra, rb)
+}

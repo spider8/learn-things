@@ -1,0 +1,11 @@
+{
+  "title": "Countdown",
+  "concept": "implementing Iterator",
+  "kind": "write",
+  "summary": "Implement `next` for `Countdown`, an iterator that counts backwards from `start`, `step` at a time, and stops before it reaches zero or goes past it: `Countdown::new(10, 3)` gives `10, 7, 4, 1`.\n\nOnce it is done, `next` keeps returning `None`.",
+  "hints": [
+    "If `self.current` is zero, it is over: `return None`.",
+    "Save the current value to return it, and only then advance: `self.current = self.current.saturating_sub(self.step)`. `saturating_sub` stops at zero instead of overflowing the `u32`."
+  ],
+  "file": "countdown"
+}

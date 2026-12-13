@@ -1,0 +1,11 @@
+{
+  "title": "? without a Result",
+  "concept": "E0277: ? needs a Result to return",
+  "kind": "fix",
+  "summary": "The function `double` uses `?`, but its signature promises an `i32`, and `?` has nowhere to send the error. `main` already treats the result as a `Result`.\n\nFix the signature and the return value of `double`: it should return `Result<i32, ParseIntError>`.",
+  "hints": [
+    "The `?` operator can return a parsing error before the number is doubled. Which return type can represent both the number and the error imported at the top?",
+    "With the new signature, the final value also has to be wrapped: `Ok(n * 2)`."
+  ],
+  "file": "double"
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Echoes a single word",
+    "stdin": "Ann\n",
+    "stdout": "[Ann]\n"
+  },
+  {
+    "name": "Keeps the spaces at the start, middle and end",
+    "stdin": "  Ann   Smith  \n",
+    "stdout": "[  Ann   Smith  ]\n"
+  },
+  {
+    "name": "Keeps the backslashes",
+    "stdin": "C:\\new\\test\n",
+    "stdout": "[C:\\new\\test]\n"
+  },
+  {
+    "name": "Does not turn the asterisk into file names",
+    "stdin": "5 * 3\n",
+    "stdout": "[5 * 3]\n"
+  }
+]

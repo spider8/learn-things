@@ -1,0 +1,34 @@
+{
+  "title": "Um dono temporário",
+  "concept": "Weak e upgrade",
+  "kind": "predict",
+  "summary": "O primeiro `upgrade` guarda o resultado. O que sobrevive aos dois descartes?",
+  "hints": [
+    "Qual tipo aparece dentro do `Some`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`true false`"
+      },
+      {
+        "id": "1",
+        "label": "`false false`"
+      },
+      {
+        "id": "2",
+        "label": "`true true`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "true false\n"
+    },
+    "explanation": "`b` guarda um `Some(Rc)`, mantendo o 7 vivo. O temporário do `print!` já terminou quando `drop(b)` remove o último dono forte."
+  }
+}

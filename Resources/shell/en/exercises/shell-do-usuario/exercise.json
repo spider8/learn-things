@@ -1,0 +1,15 @@
+{
+  "title": "Each user's shell",
+  "file": "user-shell.sh",
+  "concept": "a function that prints the result or returns 1",
+  "kind": "write",
+  "summary": "`users.txt` has one user per line, with fields separated by `:`. The first field is the login and the last one is the shell. Write a function `shell_of` that takes a login and prints its shell, or returns status 1 when the login does not exist. Use the function for each login in the arguments:\n\n```text\n$ bash user-shell.sh ana bruno\nana: /bin/zsh\nbruno: /bin/bash\n```\n\nThe login has to be equal to the one asked for: `an` is not `ana`. For a login that does not exist, write `user not found: <login>` to standard error and move on to the next. At the end, the script exits with status 1 if any login was missing, and 0 if they all existed. With no arguments, write a message starting with `usage:` to standard error and exit with 2.",
+  "hints": [
+    "Inside the function, read the file with `while IFS=: read -r login _ _ _ _ shell; do ... done < users.txt`. When you find the login, print the shell and `return 0`; after the loop, `return 1`.",
+    "`if shell=$(shell_of \"$login\"); then` does both at once: it keeps what the function printed and checks its status.",
+    "Keep the failure in a variable (`status=1`) instead of exiting right away, and finish with `exit \"$status\"` after the loop."
+  ],
+  "data": [
+    "users.txt"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "title": "A counter that counts",
+  "concept": "choosing the receiver of each method",
+  "kind": "write",
+  "summary": "`Counter` has three methods: `Increment` adds one, `Reset` goes back to zero and `Value` returns the total. The file compiles, but the counter never leaves zero.\n\nFix the receivers so the counter works. Remember the rule: if one method needs a pointer, they all use a pointer.",
+  "hints": [
+    "`Increment` and `Reset` change the counter: with a value receiver, they change a copy.",
+    "Change `(c Counter)` to `(c *Counter)` in all three methods. `Value` wouldn't need it, but it stays consistent with the others."
+  ],
+  "file": "counter"
+}

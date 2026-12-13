@@ -1,0 +1,11 @@
+{
+  "title": "Taking it to the thread",
+  "concept": "E0373: move in the thread's closure",
+  "kind": "fix",
+  "summary": "The thread sums the list, but the closure only borrows `numbers`, and the compiler won't accept it: the thread could keep going after the function had ended and the list had been dropped.\n\nMake it compile by changing one word.",
+  "hints": [
+    "E0373 says the closure may outlive the function and suggests the missing word.",
+    "`thread::spawn(move || …)` passes ownership of `numbers` to the thread."
+  ],
+  "file": "move_to_thread"
+}

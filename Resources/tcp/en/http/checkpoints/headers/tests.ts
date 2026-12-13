@@ -1,0 +1,122 @@
+// Headers tests. Each test creates an empty Headers, feeds parse with what has arrived, and
+// checks what it returned and what was stored.
+
+const ERROR = 'throws an error';
+
+function attempt(fn: () => unknown): unknown {
+  try {
+    return fn();
+  } catch {
+    return ERROR;
+  }
+}
+
+function open(t: TestContext, P: TestPieces): Headers {
+  let h!: Headers;
+  t.do('new Headers()', () => { h = new P.Headers(); });
+  return h;
+}
+
+function parse(t: TestContext, h: Headers, data: string, expected: unknown): void {
+  t.expect(`parse(${JSON.stringify(data)})`, () => attempt(() => h.parse(data)), expected);
+}
+
+function get(t: TestContext, h: Headers, name: string, expected: unknown): void {
+  t.expect(`get(${JSON.stringify(name)})`, () => h.get(name), expected);
+}
+
+test('One field and the empty line', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host: localhost:42069\r\n\r\n', { n: 23, done: false });
+  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, '\r\n', { n: 2, done: true });
+});
+
+test('Spaces at both ends', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, '       Host: localhost:42069       \r\n\r\n', { n: 37, done: false });
+  get(t, h, 'host', 'localhost:42069');
+});
+
+test('The field has not fully arrived yet', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host: local', { n: 0, done: false });
+  get(t, h, 'host', undefined);
+  parse(t, h, 'Host: localhost\r', { n: 0, done: false });
+  parse(t, h, 'Host: localhost\r\n', { n: 17, done: false });
+  get(t, h, 'host', 'localhost');
+});
+
+test('Space before the colon', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, '       Host : localhost:42069       \r\n\r\n', ERROR);
+});
+
+test('Line without a colon', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host localhost\r\n\r\n', ERROR);
+});
+
+test('Invalid character in the name', (t, P) => {
+  parse(t, open(t, P), 'H©st: localhost:42069\r\n\r\n', ERROR);
+  parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERROR);
+  parse(t, open(t, P), ': no name\r\n\r\n', ERROR);
+});
+
+test('Case-insensitive names', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Content-Type: text/html\r\n', { n: 25, done: false });
+  get(t, h, 'content-type', 'text/html');
+  get(t, h, 'CONTENT-TYPE', 'text/html');
+  t.expect('entries()', () => h.entries(), [['content-type', 'text/html']]);
+});
+
+test('Several fields in a row', (t, P) => {
+  const h = open(t, P);
+  let data = 'Host: web\r\nUser-Agent: curl/8.6.0\r\nAccept: */*\r\n\r\n{"body": true}';
+  /* As the RequestParser would do it: call parse until done, dropping what was consumed. */
+  for (const n of [11, 24, 13]) {
+    parse(t, h, data, { n, done: false });
+    data = data.slice(n);
+  }
+  parse(t, h, data, { n: 2, done: true });
+  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.6.0'], ['accept', '*/*']]);
+});
+
+test('A repeated field becomes a list', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Set-Person: lane-loves-go\r\n', { n: 27, done: false });
+  parse(t, h, 'Set-Person: prime-loves-zig\r\n', { n: 29, done: false });
+  parse(t, h, 'set-person: tj-loves-ocaml\r\n', { n: 28, done: false });
+  get(t, h, 'Set-Person', 'lane-loves-go, prime-loves-zig, tj-loves-ocaml');
+  t.expect('entries().length', () => h.entries().length, 1);
+});
+
+test('Empty value and a value with a colon', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'X-Empty:\r\n', { n: 10, done: false });
+  get(t, h, 'x-empty', '');
+  parse(t, h, 'Referer: http://web:8080/a\r\n', { n: 28, done: false });
+  get(t, h, 'referer', 'http://web:8080/a');
+});
+
+test('set, replace, and delete', (t, P) => {
+  const h = open(t, P);
+  t.do('set("Accept", "text/html")', () => h.set('Accept', 'text/html'));
+  t.do('set("accept", "image/png")', () => h.set('accept', 'image/png'));
+  get(t, h, 'accept', 'text/html, image/png');
+  t.do('replace("ACCEPT", "*/*")', () => h.replace('ACCEPT', '*/*'));
+  get(t, h, 'accept', '*/*');
+  t.do('set("Host", "web")', () => h.set('Host', 'web'));
+  t.do('delete("Accept")', () => h.delete('Accept'));
+  get(t, h, 'accept', undefined);
+  t.expect('entries()', () => h.entries(), [['host', 'web']]);
+});
+
+test('The order is that of the first appearance', (t, P) => {
+  const h = open(t, P);
+  t.do('set("B", "1")', () => h.set('B', '1'));
+  t.do('set("A", "2")', () => h.set('A', '2'));
+  t.do('set("b", "3")', () => h.set('b', '3'));
+  t.expect('entries()', () => h.entries(), [['b', '1, 3'], ['a', '2']]);
+});

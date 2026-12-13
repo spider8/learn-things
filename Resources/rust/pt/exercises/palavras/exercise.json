@@ -1,0 +1,11 @@
+{
+  "title": "Primeira e última palavra",
+  "concept": "&str como trecho do texto",
+  "kind": "write",
+  "summary": "Implemente `primeira_palavra` e `ultima_palavra`. Cada uma devolve um **trecho** do texto recebido, uma `&str` que aponta para dentro dele, sem criar `String` nenhum.\n\nAs palavras são separadas por um espaço. Um texto sem espaço é uma palavra só, que é ao mesmo tempo a primeira e a última.",
+  "hints": [
+    "Percorra os bytes com `for (i, letra) in texto.bytes().enumerate()` e compare com `b' '`, o byte do espaço.",
+    "O espaço é sempre um byte só, então cortar logo antes ou logo depois dele nunca cai no meio de uma letra acentuada.",
+    "Na primeira, devolva `&texto[..i]` no primeiro espaço. Na última, guarde a posição depois do último espaço (`i + 1`) e devolva `&texto[inicio..]`."
+  ]
+}

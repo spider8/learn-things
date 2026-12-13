@@ -1,0 +1,12 @@
+{
+  "title": "A size from outside",
+  "concept": "converting text into an enum, with validation",
+  "kind": "write",
+  "summary": "Implement `ParseSize`, which converts the text from a form into the shirt's `Size`: `S`, `M`, `L` and `XL`, accepting lowercase and spaces at the ends. For any other text, return `Undefined` and an error with the message `unknown size: \"XXL\"` (the original text in quotes, the way `%q` writes it).",
+  "hints": [
+    "Normalize before comparing: `strings.ToUpper(strings.TrimSpace(text))`.",
+    "A map `map[string]Size{\"S\": S, ...}` read with `s, ok := sizes[key]` separates the known from the unknown.",
+    "The error: `fmt.Errorf(\"unknown size: %q\", text)`, with the original text."
+  ],
+  "file": "shirt_size"
+}

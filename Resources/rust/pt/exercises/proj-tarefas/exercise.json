@@ -1,0 +1,10 @@
+{
+  "title": "Projeto · Gerenciador de tarefas",
+  "concept": "CRUD em memória e serialização textual",
+  "kind": "write",
+  "summary": "Implemente `QuadroTarefas` para gerenciar tarefas com ID crescente (começando em 1, nunca reutilizado após remoções). Métodos: `new()`, `adicionar(&mut self, titulo: &str) -> Option<u32>` (ignora título vazio/só espaços e troca `|` por espaço), `concluir(&mut self, id: u32) -> bool`, `remover(&mut self, id: u32) -> bool`, `pendentes(&self) -> Vec<&Tarefa>`, `exportar(&self) -> String` (uma linha por tarefa: `id|x|titulo` ou `id| |titulo`) e `importar(texto: &str) -> Result<Self, usize>` (lê linhas não vazias, devolve `Err(linha_1_based)` se inválida e ajusta o próximo ID para `max_id + 1`).",
+  "hints": [
+    "Guarde `proximo_id: u32` inicializado em `1` e incremente a cada adição válida.",
+    "Em `importar`, use `splitn(3, '|')`, aceite `\"x\"` (concluída) ou `\" \"` (pendente), rejeite ID 0 ou duplicado e calcule `proximo_id` como o maior ID + 1."
+  ]
+}

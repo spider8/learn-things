@@ -1,0 +1,12 @@
+{
+  "title": "Two writers",
+  "concept": "E0499: two &mut at the same time",
+  "kind": "fix",
+  "file": "scoreboard",
+  "summary": "`game` creates two mutable references to the score, one per half, and the compiler rejects it with E0499.\n\nFix `game` while keeping both variables, `first_half` and `second_half`. The final score must be `0-0 | 1-0 | 1-1`.\n\nThe parameter `event: &str` is a borrowed piece of text, the type of text in double quotes. It shows up in the chapter on text; here it's enough to know that `\"1-0\"` fits in it.",
+  "hints": [
+    "A borrow lasts until the last use of the reference. Where is `first_half` used for the last time?",
+    "The two references overlap because both are created before either is used. If the first one ends before the second one is created, there is no conflict.",
+    "Change the order: create `first_half`, record the first half, and only then create `second_half`."
+  ]
+}

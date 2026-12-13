@@ -1,0 +1,10 @@
+{
+  "title": "Um contador que conta",
+  "concept": "escolher o receptor de cada método",
+  "kind": "write",
+  "summary": "`Contador` tem três métodos: `Incrementar` soma um, `Zerar` volta a zero e `Valor` devolve o total. O arquivo compila, mas o contador nunca sai do zero.\n\nConserte os receptores para que o contador funcione. Lembre a regra: se um método precisa de ponteiro, todos usam ponteiro.",
+  "hints": [
+    "`Incrementar` e `Zerar` alteram o contador: com receptor por valor, alteram uma cópia.",
+    "Troque `(c Contador)` por `(c *Contador)` nos três métodos. O `Valor` não precisaria, mas fica igual aos outros."
+  ]
+}

@@ -1,0 +1,6 @@
+[
+  {
+    "name": "Prints both lines",
+    "stdout": "Hello, shell!\nMy first script.\n"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "title": "Quase uma Forma",
+  "concept": "satisfazer uma interface exige a assinatura exata",
+  "kind": "fix",
+  "summary": "`Piso` soma a área de dois cômodos quadrados usando `AreaTotal`, que recebe duas `Forma`. `Quadrado` tem um método `Area`, mas o arquivo não compila.\n\nFaça compilar sem mudar `Forma` nem `AreaTotal`. Cômodos com lados quebrados, como 1,5 m, precisam dar a área exata.",
+  "hints": [
+    "O compilador diz `wrong type for method Area`: as linhas `have` e `want` da mensagem mostram a assinatura que `Quadrado` tem e a que `Forma` pede.",
+    "Para satisfazer `Forma`, o método precisa ser `Area() float64`, com o mesmo resultado. Converter para `int` também jogava fora as casas decimais: devolva `q.Lado * q.Lado` direto."
+  ]
+}

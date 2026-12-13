@@ -1,0 +1,35 @@
+{
+  "title": "Does it fit?",
+  "concept": "minimum width in format!",
+  "kind": "predict",
+  "summary": "The word has four letters. What does a width of 3 do to it?",
+  "hints": [
+    "Think about the difference between a column width and a character limit."
+  ],
+  "file": "wide_column",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`[Rus]`"
+      },
+      {
+        "id": "1",
+        "label": "`[Rust]`"
+      },
+      {
+        "id": "2",
+        "label": "`[ust]`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "[Rust]\n"
+    },
+    "explanation": "Width specifies the minimum space. A longer value takes as much room as it needs and stays intact."
+  }
+}

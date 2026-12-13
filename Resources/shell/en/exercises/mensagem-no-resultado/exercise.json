@@ -1,0 +1,14 @@
+{
+  "title": "The message that got into the total",
+  "file": "region-total.sh",
+  "concept": "a function's messages on standard error",
+  "kind": "fix",
+  "summary": "This script adds up the items sold in one region of `sales.csv` and should print a single line:\n\n```text\n$ bash region-total.sh South\nSouth: 43 items\n```\n\nBut the function's progress message ended up in the middle of the result. Fix it: the message `adding up the sales for South...` still shows up, but on **standard error**, and standard output keeps only the total line.",
+  "hints": [
+    "`$( )` captures everything the function writes to standard output, both the message and the total.",
+    "Send only the message's `echo` to standard error, with `>&2` at the end of the line. Standard error does not go into the `$( )`."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

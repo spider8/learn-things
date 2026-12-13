@@ -1,0 +1,11 @@
+{
+  "title": "Dividir o trabalho",
+  "concept": "spawn, join e Arc<Mutex<T>>",
+  "kind": "write",
+  "summary": "Implemente as duas funções que iniciam o trabalho. Cada `thread::spawn` devolve um `JoinHandle`. Guarde os handles e devolva o vetor. As funções prontas usam `join` para esperar os resultados.\n\n- `iniciar_somas(numeros, partes)` divide a lista em blocos consecutivos de tamanho `len.div_ceil(partes)`. O último pode ser menor. Crie uma thread por bloco para calcular sua soma e devolva os handles na ordem dos blocos. Trate zero partes como uma. Para uma lista vazia, devolva um vetor vazio.\n- `iniciar_contagem(contador, threads, vezes)` cria a quantidade pedida de threads. Cada thread faz `vezes` incrementos de 1 no contador compartilhado. Preserve o valor inicial. Com zero threads, devolva um vetor vazio.",
+  "hints": [
+    "Qual valor cada thread precisa possuir? Para somar, cada uma recebe seu próprio bloco. Para contar, todas precisam chegar ao mesmo contador.",
+    "Use `partes.max(1)` como divisor. O tamanho passado a `chunks` também precisa ser pelo menos 1. Faça uma cópia de cada bloco com `to_vec()` antes de movê-lo para a thread.",
+    "Guarde o retorno de cada `thread::spawn(move || …)` em um vetor. Para contar, faça um `Arc::clone` por thread e use `lock()` dentro do laço de incrementos."
+  ]
+}

@@ -1,0 +1,21 @@
+[
+  {
+    "name": "grades.txt",
+    "args": [],
+    "stdout": "carla 10.0\nann 9.0\nbruno 7.5\neva 6.5\nfabio 6.0\ndavid 5.0\n"
+  },
+  {
+    "name": "Ties in alphabetical order",
+    "files": {
+      "grades.txt": "davi 6.0 7.0 8.0\nbea 9.0 9.5 8.0\nann 7.0 7.0 8.0\ncole 5.0 5.0 9.5\n"
+    },
+    "stdout": "cole 9.5\nann 8.0\nbea 8.0\ndavi 8.0\n"
+  },
+  {
+    "name": "Two digits before the point",
+    "files": {
+      "grades.txt": "eva 7.0 7.0 9.5\nliz 8.0 8.0 10.0\nroy 6.0 6.0 4.0\n"
+    },
+    "stdout": "liz 10.0\neva 9.5\nroy 4.0\n"
+  }
+]

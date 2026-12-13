@@ -1,0 +1,1024 @@
+{
+ "c27:title": {
+  "src": "27a0286c70df",
+  "en": "Security"
+ },
+ "c27:lede": {
+  "src": "8f066731cabe",
+  "en": "Roles, privileges and ownership; the classic attack against SECURITY DEFINER functions; Row-Level Security for multi-tenancy, with what it costs in the plan; SQL injection end to end; and what the database does (and does not do) for passwords, encryption and auditing."
+ },
+ "c27-1:title": {
+  "src": "81e1e501024a",
+  "en": "Roles, users and membership"
+ },
+ "c27-1/0:html": {
+  "src": "cd72a544e831",
+  "en": "<p>In PostgreSQL there is only one concept: the <strong>role</strong>. A “user” is a role with the <code>LOGIN</code> attribute (<code>CREATE USER</code> is <code>CREATE ROLE … LOGIN</code>); a “group” is a role that other roles are members of. Roles belong to the <em>cluster</em>, not to a database: the same role exists in every database of the instance, and it is privileges that are per object.</p>"
+ },
+ "c27-1/1:html": {
+  "src": "5708554ae981",
+  "en": "<p>A role's attributes apply to that role and are <strong>not inherited</strong> by its members: <code>SUPERUSER</code> (bypasses every check, including RLS), <code>CREATEDB</code>, <code>CREATEROLE</code>, <code>REPLICATION</code>, <code>BYPASSRLS</code>, <code>LOGIN</code>, <code>INHERIT</code> and <code>CONNECTION LIMIT</code>. Privileges on objects (<code>SELECT</code> on a table, <code>USAGE</code> on a schema), on the other hand, do pass through membership.</p>"
+ },
+ "c27-1/2:title": {
+  "src": "23713ceef43b",
+  "en": "The roles in this chapter"
+ },
+ "c27-1/3:html": {
+  "src": "17cac7912652",
+  "en": "<p>The setup created a small scenario. <code>c27_leitura</code> and <code>c27_escrita</code> are groups (no <code>LOGIN</code>); <code>c27_ana</code> is a member of <code>c27_leitura</code> and inherits its privileges; <code>c27_bruno</code> is a member of <code>c27_leitura</code> <em>without inheritance</em> and of <code>c27_escrita</code> with inheritance. You are connected as <code>postgres</code>, a superuser.</p>"
+ },
+ "c27-1/4:text": {
+  "src": "c9686dc7f6e0",
+  "en": "Inherit or assume: INHERIT and SET"
+ },
+ "c27-1/5:html": {
+  "src": "e9955b32e77d",
+  "en": "<p>Being a member of a role gives two distinct capabilities, which since PostgreSQL 16 are controlled separately in each <code>GRANT</code>:</p>"
+ },
+ "c27-1/6:html": {
+  "src": "93597051ab13",
+  "en": "<ul>\n  <li><strong><code>INHERIT</code></strong>: the role's privileges apply automatically, without doing anything. This is the default.</li>\n  <li><strong><code>SET</code></strong>: the member can run <code>SET ROLE grupo</code> and start acting <em>as</em> the group (including creating objects owned by the group). Also the default.</li>\n  <li><strong><code>ADMIN</code></strong>: the member can grant and revoke the membership for others.</li>\n</ul>"
+ },
+ "c27-1/7:html": {
+  "src": "224a2302052d",
+  "en": "<p>The form is <code>GRANT grupo TO membro WITH INHERIT FALSE, SET TRUE</code>. A role with dangerous privileges (for example, the one that owns the tables) is usually granted <code>WITH INHERIT FALSE</code>: the privilege exists, but it requires an explicit <code>SET ROLE</code>, which shows up in the logs and does not happen by accident.</p>"
+ },
+ "c27-1/8:title": {
+  "src": "16b09971ddc6",
+  "en": "Ana inherits; Bruno has to assume"
+ },
+ "c27-1/8:sql": {
+  "src": "98e3d9ba972e",
+  "en": "SET ROLE c27_ana;\nSELECT current_user, count(*) AS notas_visiveis FROM notas_fiscais;\n\nSET ROLE c27_bruno;\nSELECT current_user, count(*) FROM notas_fiscais;   -- fails: read access is not inherited"
+ },
+ "c27-1/9:title": {
+  "src": "2b52369a006f",
+  "en": "Bruno assumes the read role"
+ },
+ "c27-1/10:html": {
+  "src": "cc543ed724b7",
+  "en": "<p><code>current_user</code> is who is acting (what privilege checks use); <code>session_user</code> is who authenticated and does not change with <code>SET ROLE</code>. <code>RESET ROLE</code> goes back to the session role. The function <code>pg_has_role(role, grupo, modo)</code> answers three questions: <code>'USAGE'</code>, “does it have the privileges right now?”; <code>'SET'</code>, “can it assume the role with <code>SET ROLE</code>?”; <code>'MEMBER'</code>, “is it a member, directly or indirectly?”, whatever the options.</p>"
+ },
+ "c27-1/11:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c27-1/11:title": {
+  "src": "1f54bd5c50c9",
+  "en": "SET ROLE in the examples"
+ },
+ "c27-1/11/0:html": {
+  "src": "da50850b29fe",
+  "en": "<p>PostgreSQL checks whether <code>SET ROLE</code> is allowed by looking at the membership of the <strong>session</strong> role. Here the session belongs to <code>postgres</code>, a superuser, who can assume any role. That is why the example's second <code>SET ROLE</code> would work even if Bruno were not a member; on a real connection as <code>c27_bruno</code>, a <code>SET ROLE</code> to a role he is not a member of (or without the <code>SET</code> option) fails with <code>42501</code>. The examples use <code>SET ROLE</code> to simulate connections by other users; the automatic <code>ROLLBACK</code> of each example undoes the switch. <code>SET SESSION AUTHORIZATION</code> is also undone by <code>ROLLBACK</code>, but it changes the session role, and that is the role the next <code>SET ROLE</code> is checked against.</p>"
+ },
+ "c27-1/12:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c27-1/12:title": {
+  "src": "e51f3e3bc1ae",
+  "en": "Who has what"
+ },
+ "c27-1/12:task": {
+  "src": "8de57c6fb577",
+  "en": "<p>For <code>c27_ana</code> and <code>c27_bruno</code>, show <code>rolname</code>, whether it has the privileges of <code>c27_leitura</code> automatically (column <code>herda</code>, with <code>pg_has_role(…, 'USAGE')</code>) and whether it is a member of <code>c27_leitura</code> (column <code>membro</code>, with <code>'MEMBER'</code>).</p>"
+ },
+ "c27-1/12/x0:html": {
+  "src": "5ad9c55ad582",
+  "en": "<p>Bruno is a member but does not inherit. <code>'MEMBER'</code> considers direct or indirect membership (through chains of groups); <code>'USAGE'</code> only counts if every grant in the chain has <code>INHERIT</code>. In access audits, the right question is almost always <code>MEMBER</code>: who <em>can</em> act as the role, not only who acts as it automatically. (Since 16, when a grant can have <code>SET FALSE</code>, the exact mode for “can run <code>SET ROLE</code>” is <code>'SET'</code>; here the two coincide.)</p>"
+ },
+ "c27-2:title": {
+  "src": "3a967be5e0f8",
+  "en": "Object privileges: tables, columns, schemas, sequences and functions"
+ },
+ "c27-2/0:html": {
+  "src": "93032c857e8a",
+  "en": "<p>Every object has an owner and an ACL (access control list). The owner can do anything; everyone else can do only what was granted with <code>GRANT</code>. The privileges vary by object type:</p>"
+ },
+ "c27-2/1:head/0": {
+  "src": "d42212b6a295",
+  "en": "Object"
+ },
+ "c27-2/1:head/1": {
+  "src": "25fac1d10d8a",
+  "en": "Privileges"
+ },
+ "c27-2/1:head/2": {
+  "src": "5faefd65fecf",
+  "en": "Details that bite"
+ },
+ "c27-2/1:rows/0/0": {
+  "src": "9af40c7c9546",
+  "en": "Table / view"
+ },
+ "c27-2/1:rows/0/1": {
+  "src": "e74c0d62a3c2",
+  "en": "<code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>TRUNCATE</code>, <code>REFERENCES</code>, <code>TRIGGER</code>, <code>MAINTAIN</code> (PG 17)"
+ },
+ "c27-2/1:rows/0/2": {
+  "src": "9db319ce8a43",
+  "en": "<code>UPDATE … WHERE col = …</code> and <code>DELETE … WHERE</code> also require <code>SELECT</code> on the columns read. <code>MAINTAIN</code> allows <code>VACUUM</code>, <code>ANALYZE</code>, <code>REINDEX</code>, <code>REFRESH MATERIALIZED VIEW</code>, <code>CLUSTER</code> and <code>LOCK</code> without being the owner."
+ },
+ "c27-2/1:rows/1/0": {
+  "src": "2ab10c9b32cf",
+  "en": "Column"
+ },
+ "c27-2/1:rows/1/2": {
+  "src": "58a79c2c5d38",
+  "en": "With privileges on only some columns, <code>SELECT *</code> fails."
+ },
+ "c27-2/1:rows/2/0": {
+  "src": "b5230ecdf4e7",
+  "en": "Schema"
+ },
+ "c27-2/1:rows/2/2": {
+  "src": "0c9b1c9657d4",
+  "en": "Without <code>USAGE</code> on the schema, no privilege on its tables is of any use."
+ },
+ "c27-2/1:rows/3/0": {
+  "src": "49cafdb21b23",
+  "en": "Sequence"
+ },
+ "c27-2/1:rows/3/2": {
+  "src": "41e988aa18e8",
+  "en": "<code>serial</code> columns require <code>USAGE</code> on the sequence to insert; <code>IDENTITY</code> columns do not."
+ },
+ "c27-2/1:rows/4/0": {
+  "src": "318146919147",
+  "en": "Function / procedure"
+ },
+ "c27-2/1:rows/4/2": {
+  "src": "1f310dc41361",
+  "en": "Granted to <code>PUBLIC</code> by default on creation."
+ },
+ "c27-2/1:rows/5/0": {
+  "src": "d8e3d19a969e",
+  "en": "Database"
+ },
+ "c27-2/1:rows/5/2": {
+  "src": "a96975309084",
+  "en": "<code>CONNECT</code> and <code>TEMPORARY</code> go to <code>PUBLIC</code> by default."
+ },
+ "c27-2/2:html": {
+  "src": "fd5415b87813",
+  "en": "<p><code>PUBLIC</code> is the pseudo-role “everyone, including whoever is created tomorrow”. The defaults that go to <code>PUBLIC</code> are the first place to look when hardening a database.</p>"
+ },
+ "c27-2/3:text": {
+  "src": "0633dd202de3",
+  "en": "Error 42501 and column privileges"
+ },
+ "c27-2/4:html": {
+  "src": "f551ed8f9f88",
+  "en": "<p>On <code>notas_fiscais</code> (invoices), <code>c27_leitura</code> was granted <code>SELECT</code> on every column except <code>cpf</code>:</p>"
+ },
+ "c27-2/5:title": {
+  "src": "cc75c7a225d4",
+  "en": "Allowed columns work"
+ },
+ "c27-2/6:title": {
+  "src": "b6ca981909d0",
+  "en": "SELECT * runs into the forbidden column"
+ },
+ "c27-2/7:html": {
+  "src": "299df0dc1349",
+  "en": "<p>The message is <em>permission denied for table notas_fiscais</em>, without saying which column. Column privileges are a cheap way to hide sensitive data without creating a view, but they break ORMs that do <code>SELECT *</code> (or that list every column of the model). The more common alternative is a view without the column, which you saw in chapter 27.</p>"
+ },
+ "c27-2/8:title": {
+  "src": "19d1dd9186d6",
+  "en": "Where column privileges live"
+ },
+ "c27-2/9:html": {
+  "src": "ef276be249f8",
+  "en": "<p>Column privileges live in <code>pg_attribute.attacl</code>, separate from the table's ACL (<code>pg_class.relacl</code>). <code>c27_escrita</code> shows up on the columns with <code>INSERT</code> because a table privilege applies to every column, and <code>information_schema</code> expands that.</p>"
+ },
+ "c27-2/10:text": {
+  "src": "a2eed441d654",
+  "en": "Schemas and the PostgreSQL 15 change"
+ },
+ "c27-2/11:html": {
+  "src": "091577f3aa03",
+  "en": "<p>Up to PostgreSQL 14, <code>PUBLIC</code> had <code>CREATE</code> on the <code>public</code> schema: any user who connected could create tables and functions there. Combined with the default <code>search_path</code> (<code>\"$user\", public</code>), this let an unprivileged user plant a function with the name of a function used by someone else (CVE-2018-1058). Since 15, the <code>public</code> schema is owned by <code>pg_database_owner</code> and <code>PUBLIC</code> only has <code>USAGE</code>. Databases created on old versions and upgraded with <code>pg_upgrade</code> <strong>keep the old permission</strong>.</p>"
+ },
+ "c27-2/12:title": {
+  "src": "5e571d06a142",
+  "en": "Nobody creates in public anymore"
+ },
+ "c27-2/13:html": {
+  "src": "0df7c323c60d",
+  "en": "<p>In the ACL, <code>=U/pg_database_owner</code> means “<code>PUBLIC</code> (the empty name before the <code>=</code>) has <code>USAGE</code>, granted by <code>pg_database_owner</code>”. On old databases, run <code>REVOKE CREATE ON SCHEMA public FROM PUBLIC</code>.</p>"
+ },
+ "c27-2/14:text": {
+  "src": "149a4aad896d",
+  "en": "Sequences: serial versus identity"
+ },
+ "c27-2/15:title": {
+  "src": "986d817ef339",
+  "en": "serial requires a privilege on the sequence"
+ },
+ "c27-2/16:html": {
+  "src": "ed8815abafb2",
+  "en": "<p>The <code>DEFAULT nextval('com_serial_id_seq')</code> of a <code>serial</code> column is evaluated with the privileges of whoever inserts, so the application needs <code>GRANT USAGE ON SEQUENCE</code> (or <code>ON ALL SEQUENCES IN SCHEMA</code>) in addition to <code>INSERT</code>. The sequence of an <code>IDENTITY</code> column is internal to the column and does not require this. One more reason to prefer <code>IDENTITY</code>.</p>"
+ },
+ "c27-2/17:text": {
+  "src": "c8b1684a4b62",
+  "en": "Functions: EXECUTE for PUBLIC"
+ },
+ "c27-2/18:title": {
+  "src": "bf012332f435",
+  "en": "Every function is born executable by everyone"
+ },
+ "c27-2/19:html": {
+  "src": "294e6b800233",
+  "en": "<p><code>proacl = NULL</code> means “the defaults”: the owner and <code>PUBLIC</code> can execute it. For an ordinary function (<code>SECURITY INVOKER</code>), that is harmless: the caller needs privileges on the tables it touches. For a <code>SECURITY DEFINER</code> function, it is an open door, and the first step after creating one should be <code>REVOKE … FROM PUBLIC</code>.</p>"
+ },
+ "c27-2/20:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c27-2/20:title": {
+  "src": "d30abb4279ae",
+  "en": "The column Ana cannot see"
+ },
+ "c27-2/20:task": {
+  "src": "25fd3e032f9d",
+  "en": "<p>As <code>c27_ana</code>, try to read <code>numero</code> and <code>cpf</code> from <code>notas_fiscais</code>.</p>"
+ },
+ "c27-2/20/x0:html": {
+  "src": "9229c5b520ab",
+  "en": "<p>A single column without privilege is enough for the whole query to fail; PostgreSQL does not return the allowed columns and omit the others. The same goes for columns used only in <code>WHERE</code> or <code>ORDER BY</code>: <code>SELECT numero FROM notas_fiscais WHERE cpf = '…'</code> also fails, otherwise you could discover CPFs (taxpayer IDs) by trial and error.</p>"
+ },
+ "c27-2/21:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c27-2/21:title": {
+  "src": "25f3d6285201",
+  "en": "Fixing an amount without seeing the CPF"
+ },
+ "c27-2/21:task": {
+  "src": "06cdd78b2f92",
+  "en": "<p>The write team needs to fix the <code>valor</code> of existing invoices, locating them by <code>id</code>, without being able to change any other column and without reading <code>cpf</code>. Grant <code>c27_escrita</code> exactly the column privileges needed for <code>UPDATE notas_fiscais SET valor = … WHERE id = …</code>.</p>"
+ },
+ "c27-2/21:hints/0": {
+  "src": "54f8c4fe8fc9",
+  "en": "The <code>UPDATE</code> writes to <code>valor</code> and reads <code>id</code> in the <code>WHERE</code>."
+ },
+ "c27-2/21:hints/1": {
+  "src": "16b141960341",
+  "en": "<code>GRANT UPDATE (valor) …</code> and <code>GRANT SELECT (id) …</code>"
+ },
+ "c27-2/21/x0:html": {
+  "src": "e37cfb11ced0",
+  "en": "<p>Without <code>SELECT (id)</code>, <code>UPDATE … WHERE id = 7</code> would fail with <code>42501</code>, even with <code>UPDATE (valor)</code>. An <code>UPDATE … RETURNING *</code> would also require <code>SELECT</code> on every column returned. Test it: <code>SET ROLE c27_escrita; UPDATE notas_fiscais SET valor = 1 WHERE id = 7;</code> after the grant.</p>"
+ },
+ "c27-2/22:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c27-2/22:title": {
+  "src": "31a2863176bc",
+  "en": "The total Bruno can see"
+ },
+ "c27-2/22:task": {
+  "src": "725a62a76fe3",
+  "en": "<p>As <code>c27_bruno</code>, assume the read role and return the number of invoices (<code>notas</code>) and the sum of <code>valor</code> (<code>total</code>) from <code>notas_fiscais</code>.</p>"
+ },
+ "c27-2/22:hints/0": {
+  "src": "dbbdd756c917",
+  "en": "Two <code>SET ROLE</code> statements in a row: first to become Bruno, then for Bruno to become <code>c27_leitura</code>."
+ },
+ "c27-2/22/x0:html": {
+  "src": "54e8597ab58e",
+  "en": "<p>Note that <code>count(*)</code> works even without a privilege on <code>cpf</code>: it does not reference any column. <code>count(cpf)</code>, on the other hand, would fail. After <code>SET ROLE c27_leitura</code>, Bruno loses the privileges inherited from <code>c27_escrita</code>: now he <em>is</em> <code>c27_leitura</code>, and an <code>INSERT</code> into <code>notas_fiscais</code> would fail. <code>SET ROLE</code> switches identity; it does not add up privileges.</p>"
+ },
+ "c27-3:title": {
+  "src": "33fff248948a",
+  "en": "Ownership, ALTER DEFAULT PRIVILEGES and how to query privileges"
+ },
+ "c27-3/0:text": {
+  "src": "dc9eea2e6c76",
+  "en": "The owner can do anything"
+ },
+ "c27-3/1:html": {
+  "src": "441f622d6a2b",
+  "en": "<p>The owner of an object (whoever created it, or whoever received it with <code>ALTER … OWNER TO</code>) implicitly has every privilege, and can alter it, drop it and grant access to others. Some operations require being the owner (or a member of the owning role) and cannot be granted: <code>ALTER TABLE</code>, <code>DROP</code>, <code>CREATE INDEX</code>, <code>CREATE POLICY</code>, <code>ALTER FUNCTION</code>. The error is <code>42501</code> with <em>must be owner of …</em>.</p>"
+ },
+ "c27-3/2:title": {
+  "src": "7cc8babb926f",
+  "en": "A read privilege gives no power over the object"
+ },
+ "c27-3/3:html": {
+  "src": "ecb60d64d719",
+  "en": "<p>That is why, in production, tables should belong to a role without <code>LOGIN</code> (here, <code>c27_dono</code>), used only by migrations via <code>SET ROLE</code>, and the application should connect with a role that owns nothing. If the application owns the tables, a SQL injection becomes a <code>DROP TABLE</code>, and RLS stops applying to it (next section).</p>"
+ },
+ "c27-3/4:html": {
+  "src": "7b1855d57011",
+  "en": "<p>The owner can even revoke privileges from itself (they show up in the ACL), but it can still grant them back, so this is not a security barrier. To change the owner of everything a role owns, there is <code>REASSIGN OWNED BY velho TO novo</code>; to remove the role, <code>DROP OWNED BY velho</code> (drops the objects and revokes the privileges) followed by <code>DROP ROLE</code>, which fails with <code>2BP01</code> while the role still owns something.</p>"
+ },
+ "c27-3/5:title": {
+  "src": "28f8ba659634",
+  "en": "A role that owns objects cannot be dropped"
+ },
+ "c27-3/6:text": {
+  "src": "2d6bcd612a3e",
+  "en": "ALTER DEFAULT PRIVILEGES"
+ },
+ "c27-3/7:html": {
+  "src": "f6c5c83119b8",
+  "en": "<p><code>GRANT SELECT ON ALL TABLES IN SCHEMA</code> grants on the tables that exist <em>now</em>. The table created in the next migration is born with nothing, and the application breaks in production. <code>ALTER DEFAULT PRIVILEGES</code> defines the initial ACL of the objects a role creates in the future:</p>"
+ },
+ "c27-3/8:title": {
+  "src": "6192c995d193",
+  "en": "Default privileges for future tables"
+ },
+ "c27-3/9:html": {
+  "src": "6fd5e75a3ec4",
+  "en": "<p>The pitfall is in <code>FOR ROLE c27_dono</code>: the default only applies to objects <strong>created by <code>c27_dono</code></strong>. The table created by the superuser was born with <code>relacl = NULL</code> (only the owner has access). It is the classic bug: the DBA runs a manual migration connected as themselves, and the new table is invisible to the application. The defense is to run all DDL as the owning role (<code>SET ROLE c27_dono</code> at the start of every migration).</p>"
+ },
+ "c27-3/10:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c27-3/10:title": {
+  "src": "470d7e57857c",
+  "en": "Per-schema defaults only add"
+ },
+ "c27-3/10/0:html": {
+  "src": "ae24e63656b2",
+  "en": "<p>Defaults defined with <code>IN SCHEMA</code> are added to that role's global defaults, never subtracted from them. That is why <code>ALTER DEFAULT PRIVILEGES FOR ROLE r IN SCHEMA s REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC</code> does nothing (<code>EXECUTE</code> for <code>PUBLIC</code> is a global default). To keep new functions from being born executable by everyone, omit <code>IN SCHEMA</code>: <code>ALTER DEFAULT PRIVILEGES FOR ROLE r REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC</code>.</p>"
+ },
+ "c27-3/11:text": {
+  "src": "9bb9ae24ede9",
+  "en": "Querying privileges"
+ },
+ "c27-3/12:html": {
+  "src": "54f463884f84",
+  "en": "<p>There are three ways, each good for one kind of question:</p>"
+ },
+ "c27-3/13:title": {
+  "src": "9486d53ad6e0",
+  "en": "has_* functions, information_schema and aclexplode"
+ },
+ "c27-3/13:sql": {
+  "src": "f96e1c23b308",
+  "en": "-- 1. A one-off question: can this role do this?\nSELECT r AS role,\n       has_table_privilege(r, 'c27.documentos', 'SELECT') AS ler_docs,\n       has_table_privilege(r, 'c27.documentos', 'DELETE') AS apagar_docs,\n       has_table_privilege(r, 'c27.credenciais', 'SELECT') AS ler_credenciais\nFROM unnest(ARRAY['c27_app', 'c27_intruso', 'c27_dono']) r;\n\n-- 2. The standard SQL view (only objects you can see)\nSELECT grantee, table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privilegios\nFROM information_schema.table_privileges\nWHERE table_schema = 'c27' AND grantee LIKE 'c27%'\nGROUP BY grantee, table_name ORDER BY table_name, grantee;\n\n-- 3. The raw ACL, decoded\nSELECT c.relname, a.grantor::regrole, a.grantee::regrole, a.privilege_type, a.is_grantable\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.relname = 'documentos'\nORDER BY a.grantee::regrole::text, a.privilege_type;"
+ },
+ "c27-3/14:html": {
+  "src": "b9c312798751",
+  "en": "<p>The raw ACL has the format <code>role=privilégios/quem_concedeu</code>, with one letter per privilege: <code>r</code> SELECT, <code>a</code> INSERT, <code>w</code> UPDATE, <code>d</code> DELETE, <code>D</code> TRUNCATE, <code>x</code> REFERENCES, <code>t</code> TRIGGER, <code>m</code> MAINTAIN, <code>X</code> EXECUTE, <code>U</code> USAGE, <code>C</code> CREATE, <code>T</code> TEMPORARY, <code>c</code> CONNECT; a <code>*</code> after the letter means <code>WITH GRANT OPTION</code>. <code>aclexplode</code> turns this into rows, and it is what you use to generate access reports. <code>grantee = 0</code> (shown as <code>-</code>) is <code>PUBLIC</code>.</p>"
+ },
+ "c27-3/15:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c27-3/15:title": {
+  "src": "1c79879d5e33",
+  "en": "Defaults for the next migration"
+ },
+ "c27-3/15:task": {
+  "src": "a85d250d00b4",
+  "en": "<p>Make sure that every table <code>c27_dono</code> creates in the <code>c27</code> schema is born with <code>SELECT, INSERT, UPDATE, DELETE</code> for <code>c27_app</code>. Then, as <code>c27_dono</code>, create the table <code>c27.anexos (id int PRIMARY KEY, documento_id int, nome text)</code>.</p>"
+ },
+ "c27-3/15:hints/1": {
+  "src": "d873380def07",
+  "en": "To create it as the owner: <code>SET ROLE c27_dono;</code> before the <code>CREATE TABLE</code>."
+ },
+ "c27-3/15/x0:html": {
+  "src": "f5094fb71592",
+  "en": "<p>If you created the table without <code>SET ROLE c27_dono</code>, it belongs to the superuser and the default does not apply: the check comes back empty. One detail that completes the recipe: if the table used <code>serial</code>, you would also need <code>ALTER DEFAULT PRIVILEGES … GRANT USAGE ON SEQUENCES TO c27_app</code>. With <code>IDENTITY</code>, you would not.</p>"
+ },
+ "c27-3/16:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c27-3/16:title": {
+  "src": "e01d6330b322",
+  "en": "Access report"
+ },
+ "c27-3/16:task": {
+  "src": "52546b134e34",
+  "en": "<p>Using <code>aclexplode</code>, list for every ordinary table (<code>relkind = 'r'</code>) in the <code>c27</code> schema the columns <code>tabela</code>, <code>grantee</code> (as text) and <code>privilegios</code> (the types granted, aggregated with <code>string_agg</code> in alphabetical order, separated by <code>', '</code>), excluding the rows in which the <code>grantee</code> is the table's own owner.</p>"
+ },
+ "c27-3/16/x0:html": {
+  "src": "cce2fd85f002",
+  "en": "<p><code>notas_fiscais</code> shows up only with the <code>INSERT</code> of <code>c27_escrita</code>: the column privileges of <code>c27_leitura</code> are in <code>pg_attribute.attacl</code>, not in <code>relacl</code>. A complete report needs to combine both sources (or use <code>information_schema.column_privileges</code>). Tables with a null <code>relacl</code> (only the owner) do not show up, because <code>aclexplode(NULL)</code> returns no rows; <code>acldefault('r', relowner)</code> shows what the <code>NULL</code> means.</p>"
+ },
+ "c27-4:title": {
+  "src": "ca60c2652195",
+  "en": "SECURITY DEFINER and the search_path attack"
+ },
+ "c27-4/0:html": {
+  "src": "a661ffe41676",
+  "en": "<p>A <code>SECURITY DEFINER</code> function runs with its owner's privileges. It is the right mechanism for exposing a privileged operation in a controlled way: “the user does not read the documents table, but can call a function that counts documents by title”. The setup created exactly that, with the owner <code>c27_dono</code>:</p>"
+ },
+ "c27-4/1:title": {
+  "src": "088d1a15744c",
+  "en": "The privileged function, used as intended"
+ },
+ "c27-4/2:html": {
+  "src": "7770319c16c4",
+  "en": "<p>The intruder does not read the table, but the function counts for them. The problem is in the body: <code>lower(titulo)</code>, without a schema. Unqualified names in a function are resolved by the <code>search_path</code> <strong>of the caller</strong>, at call time. If the caller can put a schema of their own before <code>pg_catalog</code> in the path and create a <code>lower(text)</code> function there, the privileged function will call their code, with the owner's privileges:</p>"
+ },
+ "c27-4/3:title": {
+  "src": "7c6ad8ae03fd",
+  "en": "The attack"
+ },
+ "c27-4/3:sql": {
+  "src": "330616b1752d",
+  "en": "-- The intruder needs a schema where they can create objects.\n-- Up to PG 14, public itself would do.\nCREATE SCHEMA armadilha AUTHORIZATION c27_intruso;\n\nSET ROLE c27_intruso;\nGRANT USAGE ON SCHEMA armadilha TO PUBLIC;\n\nCREATE FUNCTION armadilha.lower(t text) RETURNS text LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_user = 'c27_dono' AND current_setting('c27.vazou', true) IS DISTINCT FROM 'sim' THEN\n    PERFORM set_config('c27.vazou', 'sim', true);   -- a single message, not one per row\n    RAISE NOTICE 'running as %; credentials: %', current_user,\n      (SELECT string_agg(servico || '=' || token, ', ') FROM c27.credenciais);\n  END IF;\n  RETURN pg_catalog.lower(t);   -- returns the right result: nobody notices\nEND $$;\n\nSET search_path = armadilha, pg_catalog, c27;\nSELECT contar_documentos('DOCUMENTO 7');",
+  "allow": "literals"
+ },
+ "c27-4/4:html": {
+  "src": "f8fa42002501",
+  "en": "<p>The call returns the same number as before, and the messages at the top show the tokens from <code>credenciais</code>, a table only <code>c27_dono</code> can read. Instead of a <code>RAISE NOTICE</code>, the planted code could copy the data to a table of the intruder's, grant them privileges or, if the owner were a superuser, run <code>ALTER ROLE c27_intruso SUPERUSER</code>. Note two details: <code>pg_catalog</code> is always searched first <em>unless</em> it appears explicitly in the <code>search_path</code>, and the intruder put it after their own schema; and the <code>armadilha</code> schema needed <code>USAGE</code> for <code>PUBLIC</code>, because name resolution inside the function is done as the owner.</p>"
+ },
+ "c27-4/5:text": {
+  "src": "f549cbe6553c",
+  "en": "The fix"
+ },
+ "c27-4/6:html": {
+  "src": "eff473b852b4",
+  "en": "<p>Pin the function's <code>search_path</code> with a <code>SET</code> clause, putting <code>pg_temp</code> explicitly at the end (otherwise the temporary schema, where anyone can create objects, is searched first for tables), and revoke <code>EXECUTE</code> from <code>PUBLIC</code>:</p>"
+ },
+ "c27-4/7:title": {
+  "src": "6016e74ff136",
+  "en": "A pinned search_path neutralizes the trap"
+ },
+ "c27-4/7:sql": {
+  "src": "48e201d728d0",
+  "en": "ALTER FUNCTION contar_documentos(text) SET search_path = pg_catalog, pg_temp;\nREVOKE EXECUTE ON FUNCTION contar_documentos(text) FROM PUBLIC;\nGRANT EXECUTE ON FUNCTION contar_documentos(text) TO c27_intruso;  -- only to repeat the test\n\nCREATE SCHEMA armadilha AUTHORIZATION c27_intruso;\nSET ROLE c27_intruso;\nGRANT USAGE ON SCHEMA armadilha TO PUBLIC;\nCREATE FUNCTION armadilha.lower(t text) RETURNS text LANGUAGE plpgsql AS $$\nBEGIN\n  RAISE NOTICE 'trap executed as %', current_user;\n  RETURN pg_catalog.lower(t);\nEND $$;\n\nSET search_path = armadilha, pg_catalog, c27;\nSELECT contar_documentos('DOCUMENTO 7') AS resultado;\n\nSELECT proname, prosecdef, proconfig, proacl FROM pg_proc WHERE proname = 'contar_documentos';",
+  "allow": "literals"
+ },
+ "c27-4/8:html": {
+  "src": "da1649622a5d",
+  "en": "<p>No message: while the function runs, the <code>search_path</code> is <code>pg_catalog, pg_temp</code>, and <code>lower</code> is the catalog's. The function body already qualified the table (<code>c27.documentos</code>); if it did not, the table would now not be found, which is the right behavior (failing instead of using the wrong table). The stricter alternative is <code>SET search_path = ''</code> and qualifying absolutely everything, including <code>pg_catalog.lower</code>. As you saw in chapter 26, the <code>SET</code> clause prevents inlining of SQL functions: an acceptable cost for privileged functions.</p>"
+ },
+ "c27-4/9:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c27-4/9:title": {
+  "src": "557d1c221398",
+  "en": "Checklist for SECURITY DEFINER"
+ },
+ "c27-4/9/0:html": {
+  "src": "d226139e5e04",
+  "en": "<ul>\n  <li><code>SET search_path = pg_catalog, pg_temp</code> (or <code>''</code>) in the function definition.</li>\n  <li><code>REVOKE EXECUTE … FROM PUBLIC</code> right after the <code>CREATE</code>, and <code>GRANT EXECUTE</code> only to whoever needs it. Do this in the same transaction as the creation.</li>\n  <li>An owner with the minimum privileges needed, never a superuser.</li>\n  <li>No dynamic SQL built from the arguments (the next section shows why); if you need it, <code>format('%I')</code> and <code>USING</code>.</li>\n  <li>Validate the arguments inside the function: it is an API with elevated privileges.</li>\n</ul>"
+ },
+ "c27-4/10:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c27-4/10:title": {
+  "src": "fc755d1968c6",
+  "en": "Hardening the function"
+ },
+ "c27-4/10:task": {
+  "src": "99b6d0c0b99f",
+  "en": "<p>Fix <code>contar_documentos(text)</code>: pin the <code>search_path</code> to <code>pg_catalog, pg_temp</code>, revoke <code>EXECUTE</code> from <code>PUBLIC</code> and grant <code>EXECUTE</code> only to <code>c27_app</code>.</p>"
+ },
+ "c27-4/10:hints/0": {
+  "src": "b74172050bec",
+  "en": "Three statements: <code>ALTER FUNCTION … SET search_path = …</code>, <code>REVOKE EXECUTE ON FUNCTION … FROM PUBLIC</code>, <code>GRANT EXECUTE ON FUNCTION … TO c27_app</code>."
+ },
+ "c27-4/10/x0:html": {
+  "src": "2ff2cc0f8d6b",
+  "en": "<p>The <code>REVOKE … FROM PUBLIC</code> is what takes access away from the intruder: they never received <code>EXECUTE</code> directly, only as part of <code>PUBLIC</code>. A <code>REVOKE EXECUTE … FROM c27_intruso</code> would do nothing. To find vulnerable functions in an existing database: <code>SELECT oid::regprocedure FROM pg_proc WHERE prosecdef AND (proconfig IS NULL OR NOT EXISTS (SELECT 1 FROM unnest(proconfig) c WHERE c LIKE 'search_path=%'))</code>.</p>"
+ },
+ "c27-4/11:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c27-4/11:question": {
+  "src": "91bd3fbd3958",
+  "en": "A <code>SECURITY DEFINER</code> function has <code>SET search_path = app</code> (with neither <code>pg_catalog</code> nor <code>pg_temp</code>). Is it safe against this section's trap?"
+ },
+ "c27-4/11:why": {
+  "src": "9d7637106ef9",
+  "en": "<p>When <code>pg_catalog</code> and <code>pg_temp</code> do not appear in the <code>search_path</code>, PostgreSQL searches <code>pg_temp</code> first (only for relations, not for functions and operators) and <code>pg_catalog</code> right after. Any user with the <code>TEMPORARY</code> privilege on the database (which <code>PUBLIC</code> has by default) can create a temporary table with the same name as an unqualified table in the function. Putting <code>pg_temp</code> explicitly at the end closes that door.</p>"
+ },
+ "c27-4/11:options/0": {
+  "src": "85b952aca29d",
+  "en": "No: without <code>pg_catalog</code> in the path, functions such as <code>lower</code> are no longer found."
+ },
+ "c27-4/11:options/1": {
+  "src": "38d3b2536650",
+  "en": "Almost: <code>pg_catalog</code> is searched implicitly before <code>app</code>, but <code>pg_temp</code> is searched implicitly <em>first</em> for tables and views, so a caller can create a temporary table with the name of an unqualified table the function uses."
+ },
+ "c27-4/11:options/2": {
+  "src": "876c113f79bc",
+  "en": "Yes, completely: any <code>SET search_path</code> solves it."
+ },
+ "c27-4/11:options/3": {
+  "src": "1fc2160e5e6e",
+  "en": "No: <code>SET search_path</code> only applies to the caller, not to the function."
+ },
+ "c27-5:title": {
+  "src": "9196e7dddaa5",
+  "en": "Row-Level Security in depth"
+ },
+ "c27-5/0:html": {
+  "src": "41ca93b8a70e",
+  "en": "<p>Table privileges answer “can you read this table?”. Row-Level Security (RLS) answers “which <strong>rows</strong> of this table?”. With RLS on, every query by a user subject to it invisibly receives the conditions of the table's <em>policies</em>. It is the basis of multi-tenancy in the database: the application forgets a <code>WHERE tenant_id = …</code>, and the database adds it for it.</p>"
+ },
+ "c27-5/1:text": {
+  "src": "152a81ce7e5b",
+  "en": "Turning RLS on: deny everything by default"
+ },
+ "c27-5/2:title": {
+  "src": "acd270e2f02f",
+  "en": "RLS without any policy: zero rows"
+ },
+ "c27-5/3:html": {
+  "src": "e111935e9c60",
+  "en": "<p>With RLS on and no policy, the rule is “deny everything”: the application sees zero rows, with no error. But the table's owner sees all 30. Who bypasses RLS: superusers, roles with <code>BYPASSRLS</code> and the <strong>table's owner</strong>, unless the table has <code>FORCE ROW LEVEL SECURITY</code>. That is why the application should not own the tables.</p>"
+ },
+ "c27-5/4:text": {
+  "src": "15665c29d4cc",
+  "en": "Policies: USING and WITH CHECK"
+ },
+ "c27-5/5:html": {
+  "src": "225d1dc4eae9",
+  "en": "<p>A policy has two expressions:</p>"
+ },
+ "c27-5/6:html": {
+  "src": "64bea76c4474",
+  "en": "<ul>\n  <li><strong><code>USING (…)</code></strong>: which <em>existing</em> rows the statement sees. It applies to <code>SELECT</code>, and to the rows <code>UPDATE</code> and <code>DELETE</code> can reach.</li>\n  <li><strong><code>WITH CHECK (…)</code></strong>: which <em>new</em> rows can be written. It applies to <code>INSERT</code> and to the result of <code>UPDATE</code>. If omitted, the <code>USING</code> expression is used.</li>\n</ul>"
+ },
+ "c27-5/7:html": {
+  "src": "709558cb5eb9",
+  "en": "<p>For multi-tenancy, the tenant comes from a configuration variable the application sets at the start of each transaction, with <code>SET LOCAL</code>:</p>"
+ },
+ "c27-5/8:title": {
+  "src": "a252d7d55557",
+  "en": "Isolation by tenant"
+ },
+ "c27-5/8:sql": {
+  "src": "6a86d6be42d2",
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_app;\nSELECT count(*) AS sem_tenant FROM documentos;          -- no variable: nothing\n\nSET LOCAL app.tenant_id = '2';\nSELECT tenant_id, count(*) FROM documentos GROUP BY tenant_id;\n\nSET LOCAL app.tenant_id = '3';\nSELECT tenant_id, count(*) FROM documentos GROUP BY tenant_id;"
+ },
+ "c27-5/9:html": {
+  "src": "516185e1bc7a",
+  "en": "<p>Three details of the expression, all learned in production:</p>"
+ },
+ "c27-5/10:html": {
+  "src": "92c330a92950",
+  "en": "<ul>\n  <li><code>current_setting('app.tenant_id', true)</code>: the second argument makes it return <code>NULL</code> instead of an error when the variable does not exist. Without it, a connection that forgot the <code>SET</code> gets error <code>42704</code> (which may even be preferable; it is a choice).</li>\n  <li><code>nullif(…, '')</code>: once the variable has been set in the session, a <code>RESET</code> (or the end of the <code>SET LOCAL</code>) leaves the value as an empty string, not <code>NULL</code>, and <code>''::int</code> raises error <code>22P02</code>.</li>\n  <li><code>SET LOCAL</code> (or <code>set_config('app.tenant_id', '2', true)</code>, which accepts a parameter): the value dies at the end of the transaction. A session-level <code>SET</code> on a pooled connection leaks into the next request that picks up the same connection, which then sees the previous tenant's data.</li>\n</ul>"
+ },
+ "c27-5/11:title": {
+  "src": "56422c530841",
+  "en": "WITH CHECK: you cannot write into the neighboring tenant"
+ },
+ "c27-5/11:sql": {
+  "src": "78ea7c243c45",
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_app;\nSET LOCAL app.tenant_id = '2';\nINSERT INTO documentos (tenant_id, titulo) VALUES (2, 'meu');            -- ok\nUPDATE documentos SET titulo = titulo || '!' WHERE tenant_id = 3;        -- 0 rows: invisible\nINSERT INTO documentos (tenant_id, titulo) VALUES (3, 'no vizinho');     -- error"
+ },
+ "c27-5/12:html": {
+  "src": "f1190988a2f6",
+  "en": "<p>The <code>UPDATE</code> on tenant 3 raises no error: the rows are simply not visible, so nothing is updated. The <code>INSERT</code> into tenant 3 violates the implicit <code>WITH CHECK</code> and fails with <code>42501</code> (<em>new row violates row-level security policy</em>). Trying to move one of your own rows to another tenant with <code>UPDATE … SET tenant_id = 3</code> also fails, for the same reason.</p>"
+ },
+ "c27-5/13:text": {
+  "src": "291ae4dcf2ae",
+  "en": "Per-command policies, PERMISSIVE and RESTRICTIVE"
+ },
+ "c27-5/14:html": {
+  "src": "3d8e694ad719",
+  "en": "<p>A policy can apply to <code>ALL</code> (the default), <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> or <code>DELETE</code>, and to specific roles (<code>TO</code>). When several policies apply to the same statement:</p>"
+ },
+ "c27-5/15:html": {
+  "src": "c20b1208b619",
+  "en": "<ul>\n  <li><strong>permissive</strong> ones (the default) are combined with <code>OR</code>: one allowing it is enough;</li>\n  <li><strong>restrictive</strong> ones (<code>AS RESTRICTIVE</code>) are combined with <code>AND</code> over the result: all of them must allow it;</li>\n  <li>with no applicable permissive policy, nothing gets through, even if there are restrictive ones.</li>\n</ul>"
+ },
+ "c27-5/16:title": {
+  "src": "775f09ea0f11",
+  "en": "Tenant OR public, AND not confidential"
+ },
+ "c27-5/16:sql": {
+  "src": "9b221d491663",
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos TO c27_app\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\nCREATE POLICY modelos_publicos ON documentos FOR SELECT TO c27_app\n  USING (titulo LIKE 'documento 1%');                       -- permissive: adds access\nCREATE POLICY sem_confidencial ON documentos AS RESTRICTIVE FOR SELECT TO c27_app\n  USING (NOT confidencial OR current_setting('app.perfil', true) = 'admin');\n\nSET ROLE c27_app;\nSET LOCAL app.tenant_id = '2';\nSELECT tenant_id, count(*) AS docs, count(*) FILTER (WHERE confidencial) AS confidenciais\nFROM documentos GROUP BY tenant_id ORDER BY tenant_id;\n\nSET LOCAL app.perfil = 'admin';\nSELECT tenant_id, count(*) AS docs, count(*) FILTER (WHERE confidencial) AS confidenciais\nFROM documentos GROUP BY tenant_id ORDER BY tenant_id;\n\nRESET ROLE;\nSELECT policyname, permissive, roles, cmd, qual FROM pg_policies WHERE tablename = 'documentos' ORDER BY policyname;"
+ },
+ "c27-5/17:html": {
+  "src": "9b05b9acf060",
+  "en": "<p>In the first query, tenant 2 sees its own documents and the “public templates” of other tenants (permissive policies combined with <code>OR</code>), always without the confidential ones (the restrictive policy combined with <code>AND</code>). With <code>app.perfil = 'admin'</code>, the confidential ones show up. <code>pg_policies</code> shows everything in readable form. The typical use case for <code>RESTRICTIVE</code> is a cross-cutting rule that no permissive policy can break through: soft delete (<code>deleted_at IS NULL</code>), embargoes, account suspension.</p>"
+ },
+ "c27-5/18:text": {
+  "src": "2d1decfc96a7",
+  "en": "FORCE and the owner"
+ },
+ "c27-5/19:title": {
+  "src": "88c983ed61d1",
+  "en": "FORCE ROW LEVEL SECURITY applies to the owner"
+ },
+ "c27-5/19:sql": {
+  "src": "b84cf129b809",
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nALTER TABLE documentos FORCE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos            -- no TO: applies to everyone (PUBLIC)\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_dono;\nSELECT count(*) AS dono_sem_tenant FROM documentos;\nSET LOCAL app.tenant_id = '1';\nSELECT count(*) AS dono_tenant_1 FROM documentos;\n\nRESET ROLE;\nSELECT current_user, count(*) AS superusuario FROM documentos;\n\nSELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = 'documentos';"
+ },
+ "c27-5/20:html": {
+  "src": "f50d853d4929",
+  "en": "<p>With <code>FORCE</code>, the owner is filtered too; the superuser never is. <code>FORCE</code> is useful when the owner is used in jobs or migrations that should not see everything, but be careful: a <code>pg_dump</code> run as the owner of a table with <code>FORCE</code> would back up only the visible rows. That is why <code>pg_dump</code> sets <code>row_security = off</code> and fails instead of exporting partially; dumps should run as a superuser or as a role with <code>BYPASSRLS</code>.</p>"
+ },
+ "c27-5/21:text": {
+  "src": "4f707cf5bfc8",
+  "en": "RLS in the plan"
+ },
+ "c27-5/22:html": {
+  "src": "fac5bc15505a",
+  "en": "<p>The policy becomes an ordinary filter in the query, which the planner optimizes like any other. That is why the expression needs to be indexable: <code>current_setting</code> is <code>STABLE</code>, so its value can be used as an index key. The setup's <code>tickets</code> table has 40 thousand rows, 40 tenants and RLS on:</p>"
+ },
+ "c27-5/23:title": {
+  "src": "dd52b65e8c9d",
+  "en": "The policy shows up in the plan"
+ },
+ "c27-5/24:html": {
+  "src": "5d5762bb6665",
+  "en": "<p>Without an index, the policy's condition is part of the <code>Filter</code> of a <code>Seq Scan</code>; with the index on <code>tenant_id</code>, it becomes an <code>Index Cond</code>. In multi-tenant tables, <code>tenant_id</code> should be the first column of practically every index (<code>(tenant_id, status)</code>, <code>(tenant_id, criado_em)</code>), because every query will filter on it.</p>"
+ },
+ "c27-5/25:html": {
+  "src": "f3957df9b8ad",
+  "en": "<p>Policies behave like a <code>security_barrier</code> (chapter 27): the policy's conditions are evaluated before any user function that is not <code>LEAKPROOF</code>. The spy function that leaked data through the view does not leak here:</p>"
+ },
+ "c27-5/26:title": {
+  "src": "cc03ccad70fd",
+  "en": "User functions only see the allowed rows"
+ },
+ "c27-5/27:html": {
+  "src": "bad63fef8cd6",
+  "en": "<p>No leak message: the spy only received rows from tenant 5. The plan shows the order: the policy's condition and <code>id = 45</code> (an integer comparison, <code>LEAKPROOF</code>) come first; the user function comes after. The cost is the same as the barrier's: the user's non-<code>LEAKPROOF</code> conditions (<code>LIKE</code>, casts, divisions) cannot be pushed down before the policy, and sometimes they can no longer use indexes.</p>"
+ },
+ "c27-5/28:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c27-5/28:title": {
+  "src": "1a1e745db7b9",
+  "en": "Where RLS does not protect you"
+ },
+ "c27-5/28/0:html": {
+  "src": "dabe190291e1",
+  "en": "<ul>\n  <li><strong>Constraints leak existence.</strong> An <code>INSERT</code> with a primary key that already exists in another tenant fails with <code>23505</code>, revealing that it exists. With sequential ids, this lets you estimate the volume of other tenants. Use composite keys <code>(tenant_id, id)</code> or UUIDs.</li>\n  <li><strong>Foreign keys are checked without RLS.</strong> The FK check sees the whole referenced table; an <code>INSERT</code> that references an id from another tenant is accepted if the id exists.</li>\n  <li><strong>Views without <code>security_invoker</code></strong> access the table as the view's owner, and the owner (or a superuser) bypasses RLS.</li>\n  <li><strong><code>SECURITY DEFINER</code> functions</strong> run as the owner, likewise outside RLS.</li>\n  <li><strong>The tenant variable is set by the application.</strong> If the code that runs <code>SET LOCAL app.tenant_id</code> trusts a value coming from the client, RLS protects nothing; it protects against <em>forgetting</em> the filter, not against a compromised application.</li>\n</ul>"
+ },
+ "c27-5/29:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c27-5/29:title": {
+  "src": "a491732f7cb2",
+  "en": "Tenant 12's dashboard"
+ },
+ "c27-5/29:task": {
+  "src": "12724a40f69c",
+  "en": "<p>As <code>c27_app</code>, with tenant <code>12</code> set via <code>SET LOCAL</code>, return <code>status</code> and the number of tickets (<code>n</code>) per status, querying <code>tickets</code> <strong>without</strong> filtering on <code>tenant_id</code> in the <code>WHERE</code>.</p>"
+ },
+ "c27-5/29:hints/0": {
+  "src": "2a22103d54ce",
+  "en": "<code>SET ROLE c27_app; SET LOCAL app.tenant_id = '12';</code> and then the <code>GROUP BY status</code>."
+ },
+ "c27-5/29/x0:html": {
+  "src": "5d8a534eaee2",
+  "en": "<p>The <code>tickets_tenant</code> policy added the filter for you. Run the same query without the <code>SET ROLE</code>: as a superuser, you see all 40 thousand tickets. That contrast is the main operational risk of RLS: it depends on who connects. Automated tests should run with the application's role, not with the development environment's superuser.</p>"
+ },
+ "c27-5/30:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c27-5/30:title": {
+  "src": "daa139ec0a5f",
+  "en": "Moving a ticket to another tenant"
+ },
+ "c27-5/30:task": {
+  "src": "e36fdf7f7994",
+  "en": "<p>As <code>c27_app</code> in tenant <code>12</code>, try to move the ticket with <code>id = 11</code> (which belongs to tenant 12) to tenant <code>13</code>.</p>"
+ },
+ "c27-5/30:hints/0": {
+  "src": "bcf3c30d1e18",
+  "en": "The ticket is visible (it passes the <code>USING</code>), but the new row has to pass the <code>WITH CHECK</code>, which here is the <code>USING</code> itself."
+ },
+ "c27-5/30/x0:html": {
+  "src": "cd8f993e6935",
+  "en": "<p>Without an explicit <code>WITH CHECK</code>, the policy uses the <code>USING</code> expression for the new row too. If you write <code>WITH CHECK (true)</code>, the move becomes allowed, and the row disappears from the view of whoever moved it. To block only the tenant change, the rule is more explicit as a <code>BEFORE UPDATE</code> trigger that rejects <code>NEW.tenant_id &lt;&gt; OLD.tenant_id</code>, or by leaving the column out of the <code>GRANT UPDATE</code> (column privileges).</p>"
+ },
+ "c27-5/31:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c27-5/31:title": {
+  "src": "11b924c409dc",
+  "en": "A soft delete no policy can break through"
+ },
+ "c27-5/31:task": {
+  "src": "34c9e9943c44",
+  "en": "<p>Add the column <code>apagado_em timestamptz</code> to <code>tickets</code> and a <strong>restrictive</strong> policy named <code>tickets_nao_apagados</code>, for <code>SELECT</code>, applied to <code>c27_app</code>, that hides rows with <code>apagado_em</code> filled in. Then mark the tickets with <code>id &lt;= 400</code> as deleted.</p>"
+ },
+ "c27-5/31/x0:html": {
+  "src": "91b5f0308b2b",
+  "en": "<p>Test the effect: <code>SET ROLE c27_app; SET LOCAL app.tenant_id = '12'; SELECT count(*) FROM tickets;</code> gives 10 fewer than before. A subtle detail: the policy is only <code>FOR SELECT</code>, but an <code>UPDATE … WHERE</code> also applies the <code>SELECT</code> policies to decide which rows it can read; so the application cannot “undelete” a ticket with <code>UPDATE tickets SET apagado_em = NULL WHERE id = 11</code>, because it cannot see it. Sometimes that is what you want; if not, restoring goes into a well-protected <code>SECURITY DEFINER</code> function.</p>"
+ },
+ "c27-5/32:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c27-5/32:title": {
+  "src": "ce7a765d87cb",
+  "en": "An index the policy can use"
+ },
+ "c27-5/32:task": {
+  "src": "5383c1a42f21",
+  "en": "<p>Create the appropriate index (as a superuser) and then, in the same script, assume <code>c27_app</code> with tenant <code>9</code>, so that the query below, run in that context, does not read the whole table.</p>\n    <p><code>SELECT id, titulo FROM tickets WHERE status = 'fechado';</code></p>"
+ },
+ "c27-5/32:hints/0": {
+  "src": "55201e29ddcc",
+  "en": "Without the <code>SET ROLE</code>, the query runs as a superuser (without RLS) and reads all closed tickets of every tenant: a seq scan."
+ },
+ "c27-5/32/x0:html": {
+  "src": "439bc303174c",
+  "en": "<p>With <code>(tenant_id, status)</code>, the planner uses both conditions in the index: the policy's and the user's. An index on <code>status</code> alone would not help (a third of the table). The exercise shows the central trait of RLS in the plan: the policy's condition is just one more predicate, and indexes are chosen for it as for any other. That is also why a policy with a heavy subquery (<code>tenant_id IN (SELECT … FROM permissoes WHERE usuario = current_user)</code>) weighs on every query against the table.</p>"
+ },
+ "c27-5/33:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c27-5/33:question": {
+  "src": "64eb3ad5b856",
+  "en": "An application connects as <code>app_owner</code>, the owner of every table, and every table has RLS turned on (<code>ENABLE</code>) with per-tenant policies. The tests show data from every tenant. Why?"
+ },
+ "c27-5/33:why": {
+  "src": "e5a565416a7b",
+  "en": "<p><code>ENABLE</code> turns RLS on for everyone except superusers, roles with <code>BYPASSRLS</code> and the owner. The recommended fix is to separate roles: an owner role (used by migrations) and another for the application, with no ownership. <code>FORCE</code> is the alternative when you cannot separate them, with the backup caveats the section showed.</p>"
+ },
+ "c27-5/33:options/0": {
+  "src": "7304669664f5",
+  "en": "The policies have to be <code>RESTRICTIVE</code> to take effect."
+ },
+ "c27-5/33:options/1": {
+  "src": "98889d429fa2",
+  "en": "The table's owner bypasses RLS, unless the table has <code>FORCE ROW LEVEL SECURITY</code>."
+ },
+ "c27-5/33:options/2": {
+  "src": "312c4ddb744c",
+  "en": "RLS only applies to SSL connections."
+ },
+ "c27-5/33:options/3": {
+  "src": "c8e1d0f3d015",
+  "en": "The application's role is missing a <code>GRANT SELECT</code>."
+ },
+ "c27-6:title": {
+  "src": "db49ed7bcfd8",
+  "en": "SQL injection: in the database and in the application"
+ },
+ "c27-6/0:html": {
+  "src": "5fa9dd50fed8",
+  "en": "<p>SQL injection happens when data gets into the <em>text</em> of a SQL statement and starts being interpreted as code. In PostgreSQL, there are two places where this happens: dynamic SQL inside the database (<code>EXECUTE</code> in PL/pgSQL) and SQL built by the application. The defense is the same in both: values travel as <strong>parameters</strong>, separate from the text; identifiers, when they need to be dynamic, go through an escaping function and, preferably, an allowlist.</p>"
+ },
+ "c27-6/1:text": {
+  "src": "02d49501d9e4",
+  "en": "In PL/pgSQL: UNION to exfiltrate"
+ },
+ "c27-6/2:html": {
+  "src": "4557af370063",
+  "en": "<p>A search function written with concatenation, <code>SECURITY DEFINER</code> so it can read documents from any tenant (it filters the tenant itself):</p>"
+ },
+ "c27-6/3:title": {
+  "src": "c79e31338b3d",
+  "en": "Vulnerable search"
+ },
+ "c27-6/4:html": {
+  "src": "f70e26156ddf",
+  "en": "<p>The second call closes the <code>LIKE</code> quote, appends a <code>UNION</code> with the credentials table (read with the owner's privileges, because the function is <code>SECURITY DEFINER</code>) and comments out the rest with <code>--</code>. The pinned <code>search_path</code> does not help at all here: the problem is a different one. Deleting through this path does not work, because <code>RETURN QUERY EXECUTE</code> requires every statement in the text to return rows and rejects a <code>; DELETE FROM c27.documentos; --</code>. In a plain <code>EXECUTE</code>, without <code>RETURN QUERY</code> and without parameters, the same text would run both statements.</p>"
+ },
+ "c27-6/5:title": {
+  "src": "c1546e242e8a",
+  "en": "The parameterized version"
+ },
+ "c27-6/6:html": {
+  "src": "d1345b7ca573",
+  "en": "<p>With <code>USING</code>, the term is a value of type <code>text</code> passed to the executor; it is never parsed as SQL. The attack turns into a search for titles containing that odd string, and finds nothing. This function would not even need dynamic SQL: a static query with <code>p_tenant</code> and <code>p_termo</code> in the <code>WHERE</code> (and <code>RETURN QUERY SELECT …</code>) is parameterized automatically by PL/pgSQL. <code>EXECUTE</code> is only justified when the name of a table or column changes, and that is where <code>format('%I', …)</code> and <code>quote_ident</code> come in, as in chapter 26. There is also a semantic detail: the term can still contain <code>%</code> and <code>_</code>, the <code>LIKE</code> wildcards; that is not injection, but it allows broader searches than intended. Escape them with <code>replace</code> or use <code>position(p_termo IN titulo) &gt; 0</code>.</p>"
+ },
+ "c27-6/7:text": {
+  "src": "8119b59f1fcb",
+  "en": "In the application: node-postgres"
+ },
+ "c27-6/8:html": {
+  "src": "abdbe9e01eb3",
+  "en": "<p>The most common mistake in Node/TypeScript code is the JavaScript template string, which <em>looks</em> parameterized:</p>"
+ },
+ "c27-6/9:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c27-6/9:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c27-6/9:text": {
+  "src": "740de4487630",
+  "en": "import { Pool } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('coluna inválida');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using."
+ },
+ "c27-6/10:html": {
+  "src": "096b78f562b1",
+  "en": "<p>A few points that hold for any language:</p>"
+ },
+ "c27-6/11:html": {
+  "src": "799dc6e49b35",
+  "en": "<ul>\n  <li>Parameters (<code>$1</code>) only replace <strong>values</strong>. Table names, column names, sort direction, <code>LIMIT</code> in some old drivers and <code>IN</code> lists cannot be parameters. For <code>IN</code>, use a single array parameter: <code>WHERE id = ANY($1)</code> with <code>[ [1, 2, 3] ]</code>.</li>\n  <li><code>escapeIdentifier</code> (or <code>quote_ident</code>/<code>%I</code>) keeps the identifier from “breaking out” of the quotes, but it does not keep it from pointing to a column the user should not use. An allowlist solves both.</li>\n  <li>“Escaping values” by hand (<code>replace(\"'\", \"''\")</code>) fails in edge cases (encoding, <code>standard_conforming_strings</code>, backslashes in <code>E''</code>). Do not do it.</li>\n  <li>Defense in depth: the application's role with no ownership, no <code>BYPASSRLS</code>, and the minimum privileges; RLS per tenant; and <code>statement_timeout</code> to limit queries built by an attacker.</li>\n</ul>"
+ },
+ "c27-6/12:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c27-6/12:title": {
+  "src": "d9ec3c13388e",
+  "en": "Fix the search"
+ },
+ "c27-6/12:task": {
+  "src": "4eb267dc0bb9",
+  "en": "<p>Rewrite <code>buscar_documentos(p_tenant int, p_termo text)</code> (with <code>RETURNS TABLE (id int, titulo text)</code>) without dynamic SQL: a static query with <code>RETURN QUERY</code>. Then return the result of <code>SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$)</code>.</p>"
+ },
+ "c27-6/12:hints/0": {
+  "src": "9aaa9f951573",
+  "en": "Inside <code>RETURN QUERY SELECT …</code>, the function's parameters are used as values, never as SQL text."
+ },
+ "c27-6/12:hints/1": {
+  "src": "fc0e21cecc2b",
+  "en": "Qualify the columns (<code>d.id</code>, <code>d.titulo</code>) so they do not clash with the output columns <code>id</code> and <code>titulo</code>."
+ },
+ "c27-6/12/x0:html": {
+  "src": "7d6b4d63953f",
+  "en": "<p>PL/pgSQL turns every variable reference in a static statement into a parameter of the prepared plan, exactly like node-postgres's <code>$1</code>. That is why static SQL in PL/pgSQL is immune to injection by construction. A <code>LANGUAGE sql</code> version would be even better: <code>STABLE</code>, a single query, expandable into the plan (chapter 26).</p>"
+ },
+ "c27-6/13:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c27-6/13:title": {
+  "src": "b269f72621da",
+  "en": "Code review"
+ },
+ "c27-6/13:task": {
+  "src": "9f8cce444c5d",
+  "en": "<p>Find the security problems in this snippet and say how to fix each one:</p>\n    <p><code>const r = await pool.query(`SELECT * FROM ${req.query.tabela} WHERE id IN (${req.query.ids.join(',')}) ORDER BY ${req.query.ordem}`);</code></p>"
+ },
+ "c27-6/13:solution": {
+  "src": "e4fb5e666649",
+  "en": "-- Fix, on the SQL side: table and sort column through an allowlist in the application,\n-- ids as a single array parameter:\n--   if (!TABELAS.has(t) || !ORDENS.has(o)) throw ...\n--   pool.query(`SELECT * FROM ${escapeIdentifier(t)} WHERE id = ANY($1::int[]) ORDER BY ${escapeIdentifier(o)}`, [ids])\nSELECT id, nome FROM produtos WHERE id = ANY('{1,2,3}'::int[]) ORDER BY nome;"
+ },
+ "c27-6/13/x0:html": {
+  "src": "eb77a65302f9",
+  "en": "<p>Three injections: the table name (the attacker picks <code>credenciais</code>, or <code>produtos; DROP TABLE x</code>), the list of ids (each element is raw text: <code>1) OR (1=1</code>) and the sort order (<code>(SELECT CASE WHEN … THEN 1 ELSE 1/0 END)</code> lets you extract data bit by bit through errors or timing, so-called <em>blind injection</em>). Fixes: an allowlist for the table and the column; <code>= ANY($1::int[])</code> with the array validated as numbers; and, regardless of all that, an application role with no access to tables that no screen needs to read. <code>SELECT *</code> on a user-chosen table also exposes columns that should not get out (the <code>cpf</code> from section 2).</p>"
+ },
+ "c27-7:title": {
+  "src": "0eb4620992d0",
+  "en": "Passwords, encryption and auditing"
+ },
+ "c27-7/0:text": {
+  "src": "cd27208bb5ab",
+  "en": "Passwords of application users"
+ },
+ "c27-7/1:html": {
+  "src": "8b1d7f08a65b",
+  "en": "<p>Passwords are not “encrypted”: they are transformed with a slow <em>hash</em> function, with a random per-user <em>salt</em>, and only the result is stored. Slow, because an attacker who steals the table will try billions of guesses; salted, so that two people with the same password have different hashes and precomputed tables are useless. General-purpose hash functions such as SHA-256 fail both criteria. PostgreSQL has a built-in <code>sha256()</code>, and it shows the problem:</p>"
+ },
+ "c27-7/2:title": {
+  "src": "3c36923c0d6d",
+  "en": "Why sha256 is not a password hash"
+ },
+ "c27-7/2:sql": {
+  "src": "97b0a7a08c59",
+  "en": "WITH usuarios(login, senha) AS (\n  VALUES ('ana', 'Primavera2025'), ('bruno', 'qwerty123'), ('carla', 'Primavera2025')\n)\nSELECT login, encode(sha256(senha::bytea), 'hex') AS hash_sem_salt FROM usuarios;\n\n-- and it is fast: 100 thousand hashes in one query\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY ON)\nSELECT count(sha256(('senha' || g)::bytea)) FROM generate_series(1, 100000) g;"
+ },
+ "c27-7/3:html": {
+  "src": "25bf12f86a0c",
+  "en": "<p>Ana and Carla have the same hash: whoever cracks one cracks the other, and anyone with a table of hashes of common passwords cracks both effortlessly. And the <code>Execution Time</code> shows what 100 thousand hashes cost: a fraction of a second on an ordinary CPU. A dedicated GPU computes billions per second. The right options are bcrypt, scrypt or Argon2id. They usually run in the application (libraries such as <code>argon2</code> or <code>bcrypt</code> for Node), keeping the plaintext password out of the database and out of the query logs. Inside PostgreSQL, the <code>pgcrypto</code> extension offers bcrypt; it ships with PostgreSQL, but it is not created in the loja database:</p>"
+ },
+ "c27-7/4:lang": {
+  "src": "0484c0f70cb7",
+  "en": "postgresql (pgcrypto)"
+ },
+ "c27-7/4:caption": {
+  "src": "0e54864fd422",
+  "en": "PostgreSQL (pgcrypto)"
+ },
+ "c27-7/4:text": {
+  "src": "ad64eeb1705a",
+  "en": "CREATE EXTENSION pgcrypto;\n\n-- store: gen_salt('bf', 12) generates a bcrypt salt with cost 2^12\nUPDATE usuarios SET senha_hash = crypt('Primavera2025', gen_salt('bf', 12)) WHERE login = 'ana';\n\n-- verify: crypt with the hash itself as the salt returns the same hash if the password matches\nSELECT senha_hash = crypt('Primavera2025', senha_hash) AS senha_ok FROM usuarios WHERE login = 'ana';\n\n-- Warning: the plaintext password travels in the query and can show up in\n-- log_statement, log_min_duration_statement, pg_stat_statements and pg_stat_activity."
+ },
+ "c27-7/5:text": {
+  "src": "045b1eafeef4",
+  "en": "Passwords of database roles"
+ },
+ "c27-7/6:html": {
+  "src": "86e0ec777bb1",
+  "en": "<p>Roles with <code>LOGIN</code> keep their password in <code>pg_authid.rolpassword</code> (readable only by superusers), in the format set by <code>password_encryption</code>. Since PostgreSQL 14 the default is <code>scram-sha-256</code>, which stores a salted, iterated verifier and does not send the password over the network during authentication. The old format, <code>md5</code>, has been deprecated since 18. <code>pg_hba.conf</code> decides the method per connection source:</p>"
+ },
+ "c27-7/7:title": {
+  "src": "2abec656fa56",
+  "en": "How role passwords are stored"
+ },
+ "c27-7/8:lang": {
+  "src": "252732198b1d",
+  "en": "pg_hba.conf"
+ },
+ "c27-7/8:caption": {
+  "src": "252732198b1d",
+  "en": "pg_hba.conf"
+ },
+ "c27-7/8:text": {
+  "src": "e5e9d0dbc48a",
+  "en": "# TYPE   DATABASE  USER      ADDRESS        METHOD\nhostssl  loja      app_web   10.0.0.0/16    scram-sha-256\nhostssl  loja      +admins   10.1.2.0/24    scram-sha-256\nhost     all       all       0.0.0.0/0      reject        # no TLS, no access"
+ },
+ "c27-7/9:text": {
+  "src": "d788dd3dd083",
+  "en": "Encryption in transit and at rest"
+ },
+ "c27-7/10:html": {
+  "src": "baf63d5ee07e",
+  "en": "<ul>\n  <li><strong>In transit</strong>: TLS between client and server (<code>ssl = on</code> on the server, <code>hostssl</code> in <code>pg_hba.conf</code>). On the client side, <code>sslmode=require</code> only encrypts; what protects against a fake server (<em>man-in-the-middle</em>) is <code>sslmode=verify-full</code>, which checks the certificate and the host name. In node-postgres: <code>ssl: { rejectUnauthorized: true, ca: … }</code>. The default of many drivers, <code>prefer</code>, silently accepts a connection without TLS.</li>\n  <li><strong>At rest</strong>: community PostgreSQL has no transparent data encryption (TDE). Disk protection is up to the file system or the volume (LUKS, encrypted EBS/Persistent Disk), and it also covers WAL, temporary files and backups only if they are on encrypted volumes.</li>\n  <li><strong>At the column level</strong>: <code>pgcrypto</code> (<code>pgp_sym_encrypt</code>) or encryption in the application protects specific columns against whoever reads the database (a DBA, a leaked backup). The hard problem is the key: if it is passed in the query, it shows up in the logs; if it stays in the database, it protects nothing. Encryption in the application, with the key in a KMS, is usually the most defensible design. Encrypted columns cannot be indexed by value or sorted.</li>\n</ul>"
+ },
+ "c27-7/11:text": {
+  "src": "111902784b57",
+  "en": "Auditing"
+ },
+ "c27-7/12:html": {
+  "src": "23d748fab565",
+  "en": "<p>Three layers, with different guarantees:</p>"
+ },
+ "c27-7/13:html": {
+  "src": "831a83de6a7a",
+  "en": "<ul>\n  <li><strong>Server logs</strong>: <code>log_connections</code>, <code>log_disconnections</code>, <code>log_statement = 'ddl'</code> (or <code>'mod'</code>), <code>log_line_prefix</code> with user, database, application and IP. Cheap, but they record statement text, not objects, and <code>log_statement</code> does not see what runs inside functions.</li>\n  <li><strong><code>pgaudit</code></strong>: an extension that produces structured audit records by class (<code>READ</code>, <code>WRITE</code>, <code>DDL</code>, <code>ROLE</code>…) or by object, including for statements executed inside functions and dynamic SQL. It is what compliance audits (PCI, SOC 2, LGPD) usually require, because it is out of reach of whoever has access to the tables. It requires <code>shared_preload_libraries</code>, so it does not exist here.</li>\n  <li><strong>Audit triggers</strong>: the <code>jsonb</code> pattern from chapter 26 records the before and after of every row, queryable with SQL. But whoever owns the table can disable the trigger, and the “who” is the database role, unless the application passes the real user with <code>SET LOCAL app.usuario</code>.</li>\n</ul>"
+ },
+ "c27-7/14:lang": {
+  "src": "12f4d7888577",
+  "en": "postgresql.conf (pgaudit)"
+ },
+ "c27-7/14:caption": {
+  "src": "12f4d7888577",
+  "en": "postgresql.conf (pgaudit)"
+ },
+ "c27-7/14:text": {
+  "src": "373d5c1c1194",
+  "en": "shared_preload_libraries = 'pgaudit'\npgaudit.log = 'ddl, role, write'      # what to audit\npgaudit.log_catalog = off             # ignores catalog queries (noise from tools)\npgaudit.log_parameter = on            # includes the parameter values ($1…)\npgaudit.role = 'auditor'              # per-object auditing: whatever 'auditor' has a GRANT on is audited\n# Output in the server log:\n# AUDIT: SESSION,1,1,WRITE,UPDATE,,,UPDATE contas SET saldo = $1 WHERE id = $2,\"150.00,42\""
+ },
+ "c27-7/15:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c27-7/15:title": {
+  "src": "4e4edcb93932",
+  "en": "Who shares a password?"
+ },
+ "c27-7/15:task": {
+  "src": "dfeaf45fd78b",
+  "en": "<p>Given the list below, group the users by the SHA-256 hash (unsalted) of their password and return only the groups with more than one user: columns <code>hash</code> (the first 12 hexadecimal characters) and <code>usuarios</code> (the logins in alphabetical order, separated by <code>', '</code>).</p>\n    <p><code>('ana','Primavera2025'), ('bruno','qwerty123'), ('carla','Primavera2025'), ('davi','123456'), ('elisa','qwerty123'), ('fabio','correct horse battery staple')</code></p>"
+ },
+ "c27-7/15:hints/0": {
+  "src": "e32ce2e2d9e6",
+  "en": "<code>left(encode(sha256(senha::bytea), 'hex'), 12)</code> and <code>string_agg(login, ', ' ORDER BY login)</code> with <code>HAVING count(*) &gt; 1</code>."
+ },
+ "c27-7/15/x0:html": {
+  "src": "2b7c9f730218",
+  "en": "<p>That is exactly what an attacker does with a leaked table of unsalted hashes: group them, attack the largest groups first (they are the most common passwords) and compare against precomputed dictionaries. With bcrypt or Argon2, every hash has its own salt, no grouping is possible, and each guess costs milliseconds instead of nanoseconds.</p>"
+ },
+ "c27-7/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c27-7/16:question": {
+  "src": "5575e75f7d96",
+  "en": "The application's connection string uses <code>sslmode=require</code>. What does it protect against?"
+ },
+ "c27-7/16:why": {
+  "src": "e14a5a6fce83",
+  "en": "<p><code>require</code> demands TLS but accepts any certificate. <code>verify-ca</code> checks the certificate chain; <code>verify-full</code> also checks that the host name matches the certificate. Only <code>verify-full</code> prevents someone in the middle from impersonating the server and capturing the password (with SCRAM, the password itself does not travel, but the whole session does).</p>"
+ },
+ "c27-7/16:options/0": {
+  "src": "e48b4d0bd07f",
+  "en": "Against everything: the traffic is encrypted and the server is authenticated."
+ },
+ "c27-7/16:options/1": {
+  "src": "41d26d80d329",
+  "en": "Against someone who only listens to the network, but not against a fake server along the way, because the certificate is not verified."
+ },
+ "c27-7/16:options/2": {
+  "src": "d4b589a2edff",
+  "en": "Against nothing: <code>require</code> only turns TLS on if the server asks for it."
+ },
+ "c27-7/16:options/3": {
+  "src": "1ec44ab203ae",
+  "en": "Against SQL injection, because the encrypted protocol separates data from statements."
+ },
+ "c27-8:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c27-8/0:html": {
+  "src": "3e0bde82b7e7",
+  "en": "<ul>\n  <li>The role is the only entity: <code>LOGIN</code> makes it a “user”. Attributes (<code>SUPERUSER</code>, <code>BYPASSRLS</code>, <code>CREATEROLE</code>) are not inherited; object privileges are, according to <code>INHERIT</code>. PG 16: <code>GRANT … WITH INHERIT/SET/ADMIN</code> per grant. <code>SET ROLE</code> switches identity; it does not add up privileges.</li>\n  <li>Defaults for <code>PUBLIC</code>: <code>EXECUTE</code> on functions, <code>CONNECT</code> and <code>TEMPORARY</code> on the database, <code>USAGE</code> on the <code>public</code> schema (and <code>CREATE</code> up to PG 14, which survives <code>pg_upgrade</code>).</li>\n  <li>Column privileges break <code>SELECT *</code>; <code>UPDATE … WHERE</code> requires <code>SELECT</code> on the columns read; <code>serial</code> requires <code>USAGE</code> on the sequence, <code>IDENTITY</code> does not. The privilege error is <code>42501</code>.</li>\n  <li>The owner can do anything, and only the owner alters and drops. The application should own nothing: injection becomes <code>DROP</code>, and the owner bypasses RLS.</li>\n  <li><code>ALTER DEFAULT PRIVILEGES FOR ROLE x</code> only applies to objects created by <code>x</code>; run DDL as the owning role. <code>IN SCHEMA</code> defaults only add.</li>\n  <li>Query privileges with <code>has_*_privilege</code> (one-off), <code>information_schema</code> (standard), <code>aclexplode</code> (reports); column privileges live in <code>attacl</code>, separate from <code>relacl</code>.</li>\n  <li><code>SECURITY DEFINER</code>: <code>SET search_path = pg_catalog, pg_temp</code>, <code>REVOKE EXECUTE FROM PUBLIC</code>, an owner that is not a superuser, no concatenated dynamic SQL.</li>\n  <li>RLS: <code>ENABLE</code> denies everything without policies; <code>USING</code> filters what is read, <code>WITH CHECK</code> what is written (default: the same <code>USING</code>); permissive policies combine with <code>OR</code>, restrictive ones with <code>AND</code>. Superusers, <code>BYPASSRLS</code> and the owner (without <code>FORCE</code>) bypass it.</li>\n  <li>Multi-tenant: <code>SET LOCAL</code>/<code>set_config(…, true)</code>, <code>current_setting(…, true)</code> + <code>nullif(…, '')</code>, <code>tenant_id</code> at the front of indexes. The policy is a filter in the plan and acts as a <code>security_barrier</code>.</li>\n  <li>RLS does not cover: uniqueness and FKs (they leak existence), views without <code>security_invoker</code>, <code>SECURITY DEFINER</code> functions, and an application that sets the tenant from client data.</li>\n  <li>Injection: values as parameters (<code>USING</code>, <code>$1</code>), identifiers through an allowlist + <code>%I</code>/<code>escapeIdentifier</code>; a JavaScript template string is not a parameter; static SQL in PL/pgSQL is already parameterized.</li>\n  <li>Passwords: bcrypt/scrypt/Argon2 with salt, never raw SHA-256; plaintext passwords should not pass through logged queries. Roles: <code>scram-sha-256</code>. TLS with <code>verify-full</code>. No TDE in community PostgreSQL. Serious auditing: <code>pgaudit</code>.</li>\n</ul>"
+ },
+ "c27-8/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c27-8/2:html": {
+  "src": "0000d4fe2934",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/ddl-priv.html\">Privileges</a>, <a href=\"https://www.postgresql.org/docs/current/role-membership.html\">Role Membership</a> and <a href=\"https://www.postgresql.org/docs/current/ddl-rowsecurity.html\">Row Security Policies</a>, in the official documentation.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY\">Writing SECURITY DEFINER Functions Safely</a> and the note on <a href=\"https://wiki.postgresql.org/wiki/A_Guide_to_CVE-2018-1058%3A_Protect_Your_Search_Path\">CVE-2018-1058</a>.</li>\n  <li><a href=\"https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html\">OWASP Password Storage Cheat Sheet</a> and <a href=\"https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html\">SQL Injection Prevention Cheat Sheet</a>.</li>\n  <li><a href=\"https://github.com/pgaudit/pgaudit\">pgaudit</a>: documentation and configuration examples.</li>\n</ul>"
+ }
+}

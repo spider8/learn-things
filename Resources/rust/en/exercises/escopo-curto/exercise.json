@@ -1,0 +1,35 @@
+{
+  "title": "Short scope",
+  "concept": "the result lasts as long as the shorter one",
+  "kind": "predict",
+  "file": "short_scope",
+  "summary": "At run time, the longer word would be the one outside the block, which is still valid at the `println!`. What happens?",
+  "hints": [
+    "The compiler checks the signature, not the value the `if` will pick at run time."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "erro",
+        "label": "Does not compile: `inner` does not live long enough (E0597)"
+      },
+      {
+        "id": "fora",
+        "label": "Prints `quite a long one`, which is still valid at the `println!`"
+      },
+      {
+        "id": "curta",
+        "label": "Prints `short`"
+      },
+      {
+        "id": "panico",
+        "label": "Compiles, but panics when it reads a dangling reference"
+      }
+    ],
+    "answer": "erro",
+    "expect": {
+      "error": "E0597"
+    },
+    "explanation": "The signature says the result is valid for the same `'a` as both inputs, that is, only while **both** are valid. `inner` is dropped at the end of the block, and the `println!` uses `result` after that. The compiler does not know, and does not try to find out, that the `if` would pick the outer one: it checks what the signature promises. So it refuses with E0597, and there is never a dangling reference to panic on."
+  }
+}

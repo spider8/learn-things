@@ -1,0 +1,12 @@
+{
+  "title": "From .jpeg to .jpg",
+  "file": "rename-recursive.sh",
+  "concept": "find -print0 with while IFS= read -r -d '' and ${f%.jpeg}",
+  "kind": "write",
+  "summary": "Write a script that takes a folder and renames every file ending in `.jpeg`, in it and in all its subfolders, so it ends in `.jpg`. The rest of the name and the folder stay the same, and the script prints nothing:\n\n```text\n$ bash rename-recursive.sh photos\n$ find photos -type f | sort\nphotos/2026/new year party.jpg\nphotos/beach.jpg\n```\n\nNames may have spaces, and a folder may have `jpeg` in its name without that changing.",
+  "hints": [
+    "`find \"$1\" -type f -name '*.jpeg' -print0` lists the files separated by the null byte.",
+    "Read each one with `while IFS= read -r -d '' f; do ... done`.",
+    "`${f%.jpeg}` strips just the extension at the end. `${f/jpeg/jpg}` would replace the first `jpeg` in the path, which may be the folder's."
+  ]
+}

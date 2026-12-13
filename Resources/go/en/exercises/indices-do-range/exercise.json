@@ -1,0 +1,21 @@
+{
+  "title": "Positions that skip",
+  "concept": "for range over a string goes rune by rune",
+  "kind": "predict",
+  "summary": "The program walks through the text `né!` with `for range` and prints, on each iteration, the position and the letter. Say what it prints.",
+  "hints": [
+    "`range` over a `string` returns the whole rune, but the position is counted in bytes. How many bytes does `é` take?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "seguidas", "label": "`0 n`, `1 é` and `2 !`, each on its own line" },
+      { "id": "pula", "label": "`0 n`, `1 é` and `3 !`, each on its own line" },
+      { "id": "bytes", "label": "Four lines, with the `é` split into two unreadable pieces" },
+      { "id": "erro", "label": "Doesn't compile: `string(r)` doesn't turn a rune into text" }
+    ],
+    "answer": "pula",
+    "expect": { "output": "0 n\n1 é\n3 !\n" },
+    "explanation": "`for range` over a `string` runs one iteration per rune, not per byte: there are three iterations, and the `é` arrives whole. The position, however, is the byte where the rune starts. The `é` takes bytes 1 and 2, so the `!` starts at byte 3. And `string(r)` with a rune is the right conversion: it gives the text with that letter."
+  },
+  "file": "range_positions"
+}

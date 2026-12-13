@@ -1,0 +1,10 @@
+{
+  "title": "Relatório completo",
+  "concept": "revisão cumulativa do curso",
+  "kind": "write",
+  "summary": "Combine leitura, validação e agregação. Receba um texto com uma leitura `Estacao,valor` por linha. Pule linhas vazias ou só com espaços, preservando a numeração real (começando em 1). Se alguma linha não vazia for inválida (sem vírgula, nome vazio ou `i32` inválido), devolva `Err(numero_da_linha)` da primeira falha. Caso contrário, devolva os totais em `i64` em ordem alfabética.",
+  "hints": [
+    "Numere todas as linhas com `lines().enumerate()` antes de pular as vazias.",
+    "Use `BTreeMap<&str, i64>` para somar em `i64` já em ordem alfabética e converta as chaves para `String` no retorno."
+  ]
+}

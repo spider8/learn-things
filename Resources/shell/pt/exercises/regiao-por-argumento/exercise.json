@@ -1,0 +1,14 @@
+{
+  "title": "A região do argumento",
+  "concept": "-v passa uma variável do shell para o awk",
+  "kind": "fix",
+  "summary": "Este script devia imprimir o produto e a quantidade de cada venda da região recebida como argumento, em `vendas.csv`:\n\n```text\n$ bash regiao-por-argumento.sh Sul\ncaderno 12\nestojo 7\ncaneta 22\nmochila 2\n```\n\nMas ele não imprime nada, para região nenhuma, e também não dá erro. Conserte.",
+  "hints": [
+    "O programa do `awk` está entre aspas simples. O que o `awk` recebe no lugar de `$1`?",
+    "Dentro do `awk`, `\"$1\"` é um texto com um cifrão e um 1. Nenhuma região se chama assim.",
+    "Passe o argumento com `-v regiao=\"$1\"` e compare com `$2 == regiao`."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

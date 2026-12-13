@@ -1,0 +1,12 @@
+{
+  "title": "Greet everyone",
+  "file": "greet-all.sh",
+  "concept": "\"$@\", printf and the usage message",
+  "kind": "write",
+  "summary": "Write a script that greets each argument on its own line. `bash greet-all.sh Ann \"Bruno Lee\"` prints:\n\n```text\nHello, Ann!\nHello, Bruno Lee!\n```\n\nWith no arguments at all, the script writes a message starting with `usage:` to standard error and ends with status 2.",
+  "hints": [
+    "`printf` reuses its template for each argument: `printf 'Hello, %s!\\n' \"$@\"` greets them all.",
+    "With quotes, `\"$@\"` delivers `Bruno Lee` as a single argument; `$*` would split it in two.",
+    "Check `$#` first: `if [ $# -eq 0 ]; then echo \"usage: $0 name...\" >&2; exit 2; fi`."
+  ]
+}

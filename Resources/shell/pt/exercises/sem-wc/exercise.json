@@ -1,0 +1,19 @@
+{
+  "title": "Sem o wc",
+  "concept": "grep -c no lugar de grep | wc -l",
+  "kind": "refactor",
+  "summary": "Este script conta quantas linhas de `app.log` são do usuário do argumento:\n\n```text\n$ bash sem-wc.sh ana\nana: 3\n```\n\nEle passa a saída do `grep` para o `wc -l`, e ainda precisa do `tr` para tirar os espaços que o `wc` do macOS põe na frente do número. Reescreva sem `wc`, com a mesma saída.",
+  "hints": [
+    "O `grep` sabe contar as linhas que acha sozinho.",
+    "Mantenha o padrão inteiro, com o espaço depois do nome: sem ele, `an` contaria as linhas da `ana`."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "wc",
+      "reason": "O `grep -c` já conta as linhas, sem espaços na frente."
+    }
+  ]
+}

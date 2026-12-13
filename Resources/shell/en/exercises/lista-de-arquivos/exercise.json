@@ -1,0 +1,11 @@
+{
+  "title": "The list that fell apart",
+  "file": "matching-files.sh",
+  "concept": "a list of files in an array, not in a string",
+  "kind": "fix",
+  "summary": "This script looks for the word in its argument in the folder's `.txt` files and shows how many mention it, and which ones:\n\n```text\n$ bash matching-files.sh bash\nmatches: 2\n  class notes.txt\n  summary.txt\n```\n\nBut it keeps the list in a string, and a name with a space turns into several: the count is wrong and the names come out broken. Fix it with an array.",
+  "hints": [
+    "Start with `found=()` and append each name with `found+=(\"$file\")`, quoted.",
+    "The total is `${#found[@]}`, and the loop is `for file in \"${found[@]}\"`. With that, the loop that only counted is no longer needed."
+  ]
+}

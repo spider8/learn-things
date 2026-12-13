@@ -1,0 +1,36 @@
+{
+  "title": "Tuples that copy and tuples that move",
+  "concept": "Copy in tuples",
+  "kind": "predict",
+  "file": "moved_tuple",
+  "summary": "A tuple is `Copy` when everything inside it is `Copy`. Read the two tuples in this program carefully, and what the first `println!` uses.",
+  "hints": [
+    "`(i32, i32)` holds only numbers. What about `(String, i32)`?",
+    "`record.1` is an `i32`, but it lives inside `record`, which went entirely into `copy`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Compiles and prints `3 4 31` and then `Ana`"
+      },
+      {
+        "id": "ponto",
+        "label": "Doesn't compile: E0382, `point` was moved into `other`"
+      },
+      {
+        "id": "ficha",
+        "label": "Doesn't compile: E0382, `record` was moved into `copy`"
+      },
+      {
+        "id": "panic",
+        "label": "Compiles, but panics at the first `println!`"
+      }
+    ],
+    "answer": "ficha",
+    "expect": {
+      "error": "E0382"
+    },
+    "explanation": "`point` is `(i32, i32)`, which is `Copy`: `let other = point;` copies, and both stay valid. `record` is `(String, i32)`, and `String` is not `Copy`, so the whole tuple isn't either: `let copy = record;` moves. Reading `record.1` after that is using a moved value, even though it is a number. rustc answers with E0382, *borrow of moved value: `record`*."
+  }
+}

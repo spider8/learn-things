@@ -1,0 +1,31 @@
+{
+  "title": "Measuring café",
+  "concept": "bytes and characters",
+  "kind": "predict",
+  "summary": "Compare the lengths of the text and its final slice.",
+  "hints": [
+    "How many bytes does `é` take in UTF-8?"
+  ],
+  "file": "coffee_bytes",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4 4 1`"
+      },
+      {
+        "id": "1",
+        "label": "`5 4 2`"
+      },
+      {
+        "id": "2",
+        "label": "Panics"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "5 4 2\n"
+    },
+    "explanation": "The slice starts at the beginning of `é`. It is one Unicode scalar value encoded in two bytes. `len` counts bytes and `chars` visits scalar values."
+  }
+}

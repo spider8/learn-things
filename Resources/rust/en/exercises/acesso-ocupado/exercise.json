@@ -1,0 +1,11 @@
+{
+  "title": "Try without panicking",
+  "concept": "try_borrow_mut",
+  "kind": "write",
+  "summary": "Try to append a number to the shared vector. Return `true` on success. During another read or write, return `false` without a change or panic.",
+  "hints": [
+    "Contention is expected. Choose an operation returning `Result`.",
+    "In the `Ok` arm, bind the guard to a mutable variable."
+  ],
+  "file": "busy_cell"
+}

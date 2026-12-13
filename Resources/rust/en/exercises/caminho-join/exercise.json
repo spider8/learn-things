@@ -1,0 +1,35 @@
+{
+  "title": "Joining an absolute path",
+  "concept": "Path::join with a root",
+  "kind": "predict",
+  "summary": "The second argument to `join` starts with `/`. Which path gets printed?",
+  "hints": [
+    "How does `Path::join` handle a segment that is already an absolute path?"
+  ],
+  "file": "path_join",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`/var/log/etc/hosts`"
+      },
+      {
+        "id": "1",
+        "label": "`/etc/hosts`"
+      },
+      {
+        "id": "2",
+        "label": "`/var/log//etc/hosts`"
+      },
+      {
+        "id": "3",
+        "label": "Panics"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "/etc/hosts\n"
+    },
+    "explanation": "When the argument to `join` is absolute, it replaces the entire base path. To append under `base`, omit the leading slash (`\"etc/hosts\"`)."
+  }
+}

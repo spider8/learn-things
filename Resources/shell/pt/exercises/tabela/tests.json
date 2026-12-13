@@ -1,0 +1,6 @@
+[
+  {
+    "name": "Imprime o cabeçalho e os três produtos alinhados",
+    "stdout": "produto      valor\ncaneta        2.50\ncaderno      18.90\nmochila     129.00\n"
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "title": "Bichos que se apresentam",
+  "concept": "implementar uma trait e trocar o método padrão",
+  "kind": "write",
+  "summary": "Complete `impl Animal for Cachorro` e `impl Animal for Gato`:\n\n- `nome()` devolve o nome do bicho; `som()` é `\"au au\"` para o cachorro e `\"miau\"` para o gato.\n- O cachorro fica com a `apresentar` padrão: `\"Rex faz au au\"`.\n- O gato troca a `apresentar` pela sua, com as vidas: `\"Mia faz miau e tem 7 vidas\"`.",
+  "hints": [
+    "Os dois `impl` já têm `nome` e `som`, os métodos que a trait obriga; falta o corpo deles.",
+    "`nome` devolve um `String` novo: `self.nome.clone()`.",
+    "Para trocar a apresentação do gato, escreva um `fn apresentar(&self) -> String` dentro do `impl Animal for Gato`."
+  ]
+}

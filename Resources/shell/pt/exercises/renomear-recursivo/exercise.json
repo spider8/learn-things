@@ -1,0 +1,11 @@
+{
+  "title": "De .jpeg para .jpg",
+  "concept": "find -print0 com while IFS= read -r -d '' e ${f%.jpeg}",
+  "kind": "write",
+  "summary": "Escreva um script que recebe uma pasta e renomeia todo arquivo terminado em `.jpeg`, nela e em todas as subpastas, para terminar em `.jpg`. O resto do nome e a pasta continuam iguais, e o script não imprime nada:\n\n```text\n$ bash renomear-recursivo.sh fotos\n$ find fotos -type f | sort\nfotos/2026/festa de ano.jpg\nfotos/praia.jpg\n```\n\nOs nomes podem ter espaços, e uma pasta pode ter `jpeg` no nome sem que isso mude.",
+  "hints": [
+    "`find \"$1\" -type f -name '*.jpeg' -print0` lista os arquivos separados pelo byte nulo.",
+    "Leia cada um com `while IFS= read -r -d '' f; do ... done`.",
+    "`${f%.jpeg}` tira só a extensão do fim. `${f/jpeg/jpg}` trocaria o primeiro `jpeg` do caminho, que pode ser o da pasta."
+  ]
+}

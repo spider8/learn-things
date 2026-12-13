@@ -1,0 +1,20 @@
+{
+  "title": "Without uniq",
+  "file": "distinct-regions.sh",
+  "concept": "sort -u instead of sort | uniq",
+  "kind": "refactor",
+  "summary": "This script lists, in order and without repeats, the regions in a sales CSV, skipping the header. The file comes as the argument and, with no argument, it is `sales.csv`:\n\n```text\n$ bash distinct-regions.sh\nMidwest\nNorth\nNortheast\nSouth\nSoutheast\n```\n\nIt works, but the `uniq` after `sort` is one command too many. Rewrite it without `uniq`, with the same output.",
+  "hints": [
+    "`sort` has an option that already keeps one line of each.",
+    "Keep the `tail -n +2`: without it, the column name ends up in the list."
+  ],
+  "data": [
+    "sales.csv"
+  ],
+  "forbidden": [
+    {
+      "word": "uniq",
+      "reason": "`sort -u` sorts and drops repeats in one go."
+    }
+  ]
+}

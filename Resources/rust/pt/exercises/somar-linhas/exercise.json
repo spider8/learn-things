@@ -1,0 +1,11 @@
+{
+  "title": "Somar linha a linha",
+  "concept": "o operador ?",
+  "kind": "write",
+  "summary": "Implemente `somar_linhas`, que recebe um texto com um número inteiro por linha e devolve a soma. Linhas vazias, ou só com espaços, são ignoradas; espaços em volta de um número também.\n\nSe uma linha não for número, a função devolve o erro do `parse`, um `ParseIntError`, sem somar o resto. Use o `?` para isso.",
+  "hints": [
+    "`texto.lines()` percorre as linhas. Para cada uma, `trim()` e, se ficar vazia, `continue`.",
+    "`let n: i64 = linha.parse()?;` dá o número ou sai da função com o erro.",
+    "No fim, a soma vai embrulhada: `Ok(total)`."
+  ]
+}

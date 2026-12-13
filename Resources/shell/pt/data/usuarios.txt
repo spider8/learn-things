@@ -1,0 +1,10 @@
+root:0:0:Administrador:/var/root:/bin/sh
+daemon:1:1:Serviços do sistema:/var/root:/usr/bin/false
+ana:501:20:Ana Souza:/Users/ana:/bin/zsh
+bruno:502:20:Bruno Lima:/Users/bruno:/bin/bash
+carla:503:20:Carla Dias:/Users/carla:/bin/zsh
+davi:504:20:Davi Rocha:/Users/davi:/bin/bash
+eva:505:20:Eva Matos:/Users/eva:/bin/zsh
+backup:600:600:Cópias de segurança:/var/backup:/usr/bin/false
+www:70:70:Servidor web:/Library/WebServer:/usr/bin/false
+fabio:506:20:Fábio Nunes:/Users/fabio:/bin/bash

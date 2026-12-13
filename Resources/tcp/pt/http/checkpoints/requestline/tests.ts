@@ -1,0 +1,84 @@
+// Testes do parseRequestLine. Cada teste chama a função com o que "chegou até agora" e confere
+// a linha e quantos bytes foram consumidos.
+
+const ERRO = 'lança um erro';
+
+function parse(t: TestContext, P: TestPieces, data: string, expected: unknown): void {
+  t.expect(`parseRequestLine(${JSON.stringify(data)})`, () => attempt(() => P.parseRequestLine(data)), expected);
+}
+
+function attempt(fn: () => unknown): unknown {
+  try {
+    return fn();
+  } catch {
+    return ERRO;
+  }
+}
+
+function line(method: string, target: string, consumed: number) {
+  return { line: { method, target, version: '1.1' }, consumed };
+}
+
+test('GET da raiz', (t, P) => {
+  parse(t, P, 'GET / HTTP/1.1\r\n', line('GET', '/', 16));
+});
+
+test('Só a primeira linha é consumida', (t, P) => {
+  parse(t, P, 'GET / HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/8.6.0\r\n\r\n', line('GET', '/', 16));
+});
+
+test('Alvo com caminho e consulta', (t, P) => {
+  parse(t, P, 'GET /coffee?size=large&milk=oat HTTP/1.1\r\nHost: web\r\n\r\n', line('GET', '/coffee?size=large&milk=oat', 42));
+});
+
+test('POST e DELETE', (t, P) => {
+  parse(t, P, 'POST /coffee HTTP/1.1\r\n', line('POST', '/coffee', 23));
+  parse(t, P, 'DELETE /coffee/7 HTTP/1.1\r\n', line('DELETE', '/coffee/7', 27));
+});
+
+test('A linha chega aos pedaços', (t, P) => {
+  /* Como o TCP entregaria: um pedaço maior de cada vez, e só o último tem o CRLF inteiro. */
+  const full = 'GET /a HTTP/1.1\r\nHost: web\r\n';
+  for (const n of [0, 3, 7, 15, 16]) parse(t, P, full.slice(0, n), { line: null, consumed: 0 });
+  parse(t, P, full.slice(0, 17), line('GET', '/a', 17));
+});
+
+test('CR sem LF ainda não fecha a linha', (t, P) => {
+  parse(t, P, 'GET / HTTP/1.1\r', { line: null, consumed: 0 });
+  parse(t, P, 'GET / HTTP/1.1\r\n', line('GET', '/', 16));
+});
+
+test('Partes de menos', (t, P) => {
+  parse(t, P, '/coffee HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET HTTP/1.1\r\n', ERRO);
+});
+
+test('Partes de mais', (t, P) => {
+  parse(t, P, 'GET /a /b HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET / HTTP/1.1 extra\r\n', ERRO);
+});
+
+test('Dois espaços seguidos', (t, P) => {
+  parse(t, P, 'GET  / HTTP/1.1\r\n', ERRO);
+});
+
+test('Método em minúsculas', (t, P) => {
+  parse(t, P, 'get / HTTP/1.1\r\n', ERRO);
+});
+
+test('Método com dígito ou símbolo', (t, P) => {
+  parse(t, P, 'G3T / HTTP/1.1\r\n', ERRO);
+  parse(t, P, 'GET-X / HTTP/1.1\r\n', ERRO);
+});
+
+test('Outras versões', (t, P) => {
+  parse(t, P, 'GET / HTTP/1.0\r\n', ERRO);
+  parse(t, P, 'GET / HTTP/2\r\n', ERRO);
+  parse(t, P, 'GET / http/1.1\r\n', ERRO);
+});
+
+test('A versão é só o número', (t, P) => {
+  t.expect('parseRequestLine("OPTIONS * HTTP/1.1\\r\\n").line.version',
+    () => attempt(() => (P.parseRequestLine('OPTIONS * HTTP/1.1\r\n').line as RequestLine | null)?.version), '1.1');
+  parse(t, P, 'OPTIONS * HTTP/1.1\r\n', line('OPTIONS', '*', 20));
+});

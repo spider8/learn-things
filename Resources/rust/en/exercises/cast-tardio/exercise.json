@@ -1,0 +1,35 @@
+{
+  "title": "When to convert?",
+  "concept": "integer division before a cast",
+  "kind": "predict",
+  "summary": "Both expressions return `f64`. Do they preserve the same fraction?",
+  "hints": [
+    "Check the operand types at the point of division."
+  ],
+  "file": "late_cast",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`3.0 3.5`"
+      },
+      {
+        "id": "1",
+        "label": "`3.5 3.5`"
+      },
+      {
+        "id": "2",
+        "label": "`3.0 3.0`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "3.0 3.5\n"
+    },
+    "explanation": "Integer division discards the fraction. Casting that result preserves the 3. The second division already uses floating point."
+  }
+}

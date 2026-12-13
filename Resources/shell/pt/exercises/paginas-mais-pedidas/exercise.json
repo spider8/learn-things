@@ -1,0 +1,14 @@
+{
+  "title": "As páginas mais pedidas",
+  "concept": "sort | uniq -c | sort com desempate",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um número N e imprime as N páginas mais pedidas em `access.log` (o caminho é o 7º campo), cada uma com a contagem na frente, no formato do `uniq -c`. Nos empates, a ordem é alfabética:\n\n```text\n$ bash paginas-mais-pedidas.sh 3\n   6 /api/cart\n   6 /api/products\n   4 /api/products/17\n```",
+  "hints": [
+    "A receita é `sort | uniq -c | sort | head`: agrupar, contar, ordenar pela contagem e ficar com o topo.",
+    "O `sort -rn` desempata pela linha inteira, de trás para frente. Use duas chaves: `-k1,1nr` para a contagem e `-k2,2` para o caminho.",
+    "`head -n \"$n\"` fica com as N primeiras."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

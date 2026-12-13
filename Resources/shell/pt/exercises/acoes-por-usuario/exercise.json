@@ -1,0 +1,14 @@
+{
+  "title": "Ações por usuário",
+  "concept": "contar por grupo com um array, sub e sort",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um log no formato de `app.log` e imprime, para cada usuário, quantas linhas dele aparecem no log, em ordem alfabética. O usuário está no campo `user=nome`; linhas sem usuário (como `server started` ou `disk usage`) ficam de fora:\n\n```text\n$ bash acoes-por-usuario.sh app.log\nana 3\nbruno 4\ncarla 2\ndavi 3\neva 3\n```",
+  "hints": [
+    "Nas linhas com usuário, ele é o quarto campo. `$4 ~ /^user=/` escolhe só essas linhas.",
+    "`sub(/^user=/, \"\", $4)` tira o prefixo, e `n[$4]++` conta.",
+    "No `END`, `for (u in n) print u, n[u]`. A ordem do `for` não é garantida: termine com `| sort`."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Macro para HashMap",
+  "concept": "macro_rules! com repetições",
+  "kind": "write",
+  "summary": "Escreva uma macro declarativa `mapa!` que constrói um `std::collections::HashMap` a partir de zero ou mais pares `chave => valor`, aceitando vírgula opcional no final (`mapa! { \"a\" => 1, }`).",
+  "hints": [
+    "Use o padrão `( $( $k:expr => $v:expr ),* $(,)? ) => {{ ... }};` para aceitar lista vazia e vírgula final.",
+    "Dentro do bloco, crie `let mut m = std::collections::HashMap::new();` e repita `$( m.insert($k, $v); )*`."
+  ]
+}

@@ -1,0 +1,39 @@
+[
+  {
+    "name": "sales.csv",
+    "args": [
+      "sales.csv"
+    ],
+    "stdout": "records: 20\n"
+  },
+  {
+    "name": "Three records",
+    "args": [
+      "stock.csv"
+    ],
+    "files": {
+      "stock.csv": "product,quantity\npen,40\npencil,60\npencil-case,7\n"
+    },
+    "stdout": "records: 3\n"
+  },
+  {
+    "name": "One record",
+    "args": [
+      "one.csv"
+    ],
+    "files": {
+      "one.csv": "product,quantity\npen,40\n"
+    },
+    "stdout": "records: 1\n"
+  },
+  {
+    "name": "Only the header",
+    "args": [
+      "empty.csv"
+    ],
+    "files": {
+      "empty.csv": "product,quantity\n"
+    },
+    "stdout": "records: 0\n"
+  }
+]

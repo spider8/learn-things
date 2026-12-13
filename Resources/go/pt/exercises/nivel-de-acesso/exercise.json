@@ -1,0 +1,20 @@
+{
+  "title": "Cair no caso de baixo",
+  "concept": "switch não continua sozinho, só com fallthrough",
+  "kind": "predict",
+  "summary": "O `switch` escolhe o caso do nível 2, que termina com `fallthrough`. Diga o que o programa imprime.",
+  "hints": [
+    "O `fallthrough` pula para o corpo do caso seguinte sem testar a condição. E depois dele, o que acontece?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "so", "label": "`escrita`" },
+      { "id": "dois", "label": "`escrita` e `admin`, uma em cada linha" },
+      { "id": "tres", "label": "`escrita`, `admin` e `nenhum`, uma em cada linha" },
+      { "id": "erro", "label": "Não compila: `fallthrough` não pode pular para um caso com outro valor" }
+    ],
+    "answer": "dois",
+    "expect": { "output": "escrita\nadmin\n" },
+    "explanation": "O `switch` roda o caso `2`, que imprime `escrita`. O `fallthrough` faz a execução continuar no corpo do caso seguinte, `3`, sem conferir se `nivel` é 3, e imprime `admin`. O caso `3` não tem `fallthrough`, então o `switch` termina ali, e o `default` não roda."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Splitting the work",
+  "concept": "spawn, join and Arc<Mutex<T>>",
+  "kind": "write",
+  "summary": "Implement the two functions that start the work. Each call to `thread::spawn` returns a `JoinHandle`. Save the handles and return the vector. The provided functions use `join` to wait for the results.\n\n- `start_sums(numbers, parts)` splits the list into consecutive chunks of size `len.div_ceil(parts)`. The last chunk may be shorter. Start one thread per chunk to compute its sum and return the handles in chunk order. Treat zero parts as one. Return an empty vector for an empty list.\n- `start_counting(counter, threads, times)` starts the requested number of threads. Each thread adds 1 to the shared counter on each of `times` iterations. Keep the initial count. Return an empty vector for zero threads.",
+  "hints": [
+    "What does each thread need to own? Each sum uses its own chunk. All counting threads need access to the same counter.",
+    "Use `parts.max(1)` as the divisor. The size passed to `chunks` must also be at least 1. Copy each chunk with `to_vec()` before moving it into a thread.",
+    "Store each handle from `thread::spawn(move || …)` in a vector. For counting, use `Arc::clone` once per thread and call `lock()` inside the increment loop."
+  ],
+  "file": "split_the_work"
+}

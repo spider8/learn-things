@@ -1,0 +1,15 @@
+{
+  "title": "Shipping without else",
+  "concept": "returning early instead of nesting",
+  "kind": "refactor",
+  "summary": "`Shipping` works, but the rules are buried in nested `if`s. Rewrite it to return early, with one `if` and one `return` per rule, and no `else` at all.\n\nThe rules: a weight of zero or less has no shipping cost; to Recife the cost is 10, and to other cities it is 25; above 20 kg, add 15.",
+  "forbidden": [
+    { "word": "else", "reason": "each rule should return early, without else." }
+  ],
+  "hints": [
+    "Start with the rule that ends everything: `if weight <= 0 { return 0 }`.",
+    "Keep the base cost in a variable (`cost := 25`) and adjust it for Recife with an `if` that only changes the value.",
+    "Then add the 15 when `weight > 20` and return `cost` at the end."
+  ],
+  "file": "shipping_cost"
+}

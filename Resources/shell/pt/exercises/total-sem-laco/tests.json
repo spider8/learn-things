@@ -1,0 +1,29 @@
+[
+  {
+    "name": "vendas.csv",
+    "args": [
+      "vendas.csv"
+    ],
+    "stdout": "total: 4486.20\n"
+  },
+  {
+    "name": "Outro mês",
+    "args": [
+      "dezembro.csv"
+    ],
+    "files": {
+      "dezembro.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,3,2.50\n2026-12-01,Norte,mochila,1,129.99\n2026-12-02,Sul,lapis,10,0.35\n"
+    },
+    "stdout": "total: 140.99\n"
+  },
+  {
+    "name": "Só o cabeçalho",
+    "args": [
+      "vazio.csv"
+    ],
+    "files": {
+      "vazio.csv": "data,regiao,produto,quantidade,preco\n"
+    },
+    "stdout": "total: 0.00\n"
+  }
+]

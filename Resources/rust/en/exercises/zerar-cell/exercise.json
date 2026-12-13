@@ -1,0 +1,11 @@
+{
+  "title": "Shift change",
+  "concept": "Cell::replace",
+  "kind": "write",
+  "summary": "Record a shift change. Return the accumulated count and reset it to zero, even when another reader holds a reference.",
+  "hints": [
+    "You receive a shared reference. How can you swap the whole number?",
+    "Compare the return types of `set` and `replace`."
+  ],
+  "file": "reset_counter"
+}

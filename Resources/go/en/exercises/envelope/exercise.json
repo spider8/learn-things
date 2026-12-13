@@ -1,0 +1,12 @@
+{
+  "title": "The envelope",
+  "concept": "promoted fields of an embedded struct",
+  "kind": "write",
+  "summary": "A `Recipient` embeds an `Address`. Implement the `Envelope` method, which returns the three lines of the envelope, separated by `\\n`: the name; the number, a space and the street; and the city.\n\n```text\nAna Souza\n52 Aurora Street\nRecife\n```\n\nAn address whose `Number` is zero has no number: write only the street on that line, with no number and no space before it.",
+  "hints": [
+    "The fields of `Address` are promoted: inside the method, `r.Street` and `r.City` work as if they belonged to the `Recipient`.",
+    "Build the second line first: `line := fmt.Sprintf(\"%d %s\", r.Number, r.Street)`, replaced by just `r.Street` when `r.Number == 0`.",
+    "`return r.Name + \"\\n\" + line + \"\\n\" + r.City`, or the same with `fmt.Sprintf(\"%s\\n%s\\n%s\", ...)`."
+  ],
+  "file": "envelope"
+}

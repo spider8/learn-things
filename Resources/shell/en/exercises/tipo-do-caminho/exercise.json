@@ -1,0 +1,11 @@
+{
+  "title": "File or folder?",
+  "file": "path-type.sh",
+  "concept": "quotes inside [ ]",
+  "kind": "fix",
+  "summary": "The script receives a path and says what it is: `folder`, `file`, `empty file` or, on standard error, `does not exist`, ending with status 1.\n\nIt works with `notes.txt`, but a path with a space, like `my notes.txt`, comes out as if it did not exist. Fix it.",
+  "hints": [
+    "With `my notes.txt`, bash complains `binary operator expected`: without quotes, `[` got two words where it expected one name.",
+    "Quote every `$path` inside the `[ ]`: `[ -d \"$path\" ]`. Or swap the `[ ]` for `[[ ]]`, which does not split the variable."
+  ]
+}

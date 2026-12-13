@@ -1,0 +1,12 @@
+{
+  "title": "Yes or no",
+  "file": "yes-or-no.sh",
+  "concept": "case with alternatives",
+  "kind": "write",
+  "summary": "The script reads an answer from standard input and decides through its exit status:\n\n- `y`, `Y`, `yes` or `Yes`: prints `confirmed` and ends with 0;\n- `n`, `N`, `no` or `No`: prints `cancelled` and ends with 1;\n- anything else, including an empty line: writes `please answer y or n` to standard error and ends with 2.",
+  "hints": [
+    "Read the answer with `IFS= read -r answer` and compare it with `case $answer in`.",
+    "A branch can have several alternatives separated by `|`: `y | Y | yes | Yes)`.",
+    "The `*)` branch catches everything left over, including the empty answer. Do not forget the `exit 1` for cancelled and the `exit 2` in the last branch."
+  ]
+}

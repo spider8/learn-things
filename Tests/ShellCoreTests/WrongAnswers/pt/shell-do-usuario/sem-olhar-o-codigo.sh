@@ -1,0 +1,20 @@
+#!/bin/bash
+shell_de() {
+  local login shell
+  while IFS=: read -r login _ _ _ _ shell; do
+    if [ "$login" = "$1" ]; then
+      echo "$shell"
+      return 0
+    fi
+  done < usuarios.txt
+  return 1
+}
+
+if [ $# -eq 0 ]; then
+  echo "uso: $0 login..." >&2
+  exit 2
+fi
+for login in "$@"; do
+  shell=$(shell_de "$login")
+  echo "$login: $shell"
+done

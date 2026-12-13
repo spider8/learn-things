@@ -1,0 +1,169 @@
+## Key and value
+
+A map associates keys with values: the type `map[string]int` holds numbers indexed by strings. A literal lists the pairs, and access uses brackets, as with a slice:
+
+```go
+ages := map[string]int{
+	"Ana":   31,
+	"Bruno": 27,
+}
+ages["Carla"] = 45
+fmt.Println(ages["Ana"], len(ages))
+```
+
+Assigning to a key that already exists replaces the value; assigning to a new key creates the pair. `delete` removes a key, and doesn't complain if it isn't there:
+
+```go
+stock := map[string]int{"coffee": 3, "bread": 10}
+stock["coffee"] = 2
+delete(stock, "bread")
+delete(stock, "cake")
+fmt.Println(stock)
+```
+
+`fmt` prints maps with their keys in order, so the output is predictable. The map itself has no order at all, as the section on looping shows.
+
+## The key that isn't there
+
+Reading a key that isn't in the map is neither an error nor a panic: it returns the zero value of the value type. That is handy for counting, but it doesn't tell "the key is zero" apart from "the key doesn't exist". For that there is the second form of reading, which also returns a `bool`:
+
+```go
+grades := map[string]int{"Ana": 0}
+fmt.Println(grades["Ana"], grades["Bruno"])
+
+grade, ok := grades["Bruno"]
+fmt.Println(grade, ok)
+if _, ok := grades["Ana"]; ok {
+	fmt.Println("Ana took the test")
+}
+```
+
+The name `ok` is a convention, and the shape `if v, ok := m[k]; ok` shows up all the time in Go code.
+
+## Counting with a map
+
+Since a missing key is worth zero, counting occurrences takes one line: `m[k]++` works even the first time `k` shows up.
+
+```go
+text := "round the rugged rock the ragged rascal ran"
+count := map[rune]int{}
+for _, letter := range text {
+	if letter != ' ' {
+		count[letter]++
+	}
+}
+fmt.Println(count['r'], count['o'], count['z'])
+```
+
+## make and the nil map
+
+A map can also be created with `make`, which accepts an initial size as a hint to avoid reallocations:
+
+```go
+prices := make(map[string]float64, 100)
+prices["coffee"] = 4.5
+fmt.Println(prices)
+```
+
+The zero value of a map is `nil`. A `nil` map can be read (everything is zero) and looped over (there is nothing), but **writing** to it is a panic:
+
+```go,should_panic
+var registry map[string]int
+fmt.Println(registry["Ana"], len(registry))
+registry["Ana"] = 31
+```
+
+Unlike `append`, which creates the array when the slice is `nil`, a map has to exist before the first write. Create it with `make` or with an empty literal, `map[string]int{}`.
+
+## Looping has no order
+
+`for range` over a map gives you key and value, in an order that Go shuffles on purpose on every loop, so nobody depends on it:
+
+```go
+capitals := map[string]string{
+	"Brazil": "Brasília", "Japan": "Tokyo", "Kenya": "Nairobi",
+}
+for country, city := range capitals {
+	fmt.Println(country, city)
+}
+```
+
+Run the example a few times: the order changes.
+
+When order matters (to show on screen, for a test), take the keys, sort them and loop over the sorted list. The `maps` and `slices` packages do this in one line:
+
+```go
+capitals := map[string]string{
+	"Brazil": "Brasília", "Japan": "Tokyo", "Kenya": "Nairobi",
+}
+for _, country := range slices.Sorted(maps.Keys(capitals)) {
+	fmt.Println(country, capitals[country])
+}
+```
+
+`maps.Keys` doesn't return a slice but an **iterator**: a function that hands over the keys one at a time, a form that came with Go 1.23 and that `for range` can also loop over. `slices.Sorted` consumes the iterator and returns a sorted slice.
+
+## Maps are references
+
+A map is, inside, a pointer to a structure on the heap. Assigning a map to another variable or passing it to a function doesn't copy the pairs: both variables see the same map.
+
+```go
+func Reset(m map[string]int) {
+	for k := range m {
+		m[k] = 0
+	}
+}
+
+points := map[string]int{"Ana": 10, "Bruno": 7}
+alias := points
+alias["Carla"] = 3
+Reset(points)
+fmt.Println(points)
+```
+
+For an independent copy, use `maps.Clone`.
+
+## Which types can be keys
+
+The key has to be of a type that is **comparable** with `==`: numbers, strings, `bool`, pointers, arrays and structs made only of those types. Slices, maps and functions aren't comparable and can't be keys:
+
+```go,compile_fail,erro:invalid map key type
+visits := map[[]string]int{}
+fmt.Println(visits)
+```
+
+A struct as the key solves the case of a composite key, without having to join strings:
+
+```go
+type Position struct{ Row, Column int }
+
+board := map[Position]string{}
+board[Position{0, 0}] = "X"
+board[Position{1, 2}] = "O"
+fmt.Println(board[Position{1, 2}], len(board))
+```
+
+## Maps of maps and of slices
+
+A map's value can be anything, including another map or a slice. With nested maps, remember that the inner map also starts out `nil` and has to be created before the first write:
+
+```go
+classes := map[string][]string{}
+classes["morning"] = append(classes["morning"], "Ana")
+classes["morning"] = append(classes["morning"], "Bruno")
+classes["afternoon"] = append(classes["afternoon"], "Carla")
+fmt.Println(classes)
+
+sales := map[string]map[string]int{}
+if sales["Recife"] == nil {
+	sales["Recife"] = map[string]int{}
+}
+sales["Recife"]["coffee"] += 3
+fmt.Println(sales)
+```
+
+`append` on a `nil` slice works, so the map of slices needs no special care. The map of maps needs the `if`.
+
+## Maps and goroutines
+
+A map can't be used by two goroutines at the same time when one of them writes. The runtime detects this and ends the program with `concurrent map writes`, a fatal error that not even `recover` catches. The chapter on mutexes shows how to protect a shared map.

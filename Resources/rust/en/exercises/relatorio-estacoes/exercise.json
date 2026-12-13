@@ -1,0 +1,11 @@
+{
+  "title": "Complete report",
+  "concept": "cumulative course review",
+  "kind": "write",
+  "summary": "Combine parsing, validation and grouping. Take text with one `Station,value` reading per line. Skip empty or whitespace-only lines while keeping real 1-based line numbers. If any non-blank line is invalid (missing comma, empty name or invalid `i32`), return `Err(line_number)` for the first failure. Otherwise return `i64` totals in alphabetical order.",
+  "hints": [
+    "Number every line with `lines().enumerate()` before skipping blank ones.",
+    "Use `BTreeMap<&str, i64>` to sum in `i64` in alphabetical order and convert keys to `String` at the end."
+  ],
+  "file": "station_report"
+}

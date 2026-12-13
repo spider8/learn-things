@@ -1,0 +1,59 @@
+[
+  {
+    "name": "Sem destino, acrescenta .bak",
+    "args": [
+      "notas.txt"
+    ],
+    "files": {
+      "notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "copiado: notas.txt -> notas.txt.bak\n",
+    "filesAfter": {
+      "notas.txt.bak": "ana 8.5 7.0 9.0\n"
+    },
+    "absent": [
+      "origem.bak"
+    ]
+  },
+  {
+    "name": "Com destino",
+    "args": [
+      "notas.txt",
+      "copia.txt"
+    ],
+    "files": {
+      "notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "copiado: notas.txt -> copia.txt\n",
+    "filesAfter": {
+      "copia.txt": "ana 8.5 7.0 9.0\n"
+    }
+  },
+  {
+    "name": "Original com espaço no nome",
+    "args": [
+      "minhas notas.txt"
+    ],
+    "files": {
+      "minhas notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "copiado: minhas notas.txt -> minhas notas.txt.bak\n",
+    "filesAfter": {
+      "minhas notas.txt.bak": "ana 8.5 7.0 9.0\n"
+    }
+  },
+  {
+    "name": "Destino com espaço no nome",
+    "args": [
+      "notas.txt",
+      "cópia de hoje.txt"
+    ],
+    "files": {
+      "notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "copiado: notas.txt -> cópia de hoje.txt\n",
+    "filesAfter": {
+      "cópia de hoje.txt": "ana 8.5 7.0 9.0\n"
+    }
+  }
+]

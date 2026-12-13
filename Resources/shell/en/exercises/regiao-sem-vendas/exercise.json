@@ -1,0 +1,14 @@
+{
+  "title": "The region that brings the script down",
+  "file": "region-count.sh",
+  "concept": "a grep with no matches under set -e, and || true",
+  "kind": "fix",
+  "summary": "This script counts the sales of each region in its arguments in `sales.csv`:\n\n```text\n$ bash region-count.sh South East North\nSouth: 4\nEast: 0\nNorth: 3\n```\n\nBut when it reaches a region with no sales, it ends without showing anything for it or for the ones after it, and with no error message. Fix it, keeping the `set -euo pipefail`.",
+  "hints": [
+    "`grep -c` prints `0` when it finds nothing, but it also ends with status 1, and `set -e` ends the script.",
+    "Tell bash that, there, finding nothing is a valid answer: `n=$(grep -c \",$region,\" sales.csv || true)`. Careful with `|| echo 0`: `grep -c` has already printed the zero."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

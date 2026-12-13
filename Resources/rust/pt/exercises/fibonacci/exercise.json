@@ -1,0 +1,11 @@
+{
+  "title": "Fibonacci com laço",
+  "concept": "for com intervalo e duas variáveis",
+  "kind": "write",
+  "summary": "Na sequência de Fibonacci, cada número é a soma dos dois anteriores: 0, 1, 1, 2, 3, 5, 8, 13, … Implemente `fibonacci(n)`, que devolve o número na posição `n`, contando do zero: `fibonacci(0)` é 0, `fibonacci(1)` é 1 e `fibonacci(10)` é 55.\n\nUse um laço. A versão recursiva, `fibonacci(n - 1) + fibonacci(n - 2)`, é bonita e recalcula os mesmos números um número exponencial de vezes: para `n = 50` ela não termina nos 3 segundos de cada teste.",
+  "hints": [
+    "Guarde só os dois últimos números, `anterior` e `atual`, e avance os dois a cada volta.",
+    "Um `for _ in 0..n` dá exatamente `n` voltas. O `_` diz que o número da volta não importa.",
+    "Começando com `anterior = 0` e `atual = 1`, depois de `n` voltas a resposta está em `anterior`."
+  ]
+}

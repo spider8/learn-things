@@ -1,0 +1,35 @@
+{
+  "title": "Default or its own",
+  "concept": "the implementation's method wins over the default",
+  "kind": "predict",
+  "file": "greeting",
+  "summary": "The trait has a default greeting, and one of the types writes its own. `struct Ana;` is a struct with no fields, and `Ana` on its own is its value. What is printed?",
+  "hints": [
+    "When the type writes the method itself, which body runs?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "cada-um",
+        "label": "`Hello, Ana!` and `Hey there, Bob!`"
+      },
+      {
+        "id": "padrao",
+        "label": "`Hello, Ana!` and `Hello, Bob!`: the trait's body applies to everyone"
+      },
+      {
+        "id": "duplicado",
+        "label": "Does not compile: `hello` is defined twice for `Bob`"
+      },
+      {
+        "id": "faltou",
+        "label": "Does not compile: `Ana` does not implement `hello`"
+      }
+    ],
+    "answer": "cada-um",
+    "expect": {
+      "output": "Hello, Ana!\nHey there, Bob!\n"
+    },
+    "explanation": "The body of `hello` in the trait is the **default**: it applies to every type that does not write its own. `Ana` implements only `name`, which is required, and gets the default `hello`, which calls her `name`. `Bob` writes his own `hello`, and it replaces the default for him alone. Nothing is defined twice: the trait provides a body, and an implementation can replace it."
+  }
+}

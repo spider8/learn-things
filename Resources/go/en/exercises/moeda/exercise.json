@@ -1,0 +1,12 @@
+{
+  "title": "Dollars on the screen",
+  "concept": "satisfying fmt.Stringer",
+  "kind": "write",
+  "summary": "`Cents` holds an amount of money, counted in cents: `Cents(1234)` is twelve dollars and thirty-four cents. Implement the `String` method, so the amount shows up as `$12.34` in any `Println` or `Sprint`.\n\nThe cents always have two digits: `Cents(705)` is `$7.05`, and `Cents(150000)` is `$1500.00`. The values in the tests are never negative.",
+  "hints": [
+    "The dollars are `c / 100` and the cents are `c % 100`, both integers.",
+    "The `%02d` verb writes an integer with at least two digits, padding with a zero on the left: `5` becomes `05`.",
+    "`return fmt.Sprintf(\"$%d.%02d\", c/100, c%100)`. `%d` treats the `Cents` as the integer it is. A `%v` with `c` itself, though, would call `String` again, forever."
+  ],
+  "file": "dollars"
+}

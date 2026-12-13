@@ -1,0 +1,34 @@
+{
+  "title": "Padrão ou próprio",
+  "concept": "o método da implementação vence o padrão",
+  "kind": "predict",
+  "summary": "A trait tem uma saudação padrão, e um dos tipos escreve a sua. `struct Ana;` é uma struct sem campos, e `Ana` sozinho é o valor dela. O que sai?",
+  "hints": [
+    "Quando o tipo escreve o método, qual corpo roda?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "cada-um",
+        "label": "`Olá, Ana!` e `Hello, Bob!`"
+      },
+      {
+        "id": "padrao",
+        "label": "`Olá, Ana!` e `Olá, Bob!`: o corpo da trait vale para todos"
+      },
+      {
+        "id": "duplicado",
+        "label": "Não compila: `ola` está definido duas vezes para `Bob`"
+      },
+      {
+        "id": "faltou",
+        "label": "Não compila: `Ana` não implementa `ola`"
+      }
+    ],
+    "answer": "cada-um",
+    "expect": {
+      "output": "Olá, Ana!\nHello, Bob!\n"
+    },
+    "explanation": "O corpo de `ola` na trait é o **padrão**: vale para quem não escreve o seu. `Ana` só implementa `nome`, que é obrigatório, e ganha o `ola` padrão, que chama o `nome` dela. `Bob` escreve o próprio `ola`, e esse substitui o padrão só para ele. Não há definição duplicada: a trait dá o corpo, a implementação pode trocá-lo."
+  }
+}

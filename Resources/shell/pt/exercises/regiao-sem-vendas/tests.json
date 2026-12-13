@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Uma região sem vendas no meio",
+    "args": [
+      "Sul",
+      "Leste",
+      "Norte"
+    ],
+    "stdout": "Sul: 4\nLeste: 0\nNorte: 3\n"
+  },
+  {
+    "name": "Sudeste",
+    "args": [
+      "Sudeste"
+    ],
+    "stdout": "Sudeste: 6\n"
+  },
+  {
+    "name": "Só uma região sem vendas",
+    "args": [
+      "Leste"
+    ],
+    "stdout": "Leste: 0\n"
+  },
+  {
+    "name": "Depois de uma com vendas",
+    "args": [
+      "Sul",
+      "Leste"
+    ],
+    "stdout": "Sul: 4\nLeste: 0\n"
+  }
+]

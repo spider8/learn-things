@@ -1,0 +1,11 @@
+{
+  "title": "A key that doesn't compare",
+  "concept": "a map key has to be comparable",
+  "kind": "fix",
+  "summary": "`Mark` stores the move on each square of a board in a map indexed by position. The position was written as a slice of two numbers, and the file doesn't compile.\n\nMake it compile by changing the key type. The tests call `Mark(b, 1, 2, \"X\")` and `b[[2]int{1, 2}]`.",
+  "hints": [
+    "The compiler says `invalid map key type`: a slice can't be compared with `==`, so it can't be a key.",
+    "A fixed-size array is comparable: change `[]int` to `[2]int` in the map type and in the key literal."
+  ],
+  "file": "board_key"
+}

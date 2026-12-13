@@ -1,0 +1,21 @@
+{
+  "title": "Who runs first",
+  "concept": "package variables, init and main",
+  "kind": "predict",
+  "summary": "The program has a package variable computed by a function, an `init` and `main`, and each one prints a line. Choose the output.",
+  "hints": [
+    "What has to be ready before any function in the package runs? And does `init` run before or after `main`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "main", "label": "`main`, then `init`, then `config`" },
+      { "id": "init", "label": "`init`, then `config`, then `main`" },
+      { "id": "config", "label": "`config`, then `init`, then `main`" },
+      { "id": "erro", "label": "Doesn't compile: `main` never calls `init`" }
+    ],
+    "answer": "config",
+    "expect": { "output": "config\ninit\nmain: port 8080\n" },
+    "explanation": "First the package initializes its package-level variables, and to do that it calls `load`, which prints `config`. Then the `init` functions run, in the order they appear. Only then does `main` start. Nobody calls `init`: the runtime does, and calling it by hand doesn't even compile."
+  },
+  "file": "init_order"
+}

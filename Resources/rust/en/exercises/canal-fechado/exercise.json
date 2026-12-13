@@ -1,0 +1,35 @@
+{
+  "title": "The last sender",
+  "concept": "queued mpsc messages",
+  "kind": "predict",
+  "summary": "The sender is gone. What do the two reads receive?",
+  "hints": [
+    "Was a message waiting in the channel before `drop`?"
+  ],
+  "file": "closed_channel",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`None None`"
+      },
+      {
+        "id": "1",
+        "label": "`Some(7) Some(7)`"
+      },
+      {
+        "id": "2",
+        "label": "`Some(7) None`"
+      },
+      {
+        "id": "3",
+        "label": "Panics"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "Some(7) None\n"
+    },
+    "explanation": "The first read removes 7 from the queue. Once the queue is empty and all senders are gone, `recv` returns an error and `ok` converts it to `None`."
+  }
+}

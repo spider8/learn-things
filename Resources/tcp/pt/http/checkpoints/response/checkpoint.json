@@ -1,0 +1,23 @@
+{
+  "number": 4,
+  "title": "Resposta",
+  "concept": "linha de status, cabeçalhos e corpo, nessa ordem",
+  "pieces": ["ResponseWriter", "defaultHeaders"],
+  "summary": "Do lado de lá, o servidor responde com o mesmo formato: uma linha de status, os cabeçalhos, uma linha vazia e o corpo. Escreva o `ResponseWriter`, que escreve uma resposta num destino `out` (um `ByteStream`, na rede de bolso) com `out.push(bytes)`, e a função `defaultHeaders`.\n\n`writeStatusLine(code)` escreve `HTTP/1.1 <code> <frase>` e CRLF. As frases são `OK` (200), `Bad Request` (400), `Not Found` (404) e `Internal Server Error` (500). Um código fora dessa lista sai mesmo assim, com a frase vazia: `HTTP/1.1 418 ` e CRLF, com o espaço depois do número.\n\n`writeHeaders(headers)` escreve uma linha `nome: valor` com CRLF para cada par de `headers.entries()`, na ordem, e depois a linha vazia. `writeBody(data)` escreve `data` como está, e pode ser chamado várias vezes.\n\nA ordem é obrigatória: status, cabeçalhos, corpo. Escrever fora dela (cabeçalhos antes do status, corpo antes dos cabeçalhos, status duas vezes) é erro: lance uma exceção, sem escrever nada.\n\n`defaultHeaders(contentLength)` devolve um `Headers` novo com três campos, nesta ordem: `Content-Length` com o número, `Connection: close` e `Content-Type: text/plain`.",
+  "hints": [
+    "Um campo `state` ('status', 'headers', 'body') no `ResponseWriter`: cada método confere o estado esperado antes de escrever e passa para o seguinte depois.",
+    "Uma tabela `{ 200: 'OK', ... }` e `?? ''` dão a frase, inclusive a vazia.",
+    "Junte as linhas dos cabeçalhos numa string e termine com mais um CRLF: é ele que forma a linha vazia."
+  ],
+  "reading": {
+    "title": "Quem fecha marca o fim",
+    "text": "A linha de status é a irmã da linha de pedido: `status-line = HTTP-version SP status-code SP [ reason-phrase ]` (RFC 9112, seção 4). O que importa é o código de três dígitos; a frase é para gente ler, e o cliente deve ignorá-la. Por isso ela pode ser vazia, mas o espaço antes dela não pode faltar.\n\nO primeiro dígito diz a classe: 2xx deu certo, 3xx procure em outro lugar, 4xx o erro é do cliente, 5xx o erro é do servidor. O servidor do curso tem uma rota para cada caso: `/yourproblem` responde 400 e `/myproblem`, 500.\n\nOs três cabeçalhos padrão dizem ao cliente como ler o resto. `Content-Length` conta os bytes do corpo. `Content-Type` diz o que eles são. E `Connection: close` avisa que a conexão acaba depois desta resposta: o servidor fecha o envio, o TCP manda o FIN, e o cliente sabe que não vem mais nada. Sem isso, o HTTP/1.1 mantém a conexão aberta para o próximo pedido, e cada resposta precisa dizer exatamente onde acaba.",
+    "rules": [
+      "Status, cabeçalhos, corpo: nessa ordem, e o status uma vez só.",
+      "Código desconhecido: frase vazia, mas com o espaço.",
+      "Os cabeçalhos terminam numa linha vazia.",
+      "`writeBody` escreve os bytes como estão e pode ser chamado de novo.",
+      "`defaultHeaders`: `Content-Length`, `Connection: close` e `Content-Type: text/plain`."
+    ]
+  }
+}

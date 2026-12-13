@@ -1,0 +1,10 @@
+{
+  "title": "Filtrar qualquer lista",
+  "concept": "uma função genérica com outra função como argumento",
+  "kind": "write",
+  "summary": "Implemente `Filtrar`, que devolve uma slice nova só com os elementos para os quais `manter` devolve `true`, na mesma ordem. Ela precisa funcionar para slices de qualquer tipo: os testes usam números, textos e structs.",
+  "hints": [
+    "A assinatura já tem o parâmetro de tipo: `T any`. Nada no corpo precisa saber qual é o tipo.",
+    "Comece com `var saida []T`, percorra a lista e faça `saida = append(saida, v)` quando `manter(v)` for verdadeiro."
+  ]
+}

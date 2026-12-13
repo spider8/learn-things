@@ -1,0 +1,37 @@
+[
+  {
+    "name": "zsh",
+    "args": [
+      "zsh"
+    ],
+    "stdout": "ana,carla,eva\n"
+  },
+  {
+    "name": "bash",
+    "args": [
+      "bash"
+    ],
+    "stdout": "bruno,davi,fabio\n"
+  },
+  {
+    "name": "sh is neither zsh nor bash",
+    "args": [
+      "sh"
+    ],
+    "stdout": "root\n"
+  },
+  {
+    "name": "false",
+    "args": [
+      "false"
+    ],
+    "stdout": "daemon,backup,www\n"
+  },
+  {
+    "name": "Nobody uses ksh",
+    "args": [
+      "ksh"
+    ],
+    "stdout": ""
+  }
+]

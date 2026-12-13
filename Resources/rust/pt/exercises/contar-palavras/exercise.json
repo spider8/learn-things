@@ -1,0 +1,11 @@
+{
+  "title": "Contar palavras",
+  "concept": "HashMap e entry",
+  "kind": "write",
+  "summary": "Implemente:\n\n- `contar(texto)`: um `HashMap` de cada palavra para quantas vezes ela aparece. As palavras são separadas por espaços, e maiúsculas não contam: `O` e `o` são a mesma palavra, guardada em minúsculas.\n- `vezes(contagem, palavra)`: quantas vezes a palavra apareceu, ou `0` se nunca apareceu. Também sem diferenciar maiúsculas.",
+  "hints": [
+    "`texto.split_whitespace()` percorre as palavras, e `palavra.to_lowercase()` devolve um `String` em minúsculas.",
+    "`*contagem.entry(chave).or_insert(0) += 1;` cria a contagem com zero se ela não existir e soma um.",
+    "Em `vezes`, `get` devolve `Option<&u32>`. `.copied()` transforma em `Option<u32>`, e `.unwrap_or(0)` resolve a falta."
+  ]
+}

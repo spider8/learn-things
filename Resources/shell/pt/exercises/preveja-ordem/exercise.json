@@ -1,0 +1,35 @@
+{
+  "title": "A ordem dos redirecionamentos",
+  "concept": "> arq 2>&1 e 2>&1 > arq",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. A pasta tem `notas.txt`, mas não tem `nada.txt`.",
+  "hints": [
+    "Os redirecionamentos são lidos da esquerda para a direita, e `2>&1` copia o destino que a saída padrão tem naquele momento.",
+    "Cada `>` apaga o arquivo antes de o comando rodar: o `grep` só vê o que o segundo `ls` deixou em `saida.txt`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "dois",
+        "label": "`2`"
+      },
+      {
+        "id": "um",
+        "label": "`1`"
+      },
+      {
+        "id": "erro-e-um",
+        "label": "A mensagem de erro do `ls` e depois `1`"
+      },
+      {
+        "id": "erro-e-dois",
+        "label": "A mensagem de erro do `ls` e depois `2`"
+      }
+    ],
+    "answer": "erro-e-um",
+    "expect": {
+      "stdout": "ls: nada.txt: No such file or directory\n1\n"
+    },
+    "explanation": "O primeiro `ls` grava as duas linhas em `saida.txt`, a do erro e a do arquivo, e não imprime nada. O segundo começa apagando `saida.txt` de novo. Nele, o `2>&1` vem antes do `>`: a saída de erro copia o destino da saída padrão quando ele ainda é a tela, e só depois a saída padrão vai para o arquivo. A mensagem de erro sai na tela, na saída normal, e `saida.txt` fica só com `notas.txt`. O `grep -c .` conta essa linha: `1`."
+  }
+}

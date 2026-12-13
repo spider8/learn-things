@@ -1,0 +1,21 @@
+[
+  {
+    "name": "notas.txt",
+    "args": [],
+    "stdout": "carla 10.0\nana 9.0\nbruno 7.5\neva 6.5\nfabio 6.0\ndavi 5.0\n"
+  },
+  {
+    "name": "Empates em ordem alfabética",
+    "files": {
+      "notas.txt": "davi 6.0 7.0 8.0\nbia 9.0 9.5 8.0\nana 7.0 7.0 8.0\ncaio 5.0 5.0 9.5\n"
+    },
+    "stdout": "caio 9.5\nana 8.0\nbia 8.0\ndavi 8.0\n"
+  },
+  {
+    "name": "Dois dígitos antes do ponto",
+    "files": {
+      "notas.txt": "eva 7.0 7.0 9.5\nlia 8.0 8.0 10.0\nrui 6.0 6.0 4.0\n"
+    },
+    "stdout": "lia 10.0\neva 9.5\nrui 4.0\n"
+  }
+]

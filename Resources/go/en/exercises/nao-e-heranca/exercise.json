@@ -1,0 +1,11 @@
+{
+  "title": "Has a Person, is not a Person",
+  "concept": "embedding is not inheritance",
+  "kind": "fix",
+  "summary": "`Employee` embeds a `Person`, and `Contact` knows how to build the contact line of a `Person`, like `Ana <ana@example.com>`. `Signature` tries to pass the whole employee to `Contact`, and the file doesn't compile.\n\nMake it compile without changing `Contact`.",
+  "hints": [
+    "The compiler says `cannot use e (variable of struct type Employee) as Person value`. The fields of `Person` are promoted to `Employee`, but it is still a different type.",
+    "The `Person` is inside the employee, in a field named after the type: pass `e.Person` to `Contact`."
+  ],
+  "file": "has_a_person"
+}

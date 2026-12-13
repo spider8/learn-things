@@ -1,0 +1,1425 @@
+{
+ "c32:title": {
+  "src": "ea16cefcae52",
+  "en": "The analytical world (OLAP)"
+ },
+ "c32:lede": {
+  "src": "9745b9fcd0d2",
+  "en": "The same SQL works for recording an order and for analyzing a year of sales, but the two jobs call for different models, layouts and engines. This chapter builds a star schema from the loja database, runs the analyses every team asks for (subtotals, time series, cohorts, funnels, RFM), shows sampling and approximate counting, and compares PostgreSQL with DuckDB, ClickHouse and the cloud warehouses."
+ },
+ "c32-1:title": {
+  "src": "4cc870ebf999",
+  "en": "OLTP and OLAP: two workloads, two designs"
+ },
+ "c32-1/0:html": {
+  "src": "b5c637342db3",
+  "en": "<p>The “loja” database was designed for <em>OLTP</em> (<em>online transaction processing</em>): many small, concurrent transactions, each reading or writing a few rows by key (“create order 241”, “decrease the stock of product 7”, “show customer 12's orders”). <em>OLAP</em> (<em>online analytical processing</em>) is the opposite: few queries, each scanning millions of rows to aggregate a handful of columns (“revenue by category and quarter over the last three years”).</p>"
+ },
+ "c32-1/1:head/1": {
+  "src": "751cc96735bf",
+  "en": "OLTP"
+ },
+ "c32-1/1:head/2": {
+  "src": "a08513f8d6a0",
+  "en": "OLAP"
+ },
+ "c32-1/1:rows/0/0": {
+  "src": "9cba2041bb2e",
+  "en": "Typical query"
+ },
+ "c32-1/1:rows/0/1": {
+  "src": "70534fd92291",
+  "en": "a point or small range, by key"
+ },
+ "c32-1/1:rows/0/2": {
+  "src": "3c8f08640701",
+  "en": "scanning and aggregating a large part of the table"
+ },
+ "c32-1/1:rows/1/0": {
+  "src": "b8e972de4e90",
+  "en": "Writes"
+ },
+ "c32-1/1:rows/1/1": {
+  "src": "ef2d27174d47",
+  "en": "INSERT/UPDATE of a few rows, concurrent"
+ },
+ "c32-1/1:rows/1/2": {
+  "src": "146800716812",
+  "en": "batch loads (append), rarely UPDATE"
+ },
+ "c32-1/1:rows/2/0": {
+  "src": "5fd7cb5328c8",
+  "en": "Columns read"
+ },
+ "c32-1/1:rows/2/1": {
+  "src": "4edbbbd1ce6f",
+  "en": "almost all, from few rows"
+ },
+ "c32-1/1:rows/2/2": {
+  "src": "9a3f3fb69a0a",
+  "en": "few, from many rows"
+ },
+ "c32-1/1:rows/3/0": {
+  "src": "b3a01bef14b4",
+  "en": "Model"
+ },
+ "c32-1/1:rows/3/1": {
+  "src": "ce9e58575165",
+  "en": "normalized (3NF): each fact in one place only"
+ },
+ "c32-1/1:rows/3/2": {
+  "src": "fbcfe944d34a",
+  "en": "dimensional: narrow facts and wide, denormalized dimensions"
+ },
+ "c32-1/1:rows/4/0": {
+  "src": "fbc1081f4f7d",
+  "en": "Ideal storage"
+ },
+ "c32-1/1:rows/4/1": {
+  "src": "9849047bfabe",
+  "en": "row-based (heap, B-tree)"
+ },
+ "c32-1/1:rows/4/2": {
+  "src": "26393b9d4fc2",
+  "en": "columnar, compressed, vectorized execution"
+ },
+ "c32-1/1:rows/5/0": {
+  "src": "f522d889295c",
+  "en": "Bottleneck"
+ },
+ "c32-1/1:rows/5/1": {
+  "src": "499a2533b606",
+  "en": "latency, locks, random I/O"
+ },
+ "c32-1/1:rows/5/2": {
+  "src": "1677ab996c9e",
+  "en": "read bandwidth, CPU per row"
+ },
+ "c32-1/1:rows/6/0": {
+  "src": "bd2244598ac4",
+  "en": "Examples"
+ },
+ "c32-1/1:rows/6/1": {
+  "src": "d755c89b5d5c",
+  "en": "PostgreSQL, MySQL, SQL Server"
+ },
+ "c32-1/1:rows/6/2": {
+  "src": "66c1dee157a1",
+  "en": "DuckDB, ClickHouse, BigQuery, Snowflake, Redshift"
+ },
+ "c32-1/2:html": {
+  "src": "af4b5a5340cd",
+  "en": "<p>The physical reason for the split is the layout. A row-oriented database keeps all the columns of a row together on the page. To sum one column, it reads whole pages, with every column you did not ask for. A columnar database stores each column separately, in compressed blocks: summing <code>receita</code> reads only the bytes of <code>receita</code>.</p>"
+ },
+ "c32-1/3:label": {
+  "src": "0edf274dff95",
+  "en": "Row storage versus column storage"
+ },
+ "c32-1/3:caption": {
+  "src": "bc04dd5623c2",
+  "en": "The same data in two layouts. For OLTP, reading a whole row at once is what you want; for OLAP, it is waste."
+ },
+ "c32-1/3:svg/0": {
+  "src": "6f319702ee7c",
+  "en": "By row (PostgreSQL heap): the page holds whole rows"
+ },
+ "c32-1/3:svg/1": {
+  "src": "895b63ae7d15",
+  "en": "id | sessao | cliente | ts | tipo | produto"
+ },
+ "c32-1/3:svg/2": {
+  "src": "895b63ae7d15",
+  "en": "id | sessao | cliente | ts | tipo | produto"
+ },
+ "c32-1/3:svg/3": {
+  "src": "895b63ae7d15",
+  "en": "id | sessao | cliente | ts | tipo | produto"
+ },
+ "c32-1/3:svg/4": {
+  "src": "64dc3e26208a",
+  "en": "avg(produto) reads all six columns of every row"
+ },
+ "c32-1/3:svg/5": {
+  "src": "d34836769b16",
+  "en": "By column (DuckDB, ClickHouse): one file per column"
+ },
+ "c32-1/3:svg/6": {
+  "src": "87ea5dfc8b8e",
+  "en": "id"
+ },
+ "c32-1/3:svg/7": {
+  "src": "86cf8dc1fdb2",
+  "en": "sess"
+ },
+ "c32-1/3:svg/8": {
+  "src": "2bd8e9c9c868",
+  "en": "cli"
+ },
+ "c32-1/3:svg/9": {
+  "src": "4402abb98f95",
+  "en": "ts"
+ },
+ "c32-1/3:svg/10": {
+  "src": "db78ff0a8439",
+  "en": "tipo"
+ },
+ "c32-1/3:svg/11": {
+  "src": "ccc1b42dd1f1",
+  "en": "produto"
+ },
+ "c32-1/3:svg/12": {
+  "src": "b8886030bb66",
+  "en": "avg(produto) reads one compressed block"
+ },
+ "c32-1/3:svg/13": {
+  "src": "7c4e8e0bcfcc",
+  "en": "Columns hold values of one type with lots of repetition: dictionary, RLE and delta compress them 5 to 20 times."
+ },
+ "c32-1/3:svg/14": {
+  "src": "cce1c2bbeac7",
+  "en": "Add vectorized execution (batches of thousands of values per call) and the gain is one to two orders of magnitude."
+ },
+ "c32-1/4:html": {
+  "src": "d0633b61d28a",
+  "en": "<p>This chapter's setup created a clicks table, <code>eventos</code>, with 77,000 rows. See how much PostgreSQL reads to compute the average of a single column:</p>"
+ },
+ "c32-1/5:title": {
+  "src": "3e829266e49b",
+  "en": "One column, the whole table"
+ },
+ "c32-1/6:html": {
+  "src": "f7c706707bbb",
+  "en": "<p>Look at <code>Buffers: shared hit=…</code>: the number of pages read is the number of pages in the table. The <code>produto_id</code> column takes 4 bytes per row, but each row is around 60 bytes with its header (23 bytes of <em>tuple header</em> plus alignment), so we read more than ten times what is needed. In a columnar database, the same query would read only the column, compressed. This is not a PostgreSQL defect: it is the right choice for the workload it was designed for.</p>"
+ },
+ "c32-1/7:title": {
+  "src": "3dfe8c973c8d",
+  "en": "How much each row weighs"
+ },
+ "c32-1/8:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c32-1/8:question": {
+  "src": "bd322cb57676",
+  "en": "Why is a columnar database usually <em>worse</em> than PostgreSQL for <code>SELECT * FROM pedidos WHERE id = 42</code>?"
+ },
+ "c32-1/8:why": {
+  "src": "c7ec9c8314b2",
+  "en": "<p>In a columnar layout, row 42 is spread across N files, in compressed blocks of thousands of values. Fetching one whole row costs N reads and N decompressions. ClickHouse's primary index and DuckDB's zonemaps are sparse (one entry or one min/max per block), built to skip blocks, not to find a row. It is the same argument as <code>avg(produto_id)</code> in PostgreSQL, in reverse.</p>"
+ },
+ "c32-1/8:options/0": {
+  "src": "d3dc3c8eefcb",
+  "en": "Because columnar databases do not support indexes."
+ },
+ "c32-1/8:options/1": {
+  "src": "5275dc819d1f",
+  "en": "Because rebuilding a row requires reading and decompressing one block from each column, and the blocks are large (thousands of rows)."
+ },
+ "c32-1/8:options/2": {
+  "src": "f0e5500c4e71",
+  "en": "Because columnar databases do not support the integer type."
+ },
+ "c32-1/8:options/3": {
+  "src": "51ab34d11311",
+  "en": "Because the result comes back transposed, one column per row."
+ },
+ "c32-2:title": {
+  "src": "8997ee43ea84",
+  "en": "Dimensional modeling: the loja star schema"
+ },
+ "c32-2/0:html": {
+  "src": "031991f237ae",
+  "en": "<p>Dimensional modeling (Ralph Kimball, <em>The Data Warehouse Toolkit</em>) organizes analytical data into two kinds of tables:</p>"
+ },
+ "c32-2/1:html": {
+  "src": "38ac9e34d66d",
+  "en": "<ul>\n  <li><strong>Facts</strong>: measurements of a business process, one row per event at the chosen <em>grain</em>. Columns: keys to the dimensions and numeric metrics (quantity, revenue, discount). Narrow, huge tables.</li>\n  <li><strong>Dimensions</strong>: the context of the facts (who, what, when, where), with many descriptive, denormalized attributes to filter and group by. Wide, small tables.</li>\n</ul>"
+ },
+ "c32-2/2:html": {
+  "src": "792b9f03d159",
+  "en": "<p>The resulting design, with the fact in the center and the dimensions around it, is the <strong>star schema</strong>. The first decision, and the most important one, is the <strong>grain</strong>: what one row of the fact represents. Here we chose <em>one non-canceled order item</em>, the finest grain available. A fine grain lets you answer questions you do not yet know you will ask; aggregates can be computed later.</p>"
+ },
+ "c32-2/3:label": {
+  "src": "09d4366c66d0",
+  "en": "The loja star schema"
+ },
+ "c32-2/3:caption": {
+  "src": "d97ece024944",
+  "en": "The star schema built in the setup from the “loja” database. <code>fato_estoque_mensal</code> is a second fact, from another process (inventory), that shares the product dimension."
+ },
+ "c32-2/3:svg/0": {
+  "src": "e51397179789",
+  "en": "fato_vendas"
+ },
+ "c32-2/3:svg/1": {
+  "src": "4a8f70a05ef9",
+  "en": "data_key, produto_key, cliente_key"
+ },
+ "c32-2/3:svg/2": {
+  "src": "fa904d7a799e",
+  "en": "pedido_id, status, metodo_pagamento"
+ },
+ "c32-2/3:svg/3": {
+  "src": "a16631bf855c",
+  "en": "quantidade, preco_unitario"
+ },
+ "c32-2/3:svg/4": {
+  "src": "fc5da3556499",
+  "en": "receita, desconto"
+ },
+ "c32-2/3:svg/5": {
+  "src": "c2d1118c4c95",
+  "en": "dim_data"
+ },
+ "c32-2/3:svg/6": {
+  "src": "a39f551737c8",
+  "en": "year, quarter, month, weekday,"
+ },
+ "c32-2/3:svg/7": {
+  "src": "404831764e21",
+  "en": "weekend, holiday…"
+ },
+ "c32-2/3:svg/8": {
+  "src": "0166d8727d49",
+  "en": "dim_produto"
+ },
+ "c32-2/3:svg/9": {
+  "src": "41f00dfab530",
+  "en": "nome, categoria, categoria_raiz,"
+ },
+ "c32-2/3:svg/10": {
+  "src": "09038b3696a4",
+  "en": "marca, faixa_preco, preco_lista"
+ },
+ "c32-2/3:svg/11": {
+  "src": "3003efb76907",
+  "en": "dim_cliente (SCD 2)"
+ },
+ "c32-2/3:svg/12": {
+  "src": "9fc8403a226c",
+  "en": "nome, cidade, uf, regiao,"
+ },
+ "c32-2/3:svg/13": {
+  "src": "2fa1d91b5e13",
+  "en": "valid_from, valid_to, atual"
+ },
+ "c32-2/3:svg/14": {
+  "src": "a282b50fdf1f",
+  "en": "fato_estoque_mensal"
+ },
+ "c32-2/3:svg/15": {
+  "src": "96d23224ff1c",
+  "en": "snapshot: month, produto_key,"
+ },
+ "c32-2/3:svg/16": {
+  "src": "c6f9a2eefd6c",
+  "en": "qtd_estoque, valor_estoque"
+ },
+ "c32-2/4:html": {
+  "src": "ee17beffd8c6",
+  "en": "<p>Three design choices show up in the setup, and they are typical:</p>"
+ },
+ "c32-2/5:html": {
+  "src": "dd516fce2a39",
+  "en": "<ul>\n  <li><strong><em>Surrogate keys</em></strong>: <code>produto_key</code>, <code>cliente_key</code>. The fact does not point to the source system's <code>id</code>, but to a warehouse key. That is what makes it possible to have several versions of the same customer (we will see this under SCD) and to integrate sources with conflicting ids.</li>\n  <li><strong>A materialized date dimension</strong>: one row per day, generated with <code>generate_series</code>, with calendar attributes ready to use (month name, weekday, weekend, holiday). Holidays cannot be computed with <code>extract</code>; they live in the table. The <code>data_key</code> key in <code>AAAAMMDD</code> format is readable and sortable.</li>\n  <li><strong>Denormalization</strong>: <code>dim_produto</code> carries <code>categoria</code> and <code>categoria_raiz</code> already resolved (the root was computed with a recursive CTE over <code>categorias</code>). Nobody needs to walk the hierarchy at query time.</li>\n</ul>"
+ },
+ "c32-2/6:title": {
+  "src": "fac89c686758",
+  "en": "The date dimension"
+ },
+ "c32-2/7:title": {
+  "src": "199d31943d8f",
+  "en": "A typical star schema query"
+ },
+ "c32-2/8:html": {
+  "src": "25ee39b0c701",
+  "en": "<p>The shape is always the same: the fact in the <code>FROM</code>, one join per dimension used, filters and groupings on dimension attributes, aggregations over the fact's metrics. That regularity is what lets BI tools (Metabase, Superset, Power BI, Looker) generate SQL from clicks. Compare with the same question in the normalized model:</p>"
+ },
+ "c32-2/9:title": {
+  "src": "5284d30e9ba1",
+  "en": "The same question in the OLTP model"
+ },
+ "c32-2/10:html": {
+  "src": "10e90336733a",
+  "en": "<p>The result is the same, but the rule “a canceled item is not a sale”, the hierarchy navigation and the revenue calculation are baked into the query, and every analyst will rewrite them (with variations). In the star schema, those rules were applied once, at load time.</p>"
+ },
+ "c32-2/11:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c32-2/11:title": {
+  "src": "2181a6a76886",
+  "en": "Revenue by root category and brand"
+ },
+ "c32-2/11:task": {
+  "src": "61f70fa1f9e5",
+  "en": "<p>Using <code>fato_vendas</code> and <code>dim_produto</code>, show total revenue by <code>categoria_raiz</code> and <code>marca</code>, only for products that have a brand. Columns: <code>categoria_raiz</code>, <code>marca</code>, <code>receita</code>.</p>"
+ },
+ "c32-2/11/x0:html": {
+  "src": "0ee6939a95b2",
+  "en": "<p>One join per dimension, filtering and grouping on dimension attributes, a sum of the metric. Notice that <code>marca</code> came from the <code>jsonb</code> in <code>produtos</code> and was “flattened” at load time: the analyst does not need to know it lived in a JSON document. That flattening is one of the jobs of ETL.</p>"
+ },
+ "c32-2/12:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c32-2/12:title": {
+  "src": "41126f3b32f4",
+  "en": "Weekday, weekend or holiday"
+ },
+ "c32-2/12:task": {
+  "src": "39c0da8f1799",
+  "en": "<p>Classify each sale by type of day: <code>'feriado'</code> if the date has a holiday, otherwise <code>'fim de semana'</code> if it is a Saturday or Sunday, otherwise <code>'dia útil'</code>. Show, by type of day, the number of <strong>distinct days</strong> with sales, the total revenue and the average revenue per day with sales (rounded to 2 decimal places). Columns: <code>tipo_dia</code>, <code>dias</code>, <code>receita</code>, <code>receita_por_dia</code>.</p>"
+ },
+ "c32-2/12:hints/0": {
+  "src": "4a3f1ce12968",
+  "en": "<code>CASE WHEN d.feriado IS NOT NULL THEN … WHEN d.fim_de_semana THEN … ELSE … END</code>; the order of the branches matters."
+ },
+ "c32-2/12:hints/1": {
+  "src": "693ea65b9bf3",
+  "en": "<code>count(DISTINCT d.data)</code> for the days."
+ },
+ "c32-2/12/x0:html": {
+  "src": "66a8c347bebe",
+  "en": "<p>Without the date dimension, “holiday” would require a separate table and an extra join in every query. The average per day <em>with sales</em> differs from the average per calendar day: for the latter, you would start from <code>dim_data</code> with a <code>LEFT JOIN</code> to the fact, also counting the days without sales. That is one of the reasons the date dimension holds every day, not just the ones that appear in the fact.</p>"
+ },
+ "c32-3:title": {
+  "src": "e2b7f7ec736a",
+  "en": "Fact types, degenerate dimensions and snowflake"
+ },
+ "c32-3/0:text": {
+  "src": "1bf0f6b12041",
+  "en": "Additive, semi-additive, non-additive"
+ },
+ "c32-3/1:html": {
+  "src": "97f94958c896",
+  "en": "<p>Not every metric can be summed in every direction. Kimball's classification:</p>"
+ },
+ "c32-3/2:html": {
+  "src": "fd8bb73a42b0",
+  "en": "<ul>\n  <li><strong>Additive</strong>: sums across all dimensions. <code>receita</code>, <code>quantidade</code>, <code>desconto</code>.</li>\n  <li><strong>Semi-additive</strong>: sums across some dimensions but not others. Balances and inventory sum across products (the store's total inventory in a month), but not over time: January's inventory plus February's inventory means nothing. Over time, use the last value, the average or the maximum.</li>\n  <li><strong>Non-additive</strong>: never sums. Unit price, percentages, averages, ratios. It has to be recomputed from additive components.</li>\n</ul>"
+ },
+ "c32-3/3:title": {
+  "src": "8089c21dd1e0",
+  "en": "Inventory: sum across products yes, across months no"
+ },
+ "c32-3/3:sql": {
+  "src": "fc24bb5aa44f",
+  "en": "SELECT mes, sum(qtd_estoque) AS unidades, sum(valor_estoque) AS valor\nFROM fato_estoque_mensal\nGROUP BY mes\nORDER BY mes;\n\n-- Wrong: \"inventory for the year\" by summing the 12 snapshots\nSELECT sum(qtd_estoque) AS soma_sem_sentido FROM fato_estoque_mensal;\n\n-- Right: the period's last snapshot, or the average of the snapshots\nSELECT (SELECT sum(qtd_estoque) FROM fato_estoque_mensal WHERE mes = '2025-12-01') AS estoque_fim_do_ano,\n       (SELECT round(avg(t), 1) FROM (SELECT sum(qtd_estoque) AS t FROM fato_estoque_mensal GROUP BY mes) x) AS estoque_medio;"
+ },
+ "c32-3/4:html": {
+  "src": "09ff165902fd",
+  "en": "<p><code>fato_estoque_mensal</code> is a <em>periodic snapshot</em>: one row per product per month, with a picture of the inventory at the end of the month (the setup rebuilt that picture from the later sales). It is a different pattern from the transactional fact (<code>fato_vendas</code>, one row per event) and lives alongside it, sharing <code>dim_produto</code>.</p>"
+ },
+ "c32-3/5:title": {
+  "src": "3d445513a2a1",
+  "en": "Non-additive: average of ratios versus ratio of sums"
+ },
+ "c32-3/6:html": {
+  "src": "2e05298cd218",
+  "en": "<p>The columns differ for most brands (Leaf has a single product, so they match) because averaging percentages gives the same weight to a 59.90 item and a 10,999 one. The brand's discount percentage is the ratio of the sums. The rule of thumb: store the additive components in the fact (discount and gross amount), never the finished ratio, and compute the ratio after aggregating.</p>"
+ },
+ "c32-3/7:text": {
+  "src": "88976741948a",
+  "en": "Degenerate dimensions"
+ },
+ "c32-3/8:html": {
+  "src": "48ef950532b7",
+  "en": "<p><code>pedido_id</code> is in the fact without a dimension table: there are no “order” attributes that are not already in other dimensions (customer, date) or in the fact itself. It is a <strong>degenerate dimension</strong>. It is used to group items of the same order, count orders and compute the average ticket. <code>status</code> and <code>metodo_pagamento</code> are also in the fact as low-cardinality attributes; when there are many of these, Kimball suggests a <em>junk dimension</em> holding the combinations.</p>"
+ },
+ "c32-3/9:title": {
+  "src": "fbdd5014ad59",
+  "en": "Counting orders from items"
+ },
+ "c32-3/10:html": {
+  "src": "de990ecd8c65",
+  "en": "<p>Counting fact rows counts <em>items</em>, not orders. This grain mistake is the most common one in reports: someone totals “orders” with <code>count(*)</code> on an item-level fact, or sums shipping (which is per order) on an item-level fact and multiplies the shipping by the number of items.</p>"
+ },
+ "c32-3/11:text": {
+  "src": "fda76b0bcc1e",
+  "en": "Snowflake"
+ },
+ "c32-3/12:html": {
+  "src": "5c56b5a7704f",
+  "en": "<p>In a <strong>snowflake schema</strong>, the dimensions are normalized: <code>dim_produto</code> would point to <code>dim_categoria</code>, which would point to the parent category. It saves space (irrelevant in a dimension of thousands of rows) and costs an extra join in every query. Kimball recommends star; snowflake shows up when dimensions are huge or when the warehouse is generated automatically from the normalized model.</p>"
+ },
+ "c32-3/13:title": {
+  "src": "dc8d7a8f15c1",
+  "en": "The same query in snowflake"
+ },
+ "c32-3/14:html": {
+  "src": "3c27de92b257",
+  "en": "<p>The chained joins assume a maximum depth of 3, which holds for this hierarchy and stops holding the day someone creates one more subcategory. That is the strongest argument for denormalizing at load time.</p>"
+ },
+ "c32-3/15:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c32-3/15:title": {
+  "src": "9bbf95105b3e",
+  "en": "End-of-quarter inventory"
+ },
+ "c32-3/15:task": {
+  "src": "26a20b2342ce",
+  "en": "<p>Show, for each <code>categoria_raiz</code>, the total inventory value at the end of each quarter of 2025 (the snapshot for March, June, September and December). Columns: <code>categoria_raiz</code>, <code>mes</code>, <code>valor</code>.</p>"
+ },
+ "c32-3/15:hints/0": {
+  "src": "ab987167bbe4",
+  "en": "The end-of-quarter snapshot is the one whose <code>mes</code> satisfies <code>extract(month FROM mes) IN (3, 6, 9, 12)</code>."
+ },
+ "c32-3/15/x0:html": {
+  "src": "9632c51d88a0",
+  "en": "<p>Summing across products within a month is legitimate; what you do not do is sum the three months of the quarter. An alternative that does not hard-code the months is to pick the last snapshot of each quarter: <code>DISTINCT ON (categoria_raiz, date_trunc('quarter', mes)) … ORDER BY …, mes DESC</code> over the result aggregated by month.</p>"
+ },
+ "c32-3/16:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c32-3/16:title": {
+  "src": "765ac000aa2f",
+  "en": "Average ticket by payment method"
+ },
+ "c32-3/16:task": {
+  "src": "f8941f6ea119",
+  "en": "<p>Compute, by <code>metodo_pagamento</code> (pending orders have no payment: show them as <code>'sem pagamento'</code>), the number of orders, the revenue and the average ticket per order rounded to 2 decimal places. Columns: <code>metodo</code>, <code>pedidos</code>, <code>receita</code>, <code>ticket_medio</code>.</p>"
+ },
+ "c32-3/16:hints/0": {
+  "src": "d5cd480c785c",
+  "en": "The degenerate dimension <code>pedido_id</code> takes care of counting orders."
+ },
+ "c32-3/16/x0:html": {
+  "src": "27ea430dd3b4",
+  "en": "<p><code>round(avg(receita), 2)</code> would give the average revenue per <em>item</em>, which is a different metric. In dimensional modeling, the place for “sem pagamento” is the dimension (a special “not applicable” row with a fixed key, instead of <code>NULL</code> in the fact), precisely so that filters and groupings do not need <code>coalesce</code> everywhere.</p>",
+  "allow": "portuguese"
+ },
+ "c32-3/17:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c32-3/17:title": {
+  "src": "17d9ed152046",
+  "en": "Effective discount by price band"
+ },
+ "c32-3/17:task": {
+  "src": "b022dc18acd9",
+  "en": "<p>For each <code>faixa_preco</code> of <code>dim_produto</code>, show the effective discount as a percentage of list value (sum of discounts divided by the sum of list value, list value being <code>receita + desconto</code>), rounded to 2 decimal places, and the average unit price <strong>weighted by quantity</strong>, rounded to 2 decimal places. Columns: <code>faixa_preco</code>, <code>desconto_pct</code>, <code>preco_medio</code>.</p>"
+ },
+ "c32-3/17:hints/0": {
+  "src": "5eff7da8bdc4",
+  "en": "Weighted by quantity: <code>sum(receita) / sum(quantidade)</code>, not <code>avg(preco_unitario)</code>."
+ },
+ "c32-3/17/x0:html": {
+  "src": "4bb490d57135",
+  "en": "<p>Both metrics are non-additive and were rebuilt from additive components. <code>avg(preco_unitario)</code> would weigh an item with 1 unit the same as one with 3. BI tools call this a “calculated measure” and need to know the formula; if the fact stored a ready-made <code>desconto_pct</code>, every aggregation would be wrong.</p>"
+ },
+ "c32-4:title": {
+  "src": "ca2f30fbd7b0",
+  "en": "Slowly changing dimensions"
+ },
+ "c32-4/0:html": {
+  "src": "8fdabf037b30",
+  "en": "<p>Customers move to another city. Products change category. When a dimension attribute changes, what happens to the old facts? The <em>slowly changing dimension</em> (SCD) techniques answer that:</p>"
+ },
+ "c32-4/1:html": {
+  "src": "55678ca343bb",
+  "en": "<ul>\n  <li><strong>Type 0</strong>: never changes (date of birth, signup date).</li>\n  <li><strong>Type 1</strong>: overwrite. Simple, and it rewrites history: the March sale now counts toward the new city.</li>\n  <li><strong>Type 2</strong>: creates a new row (a new surrogate key) with a validity period. The old facts keep pointing to the old version. History is preserved.</li>\n  <li><strong>Type 3</strong>: a “previous value” column. It keeps only one change; rare.</li>\n</ul>"
+ },
+ "c32-4/2:html": {
+  "src": "dd66fe2822e9",
+  "en": "<p>In the setup, <code>dim_cliente</code> is type 2. Three customers changed address in 2025:</p>"
+ },
+ "c32-4/3:title": {
+  "src": "c92c63dac629",
+  "en": "The versions of a customer"
+ },
+ "c32-4/4:html": {
+  "src": "3fdd3e384f7d",
+  "en": "<p>Conventions that show up here: the current version's <code>valid_to</code> is an “infinite” date (<code>9999-12-31</code>) instead of <code>NULL</code>, so that <code>BETWEEN</code> works without special cases; <code>atual</code> is redundant with <code>valid_to</code>, but makes the “current version” filter trivial and indexable. PostgreSQL would offer more precise alternatives (a <code>daterange</code> with an exclusion constraint preventing overlapping versions, as in the constraints chapter), but the two-date format is the one every ETL process and every tool understands.</p>"
+ },
+ "c32-4/5:html": {
+  "src": "045c98c14135",
+  "en": "<p>When the fact was loaded, each sale got the <code>cliente_key</code> of the version valid on the order date. That is why the fact “remembers” where the customer lived:</p>"
+ },
+ "c32-4/6:title": {
+  "src": "725e2c4edd88",
+  "en": "Revenue by state (UF) at the time of sale versus current state"
+ },
+ "c32-4/6:sql": {
+  "src": "aa2f8b3ce615",
+  "en": "-- History: the version linked to the fact\nSELECT c.cliente_id, c.uf AS uf_na_venda, sum(f.receita) AS receita\nFROM fato_vendas f\nJOIN dim_cliente c ON c.cliente_key = f.cliente_key\nWHERE c.cliente_id IN (4, 12)\nGROUP BY c.cliente_id, c.uf\nORDER BY c.cliente_id, c.uf;\n\n-- \"As it is today\" view (type 1 over type 2 data): swap the version for the current one\nSELECT atual.cliente_id, atual.uf AS uf_atual, sum(f.receita) AS receita\nFROM fato_vendas f\nJOIN dim_cliente v     ON v.cliente_key = f.cliente_key\nJOIN dim_cliente atual ON atual.cliente_id = v.cliente_id AND atual.atual\nWHERE v.cliente_id IN (4, 12)\nGROUP BY atual.cliente_id, atual.uf\nORDER BY atual.cliente_id;"
+ },
+ "c32-4/7:html": {
+  "src": "4bc3c38ea1e0",
+  "en": "<p>With type 2, both questions have an answer: “how much did we sell to customers in MG in 2025?” (historical) and “how much did the customers who live in SP today buy in 2025?” (current). With type 1, only the second.</p>"
+ },
+ "c32-4/8:text": {
+  "src": "16839f727729",
+  "en": "Querying “as of the fact date” without a surrogate key"
+ },
+ "c32-4/9:html": {
+  "src": "b14498cabaf0",
+  "en": "<p>When the fact stores the natural id (common in data lakes and event tables), the right version is found with a join on the validity interval:</p>"
+ },
+ "c32-4/10:title": {
+  "src": "33ac832fc23d",
+  "en": "Join on validity"
+ },
+ "c32-4/11:html": {
+  "src": "89852436dc05",
+  "en": "<p>It is the same join the fact load did. Notice the change of city starting May 15.</p>"
+ },
+ "c32-4/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c32-4/12:title": {
+  "src": "9e149ab62a65",
+  "en": "Overlaps and gaps in validity"
+ },
+ "c32-4/12/0:html": {
+  "src": "d69e3698818d",
+  "en": "<p>An ETL job that runs twice, or that closes a version with the wrong date, creates two valid versions on the same day (the join duplicates the sale) or none (the join loses the sale). Test the dimension: for each <code>cliente_id</code>, ordered by <code>valid_from</code>, a version's <code>valid_from</code> must be exactly the previous version's <code>valid_to</code> plus one day, and only one row may have <code>atual</code>. A partial unique index <code>ON dim_cliente (cliente_id) WHERE atual</code> enforces the second rule.</p>"
+ },
+ "c32-4/13:title": {
+  "src": "cce425e9c1a0",
+  "en": "SCD integrity test"
+ },
+ "c32-4/14:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c32-4/14:title": {
+  "src": "11ca8ac6f8ae",
+  "en": "City at the time of sale"
+ },
+ "c32-4/14:task": {
+  "src": "2da3d913f062",
+  "en": "<p>For customer 1, show revenue by <strong>city at the time of sale</strong> and by quarter. Columns: <code>cidade</code>, <code>trimestre</code>, <code>receita</code>.</p>"
+ },
+ "c32-4/14:hints/0": {
+  "src": "0971eae27382",
+  "en": "Use the fact's <code>cliente_key</code> (it already points to the right version) and join with <code>dim_data</code> for the quarter."
+ },
+ "c32-4/14/x0:html": {
+  "src": "3feb4e945bb6",
+  "en": "<p>The filter is on <code>cliente_id</code> (the natural id), not on <code>cliente_key</code>: customer 1 has two keys. That is the most common mistake with type 2 SCDs, filtering by the current version's surrogate key and losing the history. Since the move happened on July 1, the second-quarter sales show up under Santos and those from the third quarter on under São Paulo. If the move had fallen in the middle of a quarter, that quarter would show up under both cities.</p>",
+  "allow": "portuguese"
+ },
+ "c32-4/15:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c32-4/15:title": {
+  "src": "8d5b13adf51b",
+  "en": "Apply a type 2 change"
+ },
+ "c32-4/15:task": {
+  "src": "23b6c8f92d70",
+  "en": "<p>Customer 7 (Gabriela Costa, Salvador/BA) moved to Recife/PE on <code>2025-10-01</code>. Apply the change as a type 2 SCD in <code>dim_cliente</code>: close the current version (valid until the previous day, <code>atual = false</code>) and insert the new version with <code>cliente_key = 100</code>, region <code>'Nordeste'</code>, valid from <code>2025-10-01</code> until <code>9999-12-31</code>, <code>atual = true</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c32-4/15:hints/0": {
+  "src": "831ab6513280",
+  "en": "Two statements: an <code>UPDATE … WHERE cliente_id = 7 AND atual</code> and an <code>INSERT</code>. The order matters if there is a partial unique index on <code>atual</code>."
+ },
+ "c32-4/15/x0:html": {
+  "src": "fb1c7d3d764c",
+  "en": "<p>In production, this is done in batch: compare the source state with the current versions, close the ones that changed and insert the new ones, in one transaction. Notice that customer 7's facts from October to December do <em>not</em> change: they were loaded pointing to the old key. If the change arrives late (the customer told you in December that they moved in October), you have to decide whether to reload those facts with the new key. In dbt, this pattern is the <code>snapshot</code> with <code>strategy: check</code> or <code>timestamp</code>.</p>"
+ },
+ "c32-5:title": {
+  "src": "c835fb14fe93",
+  "en": "ROLLUP, CUBE and GROUPING SETS"
+ },
+ "c32-5/0:html": {
+  "src": "01dd9f973c20",
+  "en": "<p>Analytical reports almost always want subtotals. <code>GROUPING SETS</code> computes several <code>GROUP BY</code>s in a single pass; <code>ROLLUP</code> and <code>CUBE</code> are shortcuts for common sets:</p>"
+ },
+ "c32-5/1:html": {
+  "src": "3a42b304e3f6",
+  "en": "<ul>\n  <li><code>ROLLUP (a, b, c)</code> = <code>GROUPING SETS ((a, b, c), (a, b), (a), ())</code>: a hierarchy of subtotals and a grand total.</li>\n  <li><code>CUBE (a, b)</code> = <code>GROUPING SETS ((a, b), (a), (b), ())</code>: every combination.</li>\n</ul>"
+ },
+ "c32-5/2:title": {
+  "src": "19dce071ed5d",
+  "en": "ROLLUP: subtotals by root category and grand total"
+ },
+ "c32-5/3:html": {
+  "src": "245030a6d777",
+  "en": "<p>Subtotal rows have <code>NULL</code> in the “rolled-up” columns. <code>grouping(a, b)</code> returns a bit mask: a bit is set when the column is not part of that row's grouping (0 = detail, 1 = root subtotal, 3 = grand total). It is the only reliable way to tell a subtotal apart from a group whose value really is <code>NULL</code>.</p>"
+ },
+ "c32-5/4:title": {
+  "src": "e94ad7f1200e",
+  "en": "A real NULL versus a subtotal NULL"
+ },
+ "c32-5/5:title": {
+  "src": "b33a46f972d5",
+  "en": "CUBE: every combination"
+ },
+ "c32-5/6:title": {
+  "src": "556e9adeb6ec",
+  "en": "GROUPING SETS: independent slices in one pass"
+ },
+ "c32-5/7:html": {
+  "src": "b3fe754a0713",
+  "en": "<p>The plan shows a single <code>HashAggregate</code> with two <code>Hash Key</code> lines (one per set) over a single join: the fact is read once for all the slices. With sets that need sorting, the node becomes <code>GroupAggregate</code> or <code>MixedAggregate</code>, with the same idea. With a <code>UNION ALL</code> of two <code>GROUP BY</code>s, it would be read twice.</p>"
+ },
+ "c32-5/8:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c32-5/8:title": {
+  "src": "7090eaa0732b",
+  "en": "Revenue by quarter and month, with subtotals"
+ },
+ "c32-5/8:task": {
+  "src": "516ea7c29989",
+  "en": "<p>Use <code>ROLLUP</code> to show revenue by <code>trimestre</code> and <code>mes</code> (from <code>dim_data</code>), with a subtotal per quarter and a total for the year. Columns: <code>trimestre</code>, <code>mes</code>, <code>receita</code>.</p>"
+ },
+ "c32-5/8/x0:html": {
+  "src": "73415a211be6",
+  "en": "<p>That is 12 month rows, 4 quarter subtotals and 1 total. The order of the columns in <code>ROLLUP</code> defines the hierarchy: <code>ROLLUP (mes, trimestre)</code> would give subtotals per month (useless, since each month has only one quarter) and none per quarter.</p>"
+ },
+ "c32-5/9:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c32-5/9:title": {
+  "src": "6981ee7da50c",
+  "en": "Two slices and a total"
+ },
+ "c32-5/9:task": {
+  "src": "bc4e1ae68093",
+  "en": "<p>In a single query with <code>GROUPING SETS</code>, show the number of items sold by the customer's <code>regiao</code>, by the product's <code>categoria_raiz</code> and the grand total. Include a <code>corte</code> column with <code>'regiao'</code>, <code>'categoria'</code> or <code>'total'</code>, computed with <code>grouping()</code>. Columns: <code>corte</code>, <code>regiao</code>, <code>categoria_raiz</code>, <code>itens</code>.</p>"
+ },
+ "c32-5/9/x0:html": {
+  "src": "57ee5fb8462a",
+  "en": "<p>Without <code>grouping()</code>, you would have to guess the slice from the pattern of <code>NULL</code>s, which breaks if some customer has a null <code>regiao</code> (customer 21 has no state, so her region is null: check the output, there is a region row with <code>NULL</code> that is <em>not</em> the total).</p>"
+ },
+ "c32-5/10:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c32-5/10:title": {
+  "src": "f3d09064b577",
+  "en": "CUBE with labels"
+ },
+ "c32-5/10:task": {
+  "src": "418a99d5a350",
+  "en": "<p>With <code>CUBE (status, faixa_preco)</code>, show revenue. Replace the subtotal <code>NULL</code>s with the text <code>'(todos)'</code>. Columns: <code>status</code>, <code>faixa_preco</code>, <code>receita</code>.</p>"
+ },
+ "c32-5/10/x0:html": {
+  "src": "69275a96d0f8",
+  "en": "<p>4 statuses × 3 bands = 12 detail rows, plus 4 subtotals by status, 3 by band and 1 total: 20 rows. <code>coalesce(f.status, '(todos)')</code> would work here because neither column has a real <code>NULL</code>, but it is a dangerous habit: on <code>metodo_pagamento</code> it would mix “no payment” with “all”.</p>"
+ },
+ "c32-6:title": {
+  "src": "69fe6a226348",
+  "en": "Time series with window functions"
+ },
+ "c32-6/0:html": {
+  "src": "2c0e562f2932",
+  "en": "<p>Month-over-month growth, moving averages, year-to-date totals and share of the total are window functions over an already aggregated result. The pattern is always the same: aggregate at the desired grain (one row per month) in a CTE, then apply the window.</p>"
+ },
+ "c32-6/1:title": {
+  "src": "f7dc5e42c8bf",
+  "en": "Monthly revenue with MoM, moving average and running total"
+ },
+ "c32-6/2:html": {
+  "src": "474e34a36a5e",
+  "en": "<p>Notice the drop in May and the moving average smoothing it out. Two details that bite: the moving average for January and February is computed over 1 and 2 months (the frame does not have 3 rows yet), which some analyses prefer to show as <code>NULL</code> (<code>CASE WHEN count(*) OVER (…) = 3</code>); and <code>ROWS</code> counts rows, not months. If a month has no sales, it has no row, and the “3-month average” ends up covering 4. For series with gaps, generate the calendar first (that is what <code>dim_data</code> is for) or use <code>RANGE BETWEEN interval '2 months' PRECEDING AND CURRENT ROW</code>.</p>"
+ },
+ "c32-6/3:title": {
+  "src": "ccadb201564f",
+  "en": "RANGE with an interval: robust to months without sales"
+ },
+ "c32-6/3:sql": {
+  "src": "358a2b79076d",
+  "en": "WITH mensal AS (\n  SELECT d.primeiro_dia_mes AS mes, sum(f.receita) AS receita\n  FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key\n  WHERE d.mes <> 5          -- simulates a month with no sales at all\n  GROUP BY d.primeiro_dia_mes\n)\nSELECT mes, receita,\n       count(*) OVER (ORDER BY mes ROWS BETWEEN 2 PRECEDING AND CURRENT ROW)                 AS linhas_rows,\n       count(*) OVER (ORDER BY mes RANGE BETWEEN interval '2 months' PRECEDING AND CURRENT ROW) AS linhas_range\nFROM mensal\nORDER BY mes;"
+ },
+ "c32-6/4:title": {
+  "src": "04f56ce8ffb6",
+  "en": "Each category's share of the month"
+ },
+ "c32-6/5:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c32-6/5:title": {
+  "src": "82286833cd04",
+  "en": "Month-over-month growth in units"
+ },
+ "c32-6/5:task": {
+  "src": "7c61d26e4e1a",
+  "en": "<p>Show, per month (<code>ano_mes</code> from <code>dim_data</code>), the units sold (<code>sum(quantidade)</code>), the previous month's units and the absolute change. Order by month. Columns: <code>ano_mes</code>, <code>unidades</code>, <code>anterior</code>, <code>variacao</code>.</p>"
+ },
+ "c32-6/5:hints/0": {
+  "src": "291a11b0474b",
+  "en": "Aggregate in a CTE and use <code>lag(unidades) OVER (ORDER BY ano_mes)</code>. The <code>'AAAA-MM'</code> text sorts correctly."
+ },
+ "c32-6/5/x0:html": {
+  "src": "9d2699d3e2c9",
+  "en": "<p>You can write it without a CTE, with <code>lag(sum(f.quantidade)) OVER (ORDER BY d.ano_mes)</code> directly in the aggregate query, because the window is evaluated after the <code>GROUP BY</code>. The CTE keeps the expression readable and avoids repeating the aggregate. January has a null <code>anterior</code>; <code>lag(unidades, 1, 0)</code> would replace it with zero, which would turn January into “infinite growth” in the percentage calculation.</p>"
+ },
+ "c32-6/6:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c32-6/6:title": {
+  "src": "19f6d23ceda1",
+  "en": "Year-to-date by category"
+ },
+ "c32-6/6:task": {
+  "src": "98e7f90de628",
+  "en": "<p>For each <code>categoria_raiz</code> and each quarter, show the quarter's revenue and the category's cumulative revenue up to that quarter. Order by category and quarter. Columns: <code>categoria_raiz</code>, <code>trimestre</code>, <code>receita</code>, <code>acumulado</code>.</p>"
+ },
+ "c32-6/6:hints/0": {
+  "src": "94bfda172090",
+  "en": "<code>sum(receita) OVER (PARTITION BY categoria_raiz ORDER BY trimestre)</code>: with <code>ORDER BY</code>, the default frame runs from the start to the current row (including ties)."
+ },
+ "c32-6/6/x0:html": {
+  "src": "5882b2e398af",
+  "en": "<p>The default frame with <code>ORDER BY</code> is <code>RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</code>: rows tied in the <code>ORDER BY</code> come in together. There are no ties here (one quarter per category), but in a daily series with two rows on the same day, both running totals would come out equal. <code>ROWS UNBOUNDED PRECEDING</code> avoids that surprise.</p>"
+ },
+ "c32-6/7:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c32-6/7:title": {
+  "src": "f768af078f5e",
+  "en": "Best weekday of each quarter"
+ },
+ "c32-6/7:task": {
+  "src": "36e99b6e0b76",
+  "en": "<p>For each quarter, find the weekday (<code>nome_dia</code>) with the highest revenue and show its share of the quarter's revenue, as a percentage with 1 decimal place. Columns: <code>trimestre</code>, <code>nome_dia</code>, <code>receita</code>, <code>pct</code>.</p>"
+ },
+ "c32-6/7:hints/0": {
+  "src": "9c8d04e12ae6",
+  "en": "Aggregate by quarter and weekday; compute <code>sum(receita) OVER (PARTITION BY trimestre)</code> and a <code>rank()</code> in the same layer; filter in the outer layer."
+ },
+ "c32-6/7/x0:html": {
+  "src": "c3b74385e24a",
+  "en": "<p>The filter needs an outer layer because window functions cannot appear in <code>WHERE</code>. In DuckDB, Snowflake, BigQuery and ClickHouse, <code>QUALIFY pos = 1</code> would do it in the same layer (we will see this in the section on columnar engines). With <code>rank()</code>, ties would bring two rows; with <code>row_number()</code>, an arbitrary one.</p>"
+ },
+ "c32-7:title": {
+  "src": "ed41be2257b2",
+  "en": "Cohorts, retention, funnels and RFM"
+ },
+ "c32-7/0:html": {
+  "src": "4b702681ac63",
+  "en": "<p>Four analyses every product team asks for, and all of them exercises in window functions and conditional aggregation.</p>"
+ },
+ "c32-7/1:text": {
+  "src": "cc87a35c498a",
+  "en": "Cohorts and retention"
+ },
+ "c32-7/2:html": {
+  "src": "b7923c1d4a11",
+  "en": "<p>A <em>cohort</em> is the group of customers who placed their first order in the same month. The retention matrix shows, for each cohort, how many customers bought again k months later.</p>"
+ },
+ "c32-7/3:title": {
+  "src": "d690e7bdb147",
+  "en": "Cohort matrix"
+ },
+ "c32-7/4:html": {
+  "src": "fe1deae221f7",
+  "en": "<p>The steps: reduce the fact to (customer, active month) with <code>DISTINCT</code> (a customer with three orders in a month counts once), find each customer's first month with <code>min() OVER</code>, compute the distance in months and pivot with <code>FILTER</code>. The <code>m4_a_m6</code> column counts active customer-months in the interval, not distinct customers; for distinct customers, use <code>count(DISTINCT cliente_id) FILTER (…)</code>. With only 27 customers who buy, the matrix is small, but the query is the same for 27 million.</p>"
+ },
+ "c32-7/5:text": {
+  "src": "feaecf4dfa26",
+  "en": "Funnel"
+ },
+ "c32-7/6:html": {
+  "src": "7eecfd9d8257",
+  "en": "<p>The <code>eventos</code> table records visits, carts, checkouts and purchases per session. The funnel counts how many sessions reached each step and the conversion from one step to the next.</p>"
+ },
+ "c32-7/7:title": {
+  "src": "a40d51be375b",
+  "en": "Conversion funnel"
+ },
+ "c32-7/8:html": {
+  "src": "e6af1b6efccc",
+  "en": "<p>This funnel is “open”: it counts whoever had the event, in any order. A strict funnel requires the steps to happen in sequence (checkout after cart), which you solve by comparing timestamps (<code>min(ts) FILTER (WHERE tipo = 'carrinho') &lt; min(ts) FILTER (WHERE tipo = 'checkout')</code>). ClickHouse has a built-in function for this, <code>windowFunnel</code>.</p>"
+ },
+ "c32-7/9:text": {
+  "src": "60dc1e05d959",
+  "en": "RFM"
+ },
+ "c32-7/10:html": {
+  "src": "64592f57c0ea",
+  "en": "<p>RFM segments customers by <strong>R</strong>ecency (days since the last purchase), <strong>F</strong>requency (number of orders) and <strong>M</strong>onetary value. Each dimension becomes a score, usually by quantiles with <code>ntile()</code>.</p>"
+ },
+ "c32-7/11:title": {
+  "src": "1d8e6d4e113e",
+  "en": "RFM scores by quartile"
+ },
+ "c32-7/12:html": {
+  "src": "014d7a993e6e",
+  "en": "<p>The reference date is fixed (<code>2026-01-01</code>) so the result is reproducible; in production it would be <code>current_date</code>. A score of 4 is the best in all three dimensions (the lowest recency gets 4 because the ordering is descending). The tie-breaker on <code>cliente_id</code> in <code>ntile</code> is not cosmetic: without it, tied customers can land in different quartiles on each run.</p>"
+ },
+ "c32-7/13:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c32-7/13:title": {
+  "src": "67ad61c3bdf6",
+  "en": "Retention as a percentage"
+ },
+ "c32-7/13:task": {
+  "src": "6b4f71bd7d55",
+  "en": "<p>For each cohort (month of the first order), show the cohort size and the percentage of the cohort's customers who bought again <strong>in any month after</strong> the cohort's, with 1 decimal place. Order by cohort. Columns: <code>coorte</code>, <code>clientes</code>, <code>pct_voltou</code>.</p>"
+ },
+ "c32-7/13:hints/0": {
+  "src": "4dd607004928",
+  "en": "Per customer: the first month and whether there is any active month later than the first (<code>max(mes) &gt; min(mes)</code>)."
+ },
+ "c32-7/13:hints/1": {
+  "src": "e0f32b6bf6ba",
+  "en": "Then group by cohort with <code>count(*) FILTER (WHERE voltou)</code>."
+ },
+ "c32-7/13/x0:html": {
+  "src": "5d5ee1ad2927",
+  "en": "<p>There is no need to materialize the whole matrix: per customer, it is enough to know the first and the last month. Notice that the December cohort, if there were one, would have zero retention by construction (there are no later months in the data), a “right censoring” bias that every cohort analysis has to flag: recent cohorts have had less time to come back.</p>"
+ },
+ "c32-7/14:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c32-7/14:title": {
+  "src": "006f76942b1d",
+  "en": "Funnel by visitor type"
+ },
+ "c32-7/14:task": {
+  "src": "7c15225b24a5",
+  "en": "<p>Sessions with a null <code>cliente_id</code> belong to anonymous visitors. For anonymous and identified visitors, show the number of sessions and the percentage that ended in a purchase (1 decimal place). Order by <code>visitante</code>. Columns: <code>visitante</code> (<code>'anônimo'</code> or <code>'identificado'</code>), <code>sessoes</code>, <code>pct_compra</code>.</p>"
+ },
+ "c32-7/14:hints/0": {
+  "src": "7bbf095d591d",
+  "en": "Reduce to one row per session with <code>bool_or(tipo = 'compra')</code> and <code>bool_or(cliente_id IS NULL)</code>."
+ },
+ "c32-7/14/x0:html": {
+  "src": "6794ef165bc0",
+  "en": "<p>Aggregating by session first is the step that avoids counting events instead of sessions: an anonymous session has several visits. With 77,000 events this runs in milliseconds; with billions, this per-session reduction is exactly the kind of query where a columnar engine wins by a wide margin, because it reads only <code>sessao_id</code>, <code>cliente_id</code> and <code>tipo</code>.</p>"
+ },
+ "c32-7/15:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c32-7/15:title": {
+  "src": "3b085a28bb1d",
+  "en": "RFM segments"
+ },
+ "c32-7/15:task": {
+  "src": "9fcdec6dad64",
+  "en": "<p>Using the scores from the RFM example (quartiles with a tie-breaker on <code>cliente_id</code>, reference date <code>2026-01-01</code>), classify customers into segments: <code>'campeão'</code> if r = 4 and f = 4; <code>'em risco'</code> if r ≤ 2 and f ≥ 3; <code>'outros'</code> otherwise. Show how many customers and the total revenue of each segment. Columns: <code>segmento</code>, <code>clientes</code>, <code>receita</code>.</p>"
+ },
+ "c32-7/15:hints/0": {
+  "src": "8cdb72215b79",
+  "en": "Reuse the example's <code>base</code> CTE, compute <code>r</code> and <code>f</code> in a second CTE, and group by the <code>CASE</code> in the final query."
+ },
+ "c32-7/15/x0:html": {
+  "src": "8e50b45d870f",
+  "en": "<p>Relative quartiles depend on the customer base: with 27 customers, each quartile has 6 or 7, and moving one customer shifts the boundary. With small bases, absolute bands (“bought in the last 30 days”, “5 or more orders”) are more stable and easier to explain to the business team. <code>ntile</code> with many frequency ties also splits equal groups arbitrarily; the tie-breaker on id makes it deterministic, not fair.</p>"
+ },
+ "c32-8:title": {
+  "src": "89e2583865f4",
+  "en": "Sampling, approximate counting, BRIN and partitioning"
+ },
+ "c32-8/0:text": {
+  "src": "cd4e1a16c009",
+  "en": "TABLESAMPLE"
+ },
+ "c32-8/1:html": {
+  "src": "0083407a91e5",
+  "en": "<p>To explore a large table, a sample is enough. PostgreSQL implements the standard <code>TABLESAMPLE</code> with two methods:</p>"
+ },
+ "c32-8/2:html": {
+  "src": "4af3be557084",
+  "en": "<ul>\n  <li><code>SYSTEM (p)</code>: picks <em>pages</em> with probability p% and returns all their rows. Very fast (it reads only the chosen pages), but the rows come in blocks: if the data has physical correlation (events inserted in time order), so does the sample.</li>\n  <li><code>BERNOULLI (p)</code>: picks each <em>row</em> with probability p%. A statistically better sample, but it reads the whole table.</li>\n</ul>"
+ },
+ "c32-8/3:title": {
+  "src": "7d95f2eedd45",
+  "en": "SYSTEM versus BERNOULLI"
+ },
+ "c32-8/4:html": {
+  "src": "9f01f45177fb",
+  "en": "<p>Compare the <code>Buffers</code>: <code>SYSTEM</code> reads close to 2% of the pages, <code>BERNOULLI</code> reads them all. Run it again and the counts change: the sample is random on every run. With <code>REPEATABLE (semente)</code>, the same seed over the same physical data gives the same sample:</p>"
+ },
+ "c32-8/5:title": {
+  "src": "0778c9e9671d",
+  "en": "Estimating the distribution of types with a reproducible sample"
+ },
+ "c32-8/6:html": {
+  "src": "d18608288e43",
+  "en": "<p>“Same physical data” is the caveat: a <code>VACUUM FULL</code>, a <code>CLUSTER</code> or a backup restore changes where the rows sit and, with it, the sample. That is why samples are no good for automated tests or for reports that have to reconcile. For “exactly N rows”, the <code>tsm_system_rows</code> extension (contrib) adds the <code>SYSTEM_ROWS</code> method; it ships with the server, but is not installed in the loja database:</p>"
+ },
+ "c32-8/7:lang": {
+  "src": "3eda87887410",
+  "en": "postgresql (contrib extensions)"
+ },
+ "c32-8/7:caption": {
+  "src": "6c5ceb6236fa",
+  "en": "PostgreSQL (contrib extensions)"
+ },
+ "c32-8/7:text": {
+  "src": "44b16645d502",
+  "en": "CREATE EXTENSION tsm_system_rows;\nSELECT * FROM eventos TABLESAMPLE SYSTEM_ROWS (1000);   -- 1000 rows, by blocks\nCREATE EXTENSION tsm_system_time;\nSELECT * FROM eventos TABLESAMPLE SYSTEM_TIME (50);     -- whatever can be read in 50 ms"
+ },
+ "c32-8/8:text": {
+  "src": "77e50e348c15",
+  "en": "Approximate counting"
+ },
+ "c32-8/9:html": {
+  "src": "cf7e8c7ea38c",
+  "en": "<p>An exact <code>count(DISTINCT x)</code> has to remember every value seen (hashing or sorting), which costs memory proportional to the cardinality. In OLAP, a 1 to 2% error is acceptable in exchange for constant memory. Two sources of estimates in PostgreSQL:</p>"
+ },
+ "c32-8/10:title": {
+  "src": "8173eb2e0828",
+  "en": "What the planner already knows"
+ },
+ "c32-8/11:html": {
+  "src": "1db56f25959e",
+  "en": "<p>In <code>pg_stats</code>, a positive <code>n_distinct</code> is the number of distinct values; a negative one is a fraction of the total rows (−0.25 = a quarter of the rows are distinct). These numbers come from <code>ANALYZE</code>, which reads a sample of 30,000 rows, and they are rough for high-cardinality columns. <code>reltuples</code> is the cheap way to answer “how many rows does the table have?” without a <code>count(*)</code> that scans everything.</p>"
+ },
+ "c32-8/12:html": {
+  "src": "0c5c2a44156c",
+  "en": "<p>The technique analytical engines use is <strong>HyperLogLog</strong> (HLL): it runs each value through a hash function and keeps, in m registers, the largest number of leading zeros seen. With 2<sup>14</sup> registers of a few bits each (about 12 KB), it estimates cardinalities in the billions with an error around 0.8%. And HLL sketches <em>add up</em>: January's sketch merged with February's gives the one for January through February, without rereading the data. That is what lies behind <code>approx_count_distinct</code> (BigQuery, DuckDB, Snowflake), <code>uniqCombined</code> and <code>uniqHLL12</code> (ClickHouse) and the <code>postgresql-hll</code> extension (Citus).</p>"
+ },
+ "c32-8/13:html": {
+  "src": "d55a814e0b08",
+  "en": "<p>You can watch the idea work in plain SQL using a simpler cousin of HLL, the <em>k minimum values</em> estimator: if you map distinct values uniformly onto [0, 1) by hashing, the k-th smallest value lands near k/n. So n ≈ (k − 1) / (k-th smallest hash).</p>"
+ },
+ "c32-8/14:title": {
+  "src": "78f3353b0f6a",
+  "en": "Estimating count(DISTINCT) with 256 hashes"
+ },
+ "c32-8/15:html": {
+  "src": "508c48d5a36b",
+  "en": "<p>With 256 values kept, the estimate lands within about 5% of the 20,000 sessions, inside KMV's standard error, which is around 1/√k (6% for k = 256; with k = 4096 it would drop to 1.6%). This SQL version still sorts everything (it saves nothing); the point is the principle: keep k hashes instead of n values. An extension would implement it as a constant-memory aggregate.</p>"
+ },
+ "c32-8/16:text": {
+  "src": "6a06015ff162",
+  "en": "BRIN and partitioning for time series"
+ },
+ "c32-8/17:html": {
+  "src": "9de5688ca3af",
+  "en": "<p>Event data arrives in time order, and that is a valuable physical property. A <strong>BRIN</strong> index (<em>block range index</em>) stores only the minimum and maximum of each range of pages: tiny, and effective when the column is correlated with the physical order (see the chapter on index types). The setup created one on <code>eventos(ts)</code> with 16-page ranges:</p>"
+ },
+ "c32-8/18:title": {
+  "src": "716c250dc92b",
+  "en": "BRIN on a time-window query"
+ },
+ "c32-8/19:html": {
+  "src": "45d28d6177d3",
+  "en": "<p>BRIN returns candidate page ranges (<code>Heap Blocks: lossy=…</code>), and the <code>Recheck</code> discards the rows outside the interval within those pages. The whole index is a few dozen KB, against megabytes for a B-tree. It is the same principle as the <em>zone maps</em> in Redshift and Snowflake, and ClickHouse's sparse index.</p>"
+ },
+ "c32-8/20:html": {
+  "src": "4eb0c89a04a3",
+  "en": "<p>For retention and maintenance of time series, the complement is <strong>partitioning</strong> by time range (partitioning chapter): deleting an old month becomes a <code>DROP TABLE</code> of a partition instead of a <code>DELETE</code> of millions of rows followed by VACUUM, and the planner prunes the partitions outside the filter.</p>"
+ },
+ "c32-8/21:title": {
+  "src": "a6c973328cbc",
+  "en": "Monthly partitions and pruning"
+ },
+ "c32-8/22:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c32-8/22:title": {
+  "src": "7e5556f11a98",
+  "en": "A BRIN for sessions"
+ },
+ "c32-8/22:task": {
+  "src": "9bdaa928548a",
+  "en": "<p>Session ids in <code>eventos</code> grow along with the physical order. Create a BRIN index named <code>eventos_sessao_brin</code> that makes the query below use a <code>Bitmap Index Scan</code> on it instead of a Seq Scan.</p>"
+ },
+ "c32-8/22/x0:html": {
+  "src": "1c7230f54eb4",
+  "en": "<p>A B-tree would also do it, taking dozens of times more space. BRIN only works because the physical correlation is nearly perfect: check <code>pg_stats.correlation</code>. If rows were inserted out of order (or after many UPDATEs, which move versions to other pages), each page range would have a huge min-max interval and BRIN would rule nothing out.</p>"
+ },
+ "c32-8/23:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c32-8/23:title": {
+  "src": "374b229ef78e",
+  "en": "A sample for a dashboard"
+ },
+ "c32-8/23:task": {
+  "src": "fea16a3e8761",
+  "en": "<p>A dashboard shows “distribution of events by type” over a 2-billion-row table and takes 40 seconds. Someone suggests <code>TABLESAMPLE SYSTEM (1)</code>. What risks do you point out, and what alternative do you propose?</p>"
+ },
+ "c32-8/23/x0:html": {
+  "src": "436a4f29f274",
+  "en": "<p>Risks of <code>SYSTEM</code>: a page-based sample inherits the physical correlation (if events of one type come in bursts, whole pages are of a single type and the variance explodes); the numbers change every time the dashboard loads; rare types can vanish from the sample. <code>BERNOULLI</code> fixes the bias, but reads the whole table. The structural alternative for a recurring dashboard is to pre-aggregate: a daily <code>(dia, tipo, eventos)</code> table maintained incrementally (next sections), which answers in milliseconds with exact numbers.</p>"
+ },
+ "c32-9:title": {
+  "src": "24b2b20025ed",
+  "en": "Columnar engines: DuckDB and ClickHouse"
+ },
+ "c32-9/0:text": {
+  "src": "2b611cf92462",
+  "en": "DuckDB"
+ },
+ "c32-9/1:html": {
+  "src": "a93a1df5218f",
+  "en": "<p>DuckDB is “the SQLite of analytics”: an embedded library (no server), columnar, with vectorized and parallel execution, that reads Parquet, CSV and JSON straight from local files or S3. Many notebook queries that would take minutes in PostgreSQL take seconds on a laptop. The dialect follows PostgreSQL (the parser started out as PostgreSQL's) with convenience extensions:</p>"
+ },
+ "c32-9/2:lang": {
+  "src": "30c6f21ab943",
+  "en": "duckdb"
+ },
+ "c32-9/2:caption": {
+  "src": "2b611cf92462",
+  "en": "DuckDB"
+ },
+ "c32-9/2:text": {
+  "src": "918508842190",
+  "en": "-- Read Parquet directly, with projection and filter pushed down to the file\nSELECT categoria_raiz, sum(receita) AS receita\nFROM read_parquet('s3://dw/fato_vendas/*.parquet')\nWHERE data_key BETWEEN 20250101 AND 20251231\nGROUP BY ALL                      -- groups by every non-aggregated column\nORDER BY ALL;\n\n-- QUALIFY: filter on a window function in the same layer\nSELECT categoria_raiz, nome, sum(receita) AS receita\nFROM fato_vendas JOIN dim_produto USING (produto_key)\nGROUP BY ALL\nQUALIFY row_number() OVER (PARTITION BY categoria_raiz ORDER BY sum(receita) DESC) <= 2;\n\n-- PIVOT / UNPIVOT\nPIVOT (SELECT trimestre, categoria_raiz, receita FROM vendas_trimestre)\nON categoria_raiz USING sum(receita) GROUP BY trimestre;\n\n-- Conveniences: FROM first, EXCLUDE, arg_max, ASOF JOIN\nFROM dim_produto SELECT * EXCLUDE (preco_lista) LIMIT 5;\nSELECT cliente_key, arg_max(produto_key, receita) FROM fato_vendas GROUP BY ALL;\nCOPY (SELECT * FROM fato_vendas) TO 'vendas.parquet' (FORMAT parquet);"
+ },
+ "c32-9/3:html": {
+  "src": "24b3bd1a704f",
+  "en": "<p>DuckDB also reads PostgreSQL tables directly (<code>ATTACH 'dbname=loja' AS pg (TYPE postgres)</code>), and the <code>pg_duckdb</code> project goes the other way, embedding DuckDB's executor inside PostgreSQL. All of this translates directly to plain PostgreSQL, with more typing:</p>"
+ },
+ "c32-9/4:title": {
+  "src": "3760e95a97fe",
+  "en": "QUALIFY → a window function in an inner layer"
+ },
+ "c32-9/5:title": {
+  "src": "f253be5e5b6a",
+  "en": "PIVOT → aggregation with FILTER"
+ },
+ "c32-9/6:html": {
+  "src": "8b2469ece642",
+  "en": "<p>The real limitation: in SQL, the number and names of the output columns have to be known at planning time. DuckDB's <code>PIVOT</code> discovers the columns by running a preliminary query; in PostgreSQL, you either list the columns (as above) or use <code>crosstab()</code> from the <code>tablefunc</code> extension, which also requires declaring the output columns:</p>"
+ },
+ "c32-9/7:title": {
+  "src": "1e2a3c2ce420",
+  "en": "crosstab from the tablefunc extension"
+ },
+ "c32-9/8:title": {
+  "src": "eff8f9f3ac0d",
+  "en": "UNPIVOT → LATERAL with VALUES"
+ },
+ "c32-9/9:text": {
+  "src": "8b3bb4505aa7",
+  "en": "ClickHouse"
+ },
+ "c32-9/10:html": {
+  "src": "c68bfa0f6412",
+  "en": "<p>ClickHouse is a distributed columnar server, designed to ingest millions of rows per second and aggregate billions in seconds. Its storage model is the <strong>MergeTree</strong> family: each INSERT writes an immutable <em>part</em>, sorted by the sort key, and parts are merged in the background (like an LSM-tree).</p>"
+ },
+ "c32-9/11:lang": {
+  "src": "ce66b7447d6f",
+  "en": "clickhouse"
+ },
+ "c32-9/11:caption": {
+  "src": "8b3bb4505aa7",
+  "en": "ClickHouse"
+ },
+ "c32-9/11:text": {
+  "src": "df04f9caaad9",
+  "en": "CREATE TABLE eventos (\n  ts         DateTime,\n  sessao_id  UInt32,\n  cliente_id Nullable(UInt32),\n  tipo       LowCardinality(String),   -- dictionary encoding\n  produto_id UInt16\n)\nENGINE = MergeTree\nPARTITION BY toYYYYMM(ts)\nORDER BY (tipo, ts);    -- sort key = sparse index (1 entry every 8192 rows)\n-- There is no unique PK: ORDER BY defines the physical order and the sparse index, not uniqueness.\n\n-- Conditional aggregations with -If combinators\nSELECT toStartOfMonth(ts) AS mes,\n       countIf(tipo = 'compra')                AS compras,\n       uniqIf(sessao_id, tipo = 'carrinho')    AS sessoes_com_carrinho,   -- approximate\n       uniqExact(sessao_id)                    AS sessoes                 -- exact\nFROM eventos GROUP BY mes ORDER BY mes;\n\n-- Incremental materialized view: an \"INSERT trigger\" that aggregates each inserted block\nCREATE TABLE eventos_dia (dia Date, tipo LowCardinality(String),\n                          eventos AggregateFunction(count), sessoes AggregateFunction(uniq, UInt32))\nENGINE = AggregatingMergeTree ORDER BY (dia, tipo);\nCREATE MATERIALIZED VIEW mv_eventos_dia TO eventos_dia AS\nSELECT toDate(ts) AS dia, tipo, countState() AS eventos, uniqState(sessao_id) AS sessoes\nFROM eventos GROUP BY dia, tipo;\n-- Query: the partial states are combined with -Merge\nSELECT dia, tipo, countMerge(eventos), uniqMerge(sessoes) FROM eventos_dia GROUP BY dia, tipo;"
+ },
+ "c32-9/12:html": {
+  "src": "5ebd9624bf73",
+  "en": "<p>Three ClickHouse concepts that change the way you think:</p>"
+ },
+ "c32-9/13:html": {
+  "src": "a49e9fb2ebd6",
+  "en": "<ul>\n  <li><strong><code>ORDER BY</code> as the sort key.</strong> Queries that filter on a prefix of the key (<code>tipo = 'compra' AND ts &gt;= …</code>) read only the relevant granules. Choosing the key is the equivalent of choosing the clustered index, and there is only one.</li>\n  <li><strong>Incremental materialized views.</strong> Unlike PostgreSQL, where <code>REFRESH MATERIALIZED VIEW</code> recomputes everything, a ClickHouse MV processes only the newly inserted block and writes partial aggregation states (<code>-State</code>), which the <code>AggregatingMergeTree</code> engine combines in the background. The result is always up to date.</li>\n  <li><strong>Eventual deduplication.</strong> <code>ReplacingMergeTree</code> removes duplicates by sort key only when it merges parts, which may never happen for some parts; queries that need exactness use <code>FINAL</code> (more expensive). There is no cheap UPDATE.</li>\n</ul>"
+ },
+ "c32-9/14:html": {
+  "src": "95f3a738773f",
+  "en": "<p>The <code>-If</code> combinators are standard SQL's <code>FILTER</code>; <code>uniq</code> is an approximate distinct count (by sampling hashes; ClickHouse's HLLs are <code>uniqHLL12</code> and <code>uniqCombined</code>); <code>argMax(x, y)</code> is “the x of the row with the largest y”. In PostgreSQL:</p>"
+ },
+ "c32-9/15:title": {
+  "src": "a3bea1d95fc2",
+  "en": "countIf, sumIf and argMax in PostgreSQL"
+ },
+ "c32-9/15:sql": {
+  "src": "0c6f1dbc58fb",
+  "en": "SELECT d.ano_mes,\n       count(*)       FILTER (WHERE f.status = 'entregue')             AS itens_entregues,   -- countIf\n       sum(f.receita) FILTER (WHERE f.metodo_pagamento = 'pix')        AS receita_pix,       -- sumIf\n       (array_agg(p.nome ORDER BY f.receita DESC, f.pedido_id))[1]      AS item_mais_caro     -- argMax(nome, receita)\nFROM fato_vendas f\nJOIN dim_data d    ON d.data_key = f.data_key\nJOIN dim_produto p ON p.produto_key = f.produto_key\nWHERE d.trimestre = 4\nGROUP BY d.ano_mes\nORDER BY d.ano_mes;"
+ },
+ "c32-9/16:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c32-9/16:title": {
+  "src": "00cfd3f1de91",
+  "en": "Translate the QUALIFY"
+ },
+ "c32-9/16:task": {
+  "src": "67c4ca07cadc",
+  "en": "<p>Translate this DuckDB query to PostgreSQL. Columns: <code>regiao</code>, <code>cliente_id</code>, <code>receita</code>.</p>\n    <p><code>SELECT c.regiao, c.cliente_id, sum(f.receita) AS receita FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) WHERE c.regiao IS NOT NULL GROUP BY ALL QUALIFY rank() OVER (PARTITION BY c.regiao ORDER BY sum(f.receita) DESC) = 1;</code></p>"
+ },
+ "c32-9/16:hints/0": {
+  "src": "8009aa0afe56",
+  "en": "<code>GROUP BY ALL</code> here is <code>GROUP BY c.regiao, c.cliente_id</code>. The <code>QUALIFY</code> becomes a <code>WHERE</code> in an outer layer."
+ },
+ "c32-9/16/x0:html": {
+  "src": "f11db8d4632d",
+  "en": "<p>Notice that the grouping is by <code>cliente_id</code>, not by <code>cliente_key</code>: customers with two SCD versions add up both. The region, however, is the version's; a customer who moved to another region would show up in two regions with partial revenues. Deciding whether the analysis is “as of the fact date” or “current” is part of the translation.</p>"
+ },
+ "c32-9/17:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c32-9/17:title": {
+  "src": "871034b716a4",
+  "en": "Translate the countIf/uniqIf"
+ },
+ "c32-9/17:task": {
+  "src": "95e97919e06f",
+  "en": "<p>Translate this ClickHouse query to PostgreSQL using an exact <code>count(DISTINCT …)</code> instead of the approximate <code>uniqIf</code>. Order by <code>mes</code>. Columns: <code>mes</code> (as a <code>date</code>), <code>compras</code>, <code>sessoes_com_carrinho</code>.</p>\n    <p><code>SELECT toStartOfMonth(ts) AS mes, countIf(tipo = 'compra') AS compras, uniqIf(sessao_id, tipo = 'carrinho') AS sessoes_com_carrinho FROM eventos WHERE ts &lt; '2025-04-01' GROUP BY mes ORDER BY mes;</code></p>"
+ },
+ "c32-9/17:hints/0": {
+  "src": "501f98cfd1f8",
+  "en": "<code>toStartOfMonth(ts)</code> → <code>date_trunc('month', ts)::date</code>. <code>-If</code> combinators → <code>FILTER (WHERE …)</code>."
+ },
+ "c32-9/17/x0:html": {
+  "src": "6f61f6ad1c10",
+  "en": "<p>In ClickHouse, <code>toStartOfMonth</code> uses the server's or the column's time zone; in PostgreSQL, <code>date_trunc</code> on a <code>timestamptz</code> uses the session's <code>TimeZone</code>. Time zone differences between the analytical engine and the OLTP database are the most common source of “the numbers don't match” between dashboards. <code>count(DISTINCT)</code> with <code>FILTER</code> is exact and costs a sort; over billions of rows, that is where the approximate <code>uniq</code> pays for itself.</p>"
+ },
+ "c32-9/18:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c32-9/18:title": {
+  "src": "e935f54c66ff",
+  "en": "Translate the arg_max"
+ },
+ "c32-9/18:task": {
+  "src": "25f4dccffe33",
+  "en": "<p>Translate to PostgreSQL the DuckDB query <code>SELECT p.categoria_raiz, arg_max(p.nome, f.quantidade) AS mais_unidades, max(f.quantidade) AS unidades FROM fato_vendas f JOIN dim_produto p USING (produto_key) GROUP BY ALL;</code>. On a tie in quantity, pick the smallest <code>produto_key</code> and, if the tie persists, the smallest <code>pedido_id</code>. Columns: <code>categoria_raiz</code>, <code>mais_unidades</code>, <code>unidades</code>.</p>"
+ },
+ "c32-9/18:hints/0": {
+  "src": "90e860db9088",
+  "en": "<code>DISTINCT ON (categoria_raiz)</code> with <code>ORDER BY categoria_raiz, quantidade DESC, produto_key, pedido_id</code>."
+ },
+ "c32-9/18/x0:html": {
+  "src": "00eb7c21b1cb",
+  "en": "<p>An alternative without <code>DISTINCT ON</code>: <code>(array_agg(p.nome ORDER BY f.quantidade DESC, p.produto_key, f.pedido_id))[1]</code> together with <code>max(f.quantidade)</code> in a regular <code>GROUP BY</code>. DuckDB's <code>arg_max</code> does not define the tie-breaker (it takes any row with the maximum); the deterministic translation is an improvement, not just a conversion.</p>"
+ },
+ "c32-10:title": {
+  "src": "872f5598ab67",
+  "en": "Cloud warehouses, lakehouse, ELT and dbt"
+ },
+ "c32-10/0:text": {
+  "src": "99583e9cd07d",
+  "en": "Cloud data warehouses"
+ },
+ "c32-10/1:html": {
+  "src": "2efe61a8e79c",
+  "en": "<p>BigQuery, Snowflake and Redshift deliver OLAP as a service: columnar storage, massively parallel execution and, in the first two, full separation between storage (cheap, in object storage) and compute (billed by usage).</p>"
+ },
+ "c32-10/2:html": {
+  "src": "c04f0d1ee3ac",
+  "en": "<ul>\n  <li><strong>BigQuery</strong>: serverless; it charges by bytes read (or by reserved slots). A <code>SELECT *</code> on a 10 TB table costs the same as reading 10 TB, which is why partitioning by date and <em>clustering</em> are mandatory to keep costs under control.</li>\n  <li><strong>Snowflake</strong>: independent <em>virtual warehouses</em> (compute clusters) over the same storage; micro-partitions with zone maps; <em>time travel</em> and zero-copy table clones.</li>\n  <li><strong>Redshift</strong>: started as a fork of PostgreSQL 8.0 (the dialect and drivers are still PostgreSQL's), with columnar storage and distribution and sort keys (<code>DISTKEY</code>, <code>SORTKEY</code>). A lot of PostgreSQL SQL runs there, but without indexes, without most modern types and functions, and with expensive <code>UPDATE</code>/<code>DELETE</code>.</li>\n</ul>"
+ },
+ "c32-10/3:text": {
+  "src": "37e10790ede8",
+  "en": "Lakehouse: Parquet, Iceberg, Delta"
+ },
+ "c32-10/4:html": {
+  "src": "fec293e10368",
+  "en": "<p>The next step was taking the format out of the database. <strong>Parquet</strong> is an open columnar file format (row groups, compressed columns, min/max statistics per block) that any engine can read. A directory of Parquet files on S3 is already a table for DuckDB, Spark, Trino, Athena, BigQuery and ClickHouse, but without transactions: two writers at the same time corrupt the table, and there is no way to delete a row without rewriting files.</p>"
+ },
+ "c32-10/5:html": {
+  "src": "96b1c17f996f",
+  "en": "<p><strong>Apache Iceberg</strong>, <strong>Delta Lake</strong> and <strong>Apache Hudi</strong> are table formats on top of Parquet: a metadata log (manifests, snapshots) records which files make up each version of the table, with atomic commits, schema evolution, <em>time travel</em> and deletes (by rewriting or by delete files). It is, in essence, MVCC implemented with immutable files and an atomic pointer to the current snapshot. The result, called a <em>lakehouse</em>, lets several engines read and write the same table in cheap object storage.</p>"
+ },
+ "c32-10/6:text": {
+  "src": "121839f9a4d0",
+  "en": "ELT and dbt"
+ },
+ "c32-10/7:html": {
+  "src": "cc607660d080",
+  "en": "<p>In classic ETL, data was transformed before entering the warehouse. With cheap, powerful warehouses, the pattern became <strong>ELT</strong>: extract and load raw (Fivetran, Airbyte, Debezium for CDC), and transform inside the warehouse, in SQL. <strong>dbt</strong> is the dominant tool for that step: each model is a <code>SELECT</code> in a file, dependencies are declared with <code>ref()</code>, and dbt generates the DDL/DML, orders the execution, runs tests and generates documentation.</p>"
+ },
+ "c32-10/8:lang": {
+  "src": "61fc69d914a1",
+  "en": "dbt (sql + jinja)"
+ },
+ "c32-10/8:caption": {
+  "src": "99c5d7cde534",
+  "en": "dbt (SQL + Jinja)"
+ },
+ "c32-10/8:text": {
+  "src": "7bd2ff9fe9d1",
+  "en": "-- models/marts/fato_vendas.sql\n{{ config(materialized='incremental', unique_key=['pedido_id', 'produto_key'],\n          incremental_strategy='merge') }}\n\nSELECT to_char(p.criado_em, 'YYYYMMDD')::int AS data_key,\n       dp.produto_key, dc.cliente_key, p.id AS pedido_id, p.status,\n       i.quantidade, i.preco_unitario, i.quantidade * i.preco_unitario AS receita,\n       p.atualizado_em\nFROM {{ ref('stg_itens_pedido') }} i\nJOIN {{ ref('stg_pedidos') }} p   ON p.id = i.pedido_id\nJOIN {{ ref('dim_produto') }} dp  ON dp.produto_id = i.produto_id\nJOIN {{ ref('dim_cliente') }} dc  ON dc.cliente_id = p.cliente_id\n                                 AND p.criado_em::date BETWEEN dc.valid_from AND dc.valid_to\nWHERE p.status <> 'cancelado'\n{% if is_incremental() %}\n  -- only what changed since the last load (the \"watermark\")\n  AND p.atualizado_em > (SELECT max(atualizado_em) FROM {{ this }})\n{% endif %}\n\n-- models/marts/schema.yml (tests)\n-- columns:\n--   - name: pedido_id\n--     tests: [not_null]\n--   - name: cliente_key\n--     tests: [relationships: {to: ref('dim_cliente'), field: cliente_key}]"
+ },
+ "c32-10/9:html": {
+  "src": "d74b3e7b45d4",
+  "en": "<p>dbt's materializations map to objects you already know: <code>view</code>, <code>table</code> (recreated in full with <code>CREATE TABLE AS</code>), <code>incremental</code> (inserts or merges only the new rows) and <code>ephemeral</code> (becomes a CTE inside the models that use it). In PostgreSQL, the <code>merge</code> strategy generates a <code>MERGE</code>, and <code>delete+insert</code> generates a <code>DELETE</code> of the new keys followed by an <code>INSERT</code>.</p>"
+ },
+ "c32-10/10:text": {
+  "src": "e961b90f9c5d",
+  "en": "Incremental loading in PostgreSQL, by hand"
+ },
+ "c32-10/11:html": {
+  "src": "cf6b632ed2cc",
+  "en": "<p>A daily aggregate maintained incrementally: instead of recomputing the whole year, each run processes only the days from a <em>watermark</em> onward and upserts. It is what dbt's incremental models do for you, and what ClickHouse's materialized view does continuously.</p>"
+ },
+ "c32-10/12:title": {
+  "src": "f4e7327fad9e",
+  "en": "Aggregate table with watermark and upsert"
+ },
+ "c32-10/12:sql": {
+  "src": "033b5f496798",
+  "en": "CREATE TABLE agg_vendas_dia (\n  data_key int PRIMARY KEY,\n  itens    int NOT NULL,\n  receita  numeric(14,2) NOT NULL\n);\n-- Initial load: up to November\nINSERT INTO agg_vendas_dia\nSELECT data_key, count(*), sum(receita) FROM fato_vendas WHERE data_key < 20251201 GROUP BY data_key;\n\n-- Incremental run: reprocesses from the last loaded day (which may be incomplete)\nINSERT INTO agg_vendas_dia\nSELECT data_key, count(*), sum(receita)\nFROM fato_vendas\nWHERE data_key >= (SELECT max(data_key) FROM agg_vendas_dia)\nGROUP BY data_key\nON CONFLICT (data_key) DO UPDATE SET itens = EXCLUDED.itens, receita = EXCLUDED.receita;\n\nSELECT count(*) AS dias, sum(receita) AS receita_total,\n       (SELECT sum(receita) FROM fato_vendas) AS confere\nFROM agg_vendas_dia;"
+ },
+ "c32-10/13:html": {
+  "src": "f3fb09ce8561",
+  "en": "<p>Reprocessing from the last day (and not from the next day) is intentional: the last loaded day may have been loaded only partially. The upsert makes the operation idempotent: running it twice gives the same result. For a fact with late-arriving data (yesterday's order that shows up today), the watermark has to be by arrival date (<code>atualizado_em</code>, <code>_loaded_at</code>), not by business date, or use a reprocessing window (“the last 3 days”).</p>"
+ },
+ "c32-10/14:title": {
+  "src": "3ae950ac4e0f",
+  "en": "Materialized view: the full recomputation"
+ },
+ "c32-10/14:sql": {
+  "src": "df3a0099e55b",
+  "en": "CREATE MATERIALIZED VIEW mv_receita_mensal AS\nSELECT d.ano_mes, p.categoria_raiz, sum(f.receita) AS receita\nFROM fato_vendas f\nJOIN dim_data d    ON d.data_key = f.data_key\nJOIN dim_produto p ON p.produto_key = f.produto_key\nGROUP BY 1, 2;\nCREATE UNIQUE INDEX ON mv_receita_mensal (ano_mes, categoria_raiz);\nREFRESH MATERIALIZED VIEW mv_receita_mensal;   -- recomputes everything; CONCURRENTLY requires the unique index\nSELECT * FROM mv_receita_mensal WHERE ano_mes = '2025-12' ORDER BY receita DESC;"
+ },
+ "c32-10/15:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c32-10/15:title": {
+  "src": "2d238d00d169",
+  "en": "PostgreSQL materialized views are not incremental"
+ },
+ "c32-10/15/0:html": {
+  "src": "de301aef6d80",
+  "en": "<p><code>REFRESH MATERIALIZED VIEW</code> runs the whole query again. <code>CONCURRENTLY</code> avoids blocking readers (it computes the new result and applies the difference), but does not avoid the recomputation. For incremental maintenance there is the <code>pg_ivm</code> extension, or the aggregate-table-with-upsert pattern above, triggered by cron (<code>pg_cron</code>) or by the orchestrator.</p>"
+ },
+ "c32-10/16:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c32-10/16:title": {
+  "src": "a7daded283d3",
+  "en": "Idempotent incremental load"
+ },
+ "c32-10/16:task": {
+  "src": "7d88a480e267",
+  "en": "<p>Create the table <code>agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz))</code>. Load the months up to <code>'2025-10'</code> (inclusive). Then, in a second statement, run the incremental load from the largest <code>ano_mes</code> already loaded (inclusive) with <code>ON CONFLICT … DO UPDATE</code>, so that in the end the table has every month of 2025.</p>"
+ },
+ "c32-10/16:hints/0": {
+  "src": "fea7d21c7758",
+  "en": "Initial load: <code>WHERE d.ano_mes &lt;= '2025-10'</code>. Incremental: <code>WHERE d.ano_mes &gt;= (SELECT max(ano_mes) FROM agg_categoria_mes)</code>."
+ },
+ "c32-10/16/x0:html": {
+  "src": "d265a26929be",
+  "en": "<p>The subquery <code>(SELECT max(ano_mes) …)</code> is evaluated once, before the insert, so seeing its own inserted rows is not a problem. The upsert with <code>DO UPDATE SET receita = EXCLUDED.receita</code> (replace, not add) is what makes the load idempotent; adding would double October. One catch: if a category sold nothing in November, it simply has no row for that month, and a month that <em>lost</em> all its sales (orders canceled later) would leave the old row in place. Upsert-based incremental loads do not delete; for that, use <code>delete+insert</code> on the reprocessed window or a <code>MERGE</code> with <code>WHEN NOT MATCHED BY SOURCE</code> restricted to the window.</p>"
+ },
+ "c32-11:title": {
+  "src": "11ee1f2db3ad",
+  "en": "When PostgreSQL is enough (and when it is not)"
+ },
+ "c32-11/0:html": {
+  "src": "c2a9894af271",
+  "en": "<p>Many companies set up a warehouse when a well-configured PostgreSQL would do, and many others stick with PostgreSQL long after it stopped being the right tool. Some practical criteria:</p>"
+ },
+ "c32-11/1:text": {
+  "src": "5180b002b0a8",
+  "en": "PostgreSQL is enough when"
+ },
+ "c32-11/2:html": {
+  "src": "ef938d22869c",
+  "en": "<ul>\n  <li>The analytical volume fits in tens or a few hundred GB, and the heavy queries filter by time (partitions and BRIN eliminate most of the reading).</li>\n  <li>The reports are known in advance and can be pre-aggregated (incremental aggregate tables, materialized views). A daily table with 365 rows per year per dimension answers instantly.</li>\n  <li>You can isolate the workload: a read replica for analytics (with <code>hot_standby_feedback</code> and care with long queries), or a separate schema fed by logical replication, so it does not compete with OLTP for buffers and CPU.</li>\n  <li>You need complex joins, data that changes (frequent UPDATEs), transactional consistency with the OLTP side, or rich SQL (window functions, recursive CTEs, <code>GROUPING SETS</code>, JSON): PostgreSQL is better at this than several columnar engines.</li>\n</ul>"
+ },
+ "c32-11/3:text": {
+  "src": "a799d7b7a2df",
+  "en": "Consider something else when"
+ },
+ "c32-11/4:html": {
+  "src": "aace33488311",
+  "en": "<ul>\n  <li>Queries scan hundreds of millions or billions of rows, ad hoc, with no predictable pattern: row storage reads ten to a hundred times more bytes than a compressed columnar store, and the executor processes one row at a time.</li>\n  <li>Ingestion is high-volume events (hundreds of thousands per second), append-only: ClickHouse was built for this.</li>\n  <li>Exploratory analysis over files (Parquet, CSV) on a laptop or in a notebook: DuckDB, with no server at all.</li>\n  <li>Many different sources, many teams querying, governance and per-query cost: a cloud warehouse or lakehouse.</li>\n</ul>"
+ },
+ "c32-11/5:html": {
+  "src": "fcdb2929ce9e",
+  "en": "<p>Between the two extremes there are extensions that bring PostgreSQL closer to OLAP: <strong>Citus</strong> (distributes tables across nodes and parallelizes aggregations, with optional columnar storage), <strong>TimescaleDB</strong> (hypertables partitioned by time, columnar compression of old chunks and incremental <em>continuous aggregates</em>), <strong>pg_duckdb</strong> and <strong>pg_mooncake</strong> (DuckDB's executor and columnar tables inside PostgreSQL), and <strong>Hydra</strong> (columnar storage). They change the answer to “when it is not enough” for many cases, at the cost of one more piece to operate.</p>"
+ },
+ "c32-11/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c32-11/6:title": {
+  "src": "357485c3b40a",
+  "en": "Analytics on the production primary"
+ },
+ "c32-11/6/0:html": {
+  "src": "fb80d087c7ad",
+  "en": "<p>The most expensive mistake is not technical, it is one of isolation: a dashboard that runs a 30-second <code>GROUP BY</code> on the primary every minute eats CPU, fills the buffer pool with cold pages and, if it runs inside a long transaction, holds back the VACUUM horizon and bloats hot tables. Even when PostgreSQL “is enough”, analytics goes on a replica, in a schema of aggregates, or in a controlled time window, with its own <code>statement_timeout</code>.</p>"
+ },
+ "c32-11/7:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c32-11/7:question": {
+  "src": "2192c694ac8d",
+  "en": "A team wants to speed up a report that aggregates 800 million rows of <code>eventos</code> by day and by type, queried dozens of times per hour, always with the same slices. What is the most cost-effective first step, still in PostgreSQL?"
+ },
+ "c32-11/7:why": {
+  "src": "7b052a1ee4ff",
+  "en": "<p>The slices are fixed and the query is repeated: pre-aggregating turns 800 million rows into a few thousand, and the incremental refresh processes only the current day. A B-tree index does not avoid reading all 800 million entries to aggregate (at best it becomes an index-only scan, still huge). <code>count(1)</code> and <code>count(*)</code> are the same in PostgreSQL. <code>work_mem</code> can help one execution, but does not change the order of magnitude.</p>"
+ },
+ "c32-11/7:options/0": {
+  "src": "81ee46f01f9a",
+  "en": "Create a B-tree index on <code>(tipo, ts)</code> to speed up the <code>GROUP BY</code>."
+ },
+ "c32-11/7:options/1": {
+  "src": "91d015d86695",
+  "en": "Maintain an aggregate table by day and type, refreshed incrementally, and point the report at it."
+ },
+ "c32-11/7:options/2": {
+  "src": "6fe1dfc7501f",
+  "en": "Replace <code>count(*)</code> with <code>count(1)</code>."
+ },
+ "c32-11/7:options/3": {
+  "src": "74615f7c5f2d",
+  "en": "Raise <code>work_mem</code> so the hash aggregate fits in memory."
+ },
+ "c32-11/8:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c32-11/8:question": {
+  "src": "53c74f464e49",
+  "en": "Why can <code>TABLESAMPLE SYSTEM (1)</code> on a table of events inserted in time order give a very poor estimate of the share of events by hour of the day?"
+ },
+ "c32-11/8:why": {
+  "src": "875a23980ab8",
+  "en": "<p>The sampling unit of <code>SYSTEM</code> is the page. With strong physical correlation (exactly what makes BRIN efficient), the rows on a page are very similar to each other, and the effective sample size is the number of pages, not of rows. <code>BERNOULLI</code> samples rows, at the cost of reading the whole table.</p>"
+ },
+ "c32-11/8:options/0": {
+  "src": "614a3fb44607",
+  "en": "Because <code>SYSTEM</code> ignores rows with <code>NULL</code>."
+ },
+ "c32-11/8:options/1": {
+  "src": "c59c4b2a1d91",
+  "en": "Because the sample always starts at the first page."
+ },
+ "c32-11/8:options/2": {
+  "src": "a9e87731a067",
+  "en": "Because it samples whole pages, and each page holds events from a short, contiguous time interval: the sample is a handful of bursts, not independent rows."
+ },
+ "c32-11/8:options/3": {
+  "src": "124d86c2cfc7",
+  "en": "Because <code>SYSTEM</code> only works on tables with a BRIN index."
+ },
+ "c32-12:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c32-12/0:html": {
+  "src": "1d181526b495",
+  "en": "<ul>\n  <li>OLTP: many small transactions by key, a normalized model, row storage. OLAP: few queries that scan a lot and read few columns, a dimensional model, compressed columnar storage and vectorized execution.</li>\n  <li>Star schema: a narrow fact at the finest possible grain (here, a non-canceled order item), wide denormalized dimensions, surrogate keys, a materialized date dimension with calendar attributes and holidays.</li>\n  <li>Additive sums across everything; semi-additive (inventory, balances) does not sum over time; non-additive (price, percentage, average) is recomputed from additive components. Store components, not ratios.</li>\n  <li>A degenerate dimension (<code>pedido_id</code>) counts orders in an item-level fact. <code>count(*)</code> on an item-level fact counts items: the most common grain mistake.</li>\n  <li>Type 1 SCD overwrites history; type 2 versions it with <code>valid_from</code>/<code>valid_to</code> and a new surrogate key. Filter by the natural id, not the key; test contiguity and uniqueness of the current version.</li>\n  <li><code>ROLLUP</code>, <code>CUBE</code> and <code>GROUPING SETS</code> compute several groupings in one read. Use <code>grouping()</code> to tell a subtotal from a real <code>NULL</code>.</li>\n  <li>Time series: aggregate at the grain, then apply the window. <code>ROWS</code> counts rows (gaps distort moving averages); <code>RANGE</code> with an interval counts time. The default frame with <code>ORDER BY</code> includes ties.</li>\n  <li>Cohorts: reduce to (customer, active month), find the first month with <code>min() OVER</code>, pivot with <code>FILTER</code>. Funnels: reduce by session before counting. RFM: <code>ntile</code> with a tie-breaker and a fixed reference date.</li>\n  <li><code>TABLESAMPLE SYSTEM</code> samples pages (fast, biased by physical correlation); <code>BERNOULLI</code> samples rows (reads everything). It is not deterministic; <code>REPEATABLE</code> only repeats over the same physical layout. <code>tsm_system_rows</code> gives exactly N rows.</li>\n  <li>Approximate counting: <code>pg_class.reltuples</code> and <code>pg_stats.n_distinct</code> for free; HyperLogLog in constant, mergeable memory in the analytical engines.</li>\n  <li>Time series in PostgreSQL: BRIN for columns correlated with physical order, time partitioning for pruning and retention.</li>\n  <li>DuckDB and ClickHouse: <code>QUALIFY</code> becomes a subquery with a window; <code>PIVOT</code> becomes <code>FILTER</code> or <code>crosstab</code>; <code>-If</code> becomes <code>FILTER</code>; <code>argMax</code> becomes <code>DISTINCT ON</code> or <code>array_agg(… ORDER BY …)[1]</code>; <code>uniq</code> is approximate.</li>\n  <li>ELT + dbt: transform inside the warehouse in versioned SQL. Incremental loads need a watermark on arrival date, reprocessing of the last window and an idempotent upsert; an upsert does not delete what disappeared.</li>\n  <li>A PostgreSQL materialized view recomputes everything on <code>REFRESH</code>; ClickHouse's is incremental per inserted block.</li>\n  <li>PostgreSQL is enough for tens to hundreds of GB with predictable slices, pre-aggregation and isolation (a replica). Billions of ad hoc rows, massive event ingestion or analysis over files call for a columnar engine.</li>\n</ul>"
+ },
+ "c32-12/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c32-12/2:html": {
+  "src": "57287da35628",
+  "en": "<ul>\n  <li>Ralph Kimball and Margy Ross, <em>The Data Warehouse Toolkit</em>, 3rd ed. (Wiley, 2013): the reference on dimensional modeling, SCDs and fact types.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-GROUPING-SETS\">PostgreSQL: GROUPING SETS, CUBE and ROLLUP</a> and <a href=\"https://www.postgresql.org/docs/current/sql-select.html#SQL-FROM\">TABLESAMPLE in SELECT</a>.</li>\n  <li><a href=\"https://duckdb.org/docs/sql/dialect/friendly_sql\">DuckDB: Friendly SQL</a> and <a href=\"https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree\">ClickHouse: MergeTree</a>.</li>\n  <li>Flajolet, Fusy, Gandouet and Meunier, “HyperLogLog: the analysis of a near-optimal cardinality estimation algorithm” (2007).</li>\n  <li>Daniel Abadi et al., “The Design and Implementation of Modern Column-Oriented Database Systems” (Foundations and Trends in Databases, 2013).</li>\n</ul>"
+ }
+}

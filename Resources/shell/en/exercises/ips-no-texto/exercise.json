@@ -1,0 +1,14 @@
+{
+  "title": "IPs in the text",
+  "file": "ips-in-text.sh",
+  "concept": "extended regex needs -E",
+  "kind": "fix",
+  "summary": "This script should list the IPs in the file given as argument, without repeats, in order:\n\n```text\n$ bash ips-in-text.sh access.log\n192.0.2.14\n192.0.2.77\n198.51.100.23\n...\n```\n\nBut it prints nothing. Fix it.",
+  "hints": [
+    "Run just the `grep` and check its exit status: it found nothing. Which kind of regex does `grep` use with no options?",
+    "In basic regex, `( )`, `{ }` and `+` are plain text. The pattern was written for extended."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

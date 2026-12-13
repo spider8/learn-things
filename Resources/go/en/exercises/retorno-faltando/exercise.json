@@ -1,0 +1,11 @@
+{
+  "title": "One value short in the return",
+  "concept": "every exit of an (int, error) function returns both",
+  "kind": "fix",
+  "summary": "`Age` converts text into a number and passes the error along when the conversion fails. The function declares two results, but one of the `return`s only returns the error.\n\nMake it compile.",
+  "hints": [
+    "The compiler says `not enough return values`: the signature promises `(int, error)`, and `return err` has only one value.",
+    "On the error path, the number doesn't matter: return the zero value with it, `return 0, err`."
+  ],
+  "file": "missing_return"
+}

@@ -1,0 +1,1714 @@
+{
+ "c01:title": {
+  "src": "4c0f3554edb6",
+  "en": "The relational model"
+ },
+ "c01:lede": {
+  "src": "75413fb7cb91",
+  "en": "Relation, tuple, key, algebra and NULL: the theory that explains why SQL behaves the way it does, and where it departs from it. Each concept comes with the query that demonstrates it in the loja database."
+ },
+ "c01-1:title": {
+  "src": "96570b0ca292",
+  "en": "Relations, tuples, attributes and domains"
+ },
+ "c01-1/0:html": {
+  "src": "cfb883c25244",
+  "en": "<p>The relational model, proposed by E. F. Codd in 1970, describes data as <strong>relations</strong>. A relation has two parts. The <em>heading</em> is a set of <strong>attributes</strong>, each with a name and a <strong>domain</strong> (the set of allowed values). The <em>body</em> is a set of <strong>tuples</strong>, each of which maps every attribute to a value from its domain. In SQL, a relation becomes a table, a tuple a row, an attribute a column, and a domain a type (plus the constraints that narrow the type).</p>"
+ },
+ "c01-1/1:label": {
+  "src": "3730da820a8f",
+  "en": "Anatomy of a relation: heading, body, degree and cardinality"
+ },
+ "c01-1/1:caption": {
+  "src": "6d874510e8fb",
+  "en": "A relation of degree 4 and cardinality 3. The heading is fixed (it is part of the schema); the body changes with every INSERT, UPDATE and DELETE."
+ },
+ "c01-1/1:svg/0": {
+  "src": "afd634ca57d4",
+  "en": "id : int"
+ },
+ "c01-1/1:svg/1": {
+  "src": "6e274e61d49d",
+  "en": "nome : text"
+ },
+ "c01-1/1:svg/2": {
+  "src": "84fd7f80aa09",
+  "en": "uf : char(2)"
+ },
+ "c01-1/1:svg/3": {
+  "src": "8e06ac49cb76",
+  "en": "criado_em : date"
+ },
+ "c01-1/1:svg/4": {
+  "src": "0df48fa05a27",
+  "en": "Ana Souza"
+ },
+ "c01-1/1:svg/5": {
+  "src": "7707f6812879",
+  "en": "SP"
+ },
+ "c01-1/1:svg/6": {
+  "src": "5011bd494e4e",
+  "en": "Bruno Lima"
+ },
+ "c01-1/1:svg/7": {
+  "src": "7f4f5c4e9954",
+  "en": "RJ"
+ },
+ "c01-1/1:svg/8": {
+  "src": "913a5d338a75",
+  "en": "Úrsula Pinto",
+  "allow": "portuguese"
+ },
+ "c01-1/1:svg/9": {
+  "src": "eef19c54306d",
+  "en": "NULL"
+ },
+ "c01-1/1:svg/10": {
+  "src": "b7d2a8f50b66",
+  "en": "heading"
+ },
+ "c01-1/1:svg/11": {
+  "src": "339a321d2e9f",
+  "en": "attributes + domains"
+ },
+ "c01-1/1:svg/12": {
+  "src": "794dfed31ada",
+  "en": "body"
+ },
+ "c01-1/1:svg/13": {
+  "src": "051985c606dc",
+  "en": "set of tuples"
+ },
+ "c01-1/1:svg/14": {
+  "src": "e2e4400cfcbf",
+  "en": "degree = number of attributes (4)"
+ },
+ "c01-1/1:svg/15": {
+  "src": "fd0ee04b9e28",
+  "en": "cardinality = number of tuples (3)"
+ },
+ "c01-1/1:svg/16": {
+  "src": "fe3a4a70136f",
+  "en": "Neither attributes nor tuples have an order: they are sets. Position in the figure is just drawing."
+ },
+ "c01-1/2:html": {
+  "src": "92490c8b3853",
+  "en": "<p>Two numbers describe the size of a relation. The <strong>degree</strong> is the number of attributes (columns). The <strong>cardinality</strong> is the number of tuples (rows). The degree changes only through DDL; the cardinality changes with every write. Both are one query away:</p>"
+ },
+ "c01-1/3:title": {
+  "src": "3b38972e9a2e",
+  "en": "Degree and cardinality of produtos"
+ },
+ "c01-1/4:html": {
+  "src": "8ccd31072a96",
+  "en": "<p>The heading lives in the catalog. <code>information_schema.columns</code> is the SQL-standard view, portable across databases. Underneath it, PostgreSQL stores attributes in <code>pg_attribute</code>, one row per column, with the column number (<code>attnum</code>) and the type (<code>atttypid</code>). System columns such as <code>ctid</code> and <code>xmin</code> have a negative <code>attnum</code>; dropped columns are flagged with <code>attisdropped</code>.</p>"
+ },
+ "c01-1/5:title": {
+  "src": "8966fc29b369",
+  "en": "The heading of clientes, straight from the catalog"
+ },
+ "c01-1/6:html": {
+  "src": "adcc290cc772",
+  "en": "<p>Notice the rows with a negative <code>attnum</code>: <code>ctid</code>, <code>xmin</code>, <code>xmax</code>, <code>cmin</code>, <code>cmax</code>, <code>tableoid</code>. They exist in every table but do not show up in <code>SELECT *</code>. We will come back to <code>ctid</code> shortly.</p>"
+ },
+ "c01-1/7:text": {
+  "src": "7933dcd89c28",
+  "en": "A domain is more than a type"
+ },
+ "c01-1/8:html": {
+  "src": "9977df8c768e",
+  "en": "<p>In the model, a domain is the set of valid values for an attribute. A “review rating” is not just any integer: it is an integer from 1 to 5. In SQL, the real domain is the type <em>plus</em> the column's constraints. In <code>avaliacoes</code>, <code>nota</code> is <code>int</code> with <code>CHECK (nota BETWEEN 1 AND 5)</code>:</p>"
+ },
+ "c01-1/9:title": {
+  "src": "664a772623c4",
+  "en": "The domain of nota: type + CHECK"
+ },
+ "c01-1/10:html": {
+  "src": "a770a449130e",
+  "en": "<p>PostgreSQL also has <code>CREATE DOMAIN</code>, which names a type with constraints and lets you reuse it across tables. It is covered in the DDL chapter. One practical consequence of the concept: comparing values from different domains is usually a modeling error, even when the physical type is the same. <code>produtos.estoque = clientes.id</code> compiles (both are <code>int</code>), but it means nothing.</p>"
+ },
+ "c01-1/11:title": {
+  "src": "c158492fb8b9",
+  "en": "Types are checked; meaning is not"
+ },
+ "c01-1/11:sql": {
+  "src": "651ee2f02596",
+  "en": "-- Compiles and runs. Makes no sense at all.\nSELECT pr.nome, c.nome\nFROM produtos pr JOIN clientes c ON c.id = pr.estoque\nORDER BY pr.id\nLIMIT 5;"
+ },
+ "c01-1/12:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c01-1/12:title": {
+  "src": "19cc72d96298",
+  "en": "Degree and cardinality of pedidos"
+ },
+ "c01-1/12:task": {
+  "src": "8b7f9bf9edf6",
+  "en": "<p>Return one row with two columns: <code>grau</code> (the number of columns of the <code>public.pedidos</code> table, according to <code>information_schema.columns</code>) and <code>cardinalidade</code> (the number of rows in <code>pedidos</code>).</p>"
+ },
+ "c01-1/12:hints/0": {
+  "src": "34d41d5c5977",
+  "en": "Two scalar subqueries in the same <code>SELECT</code>, as in the <code>produtos</code> example."
+ },
+ "c01-1/12/x0:html": {
+  "src": "9c0ef1a89009",
+  "en": "<p>Filtering on <code>table_schema</code> matters: in this guide each chapter has its own schema, and another schema may have a table called <code>pedidos</code>. In <code>pg_attribute</code>, the equivalent would be <code>count(*) FILTER (WHERE attnum &gt; 0 AND NOT attisdropped)</code>: without that filter you would count the system columns and the dropped columns, which stay in the catalog.</p>"
+ },
+ "c01-1/13:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c01-1/13:title": {
+  "src": "9ac3dbd9ef86",
+  "en": "The size of each table in the store"
+ },
+ "c01-1/13:task": {
+  "src": "2e6c17bb619c",
+  "en": "<p>For each table in the <code>public</code> schema, return <code>tabela</code> (the name) and <code>grau</code> (the number of columns), using <code>information_schema.columns</code>. Include only real tables (<code>table_type = 'BASE TABLE'</code>) from the <code>public</code> schema: this database's extensions left two views there (<code>pg_buffercache</code> and <code>pg_buffercache_numa</code>), which also show up in <code>information_schema.columns</code>.</p>"
+ },
+ "c01-1/13:hints/0": {
+  "src": "9a0652f87c04",
+  "en": "Group <code>information_schema.columns</code> by <code>table_name</code>."
+ },
+ "c01-1/13:hints/1": {
+  "src": "1ed50468412f",
+  "en": "The kind of each relation is in <code>information_schema.tables.table_type</code>: join the two views on <code>(table_schema, table_name)</code>."
+ },
+ "c01-1/13/x0:html": {
+  "src": "7f212bed01ba",
+  "en": "<p>Doing the same for cardinality requires dynamic SQL (one <code>count(*)</code> per table). The catalog has a cheap estimate in <code>pg_class.reltuples</code>, updated by <code>ANALYZE</code> and <code>VACUUM</code>: it is the number the planner uses. On large tables, <code>reltuples</code> is how you find out “roughly how many rows” without scanning the table.</p>"
+ },
+ "c01-2:title": {
+  "src": "9a1513b1098a",
+  "en": "A table is not a spreadsheet"
+ },
+ "c01-2/0:html": {
+  "src": "bff75c1fc60b",
+  "en": "<p>A spreadsheet and an SQL table look alike on screen. The semantics are different, and the difference explains many bugs. In a relation:</p>"
+ },
+ "c01-2/1:html": {
+  "src": "0bcff4a12ee9",
+  "en": "<ul>\n  <li><strong>Tuples have no order.</strong> The body is a set. “The first row” does not exist until someone writes <code>ORDER BY</code>.</li>\n  <li><strong>Attributes have no order.</strong> They are identified by name. SQL keeps a column order (the one <code>SELECT *</code> uses), but it is a presentation detail; code that depends on position breaks when someone adds a column.</li>\n  <li><strong>There are no duplicate tuples.</strong> A set has no repeated elements. SQL relaxes this rule (see the multisets section), and you only get it back by declaring a key.</li>\n  <li><strong>Each cell holds a value from the domain.</strong> No “merged cells”, formulas or comma-separated lists typed in.</li>\n  <li><strong>There are no cell addresses.</strong> A spreadsheet refers to <code>B7</code>. A relation locates a tuple only by the <em>value</em> of a key.</li>\n</ul>"
+ },
+ "c01-2/2:text": {
+  "src": "e4233816176a",
+  "en": "Where the row physically lives: ctid"
+ },
+ "c01-2/3:html": {
+  "src": "9feccc0f34af",
+  "en": "<p>PostgreSQL stores tuples in 8 KB pages. The <code>ctid</code> is the physical address of the current version of a row: <code>(page, position)</code>. It looks like a “row number”, and that is exactly the kind of thing you should not rely on: it changes with every <code>UPDATE</code> and every <code>VACUUM FULL</code>.</p>",
+  "allow": "code"
+ },
+ "c01-2/4:title": {
+  "src": "f1c9ddc7dd13",
+  "en": "ctid is a physical address, not an identity"
+ },
+ "c01-2/4:sql": {
+  "src": "91716608718d",
+  "en": "SELECT ctid, id, nome FROM categorias WHERE id IN (1, 2, 3) ORDER BY id;\nUPDATE categorias SET nome = nome WHERE id = 2;   -- changes no value\nSELECT ctid, id, nome FROM categorias WHERE id IN (1, 2, 3) ORDER BY id;"
+ },
+ "c01-2/5:html": {
+  "src": "9747eabe6533",
+  "en": "<p>The <code>UPDATE</code> changed no data, yet category 2 got a new <code>ctid</code>: PostgreSQL never updates in place, it writes a new version of the tuple (the MVCC chapter explains why). The category's identity is the value <code>id = 2</code>, not the place where it is stored. That is Codd's idea: <em>access by value</em>, independent of the physical representation.</p>"
+ },
+ "c01-2/6:text": {
+  "src": "243e81309dad",
+  "en": "Column order is presentation"
+ },
+ "c01-2/7:html": {
+  "src": "c576087b876c",
+  "en": "<p>In SQL, <code>INSERT INTO t VALUES (…)</code> without a column list and <code>SELECT *</code> in application code depend on the physical column order. Both work until someone runs <code>ALTER TABLE … ADD COLUMN</code>. Write the column list.</p>"
+ },
+ "c01-2/8:title": {
+  "src": "887e7c46a319",
+  "en": "A positional INSERT breaks with a new column"
+ },
+ "c01-2/8:sql": {
+  "src": "319d0b7f296a",
+  "en": "CREATE TABLE contato (nome text, telefone text);\nINSERT INTO contato VALUES ('Ana', '11 99999-0000');    -- ok\nALTER TABLE contato ADD COLUMN ativo boolean NOT NULL DEFAULT true;\nALTER TABLE contato ADD COLUMN ddd int;\n-- whoever wrote the INSERT below had (nome, telefone, ddd) in mind\nINSERT INTO contato VALUES ('Bruno', '21 98888-0000', '21');"
+ },
+ "c01-2/9:html": {
+  "src": "d83de05a7874",
+  "en": "<p>The value <code>'21'</code> landed in the <code>ativo</code> column, which is <code>boolean</code>, and PostgreSQL rejected it (<code>22P02</code>, invalid input for the type). You got lucky: had the types been compatible, the data would have gone into the wrong column with no error at all.</p>"
+ },
+ "c01-2/10:text": {
+  "src": "19b383b93e66",
+  "en": "Atomicity and first normal form"
+ },
+ "c01-2/11:html": {
+  "src": "80d9fce26739",
+  "en": "<p>First normal form (1NF) asks for atomic values: no “comma-separated list” in a text column. “Atomic” is relative to the operations you need to perform. The store keeps <code>produtos.tags</code> as <code>text[]</code>: for filtering by tag and displaying, an array works well (and supports a GIN index). The problem shows up when you need integrity over the elements (does every tag exist in a tags table?) or per-element attributes (who added the tag, and when): at that point the list has become a hidden relation and deserves its own table.</p>"
+ },
+ "c01-2/12:title": {
+  "src": "d60f1849f0c9",
+  "en": "Taking the array apart: unnest turns the list into a relation"
+ },
+ "c01-2/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c01-2/13:title": {
+  "src": "2d234284b88c",
+  "en": "The imported spreadsheet"
+ },
+ "c01-2/13/0:html": {
+  "src": "582e7d795500",
+  "en": "<p>The most common way to violate the model is to import a spreadsheet “as is”: a wide table with <code>cliente_nome</code>, <code>cliente_cidade</code>, <code>produto_nome</code> and <code>preco</code> repeated on every order row. It works until the first <code>UPDATE</code>: changing a customer's city means updating all of that customer's rows, and any row you miss creates two truths. Normal forms exist to prevent this update anomaly; the modeling chapter covers them.</p>"
+ },
+ "c01-2/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c01-2/14:question": {
+  "src": "d5206dc8df72",
+  "en": "A query <code>SELECT id, nome FROM clientes LIMIT 5</code> returned customers 1 through 5 in every test. What can you say about it in production?"
+ },
+ "c01-2/14:why": {
+  "src": "795e2d178f4d",
+  "en": "<p>A relation has no order. The order you observe comes from the plan (here, a Seq Scan in physical order), and physical order changes with <code>UPDATE</code> (as the <code>ctid</code> example showed), with <code>VACUUM FULL</code>, with the reuse of space freed by <code>VACUUM</code>, and with <em>synchronized scans</em> on large tables, where a Seq Scan may start in the middle of the table to piggyback on another scan already in progress.</p>"
+ },
+ "c01-2/14:options/0": {
+  "src": "3d45b88398f4",
+  "en": "It always returns the 5 lowest ids, because the PK is an ordered index."
+ },
+ "c01-2/14:options/1": {
+  "src": "2ac2ea7cdfa7",
+  "en": "It returns the first 5 inserted, because the heap is written in insertion order."
+ },
+ "c01-2/14:options/2": {
+  "src": "f0b1489f9c7c",
+  "en": "Nothing about which 5: without ORDER BY, any subset of 5 rows is a correct result."
+ },
+ "c01-2/14:options/3": {
+  "src": "8bf134290307",
+  "en": "It returns the 5 rows with the lowest ctid, which is stable as long as there is no DELETE."
+ },
+ "c01-2/15:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c01-2/15:title": {
+  "src": "84d16d3d708f",
+  "en": "Tags as a relation"
+ },
+ "c01-2/15:task": {
+  "src": "799bd79c1b4e",
+  "en": "<p>List the products that have the <code>premium</code> tag, treating the array as a relation: use <code>unnest</code> (do not use the <code>@&gt;</code> operator or <code>ANY</code>). Columns: <code>id</code>, <code>nome</code>.</p>"
+ },
+ "c01-2/15:hints/0": {
+  "src": "6ab8545436d6",
+  "en": "Join <code>produtos</code> with <code>unnest(tags)</code> via <code>CROSS JOIN LATERAL</code> and filter the generated column."
+ },
+ "c01-2/15/x0:html": {
+  "src": "7cd1f94182c2",
+  "en": "<p>Since each product has the tag at most once, the join does not duplicate rows. If the array could contain repeats (<code>{premium,premium}</code>), the product would appear twice: it is the same row multiplication as in any join, which we will see in the multisets section. In practice, <code>WHERE 'premium' = ANY(tags)</code> or <code>WHERE tags @&gt; '{premium}'</code> are shorter, and the second can use a GIN index.</p>"
+ },
+ "c01-3:title": {
+  "src": "f7b7a5d74805",
+  "en": "Keys: superkey, candidate, primary, alternate, foreign"
+ },
+ "c01-3/0:html": {
+  "src": "79b49086ce6e",
+  "en": "<p>Because a relation has no duplicates, there is always at least one set of attributes that identifies each tuple: in the worst case, all of them. The definitions:</p>"
+ },
+ "c01-3/1:items/0/term": {
+  "src": "fd279268a52d",
+  "en": "Superkey"
+ },
+ "c01-3/1:items/0/html": {
+  "src": "03d7fa150e3d",
+  "en": "A set of attributes whose values never repeat across two tuples. In <code>clientes</code>, <code>{id}</code>, <code>{email}</code>, <code>{id, nome}</code> and <code>{id, email, cidade}</code> are superkeys."
+ },
+ "c01-3/1:items/1/term": {
+  "src": "d07db26fd640",
+  "en": "Candidate key"
+ },
+ "c01-3/1:items/1/html": {
+  "src": "afbd24da5d59",
+  "en": "A <em>minimal</em> superkey: remove any attribute and it is no longer unique. <code>{id, nome}</code> is not a candidate, because <code>{id}</code> alone is enough. In <code>clientes</code>, the declared candidates are <code>{id}</code> and <code>{email}</code>."
+ },
+ "c01-3/1:items/2/term": {
+  "src": "a9d0dd3648c5",
+  "en": "Primary key"
+ },
+ "c01-3/1:items/2/html": {
+  "src": "c3f998294361",
+  "en": "The candidate chosen to identify the tuple and to be referenced. In SQL: <code>PRIMARY KEY</code>, which implies <code>NOT NULL</code> and uniqueness."
+ },
+ "c01-3/1:items/3/term": {
+  "src": "b67d9fbc8dae",
+  "en": "Alternate key"
+ },
+ "c01-3/1:items/3/html": {
+  "src": "6429811c2b32",
+  "en": "The remaining candidates. In SQL: <code>UNIQUE</code> (plus <code>NOT NULL</code>, if it is a real key). <code>clientes.email</code> is an alternate key."
+ },
+ "c01-3/1:items/4/term": {
+  "src": "ac7fe38ec941",
+  "en": "Foreign key"
+ },
+ "c01-3/1:items/4/html": {
+  "src": "aa836995068a",
+  "en": "Attributes whose values must exist in a key (primary or alternate) of another relation, or of the same one: <code>pedidos.cliente_id → clientes.id</code>, <code>clientes.indicado_por → clientes.id</code>."
+ },
+ "c01-3/2:html": {
+  "src": "a21f1f7ff853",
+  "en": "<p>Declared keys live in <code>pg_constraint</code>. The <code>contype</code> gives the kind: <code>p</code> (primary), <code>u</code> (unique), <code>f</code> (foreign), <code>c</code> (check) and, as of PostgreSQL 18, <code>n</code> (not null, which is now recorded as a real constraint).</p>"
+ },
+ "c01-3/3:title": {
+  "src": "46393f52a28d",
+  "en": "The constraints of clientes"
+ },
+ "c01-3/4:text": {
+  "src": "7c9562d48145",
+  "en": "A key is a rule, not an observation"
+ },
+ "c01-3/5:html": {
+  "src": "743a33dcc908",
+  "en": "<p>You can test whether a set of columns is unique <em>in today's data</em> with <code>GROUP BY … HAVING count(*) &gt; 1</code>. If the query returns zero rows, the set is a superkey of the current table. That does not make it a key: a key is a statement about <em>every</em> valid state of the table, and only the schema makes that statement.</p>"
+ },
+ "c01-3/6:title": {
+  "src": "802fda2e0c18",
+  "en": "Today, no name repeats in clientes"
+ },
+ "c01-3/7:html": {
+  "src": "f6f0264957b9",
+  "en": "<p>No repeated names. Still, <code>nome</code> is not a key: the next “Ana Souza” is perfectly valid. And <code>cidade</code> obviously is not:</p>"
+ },
+ "c01-3/8:title": {
+  "src": "252d95509fca",
+  "en": "City repeats"
+ },
+ "c01-3/9:html": {
+  "src": "955801d6bb94",
+  "en": "<p>The same test works for sets of columns. To check a composite candidate and its minimality at the same time, test the set and each subset. In <code>avaliacoes</code>, <code>(produto_id, cliente_id)</code> is <code>UNIQUE</code>; neither column alone is unique:</p>"
+ },
+ "c01-3/10:title": {
+  "src": "d3481ca73762",
+  "en": "(produto_id, cliente_id) is minimal"
+ },
+ "c01-3/11:text": {
+  "src": "acfde5028d77",
+  "en": "Natural or surrogate"
+ },
+ "c01-3/12:html": {
+  "src": "808a986e2005",
+  "en": "<p>A <strong>natural key</strong> comes from the business domain: email, CPF, ISBN, an airport's IATA code, <code>(pedido_id, produto_id)</code> in an order item. A <strong>surrogate key</strong> is an identifier with no meaning, generated by the database: a numeric identity <code>id</code> or a <code>uuid</code>. The choice has concrete consequences:</p>"
+ },
+ "c01-3/13:head/1": {
+  "src": "ea26876daa9a",
+  "en": "Natural"
+ },
+ "c01-3/13:head/2": {
+  "src": "c948ea024680",
+  "en": "Surrogate"
+ },
+ "c01-3/13:rows/0/0": {
+  "src": "e8ea1a245ccb",
+  "en": "Stability"
+ },
+ "c01-3/13:rows/0/1": {
+  "src": "dc24fc6ec839",
+  "en": "Changes when the world changes: a person switches email, a company gets a new CNPJ in a merger. Changing the PK means updating every FK (or <code>ON UPDATE CASCADE</code>, which rewrites child rows)."
+ },
+ "c01-3/13:rows/0/2": {
+  "src": "f14b6a799488",
+  "en": "Never changes, because it means nothing."
+ },
+ "c01-3/13:rows/1/0": {
+  "src": "430469732c78",
+  "en": "Size"
+ },
+ "c01-3/13:rows/1/1": {
+  "src": "a7e38f52cb5e",
+  "en": "Long text or a composite key is repeated in every FK and in every index on the FK."
+ },
+ "c01-3/13:rows/1/2": {
+  "src": "b8ee6440b0e3",
+  "en": "8 bytes (<code>bigint</code>) or 16 (<code>uuid</code>)."
+ },
+ "c01-3/13:rows/2/0": {
+  "src": "3881c77b659a",
+  "en": "Business duplicates"
+ },
+ "c01-3/13:rows/2/1": {
+  "src": "550c6e610bf6",
+  "en": "Impossible: the PK is the rule itself."
+ },
+ "c01-3/13:rows/2/2": {
+  "src": "8d9a351d8e7e",
+  "en": "Possible, if you forget the <code>UNIQUE</code> on the natural key. A surrogate guarantees distinct rows, not distinct entities."
+ },
+ "c01-3/13:rows/3/0": {
+  "src": "36cb6826dbbb",
+  "en": "Joins"
+ },
+ "c01-3/13:rows/3/1": {
+  "src": "b42b5ff04b94",
+  "en": "Sometimes saves a join: the child already carries the value you want to display (the airport code)."
+ },
+ "c01-3/13:rows/3/2": {
+  "src": "fd447ebe9865",
+  "en": "Showing any attribute of the parent requires the join."
+ },
+ "c01-3/13:rows/4/0": {
+  "src": "20147334abe8",
+  "en": "Exposure"
+ },
+ "c01-3/13:rows/4/1": {
+  "src": "22213a57dbf9",
+  "en": "May be personal data (CPF, email in URLs and logs: an LGPD problem)."
+ },
+ "c01-3/13:rows/4/2": {
+  "src": "1bfb299b2d19",
+  "en": "Sequential values reveal volume and allow enumeration (<code>/pedidos/1001</code>, <code>/pedidos/1002</code>…); <code>uuid</code> solves that."
+ },
+ "c01-3/14:html": {
+  "src": "594fd33fb839",
+  "en": "<p>The pattern that works in most systems: a surrogate as the PK (for small, stable FKs) <strong>and</strong> <code>UNIQUE</code> on the natural key (for the business rule). Pure associative tables, such as <code>itens_pedido</code>, are the common exception: the natural composite key made of the FKs is the best PK.</p>"
+ },
+ "c01-3/15:title": {
+  "src": "e74986479bf4",
+  "en": "Surrogate without UNIQUE: two rows, one customer"
+ },
+ "c01-3/15:sql": {
+  "src": "1b7b246566fd",
+  "en": "CREATE TABLE cliente_v2 (\n  id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  email text NOT NULL\n);\nINSERT INTO cliente_v2 (email) VALUES ('ana@email.com'), ('ana@email.com');\nSELECT * FROM cliente_v2;   -- PK satisfied, business rule violated"
+ },
+ "c01-3/16:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c01-3/16:title": {
+  "src": "a41cf470f3bc",
+  "en": "CPF as the primary key"
+ },
+ "c01-3/16/0:html": {
+  "src": "863c102ef462",
+  "en": "<p>It looks natural and unique, but: foreigners have no CPF; records start out incomplete and the CPF arrives later; typos have to be corrected (changing a PK referenced by millions of rows); and the CPF ends up in every FK, index, log and URL, which is a privacy problem. Store the CPF with <code>UNIQUE</code> (and, where appropriate, encrypted or with restricted access), and use a surrogate as the PK.</p>"
+ },
+ "c01-3/17:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c01-3/17:title": {
+  "src": "0255221a6e64",
+  "en": "City is not a key"
+ },
+ "c01-3/17:task": {
+  "src": "ab171a9caad9",
+  "en": "<p>List the (non-null) states (UF) that appear on more than one customer, with the number of customers. Columns: <code>uf</code>, <code>n</code>.</p>"
+ },
+ "c01-3/17:hints/0": {
+  "src": "bc5795aa7bac",
+  "en": "<code>GROUP BY uf HAVING count(*) &gt; 1</code>, filtering out the NULLs first."
+ },
+ "c01-3/17/x0:html": {
+  "src": "e2929ab82ebc",
+  "en": "<p><code>GROUP BY</code> puts all <code>NULL</code>s in a single group (for grouping, NULLs are “not distinct”). Here only one customer has a null <code>uf</code>, so the NULL group would not even pass the <code>HAVING</code>; but if there were two, it would show up as a “repeated state”, which is probably not what you want to report. Filter out NULLs explicitly when they are not a real value.</p>"
+ },
+ "c01-3/18:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c01-3/18:title": {
+  "src": "eeef335a2ed3",
+  "en": "Testing candidate keys of pedidos"
+ },
+ "c01-3/18:task": {
+  "src": "f094e3f290f3",
+  "en": "<p>For the <code>pedidos</code> table, return two rows with the columns <code>candidato</code> and <code>grupos_repetidos</code>: one for the set <code>cliente_id, status</code> and one for <code>criado_em</code>. <code>grupos_repetidos</code> is the number of value combinations that appear on more than one row (zero means the set is unique in the current data). Use exactly the strings <code>'cliente_id, status'</code> and <code>'criado_em'</code> in the <code>candidato</code> column.</p>"
+ },
+ "c01-3/18:hints/0": {
+  "src": "2bb43cb35557",
+  "en": "Follow the pattern of the <code>avaliacoes</code> example: one subquery grouped by candidate, counting groups with <code>n &gt; 1</code>, combined with <code>UNION ALL</code>."
+ },
+ "c01-3/18/x0:html": {
+  "src": "b3149f6b0ad7",
+  "en": "<p><code>criado_em</code> is unique across these 240 orders, but it would make a terrible key: two orders in the same microsecond are possible in any system with traffic, and the timestamp does not even identify the customer. That is the reasoning for discarding a “candidate” that passes the data test: ask whether the business guarantees uniqueness, not whether it has held so far.</p>"
+ },
+ "c01-3/19:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c01-3/19:title": {
+  "src": "14b657dd483d",
+  "en": "Declare the alternate key"
+ },
+ "c01-3/19:task": {
+  "src": "9f17917a536c",
+  "en": "<p>In the <code>categorias</code> table, <code>nome</code> is already <code>UNIQUE</code>. In <code>funcionarios</code>, there is no key besides <code>id</code>. Declare <code>nome</code> as an alternate key of <code>funcionarios</code> with a constraint named <code>funcionarios_nome_key</code>.</p>"
+ },
+ "c01-3/19/x0:html": {
+  "src": "09629b44b341",
+  "en": "<p><code>ADD CONSTRAINT … UNIQUE</code> creates a unique index underneath (see <code>pg_indexes</code>) and fails with <code>23505</code> if the current data already has duplicates, which is why the <code>GROUP BY … HAVING</code> test comes first in any migration. On large production tables, the way to do it without blocking writes is <code>CREATE UNIQUE INDEX CONCURRENTLY</code> followed by <code>ADD CONSTRAINT … UNIQUE USING INDEX</code>.</p>"
+ },
+ "c01-4:title": {
+  "src": "a37620118f23",
+  "en": "Relational algebra: selection, projection, product and rename"
+ },
+ "c01-4/0:html": {
+  "src": "586765b1d4e2",
+  "en": "<p>Relational algebra is a set of operators that take relations and return relations. That property, <em>closure</em>, is what lets you compose queries: one operator's output is the next one's input, like pure functions. SQL is a declarative language built on top of this algebra (and of the relational calculus), and the planner translates your SQL back into a tree of operators. An <code>EXPLAIN</code> plan is, essentially, a relational algebra expression with an algorithm chosen for each node.</p>"
+ },
+ "c01-4/1:head/0": {
+  "src": "7a16ea42cab1",
+  "en": "Operator"
+ },
+ "c01-4/1:head/1": {
+  "src": "92d889e2142f",
+  "en": "Notation"
+ },
+ "c01-4/1:head/2": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c01-4/1:rows/0/0": {
+  "src": "41781cab8c49",
+  "en": "Selection (restriction)"
+ },
+ "c01-4/1:rows/0/1": {
+  "src": "0f7e3a161ee9",
+  "en": "σ<sub>cond</sub>(R)"
+ },
+ "c01-4/1:rows/1/0": {
+  "src": "3815cde31451",
+  "en": "Projection"
+ },
+ "c01-4/1:rows/1/1": {
+  "src": "13afd6c42745",
+  "en": "π<sub>a,b</sub>(R)"
+ },
+ "c01-4/1:rows/2/0": {
+  "src": "910c0c9e7863",
+  "en": "Rename"
+ },
+ "c01-4/1:rows/2/1": {
+  "src": "6f1fa63408e5",
+  "en": "ρ<sub>S(x,y)</sub>(R)"
+ },
+ "c01-4/1:rows/2/2": {
+  "src": "44f953a2b624",
+  "en": "<code>AS</code> (table and columns)"
+ },
+ "c01-4/1:rows/3/0": {
+  "src": "d99b46b27bb2",
+  "en": "Cartesian product"
+ },
+ "c01-4/1:rows/3/1": {
+  "src": "ebe95d03fb90",
+  "en": "R × S"
+ },
+ "c01-4/1:rows/4/0": {
+  "src": "8e758c839c8e",
+  "en": "Join"
+ },
+ "c01-4/1:rows/4/1": {
+  "src": "243ccea0c283",
+  "en": "R ⋈<sub>cond</sub> S"
+ },
+ "c01-4/1:rows/5/0": {
+  "src": "73d962fa0dc2",
+  "en": "Union, difference, intersection"
+ },
+ "c01-4/1:rows/5/1": {
+  "src": "68ed7f832b81",
+  "en": "R ∪ S, R − S, R ∩ S"
+ },
+ "c01-4/1:rows/6/0": {
+  "src": "4f2c6686bea5",
+  "en": "Division"
+ },
+ "c01-4/1:rows/6/1": {
+  "src": "bbf7c9b4164d",
+  "en": "R ÷ S"
+ },
+ "c01-4/1:rows/6/2": {
+  "src": "4a278a6f5c11",
+  "en": "does not exist: double <code>NOT EXISTS</code> or counting"
+ },
+ "c01-4/2:text": {
+  "src": "77bcbc1f0213",
+  "en": "Selection σ"
+ },
+ "c01-4/3:html": {
+  "src": "3a13cb408ee6",
+  "en": "<p>Selection filters tuples by a condition; the heading does not change. σ<sub>preco &gt; 2000 ∧ ativo</sub>(produtos):</p>"
+ },
+ "c01-4/4:title": {
+  "src": "c34fb2bf37a4",
+  "en": "σ: WHERE"
+ },
+ "c01-4/5:html": {
+  "src": "3348d5980315",
+  "en": "<p>Selections compose: σ<sub>a</sub>(σ<sub>b</sub>(R)) = σ<sub>a ∧ b</sub>(R), and the order does not matter. This equivalence is what allows the planner to push filters down into subqueries and close to the tables (the <em>predicate pushdown</em> the planner chapter covers in detail).</p>"
+ },
+ "c01-4/6:text": {
+  "src": "58d56aaa99a1",
+  "en": "Projection π"
+ },
+ "c01-4/7:html": {
+  "src": "ee50d960d1b5",
+  "en": "<p>Projection picks attributes. In the algebra, the result is a relation, and therefore has no duplicates. In SQL, <code>SELECT uf FROM clientes</code> returns one row per customer, with <code>SP</code> repeated; the true relational projection is <code>SELECT DISTINCT</code>:</p>"
+ },
+ "c01-4/8:title": {
+  "src": "644d44ea753d",
+  "en": "A real π requires DISTINCT"
+ },
+ "c01-4/9:html": {
+  "src": "903b8615d56c",
+  "en": "<p>Notice that <code>count(DISTINCT uf)</code> does not count the <code>NULL</code>, but <code>SELECT DISTINCT uf</code> returns a row with <code>NULL</code>. Aggregates ignore NULL; <code>DISTINCT</code> treats all NULLs as a single value. This inconsistency belongs to SQL, not to the algebra, and it comes back in the NULL section.</p>"
+ },
+ "c01-4/10:text": {
+  "src": "6e91297bfafd",
+  "en": "Rename ρ"
+ },
+ "c01-4/11:html": {
+  "src": "7fa8b4ccd72f",
+  "en": "<p>Rename changes the name of the relation or of its attributes, without touching the tuples. It looks trivial, but it is what makes it possible to join a relation with itself: without two different names, “the customer” and “who referred the customer” would be indistinguishable. In SQL, <code>AS</code> renames tables, output columns and, with a parenthesized list, the columns of a derived table.</p>"
+ },
+ "c01-4/12:title": {
+  "src": "a4f8cfe655b0",
+  "en": "ρ: the same relation under two names"
+ },
+ "c01-4/12:sql": {
+  "src": "66cab93c5fad",
+  "en": "SELECT c.nome AS cliente, i.nome AS indicado_por\nFROM clientes AS c\nJOIN clientes AS i ON i.id = c.indicado_por\nORDER BY c.id\nLIMIT 6;\n\n-- Renaming the attributes of a derived relation: AS t(col1, col2)\nSELECT * FROM (VALUES (1, 'um'), (2, 'dois')) AS t(numero, extenso);"
+ },
+ "c01-4/13:text": {
+  "src": "a8f2d117ca0b",
+  "en": "Cartesian product ×"
+ },
+ "c01-4/14:html": {
+  "src": "a1a4a2cf5571",
+  "en": "<p>The product pairs each tuple of R with each tuple of S: cardinality |R| · |S|, degree degree(R) + degree(S). It is rarely what you want as a final result, but it is the definition of every join. It is also useful on purpose: generating combinations (each payment method × each month) to fill in with data afterwards.</p>"
+ },
+ "c01-4/15:title": {
+  "src": "cf95c1edc77b",
+  "en": "×: CROSS JOIN and multiplied cardinality"
+ },
+ "c01-4/15:sql": {
+  "src": "5aa6b7116ba1",
+  "en": "SELECT (SELECT count(*) FROM categorias)                         AS categorias,\n       (SELECT count(*) FROM funcionarios)                       AS funcionarios,\n       (SELECT count(*) FROM categorias CROSS JOIN funcionarios) AS produto;\n\n-- A useful product: the full grid of methods x statuses\nSELECT m.metodo, s.status\nFROM (VALUES ('pix'), ('cartao'), ('boleto')) AS m(metodo)\nCROSS JOIN (VALUES ('pago'), ('cancelado')) AS s(status)\nORDER BY 1, 2;"
+ },
+ "c01-4/16:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c01-4/16:title": {
+  "src": "a4cd8c8fcbac",
+  "en": "The accidental product"
+ },
+ "c01-4/16/0:html": {
+  "src": "dbb9d7a9423d",
+  "en": "<p>The old syntax <code>FROM a, b WHERE a.x = b.x</code> is a product followed by a selection. Forget one condition in a five-table query and the result is a partial product: inflated numbers, no error at all. The <code>JOIN … ON</code> syntax keeps each condition next to the table it connects, and a join without <code>ON</code> is a syntax error. Prefer it.</p>"
+ },
+ "c01-4/17:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c01-4/17:title": {
+  "src": "726e14103568",
+  "en": "Translate σ and π"
+ },
+ "c01-4/17:task": {
+  "src": "580d36392fac",
+  "en": "<p>Translate the expression π<sub>nome, preco</sub>(σ<sub>categoria_id = 12 ∧ preco &lt; 250</sub>(produtos)) into SQL. Respect the set semantics of projection. Columns: <code>nome</code>, <code>preco</code>.</p>"
+ },
+ "c01-4/17:hints/0": {
+  "src": "8eabaa20f69e",
+  "en": "π is <code>SELECT DISTINCT</code>; σ is the <code>WHERE</code>."
+ },
+ "c01-4/17/x0:html": {
+  "src": "5dd12555365e",
+  "en": "<p>Here <code>DISTINCT</code> does not change the result: no two books in this category share the same name and price. But the faithful translation uses <code>DISTINCT</code>. The PostgreSQL 18 planner does not remove it even when the output list contains the PK (run <code>EXPLAIN</code> on <code>SELECT DISTINCT id, nome FROM produtos</code> and look at the <code>HashAggregate</code>), so <code>DISTINCT</code> almost always costs a sort or a hash (the exception is when the input already arrives sorted from an index): use it when the semantics call for it, not out of reflex.</p>"
+ },
+ "c01-4/18:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c01-4/18:title": {
+  "src": "cb0ca18f0d15",
+  "en": "Projection after the join"
+ },
+ "c01-4/18:task": {
+  "src": "0068d9406832",
+  "en": "<p>Translate π<sub>nome</sub>(clientes ⋈<sub>clientes.id = pedidos.cliente_id</sub> σ<sub>status = 'pendente'</sub>(pedidos)): the names of the customers who have some pending order, each name once. Column: <code>nome</code>.</p>"
+ },
+ "c01-4/18:hints/0": {
+  "src": "5824f0b2c356",
+  "en": "Without <code>DISTINCT</code>, a customer with two pending orders shows up twice. Count the rows with and without it to check."
+ },
+ "c01-4/18/x0:html": {
+  "src": "0f335fed8cba",
+  "en": "<p>The version without <code>DISTINCT</code> returns one row per pending order (16), not per customer (10). An alternative that does not even produce the duplicates is the semi-join: <code>SELECT nome FROM clientes c WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND p.status = 'pendente')</code>. It returns each customer at most once by construction, and the planner can stop searching at the first order it finds.</p>"
+ },
+ "c01-5:title": {
+  "src": "6e2de01ad15d",
+  "en": "Join, set operations and division"
+ },
+ "c01-5/0:text": {
+  "src": "d35e4dcb2254",
+  "en": "Join ⋈"
+ },
+ "c01-5/1:html": {
+  "src": "de00b3674f4d",
+  "en": "<p>A join is a product followed by a selection: R ⋈<sub>θ</sub> S = σ<sub>θ</sub>(R × S). When θ is an equality, it is called an <em>equi-join</em>. The <em>natural join</em> is an equi-join on all attributes with the same name, keeping one copy of each. SQL has all three forms: <code>ON</code> (any θ), <code>USING (col)</code> (equality on columns with the same name, one copy in the output) and <code>NATURAL JOIN</code>.</p>"
+ },
+ "c01-5/2:title": {
+  "src": "b105f191ca4b",
+  "en": "Three spellings of the same equi-join"
+ },
+ "c01-5/2:sql": {
+  "src": "99ad282f91ae",
+  "en": "-- ON: arbitrary condition\nSELECT count(*) FROM itens_pedido i JOIN pagamentos pg ON pg.pedido_id = i.pedido_id;\n-- USING: the pedido_id column appears only once in the output\nSELECT count(*) FROM itens_pedido JOIN pagamentos USING (pedido_id);\n-- NATURAL: joins on ALL columns with the same name (here, only pedido_id)\nSELECT count(*) FROM itens_pedido NATURAL JOIN pagamentos;"
+ },
+ "c01-5/3:html": {
+  "src": "907b84a7dd56",
+  "en": "<p>All three give the same number because <code>pedido_id</code> is the only column with the same name in both tables. Now try the “obvious” <code>clientes NATURAL JOIN pedidos</code>:</p>"
+ },
+ "c01-5/4:title": {
+  "src": "beb2500d6a6b",
+  "en": "NATURAL JOIN: the trap"
+ },
+ "c01-5/5:html": {
+  "src": "0828d5fd9dac",
+  "en": "<p><code>NATURAL JOIN</code> returns zero rows. Both tables have <code>id</code> and <code>criado_em</code>, so the generated condition was <code>clientes.id = pedidos.id AND clientes.criado_em = pedidos.criado_em</code>: the customer's id equal to the order's id, and the signup date equal to the order's timestamp. Worse than zero is the case where it returns a plausible result. And the semantics change on their own when someone adds an <code>atualizado_em</code> column to both tables. Do not use <code>NATURAL JOIN</code> in production code.</p>"
+ },
+ "c01-5/6:text": {
+  "src": "ad1341762770",
+  "en": "Semi-join ⋉ and anti-join ▷"
+ },
+ "c01-5/7:html": {
+  "src": "d9bb5a460f2a",
+  "en": "<p>Two derived operations show up all the time in PostgreSQL plans. The <strong>semi-join</strong> R ⋉ S returns the tuples of R that have a match in S, bringing nothing from S and without repeating R. The <strong>anti-join</strong> R ▷ S returns the tuples of R that have <em>no</em> match. In SQL, <code>EXISTS</code> and <code>NOT EXISTS</code>; in plans, <code>Semi Join</code> and <code>Anti Join</code>.</p>"
+ },
+ "c01-5/8:title": {
+  "src": "544769aef89d",
+  "en": "⋉ and ▷ in the plan"
+ },
+ "c01-5/9:text": {
+  "src": "c18977254ead",
+  "en": "Union, difference and intersection"
+ },
+ "c01-5/10:html": {
+  "src": "e20be7e61052",
+  "en": "<p>The three set operations require <em>compatible</em> relations: the same degree and corresponding domains. SQL matches columns by <strong>position</strong>, not by name, and the output names come from the first query. A different degree is an error; so are incompatible types:</p>"
+ },
+ "c01-5/11:title": {
+  "src": "439bb7dffc73",
+  "en": "Union compatibility: same degree"
+ },
+ "c01-5/12:title": {
+  "src": "f61667c058d8",
+  "en": "Union compatibility: domains"
+ },
+ "c01-5/13:html": {
+  "src": "99eb8f131ba0",
+  "en": "<p>With compatible types and swapped names, nothing stops the logical error: <code>SELECT nome, cidade … UNION SELECT cidade, nome …</code> runs and mixes the columns. Difference (<code>EXCEPT</code>) answers questions of the form “is in A and not in B”:</p>"
+ },
+ "c01-5/14:title": {
+  "src": "9a1a91acd54a",
+  "en": "−: states with customers, minus states with orders"
+ },
+ "c01-5/15:html": {
+  "src": "fe0a7d3cb2b6",
+  "en": "<p>Notice that the <code>NULL</code> (the customer with no state, who placed orders) disappeared from the result: in set operations, as in <code>DISTINCT</code>, two NULLs are considered equal. With <code>WHERE uf NOT IN (…)</code> the behavior would be different, as we will see.</p>"
+ },
+ "c01-5/16:text": {
+  "src": "30827fb15df9",
+  "en": "Division ÷"
+ },
+ "c01-5/17:html": {
+  "src": "fcf5f047ce00",
+  "en": "<p>Division answers questions with “all”: which customers bought <em>all</em> the products in the Ficção (fiction) category? If R(customer, product) are the purchases and S(product) are the fiction products, R ÷ S is the set of customers that appear in R with every product of S. SQL has no operator for this. The classic translation uses double negation: “customers for whom there is no fiction product they have not bought”.</p>",
+  "allow": "portuguese"
+ },
+ "c01-5/18:title": {
+  "src": "04d1303c9d07",
+  "en": "÷ with a double NOT EXISTS"
+ },
+ "c01-5/18:sql": {
+  "src": "7d39a3cddd7c",
+  "en": "SELECT c.id, c.nome\nFROM clientes c\nWHERE NOT EXISTS (                       -- there is no fiction product...\n  SELECT 1 FROM produtos pr\n  WHERE pr.categoria_id = 13\n    AND NOT EXISTS (                     -- ...that the customer has not bought\n      SELECT 1\n      FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id\n      WHERE p.cliente_id = c.id AND i.produto_id = pr.id))\nORDER BY c.id;"
+ },
+ "c01-5/19:html": {
+  "src": "6bdcadfd5210",
+  "en": "<p>The other translation counts: the customer bought as many distinct products from the category as the category has. It is usually easier to read and to adapt (“bought at least 2 of the 3”):</p>"
+ },
+ "c01-5/20:title": {
+  "src": "f5994ac7227c",
+  "en": "÷ with counting"
+ },
+ "c01-5/21:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c01-5/21:title": {
+  "src": "0ad5d491f47f",
+  "en": "Division by an empty set"
+ },
+ "c01-5/21/0:html": {
+  "src": "cbf6e2afe54f",
+  "en": "<p>The two translations disagree in an edge case. If the category has no products, the double <code>NOT EXISTS</code> returns <strong>every</strong> customer (it is vacuously true that they bought “all” zero products), while the count returns <strong>none</strong> (the <code>JOIN</code> produces no rows to group). Replace <code>13</code> with <code>7</code> (the Casa category, which has no direct products) in both examples and compare. Which one is right depends on the business question; what matters is knowing that they differ.</p>"
+ },
+ "c01-5/22:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c01-5/22:title": {
+  "src": "ebb40768a915",
+  "en": "States without buyers"
+ },
+ "c01-5/22:task": {
+  "src": "10cd55858a8a",
+  "en": "<p>Translate π<sub>uf</sub>(clientes) − π<sub>uf</sub>(clientes ⋈<sub>id = cliente_id</sub> pedidos) and return the states in which no customer made a purchase. Column: <code>uf</code>.</p>"
+ },
+ "c01-5/22:hints/0": {
+  "src": "85ed6858e877",
+  "en": "<code>EXCEPT</code> between the states of all customers and the states of customers that appear in <code>pedidos</code>."
+ },
+ "c01-5/22/x0:html": {
+  "src": "b0cdf58a5a8f",
+  "en": "<p>This is different from “states of customers who never bought”. Customer 30, from SP, never bought anything, but SP has other buyers, so SP is not in the difference. Stating the question in algebra forces that distinction: the difference is between sets of states, not between sets of customers. The “states of customers who never bought” version would be an anti-join followed by a projection.</p>"
+ },
+ "c01-5/23:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c01-5/23:title": {
+  "src": "5efd2918c089",
+  "en": "Intersection: bought in January and in December"
+ },
+ "c01-5/23:task": {
+  "src": "a3dd935b27b8",
+  "en": "<p>Using <code>INTERSECT</code>, list the <code>cliente_id</code>s that placed an order in January 2025 <strong>and</strong> in December 2025 (session time zone). Column: <code>cliente_id</code>.</p>"
+ },
+ "c01-5/23:hints/0": {
+  "src": "f78d94ccede6",
+  "en": "Two queries on <code>pedidos</code> with half-open date ranges, combined with <code>INTERSECT</code>."
+ },
+ "c01-5/23/x0:html": {
+  "src": "5c9c4856426a",
+  "en": "<p>A common mistake is to try <code>WHERE mes = 1 AND mes = 12</code> in a single query: no <em>row</em> is in both months at once. The condition is about the <em>customer</em>, who has several rows. The alternatives to <code>INTERSECT</code> are two <code>EXISTS</code> or a <code>GROUP BY cliente_id HAVING bool_or(janeiro) AND bool_or(dezembro)</code>, which scans the table only once.</p>"
+ },
+ "c01-5/24:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c01-5/24:title": {
+  "src": "7e168f52f67b",
+  "en": "Division: every technology book"
+ },
+ "c01-5/24:task": {
+  "src": "ccc3eb0f13ad",
+  "en": "<p>List the customers who bought <strong>all</strong> the products in category 12 (Tecnologia), in any order, with any status. Columns: <code>id</code>, <code>nome</code>.</p>"
+ },
+ "c01-5/24:hints/0": {
+  "src": "d3f2f276d9f9",
+  "en": "Double negation: there is no product in category 12 that the customer has not bought."
+ },
+ "c01-5/24:hints/1": {
+  "src": "be9f8fddf39f",
+  "en": "Or counting: <code>count(DISTINCT produto_id)</code> per customer equal to the total number of products in the category."
+ },
+ "c01-5/24/x0:html": {
+  "src": "1d6f309df376",
+  "en": "<p>With counting, the <code>DISTINCT</code> is essential: a customer who bought the same book in three orders has three rows for that product, and <code>count(*)</code> would confuse “three purchases of one book” with “three different books”. It is the classic case where SQL's multiset semantics get in the way of the relational question.</p>"
+ },
+ "c01-6:title": {
+  "src": "0a3d93d2d935",
+  "en": "Multisets: SQL is not the pure algebra"
+ },
+ "c01-6/0:html": {
+  "src": "f3f55692cfcb",
+  "en": "<p>In Codd's algebra, every relation is a set. SQL works with <strong>multisets</strong> (<em>bags</em>): a table without a key can have identical rows, and a query's result only eliminates repeats when you ask for it (<code>DISTINCT</code>, <code>UNION</code>, <code>INTERSECT</code>, <code>EXCEPT</code>). The choice was pragmatic: eliminating duplicates costs a sort or a hash, and repeats often carry information (the count).</p>"
+ },
+ "c01-6/1:title": {
+  "src": "f695d6d0fa8f",
+  "en": "Two identical rows: only ctid tells them apart"
+ },
+ "c01-6/1:sql": {
+  "src": "7bc61700d9b3",
+  "en": "CREATE TABLE leitura (sensor text, valor int);   -- no key\nINSERT INTO leitura VALUES ('s1', 10), ('s1', 10), ('s2', 7);\nSELECT ctid, * FROM leitura;\n-- How do you delete just ONE of the duplicates? By value, it is impossible:\nDELETE FROM leitura WHERE ctid = (SELECT min(ctid) FROM leitura WHERE sensor = 's1');\nSELECT ctid, * FROM leitura;"
+ },
+ "c01-6/2:html": {
+  "src": "dec9891b0712",
+  "en": "<p>Without a key, equal rows cannot be told apart by value. The only way to delete one of them is by physical address (<code>ctid</code>), which is exactly the non-relational access the model wants to avoid. This trick is useful for cleaning up duplicate data before creating a constraint, and only for that.</p>"
+ },
+ "c01-6/3:text": {
+  "src": "2f5f47d365a0",
+  "en": "UNION versus UNION ALL"
+ },
+ "c01-6/4:html": {
+  "src": "7a96a4005215",
+  "en": "<p><code>UNION</code> is set union: it removes duplicates, including those that already existed within each side. <code>UNION ALL</code> is multiset union: it concatenates. When you know the sides are disjoint, or you want the repeats, <code>UNION ALL</code> is both correct and cheaper.</p>"
+ },
+ "c01-6/5:title": {
+  "src": "88d42d668357",
+  "en": "UNION deduplicates even a single side"
+ },
+ "c01-6/6:html": {
+  "src": "6d82df4ca04e",
+  "en": "<p>The second side has no rows at all, and still <code>UNION</code> reduced the 30 rows to the distinct states (including NULL). Look at the cost in the plan:</p>"
+ },
+ "c01-6/7:title": {
+  "src": "8cf0d53a90a2",
+  "en": "The price of deduplication"
+ },
+ "c01-6/8:html": {
+  "src": "478de2cf05e4",
+  "en": "<p>The first plan is a plain <code>Append</code>. The second puts an aggregation node (<code>HashAggregate</code>) or a <code>Sort</code> + <code>Unique</code> on top of the <code>Append</code>: the database has to see every row before returning the first.</p>"
+ },
+ "c01-6/9:text": {
+  "src": "0ba0ac5c8bdf",
+  "en": "INTERSECT ALL and EXCEPT ALL"
+ },
+ "c01-6/10:html": {
+  "src": "5a2869a98766",
+  "en": "<p>The <code>ALL</code> versions of intersection and difference count multiplicities. If a value appears <em>m</em> times on the left and <em>n</em> times on the right, <code>INTERSECT ALL</code> returns it min(<em>m</em>, <em>n</em>) times and <code>EXCEPT ALL</code>, max(<em>m</em> − <em>n</em>, 0) times.</p>"
+ },
+ "c01-6/11:title": {
+  "src": "340f7b118aea",
+  "en": "Multiset arithmetic"
+ },
+ "c01-6/12:text": {
+  "src": "6121df97563f",
+  "en": "Joins multiply"
+ },
+ "c01-6/13:html": {
+  "src": "a350be2cd798",
+  "en": "<p>The most expensive consequence of multisets in production: a 1:N join repeats each row on the 1 side for every row on the N side. Aggregate something from the 1 side after a join with the N side and the number comes out inflated, with no error. Compare the total paid for delivered orders computed both ways:</p>"
+ },
+ "c01-6/14:title": {
+  "src": "6a1bf7ab1037",
+  "en": "The total that grows on its own"
+ },
+ "c01-6/14:sql": {
+  "src": "7d4fdf7585cd",
+  "en": "-- Correct: one payment per order\nSELECT sum(pg.valor) AS total_pago\nFROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.status = 'entregue';\n\n-- Wrong: the join with items repeats the payment for each item in the order\nSELECT sum(pg.valor) AS total_inflado, count(*) AS linhas\nFROM pedidos p\nJOIN pagamentos pg  ON pg.pedido_id = p.id\nJOIN itens_pedido i ON i.pedido_id = p.id\nWHERE p.status = 'entregue';"
+ },
+ "c01-6/15:html": {
+  "src": "218cec47e008",
+  "en": "<p>The fix is to aggregate each N side before joining (one subquery per child table), or to use scalar subqueries. Replacing <code>sum</code> with <code>sum(DISTINCT valor)</code> is the wrong patch: two different payments with the same amount would be counted once.</p>"
+ },
+ "c01-6/16:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c01-6/16:title": {
+  "src": "3754f4ed126b",
+  "en": "DISTINCT ON, count(DISTINCT) and the order of operations"
+ },
+ "c01-6/16/0:html": {
+  "src": "8f6d374e3cad",
+  "en": "<p>PostgreSQL has three ways to eliminate repeats, with different semantics: <code>SELECT DISTINCT</code> (over the whole output row), <code>DISTINCT ON (expr)</code> (keeps the first row of each group, according to <code>ORDER BY</code>; a PostgreSQL extension) and <code>agregado(DISTINCT expr)</code> (within each group). In queries with joins, the right question is almost always “at what granularity do I want to count?”, and the answer decides which of the three to use, or whether the join should be a semi-join.</p>"
+ },
+ "c01-6/17:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c01-6/17:title": {
+  "src": "de169829d33f",
+  "en": "Deduplicate without DISTINCT"
+ },
+ "c01-6/17:task": {
+  "src": "526eadb4552a",
+  "en": "<p>Without using <code>DISTINCT</code> or <code>GROUP BY</code>, list the distinct statuses in the <code>pedidos</code> table. Column: <code>status</code>.</p>"
+ },
+ "c01-6/17:hints/0": {
+  "src": "17d0ee8ab2a7",
+  "en": "Which set operator eliminates duplicates even when one of the sides is empty?"
+ },
+ "c01-6/17/x0:html": {
+  "src": "ff6414540a3b",
+  "en": "<p><code>UNION</code> applies set semantics to the whole result, not just to the rows coming from both sides. <code>INTERSECT</code> of <code>pedidos</code> with itself also works. These are curiosities, but they show that <code>DISTINCT</code>, <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> deduplicate with the same two techniques in the executor, hash or sort (<code>DISTINCT</code> and <code>UNION</code> with <code>HashAggregate</code>/<code>Unique</code>; <code>INTERSECT</code> and <code>EXCEPT</code> with a node of their own, <code>SetOp</code>/<code>HashSetOp</code>).</p>"
+ },
+ "c01-6/18:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c01-6/18:title": {
+  "src": "1a2197d73130",
+  "en": "Fix the inflated report"
+ },
+ "c01-6/18:task": {
+  "src": "8e090bd662cb",
+  "en": "<p>For each payment <code>metodo</code>, show the total paid (<code>total_pago</code>: the sum of <code>valor</code> for payments with <code>pago_em</code> filled in) and the number of units sold in those orders (<code>unidades</code>: the sum of the items' <code>quantidade</code>). The starter code inflates the total. Columns: <code>metodo</code>, <code>total_pago</code>, <code>unidades</code>.</p>"
+ },
+ "c01-6/18:hints/0": {
+  "src": "709589131691",
+  "en": "The payment repeats for every item in the order. Aggregate the items per order <em>before</em> the join."
+ },
+ "c01-6/18/x0:html": {
+  "src": "7c772adae938",
+  "en": "<p>After pre-aggregation, the subquery has one row per order, and the payment × order join is 1:1 again. Notice that the starter code's <code>unidades</code> column was right and only <code>total_pago</code> was wrong: the N side of the join is not affected by the multiplication, the 1 side is. That is the quick diagnosis for reports with numbers that are “too high”.</p>"
+ },
+ "c01-7:title": {
+  "src": "a8b70171cb62",
+  "en": "The closed world assumption and the meaning of NULL"
+ },
+ "c01-7/0:html": {
+  "src": "27f5aab47156",
+  "en": "<p>A relational database operates under the <strong>closed world assumption</strong> (<em>CWA</em>): every true proposition is recorded, and whatever is not recorded is false. The tuple <code>(pedido 36, cliente 4)</code> in <code>pedidos</code> states “customer 4 placed order 36”; the absence of any order from customer 23 states “customer 23 placed no orders”. That is what lets the anti-join answer “who never bought”:</p>"
+ },
+ "c01-7/1:title": {
+  "src": "1411e9c134bb",
+  "en": "Absence is falsehood"
+ },
+ "c01-7/2:html": {
+  "src": "b72af229f61a",
+  "en": "<p><code>NULL</code> is where SQL opens a crack in the closed world: the tuple exists, but a value is missing. That can mean quite different things, and the database does not tell them apart:</p>"
+ },
+ "c01-7/3:html": {
+  "src": "3f192a088861",
+  "en": "<ul>\n  <li><strong>Unknown</strong>: a value exists, we just do not know which. Úrsula's <code>clientes.cidade</code>: she lives somewhere.</li>\n  <li><strong>Not applicable</strong>: no value exists. <code>pagamentos.pago_em</code> for a canceled order: the payment never happened.</li>\n  <li><strong>Not yet</strong>: it will exist. <code>pedidos.cupom</code>? No, that one is “not applicable” (the order did not use a coupon). But an <code>entregue_em</code> column would be “not yet”.</li>\n</ul>",
+  "allow": "portuguese"
+ },
+ "c01-7/4:html": {
+  "src": "26015fa91b15",
+  "en": "<p>Codd went as far as proposing two different marks (applicable and inapplicable missing value). SQL kept only one, and the rules for <code>NULL</code> were designed with “unknown” in mind. Hence three-valued logic: if the value is unknown, <code>cidade = 'São Paulo'</code> is neither true nor false, it is <strong>unknown</strong> (<code>UNKNOWN</code>, which PostgreSQL represents as a null <code>boolean</code>).</p>"
+ },
+ "c01-7/5:title": {
+  "src": "c63268dadffe",
+  "en": "How many customers are not from São Paulo?",
+  "allow": "portuguese"
+ },
+ "c01-7/6:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c01-7/6:title": {
+  "src": "b3cc704d78a8",
+  "en": "When NULL is a modeling decision"
+ },
+ "c01-7/6/0:html": {
+  "src": "1895da0c99f1",
+  "en": "<p>Many “not applicable” NULLs are a symptom that a relation was flattened: <code>pago_em</code> null for canceled orders, <code>data_demissao</code> null for active employees, <code>motivo_cancelamento</code> null in almost everything. Sometimes a separate table is better (<code>cancelamentos(pedido_id, motivo, em)</code>), where the absence of a row becomes falsehood again, under the closed world. Sometimes NULL is the simplest and most honest solution. The useful question is: which of the meanings does this NULL have, and does everyone who reads the column know it?</p>"
+ },
+ "c01-7/7:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c01-7/7:question": {
+  "src": "9820898f6241",
+  "en": "In <code>pagamentos</code>, <code>pago_em</code> is NULL for canceled orders. An analyst writes <code>SELECT count(*) FROM pagamentos WHERE pago_em &lt; '2025-07-01' OR pago_em &gt;= '2025-07-01'</code> expecting to count every payment. What happens?"
+ },
+ "c01-7/7:why": {
+  "src": "dcd2aac33385",
+  "en": "<p>For known values, “x &lt; d OR x &gt;= d” is always true. For NULL, each side is UNKNOWN, and <code>OR</code> is only TRUE if some side is TRUE. <code>WHERE</code> discards UNKNOWN. PostgreSQL does not “simplify” the tautology precisely because, with NULL, it is not a tautology.</p>"
+ },
+ "c01-7/7:options/0": {
+  "src": "02f945e5a0ac",
+  "en": "It counts all of them: the condition is a tautology."
+ },
+ "c01-7/7:options/1": {
+  "src": "192ac37b922b",
+  "en": "It counts only the payments with pago_em filled in: for the NULLs, both comparisons yield UNKNOWN, and UNKNOWN OR UNKNOWN is UNKNOWN."
+ },
+ "c01-7/7:options/2": {
+  "src": "124b802d5a4b",
+  "en": "It raises an error, because you cannot compare NULL with a date."
+ },
+ "c01-7/7:options/3": {
+  "src": "512c5dda1768",
+  "en": "It counts the NULLs twice, once on each side of the OR."
+ },
+ "c01-8:title": {
+  "src": "89a444a45d4e",
+  "en": "Three-valued logic in practice"
+ },
+ "c01-8/0:text": {
+  "src": "82070871bd1a",
+  "en": "The truth tables"
+ },
+ "c01-8/1:html": {
+  "src": "5398e39d9e1a",
+  "en": "<p>With three logical values, <code>AND</code> and <code>OR</code> follow a simple rule: think of UNKNOWN as “could be TRUE or FALSE, I don't know”. <code>FALSE AND x</code> is FALSE for any x, so <code>FALSE AND UNKNOWN</code> is FALSE. <code>TRUE AND UNKNOWN</code> depends on what the unknown is, so it is UNKNOWN. Symmetrically for <code>OR</code>: <code>TRUE OR UNKNOWN</code> is TRUE. And <code>NOT UNKNOWN</code> is UNKNOWN.</p>"
+ },
+ "c01-8/2:title": {
+  "src": "f8ab36bb691b",
+  "en": "The full truth table, generated by the database"
+ },
+ "c01-8/3:html": {
+  "src": "9b703543c606",
+  "en": "<p>Read the rows where <code>a</code> or <code>b</code> is NULL. They are the source of almost every NULL bug: a compound condition is only TRUE when the NULL does not matter to the result.</p>"
+ },
+ "c01-8/4:text": {
+  "src": "567f4c00f803",
+  "en": "Comparisons with NULL"
+ },
+ "c01-8/5:html": {
+  "src": "8a73b4d26325",
+  "en": "<p>Every ordinary comparison with NULL yields NULL, including <code>NULL = NULL</code> (two unknown values are not known to be equal). To test for nullness there are predicates that always return TRUE or FALSE: <code>IS NULL</code>, <code>IS NOT NULL</code>, <code>IS [NOT] DISTINCT FROM</code> and the truth tests <code>IS TRUE</code>, <code>IS NOT TRUE</code>, <code>IS UNKNOWN</code>.</p>"
+ },
+ "c01-8/6:title": {
+  "src": "8bbc08c7dbec",
+  "en": "Comparing NULL versus testing for NULL"
+ },
+ "c01-8/7:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c01-8/7:title": {
+  "src": "df34a4dc60d7",
+  "en": "IS NULL on whole rows"
+ },
+ "c01-8/7/0:html": {
+  "src": "87977bf99735",
+  "en": "<p>For a composite value (a row), <code>ROW(…) IS NULL</code> is TRUE only if <em>all</em> fields are null, and <code>ROW(…) IS NOT NULL</code> is TRUE only if <em>all</em> are non-null. So a row with mixed fields is neither <code>IS NULL</code> nor <code>IS NOT NULL</code>: <code>NOT (r IS NULL)</code> and <code>r IS NOT NULL</code> are not equivalent. This shows up when testing the result of a <code>LEFT JOIN</code> with <code>t IS NULL</code> (the whole table as a row). Test a key column, not the row.</p>"
+ },
+ "c01-8/8:title": {
+  "src": "bd577ea8048c",
+  "en": "Rows with mixed fields"
+ },
+ "c01-8/9:text": {
+  "src": "0795c4c7222a",
+  "en": "COALESCE and NULLIF"
+ },
+ "c01-8/10:html": {
+  "src": "83926f08c1df",
+  "en": "<p><code>COALESCE(a, b, …)</code> returns the first non-null argument; it is how you pick a default value <em>when reading</em>. <code>NULLIF(a, b)</code> returns NULL if <code>a = b</code>, otherwise <code>a</code>; the classic use is to turn a zero into NULL so that a division returns NULL instead of an error.</p>"
+ },
+ "c01-8/11:title": {
+  "src": "4523738119b5",
+  "en": "COALESCE for display, NULLIF to avoid dividing by zero"
+ },
+ "c01-8/12:text": {
+  "src": "82c484be0a00",
+  "en": "NULL in aggregates"
+ },
+ "c01-8/13:html": {
+  "src": "4ee03c3aeaf3",
+  "en": "<p>Aggregate functions ignore NULL, with one exception: <code>count(*)</code> counts rows, not values. That gives <code>count(coluna)</code> the meaning “how many known values”, gives <code>avg</code> the meaning “average of the known ones”, and creates the empty-set gotcha: <code>sum</code> over zero rows is NULL, not 0.</p>"
+ },
+ "c01-8/14:title": {
+  "src": "ef7ed26dc47c",
+  "en": "count(*) versus count(coluna)",
+  "allow": "portuguese"
+ },
+ "c01-8/15:title": {
+  "src": "dc4cc6412243",
+  "en": "The sum of nothing is NULL"
+ },
+ "c01-8/15:sql": {
+  "src": "7a0ab7a0ffe5",
+  "en": "SELECT sum(estoque)              AS soma,\n       COALESCE(sum(estoque), 0) AS soma_ou_zero,\n       count(*)                  AS linhas,\n       max(preco)                AS maior_preco\nFROM produtos\nWHERE categoria_id = 7;   -- the Casa category has no direct products"
+ },
+ "c01-8/16:html": {
+  "src": "09d8cdc9bd1d",
+  "en": "<p>Notice that <code>count(*)</code> returned 0 and not NULL: <code>count</code> is the only commonly used aggregate that never returns NULL (<code>sum</code>, <code>max</code>, <code>array_agg</code>, <code>string_agg</code>, <code>bool_and</code>… return NULL over zero rows). And the average ignores NULL in a way that can mislead: if the rating were optional, <code>avg(nota)</code> would be the average of those who gave a rating, not of those who reviewed. Sometimes that is what you want; sometimes you wanted <code>avg(COALESCE(nota, 0))</code>. Decide explicitly.</p>"
+ },
+ "c01-8/17:text": {
+  "src": "2326be726cc7",
+  "en": "The NOT IN trap"
+ },
+ "c01-8/18:html": {
+  "src": "dc91bb348e84",
+  "en": "<p><code>x NOT IN (a, b, c)</code> is <code>x &lt;&gt; a AND x &lt;&gt; b AND x &lt;&gt; c</code>. If any element of the list is NULL, one of the terms is UNKNOWN, and the <code>AND</code> never reaches TRUE: the result is FALSE or UNKNOWN for every x. With a literal list, this is easy to see. With a subquery, it is a silent bug waiting for the first NULL to land in the table.</p>"
+ },
+ "c01-8/19:title": {
+  "src": "07d14c55eca5",
+  "en": "IN and NOT IN with NULL in the list"
+ },
+ "c01-8/20:html": {
+  "src": "a262eb0c96a7",
+  "en": "<p>Now with real data. Question: which customers never referred anyone? <code>indicado_por</code> is NULL for those who were not referred.</p>"
+ },
+ "c01-8/21:title": {
+  "src": "601539310c0c",
+  "en": "Customers who referred no one: NOT IN"
+ },
+ "c01-8/22:html": {
+  "src": "8262c867da9b",
+  "en": "<p>Zero. No customer has “never referred anyone”? The subquery contains NULL (the customers who were not referred), so <code>id NOT IN (…)</code> is never TRUE. The same reasoning with <code>NOT EXISTS</code> gives the right answer, because <code>NOT EXISTS</code> asks “is there any row that satisfies the condition?”, and rows where the condition is UNKNOWN simply do not satisfy it:</p>"
+ },
+ "c01-8/23:title": {
+  "src": "b193f4886a88",
+  "en": "The same question with NOT EXISTS"
+ },
+ "c01-8/23:sql": {
+  "src": "4aa5398fc738",
+  "en": "SELECT count(*) AS nunca_indicaram\nFROM clientes c\nWHERE NOT EXISTS (SELECT 1 FROM clientes x WHERE x.indicado_por = c.id);\n\n-- NOT IN is only correct if you remove the NULLs from the subquery\nSELECT count(*) AS nunca_indicaram\nFROM clientes\nWHERE id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL);"
+ },
+ "c01-8/24:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c01-8/24:title": {
+  "src": "a53fa0f3e15f",
+  "en": "NOT IN is also worse for the planner"
+ },
+ "c01-8/24/0:html": {
+  "src": "d19623d36b91",
+  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subconsulta)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>"
+ },
+ "c01-8/25:text": {
+  "src": "d9538aebc28f",
+  "en": "NULL in UNIQUE"
+ },
+ "c01-8/26:html": {
+  "src": "0b8f2eabe477",
+  "en": "<p>A <code>UNIQUE</code> constraint rejects two rows with equal values. Since <code>NULL = NULL</code> is not TRUE, by default several rows with NULL do not conflict. That is what the SQL standard defined and what you want in optional columns (several customers without a phone number). For when NULL means “none” and there can be only one “none”, PostgreSQL 15 introduced <code>NULLS NOT DISTINCT</code>.</p>"
+ },
+ "c01-8/27:title": {
+  "src": "b043bd07e6d8",
+  "en": "UNIQUE accepts several NULLs"
+ },
+ "c01-8/28:title": {
+  "src": "b0366de6062f",
+  "en": "NULLS NOT DISTINCT: a single NULL"
+ },
+ "c01-8/28:sql": {
+  "src": "6f6d2f577b61",
+  "en": "-- Each customer may have at most one \"main\" address (NULL rotulo = no label)\nCREATE TABLE endereco (\n  cliente_id int  NOT NULL,\n  rotulo     text,\n  UNIQUE NULLS NOT DISTINCT (cliente_id, rotulo)\n);\nINSERT INTO endereco VALUES (1, 'casa'), (1, NULL);\nINSERT INTO endereco VALUES (1, NULL);   -- customer 1's second \"no label\" address"
+ },
+ "c01-8/29:text": {
+  "src": "db2d882ed714",
+  "en": "NULL in ORDER BY"
+ },
+ "c01-8/30:html": {
+  "src": "433dde5a9cf3",
+  "en": "<p>For sorting, PostgreSQL treats NULL as larger than any value: in ascending order NULLs come last, in descending order they come first. This wrecks “top N” reports on optional columns: <code>ORDER BY nota_media DESC LIMIT 10</code> shows the products with no rating first. <code>NULLS FIRST</code> and <code>NULLS LAST</code> control this explicitly.</p>"
+ },
+ "c01-8/31:title": {
+  "src": "24235c6d2d74",
+  "en": "DESC puts NULL first"
+ },
+ "c01-8/32:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c01-8/32:title": {
+  "src": "aeae757847b4",
+  "en": "Indexes and NULLS LAST"
+ },
+ "c01-8/32/0:html": {
+  "src": "b53599f0d303",
+  "en": "<p>A B-tree index stores the NULL ordering declared on it (the default is <code>ASC NULLS LAST</code>). It can be read backwards, which serves <code>DESC NULLS FIRST</code>. But <code>ORDER BY x DESC NULLS LAST</code> matches neither direction and requires a <code>Sort</code>, unless you create the index with that ordering: <code>CREATE INDEX ON t (x DESC NULLS LAST)</code>. Other databases have different defaults (in MySQL and SQL Server, NULL is the smallest value), which is a source of differences in migrations.</p>"
+ },
+ "c01-8/33:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c01-8/33:question": {
+  "src": "be2ab4d3356d",
+  "en": "A table has <code>CHECK (desconto &lt;= 50)</code> and the <code>desconto</code> column accepts NULL. What happens with <code>INSERT … (desconto) VALUES (NULL)</code>?"
+ },
+ "c01-8/33:why": {
+  "src": "a3368169b890",
+  "en": "<p>There is a deliberate asymmetry: <code>WHERE</code> keeps only TRUE, <code>CHECK</code> rejects only FALSE. The idea is that “unknown” should not violate a rule. If NULL must not get in, the right constraint is <code>NOT NULL</code>; if it may get in but the CHECK should hold, you do not need to do anything.</p>"
+ },
+ "c01-8/33:options/0": {
+  "src": "2d67f023393d",
+  "en": "It fails: NULL &lt;= 50 is not true, and the CHECK requires true."
+ },
+ "c01-8/33:options/1": {
+  "src": "7d6b3017738d",
+  "en": "It passes: the CHECK only rejects when the expression is FALSE, and NULL &lt;= 50 is UNKNOWN."
+ },
+ "c01-8/33:options/2": {
+  "src": "489a5ec86c36",
+  "en": "It passes, but only because PostgreSQL converts NULL to 0 before evaluating the CHECK."
+ },
+ "c01-8/33:options/3": {
+  "src": "ca1cbe320527",
+  "en": "It depends on whether the column has a DEFAULT."
+ },
+ "c01-8/34:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c01-8/34:title": {
+  "src": "206c0305bfeb",
+  "en": "The truth table of IN"
+ },
+ "c01-8/34:task": {
+  "src": "75e6f6328e53",
+  "en": "<p>Write a query that returns, for <code>x</code> equal to 1, 3 and NULL (use <code>VALUES</code>), the columns <code>x</code>, <code>em</code> (<code>x IN (1, 2, NULL)</code>) and <code>fora</code> (<code>x NOT IN (1, 2, NULL)</code>). Before running it, predict each value.</p>"
+ },
+ "c01-8/34/x0:html": {
+  "src": "4f3fbcce5bb9",
+  "en": "<p>For <code>x = 1</code>: <code>em</code> is TRUE (found it), <code>fora</code> is FALSE. For <code>x = 3</code>: <code>em</code> is NULL (not found, but the NULL in the list “could be 3”), and <code>fora</code> is NULL too. For <code>x = NULL</code>: everything is NULL. Notice that no value of x makes <code>fora</code> TRUE: that is why <code>NOT IN</code> with a NULL in the list never returns rows.</p>"
+ },
+ "c01-8/35:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c01-8/35:title": {
+  "src": "15a5ab4d3780",
+  "en": "Fix the NOT IN"
+ },
+ "c01-8/35:task": {
+  "src": "9f1797772372",
+  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who did not refer any other customer. The starter code returns zero rows; fix it.</p>"
+ },
+ "c01-8/35:hints/0": {
+  "src": "1e955b3763e8",
+  "en": "The subquery returns NULL for the customers who were not referred by anyone."
+ },
+ "c01-8/35:hints/1": {
+  "src": "3a31921e93d8",
+  "en": "Rewrite it with a <code>NOT EXISTS</code> correlated on <code>indicado_por = c.id</code>."
+ },
+ "c01-8/35/x0:html": {
+  "src": "d17309c28edc",
+  "en": "<p>Adding <code>WHERE indicado_por IS NOT NULL</code> to the subquery also fixes the result, but it leaves a trap for the next person who edits the query, and the plan is still a <code>hashed SubPlan</code> (PostgreSQL does not convert <code>NOT IN</code> into an anti-join). <code>NOT EXISTS</code> is correct by construction and becomes an <code>Anti Join</code> in the plan.</p>"
+ },
+ "c01-8/36:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c01-8/36:title": {
+  "src": "f4bb177d742e",
+  "en": "When the condition is not true"
+ },
+ "c01-8/36:task": {
+  "src": "fb5938a8a697",
+  "en": "<p>Count the orders for which the condition <code>cupom = 'BEMVINDO10'</code> <strong>is not true</strong> (that is, it is false or unknown). Write the filter using the expression <code>cupom = 'BEMVINDO10'</code> itself with a truth test. One column, one row.</p>"
+ },
+ "c01-8/36:hints/0": {
+  "src": "262f7597eb7d",
+  "en": "There is <code>IS NOT TRUE</code>."
+ },
+ "c01-8/36/x0:html": {
+  "src": "d367f63172b1",
+  "en": "<p><code>NOT (cupom = 'BEMVINDO10')</code> would discard the orders without a coupon, because <code>NOT UNKNOWN</code> is UNKNOWN. <code>IS NOT TRUE</code> turns UNKNOWN into TRUE and ends three-valued logic at that point. It is equivalent to <code>cupom IS DISTINCT FROM 'BEMVINDO10'</code>. The tests <code>IS TRUE</code>, <code>IS FALSE</code>, <code>IS UNKNOWN</code> are useful when you want to handle a whole condition, not a column.</p>"
+ },
+ "c01-8/37:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c01-8/37:title": {
+  "src": "32ca221e99c0",
+  "en": "Comments by rating"
+ },
+ "c01-8/37:task": {
+  "src": "d3804762c0ff",
+  "en": "<p>For each <code>nota</code> from 1 to 5, return: <code>total</code> reviews, <code>com_comentario</code> (how many have a comment) and <code>pct</code> (the percentage with a comment, rounded to 1 decimal place). Columns: <code>nota</code>, <code>total</code>, <code>com_comentario</code>, <code>pct</code>.</p>"
+ },
+ "c01-8/37:hints/0": {
+  "src": "90049f10c07b",
+  "en": "<code>count(comentario)</code> counts only non-null values."
+ },
+ "c01-8/37:hints/1": {
+  "src": "811bfd5ce57e",
+  "en": "Watch out for integer division: <code>100.0 * count(comentario) / count(*)</code>."
+ },
+ "c01-8/37/x0:html": {
+  "src": "fc92a8b2ffab",
+  "en": "<p>With <code>100 * count(comentario) / count(*)</code> (without the <code>.0</code>), both operands are <code>bigint</code> and the division is integer division: 2/3 becomes 0. The literal <code>100.0</code> is <code>numeric</code> and promotes the whole expression. The explicit alternative is <code>count(comentario)::numeric</code>.</p>"
+ },
+ "c01-8/38:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c01-8/38:title": {
+  "src": "9c697f0b3fdb",
+  "en": "NULL at the end"
+ },
+ "c01-8/38:task": {
+  "src": "5a9eb17d40a6",
+  "en": "<p>List the <code>id</code>, <code>nome</code> and <code>cidade</code> of the first 6 customers in <strong>descending</strong> order of <code>cidade</code>, with customers without a city at the end, and ties broken by ascending <code>id</code>. The order will be checked.</p>"
+ },
+ "c01-8/38/x0:html": {
+  "src": "2fe0da5deead",
+  "en": "<p>Without <code>NULLS LAST</code>, the two customers without a city would take the first two positions. Note also this database's <code>C</code> collation: sorting is by bytes, and accented letters have larger bytes than any ASCII letter. A city like “Óbidos” would come before “Vitória” in this descending order; in a <code>pt_BR</code> collation, it would come between “Porto Alegre” and “Niterói”.</p>",
+  "allow": "portuguese"
+ },
+ "c01-8/39:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c01-8/39:title": {
+  "src": "0f3af920bd70",
+  "en": "Only one “no coupon” per customer"
+ },
+ "c01-8/39:task": {
+  "src": "c94ddb53b0d2",
+  "en": "<p>Create the <code>cupom_cliente</code> table with <code>cliente_id int NOT NULL</code> and <code>cupom text</code> (null allowed), and a uniqueness constraint on <code>(cliente_id, cupom)</code> in which two NULL <code>cupom</code> values for the same customer <strong>conflict</strong>.</p>"
+ },
+ "c01-8/39:hints/0": {
+  "src": "ccb3088efb5a",
+  "en": "PostgreSQL 15+: <code>UNIQUE NULLS NOT DISTINCT (…)</code>."
+ },
+ "c01-8/39/x0:html": {
+  "src": "46fddf69184f",
+  "en": "<p>The index created underneath has <code>pg_index.indnullsnotdistinct = true</code>. Before PostgreSQL 15, the trick was a unique expression index such as <code>(cliente_id, COALESCE(cupom, ''))</code>, which works but confuses an empty value with the absence of a value, or a partial unique index <code>ON (cliente_id) WHERE cupom IS NULL</code>, which is still useful when you want only one NULL but several repeated values.</p>"
+ },
+ "c01-9:title": {
+  "src": "43722a07eca4",
+  "en": "Entity integrity and referential integrity"
+ },
+ "c01-9/0:html": {
+  "src": "1d579da69b1e",
+  "en": "<p>The relational model defines two general integrity rules, valid for any database:</p>"
+ },
+ "c01-9/1:html": {
+  "src": "0bbdd603d984",
+  "en": "<ul>\n  <li><strong>Entity integrity</strong>: no attribute of the primary key may be null. A tuple that does not identify itself can be neither referenced nor distinguished. In SQL, <code>PRIMARY KEY</code> implies <code>NOT NULL</code> on every key column.</li>\n  <li><strong>Referential integrity</strong>: every non-null foreign key value must exist in the referenced key. In SQL, <code>FOREIGN KEY … REFERENCES</code>.</li>\n</ul>"
+ },
+ "c01-9/2:html": {
+  "src": "5807a134d2c1",
+  "en": "<p>On top of those, there are the business-specific rules: <code>CHECK</code>, <code>UNIQUE</code>, <code>EXCLUDE</code>, triggers. All of them fail with errors of class <code>23</code> (<em>integrity constraint violation</em>), and each one has its own SQLSTATE. These codes are the API: your application should handle <code>23505</code> (for example, “email already registered”) by the code, not by the message text.</p>"
+ },
+ "c01-9/3:head/0": {
+  "src": "a7998d942426",
+  "en": "SQLSTATE"
+ },
+ "c01-9/3:head/1": {
+  "src": "13030dd962f4",
+  "en": "Name"
+ },
+ "c01-9/3:head/2": {
+  "src": "9cd63d01d858",
+  "en": "When"
+ },
+ "c01-9/3:rows/0/1": {
+  "src": "c3da3a1dc43d",
+  "en": "not_null_violation"
+ },
+ "c01-9/3:rows/0/2": {
+  "src": "b8e15f9d2453",
+  "en": "NULL in a <code>NOT NULL</code> column (PK included)"
+ },
+ "c01-9/3:rows/1/1": {
+  "src": "c261d2014e2e",
+  "en": "unique_violation"
+ },
+ "c01-9/3:rows/1/2": {
+  "src": "036c6fd23df8",
+  "en": "repeated value in a <code>PRIMARY KEY</code> or <code>UNIQUE</code>"
+ },
+ "c01-9/3:rows/2/1": {
+  "src": "faed01f7685b",
+  "en": "foreign_key_violation"
+ },
+ "c01-9/3:rows/2/2": {
+  "src": "4d4e6c74287f",
+  "en": "child without a parent, or parent removed while it has children"
+ },
+ "c01-9/3:rows/3/1": {
+  "src": "792682e3c6a3",
+  "en": "check_violation"
+ },
+ "c01-9/3:rows/3/2": {
+  "src": "11a38fb7136b",
+  "en": "<code>CHECK</code> yielded FALSE"
+ },
+ "c01-9/3:rows/4/1": {
+  "src": "8d2dd42fbe3c",
+  "en": "exclusion_violation"
+ },
+ "c01-9/3:rows/4/2": {
+  "src": "5c945520d576",
+  "en": "conflict in an <code>EXCLUDE</code> constraint"
+ },
+ "c01-9/4:title": {
+  "src": "fc3f2dacae03",
+  "en": "Entity: null PK"
+ },
+ "c01-9/5:title": {
+  "src": "006b9bf6fc95",
+  "en": "Entity: repeated PK"
+ },
+ "c01-9/6:html": {
+  "src": "678efb57f175",
+  "en": "<p>Read the full error message: PostgreSQL gives the name of the constraint and, in the <code>DETAIL</code>, the value that conflicted (<code>Key (id)=(1) already exists</code>). Naming constraints well pays off here: the name shows up in the log and in the error the application receives.</p>"
+ },
+ "c01-9/7:text": {
+  "src": "70b49d1f1b7e",
+  "en": "Referential integrity in both directions"
+ },
+ "c01-9/8:html": {
+  "src": "8e3c75f58a70",
+  "en": "<p>An FK can be violated from either side. From the child side, by inserting or updating a value that does not exist in the parent. From the parent side, by deleting or changing the key of a row that still has children (what happens in that case is configurable with <code>ON DELETE</code>/<code>ON UPDATE</code>, a topic for the DDL chapter; the default is to refuse).</p>"
+ },
+ "c01-9/9:title": {
+  "src": "7707a04d3794",
+  "en": "Child without a parent"
+ },
+ "c01-9/10:title": {
+  "src": "3ddc797beb13",
+  "en": "Parent with children"
+ },
+ "c01-9/11:html": {
+  "src": "51adf4977e61",
+  "en": "<p>The second error's message says which table still references the product. Notice that product 22, which was never sold, can be deleted without trouble (change the id and run it: the example runs in a rolled-back transaction).</p>"
+ },
+ "c01-9/12:text": {
+  "src": "e706b4992351",
+  "en": "How PostgreSQL implements the FK"
+ },
+ "c01-9/13:html": {
+  "src": "558bdefd0f53",
+  "en": "<p>An FK in PostgreSQL is implemented with system <em>triggers</em>: two on the child (on <code>INSERT</code> and on <code>UPDATE</code>, they check that the parent exists, with a <code>SELECT … FOR KEY SHARE</code> on the parent) and two on the parent (on <code>DELETE</code> and on <code>UPDATE</code>, they look for children). These triggers show up in the catalog, with generated names and <code>RI_FKey_*</code> functions (from <em>referential integrity</em>):</p>"
+ },
+ "c01-9/14:title": {
+  "src": "f726924fcb34",
+  "en": "The internal triggers of an FK"
+ },
+ "c01-9/15:html": {
+  "src": "ab186a0c3629",
+  "en": "<p>Two practical consequences. First: the parent-side check searches the child by <code>cliente_id</code>. Without an index on that column, every customer <code>DELETE</code> becomes a Seq Scan on <code>pedidos</code>; PostgreSQL does <strong>not</strong> create that index automatically (the store has <code>pedidos(cliente_id)</code> indexed for that reason). Second: the <code>FOR KEY SHARE</code> lock on the parent is what prevents someone from deleting the customer while you insert an order for them, and it is also a source of waits in systems with heavy writes on the parent.</p>"
+ },
+ "c01-9/16:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c01-9/16:title": {
+  "src": "62be7d1289a4",
+  "en": "Composite FK and MATCH SIMPLE"
+ },
+ "c01-9/16/0:html": {
+  "src": "b78fc26a21d9",
+  "en": "<p>With a multi-column FK, the default <code>MATCH SIMPLE</code> only checks the reference if <em>all</em> columns are non-null. A single NULL is enough for the row to get through with no parent at all. <code>MATCH FULL</code> requires all null or all filled in. The example below shows the loophole.</p>"
+ },
+ "c01-9/17:title": {
+  "src": "047e839560bb",
+  "en": "MATCH SIMPLE lets it through"
+ },
+ "c01-9/17:sql": {
+  "src": "2e85aab5f5ca",
+  "en": "CREATE TABLE avaliacao_resposta (\n  produto_id int,\n  cliente_id int,\n  texto      text,\n  FOREIGN KEY (produto_id, cliente_id) REFERENCES avaliacoes (produto_id, cliente_id)\n);\n-- (999, NULL) does not exist in avaliacoes, but the row goes in\nINSERT INTO avaliacao_resposta VALUES (999, NULL, 'resposta órfã');\nSELECT * FROM avaliacao_resposta;"
+ },
+ "c01-9/18:html": {
+  "src": "c12ec21dabb1",
+  "en": "<p>Change the FK to <code>… REFERENCES avaliacoes (produto_id, cliente_id) MATCH FULL</code> and run it again: the <code>INSERT</code> now fails with <code>23503</code>. The FK can reference <code>(produto_id, cliente_id)</code> because there is a <code>UNIQUE</code> on that pair: the target of an FK must be a key (primary or alternate).</p>"
+ },
+ "c01-9/19:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c01-9/19:title": {
+  "src": "a74d7c2e1b88",
+  "en": "Delete a customer with history"
+ },
+ "c01-9/19:task": {
+  "src": "8b9f122cb0b8",
+  "en": "<p>Write a statement that tries to delete customer 1 (Ana Souza) and fails on referential integrity.</p>"
+ },
+ "c01-9/19:hints/0": {
+  "src": "bad9d80f68aa",
+  "en": "She has orders and reviews, and she referred other customers."
+ },
+ "c01-9/19/x0:html": {
+  "src": "0640740ed032",
+  "en": "<p>Three FKs protect customer 1: <code>pedidos.cliente_id</code>, <code>avaliacoes.cliente_id</code> and the self-reference <code>clientes.indicado_por</code>. The error reports the first violation found. To really delete her, the application would have to decide what to do with the history (cascading deletes are rarely acceptable for orders; the usual approach is to deactivate the customer, or to anonymize the personal data to comply with the LGPD without losing the integrity of the orders).</p>"
+ },
+ "c01-9/20:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c01-9/20:title": {
+  "src": "5a882498b8c8",
+  "en": "Repeated email"
+ },
+ "c01-9/20:task": {
+  "src": "85756f1a94b2",
+  "en": "<p>Try to register a new customer (id 100) with the email of an existing customer and look at the alternate key error.</p>"
+ },
+ "c01-9/20:hints/0": {
+  "src": "f14017708c0c",
+  "en": "Remember the <code>NOT NULL</code> columns: <code>nome</code>, <code>email</code>, <code>criado_em</code>."
+ },
+ "c01-9/20/x0:html": {
+  "src": "c531a6e0f9f6",
+  "en": "<p>The error cites <code>clientes_email_key</code>, the name generated for the column's <code>UNIQUE</code>. Note that uniqueness here is by bytes: <code>Ana.Souza@email.com</code> would get through. For emails, the usual approach is a unique index on <code>lower(email)</code> or the <code>citext</code> type (available in this database).</p>"
+ },
+ "c01-9/21:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c01-9/21:title": {
+  "src": "b68486d1ba13",
+  "en": "An order with no owner"
+ },
+ "c01-9/21:task": {
+  "src": "1a3ba94f12df",
+  "en": "<p>Insert an order (id 5000) with a null <code>cliente_id</code>. Which error shows up, and why is it not <code>23503</code>?</p>"
+ },
+ "c01-9/21:hints/0": {
+  "src": "4da597446e6f",
+  "en": "Fill in <code>criado_em</code> and <code>status</code>, and leave <code>cliente_id</code> as <code>NULL</code>."
+ },
+ "c01-9/21/x0:html": {
+  "src": "b2a6f33d72d8",
+  "en": "<p>An FK on its own <strong>accepts</strong> NULL: referential integrity applies only to non-null values. What blocks the order without a customer is the <code>NOT NULL</code> on <code>pedidos.cliente_id</code>, checked before the FK. That is the pattern for mandatory relationships: FK + <code>NOT NULL</code>. <code>clientes.indicado_por</code>, on the other hand, is an FK without <code>NOT NULL</code>: an optional relationship.</p>"
+ },
+ "c01-10:title": {
+  "src": "217bb20d9bfa",
+  "en": "Chapter challenges"
+ },
+ "c01-10/0:html": {
+  "src": "394f28c2f57c",
+  "en": "<p>The exercises below combine algebra, keys and NULL. Before writing, state the question in terms of relations: what the input relation is, which operation the question asks for, and where a NULL might change the answer.</p>"
+ },
+ "c01-10/1:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c01-10/1:title": {
+  "src": "8d4db5477f1d",
+  "en": "Which columns of clientes are unique today?"
+ },
+ "c01-10/1:task": {
+  "src": "08521cd42ddb",
+  "en": "<p>For each column of the <code>clientes</code> table, return <code>coluna</code> (the name), <code>distintos</code> (the number of distinct non-null values), <code>nulos</code> (the number of NULLs) and <code>unica</code> (<code>true</code> if the column, on its own, has no repeated values and no NULLs in the current data). Do it in a single query, without listing the column names by hand.</p>"
+ },
+ "c01-10/1:hints/0": {
+  "src": "d15628ddec39",
+  "en": "Turn each row into key/value pairs: <code>jsonb_each_text(to_jsonb(c))</code>."
+ },
+ "c01-10/1:hints/1": {
+  "src": "be0c644f13e2",
+  "en": "Group by the key name. <code>count(DISTINCT value)</code> ignores NULL; <code>count(*) FILTER (WHERE value IS NULL)</code> counts the nulls."
+ },
+ "c01-10/1/x0:html": {
+  "src": "f211ea7cbdb1",
+  "en": "<p>The <code>to_jsonb(linha)</code> trick turns the heading into data: each tuple becomes a set of (attribute, value) pairs, a way of “denormalizing the schema” that is useful for data profiling. The result shows <code>id</code>, <code>email</code>, <code>nome</code> and <code>criado_em</code> as unique. Only the first two are declared keys; <code>nome</code> and the signup date are unique by chance, in a set of 30 rows. The query discovers candidates; whether they are keys is up to the business rule.</p>"
+ },
+ "c01-10/2:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c01-10/2:title": {
+  "src": "dd229c94a401",
+  "en": "Division for every category"
+ },
+ "c01-10/2:task": {
+  "src": "5066fb7de33e",
+  "en": "<p>For each category that has direct products (<code>produtos.categoria_id</code>), count how many customers bought <strong>all</strong> of its products. Columns: <code>categoria_id</code>, <code>clientes</code>. Categories in which no customer bought everything show up with 0.</p>"
+ },
+ "c01-10/2:hints/0": {
+  "src": "21c7fd6ef041",
+  "en": "Start with the relation (customer, category, distinct products bought) and compare it with (category, total products)."
+ },
+ "c01-10/2:hints/1": {
+  "src": "7aca04370d04",
+  "en": "To make categories with zero show up, start from the categories relation and <code>LEFT JOIN</code> the divisions that succeeded, or use a scalar subquery with a double <code>NOT EXISTS</code>."
+ },
+ "c01-10/2/x0:html": {
+  "src": "ef5387fba0bc",
+  "en": "<p>The condition <code>c.n = t.n</code> goes in the <code>ON</code> of the <code>LEFT JOIN</code>: in the <code>WHERE</code>, it would discard the categories with no complete customer (the bug of a <code>LEFT JOIN</code> turning into an <code>INNER</code> one, which the JOINs chapter covers in detail). Look at the categories that give zero: Móveis (furniture) has the sofa, which was never sold, so no one can have bought “all” of them.</p>",
+  "allow": "portuguese"
+ },
+ "c01-11:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c01-11/0:html": {
+  "src": "fcd123da63df",
+  "en": "<ul>\n  <li>Relation = heading (attributes with domains) + body (set of tuples). Degree is the number of columns; cardinality, the number of rows. The real domain = type + constraints.</li>\n  <li>A table is not a spreadsheet: no row order (without <code>ORDER BY</code> there is no “first”), no semantic column order (write column lists in <code>INSERT</code> and <code>SELECT</code>), no cell addresses. <code>ctid</code> is a physical address and changes with every <code>UPDATE</code>.</li>\n  <li>A superkey identifies; a candidate is a minimal superkey; the primary is the chosen candidate; the others become <code>UNIQUE</code>. Uniqueness in the current data (an empty <code>GROUP BY … HAVING count(*) &gt; 1</code>) does not make anything a key.</li>\n  <li>A surrogate PK + <code>UNIQUE</code> on the natural key is the robust pattern. A surrogate without a natural <code>UNIQUE</code> allows the same entity twice.</li>\n  <li>σ = <code>WHERE</code>, π = <code>SELECT DISTINCT</code>, ρ = <code>AS</code>, × = <code>CROSS JOIN</code>, ⋈ = <code>JOIN</code>, ∪/−/∩ = <code>UNION</code>/<code>EXCEPT</code>/<code>INTERSECT</code>, ⋉/▷ = <code>EXISTS</code>/<code>NOT EXISTS</code>, ÷ = double <code>NOT EXISTS</code> or counting with <code>DISTINCT</code> (and they disagree when the divisor is empty).</li>\n  <li>Set operations match columns by position. <code>NATURAL JOIN</code> matches by name, on every same-named column, and changes semantics with an <code>ADD COLUMN</code>: avoid it.</li>\n  <li>SQL uses multisets. <code>UNION</code> deduplicates (at a cost), <code>UNION ALL</code> concatenates. 1:N joins multiply the 1 side: pre-aggregate each child before joining.</li>\n  <li>Closed world: the absence of a row is falsehood. NULL is a “missing value” mark, without saying whether it is unknown or not applicable.</li>\n  <li>Three values: <code>WHERE</code> keeps only TRUE; <code>CHECK</code> rejects only FALSE. <code>NULL = NULL</code> is NULL; use <code>IS [NOT] DISTINCT FROM</code>, <code>IS NOT TRUE</code>, <code>COALESCE</code>, <code>NULLIF</code>.</li>\n  <li><code>NOT IN (subconsulta)</code> with any NULL is never TRUE. Use <code>NOT EXISTS</code>, which also becomes an <code>Anti Join</code>.</li>\n  <li>Aggregates ignore NULL, <code>count(*)</code> does not; <code>sum</code> over zero rows is NULL. <code>GROUP BY</code>, <code>DISTINCT</code> and set operations treat NULLs as equal.</li>\n  <li><code>UNIQUE</code> accepts several NULLs, unless you use <code>NULLS NOT DISTINCT</code> (PG 15+). In <code>ORDER BY</code>, NULL is the largest value: <code>DESC</code> puts them first; use <code>NULLS LAST</code>.</li>\n  <li>Integrity errors have a stable SQLSTATE: <code>23502</code>, <code>23505</code>, <code>23503</code>, <code>23514</code>, <code>23P01</code>. Handle them by code. An FK accepts NULL (pair it with <code>NOT NULL</code> if the relationship is mandatory), a composite FK with <code>MATCH SIMPLE</code> passes when any column is null, and PostgreSQL does not index the FK column for you.</li>\n</ul>"
+ },
+ "c01-11/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c01-11/2:html": {
+  "src": "70a664e5e2d5",
+  "en": "<ul>\n  <li>E. F. Codd, <a href=\"https://dl.acm.org/doi/10.1145/362384.362685\">A Relational Model of Data for Large Shared Data Banks</a> (1970), the paper that started it all.</li>\n  <li>C. J. Date, <em>SQL and Relational Theory</em> (O'Reilly): where SQL departs from the model and how to write “relational” SQL anyway.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-comparison.html\">Documentation: comparison functions and operators</a> (<code>IS DISTINCT FROM</code>, truth tests, <code>ROW IS NULL</code>).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/ddl-constraints.html\">Documentation: constraints</a> and <a href=\"https://www.postgresql.org/docs/current/errcodes-appendix.html\">the SQLSTATE appendix</a>.</li>\n</ul>"
+ }
+}

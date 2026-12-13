@@ -1,0 +1,10 @@
+{
+  "title": "Lista encadeada",
+  "concept": "Box num tipo recursivo",
+  "kind": "write",
+  "summary": "Cada item da `Lista` guarda um número e um `Box` com o resto da lista, até o `Fim`. Implemente:\n\n- `de(valores)`: monta a lista com os números na mesma ordem;\n- `tamanho(lista)`: quantos itens ela tem;\n- `soma(lista)`: a soma dos números.",
+  "hints": [
+    "`tamanho` e `soma` são um `match` com dois braços: `Item(valor, resto) => … tamanho(resto)` e `Fim => 0`. O `resto` é um `&Box<Lista>`, e a função aceita ele no lugar de `&Lista`.",
+    "Em `de`, um padrão de slice separa o primeiro do resto: `[primeiro, resto @ ..] => Item(*primeiro, Box::new(de(resto)))`, e `[] => Fim`."
+  ]
+}

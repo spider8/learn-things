@@ -1,0 +1,13 @@
+{
+  "title": "IPs no texto",
+  "concept": "a regex estendida precisa de -E",
+  "kind": "fix",
+  "summary": "Este script devia listar os IPs do arquivo do argumento, sem repetir, em ordem:\n\n```text\n$ bash ips-no-texto.sh access.log\n192.0.2.14\n192.0.2.77\n198.51.100.23\n...\n```\n\nMas ele não imprime nada. Conserte.",
+  "hints": [
+    "Rode só o `grep` e veja o código de saída: ele não achou nada. Que tipo de regex o `grep` usa sem opção nenhuma?",
+    "Na regex básica, `( )`, `{ }` e `+` são texto comum. O padrão foi escrito para a estendida."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

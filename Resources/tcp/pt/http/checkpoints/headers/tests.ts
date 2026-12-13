@@ -1,0 +1,122 @@
+// Testes do Headers. Cada teste cria um Headers vazio, alimenta parse com o que chegou e
+// confere o que ele devolveu e o que ficou guardado.
+
+const ERRO = 'lança um erro';
+
+function attempt(fn: () => unknown): unknown {
+  try {
+    return fn();
+  } catch {
+    return ERRO;
+  }
+}
+
+function open(t: TestContext, P: TestPieces): Headers {
+  let h!: Headers;
+  t.do('new Headers()', () => { h = new P.Headers(); });
+  return h;
+}
+
+function parse(t: TestContext, h: Headers, data: string, expected: unknown): void {
+  t.expect(`parse(${JSON.stringify(data)})`, () => attempt(() => h.parse(data)), expected);
+}
+
+function get(t: TestContext, h: Headers, name: string, expected: unknown): void {
+  t.expect(`get(${JSON.stringify(name)})`, () => h.get(name), expected);
+}
+
+test('Um campo e a linha vazia', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host: localhost:42069\r\n\r\n', { n: 23, done: false });
+  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, '\r\n', { n: 2, done: true });
+});
+
+test('Espaços nas pontas', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, '       Host: localhost:42069       \r\n\r\n', { n: 37, done: false });
+  get(t, h, 'host', 'localhost:42069');
+});
+
+test('O campo ainda não chegou inteiro', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host: local', { n: 0, done: false });
+  get(t, h, 'host', undefined);
+  parse(t, h, 'Host: localhost\r', { n: 0, done: false });
+  parse(t, h, 'Host: localhost\r\n', { n: 17, done: false });
+  get(t, h, 'host', 'localhost');
+});
+
+test('Espaço antes dos dois-pontos', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, '       Host : localhost:42069       \r\n\r\n', ERRO);
+});
+
+test('Linha sem dois-pontos', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Host localhost\r\n\r\n', ERRO);
+});
+
+test('Caractere inválido no nome', (t, P) => {
+  parse(t, open(t, P), 'H©st: localhost:42069\r\n\r\n', ERRO);
+  parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERRO);
+  parse(t, open(t, P), ': sem nome\r\n\r\n', ERRO);
+});
+
+test('Nomes sem diferença de maiúsculas', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Content-Type: text/html\r\n', { n: 25, done: false });
+  get(t, h, 'content-type', 'text/html');
+  get(t, h, 'CONTENT-TYPE', 'text/html');
+  t.expect('entries()', () => h.entries(), [['content-type', 'text/html']]);
+});
+
+test('Vários campos em sequência', (t, P) => {
+  const h = open(t, P);
+  let data = 'Host: web\r\nUser-Agent: curl/8.6.0\r\nAccept: */*\r\n\r\n{"corpo": true}';
+  /* Como o RequestParser faria: chama parse até done, jogando fora o que foi consumido. */
+  for (const n of [11, 24, 13]) {
+    parse(t, h, data, { n, done: false });
+    data = data.slice(n);
+  }
+  parse(t, h, data, { n: 2, done: true });
+  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.6.0'], ['accept', '*/*']]);
+});
+
+test('Campo repetido vira lista', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'Set-Person: lane-loves-go\r\n', { n: 27, done: false });
+  parse(t, h, 'Set-Person: prime-loves-zig\r\n', { n: 29, done: false });
+  parse(t, h, 'set-person: tj-loves-ocaml\r\n', { n: 28, done: false });
+  get(t, h, 'Set-Person', 'lane-loves-go, prime-loves-zig, tj-loves-ocaml');
+  t.expect('entries().length', () => h.entries().length, 1);
+});
+
+test('Valor vazio e valor com dois-pontos', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, 'X-Vazio:\r\n', { n: 10, done: false });
+  get(t, h, 'x-vazio', '');
+  parse(t, h, 'Referer: http://web:8080/a\r\n', { n: 28, done: false });
+  get(t, h, 'referer', 'http://web:8080/a');
+});
+
+test('set, replace e delete', (t, P) => {
+  const h = open(t, P);
+  t.do('set("Accept", "text/html")', () => h.set('Accept', 'text/html'));
+  t.do('set("accept", "image/png")', () => h.set('accept', 'image/png'));
+  get(t, h, 'accept', 'text/html, image/png');
+  t.do('replace("ACCEPT", "*/*")', () => h.replace('ACCEPT', '*/*'));
+  get(t, h, 'accept', '*/*');
+  t.do('set("Host", "web")', () => h.set('Host', 'web'));
+  t.do('delete("Accept")', () => h.delete('Accept'));
+  get(t, h, 'accept', undefined);
+  t.expect('entries()', () => h.entries(), [['host', 'web']]);
+});
+
+test('A ordem é a da primeira aparição', (t, P) => {
+  const h = open(t, P);
+  t.do('set("B", "1")', () => h.set('B', '1'));
+  t.do('set("A", "2")', () => h.set('A', '2'));
+  t.do('set("b", "3")', () => h.set('b', '3'));
+  t.expect('entries()', () => h.entries(), [['b', '1, 3'], ['a', '2']]);
+});

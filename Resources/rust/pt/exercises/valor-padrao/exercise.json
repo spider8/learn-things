@@ -1,0 +1,30 @@
+{
+  "title": "O padrão também roda?",
+  "concept": "avaliação de unwrap_or",
+  "kind": "predict",
+  "summary": "A opção já tem um valor. O que aparece na saída?",
+  "hints": [
+    "Quando o Rust avalia os argumentos de um método?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`8`"
+      },
+      {
+        "id": "1",
+        "label": "`B 5`"
+      },
+      {
+        "id": "2",
+        "label": "`B 8`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "B 8\n"
+    },
+    "explanation": "O argumento `backup()` roda antes da chamada a `unwrap_or`. O método recebe 5 e devolve 8. Para adiar a chamada, experimente `unwrap_or_else(backup)`."
+  }
+}

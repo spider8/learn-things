@@ -1,0 +1,70 @@
+[
+  {
+    "args": [
+      "100"
+    ],
+    "stdout": "passed\n",
+    "name": "100 passes"
+  },
+  {
+    "args": [
+      "70"
+    ],
+    "stdout": "passed\n",
+    "name": "70 still passes"
+  },
+  {
+    "args": [
+      "69"
+    ],
+    "stdout": "retake\n",
+    "name": "69 goes to the retake"
+  },
+  {
+    "args": [
+      "50"
+    ],
+    "stdout": "retake\n",
+    "name": "50 is still a retake"
+  },
+  {
+    "args": [
+      "9"
+    ],
+    "stdout": "failed\n",
+    "name": "9 fails"
+  },
+  {
+    "args": [
+      "abc"
+    ],
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "Text is an error"
+  },
+  {
+    "args": [
+      "7.5"
+    ],
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "A decimal grade is an error"
+  },
+  {
+    "args": [
+      "150"
+    ],
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "Above 100 is an error"
+  },
+  {
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "No argument is an error"
+  }
+]

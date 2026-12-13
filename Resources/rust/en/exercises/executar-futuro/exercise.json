@@ -1,0 +1,11 @@
+{
+  "title": "Implement a Future",
+  "concept": "Future, Pin and Poll",
+  "kind": "write",
+  "summary": "Implement `Future` for `Delay { remaining: usize, value: i32 }`. While `remaining > 0`, decrement it by 1, notify the waker via `cx.waker().wake_by_ref()` and return `Poll::Pending`. Once it reaches 0, return `Poll::Ready(self.value)`. Also implement `run_counting<F: Future>(fut: F) -> (F::Output, usize)` which polls `fut` to completion and returns its output along with the total poll count.",
+  "hints": [
+    "In `poll`, take `mut self: Pin<&mut Self>` — since `usize` and `i32` are `Unpin`, you can mutate `self.remaining` directly.",
+    "In `run_counting`, pin the future on the stack with `let mut fut = pin!(fut);` and use `Context::from_waker(Waker::noop())`."
+  ],
+  "file": "poll_future"
+}

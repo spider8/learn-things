@@ -1,0 +1,20 @@
+{
+  "title": "Três refeições",
+  "concept": "a ordem do defer e quando os argumentos são calculados",
+  "kind": "predict",
+  "summary": "A variável `refeicao` muda duas vezes, e dois `defer` imprimem o valor dela. Diga o que o programa imprime.",
+  "hints": [
+    "Releia a seção \"defer\": em que ordem os adiados rodam, e quando os argumentos deles são calculados?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "codigo", "label": "`1: café`, `2: almoço` e `3: jantar`, uma em cada linha" },
+      { "id": "pilha", "label": "`3: jantar`, `2: almoço` e `1: café`, uma em cada linha" },
+      { "id": "fila", "label": "`3: jantar`, `1: café` e `2: almoço`, uma em cada linha" },
+      { "id": "fim", "label": "`3: jantar`, `2: jantar` e `1: jantar`, uma em cada linha" }
+    ],
+    "answer": "pilha",
+    "expect": { "output": "3: jantar\n2: almoço\n1: café\n" },
+    "explanation": "Os dois `defer` só rodam quando `main` termina, então o `3: jantar` sai primeiro. Os adiados rodam na ordem inversa em que foram escritos: o último `defer`, o do `2`, vem antes. E os argumentos de cada um foram calculados na hora do `defer`: o primeiro guardou `café`, o segundo guardou `almoço`, e a mudança para `jantar` chegou tarde para os dois."
+  }
+}

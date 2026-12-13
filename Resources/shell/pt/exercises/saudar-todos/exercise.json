@@ -1,0 +1,11 @@
+{
+  "title": "Cumprimente todos",
+  "concept": "\"$@\", printf e a mensagem de uso",
+  "kind": "write",
+  "summary": "Escreva um script que cumprimente cada argumento numa linha. `bash saudar-todos.sh Ana \"Bruno Lima\"` imprime:\n\n```text\nOlá, Ana!\nOlá, Bruno Lima!\n```\n\nSem nenhum argumento, o script escreve na saída de erro uma mensagem que começa com `uso:` e termina com o código 2.",
+  "hints": [
+    "O `printf` reusa o modelo para cada argumento: `printf 'Olá, %s!\\n' \"$@\"` cumprimenta todos.",
+    "Com aspas, `\"$@\"` entrega `Bruno Lima` como um argumento só; `$*` o partiria em dois.",
+    "Confira `$#` antes de tudo: `if [ $# -eq 0 ]; then echo \"uso: $0 nome...\" >&2; exit 2; fi`."
+  ]
+}

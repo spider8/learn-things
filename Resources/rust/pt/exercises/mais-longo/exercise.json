@@ -1,0 +1,10 @@
+{
+  "title": "A mais longa",
+  "concept": "E0106: dizer de onde vem a referência",
+  "kind": "fix",
+  "summary": "A função devolve a mais longa de duas palavras, contando letras. O `'a` já está declarado, mas nenhuma referência o usa, e o compilador não sabe se a saída vem de `a` ou de `b`.\n\nCompleta a assinatura para dizer que a saída vale enquanto as duas entradas valerem.",
+  "hints": [
+    "O E0106 diz que falta o lifetime da referência devolvida.",
+    "Ponha o `'a` nas três referências: `a: &'a str, b: &'a str` e `-> &'a str`."
+  ]
+}

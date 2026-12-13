@@ -1,0 +1,29 @@
+[
+  {
+    "name": "usuarios.txt",
+    "args": [
+      "usuarios.txt"
+    ],
+    "stdout": "/bin/bash: bruno,davi,fabio\n/bin/sh: root\n/bin/zsh: ana,carla,eva\n/usr/bin/false: backup,daemon,www\n"
+  },
+  {
+    "name": "Outra máquina",
+    "args": [
+      "outra.txt"
+    ],
+    "files": {
+      "outra.txt": "ze:510:20:Zé Silva:/Users/ze:/bin/zsh\nadmin:0:0:Administrador:/var/root:/bin/bash\nbia:511:20:Bia Reis:/Users/bia:/bin/zsh\nnobody:99:99:Ninguém:/var/empty:/usr/bin/false\nana:512:20:Ana Paz:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "/bin/bash: admin\n/bin/zsh: ana,bia,ze\n/usr/bin/false: nobody\n"
+  },
+  {
+    "name": "Um usuário só",
+    "args": [
+      "um.txt"
+    ],
+    "files": {
+      "um.txt": "ana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "/bin/zsh: ana\n"
+  }
+]

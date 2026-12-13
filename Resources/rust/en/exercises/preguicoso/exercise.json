@@ -1,0 +1,35 @@
+{
+  "title": "When map runs",
+  "concept": "iterators are lazy",
+  "kind": "predict",
+  "summary": "The `map` prints a line for each item it doubles. In what order do the lines appear?",
+  "hints": [
+    "Does an adapter do anything before a consumer asks for the items?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "depois",
+        "label": "`before the sum`, the three `doubling` lines and `12`"
+      },
+      {
+        "id": "antes",
+        "label": "The three `doubling` lines, `before the sum` and `12`"
+      },
+      {
+        "id": "nunca",
+        "label": "`before the sum` and `12`: `map` does not print inside an iterator"
+      },
+      {
+        "id": "aviso",
+        "label": "It does not compile: a `map` stored in a variable without being consumed is an error"
+      }
+    ],
+    "answer": "depois",
+    "expect": {
+      "output": "before the sum\ndoubling 1\ndoubling 2\ndoubling 3\n12\n"
+    },
+    "explanation": "`v.iter().map(…)` only **builds** the iterator; the closure has not run yet when `before the sum` is printed. It is `sum` that asks for the items, one at a time, and each request goes through the `map`, which prints and doubles. Storing the iterator in a variable is not an error: the unused-iterator warning only shows up when the iterator is built and thrown away without ever being consumed."
+  },
+  "file": "lazy_map"
+}

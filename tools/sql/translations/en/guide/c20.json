@@ -1,0 +1,1291 @@
+{
+ "c20:title": {
+  "src": "01175ae5bc13",
+  "en": "Locks"
+ },
+ "c20-1:title": {
+  "src": "1ab796cde820",
+  "en": "Why locks, if there is MVCC"
+ },
+ "c20-1/0:html": {
+  "src": "95bd1157894f",
+  "en": "<p>The MVCC of the previous chapter guarantees that readers and writers don't block each other: each one sees the right version. It doesn't solve three other things, and that's what locks are for:</p>"
+ },
+ "c20-1/1:html": {
+  "src": "df578191e11e",
+  "en": "<ul>\n  <li><strong>Two writers on the same row.</strong> Only one new version can succeed the current one. The second <code>UPDATE</code> waits for the first to finish (row lock).</li>\n  <li><strong>Structural changes.</strong> A <code>DROP TABLE</code> or <code>ALTER TABLE … ALTER COLUMN TYPE</code> can't happen while someone is reading the table; a <code>CREATE INDEX</code> can't let inserts through without them entering the index (table lock).</li>\n  <li><strong>Application-defined coordination</strong> (advisory locks) and <strong>detection of serialization anomalies</strong> (predicate locks, which don't block).</li>\n</ul>"
+ },
+ "c20-1/2:html": {
+  "src": "6e8aeffbed4e",
+  "en": "<p>PostgreSQL has several kinds of lock, in different layers:</p>"
+ },
+ "c20-1/3:head/0": {
+  "src": "6cc6198d9e75",
+  "en": "Kind"
+ },
+ "c20-1/3:head/1": {
+  "src": "326f194da58f",
+  "en": "Where it lives"
+ },
+ "c20-1/3:head/2": {
+  "src": "48e77fae94ca",
+  "en": "Visible in"
+ },
+ "c20-1/3:rows/0/0": {
+  "src": "ab84af0b9c5d",
+  "en": "Table lock (<em>relation</em>), 8 modes"
+ },
+ "c20-1/3:rows/0/1": {
+  "src": "edeb94028641",
+  "en": "Lock manager in shared memory"
+ },
+ "c20-1/3:rows/1/0": {
+  "src": "cb45600011f7",
+  "en": "Row lock, 4 modes"
+ },
+ "c20-1/3:rows/1/1": {
+  "src": "0d82df0afa68",
+  "en": "In the tuple header (<code>t_xmax</code> + <code>t_infomask</code> bits); MultiXact when there are several holders"
+ },
+ "c20-1/3:rows/1/2": {
+  "src": "b1204646dc94",
+  "en": "Only via <code>pageinspect</code>/<code>pgrowlocks</code>; <code>pg_locks</code> shows who is <em>waiting</em> (<code>tuple</code>, <code>transactionid</code>)"
+ },
+ "c20-1/3:rows/2/0": {
+  "src": "89fab11826f2",
+  "en": "<code>transactionid</code> / <code>virtualxid</code>"
+ },
+ "c20-1/3:rows/2/1": {
+  "src": "c3e4621c514a",
+  "en": "Lock manager"
+ },
+ "c20-1/3:rows/2/2": {
+  "src": "42cc8f4f2e1c",
+  "en": "<code>pg_locks</code>: it's where you wait “for transaction X to finish”"
+ },
+ "c20-1/3:rows/3/0": {
+  "src": "751dd54fa877",
+  "en": "Advisory"
+ },
+ "c20-1/3:rows/3/1": {
+  "src": "8b2f3111e6a9",
+  "en": "Lock manager, key defined by the application"
+ },
+ "c20-1/3:rows/4/0": {
+  "src": "13f1635cfa17",
+  "en": "Predicate (<code>SIReadLock</code>)"
+ },
+ "c20-1/3:rows/4/1": {
+  "src": "800ab0e515ab",
+  "en": "SSI's own table"
+ },
+ "c20-1/3:rows/4/2": {
+  "src": "370fe06ee364",
+  "en": "<code>pg_locks</code>, <code>mode = 'SIReadLock'</code>; they don't block"
+ },
+ "c20-1/3:rows/5/0": {
+  "src": "f9e28129c09d",
+  "en": "LWLocks and spinlocks"
+ },
+ "c20-1/3:rows/5/1": {
+  "src": "23460ab1cda3",
+  "en": "Internal structures (buffers, WAL, ProcArray)"
+ },
+ "c20-1/4:html": {
+  "src": "d0a4b0bfc462",
+  "en": "<p>Every query takes locks, even a simple <code>SELECT</code>. The <code>meus_locks()</code> function, created in this chapter's setup, lists your session's table locks on the guide's tables (filtering out the catalog ones):</p>"
+ },
+ "c20-1/5:title": {
+  "src": "0234b33cece1",
+  "en": "The locks of a SELECT"
+ },
+ "c20-1/6:html": {
+  "src": "488db957df5b",
+  "en": "<p>The <code>SELECT</code> took <code>AccessShareLock</code> on the table and on the PK index used for the lookup. These locks are held until the end of the <strong>transaction</strong>, not the statement: a transaction that ran a <code>SELECT</code> an hour ago and is sitting idle (<em>idle in transaction</em>) still holds <code>AccessShareLock</code>. That's harmless for other <code>SELECT</code>s and <code>UPDATE</code>s, and fatal for an <code>ALTER TABLE</code>, as section 7 shows.</p>"
+ },
+ "c20-1/7:title": {
+  "src": "b1cff41d3cdf",
+  "en": "The locks of an UPDATE"
+ },
+ "c20-1/8:html": {
+  "src": "dcf321fbbebb",
+  "en": "<p>The <code>UPDATE</code> took <code>RowExclusiveLock</code> on the table and on the index, and the transaction now has a <code>transactionid</code> (the xid assigned at the first write). Notice what does <strong>not</strong> show up: no lock on row 1. The row lock is written in the tuple header, as section 4 shows.</p>"
+ },
+ "c20-1/9:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-1/9:question": {
+  "src": "2821f841dfed",
+  "en": "A session runs <code>BEGIN; SELECT * FROM pedidos LIMIT 1;</code> and sits idle. What lock does it keep holding on <code>pedidos</code>?"
+ },
+ "c20-1/9:why": {
+  "src": "87658f89888b",
+  "en": "<p>Table locks are released only at <code>COMMIT</code>/<code>ROLLBACK</code> (or at a <code>ROLLBACK TO SAVEPOINT</code> that undoes the subtransaction that took them), regardless of the isolation level. The <code>READ COMMITTED</code> snapshot dies with the statement; the lock doesn't. A plain <code>SELECT</code> takes no row lock at all.</p>"
+ },
+ "c20-1/9:options/0": {
+  "src": "2ab54f1051f3",
+  "en": "None: the read lock is released when the <code>SELECT</code> ends."
+ },
+ "c20-1/9:options/1": {
+  "src": "a0a008c939e0",
+  "en": "<code>AccessShareLock</code>, until the end of the transaction."
+ },
+ "c20-1/9:options/2": {
+  "src": "58d9c5cbbfea",
+  "en": "A shared row lock on the row that was read."
+ },
+ "c20-1/9:options/3": {
+  "src": "7939394a2ed8",
+  "en": "None in <code>READ COMMITTED</code>; <code>AccessShareLock</code> in <code>REPEATABLE READ</code>."
+ },
+ "c20-2:title": {
+  "src": "2c1982e3c973",
+  "en": "The eight table lock modes"
+ },
+ "c20-2/0:html": {
+  "src": "163ae3c14984",
+  "en": "<p>The names are historical and misleading (“ROW EXCLUSIVE” is a <em>table</em> lock). What matters is the conflict matrix: two modes conflict if they can't be held at the same time by different transactions. A transaction never conflicts with itself.</p>"
+ },
+ "c20-2/1:head/0": {
+  "src": "1d764fa1a82b",
+  "en": "Requested mode ↓ / held →"
+ },
+ "c20-2/1:head/1": {
+  "src": "236082e03930",
+  "en": "ACCESS SHARE"
+ },
+ "c20-2/1:head/2": {
+  "src": "14cb7a6b49bc",
+  "en": "ROW SHARE"
+ },
+ "c20-2/1:head/3": {
+  "src": "86e4659381f6",
+  "en": "ROW EXCL."
+ },
+ "c20-2/1:head/4": {
+  "src": "fb60b2c04acc",
+  "en": "SHARE UPD. EXCL."
+ },
+ "c20-2/1:head/5": {
+  "src": "dd19b86ae45a",
+  "en": "SHARE"
+ },
+ "c20-2/1:head/6": {
+  "src": "67334670689a",
+  "en": "SHARE ROW EXCL."
+ },
+ "c20-2/1:head/7": {
+  "src": "6a142f699968",
+  "en": "EXCLUSIVE"
+ },
+ "c20-2/1:head/8": {
+  "src": "04c2589d3216",
+  "en": "ACCESS EXCL."
+ },
+ "c20-2/2:html": {
+  "src": "1365a8757b27",
+  "en": "<p>And who takes each mode (checked against <code>pg_locks</code> on this PostgreSQL 18):</p>"
+ },
+ "c20-2/3:head/0": {
+  "src": "0efb19cb80a5",
+  "en": "Mode"
+ },
+ "c20-2/3:head/1": {
+  "src": "0c3e00feb532",
+  "en": "Statements"
+ },
+ "c20-2/3:head/2": {
+  "src": "213dc06e22a6",
+  "en": "In practice"
+ },
+ "c20-2/3:rows/0/1": {
+  "src": "b03c11c8441d",
+  "en": "<code>SELECT</code>, any read"
+ },
+ "c20-2/3:rows/0/2": {
+  "src": "634a17e33f37",
+  "en": "Conflicts only with <code>ACCESS EXCLUSIVE</code>."
+ },
+ "c20-2/3:rows/1/2": {
+  "src": "67be3119e638",
+  "en": "On top of the row lock."
+ },
+ "c20-2/3:rows/2/2": {
+  "src": "a76a4083402c",
+  "en": "Writers don't block each other at the table level."
+ },
+ "c20-2/3:rows/3/2": {
+  "src": "985767c03e03",
+  "en": "Maintenance that coexists with reads and writes, but not with itself."
+ },
+ "c20-2/3:rows/4/1": {
+  "src": "09427e8776ad",
+  "en": "<code>CREATE INDEX</code> (without <code>CONCURRENTLY</code>), <code>REINDEX</code> (on the table)"
+ },
+ "c20-2/3:rows/4/2": {
+  "src": "f45d27251df0",
+  "en": "Blocks every write, allows reads."
+ },
+ "c20-2/3:rows/5/1": {
+  "src": "878d65786c7d",
+  "en": "<code>CREATE TRIGGER</code>, <code>ALTER TABLE … ADD FOREIGN KEY</code> (on both tables), <code>DISABLE/ENABLE TRIGGER</code>"
+ },
+ "c20-2/3:rows/5/2": {
+  "src": "81bd72320c21",
+  "en": "Like <code>SHARE</code>, but conflicts with itself."
+ },
+ "c20-2/3:rows/6/2": {
+  "src": "e3e2f01070fb",
+  "en": "Only reads get through."
+ },
+ "c20-2/3:rows/7/1": {
+  "src": "2600970cbd85",
+  "en": "<code>DROP TABLE</code>, <code>TRUNCATE</code>, <code>VACUUM FULL</code>, <code>CLUSTER</code>, <code>REFRESH MATERIALIZED VIEW</code>, <code>LOCK TABLE</code> (default) and most <code>ALTER TABLE</code> forms: <code>ADD/DROP COLUMN</code>, <code>ALTER TYPE</code>, <code>SET NOT NULL</code>, <code>SET DEFAULT</code>, <code>RENAME</code>, <code>ADD CHECK</code>, <code>OWNER TO</code>"
+ },
+ "c20-2/3:rows/7/2": {
+  "src": "6a71fad610ba",
+  "en": "Nothing gets through, not even <code>SELECT</code>."
+ },
+ "c20-2/4:title": {
+  "src": "593268607309",
+  "en": "CREATE INDEX: SHARE on the table"
+ },
+ "c20-2/5:html": {
+  "src": "9c7ebc9398f8",
+  "en": "<p><code>ShareLock</code> on the table (nobody writes while the index is being built) and <code>AccessExclusiveLock</code> on the new index, which doesn't exist for anyone yet. On a 500 GB table, that's hours without an <code>INSERT</code>. The alternative, <code>CREATE INDEX CONCURRENTLY</code>, can't run inside a transaction, so it can't be inspected here; the lab in section 7 shows the difference live.</p>"
+ },
+ "c20-2/6:title": {
+  "src": "f34fee99dd05",
+  "en": "ALTER TABLE: it depends on the variant"
+ },
+ "c20-2/7:html": {
+  "src": "88ca378a0a23",
+  "en": "<p>Notice that each <code>ROLLBACK TO SAVEPOINT</code> releases the locks taken after the savepoint: the third query doesn't show the modes of the first two. Storage parameters and statistics take only <code>ShareUpdateExclusiveLock</code>; <code>ADD COLUMN</code>, even of a nullable column that rewrites nothing, takes <code>AccessExclusiveLock</code>.</p>"
+ },
+ "c20-2/8:title": {
+  "src": "3c71381dd1d7",
+  "en": "FK: a lock on both tables"
+ },
+ "c20-2/9:html": {
+  "src": "e6a1f7c6ee23",
+  "en": "<p>The FK takes <code>ShareRowExclusiveLock</code> on <code>filhos</code> <strong>and</strong> on <code>pais</code>, and also scans all of <code>filhos</code> to validate the existing rows. During validation, nobody writes to either table. (The <code>DROP CONSTRAINT</code> at the start also left an <code>AccessExclusiveLock</code> on <code>filhos</code> and on <code>pais</code>, which show up in the list because they were taken before the savepoint; the <code>RowShareLock</code> on <code>pais</code> is taken by the <code>ALTER TABLE</code> itself for the validation query, an anti-join that doesn't lock any row.) Section 7 shows the recipe to avoid this: <code>NOT VALID</code> and then <code>VALIDATE</code>.</p>"
+ },
+ "c20-2/10:text": {
+  "src": "aeef2cfb0f64",
+  "en": "LOCK TABLE"
+ },
+ "c20-2/11:html": {
+  "src": "6068301c90ab",
+  "en": "<p><code>LOCK TABLE name IN mode MODE</code> takes an explicit lock until the end of the transaction. Without a mode, it's <code>ACCESS EXCLUSIVE</code>. It's rarely the right tool (a row lock or an advisory lock is almost always enough), but it's useful for “freezing” writes on a table while you carry out a multi-step operation.</p>",
+  "allow": "code"
+ },
+ "c20-2/12:title": {
+  "src": "ddd7d717ff54",
+  "en": "LOCK TABLE with an explicit mode"
+ },
+ "c20-2/12:sql": {
+  "src": "d1865b057aa2",
+  "en": "LOCK TABLE contas IN SHARE MODE;\nSELECT * FROM meus_locks();\nUPDATE contas SET saldo = saldo WHERE id = 1;   -- the transaction itself doesn't conflict with itself\nSELECT * FROM meus_locks();"
+ },
+ "c20-2/13:title": {
+  "src": "3a7c95d0928c",
+  "en": "TRUNCATE: ACCESS EXCLUSIVE and a new file"
+ },
+ "c20-2/14:html": {
+  "src": "7a242234c53f",
+  "en": "<p><code>TRUNCATE</code> doesn't delete row by row: it swaps the table (and its indexes) for new, empty files, which is instantaneous and generates no dead tuples, but requires <code>AccessExclusiveLock</code>. Since the old files are only removed at commit, it's transactional: here, the example's <code>ROLLBACK</code> brings the child rows back. A <code>DELETE FROM filhos</code> without <code>WHERE</code> would take only <code>RowExclusiveLock</code>, would coexist with reads and writes, and would leave all the versions for <code>VACUUM</code>.</p>"
+ },
+ "c20-2/15:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c20-2/15:title": {
+  "src": "6ef1166a6812",
+  "en": "TRUNCATE and foreign keys"
+ },
+ "c20-2/15:task": {
+  "src": "8e6c4300d12d",
+  "en": "<p>Try to empty the <code>pais</code> table with <code>TRUNCATE</code>, with no options. PostgreSQL refuses with <code>0A000</code> (<code>feature_not_supported</code>). Why?</p>"
+ },
+ "c20-2/15/x0:html": {
+  "src": "39d3da1f01a3",
+  "en": "<p><code>filhos</code> has an FK to <code>pais</code>, and <code>TRUNCATE</code> doesn't check row by row (that's precisely what makes it fast), so it can't guarantee referential integrity. The ways out: <code>TRUNCATE pais, filhos</code> (both together) or <code>TRUNCATE pais CASCADE</code>, which also truncates every table that references <code>pais</code>, recursively. Be careful with <code>CASCADE</code> in production: it doesn't ask which tables it's going to empty, and all of them get <code>ACCESS EXCLUSIVE</code>.</p>"
+ },
+ "c20-2/16:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c20-2/16:title": {
+  "src": "a16347dc3fb6",
+  "en": "The weakest mode that blocks writes"
+ },
+ "c20-2/16:task": {
+  "src": "2130b763c05e",
+  "en": "<p>Write a <code>LOCK TABLE</code> on <code>contas</code> with the <strong>weakest</strong> mode that prevents other transactions from doing <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>, but still allows <code>SELECT</code> and also <code>SELECT … FOR SHARE</code>.</p>"
+ },
+ "c20-2/16:hints/0": {
+  "src": "b12663e75a9d",
+  "en": "Look in the matrix for the modes that conflict with <code>ROW EXCLUSIVE</code> (the writers' lock)."
+ },
+ "c20-2/16:hints/1": {
+  "src": "8b025204afeb",
+  "en": "Of those that conflict with <code>ROW EXCLUSIVE</code>, which one conflicts with neither <code>ROW SHARE</code> nor <code>ACCESS SHARE</code>, and comes first in order of strength?"
+ },
+ "c20-2/16/x0:html": {
+  "src": "d00880ce4986",
+  "en": "<p><code>SHARE</code> conflicts with <code>ROW EXCLUSIVE</code> and conflicts with neither <code>ACCESS SHARE</code> nor <code>ROW SHARE</code>. <code>SHARE ROW EXCLUSIVE</code> and <code>EXCLUSIVE</code> also block writers, but they're stronger: <code>EXCLUSIVE</code> would block <code>FOR SHARE</code>, and <code>SHARE ROW EXCLUSIVE</code> would prevent another transaction from taking the same mode. <code>SHARE</code> is what <code>CREATE INDEX</code> uses, for the same reason: freeze the contents, allow reads.</p>"
+ },
+ "c20-2/17:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c20-2/17:title": {
+  "src": "649c99cdaef6",
+  "en": "Which lock does ANALYZE take?"
+ },
+ "c20-2/17:task": {
+  "src": "9f551dc68421",
+  "en": "<p>Run <code>ANALYZE</code> on <code>jobs</code> and check with <code>pg_locks</code> which lock mode it leaves on the table. The checker will look at your session's locks on <code>jobs</code>.</p>"
+ },
+ "c20-2/17:hints/0": {
+  "src": "b89c57c82f32",
+  "en": "The statement alone is enough; the checker does the query on <code>pg_locks</code>."
+ },
+ "c20-2/17/x0:html": {
+  "src": "93ab04865d18",
+  "en": "<p><code>ShareUpdateExclusiveLock</code>: the same as <code>VACUUM</code>. That's why two <code>ANALYZE</code>s (or an <code>ANALYZE</code> and a <code>VACUUM</code>) on the same table queue up, but neither of them gets in the way of the application's reads and writes. If autovacuum is running on the table, your manual <code>ANALYZE</code> waits, but not for long: after <code>deadlock_timeout</code> autovacuum notices it's blocking someone and cancels itself (except for anti-wraparound). The reverse doesn't happen: autovacuum doesn't queue up behind you, it skips the table if it can't get the lock right away.</p>"
+ },
+ "c20-2/18:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-2/18:question": {
+  "src": "434f86b754c3",
+  "en": "During a <code>CREATE INDEX</code> (without <code>CONCURRENTLY</code>) on a large table, what can the application do on it?"
+ },
+ "c20-2/18:why": {
+  "src": "d6ca86f8f774",
+  "en": "<p><code>SHARE</code> conflicts with <code>ROW EXCLUSIVE</code> (all writes) and with the stronger modes, and conflicts with neither <code>ACCESS SHARE</code> nor <code>ROW SHARE</code>. The one that builds from a snapshot, letting writes through, is <code>CREATE INDEX CONCURRENTLY</code>, which takes <code>SHARE UPDATE EXCLUSIVE</code> and pays for it with two scans of the table and waits for old transactions.</p>"
+ },
+ "c20-2/18:options/0": {
+  "src": "682d8a0e189e",
+  "en": "Nothing: <code>CREATE INDEX</code> takes <code>ACCESS EXCLUSIVE</code>."
+ },
+ "c20-2/18:options/1": {
+  "src": "5fc6dff725fb",
+  "en": "Read, including with <code>SELECT … FOR SHARE</code>; no writes."
+ },
+ "c20-2/18:options/2": {
+  "src": "c4a389fe2a0e",
+  "en": "Read and insert, but not update or delete."
+ },
+ "c20-2/18:options/3": {
+  "src": "3fc5f9a2ad20",
+  "en": "Everything, because the index is built from a snapshot."
+ },
+ "c20-3:title": {
+  "src": "3e2c11e2aa25",
+  "en": "Inspecting locks with pg_locks"
+ },
+ "c20-3/0:html": {
+  "src": "871dd38b0a83",
+  "en": "<p><code>pg_locks</code> is a view of the lock manager: one row per lock held or awaited. The columns that matter:</p>"
+ },
+ "c20-3/1:html": {
+  "src": "a1187365a242",
+  "en": "<ul>\n  <li><code>locktype</code>: <code>relation</code>, <code>tuple</code>, <code>transactionid</code>, <code>virtualxid</code>, <code>advisory</code>, <code>page</code>, <code>object</code>…</li>\n  <li><code>relation</code> (OID; convert with <code>::regclass</code>), <code>page</code>, <code>tuple</code>, <code>transactionid</code>, <code>virtualxid</code>, and <code>classid/objid/objsubid</code> for advisory locks and objects.</li>\n  <li><code>pid</code> and <code>virtualtransaction</code>: who holds or waits.</li>\n  <li><code>mode</code>, <code>granted</code> (<code>false</code> = waiting) and <code>waitstart</code> (since when).</li>\n  <li><code>fastpath</code>: weak locks (<code>AccessShare</code>, <code>RowShare</code>, <code>RowExclusive</code>) on ordinary tables are kept in an array local to the backend, without going through the shared table. PostgreSQL 18 started sizing that array from <code>max_locks_per_transaction</code> (it used to be 16 fixed slots), which eases queries that touch many partitions.</li>\n</ul>"
+ },
+ "c20-3/2:title": {
+  "src": "ad66a0622079",
+  "en": "One transaction, all its locks"
+ },
+ "c20-3/3:html": {
+  "src": "08199eed7a53",
+  "en": "<p>This is the full picture: the <code>relation</code> locks of the <code>UPDATE</code> (table and index), the catalog read locks that the query on <code>pg_locks</code> itself needed, the <code>virtualxid</code> and the <code>transactionid</code>. Almost all with <code>fastpath = true</code>. To make the catalog relations disappear, filter with <code>relation::regclass::text NOT LIKE 'pg_%'</code>.</p>"
+ },
+ "c20-3/4:title": {
+  "src": "c89a0faa87f7",
+  "en": "An index in use is a locked index"
+ },
+ "c20-3/5:html": {
+  "src": "f5b688108e59",
+  "en": "<p>The lookup used the partial index <code>jobs_pendentes</code> (or the PK's), and it shows up with <code>AccessShareLock</code> next to the table. In fact both show up: the planner opens (and locks) every index on the table to choose the plan, including the ones it ends up not using. Indexes are relations and have their own locks; a <code>DROP INDEX</code> (without <code>CONCURRENTLY</code>) takes <code>ACCESS EXCLUSIVE</code> on the <strong>table</strong> and on the index, and waits for any query that's using either of them.</p>"
+ },
+ "c20-3/6:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c20-3/6:title": {
+  "src": "c284a207ff76",
+  "en": "What kinds of lock does a write produce?"
+ },
+ "c20-3/6:task": {
+  "src": "733ef7dcc9cd",
+  "en": "<p>Run any <code>UPDATE</code> on <code>jobs</code> and then return the distinct values of <code>locktype</code> among your session's locks.</p>"
+ },
+ "c20-3/6/x0:html": {
+  "src": "6bdae5737199",
+  "en": "<p>Three: <code>relation</code>, <code>transactionid</code> and <code>virtualxid</code>. A read-only transaction would have only <code>relation</code> and <code>virtualxid</code>. The <code>transactionid</code> is the meeting point for row conflicts: anyone who wants to change row 1 of <code>jobs</code> now will read your xid in the tuple header and request <code>ShareLock</code> on that <code>transactionid</code>, waiting in line until you finish.</p>"
+ },
+ "c20-4:title": {
+  "src": "94cc17784a40",
+  "en": "Row locks and foreign keys"
+ },
+ "c20-4/0:html": {
+  "src": "b670dcb67332",
+  "en": "<p>There are four row lock modes. From strongest to weakest:</p>"
+ },
+ "c20-4/1:head/0": {
+  "src": "0efb19cb80a5",
+  "en": "Mode"
+ },
+ "c20-4/1:head/1": {
+  "src": "d9face9417b2",
+  "en": "Who takes it"
+ },
+ "c20-4/1:head/2": {
+  "src": "f787dcc3c814",
+  "en": "Conflicts with"
+ },
+ "c20-4/1:rows/0/1": {
+  "src": "0ae87c3d8937",
+  "en": "<code>SELECT … FOR UPDATE</code>, <code>DELETE</code>, an <code>UPDATE</code> that changes a key column (a column of a unique index that can be the target of an FK)"
+ },
+ "c20-4/1:rows/0/2": {
+  "src": "a90108078540",
+  "en": "all"
+ },
+ "c20-4/1:rows/1/1": {
+  "src": "71fc55fa7515",
+  "en": "<code>SELECT … FOR NO KEY UPDATE</code>, an <code>UPDATE</code> that doesn't change a key (the common case)"
+ },
+ "c20-4/1:rows/3/1": {
+  "src": "60a6e5fbed00",
+  "en": "<code>SELECT … FOR KEY SHARE</code>, the FK check when inserting into/updating the child table"
+ },
+ "c20-4/1:rows/3/2": {
+  "src": "7c78346c8906",
+  "en": "only <code>FOR UPDATE</code>"
+ },
+ "c20-4/2:html": {
+  "src": "4f09e066c72d",
+  "en": "<p>The four-way split exists because of FKs. Inserting a child has to guarantee that the parent doesn't disappear or change its key until the end of the transaction, so it locks the parent with <code>FOR KEY SHARE</code>. Since an ordinary <code>UPDATE</code> of the parent (changing the name) takes only <code>FOR NO KEY UPDATE</code>, which doesn't conflict with <code>FOR KEY SHARE</code>, the two coexist. Before PostgreSQL 9.3, the FK used <code>FOR SHARE</code>, and updating a customer's name blocked inserting orders for that customer.</p>"
+ },
+ "c20-4/3:text": {
+  "src": "d0293cd6d87a",
+  "en": "The lock lives in the tuple"
+ },
+ "c20-4/4:title": {
+  "src": "9eeb3bc4757b",
+  "en": "The bits of each lock mode"
+ },
+ "c20-4/5:html": {
+  "src": "f9294500d663",
+  "en": "<p>All three tuples have <code>t_xmax</code> equal to this transaction's xid and <code>HEAP_XMAX_LOCK_ONLY</code>: “this is a lock, not a deletion”. The mode is in the bits: <code>HEAP_XMAX_KEYSHR_LOCK</code> alone is <code>FOR KEY SHARE</code>; <code>KEYSHR</code> plus <code>EXCL</code> is <code>FOR SHARE</code> (<code>combined_flags</code> shows <code>HEAP_XMAX_SHR_LOCK</code>); <code>HEAP_XMAX_EXCL_LOCK</code> alone is <code>FOR NO KEY UPDATE</code>; and <code>FOR UPDATE</code> adds <code>HEAP_KEYS_UPDATED</code> in <code>t_infomask2</code>. Locking a row <strong>writes</strong> to the page (and to the WAL): a <code>SELECT … FOR UPDATE</code> of a million rows dirties a million tuples.</p>"
+ },
+ "c20-4/6:title": {
+  "src": "d553680fc06d",
+  "en": "Inserting a child locks the parent with FOR KEY SHARE"
+ },
+ "c20-4/7:html": {
+  "src": "6d84ab4368eb",
+  "en": "<p>The FK check ran <code>SELECT 1 FROM pais WHERE id = 2 FOR KEY SHARE</code> internally, and parent 2's tuple now has this transaction's <code>t_xmax</code> with <code>HEAP_XMAX_KEYSHR_LOCK</code> and <code>HEAP_XMAX_LOCK_ONLY</code>. Parent 1 also shows a lock of that kind, with another xid: it's left over from the child inserts done in the setup, by a transaction that has already finished. Locks from finished transactions are worthless and are ignored by whoever reads the header; <code>t_xmax</code> is only cleared when someone overwrites the tuple or <code>VACUUM</code> freezes it. Heavily referenced parent tables (the “customer” of a system with thousands of orders per second) receive these writes all the time.</p>"
+ },
+ "c20-4/8:title": {
+  "src": "6c9a05dbdcb6",
+  "en": "An UPDATE that changes the key: FOR UPDATE"
+ },
+ "c20-4/9:html": {
+  "src": "a6eb75917b4e",
+  "en": "<p>The old version of account 3, whose PK changed, has <code>HEAP_KEYS_UPDATED</code>: the <code>UPDATE</code> took the equivalent of <code>FOR UPDATE</code> and would block any concurrent <code>FOR KEY SHARE</code>, that is, any child insert pointing to it. The old version of parent 2, whose name changed, doesn't have that bit: it was a <code>FOR NO KEY UPDATE</code>.</p>"
+ },
+ "c20-4/10:text": {
+  "src": "e4814d922802",
+  "en": "Several holders: MultiXact"
+ },
+ "c20-4/11:html": {
+  "src": "c5a98f66a8bb",
+  "en": "<p><code>t_xmax</code> only has room for one xid. When two transactions lock the same row in compatible modes (two child inserts for the same parent, or an <code>UPDATE</code> of the parent plus a child insert), PostgreSQL creates a <strong>MultiXact</strong>: an id that points to the list of members (each one's xid and mode), stored in <code>pg_multixact</code>. The tuple gets the MultiXact id in <code>t_xmax</code> and the <code>HEAP_XMAX_IS_MULTI</code> bit. The lab shows this, along with the interaction between the FK and the parent's <code>UPDATE</code>.</p>"
+ },
+ "c20-4/12:title": {
+  "src": "08d3dd10ed5d",
+  "en": "FK and row locks: KEY SHARE, NO KEY UPDATE and MultiXact"
+ },
+ "c20-4/13:html": {
+  "src": "7ee6a5d80406",
+  "en": "<p>In step 4, if the FK still used <code>FOR SHARE</code> (as before 9.3), B would have waited for A. In step 10, B waited because the parent's key was changing: if A had committed, B's FK would fail with <code>23503</code>, since parent 2 would no longer exist. Notice C too, in step 5: <code>FOR UPDATE</code> conflicts with both members of the MultiXact, and PostgreSQL waits for one at a time (the panel shows A, the first); C only proceeds when all of them have finished. And the new version of parent 1 (lp 3) also got B's <code>KEY SHARE</code>, so the lock remains in force in case A commits. On a server with lots of child inserts, a <code>SELECT … FOR UPDATE</code> on the parent can wait quite a while.</p>"
+ },
+ "c20-4/14:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c20-4/14:title": {
+  "src": "c7f230a034af",
+  "en": "FOR UPDATE when FOR NO KEY UPDATE is enough"
+ },
+ "c20-4/14/0:html": {
+  "src": "d1744763cac4",
+  "en": "<p>Many ORMs generate <code>SELECT … FOR UPDATE</code> to “lock the entity before changing it”. If the change doesn't touch the key, <code>FOR NO KEY UPDATE</code> gives the same protection against other writers and doesn't block child inserts (or other transactions' FK checks). On heavily referenced parent tables, the switch removes a common source of waiting. In TypeORM, this requires the explicit lock mode <code>for_no_key_update</code> (<code>pessimistic_write</code> and <code>pessimistic_write_or_fail</code> generate <code>FOR UPDATE</code>); in Prisma, raw SQL.</p>"
+ },
+ "c20-4/15:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c20-4/15:title": {
+  "src": "351102771f55",
+  "en": "Which mode did the FK take?"
+ },
+ "c20-4/15:task": {
+  "src": "07f312ce5f14",
+  "en": "<p>Insert the row <code>(20, 1, 'novo')</code> into <code>filhos</code> and then return the <code>lp</code> and the <code>combined_flags</code> and <code>raw_flags</code> columns of <code>heap_tuple_infomask_flags</code> for the tuple(s) of <code>pais</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
+ },
+ "c20-4/15:hints/0": {
+  "src": "2e4d64959469",
+  "en": "Join <code>heap_page_items(get_raw_page('pais', 0))</code> with <code>heap_tuple_infomask_flags(t_infomask, t_infomask2)</code> and filter on <code>t_xmax = pg_current_xact_id()::xid</code>."
+ },
+ "c20-4/15/x0:html": {
+  "src": "8417f7addf8a",
+  "en": "<p>One tuple, parent 1's, with <code>HEAP_XMAX_KEYSHR_LOCK</code> and <code>HEAP_XMAX_LOCK_ONLY</code>: <code>FOR KEY SHARE</code>. <code>combined_flags</code> is empty because only one mode bit is set. If you inserted two children of the same parent in the same transaction, the lock would be the same (the transaction doesn't conflict with itself). If another transaction inserted a child of parent 1 at the same time, <code>t_xmax</code> would become a MultiXact.</p>"
+ },
+ "c20-4/16:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c20-4/16:title": {
+  "src": "4640881c9e5a",
+  "en": "The weakest lock that protects existence"
+ },
+ "c20-4/16:task": {
+  "src": "12779656eedf",
+  "en": "<p>A process needs to guarantee that job 4 isn't deleted and doesn't have its <code>id</code> changed until the end of the transaction, but doesn't want to prevent other workers from updating its <code>status</code>. Lock the row with the right mode and then return the <code>raw_flags</code> of the <code>jobs</code> tuple whose <code>t_xmax</code> is your transaction's xid.</p>"
+ },
+ "c20-4/16:hints/0": {
+  "src": "071d702df866",
+  "en": "It's the same mode the FK check uses."
+ },
+ "c20-4/16:hints/1": {
+  "src": "10953420f86c",
+  "en": "For the second part: <code>heap_page_items(get_raw_page('jobs', 0))</code> with <code>heap_tuple_infomask_flags</code>, filtering on <code>t_xmax = pg_current_xact_id()::xid</code>."
+ },
+ "c20-4/16/x0:html": {
+  "src": "d1bdc9aa327c",
+  "en": "<p><code>FOR KEY SHARE</code> conflicts only with <code>FOR UPDATE</code>, which is what <code>DELETE</code> and key-changing <code>UPDATE</code>s take. Another worker's <code>UPDATE jobs SET status = …</code> takes <code>FOR NO KEY UPDATE</code> and goes through. It's a kind of “manual FK”, useful when the reference can't be a declared FK (another database, an old partitioned table, a polymorphic reference). Notice that the query needed a <code>SELECT</code> to get the xid: locking a row already assigns an xid to the transaction, because the lock is written in the tuple.</p>"
+ },
+ "c20-4/17:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-4/17:question": {
+  "src": "bebe9a3a9374",
+  "en": "Transaction T1 runs <code>UPDATE clientes SET email = … WHERE id = 7</code> (a column without a unique index) and stays open. T2 runs <code>INSERT INTO pedidos (cliente_id, …) VALUES (7, …)</code>, with an FK to <code>clientes</code>. What happens to T2?"
+ },
+ "c20-4/17:why": {
+  "src": "f5ad632bbe95",
+  "en": "<p>Since PostgreSQL 9.3 the FK locks the parent with <code>FOR KEY SHARE</code>, which conflicts only with <code>FOR UPDATE</code>. An <code>UPDATE</code> that doesn't change a unique key column takes <code>FOR NO KEY UPDATE</code>. If T1 changed the customer's <code>id</code> (or another column of a unique index), it would take <code>FOR UPDATE</code> and T2 would wait. In <code>READ COMMITTED</code>, the FK sees the latest version of the parent (it uses an up-to-date snapshot for this check), so there is no 40001.</p>"
+ },
+ "c20-4/17:options/0": {
+  "src": "a24bdee432e3",
+  "en": "It blocks until T1 finishes: the FK has to read the customer's row."
+ },
+ "c20-4/17:options/1": {
+  "src": "4426f5cd769c",
+  "en": "It doesn't block: <code>FOR KEY SHARE</code> (from the FK) doesn't conflict with <code>FOR NO KEY UPDATE</code> (from the <code>UPDATE</code>)."
+ },
+ "c20-4/17:options/2": {
+  "src": "21421322ce59",
+  "en": "It fails with 40001, because the row was changed by a concurrent transaction."
+ },
+ "c20-4/17:options/3": {
+  "src": "440501fdfa66",
+  "en": "It doesn't block, but the FK is checked only at T1's commit."
+ },
+ "c20-5:title": {
+  "src": "49b7daa5b6ed",
+  "en": "NOWAIT, SKIP LOCKED and job queues"
+ },
+ "c20-5/0:html": {
+  "src": "642d01b40c05",
+  "en": "<p>When a row is locked, the default is to wait. Two clauses change that, both in <code>SELECT … FOR …</code> and (indirectly) in <code>UPDATE … WHERE id = (SELECT … FOR UPDATE …)</code>:</p>"
+ },
+ "c20-5/1:html": {
+  "src": "de9975e931dd",
+  "en": "<ul>\n  <li><code>NOWAIT</code>: if any row is locked, fails immediately with <code>55P03</code> (<code>lock_not_available</code>).</li>\n  <li><code>SKIP LOCKED</code>: skips locked rows, as if they didn't exist. Made for queues: each worker takes the next free job without waiting for the others.</li>\n</ul>"
+ },
+ "c20-5/2:html": {
+  "src": "65dc0595d45c",
+  "en": "<p>Before the solution, the problem. The lab below shows two common, wrong ways of taking jobs off a queue in <code>READ COMMITTED</code>.</p>"
+ },
+ "c20-5/3:title": {
+  "src": "c1494cac4ab4",
+  "en": "Job queue without SKIP LOCKED: an error, a wait and an empty-handed worker"
+ },
+ "c20-5/4:html": {
+  "src": "a39a2a50c7ca",
+  "en": "<p>Three lessons. <code>NOWAIT</code> only trades waiting for an error; in a queue, the worker would have to retry blindly. The <code>WHERE id = (SELECT … LIMIT 1)</code> pattern without a lock in the subquery is dangerous: the subquery is evaluated once, in the original snapshot, and the <code>UPDATE</code>'s recheck only looks at the row already chosen. Without the <code>AND status = 'pendente'</code>, B would have <strong>reprocessed job 1</strong>. And <code>FOR UPDATE … LIMIT 1</code> is correct (the lock node, when the row no longer satisfies the filter, fetches the next one), but it serializes the workers: with 10 workers, 9 are left waiting.</p>"
+ },
+ "c20-5/5:text": {
+  "src": "854426a67517",
+  "en": "SKIP LOCKED: the queue pattern"
+ },
+ "c20-5/6:title": {
+  "src": "d300a59925f5",
+  "en": "Three workers with FOR UPDATE SKIP LOCKED"
+ },
+ "c20-5/7:html": {
+  "src": "220d8cf8504f",
+  "en": "<p>The most elegant point is in step 9: since the job was marked <code>rodando</code> <em>in the same transaction</em> that holds the lock, the worker's crash undoes both things. There's no job “stuck in rodando” because of a dead worker. The price: the transaction stays open while the job runs, so long jobs (minutes) hold an xid, a snapshot (if it isn't <code>READ COMMITTED</code>) and a connection per worker. For long jobs, the alternative pattern is to commit the marking with a deadline (<code>lease_ate = now() + interval '5 min'</code>) and have a process that returns expired jobs.</p>"
+ },
+ "c20-5/8:title": {
+  "src": "dc10c50cd3f1",
+  "en": "The dequeue in one session"
+ },
+ "c20-5/9:title": {
+  "src": "5b7d202c66a9",
+  "en": "A batch of jobs at once"
+ },
+ "c20-5/10:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c20-5/10:title": {
+  "src": "db4a3a49f269",
+  "en": "Why a table-based queue works (and where it struggles)"
+ },
+ "c20-5/10/0:html": {
+  "src": "fa53f5cd68ea",
+  "en": "<p><code>SKIP LOCKED</code> tests the lock on each candidate row without waiting; the cost is reading and discarding the locked ones. With a partial index like <code>jobs_pendentes</code> (<code>WHERE status = 'pendente'</code>), jobs that have already been processed don't even appear in the index. The weak spot is MVCC: every status change creates a new version, and a high-volume queue generates dead tuples at the same rate. A long transaction anywhere on the server (the xmin horizon, previous chapter) makes the queue bloat and the dequeue <code>SELECT</code> slow down, because the index starts pointing to thousands of dead versions. Tools like <code>pg-boss</code>, <code>graphile-worker</code>, <code>river</code> and <code>que</code> use exactly this pattern, plus partitioning or aggressive deletion to keep bloat in check.</p>"
+ },
+ "c20-5/11:title": {
+  "src": "a936f6232965",
+  "en": "NOWAIT without concurrency: just an ordinary lock"
+ },
+ "c20-5/12:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c20-5/12:title": {
+  "src": "78309a2f36d2",
+  "en": "Take the next job"
+ },
+ "c20-5/12:task": {
+  "src": "b9dbb33fd9c4",
+  "en": "<p>Write the dequeue statement a worker named <code>w7</code> would use: it marks the next pending job (the one with the smallest <code>id</code>) as <code>rodando</code> with <code>worker = 'w7'</code>, without waiting for jobs locked by other workers, and returns <code>id</code> and <code>worker</code>.</p>"
+ },
+ "c20-5/12/x0:html": {
+  "src": "eb758f1cd056",
+  "en": "<p>Alone in the database, the result is job 1. With other workers, it would be the first unlocked one. Notice that <code>ORDER BY id</code> with <code>SKIP LOCKED</code> doesn't give strict FIFO: if job 1 is locked by a slow worker, job 2 goes out first. For priority queues, sort by <code>(prioridade, id)</code> and have an index that matches that order and the status filter, otherwise every dequeue sorts the whole table.</p>"
+ },
+ "c20-5/13:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c20-5/13:title": {
+  "src": "c330cba317bc",
+  "en": "Two non-overlapping batches"
+ },
+ "c20-5/13:task": {
+  "src": "34f6ea50670c",
+  "en": "<p>In a single transaction, simulate two workers: first lock (without changing) the first 3 pending jobs with <code>FOR UPDATE SKIP LOCKED</code>; then mark the next 2 pending jobs (with <code>id</code> 4 and 5) as <code>rodando</code> with <code>worker = 'lote'</code>, and return the marked <code>id</code>s. Careful: within the same transaction, <code>SKIP LOCKED</code> doesn't skip your own locks.</p>"
+ },
+ "c20-5/13:hints/0": {
+  "src": "ca949fa7b5a3",
+  "en": "Since the transaction doesn't conflict with itself, the second batch has to explicitly exclude the ids of the first (for example, <code>OFFSET 3</code> or <code>id &gt; 3</code>)."
+ },
+ "c20-5/13/x0:html": {
+  "src": "ddaf11482346",
+  "en": "<p>The result is 4 and 5. The exercise shows a subtlety: <code>SKIP LOCKED</code> skips rows locked by <em>other</em> transactions. Within the same transaction, the locks are yours and don't conflict, so the second <code>SELECT</code> would see the same jobs 1, 2 and 3. Integration tests that simulate “several workers” on a single connection give misleading results for this reason; test concurrency with separate connections, as in the labs.</p>"
+ },
+ "c20-6:title": {
+  "src": "8adeea65e6b6",
+  "en": "Advisory locks"
+ },
+ "c20-6/0:html": {
+  "src": "d22dc8f7ee25",
+  "en": "<p>Advisory locks are lock manager locks with a key that the application chooses (a <code>bigint</code>, or two <code>int</code>s). The database doesn't associate the key with any object: it means whatever you decide (“the billing job for customer 42 is running”, “only one instance of the cleanup cron at a time”). There are two families:</p>"
+ },
+ "c20-6/1:head/1": {
+  "src": "6686c905c226",
+  "en": "Session level"
+ },
+ "c20-6/1:head/2": {
+  "src": "62ff443e488d",
+  "en": "Transaction level"
+ },
+ "c20-6/1:rows/0/0": {
+  "src": "072548a629ad",
+  "en": "Exclusive, waits"
+ },
+ "c20-6/1:rows/1/0": {
+  "src": "7642d9b6f741",
+  "en": "Exclusive, doesn't wait"
+ },
+ "c20-6/1:rows/1/1": {
+  "src": "5517ad3e9a3e",
+  "en": "<code>pg_try_advisory_lock(k)</code> → <code>boolean</code>"
+ },
+ "c20-6/1:rows/2/0": {
+  "src": "61d7ab30f84a",
+  "en": "Shared"
+ },
+ "c20-6/1:rows/2/1": {
+  "src": "a092b33d825f",
+  "en": "<code>pg_advisory_lock_shared(k)</code>…"
+ },
+ "c20-6/1:rows/2/2": {
+  "src": "e5ab9460d2ba",
+  "en": "<code>pg_advisory_xact_lock_shared(k)</code>…"
+ },
+ "c20-6/1:rows/3/0": {
+  "src": "303af5d8ade1",
+  "en": "Release"
+ },
+ "c20-6/1:rows/3/1": {
+  "src": "d47ce33fb85c",
+  "en": "<code>pg_advisory_unlock(k)</code>, <code>pg_advisory_unlock_all()</code>, or the end of the session"
+ },
+ "c20-6/1:rows/3/2": {
+  "src": "91434ecea7fe",
+  "en": "Automatic at the end of the transaction; can't be released earlier"
+ },
+ "c20-6/2:html": {
+  "src": "ae1c64801357",
+  "en": "<p>Session locks are <strong>reentrant with a count</strong>: taking one twice requires releasing it twice. And they <strong>ignore the transaction</strong>: a <code>ROLLBACK</code> doesn't release them.</p>"
+ },
+ "c20-6/3:title": {
+  "src": "26a839c900fe",
+  "en": "A session lock survives ROLLBACK"
+ },
+ "c20-6/4:html": {
+  "src": "4b6fa90f4e8d",
+  "en": "<p>Lock 42 is still there after the <code>ROLLBACK</code>. The first call to <code>pg_advisory_unlock</code> returns <code>true</code>; the second, <code>false</code> with a <code>WARNING</code> (you tried to release something you weren't holding). In <code>pg_locks</code>, a <code>bigint</code> key shows up split: the upper 32 bits in <code>classid</code>, the lower ones in <code>objid</code>, and <code>objsubid = 1</code>; the two-<code>int</code> form uses <code>objsubid = 2</code>.</p>"
+ },
+ "c20-6/5:title": {
+  "src": "0f7aef501ab7",
+  "en": "Keys from text, and transaction locks"
+ },
+ "c20-6/6:html": {
+  "src": "4c874170fa5c",
+  "en": "<p><code>hashtextextended(texto, semente)</code> turns a readable name into a 64-bit key (collisions are possible, but rare enough for coordination). Both attempts to take lock 7 in the same transaction return <code>true</code>: the session doesn't conflict with itself. Both locks disappear when the example ends, because they're transaction-level.</p>"
+ },
+ "c20-6/7:title": {
+  "src": "86462a174b6b",
+  "en": "Advisory locks across sessions"
+ },
+ "c20-6/8:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c20-6/8:title": {
+  "src": "ef334ff0d09c",
+  "en": "Session advisory locks and connection pooling"
+ },
+ "c20-6/8/0:html": {
+  "src": "c817263d076a",
+  "en": "<p>With PgBouncer in <em>transaction pooling</em> (or any pool that returns the connection at the end of each transaction), a session-level <code>pg_advisory_lock</code> is tied to the physical connection, not to your code: another client inherits the lock, and your <code>pg_advisory_unlock</code> may run on another connection and return <code>false</code>. With a pool, always use the <code>_xact_</code> variants. One more caution: <code>SELECT pg_advisory_lock(id) FROM t WHERE … LIMIT 10</code> can lock more rows than it returns, because the function may be evaluated before the <code>LIMIT</code> cuts things off; lock in a subquery that's already limited.</p>"
+ },
+ "c20-6/9:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c20-6/9:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c20-6/9:text": {
+  "src": "29c920c248e8",
+  "en": "// A cron that runs on several instances, but only one at a time executes\nasync function rodarExclusivo(pool: Pool, nome: string, fn: (c: PoolClient) => Promise<void>) {\n  const client = await pool.connect();\n  try {\n    await client.query('BEGIN');\n    const { rows } = await client.query(\n      'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS ok', [nome]);\n    if (!rows[0].ok) { await client.query('ROLLBACK'); return false; } // another instance is running\n    await fn(client);\n    await client.query('COMMIT');                                      // releases the lock\n    return true;\n  } catch (e) {\n    await client.query('ROLLBACK');\n    throw e;\n  } finally {\n    client.release();\n  }\n}"
+ },
+ "c20-6/10:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c20-6/10:title": {
+  "src": "635a8283d4dc",
+  "en": "Composite key"
+ },
+ "c20-6/10:task": {
+  "src": "8af8775d4a85",
+  "en": "<p>Take a transaction-level advisory lock with the two-<code>int</code>-key form: <code>(1001, 42)</code>, standing for “tenant 1001, resource 42”. Then return <code>classid</code>, <code>objid</code> and <code>objsubid</code> of your session's advisory lock.</p>"
+ },
+ "c20-6/10/x0:html": {
+  "src": "77ed49cc1f73",
+  "en": "<p>With two keys, <code>classid</code> holds the first, <code>objid</code> the second and <code>objsubid</code> is 2. The <code>(bigint)</code> and <code>(int, int)</code> forms are different key spaces: <code>pg_advisory_lock(1001::bigint &lt;&lt; 32 | 42)</code> doesn't conflict with <code>pg_advisory_lock(1001, 42)</code>. Pick one convention per application and document it; collisions between modules that picked the same keys are a hard bug to find.</p>"
+ },
+ "c20-6/11:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-6/11:question": {
+  "src": "b0dc59918803",
+  "en": "A service uses <code>pg_advisory_lock(42)</code> / <code>pg_advisory_unlock(42)</code> to guarantee mutual exclusion, through PgBouncer in <em>transaction</em> mode. Sometimes two processes run the critical section at the same time, and sometimes the lock stays stuck forever. Why?"
+ },
+ "c20-6/11:why": {
+  "src": "af3237e3ce71",
+  "en": "<p>In transaction pooling, each transaction (or autocommit statement) may use a different physical connection. The session lock taken on one of them remains there after the client has “returned” the connection; the unlock may run on another, where it returns <code>false</code>; and any client that gets the first connection becomes, as far as the database is concerned, the lock's owner (which is why reentrancy lets it in). <code>pg_advisory_xact_lock</code> inside an explicit transaction solves it: lock and release stay in the same transaction, which runs entirely on the same connection.</p>"
+ },
+ "c20-6/11:options/0": {
+  "src": "0cf9eefa920e",
+  "en": "Advisory locks don't work through poolers."
+ },
+ "c20-6/11:options/1": {
+  "src": "7e879f1391c2",
+  "en": "The session lock stays on the physical connection; the lock and the unlock can go to different connections, and another request can inherit the connection that holds the lock."
+ },
+ "c20-6/11:options/2": {
+  "src": "b99daac96df3",
+  "en": "PgBouncer converts advisory locks into row locks."
+ },
+ "c20-6/11:options/3": {
+  "src": "e2ab72917aa4",
+  "en": "A <code>pg_advisory_unlock_all()</code> was missing at the end of each request."
+ },
+ "c20-7:title": {
+  "src": "2f5cf1c11e68",
+  "en": "Deadlocks"
+ },
+ "c20-7/0:html": {
+  "src": "1b38354893ea",
+  "en": "<p>A deadlock is a cycle of waits: A waits for B, which waits for A. Neither will ever finish on its own. PostgreSQL doesn't check for cycles on every wait (that would be expensive); when a session waits for a lock for longer than <code>deadlock_timeout</code> (1 s by default), it runs the detector. If it finds a cycle, it aborts <strong>its own transaction</strong> with <code>40P01</code> and frees the others. Each session runs the detector once, <code>deadlock_timeout</code> after it starts waiting; the victim is the first one to run the detector after the cycle closes. If the session that waited first hadn't yet passed its <code>deadlock_timeout</code> when the cycle closed, it's that one; if it already had (as in the recording below), it's the one that closed the cycle. Don't count on a specific victim.</p>"
+ },
+ "c20-7/1:title": {
+  "src": "46e865c86e3b",
+  "en": "Deadlock and prevention through consistent ordering"
+ },
+ "c20-7/2:html": {
+  "src": "9ed836938f89",
+  "en": "<p>The <code>40P01</code> message includes, in its <code>DETAIL</code>, the complete cycle (“Process X waits for ShareLock on transaction Y; blocked by process Z…”), and the server log records the queries involved. Keep those logs: deadlocks almost always have a structural cause that repeats.</p>"
+ },
+ "c20-7/3:text": {
+  "src": "05c6d11b6706",
+  "en": "Prevention"
+ },
+ "c20-7/4:html": {
+  "src": "a203086c2243",
+  "en": "<ul>\n  <li><strong>Consistent ordering.</strong> If every transaction locks resources in the same global order (by id, by table name), cycles are impossible. <code>SELECT … ORDER BY id FOR UPDATE</code> at the start of the transaction is the explicit way. An <code>UPDATE … WHERE id IN (…)</code> does <strong>not</strong> guarantee order: it depends on the plan.</li>\n  <li><strong>Short transactions.</strong> Less time holding locks, less chance of crossing paths.</li>\n  <li><strong>Lock everything at once</strong>, at the start, instead of picking locks up along the way.</li>\n  <li><strong>Watch out for FKs and triggers</strong>: inserting children of different parents in different orders, or triggers that update a totals table, create locks that don't appear in the application code.</li>\n  <li><strong>Retry on <code>40P01</code></strong>, as with <code>40001</code> (isolation chapter). Rare deadlocks are normal; frequent ones are a bug.</li>\n</ul>"
+ },
+ "c20-7/5:title": {
+  "src": "6e387ac7e69c",
+  "en": "Batch update with guaranteed ordering"
+ },
+ "c20-7/6:html": {
+  "src": "b15d66135226",
+  "en": "<p>The CTE locks the rows in <code>id</code> order (the <code>ORDER BY</code> happens before the lock node), and only then does the <code>UPDATE</code> change them. Two concurrent runs of this statement, with lists of ids that overlap in any order, never deadlock with each other.</p>"
+ },
+ "c20-7/7:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c20-7/7:title": {
+  "src": "fc74b30c6ae9",
+  "en": "Lock in the right order"
+ },
+ "c20-7/7:task": {
+  "src": "7024a2211a76",
+  "en": "<p>A transfer involves accounts 3 and 1 (in that order in the user's request). Write the query that locks the two rows with <code>FOR NO KEY UPDATE</code> in ascending <code>id</code> order, regardless of the order in the request, and returns <code>id</code> and <code>saldo</code>, in ascending <code>id</code> order.</p>"
+ },
+ "c20-7/7/x0:html": {
+  "src": "a7dc96997fc4",
+  "en": "<p>In PostgreSQL, the <code>LockRows</code> node sits above the <code>Sort</code> in the plan: rows are sorted first and locked in the order they come out. That's why <code>ORDER BY id FOR UPDATE</code> is the idiomatic way to guarantee locking order. Two concurrent transfers (3→1 and 1→3) that use this query never deadlock: both start with account 1. Run <code>EXPLAIN</code> and check where <code>LockRows</code> sits.</p>"
+ },
+ "c20-7/8:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c20-7/8:title": {
+  "src": "0057c659b3a3",
+  "en": "deadlock_timeout is not a wait timeout"
+ },
+ "c20-7/8/0:html": {
+  "src": "c7f4bfdde052",
+  "en": "<p>Nobody gets aborted after <code>deadlock_timeout</code> just for waiting: it's only the moment the detector runs. A wait with no cycle goes on indefinitely (until <code>lock_timeout</code> or <code>statement_timeout</code>, if configured). With <code>log_lock_waits = on</code>, every wait that goes past <code>deadlock_timeout</code> is logged along with who holds the lock, which is the cheapest way to discover contention in production. It's worth turning on.</p>"
+ },
+ "c20-7/9:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c20-7/9:title": {
+  "src": "57c1a496a45e",
+  "en": "Find the deadlock"
+ },
+ "c20-7/9:task": {
+  "src": "1b9ff108a0ea",
+  "en": "<p>Two endpoints run in <code>READ COMMITTED</code>. The first does <code>UPDATE pedidos SET status = 'pago' WHERE id = $1</code> and then <code>UPDATE clientes SET total_gasto = total_gasto + $2 WHERE id = $3</code>. The second (account merging) does <code>UPDATE clientes SET … WHERE id = $3</code> and then <code>UPDATE pedidos SET cliente_id = $4 WHERE cliente_id = $3</code>. Describe the possible deadlock and two ways to avoid it.</p>"
+ },
+ "c20-7/9:solution": {
+  "src": "f11d877cf8aa",
+  "en": "-- Endpoint 1 locks order P and then waits for customer C.\n-- Endpoint 2 locks customer C and then waits for order P (which belongs to C): a cycle.\n-- Fixes: (1) global ordering: both lock the customer first\n--     (endpoint 1: SELECT 1 FROM clientes WHERE id = $3 FOR NO KEY UPDATE; before touching the order);\n-- (2) take total_gasto off the hot path: compute it by aggregation/a view, or write to a ledger\n--     (INSERT, no lock on the customer's row) and consolidate later."
+ },
+ "c20-7/9/x0:html": {
+  "src": "71c9019c059e",
+  "en": "<p>The pattern “detail table, then aggregating table” versus “aggregating table, then detail” is the most common source of deadlocks in real systems. Denormalized counters (<code>total_gasto</code>, <code>qtd_pedidos</code>) also turn the customer's row into a contention point: every paid order of the same customer serializes on it. Also notice the FK on <code>pedidos.cliente_id</code>: updating <code>pedidos</code> takes <code>FOR KEY SHARE</code> on customer <code>$4</code>, a third resource in the potential cycle.</p>"
+ },
+ "c20-7/10:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-7/10:question": {
+  "src": "ee2c94233fd4",
+  "en": "With <code>deadlock_timeout = 1s</code>, transaction T1 has been waiting for 30 seconds for a row lock that T2 holds; T2 is sitting idle in transaction, not waiting for anything. What does PostgreSQL do?"
+ },
+ "c20-7/10:why": {
+  "src": "7a5ff1223cef",
+  "en": "<p><code>deadlock_timeout</code> only decides when to run the cycle detector. A wait without a cycle is legitimate from the database's point of view and lasts as long as it lasts. To limit waits, use <code>lock_timeout</code> (error <code>55P03</code>) and, for forgotten sessions, <code>idle_in_transaction_session_timeout</code>. PostgreSQL never promotes row locks to table locks (<em>lock escalation</em> is a SQL Server thing).</p>"
+ },
+ "c20-7/10:options/0": {
+  "src": "899de147658b",
+  "en": "It aborts T1 with <code>40P01</code> after 1 second."
+ },
+ "c20-7/10:options/1": {
+  "src": "99a40aad72ea",
+  "en": "It aborts T2, which is the oldest transaction."
+ },
+ "c20-7/10:options/2": {
+  "src": "73167d1b8e4d",
+  "en": "Nothing: there's no cycle, so T1 keeps waiting (until <code>lock_timeout</code>/<code>statement_timeout</code>, if set)."
+ },
+ "c20-7/10:options/3": {
+  "src": "877596c97a48",
+  "en": "It promotes T1's lock to a table lock after 1 second."
+ },
+ "c20-8:title": {
+  "src": "d21edad85a6b",
+  "en": "The lock queue and the danger of DDL"
+ },
+ "c20-8/0:html": {
+  "src": "2136744c0177",
+  "en": "<p>Lock requests on a table are served in a <strong>queue</strong>. A new request that conflicts with a request already waiting doesn't jump ahead of it, even if it's compatible with whoever is holding the lock. That prevents an <code>ALTER TABLE</code> from waiting forever behind a continuous stream of <code>SELECT</code>s, but it creates the most common deploy incident in PostgreSQL:</p>"
+ },
+ "c20-8/1:html": {
+  "src": "ff982ebc480f",
+  "en": "<ol>\n  <li>A long transaction (a report, a forgotten <code>psql</code> session, a job) holds <code>AccessShareLock</code> on the table.</li>\n  <li>The migration runs <code>ALTER TABLE … ADD COLUMN</code>, which needs <code>AccessExclusiveLock</code>, and gets in the queue.</li>\n  <li>Every <code>SELECT</code> that arrives afterward requests <code>AccessShareLock</code>, which conflicts with the <code>AccessExclusiveLock</code> <em>in the queue</em>, and gets in line behind it.</li>\n  <li>The application stops. The connection pool runs dry. The migration, which would take 5 ms, hasn't even started.</li>\n</ol>"
+ },
+ "c20-8/2:label": {
+  "src": "becaa0e93e1e",
+  "en": "Lock queue: an ALTER TABLE waiting blocks the SELECTs that follow"
+ },
+ "c20-8/2:caption": {
+  "src": "1abe73c2a007",
+  "en": "A table's lock queue. The waiting <code>ALTER TABLE</code> is what blocks the application, not the report."
+ },
+ "c20-8/2:svg/0": {
+  "src": "091eb337c012",
+  "en": "A: open report"
+ },
+ "c20-8/2:svg/1": {
+  "src": "667958885ba3",
+  "en": "AccessShare (granted)"
+ },
+ "c20-8/2:svg/2": {
+  "src": "7e6ef2cb554b",
+  "en": "B: ALTER TABLE"
+ },
+ "c20-8/2:svg/3": {
+  "src": "9d7fb60bd71d",
+  "en": "AccessExclusive (waiting for A)"
+ },
+ "c20-8/2:svg/4": {
+  "src": "b4941b880edf",
+  "en": "C: SELECT (waiting for B)"
+ },
+ "c20-8/2:svg/5": {
+  "src": "5526116f10a7",
+  "en": "D: SELECT (waiting for B)"
+ },
+ "c20-8/2:svg/6": {
+  "src": "7a959c1fd5b9",
+  "en": "E: UPDATE (waiting for B)"
+ },
+ "c20-8/2:svg/7": {
+  "src": "35c223b80bb1",
+  "en": "C, D and E would be compatible with A, but they can't jump ahead of B's request, which is in the queue."
+ },
+ "c20-8/3:title": {
+  "src": "afd6a893c9a4",
+  "en": "The classic incident: ALTER TABLE behind an open transaction"
+ },
+ "c20-8/4:html": {
+  "src": "e255b6f5a92c",
+  "en": "<p>Look at the panel in step 4: <code>pg_blocking_pids</code> says C is blocked by B, not by A. Whoever investigates the incident in a hurry kills the <code>ALTER TABLE</code> (the apparent “culprit”) and everything comes back, until the next deploy. The real culprit is A's transaction, which may have been open for hours.</p>"
+ },
+ "c20-8/5:text": {
+  "src": "37dda3c914ba",
+  "en": "The fix: lock_timeout and retry"
+ },
+ "c20-8/6:html": {
+  "src": "ce3025af20ab",
+  "en": "<p>The migration should give up quickly if it can't get the lock, instead of sitting in the queue blocking everyone. <code>lock_timeout</code> limits how long a statement waits for a lock; once the time is up, it fails with <code>55P03</code> and leaves the queue. The migration tries again after a few seconds.</p>"
+ },
+ "c20-8/7:title": {
+  "src": "3e2c1a36f51d",
+  "en": "lock_timeout: the migration gives up, the application carries on"
+ },
+ "c20-8/8:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c20-8/8:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c20-8/8:text": {
+  "src": "d8d3ad4c3b17",
+  "en": "-- Recipe for migrations on hot tables\nSET lock_timeout = '2s';          -- give up quickly; the deploy tries again\nSET statement_timeout = '30s';    -- the statement itself can't take longer than this\n\n-- 1. Columns: ADD COLUMN with a constant default is metadata only (PG 11+).\nALTER TABLE pedidos ADD COLUMN canal text DEFAULT 'web';\n--    A volatile default (clock_timestamp(), gen_random_uuid()) rewrites the whole table under ACCESS EXCLUSIVE.\n\n-- 2. Indexes: always CONCURRENTLY (outside a transaction; if it fails, an INVALID index is left behind to drop).\nCREATE INDEX CONCURRENTLY pedidos_canal_idx ON pedidos (canal);\n\n-- 3. Constraints: NOT VALID takes the strong lock only for an instant; VALIDATE scans under SHARE UPDATE EXCLUSIVE.\nALTER TABLE pedidos ADD CONSTRAINT pedidos_canal_chk CHECK (canal IN ('web', 'app', 'loja')) NOT VALID;\nALTER TABLE pedidos VALIDATE CONSTRAINT pedidos_canal_chk;\n\n-- 4. SET NOT NULL without a scan under a strong lock: a previously validated CHECK (col IS NOT NULL) is reused.\nALTER TABLE pedidos ADD CONSTRAINT canal_nn CHECK (canal IS NOT NULL) NOT VALID;\nALTER TABLE pedidos VALIDATE CONSTRAINT canal_nn;\nALTER TABLE pedidos ALTER COLUMN canal SET NOT NULL;   -- uses the validated CHECK, doesn't scan\nALTER TABLE pedidos DROP CONSTRAINT canal_nn;"
+ },
+ "c20-8/9:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c20-8/9:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c20-8/9:text": {
+  "src": "d6d73660ed6d",
+  "en": "// Migration runner with lock_timeout and retry\nasync function migrar(pool: Pool, ddl: string, tentativas = 20) {\n  for (let i = 1; i <= tentativas; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === tentativas) throw e;   // lock_not_available\n      await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n  }\n}"
+ },
+ "c20-8/10:text": {
+  "src": "21b2f3d2d785",
+  "en": "What each ALTER costs"
+ },
+ "c20-8/11:html": {
+  "src": "fd7b019dafaf",
+  "en": "<p>Besides the lock, what matters is whether the statement <strong>rewrites</strong> the table (and the indexes). A simple way to find out is to compare <code>relfilenode</code> before and after: if it changed, the table was copied to a new file.</p>"
+ },
+ "c20-8/12:title": {
+  "src": "d34bb3812de5",
+  "en": "Constant default versus volatile default"
+ },
+ "c20-8/13:html": {
+  "src": "3dcc05344725",
+  "en": "<p>The constant default didn't change the file: the value lives in the catalog (<code>pg_attribute.attmissingval</code>) and is returned for the old rows on read. The volatile default needs a different value per row and rewrites the table. On a 100 GB table, that's the difference between 5 ms and an hour of <code>ACCESS EXCLUSIVE</code>.</p>"
+ },
+ "c20-8/14:title": {
+  "src": "088122a7881b",
+  "en": "NOT VALID and VALIDATE: different locks"
+ },
+ "c20-8/15:title": {
+  "src": "9ef382c8f451",
+  "en": "The VALIDATE step"
+ },
+ "c20-8/16:html": {
+  "src": "07aa416800ab",
+  "en": "<p>In the first example, <code>ADD CONSTRAINT … NOT VALID</code> takes <code>AccessExclusiveLock</code>, but only for the instant it takes to write to the catalog, without scanning the table. In the second, in a separate transaction, <code>VALIDATE</code> scans the table holding only <code>ShareUpdateExclusiveLock</code>: reads and writes carry on. (The second example manages its own transactions and ends by dropping the constraint, so it can be repeated.)</p>"
+ },
+ "c20-8/17:text": {
+  "src": "67dfdc354131",
+  "en": "CREATE INDEX CONCURRENTLY"
+ },
+ "c20-8/18:html": {
+  "src": "724b9bfe6c21",
+  "en": "<p><code>CREATE INDEX CONCURRENTLY</code> takes <code>SHARE UPDATE EXCLUSIVE</code>, which doesn't conflict with writes, and builds the index in phases: it creates the index as invalid, waits for every transaction that might be writing to the table to finish, does a scan, waits again, does a second pass to pick up what changed and marks the index as valid. The waits are on <code>virtualxid</code>, not on a table lock, and that's what the lab shows.</p>"
+ },
+ "c20-8/19:title": {
+  "src": "78a9fb8d48d9",
+  "en": "CREATE INDEX versus CREATE INDEX CONCURRENTLY"
+ },
+ "c20-8/20:title": {
+  "src": "f9be6822590b",
+  "en": "lock_timeout for the migration only"
+ },
+ "c20-8/21:html": {
+  "src": "f4bbbb22f407",
+  "en": "<p><code>SET LOCAL</code> lasts only until the end of the transaction, so the setting doesn't leak into the next transaction on the same connection (important with pools). Here there's no concurrency, and the <code>ALTER</code> gets the lock right away; on a server with a long transaction on the table, it would fail after 2 s with <code>55P03</code> instead of stopping traffic.</p>"
+ },
+ "c20-8/22:html": {
+  "src": "1e58ab6dbbbc",
+  "en": "<p>CIC also waits: it doesn't finish while there are old transactions that might have written to the table. On a system with a 3-hour transaction open, it takes 3 hours, but without blocking the application. If it fails midway (deadlock, uniqueness violation on a <code>UNIQUE</code> index, cancellation), an index with <code>indisvalid = false</code> is left behind, taking up space and receiving writes without being used by queries: drop it with <code>DROP INDEX CONCURRENTLY</code> and try again.</p>"
+ },
+ "c20-8/23:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c20-8/23:title": {
+  "src": "9a4498653c6b",
+  "en": "An FK without locking both tables"
+ },
+ "c20-8/23:task": {
+  "src": "80a399d03330",
+  "en": "<p>The FK on <code>filhos.pai_id</code> needs to be recreated under another name. Drop <code>filhos_pai_id_fkey</code> and create <code>filhos_pai_fk</code> (same definition) the way that, in production, would avoid blocking writes on both tables during validation: in two steps.</p>"
+ },
+ "c20-8/23:hints/0": {
+  "src": "fdfac8df0684",
+  "en": "<code>ADD CONSTRAINT … FOREIGN KEY … NOT VALID</code> and then <code>VALIDATE CONSTRAINT</code>."
+ },
+ "c20-8/23/x0:html": {
+  "src": "b6f3e0f30aaa",
+  "en": "<p>With <code>NOT VALID</code>, the FK takes effect immediately for new rows, but existing ones aren't checked; the strong lock (<code>SHARE ROW EXCLUSIVE</code> on both tables) lasts only as long as writing to the catalog. <code>VALIDATE</code>, afterward, scans <code>filhos</code> with <code>SHARE UPDATE EXCLUSIVE</code> on <code>filhos</code> and <code>ROW SHARE</code> on <code>pais</code>. In production, the two steps go in separate transactions (here the checker runs everything in one), each with <code>lock_timeout</code>.</p>"
+ },
+ "c20-8/24:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c20-8/24:title": {
+  "src": "a442f716b940",
+  "en": "SET STATISTICS and the lock it takes"
+ },
+ "c20-8/24:task": {
+  "src": "e28cda6fbef4",
+  "en": "<p>Raise the statistics target of the <code>status</code> column of <code>jobs</code> to 1000. The checker will verify the value in the catalog and the lock left on the table.</p>"
+ },
+ "c20-8/24/x0:html": {
+  "src": "af5c71534d42",
+  "en": "<p><code>ShareUpdateExclusiveLock</code>: one of the “light” variants of <code>ALTER TABLE</code>, safe to run with traffic. The new target only takes effect at the next <code>ANALYZE</code>. Memorizing which variants are light is hard; when in doubt, run the statement in a transaction on a test database and query <code>pg_locks</code> before the <code>ROLLBACK</code>, as in this chapter.</p>"
+ },
+ "c20-8/25:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c20-8/25:question": {
+  "src": "a70c186c1c9f",
+  "en": "During an incident, <code>pg_blocking_pids</code> shows 300 sessions blocked by the pid of an <code>ALTER TABLE</code>, which in turn is blocked by the pid of a session that has been <em>idle in transaction</em> for 2 hours. Which action resolves the incident and doesn't repeat it on the next deploy?"
+ },
+ "c20-8/25:why": {
+  "src": "4b50f6bc9707",
+  "en": "<p>Taking the <code>ALTER</code> out of the queue frees the 300 sessions at once; terminating the idle session would also work, letting the <code>ALTER</code> finish. But what prevents a repeat is that the migration can't sit in the queue (<code>lock_timeout</code>) and forgotten sessions don't survive (<code>idle_in_transaction_session_timeout</code>). There's no cycle here, so <code>deadlock_timeout</code> is irrelevant; more connections only make the queue longer.</p>"
+ },
+ "c20-8/25:options/0": {
+  "src": "79efc67499e3",
+  "en": "Kill the <code>ALTER TABLE</code> and run it again right away, the same way."
+ },
+ "c20-8/25:options/1": {
+  "src": "589b2ac06cab",
+  "en": "Cancel the <code>ALTER TABLE</code> (or terminate the idle session), and from then on run migrations with <code>lock_timeout</code> and retry, plus <code>idle_in_transaction_session_timeout</code> in the application."
+ },
+ "c20-8/25:options/2": {
+  "src": "a3f16ff2a8bb",
+  "en": "Raise <code>max_connections</code> to fit the blocked sessions."
+ },
+ "c20-8/25:options/3": {
+  "src": "c3b72c3ab00a",
+  "en": "Lower <code>deadlock_timeout</code> so the detector acts faster."
+ },
+ "c20-9:title": {
+  "src": "3d18da540a3c",
+  "en": "Predicate locks (SIReadLock)"
+ },
+ "c20-9/0:html": {
+  "src": "aeb4accaae89",
+  "en": "<p>The isolation chapter showed that <code>SERIALIZABLE</code> records <code>SIReadLock</code>s over what each transaction reads. They show up in <code>pg_locks</code> with <code>mode = 'SIReadLock'</code>, but they're of a different nature: they don't block anyone and don't enter the queue; they exist so SSI can detect <em>rw</em> dependencies between transactions. Three details that matter in practice:</p>"
+ },
+ "c20-9/1:html": {
+  "src": "3c193eca28c5",
+  "en": "<ul>\n  <li><strong>Granularity</strong>: tuple, page or relation. A Seq Scan records the whole relation; an index lookup records the tuples read and the index pages traversed (the index page lock is what detects a phantom, an insert into the range that was read).</li>\n  <li><strong>Promotion</strong>: more than <code>max_pred_locks_per_page</code> (2) tuples on a page become a page lock; more than a limit per relation become a relation lock. Coarser locks, more false-positive <code>40001</code>s.</li>\n  <li><strong>Duration</strong>: unlike other locks, they survive <code>COMMIT</code> as long as there's some concurrent serializable transaction that started before the commit. A long serializable transaction makes everyone else's SIReadLocks pile up.</li>\n</ul>"
+ },
+ "c20-9/2:title": {
+  "src": "4dc66bb407db",
+  "en": "Promotion from tuple to page"
+ },
+ "c20-9/3:html": {
+  "src": "cb7d229391fb",
+  "en": "<p>The <code>registros</code> table (5 thousand rows, created in the setup) has enough rows for three neighboring ids to fall on the same heap page. After the first read: a tuple lock on <code>registros</code> and a page lock on <code>registros_pkey</code>. After reading two more rows from the same heap page, the tuple locks were replaced by a single page lock. For SSI, any write to any row on page 0 of <code>registros</code> is now a conflict with this transaction. When the plan is a Seq Scan (a filter with no index, such as <code>SELECT * FROM contas WHERE saldo &gt; 0</code>), the lock is born on the whole relation.</p>"
+ },
+ "c20-9/4:title": {
+  "src": "f85da1adc7db",
+  "en": "A Seq Scan locks the relation"
+ },
+ "c20-9/5:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c20-9/5:title": {
+  "src": "cd11d1d2853e",
+  "en": "Predicate locks of a range lookup"
+ },
+ "c20-9/5:task": {
+  "src": "df2428f56a7c",
+  "en": "<p>In <code>SERIALIZABLE</code>, read from <code>registros</code> the rows with <code>id</code> between 1000 and 1002 (<code>SELECT v FROM registros WHERE id BETWEEN 1000 AND 1002</code>) and return <code>locktype</code> and <code>relation</code> (as text) of your session's SIReadLocks.</p>"
+ },
+ "c20-9/5:hints/0": {
+  "src": "d045657947d1",
+  "en": "Set the level with <code>SET TRANSACTION</code> before the first query; filter <code>pg_locks</code> on <code>mode = 'SIReadLock'</code>."
+ },
+ "c20-9/5/x0:html": {
+  "src": "4f4e831a9fc6",
+  "en": "<p>Two page locks: one on <code>registros_pkey</code> (the stretch of the index traversed, which detects inserts into the range) and one on <code>registros</code> (the three tuples read are on the same heap page, and three exceeds the <code>max_pred_locks_per_page</code> limit). Now read <code>jobs</code> by a column with no index (<code>WHERE worker IS NULL</code>): the plan is a Seq Scan and you get a single <code>relation</code> lock, that is, for SSI the filter became a read of the whole table. In <code>SERIALIZABLE</code>, the plan changes the false-positive rate, and the right indexes reduce retries.</p>"
+ },
+ "c20-10:title": {
+  "src": "8674bcf54497",
+  "en": "Diagnosis in production"
+ },
+ "c20-10/0:html": {
+  "src": "953cf775226f",
+  "en": "<p>When the application “hangs”, the first question is: are sessions waiting on locks, or are they slow for some other reason? <code>pg_stat_activity</code> answers: <code>wait_event_type = 'Lock'</code> is a wait on a heavyweight lock (table, row, transaction, advisory); <code>wait_event</code> says which (<code>relation</code>, <code>tuple</code>, <code>transactionid</code>, <code>virtualxid</code>, <code>advisory</code>). <code>pg_blocking_pids(pid)</code> returns who is in that pid's way, already taking the queue into account (that's why it shows the waiting <code>ALTER TABLE</code>, and not just whoever holds the lock).</p>"
+ },
+ "c20-10/1:title": {
+  "src": "2e555e09516a",
+  "en": "The pieces, in a single session"
+ },
+ "c20-10/2:html": {
+  "src": "51bab1d3b2e3",
+  "en": "<p>Here there's no one to wait for, so <code>bloqueado_por</code> is empty. The queries below are for a real server.</p>"
+ },
+ "c20-10/3:title": {
+  "src": "cd57d30164d9",
+  "en": "Summary of locks by type and mode"
+ },
+ "c20-10/4:html": {
+  "src": "89a2116e9e6d",
+  "en": "<p>Grouping <code>pg_locks</code> by type and mode is the first step when there are thousands of rows. During an incident, swap the filter for <code>WHERE NOT granted</code>: each row is someone waiting. A high number of <code>relation</code> locks per backend (dozens of partitions, for example) also explains waits on <code>LWLock:LockManager</code>, when the fast-path slots run out and the locks go to the shared table.</p>"
+ },
+ "c20-10/5:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c20-10/5:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c20-10/5:text": {
+  "src": "a172bcc4dd8f",
+  "en": "-- 1. Who is waiting, for whom, for how long\nSELECT a.pid, a.usename, a.application_name, a.state,\n       a.wait_event_type, a.wait_event,\n       pg_blocking_pids(a.pid) AS bloqueado_por,\n       now() - a.query_start AS ha_quanto_tempo,\n       left(a.query, 80) AS consulta\nFROM pg_stat_activity a\nWHERE cardinality(pg_blocking_pids(a.pid)) > 0\nORDER BY a.query_start;\n\n-- 2. The blocking tree: the roots (who blocks and isn't blocked) first\nWITH RECURSIVE arvore AS (\n  SELECT a.pid, NULL::int AS bloqueador, 0 AS nivel, a.state, a.query, a.xact_start\n  FROM pg_stat_activity a\n  WHERE cardinality(pg_blocking_pids(a.pid)) = 0\n    AND EXISTS (SELECT 1 FROM pg_stat_activity b WHERE a.pid = ANY(pg_blocking_pids(b.pid)))\n  UNION ALL\n  SELECT b.pid, t.pid, t.nivel + 1, b.state, b.query, b.xact_start\n  FROM arvore t\n  JOIN pg_stat_activity b ON t.pid = ANY(pg_blocking_pids(b.pid))\n  WHERE t.nivel < 10\n)\nSELECT repeat('  ', nivel) || pid AS pid, bloqueador, state,\n       now() - xact_start AS idade_tx, left(query, 60) AS consulta\nFROM arvore;\n\n-- 3. Locks not granted, with what each one wants\nSELECT l.pid, l.locktype, l.relation::regclass, l.mode, l.waitstart, now() - l.waitstart AS esperando\nFROM pg_locks l\nWHERE NOT l.granted\nORDER BY l.waitstart;\n\n-- 4. Actions\nSELECT pg_cancel_backend(12345);     -- cancels the current statement (the transaction aborts, the connection stays)\nSELECT pg_terminate_backend(12345);  -- terminates the connection (needed for idle in transaction)"
+ },
+ "c20-10/6:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c20-10/6:title": {
+  "src": "872a15a12a8d",
+  "en": "Settings that help before the incident"
+ },
+ "c20-10/6/0:html": {
+  "src": "690bf8d595a3",
+  "en": "<p><code>log_lock_waits = on</code> (logs waits longer than <code>deadlock_timeout</code>, with who holds the lock); <code>lock_timeout</code> on the migration roles; <code>idle_in_transaction_session_timeout</code> and <code>transaction_timeout</code> on the application roles; <code>application_name</code> filled in by each service (it shows up in <code>pg_stat_activity</code> and in the log, and turns “pid 48213” into “billing-worker”); and alerts on the age of sessions' <code>xact_start</code>.</p>"
+ },
+ "c20-10/7:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c20-10/7:title": {
+  "src": "88af4cbedc78",
+  "en": "Read the panel"
+ },
+ "c20-10/7:task": {
+  "src": "2454ba1311f3",
+  "en": "<p>In the lab “The classic incident”, does the panel in step 4 show three rows for session C? Two? Which modes and <code>granted</code> values appear for A, B and C at that moment, and what is each one's <code>bloqueado_por</code> value? Answer before looking, then check in the lab.</p>"
+ },
+ "c20-10/7:solution": {
+  "src": "8fb0c4b95db0",
+  "en": "-- A: AccessShareLock, granted = true,  bloqueado_por = {}\n-- B: AccessExclusiveLock, granted = false, bloqueado_por = {session_A}\n-- C: AccessShareLock, granted = false, bloqueado_por = {session_B}"
+ },
+ "c20-10/7/x0:html": {
+  "src": "258aec54238e",
+  "en": "<p>Each session has one row on <code>pedidos</code>. The detail that confuses people in real incidents is C: the lock it wants is compatible with A's, and even so <code>pg_blocking_pids</code> points to B, because B is at the front of the queue. Also notice that the indexes of <code>pedidos</code> don't show up for C: it hasn't gotten as far as opening any of them, it's stuck on the table lock.</p>"
+ },
+ "c20-11:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c20-11/0:html": {
+  "src": "4f87e1c8037a",
+  "en": "<ul>\n  <li>MVCC separates readers from writers; locks handle writer versus writer, structure (DDL), coordination (advisory) and anomaly detection (SIReadLock, which doesn't block).</li>\n  <li>Table locks last until the end of the transaction. A <code>SELECT</code> in a forgotten transaction holds <code>AccessShareLock</code> for hours.</li>\n  <li>Eight modes; the ones that matter day to day: <code>ACCESS SHARE</code> (reads), <code>ROW EXCLUSIVE</code> (DML), <code>SHARE UPDATE EXCLUSIVE</code> (VACUUM, ANALYZE, CIC, VALIDATE), <code>SHARE</code> (CREATE INDEX), <code>ACCESS EXCLUSIVE</code> (almost every ALTER TABLE, DROP, TRUNCATE, VACUUM FULL). When in doubt, run it in a test transaction and look at <code>pg_locks</code>.</li>\n  <li>Row locks live in the tuple header (<code>t_xmax</code> + bits) and write to the page and the WAL; several holders become a MultiXact. <code>pg_locks</code> only shows who is waiting for them.</li>\n  <li>An FK locks the parent with <code>FOR KEY SHARE</code>; an <code>UPDATE</code> that doesn't change the key uses <code>FOR NO KEY UPDATE</code>; the two coexist. Prefer <code>FOR NO KEY UPDATE</code> to <code>FOR UPDATE</code> when you're not going to change the key.</li>\n  <li>Queues: <code>UPDATE … WHERE id = (SELECT … ORDER BY … LIMIT n FOR UPDATE SKIP LOCKED) RETURNING …</code>. A subquery without a lock + the <code>READ COMMITTED</code> recheck = a worker with no job or a job processed twice. <code>SKIP LOCKED</code> doesn't skip your own locks.</li>\n  <li>Session advisory locks ignore <code>ROLLBACK</code>, are reentrant with a count and leak with transaction pooling: use <code>_xact_</code>.</li>\n  <li>Deadlock: detected after <code>deadlock_timeout</code>, the victim gets <code>40P01</code>. Prevent it with a global order (<code>ORDER BY id FOR UPDATE</code>), short transactions and retries. <code>deadlock_timeout</code> doesn't limit ordinary waits; <code>lock_timeout</code> does.</li>\n  <li>Lock queue: a waiting DDL blocks everything that arrives after it. Migrations always with a short <code>lock_timeout</code> and retry; <code>CREATE INDEX CONCURRENTLY</code>; constraints with <code>NOT VALID</code> + <code>VALIDATE</code>; constant defaults; watch out for rewrites (compare <code>relfilenode</code>).</li>\n  <li>Diagnosis: <code>pg_stat_activity.wait_event_type = 'Lock'</code>, <code>pg_blocking_pids</code>, the blocking tree, ungranted <code>pg_locks</code>; act with <code>pg_cancel_backend</code>/<code>pg_terminate_backend</code>. The root of the tree is usually a session idle in transaction, not the DDL.</li>\n</ul>"
+ },
+ "c20-11/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c20-11/2:html": {
+  "src": "2286580b31b8",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/explicit-locking.html\">PostgreSQL documentation: Explicit Locking</a>, with the table and row conflict matrices, advisory locks and deadlocks; and the <a href=\"https://www.postgresql.org/docs/current/sql-altertable.html\">ALTER TABLE page</a>, which gives the lock for each variant.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/view-pg-locks.html\">pg_locks</a> and <a href=\"https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE\">The Locking Clause</a> (FOR UPDATE, NOWAIT, SKIP LOCKED and the caveats about <code>LIMIT</code> and <code>ORDER BY</code>).</li>\n  <li>Egor Rogov, <a href=\"https://postgrespro.com/community/books/internals\">PostgreSQL 14 Internals</a> (Postgres Professional, free), part III, “Locks”: row locks, MultiXacts and the lock queue in detail.</li>\n  <li>The code: <code>src/backend/storage/lmgr/README</code> (lock manager, fast path and deadlock detector) and <code>src/backend/storage/lmgr/README-SSI</code> (predicate locks).</li>\n</ul>"
+ }
+}

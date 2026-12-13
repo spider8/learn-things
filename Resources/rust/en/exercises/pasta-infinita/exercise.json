@@ -1,0 +1,11 @@
+{
+  "title": "A folder inside a folder",
+  "concept": "E0072: a recursive type needs a Box",
+  "kind": "fix",
+  "summary": "A `Folder` can have another `Folder` inside it, and the compiler refuses the type: its size would be infinite.\n\nFix the `inside` field so it stores the subfolder on the heap. The tests create the subfolder with `Some(Box::new(…))`.",
+  "hints": [
+    "E0072 says the type is recursive and suggests where to put the indirection.",
+    "The field becomes `inside: Option<Box<Folder>>`. The `path` function stays the same: `sub` becomes a `&Box<Folder>`, which works where a `&Folder` is expected."
+  ],
+  "file": "nested_folders"
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Three letters",
+    "args": [
+      "a",
+      "b",
+      "c"
+    ],
+    "stdout": "c\nb\na\n"
+  },
+  {
+    "name": "A name with a space",
+    "args": [
+      "summer trip.jpg",
+      "grades.txt"
+    ],
+    "stdout": "grades.txt\nsummer trip.jpg\n"
+  },
+  {
+    "name": "An asterisk",
+    "args": [
+      "*",
+      "x"
+    ],
+    "stdout": "x\n*\n"
+  },
+  {
+    "name": "A single argument",
+    "args": [
+      "alone"
+    ],
+    "stdout": "alone\n"
+  },
+  {
+    "name": "No arguments",
+    "stdout": ""
+  }
+]

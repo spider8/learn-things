@@ -1,0 +1,11 @@
+{
+  "title": "Fail properly",
+  "file": "exit-status.sh",
+  "concept": "standard error and exit",
+  "kind": "fix",
+  "summary": "This script should warn that the configuration is missing and end with a failure, but the message goes to normal output and the script ends successfully.\n\nSend the message to **standard error** and make the script end with status **2**. The line `Done.` must not appear.",
+  "hints": [
+    "Redirect the `echo` with `>&2` to send the line to standard error.",
+    "`exit 2` ends the script right there, with status 2. Nothing after it runs."
+  ]
+}

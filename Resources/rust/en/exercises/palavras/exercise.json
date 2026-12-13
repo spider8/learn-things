@@ -1,0 +1,12 @@
+{
+  "title": "First and last word",
+  "concept": "&str as a piece of the text",
+  "kind": "write",
+  "file": "words",
+  "summary": "Implement `first_word` and `last_word`. Each one returns a **piece** of the text it receives, a `&str` that points into it, without creating any `String`.\n\nWords are separated by a single space. A text with no space is a single word, which is both the first and the last.",
+  "hints": [
+    "Go through the bytes with `for (i, byte) in text.bytes().enumerate()` and compare with `b' '`, the space byte.",
+    "A space is always a single byte, so cutting right before or right after it never lands in the middle of an accented letter.",
+    "In the first one, return `&text[..i]` at the first space. In the last one, keep the position after the last space (`i + 1`) and return `&text[start..]`."
+  ]
+}

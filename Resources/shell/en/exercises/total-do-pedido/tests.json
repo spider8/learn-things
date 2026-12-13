@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Three units at 250 cents",
+    "stdin": "3 250\n",
+    "stdout": "Total: 750 cents\nIn dollars: $7.50\n"
+  },
+  {
+    "name": "Twelve notebooks at 1890 cents",
+    "stdin": "12 1890\n",
+    "stdout": "Total: 22680 cents\nIn dollars: $226.80\n"
+  },
+  {
+    "name": "Less than a dollar",
+    "stdin": "1 5\n",
+    "stdout": "Total: 5 cents\nIn dollars: $0.05\n"
+  }
+]

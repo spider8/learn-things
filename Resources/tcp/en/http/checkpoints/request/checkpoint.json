@@ -1,0 +1,22 @@
+{
+  "number": 3,
+  "title": "Whole request",
+  "concept": "a state machine that joins the line, the headers, and the body",
+  "pieces": ["RequestParser"],
+  "summary": "With the request line and the headers in place, what is left is to put it all together, plus the body. Write the `RequestParser`: it receives bytes the way TCP delivers them, in pieces of any size, and assembles the request.\n\n`push(data)` appends `data` to a buffer and advances as far as it can. The parser goes through states: first the **request line** (with the stack's `parseRequestLine`), then the **headers** (with `request().headers.parse`, one line at a time, until `done`), then the **body**, and finally **done**. Each step consumes bytes from the start of the buffer; when a step returns 0, data is missing and `push` returns, keeping the rest for the next call.\n\nThe body is not made of lines: it has exactly `Content-Length` bytes, with or without CRLF inside. Without `Content-Length` (or with 0), there is no body and the request is done right after the empty line. A `Content-Length` that is not an integer is an error.\n\n`done()` says whether the request is complete, and `request()` returns the object `{ method, target, version, headers, body }`. Extra bytes after the body, or a `push` after the request is done, are errors: throw an exception. Errors from `parseRequestLine` and from `Headers` also propagate out of your `push`.",
+  "hints": [
+    "Keep a `state` ('line', 'headers', 'body', 'done') and a loop in `push`: while not done, run the step for the current state, cut what it consumed off the buffer, and stop when it consumes 0.",
+    "In the body step, take at most `Content-Length - body.length` bytes from the buffer. If the total matches, the state becomes 'done'.",
+    "After the loop, if the state is 'done' and something is still left in the buffer, the body was longer than `Content-Length`."
+  ],
+  "reading": {
+    "title": "A state machine on a stream",
+    "text": "The format of an HTTP/1.1 message, per RFC 9112, fits on one line: `start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`. The request line, zero or more fields, an empty line, and maybe the body. The parser walks through those parts in order, and each state knows only what it needs for its own part.\n\nThe hard part is the stream. This checkpoint's tests deliver the request all at once and also in pieces of 1 to 8 bytes, because that is what really happens: TCP does not know where a message ends. In the pocket network's *GET /book with loss* scenario, the page arrives in seven segments and one of them is late; a large request, like an upload, arrives the same way. Whoever reads the socket gets arbitrary pieces, and a parser that assumes whole lines breaks the first time a CRLF falls between two segments.\n\nThe body is where HTTP stops being text. RFC 9112, section 6.3, says how to find its length: in a request, `Transfer-Encoding` wins; without it, `Content-Length` applies; with neither, the body is empty. Reading the body up to a CRLF would be wrong: a form, a JSON document with line breaks, or a binary file can have CRLF in the middle. Our parser accepts only `Content-Length`, which is enough for requests from a browser and from `curl`.",
+    "rules": [
+      "`push` keeps the leftovers: the next piece continues where the previous one stopped.",
+      "The states move in order: line, headers, body, done.",
+      "The body has exactly `Content-Length` bytes; without it, there is no body.",
+      "A `Content-Length` that is not an integer, extra bytes, or a `push` after done: error."
+    ]
+  }
+}

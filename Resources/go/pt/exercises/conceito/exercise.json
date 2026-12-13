@@ -1,0 +1,10 @@
+{
+  "title": "De nota a conceito",
+  "concept": "switch sem expressão e a ordem dos casos",
+  "kind": "write",
+  "summary": "Implemente `Conceito`, que transforma uma nota de 0 a 100 em letra:\n\n- 90 ou mais: `A`\n- de 75 a 89: `B`\n- de 60 a 74: `C`\n- abaixo de 60: `D`\n\nUma nota fora de 0 a 100 devolve `inválida`.",
+  "hints": [
+    "Trate primeiro o caso especial: `if nota < 0 || nota > 100 { return \"inválida\" }`.",
+    "Um `switch` sem expressão, com `case nota >= 90:` primeiro, deixa as faixas em ordem. Como só o primeiro caso verdadeiro roda, o caso do B não precisa dizer `nota < 90`."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Sem o uniq",
+  "concept": "sort -u no lugar de sort | uniq",
+  "kind": "refactor",
+  "summary": "Este script lista, em ordem e sem repetir, as regiões de um CSV de vendas, pulando o cabeçalho. O arquivo vem no argumento e, sem argumento, é o `vendas.csv`:\n\n```text\n$ bash regioes-sem-uniq.sh\nCentro-Oeste\nNordeste\nNorte\nSudeste\nSul\n```\n\nEle funciona, mas o `uniq` depois do `sort` sobra. Reescreva sem `uniq`, com a mesma saída.",
+  "hints": [
+    "O `sort` tem uma opção que já deixa uma linha de cada.",
+    "Mantenha o `tail -n +2`: sem ele, o nome da coluna entra na lista."
+  ],
+  "data": [
+    "vendas.csv"
+  ],
+  "forbidden": [
+    {
+      "word": "uniq",
+      "reason": "O `sort -u` ordena e tira as repetidas de uma vez."
+    }
+  ]
+}

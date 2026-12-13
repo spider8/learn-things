@@ -1,0 +1,11 @@
+{
+  "title": "Datas no texto",
+  "concept": "grep -oE com {n}",
+  "kind": "write",
+  "summary": "Escreva um script que lê um texto da entrada padrão e imprime as datas no formato `AAAA-MM-DD`, uma por linha, na ordem em que aparecem:\n\n```text\n$ printf 'Pedido em 2026-11-02, entrega em 2026-11-04.\\nTelefone: 11-3333-4444\\n' | bash datas-no-texto.sh\n2026-11-02\n2026-11-04\n```\n\nO telefone tem números e hifens, mas não é data: o ano tem quatro dígitos, e o mês e o dia, dois cada.",
+  "hints": [
+    "`grep -o` imprime só o pedaço que casou, um por linha. Sem arquivo, ele lê a entrada padrão.",
+    "Na regex estendida (`-E`), `[0-9]{4}` é \"exatamente quatro dígitos\".",
+    "`grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}'`"
+  ]
+}

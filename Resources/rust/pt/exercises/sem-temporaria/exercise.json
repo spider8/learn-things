@@ -1,0 +1,20 @@
+{
+  "title": "Área sem reatribuir",
+  "concept": "expressão de retorno",
+  "kind": "refactor",
+  "summary": "Calcule a área do retângulo sem `mut` e sem `return`. Mantenha o resultado em `u64` mesmo quando a multiplicação ultrapassar `u32`.",
+  "hints": [
+    "Use o valor da última expressão do bloco.",
+    "Converta os dois lados antes de multiplicar."
+  ],
+  "forbidden": [
+    {
+      "word": "mut",
+      "reason": "Use o valor da última expressão do bloco."
+    },
+    {
+      "word": "return",
+      "reason": "Use o valor da última expressão do bloco."
+    }
+  ]
+}

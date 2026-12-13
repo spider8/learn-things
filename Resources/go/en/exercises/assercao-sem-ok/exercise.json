@@ -1,0 +1,21 @@
+{
+  "title": "A price that looked like a decimal",
+  "concept": "the type assertion without ok",
+  "kind": "predict",
+  "summary": "An `any` receives the number `10`, and the program gets it back as a `float64` to apply a discount. Say what happens.",
+  "hints": [
+    "What is the type of an untyped constant `10` when it goes into an `any` variable? And what does the assertion do when the type doesn't match and there is no `ok`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "soma", "label": "Prints `9.5`" },
+      { "id": "zero", "label": "Prints `-0.5`, because the assertion returns the zero value" },
+      { "id": "erro", "label": "Doesn't compile: `any` can't be converted to `float64`" },
+      { "id": "panico", "label": "Compiles and panics at the assertion" }
+    ],
+    "answer": "panico",
+    "expect": { "panics": true, "panic": "interface {} is int, not float64" },
+    "explanation": "A constant like `10`, with no decimal point, gets the default type `int` when it goes into an `any`. The assertion `price.(float64)` asks for a `float64`, the stored type is a different one, and the single-result form has no way to report it: the program panics with `interface conversion: interface {} is int, not float64`. With `p, ok := price.(float64)`, `ok` would be false and `p` would be `0`. The compiler accepts the program, because the type inside an `any` is only known at run time."
+  },
+  "file": "assert_without_ok"
+}

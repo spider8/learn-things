@@ -1,0 +1,11 @@
+{
+  "title": "The new variant",
+  "concept": "E0004: a match has to cover everything",
+  "kind": "fix",
+  "file": "delivery",
+  "summary": "Someone added `Bicycle` to the `Delivery` enum, and both `match`es stopped compiling. A bicycle delivery takes **50 minutes** and costs **500 cents**.\n\nFix both functions by handling the new variant, without using `_`.",
+  "hints": [
+    "E0004 says which variant was left out and in which `match`.",
+    "Add a `Delivery::Bicycle => …` arm to each function."
+  ]
+}

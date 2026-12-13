@@ -1,0 +1,36 @@
+{
+  "title": "xargs two at a time",
+  "file": "predict-xargs.sh",
+  "concept": "xargs splits on spaces and line breaks",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. The input has two lines, and `xargs` has `-n 2`.",
+  "hints": [
+    "To `xargs`, a space and a line break are the same thing: both separate arguments.",
+    "Count the words in the input and group them two by two, ignoring the lines."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "por-linha",
+        "label": "`one two` and `three four five`"
+      },
+      {
+        "id": "de-dois",
+        "label": "`one two`, `three four` and `five`"
+      },
+      {
+        "id": "uma-linha",
+        "label": "`one two three four five`"
+      },
+      {
+        "id": "uma-por-linha",
+        "label": "one word on each line"
+      }
+    ],
+    "answer": "de-dois",
+    "expect": {
+      "stdout": "one two\nthree four\nfive\n"
+    },
+    "explanation": "`xargs` doesn't think in lines: it splits the input on any space or line break and puts everything in a single list, `one two three four five`. `-n 2` calls `echo` with at most two arguments at a time, so three lines come out, the last one with the leftover word. That same behavior is why a file name with a space turns into several arguments."
+  }
+}

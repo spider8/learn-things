@@ -1,0 +1,62 @@
+use super::*;
+
+/// Open, deposit and withdraw
+#[test]
+fn case_1() {
+    let mut b = Bank::new();
+    assert!(b.open("Ana"));
+    assert!(!b.open("Ana"));
+    assert!(!b.open("   "));
+    assert_eq!(b.deposit("Ana", 1000), Ok(1000));
+    assert_eq!(b.withdraw("Ana", 400), Ok(600));
+    assert_eq!(b.balance("Ana"), Some(600));
+    assert_eq!(b.history().len(), 2);
+}
+
+/// Rejects zero and negative amounts
+#[test]
+fn case_2() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    assert_eq!(b.deposit("Ana", 0), Err(BankError::InvalidAmount));
+    assert_eq!(b.withdraw("Ana", -50), Err(BankError::InvalidAmount));
+    assert_eq!(b.balance("Ana"), Some(0));
+}
+
+/// Valid transfer updates both accounts
+#[test]
+fn case_3() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.open("Bia");
+    b.deposit("Ana", 1000).unwrap();
+    assert_eq!(b.transfer("Ana", "Bia", 350), Ok(()));
+    assert_eq!(b.balance("Ana"), Some(650));
+    assert_eq!(b.balance("Bia"), Some(350));
+    assert_eq!(b.history().len(), 2);
+}
+
+/// Transfer to missing account leaves source untouched
+#[test]
+fn case_4() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.deposit("Ana", 500).unwrap();
+    assert_eq!(b.transfer("Ana", "Ghost", 200), Err(BankError::AccountNotFound));
+    assert_eq!(b.balance("Ana"), Some(500));
+    assert_eq!(b.transfer("Ana", "Ana", 100), Err(BankError::SameAccount));
+    assert_eq!(b.balance("Ana"), Some(500));
+}
+
+/// Insufficient funds keeps state unchanged
+#[test]
+fn case_5() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.open("Bia");
+    b.deposit("Ana", 100).unwrap();
+    assert_eq!(b.transfer("Ana", "Bia", 150), Err(BankError::InsufficientFunds));
+    assert_eq!(b.balance("Ana"), Some(100));
+    assert_eq!(b.balance("Bia"), Some(0));
+    assert_eq!(b.history().len(), 1);
+}

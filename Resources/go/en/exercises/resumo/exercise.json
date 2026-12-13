@@ -1,0 +1,11 @@
+{
+  "title": "Swapped verbs",
+  "concept": "go vet checks the Printf verbs",
+  "kind": "fix",
+  "summary": "`Summary` builds a sentence like `Ana placed 3 orders`. The code compiles, but `go vet`, which runs before the tests, rejects the `Sprintf` template.\n\nFix it so the sentence comes out right.",
+  "hints": [
+    "go vet says `has arg name of wrong type string`: the first verb is `%d`, but the first value is the name.",
+    "The verbs are filled in the order of the values. Swap the verbs (`%s placed %d orders`) or swap the order of the values, but not both."
+  ],
+  "file": "order_summary"
+}

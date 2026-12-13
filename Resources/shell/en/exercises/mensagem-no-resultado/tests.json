@@ -1,0 +1,26 @@
+[
+  {
+    "name": "South",
+    "args": [
+      "South"
+    ],
+    "stdout": "South: 43 items\n",
+    "stderr": "adding up the sales for South..."
+  },
+  {
+    "name": "North",
+    "args": [
+      "North"
+    ],
+    "stdout": "North: 84 items\n",
+    "stderr": "adding up the sales for North..."
+  },
+  {
+    "name": "A region with no sales",
+    "args": [
+      "East"
+    ],
+    "stdout": "East: 0 items\n",
+    "stderr": "adding up the sales for East..."
+  }
+]

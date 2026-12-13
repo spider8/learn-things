@@ -1,0 +1,11 @@
+{
+  "title": "Linked list",
+  "concept": "Box in a recursive type",
+  "kind": "write",
+  "summary": "Each item of the `List` holds a number and a `Box` with the rest of the list, up to `End`. Implement:\n\n- `from_slice(values)`: builds the list with the numbers in the same order;\n- `length(list)`: how many items it has;\n- `sum(list)`: the sum of the numbers.",
+  "hints": [
+    "`length` and `sum` are a `match` with two arms: `Item(value, rest) => … length(rest)` and `End => 0`. `rest` is a `&Box<List>`, and the function accepts it in place of a `&List`.",
+    "In `from_slice`, a slice pattern separates the first element from the rest: `[first, rest @ ..] => Item(*first, Box::new(from_slice(rest)))`, and `[] => End`."
+  ],
+  "file": "linked_list"
+}

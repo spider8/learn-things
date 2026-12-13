@@ -1,0 +1,14 @@
+{
+  "title": "Acessos de um IP",
+  "concept": "-F e -w para procurar um IP",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um IP e imprime quantas linhas de `access.log` são daquele IP. Como o próprio `grep`, o script termina com 0 quando achou alguma linha e com 1 quando não achou:\n\n```text\n$ bash acessos-do-ip.sh 203.0.113.5\n14\n$ bash acessos-do-ip.sh 192.0.2.1\n0\n```\n\nCuidado com os pontos do IP e com os IPs que começam igual: `192.0.2.1` não é `192.0.2.14`.",
+  "hints": [
+    "O `-c` do `grep` conta as linhas, e o código de saída dele já é o que o script precisa devolver.",
+    "Num padrão, o ponto casa com qualquer caractere: `-F` faz dele um ponto de verdade.",
+    "`grep -cwF \"$ip\" access.log`: `-w` exige o IP inteiro, sem dígitos colados nele."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

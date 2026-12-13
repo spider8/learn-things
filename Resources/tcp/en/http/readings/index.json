@@ -1,0 +1,27 @@
+[
+  {
+    "id": "http-intro",
+    "title": "What HTTP is",
+    "summary": "Request and response as text over TCP, where the rules came from, and how to read an RFC grammar."
+  },
+  {
+    "id": "http-fluxo",
+    "title": "A stream, not messages",
+    "summary": "TCP delivers bytes without edges. Reading a message means keeping what arrived and only moving forward when there is enough."
+  },
+  {
+    "id": "http-mensagem",
+    "title": "Inside the request",
+    "summary": "Methods, targets, headers, and the size of the body, and why a misplaced space becomes a security hole."
+  },
+  {
+    "id": "http-respostas",
+    "title": "Responses and status",
+    "summary": "The three-digit codes, the type of the body, and the three ways to say where a response ends."
+  },
+  {
+    "id": "http-alem",
+    "title": "Bytes, HTTP/2, and HTTP/3",
+    "summary": "Text that becomes bytes, binary files, and what the newer versions changed on the wire without changing the meaning."
+  }
+]

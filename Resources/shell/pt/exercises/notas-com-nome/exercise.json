@@ -1,0 +1,11 @@
+{
+  "title": "Média com nome",
+  "concept": "join com as duas entradas ordenadas",
+  "kind": "write",
+  "summary": "Na pasta há dois arquivos, fora de ordem: `medias.txt`, com o login e a média de cada aluno, e `nomes.txt`, com o login e o nome completo. Escreva um script que junta os dois pelo login e imprime login, média e nome, em ordem de login, só de quem aparece nos dois:\n\n```text\n$ bash notas-com-nome.sh\nana 8.2 Ana Souza\nbruno 6.3 Bruno Lima\n...\n```",
+  "hints": [
+    "O `join` junta pela primeira coluna e imprime exatamente nesse formato.",
+    "Ele só funciona com os dois arquivos ordenados pela chave: ordene os dois antes.",
+    "`join <(sort medias.txt) <(sort nomes.txt)`"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Logins on one line",
+  "file": "logins-on-one-line.sh",
+  "concept": "paste -s joins lines",
+  "kind": "write",
+  "summary": "Write a script that takes the name of a shell and prints, on a single line and separated by commas, the logins in `users.txt` that use that shell, in file order:\n\n```text\n$ bash logins-on-one-line.sh zsh\nana,carla,eva\n```\n\nThe shell is the last field, and `sh` is neither `zsh` nor `bash`. When nobody uses the shell, nothing comes out.",
+  "hints": [
+    "First the right lines (`grep` with the shell at the end of the line), then the login (`cut`), then join them.",
+    "For `grep`, the pattern `\"/$1\\$\"` demands the slash before the name and the end of the line after it.",
+    "`paste -s -d, -` joins the input lines into one, with commas."
+  ],
+  "data": [
+    "users.txt"
+  ]
+}

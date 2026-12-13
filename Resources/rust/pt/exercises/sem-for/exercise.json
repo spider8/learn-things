@@ -1,0 +1,25 @@
+{
+  "title": "Sem laços",
+  "concept": "map, filter, collect e all no lugar do for",
+  "kind": "refactor",
+  "summary": "As três funções funcionam, cada uma com um `for` e variáveis de apoio. Reescreva cada uma como um encadeamento de iteradores, **sem laços**: nem `for`, nem `while`, nem `loop`.",
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "escreva cada função como um encadeamento de iteradores, terminando num consumidor."
+    },
+    {
+      "word": "while",
+      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+    },
+    {
+      "word": "loop",
+      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+    }
+  ],
+  "hints": [
+    "Em qual função você transforma cada item? Em qual seleciona alguns itens? Qual delas pode parar assim que encontra um contraexemplo?",
+    "Use `map` para transformar, `filter` para selecionar e `all` para verificar uma condição em todos os itens.",
+    "Na primeira função, termine com `sum()`. Na segunda, conte os caracteres de cada palavra com `chars().count()` e reúna as escolhidas com `collect()`. Na terceira, pense no resultado para uma lista vazia."
+  ]
+}

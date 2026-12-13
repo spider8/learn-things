@@ -1,0 +1,11 @@
+{
+  "title": "Olhar e mexer ao mesmo tempo",
+  "concept": "E0502: & e &mut juntos",
+  "kind": "fix",
+  "summary": "`relatorio` guarda a maior nota da lista, acrescenta uma nota extra e devolve um texto com as duas informações. O arquivo não compila.\n\nLeia o E0502 e conserte sem `.clone()` e sem mudar o texto que a função devolve. `notas.iter().max()` devolve uma **referência** para a maior nota, dentro da lista.",
+  "hints": [
+    "`maior` é uma `&u32` que aponta para dentro de `notas`, e ela ainda é usada no `format!`, depois do `push`. Enquanto ela vive, a lista não pode ser alterada.",
+    "Você não precisa de uma referência para um número: precisa do número. Um `u32` é `Copy`.",
+    "Copie o valor para fora da lista com `*`: `let maior = *notas.iter().max().unwrap();`. Agora `maior` é um `u32` e o empréstimo termina na mesma linha."
+  ]
+}

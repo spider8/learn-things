@@ -1,0 +1,10 @@
+{
+  "title": "Cópia de segurança",
+  "concept": "argumentos com aspas e valor padrão",
+  "kind": "fix",
+  "summary": "Este script copia o arquivo do primeiro argumento para o nome do segundo. Quando o segundo não vem, o destino devia ser o nome do original com `.bak` no fim: `bash copia-de-seguranca.sh notas.txt` cria `notas.txt.bak`.\n\nO script tem dois defeitos: sem destino ele cria um arquivo com o nome errado, e nomes com espaço quebram o `cp`. Conserte os dois.",
+  "hints": [
+    "Confira o padrão: `${2:-origem.bak}` usa a palavra `origem`, e não o valor da variável. Falta um `$`.",
+    "O `cp` recebe os nomes sem aspas, e `minhas notas.txt` chega a ele como dois arquivos. Ponha aspas em `\"$origem\"` e `\"$destino\"`."
+  ]
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "name": "port",
+    "args": [
+      "port"
+    ],
+    "stdout": "8080\n"
+  },
+  {
+    "name": "database",
+    "args": [
+      "database"
+    ],
+    "stdout": "orders\n"
+  },
+  {
+    "name": "host",
+    "args": [
+      "host"
+    ],
+    "stdout": "0.0.0.0\n"
+  },
+  {
+    "name": "user is not db_user",
+    "args": [
+      "user"
+    ],
+    "stdout": "",
+    "stderr": "key not found: user",
+    "status": 1
+  },
+  {
+    "name": "A value with = in it",
+    "args": [
+      "url"
+    ],
+    "files": {
+      "server.conf": "# test\nname = Test server\nurl = http://localhost/?a=1\n"
+    },
+    "stdout": "http://localhost/?a=1\n"
+  },
+  {
+    "name": "A value with spaces",
+    "args": [
+      "name"
+    ],
+    "files": {
+      "server.conf": "# test\nname = Test server\nurl = http://localhost/?a=1\n"
+    },
+    "stdout": "Test server\n"
+  },
+  {
+    "name": "No argument: shows the usage and ends with 2",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "title": "Recorte sem alocar",
+  "concept": "slice de texto",
+  "kind": "refactor",
+  "summary": "O código copia o texto inteiro para contar os bytes anteriores ao primeiro `:`. Use diretamente o empréstimo. Sem separador, conte o texto todo.",
+  "hints": [
+    "Trabalhe com a fatia recebida, sem criar uma cópia.",
+    "O índice devolvido por `find` já mede bytes."
+  ],
+  "forbidden": [
+    {
+      "word": "to_string",
+      "reason": "Trabalhe com a fatia recebida, sem criar uma cópia."
+    },
+    {
+      "word": "to_owned",
+      "reason": "Trabalhe com a fatia recebida, sem criar uma cópia."
+    },
+    {
+      "word": "String",
+      "reason": "Trabalhe com a fatia recebida, sem criar uma cópia."
+    }
+  ]
+}

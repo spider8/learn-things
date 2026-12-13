@@ -1,0 +1,10 @@
+{
+  "title": "Dois valores, uma variável",
+  "concept": "receber todos os resultados de uma função",
+  "kind": "fix",
+  "summary": "`MinMax` devolve o menor e o maior de dois números, nessa ordem, e está certa. `Amplitude` usa `MinMax` para calcular a distância entre eles, mas trata a função como se ela devolvesse um valor só.\n\nFaça compilar mantendo `MinMax` como está.",
+  "hints": [
+    "O compilador diz `assignment mismatch: 1 variable but MinMax returns 2 values`: cada chamada a `MinMax` devolve dois números, e do lado esquerdo há só um nome.",
+    "Uma única chamada já entrega os dois valores: `menor, maior := MinMax(a, b)`. A segunda linha deixa de ser necessária."
+  ]
+}

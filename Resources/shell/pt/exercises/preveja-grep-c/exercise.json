@@ -1,0 +1,38 @@
+{
+  "title": "Zero, mas com qual código?",
+  "concept": "grep -c e o código de saída",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. Em `app.log`, cinco linhas falam de `checkout` e nenhuma tem `DEBUG`.",
+  "hints": [
+    "O `-c` imprime a contagem, qualquer que seja ela.",
+    "O código de saída do `grep` diz se ele achou alguma linha."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "zero-um",
+        "label": "`5`, `0` e `código: 1`"
+      },
+      {
+        "id": "zero-zero",
+        "label": "`5`, `0` e `código: 0`"
+      },
+      {
+        "id": "nada-um",
+        "label": "`5` e `código: 1`, sem o `0`"
+      },
+      {
+        "id": "nada-zero",
+        "label": "`5` e `código: 0`, sem o `0`"
+      }
+    ],
+    "answer": "zero-um",
+    "expect": {
+      "stdout": "5\n0\ncódigo: 1\n"
+    },
+    "explanation": "O `-c` imprime a contagem mesmo quando ela é zero, então a segunda linha é `0`. E o código de saída do `grep` diz se ele achou alguma linha, não se o comando rodou bem: sem nenhuma, ele termina com 1, mesmo depois de imprimir o `0`. Por isso, para perguntar num `if` se o padrão aparece, o certo é `grep -q`."
+  }
+}

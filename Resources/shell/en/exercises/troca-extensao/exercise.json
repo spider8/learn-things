@@ -1,0 +1,12 @@
+{
+  "title": "Change the extension",
+  "file": "change-extension.sh",
+  "concept": "${name%.*} and the glob that matches nothing",
+  "kind": "write",
+  "summary": "Write a script that takes two extensions, without the dot, and renames every file in the current folder ending in the first one so it ends in the second, printing each change:\n\n```text\n$ bash change-extension.sh txt md\nclass notes.txt -> class notes.md\nread-me.txt -> read-me.md\n```\n\nOnly the last extension changes: `report.2026.txt` becomes `report.2026.md`, and `txt-old.txt` becomes `txt-old.md`. If no file has the first extension, write `no .txt files` (with the extension asked for) to standard error and exit with status 1. Without both extensions, write a message starting with `usage:` to standard error and exit with 2.",
+  "hints": [
+    "`for file in *.\"$from\"; do` walks through the files with that extension. The new name is `${file%.*}.$to`: a single `%` trims only the last extension.",
+    "When nothing matches, the loop runs once with the pattern itself, `*.txt`. Skip that case with `[ -e \"$file\" ] || continue`.",
+    "Count the renames in a variable and, after the loop, if it is still zero, write the error and exit with 1."
+  ]
+}

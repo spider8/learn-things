@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Temp files in subfolders",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/a.tmp": "x\n",
+      "cache/sub/b.tmp": "x\n",
+      "cache/keep.txt": "do not delete\n"
+    },
+    "filesAfter": {
+      "cache/keep.txt": "do not delete\n"
+    },
+    "absent": [
+      "cache/a.tmp",
+      "cache/sub/b.tmp"
+    ]
+  },
+  {
+    "name": "A name with a space",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/final report.tmp": "x\n",
+      "cache/c.tmp": "x\n",
+      "cache/keep.txt": "do not delete\n"
+    },
+    "filesAfter": {
+      "cache/keep.txt": "do not delete\n"
+    },
+    "absent": [
+      "cache/final report.tmp",
+      "cache/c.tmp"
+    ]
+  },
+  {
+    "name": "Only inside the given folder",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/d.tmp": "x\n",
+      "outside.tmp": "do not delete\n"
+    },
+    "filesAfter": {
+      "outside.tmp": "do not delete\n"
+    },
+    "absent": [
+      "cache/d.tmp"
+    ]
+  },
+  {
+    "name": "No temp files",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/keep.txt": "do not delete\n"
+    },
+    "filesAfter": {
+      "cache/keep.txt": "do not delete\n"
+    }
+  }
+]

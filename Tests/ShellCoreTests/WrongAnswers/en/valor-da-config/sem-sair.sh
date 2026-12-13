@@ -1,0 +1,15 @@
+#!/bin/bash
+if [ $# -eq 0 ]; then
+  echo "usage: $0 key" >&2
+  exit 2
+fi
+while read -r key sign value; do
+  case $key in
+    '#'* | '') continue ;;
+  esac
+  if [ "$key" = "$1" ]; then
+    echo "$value"
+  fi
+done < server.conf
+echo "key not found: $1" >&2
+exit 1

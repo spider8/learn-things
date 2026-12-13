@@ -1,0 +1,10 @@
+{
+  "title": "Filtrar e destacar",
+  "concept": "lifetimes, iteradores e Option",
+  "kind": "write",
+  "summary": "Receba totais `(nome, soma)` e um intervalo inclusivo `[min, max]`. Formate como `\"Nome: soma\"` cada estação dentro da faixa, na ordem recebida, e devolva também o nome da estação classificada com a maior soma (em empate, vence a primeira). Sem classificadas, devolva `None`.",
+  "hints": [
+    "Filtre primeiro os itens que satisfazem `soma >= min && soma <= max`.",
+    "Para manter a primeira em caso de empate, atualize o melhor somente quando o novo total for estritamente maior (`>`)."
+  ]
+}

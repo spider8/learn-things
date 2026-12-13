@@ -1,0 +1,11 @@
+{
+  "title": "Heterogeneous rule pipeline",
+  "concept": "Vec<Box<dyn Trait>> and polymorphism",
+  "kind": "write",
+  "summary": "Implement trait `Rule` (method `apply(&self, cents: i64) -> i64`) for `FlatDiscount(i64)` (subtracts without going below zero) and `PercentDiscount(u8)` (reduces by `p%`, capped at 100%, using integer math `cents * (100 - p) / 100`). Then implement `apply_all(amount: i64, rules: &[Box<dyn Rule>]) -> i64` applying the rules in order.",
+  "hints": [
+    "Use `.max(0)` so a flat discount never drops below zero.",
+    "In `apply_all`, use `fold(amount, |acc, r| r.apply(acc))`."
+  ],
+  "file": "dynamic_dispatch"
+}

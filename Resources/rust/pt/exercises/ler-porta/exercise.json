@@ -1,0 +1,11 @@
+{
+  "title": "Ler uma porta",
+  "concept": "Result com um enum de erro",
+  "kind": "write",
+  "summary": "Uma configuração traz a porta de um servidor como texto. Implemente `ler_porta`, que devolve o número ou o motivo da recusa:\n\n- texto vazio, ou só com espaços: `ErroDePorta::Vazia`;\n- texto que não vira `u16` (letras, negativo, acima de 65535): `ErroDePorta::NaoNumero`;\n- porta abaixo de 1024, reservada ao sistema: `ErroDePorta::Reservada(porta)`.\n\nEspaços em volta do número não atrapalham.",
+  "hints": [
+    "Comece com `let texto = texto.trim();` e trate o vazio com `return Err(…)`.",
+    "`texto.parse::<u16>()` já recusa negativos e números acima de 65535. Para trocar o `ParseIntError` pelo seu erro, use `.map_err(|_| ErroDePorta::NaoNumero)?`.",
+    "Depois do `parse`, confira o limite de 1024 e devolva `Ok(porta)`."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Tentar sem pânico",
+  "concept": "try_borrow_mut",
+  "kind": "write",
+  "summary": "Tente acrescentar um número ao vetor compartilhado. Devolva `true` se conseguiu. Se houver outra leitura ou escrita, devolva `false` sem alterar nada e sem pânico.",
+  "hints": [
+    "A disputa é um resultado esperado. Escolha uma operação que devolva `Result`.",
+    "No braço `Ok`, ligue a guarda a um nome mutável."
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Hits from one IP",
+  "file": "ip-hits.sh",
+  "concept": "-F and -w to search for an IP",
+  "kind": "write",
+  "summary": "Write a script that takes an IP and prints how many lines of `access.log` come from it. Like `grep` itself, the script exits with 0 when it found some line and with 1 when it found none:\n\n```text\n$ bash ip-hits.sh 203.0.113.5\n14\n$ bash ip-hits.sh 192.0.2.1\n0\n```\n\nWatch out for the dots in the IP and for IPs that start the same way: `192.0.2.1` is not `192.0.2.14`.",
+  "hints": [
+    "`grep -c` counts lines, and its exit status is already what the script has to return.",
+    "In a pattern a dot matches any character: `-F` makes it a real dot.",
+    "`grep -cwF \"$ip\" access.log`: `-w` demands the whole IP, with no digits stuck to it."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

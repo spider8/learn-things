@@ -1,0 +1,30 @@
+[
+  {
+    "name": "South",
+    "args": [
+      "South"
+    ],
+    "stdout": "notebook 12\npencil-case 7\npen 22\nbackpack 2\n"
+  },
+  {
+    "name": "Midwest",
+    "args": [
+      "Midwest"
+    ],
+    "stdout": "pen 35\npencil-case 4\nnotebook 14\n"
+  },
+  {
+    "name": "North",
+    "args": [
+      "North"
+    ],
+    "stdout": "pencil 60\nnotebook 9\npen 15\n"
+  },
+  {
+    "name": "A region with no sales",
+    "args": [
+      "Antarctica"
+    ],
+    "stdout": ""
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "title": "Até qual aspa?",
+  "concept": ".* é guloso",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "O `-o` imprime o pedaço que casou com o padrão, e o `.*` pode atravessar aspas.",
+    "Entre várias formas de casar, a repetição escolhe a mais longa."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "duas",
+        "label": "`\"Ana\"` e `\"Recife\"`, em duas linhas"
+      },
+      {
+        "id": "tudo",
+        "label": "`\"Ana\" cidade=\"Recife\"`"
+      },
+      {
+        "id": "primeira",
+        "label": "`\"Ana\"`"
+      },
+      {
+        "id": "nada",
+        "label": "Nada: as aspas são especiais na regex"
+      }
+    ],
+    "answer": "tudo",
+    "expect": {
+      "stdout": "\"Ana\" cidade=\"Recife\"\n"
+    },
+    "explanation": "O `.*` é guloso: ele pega o máximo que conseguir, desde que o padrão ainda case. Começando na primeira aspa, o maior trecho que termina numa aspa vai até a última da linha, então sai um pedaço só, `\"Ana\" cidade=\"Recife\"`. Para parar na primeira aspa de fechamento, troque o `.*` por `[^\"]*`, \"qualquer coisa menos aspas\": aí o `-o` imprime `\"Ana\"` e `\"Recife\"`, cada um numa linha."
+  }
+}

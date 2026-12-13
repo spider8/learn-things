@@ -1,0 +1,21 @@
+{
+  "title": "Deferred inside the loop",
+  "concept": "the loop variable is new on every iteration",
+  "kind": "predict",
+  "summary": "Each iteration of the loop defers an anonymous function that prints `i`. After the loop, the program prints `end`. Say what shows up on the screen.",
+  "hints": [
+    "When do the deferred calls run, and in what order? And which `i` does each anonymous function see: the one from its own iteration, or a single one for the whole loop?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "crescente", "label": "`end`, `0`, `1` and `2`, each on its own line" },
+      { "id": "decrescente", "label": "`end`, `2`, `1` and `0`, each on its own line" },
+      { "id": "tres", "label": "`end`, `3`, `3` and `3`, each on its own line" },
+      { "id": "antes", "label": "`2`, `1`, `0` and `end`, each on its own line" }
+    ],
+    "answer": "decrescente",
+    "expect": { "output": "end\n2\n1\n0\n" },
+    "explanation": "The deferred calls only run when `main` finishes, after `end`, and they run from the last one to the first. Since Go 1.22, each iteration of the loop has its own `i`, and each anonymous function kept the one from its own iteration: the last one prints 2, and the first one, 0. Up to Go 1.21, there was a single `i`, which held 3 at the end, and the output would be `3`, `3`, `3`."
+  },
+  "file": "defer_in_loop"
+}

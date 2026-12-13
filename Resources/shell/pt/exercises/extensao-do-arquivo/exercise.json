@@ -1,0 +1,10 @@
+{
+  "title": "A extensão do arquivo",
+  "concept": "rev | cut | rev pega o último campo",
+  "kind": "fix",
+  "summary": "Este script lê caminhos de arquivo da entrada padrão, um por linha, e devia imprimir a extensão de cada um, o que vem depois do **último** ponto:\n\n```text\n$ printf 'notas.txt\\nbackup.tar.gz\\n' | bash extensao-do-arquivo.sh\ntxt\ngz\n```\n\nCom um ponto só ele acerta, mas com mais de um, não. Conserte.",
+  "hints": [
+    "O `cut -f2` pega o segundo campo, e o número de campos muda de um caminho para outro.",
+    "Invertido com o `rev`, o último campo vira o primeiro. Não se esqueça de desinverter no fim."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "Três espaços",
+  "concept": "cut e separadores repetidos",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. Repare nos três espaços depois de `ana`.",
+  "hints": [
+    "Para o `cut`, cada espaço é um separador, mesmo quando vêm vários seguidos.",
+    "Entre dois separadores vizinhos há um campo vazio."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "notas",
+        "label": "`8.5` e `6.0`"
+      },
+      {
+        "id": "vazia",
+        "label": "Uma linha vazia e `6.0`"
+      },
+      {
+        "id": "espacos",
+        "label": "`  8.5`, com dois espaços, e `6.0`"
+      },
+      {
+        "id": "so-uma",
+        "label": "Só `6.0`"
+      }
+    ],
+    "answer": "vazia",
+    "expect": {
+      "stdout": "\n6.0\n"
+    },
+    "explanation": "O `cut` não junta separadores: em `ana   8.5`, o campo 1 é `ana`, o campo 2 é o vazio entre o primeiro e o segundo espaço, o 3 é outro vazio e só o 4 é `8.5`. A linha vazia ainda sai, porque a linha tem o separador. Com `tr -s ' '` antes do `cut`, os espaços viram um só e o campo 2 é a nota nas duas linhas; o `awk '{print $2}'` também resolve."
+  }
+}

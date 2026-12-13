@@ -1,0 +1,10 @@
+{
+  "title": "Olá, compilador",
+  "concept": "macros e a sugestão do help",
+  "kind": "fix",
+  "summary": "A função `saudacao` deveria montar o texto `Olá, <nome>!` e devolvê-lo, mas o nome da macro saiu com erro de digitação, e o arquivo não compila.\n\nAperte **Testar**, leia a mensagem do compilador do começo ao fim e aplique o conserto que o `help` sugere.",
+  "hints": [
+    "A linha com `-->` diz onde está o problema; a linha com `help:` diz o que pôr no lugar.",
+    "A macro que monta um texto sem imprimir se chama `format!`."
+  ]
+}

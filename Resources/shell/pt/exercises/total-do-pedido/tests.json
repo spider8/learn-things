@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Três unidades de 250 centavos",
+    "stdin": "3 250\n",
+    "stdout": "Total: 750 centavos\nEm reais: R$ 7,50\n"
+  },
+  {
+    "name": "Doze cadernos de 1890 centavos",
+    "stdin": "12 1890\n",
+    "stdout": "Total: 22680 centavos\nEm reais: R$ 226,80\n"
+  },
+  {
+    "name": "Menos de um real",
+    "stdin": "1 5\n",
+    "stdout": "Total: 5 centavos\nEm reais: R$ 0,05\n"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "title": "A variante nova",
+  "concept": "E0004: match precisa cobrir tudo",
+  "kind": "fix",
+  "summary": "Alguém acrescentou `Bicicleta` ao enum `Entrega`, e os dois `match` pararam de compilar. A entrega de bicicleta leva **50 minutos** e custa **500 centavos**.\n\nConserte as duas funções tratando a variante nova, sem usar `_`.",
+  "hints": [
+    "O E0004 diz qual variante ficou de fora e em qual `match`.",
+    "Acrescente um braço `Entrega::Bicicleta => …` em cada função."
+  ]
+}

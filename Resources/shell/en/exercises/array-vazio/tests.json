@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Looks for the",
+    "args": [
+      "the"
+    ],
+    "stdout": "1:Hope is the thing with feathers\n2:That perches in the soul,\n3:And sings the tune without the words,\n6:And sweetest in the gale is heard;\n7:And sore must be the storm\n8:That could abash the little bird\n11:I've heard it in the chillest land,\n12:And on the strangest sea;\n"
+  },
+  {
+    "name": "hope with -i",
+    "args": [
+      "hope",
+      "-i"
+    ],
+    "stdout": "1:Hope is the thing with feathers\n"
+  },
+  {
+    "name": "Looks for feathers",
+    "args": [
+      "feathers"
+    ],
+    "stdout": "1:Hope is the thing with feathers\n"
+  },
+  {
+    "name": "hope without -i finds nothing",
+    "args": [
+      "hope"
+    ],
+    "stdout": "",
+    "status": 1
+  },
+  {
+    "name": "No arguments: shows the usage",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

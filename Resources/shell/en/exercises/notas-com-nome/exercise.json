@@ -1,0 +1,12 @@
+{
+  "title": "Average with a name",
+  "file": "grades-with-names.sh",
+  "concept": "join with both inputs sorted",
+  "kind": "write",
+  "summary": "The folder holds two files, out of order: `averages.txt`, with each student's login and average, and `names.txt`, with the login and full name. Write a script that joins them on the login and prints login, average and name, in login order, only for those in both:\n\n```text\n$ bash grades-with-names.sh\nana 8.2 Ann Smith\nbruno 6.3 Bruno Lee\n...\n```",
+  "hints": [
+    "`join` joins on the first column and prints in exactly that format.",
+    "It only works with both files sorted by the key: sort both first.",
+    "`join <(sort averages.txt) <(sort names.txt)`"
+  ]
+}

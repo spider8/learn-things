@@ -1,0 +1,1669 @@
+{
+ "c11:title": {
+  "src": "f85159728583",
+  "en": "Normalization"
+ },
+ "c11:lede": {
+  "src": "8f5b0baff27a",
+  "en": "Normalizing means removing from the schema the redundancy that lets data contradict itself. Here you will watch the anomalies happen in a real table, learn to detect dependencies in the data with SQL, decompose without losing information, and verify the decomposition. You will also see when denormalizing is the right call."
+ },
+ "c11-1:title": {
+  "src": "19998cc609ef",
+  "en": "The big spreadsheet and the three anomalies"
+ },
+ "c11-1/0:html": {
+  "src": "21647dfc8a24",
+  "en": "<p>Every system has a table like this somewhere: it was born from an export, from an imported spreadsheet, from a “we’ll split it later.” Each row is an order item, and each row carries everything someone once needed to see together: order, customer, and product data. This chapter’s setup created one, <code>planilhao</code>, with the store’s orders 1 to 60. The primary key is <code>(pedido_id, sku)</code>.</p>"
+ },
+ "c11-1/1:title": {
+  "src": "830adc5e6c46",
+  "en": "The big spreadsheet"
+ },
+ "c11-1/2:html": {
+  "src": "5df3564e2f5a",
+  "en": "<p>Read the rows for order 2: Olívia’s email, name, and state (UF) appear three times, once per item. Move down to order 3 and the same happens with Vitor. That is <em>redundancy</em>: the same fact (“the customer with this email is named Olívia Castro”) recorded several times. Redundancy costs space, but the real problem is something else: every copy is a chance for the database to hold two different versions of the same fact. Normalization theory was created to eliminate exactly that, and it classifies the damage into three <em>anomalies</em>.</p>",
+  "allow": "portuguese"
+ },
+ "c11-1/3:title": {
+  "src": "f17650fb3c02",
+  "en": "How many times each fact is recorded"
+ },
+ "c11-1/4:html": {
+  "src": "eccb474dad57",
+  "en": "<p>That is 150 rows holding 27 customers, 33 products, and 60 orders. Each product name appears more than four times on average. Now the anomalies.</p>"
+ },
+ "c11-1/5:text": {
+  "src": "bfd8f703c0f3",
+  "en": "Update anomaly"
+ },
+ "c11-1/6:html": {
+  "src": "c6563f57d6e7",
+  "en": "<p>The customer corrects their name in their profile. If the <code>UPDATE</code> filters by order (which is what the “edit order” screen usually has at hand), only that order’s rows change, and the database starts asserting two different things about the same customer:</p>"
+ },
+ "c11-1/7:title": {
+  "src": "423c7e11b46b",
+  "en": "Partial update: the database contradicts itself"
+ },
+ "c11-1/8:html": {
+  "src": "c83c4f86c757",
+  "en": "<p>There was no error, no constraint complained, and now there are two names for the same email. Which one is right? The database doesn’t know. Every query that shows the customer’s name now depends on which row it read first. To do the <code>UPDATE</code> correctly, the application has to know the name is replicated and update every copy (<code>WHERE cliente_email = …</code>), which turns a data rule into coding discipline.</p>"
+ },
+ "c11-1/9:text": {
+  "src": "62896a38b380",
+  "en": "Insertion anomaly"
+ },
+ "c11-1/10:html": {
+  "src": "d44ae43b0b21",
+  "en": "<p>A new product arrived in the catalog. Where does it live? There is no product row without an order, because the key is <code>(pedido_id, sku)</code> and both columns are <code>NOT NULL</code>:</p>"
+ },
+ "c11-1/11:title": {
+  "src": "bc062554945a",
+  "en": "A product without an order doesn’t fit"
+ },
+ "c11-1/12:html": {
+  "src": "6df5ac98eb5d",
+  "en": "<p>The alternative is to invent a fake order, with a fake customer and quantity zero. Real systems do this, and the “ghost” order starts showing up in revenue reports. The same goes for a customer who signed up and hasn’t bought anything yet: there is nowhere for them to exist.</p>"
+ },
+ "c11-1/13:text": {
+  "src": "ae5a2f9f11dc",
+  "en": "Deletion anomaly"
+ },
+ "c11-1/14:html": {
+  "src": "b98f059e74f5",
+  "en": "<p>The reverse: deleting one fact takes others with it. Karina has a single order in the big spreadsheet. Cancel and delete that order, and the store forgets she exists:</p>"
+ },
+ "c11-1/15:title": {
+  "src": "d92b33727847",
+  "en": "Deleting the order deletes the customer"
+ },
+ "c11-1/16:html": {
+  "src": "2c9de5cada73",
+  "en": "<p>All three anomalies share the same root: the table mixes facts about <strong>different entities</strong> (order, customer, product, item) in a single row, and the existence of one fact is tied to the existence of another. Normalizing means separating those facts so each one is recorded once, in a place where the database can guarantee its uniqueness with a key.</p>"
+ },
+ "c11-1/17:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c11-1/17:title": {
+  "src": "49d8cdfaf64e",
+  "en": "Normalization is about integrity, not space"
+ },
+ "c11-1/17/0:html": {
+  "src": "310da683705f",
+  "en": "<p>In 1970 disk was expensive and saving space was an argument. Today the strong argument is different: in a normalized schema, the rules “a customer has one name” and “a product has one list price” are guaranteed by a <code>PRIMARY KEY</code>. In a redundant schema, they are guaranteed by every piece of code that writes to the table, forever, including the script the intern will run in psql two years from now.</p>"
+ },
+ "c11-1/18:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c11-1/18:title": {
+  "src": "8dfe2b5f6b70",
+  "en": "Counting the redundancy"
+ },
+ "c11-1/18:task": {
+  "src": "841f8104835b",
+  "en": "<p>How many <strong>redundant</strong> copies of the product name exist in <code>planilhao</code>? Assume each product would need to appear only once; anything beyond that is redundant. Return one row with one column, <code>copias_redundantes</code>.</p>"
+ },
+ "c11-1/18:hints/0": {
+  "src": "a5d81b2f7389",
+  "en": "Total rows minus the number of distinct products (<code>sku</code>)."
+ },
+ "c11-1/18/x0:html": {
+  "src": "f105628a5711",
+  "en": "<p>That is 117 copies that can diverge. The same calculation applies to every attribute that depends only on the product (<code>categoria</code>, <code>preco_tabela</code>): each has the same 117 extra copies. Multiply by the customer and order attributes and you have an estimate of how many points of inconsistency the schema offers.</p>"
+ },
+ "c11-1/19:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c11-1/19:title": {
+  "src": "6008c035f302",
+  "en": "Who the store would forget"
+ },
+ "c11-1/19:task": {
+  "src": "1065571ef29b",
+  "en": "<p>Imagine the store decides to delete from <code>planilhao</code> all orders from the first half of 2025 (<code>data_pedido</code> before July 1). Which customers would cease to exist in the database? Return only the <code>cliente_email</code> column. Don’t delete anything: answer with a query.</p>"
+ },
+ "c11-1/19:hints/0": {
+  "src": "ae049653b4fd",
+  "en": "A customer disappears if <em>all</em> of their orders are from the first half."
+ },
+ "c11-1/19:hints/1": {
+  "src": "9113c770d5d9",
+  "en": "Group by <code>cliente_email</code> and filter with <code>HAVING max(data_pedido) &lt; '2025-07-01'</code>."
+ },
+ "c11-1/19/x0:html": {
+  "src": "66d9a679d856",
+  "en": "<p>“All orders before X” is the same as “the most recent order before X,” and <code>max()</code> turns a universal quantifier into a simple aggregate. The anti-join alternative (<code>NOT EXISTS</code> an order from the same customer from July on) gives the same result. The point of the exercise: the deletion anomaly is predictable with SQL, and this is exactly the kind of query someone should run before a “cleanup” <code>DELETE</code> on a denormalized table.</p>"
+ },
+ "c11-2:title": {
+  "src": "8539e57c599c",
+  "en": "Functional dependencies"
+ },
+ "c11-2/0:html": {
+  "src": "6750f738b579",
+  "en": "<p>The formal tool behind normalization is the <em>functional dependency</em> (FD). We say a set of attributes <code>X</code> functionally determines <code>Y</code>, written <code>X → Y</code>, when any two rows that agree on <code>X</code> also agree on <code>Y</code>. In other words: given the value of <code>X</code>, there is at most one possible value of <code>Y</code>. In the big spreadsheet, the business asserts:</p>"
+ },
+ "c11-2/1:html": {
+  "src": "08bf1cd57c9f",
+  "en": "<ul>\n  <li><code>pedido_id → data_pedido, cliente_email</code> (an order has one date and one customer);</li>\n  <li><code>cliente_email → cliente_nome, cliente_cidade, cliente_uf</code> (the email identifies the customer);</li>\n  <li><code>sku → produto_nome, categoria, preco_tabela</code>;</li>\n  <li><code>pedido_id, sku → quantidade, preco_unitario</code> (quantity and price belong to the item).</li>\n</ul>"
+ },
+ "c11-2/2:label": {
+  "src": "8a586745deb1",
+  "en": "Diagram of the big spreadsheet’s functional dependencies"
+ },
+ "c11-2/2:caption": {
+  "src": "3cf6e92576e9",
+  "en": "The functional dependencies declared for the big spreadsheet. Only <code>quantidade</code> and <code>preco_unitario</code> depend on the whole key; the rest depend on part of it, or on an attribute that is not a key."
+ },
+ "c11-2/2:svg/0": {
+  "src": "af8d8b3d07fa",
+  "en": "pedido_id"
+ },
+ "c11-2/2:svg/1": {
+  "src": "cf559ae3526e",
+  "en": "sku"
+ },
+ "c11-2/2:svg/2": {
+  "src": "734e8ccad436",
+  "en": "key (pedido_id, sku)"
+ },
+ "c11-2/2:svg/3": {
+  "src": "1d7ac014a3d1",
+  "en": "data_pedido"
+ },
+ "c11-2/2:svg/4": {
+  "src": "503f81286c5e",
+  "en": "cliente_email"
+ },
+ "c11-2/2:svg/5": {
+  "src": "06f07925628d",
+  "en": "quantidade"
+ },
+ "c11-2/2:svg/6": {
+  "src": "23044b819ddd",
+  "en": "preco_unitario"
+ },
+ "c11-2/2:svg/7": {
+  "src": "1c1927cfd2f5",
+  "en": "produto_nome"
+ },
+ "c11-2/2:svg/8": {
+  "src": "0276afa6e5d4",
+  "en": "categoria"
+ },
+ "c11-2/2:svg/9": {
+  "src": "5fffb0be091a",
+  "en": "preco_tabela"
+ },
+ "c11-2/2:svg/10": {
+  "src": "75b48abff126",
+  "en": "cliente_nome"
+ },
+ "c11-2/2:svg/11": {
+  "src": "ca716683f0ed",
+  "en": "cliente_cidade"
+ },
+ "c11-2/2:svg/12": {
+  "src": "c4faac7abd2e",
+  "en": "cliente_uf"
+ },
+ "c11-2/2:svg/13": {
+  "src": "99632ac83e47",
+  "en": "on the whole key"
+ },
+ "c11-2/2:svg/14": {
+  "src": "0eba266f7b43",
+  "en": "on part of the key"
+ },
+ "c11-2/2:svg/15": {
+  "src": "a6f4303b6b74",
+  "en": "(violates 2NF)"
+ },
+ "c11-2/2:svg/16": {
+  "src": "51387b6d9d08",
+  "en": "transitive, via"
+ },
+ "c11-2/2:svg/17": {
+  "src": "ee4b574e20f3",
+  "en": "cliente_email (violates 3NF)"
+ },
+ "c11-2/3:html": {
+  "src": "bcca021fdebc",
+  "en": "<p>A few terms we’ll use throughout the chapter:</p>"
+ },
+ "c11-2/4:items/0/term": {
+  "src": "fd279268a52d",
+  "en": "Superkey"
+ },
+ "c11-2/4:items/0/html": {
+  "src": "dcec41c28617",
+  "en": "A set of attributes that determines all the others. <code>(pedido_id, sku)</code> is a superkey; so is <code>(pedido_id, sku, quantidade)</code>, just with something to spare."
+ },
+ "c11-2/4:items/1/term": {
+  "src": "d07db26fd640",
+  "en": "Candidate key"
+ },
+ "c11-2/4:items/1/html": {
+  "src": "a54a7822b087",
+  "en": "A minimal superkey: remove any attribute and it stops being a superkey. A table can have several; one becomes the <code>PRIMARY KEY</code>, and the others should become <code>UNIQUE</code>."
+ },
+ "c11-2/4:items/2/term": {
+  "src": "8fc58df64395",
+  "en": "Prime attribute"
+ },
+ "c11-2/4:items/2/html": {
+  "src": "381fa98c1b72",
+  "en": "An attribute that is part of <em>some</em> candidate key. The distinction matters for 3NF."
+ },
+ "c11-2/4:items/3/term": {
+  "src": "bb1b03fdcbf4",
+  "en": "Trivial FD"
+ },
+ "c11-2/4:items/3/html": {
+  "src": "5c4755b1de50",
+  "en": "<code>X → Y</code> with <code>Y ⊆ X</code>, such as <code>(pedido_id, sku) → sku</code>. It always holds and says nothing."
+ },
+ "c11-2/5:text": {
+  "src": "5255b3a8e69f",
+  "en": "Testing an FD against the data"
+ },
+ "c11-2/6:html": {
+  "src": "24913a959356",
+  "en": "<p>The definition translates directly into SQL: <code>X → Y</code> is violated when some value of <code>X</code> is associated with more than one value of <code>Y</code>. Group by <code>X</code> and look for groups with <code>count(DISTINCT Y) &gt; 1</code>:</p>"
+ },
+ "c11-2/7:title": {
+  "src": "a4570d9c05a4",
+  "en": "Does cliente_email → cliente_nome hold in the big spreadsheet?"
+ },
+ "c11-2/8:html": {
+  "src": "30682860f921",
+  "en": "<p>Zero rows: in the current data, the FD holds. Now the “dirty” version, which simulates a table after months of manual editing:</p>"
+ },
+ "c11-2/9:title": {
+  "src": "cc300fac8322",
+  "en": "The violations in the dirty version"
+ },
+ "c11-2/10:html": {
+  "src": "5d3aaa27f563",
+  "en": "<p>To audit several dependencies at once, write one query per FD and combine the results. This is the kind of check you run before migrating a legacy table to a normalized schema, because every violation will become a duplicate key error in the middle of the migration:</p>"
+ },
+ "c11-2/11:title": {
+  "src": "a4f12f40b770",
+  "en": "Auditing several FDs"
+ },
+ "c11-2/12:html": {
+  "src": "17ab36cb9f8a",
+  "en": "<p>Notice that Henrique’s name mismatch shows up twice: as a violation of <code>cliente_email → cliente_nome</code> and of <code>pedido_id → cliente_nome</code> (a derived FD, by transitivity). A single bad edit breaks every FD that goes through that attribute.</p>"
+ },
+ "c11-2/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c11-2/13:title": {
+  "src": "521239796ff1",
+  "en": "count(DISTINCT) ignores NULL"
+ },
+ "c11-2/13/0:html": {
+  "src": "5e243985cf6e",
+  "en": "<p><code>count(DISTINCT uf)</code> does not count <code>NULL</code>. If a determinant appears with <code>uf = 'SP'</code> in one row and <code>uf = NULL</code> in another, the test above says “1 value” and the violation goes unnoticed. When NULL should count as a value, use <code>count(DISTINCT ROW(uf))</code>: a record with a null field is not a NULL for <code>count</code>, and two <code>ROW(NULL)</code> records are considered equal by <code>DISTINCT</code>.</p>"
+ },
+ "c11-2/14:title": {
+  "src": "ce04585e4c80",
+  "en": "NULL hiding a violation"
+ },
+ "c11-2/15:html": {
+  "src": "fbef27199ec4",
+  "en": "<p>The customers without a city have different states (one null, the other <code>SP</code>). If you were testing <code>cliente_cidade → cliente_uf</code>, would the “unknown city” group be a legitimate violation or an artifact? It depends on what NULL means in your domain. In practice, FDs with a null determinant rarely make sense: <code>NULL</code> identifies nothing.</p>"
+ },
+ "c11-2/16:text": {
+  "src": "de6f28827836",
+  "en": "Data doesn’t prove an FD, it only refutes it"
+ },
+ "c11-2/17:html": {
+  "src": "e082fa0c496a",
+  "en": "<p>This is the most important lesson of the section. A query that returns zero violations says the FD <em>holds in this data</em>, not that it is a business rule. An FD is a statement about <strong>every valid state</strong> of the database, including the ones that haven’t happened yet. To see the problem, run a naive “FD discoverer”: for each pair of columns <code>(A, B)</code>, test whether <code>A → B</code> holds in the current data.</p>"
+ },
+ "c11-2/18:title": {
+  "src": "d689637c67f6",
+  "en": "Discovering FDs in the data (and the false ones)"
+ },
+ "c11-2/18:sql": {
+  "src": "f9bbf313013e",
+  "en": "WITH kv AS (   -- each row becomes (column, value) pairs\n  SELECT p.pedido_id, p.sku, e.key AS coluna, e.value AS valor\n  FROM planilhao p, jsonb_each(to_jsonb(p)) e\n),\npor_valor AS ( -- for each value of A, how many distinct values of B\n  SELECT a.coluna AS det, b.coluna AS dep, a.valor, count(DISTINCT b.valor) AS n\n  FROM kv a JOIN kv b ON a.pedido_id = b.pedido_id AND a.sku = b.sku AND a.coluna <> b.coluna\n  GROUP BY a.coluna, b.coluna, a.valor\n),\ndfs AS (       -- A -> B holds if no value of A has more than one B\n  SELECT det, dep FROM por_valor GROUP BY det, dep HAVING max(n) = 1\n)\nSELECT det AS determinante, string_agg(dep, ', ' ORDER BY dep) AS determina\nFROM dfs\nGROUP BY det\nORDER BY det;"
+ },
+ "c11-2/19:html": {
+  "src": "ced19727d7b1",
+  "en": "<p>The declared FDs show up (<code>sku</code> determines name, category, and price; <code>cliente_email</code> determines name, city, and state). But several that are coincidences show up too:</p>"
+ },
+ "c11-2/20:html": {
+  "src": "1464b9784bf6",
+  "en": "<ul>\n  <li><code>data_pedido → pedido_id</code>: in these 60 orders no two fall on the same day. Order 61 ends that.</li>\n  <li><code>produto_nome → sku</code> and <code>cliente_nome → cliente_email</code>: today there are no namesakes. Two “João Silva”s are enough to break them.</li>\n  <li><code>preco_unitario → preco_tabela</code>: the discounts produce sale prices that, by chance, don’t repeat across products.</li>\n</ul>",
+  "allow": "portuguese"
+ },
+ "c11-2/21:html": {
+  "src": "ad38fa19f501",
+  "en": "<p>Also notice what did <em>not</em> show up: <code>cliente_cidade → cliente_uf</code>. The null-city group has two states (<code>jsonb</code> treats <code>null</code> as a value). And even without that row, the FD would be false in Brazil: there are same-named municipalities in different states (there is a Santa Helena in several states, for example). Automatic <em>profiling</em> tools work exactly like this query, and they are good for generating <strong>hypotheses</strong>. Whoever knows the domain decides whether the FD is a rule. And the way to turn that decision into a guarantee is a constraint: <code>PRIMARY KEY</code>, <code>UNIQUE</code>, or a decomposition that makes the FD a key.</p>",
+  "allow": "portuguese"
+ },
+ "c11-2/22:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c11-2/22:question": {
+  "src": "fb3e4bfd0e96",
+  "en": "You ran <code>GROUP BY telefone HAVING count(DISTINCT cliente_id) &gt; 1</code> on a table of 2 million customer records and got zero rows. What can you conclude?"
+ },
+ "c11-2/22:why": {
+  "src": "36f4283c0dc7",
+  "en": "<p>Data only refutes FDs. With 2 million rows the evidence is strong, but phone number is the classic false key: carriers recycle numbers, families share a landline, companies use the same PBX. If the business decides it is a rule, create the <code>UNIQUE</code> constraint, and from then on the database guarantees what used to be coincidence.</p>"
+ },
+ "c11-2/22:options/0": {
+  "src": "6ccd056fc9d0",
+  "en": "That <code>telefone → cliente_id</code> is a business rule and the phone number can become a key."
+ },
+ "c11-2/22:options/1": {
+  "src": "d30c71c7a3b4",
+  "en": "That today no phone number belongs to two customers. Whether that is a rule (and should become <code>UNIQUE</code>) is a domain decision."
+ },
+ "c11-2/22:options/2": {
+  "src": "87f35356a0f2",
+  "en": "Nothing: <code>count(DISTINCT)</code> can’t be used to test dependencies."
+ },
+ "c11-2/22:options/3": {
+  "src": "ac7d842eaec2",
+  "en": "That the table is in 3NF."
+ },
+ "c11-2/23:text": {
+  "src": "60c93be40e42",
+  "en": "Reasoning with FDs: axioms and closure"
+ },
+ "c11-2/24:html": {
+  "src": "ba80a38674d1",
+  "en": "<p>FDs combine. <em>Armstrong’s axioms</em> say how: <strong>reflexivity</strong> (if <code>Y ⊆ X</code>, then <code>X → Y</code>), <strong>augmentation</strong> (if <code>X → Y</code>, then <code>XZ → YZ</code>), and <strong>transitivity</strong> (if <code>X → Y</code> and <code>Y → Z</code>, then <code>X → Z</code>). Union and decomposition derive from them. The practical tool is the <em>closure</em> of a set of attributes, <code>X⁺</code>: everything <code>X</code> determines, directly or indirectly. If <code>X⁺</code> contains every attribute, <code>X</code> is a superkey.</p>"
+ },
+ "c11-2/25:html": {
+  "src": "a17d29b9f8cf",
+  "en": "<p>The closure algorithm is a fixed point: start with <code>X</code>; while there is an FD <code>L → R</code> with <code>L</code> contained in the current set, add <code>R</code>. That is a recursive CTE. The <code>dfs_planilhao</code> table stores the declared FDs as pairs of arrays:</p>"
+ },
+ "c11-2/26:title": {
+  "src": "100d4864d114",
+  "en": "Closure of {pedido_id} with a recursive CTE"
+ },
+ "c11-2/27:html": {
+  "src": "40e3e135b4b3",
+  "en": "<p>At each step, the recursive term picks an applicable FD (<code>lhs &lt;@ attrs</code>, “the left side is contained in the set”) that still adds something (<code>NOT rhs &lt;@ attrs</code>) and produces the enlarged set, sorted so that <code>UNION</code> discards duplicates. When no FD adds anything, the recursion stops. The closure of <code>{pedido_id}</code> has six attributes: by transitivity, <code>pedido_id</code> determines the customer’s name. But it determines nothing about the product, so it is not a superkey. Change the start to <code>ARRAY['pedido_id','sku']</code> and run it again: the closure has all 12 attributes.</p>"
+ },
+ "c11-2/28:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c11-2/28:title": {
+  "src": "ee835f1408b3",
+  "en": "Mismatched list price"
+ },
+ "c11-2/28:task": {
+  "src": "75bf7c7eb4b5",
+  "en": "<p>In <code>planilhao_sujo</code>, find the SKUs that violate <code>sku → preco_tabela</code>. Columns: <code>sku</code> and <code>precos</code> (how many distinct list prices the SKU has).</p>"
+ },
+ "c11-2/28/x0:html": {
+  "src": "2cf715cec947",
+  "en": "<p>Once you find the violation, the next step is deciding which value is right. An <code>array_agg(DISTINCT preco_tabela)</code> shows the options; an <code>array_agg(pedido_id ORDER BY data_pedido)</code> shows when each one appeared. In a big spreadsheet, the usual explanation is that the price changed and only some of the rows were updated: what looks like a violated FD is really a poorly modeled temporal attribute.</p>"
+ },
+ "c11-2/29:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c11-2/29:title": {
+  "src": "7fa9ffc1c789",
+  "en": "Orders with an inconsistent customer"
+ },
+ "c11-2/29:task": {
+  "src": "c19f7cc6b4d8",
+  "en": "<p>In <code>planilhao_sujo</code>, list the orders whose rows disagree on <strong>any</strong> of the customer data (<code>cliente_email</code>, <code>cliente_nome</code>, <code>cliente_cidade</code>, <code>cliente_uf</code>), treating NULL as a value. Columns: <code>pedido_id</code> and <code>versoes</code> (how many distinct combinations of those four fields the order has).</p>"
+ },
+ "c11-2/29:hints/0": {
+  "src": "acf670492f4e",
+  "en": "Test the FD <code>pedido_id → (cliente_email, cliente_nome, cliente_cidade, cliente_uf)</code> with a single <code>count(DISTINCT …)</code>."
+ },
+ "c11-2/29:hints/1": {
+  "src": "3aaba6104ffc",
+  "en": "<code>count(DISTINCT ROW(cliente_email, cliente_nome, cliente_cidade, cliente_uf))</code> compares the four columns together and counts NULL as a value."
+ },
+ "c11-2/29/x0:html": {
+  "src": "5be7310dfa85",
+  "en": "<p>Testing an FD with a composite right side means comparing the whole tuple. Four separate <code>count(DISTINCT col)</code> calls would also find these orders, but the <code>ROW</code> version answers a different and more useful question: how many versions of the customer exist in the order. Orders 1 and 3 show up; order 2 doesn’t, because its mismatch is in the product, not the customer.</p>"
+ },
+ "c11-2/30:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c11-2/30:title": {
+  "src": "4c2bfc73889b",
+  "en": "What determines the state?"
+ },
+ "c11-2/30:task": {
+  "src": "9a8a8fcd310d",
+  "en": "<p>Using the FDs declared in <code>dfs_planilhao</code>, find which attributes, <strong>on their own</strong>, determine <code>cliente_uf</code> (directly or transitively, including the trivial case). Consider the big spreadsheet’s 12 attributes as candidates. Return one column, <code>atributo</code>.</p>"
+ },
+ "c11-2/30:hints/0": {
+  "src": "68d255bd8a69",
+  "en": "Compute the closure of each attribute on its own. The recursive CTE has to carry which attribute each set started from."
+ },
+ "c11-2/30:hints/1": {
+  "src": "1b96508a7d5f",
+  "en": "Anchor: <code>SELECT a AS inicio, ARRAY[a] AS attrs FROM unnest(ARRAY['pedido_id', …]) a</code>. At the end, filter <code>WHERE 'cliente_uf' = ANY(attrs)</code> and use <code>DISTINCT inicio</code>."
+ },
+ "c11-2/30:hints/2": {
+  "src": "09e6b36718af",
+  "en": "The column names can come from the catalog: <code>SELECT attname::text FROM pg_attribute WHERE attrelid = 'planilhao'::regclass AND attnum &gt; 0</code>."
+ },
+ "c11-2/30/x0:html": {
+  "src": "0b09c3a9d726",
+  "en": "<p>The answer is <code>cliente_email</code> (directly), <code>pedido_id</code> (by transitivity), and <code>cliente_uf</code> (trivially). This is the reasoning you do in your head to find transitive dependencies, mechanized. The recursion carries <code>inicio</code> so that closures of different attributes don’t mix. A subtle pitfall: <code>UNION</code> only eliminates duplicates because the array is re-sorted at each step; without the <code>ORDER BY</code> inside <code>ARRAY(...)</code>, equal sets in different orders would be different rows, and the recursion would repeat work (with many FDs, it would blow up).</p>"
+ },
+ "c11-3:title": {
+  "src": "9c6a223e3401",
+  "en": "First normal form: atomicity, arrays, and jsonb"
+ },
+ "c11-3/0:html": {
+  "src": "4348d2e4bb63",
+  "en": "<p>1NF, as Codd formulated it, requires every attribute to have an <em>atomic</em> value: each cell holds one value from the domain, not a list or a structure. It also requires the table to have a key (distinguishable rows) and not to depend on the order of rows or columns. It is the most cited normal form and the most misunderstood, because “atomic” depends on use. Is a date atomic? For almost everything, yes; for someone extracting the month with <code>date_trunc</code>, it has parts. A string is a list of characters. C. J. Date sums it up: atomicity is not a property of the value but of how you use it. If the database needs to see the parts (filter, join, guarantee each one’s uniqueness), the parts should be values.</p>"
+ },
+ "c11-3/1:html": {
+  "src": "e339e01cdb2c",
+  "en": "<p>The violations that cause real damage come in two forms:</p>"
+ },
+ "c11-3/2:html": {
+  "src": "bdca9b9adaec",
+  "en": "<ul>\n  <li><strong>A list encoded in a string</strong>: <code>'(11) 98888-0001, (11) 3333-0001'</code>. The database sees one text; you see two phone numbers.</li>\n  <li><strong>Repeating groups in columns</strong>: <code>telefone1</code>, <code>telefone2</code>, <code>telefone3</code>. Technically each cell is atomic, but the same attribute appears in several columns (the antipatterns chapter comes back to this).</li>\n</ul>"
+ },
+ "c11-3/3:title": {
+  "src": "70c0e7029745",
+  "en": "Phone numbers as text"
+ },
+ "c11-3/4:html": {
+  "src": "76336dd0ee9d",
+  "en": "<p>Notice the typical mess: different separators (comma, semicolon, with and without a space), an empty string for one customer and NULL for another (do they mean the same thing?), and a duplicated number for Felipe. Now try to answer “whose phone number is (31) 3222-0003?”:</p>"
+ },
+ "c11-3/5:title": {
+  "src": "d6549c05159c",
+  "en": "Searching for one element of the list"
+ },
+ "c11-3/5:sql": {
+  "src": "848f6780d825",
+  "en": "-- Works by luck: LIKE with a wildcard on both sides, no B-tree index possible\nSELECT cliente_id, nome FROM contatos_csv WHERE telefones LIKE '%(31) 3222-0003%';\n\n-- Breaks on substrings: searching for the landline '9999-0003' finds Carla, who doesn't have that number\n-- (she has the cell phone '(31) 99999-0003', which CONTAINS the string)\nSELECT cliente_id, nome FROM contatos_csv WHERE telefones LIKE '%9999-0003%';"
+ },
+ "c11-3/6:html": {
+  "src": "f9a55793cc51",
+  "en": "<p>The first query gets it right, but only because the format is consistent. The second shows the structural problem: <code>LIKE</code> searches for substrings, not elements, and one number can be contained in another. To treat the list as a list, you have to split it into rows, and every query has to repeat that parsing:</p>"
+ },
+ "c11-3/7:title": {
+  "src": "b2e324b89a1e",
+  "en": "Splitting the string into rows"
+ },
+ "c11-3/8:html": {
+  "src": "028f56c19507",
+  "en": "<p><code>regexp_split_to_table</code> turns a string into a set of rows, and <code>WITH ORDINALITY</code> numbers each piece. Notice that Diego (empty string) produces an empty piece that the <code>WHERE</code> discards, and Elisa (NULL) produces no row at all: <code>regexp_split_to_table(NULL, …)</code> returns zero rows, and the <code>CROSS JOIN LATERAL</code> drops the customer. Use <code>LEFT JOIN LATERAL … ON true</code> if you want to keep customers with no phone. The normalized version stores the result of this query in a table, with a key:</p>"
+ },
+ "c11-3/9:title": {
+  "src": "a8121acadc10",
+  "en": "The 1NF version"
+ },
+ "c11-3/9:sql": {
+  "src": "5ebb0dfb3a63",
+  "en": "CREATE TABLE telefones_1fn (\n  cliente_id int  NOT NULL REFERENCES contatos_csv (cliente_id),\n  telefone   text NOT NULL CHECK (telefone ~ '^\\(\\d{2}\\) \\d{4,5}-\\d{4}$'),\n  PRIMARY KEY (cliente_id, telefone)\n);\nINSERT INTO telefones_1fn\nSELECT DISTINCT c.cliente_id, t\nFROM contatos_csv c, regexp_split_to_table(c.telefones, '\\s*[,;]\\s*') AS t\nWHERE t <> '';\n\nSELECT * FROM telefones_1fn WHERE telefone = '(31) 3222-0003';   -- equality, uses an index\nSELECT cliente_id, count(*) AS telefones FROM telefones_1fn GROUP BY cliente_id ORDER BY cliente_id;"
+ },
+ "c11-3/10:html": {
+  "src": "40706d800ecb",
+  "en": "<p>Now the database guarantees what the string didn’t: a duplicate phone for the same customer is an error (PK), an invalid format is an error (<code>CHECK</code>), and a nonexistent customer is an error (FK). The search is by equality and uses the PK’s index… almost: the PK starts with <code>cliente_id</code>, so “whose phone is this” calls for an index on <code>(telefone)</code>. That is the next modeling decision, and it only exists because the phone number became a real value.</p>"
+ },
+ "c11-3/11:text": {
+  "src": "cf3a3c600ea2",
+  "en": "What about arrays and jsonb?"
+ },
+ "c11-3/12:html": {
+  "src": "80faf3622e84",
+  "en": "<p>PostgreSQL has first-class composite types: <code>text[]</code>, <code>jsonb</code>, ranges, <code>hstore</code>. Does a <code>tags text[]</code> column violate 1NF? By the letter of Codd, yes. By the modern view (the SQL:1999 standard incorporated arrays, and Date accepts relation-valued values), not necessarily: an array is a value of its type, and PostgreSQL offers operators (<code>@&gt;</code>, <code>&amp;&amp;</code>, <code>= ANY</code>) and GIN indexes that treat elements as elements. The useful question is not “is it 1NF?” but “what do I lose?”. The <code>produtos</code> table in the public schema uses both:</p>"
+ },
+ "c11-3/13:title": {
+  "src": "bc1b37e46cb2",
+  "en": "Arrays: what works well"
+ },
+ "c11-3/13:sql": {
+  "src": "2794ea59f0f3",
+  "en": "-- contains: indexable with GIN\nSELECT id, nome, tags FROM produtos WHERE tags @> '{premium,trabalho}' ORDER BY id;\n\n-- count per element: unnest turns the array into rows\nSELECT tag, count(*) AS produtos\nFROM produtos, unnest(tags) AS tag\nWHERE ativo\nGROUP BY tag\nORDER BY produtos DESC, tag\nLIMIT 6;"
+ },
+ "c11-3/14:title": {
+  "src": "a31bde44f4d4",
+  "en": "Arrays: what you lose"
+ },
+ "c11-3/14:sql": {
+  "src": "f7c21ee567b0",
+  "en": "-- 1. Renaming a tag is an UPDATE on every row that contains it (and rewrites each whole row)\nUPDATE produtos SET tags = array_replace(tags, 'acessorio', 'acessório')\nWHERE tags @> '{acessorio}';\n\n-- 2. No FK per element: a typo becomes a new tag, without complaint\nUPDATE produtos SET tags = tags || '{premiun}' WHERE id = 1;\n\nSELECT DISTINCT unnest(tags) AS tag FROM produtos ORDER BY 1;"
+ },
+ "c11-3/15:html": {
+  "src": "e432f9120b88",
+  "en": "<p>The first <code>UPDATE</code> rewrote every product with that tag (under PostgreSQL’s MVCC, each one becomes a new row version). The second inserted <code>premiun</code>, with a typo, and nothing stopped it. With a <code>tags</code> table and a <code>produto_tags</code> junction table, renaming would be a one-row <code>UPDATE</code> and the FK would reject the nonexistent tag. You also can’t hang attributes on the association (who tagged it, when).</p>"
+ },
+ "c11-3/16:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c11-3/16:title": {
+  "src": "6a0b4a4c8a90",
+  "en": "There is no FK for array elements"
+ },
+ "c11-3/16/0:html": {
+  "src": "1de50431096a",
+  "en": "<p>There was a proposal for “foreign key arrays” in PostgreSQL (<code>FOREIGN KEY (EACH ELEMENT OF tags)</code>) that was discussed for years and never made it in. If each element must exist in another table, the option is a junction table, or a trigger that validates the array (which doesn’t protect against deletes in the referenced table without another trigger on that side).</p>"
+ },
+ "c11-3/17:html": {
+  "src": "f3e81cd94981",
+  "en": "<p>A practical rule of thumb for arrays and <code>jsonb</code>:</p>"
+ },
+ "c11-3/18:head/0": {
+  "src": "6b52403717b5",
+  "en": "Use array / jsonb when…"
+ },
+ "c11-3/18:head/1": {
+  "src": "99cf11143702",
+  "en": "Use a child table when…"
+ },
+ "c11-3/18:rows/0/0": {
+  "src": "5fa38912f223",
+  "en": "the value is read and written whole, together with the row"
+ },
+ "c11-3/18:rows/0/1": {
+  "src": "50f69c8b31bb",
+  "en": "elements are queried, changed, or removed individually"
+ },
+ "c11-3/18:rows/1/0": {
+  "src": "4e0e6311c8bb",
+  "en": "the elements have no identity or attributes of their own"
+ },
+ "c11-3/18:rows/1/1": {
+  "src": "163002e8be1c",
+  "en": "each element has attributes (who, when, order, status)"
+ },
+ "c11-3/18:rows/2/0": {
+  "src": "974e2bbd7c10",
+  "en": "there is no per-element referential integrity"
+ },
+ "c11-3/18:rows/2/1": {
+  "src": "f1299bc43a9c",
+  "en": "each element must exist in another table (FK)"
+ },
+ "c11-3/18:rows/3/0": {
+  "src": "104858341cb0",
+  "en": "the list is small and bounded"
+ },
+ "c11-3/18:rows/3/1": {
+  "src": "119b70a53b15",
+  "en": "the list grows without bound (huge rows, TOAST, rewritten on every change)"
+ },
+ "c11-3/18:rows/4/0": {
+  "src": "c262beba005f",
+  "en": "sparse, heterogeneous attributes (a product’s <code>atributos jsonb</code>)"
+ },
+ "c11-3/18:rows/4/1": {
+  "src": "fa292fd157b3",
+  "en": "the same field is filtered, aggregated, and joined in every query"
+ },
+ "c11-3/19:title": {
+  "src": "6b1034fe1a29",
+  "en": "jsonb: flexible, but with no guaranteed type"
+ },
+ "c11-3/20:html": {
+  "src": "68d52660aa93",
+  "en": "<p>It works because every <code>ram_gb</code> was stored as a number. Nothing guarantees that: a <code>{\"ram_gb\": \"16GB\"}</code> tomorrow makes the <code>::int</code> cast fail for the whole query. If a <code>jsonb</code> field is queried like this all the time, either promote it to a column or protect it with a <code>CHECK (jsonb_typeof(atributos-&gt;'ram_gb') IN ('number') OR NOT atributos ? 'ram_gb')</code>. The modeling patterns chapter compares EAV, <code>jsonb</code>, and columns in detail.</p>"
+ },
+ "c11-3/21:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c11-3/21:title": {
+  "src": "d0d774f64d6c",
+  "en": "Normalize the phone numbers"
+ },
+ "c11-3/21:task": {
+  "src": "6001c5c3f194",
+  "en": "<p>Create the <code>telefones</code> table with the columns <code>cliente_id int</code> (FK to <code>contatos_csv</code>) and <code>telefone text</code>, primary key <code>(cliente_id, telefone)</code>, and populate it from <code>contatos_csv.telefones</code>. The separators can be commas or semicolons, with or without spaces around them. Ignore empty pieces and phone numbers repeated for the same customer.</p>"
+ },
+ "c11-3/21:hints/0": {
+  "src": "8d51508ed4ef",
+  "en": "<code>regexp_split_to_table(telefones, '\\s*[,;]\\s*')</code> splits the string into rows, already without the spaces around the separators."
+ },
+ "c11-3/21:hints/1": {
+  "src": "14d61a689602",
+  "en": "A phone number repeated for the same customer would violate the PK: use <code>SELECT DISTINCT</code> in the <code>INSERT</code>."
+ },
+ "c11-3/21/x0:html": {
+  "src": "aacc2c251c5b",
+  "en": "<p>Felipe’s case is the reason for the <code>DISTINCT</code>: without it, the <code>INSERT</code> fails with <code>23505</code>. That is the normalized schema at work: the duplicate existed silently inside the string and now it can’t exist. If you used <code>string_to_table(telefones, ',')</code> with <code>trim</code>, Carla’s semicolon-separated numbers stayed stuck together; it pays to test the parsing with a <code>SELECT</code> before the <code>INSERT</code>.</p>"
+ },
+ "c11-3/22:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c11-3/22:title": {
+  "src": "4faf053f6bb9",
+  "en": "Tag pairs"
+ },
+ "c11-3/22:task": {
+  "src": "edca07b3dce4",
+  "en": "<p>In the <code>produtos</code> table, which pairs of tags appear together in at least 2 products? Columns: <code>tag_a</code>, <code>tag_b</code> (with <code>tag_a &lt; tag_b</code>), and <code>produtos</code> (how many products have both).</p>"
+ },
+ "c11-3/22:hints/0": {
+  "src": "4d049ffc6b6a",
+  "en": "Do <code>unnest(tags)</code> twice for the same product and keep only the pairs with <code>a &lt; b</code>."
+ },
+ "c11-3/22/x0:html": {
+  "src": "e36605ae6da2",
+  "en": "<p>Two <code>unnest</code> calls in the <code>FROM</code> for the same product produce the Cartesian product of its tags; <code>a &lt; b</code> discards reversed and repeated pairs. It works well for small arrays. With a <code>produto_tags(produto_id, tag)</code> junction table the query would be an ordinary self-join, with indexes on <code>(tag, produto_id)</code> helping as the volume grows.</p>"
+ },
+ "c11-4:title": {
+  "src": "8d99634889f9",
+  "en": "2NF and 3NF: partial and transitive dependencies"
+ },
+ "c11-4/0:text": {
+  "src": "9a417765878e",
+  "en": "Second normal form"
+ },
+ "c11-4/1:html": {
+  "src": "8fea7558f9e4",
+  "en": "<p>A table is in 2NF if it is in 1NF and no non-prime attribute depends on <strong>part</strong> of a candidate key. 2NF only has something to say about tables with a composite key: if every candidate key has a single column, there is no “part of the key.”</p>"
+ },
+ "c11-4/2:html": {
+  "src": "2efd4be60fa6",
+  "en": "<p>In the big spreadsheet, the key is <code>(pedido_id, sku)</code>. Look at the diagram in the previous section: <code>data_pedido</code> and <code>cliente_email</code> depend only on <code>pedido_id</code>; <code>produto_nome</code>, <code>categoria</code>, and <code>preco_tabela</code> depend only on <code>sku</code>. Only <code>quantidade</code> and <code>preco_unitario</code> need the whole key. You can see the difference in the data:</p>"
+ },
+ "c11-4/3:title": {
+  "src": "a7658cc175e7",
+  "en": "Partial versus full"
+ },
+ "c11-4/3:sql": {
+  "src": "4afba4a84dc0",
+  "en": "-- data_pedido depends only on pedido_id: no order has two dates\nSELECT 'pedido_id -> data_pedido' AS teste, count(*) AS violacoes\nFROM (SELECT pedido_id FROM planilhao GROUP BY pedido_id HAVING count(DISTINCT data_pedido) > 1) v\nUNION ALL\n-- quantidade does NOT depend only on pedido_id: items in the same order have different quantities\nSELECT 'pedido_id -> quantidade', count(*)\nFROM (SELECT pedido_id FROM planilhao GROUP BY pedido_id HAVING count(DISTINCT quantidade) > 1) v\nUNION ALL\n-- nor only on sku: the same product is sold in different quantities\nSELECT 'sku -> quantidade', count(*)\nFROM (SELECT sku FROM planilhao GROUP BY sku HAVING count(DISTINCT quantidade) > 1) v;"
+ },
+ "c11-4/4:html": {
+  "src": "b96ab35b6cc7",
+  "en": "<p>The 2NF fix is to move each group of partially dependent attributes into a table whose key is exactly the part they depend on. The big spreadsheet becomes three tables: one per order, one per product, and one per item with what’s left.</p>"
+ },
+ "c11-4/5:title": {
+  "src": "c9e5de7c64cd",
+  "en": "A preview of the orders table (2NF)"
+ },
+ "c11-4/6:html": {
+  "src": "c68f60f4e1cf",
+  "en": "<p>Each order became one row. But look at Henrique’s name: it is still repeated, once per order. The orders table is in 2NF (the key is a single column, so no partial dependency is possible) and it still has redundancy. That is where 3NF comes in.</p>"
+ },
+ "c11-4/7:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c11-4/7:title": {
+  "src": "9a755beafdce",
+  "en": "A surrogate key normalizes nothing"
+ },
+ "c11-4/7/0:html": {
+  "src": "34adda8b7991",
+  "en": "<p>A common shortcut: “the big spreadsheet has a composite key? Add an <code>id bigint GENERATED ALWAYS AS IDENTITY</code> and you’re done, single-column key, 2NF guaranteed.” Wrong. The normal forms are defined over <strong>all</strong> candidate keys, and <code>(pedido_id, sku)</code> is still one (if it isn’t, you just allowed the same product twice in the same order, which is worse). The partial dependency is still there, and so are the anomalies. A surrogate key is an identification decision (see the modeling patterns chapter); it doesn’t change which facts depend on which.</p>"
+ },
+ "c11-4/8:text": {
+  "src": "6b26f54e1f78",
+  "en": "Third normal form"
+ },
+ "c11-4/9:html": {
+  "src": "063aec37e85b",
+  "en": "<p>3NF forbids <em>transitive dependencies</em>: a non-prime attribute cannot depend on the key through another non-key attribute. In the orders table above, <code>pedido_id → cliente_email</code> and <code>cliente_email → cliente_nome</code>; so <code>cliente_nome</code> depends on the key transitively. The customer’s name is a fact about the customer, not about the order.</p>"
+ },
+ "c11-4/10:html": {
+  "src": "3a236b90d720",
+  "en": "<p>The precise definition (Zaniolo’s), which is the one you use for testing: a table is in 3NF if, for every non-trivial FD <code>X → A</code>, <strong>either</strong> <code>X</code> is a superkey <strong>or</strong> <code>A</code> is a prime attribute. In the orders table, <code>cliente_email → cliente_nome</code> fails both conditions: <code>cliente_email</code> is not a superkey (a customer has several orders) and <code>cliente_nome</code> is not part of any key.</p>"
+ },
+ "c11-4/11:html": {
+  "src": "5526bd85edb7",
+  "en": "<p>The fix is the same as for 2NF: move the dependent group into a table whose key is the determinant. <code>clientes(email, nome, cidade, uf)</code> and <code>pedidos(pedido_id, data_pedido, cliente_email)</code>, with an FK from one to the other. The setup already created this normalized version, with the <code>_n</code> suffix:</p>"
+ },
+ "c11-4/12:title": {
+  "src": "efc1b92990b3",
+  "en": "The normalized schema"
+ },
+ "c11-4/13:html": {
+  "src": "787bab095365",
+  "en": "<p>Reread the anomalies from the first section against this schema. Correcting Henrique’s name is a one-row <code>UPDATE</code> on <code>clientes_n</code>, and there is no second copy to diverge. A new product is an <code>INSERT</code> into <code>produtos_n</code>, with no fake order. Deleting Karina’s only order doesn’t delete Karina. And the declared FDs became keys: <code>cliente_email → nome</code> is the PK of <code>clientes_n</code>, and the database now guarantees it.</p>"
+ },
+ "c11-4/14:title": {
+  "src": "b216a6a5a5ab",
+  "en": "The update anomaly has nowhere to happen"
+ },
+ "c11-4/15:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c11-4/15:title": {
+  "src": "e2f271d8ea2f",
+  "en": "Kent’s summary"
+ },
+ "c11-4/15/0:html": {
+  "src": "00f33f545ed5",
+  "en": "<p>William Kent summed up 2NF and 3NF in a sentence that became famous: every non-key attribute must provide a fact about “the key, the whole key, and nothing but the key.” “The key” is 1NF (there is a key), “the whole key” is 2NF (no partial dependency), “nothing but the key” is 3NF (no transitive dependency).</p>"
+ },
+ "c11-4/16:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c11-4/16:title": {
+  "src": "2583f32f7225",
+  "en": "Classify the attributes"
+ },
+ "c11-4/16:task": {
+  "src": "e4571592de0e",
+  "en": "<p>For each non-key attribute of <code>planilhao</code>, say whether it depends on the whole key, on part of it (which part), or transitively (through which attribute). Then say which table of the normalized schema it ended up in.</p>"
+ },
+ "c11-4/16/x0:html": {
+  "src": "fd8fc79f044f",
+  "en": "<p>Notice that the customer attributes violate both forms: they depend on part of the key (<code>pedido_id</code>) <em>and</em> transitively. That is why normalizing the big spreadsheet “jumps” straight to four tables. A question worth asking: should <code>categoria</code> have its own table? Only if a category has attributes (description, parent category, margin). As long as it is just a name, <code>produtos_n.categoria</code> is already in 3NF; a categories table with an FK would add integrity (no typos in the name), which is a legitimate but different reason.</p>"
+ },
+ "c11-4/17:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c11-4/17:title": {
+  "src": "478c15ac60da",
+  "en": "Extract the products"
+ },
+ "c11-4/17:task": {
+  "src": "a29086dcb1af",
+  "en": "<p>Create the <code>produtos_2fn</code> table with <code>sku text PRIMARY KEY</code>, <code>nome text NOT NULL</code>, <code>categoria text NOT NULL</code>, and <code>preco_tabela numeric(10,2) NOT NULL</code>, and populate it from <code>planilhao</code> (the clean one) with <code>INSERT … SELECT DISTINCT</code>.</p>"
+ },
+ "c11-4/17:hints/0": {
+  "src": "9b1bf884c71d",
+  "en": "The attributes that depend only on <code>sku</code> are <code>produto_nome</code>, <code>categoria</code>, and <code>preco_tabela</code>."
+ },
+ "c11-4/17/x0:html": {
+  "src": "4733bf637bf3",
+  "en": "<p><code>SELECT DISTINCT</code> over the dependent attributes produces one row per SKU <em>only because the FD holds</em>. If a SKU had two prices, <code>DISTINCT</code> would produce two rows with the same SKU and the PK would reject the <code>INSERT</code>. The PK is the test of the FD: the next exercise triggers exactly that.</p>"
+ },
+ "c11-4/18:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c11-4/18:title": {
+  "src": "f24a3578bd23",
+  "en": "The PK as a test of the dependency"
+ },
+ "c11-4/18:task": {
+  "src": "7ebac869601d",
+  "en": "<p>Repeat the product extraction, this time from <code>planilhao_sujo</code>, into a table with <code>sku</code> as the PK. The goal is to watch the load fail with <code>23505</code> (duplicate key) because of the violation of <code>sku → preco_tabela</code>.</p>"
+ },
+ "c11-4/18:hints/0": {
+  "src": "d9d5206bde44",
+  "en": "Same <code>CREATE TABLE</code> as the previous exercise; change the source of the <code>INSERT … SELECT DISTINCT</code>."
+ },
+ "c11-4/18/x0:html": {
+  "src": "45b180c2aa86",
+  "en": "<p>The error message names the conflicting SKU (<code>Key (sku)=(SKU-004) already exists</code>), which is already a diagnosis. In a real migration you have three ways out: fix the data first (deciding which value wins), load with an explicit rule (<code>DISTINCT ON (sku) … ORDER BY sku, data_pedido DESC</code>, “the most recent wins,” which we’ll see in section 7), or discover that the FD is not a rule (the price changes over time) and model the attribute as temporal.</p>"
+ },
+ "c11-5:title": {
+  "src": "a268d275bff8",
+  "en": "Lossless decomposition and dependency preservation"
+ },
+ "c11-5/0:html": {
+  "src": "98a5ae544c4d",
+  "en": "<p>Normalizing is decomposing: replacing a table with projections of it (subsets of columns), so that the join of the projections rebuilds the original. Two properties separate a good decomposition from a bad one:</p>"
+ },
+ "c11-5/1:html": {
+  "src": "641349269bf4",
+  "en": "<ul>\n  <li><strong>Lossless (lossless join)</strong>: the join of the parts returns exactly the original rows, not one more, not one less.</li>\n  <li><strong>Dependency preservation</strong>: every FD of the original table can be enforced by looking at each part in isolation (with a key or <code>UNIQUE</code>), without needing a join.</li>\n</ul>"
+ },
+ "c11-5/2:text": {
+  "src": "53ce2302af1f",
+  "en": "How a decomposition loses information"
+ },
+ "c11-5/3:html": {
+  "src": "866b49e053e6",
+  "en": "<p>The name is misleading: a “lossy” decomposition usually produces <em>extra</em> rows, the so-called spurious tuples. The information lost is knowing which combinations were true. Decompose the order and customer data by city, instead of by email:</p>"
+ },
+ "c11-5/4:label": {
+  "src": "edffc66722f0",
+  "en": "A join on an attribute that is not a key produces spurious tuples"
+ },
+ "c11-5/4:caption": {
+  "src": "a8b9c0a9475a",
+  "en": "Two true rows become four. The red ones are spurious tuples: the join asserts facts that never existed."
+ },
+ "c11-5/4:svg/0": {
+  "src": "18d5a49710f0",
+  "en": "R1 (order, city)"
+ },
+ "c11-5/4:svg/1": {
+  "src": "eaf1bfca9c3e",
+  "en": "order 10 · São Paulo",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/2": {
+  "src": "2597334110b1",
+  "en": "order 20 · São Paulo",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/3": {
+  "src": "34761258f189",
+  "en": "R2 (city, customer)"
+ },
+ "c11-5/4:svg/4": {
+  "src": "552697565e57",
+  "en": "São Paulo · Ana",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/5": {
+  "src": "bd96568b0c01",
+  "en": "São Paulo · Diego",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/6": {
+  "src": "f83db8a25382",
+  "en": "join on city"
+ },
+ "c11-5/4:svg/7": {
+  "src": "0349f4a8f519",
+  "en": "R1 ⋈ R2"
+ },
+ "c11-5/4:svg/8": {
+  "src": "e8d1ee578f0d",
+  "en": "order 10 · São Paulo · Ana",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/9": {
+  "src": "5fcf6f7d0db3",
+  "en": "order 10 · São Paulo · Diego",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/10": {
+  "src": "3e781b7022d2",
+  "en": "order 20 · São Paulo · Ana",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/11": {
+  "src": "9d9b733d0d78",
+  "en": "order 20 · São Paulo · Diego",
+  "allow": "portuguese"
+ },
+ "c11-5/4:svg/12": {
+  "src": "fd7eb24a8007",
+  "en": "City is not a key of either part: the join doesn’t know which customer placed which order and returns every combination."
+ },
+ "c11-5/5:title": {
+  "src": "0923d1e532e3",
+  "en": "Decomposing by city: spurious tuples and lost rows"
+ },
+ "c11-5/6:html": {
+  "src": "e94ff0eaeadf",
+  "en": "<p>Two failures at once. The spurious rows come from cities with more than one customer: each São Paulo order was associated with every São Paulo customer. And there are lost rows: orders from customers with a <code>NULL</code> city disappear, because <code>NULL = NULL</code> is not true and the join doesn’t match them. (Notice the use of <code>TABLE nome</code>, the short form of <code>SELECT * FROM nome</code>.)</p>",
+  "allow": "portuguese"
+ },
+ "c11-5/7:text": {
+  "src": "41e73013fe35",
+  "en": "Heath’s theorem"
+ },
+ "c11-5/8:html": {
+  "src": "f85dc950e27d",
+  "en": "<p>There is a simple criterion for whether a two-part decomposition is lossless: <strong>the attributes in common must be a superkey of at least one of the parts</strong>. Formally, decomposing <code>R</code> into <code>R1</code> and <code>R2</code> is lossless if <code>R1 ∩ R2 → R1</code> or <code>R1 ∩ R2 → R2</code>. In the decomposition by city, the common attribute is <code>cliente_cidade</code>, which is not a key of anything. Decomposing by <code>cliente_email</code>, which is the key of the customers part, the decomposition is lossless:</p>"
+ },
+ "c11-5/9:title": {
+  "src": "907c4138b60e",
+  "en": "Decomposing by email: the join rebuilds everything"
+ },
+ "c11-5/10:html": {
+  "src": "41e2c42077e1",
+  "en": "<p>In practice, you apply Heath without thinking: every decomposition done by “extracting the determinant of an FD into a table where it is the PK, and leaving an FK in its place” is lossless, because the common attribute (the FK) is the key of the extracted table. The join on the FK matches each row with exactly one row on the other side.</p>"
+ },
+ "c11-5/11:text": {
+  "src": "a04b1bb64607",
+  "en": "Verifying with EXCEPT"
+ },
+ "c11-5/12:html": {
+  "src": "b7bb727fe7fe",
+  "en": "<p>To prove that a materialized decomposition is lossless, rebuild the original with joins and compare in both directions. Use <code>EXCEPT ALL</code>, which respects multiplicity: <code>EXCEPT</code> alone eliminates duplicates and would not notice a join that returns each row twice.</p>"
+ },
+ "c11-5/13:title": {
+  "src": "e4c25bc6f42a",
+  "en": "Proof of lossless decomposition (4 tables)"
+ },
+ "c11-5/14:html": {
+  "src": "a64eb442d720",
+  "en": "<p>Zero in both directions and the same number of rows: the decomposition is exact. Notice a detail that makes this check reliable: set operations (<code>UNION</code>, <code>EXCEPT</code>, <code>INTERSECT</code>) compare rows with <code>IS NOT DISTINCT FROM</code> semantics, that is, <strong>two NULLs are equal</strong>. Úrsula’s null city matches Úrsula’s null city. If you did the same check with a <code>JOIN … ON a.cidade = b.cidade</code>, those rows would show up as different.</p>",
+  "allow": "portuguese"
+ },
+ "c11-5/15:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c11-5/15:title": {
+  "src": "166b69204074",
+  "en": "More than two tables"
+ },
+ "c11-5/15/0:html": {
+  "src": "dc8e18f30659",
+  "en": "<p>Heath applies to binary decompositions. To decompose into several parts at once, apply it in sequence (each lossless binary step keeps the whole lossless), or use the <em>chase</em>, a tableau algorithm that decides whether a set of projections is lossless given a set of FDs. In day-to-day practice, the empirical check with <code>EXCEPT ALL</code> is what you run in a migration, and the rule “every join goes through a key” is what you apply in the design.</p>"
+ },
+ "c11-5/16:text": {
+  "src": "4f551109723f",
+  "en": "Dependency preservation"
+ },
+ "c11-5/17:html": {
+  "src": "c993f6f8659f",
+  "en": "<p>A decomposition can be lossless and still lose the ability to <em>enforce</em> a rule. A decomposition preserves dependencies if each original FD can be checked within a single resulting table. In our normalized schema, every declared FD was preserved: <code>cliente_email → nome, cidade, uf</code> is the PK of <code>clientes_n</code>; <code>sku → …</code> is the PK of <code>produtos_n</code>; <code>pedido_id → data_pedido, cliente_email</code> is the PK of <code>pedidos_n</code>; <code>(pedido_id, sku) → quantidade, preco_unitario</code> is the PK of <code>itens_n</code>. Each rule is a local constraint, cheap and impossible to violate.</p>"
+ },
+ "c11-5/18:html": {
+  "src": "df224cda653d",
+  "en": "<p>When an FD gets “spread” across two tables, enforcing it requires looking at the join on every write: a trigger, or a clever exclusion constraint, or application discipline. The next section shows the classic case where this happens, and a PostgreSQL trick to avoid it.</p>"
+ },
+ "c11-5/19:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c11-5/19:title": {
+  "src": "4dedefbd1971",
+  "en": "Decomposing by category"
+ },
+ "c11-5/19:task": {
+  "src": "fe2fb93449e3",
+  "en": "<p>A colleague proposed decomposing the big spreadsheet into <code>R1(pedido_id, sku, quantidade, preco_unitario, categoria)</code> and <code>R2(categoria, produto_nome, preco_tabela)</code>. Compute how many rows the join <code>R1 ⋈ R2</code> (on <code>categoria</code>) produces and how many of them are spurious, comparing with the same columns of the big spreadsheet. One row, two columns: <code>reconstruidas</code> and <code>espurias</code>.</p>"
+ },
+ "c11-5/19:hints/0": {
+  "src": "28b6ffd7be94",
+  "en": "Build <code>R1</code> and <code>R2</code> with <code>SELECT DISTINCT</code> in CTEs and join them on <code>categoria</code>."
+ },
+ "c11-5/19:hints/1": {
+  "src": "9a6452831ef3",
+  "en": "Spurious: <code>SELECT … FROM juncao EXCEPT ALL SELECT … FROM planilhao</code>, with the columns in the same order on both sides."
+ },
+ "c11-5/19/x0:html": {
+  "src": "f14bf603f056",
+  "en": "<p>The common attribute, <code>categoria</code>, is not a key of <code>R2</code> (a category has several products), so Heath doesn’t apply, and each item is combined with every product in its category. Periféricos, with 5 products, multiplies each item by 5. The design mistake was leaving <code>sku</code> out of <code>R2</code>: with <code>R2(sku, produto_nome, categoria, preco_tabela)</code> and the join on <code>sku</code>, the decomposition is lossless.</p>",
+  "allow": "portuguese"
+ },
+ "c11-5/20:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c11-5/20:title": {
+  "src": "d1e18145fcf3",
+  "en": "What the normalized schema doesn’t reproduce"
+ },
+ "c11-5/20:task": {
+  "src": "e248a6f8a9f4",
+  "en": "<p>The <code>_n</code> tables were loaded from the clean <code>planilhao</code>. Which rows of <code>planilhao_sujo</code> does the join of those tables <strong>not</strong> reproduce? Return <code>pedido_id</code> and <code>sku</code> for those rows.</p>"
+ },
+ "c11-5/20:hints/0": {
+  "src": "b284c9de1f08",
+  "en": "Rebuild the 12 columns with the join of <code>itens_n</code>, <code>pedidos_n</code>, <code>clientes_n</code>, and <code>produtos_n</code>, in the big spreadsheet’s column order."
+ },
+ "c11-5/20/x0:html": {
+  "src": "5c6f8b7397f0",
+  "en": "<p>The three edited rows show up. The normalized schema simply can’t represent those rows: there is no place for “Henrique’s name is Alvez only on item SKU-019 of order 1.” That is normalization in one sentence: inconsistent states stop being representable. <code>EXCEPT ALL</code> requires the same number and types of columns in the same order; names don’t matter (the first operand’s win).</p>"
+ },
+ "c11-6:title": {
+  "src": "39c0e899b196",
+  "en": "BCNF and 4NF: when 3NF isn’t enough"
+ },
+ "c11-6/0:text": {
+  "src": "9dd434362d35",
+  "en": "Boyce-Codd normal form"
+ },
+ "c11-6/1:html": {
+  "src": "dd999dd1cf6a",
+  "en": "<p>BCNF removes the exception in 3NF. Recall Zaniolo’s definition: in 3NF, every non-trivial FD <code>X → A</code> has <code>X</code> a superkey <strong>or</strong> <code>A</code> prime. BCNF requires only the first condition: <strong>every determinant is a superkey</strong>. The difference shows up when there are overlapping composite candidate keys. The classic case is in the <code>suporte</code> table:</p>"
+ },
+ "c11-6/2:title": {
+  "src": "dd385e88cee1",
+  "en": "Customers, areas, and analysts"
+ },
+ "c11-6/3:html": {
+  "src": "476fb99632e9",
+  "en": "<p>The business rules: each customer has one analyst per area (<code>cliente, area → analista</code>), and each analyst serves a single area (<code>analista → area</code>). The candidate keys are <code>(cliente, area)</code> and <code>(cliente, analista)</code>: knowing customer and analyst, the area is determined. All three attributes are prime. So the table is in 3NF (the FD <code>analista → area</code> has a prime right side) and not in BCNF (<code>analista</code> is not a superkey). And it has anomalies:</p>"
+ },
+ "c11-6/4:title": {
+  "src": "50079431c35d",
+  "en": "Anomalies in 3NF"
+ },
+ "c11-6/4:sql": {
+  "src": "3fa05d9d3e68",
+  "en": "-- Update: Igor's area was renamed to infraestrutura. There are two rows,\n-- and the UPDATE that came from the \"edit Ana's support assignment\" screen changes only one.\nUPDATE suporte SET area = 'infraestrutura' WHERE analista = 'Igor' AND cliente = 'Ana';\n\n-- Contradictory insert: Luana is in software, but the database accepts her in hardware.\nINSERT INTO suporte VALUES ('Elisa', 'hardware', 'Luana');\n\n-- The analista -> area rule is now violated twice\nSELECT analista, array_agg(DISTINCT area) AS areas\nFROM suporte\nGROUP BY analista\nHAVING count(DISTINCT area) > 1;"
+ },
+ "c11-6/5:html": {
+  "src": "828c4bdeb1ce",
+  "en": "<p>The first <code>UPDATE</code> changed only Ana’s row, and Igor is now listed in two areas. Elisa’s insert put Luana in hardware. No constraint complained, because the only rule the table enforces is the PK <code>(cliente, area)</code>, and the FD <code>analista → area</code> is not a key of anything. The BCNF decomposition moves the problematic determinant into its own table:</p>"
+ },
+ "c11-6/6:title": {
+  "src": "be9b607ba639",
+  "en": "BCNF decomposition (and the dependency that gets lost)"
+ },
+ "c11-6/6:sql": {
+  "src": "539fd05a5480",
+  "en": "CREATE TABLE analistas_bcnf (analista text PRIMARY KEY, area text NOT NULL);\nCREATE TABLE atend_bcnf (cliente text, analista text REFERENCES analistas_bcnf, PRIMARY KEY (cliente, analista));\nINSERT INTO analistas_bcnf SELECT DISTINCT analista, area FROM suporte;\nINSERT INTO atend_bcnf SELECT cliente, analista FROM suporte;\n\n-- Ana gets a second hardware analyst: neither table complains\nINSERT INTO atend_bcnf VALUES ('Ana', 'Bianca');\n\nSELECT t.cliente, a.area, array_agg(t.analista ORDER BY t.analista) AS analistas\nFROM atend_bcnf t JOIN analistas_bcnf a USING (analista)\nGROUP BY t.cliente, a.area\nHAVING count(*) > 1;"
+ },
+ "c11-6/7:html": {
+  "src": "29ac0cc894cd",
+  "en": "<p>Now <code>analista → area</code> is the PK of <code>analistas_bcnf</code>: impossible to violate. But the rule <code>cliente, area → analista</code> is gone: <code>area</code> is not in the same table as <code>cliente</code>, and no local constraint can say “at most one analyst per area for each customer.” This is the field’s uncomfortable theorem: <strong>not every table has a dependency-preserving BCNF decomposition</strong>. For 3NF, one always exists (Bernstein’s synthesis algorithm guarantees it); for BCNF, sometimes you choose between eliminating the redundancy and enforcing the rule.</p>"
+ },
+ "c11-6/8:text": {
+  "src": "31cf9c2b7dba",
+  "en": "The composite FK trick"
+ },
+ "c11-6/9:html": {
+  "src": "954c3cf7e0b6",
+  "en": "<p>In PostgreSQL (and in any database with composite FKs) you can have both, at the cost of a <em>controlled</em> redundancy. Keep <code>area</code> in the assignments table, ensure it is consistent with the analyst through a two-column FK, and use the PK <code>(cliente, area)</code> for the uniqueness rule. The composite FK requires a <code>UNIQUE (analista, area)</code> on the other side, which is logically redundant with the PK <code>analista</code>, but it is what gives the database a target for the reference. The setup created this version in <code>analistas</code> and <code>atendimentos</code>:</p>"
+ },
+ "c11-6/10:title": {
+  "src": "a148c34c3e7b",
+  "en": "Redundancy the database enforces"
+ },
+ "c11-6/10:sql": {
+  "src": "1931bbb42020",
+  "en": "SELECT pg_get_constraintdef(oid) AS constraint_def\nFROM pg_constraint WHERE conrelid = 'atendimentos'::regclass AND contype IN ('p','f');\n\nSAVEPOINT s;\n-- Luana with the wrong area: the FK (analista, area) doesn't find the pair\nINSERT INTO atendimentos VALUES ('Elisa', 'hardware', 'Luana');\nROLLBACK TO SAVEPOINT s;\n-- a second hardware analyst for Ana: the PK (cliente, area) rejects it\nINSERT INTO atendimentos VALUES ('Ana', 'hardware', 'Bianca');\nROLLBACK TO SAVEPOINT s;\n-- the valid case goes through\nINSERT INTO atendimentos VALUES ('Elisa', 'software', 'Luana');\nSELECT * FROM atendimentos WHERE cliente = 'Elisa';"
+ },
+ "c11-6/11:html": {
+  "src": "e78c324fd2d6",
+  "en": "<p>The first insert fails with <code>23503</code> (FK violation) and the second with <code>23505</code> (duplicate key). The <code>area</code> column in <code>atendimentos</code> is a copy of <code>analistas.area</code>, but a copy that can’t diverge: the FK guarantees it. And what if Luana changes area? With <code>ON UPDATE CASCADE</code> on the FK, an <code>UPDATE analistas SET area = …</code> would propagate to the assignments (and the PK <code>(cliente, area)</code> would check that nobody ended up with two analysts in the same area). This pattern (redundancy + composite FK) comes back in the modeling patterns chapter, to guarantee that an order and its items belong to the same tenant.</p>"
+ },
+ "c11-6/12:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c11-6/12:question": {
+  "src": "09e5391957b6",
+  "en": "A table has the candidate keys <code>(cliente, area)</code> and <code>(cliente, analista)</code> and the FD <code>analista → area</code>. What normal form is it in?"
+ },
+ "c11-6/12:why": {
+  "src": "3bbd0e51f221",
+  "en": "<p>2NF and 3NF only constrain <em>non-prime</em> attributes. Since <code>area</code> is part of the key <code>(cliente, area)</code>, the partial dependency <code>analista → area</code> violates neither 2NF nor 3NF. BCNF has no such exception: it requires every determinant of a non-trivial FD to be a superkey, and <code>analista</code> alone is not.</p>"
+ },
+ "c11-6/12:options/0": {
+  "src": "d6b777a95978",
+  "en": "Only 2NF: <code>area</code> depends on part of the key <code>(cliente, analista)</code>."
+ },
+ "c11-6/12:options/1": {
+  "src": "d53e0d700896",
+  "en": "3NF, but not BCNF: the determinant <code>analista</code> is not a superkey, but <code>area</code> is a prime attribute."
+ },
+ "c11-6/12:options/2": {
+  "src": "3af8aa06fe54",
+  "en": "BCNF: every attribute is part of some key."
+ },
+ "c11-6/12:options/3": {
+  "src": "10d0ba12537f",
+  "en": "4NF, because there are no multivalued dependencies."
+ },
+ "c11-6/13:text": {
+  "src": "397af0c3d324",
+  "en": "Fourth normal form: multivalued dependencies"
+ },
+ "c11-6/14:html": {
+  "src": "d09678e761e0",
+  "en": "<p>FDs don’t capture every kind of redundancy. The <code>ofertas</code> table stores, for each product, the available colors and voltages. Color and voltage are independent: every color exists in every voltage. There is no FD at all (a product has several colors, several voltages), the table is “all key,” and it is in BCNF. Even so, it is redundant:</p>"
+ },
+ "c11-6/15:title": {
+  "src": "ebc15a827b4c",
+  "en": "Colors × voltages"
+ },
+ "c11-6/16:html": {
+  "src": "6a09a45dce1b",
+  "en": "<p>This is a <em>multivalued dependency</em> (MVD), written <code>produto ↠ cor</code> (and, as a consequence, <code>produto ↠ voltagem</code>): a product’s set of colors is independent of the rest of the row. In the table, the MVD forces you to store the Cartesian product. Launching the color “vermelha” (red) for the air fryer requires one row per voltage; inserting just one leaves the table asserting that the red air fryer exists only in 127V. The Cafeteira expresso is already in that state: it has 3 rows where the MVD requires 4. Either the combination <code>(inox, 220V)</code> is missing, or the MVD doesn’t hold for it (the inox version exists only in 127V), and then color and voltage are not independent, which changes the model.</p>"
+ },
+ "c11-6/17:html": {
+  "src": "e005e3b4f4e2",
+  "en": "<p>4NF requires every non-trivial MVD to have a superkey on its left side. The fix is to separate the independent facts: <code>produto_cores(produto, cor)</code> and <code>produto_voltagens(produto, voltagem)</code>. Joining the two on the product rebuilds the combinations, and it is lossless exactly when the MVD holds (Fagin’s theorem, the MVD analog of Heath’s).</p>"
+ },
+ "c11-6/18:title": {
+  "src": "715f9a53a89a",
+  "en": "4NF decomposition and reconstruction"
+ },
+ "c11-6/18:sql": {
+  "src": "3ab8c7be76b3",
+  "en": "CREATE TABLE produto_cores     AS SELECT DISTINCT produto, cor      FROM ofertas;\nCREATE TABLE produto_voltagens AS SELECT DISTINCT produto, voltagem FROM ofertas;\n\n-- The air fryer's new color is ONE row\nINSERT INTO produto_cores VALUES ('Air fryer 5L', 'vermelha');\n\nSELECT c.produto, c.cor, v.voltagem\nFROM produto_cores c JOIN produto_voltagens v USING (produto)\nWHERE c.produto IN ('Air fryer 5L', 'Cafeteira expresso')\nORDER BY 1, 2, 3;"
+ },
+ "c11-6/19:html": {
+  "src": "67f244e5bf42",
+  "en": "<p>The red air fryer appears in both voltages with a single insert. And the Cafeteira gained the combination <code>(inox, 220V)</code> that wasn’t in <code>ofertas</code>: the decomposition is lossless only if the MVD is true. If the inox coffee maker really doesn’t exist in 220V, the right model is the combinations table (which then isn’t redundant, because the combinations are real facts).</p>"
+ },
+ "c11-6/20:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c11-6/20:title": {
+  "src": "abae247a9dc0",
+  "en": "5NF and join dependencies"
+ },
+ "c11-6/20/0:html": {
+  "src": "6aa27b906953",
+  "en": "<p>Generalizing: a <em>join dependency</em> says the table equals the join of several projections. 5NF (or PJ/NF) requires every join dependency to be implied by the keys. The classic example has three attributes (supplier, part, project) with a cyclic rule: “if the supplier supplies the part, and the part is used in the project, and the supplier serves the project, then the supplier supplies that part for that project.” The table decomposes losslessly only into three binary projections, never into two. In real systems, 5NF rarely shows up explicitly; anyone who models entities and relationships carefully almost always lands there already.</p>"
+ },
+ "c11-6/21:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c11-6/21:title": {
+  "src": "bccd1e0a3022",
+  "en": "The composite FK in action"
+ },
+ "c11-6/21:task": {
+  "src": "966bf8db6179",
+  "en": "<p>In the <code>atendimentos</code> table (the version with the composite FK), record an assignment for customer <code>'Bruno'</code> in area <code>'financeiro'</code> with analyst <code>'Igor'</code>, who is in hardware. The insert must fail with <code>23503</code>.</p>"
+ },
+ "c11-6/21:hints/0": {
+  "src": "b31d1b6610a7",
+  "en": "Columns: <code>(cliente, area, analista)</code>."
+ },
+ "c11-6/21/x0:html": {
+  "src": "8a6719a367e0",
+  "en": "<p>The pair <code>(Igor, financeiro)</code> doesn’t exist in <code>analistas</code>, so the composite FK rejects it. Notice that the message names both columns: <code>Key (analista, area)=(Igor, financeiro) is not present</code>. With a simple FK on <code>analista</code> only, the insert would go through and the table would have a contradictory area.</p>"
+ },
+ "c11-6/22:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c11-6/22:title": {
+  "src": "7c7a0c80d0d2",
+  "en": "Missing combinations"
+ },
+ "c11-6/22:task": {
+  "src": "ad96625d2cb4",
+  "en": "<p>In the <code>ofertas</code> table, list the products for which the MVD <code>produto ↠ cor</code> doesn’t hold, that is, where not every color appears with every voltage. Columns: <code>produto</code> and <code>faltando</code> (how many color × voltage combinations are missing).</p>"
+ },
+ "c11-6/22:hints/0": {
+  "src": "925eec5a338f",
+  "en": "If the MVD holds, <code>count(*) = count(DISTINCT cor) * count(DISTINCT voltagem)</code>."
+ },
+ "c11-6/22/x0:html": {
+  "src": "065daf6400ba",
+  "en": "<p>Since the PK is the whole table, there are no repeated rows, and the count can only be less than or equal to the product. To list <em>which</em> combinations are missing, generate the Cartesian product per product and subtract: <code>SELECT c.produto, c.cor, v.voltagem FROM (SELECT DISTINCT produto, cor FROM ofertas) c JOIN (SELECT DISTINCT produto, voltagem FROM ofertas) v USING (produto) EXCEPT SELECT * FROM ofertas</code>.</p>"
+ },
+ "c11-6/23:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c11-6/23:title": {
+  "src": "e09fa9eda2f1",
+  "en": "Offerings in 4NF"
+ },
+ "c11-6/23:task": {
+  "src": "c1183e51e10f",
+  "en": "<p>Create the tables <code>ofertas_cor(produto, cor)</code> and <code>ofertas_voltagem(produto, voltagem)</code>, both with <code>text NOT NULL</code> and a PK made of the two columns, and load them from <code>ofertas</code>. Then add the color <code>'inox'</code> to <code>'Air fryer 5L'</code> with a single one-row <code>INSERT</code>.</p>"
+ },
+ "c11-6/23/x0:html": {
+  "src": "c21227452f64",
+  "en": "<p>The checker rebuilds the combinations with the join. The inox air fryer appears in both voltages with a single new row. Note that 4NF also changed the kind of question the schema answers easily: “which colors does the air fryer come in?” is now a direct read, with no <code>DISTINCT</code>. And the Cafeteira question (does the inox one exist in 220V?) has to be answered by the business before the migration.</p>"
+ },
+ "c11-7:title": {
+  "src": "d9c5dac65fd9",
+  "en": "Normalizing the big spreadsheet step by step"
+ },
+ "c11-7/0:html": {
+  "src": "410e6db2e1d6",
+  "en": "<p>Time to put it all together in a realistic migration. The playbook that works in production:</p>"
+ },
+ "c11-7/1:html": {
+  "src": "56b23064085a",
+  "en": "<ol>\n  <li><strong>Gather the FDs</strong> with the people who know the business, and test each one against the data (section 2).</li>\n  <li><strong>Resolve the violations</strong>: fix the data or define an explicit selection rule.</li>\n  <li><strong>Create the tables</strong> with all the constraints, from referenced to referencing.</li>\n  <li><strong>Load</strong> with <code>INSERT … SELECT DISTINCT</code> (or <code>DISTINCT ON</code> with the rule from step 2), in the same order.</li>\n  <li><strong>Verify</strong> with <code>EXCEPT ALL</code> in both directions and counts.</li>\n</ol>"
+ },
+ "c11-7/2:html": {
+  "src": "5ef9b9c1d1c9",
+  "en": "<p>First, confirm the big spreadsheet’s key and the cardinalities you expect in the new tables:</p>"
+ },
+ "c11-7/3:title": {
+  "src": "391036cbfb67",
+  "en": "Step 1: keys and expected cardinalities"
+ },
+ "c11-7/4:html": {
+  "src": "62c47b9a2f85",
+  "en": "<p>How to read it: the number of customer versions equals the number of emails, and the number of product versions equals the number of SKUs, so the FDs hold and <code>SELECT DISTINCT</code> will produce exactly one row per key. (Careful: <code>count(DISTINCT (a, b))</code> with a row constructor counts NULLs as a value, as we saw; here that’s what we want.) Now the full migration. The tables already exist (the setup created them), so the script starts by dropping them; since everything runs in a rolled-back transaction, nothing is lost:</p>"
+ },
+ "c11-7/5:title": {
+  "src": "7adb22f2e6f7",
+  "en": "Steps 3 and 4: create and load"
+ },
+ "c11-7/5:sql": {
+  "src": "538708c9e619",
+  "en": "DROP TABLE IF EXISTS itens_n, pedidos_n, produtos_n, clientes_n CASCADE;\n\nCREATE TABLE clientes_n (\n  email  text PRIMARY KEY,\n  nome   text NOT NULL,\n  cidade text,\n  uf     char(2)\n);\nCREATE TABLE produtos_n (\n  sku          text PRIMARY KEY,\n  nome         text NOT NULL,\n  categoria    text NOT NULL,\n  preco_tabela numeric(10,2) NOT NULL\n);\nCREATE TABLE pedidos_n (\n  pedido_id     int  PRIMARY KEY,\n  data_pedido   date NOT NULL,\n  cliente_email text NOT NULL REFERENCES clientes_n (email)\n);\nCREATE TABLE itens_n (\n  pedido_id      int  NOT NULL REFERENCES pedidos_n (pedido_id),\n  sku            text NOT NULL REFERENCES produtos_n (sku),\n  quantidade     int  NOT NULL CHECK (quantidade > 0),\n  preco_unitario numeric(10,2) NOT NULL,\n  PRIMARY KEY (pedido_id, sku)\n);\n\n-- referenced tables first, so the FKs find the rows\nINSERT INTO clientes_n SELECT DISTINCT cliente_email, cliente_nome, cliente_cidade, cliente_uf FROM planilhao;\nINSERT INTO produtos_n SELECT DISTINCT sku, produto_nome, categoria, preco_tabela FROM planilhao;\nINSERT INTO pedidos_n  SELECT DISTINCT pedido_id, data_pedido, cliente_email FROM planilhao;\nINSERT INTO itens_n    SELECT pedido_id, sku, quantidade, preco_unitario FROM planilhao;\n\nSELECT 'clientes_n' AS tabela, count(*) FROM clientes_n\nUNION ALL SELECT 'produtos_n', count(*) FROM produtos_n\nUNION ALL SELECT 'pedidos_n',  count(*) FROM pedidos_n\nUNION ALL SELECT 'itens_n',    count(*) FROM itens_n;"
+ },
+ "c11-7/6:html": {
+  "src": "9f5c96ab6898",
+  "en": "<p>Notice the load order and the <code>CASCADE</code> on the <code>DROP</code> (here it is only a precaution: with all four tables in the same <code>DROP</code>, the FKs between them don’t block anything; it would be needed to drop one of them alone). Also notice that the items <code>INSERT</code> has no <code>DISTINCT</code>: <code>(pedido_id, sku)</code> is already the big spreadsheet’s key, so each row becomes one item. If any FD were violated, one of the <code>INSERT … SELECT DISTINCT</code> statements would fail with <code>23505</code> and the whole transaction would be undone, which is exactly the behavior you want in a migration.</p>"
+ },
+ "c11-7/7:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c11-7/7:title": {
+  "src": "a451e205d4d3",
+  "en": "CREATE TABLE AS doesn’t create constraints"
+ },
+ "c11-7/7/0:html": {
+  "src": "10a191013d9b",
+  "en": "<p><code>CREATE TABLE clientes_n AS SELECT DISTINCT …</code> is tempting and fast, but it creates a table with no PK, no <code>NOT NULL</code> (beyond what the query guarantees, nothing is declared), and no FKs. You can add everything afterward with <code>ALTER TABLE … ADD PRIMARY KEY</code>, and for large tables that is even faster (it builds the index once, instead of maintaining it during the load). The risk is forgetting: a “normalized” table without the PK doesn’t enforce the FD that motivated the normalization.</p>"
+ },
+ "c11-7/8:text": {
+  "src": "749b71ba8d2d",
+  "en": "Dirty data: pick a rule and write it down"
+ },
+ "c11-7/9:html": {
+  "src": "18911a4dd561",
+  "en": "<p>With <code>planilhao_sujo</code>, the customers’ <code>SELECT DISTINCT</code> produces two rows for Henrique and two for Vitor, and the load fails. The honest way out is to decide which version wins and express the rule in SQL. “The value from the most recent order wins” is a common rule, and <code>DISTINCT ON</code> implements it in one line:</p>"
+ },
+ "c11-7/10:title": {
+  "src": "fb348f901f08",
+  "en": "DISTINCT ON: the most recent order decides"
+ },
+ "c11-7/11:html": {
+  "src": "01a8b11c6266",
+  "en": "<p>Henrique has orders more recent than order 1 (where “Alvez” is), so the correct version wins. Now look at Vitor’s state: his most recent order is precisely order 3, where the wrong row is, and among that order’s four rows the <code>ORDER BY</code> has no tie-breaker. Which row comes first depends on how the sort delivered them, and here it was the wrong one. A “most recent wins” rule picks the error whenever the error is the most recent, and picks at random when the criterion ties. Another possible rule is “majority wins” (the most frequent value per email, with <code>mode() WITHIN GROUP (ORDER BY cliente_nome)</code>). No automatic rule replaces looking at the mismatches, which, after the audit in section 2, are a short list.</p>"
+ },
+ "c11-7/12:text": {
+  "src": "650b23df9249",
+  "en": "The cost in space"
+ },
+ "c11-7/13:html": {
+  "src": "983f71d22063",
+  "en": "<p>Does normalizing save space? With real data, almost always. Here, with 150 rows, the answer is more interesting:</p>"
+ },
+ "c11-7/14:title": {
+  "src": "248e6acea323",
+  "en": "Data bytes and bytes on disk"
+ },
+ "c11-7/15:html": {
+  "src": "e837e03927ef",
+  "en": "<p>Tuple bytes drop by about 30%: the customer and product texts stop repeating. Bytes on disk may even go up, though, because each table and each index takes at least one 8 KB page, and the normalized schema has four tables and four PK indexes. At scale, redundancy dominates and the math flips. But that was never the point of normalization.</p>"
+ },
+ "c11-7/16:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c11-7/16:title": {
+  "src": "c209b8db32d8",
+  "en": "Customers from the dirty spreadsheet"
+ },
+ "c11-7/16:task": {
+  "src": "ecdb65fbbff4",
+  "en": "<p>Build the customer list from <code>planilhao_sujo</code>, one row per <code>cliente_email</code>, with the rule “the data from the most recent order wins” (highest <code>data_pedido</code>; on a tie, highest <code>pedido_id</code>; on a tie within the order, highest <code>sku</code>). Columns: <code>email</code>, <code>nome</code>, <code>cidade</code>, <code>uf</code>.</p>"
+ },
+ "c11-7/16:hints/0": {
+  "src": "4ec48a3609e4",
+  "en": "<code>DISTINCT ON (cliente_email)</code> with the <code>ORDER BY</code> starting with <code>cliente_email</code>."
+ },
+ "c11-7/16:hints/1": {
+  "src": "ebe6df3e39bc",
+  "en": "Does the tie-breaker on <code>sku</code> matter for Vitor? Think about which of his orders has the mismatched row."
+ },
+ "c11-7/16/x0:html": {
+  "src": "43e5c9f04a9b",
+  "en": "<p>Tie-breaking all the way down to <code>sku</code> makes the rule deterministic even when the mismatch is <em>inside</em> the chosen order. Vitor’s most recent order is order 3, where one of the four rows says SC; without the tie-breaker, the choice among them would be arbitrary and could change with the plan. With <code>sku DESC</code>, the <code>SKU-023</code> row wins, and it says PR. It worked, but by a criterion that has nothing to do with which value is correct: a deterministic deduplication rule is necessary, not sufficient. The mismatches still need human eyes.</p>"
+ },
+ "c11-7/17:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c11-7/17:title": {
+  "src": "60849434c014",
+  "en": "Categories with integrity"
+ },
+ "c11-7/17:task": {
+  "src": "8d99d0a3b69c",
+  "en": "<p>Today <code>produtos_n.categoria</code> is free text. Create the <code>categorias_n</code> table with one column <code>nome text PRIMARY KEY</code>, load it with the categories that exist in <code>produtos_n</code>, and add to <code>produtos_n</code> an FK named <code>produtos_n_categoria_fk</code> from <code>categoria</code> to <code>categorias_n(nome)</code>.</p>"
+ },
+ "c11-7/17:hints/0": {
+  "src": "a8fb17f97216",
+  "en": "Load <code>categorias_n</code> before creating the FK; otherwise the <code>ALTER TABLE</code> fails when validating the existing rows."
+ },
+ "c11-7/17/x0:html": {
+  "src": "0d7e8fd7f874",
+  "en": "<p>This doesn’t change the normal form of <code>produtos_n</code> (it was already in BCNF), but it adds a guarantee: misspelled categories are now rejected. On large tables, <code>ADD CONSTRAINT … NOT VALID</code> followed by <code>VALIDATE CONSTRAINT</code> avoids holding a strong lock while all the rows are validated; the constraints chapter covers this in detail.</p>"
+ },
+ "c11-8:title": {
+  "src": "814840e840fd",
+  "en": "Deliberate denormalization"
+ },
+ "c11-8/0:html": {
+  "src": "e62e16cb380f",
+  "en": "<p>Denormalizing is reintroducing redundancy on purpose, knowing which anomaly you are accepting and how you will control it. Before getting to the techniques, a case that looks like denormalization and isn’t.</p>"
+ },
+ "c11-8/1:text": {
+  "src": "4727e9cc8846",
+  "en": "The price on the item is a snapshot, not a copy"
+ },
+ "c11-8/2:html": {
+  "src": "7b190eb42f49",
+  "en": "<p>In the store, <code>itens_pedido.preco_unitario</code> stores the product’s price on the item. Isn’t that a copy of <code>produtos.preco</code>, violating 3NF? Test the FD:</p>"
+ },
+ "c11-8/3:title": {
+  "src": "203923e19071",
+  "en": "Does produto_id → preco_unitario hold?"
+ },
+ "c11-8/4:html": {
+  "src": "e0420fca79ce",
+  "en": "<p>It doesn’t: the same product was sold at several prices (discounts, promotions, price adjustments). <code>preco_unitario</code> is not an attribute of the product, it is an attribute of the <strong>item</strong>: “in this order, this product went for this amount.” It depends on the whole key <code>(pedido_id, produto_id)</code>, and the table is perfectly normalized. Even if today every item had exactly the list price, the value would be a different fact: the price <em>agreed at the time of sale</em>, which must stay frozen when the catalog changes. See what happens if you “normalize” and compute revenue with the current price:</p>"
+ },
+ "c11-8/5:title": {
+  "src": "c0ea0daaa5a2",
+  "en": "Revenue with the frozen price versus the current price"
+ },
+ "c11-8/6:html": {
+  "src": "4d7098ab1456",
+  "en": "<p>The second column is fiction: nobody paid those amounts. And it changes every time someone adjusts a price, rewriting the past. The general rule: <strong>when a value needs to be remembered as it was at the moment of an event, it is an attribute of the event</strong>. Same logic for the shipping address on the order (the customer moves, the old order doesn’t change destination), the product description on the invoice, the exchange rate of a transaction, the salary on a closed month’s payroll. The modeling question that separates a snapshot from redundancy: “if the original changes tomorrow, should this copy change with it?” If the answer is no, it isn’t redundancy.</p>"
+ },
+ "c11-8/7:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c11-8/7:question": {
+  "src": "4cea41c04631",
+  "en": "A colleague proposes removing <code>itens_pedido.preco_unitario</code> “to normalize,” fetching the price from <code>produtos.preco</code> through a join. What is the problem?"
+ },
+ "c11-8/7:why": {
+  "src": "f446d362ac65",
+  "en": "<p><code>preco_unitario</code> doesn’t depend on <code>produto_id</code>; it depends on the item. The current table is already normalized. Removing the column loses information (the price actually charged) and creates a silent business bug: past revenue, commissions, and invoices start changing when the catalog changes.</p>"
+ },
+ "c11-8/7:options/0": {
+  "src": "26e84648905d",
+  "en": "None: the join is cheap and the schema is in 3NF."
+ },
+ "c11-8/7:options/1": {
+  "src": "8150e2b11836",
+  "en": "Only performance: the extra join makes the reports slower."
+ },
+ "c11-8/7:options/2": {
+  "src": "75c94bce9c60",
+  "en": "The schema starts answering a different question: the current price, not the sale price. Any price adjustment rewrites history."
+ },
+ "c11-8/7:options/3": {
+  "src": "1fae17b34f59",
+  "en": "The FK from <code>itens_pedido</code> to <code>produtos</code> stops working."
+ },
+ "c11-8/8:text": {
+  "src": "b893eb733b2f",
+  "en": "Counters maintained by a trigger"
+ },
+ "c11-8/9:html": {
+  "src": "498d3d38234c",
+  "en": "<p>Now real redundancy. “How many orders does this customer have” is derivable with <code>count(*)</code>. Storing the number in a column avoids the aggregation on read, at the cost of maintaining the column on every write. The reliable way to maintain it is in the database itself, with a trigger, so that no write path forgets:</p>"
+ },
+ "c11-8/10:title": {
+  "src": "988d84fa64e3",
+  "en": "Order counter per customer"
+ },
+ "c11-8/11:html": {
+  "src": "85e223edb06e",
+  "en": "<p>A counter has to cover three cases: insert, delete, and a change of parent (the <code>UPDATE OF cliente_email</code>). Forgetting the third is the most common bug: the order moves to another customer and both counters stay wrong forever. That is why every counter needs a reconciliation query, which you run periodically and which should return zero rows:</p>"
+ },
+ "c11-8/12:title": {
+  "src": "9278de0123df",
+  "en": "Reconciliation: does the counter match reality?"
+ },
+ "c11-8/12:sql": {
+  "src": "ca50358bd9cc",
+  "en": "ALTER TABLE clientes_n ADD COLUMN qtd_pedidos int NOT NULL DEFAULT 0;\nUPDATE clientes_n c SET qtd_pedidos = (SELECT count(*) FROM pedidos_n p WHERE p.cliente_email = c.email);\n-- simulates a write path that bypassed the trigger (a load with triggers disabled, for example)\nUPDATE clientes_n SET qtd_pedidos = qtd_pedidos + 1 WHERE email = 'ana.souza@email.com';\n\nSELECT c.email, c.qtd_pedidos AS contador, count(p.pedido_id) AS real\nFROM clientes_n c\nLEFT JOIN pedidos_n p ON p.cliente_email = c.email\nGROUP BY c.email, c.qtd_pedidos\nHAVING c.qtd_pedidos <> count(p.pedido_id)\nORDER BY c.email;"
+ },
+ "c11-8/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c11-8/13:title": {
+  "src": "cbdbfa7f5ea3",
+  "en": "The hidden cost of the counter"
+ },
+ "c11-8/13/0:html": {
+  "src": "fd7bfd0d9963",
+  "en": "<p>Every <code>INSERT</code> into <code>pedidos_n</code> now does an <code>UPDATE</code> on the customer’s row, and that <code>UPDATE</code> takes a row lock until the end of the transaction. Two simultaneous orders from the same customer serialize; a global counter (“total orders in the store”) serializes <em>all</em> write transactions, and different lock orders across counters cause deadlocks. Each <code>UPDATE</code> also creates a new version of the customer’s row (MVCC), bloating the table. There are also the gaps: <code>TRUNCATE</code> doesn’t fire row triggers, <code>session_replication_role = replica</code> disables ordinary triggers, and an <code>ALTER TABLE … DISABLE TRIGGER</code> left in place after a load silently leaves the counter wrong. Before creating a counter, measure whether <code>count(*)</code> with an index on <code>pedidos_n(cliente_email)</code> is really slow.</p>"
+ },
+ "c11-8/14:text": {
+  "src": "95bb6b07771b",
+  "en": "Generated columns"
+ },
+ "c11-8/15:html": {
+  "src": "91c3ce28f56a",
+  "en": "<p>When the derived value depends only on columns of the same row, PostgreSQL maintains the redundancy for you, with no trigger and no risk of diverging: <code>GENERATED ALWAYS AS (expr)</code>. In PostgreSQL 18 there are two flavors. <code>VIRTUAL</code> (the default as of 18) computes on read and takes no space. <code>STORED</code> computes on write and stores it on disk, and it is the only one that can be indexed.</p>"
+ },
+ "c11-8/16:title": {
+  "src": "d79f982dc8a3",
+  "en": "Virtual (the default in PG 18) and stored"
+ },
+ "c11-8/16:sql": {
+  "src": "64516787612f",
+  "en": "ALTER TABLE itens_n ADD COLUMN total numeric GENERATED ALWAYS AS (quantidade * preco_unitario);\nALTER TABLE itens_n ADD COLUMN total_gravado numeric GENERATED ALWAYS AS (quantidade * preco_unitario) STORED;\n\nSELECT attname, attgenerated   -- 'v' = virtual, 's' = stored\nFROM pg_attribute\nWHERE attrelid = 'itens_n'::regclass AND attgenerated <> '';\n\nSELECT pedido_id, sku, quantidade, preco_unitario, total, total_gravado\nFROM itens_n ORDER BY total DESC LIMIT 3;"
+ },
+ "c11-8/17:html": {
+  "src": "974f9ccc17be",
+  "en": "<p>The restrictions are what guarantee consistency: the expression can only use columns of the same row and <code>IMMUTABLE</code> functions. No subqueries, no other tables, no <code>now()</code>:</p>"
+ },
+ "c11-8/18:title": {
+  "src": "5893b0d8fe16",
+  "en": "A generated column can’t look at another table"
+ },
+ "c11-8/19:text": {
+  "src": "6d752653c8e2",
+  "en": "Materialized views"
+ },
+ "c11-8/20:html": {
+  "src": "f014fa512480",
+  "en": "<p>For expensive aggregates over many tables, a materialized view stores the result of a query as a table, and only updates it when you tell it to (<code>REFRESH MATERIALIZED VIEW</code>). It is denormalization with <em>eventual and explicit</em> consistency: between one refresh and the next, the result is stale.</p>"
+ },
+ "c11-8/21:title": {
+  "src": "c908caba1c12",
+  "en": "MV: fast and stale until the refresh"
+ },
+ "c11-8/21:sql": {
+  "src": "07b0ca4d1bdb",
+  "en": "CREATE MATERIALIZED VIEW vendas_por_categoria AS\nSELECT pr.categoria, count(*) AS itens, sum(i.quantidade * i.preco_unitario) AS receita\nFROM itens_n i JOIN produtos_n pr USING (sku)\nGROUP BY pr.categoria;\nCREATE UNIQUE INDEX ON vendas_por_categoria (categoria);   -- required by REFRESH ... CONCURRENTLY\n\nINSERT INTO itens_n (pedido_id, sku, quantidade, preco_unitario) VALUES (1, 'SKU-024', 10, 250.00);\n\nSELECT 'before the refresh' AS momento, * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';\nREFRESH MATERIALIZED VIEW CONCURRENTLY vendas_por_categoria;\nSELECT 'after the refresh', * FROM vendas_por_categoria WHERE categoria = 'Tecnologia';",
+  "allow": "literals"
+ },
+ "c11-8/22:html": {
+  "src": "4a15c58af579",
+  "en": "<p><code>REFRESH</code> without <code>CONCURRENTLY</code> recomputes everything and swaps the contents while holding an <code>ACCESS EXCLUSIVE</code> lock: reads of the MV wait until it finishes. With <code>CONCURRENTLY</code>, PostgreSQL computes the new result, compares it with the current one using the unique index, and applies only the differences, allowing reads during the process (it is slower overall). There is no native incremental refresh: every refresh re-runs the whole query.</p>"
+ },
+ "c11-8/23:text": {
+  "src": "6e3c17336480",
+  "en": "Choosing the technique"
+ },
+ "c11-8/24:head/0": {
+  "src": "7df0efa50cea",
+  "en": "Technique"
+ },
+ "c11-8/24:head/1": {
+  "src": "3344f4563592",
+  "en": "Freshness"
+ },
+ "c11-8/24:head/2": {
+  "src": "048ac2442926",
+  "en": "Write cost"
+ },
+ "c11-8/24:head/3": {
+  "src": "8d7f22a3a1a0",
+  "en": "Risk of diverging"
+ },
+ "c11-8/24:head/4": {
+  "src": "1ad75e4ba3ef",
+  "en": "Good for"
+ },
+ "c11-8/24:rows/0/0": {
+  "src": "5718236a0818",
+  "en": "Compute on read (view, query)"
+ },
+ "c11-8/24:rows/0/1": {
+  "src": "390609e8fae1",
+  "en": "always current"
+ },
+ "c11-8/24:rows/0/2": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c11-8/24:rows/0/3": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c11-8/24:rows/0/4": {
+  "src": "310c3034ca6f",
+  "en": "the default; start here and measure"
+ },
+ "c11-8/24:rows/1/0": {
+  "src": "1d385b1b6589",
+  "en": "Generated column"
+ },
+ "c11-8/24:rows/1/1": {
+  "src": "390609e8fae1",
+  "en": "always current"
+ },
+ "c11-8/24:rows/1/2": {
+  "src": "c7e9246f7f7c",
+  "en": "low (stored) / zero (virtual)"
+ },
+ "c11-8/24:rows/1/3": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c11-8/24:rows/1/4": {
+  "src": "1d7e689d1e7c",
+  "en": "values derived from the same row"
+ },
+ "c11-8/24:rows/2/0": {
+  "src": "7e60549f0597",
+  "en": "Trigger (counter, copy)"
+ },
+ "c11-8/24:rows/2/1": {
+  "src": "47f02b469b2b",
+  "en": "current within the same transaction"
+ },
+ "c11-8/24:rows/2/2": {
+  "src": "ffa46b4c7399",
+  "en": "high: lock on the aggregated row"
+ },
+ "c11-8/24:rows/2/3": {
+  "src": "e893c5ca6aea",
+  "en": "gaps (TRUNCATE, disabled triggers)"
+ },
+ "c11-8/24:rows/2/4": {
+  "src": "340c4c0984ad",
+  "en": "very frequent reads, moderate writes"
+ },
+ "c11-8/24:rows/3/0": {
+  "src": "fb35fd175398",
+  "en": "Materialized view"
+ },
+ "c11-8/24:rows/3/1": {
+  "src": "4e78272d3633",
+  "en": "as of the last refresh"
+ },
+ "c11-8/24:rows/3/2": {
+  "src": "6286bcc49b88",
+  "en": "zero on write, high on refresh"
+ },
+ "c11-8/24:rows/3/3": {
+  "src": "c717fe96226f",
+  "en": "only lag, never permanent divergence"
+ },
+ "c11-8/24:rows/3/4": {
+  "src": "6c8e5f4422a8",
+  "en": "reports and dashboards"
+ },
+ "c11-8/24:rows/4/0": {
+  "src": "adb6a59d76f8",
+  "en": "Snapshot at the event"
+ },
+ "c11-8/24:rows/4/1": {
+  "src": "ef9de03c7fdc",
+  "en": "frozen on purpose"
+ },
+ "c11-8/24:rows/4/2": {
+  "src": "082fff09592a",
+  "en": "written once"
+ },
+ "c11-8/24:rows/4/3": {
+  "src": "50e85d946d86",
+  "en": "not redundancy"
+ },
+ "c11-8/24:rows/4/4": {
+  "src": "4b67ab758679",
+  "en": "price, address, exchange rate at the time"
+ },
+ "c11-8/25:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c11-8/25:title": {
+  "src": "8e45b6844c61",
+  "en": "The mistake of using the current price"
+ },
+ "c11-8/25:task": {
+  "src": "c82af7ec30a1",
+  "en": "<p>For each product sold in non-canceled orders (public schema), compute the difference between revenue calculated with the current list price and the actual revenue (with <code>preco_unitario</code>). Show only the products where the difference exceeds 5000. Columns: <code>produto_id</code> and <code>diferenca</code>.</p>"
+ },
+ "c11-8/25:hints/0": {
+  "src": "68e863c25501",
+  "en": "<code>sum(i.quantidade * pr.preco) - sum(i.quantidade * i.preco_unitario)</code>, grouped by product."
+ },
+ "c11-8/25/x0:html": {
+  "src": "25416695b742",
+  "en": "<p>The difference is all discounts granted: the “normalized” report overstates revenue precisely on the expensive products. In real systems the error also goes the other way (the product got more expensive after the sale). If someone asks for “the average discount per product,” this is the query, and it is only possible because the price actually charged was frozen on the item.</p>"
+ },
+ "c11-8/26:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c11-8/26:title": {
+  "src": "edaf56998f9b",
+  "en": "Units sold via trigger"
+ },
+ "c11-8/26:task": {
+  "src": "8168f9343c39",
+  "en": "<p>Add the column <code>unidades_vendidas int NOT NULL DEFAULT 0</code> to <code>produtos_n</code>, initialize it with the sum of <code>quantidade</code> from <code>itens_n</code> for each product, and create a trigger on <code>itens_n</code> that keeps it correct on <code>INSERT</code>, <code>DELETE</code>, and <code>UPDATE</code> (including when the <code>UPDATE</code> changes <code>quantidade</code> or <code>sku</code>). The checker will insert, change, and delete items and check the counters.</p>"
+ },
+ "c11-8/26:hints/0": {
+  "src": "e0aa73708f91",
+  "en": "In an <code>AFTER … FOR EACH ROW</code> trigger, treat <code>UPDATE</code> as “undo the OLD” plus “apply the NEW.”"
+ },
+ "c11-8/26:hints/1": {
+  "src": "1058c01d64ad",
+  "en": "<code>IF TG_OP IN ('DELETE','UPDATE') THEN UPDATE produtos_n SET unidades_vendidas = unidades_vendidas - OLD.quantidade WHERE sku = OLD.sku; END IF;</code> and the symmetric version for <code>NEW</code>."
+ },
+ "c11-8/26/x0:html": {
+  "src": "84d94862b5ec",
+  "en": "<p>The checker compares the counter with the real sum for every product, after four kinds of writes. The case that catches most implementations is the <code>UPDATE</code> that changes the <code>sku</code>: the item leaves one product and enters another, and the trigger has to touch both. If you restricted the trigger to <code>UPDATE OF quantidade</code>, that case slips through. The <code>coalesce</code> in the initialization covers products with no sales (the subquery returns NULL and the column is <code>NOT NULL</code>).</p>"
+ },
+ "c11-8/27:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c11-8/27:title": {
+  "src": "bcbe39ceae17",
+  "en": "Item total, indexable"
+ },
+ "c11-8/27:task": {
+  "src": "730c126601bb",
+  "en": "<p>Add to <code>itens_n</code> the column <code>total numeric</code>, generated as <code>quantidade * preco_unitario</code>, in a way that allows creating an index on it. Then create the index <code>itens_n_total_idx</code> on <code>(total)</code>.</p>"
+ },
+ "c11-8/27:hints/0": {
+  "src": "e7490fa0d5d8",
+  "en": "<code>VIRTUAL</code> generated columns (the default in PG 18) can’t be indexed."
+ },
+ "c11-8/27/x0:html": {
+  "src": "4e65562d0f87",
+  "en": "<p>Without <code>STORED</code>, <code>CREATE INDEX</code> fails with <code>0A000</code> (“indexes on virtual generated columns are not supported”). An alternative that needs no column at all is an expression index: <code>CREATE INDEX ON itens_n ((quantidade * preco_unitario))</code>, which the planner uses when the query writes the same expression. The stored column wins on readability and on queries that read the total without recomputing it; the expression index wins by not altering the table (an <code>ADD COLUMN … STORED</code> rewrites the whole table).</p>"
+ },
+ "c11-9:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c11-9/0:html": {
+  "src": "9f71f60061d4",
+  "en": "<ul>\n  <li>Redundancy causes three anomalies: <strong>update</strong> (copies diverge), <strong>insertion</strong> (a fact has nowhere to exist without another), and <strong>deletion</strong> (deleting one fact deletes another). Normalizing means recording each fact once, under a key the database enforces.</li>\n  <li><code>X → Y</code> is violated in the data when <code>GROUP BY X HAVING count(DISTINCT Y) &gt; 1</code> returns rows. For a composite Y or one with NULLs, use <code>count(DISTINCT ROW(…))</code>. Zero violations don’t prove the FD: data only refutes. The FD becomes a rule when it becomes a constraint.</li>\n  <li>1NF: the real problem is lists in strings and repeating groups in columns. Arrays and <code>jsonb</code> are acceptable when the value is read and written whole; when elements need an FK, their own attributes, or individual queries, use a child table.</li>\n  <li>2NF: no non-prime attribute depending on part of a candidate key. 3NF: no transitive dependency (definition: every <code>X → A</code> has X a superkey or A prime). A surrogate key fixes neither.</li>\n  <li>BCNF: every determinant is a superkey. A dependency-preserving BCNF decomposition doesn’t always exist; a composite FK over a redundant column (<code>UNIQUE (analista, area)</code> + <code>FOREIGN KEY (analista, area)</code>) enforces both.</li>\n  <li>4NF: independent multivalued facts (colors and voltages) go in separate tables. The join rebuilds losslessly only if the MVD is true.</li>\n  <li>Lossless decomposition (Heath): the common attribute is a key of one of the parts. Verify with <code>EXCEPT ALL</code> in both directions; set operations treat NULLs as equal, joins don’t.</li>\n  <li>Migration: FDs, violations and a selection rule (deterministic <code>DISTINCT ON</code>), tables with constraints, loading from referenced to referencing, verification. <code>CREATE TABLE AS</code> creates no PK or FK.</li>\n  <li>A value frozen at the moment of an event (price on the item, address on the order) is an attribute of the event, not redundancy. Test question: if the original changes, should the copy change?</li>\n  <li>Denormalization has a cost: trigger-maintained counters serialize writes on the aggregated row and have gaps (<code>TRUNCATE</code>, disabled triggers), so they need reconciliation. Generated columns are risk-free redundancy (only the same row, only immutable functions; <code>VIRTUAL</code> is the default in PG 18 and can’t be indexed). Materialized views trade freshness for fast reads.</li>\n</ul>"
+ },
+ "c11-9/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c11-9/2:html": {
+  "src": "33acf685826b",
+  "en": "<ul>\n  <li>William Kent, <a href=\"https://www.bkent.net/Doc/simple5.htm\">“A Simple Guide to Five Normal Forms in Relational Database Theory”</a> (1983): the short paper everyone cites, with the classic 4NF and 5NF examples.</li>\n  <li>C. J. Date, <em>Database Design and Relational Theory: Normal Forms and All That Jazz</em> (O'Reilly, 2012; 2nd edition from Apress, 2019): the rigorous treatment, including the discussion of atomicity.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/ddl-generated-columns.html\">PostgreSQL documentation: Generated Columns</a> and <a href=\"https://www.postgresql.org/docs/current/rules-materializedviews.html\">Materialized Views</a>.</li>\n  <li>Abraham Silberschatz, Henry Korth, and S. Sudarshan, <em>Database System Concepts</em>, chapter “Relational Database Design”: attribute closure, 3NF synthesis and BCNF decomposition algorithms, with proofs.</li>\n</ul>"
+ }
+}

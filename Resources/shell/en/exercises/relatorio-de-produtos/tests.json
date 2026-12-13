@@ -1,0 +1,29 @@
+[
+  {
+    "name": "sales.csv",
+    "args": [
+      "sales.csv"
+    ],
+    "stdout": "notebook 108 2041.20\nbackpack 10 1290.00\npencil-case 22 528.00\npen 162 405.00\npencil 185 222.00\n"
+  },
+  {
+    "name": "Another month, with a tie",
+    "args": [
+      "december.csv"
+    ],
+    "files": {
+      "december.csv": "date,region,product,quantity,price\n2026-12-01,South,planner,4,35.00\n2026-12-01,North,eraser,100,0.70\n2026-12-02,South,planner,2,35.00\n2026-12-02,Southeast,glue,7,10.00\n2026-12-03,North,ruler,20,3.50\n"
+    },
+    "stdout": "planner 6 210.00\neraser 100 70.00\nglue 7 70.00\nruler 20 70.00\n"
+  },
+  {
+    "name": "Only the header",
+    "args": [
+      "empty.csv"
+    ],
+    "files": {
+      "empty.csv": "date,region,product,quantity,price\n"
+    },
+    "stdout": ""
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Warns on standard error and ends with 2",
+    "stdout": "Checking the configuration...\n",
+    "stderr": "error: configuration not found",
+    "status": 2
+  }
+]

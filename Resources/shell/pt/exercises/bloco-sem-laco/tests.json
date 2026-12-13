@@ -1,0 +1,29 @@
+[
+  {
+    "name": "servidor.conf",
+    "args": [
+      "servidor.conf"
+    ],
+    "stdout": "# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n"
+  },
+  {
+    "name": "O bloco no fim do arquivo",
+    "args": [
+      "loja.conf"
+    ],
+    "files": {
+      "loja.conf": "# Rede\nporta = 80\n\n# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
+    },
+    "stdout": "# Banco de dados\nbanco = loja\nusuario_banco = loja\nsenha_banco = segredo\nhost_banco = 10.0.0.5\nporta_banco = 5432\n"
+  },
+  {
+    "name": "Sem o bloco",
+    "args": [
+      "rede.conf"
+    ],
+    "files": {
+      "rede.conf": "# Rede\nporta = 80\nhost = 0.0.0.0\n"
+    },
+    "stdout": ""
+  }
+]

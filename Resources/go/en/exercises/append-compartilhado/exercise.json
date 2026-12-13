@@ -1,0 +1,21 @@
+{
+  "title": "Two appends, one array",
+  "concept": "append writes into the same array when there is spare capacity",
+  "kind": "predict",
+  "summary": "Two slices come from `append` on the same base, which has room to spare. Say what the program prints.",
+  "hints": [
+    "How much capacity does the base have? When the `append` fits, where does it write?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "separados", "label": "`[1 2 3] [1 2 3 4] [1 2 3 5]`" },
+      { "id": "juntos", "label": "`[1 2 3] [1 2 3 5] [1 2 3 5]`" },
+      { "id": "base", "label": "`[1 2 3 5] [1 2 3 5] [1 2 3 5]`" },
+      { "id": "panico", "label": "Panics: the second `append` goes past the capacity" }
+    ],
+    "answer": "juntos",
+    "expect": { "output": "[1 2 3] [1 2 3 5] [1 2 3 5]\n" },
+    "explanation": "The base has length 3 and capacity 10. Both `append`s fit, so neither allocates a new array: both write to position 3 of the same array, and the second one (5) overwrites what the first one (4) had written. `a` and `b` are two windows of length 4 over that array. `base` still has length 3, so it doesn't show the fourth position."
+  },
+  "file": "shared_append"
+}

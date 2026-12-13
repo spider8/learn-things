@@ -1,0 +1,11 @@
+{
+  "title": "A forgotten calculation",
+  "concept": "variable declared and not used",
+  "kind": "fix",
+  "summary": "`Area` returns the area of a rectangle and is correct, but someone left a half-done calculation in the middle of it, and the file doesn't compile.\n\nMake it compile without changing the result of `Area`.",
+  "hints": [
+    "The compiler says `declared and not used: perimeter`. In Go this is an error, not a warning.",
+    "The perimeter is not part of the result: delete the line that calculates it."
+  ],
+  "file": "rectangle_area"
+}

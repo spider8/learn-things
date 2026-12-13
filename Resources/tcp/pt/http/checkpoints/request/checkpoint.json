@@ -1,0 +1,22 @@
+{
+  "number": 3,
+  "title": "Requisição inteira",
+  "concept": "uma máquina de estados que junta linha, cabeçalhos e corpo",
+  "pieces": ["RequestParser"],
+  "summary": "Com a linha de pedido e os cabeçalhos prontos, falta juntar tudo, e o corpo. Escreva o `RequestParser`: ele recebe os bytes do jeito que o TCP entrega, em pedaços de qualquer tamanho, e monta a requisição.\n\n`push(data)` acrescenta `data` a um buffer e avança o quanto der. O parser passa por estados: primeiro a **linha de pedido** (com o `parseRequestLine` da pilha), depois os **cabeçalhos** (com `request().headers.parse`, uma linha por vez, até `done`), depois o **corpo**, e por fim **pronto**. Cada passo consome bytes do começo do buffer; quando um passo devolve 0, falta dado e `push` retorna, guardando o resto para a próxima chamada.\n\nO corpo não é feito de linhas: ele tem exatamente `Content-Length` bytes, com CRLF dentro ou não. Sem `Content-Length` (ou com 0), não há corpo e a requisição fica pronta logo depois da linha vazia. Um `Content-Length` que não é um número inteiro é erro.\n\n`done()` diz se a requisição está completa, e `request()` devolve o objeto `{ method, target, version, headers, body }`. Bytes a mais depois do corpo, ou um `push` depois de pronta, são erro: lance uma exceção. Os erros de `parseRequestLine` e de `Headers` também sobem do seu `push`.",
+  "hints": [
+    "Guarde um `state` ('line', 'headers', 'body', 'done') e um laço em `push`: enquanto não estiver pronto, rode o passo do estado atual, corte do buffer o que ele consumiu e pare quando ele consumir 0.",
+    "No passo do corpo, pegue no máximo `Content-Length - body.length` bytes do buffer. Se a soma bater, o estado vira 'done'.",
+    "Depois do laço, se o estado é 'done' e ainda sobrou algo no buffer, o corpo veio maior que o `Content-Length`."
+  ],
+  "reading": {
+    "title": "Uma máquina de estados num fluxo",
+    "text": "O formato de uma mensagem HTTP/1.1, pela RFC 9112, cabe numa linha: `start-line CRLF *( field-line CRLF ) CRLF [ message-body ]`. A linha de pedido, zero ou mais campos, uma linha vazia e, talvez, o corpo. O parser anda por essas partes na ordem, e cada estado sabe só o que precisa para a sua parte.\n\nA dificuldade está no fluxo. Os testes deste checkpoint entregam a requisição inteira e também em pedaços de 1 a 8 bytes, porque é isso que acontece de verdade: o TCP não sabe onde uma mensagem acaba. No cenário *GET /livro com perda* da rede de bolso, a página chega em sete segmentos e um deles atrasa; um pedido grande, como o de um upload, chega do mesmo jeito. Quem lê o socket recebe pedaços arbitrários, e um parser que supõe linhas inteiras quebra na primeira vez que um CRLF cai entre dois segmentos.\n\nO corpo é onde o HTTP deixa de ser texto. A RFC 9112, seção 6.3, diz como saber o tamanho: numa requisição, `Transfer-Encoding` vence; sem ele, vale o `Content-Length`; sem nenhum dos dois, o corpo é vazio. Ler o corpo até um CRLF seria errado: um formulário, um JSON com quebras de linha ou um arquivo binário podem ter CRLF no meio. O nosso parser aceita só `Content-Length`, o bastante para os pedidos de um navegador e do `curl`.",
+    "rules": [
+      "`push` guarda o que sobrou: o próximo pedaço continua de onde o anterior parou.",
+      "Os estados andam em ordem: linha, cabeçalhos, corpo, pronto.",
+      "O corpo tem exatamente `Content-Length` bytes; sem ele, não há corpo.",
+      "`Content-Length` que não é inteiro, bytes a mais ou `push` depois de pronta: erro."
+    ]
+  }
+}

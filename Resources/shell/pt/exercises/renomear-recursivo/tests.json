@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Uma foto",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/praia.jpeg": "A\n",
+      "fotos/leia-me.txt": "K\n"
+    },
+    "filesAfter": {
+      "fotos/praia.jpg": "A\n",
+      "fotos/leia-me.txt": "K\n"
+    },
+    "absent": [
+      "fotos/praia.jpeg"
+    ]
+  },
+  {
+    "name": "Subpastas e espaços",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/praia.jpeg": "A\n",
+      "fotos/2026/festa de ano.jpeg": "B\n",
+      "fotos/arvore.png": "P\n"
+    },
+    "filesAfter": {
+      "fotos/praia.jpg": "A\n",
+      "fotos/2026/festa de ano.jpg": "B\n",
+      "fotos/arvore.png": "P\n"
+    },
+    "absent": [
+      "fotos/praia.jpeg",
+      "fotos/2026/festa de ano.jpeg"
+    ]
+  },
+  {
+    "name": "Uma pasta com jpeg no nome",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/jpegs antigos/ceia.jpeg": "C\n"
+    },
+    "filesAfter": {
+      "fotos/jpegs antigos/ceia.jpg": "C\n"
+    },
+    "absent": [
+      "fotos/jpegs antigos/ceia.jpeg"
+    ]
+  },
+  {
+    "name": "Nada para renomear",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/leia-me.txt": "K\n"
+    },
+    "filesAfter": {
+      "fotos/leia-me.txt": "K\n"
+    }
+  }
+]

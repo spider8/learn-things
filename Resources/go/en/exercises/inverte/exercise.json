@@ -1,0 +1,12 @@
+{
+  "title": "Back to front",
+  "concept": "walking through runes with for range",
+  "kind": "write",
+  "summary": "Implement `Reverse`, which returns the string with its letters in the opposite order. `gopher` becomes `rehpog`, and `résumé` becomes `émusér`: the accented letters stay whole.",
+  "hints": [
+    "A loop over the bytes, with `s[i]`, splits the `é` in half. `for range` hands you each rune whole.",
+    "Walk through the string from start to end and put each rune **in front** of what you have built so far: the first letter ends up at the end.",
+    "With `result := \"\"` before the loop, each iteration does `result = string(r) + result`."
+  ],
+  "file": "reverse_runes"
+}

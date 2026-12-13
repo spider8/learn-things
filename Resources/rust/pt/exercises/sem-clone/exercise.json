@@ -1,0 +1,18 @@
+{
+  "title": "Emprestar em vez de copiar",
+  "concept": "trocar posse por referência",
+  "kind": "refactor",
+  "summary": "Este programa compila e funciona, mas cada função toma a posse do texto, e por isso quem chama precisa fazer cópias com `.clone()` para continuar usando a frase.\n\nRefatore para que as três funções recebam o texto emprestado. Os testes já chamam as funções do jeito novo, `contar_palavras(&frase)`, e por isso o arquivo de partida não compila com eles.",
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "o objetivo é emprestar o texto, e não copiá-lo."
+    }
+  ],
+  "hints": [
+    "Alguma função precisa modificar o texto recebido? Escolha entre uma referência compartilhada e uma exclusiva antes de trocar os parâmetros.",
+    "Dentro de `resumo`, `texto` já é uma referência: passe-o adiante como está, `contar_palavras(texto)`, sem `&` de novo.",
+    "No `main`, `resumo(&frase)` empresta a frase, e ela continua valendo na linha seguinte.",
+    "O `palavra.to_string()` em `maior_palavra` continua: ali nasce um `String` novo, que a função devolve com a posse."
+  ]
+}

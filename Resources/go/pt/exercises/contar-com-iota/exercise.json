@@ -1,0 +1,20 @@
+{
+  "title": "O que vale cada constante",
+  "concept": "iota, linhas repetidas e o _",
+  "kind": "predict",
+  "summary": "Um bloco de constantes usa `iota` numa conta, pula uma linha com `_` e muda de expressão no meio. Escolha o que o programa imprime.",
+  "hints": [
+    "O `iota` é o número da linha dentro do bloco, contando do zero, e sobe mesmo nas linhas com `_` ou com outro valor. Uma linha sem valor repete a expressão da anterior."
+  ],
+  "prediction": {
+    "options": [
+      { "id": "a", "label": "`0 10 20 e e 4`" },
+      { "id": "b", "label": "`0 10 30 e e 6`" },
+      { "id": "c", "label": "`0 1 3 e e 6`" },
+      { "id": "d", "label": "`0 10 30 e 5 6`" }
+    ],
+    "answer": "b",
+    "expect": { "output": "0 10 30 e e 6\n" },
+    "explanation": "`A` está na linha 0: `0 * 10`. `B` repete a expressão na linha 1: `10`. A linha 2 é descartada com `_`, mas conta. `D` está na linha 3: `30`. `E` muda a expressão para o texto `\"e\"`, e `F`, sem valor, repete esse texto. `G` volta a usar o `iota`, que àquela altura está na linha 6."
+  }
+}

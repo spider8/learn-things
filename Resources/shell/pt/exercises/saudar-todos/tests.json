@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Um nome",
+    "args": [
+      "Ana"
+    ],
+    "stdout": "Olá, Ana!\n"
+  },
+  {
+    "name": "Nome com espaço",
+    "args": [
+      "Ana",
+      "Bruno Lima"
+    ],
+    "stdout": "Olá, Ana!\nOlá, Bruno Lima!\n"
+  },
+  {
+    "name": "Três nomes",
+    "args": [
+      "Ana",
+      "Bruno",
+      "Carla"
+    ],
+    "stdout": "Olá, Ana!\nOlá, Bruno!\nOlá, Carla!\n"
+  },
+  {
+    "name": "Sem argumentos, mostra o uso e termina com 2",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

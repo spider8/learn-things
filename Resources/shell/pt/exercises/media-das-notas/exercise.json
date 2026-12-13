@@ -1,0 +1,11 @@
+{
+  "title": "Média das notas",
+  "concept": "read com vários nomes e contas com decimais",
+  "kind": "write",
+  "summary": "Cada linha de `notas.txt` tem um nome e três notas, como `ana 8.5 7.0 9.0`. O script recebe uma dessas linhas pela entrada padrão e imprime o nome e a média das três notas, arredondada para duas casas:\n\n```text\nana: 8.17\n```",
+  "hints": [
+    "`read -r nome n1 n2 n3` separa a linha em quatro variáveis.",
+    "As notas têm casas decimais, e `$(( ))` só conhece inteiros: a conta vai para o `awk` ou para o `bc`.",
+    "O `bc` corta em vez de arredondar. Peça mais casas a ele (`scale=3`) e deixe o arredondamento para o `printf '%.2f'` do bash, ou faça tudo no `awk`."
+  ]
+}

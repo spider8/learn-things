@@ -1,0 +1,10 @@
+{
+  "title": "Virada de turno",
+  "concept": "Cell::replace",
+  "kind": "write",
+  "summary": "Registre a troca de turno. Devolva o total acumulado e deixe o contador em zero, mesmo quando outro leitor guarda uma referência.",
+  "hints": [
+    "A função recebe uma referência compartilhada. Como trocar o número inteiro?",
+    "Compare o retorno de `set` e `replace`."
+  ]
+}

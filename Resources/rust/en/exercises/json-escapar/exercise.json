@@ -1,0 +1,11 @@
+{
+  "title": "Serialize to JSON",
+  "concept": "string escaping and JSON formatting",
+  "kind": "write",
+  "summary": "Implement `escape_string(s: &str) -> String` (wrapping the text in double quotes and escaping `\"`, `\\`, `\\n` and `\\t`) and `to_json(r: &Record) -> String`, returning `{\"name\":...,\"active\":...,\"score\":...}` with no extra spaces.",
+  "hints": [
+    "Iterate over `s.chars()` and `match` on `'\"'`, `'\\\\'`, `'\\n'` and `'\\t'`.",
+    "Use `format!(\"{{\\\"name\\\":{},\\\"active\\\":{},\\\"score\\\":{}}}\", ...)` reusing `escape_string`."
+  ],
+  "file": "json_format"
+}

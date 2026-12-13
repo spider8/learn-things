@@ -1,0 +1,36 @@
+{
+  "title": "Onde o set -e para",
+  "concept": "set -e não vale do lado esquerdo do &&",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime e com que código termina.",
+  "hints": [
+    "A função `conferir` é chamada duas vezes: uma à esquerda de um `&&` e uma sozinha.",
+    "O `set -e` não vale para um comando que está sendo testado, nem para o que roda dentro dele."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "abc",
+        "label": "`a`, `b` e `c`, e termina com 0"
+      },
+      {
+        "id": "ab",
+        "label": "`a` e `b`, e termina com 1"
+      },
+      {
+        "id": "nada",
+        "label": "Nada, e termina com 1"
+      },
+      {
+        "id": "abac",
+        "label": "`a`, `b`, `a` e `c`, e termina com 0"
+      }
+    ],
+    "answer": "ab",
+    "expect": {
+      "stdout": "a\nb\n",
+      "status": 1
+    },
+    "explanation": "Na primeira chamada, `conferir` está à esquerda do `&&`, e ali o `set -e` não vale, nem dentro da função: o `false` passa, o `echo` imprime `a`, a função termina com 0 e o `&&` imprime `b`. Na segunda, a função roda sozinha, o `set -e` vale, e o `false` encerra o script na hora, com o código 1. Nem o segundo `a` nem o `c` aparecem."
+  }
+}

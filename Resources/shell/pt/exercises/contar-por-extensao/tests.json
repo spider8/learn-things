@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Fotos em subpastas",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/2025/praia.jpg": "",
+      "fotos/2025/IMG_0042.JPG": "",
+      "fotos/2026/festa de ano.jpg": "",
+      "fotos/2026/natal/arvore.png": "",
+      "fotos/2026/video.mov": "",
+      "fotos/leia-me.txt": "",
+      "fotos/2026/natal/ceia.png": ""
+    },
+    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n"
+  },
+  {
+    "name": "Empate e pasta com ponto",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/manual.md": "",
+      "docs/v1.2/notas.md": "",
+      "docs/v1.2/LEIAME": "",
+      "docs/capa.PNG": "",
+      "docs/indice.txt": "",
+      "docs/extra/fim.txt": ""
+    },
+    "stdout": "   2 md\n   2 txt\n   1 png\n"
+  },
+  {
+    "name": "Nenhum arquivo com extensão",
+    "args": [
+      "vazia"
+    ],
+    "files": {
+      "vazia/LEIAME": "",
+      "vazia/Makefile": ""
+    },
+    "stdout": ""
+  }
+]

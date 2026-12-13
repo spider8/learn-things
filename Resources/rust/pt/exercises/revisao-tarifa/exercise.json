@@ -1,0 +1,10 @@
+{
+  "title": "Revisão · Tarifa por faixa",
+  "concept": "função, condição e tupla",
+  "kind": "write",
+  "summary": "Uma viagem custa 300 centavos até 5 km, mais 80 por km adicional. Com distância zero, nada é cobrado. Devolva o preço em centavos e a quantidade de km adicionais.",
+  "hints": [
+    "Separe o caso zero antes de calcular a faixa.",
+    "Use `saturating_sub` e converta os km extras para `u32` antes de multiplicar."
+  ]
+}

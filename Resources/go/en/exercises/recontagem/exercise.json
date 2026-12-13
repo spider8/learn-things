@@ -1,0 +1,11 @@
+{
+  "title": "Declaring twice",
+  "concept": "the difference between := and =",
+  "kind": "fix",
+  "summary": "`Score` gives 3 points per hit and takes 1 away per miss. The math is right, but the file doesn't compile because of a single character.\n\nMake it compile.",
+  "hints": [
+    "The compiler says `no new variables on left side of :=`: the second line tries to **create** `score` again.",
+    "To change the value of a variable that already exists, use `=`: `score = score - misses`."
+  ],
+  "file": "score"
+}

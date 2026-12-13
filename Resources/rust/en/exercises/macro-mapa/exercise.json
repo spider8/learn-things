@@ -1,0 +1,11 @@
+{
+  "title": "HashMap macro",
+  "concept": "macro_rules! with repetitions",
+  "kind": "write",
+  "summary": "Write a declarative macro `map!` that constructs a `std::collections::HashMap` from zero or more `key => value` pairs, allowing an optional trailing comma (`map! { \"a\" => 1, }`).",
+  "hints": [
+    "Use pattern `( $( $k:expr => $v:expr ),* $(,)? ) => {{ ... }};` to accept both empty input and a trailing comma.",
+    "Inside the block, create `let mut m = std::collections::HashMap::new();` and repeat `$( m.insert($k, $v); )*`."
+  ],
+  "file": "map_macro"
+}

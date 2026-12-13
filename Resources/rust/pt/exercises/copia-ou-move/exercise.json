@@ -1,0 +1,34 @@
+{
+  "title": "Cópia ou move",
+  "concept": "tipos Copy e o String",
+  "kind": "predict",
+  "summary": "Duas atribuições parecidas: uma com um `i32`, outra com um `String`. Uma delas move o valor. Diga o que acontece com o programa inteiro.",
+  "hints": [
+    "Qual dos dois tipos é `Copy`? E depois do move, o nome antigo é usado de novo?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Compila e imprime `10 10 oi`"
+      },
+      {
+        "id": "a",
+        "label": "Não compila: E0382, `a` foi movido para `b`"
+      },
+      {
+        "id": "s",
+        "label": "Não compila: E0382, `s` foi movido para `t`"
+      },
+      {
+        "id": "dois",
+        "label": "Não compila: E0382 duas vezes, em `a` e em `s`"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "10 10 oi\n"
+    },
+    "explanation": "`let b = a;` copia o número, porque `i32` é `Copy`: `a` e `b` continuam valendo. `let t = s;` move o `String`, e `s` deixa de valer. Mas o `println!` só usa `a`, `b` e `t`, nunca `s`. Mover não é erro; o erro é **usar** o nome antigo depois do move. Por isso o programa compila."
+  }
+}

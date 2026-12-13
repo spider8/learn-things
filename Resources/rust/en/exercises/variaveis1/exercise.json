@@ -1,0 +1,11 @@
+{
+  "title": "Mutable by choice",
+  "concept": "let, let mut and error E0384",
+  "kind": "fix",
+  "summary": "The `count_to` function should add 1 to a counter `n` times and return the total, but the file does not compile: the counter was declared immutable.\n\nFix the declaration **without** replacing the loop with a ready-made calculation. Read the compiler's message first: it gives the line and suggests the fix.",
+  "hints": [
+    "The error is E0384: assigning twice to an immutable variable. In Rust, every variable starts out immutable.",
+    "One word fixes it: `let mut counter = 0;`."
+  ],
+  "file": "counter"
+}

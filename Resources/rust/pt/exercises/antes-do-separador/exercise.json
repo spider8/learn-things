@@ -1,0 +1,10 @@
+{
+  "title": "Ligado demais",
+  "concept": "E0597: ligar só o parâmetro de onde a saída vem",
+  "kind": "fix",
+  "summary": "`antes_de` devolve o trecho do texto antes do separador, e o resultado sempre sai de `texto`. Mas a assinatura também liga o `separador` ao `'a`, e o `main`, que descarta o separador antes de usar o resultado, não compila.\n\nConserte **a assinatura**, sem mexer no `main`.",
+  "hints": [
+    "O E0597 aponta para `separador` no `main`, mas o defeito está na promessa da função.",
+    "O resultado nunca aponta para o separador. Tire o `'a` dele: `separador: &str`."
+  ]
+}

@@ -1,0 +1,298 @@
+[
+  {
+    "id": "primeiros-passos",
+    "title": "Olá, compilador",
+    "summary": "O que é o Rust, como um arquivo de texto vira um executável e por que vale ler com calma cada mensagem do compilador.",
+    "exercises": [
+      "ola",
+      "formatacao",
+      "coluna-longa"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "title": "Variáveis e mutabilidade",
+    "summary": "Em Rust, um nome guarda um valor que não muda, a menos que você peça. Mutabilidade, sombreamento, constantes e escopo.",
+    "exercises": [
+      "variaveis1",
+      "sombreamento",
+      "constante",
+      "nome-de-fora"
+    ]
+  },
+  {
+    "id": "tipos-funcoes",
+    "title": "Tipos, funções e expressões",
+    "summary": "Inteiros com tamanho, conversões explícitas, tuplas e arrays, e a ideia que muda o jeito de escrever: quase tudo em Rust é uma expressão.",
+    "exercises": [
+      "expressoes",
+      "forno",
+      "porcentagem",
+      "volume",
+      "tuplas",
+      "cast-tardio",
+      "sem-temporaria"
+    ]
+  },
+  {
+    "id": "controle-de-fluxo",
+    "title": "Controle de fluxo",
+    "summary": "if que devolve valor, loop com break que leva um resultado, while e for. E por que a condição de um if só pode ser um bool.",
+    "exercises": [
+      "condicao",
+      "loop-valor",
+      "collatz",
+      "fibonacci",
+      "intervalo-fechado",
+      "revisao-tarifa"
+    ]
+  },
+  {
+    "id": "ownership",
+    "title": "Ownership",
+    "summary": "Cada valor tem um dono, e a memória é devolvida quando ele sai de cena. Pilha e heap, move, clone e os tipos Copy.",
+    "exercises": [
+      "copia-ou-move",
+      "tupla-movida",
+      "enfatizar",
+      "medir",
+      "array-copy"
+    ]
+  },
+  {
+    "id": "emprestimo",
+    "title": "Referências e empréstimos",
+    "summary": "Usar um valor sem tomar posse dele. & e &mut, a regra de muitos leitores ou um escritor, e até onde vai um empréstimo.",
+    "exercises": [
+      "emprestar",
+      "ordem-importa",
+      "nota-e-push",
+      "placar",
+      "sem-clone"
+    ]
+  },
+  {
+    "id": "slices",
+    "title": "Slices",
+    "summary": "Uma referência para um trecho de texto ou de uma lista. &str, &[T], por que os intervalos contam bytes e por que um parâmetro que só lê texto pede &str.",
+    "exercises": [
+      "palavras",
+      "corte-no-acento",
+      "meio-da-lista",
+      "iniciais",
+      "bytes-do-cafe",
+      "sem-alocacao"
+    ]
+  },
+  {
+    "id": "structs",
+    "title": "Structs e métodos",
+    "summary": "Dados com nome que andam juntos. Criação, atualização com ..outra, structs de tupla, #[derive(Debug)] e métodos com &self, &mut self e self.",
+    "exercises": [
+      "retangulo",
+      "ponto-debug",
+      "resto-de-outro",
+      "conta"
+    ]
+  },
+  {
+    "id": "enums",
+    "title": "Enums e match",
+    "summary": "Um valor que é uma entre algumas formas, cada uma com seus dados. match que precisa cobrir tudo, Option no lugar de null, if let e let else.",
+    "exercises": [
+      "semaforo",
+      "faixa-etaria",
+      "formas",
+      "sinal-esquecido",
+      "dividir",
+      "opcao-direta"
+    ]
+  },
+  {
+    "id": "colecoes",
+    "title": "Vec, String e HashMap",
+    "summary": "As coleções que crescem: ler e percorrer um Vec, o String por dentro em UTF-8, e o HashMap para achar um valor pela chave.",
+    "exercises": [
+      "get-ou-indice",
+      "media-mediana",
+      "contar-palavras",
+      "palindromo",
+      "sem-indice",
+      "limpar-fila"
+    ]
+  },
+  {
+    "id": "erros",
+    "title": "Erros com Result",
+    "summary": "Pânico para defeitos, Result para falhas que fazem parte do mundo. unwrap e expect, o operador ?, um enum de erro seu e a conversão entre Option e Result.",
+    "exercises": [
+      "para-no-erro",
+      "ler-porta",
+      "dobro-com-erro",
+      "somar-linhas",
+      "valor-padrao",
+      "propagar",
+      "revisao-pedido"
+    ]
+  },
+  {
+    "id": "modulos",
+    "title": "Módulos e visibilidade",
+    "summary": "mod para agrupar, pub para abrir, caminhos com crate, self e super, use, e campos privados que deixam um tipo garantir as próprias regras.",
+    "exercises": [
+      "quem-e-quem",
+      "placar-fechado",
+      "termometro"
+    ]
+  },
+  {
+    "id": "genericos-traits",
+    "title": "Genéricos e traits",
+    "summary": "Uma função para vários tipos, traits como comportamento em comum, métodos padrão, Display à mão e From para o ? converter erros.",
+    "exercises": [
+      "maior-generico",
+      "padrao-ou-proprio",
+      "bichos",
+      "ponto-na-tela",
+      "converter-erro",
+      "conversao-segura"
+    ]
+  },
+  {
+    "id": "lifetimes",
+    "title": "Lifetimes",
+    "summary": "Quanto tempo uma referência vale. Anotar 'a numa função que devolve referência, ligar só o necessário, as regras de elisão, structs com referência e o 'static.",
+    "exercises": [
+      "mais-longo",
+      "escopo-curto",
+      "antes-do-separador",
+      "frase"
+    ]
+  },
+  {
+    "id": "closures-iteradores",
+    "title": "Closures e iteradores",
+    "summary": "Funções escritas no lugar que capturam o ambiente, Fn, FnMut e FnOnce, e iteradores: next, adaptadores, consumidores e por que nada roda antes de alguém pedir.",
+    "exercises": [
+      "closures-que-contam",
+      "preguicoso",
+      "estatisticas",
+      "contagem-regressiva",
+      "sem-for",
+      "sem-coletar",
+      "revisao-ranking"
+    ]
+  },
+  {
+    "id": "ponteiros-concorrencia",
+    "title": "Box, Rc e Weak",
+    "summary": "Um dono, vários donos e uma referência que pode expirar. Como desfazer ciclos e prever quando um valor será descartado.",
+    "exercises": [
+      "pasta-infinita",
+      "lista-ligada",
+      "donos-do-rc",
+      "ultimo-dono",
+      "atalhos"
+    ]
+  },
+  {
+    "id": "mutabilidade-interior",
+    "title": "Mutabilidade interior",
+    "summary": "Atualize um contador com Cell e aprenda a controlar a duração dos empréstimos de um RefCell.",
+    "exercises": [
+      "guarda-viva",
+      "soltar-guarda",
+      "zerar-cell",
+      "acesso-ocupado"
+    ]
+  },
+  {
+    "id": "concorrencia",
+    "title": "Threads e comunicação",
+    "summary": "Divida trabalho, envie resultados por canais e compartilhe estado com Arc e Mutex.",
+    "exercises": [
+      "mover-para-thread",
+      "soma-em-threads",
+      "canal-fechado",
+      "canal-em-ordem",
+      "dobrar-em-thread"
+    ]
+  },
+  {
+    "id": "testes",
+    "title": "Escrevendo testes",
+    "summary": "Escreva testes que diferenciem uma solução correta de um erro plausível. Execute com rustc e conheça o fluxo do Cargo.",
+    "exercises": [
+      "teste-de-limite",
+      "testar-capacidade",
+      "testar-faixa",
+      "testar-estado",
+      "testar-erro"
+    ]
+  },
+  {
+    "id": "revisao",
+    "title": "Revisão cumulativa",
+    "summary": "Da linha de texto ao relatório de uma estação de coleta. Combine referências, Result, coleções, iteradores e testes.",
+    "exercises": [
+      "ler-leitura",
+      "agrupar-leituras",
+      "resumo-estacoes",
+      "relatorio-estacoes"
+    ]
+  },
+  {
+    "id": "projetos-praticos",
+    "title": "Projetos práticos",
+    "summary": "Construa o núcleo de cinco projetos completos: calculadora, sistema bancário, analisador de texto, gerenciador de tarefas e processador paralelo.",
+    "exercises": [
+      "proj-calculadora",
+      "proj-banco",
+      "proj-analisador",
+      "proj-tarefas",
+      "proj-processador"
+    ]
+  },
+  {
+    "id": "arquivos-json",
+    "title": "Arquivos, JSON e ferramentas",
+    "summary": "Persista dados com std::fs, entenda Serde e JSON e use Clippy e Rustfmt para escrever Rust idiomático.",
+    "exercises": [
+      "caminho-join",
+      "salvar-config",
+      "json-escapar",
+      "clippy-idiomatico"
+    ]
+  },
+  {
+    "id": "trait-objects",
+    "title": "Trait objects",
+    "summary": "Despacho dinâmico com &dyn Trait e Box<dyn Trait>, ponteiros gordos, vtables e compatibilidade com dyn.",
+    "exercises": [
+      "tamanho-dyn",
+      "objeto-seguro",
+      "despacho-dinamico"
+    ]
+  },
+  {
+    "id": "async-tokio",
+    "title": "Async/await e Tokio",
+    "summary": "Como Future, Poll e executores funcionam na biblioteca padrão e como estruturar concorrência assíncrona com Tokio.",
+    "exercises": [
+      "futuro-preguicoso",
+      "executar-futuro",
+      "combinar-futuros"
+    ]
+  },
+  {
+    "id": "macros-unsafe",
+    "title": "Macros e Unsafe Rust",
+    "summary": "Escreva macros declarativas higiênicas com macro_rules! e isole ponteiros crus em abstrações seguras.",
+    "exercises": [
+      "macro-higiene",
+      "macro-mapa",
+      "bloco-unsafe",
+      "trocar-ponteiro"
+    ]
+  }
+]

@@ -1,0 +1,60 @@
+[
+  {
+    "name": "The port",
+    "args": [
+      "server.conf",
+      "port",
+      "9090"
+    ],
+    "stdout": "",
+    "filesAfter": {
+      "server.conf": "# Server configuration\n# Lines starting with # are comments.\n\nport = 9090\nhost = 0.0.0.0\n\n# Database\ndatabase = orders\ndb_user = app\n# password = never-store-it-here\n\nlog_level = info\nmax_connections = 200\n"
+    }
+  },
+  {
+    "name": "Only the whole key",
+    "args": [
+      "app.conf",
+      "user",
+      "root"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Application\nname = shop\nuser = root\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    }
+  },
+  {
+    "name": "A path with slashes",
+    "args": [
+      "app.conf",
+      "log_dir",
+      "/var/log/shop"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /var/log/shop\nlog = yes\n"
+    }
+  },
+  {
+    "name": "A key that isn't there",
+    "args": [
+      "app.conf",
+      "port",
+      "80"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "status": 1,
+    "stderr": "key not found: port",
+    "filesAfter": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    }
+  }
+]

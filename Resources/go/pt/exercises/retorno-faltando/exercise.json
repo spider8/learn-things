@@ -1,0 +1,10 @@
+{
+  "title": "Um valor a menos no return",
+  "concept": "toda saída de uma função (int, error) devolve os dois",
+  "kind": "fix",
+  "summary": "`Idade` converte um texto em número e repassa o erro quando a conversão falha. A função declara dois retornos, mas um dos `return` só devolve o erro.\n\nFaça compilar.",
+  "hints": [
+    "O compilador diz `not enough return values`: a assinatura promete `(int, error)`, e o `return err` só tem um valor.",
+    "No caminho do erro, o número não importa: devolva o valor zero junto, `return 0, err`."
+  ]
+}

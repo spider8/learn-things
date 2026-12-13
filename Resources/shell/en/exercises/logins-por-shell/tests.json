@@ -1,0 +1,29 @@
+[
+  {
+    "name": "users.txt",
+    "args": [
+      "users.txt"
+    ],
+    "stdout": "/bin/bash: bruno,davi,fabio\n/bin/sh: root\n/bin/zsh: ana,carla,eva\n/usr/bin/false: backup,daemon,www\n"
+  },
+  {
+    "name": "Another machine",
+    "args": [
+      "other.txt"
+    ],
+    "files": {
+      "other.txt": "ze:510:20:Zed Hill:/Users/ze:/bin/zsh\nadmin:0:0:Administrator:/var/root:/bin/bash\nbia:511:20:Bea Reid:/Users/bia:/bin/zsh\nnobody:99:99:Nobody:/var/empty:/usr/bin/false\nana:512:20:Ann Page:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "/bin/bash: admin\n/bin/zsh: ana,bia,ze\n/usr/bin/false: nobody\n"
+  },
+  {
+    "name": "A single user",
+    "args": [
+      "one.txt"
+    ],
+    "files": {
+      "one.txt": "ana:501:20:Ann Smith:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "/bin/zsh: ana\n"
+  }
+]

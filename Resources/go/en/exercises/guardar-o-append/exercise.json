@@ -1,0 +1,11 @@
+{
+  "title": "The append that got lost",
+  "concept": "the result of append has to be kept",
+  "kind": "fix",
+  "summary": "`Add` should return the list with the new item at the end. The file doesn't compile because of the `append` line.\n\nMake it compile, and make the new item show up in the returned list.",
+  "hints": [
+    "The compiler says `is not used`: `append` returns the new slice, and the result was thrown away.",
+    "Keep the result: `list = append(list, item)`."
+  ],
+  "file": "keep_the_append"
+}

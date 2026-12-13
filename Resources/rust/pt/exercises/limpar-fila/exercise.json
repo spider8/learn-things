@@ -1,0 +1,24 @@
+{
+  "title": "Limpar a fila",
+  "concept": "Vec::retain",
+  "kind": "refactor",
+  "summary": "Remova textos vazios ou feitos só de espaços, mantendo os demais exatamente como chegaram. Use `retain` no próprio vetor.",
+  "hints": [
+    "Filtre no lugar sem clonar nem construir outro vetor.",
+    "`retain` mantém um elemento quando a função recebe `&String` e devolve `true`. Teste `trim().is_empty()`."
+  ],
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "Filtre no lugar sem clonar nem construir outro vetor."
+    },
+    {
+      "word": "push",
+      "reason": "Filtre no lugar sem clonar nem construir outro vetor."
+    },
+    {
+      "word": "collect",
+      "reason": "Filtre no lugar sem clonar nem construir outro vetor."
+    }
+  ]
+}

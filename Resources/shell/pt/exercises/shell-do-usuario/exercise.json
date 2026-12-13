@@ -1,0 +1,14 @@
+{
+  "title": "O shell de cada usuário",
+  "concept": "função que imprime o resultado ou devolve 1",
+  "kind": "write",
+  "summary": "`usuarios.txt` tem um usuário por linha, com os campos separados por `:`. O primeiro campo é o login e o último é o shell. Escreva uma função `shell_de` que recebe um login e imprime o shell dele, ou devolve o código 1 quando o login não existe. Use a função para cada login dos argumentos:\n\n```text\n$ bash shell-do-usuario.sh ana bruno\nana: /bin/zsh\nbruno: /bin/bash\n```\n\nO login precisa ser igual ao pedido: `an` não é `ana`. Para um login que não existe, escreva `usuário não encontrado: <login>` na saída de erro e siga para o próximo. No fim, o script termina com o código 1 se algum login faltou, e 0 se todos existiam. Sem argumentos, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "hints": [
+    "Dentro da função, leia o arquivo com `while IFS=: read -r login _ _ _ _ shell; do ... done < usuarios.txt`. Ao achar o login, imprima o shell e use `return 0`; depois do laço, `return 1`.",
+    "`if shell=$(shell_de \"$login\"); then` faz as duas coisas de uma vez: guarda o que a função imprimiu e olha o código dela.",
+    "Guarde a falha numa variável (`status=1`) em vez de sair na hora, e termine com `exit \"$status\"` depois do laço."
+  ],
+  "data": [
+    "usuarios.txt"
+  ]
+}

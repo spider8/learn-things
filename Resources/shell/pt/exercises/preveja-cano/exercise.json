@@ -1,0 +1,35 @@
+{
+  "title": "Quanto vale n?",
+  "concept": "o while depois de um |",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "O laço dá três voltas, uma por letra.",
+    "Cada parte de um pipeline roda numa cópia do shell."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tres",
+        "label": "`n=3`"
+      },
+      {
+        "id": "zero",
+        "label": "`n=0`"
+      },
+      {
+        "id": "um",
+        "label": "`n=1`"
+      },
+      {
+        "id": "vazio",
+        "label": "`n=`, sem número"
+      }
+    ],
+    "answer": "zero",
+    "expect": {
+      "stdout": "n=0\n"
+    },
+    "explanation": "O `while` está depois de um `|`, e cada parte do pipeline roda numa cópia do shell. As três voltas somaram 1 ao `n` da cópia, que acabou junto com o pipeline. O `echo` roda no script, onde `n` continua 0. Com `done < <(printf ...)`, o laço rodaria no script e o resultado seria `n=3`; no zsh também, porque ele roda a última parte do pipeline no próprio shell."
+  }
+}

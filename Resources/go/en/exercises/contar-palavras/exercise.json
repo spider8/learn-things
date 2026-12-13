@@ -1,0 +1,12 @@
+{
+  "title": "Counting words",
+  "concept": "counting with m[k]++",
+  "kind": "write",
+  "summary": "Implement `CountWords`, which returns how many times each word appears in the text. Words are separated by spaces (one or more) and count the same in uppercase and lowercase: `Go` and `go` are the same word, stored in lowercase.",
+  "hints": [
+    "`strings.Fields(text)` splits the text into words, ignoring repeated spaces.",
+    "Create the map before writing to it: `count := map[string]int{}`.",
+    "`count[strings.ToLower(w)]++` works even the first time the word shows up."
+  ],
+  "file": "word_count"
+}

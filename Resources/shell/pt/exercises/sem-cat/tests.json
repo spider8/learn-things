@@ -1,0 +1,37 @@
+[
+  {
+    "name": "bash",
+    "args": [
+      "bash"
+    ],
+    "stdout": "bruno\ndavi\nfabio\ntotal: 3\n"
+  },
+  {
+    "name": "zsh",
+    "args": [
+      "zsh"
+    ],
+    "stdout": "ana\ncarla\neva\ntotal: 3\n"
+  },
+  {
+    "name": "sh",
+    "args": [
+      "sh"
+    ],
+    "stdout": "root\ntotal: 1\n"
+  },
+  {
+    "name": "false",
+    "args": [
+      "false"
+    ],
+    "stdout": "backup\ndaemon\nwww\ntotal: 3\n"
+  },
+  {
+    "name": "Um shell que ninguém usa",
+    "args": [
+      "ksh"
+    ],
+    "stdout": "total: 0\n"
+  }
+]

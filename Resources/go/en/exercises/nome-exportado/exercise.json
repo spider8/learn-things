@@ -1,0 +1,11 @@
+{
+  "title": "Lowercase doesn't leave the package",
+  "concept": "only names with a capital letter are exported",
+  "kind": "fix",
+  "summary": "`Clean` trims the spaces at both ends and puts the text in lowercase, using the `strings` package. But the function names were written with the wrong first letter, and the file doesn't compile.\n\nMake it compile.",
+  "hints": [
+    "The compiler says `but have ToLower`: from outside the `strings` package, only the names with a capital letter exist.",
+    "Change `strings.trimSpace` to `strings.TrimSpace` and `strings.toLower` to `strings.ToLower`."
+  ],
+  "file": "clean_text"
+}

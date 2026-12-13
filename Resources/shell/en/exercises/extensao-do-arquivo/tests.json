@@ -1,0 +1,17 @@
+[
+  {
+    "name": "A single dot",
+    "stdin": "grades.txt\nphotos/beach.jpeg\n",
+    "stdout": "txt\njpeg\n"
+  },
+  {
+    "name": "Several dots in the name",
+    "stdin": "backup.tar.gz\nreport.final.pdf\n",
+    "stdout": "gz\npdf\n"
+  },
+  {
+    "name": "A dot in the folder name",
+    "stdin": "/Users/ana/.config/app.conf\nv1.2/readme.md\n",
+    "stdout": "conf\nmd\n"
+  }
+]

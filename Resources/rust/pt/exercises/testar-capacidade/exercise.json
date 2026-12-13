@@ -1,0 +1,10 @@
+{
+  "title": "Testar a capacidade",
+  "concept": "assert! e casos de limite",
+  "kind": "write",
+  "summary": "Escreva asserções para verificar uma função `aceita(usadas, capacidade) -> bool`. A caixa aceita uma nova mensagem somente quando `usadas < capacidade`. Sua verificação deve passar na implementação correta e falhar quando um defeito usar `<=`, sempre aceitar, sempre recusar ou aceitar capacidade zero.",
+  "hints": [
+    "Pense em entradas que separem cada defeito da regra `usadas < capacidade`.",
+    "Inclua um caso com espaço sobrando, um exatamente cheio (`usadas == capacidade`) e um com capacidade zero."
+  ]
+}

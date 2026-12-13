@@ -1,0 +1,10 @@
+{
+  "title": "Juntar dois futuros",
+  "concept": "combinador join em Future",
+  "kind": "write",
+  "summary": "Implemente `juntar<A, B>(a: A, b: B) -> (A::Output, B::Output)` (para `A: Future + Unpin, B: Future + Unpin`) que avança **os dois** futuros de forma intercalada a cada rodada do laço até ambos ficarem prontos, **sem nunca chamar `poll` novamente** em um futuro que já devolveu `Poll::Ready`.",
+  "hints": [
+    "Guarde os resultados parciais em `let mut res_a = None;` e `let mut res_b = None;`.",
+    "Em cada iteração, só faça `Pin::new(&mut a).poll(&mut cx)` quando `res_a.is_none()`, e o mesmo para `b`."
+  ]
+}

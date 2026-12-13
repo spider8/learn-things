@@ -1,0 +1,11 @@
+{
+  "title": "Trocar a extensão",
+  "concept": "${nome%.*} e o glob que não casa",
+  "kind": "write",
+  "summary": "Escreva um script que receba duas extensões, sem o ponto, e renomeie todos os arquivos da pasta atual que terminam com a primeira para terminarem com a segunda, imprimindo cada troca:\n\n```text\n$ bash troca-extensao.sh txt md\nleia-me.txt -> leia-me.md\nnotas de aula.txt -> notas de aula.md\n```\n\nSó a última extensão muda: `relatorio.2026.txt` vira `relatorio.2026.md`, e `txt-velho.txt` vira `txt-velho.md`. Se nenhum arquivo tiver a primeira extensão, escreva `nenhum arquivo .txt` (com a extensão pedida) na saída de erro e termine com o código 1. Sem as duas extensões, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "hints": [
+    "`for arquivo in *.\"$de\"; do` percorre os arquivos com a extensão pedida. O novo nome é `${arquivo%.*}.$para`: um `%` só corta só a última extensão.",
+    "Quando nada casa, o laço roda uma vez com o próprio padrão, `*.txt`. Pule esse caso com `[ -e \"$arquivo\" ] || continue`.",
+    "Conte as trocas numa variável e, depois do laço, se ela ficou em zero, escreva o erro e saia com 1."
+  ]
+}

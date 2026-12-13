@@ -1,0 +1,20 @@
+{
+  "title": "Dois append, um array",
+  "concept": "append escreve no mesmo array quando sobra capacidade",
+  "kind": "predict",
+  "summary": "Duas slices nascem de `append` sobre a mesma base, que tem espaço sobrando. Diga o que o programa imprime.",
+  "hints": [
+    "Quanto de capacidade a base tem? Quando o `append` cabe, onde ele escreve?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "separados", "label": "`[1 2 3] [1 2 3 4] [1 2 3 5]`" },
+      { "id": "juntos", "label": "`[1 2 3] [1 2 3 5] [1 2 3 5]`" },
+      { "id": "base", "label": "`[1 2 3 5] [1 2 3 5] [1 2 3 5]`" },
+      { "id": "panico", "label": "Entra em pânico: o segundo `append` passa da capacidade" }
+    ],
+    "answer": "juntos",
+    "expect": { "output": "[1 2 3] [1 2 3 5] [1 2 3 5]\n" },
+    "explanation": "A base tem comprimento 3 e capacidade 10. Os dois `append` cabem, então nenhum aloca array novo: os dois escrevem na posição 3 do mesmo array, e o segundo (5) apaga o que o primeiro (4) tinha escrito. `a` e `b` são duas janelas de comprimento 4 sobre esse array. A `base` continua com comprimento 3 e por isso não mostra a quarta posição."
+  }
+}

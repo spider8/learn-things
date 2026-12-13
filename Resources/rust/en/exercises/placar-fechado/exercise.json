@@ -1,0 +1,11 @@
+{
+  "title": "Locked scoreboard",
+  "concept": "E0624: private methods",
+  "kind": "fix",
+  "summary": "The scoreboard lives in a module, and the goals should only change through its methods, never by touching the fields from outside. But `main` cannot call the methods.\n\nMake it compile by opening up **only what `main` uses**. The fields `home` and `away` stay private.",
+  "hints": [
+    "E0624 says a method is private: inside an `impl`, a `fn` without `pub` is only visible in its own module.",
+    "Put `pub` on `home_goal`, `away_goal` and `text`."
+  ],
+  "file": "locked_scoreboard"
+}

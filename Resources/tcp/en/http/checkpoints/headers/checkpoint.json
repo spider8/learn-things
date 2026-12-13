@@ -1,0 +1,23 @@
+{
+  "number": 2,
+  "title": "Headers",
+  "concept": "name: value fields, one per line, up to the empty line",
+  "pieces": ["Headers"],
+  "summary": "After the request line come the **headers**: one line per field, in the form `Name: value`, each terminated by CRLF. An empty line (just the CRLF) ends the section. Write the `Headers` class, which stores the fields and knows how to read them from the stream.\n\n`parse(data)` reads **one** line from the start of `data` and returns `{ n, done }`. With no CRLF yet, `{ n: 0, done: false }`. An empty line gives `{ n: 2, done: true }`. A field gives `{ n, done: false }`, with `n` counting the line and the CRLF, and the field is stored. The caller repeats until `done`.\n\nThe name runs up to the first colon and the value is the rest, without spaces at either end; spaces before the name are also tolerated. But a space **between the name and the colon** is an error (`Host : x`), and so is a line with no colon or a name with a character outside the allowed set: letters, digits, and ``!#$%&'*+-.^_`|~``. In those cases, throw an error.\n\nField names are case-insensitive: store them in lowercase, and `get('Content-Type')` finds `content-type`. A repeated field becomes a list: `set` joins the new value to the old one with `\", \"`. `replace` swaps the value, `delete` removes the field, and `entries()` returns the `[name, value]` pairs in the order each name first appeared.",
+  "hints": [
+    "A `Map<string, string>` already keeps insertion order: `entries()` is `[...this.fields.entries()]`.",
+    "Cut the line with `trim()` before looking for the colon. That removes the spaces at both ends, and a space left at the end of the name is the `Host : x` error.",
+    "`` /^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/ `` tests the whole name at once. In `parse`, store the field with your own `set`, so a repeated one becomes a list."
+  ],
+  "reading": {
+    "title": "Metadata as text",
+    "text": "The headers are everything the request says about itself: which server it is for (`Host`, required in HTTP/1.1), what the client accepts (`Accept`), how much body follows (`Content-Length`). RFC 9110 calls each one a *field*, and RFC 9112, section 5, gives the grammar of the line: `field-line = field-name \":\" OWS field-value OWS`. OWS is optional whitespace, allowed around the value and nowhere else.\n\nThe ban on a space before the colon is not a whim. Proxies and old servers read `Content-Length : 5` in different ways, and that difference opened the way for an attack, *request smuggling*: the proxy saw one request and the server saw two. The RFC says to answer 400 to anyone who sends this.\n\nThe name is case-insensitive because every implementation writes it differently; HTTP/2 went further and requires all lowercase on the wire. And repeating a field is equivalent to a comma-separated list, which lets `Accept: text/html` and `Accept: image/png` merge into a single value. The well-known exception is `Set-Cookie`, which cannot be merged; our server does not use cookies.",
+    "rules": [
+      "One line per call to `parse`; an empty line finishes with `{ n: 2, done: true }`.",
+      "No CRLF yet: `{ n: 0, done: false }`.",
+      "A space between the name and the colon, a missing colon, or an invalid character in the name: error.",
+      "Names in lowercase; `get` is case-insensitive.",
+      "Repeated field: values joined with `\", \"`."
+    ]
+  }
+}

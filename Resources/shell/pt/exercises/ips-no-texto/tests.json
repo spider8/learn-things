@@ -1,0 +1,19 @@
+[
+  {
+    "name": "access.log",
+    "args": [
+      "access.log"
+    ],
+    "stdout": "192.0.2.14\n192.0.2.77\n198.51.100.23\n198.51.100.8\n203.0.113.42\n203.0.113.5\n203.0.113.99\n"
+  },
+  {
+    "name": "IPs no meio de outras coisas",
+    "args": [
+      "texto.txt"
+    ],
+    "files": {
+      "texto.txt": "O servidor 10.0.0.1 caiu e o 10.0.0.12 assumiu.\nVersão 2.0.1, pedido 2026-11-30-1.\nDe novo: 10.0.0.1\n"
+    },
+    "stdout": "10.0.0.1\n10.0.0.12\n"
+  }
+]

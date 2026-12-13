@@ -1,0 +1,30 @@
+[
+  {
+    "name": "ana",
+    "args": [
+      "ana"
+    ],
+    "stdout": "ana: 3\n"
+  },
+  {
+    "name": "bruno",
+    "args": [
+      "bruno"
+    ],
+    "stdout": "bruno: 4\n"
+  },
+  {
+    "name": "\"an\" is not \"ana\"",
+    "args": [
+      "an"
+    ],
+    "stdout": "an: 0\n"
+  },
+  {
+    "name": "A user with no lines",
+    "args": [
+      "zoe"
+    ],
+    "stdout": "zoe: 0\n"
+  }
+]

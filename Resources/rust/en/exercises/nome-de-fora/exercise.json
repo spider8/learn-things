@@ -1,0 +1,35 @@
+{
+  "title": "Two identical names",
+  "concept": "shadowing and scope",
+  "kind": "predict",
+  "summary": "Track `x` inside and outside the braces.",
+  "hints": [
+    "Which binding goes out of scope when the block ends?"
+  ],
+  "file": "outer_binding",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`6 6`"
+      },
+      {
+        "id": "1",
+        "label": "Does not compile"
+      },
+      {
+        "id": "2",
+        "label": "`6 4`"
+      },
+      {
+        "id": "3",
+        "label": "`4 4`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "6 4\n"
+    },
+    "explanation": "The second `let` creates a local binding. The first still holds 4 and becomes visible again after the block."
+  }
+}

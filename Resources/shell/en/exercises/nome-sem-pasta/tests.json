@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Several paths",
+    "args": [
+      "reports/sales.csv",
+      "data/2026/grades.final.txt",
+      "read-me",
+      "photos/summer trip.jpg",
+      "version.2/notes"
+    ],
+    "stdout": "sales\ngrades.final\nread-me\nsummer trip\nnotes\n"
+  },
+  {
+    "name": "No folder",
+    "args": [
+      "notes.txt"
+    ],
+    "stdout": "notes\n"
+  },
+  {
+    "name": "No arguments: prints nothing",
+    "stdout": ""
+  }
+]

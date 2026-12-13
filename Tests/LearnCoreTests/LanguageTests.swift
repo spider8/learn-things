@@ -1,0 +1,45 @@
+import Foundation
+import Testing
+@testable import LearnCore
+
+struct LanguageTests {
+    private func defaults(_ values: [String: String]) -> UserDefaults {
+        let suite = "learn-things-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        return defaults
+    }
+
+    @Test func systemLanguagePicksPortugueseFromAnyRegion() {
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["pt-BR", "en-US"]) == .pt)
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["pt-PT"]) == .pt)
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["pt"]) == .pt)
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["en-BR", "pt-BR"]) == .en)
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: ["es-ES"]) == .en)
+        #expect(AppLanguage.resolve(defaults: defaults([:]), preferred: []) == .en)
+    }
+
+    @Test func argumentBeatsSavedChoiceWhichBeatsSystem() {
+        #expect(AppLanguage.resolve(defaults: defaults(["appLanguage": "en"]), preferred: ["pt-BR"]) == .en)
+        #expect(AppLanguage.resolve(defaults: defaults(["appLanguage": "en", "lang": "PT"]), preferred: ["en"]) == .pt)
+        #expect(AppLanguage.resolve(defaults: defaults(["lang": "fr"]), preferred: ["pt-BR"]) == .pt)
+    }
+
+    @Test func legacyProgressIsCopiedOnceAndNeverMoved() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let legacy = root.appendingPathComponent("legacy")
+        let old = legacy.appendingPathComponent(CourseID.rust.legacySupportFolder)
+        try FileManager.default.createDirectory(at: old.appendingPathComponent("pgdata"), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: old.appendingPathComponent("progresso.json"))
+        try Data("x".utf8).write(to: old.appendingPathComponent("postgres.log"))
+        let target = root.appendingPathComponent("new/rust")
+
+        #expect(LearnResources.importLegacyProgress(for: .rust, from: legacy, to: target) == ["progresso.json"])
+        #expect(FileManager.default.fileExists(atPath: old.appendingPathComponent("progresso.json").path))
+        #expect(!FileManager.default.fileExists(atPath: target.appendingPathComponent("pgdata").path))
+        // Uma segunda vez não sobrescreve o que o curso já gravou aqui.
+        #expect(LearnResources.importLegacyProgress(for: .rust, from: legacy, to: target).isEmpty)
+    }
+}

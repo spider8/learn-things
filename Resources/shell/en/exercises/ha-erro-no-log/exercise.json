@@ -1,0 +1,14 @@
+{
+  "title": "Any ERROR in the log?",
+  "file": "log-has-level.sh",
+  "concept": "grep -q in an if",
+  "kind": "fix",
+  "summary": "This script says whether a level shows up in `app.log`:\n\n```text\n$ bash log-has-level.sh ERROR\napp.log has ERROR\n$ bash log-has-level.sh DEBUG\napp.log has no DEBUG\n```\n\nThe answer is right, but before it every matching line lands on the screen. Fix it so only the sentence comes out.",
+  "hints": [
+    "The `if` only needs the exit status of `grep`; the lines it prints go straight to the screen.",
+    "One `grep` option prints nothing and just returns the status: `-q`."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

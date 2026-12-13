@@ -1,0 +1,11 @@
+{
+  "title": "Converter o erro",
+  "concept": "E0277: o ? converte o erro com From",
+  "kind": "fix",
+  "summary": "Em `ler_idade`, o `?` recebe um `ParseIntError` e a função devolve `ErroDeIdade`. Sem saber converter um no outro, ele não compila.\n\nSem mudar `ler_idade`, implemente `From<ParseIntError> for ErroDeIdade`, que embrulha o erro na variante `NaoNumero`.",
+  "hints": [
+    "O E0277 diz que o `?` não consegue converter o `ParseIntError` em `ErroDeIdade`: falta uma implementação de `From`.",
+    "`impl From<ParseIntError> for ErroDeIdade { fn from(erro: ParseIntError) -> Self { … } }`",
+    "O corpo é só `ErroDeIdade::NaoNumero(erro)`."
+  ]
+}

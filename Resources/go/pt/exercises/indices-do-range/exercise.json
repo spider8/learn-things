@@ -1,0 +1,20 @@
+{
+  "title": "Posições que pulam",
+  "concept": "o for range sobre uma string anda de runa em runa",
+  "kind": "predict",
+  "summary": "O programa percorre a palavra `nó!` com `for range` e imprime, em cada volta, a posição e a letra. Diga o que ele imprime.",
+  "hints": [
+    "O `range` sobre uma `string` devolve a runa inteira, mas a posição é contada em bytes. Quantos bytes ocupa o `ó`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "seguidas", "label": "`0 n`, `1 ó` e `2 !`, uma em cada linha" },
+      { "id": "pula", "label": "`0 n`, `1 ó` e `3 !`, uma em cada linha" },
+      { "id": "bytes", "label": "Quatro linhas, com o `ó` partido em dois pedaços ilegíveis" },
+      { "id": "erro", "label": "Não compila: `string(r)` não converte uma runa em texto" }
+    ],
+    "answer": "pula",
+    "expect": { "output": "0 n\n1 ó\n3 !\n" },
+    "explanation": "O `for range` sobre uma `string` dá uma volta por runa, e não por byte: são três voltas, e o `ó` chega inteiro. A posição, porém, é o byte em que a runa começa. O `ó` ocupa os bytes 1 e 2, então o `!` começa no byte 3. E `string(r)` com uma runa é a conversão certa: dá o texto com aquela letra."
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "title": "O leitor ainda está aqui",
+  "concept": "RefCell e duração da guarda",
+  "kind": "predict",
+  "summary": "A leitura terminou. A escrita pode começar?",
+  "hints": [
+    "Quando a variável `guard` é descartada?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4`"
+      },
+      {
+        "id": "1",
+        "label": "Entra em pânico"
+      },
+      {
+        "id": "2",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "panics": true
+    },
+    "explanation": "A guarda continua ativa até o fim do bloco. `borrow_mut` detecta o conflito em execução. Insira `drop(guard)` depois da asserção e tente de novo."
+  }
+}

@@ -1,0 +1,23 @@
+2026-12-12 08:00:01 INFO server started on port 8080
+2026-12-12 08:00:02 INFO connected to database orders
+2026-12-12 08:03:17 INFO user=ana action=login took=120ms
+2026-12-12 08:04:55 WARN user=bruno action=login took=1830ms slow response
+2026-12-12 08:05:10 INFO user=ana action=search took=95ms
+2026-12-12 08:07:42 ERROR user=carla action=checkout took=3021ms payment gateway timeout
+2026-12-12 08:08:03 INFO user=carla action=checkout took=410ms
+2026-12-12 08:12:30 INFO user=davi action=login took=133ms
+2026-12-12 08:15:00 WARN disk usage at 81%
+2026-12-12 08:16:21 INFO user=bruno action=search took=88ms
+2026-12-12 08:20:45 ERROR user=davi action=upload took=52ms file too large
+2026-12-12 08:22:09 INFO user=ana action=logout took=12ms
+2026-12-12 08:30:00 WARN disk usage at 86%
+2026-12-12 08:31:14 INFO user=eva action=login took=140ms
+2026-12-12 08:33:58 INFO user=eva action=checkout took=502ms
+2026-12-12 08:40:26 ERROR user=bruno action=checkout took=3005ms payment gateway timeout
+2026-12-12 08:41:02 INFO user=bruno action=checkout took=455ms
+2026-12-12 08:45:00 WARN disk usage at 91%
+2026-12-12 08:47:33 INFO user=davi action=search took=101ms
+2026-12-12 08:52:18 ERROR database orders connection lost
+2026-12-12 08:52:19 INFO reconnected to database orders
+2026-12-12 08:58:40 INFO user=eva action=logout took=10ms
+2026-12-12 09:00:00 INFO server stopping

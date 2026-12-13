@@ -1,0 +1,34 @@
+{
+  "title": "Escopo curto",
+  "concept": "o resultado vale o tempo do mais curto",
+  "kind": "predict",
+  "summary": "Ao rodar, a palavra mais longa seria a de fora do bloco, que ainda vale no `println!`. O que acontece?",
+  "hints": [
+    "O compilador confere a assinatura, não o valor que o `if` vai escolher ao rodar."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "erro",
+        "label": "Não compila: `dentro` não vive o bastante (E0597)"
+      },
+      {
+        "id": "fora",
+        "label": "Imprime `bem comprida`, que ainda vale no `println!`"
+      },
+      {
+        "id": "curta",
+        "label": "Imprime `curta`"
+      },
+      {
+        "id": "panico",
+        "label": "Compila, mas entra em pânico ao ler uma referência solta"
+      }
+    ],
+    "answer": "erro",
+    "expect": {
+      "error": "E0597"
+    },
+    "explanation": "A assinatura diz que o resultado vale pelo mesmo `'a` das duas entradas, ou seja, só enquanto **as duas** valem. `dentro` é descartada no fim do bloco, e o `println!` usa `resultado` depois disso. O compilador não sabe, nem tenta saber, que o `if` escolheria a de fora: ele confere o que a assinatura promete. Por isso recusa com E0597, e nunca chega a haver uma referência solta para entrar em pânico."
+  }
+}

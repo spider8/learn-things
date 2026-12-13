@@ -1,0 +1,45 @@
+[
+  {
+    "name": "y confirms",
+    "stdin": "y\n",
+    "stdout": "confirmed\n"
+  },
+  {
+    "name": "Yes confirms",
+    "stdin": "Yes\n",
+    "stdout": "confirmed\n"
+  },
+  {
+    "name": "N cancels with 1",
+    "stdin": "N\n",
+    "stdout": "cancelled\n",
+    "status": 1
+  },
+  {
+    "name": "no cancels with 1",
+    "stdin": "no\n",
+    "stdout": "cancelled\n",
+    "status": 1
+  },
+  {
+    "name": "Another word ends with 2",
+    "stdin": "maybe\n",
+    "stdout": "",
+    "stderr": "please answer y or n",
+    "status": 2
+  },
+  {
+    "name": "Starting with y is not enough",
+    "stdin": "yesterday\n",
+    "stdout": "",
+    "stderr": "please answer y or n",
+    "status": 2
+  },
+  {
+    "name": "An empty line ends with 2",
+    "stdin": "\n",
+    "stdout": "",
+    "stderr": "please answer y or n",
+    "status": 2
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "title": "Thermometer",
+  "concept": "a private field that guarantees a rule",
+  "kind": "write",
+  "summary": "No temperature goes below absolute zero, **−273.15 °C**. Since the `celsius` field is private, the module's functions are the only way in, and they can guarantee that:\n\n- `from_celsius(degrees)`: `Some` with the temperature, or `None` below absolute zero;\n- `from_fahrenheit(degrees)`: the same, starting from Fahrenheit, with °C = (°F − 32) × 5/9;\n- `celsius()` and `fahrenheit()`: the value on each scale, with °F = °C × 9/5 + 32.",
+  "hints": [
+    "Inside the module, the field is visible: `Some(Temperature { celsius: degrees })` creates the value.",
+    "`from_fahrenheit` can convert and call `Temperature::from_celsius`, which already does the check.",
+    "A constant `const ABSOLUTE_ZERO: f64 = -273.15;` inside the module keeps the math readable."
+  ],
+  "file": "thermometer"
+}

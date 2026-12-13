@@ -1,0 +1,10 @@
+{
+  "title": "Ano bissexto",
+  "concept": "uma regra com exceções, testada por tabela",
+  "kind": "write",
+  "summary": "Implemente `Bissexto`. Um ano é bissexto quando é divisível por 4, **exceto** os divisíveis por 100, que só são bissextos quando também são divisíveis por 400. Assim, 2024 e 2000 são bissextos; 2023 e 1900, não.\n\nOs testes deste exercício são uma tabela, como a do capítulo: leia o `bissexto_test.go` no painel de testes para ver os casos.",
+  "hints": [
+    "Escreva as regras da mais específica para a mais geral, saindo cedo: primeiro `ano%400 == 0`, depois `ano%100 == 0`, depois `ano%4 == 0`.",
+    "Numa expressão só: `ano%4 == 0 && (ano%100 != 0 || ano%400 == 0)`."
+  ]
+}

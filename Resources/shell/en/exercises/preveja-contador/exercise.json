@@ -1,0 +1,36 @@
+{
+  "title": "The counter that does not count",
+  "file": "predict-counter.sh",
+  "concept": "$( ) runs the function in a copy of the shell",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "The function is called three times: twice inside `$( )` and once directly.",
+    "`$( )` runs the function in a copy of the shell. What happens to the copy's variable when it ends?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "um-dois-tres",
+        "label": "`1 2 3`"
+      },
+      {
+        "id": "um-um-um",
+        "label": "`1 1 1`"
+      },
+      {
+        "id": "um-dois-zero",
+        "label": "`1 2 0`"
+      },
+      {
+        "id": "um-um-zero",
+        "label": "`1 1 0`"
+      }
+    ],
+    "answer": "um-um-um",
+    "expect": {
+      "stdout": "1 1 1\n"
+    },
+    "explanation": "Each `$( )` runs the function in a copy of the shell. The copy starts with `counter` at 0, adds 1, prints `1` and ends, taking the sum with it; in the script, `counter` is still 0. That is why `a` and `b` are both `1`. The third call runs in the script itself: the `> /dev/null` only throws away what it prints, and the script's `counter` becomes 1."
+  }
+}

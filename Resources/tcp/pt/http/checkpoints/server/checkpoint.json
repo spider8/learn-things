@@ -1,0 +1,23 @@
+{
+  "number": 6,
+  "title": "Servidor",
+  "concept": "uma conexão TCP, uma requisição, um handler e a resposta",
+  "pieces": ["HTTPConnection"],
+  "summary": "Falta a peça que liga o HTTP ao TCP. Escreva o `HTTPConnection`: na rede de bolso, cada conexão aceita na porta 80 de web ganha um, que recebe os bytes que o `TCPReceiver` entregou e escreve a resposta no `ByteStream` de saída. O construtor recebe o `handler` da aplicação e o destino `out`.\n\n`receive(data)` entrega ao seu `RequestParser` os bytes que chegaram. Quando a requisição fica pronta, chame `handler(request, writer)` uma vez, com um `ResponseWriter` sobre `out`, e feche: `out.close()`. A conexão é `Connection: close`, uma requisição só.\n\nSe o parser lançar um erro, o pedido é malformado: responda **400** você mesmo, com a linha de status, os `defaultHeaders` do tamanho do corpo e o corpo `Bad Request`, e feche. Se o `handler` lançar um erro **antes de escrever qualquer coisa**, responda **500** do mesmo jeito, com o corpo `Internal Server Error`. Se ele já tinha escrito algo, não dá para voltar atrás: só feche.\n\n`end()` avisa que o cliente fechou o envio. Se nenhuma resposta saiu ainda e algum byte tinha chegado, a requisição foi cortada no meio: responda 400 e feche. Se nada chegou, só feche. Depois de fechar, `receive` e `end` não fazem mais nada, e `out.close()` é chamado uma vez só.",
+  "hints": [
+    "Um campo `finished` resolve três regras de uma vez: no começo de `receive` e de `end`, se já fechou, saia.",
+    "Para saber se o handler escreveu algo, entregue a ele um `ResponseWriter` sobre um destino seu, que marca `wrote = true` e repassa a `out`.",
+    "Uma função `fail(code, message)` que escreve status, `defaultHeaders(message.length)` e o corpo serve para o 400 e para o 500."
+  ],
+  "reading": {
+    "title": "HTTP em cima da sua pilha",
+    "text": "No servidor do curso, `Serve` abre a porta, um laço aceita conexões e cada uma roda numa goroutine: lê do socket, alimenta o parser, chama o handler e fecha. O `HTTPConnection` é o corpo dessa goroutine. A diferença é de onde vêm os bytes: lá, do TCP do sistema operacional; aqui, da pilha que você escreveu nos checkpoints do CS 144.\n\nNa rede de bolso, ana abre uma conexão com 192.168.7.10:80 e escreve o pedido no `ByteStream` de saída. O `TCPSender` corta em segmentos, a `NetworkInterface` resolve o MAC com ARP, o `Router` encaminha, e do lado de web o `Reassembler` junta tudo em ordem. A cada pedaço que a aplicação de web lê, ela chama `receive`. Quando a resposta sai e a conexão fecha, o FIN de web é o sinal, para ana, de que a resposta acabou.\n\nOs dois erros mostram de quem é a culpa. O 400 é do cliente: o pedido não é HTTP válido, e o handler nem chega a ver. O 500 é do servidor: o pedido estava certo, a aplicação quebrou. Responder em vez de só derrubar a conexão é o que permite ao cliente saber a diferença, e é por isso que um servidor de verdade nunca deixa uma exceção do handler escapar.",
+    "rules": [
+      "O handler roda uma vez, com a requisição completa.",
+      "Depois da resposta, `out.close()`, uma vez só.",
+      "Parser lançou erro: 400 `Bad Request`, sem chamar o handler.",
+      "Handler lançou antes de escrever: 500 `Internal Server Error`; depois de escrever, só fecha.",
+      "`end()` com pedido pela metade: 400; sem nada recebido: só fecha."
+    ]
+  }
+}

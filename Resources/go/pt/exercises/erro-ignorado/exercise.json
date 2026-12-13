@@ -1,0 +1,20 @@
+{
+  "title": "O erro jogado fora",
+  "concept": "o resultado de uma conversão que falhou",
+  "kind": "predict",
+  "summary": "O programa converte um texto que não é número e descarta o erro com `_`. Diga o que acontece.",
+  "hints": [
+    "Quando o `strconv.Atoi` falha, que número ele devolve junto com o erro?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "erro", "label": "Não compila: o erro precisa ser tratado" },
+      { "id": "panico", "label": "Compila, mas entra em pânico na conversão" },
+      { "id": "treze", "label": "Compila e imprime `13`" },
+      { "id": "um", "label": "Compila e imprime `1`" }
+    ],
+    "answer": "um",
+    "expect": { "output": "1\n" },
+    "explanation": "O `Atoi` não entra em pânico: devolve o erro e, junto, o valor zero do `int`. Como o erro foi descartado com `_`, o programa segue com `n` valendo 0 e imprime `0 + 1`. O compilador aceita o `_` porque descartar é uma decisão explícita, e é exatamente por isso que ela merece cuidado."
+  }
+}

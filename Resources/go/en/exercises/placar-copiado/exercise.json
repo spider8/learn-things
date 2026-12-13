@@ -1,0 +1,21 @@
+{
+  "title": "The copied score",
+  "concept": "assigning a struct copies every field",
+  "kind": "predict",
+  "summary": "The program stores the first-half score, copies it into `final` and changes the final score. Then it prints both and compares them. Say what it prints.",
+  "hints": [
+    "After `final := first`, are the two variables the same struct, or two structs with the same values?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "juntos", "label": "`{1 2} {1 2} true`" },
+      { "id": "copia", "label": "`{1 0} {1 2} false`" },
+      { "id": "copia-igual", "label": "`{1 0} {1 2} true`" },
+      { "id": "erro", "label": "Doesn't compile: structs can't be compared with `==`" }
+    ],
+    "answer": "copia",
+    "expect": { "output": "{1 0} {1 2} false\n" },
+    "explanation": "An assignment copies the whole struct, field by field, just like passing an argument. `final` starts out equal to `first`, but it is another struct: changing `final.Away` doesn't touch `first`. And two structs whose fields are all comparable accept `==`, which compares field by field: since `Away` differs, the result is `false`."
+  },
+  "file": "copied_score"
+}

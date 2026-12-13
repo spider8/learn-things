@@ -1,0 +1,35 @@
+{
+  "title": "Stops at the first error",
+  "concept": "? leaves the function",
+  "kind": "predict",
+  "file": "first_error",
+  "summary": "The list has a text in the middle that is not a number. What does the program print?",
+  "hints": [
+    "What does `?` do when `parse` returns `Err`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "para",
+        "label": "`added 1` and then `Err(ParseIntError { kind: InvalidDigit })`"
+      },
+      {
+        "id": "pula",
+        "label": "`added 1`, `added 3` and then `Ok(4)`: `?` skips what is not a number"
+      },
+      {
+        "id": "panico",
+        "label": "`added 1` and then panics on `two`"
+      },
+      {
+        "id": "so-erro",
+        "label": "Only `Err(ParseIntError { kind: InvalidDigit })`: nothing is added if any text fails"
+      }
+    ],
+    "answer": "para",
+    "expect": {
+      "output": "added 1\nErr(ParseIntError { kind: InvalidDigit })\n"
+    },
+    "explanation": "The `for` loop starts normally: `\"1\"` becomes 1 and the line `added 1` is printed. On `\"two\"`, `parse` returns `Err`, and `?` **leaves the function right away**, returning that error: the loop does not continue, `\"3\"` is never read and `Ok(total)` never runs. Nothing panics; `main` receives the `Err` and prints it with `{:?}`. What was already printed stays printed: `?` does not undo anything."
+  }
+}

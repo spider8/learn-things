@@ -1,0 +1,13 @@
+{
+  "title": "Nomes dos usuários",
+  "concept": "while read em vez de for com $(cat)",
+  "kind": "fix",
+  "summary": "O script devia listar o login e o nome completo de cada pessoa em `usuarios.txt`, os usuários com uid de 500 a 599:\n\n```text\nana: Ana Souza\nbruno: Bruno Lima\n...\n```\n\nMas os nomes saem cortados, e o bash reclama de contas no meio do caminho. Conserte o laço.",
+  "hints": [
+    "`$(cat usuarios.txt)` sem aspas passa pela divisão em palavras: `Ana Souza` vira duas voltas do laço, e cada uma lê um pedaço da linha.",
+    "Leia o arquivo linha a linha: `while IFS=: read -r login uid gid nome resto; do ... done < usuarios.txt`."
+  ],
+  "data": [
+    "usuarios.txt"
+  ]
+}

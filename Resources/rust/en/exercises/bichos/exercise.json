@@ -1,0 +1,12 @@
+{
+  "title": "Animals that introduce themselves",
+  "concept": "implementing a trait and replacing the default method",
+  "kind": "write",
+  "file": "animals",
+  "summary": "Complete `impl Animal for Dog` and `impl Animal for Cat`:\n\n- `name()` returns the animal's name; `sound()` is `\"woof\"` for the dog and `\"meow\"` for the cat.\n- The dog keeps the default `introduce`: `\"Rex says woof\"`.\n- The cat replaces `introduce` with its own, which mentions its lives: `\"Mia says meow and has 7 lives\"`.",
+  "hints": [
+    "Both `impl` blocks already have `name` and `sound`, the methods the trait requires; their bodies are missing.",
+    "`name` returns a new `String`: `self.name.clone()`.",
+    "To replace the cat's introduction, write a `fn introduce(&self) -> String` inside `impl Animal for Cat`."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Stop at the first",
+  "concept": "lazy search",
+  "kind": "refactor",
+  "summary": "Find the first multiple of 7 in input order without building a temporary list. Include zero.",
+  "hints": [
+    "Stop as soon as an item matches.",
+    "After `copied()`, `find` returns `Option<i32>` and the predicate takes `&i32`."
+  ],
+  "file": "first_match",
+  "forbidden": [
+    {
+      "word": "collect",
+      "reason": "Stop as soon as an item matches."
+    },
+    {
+      "word": "Vec",
+      "reason": "Stop as soon as an item matches."
+    }
+  ]
+}

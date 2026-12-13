@@ -1,0 +1,137 @@
+## Why Rust
+
+Rust is a systems language: it compiles to machine code, has no garbage collector, and gives you control over where each value lives in memory, like C and C++. The difference is in what the compiler checks. Before it produces an executable, it proves that the program never reads memory that has already been freed, never writes to memory that another part of the code is reading, and never shares data between threads in a way that causes a data race. These are the causes of most security bugs in software written in C and C++, and in Rust they become compile errors.
+
+Version 1.0 came out in 2015, born at Mozilla. Today the language is maintained by an open community and by the Rust Foundation, and it shows up where memory bugs are expensive: browsers, the Linux kernel, Android, cloud services, and command-line tools you may already use.
+
+The price is a demanding compiler. It rejects programs that other languages would accept, and beginners spend a good deal of time reading error messages. This app was built around that: every example runs right here, every exercise is graded by the compiler and by tests, and the most common messages come with a plain-language explanation.
+
+## A program
+
+Every Rust program starts at the `main` function. Press **Run** on the block below: the `rustc` on your machine compiles the example and runs it.
+
+```rust
+fn main() {
+    println!("Hello, Rust!");
+}
+```
+
+Three details already show up here. Functions are declared with `fn`. The body goes between curly braces. And `println!` ends with an exclamation mark because it is not a function but a **macro**: a piece of code that generates other code during compilation. The exclamation mark is how you spot a macro when reading.
+
+Each statement ends with a semicolon. Indentation is four spaces, by convention; the `rustfmt` tool formats code that way, and almost every Rust project follows what it does.
+
+## From text to executable
+
+Rust is compiled before it runs. The compiler is called `rustc`, and it turns the source file into a native executable that runs without Rust installed:
+
+```console
+$ rustc main.rs
+$ ./main
+Hello, Rust!
+```
+
+Day to day, hardly anyone calls `rustc` directly. That job belongs to **Cargo**, the project manager that ships with Rust: it creates the folder structure, downloads dependencies (the *crates*), compiles, and runs the tests.
+
+```console
+$ cargo new hello
+$ cd hello
+$ cargo run
+   Compiling hello v0.1.0
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running `target/debug/hello`
+Hello, world!
+```
+
+`cargo new` generates a `Cargo.toml`, which describes the project, and a `src/main.rs` with a ready-made `main`. `cargo run` compiles in debug mode and runs the program. To measure performance, use `cargo run --release`, which optimizes the code.
+
+`Cargo.toml` also states the project's **edition**. Editions are versions of the language that can change details of the syntax without breaking old code: each crate picks its own, and crates from different editions work together. The latest is 2024, and that is the edition the app compiles everything with.
+
+> The app does not use Cargo: each example and each exercise is a single file, compiled directly by `rustc` with `--edition 2024`. For your own projects, outside the app, always use Cargo.
+
+## Formatting macros
+
+`println!` prints a line. The first argument is a fixed piece of text with placeholders in curly braces, and each `{}` is replaced by a value:
+
+```rust
+let language = "Rust";
+let year = 2015;
+println!("{} reached version 1.0 in {}.", language, year);
+println!("{language} reached version 1.0 in {year}.");
+```
+
+Both lines print the same thing. In the second, the variable name goes inside the braces, which is usually easier to read. After a colon, inside the braces, comes the format:
+
+```rust
+let pi = 3.14159265;
+let name = "Ana";
+println!("pi to two decimal places: {pi:.2}");
+println!("[{name:>6}] right-aligned in 6 columns");
+println!("[{name:<6}] left-aligned");
+println!("{:?}", (1, "two", 3.0));
+```
+
+`{:?}` uses debug formatting, which works with tuples, lists, and many other types that `{}` does not know how to show. You will see it a lot.
+
+The `format!` macro takes the same placeholders, but instead of printing, it returns the assembled text as a `String`. It is what you use when the text is the result of a function:
+
+```rust
+let name = "Ben";
+let greeting = format!("Hello, {name}!");
+println!("{greeting} ({} characters)", greeting.len());
+```
+
+There are also `print!`, which does not add a newline at the end, and `eprintln!`, which writes to standard error.
+
+## The compiler as a teacher
+
+The block below has a typo. Press **Compile** and read the whole response before you go on.
+
+```rust,compile_fail
+fn main() {
+    prinltn!("Hello!");
+}
+```
+
+The message always has the same anatomy:
+
+- The first line says what went wrong: `` cannot find macro `prinltn` in this scope ``, that is, there is no macro with that name here.
+- The `-->` arrow says where: file, line, and column.
+- Below it comes the snippet of code with the spot underlined. When there are labels, they explain the role of each underlined part.
+- Finally, `help:` suggests a fix. Here the compiler noticed that a macro with a similar name exists, `println`, and shows the line already corrected.
+
+Many errors come with a code, like `E0382`. The command `rustc --explain E0382` shows a long explanation with examples; in the app, that explanation opens with one click on the error card itself, and the most common errors also have a short plain-language summary.
+
+One piece of advice that holds for the whole course: when several errors show up, start with the first one. The ones after it are often a consequence of it and go away together.
+
+Warnings are different from errors. The program compiles and runs, but the compiler suspects something, like a variable that is never read:
+
+```rust,aviso
+let answer = 42;
+let unused = 0;
+println!("{answer}");
+```
+
+The warning `` unused variable: `unused` `` does not stop anything, but it almost always points to a real mistake, and it pays to keep warnings at zero. When the unused variable is intentional, the warning itself tells you how to silence it: start the name with `_`.
+
+## Comments
+
+Two slashes start a comment that runs to the end of the line. Block comments go between `/*` and `*/`. Three slashes, `///`, write documentation: `cargo doc` turns these comments into reference pages.
+
+```rust
+/// Returns twice `n`.
+fn double(n: i32) -> i32 {
+    n * 2 // the last expression is the returned value; chapter 3 explains
+}
+
+fn main() {
+    /* a comment
+       over several lines */
+    println!("{}", double(21));
+}
+```
+
+## How the exercises work
+
+Each exercise is an `.rs` file. The **Make it compile** ones start with a deliberate error: read the message, fix it, and the tests run. The **Implement** ones compile, but the functions do not do what they should yet; write their bodies until the tests pass.
+
+Tests are functions marked with `#[test]` that call your code and check the result with `assert_eq!(actual, expected)`. When a test fails, the test panel shows both values side by side. Whatever your code prints with `println!` during a test also shows up there, which helps when you are investigating.

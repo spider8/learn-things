@@ -1,0 +1,10 @@
+{
+  "title": "Dobro em outra thread",
+  "concept": "spawn, move e JoinHandle",
+  "kind": "write",
+  "summary": "Envie o vetor para uma nova thread. Nela, registre o ID da thread atual e dobre cada número em `i64`. Devolva o handle para que quem chamou espere pelo resultado.",
+  "hints": [
+    "Calcule `thread::current().id()` dentro da closure.",
+    "`into_iter` consome o vetor. Use `i64::from` antes da multiplicação."
+  ]
+}

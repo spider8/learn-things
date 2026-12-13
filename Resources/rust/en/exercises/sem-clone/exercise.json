@@ -1,0 +1,19 @@
+{
+  "title": "Borrow instead of copying",
+  "concept": "trading ownership for a reference",
+  "kind": "refactor",
+  "file": "no_clone",
+  "summary": "This program compiles and works, but every function takes ownership of the text, so the caller has to make copies with `.clone()` to keep using the sentence.\n\nRefactor it so that all three functions borrow the text. The tests already call the functions the new way, `count_words(&sentence)`, which is why the starting file doesn't compile against them.",
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "the goal is to borrow the text, not to copy it."
+    }
+  ],
+  "hints": [
+    "Does any function need to change the text it receives? Choose between a shared and an exclusive reference before editing the parameters.",
+    "Inside `summary`, `text` is already a reference: pass it along as it is, `count_words(text)`, without another `&`.",
+    "In `main`, `summary(&sentence)` borrows the sentence, and it is still valid on the next line.",
+    "The `word.to_string()` in `longest_word` stays: that's where a new `String` is created, which the function returns with ownership."
+  ]
+}

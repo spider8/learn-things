@@ -1,0 +1,22 @@
+// Implement the three functions using the constants.
+
+const BAKE_TIME: u32 = 40;
+const MINUTES_PER_LAYER: u32 = 3;
+
+fn minutes_left(in_oven: u32) -> u32 {
+    BAKE_TIME - in_oven
+}
+
+fn prep_time(layers: u32) -> u32 {
+    0
+}
+
+fn total_time(layers: u32, in_oven: u32) -> u32 {
+    0
+}
+
+fn main() {
+    println!("{} minutes left", minutes_left(30));
+    println!("prep: {} minutes", prep_time(4));
+    println!("so far: {} minutes", total_time(4, 30));
+}

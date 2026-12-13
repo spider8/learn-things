@@ -1,0 +1,1815 @@
+{
+ "c18:title": {
+  "src": "e7d21156a3d4",
+  "en": "ACID and isolation levels"
+ },
+ "c18-1:title": {
+  "src": "6106a7a090a5",
+  "en": "What a transaction guarantees"
+ },
+ "c18-1/0:html": {
+  "src": "c0d3855c551c",
+  "en": "<p>A transaction is a sequence of statements that the database treats as a single unit. The acronym <strong>ACID</strong> sums up the four guarantees, and in PostgreSQL each letter has a different mechanism behind it:</p>"
+ },
+ "c18-1/1:head/0": {
+  "src": "250272f84812",
+  "en": "Guarantee"
+ },
+ "c18-1/1:head/1": {
+  "src": "ccd675ea8f98",
+  "en": "What it means"
+ },
+ "c18-1/1:head/2": {
+  "src": "303c6edeab66",
+  "en": "How PostgreSQL implements it"
+ },
+ "c18-1/1:rows/0/0": {
+  "src": "872d091bcc3f",
+  "en": "<strong>Atomicity</strong>"
+ },
+ "c18-1/1:rows/0/1": {
+  "src": "39a792c617a1",
+  "en": "All or nothing: either all of the transaction's effects stay, or none of them do."
+ },
+ "c18-1/1:rows/0/2": {
+  "src": "15cabe1b4b77",
+  "en": "MVCC: every row version carries the id of the transaction that created it (<code>xmin</code>) and of the one that deleted it (<code>xmax</code>). Aborting is just marking the transaction as aborted in the <em>commit log</em>; its versions become invisible forever. There is no physical “undo”."
+ },
+ "c18-1/1:rows/1/0": {
+  "src": "c23cf7b974e6",
+  "en": "<strong>Consistency</strong>"
+ },
+ "c18-1/1:rows/1/1": {
+  "src": "e1a074bb35bb",
+  "en": "The transaction takes the database from one valid state to another valid state."
+ },
+ "c18-1/1:rows/1/2": {
+  "src": "6611c72e6697",
+  "en": "Constraints (<code>CHECK</code>, <code>UNIQUE</code>, <code>FOREIGN KEY</code>, <code>EXCLUDE</code>, <code>NOT NULL</code>), checked per row, per statement or at commit. The rest of the rules are your responsibility."
+ },
+ "c18-1/1:rows/2/0": {
+  "src": "8f11d4ef3c45",
+  "en": "<strong>Isolation</strong>"
+ },
+ "c18-1/1:rows/2/1": {
+  "src": "823e96367328",
+  "en": "Concurrent transactions don't see each other's half-done work."
+ },
+ "c18-1/1:rows/2/2": {
+  "src": "970b82c80c68",
+  "en": "Snapshots (MVCC) for reads, row locks for concurrent writes, and SSI (<em>Serializable Snapshot Isolation</em>) at the <code>SERIALIZABLE</code> level."
+ },
+ "c18-1/1:rows/3/0": {
+  "src": "f4fdf1bccb6e",
+  "en": "<strong>Durability</strong>"
+ },
+ "c18-1/1:rows/3/1": {
+  "src": "65fa70db3a1b",
+  "en": "Once the <code>COMMIT</code> is acknowledged, the data survives a crash."
+ },
+ "c18-1/1:rows/3/2": {
+  "src": "3be1830a15c0",
+  "en": "WAL (<em>write-ahead log</em>): the commit record goes to disk with <code>fsync</code> before the client receives the acknowledgment."
+ },
+ "c18-1/2:html": {
+  "src": "41530f698638",
+  "en": "<p>Without <code>BEGIN</code>, each statement is its own transaction (<em>autocommit</em>). That holds even for an <code>UPDATE</code> that touches a million rows: it is atomic on its own. With <code>BEGIN</code>, you group several statements. The examples in this guide already run inside <code>BEGIN … ROLLBACK</code> (so you can change things freely), so the example below shows a transfer that is undone at the end.</p>"
+ },
+ "c18-1/3:title": {
+  "src": "aeccb873c48a",
+  "en": "A transfer inside a transaction"
+ },
+ "c18-1/4:html": {
+  "src": "f9b819dd90f1",
+  "en": "<p>Inside the transaction, the session itself already sees the new balances. When the example ends, the implicit <code>ROLLBACK</code> discards everything. Run <code>SELECT * FROM contas</code> in an empty example to confirm the balances are back to 1000, 500 and 250.</p>"
+ },
+ "c18-1/5:text": {
+  "src": "1173ec8509f4",
+  "en": "Transaction ID: only writers get one"
+ },
+ "c18-1/6:html": {
+  "src": "f8ec8d033a1f",
+  "en": "<p>Every transaction has a <em>virtual</em> identifier (<code>virtualxid</code>, local to the process, cheap). The real <em>transaction ID</em> (<code>xid</code>, a global 32-bit counter) is assigned only on the first write. Read-only transactions never consume an xid. This matters for two reasons: xids are a finite resource (the MVCC chapter covers <em>wraparound</em>) and assigning one requires a lock on the global counter.</p>"
+ },
+ "c18-1/7:title": {
+  "src": "4367aacceaa6",
+  "en": "The xid is born on the first write"
+ },
+ "c18-1/8:html": {
+  "src": "25a47ae32fe0",
+  "en": "<p>The first two queries return <code>NULL</code>; a number shows up only after the <code>UPDATE</code> (which changes no value at all, but writes a new row version). <code>pg_current_xact_id()</code> (and the old <code>txid_current()</code>), on the other hand, <strong>forces</strong> the assignment: calling it in a read-only transaction wastes an xid. In monitoring code that runs every second, prefer the <code>_if_assigned</code> version.</p>"
+ },
+ "c18-1/9:title": {
+  "src": "66941d489b2d",
+  "en": "The virtual identifier shows up in pg_locks"
+ },
+ "c18-1/10:html": {
+  "src": "b52121975674",
+  "en": "<p>Every transaction holds an exclusive lock on its own <code>virtualxid</code>; writers also hold a lock on their own <code>transactionid</code>. That lock is where other sessions “wait for your transaction” when they want a row you changed: they request <code>ShareLock</code> on your <code>transactionid</code> and queue until you finish. We'll come back to this in the locks chapter.</p>"
+ },
+ "c18-1/11:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c18-1/11:title": {
+  "src": "17e8e4870b6f",
+  "en": "A complete transfer"
+ },
+ "c18-1/11:task": {
+  "src": "bc4b2f76e65f",
+  "en": "<p>Transfer 300 from Bruno's account (<code>id = 2</code>) to Ana's (<code>id = 1</code>): debit, credit and record the transfer in <code>transferencias</code> (columns <code>de</code>, <code>para</code>, <code>valor</code>). Finish with a query that returns <code>id</code> and <code>saldo</code> for every account.</p>"
+ },
+ "c18-1/11:hints/0": {
+  "src": "885b4f97daa1",
+  "en": "Two <code>UPDATE</code>s and one <code>INSERT</code>. The checker already runs everything in a rolled-back transaction, so you don't need <code>BEGIN</code>."
+ },
+ "c18-1/11/x0:html": {
+  "src": "5b425f45396a",
+  "en": "<p>Notice that the final query doesn't include <code>transferencias.id</code>: it comes from a sequence (<code>GENERATED ALWAYS AS IDENTITY</code>), and sequences <strong>are not transactional</strong>. Every run, even a rolled-back one, consumes a value. If the checker compared that id, your answer and the solution would never match. It is the best-known exception to atomicity, and the next section shows why it exists.</p>"
+ },
+ "c18-2:title": {
+  "src": "115b582e2c5e",
+  "en": "Atomicity: ROLLBACK, SAVEPOINT and the aborted transaction"
+ },
+ "c18-2/0:html": {
+  "src": "a40a25c74ce6",
+  "en": "<p>In PostgreSQL, <strong>any error inside a transaction puts it in the aborted state</strong>. From then on, every statement is rejected with <code>25P02</code> (“current transaction is aborted, commands ignored until end of transaction block”) until you end the transaction. Other databases (MySQL, SQL Server in some modes, Oracle) undo only the statement that failed and let the transaction go on. PostgreSQL is stricter on purpose: after an error, the state your application thought it had built can no longer be trusted.</p>"
+ },
+ "c18-2/1:title": {
+  "src": "2c2017bbe009",
+  "en": "One error, and the whole transaction is unusable"
+ },
+ "c18-2/1:sql": {
+  "src": "b77067cc75f4",
+  "en": "BEGIN;\nUPDATE contas SET saldo = saldo + 1 WHERE id = 1;\nINSERT INTO contas VALUES (2, 'Bruno de novo', 10);   -- 23505: duplicate id\nSELECT saldo FROM contas WHERE id = 1;                -- 25P02\nCOMMIT;                                               -- becomes ROLLBACK\nSELECT saldo FROM contas WHERE id = 1;                -- outside the transaction: 1000"
+ },
+ "c18-2/2:html": {
+  "src": "40c00d600b7f",
+  "en": "<p>The example runs with <code>continue-on-error</code> (as <code>psql</code> does by default) so you can see each step. The <code>INSERT</code> fails with <code>23505</code>; the following <code>SELECT</code> fails with <code>25P02</code>, harmless as it is; and the <code>COMMIT</code> of an aborted transaction commits nothing: the server answers with the <code>ROLLBACK</code> tag, which is what the result shows (and what <code>psql</code> and drivers receive). The last query, already outside the transaction, shows the original balance. The <code>+ 1</code> from the first <code>UPDATE</code> is gone too.</p>"
+ },
+ "c18-2/3:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c18-2/3:title": {
+  "src": "0fb565d13b31",
+  "en": "Drivers that swallow the error"
+ },
+ "c18-2/3/0:html": {
+  "src": "e1e706ad02fa",
+  "en": "<p>With <code>node-postgres</code>, if you run <code>await client.query('COMMIT')</code> after an error that was caught by an intermediate <code>try/catch</code>, the call <em>does not throw</em>: the server returns success with the <code>ROLLBACK</code> tag. The code carries on believing it saved. Treat any error inside the transaction as the end of the transaction, or check <code>result.command === 'COMMIT'</code>.</p>"
+ },
+ "c18-2/4:text": {
+  "src": "fe21b99cd1c3",
+  "en": "SAVEPOINT: atomicity in smaller pieces"
+ },
+ "c18-2/5:html": {
+  "src": "52d3ce37697e",
+  "en": "<p>A <code>SAVEPOINT</code> marks a point inside the transaction. <code>ROLLBACK TO SAVEPOINT nome</code> undoes everything after it <strong>and takes the transaction out of the aborted state</strong>, keeping what came before. <code>RELEASE SAVEPOINT nome</code> discards the mark (the work still stands; you just can't go back to that point anymore).</p>"
+ },
+ "c18-2/6:title": {
+  "src": "fd1d34007d42",
+  "en": "Recovering from an error with SAVEPOINT"
+ },
+ "c18-2/6:sql": {
+  "src": "de106e1b1e93",
+  "en": "BEGIN;\nUPDATE contas SET saldo = saldo - 100 WHERE id = 1;\nSAVEPOINT antes_do_bonus;\nUPDATE contas SET saldo = saldo - 5000 WHERE id = 2;  -- 23514: violates CHECK (saldo >= 0)\nROLLBACK TO SAVEPOINT antes_do_bonus;                 -- leaves the aborted state\nUPDATE contas SET saldo = saldo + 100 WHERE id = 2;\nSELECT id, saldo FROM contas ORDER BY id;\nROLLBACK;"
+ },
+ "c18-2/7:html": {
+  "src": "53123418dfe2",
+  "en": "<p>Ana's debit of 100, made before the savepoint, survived the error. Bruno's credit was made after the <code>ROLLBACK TO</code>. This is exactly what <code>psql</code> does with <code>\\set ON_ERROR_ROLLBACK on</code>: an implicit savepoint before each statement, so that a typo doesn't throw away half an hour of work in an interactive transaction.</p>"
+ },
+ "c18-2/8:html": {
+  "src": "3b2df1f4cbd5",
+  "en": "<p>Savepoints form a stack. Going back to an older savepoint destroys the ones created after it, and you can reuse the same name (the most recent one “hides” the previous one):</p>"
+ },
+ "c18-2/9:title": {
+  "src": "34fa5cfb1672",
+  "en": "Nested savepoints"
+ },
+ "c18-2/9:sql": {
+  "src": "a943445f20c7",
+  "en": "INSERT INTO pessoas VALUES (10, 'Davi', NULL);\nSAVEPOINT s1;\nINSERT INTO pessoas VALUES (11, 'Eva', NULL);\nSAVEPOINT s2;\nINSERT INTO pessoas VALUES (12, 'Fábio', NULL);\nROLLBACK TO SAVEPOINT s1;      -- undoes Eva and Fábio; s2 no longer exists\nINSERT INTO pessoas VALUES (13, 'Gina', NULL);\nSELECT id, nome FROM pessoas ORDER BY id;",
+  "allow": "portuguese"
+ },
+ "c18-2/10:text": {
+  "src": "aee0700f8f8c",
+  "en": "Subtransactions under the hood"
+ },
+ "c18-2/11:html": {
+  "src": "595a89413cbf",
+  "en": "<p>Every savepoint that writes becomes a <strong>subtransaction</strong> with its own xid (the <em>subxid</em>). Rows written after the savepoint carry the subxid in <code>xmin</code>, not the main transaction's xid. That is how <code>ROLLBACK TO</code> works without physically undoing anything: the subxid is marked as aborted and its versions disappear.</p>"
+ },
+ "c18-2/12:title": {
+  "src": "e5df1d332903",
+  "en": "Each row's xmin shows the subtransaction"
+ },
+ "c18-2/13:html": {
+  "src": "5a3079bdb003",
+  "en": "<p>Account 1 has an <code>xmin</code> equal to the main xid; account 2 has a larger number, the subxid. <code>BEGIN … EXCEPTION … END</code> blocks in PL/pgSQL use the same mechanism: entering a block with <code>EXCEPTION</code> opens a subtransaction, and catching the error is equivalent to a <code>ROLLBACK TO</code>.</p>"
+ },
+ "c18-2/14:title": {
+  "src": "91121c8bad2d",
+  "en": "EXCEPTION in PL/pgSQL is a savepoint"
+ },
+ "c18-2/14:sql": {
+  "src": "01dc0c3bc9e3",
+  "en": "DO $$\nBEGIN\n  UPDATE contas SET saldo = saldo + 10 WHERE id = 3;\n  BEGIN\n    UPDATE contas SET saldo = saldo - 99999 WHERE id = 3;   -- violates the CHECK\n  EXCEPTION WHEN check_violation THEN\n    RAISE NOTICE 'debit refused, credit of 10 kept';\n  END;\nEND $$;\nSELECT id, saldo FROM contas WHERE id = 3;",
+  "allow": "literals"
+ },
+ "c18-2/15:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c18-2/15:title": {
+  "src": "8e62ae14469a",
+  "en": "The cost of subtransactions"
+ },
+ "c18-2/15/0:html": {
+  "src": "f01259cfb430",
+  "en": "<p>Each backend keeps up to 64 subxids in shared memory (<code>PGPROC_MAX_CACHED_SUBXIDS</code>). Past that, the cache “overflows” and every other session, when building snapshots and checking visibility, has to consult the <code>pg_subtrans</code> SLRU on disk. A long transaction that opens thousands of savepoints (an <code>EXCEPTION</code> inside a loop, an ORM that creates a savepoint per operation) can drag down the performance of an entire server. Since version 17 the SLRUs have configurable sizes (<code>subtransaction_buffers</code>, among others), which helps but doesn't eliminate the problem. Rule of thumb: a savepoint is a tool for error recovery, not for control flow.</p>"
+ },
+ "c18-2/16:text": {
+  "src": "92dcb16ac328",
+  "en": "What doesn't come back with ROLLBACK"
+ },
+ "c18-2/17:html": {
+  "src": "b30593f0300f",
+  "en": "<p>Almost everything in PostgreSQL is transactional, including DDL (<code>CREATE TABLE</code>, <code>ALTER TABLE</code>, <code>DROP INDEX</code>…), which is rare among databases: in MySQL and Oracle, DDL does an implicit commit. The exceptions that matter: <strong>sequences</strong> (<code>nextval</code> is never undone, so that two transactions never wait for each other to get a number), <code>VACUUM</code> and <code>CREATE INDEX CONCURRENTLY</code> (which don't even run inside a transaction), and external effects, such as an HTTP call made by an extension or a write through <code>dblink</code>. <code>NOTIFY</code>, by contrast, is transactional: it is delivered only at commit and vanishes on rollback.</p>"
+ },
+ "c18-2/18:title": {
+  "src": "9bca2bc2c3bd",
+  "en": "The sequence doesn't go back"
+ },
+ "c18-2/19:html": {
+  "src": "e79424e97446",
+  "en": "<p>The second id is the first plus one, even though the first row never existed. Gaps in <code>serial</code>/<code>identity</code> columns are normal and expected. If the business requires gapless numbering (invoices), you need a counter table updated under a row lock, and you have to accept that it serializes the transactions.</p>"
+ },
+ "c18-2/20:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c18-2/20:title": {
+  "src": "c167be6c4639",
+  "en": "Undo only the wrong part"
+ },
+ "c18-2/20:task": {
+  "src": "16905b5f2aee",
+  "en": "<p>In a single transaction: (1) debit 100 from Ana (<code>id = 1</code>); (2) create a savepoint; (3) debit 100 from Bruno (<code>id = 2</code>); (4) realize Bruno's debit was a mistake and go back to the savepoint; (5) debit 100 from Carla (<code>id = 3</code>). Finish with <code>SELECT id, saldo FROM contas</code>.</p>"
+ },
+ "c18-2/20:hints/0": {
+  "src": "75dc07551f2a",
+  "en": "<code>SAVEPOINT x;</code> and then <code>ROLLBACK TO SAVEPOINT x;</code>"
+ },
+ "c18-2/20/x0:html": {
+  "src": "7df1143fbb91",
+  "en": "<p>Result: Ana 900, Bruno 500 (untouched), Carla 150. The checker strips <code>BEGIN</code>/<code>COMMIT</code> from your answer, but keeps <code>SAVEPOINT</code> and <code>ROLLBACK TO</code>, because they don't end the transaction. Mind the syntax: a bare <code>ROLLBACK</code> would undo everything, including Ana's debit.</p>"
+ },
+ "c18-2/21:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c18-2/21:title": {
+  "src": "037436496f1c",
+  "en": "A stack of savepoints"
+ },
+ "c18-2/21:task": {
+  "src": "9ed81cf669a4",
+  "en": "<p>Insert into <code>pessoas</code> the people 20 (“Hugo”), 21 (“Iara”) and 22 (“Júlio”), with a null <code>conjuge_id</code>, creating a savepoint <code>p1</code> before Iara and a <code>p2</code> before Júlio. Then go back to <code>p2</code>, insert 23 (“Kátia”), go back to <code>p1</code> and insert 24 (“Lia”). Finish with <code>SELECT id, nome FROM pessoas</code>. Before running it, predict who is left.</p>",
+  "allow": "portuguese"
+ },
+ "c18-2/21:hints/0": {
+  "src": "9c7f2a8c5f63",
+  "en": "Going back to <code>p1</code> undoes everything that came after <code>p1</code>, including what was done after going back to <code>p2</code>."
+ },
+ "c18-2/21/x0:html": {
+  "src": "f5fd45a2e732",
+  "en": "<p>Hugo (before <code>p1</code>) and Lia (after the last <code>ROLLBACK TO</code>) remain. Kátia was inserted after <code>p2</code>, which in turn comes after <code>p1</code>; going back to <code>p1</code> undoes both. Notice also that <code>ROLLBACK TO</code> does <em>not</em> destroy the target savepoint: after going back to <code>p1</code> you could go back to it again.</p>",
+  "allow": "portuguese"
+ },
+ "c18-2/22:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-2/22:question": {
+  "src": "8812ace95dee",
+  "en": "Your application runs <code>BEGIN</code>, an <code>INSERT</code> that fails on a duplicate key (the error is caught and logged), an <code>UPDATE</code> and <code>COMMIT</code>. What gets saved?"
+ },
+ "c18-2/22:why": {
+  "src": "783de0198267",
+  "en": "<p>In PostgreSQL, the first error aborts the whole transaction. Everything after it is rejected with <code>25P02</code> until the end of the block, and a <code>COMMIT</code> in that state is answered with <code>ROLLBACK</code>, without an error. To carry on after an expected error, wrap the risky statement in a <code>SAVEPOINT</code> (or use <code>INSERT … ON CONFLICT</code>, which avoids the error).</p>"
+ },
+ "c18-2/22:options/0": {
+  "src": "6c3582fcff4d",
+  "en": "The <code>UPDATE</code>: the failed <code>INSERT</code> is discarded on its own, as in MySQL."
+ },
+ "c18-2/22:options/1": {
+  "src": "8687f536140d",
+  "en": "The <code>UPDATE</code> and the part of the <code>INSERT</code> that didn't violate the constraint."
+ },
+ "c18-2/22:options/2": {
+  "src": "c496edbcf766",
+  "en": "Nothing: the <code>UPDATE</code> fails with 25P02 and the <code>COMMIT</code> becomes <code>ROLLBACK</code>."
+ },
+ "c18-2/22:options/3": {
+  "src": "79bc71c10006",
+  "en": "The <code>COMMIT</code> throws an error and the connection is closed."
+ },
+ "c18-3:title": {
+  "src": "7404fa63ec91",
+  "en": "Consistency: constraints, when they are checked and what is left out"
+ },
+ "c18-3/0:html": {
+  "src": "0f0e0dfef181",
+  "en": "<p>The “C” in ACID is the only one that depends on you. The database enforces the rules you <em>declared</em>; the rest (the bank's total balance is constant, there is always a doctor on call, a paid order has a payment) is the application's responsibility, and it only holds if <em>isolation</em> prevents concurrent transactions, each correct on its own, from producing an invalid state together. This section covers what you can declare and when the check happens.</p>"
+ },
+ "c18-3/1:title": {
+  "src": "6acebe3b77a3",
+  "en": "CHECK protects a row's invariant"
+ },
+ "c18-3/2:text": {
+  "src": "a384d279e670",
+  "en": "Three moments of checking"
+ },
+ "c18-3/3:html": {
+  "src": "bd5bf8034278",
+  "en": "<p>A constraint can be checked at three moments, and the difference is visible:</p>"
+ },
+ "c18-3/4:html": {
+  "src": "3086cc582320",
+  "en": "<ul>\n  <li><strong>Per row, immediately</strong>: <code>CHECK</code>, <code>NOT NULL</code> and non-deferrable <code>UNIQUE</code>/<code>PRIMARY KEY</code>. A plain <code>UNIQUE</code> is checked for each row that enters the index, which departs from the SQL standard (which says to check at the end of the statement).</li>\n  <li><strong>At the end of the statement</strong>: <code>UNIQUE</code>, <code>PRIMARY KEY</code>, <code>EXCLUDE</code> and <code>FOREIGN KEY</code> declared <code>DEFERRABLE INITIALLY IMMEDIATE</code>, and non-deferrable <code>FOREIGN KEY</code> (through internal triggers that run at the end of the statement).</li>\n  <li><strong>At commit</strong>: <code>DEFERRABLE</code> constraints that are in deferred mode, whether through <code>INITIALLY DEFERRED</code> or through <code>SET CONSTRAINTS … DEFERRED</code> in the transaction.</li>\n</ul>"
+ },
+ "c18-3/5:html": {
+  "src": "01e8def837cd",
+  "en": "<p>The per-row check of a plain <code>UNIQUE</code> produces a classic surprise. Pushing everyone down one position ought to work (the final state has no duplicates), but PostgreSQL updates row by row and, halfway through, finds two rows with the same position:</p>"
+ },
+ "c18-3/6:title": {
+  "src": "aa3ebef373e4",
+  "en": "Plain UNIQUE: checked row by row"
+ },
+ "c18-3/7:html": {
+  "src": "b8cfa1d055a4",
+  "en": "<p>The <code>fila</code> table has the same shape, but the constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>. It is still “immediate” (checked before the statement finishes), only now at the end of the statement, as the standard requires. The same <code>UPDATE</code> goes through:</p>"
+ },
+ "c18-3/8:title": {
+  "src": "91661f4eca70",
+  "en": "DEFERRABLE UNIQUE: checked at the end of the statement"
+ },
+ "c18-3/9:html": {
+  "src": "cce1bc2824ff",
+  "en": "<p>To defer until commit, the transaction asks for it explicitly. Here we swap positions 1 and 3 in two separate statements; between them, there are two rows with <code>posicao = 3</code>:</p>"
+ },
+ "c18-3/10:title": {
+  "src": "f81eaacbf3bd",
+  "en": "Deferring until commit with SET CONSTRAINTS"
+ },
+ "c18-3/10:sql": {
+  "src": "2e288fa0cf94",
+  "en": "SET CONSTRAINTS fila_posicao_key DEFERRED;\nUPDATE fila SET posicao = 3 WHERE paciente = 'Paulo';\nSELECT * FROM fila ORDER BY posicao;        -- two rows with position 3, for now\nUPDATE fila SET posicao = 1 WHERE paciente = 'Renato';\nSELECT * FROM fila ORDER BY posicao;"
+ },
+ "c18-3/11:html": {
+  "src": "ef678cb77002",
+  "en": "<p>If the transaction reaches <code>COMMIT</code> with the violation, the error shows up at <code>COMMIT</code> (and the transaction is rolled back). That is bad for debugging: the error surfaces far from the statement that caused it. <code>SET CONSTRAINTS ALL IMMEDIATE</code> forces the pending check right away:</p>"
+ },
+ "c18-3/12:title": {
+  "src": "54c3b1c1c05a",
+  "en": "Forcing the deferred check"
+ },
+ "c18-3/12:sql": {
+  "src": "c5d9884c3de8",
+  "en": "SET CONSTRAINTS ALL DEFERRED;\nUPDATE fila SET posicao = 2 WHERE paciente = 'Paulo';\nSET CONSTRAINTS ALL IMMEDIATE;   -- the pending check runs here and fails"
+ },
+ "c18-3/13:text": {
+  "src": "f7aeb9f86489",
+  "en": "Circular FKs"
+ },
+ "c18-3/14:html": {
+  "src": "649533351180",
+  "en": "<p>The most common use of <code>DEFERRABLE</code> is a circular reference: a couple where each one points to the other. With an immediate FK, the first <code>INSERT</code> fails because the spouse doesn't exist yet. Deferring it, both go in and the check happens at commit:</p>"
+ },
+ "c18-3/15:title": {
+  "src": "b37d5de13800",
+  "en": "Inserting a cycle with a deferred FK"
+ },
+ "c18-3/15:sql": {
+  "src": "64bed19760fd",
+  "en": "SET CONSTRAINTS pessoas_conjuge_id_fkey DEFERRED;\nINSERT INTO pessoas VALUES (1, 'Marta', 2);\nINSERT INTO pessoas VALUES (2, 'Nuno', 1);\nSET CONSTRAINTS ALL IMMEDIATE;   -- checks now: all good\nSELECT * FROM pessoas ORDER BY id;"
+ },
+ "c18-3/16:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c18-3/16:title": {
+  "src": "1c7871d51249",
+  "en": "The price of DEFERRABLE"
+ },
+ "c18-3/16/0:html": {
+  "src": "c24c65c4e87a",
+  "en": "<p>A deferrable <code>UNIQUE</code>/<code>PRIMARY KEY</code> constraint has real limitations: it can't be the target of a <code>FOREIGN KEY</code> (error <code>55000</code>, “cannot use a deferrable unique constraint for referenced table”), it can't be the arbiter of <code>INSERT … ON CONFLICT</code>, and the planner doesn't use it to prove uniqueness (for example, to remove joins). Also, <code>ALTER TABLE … ALTER CONSTRAINT … DEFERRABLE</code> only works for FKs; to make a <code>UNIQUE</code> deferrable you have to recreate the constraint. Use <code>DEFERRABLE</code> when you need it, not by default.</p>"
+ },
+ "c18-3/17:title": {
+  "src": "cd3347585f38",
+  "en": "DEFERRABLE and ON CONFLICT don't mix"
+ },
+ "c18-3/18:text": {
+  "src": "d8248a75121c",
+  "en": "What you can't declare"
+ },
+ "c18-3/19:html": {
+  "src": "2cbf1bc8211d",
+  "en": "<p>Constraints see one row (<code>CHECK</code>) or compare rows by equality/overlap (<code>UNIQUE</code>, <code>EXCLUDE</code>, FK). Rules about sets (“the sum of the balances is constant”, “at least one doctor on call per shift”, “at most 10 bookings per room”) fit none of them. A <code>CHECK</code> with a subquery is not allowed, and a trigger that runs <code>SELECT count(*)</code> to validate the rule <strong>is not safe under concurrency</strong> in <code>READ COMMITTED</code> or in <code>REPEATABLE READ</code>: two transactions run the trigger, each sees the old state, both pass. The section on write skew shows this happening.</p>"
+ },
+ "c18-3/20:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c18-3/20:title": {
+  "src": "0a130e3d400b",
+  "en": "Trigger the CHECK violation"
+ },
+ "c18-3/20:task": {
+  "src": "03c2d4e7931e",
+  "en": "<p>Write a statement that tries to make Carla's balance (<code>id = 3</code>) negative. The goal is to see PostgreSQL reject it with <code>23514</code> (<code>check_violation</code>).</p>"
+ },
+ "c18-3/20/x0:html": {
+  "src": "3efbf4b25952",
+  "en": "<p>The message includes the constraint's name (<code>contas_saldo_check</code>, generated automatically) and, in the <code>DETAIL</code>, the row that failed. Give constraints explicit names (<code>CONSTRAINT saldo_nao_negativo CHECK (…)</code>): the name is what your application will use to translate the error into a message for the user.</p>"
+ },
+ "c18-3/21:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c18-3/21:title": {
+  "src": "3692f29d99cd",
+  "en": "Push the ranking down without DEFERRABLE"
+ },
+ "c18-3/21:task": {
+  "src": "8739c887b37b",
+  "en": "<p>The <code>ranking</code> table has a <strong>non-deferrable</strong> <code>UNIQUE (posicao)</code>, and <code>UPDATE ranking SET posicao = posicao + 1</code> fails. Without changing the constraint, write statements that push every player down one position (Rita goes to 2, Saulo to 3, and so on).</p>"
+ },
+ "c18-3/21:hints/0": {
+  "src": "6849a9055ade",
+  "en": "The problem is colliding with values that still exist. Is there a range of values where nobody is?"
+ },
+ "c18-3/21:hints/1": {
+  "src": "2d57b533f9c0",
+  "en": "Two steps: first send everyone to negative values (<code>-(posicao + 1)</code>), then flip the sign."
+ },
+ "c18-3/21/x0:html": {
+  "src": "1dfe8694f805",
+  "en": "<p>The negatives trick works because no intermediate value collides: the first <code>UPDATE</code> takes {1,2,3,4} to {-2,-3,-4,-5}, the second to {2,3,4,5}. An alternative that sometimes shows up online is <code>UPDATE … FROM (SELECT … ORDER BY posicao DESC)</code>, relying on the update order; that order is not guaranteed and breaks when the plan changes. With a <code>DEFERRABLE INITIALLY IMMEDIATE</code> constraint, a single <code>UPDATE</code> would be enough.</p>"
+ },
+ "c18-3/22:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c18-3/22:title": {
+  "src": "734fcca39cbc",
+  "en": "Make the FK deferrable"
+ },
+ "c18-3/22:task": {
+  "src": "5e0171d1cd92",
+  "en": "<p>The FK from <code>transferencias.de</code> to <code>contas</code> is named <code>transferencias_de_fkey</code>. Change it to <code>DEFERRABLE INITIALLY DEFERRED</code> without recreating it.</p>"
+ },
+ "c18-3/22/x0:html": {
+  "src": "975f91ba75b5",
+  "en": "<p><code>pg_constraint.condeferrable</code> says whether the constraint <em>can</em> be deferred; <code>condeferred</code> says whether it starts out deferred in each transaction. This change works only for FKs; for <code>UNIQUE</code>, <code>PRIMARY KEY</code> and <code>EXCLUDE</code> PostgreSQL answers <code>42809</code> and you need <code>DROP CONSTRAINT</code> + <code>ADD CONSTRAINT</code> (which rebuilds the index).</p>"
+ },
+ "c18-3/23:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c18-3/23:title": {
+  "src": "f0dfadf99745",
+  "en": "Reverse the queue in one statement"
+ },
+ "c18-3/23:task": {
+  "src": "5a9717cc9470",
+  "en": "<p>Reverse the order of <code>fila</code> (Paulo, at 1, goes to 3; Renato goes to 1; Quitéria stays at 2) using <strong>a single</strong> <code>UPDATE</code>, without <code>SET CONSTRAINTS</code>. Finish with <code>SELECT posicao, paciente FROM fila</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c18-3/23:hints/0": {
+  "src": "42e4af1c93ae",
+  "en": "With 3 positions, the new position is <code>4 - posicao</code>. The constraint is <code>DEFERRABLE INITIALLY IMMEDIATE</code>: when is it checked?"
+ },
+ "c18-3/23/x0:html": {
+  "src": "11b0e6072ecd",
+  "en": "<p>It goes through because the check happens at the end of the statement, when there are no duplicates anymore. Do the same on <code>ranking</code> (<code>SET posicao = 5 - posicao</code>) and watch it fail with <code>23505</code>: the only difference between the tables is the word <code>DEFERRABLE</code>.</p>"
+ },
+ "c18-4:title": {
+  "src": "dad952493a97",
+  "en": "Durability: WAL, fsync and synchronous_commit"
+ },
+ "c18-4/0:html": {
+  "src": "a4f0e61544b6",
+  "en": "<p>PostgreSQL never writes data pages to disk at commit time. It first writes a record to the <strong>WAL</strong> (<em>write-ahead log</em>) describing the change, and only acknowledges the commit once the commit record is in durable storage (<code>fsync</code> of the WAL file). The modified data pages stay in <em>shared buffers</em> and go to disk later, at the checkpoint or through the <em>background writer</em>. If the server crashes, <em>recovery</em> rereads the WAL from the last checkpoint and reapplies everything.</p>"
+ },
+ "c18-4/1:html": {
+  "src": "5572a12b8bed",
+  "en": "<p>This trade has two advantages: the WAL is written sequentially (cheap), and a commit costs an <code>fsync</code> of a few KB, not of every page touched. Several simultaneous commits can even share the same <code>fsync</code> (<em>group commit</em>).</p>"
+ },
+ "c18-4/2:title": {
+  "src": "84feddb15b7b",
+  "en": "The durability settings"
+ },
+ "c18-4/3:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c18-4/3:title": {
+  "src": "392b855389da",
+  "en": "fsync = off is not an option"
+ },
+ "c18-4/3/0:html": {
+  "src": "6d118b7ca76b",
+  "en": "<p>The app's server runs with <code>fsync = on</code>, the default. <code>fsync = off</code> is one of the few settings that can <strong>corrupt</strong> the database in a power failure (pages and WAL out of order). It only makes sense for disposable databases, such as an initial load that will be redone from scratch if something goes wrong.</p>"
+ },
+ "c18-4/4:text": {
+  "src": "addba67eaf8f",
+  "en": "What a transaction writes to the WAL"
+ },
+ "c18-4/5:html": {
+  "src": "b6011a406415",
+  "en": "<p>The <code>pg_walinspect</code> extension reads the WAL from within SQL. The example below saves the current WAL position (the <em>LSN</em>, <em>log sequence number</em>) in a session variable, runs a small transaction and lists the records generated since then.</p>"
+ },
+ "c18-4/6:title": {
+  "src": "aeea21db6e9f",
+  "en": "A transaction's WAL records"
+ },
+ "c18-4/7:html": {
+  "src": "3cb31c09699b",
+  "en": "<p>Look at the sequence: a <code>Heap INSERT</code> record, a <code>Btree INSERT_LEAF</code> (the entry in the PK index; on the first run, with the table and index still empty, you get <code>INSERT+INIT</code>, which initializes the page, and a <code>Btree NEWROOT</code>, which creates the index root), a <code>Heap HOT_UPDATE</code> (the update didn't need to touch the index, the subject of the next chapter) and, at the end, <code>Transaction COMMIT</code>. That last one is the record whose <code>fsync</code> the client waits for. Sometimes a record with a <em>full page image</em> also appears (a much larger <code>record_length</code>): on the first modification of a page after a checkpoint, PostgreSQL writes the whole page to the WAL to protect against <em>torn pages</em> (a page half-written during a crash). That is <code>full_page_writes</code>.</p>"
+ },
+ "c18-4/8:title": {
+  "src": "d3cc81de18f2",
+  "en": "Rollback writes WAL too"
+ },
+ "c18-4/9:html": {
+  "src": "2aedc89a5cdc",
+  "en": "<p>A thousand inserts went to the WAL despite the <code>ROLLBACK</code>, and there is an <code>ABORT</code> record. This confirms what the table at the start said: aborting physically undoes nothing. The thousand versions are still in the heap, invisible, waiting for <code>VACUUM</code>.</p>"
+ },
+ "c18-4/10:html": {
+  "src": "840d0deb3292",
+  "en": "<p>The <code>INSERT … ON CONFLICT</code> after the <code>ROLLBACK</code> is there because of a revealing detail: the <code>ABORT</code> record is written, but does <strong>not</strong> wait for <code>fsync</code> (nobody needs durable confirmation of a rollback; if it is lost, the transaction counts as aborted all the same). <code>pg_walinspect</code> only reads WAL that has already been flushed, so we make a tiny autocommit write, whose synchronous <code>COMMIT</code> flushes everything before it. That's why one more <code>Heap</code> and one more <code>COMMIT</code> appear in the list. (A transaction that got an xid but wrote no WAL at all doesn't wait for the flush at commit either: there is nothing to protect.)</p>"
+ },
+ "c18-4/11:text": {
+  "src": "31328f7b32ac",
+  "en": "synchronous_commit"
+ },
+ "c18-4/12:html": {
+  "src": "b0a9779c16a1",
+  "en": "<p><code>synchronous_commit</code> decides what the server waits for before answering the <code>COMMIT</code>:</p>"
+ },
+ "c18-4/13:head/0": {
+  "src": "4271eb8ae4f5",
+  "en": "Value"
+ },
+ "c18-4/13:head/1": {
+  "src": "1e77f1b04417",
+  "en": "Waits for"
+ },
+ "c18-4/13:head/2": {
+  "src": "898de5f8831f",
+  "en": "Can lose in a crash"
+ },
+ "c18-4/13:rows/0/1": {
+  "src": "f15837daded2",
+  "en": "Nothing: the WAL is written by the <em>WAL writer</em> within <code>3 × wal_writer_delay</code> (600 ms by default)."
+ },
+ "c18-4/13:rows/0/2": {
+  "src": "1fcc03b2bdf1",
+  "en": "The last acknowledged commits. <strong>No corruption</strong>: the database comes back consistent, just “older”."
+ },
+ "c18-4/13:rows/1/1": {
+  "src": "09860b7f587b",
+  "en": "<code>fsync</code> of the local WAL."
+ },
+ "c18-4/13:rows/1/2": {
+  "src": "287d35e7fe3a",
+  "en": "Nothing locally; the synchronous replica may be behind."
+ },
+ "c18-4/13:rows/2/1": {
+  "src": "7e6b132326d4",
+  "en": "Local + the synchronous replica received and wrote it (without <code>fsync</code>)."
+ },
+ "c18-4/13:rows/2/2": {
+  "src": "518358991c15",
+  "en": "Only if primary and replica crash together."
+ },
+ "c18-4/13:rows/3/0": {
+  "src": "c88934320ef9",
+  "en": "<code>on</code> (default)"
+ },
+ "c18-4/13:rows/3/1": {
+  "src": "7ddc2f87dbdf",
+  "en": "Local + <code>fsync</code> on the synchronous replica (if any)."
+ },
+ "c18-4/13:rows/3/2": {
+  "src": "f64dac1c7225",
+  "en": "Nothing."
+ },
+ "c18-4/13:rows/4/1": {
+  "src": "0b2643517132",
+  "en": "Like <code>on</code>, and the replica has already applied it (reads on it see the commit)."
+ },
+ "c18-4/13:rows/4/2": {
+  "src": "40e2de7bd88e",
+  "en": "Nothing; and it gives consistent reads on the replica."
+ },
+ "c18-4/14:html": {
+  "src": "28601621a674",
+  "en": "<p>With no synchronous replica configured, <code>local</code>, <code>remote_write</code>, <code>on</code> and <code>remote_apply</code> behave the same. The useful detail: <code>synchronous_commit</code> can be changed <strong>per transaction</strong>. Writing a low-value audit log or a view counter with <code>off</code> and the payment with <code>on</code>, on the same server, is perfectly legitimate.</p>"
+ },
+ "c18-4/15:title": {
+  "src": "2d1f273ca18f",
+  "en": "Relaxed durability for this transaction only"
+ },
+ "c18-4/16:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c18-4/16:title": {
+  "src": "d9f95a3e01ec",
+  "en": "Which setting to use?"
+ },
+ "c18-4/16:task": {
+  "src": "0f89fbc87ef7",
+  "en": "<p>For each case, choose between <code>synchronous_commit = on</code>, <code>synchronous_commit = off</code> (in the transaction) and <code>fsync = off</code> (on the server), and justify it: (a) saving an order's payment; (b) recording click events for analytics, 2,000 per second; (c) loading a 500 GB dump onto a new server that, if it crashes midway, will be rebuilt from scratch.</p>"
+ },
+ "c18-4/16:solution": {
+  "src": "1b99b8956aa5",
+  "en": "-- (a) on   (b) SET LOCAL synchronous_commit = off   (c) fsync = off during the load, then on + initdb --sync-only"
+ },
+ "c18-4/16/x0:html": {
+  "src": "82f58d04dde4",
+  "en": "<p>(a) A payment acknowledged to the customer can't vanish: <code>on</code>. (b) Losing the last few tenths of a second of clicks in a crash is acceptable, and the throughput gain is large because each commit no longer waits for <code>fsync</code>; the database stays consistent. (c) With <code>fsync = off</code>, a crash can corrupt the cluster, but the plan is already to rebuild from scratch; when done, switch back to <code>on</code> and force the system to write everything out (<code>initdb --sync-only</code> on the data directory, <code>sync</code> or rebooting the machine): a <code>CHECKPOINT</code> afterwards only syncs what changes from then on. For (b) and (c), <code>UNLOGGED</code> tables are another option: they generate no WAL, but they are emptied during recovery and don't go to replicas.</p>"
+ },
+ "c18-4/17:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-4/17:question": {
+  "src": "05492f46a094",
+  "en": "With <code>synchronous_commit = off</code>, the server crashes 200 ms after acknowledging a <code>COMMIT</code>. What is the worst case after the restart?"
+ },
+ "c18-4/17:why": {
+  "src": "f1144c2f7e4f",
+  "en": "<p>Asynchronous commit keeps the WAL's ordering and atomicity; it only answers the client early. During recovery, either the commit record reached the disk (the transaction exists in full) or it didn't (it doesn't exist). Atomicity is never violated. What can corrupt is <code>fsync = off</code>, which lets the operating system reorder writes.</p>"
+ },
+ "c18-4/17:options/0": {
+  "src": "b94a5846bbc0",
+  "en": "The database needs <code>pg_resetwal</code> because the WAL became inconsistent."
+ },
+ "c18-4/17:options/1": {
+  "src": "14a85d4e596b",
+  "en": "The transaction shows up half-done: some rows written, others not."
+ },
+ "c18-4/17:options/2": {
+  "src": "5f49408a4a5f",
+  "en": "The whole transaction vanishes, but the database comes back consistent."
+ },
+ "c18-4/17:options/3": {
+  "src": "9f1bd1cf5ddb",
+  "en": "Nothing is lost: <code>off</code> only affects replicas."
+ },
+ "c18-5:title": {
+  "src": "96b867b7b890",
+  "en": "Isolation: what the standard defines and what PostgreSQL does"
+ },
+ "c18-5/0:html": {
+  "src": "8d146f0cdde1",
+  "en": "<p>The SQL standard defines four isolation levels by the <strong>anomalies</strong> each one forbids. The definition is old (SQL-92) and designed for databases with read locks; the paper <em>A Critique of ANSI SQL Isolation Levels</em> (Berenson et al., 1995) showed that it is ambiguous and leaves anomalies out. PostgreSQL implements the levels with snapshots, and the result is stronger than the standard's minimum at almost every level.</p>"
+ },
+ "c18-5/1:head/0": {
+  "src": "87dc673f430b",
+  "en": "Level"
+ },
+ "c18-5/1:head/1": {
+  "src": "3fa9249f8e28",
+  "en": "Dirty read"
+ },
+ "c18-5/1:head/2": {
+  "src": "e2107662ab05",
+  "en": "Non-repeatable read"
+ },
+ "c18-5/1:head/3": {
+  "src": "023f16c08cac",
+  "en": "Phantom"
+ },
+ "c18-5/1:head/4": {
+  "src": "8179d645e7fe",
+  "en": "Lost update"
+ },
+ "c18-5/1:head/5": {
+  "src": "6872e283ce72",
+  "en": "Write skew / serialization anomaly"
+ },
+ "c18-5/1:rows/0/0": {
+  "src": "a417b2921dba",
+  "en": "<code>READ UNCOMMITTED</code> (standard)"
+ },
+ "c18-5/1:rows/0/1": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/0/2": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/0/3": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/0/5": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/1/0": {
+  "src": "4c1fa297fab3",
+  "en": "<code>READ UNCOMMITTED</code> (PostgreSQL)"
+ },
+ "c18-5/1:rows/1/1": {
+  "src": "3e4a168c7dd5",
+  "en": "<strong>impossible</strong>"
+ },
+ "c18-5/1:rows/1/2": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/1/3": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/1/4": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/1/5": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/2/1": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/2/2": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/2/3": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/2/4": {
+  "src": "9af8fd1f56ef",
+  "en": "happens (read-modify-write)"
+ },
+ "c18-5/1:rows/2/5": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/3/0": {
+  "src": "f5f586c27df4",
+  "en": "<code>REPEATABLE READ</code> (standard)"
+ },
+ "c18-5/1:rows/3/1": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/3/2": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/3/3": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/3/5": {
+  "src": "770fefad1796",
+  "en": "allowed"
+ },
+ "c18-5/1:rows/4/0": {
+  "src": "149607ac9834",
+  "en": "<code>REPEATABLE READ</code> (PostgreSQL)"
+ },
+ "c18-5/1:rows/4/1": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/4/2": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/4/3": {
+  "src": "3e4a168c7dd5",
+  "en": "<strong>impossible</strong>"
+ },
+ "c18-5/1:rows/4/4": {
+  "src": "5d8ddeae6aeb",
+  "en": "detected (error 40001)"
+ },
+ "c18-5/1:rows/4/5": {
+  "src": "7e125c23b206",
+  "en": "happens"
+ },
+ "c18-5/1:rows/5/0": {
+  "src": "e6fb6f38759e",
+  "en": "<code>SERIALIZABLE</code> (PostgreSQL)"
+ },
+ "c18-5/1:rows/5/1": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/5/2": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/5/3": {
+  "src": "c36d8635c1e2",
+  "en": "impossible"
+ },
+ "c18-5/1:rows/5/4": {
+  "src": "cca59167dfd4",
+  "en": "detected (40001)"
+ },
+ "c18-5/1:rows/5/5": {
+  "src": "cca59167dfd4",
+  "en": "detected (40001)"
+ },
+ "c18-5/2:html": {
+  "src": "0b9a2ba266c4",
+  "en": "<p>Three facts to remember:</p>"
+ },
+ "c18-5/3:html": {
+  "src": "87ce23334fb5",
+  "en": "<ul>\n  <li><strong>PostgreSQL has three levels, not four.</strong> <code>READ UNCOMMITTED</code> is accepted by the syntax and behaves exactly like <code>READ COMMITTED</code>. Reading uncommitted data is impossible in PostgreSQL's MVCC: the versions of an in-progress transaction are invisible to the others by construction.</li>\n  <li><strong><code>REPEATABLE READ</code> is <em>snapshot isolation</em>.</strong> The whole transaction reads from a single snapshot, taken at the first statement (not at <code>BEGIN</code>). There are no phantoms. In exchange, it allows <em>write skew</em>, which the standard doesn't even name, and it aborts writes that collide with concurrent commits.</li>\n  <li><strong><code>SERIALIZABLE</code> is SSI</strong> (Cahill, Röhm and Fekete, 2008; in PostgreSQL since 9.1). It is snapshot isolation plus a dependency monitor that aborts a transaction when the combination could produce a result impossible in a serial execution. It uses no blocking read locks: nobody waits, someone fails.</li>\n</ul>"
+ },
+ "c18-5/4:text": {
+  "src": "a56b7e4ab5a0",
+  "en": "How to choose the level"
+ },
+ "c18-5/5:html": {
+  "src": "6aa8693e4aaf",
+  "en": "<p>The level applies to the transaction and has to be set before the first statement that reads or writes data:</p>"
+ },
+ "c18-5/6:title": {
+  "src": "35e52ce49b74",
+  "en": "Setting the transaction's level"
+ },
+ "c18-5/7:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c18-5/7:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c18-5/7:text": {
+  "src": "f0e8c304f4cf",
+  "en": "BEGIN ISOLATION LEVEL SERIALIZABLE;                 -- compact form\nSTART TRANSACTION ISOLATION LEVEL REPEATABLE READ;  -- standard form\nSET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE;  -- session default\nALTER ROLE relatorios SET default_transaction_isolation = 'repeatable read';  -- a role's default"
+ },
+ "c18-5/8:title": {
+  "src": "3aef1d6bb91e",
+  "en": "Too late to change the level"
+ },
+ "c18-5/9:title": {
+  "src": "8a363de49a11",
+  "en": "READ UNCOMMITTED is accepted, and ignored"
+ },
+ "c18-5/9:sql": {
+  "src": "8d8b78a6bb12",
+  "en": "SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;\nSHOW transaction_isolation;   -- says 'read uncommitted', but acts as read committed"
+ },
+ "c18-5/10:text": {
+  "src": "1e51400577d7",
+  "en": "The read anomalies, live"
+ },
+ "c18-5/11:html": {
+  "src": "e7f540bdb8fe",
+  "en": "<p>The lab below was recorded on PostgreSQL 18.3 with three sessions. Session <strong>A</strong> asks for <code>READ UNCOMMITTED</code> (which is <code>READ COMMITTED</code>), session <strong>C</strong> uses <code>REPEATABLE READ</code>, and session <strong>B</strong> changes and inserts data. Step through it and compare what A and C see. The observation panel shows the table's <em>committed</em> state after each step, as seen by a fourth connection.</p>"
+ },
+ "c18-5/12:title": {
+  "src": "113a659404c4",
+  "en": "Dirty read, non-repeatable read and phantom: A in READ COMMITTED, C in REPEATABLE READ"
+ },
+ "c18-5/13:html": {
+  "src": "5993fabe08d5",
+  "en": "<p>Steps 8, 10 and 13 sum up <code>READ COMMITTED</code>: it never sees uncommitted data, but each statement sees what had been committed up to the moment <em>it</em> started. Two reads in the same transaction can disagree. Steps 11 and 14 show <code>REPEATABLE READ</code>: one snapshot for the whole transaction, taken at step 5.</p>"
+ },
+ "c18-5/14:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c18-5/14:title": {
+  "src": "8575a8ca0b10",
+  "en": "REPEATABLE READ is not “consistent with now”"
+ },
+ "c18-5/14/0:html": {
+  "src": "e5fd47f01743",
+  "en": "<p>A <code>REPEATABLE READ</code> transaction that lasts 10 minutes works with data from 10 minutes ago, and doesn't notice. For reports, that's what you want (numbers that agree with each other). For business logic that reads and then writes, it's what makes the transaction fail with <code>40001</code> when someone wrote to the same rows in the meantime, as the next section shows. And long transactions hold back the <code>VACUUM</code> horizon (next chapter).</p>"
+ },
+ "c18-5/15:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c18-5/15:title": {
+  "src": "e10124487051",
+  "en": "The level comes first"
+ },
+ "c18-5/15:task": {
+  "src": "bbfaadfd5a90",
+  "en": "<p>Write a script that reads something from <code>contas</code> and only then tries to change the transaction's isolation level to <code>REPEATABLE READ</code>, triggering error <code>25001</code>.</p>"
+ },
+ "c18-5/15/x0:html": {
+  "src": "4eb9d3c700c4",
+  "en": "<p>The level has to be fixed before the first snapshot is taken, because the level is what decides whether that snapshot covers one statement or the whole transaction. <code>SET TRANSACTION</code> before any query works; the same goes for <code>DEFERRABLE</code> and for switching back to <code>READ WRITE</code> (turning on <code>READ ONLY</code> can be done at any time). Statements that don't read table data, such as <code>SHOW</code> and <code>SET</code>, don't count as the “first query”.</p>"
+ },
+ "c18-5/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-5/16:question": {
+  "src": "4e0c3107f8d5",
+  "en": "A <code>REPEATABLE READ</code> transaction runs <code>BEGIN</code>, waits 30 seconds (the application is calling an external API) and then runs its first <code>SELECT</code>. What data does it see?"
+ },
+ "c18-5/16:why": {
+  "src": "faad5cb0daf3",
+  "en": "<p>The snapshot of a <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code> transaction is taken at the first statement that needs it, not at <code>BEGIN</code>. If you need several sessions to read exactly the same state, use <code>pg_export_snapshot()</code> in one of them and <code>SET TRANSACTION SNAPSHOT '…'</code> in the others (that is what <code>pg_dump --jobs</code> does).</p>"
+ },
+ "c18-5/16:options/0": {
+  "src": "b25a992fe7c7",
+  "en": "The state of the database at the moment of <code>BEGIN</code>."
+ },
+ "c18-5/16:options/1": {
+  "src": "cce4042df047",
+  "en": "The state of the database at the moment of the first <code>SELECT</code>."
+ },
+ "c18-5/16:options/2": {
+  "src": "a255c50f08b0",
+  "en": "The state at the moment of <code>BEGIN</code>, but with the rows inserted after it (phantoms)."
+ },
+ "c18-5/16:options/3": {
+  "src": "981bf9bf1091",
+  "en": "It depends on <code>default_transaction_isolation</code>."
+ },
+ "c18-6:title": {
+  "src": "3f11a3eeeedc",
+  "en": "Lost update and the four fixes"
+ },
+ "c18-6/0:html": {
+  "src": "50283c1539c0",
+  "en": "<p>The <em>lost update</em> is the most common anomaly in application code, because it comes from a pattern every ORM encourages: read the entity, change a field in memory, save. If two requests do this at the same time on the same row, the second one to write overwrites the first with a value computed from a state that no longer exists.</p>"
+ },
+ "c18-6/1:label": {
+  "src": "c359a1ab1252",
+  "en": "Timeline of a lost update between two sessions"
+ },
+ "c18-6/1:caption": {
+  "src": "a1ae497308f7",
+  "en": "Lost update in <code>READ COMMITTED</code>. The problem isn't the concurrent write (PostgreSQL blocks it), it's that the value was computed outside the database from a stale read."
+ },
+ "c18-6/1:svg/0": {
+  "src": "6dcd4ce23d88",
+  "en": "A"
+ },
+ "c18-6/1:svg/1": {
+  "src": "ae4f281df5a5",
+  "en": "B"
+ },
+ "c18-6/1:svg/2": {
+  "src": "ebe5af43fe74",
+  "en": "reads saldo = 100"
+ },
+ "c18-6/1:svg/3": {
+  "src": "ebe5af43fe74",
+  "en": "reads saldo = 100"
+ },
+ "c18-6/1:svg/4": {
+  "src": "e80f3d21454f",
+  "en": "writes 150 (+50)"
+ },
+ "c18-6/1:svg/5": {
+  "src": "48fe308da44b",
+  "en": "writes 80 (−20): waits"
+ },
+ "c18-6/1:svg/6": {
+  "src": "17e4d7738815",
+  "en": "COMMIT"
+ },
+ "c18-6/1:svg/7": {
+  "src": "b9e20ac972ae",
+  "en": "COMMIT: saldo = 80"
+ },
+ "c18-6/1:svg/8": {
+  "src": "af2ca9cd7804",
+  "en": "lock released"
+ },
+ "c18-6/1:svg/9": {
+  "src": "5696c5eae514",
+  "en": "The row lock serialized the two writes, but not the reads: B computed 80 from a 100"
+ },
+ "c18-6/1:svg/10": {
+  "src": "f879f3ececf9",
+  "en": "that had already ceased to exist. The deposit of 50 vanished without any error."
+ },
+ "c18-6/2:html": {
+  "src": "7d4479f1ecc5",
+  "en": "<p>The lab records the scenario in the figure and then the first fix: let the database do the math. In <code>UPDATE contas SET saldo = saldo - 20</code>, the expression is evaluated against the row version that the <code>UPDATE</code> actually locks. If the row changed while it was waiting for the lock, PostgreSQL rereads the new version before applying the expression.</p>"
+ },
+ "c18-6/3:title": {
+  "src": "924abacb53da",
+  "en": "Lost update with read-modify-write, and the fix with an atomic UPDATE"
+ },
+ "c18-6/4:html": {
+  "src": "c49fb596306e",
+  "en": "<p>Look at step 12: B's <code>RETURNING</code>, released at step 13, returns 130. This is <code>READ COMMITTED</code>'s <em>re-evaluation</em>, which section 8 dissects. In the same scenario, B's <code>SELECT</code> at step 4 had no way of knowing that A was going to change the row: only a statement that <strong>locks</strong> the row sees the final version.</p>"
+ },
+ "c18-6/5:text": {
+  "src": "14182013d0a3",
+  "en": "Fix 1: do the math in the database"
+ },
+ "c18-6/6:html": {
+  "src": "5a899971669b",
+  "en": "<p>Whenever the new version can be expressed as a function of the current one, do the math in the <code>UPDATE</code>. A guard in the <code>WHERE</code> turns the business rule into part of the same atomic operation, and <code>RETURNING</code> gives back the result without a second query:</p>"
+ },
+ "c18-6/7:title": {
+  "src": "89756bf686d8",
+  "en": "Withdrawal with a guard, in one statement"
+ },
+ "c18-6/7:sql": {
+  "src": "6aec2552cb81",
+  "en": "UPDATE contas\nSET saldo = saldo - 700\nWHERE id = 1 AND saldo >= 700\nRETURNING id, saldo;\n\n-- A second attempt finds a balance of 300 and updates nothing (UPDATE 0)\nUPDATE contas\nSET saldo = saldo - 700\nWHERE id = 1 AND saldo >= 700\nRETURNING id, saldo;"
+ },
+ "c18-6/8:html": {
+  "src": "9ccbd19b9c45",
+  "en": "<p>The application tells success apart from insufficient funds by the number of affected rows (<code>result.rowCount</code> in <code>node-postgres</code>). No <code>SELECT</code> beforehand.</p>"
+ },
+ "c18-6/9:text": {
+  "src": "e7476f14100f",
+  "en": "Fix 2: SELECT … FOR UPDATE"
+ },
+ "c18-6/10:html": {
+  "src": "ed2a8bcbf0e1",
+  "en": "<p>When the decision is too complex to fit in an <code>UPDATE</code> (rules in code, calls to other services), lock the row when you read it. <code>SELECT … FOR UPDATE</code> takes a row lock that conflicts with that of any <code>UPDATE</code> or <code>DELETE</code> (it is the strongest mode; an <code>UPDATE</code> that doesn't touch key columns takes <code>FOR NO KEY UPDATE</code>, slightly weaker, as the locks chapter details), and whoever comes later to read with <code>FOR UPDATE</code> waits. When the wait ends, the <code>SELECT</code> returns the <strong>most recent committed</strong> version, not the one in your snapshot.</p>"
+ },
+ "c18-6/11:title": {
+  "src": "81884e4da227",
+  "en": "SELECT ... FOR UPDATE serializes the read-modify-write"
+ },
+ "c18-6/12:html": {
+  "src": "1cecd2814a44",
+  "en": "<p>Three cautions with <code>FOR UPDATE</code>. It only protects against others who also lock: a plain <code>SELECT</code> from another session keeps reading without waiting. It holds the lock until the end of the transaction, so never make an HTTP call or wait for user input with the row locked. And if the locking order varies between transactions, it produces deadlocks (locks chapter).</p>"
+ },
+ "c18-6/13:title": {
+  "src": "6cefe28c099f",
+  "en": "FOR UPDATE in one session: the lock is written on the row itself"
+ },
+ "c18-6/14:html": {
+  "src": "9b3b2ea0a37d",
+  "en": "<p>The locked row's <code>xmax</code> became your transaction's xid, even without any change. PostgreSQL doesn't keep an in-memory table of row locks: the lock is written into the tuple header, with bits that say “this is just a lock”. That is why you can lock millions of rows without running out of memory, and why <code>pg_locks</code> doesn't list row locks (it only shows who is <em>waiting</em> for one). The locks chapter opens up that header with <code>pageinspect</code>.</p>"
+ },
+ "c18-6/15:text": {
+  "src": "181a687e95ff",
+  "en": "Fix 3: REPEATABLE READ and error 40001"
+ },
+ "c18-6/16:html": {
+  "src": "5d8081cd7e76",
+  "en": "<p>In <code>REPEATABLE READ</code>, the transaction can't “reread the new version” halfway through, because that would break the single snapshot. So when it tries to change a row that another transaction changed and committed after its snapshot, PostgreSQL gives up and raises <code>40001</code>: “could not serialize access due to concurrent update”. The application has to retry the whole transaction.</p>"
+ },
+ "c18-6/17:title": {
+  "src": "73297568856f",
+  "en": "REPEATABLE READ detects the lost update with 40001"
+ },
+ "c18-6/18:html": {
+  "src": "f3668d0b4bd3",
+  "en": "<p>The error appears even if B uses <code>SET saldo = saldo - 20</code>: in <code>REPEATABLE READ</code>, any attempt to change or lock (<code>FOR UPDATE</code>) a row modified by a transaction that committed after your snapshot fails. If A had done a <code>ROLLBACK</code>, B would proceed normally: the error only exists when there actually is a committed concurrent write.</p>"
+ },
+ "c18-6/19:text": {
+  "src": "625016e0c657",
+  "en": "Fix 4: optimistic concurrency control with a version column"
+ },
+ "c18-6/20:html": {
+  "src": "3c3135d166cb",
+  "en": "<p>When the read and the write happen in different HTTP requests (the user opened the form, edited for five minutes and saved), no transaction can stay open in between. The solution is <em>optimistic locking</em>: the row carries a version number, the screen keeps the version it read, and the <code>UPDATE</code> only applies if the version is still the same.</p>"
+ },
+ "c18-6/21:title": {
+  "src": "128b96d2cbfb",
+  "en": "Optimistic locking"
+ },
+ "c18-6/21:sql": {
+  "src": "a750daa2bbcc",
+  "en": "-- The screen read: sku CAN-001, quantity 10, version 3\nUPDATE estoque\nSET quantidade = 8, versao = versao + 1\nWHERE sku = 'CAN-001' AND versao = 3\nRETURNING sku, quantidade, versao;\n\n-- Another screen, which also read version 3, tries to save later: 0 rows\nUPDATE estoque\nSET quantidade = 9, versao = versao + 1\nWHERE sku = 'CAN-001' AND versao = 3\nRETURNING sku, quantidade, versao;"
+ },
+ "c18-6/22:html": {
+  "src": "d2627af8f923",
+  "en": "<p>This is what JPA/Hibernate does with <code>@Version</code> and TypeORM with <code>@VersionColumn</code>. The second write doesn't silently lose data: it gets zero rows, and the application decides (reload, merge, show the conflict). In <code>READ COMMITTED</code>, if both arrive at the same time, the second waits for the lock, re-evaluates <code>versao = 3</code> against the new version (now 4) and updates nothing, which is exactly what you want.</p>"
+ },
+ "c18-6/23:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c18-6/23:title": {
+  "src": "7a06acdf9819",
+  "en": "Atomic withdrawal"
+ },
+ "c18-6/23:task": {
+  "src": "92d34318b3be",
+  "en": "<p>Write <strong>a single statement</strong> that debits 300 from Bruno's account (<code>id = 2</code>) only if the balance is sufficient, and returns <code>id</code> and the resulting <code>saldo</code>.</p>"
+ },
+ "c18-6/23:hints/0": {
+  "src": "22818e5debbd",
+  "en": "Condition in the <code>WHERE</code>, math in the <code>SET</code>, and <code>RETURNING</code>."
+ },
+ "c18-6/23/x0:html": {
+  "src": "4b4f9a648849",
+  "en": "<p>Even without the guard, the <code>CHECK (saldo &gt;= 0)</code> would prevent a negative balance, but through an error (<code>23514</code>), which aborts the transaction. The guard in the <code>WHERE</code> turns “insufficient funds” into a normal result (zero rows), which the application handles without an exception and without losing the rest of the transaction. The <code>CHECK</code> stays there as a safety net.</p>"
+ },
+ "c18-6/24:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c18-6/24:title": {
+  "src": "de7ad19fafda",
+  "en": "Optimistic version"
+ },
+ "c18-6/24:task": {
+  "src": "1db04cbe7581",
+  "en": "<p>The inventory screen read item <code>CAD-002</code> with <code>quantidade = 4</code> and <code>versao = 1</code>. The user sold 3 units. Write the optimistic <code>UPDATE</code> that saves the new quantity (computed in the database from the current one), increments the version and only applies if nobody touched the item since it was read. Return <code>sku</code>, <code>quantidade</code>, <code>versao</code>.</p>"
+ },
+ "c18-6/24:hints/0": {
+  "src": "d430c8c760ce",
+  "en": "The version condition goes in the <code>WHERE</code>; <code>versao = versao + 1</code> in the <code>SET</code>."
+ },
+ "c18-6/24/x0:html": {
+  "src": "04c8a9a16a84",
+  "en": "<p>With the version checked, it makes no difference whether you write <code>quantidade = 1</code> (value computed on the screen) or <code>quantidade - 3</code>: if the version matched, nobody touched the row. Computing in the database is the more robust form because it stays correct even if someone forgets the version check somewhere else in the code. A variant without an extra column uses <code>xmin</code> as the version (<code>WHERE … AND xmin = '1234'</code>), but <code>xmin</code> changes with any update, including to irrelevant columns, and doesn't survive a dump and restore.</p>"
+ },
+ "c18-6/25:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c18-6/25:title": {
+  "src": "8a562052b552",
+  "en": "Predict the lab"
+ },
+ "c18-6/25:task": {
+  "src": "ab9b759b0db5",
+  "en": "<p>In the lab “REPEATABLE READ detects the lost update”, suppose two changes: at step 6, B runs <code>UPDATE contas SET saldo = saldo - 20 WHERE id = 1</code> (atomic), and at step 7, A does <code>ROLLBACK</code> instead of <code>COMMIT</code>. What happens to B in each variation on its own? And what is the final balance in each?</p>"
+ },
+ "c18-6/25:solution": {
+  "src": "2f88ee87d927",
+  "en": "-- Variation 1 (B atomic, A does COMMIT): B gets 40001 anyway. Final balance 150 (until B's retry).\n-- Variation 2 (B writes 80, A does ROLLBACK): B proceeds, writes 80 and commits. Final balance 80, which is correct."
+ },
+ "c18-6/25/x0:html": {
+  "src": "d85435dc53d2",
+  "en": "<p>In <code>REPEATABLE READ</code>, the rule doesn't look at the <code>SET</code> expression: any write to a row changed by a transaction that committed after the snapshot fails, because the result would depend on a value the snapshot can't see. If the other transaction aborts, however, there was no conflict: A's version never existed, and B writes over the version it read. <code>40001</code> doesn't mean “someone was touching it”, it means “someone touched it and committed”.</p>"
+ },
+ "c18-6/26:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c18-6/26:title": {
+  "src": "9f93c1348a2d",
+  "en": "A transfer in a single statement"
+ },
+ "c18-6/26:task": {
+  "src": "2d9d40a6b43c",
+  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that transfers 150 from Ana (1) to Carla (3): it debits only if Ana has the funds, credits only if the debit happened, records in <code>transferencias</code> only if the credit happened, and returns <code>de</code>, <code>para</code>, <code>valor</code> of the recorded row.</p>"
+ },
+ "c18-6/26:hints/0": {
+  "src": "9c111a04ed32",
+  "en": "Three chained CTEs: <code>debito</code>, <code>credito</code> (with <code>WHERE EXISTS (SELECT 1 FROM debito)</code>) and the <code>INSERT … SELECT … FROM credito RETURNING …</code>."
+ },
+ "c18-6/26/x0:html": {
+  "src": "85697d49029e",
+  "en": "<p>A single statement is an autocommit transaction, so there is no window between debit and credit. An important detail: all parts of a data-modifying CTE see the <strong>same snapshot</strong>, taken before any of them runs. If the final query ran <code>SELECT saldo FROM contas</code>, it would see the <em>old</em> balances; to see the effect, use <code>RETURNING</code>. And two CTEs must not change the same row: the result is unpredictable.</p>"
+ },
+ "c18-6/27:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-6/27:question": {
+  "src": "76533148380f",
+  "en": "An endpoint does, in <code>READ COMMITTED</code>: <code>SELECT estoque FROM produtos WHERE id = $1</code>; if <code>estoque &gt;= qtd</code>, it runs <code>UPDATE produtos SET estoque = $novo WHERE id = $1</code> with <code>$novo</code> computed in Node. Under load, the stock ends up wrong. Which change, <strong>on its own</strong>, does not fix it?"
+ },
+ "c18-6/27:why": {
+  "src": "50d522618495",
+  "en": "<p>The <code>CHECK</code> prevents negative stock, but it doesn't prevent the lost update: two sales of 1 unit against a stock of 5 write 4 and 4, and both pass the <code>CHECK</code>. The other three options eliminate the window between read and write: the first does the math in the database, the second locks the row on read, the third detects the conflict and forces a retry.</p>"
+ },
+ "c18-6/27:options/0": {
+  "src": "89c9bada40d7",
+  "en": "Replace the <code>UPDATE</code> with <code>SET estoque = estoque - $qtd WHERE id = $1 AND estoque &gt;= $qtd</code> and drop the <code>SELECT</code>."
+ },
+ "c18-6/27:options/1": {
+  "src": "5919f1640e17",
+  "en": "Add <code>FOR UPDATE</code> to the <code>SELECT</code>, inside an explicit transaction."
+ },
+ "c18-6/27:options/2": {
+  "src": "cdb37c68f846",
+  "en": "Run the transaction in <code>REPEATABLE READ</code> with retry on <code>40001</code>."
+ },
+ "c18-6/27:options/3": {
+  "src": "59225dca27e8",
+  "en": "Add a <code>CHECK (estoque &gt;= 0)</code> to the table."
+ },
+ "c18-7:title": {
+  "src": "599aab4b354f",
+  "en": "Read skew and write skew"
+ },
+ "c18-7/0:text": {
+  "src": "3bd129f605b1",
+  "en": "Read skew: a half-seen state"
+ },
+ "c18-7/1:html": {
+  "src": "90d3a597ac07",
+  "en": "<p>In <code>READ COMMITTED</code>, each statement is consistent on its own, but two statements in the same transaction can see different states of the database. If a transfer commits between them, the reading transaction sees the source balance <em>before</em> and the destination balance <em>after</em>: a total that never existed. This is <em>read skew</em> (also called an inconsistent read). Reports that run several queries are the typical case.</p>"
+ },
+ "c18-7/2:title": {
+  "src": "047ef6ced013",
+  "en": "Read skew: the transfer read halfway through"
+ },
+ "c18-7/3:html": {
+  "src": "e2206a548f9b",
+  "en": "<p>The fix for reads is simple: reports with several queries run in <code>REPEATABLE READ</code> (or <code>SERIALIZABLE READ ONLY DEFERRABLE</code>, section 9). There is no blocking cost, and a read-only transaction in <code>REPEATABLE READ</code> never fails with <code>40001</code>. Or put everything in a single query.</p>"
+ },
+ "c18-7/4:text": {
+  "src": "91c1a4ca690b",
+  "en": "Write skew: each one right, the two together wrong"
+ },
+ "c18-7/5:html": {
+  "src": "8ed5ac52054f",
+  "en": "<p>The hospital has a rule: at least one doctor on call. Alice and Bob are on call and both want to leave. Each of them, in a transaction, counts how many are on call (2), concludes they can leave and marks themselves as off. The transactions change <strong>different rows</strong>, so there is no lock in common and no write conflict. In <code>REPEATABLE READ</code>, both commit, and nobody is left on call.</p>"
+ },
+ "c18-7/6:title": {
+  "src": "3a98bcaf50b0",
+  "en": "Write skew in REPEATABLE READ: nobody on call"
+ },
+ "c18-7/7:html": {
+  "src": "a37854627712",
+  "en": "<p>No serial execution (all of A and then B, or B and then A) would produce this result: the second transaction would see only 1 doctor on call and give up. That is what defines a <strong>serialization anomaly</strong>. The same pattern shows up in bookings (“is the room free at that time?”), in limits (“does the user have fewer than 5 devices?”), in unique names checked with a <code>SELECT</code> before inserting into tables without <code>UNIQUE</code>.</p>"
+ },
+ "c18-7/8:text": {
+  "src": "a4a4ed10e25f",
+  "en": "SERIALIZABLE: PostgreSQL notices"
+ },
+ "c18-7/9:title": {
+  "src": "a96b8abcbab3",
+  "en": "Write skew in SERIALIZABLE: one of the transactions fails with 40001"
+ },
+ "c18-7/10:html": {
+  "src": "ae2d4ceaf8ea",
+  "en": "<p>The same statements, changing only the level, and the business rule holds. The cost: one of the transactions failed and has to be retried, and the application needs a retry loop (section 10). Notice that the error came at B's <code>COMMIT</code>. Depending on when PostgreSQL detects the dangerous structure, <code>40001</code> can surface in a <code>SELECT</code>, an <code>UPDATE</code> or the <code>COMMIT</code>; the retry code has to handle any statement in the transaction.</p>"
+ },
+ "c18-7/11:text": {
+  "src": "43f3c25e2560",
+  "en": "How SSI works"
+ },
+ "c18-7/12:html": {
+  "src": "a35b7c7b7730",
+  "en": "<p>SSI starts from snapshot isolation and adds two things:</p>"
+ },
+ "c18-7/13:html": {
+  "src": "137fab85cce0",
+  "en": "<ol>\n  <li><strong>SIReadLocks</strong> (predicate locks): every read in <code>SERIALIZABLE</code> records what it read, at the granularity of a tuple, a page or a whole relation. These “locks” block nobody; they are markers for detecting conflicts. They survive the transaction's commit as long as there are concurrent transactions that overlapped with it.</li>\n  <li><strong>rw dependencies</strong>: when a transaction writes something another one read (and the read didn't see the write), an <em>rw-antidependency</em> edge appears from the reader to the writer. The theorem by Fekete et al. shows that every snapshot isolation anomaly contains two consecutive rw edges, T1 → T2 → T3, forming the “dangerous structure”. When PostgreSQL sees that structure, and the transaction at the end (T3) has already committed, it aborts one of the others.</li>\n</ol>"
+ },
+ "c18-7/14:html": {
+  "src": "4d3a4c76a7c5",
+  "en": "<p>The test is conservative: it aborts when the cycle is <em>possible</em>, not only when it is certain. There are false positives, especially when locks are promoted to a coarse granularity. A query that does a Seq Scan records an SIReadLock on the whole relation; any write to the table becomes a conflict.</p>"
+ },
+ "c18-7/15:title": {
+  "src": "3210ac17b0ad",
+  "en": "SIReadLocks: PK lookup versus Seq Scan"
+ },
+ "c18-7/16:html": {
+  "src": "03a697b82370",
+  "en": "<p>The PK lookup records one lock on the tuple read and another on the index page that was traversed (the index page lock is what detects an <code>INSERT</code> of a new doctor into the range that was read, that is, a phantom). The <code>count(*)</code> does a Seq Scan and takes the whole <code>plantao</code> relation; the tuple lock, now covered by the relation lock, disappears from the list (the index page lock stays, because it belongs to another relation). On large tables, indexes on the <code>WHERE</code> columns greatly reduce SSI's false positives.</p>"
+ },
+ "c18-7/17:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c18-7/17:title": {
+  "src": "0caa3b3800b5",
+  "en": "SSI settings"
+ },
+ "c18-7/17/0:html": {
+  "src": "39f6372941f0",
+  "en": "<p>The predicate lock table lives in shared memory, with a fixed size defined by <code>max_pred_locks_per_transaction</code> (default 64, multiplied by <code>max_connections</code>). When a transaction accumulates too many locks on a page or relation, PostgreSQL promotes them to the next granularity up, according to <code>max_pred_locks_per_page</code> (2) and <code>max_pred_locks_per_relation</code> (-2, that is, half of <code>max_pred_locks_per_transaction</code>). More promotion, more false positives. If your <code>SERIALIZABLE</code> workload has many <code>40001</code>s, look at these settings and at the plans before giving up on the level.</p>"
+ },
+ "c18-7/18:text": {
+  "src": "f82096b064bf",
+  "en": "Write skew without SERIALIZABLE: materialize the conflict"
+ },
+ "c18-7/19:html": {
+  "src": "86b62fdd1855",
+  "en": "<p>If the rest of the system runs in <code>READ COMMITTED</code>, you can prevent write skew by making the transactions compete for the same lock. The direct way is to lock the rows the rule reads:</p>"
+ },
+ "c18-7/20:title": {
+  "src": "8511b2000352",
+  "en": "Lock the rows the rule reads"
+ },
+ "c18-7/20:sql": {
+  "src": "a4cdbd872e15",
+  "en": "SELECT medico FROM plantao WHERE de_plantao ORDER BY medico FOR UPDATE;\n-- the application counts the locked rows; if there are 2 or more, Alice can leave\nUPDATE plantao SET de_plantao = false WHERE medico = 'Alice';\nSELECT * FROM plantao ORDER BY medico;"
+ },
+ "c18-7/21:html": {
+  "src": "af1a18a0f0eb",
+  "en": "<p>With <code>FOR UPDATE</code>, Bob's transaction blocks on the read until Alice commits. When it wakes up, PostgreSQL rechecks each locked row against the <code>WHERE</code>: Alice is no longer on call and drops out of the result. Bob gets only his own row, counts 1 and gives up. The <code>ORDER BY</code> isn't cosmetic: always locking in the same order avoids a deadlock between the two transactions.</p>"
+ },
+ "c18-7/22:html": {
+  "src": "ffb33843c7bc",
+  "en": "<p>This trick fails when the rule depends on rows that <strong>don't exist yet</strong> (“no booking overlapping this time slot”): there is nothing to lock. Then the options are a parent row to lock (the room, the shift), an advisory lock with a key derived from the resource, or a constraint that expresses the rule. For overlapping ranges, there is one: <code>EXCLUDE USING gist (sala WITH =, periodo WITH &amp;&amp;)</code>.</p>"
+ },
+ "c18-7/23:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c18-7/23:title": {
+  "src": "820be4ab35b0",
+  "en": "What locks did your read leave behind?"
+ },
+ "c18-7/23:task": {
+  "src": "9a57b7cc55d4",
+  "en": "<p>In <code>SERIALIZABLE</code>, read Caio's row in <code>plantao</code> by primary key and then list your session's SIReadLocks: columns <code>locktype</code> and <code>relation</code> (converted to text with <code>::regclass::text</code>).</p>"
+ },
+ "c18-7/23:hints/0": {
+  "src": "3254aa1b94af",
+  "en": "The level has to be set before the first query: <code>SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;</code>"
+ },
+ "c18-7/23:hints/1": {
+  "src": "b9b075c0e377",
+  "en": "Filter <code>pg_locks</code> by <code>pid = pg_backend_pid()</code> and <code>mode = 'SIReadLock'</code>."
+ },
+ "c18-7/23/x0:html": {
+  "src": "3c4bc18495b4",
+  "en": "<p>Two rows: <code>tuple</code> on <code>plantao</code> and <code>page</code> on <code>plantao_pkey</code>. The tuple lock detects someone changing Caio's row; the index page lock detects someone inserting a key into the stretch of the index the lookup traversed. Change the query to <code>WHERE NOT de_plantao</code> (no index) and watch everything turn into a single <code>relation</code> lock.</p>"
+ },
+ "c18-7/24:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c18-7/24:title": {
+  "src": "0fba95612917",
+  "en": "Room booking without SERIALIZABLE"
+ },
+ "c18-7/24:task": {
+  "src": "99ec83c49794",
+  "en": "<p>A table <code>reservas(sala_id, inicio, fim)</code> receives concurrent inserts in <code>READ COMMITTED</code>. The application runs <code>SELECT count(*) FROM reservas WHERE sala_id = $1 AND inicio &lt; $fim AND fim &gt; $inicio</code> and inserts if it returns zero. Explain why <code>SELECT … FOR UPDATE</code> doesn't solve it, and propose two solutions that do.</p>"
+ },
+ "c18-7/24:solution": {
+  "src": "0460dfaaa56a",
+  "en": "-- 1) Exclusion constraint (the best):\nALTER TABLE reservas ADD COLUMN periodo tstzrange GENERATED ALWAYS AS (tstzrange(inicio, fim)) STORED;\nCREATE EXTENSION IF NOT EXISTS btree_gist;\nALTER TABLE reservas ADD CONSTRAINT sem_sobreposicao EXCLUDE USING gist (sala_id WITH =, periodo WITH &&);\n-- 2) Materialize the conflict in a parent row:\n--    BEGIN; SELECT 1 FROM salas WHERE id = $1 FOR UPDATE; SELECT count(*) ...; INSERT ...; COMMIT;\n--    (or pg_advisory_xact_lock($1) in place of FOR UPDATE)"
+ },
+ "c18-7/24/x0:html": {
+  "src": "d4acebc0015e",
+  "en": "<p>The conflict is about a row that doesn't exist yet: when the two transactions run the <code>SELECT</code>, there is no overlapping booking to lock, so <code>FOR UPDATE</code> locks zero rows and both insert. The <code>EXCLUDE</code> constraint solves it in the index, which makes the concurrent inserts conflict (the second waits for the first and fails with <code>23P01</code>). The parent row (or advisory lock) serializes all bookings for the same room; it is simpler to understand, but it also serializes bookings that don't overlap. A third option is to run these transactions in <code>SERIALIZABLE</code>, with retry.</p>"
+ },
+ "c18-7/25:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-7/25:question": {
+  "src": "d584b9f16c97",
+  "en": "Two transactions in <code>REPEATABLE READ</code>: T1 reads an employee's total overtime hours for the month (38h), inserts a 2h entry and commits (limit: 40h). T2, concurrently, reads the same 38h, inserts 2h and commits. Final total: 42h. Which anomaly is this?"
+ },
+ "c18-7/25:why": {
+  "src": "ee39f48f5dea",
+  "en": "<p>Each transaction read a set, made a decision and wrote something that changes the result of the other's read, without the writes colliding (they are two distinct <code>INSERT</code>s). It isn't a lost update because no write overwrote another; it isn't a phantom because in <code>REPEATABLE READ</code> neither of them saw rows appear. Only <code>SERIALIZABLE</code> (or materializing the conflict on the employee's row with <code>FOR UPDATE</code>) prevents it.</p>"
+ },
+ "c18-7/25:options/0": {
+  "src": "c053a17fa516",
+  "en": "Lost update."
+ },
+ "c18-7/25:options/1": {
+  "src": "6479644df9bb",
+  "en": "Phantom read."
+ },
+ "c18-7/25:options/2": {
+  "src": "21f61a303957",
+  "en": "Write skew (serialization anomaly)."
+ },
+ "c18-7/25:options/3": {
+  "src": "681aedf6d7d3",
+  "en": "Read skew."
+ },
+ "c18-7/26:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-7/26:question": {
+  "src": "04852db4c759",
+  "en": "A report in <code>READ COMMITTED</code> runs <code>SELECT sum(valor) FROM pagamentos</code> and then <code>SELECT sum(total) FROM pedidos</code>, and the numbers sometimes “don't add up” by a few cents. Which anomaly is it, and what is the cheapest fix?"
+ },
+ "c18-7/26:why": {
+  "src": "41b6bfbb5a3a",
+  "en": "<p>Each query is consistent with itself, but the two see different moments: an order paid between them goes into one sum and not the other. A single snapshot for the transaction solves it without blocking anyone, and a read-only transaction in <code>REPEATABLE READ</code> never gets <code>40001</code>. <code>FOR UPDATE</code> would lock entire tables for a report.</p>"
+ },
+ "c18-7/26:options/0": {
+  "src": "512c9c8f6a56",
+  "en": "Dirty read; switching to <code>READ UNCOMMITTED</code> doesn't help, you need <code>SERIALIZABLE</code>."
+ },
+ "c18-7/26:options/1": {
+  "src": "61ef2f046f76",
+  "en": "Read skew; run both queries in a <code>REPEATABLE READ</code> transaction."
+ },
+ "c18-7/26:options/2": {
+  "src": "2c523b114070",
+  "en": "Lost update; use <code>SELECT … FOR UPDATE</code> on both tables."
+ },
+ "c18-7/26:options/3": {
+  "src": "ff5580b2e3e4",
+  "en": "Write skew; add a constraint relating the tables."
+ },
+ "c18-8:title": {
+  "src": "8429f99f81f3",
+  "en": "READ COMMITTED under the hood: re-evaluation (EvalPlanQual)"
+ },
+ "c18-8/0:html": {
+  "src": "38594d2ee48e",
+  "en": "<p>PostgreSQL's <code>READ COMMITTED</code> has a special rule for <code>UPDATE</code>, <code>DELETE</code>, <code>SELECT … FOR UPDATE/SHARE</code> and <code>MERGE</code>, which the source code calls <strong>EvalPlanQual</strong> (EPQ). The statement:</p>"
+ },
+ "c18-8/1:html": {
+  "src": "7794b0dab6d4",
+  "en": "<ol>\n  <li>finds the candidate rows using the statement's snapshot, like an ordinary read;</li>\n  <li>for each candidate, tries to lock the row; if another in-progress transaction changed it, waits for that transaction to finish;</li>\n  <li>if the other transaction committed a new version, follows the <code>t_ctid</code> chain to the most recent version and <strong>re-evaluates the <code>WHERE</code> on that row only</strong>; if it still matches, applies the change to the new version; if not, skips the row;</li>\n  <li>if the other transaction deleted the row, skips the row.</li>\n</ol>"
+ },
+ "c18-8/2:html": {
+  "src": "eb96938545a3",
+  "en": "<p>That is what made the atomic withdrawal in lab 2 come out as 130. The side effect: the statement doesn't redo the search. A row that did <em>not</em> match in the original snapshot and started matching because of the concurrent transaction is never considered. The result can correspond to a state that never existed at any moment.</p>"
+ },
+ "c18-8/3:title": {
+  "src": "8bc22da4a7e6",
+  "en": "EvalPlanQual: the recheck that protects and the one that surprises"
+ },
+ "c18-8/4:html": {
+  "src": "bb2cafe2dcf4",
+  "en": "<p>This is the example from PostgreSQL's own documentation. The <code>DELETE</code> saw neither the state before A (in which row 2 would be deleted) nor the state after it (in which row 1 would be deleted). In <code>REPEATABLE READ</code>, step 7 would end with <code>40001</code> instead of a silently odd result.</p>"
+ },
+ "c18-8/5:text": {
+  "src": "1d8199f8b528",
+  "en": "When re-evaluation matters"
+ },
+ "c18-8/6:html": {
+  "src": "9e604291727c",
+  "en": "<ul>\n  <li><strong>Guards on the row itself work.</strong> <code>WHERE saldo &gt;= 80</code>, <code>WHERE versao = 3</code>, <code>WHERE status = 'pendente'</code>: the condition is checked again on the version that is about to be changed. That is why job queues with <code>UPDATE … WHERE status = 'pendente'</code> don't run the same job twice.</li>\n  <li><strong>Conditions that depend on <em>other</em> rows are not fully rechecked.</strong> In an <code>UPDATE … FROM outra_tabela</code> or with a subquery, the unlocked rows from the other tables are reused as they were read in the original snapshot. <code>UPDATE produtos SET preco = preco * 1.1 WHERE categoria_id IN (SELECT id FROM categorias WHERE ativa)</code> doesn't notice a category deactivated in the meantime.</li>\n  <li><strong>Rows that start satisfying the <code>WHERE</code> are missed</strong>, as in the lab. A bulk update running concurrently with another bulk update can leave rows behind.</li>\n  <li><strong>Subqueries are not rerun.</strong> In <code>UPDATE jobs … WHERE id = (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 1)</code>, the subquery picks an id in the original snapshot; if another transaction took that job, the recheck only looks at the chosen row, and the statement updates zero rows (or, without the status condition in the outer <code>WHERE</code>, processes the job again). The locks chapter records this on a job queue.</li>\n</ul>"
+ },
+ "c18-8/7:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c18-8/7:title": {
+  "src": "d4da119f8908",
+  "en": "Why not redo the whole search?"
+ },
+ "c18-8/7/0:html": {
+  "src": "8d79cf780f65",
+  "en": "<p>Redoing the query after each wait would be expensive and might never finish (each new search can find new locked rows). PostgreSQL does the minimum needed for each changed row to be coherent with its most recent version. Databases based on read locks (SQL Server in <code>READ COMMITTED</code> without snapshot) have a different set of odd behaviors; PostgreSQL's is documented in detail in “Transaction Isolation”, and the mechanism lives in <code>src/backend/executor/execMain.c</code> (<code>EvalPlanQual</code>).</p>"
+ },
+ "c18-8/8:title": {
+  "src": "b4a66c1c898a",
+  "en": "INSERT … ON CONFLICT: one or the other, always"
+ },
+ "c18-8/9:html": {
+  "src": "1cbe39220af0",
+  "en": "<p><code>INSERT … ON CONFLICT DO UPDATE</code> is the safe way to “insert or update” under concurrency: in <code>READ COMMITTED</code>, PostgreSQL guarantees that each proposed row ends up inserted or updated, even if another transaction is inserting the same key at the same time (it waits and then updates). The <code>xmax = 0</code> trick in <code>RETURNING</code> tells the two cases apart: a freshly inserted row has no <code>xmax</code>; one updated by <code>ON CONFLICT</code> has one. It is an implementation detail, but a widely used one.</p>"
+ },
+ "c18-8/10:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c18-8/10:title": {
+  "src": "2c821de7cb72",
+  "en": "Predict the DELETE variation"
+ },
+ "c18-8/10:task": {
+  "src": "e0244283e688",
+  "en": "<p>In the second part of the EvalPlanQual lab, replace B's statement with <code>DELETE FROM site WHERE hits &gt;= 10</code>. Keeping everything else the same, how many rows does B delete, and which rows are left in the table?</p>"
+ },
+ "c18-8/10:solution": {
+  "src": "3a8bce271073",
+  "en": "-- B deletes 1 row (id 2). (1, 10) is left."
+ },
+ "c18-8/10/x0:html": {
+  "src": "e34ada15fc63",
+  "en": "<p>In B's snapshot, row 1 has <code>hits = 9</code> and is discarded without a lock; row 2 has 10 and is a candidate. B waits for A, rechecks row 2 on the new version (11 &gt;= 10, true) and deletes it. Row 1, at 10 after A's commit, would satisfy the condition, but it was never a candidate. A serial execution would leave zero rows (B after A) or row 1 with 10 only if B ran before A (then row 1 would still have 9 and would get the increment). The result matches a possible order only by luck.</p>"
+ },
+ "c18-8/11:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c18-8/11:title": {
+  "src": "4fd96764d4c2",
+  "en": "Upsert with a count"
+ },
+ "c18-8/11:task": {
+  "src": "22633f705581",
+  "en": "<p>Using <code>INSERT … ON CONFLICT</code>, record the arrival of 6 units of sku <code>MES-003</code> (which already exists with quantity 0) and 2 units of the new sku <code>LUM-004</code>, adding to the existing quantity when the sku already exists and incrementing the version in that case. Return <code>sku</code>, <code>quantidade</code> and <code>versao</code> of the affected rows.</p>"
+ },
+ "c18-8/11:hints/0": {
+  "src": "2a37cd9ffcc8",
+  "en": "A single <code>INSERT … VALUES (…), (…)</code> with <code>ON CONFLICT (sku) DO UPDATE</code>; <code>EXCLUDED</code> is the proposed row."
+ },
+ "c18-8/11/x0:html": {
+  "src": "e388a3445b1a",
+  "en": "<p><code>MES-003</code> comes back with quantity 6 and version 8; <code>LUM-004</code> is inserted with the default version 1. An <code>INSERT … ON CONFLICT</code> can't affect the same row twice in the same statement: if the list had <code>MES-003</code> twice, PostgreSQL would reject it with <code>21000</code> (“ON CONFLICT DO UPDATE command cannot affect row a second time”). Aggregate first, with <code>SELECT sku, sum(q) … GROUP BY sku</code>.</p>"
+ },
+ "c18-9:title": {
+  "src": "f35824caff79",
+  "en": "Snapshots and fine control: SET TRANSACTION, READ ONLY, DEFERRABLE"
+ },
+ "c18-9/0:text": {
+  "src": "10d82153b357",
+  "en": "Reading the snapshot"
+ },
+ "c18-9/1:html": {
+  "src": "283981a49988",
+  "en": "<p>A snapshot is the answer to “which transactions were committed when I started looking?”. It has three parts, and <code>pg_current_snapshot()</code> shows them in the format <code>xmin:xmax:xip</code>:</p>"
+ },
+ "c18-9/2:html": {
+  "src": "3206ddc5e0fc",
+  "en": "<ul>\n  <li><code>xmin</code>: the lowest xid still in progress. Everything below it has finished (committed or aborted).</li>\n  <li><code>xmax</code>: the highest finished xid, plus one. Everything from it up is invisible: it either started after the snapshot or was still running (older versions of the documentation described it as “the first as-yet-unassigned xid”, which is the same thing when there are no in-progress transactions above the finished ones).</li>\n  <li><code>xip</code>: the list of xids between <code>xmin</code> and <code>xmax</code> that were in progress. They are invisible, even if they commit later.</li>\n</ul>"
+ },
+ "c18-9/3:title": {
+  "src": "f1205598b98c",
+  "en": "Anatomy of a snapshot"
+ },
+ "c18-9/4:html": {
+  "src": "7d45690e4e2d",
+  "en": "<p>If no other transaction is writing at this moment, <code>xmin</code> and <code>xmax</code> coincide and the list is empty. On a loaded server, a typical snapshot looks like <code>51234:51240:51234,51237</code>. The next chapter uses the labs to show snapshots with truly concurrent transactions and the full visibility rule.</p>"
+ },
+ "c18-9/5:title": {
+  "src": "266a4985f698",
+  "en": "The transaction itself is not visible through the snapshot"
+ },
+ "c18-9/5:sql": {
+  "src": "3d6952129c7b",
+  "en": "UPDATE contas SET saldo = saldo WHERE id = 1;\nSELECT pg_current_xact_id() AS meu_xid,\n       pg_current_snapshot() AS snapshot,\n       pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS meu_xid_visivel;\nSELECT saldo FROM contas WHERE id = 1;   -- but I see what I wrote"
+ },
+ "c18-9/6:html": {
+  "src": "2f0c2258dd46",
+  "en": "<p>The current transaction's xid is not “visible” under the snapshot's rules (it isn't below <code>xmax</code> as committed), and even so the transaction sees its own writes. Visibility has an extra rule: versions created by the current transaction are visible if they were created by an earlier statement (controlled by the <em>command id</em>, <code>cmin</code>/<code>cmax</code>). That is what keeps an <code>UPDATE</code> from seeing the rows it has just created and looping.</p>"
+ },
+ "c18-9/7:text": {
+  "src": "e696ebba7dc8",
+  "en": "32-bit and 64-bit xids"
+ },
+ "c18-9/8:html": {
+  "src": "c7afae8969ad",
+  "en": "<p>The old functions <code>txid_current()</code> and <code>txid_current_snapshot()</code> were replaced (PostgreSQL 13) by <code>pg_current_xact_id()</code> and <code>pg_current_snapshot()</code>, which use the <code>xid8</code> type: the 32-bit xid with a 32-bit “epoch” in front, which never wraps around. In tuples, PostgreSQL stores only the 32 bits (<code>xid</code>), and that is where the next chapter's wraparound problem comes from. <code>pg_xact_status(xid8)</code> tells whether a transaction committed, aborted or is in progress, which is useful for finding out the fate of a <code>COMMIT</code> whose response was lost on the network.</p>"
+ },
+ "c18-9/9:title": {
+  "src": "a4da1580d31b",
+  "en": "Transaction status"
+ },
+ "c18-9/10:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c18-9/10:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c18-9/10:text": {
+  "src": "aad18ef493cc",
+  "en": "// Commit with a lost response: save the xid before COMMIT and check it afterwards\nconst { rows: [{ xid }] } = await client.query('SELECT pg_current_xact_id()::text AS xid');\ntry {\n  await client.query('COMMIT');\n} catch (err) {\n  // the connection dropped during COMMIT: did it save or not?\n  const fresh = await pool.connect();\n  const { rows: [{ status }] } = await fresh.query('SELECT pg_xact_status($1::xid8) AS status', [xid]);\n  fresh.release();\n  if (status === 'committed') { /* success */ }\n  else if (status === 'aborted') { /* redo */ }\n  else { /* 'in progress': the server hasn't finished yet; wait and check again */ }\n}"
+ },
+ "c18-9/11:text": {
+  "src": "9af250645450",
+  "en": "READ ONLY"
+ },
+ "c18-9/12:html": {
+  "src": "f8d76d73cad4",
+  "en": "<p><code>SET TRANSACTION READ ONLY</code> (or <code>BEGIN READ ONLY</code>) makes the server reject any write with <code>25006</code>. It is a safety net for read routes and is mandatory on replicas (<em>hot standby</em>), where every transaction is <code>READ ONLY</code>. Unlike the isolation level, <code>READ ONLY</code> can be turned on in the middle of the transaction; what you can't do is switch back to <code>READ WRITE</code> after a query.</p>"
+ },
+ "c18-9/13:title": {
+  "src": "b39407373fe4",
+  "en": "A write in a READ ONLY transaction"
+ },
+ "c18-9/14:html": {
+  "src": "aed7e879f707",
+  "en": "<p><code>READ ONLY</code> blocks <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, DDL and <code>nextval()</code>, but it doesn't block writes to temporary tables, nor functions that write through indirect paths (<code>dblink</code> to the same database, for example). For real protection, use a role without write privileges.</p>"
+ },
+ "c18-9/15:text": {
+  "src": "fb63a513df89",
+  "en": "SERIALIZABLE READ ONLY DEFERRABLE"
+ },
+ "c18-9/16:html": {
+  "src": "81b553ca0cae",
+  "en": "<p>A read-only transaction in <code>SERIALIZABLE</code> can still take part in a dangerous structure and get <code>40001</code> (the so-called <em>read-only anomaly</em>, when the report sees a state that no serial order would produce). With <code>DEFERRABLE</code>, it waits at the start until it can get a <strong>safe</strong> snapshot: a moment when no in-progress serializable transaction can cause that problem. From then on it runs without SIReadLocks, without SSI overhead and with no chance of <code>40001</code>. It is the recommended mode for long reports and logical backups on a system that uses <code>SERIALIZABLE</code>.</p>"
+ },
+ "c18-9/17:title": {
+  "src": "9d9e67d64120",
+  "en": "DEFERRABLE does away with predicate locks"
+ },
+ "c18-9/18:html": {
+  "src": "c479c22b247e",
+  "en": "<p>Zero SIReadLocks, unlike the example in section 7. With no other serializable write transaction in progress, the safe snapshot is immediate; on a server with many short serializable transactions, the initial wait is usually milliseconds, but it can be long if there is a slow serializable transaction in progress. <code>DEFERRABLE</code> has no effect at all outside <code>SERIALIZABLE READ ONLY</code>.</p>"
+ },
+ "c18-9/19:text": {
+  "src": "fe1001707097",
+  "en": "A snapshot shared between connections"
+ },
+ "c18-9/20:html": {
+  "src": "24c9471f4ef9",
+  "en": "<p>For several connections to read exactly the same state (which is what <code>pg_dump --jobs</code> does), one of them exports the snapshot and the others import it. Also protect the server from forgotten transactions with <code>idle_in_transaction_session_timeout</code> and <code>transaction_timeout</code> (PostgreSQL 17+) on the application's roles; the next two chapters show the damage they do.</p>"
+ },
+ "c18-9/21:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c18-9/21:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c18-9/21:text": {
+  "src": "449e62e41289",
+  "en": "-- session 1:\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSELECT pg_export_snapshot();           -- '00000003-0000001B-1'\n-- session 2:\nBEGIN ISOLATION LEVEL REPEATABLE READ;\nSET TRANSACTION SNAPSHOT '00000003-0000001B-1';"
+ },
+ "c18-9/22:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c18-9/22:title": {
+  "src": "f8a194e76aa1",
+  "en": "A protected read route"
+ },
+ "c18-9/22:task": {
+  "src": "54ce9a58a914",
+  "en": "<p>Mark the transaction as read-only and then try to insert a transfer of 1 from Ana to Bruno. The goal is to trigger <code>25006</code>.</p>"
+ },
+ "c18-9/22/x0:html": {
+  "src": "d9167ffba76a",
+  "en": "<p><code>25006</code> is <code>read_only_sql_transaction</code>. On replicas, the same error shows up on any write, with the message “cannot execute INSERT in a read-only transaction”. Many poolers and frameworks use this code to detect that they landed on a replica after a failover and reconnect to the primary.</p>"
+ },
+ "c18-9/23:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c18-9/23:title": {
+  "src": "98f78bd850b1",
+  "en": "Visible to whom?"
+ },
+ "c18-9/23:task": {
+  "src": "79b9536c4a5d",
+  "en": "<p>After making any write to <code>contas</code> (so the transaction gets an xid), return in one row two boolean columns: <code>proprio</code>, whether the current transaction's xid is visible in the current snapshot according to <code>pg_visible_in_snapshot</code>; and <code>anterior</code>, whether the xid immediately before yours (current xid minus 1) is visible.</p>"
+ },
+ "c18-9/23:hints/0": {
+  "src": "fd462e8fbdbc",
+  "en": "Convert to do the arithmetic: <code>(pg_current_xact_id()::text::bigint - 1)::text::xid8</code>."
+ },
+ "c18-9/23/x0:html": {
+  "src": "5ba51cf5cba2",
+  "en": "<p><code>proprio</code> is false and <code>anterior</code> is true: the previous xid finished before the snapshot (here it is below <code>xmin</code>), while yours is <code>xmax</code> itself or above it. The visibility of your own writes doesn't go through the snapshot, but through the check “is this xid the current transaction's?” plus the <em>command id</em>. In diagnostic code, never use <code>pg_visible_in_snapshot</code> to ask about your own transaction.</p>"
+ },
+ "c18-10:title": {
+  "src": "ebd476d48fcf",
+  "en": "Retry in the application and how to choose the level"
+ },
+ "c18-10/0:html": {
+  "src": "9a0d221e50be",
+  "en": "<p>Using <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code> means accepting a contract: the database may abort the transaction at any statement with <code>40001</code>, and the application retries the whole transaction. Deadlocks (<code>40P01</code>) follow the same contract at any level. The details that separate a correct retry from a bug:</p>"
+ },
+ "c18-10/1:html": {
+  "src": "9eca4ea0c283",
+  "en": "<ul>\n  <li><strong>Retry from <code>BEGIN</code>, including the reads.</strong> The values read before the error came from a doomed snapshot. Retrying only the statement that failed is useless (the transaction is aborted) and, if it were possible, would be wrong.</li>\n  <li><strong>Only <code>40001</code> and <code>40P01</code> are safe to retry blindly.</strong> A <code>23505</code> won't go away on the second attempt. <code>55P03</code> (<code>lock_not_available</code>, from <code>NOWAIT</code> or <code>lock_timeout</code>) can be retried with a longer wait, depending on the case.</li>\n  <li><strong>External effects stay outside the transaction</strong>, or are idempotent. An email sent inside the retry function is sent once per attempt. Use an <em>outbox</em> table written in the same transaction and a process that sends after the commit.</li>\n  <li><strong>Backoff with jitter and a cap on attempts.</strong> Retrying immediately tends to collide again with the same concurrent transaction.</li>\n  <li><strong>A <code>COMMIT</code> failure due to a dropped connection is ambiguous.</strong> It isn't <code>40001</code>: the commit may have happened. Only retry if the operation is idempotent (idempotency key, <code>ON CONFLICT DO NOTHING</code>), or check with <code>pg_xact_status</code>.</li>\n</ul>"
+ },
+ "c18-10/2:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c18-10/2:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c18-10/2:text": {
+  "src": "8337d292efbe",
+  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n      const base = 10 * 2 ** attempt;           // 20, 40, 80, 160 ms...\n      await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n    } finally {\n      client.release();\n    }\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('não pode sair do plantão');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});"
+ },
+ "c18-10/3:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c18-10/3:title": {
+  "src": "2c69d1e84982",
+  "en": "SERIALIZABLE only protects whoever is SERIALIZABLE"
+ },
+ "c18-10/3/0:html": {
+  "src": "ded2f0f87ee3",
+  "en": "<p>SSI's guarantee holds between <code>SERIALIZABLE</code> transactions. A <code>READ COMMITTED</code> transaction that writes to the same table records no SIReadLocks and doesn't enter the dependency graph, and write skew comes back. If you adopt <code>SERIALIZABLE</code> for a set of rules, every transaction that touches those tables has to use that level. The safest way is to set <code>default_transaction_isolation</code> on the application's role, instead of remembering to write it in every <code>BEGIN</code>.</p>"
+ },
+ "c18-10/4:text": {
+  "src": "5c246948979a",
+  "en": "Which level to use"
+ },
+ "c18-10/5:head/0": {
+  "src": "2d3abf3de54d",
+  "en": "Situation"
+ },
+ "c18-10/5:head/1": {
+  "src": "6c216505c28e",
+  "en": "Recommendation"
+ },
+ "c18-10/5:rows/0/0": {
+  "src": "8c08572d45dd",
+  "en": "Ordinary CRUD, writes by key"
+ },
+ "c18-10/5:rows/0/1": {
+  "src": "848388a8b90c",
+  "en": "<code>READ COMMITTED</code> with atomic <code>UPDATE</code>, <code>ON CONFLICT</code> and constraints. It is the default for good reasons: it never fails on serialization."
+ },
+ "c18-10/5:rows/1/0": {
+  "src": "5d520850f6c8",
+  "en": "Read-modify-write with logic in code"
+ },
+ "c18-10/5:rows/1/1": {
+  "src": "291369da5e4c",
+  "en": "<code>READ COMMITTED</code> + <code>SELECT … FOR UPDATE</code>, or optimistic locking with a version."
+ },
+ "c18-10/5:rows/2/0": {
+  "src": "1626589cf922",
+  "en": "A report with several queries"
+ },
+ "c18-10/5:rows/2/1": {
+  "src": "f7ad3bcd006e",
+  "en": "<code>REPEATABLE READ</code> (or <code>SERIALIZABLE READ ONLY DEFERRABLE</code> if the rest uses <code>SERIALIZABLE</code>)."
+ },
+ "c18-10/5:rows/3/0": {
+  "src": "62d47c85c474",
+  "en": "Rules about sets of rows (on-call shifts, limits, bookings) that no constraint can express"
+ },
+ "c18-10/5:rows/3/1": {
+  "src": "3ba1204c8b86",
+  "en": "<code>SERIALIZABLE</code> with retry, or materialize the conflict with a lock on a parent row."
+ },
+ "c18-10/5:rows/4/0": {
+  "src": "6b175a1f4055",
+  "en": "Many business rules that are hard to audit, a large team"
+ },
+ "c18-10/5:rows/4/1": {
+  "src": "c9b69b9abde6",
+  "en": "<code>SERIALIZABLE</code> as the role's default, with the retry helper above. You trade reasoning about concurrency for retries."
+ },
+ "c18-10/6:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c18-10/6:title": {
+  "src": "b269f72621da",
+  "en": "Code review"
+ },
+ "c18-10/6:task": {
+  "src": "9ff0e11d7f20",
+  "en": "<p>Find the three problems in this retry helper:</p>\n    <p><code>async function pagar(pedidoId) { const { rows } = await pool.query('SELECT total FROM pedidos WHERE id = $1', [pedidoId]); for (let i = 0; i &lt; 3; i++) { try { await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE'); await gateway.cobrar(rows[0].total); await client.query('INSERT INTO pagamentos …'); await client.query('COMMIT'); return; } catch (e) { if (e.code !== '40001') throw e; } } }</code></p>"
+ },
+ "c18-10/6:solution": {
+  "src": "96348feab312",
+  "en": "-- 1) The SELECT of the total is outside the transaction: the retry reuses a value read from another snapshot.\n-- 2) The gateway charge is inside the loop: every retry charges the customer again.\n-- 3) There is no ROLLBACK in the catch: if the 40001 came before COMMIT, the aborted transaction stays open\n--    and the next BEGIN fails with 25P02, which isn't 40001 and escapes the loop.\n-- Bonus: no backoff, and 40P01 (deadlock) isn't retried."
+ },
+ "c18-10/6/x0:html": {
+  "src": "15a32f67c7e5",
+  "en": "<p>The correct pattern: everything read to make the decision stays inside the retried function; external effects leave the transaction (outbox, or charge first with an idempotency key and only record the result in the retry); always <code>ROLLBACK</code> before trying again, preferably on a fresh connection from the pool. Notice too that <code>pool.query</code> and <code>client.query</code> are different connections: mixing them inside a “transaction” is another classic bug.</p>"
+ },
+ "c18-10/7:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c18-10/7:question": {
+  "src": "65e24e04c0d5",
+  "en": "In which of these cases is retrying the transaction automatically <strong>wrong</strong>?"
+ },
+ "c18-10/7:why": {
+  "src": "638ba6bf6311",
+  "en": "<p><code>40001</code> and <code>40P01</code> guarantee that the transaction was aborted: retrying is safe. A dropped connection during <code>COMMIT</code> tells you nothing; the server may have committed before the response was lost. Retrying a non-idempotent operation (debit, charge, send) in that case can duplicate it. Check with <code>pg_xact_status</code> or make the operation idempotent.</p>"
+ },
+ "c18-10/7:options/0": {
+  "src": "955e7a933bca",
+  "en": "The <code>COMMIT</code> failed with <code>40001</code>."
+ },
+ "c18-10/7:options/1": {
+  "src": "815fa05896ec",
+  "en": "An <code>UPDATE</code> in the middle of the transaction failed with <code>40P01</code>."
+ },
+ "c18-10/7:options/2": {
+  "src": "496c37b67766",
+  "en": "The connection dropped while the <code>COMMIT</code> was being sent, and the operation is not idempotent."
+ },
+ "c18-10/7:options/3": {
+  "src": "0082efa2f3b0",
+  "en": "The first <code>SELECT</code> of a <code>SERIALIZABLE</code> transaction failed with <code>40001</code>."
+ },
+ "c18-11:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c18-11/0:html": {
+  "src": "6334912ec0c1",
+  "en": "<ul>\n  <li>In PostgreSQL, any error aborts the whole transaction (<code>25P02</code> on everything that follows) and <code>COMMIT</code> in that state becomes <code>ROLLBACK</code> without an error. Use <code>SAVEPOINT</code>/<code>ROLLBACK TO</code> to recover, or avoid the error (<code>ON CONFLICT</code>, guards in the <code>WHERE</code>).</li>\n  <li>Savepoints and <code>EXCEPTION</code> blocks are subtransactions with their own xid. Hundreds of them in a long transaction overflow the subxid cache and degrade the whole server.</li>\n  <li>Sequences, <code>VACUUM</code> and <code>CREATE INDEX CONCURRENTLY</code> are not transactional; ordinary DDL is. Gaps in ids are normal.</li>\n  <li>A plain <code>UNIQUE</code> is checked row by row (unlike the standard); <code>DEFERRABLE INITIALLY IMMEDIATE</code> checks at the end of the statement; <code>DEFERRED</code> at commit. Deferrable constraints can't serve as an FK target or as the arbiter of <code>ON CONFLICT</code>.</li>\n  <li>Durability comes from the WAL <code>fsync</code> at commit. <code>synchronous_commit = off</code> can lose the last commits but doesn't corrupt and can be used per transaction; <code>fsync = off</code> can corrupt.</li>\n  <li>PostgreSQL has three real levels: <code>READ UNCOMMITTED</code> = <code>READ COMMITTED</code> (snapshot per statement), <code>REPEATABLE READ</code> = snapshot isolation (snapshot at the first statement, no phantoms, aborts with <code>40001</code> on a write conflict), <code>SERIALIZABLE</code> = SSI (detects write skew with <code>40001</code>).</li>\n  <li>A lost update comes from reading, computing in the application and writing. Fixes: math in the <code>UPDATE</code> with a guard in the <code>WHERE</code>; <code>SELECT … FOR UPDATE</code>; <code>REPEATABLE READ</code> with retry; a version column.</li>\n  <li>Read skew: several queries in <code>READ COMMITTED</code> see different moments. Reports go in <code>REPEATABLE READ</code>.</li>\n  <li>Write skew: decisions based on reads of rows that another transaction changes, with no write in common. Only <code>SERIALIZABLE</code>, a constraint (<code>EXCLUDE</code>) or a materialized lock (parent row, advisory lock) prevent it. <code>FOR UPDATE</code> doesn't lock rows that don't exist yet.</li>\n  <li>In <code>READ COMMITTED</code>, <code>UPDATE</code>/<code>DELETE</code>/<code>FOR UPDATE</code> re-evaluate the <code>WHERE</code> only on the new version of rows that were already candidates (EvalPlanQual). Guards on the row itself work; rows that start matching are missed; subqueries are not re-evaluated.</li>\n  <li>Retry: only <code>40001</code> and <code>40P01</code>, from <code>BEGIN</code>, with the reads inside, external effects outside, <code>ROLLBACK</code> first, backoff with jitter. <code>SERIALIZABLE</code> only protects between <code>SERIALIZABLE</code> transactions.</li>\n  <li><code>pg_current_xact_id()</code> forces xid assignment; for monitoring, use <code>pg_current_xact_id_if_assigned()</code>. Reports on a serializable system: <code>SERIALIZABLE READ ONLY DEFERRABLE</code>.</li>\n</ul>"
+ },
+ "c18-11/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c18-11/2:html": {
+  "src": "b55902d95c7e",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/transaction-iso.html\">PostgreSQL documentation: Transaction Isolation</a>, with the EvalPlanQual and SSI examples, and <a href=\"https://www.postgresql.org/docs/current/applevel-consistency.html\">Data Consistency Checks at the Application Level</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-async-commit.html\">Asynchronous Commit</a> and <a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Write-Ahead Logging</a>, in the chapter “Reliability and the Write-Ahead Log”.</li>\n  <li>Dan R. K. Ports and Kevin Grittner, <a href=\"https://arxiv.org/abs/1208.4179\">Serializable Snapshot Isolation in PostgreSQL</a> (VLDB 2012): how SSI was implemented, with the performance analysis and the optimizations for read-only transactions.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 7 (“Transactions”), and the <a href=\"https://github.com/ept/hermitage\">Hermitage</a> project, which tests the anomalies on several databases with concurrent sessions, like this chapter's labs.</li>\n</ul>"
+ }
+}

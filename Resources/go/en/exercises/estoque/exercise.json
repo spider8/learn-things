@@ -1,0 +1,21 @@
+{
+  "title": "A number as a condition",
+  "concept": "if only accepts bool",
+  "kind": "predict",
+  "summary": "In many languages, a non-zero number counts as true. Read the program and choose what happens **before** it runs.",
+  "hints": [
+    "Read the section \"Only bool\" again: what can go in the condition of an `if`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "tem", "label": "Compiles and prints `in stock`" },
+      { "id": "esgotado", "label": "Compiles and prints `sold out`" },
+      { "id": "erro", "label": "Doesn't compile: `non-boolean condition in if statement`" },
+      { "id": "aviso", "label": "Compiles with a `go vet` warning and prints `in stock`" }
+    ],
+    "answer": "erro",
+    "expect": { "error": "non-boolean condition in if statement" },
+    "explanation": "The condition of an `if` has to be a `bool`, and Go doesn't convert numbers to `bool` on its own. The program doesn't even compile. To say \"there is stock\", write the comparison: `if stock > 0`."
+  },
+  "file": "stock_check"
+}

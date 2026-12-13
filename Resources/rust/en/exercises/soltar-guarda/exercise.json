@@ -1,0 +1,17 @@
+{
+  "title": "Release the guard",
+  "concept": "RefMut scope",
+  "kind": "refactor",
+  "summary": "Replace the explicit `drop` with a short block. Append the number and read the new length using `borrow()`.",
+  "hints": [
+    "End the guard’s scope before reading.",
+    "Put braces around just the writing step."
+  ],
+  "file": "release_guard",
+  "forbidden": [
+    {
+      "word": "drop",
+      "reason": "End the guard’s scope before reading."
+    }
+  ]
+}

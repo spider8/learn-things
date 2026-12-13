@@ -1,0 +1,11 @@
+{
+  "title": "Aceitar os dois",
+  "concept": "&str em vez de &String",
+  "kind": "fix",
+  "summary": "As duas funções só leem o texto, mas pedem `&String`, e por isso não aceitam um texto entre aspas: o `main` e os testes não compilam.\n\nConserte as assinaturas para que as funções aceitem tanto `&String` quanto `\"texto entre aspas\"`, sem mudar o `main` e sem criar `String` a partir dos literais.",
+  "hints": [
+    "Leia o E0308: que tipo a função espera e que tipo recebeu?",
+    "Um `&String` vira `&str` sozinho quando é passado para quem pede `&str`. O contrário não acontece.",
+    "Troque `&String` por `&str` nos dois parâmetros. O corpo continua igual."
+  ]
+}

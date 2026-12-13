@@ -1,0 +1,1374 @@
+{
+ "c09:title": {
+  "src": "76ff6ee3956c",
+  "en": "Set operations"
+ },
+ "c09-1:title": {
+  "src": "60be9da8f1a1",
+  "en": "UNION and UNION ALL: bags and the price of deduplication"
+ },
+ "c09-1/0:html": {
+  "src": "f6c263d5fbad",
+  "en": "<p>The relational model of the theory works with sets. SQL works with <em>bags</em> (multisets): a table can have repeated rows and a query can return them. SQL's set operations come in both versions. Without a qualifier, <code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> have set semantics: the result has no duplicates. With <code>ALL</code>, they have bag semantics: multiplicities are preserved according to precise rules.</p>"
+ },
+ "c09-1/1:html": {
+  "src": "8d66d32fd70f",
+  "en": "<p><code>UNION ALL</code> is the simplest operation in SQL: it concatenates the results. If a row appears <em>m</em> times on the left and <em>n</em> times on the right, it appears <em>m + n</em> times in the result. <code>UNION</code> is <code>UNION ALL</code> followed by a deduplication over the whole row. That includes duplicates that already existed within a single branch: <code>UNION</code> does not “add the rows of B that are missing from A”, it applies <code>DISTINCT</code> to the whole thing.</p>"
+ },
+ "c09-1/2:title": {
+  "src": "1f0e34ab433d",
+  "en": "The same states, with and without ALL"
+ },
+ "c09-1/2:sql": {
+  "src": "eae8460e28e8",
+  "en": "-- Branch 1: customers 1 to 5. Branch 2: customers 4 to 8. Customers 4 and 5 appear in both.\nSELECT 'ALL' AS versao, count(*) AS linhas FROM (\n  SELECT uf FROM clientes WHERE id BETWEEN 1 AND 5\n  UNION ALL\n  SELECT uf FROM clientes WHERE id BETWEEN 4 AND 8\n) t\nUNION ALL\nSELECT 'distinct', count(*) FROM (\n  SELECT uf FROM clientes WHERE id BETWEEN 1 AND 5\n  UNION\n  SELECT uf FROM clientes WHERE id BETWEEN 4 AND 8\n) t;"
+ },
+ "c09-1/3:html": {
+  "src": "a902970c501f",
+  "en": "<p>With <code>ALL</code> there are 10 rows (5 + 5). Without <code>ALL</code>, one row per distinct state (UF) is left, and the number drops by more than the two “repeated” rows of customers 4 and 5 would explain: the <code>SP</code> row appears three times (customer 1 in the first branch, customer 4 in both) and becomes a single one. Notice also that the outer query uses <code>UNION ALL</code> to put the two counts together. That is the most common everyday use of the operation: building a result from pieces you know do not overlap.</p>"
+ },
+ "c09-1/4:title": {
+  "src": "e1041f085cc5",
+  "en": "UNION deduplicates within its own branch"
+ },
+ "c09-1/4:sql": {
+  "src": "1a8bfffae67a",
+  "en": "-- The second branch returns nothing, and the duplicates of the first still disappear.\nSELECT uf FROM clientes\nUNION\nSELECT uf FROM clientes WHERE false\nORDER BY uf;"
+ },
+ "c09-1/5:text": {
+  "src": "c56dd6426288",
+  "en": "When deduplication changes the answer"
+ },
+ "c09-1/6:html": {
+  "src": "3a5afe8b4f15",
+  "en": "<p>The habit of writing <code>UNION</code> “to be safe” has two costs. The first is performance, which we will see below. The second is correctness: if the repeated rows are legitimate data, <code>UNION</code> deletes data. The classic case is collecting values to add up afterward:</p>"
+ },
+ "c09-1/7:title": {
+  "src": "beb52817f759",
+  "en": "Summing after a UNION loses money"
+ },
+ "c09-1/8:html": {
+  "src": "084b41455da1",
+  "en": "<p>There are 224 payments but only 145 distinct amounts (orders with the same items have the same total). <code>UNION</code> collapses equal amounts, and the sum comes out hundreds of thousands of reais short. No error, no warning. Rule of thumb: use <code>UNION ALL</code> by default and <code>UNION</code> only when deduplication is what you mean.</p>"
+ },
+ "c09-1/9:text": {
+  "src": "59d221e284a1",
+  "en": "What the executor does"
+ },
+ "c09-1/10:html": {
+  "src": "4aa36a03075f",
+  "en": "<p><code>UNION ALL</code> becomes an <code>Append</code> node: it reads the first child to the end, then the second, and passes the rows along. It stores nothing, sorts nothing, and starts returning rows immediately. <code>UNION</code> puts a deduplication node on top of the <code>Append</code>. In most cases it is a <code>HashAggregate</code> (a hash table with one entry per distinct row); when the planner finds sorting cheaper, it is a <code>Unique</code> over a sort.</p>"
+ },
+ "c09-1/11:title": {
+  "src": "d1aaab28b58d",
+  "en": "Append versus HashAggregate"
+ },
+ "c09-1/11:sql": {
+  "src": "4a307a7251b0",
+  "en": "EXPLAIN (COSTS OFF)\nSELECT cidade FROM clientes UNION ALL SELECT cidade FROM clientes;\n\nEXPLAIN (COSTS OFF)\nSELECT cidade FROM clientes UNION SELECT cidade FROM clientes;\n\n-- Forbid hashing and see the sort-based alternative\nSET LOCAL enable_hashagg = off;\nEXPLAIN (COSTS OFF)\nSELECT cidade FROM clientes UNION SELECT cidade FROM clientes;"
+ },
+ "c09-1/12:html": {
+  "src": "b1a6124e2fd6",
+  "en": "<p>The third plan shows <code>Unique</code> over <code>Merge Append</code>: each branch is sorted separately and <code>Merge Append</code> interleaves the already sorted streams, so <code>Unique</code> only has to compare each row with the previous one. This shape is useful when the branches already arrive sorted by an index, because then there is no <code>Sort</code> at all.</p>"
+ },
+ "c09-1/13:html": {
+  "src": "099e2d24c87c",
+  "en": "<p>With large tables the cost becomes visible. This chapter's <code>setup</code> created <code>acessos_app</code> and <code>acessos_web</code>, with 80 thousand rows each. Compare:</p>"
+ },
+ "c09-1/14:title": {
+  "src": "bcaaaa0434fd",
+  "en": "The cost of deduplicating 160 thousand rows"
+ },
+ "c09-1/15:html": {
+  "src": "3fa7a54b62f6",
+  "en": "<p>In the first plan, <code>Append</code> just passes along 160 thousand rows. In the second, <code>HashAggregate</code> receives all 160 thousand and returns one per distinct user. Look at the memory line of the <code>HashAggregate</code> (<code>Memory Usage</code> and <code>Batches</code>): that is the whole hash table, which has to fit in <code>work_mem</code> (times <code>hash_mem_multiplier</code>). If it does not fit, PostgreSQL (since version 13) partitions it and writes to disk. Lower the memory and run it again:</p>"
+ },
+ "c09-1/16:title": {
+  "src": "7857aa84baa4",
+  "en": "A HashAggregate that spills to disk"
+ },
+ "c09-1/16:sql": {
+  "src": "43db5f19045b",
+  "en": "SET LOCAL work_mem = '256kB';\nSET LOCAL enable_sort = off;   -- without this the planner swaps the hash for an on-disk sort\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT usuario_id FROM acessos_app\nUNION\nSELECT usuario_id FROM acessos_web;"
+ },
+ "c09-1/17:html": {
+  "src": "53e47f29457c",
+  "en": "<p>Now the node shows more than one <code>Batch</code> and a <code>Disk Usage</code> line: part of the hash table went to temporary files and came back. (With so little memory, the planner would rather sort each branch on disk and deduplicate with <code>Unique</code>; <code>enable_sort = off</code> is there to keep the hash in view.) In production, this shows up as temporary I/O in queries that “just combined two lists”. If the question was “which users accessed through any channel”, <code>UNION</code> is the right tool and the cost is the price of the answer. If the question was “all accesses”, <code>UNION ALL</code> returns the same thing without paying any of that.</p>"
+ },
+ "c09-1/18:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c09-1/18:title": {
+  "src": "3e6ce7cf0d06",
+  "en": "UNION in an IN or EXISTS subquery"
+ },
+ "c09-1/18/0:html": {
+  "src": "22165e57b859",
+  "en": "<p><code>WHERE id IN (SELECT … UNION SELECT …)</code> deduplicates for nothing: <code>IN</code> and <code>EXISTS</code> already have semi-join semantics, and duplicates in the subquery do not change the result. Write <code>UNION ALL</code> and let the planner decide how to do the semi-join.</p>"
+ },
+ "c09-1/19:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c09-1/19:title": {
+  "src": "af3d89075cd7",
+  "en": "Products with any interaction"
+ },
+ "c09-1/19:task": {
+  "src": "e581d2ee84ad",
+  "en": "<p>List the <code>id</code>s of products that were sold (appear in <code>itens_pedido</code>) <strong>or</strong> reviewed (appear in <code>avaliacoes</code>), without repetition. One column: <code>produto_id</code>.</p>"
+ },
+ "c09-1/19:hints/0": {
+  "src": "e4de7102cd29",
+  "en": "Two <code>SELECT produto_id</code>, one from each table. Which of the two versions of union removes repetitions?"
+ },
+ "c09-1/19/x0:html": {
+  "src": "063a7eab02ea",
+  "en": "<p>Here <code>UNION</code> is the right answer: we want a set. Note that it also removes the hundreds of repetitions <em>within</em> <code>itens_pedido</code>. An alternative with the same result is <code>SELECT DISTINCT produto_id FROM (… UNION ALL …) t</code>, which the planner turns into a practically identical plan. Since every review comes from a delivered item, the result is the same as <code>itens_pedido</code> alone: the 33 products sold (all except 22).</p>"
+ },
+ "c09-1/20:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c09-1/20:title": {
+  "src": "eb05a00be502",
+  "en": "Units sold of peripherals"
+ },
+ "c09-1/20:task": {
+  "src": "5b4294161666",
+  "en": "<p>A report adds up the units sold of the mouse (product 4) and the keyboard (product 5) from two separate queries, one per product, combined before summing. The starter code gives a wrong number. Fix it while keeping the structure (two queries combined and a <code>sum</code> outside). One column: <code>unidades</code>.</p>"
+ },
+ "c09-1/20:hints/0": {
+  "src": "478f2d0d584f",
+  "en": "How many items of product 4 have <code>quantidade = 1</code>? What does <code>UNION</code> do with them?"
+ },
+ "c09-1/20/x0:html": {
+  "src": "dfee7a72250e",
+  "en": "<p>The starter only sums the distinct quantity values (1, 3 and 5), not the units. The correct version concatenates the 36 rows. An even more direct form would be <code>WHERE produto_id IN (4, 5)</code> in a single query, but the pattern “one query per source, combined, aggregated outside” is common when the sources are different tables (sales from the physical store and from the website, for example), and that is where <code>UNION</code> without <code>ALL</code> tends to bite.</p>"
+ },
+ "c09-1/21:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c09-1/21:title": {
+  "src": "178b391fa2d4",
+  "en": "A customer's timeline"
+ },
+ "c09-1/21:task": {
+  "src": "580edd4099c5",
+  "en": "<p>Build the timeline of customer 4: one row per order (type <code>'pedido'</code>, moment <code>criado_em</code> of the order) and one row per review (type <code>'avaliacao'</code>, moment <code>criado_em</code> of the review). Columns: <code>tipo</code>, <code>quando</code>. Sort by <code>quando</code> descending and, on ties, by <code>tipo</code>.</p>"
+ },
+ "c09-1/21:hints/0": {
+  "src": "d2fedce13e48",
+  "en": "Two <code>SELECT</code>s with a literal for the type, combined with <code>UNION ALL</code>, and a single <code>ORDER BY</code> at the end."
+ },
+ "c09-1/21:hints/1": {
+  "src": "9c89bf8905e8",
+  "en": "<code>avaliacoes.criado_em</code> is <code>date</code> and <code>pedidos.criado_em</code> is <code>timestamptz</code>. PostgreSQL resolves this on its own (we will see how in the section on types)."
+ },
+ "c09-1/21/x0:html": {
+  "src": "6f51386820ee",
+  "en": "<p>The <code>ORDER BY</code> at the end applies to the whole result and uses the name <code>quando</code>, which comes from the first branch. The resulting column is <code>timestamptz</code>: the review date is converted to midnight in the session time zone. This pattern (a “feed” of heterogeneous events) is one of the most legitimate uses of <code>UNION ALL</code>, and writing <code>UNION</code> here would be a latent bug: two identical events at the same instant would become one.</p>"
+ },
+ "c09-2:title": {
+  "src": "0e5b91ffd139",
+  "en": "INTERSECT, EXCEPT and the ALL variants"
+ },
+ "c09-2/0:html": {
+  "src": "ca9345219565",
+  "en": "<p><code>INTERSECT</code> returns the rows that appear on both sides. <code>EXCEPT</code> returns the rows from the left side that do not appear on the right (some databases, such as Oracle, call this operation <code>MINUS</code>, which is not standard SQL; PostgreSQL only accepts <code>EXCEPT</code>). The <code>ALL</code> versions are where bag semantics gets interesting. For a row that appears <em>m</em> times on the left and <em>n</em> times on the right:</p>"
+ },
+ "c09-2/1:head/0": {
+  "src": "05b440409738",
+  "en": "Operation"
+ },
+ "c09-2/1:head/1": {
+  "src": "749867222d16",
+  "en": "Copies in the result"
+ },
+ "c09-2/1:head/2": {
+  "src": "c2777aaed7a8",
+  "en": "Reading"
+ },
+ "c09-2/1:rows/0/1": {
+  "src": "3bda35bcf647",
+  "en": "<em>m + n</em>"
+ },
+ "c09-2/1:rows/0/2": {
+  "src": "d5ae8ff3b2db",
+  "en": "concatenation"
+ },
+ "c09-2/1:rows/1/1": {
+  "src": "b639753f067a",
+  "en": "1 if <em>m + n</em> &gt; 0"
+ },
+ "c09-2/1:rows/1/2": {
+  "src": "6b2e2e7cab43",
+  "en": "set union"
+ },
+ "c09-2/1:rows/2/1": {
+  "src": "df99c02d9d49",
+  "en": "min(<em>m</em>, <em>n</em>)"
+ },
+ "c09-2/1:rows/2/2": {
+  "src": "93f9492a12b1",
+  "en": "one-to-one matching"
+ },
+ "c09-2/1:rows/3/1": {
+  "src": "eac667d36c08",
+  "en": "1 if <em>m</em> &gt; 0 and <em>n</em> &gt; 0"
+ },
+ "c09-2/1:rows/3/2": {
+  "src": "33dbdb9ff35f",
+  "en": "set intersection"
+ },
+ "c09-2/1:rows/4/1": {
+  "src": "acd5126241dd",
+  "en": "max(<em>m</em> − <em>n</em>, 0)"
+ },
+ "c09-2/1:rows/4/2": {
+  "src": "fd38f869935b",
+  "en": "each copy on the right “cancels” one on the left"
+ },
+ "c09-2/1:rows/5/1": {
+  "src": "b645fd31d08e",
+  "en": "1 if <em>m</em> &gt; 0 and <em>n</em> = 0"
+ },
+ "c09-2/1:rows/5/2": {
+  "src": "686ca9e389f1",
+  "en": "set difference"
+ },
+ "c09-2/2:label": {
+  "src": "05efee78f58b",
+  "en": "Multiplicities in set operations"
+ },
+ "c09-2/2:caption": {
+  "src": "026e9d33ba2c",
+  "en": "The <code>ALL</code> variants match copies one to one; the variants without <code>ALL</code> work with distinct values. <code>NULL</code> matches <code>NULL</code> in all of them."
+ },
+ "c09-2/2:svg/0": {
+  "src": "6dcd4ce23d88",
+  "en": "A"
+ },
+ "c09-2/2:svg/1": {
+  "src": "eef19c54306d",
+  "en": "NULL"
+ },
+ "c09-2/2:svg/2": {
+  "src": "eef19c54306d",
+  "en": "NULL"
+ },
+ "c09-2/2:svg/3": {
+  "src": "ae4f281df5a5",
+  "en": "B"
+ },
+ "c09-2/2:svg/4": {
+  "src": "eef19c54306d",
+  "en": "NULL"
+ },
+ "c09-2/2:svg/5": {
+  "src": "870570f8556d",
+  "en": "each copy in B matches at most"
+ },
+ "c09-2/2:svg/6": {
+  "src": "49072fae92c6",
+  "en": "one copy in A (NULL matches NULL)"
+ },
+ "c09-2/2:svg/7": {
+  "src": "ad42ae8398ca",
+  "en": "INTERSECT ALL"
+ },
+ "c09-2/2:svg/8": {
+  "src": "e53fc6f81620",
+  "en": "1, 1, NULL"
+ },
+ "c09-2/2:svg/9": {
+  "src": "68b1a1770fcb",
+  "en": "the copies joined by the lines"
+ },
+ "c09-2/2:svg/10": {
+  "src": "3e2b7ebbb9e7",
+  "en": "EXCEPT ALL"
+ },
+ "c09-2/2:svg/11": {
+  "src": "6cb9bb1190ea",
+  "en": "1, 2, NULL"
+ },
+ "c09-2/2:svg/12": {
+  "src": "835575420a6e",
+  "en": "the copies of A left without a pair"
+ },
+ "c09-2/2:svg/13": {
+  "src": "3230de938114",
+  "en": "INTERSECT"
+ },
+ "c09-2/2:svg/14": {
+  "src": "e0c7e81ee511",
+  "en": "1, NULL"
+ },
+ "c09-2/2:svg/15": {
+  "src": "37c3c17314c7",
+  "en": "values present on both sides"
+ },
+ "c09-2/2:svg/16": {
+  "src": "c23142c6f147",
+  "en": "EXCEPT"
+ },
+ "c09-2/2:svg/17": {
+  "src": "49d372938259",
+  "en": "1 and NULL are in B, so every copy goes"
+ },
+ "c09-2/2:svg/18": {
+  "src": "900530bc7949",
+  "en": "UNION ALL"
+ },
+ "c09-2/2:svg/19": {
+  "src": "e6acbd4efea0",
+  "en": "10 rows"
+ },
+ "c09-2/2:svg/20": {
+  "src": "829ab54b7a37",
+  "en": "6 + 4, no matching at all"
+ },
+ "c09-2/3:html": {
+  "src": "dd5b7b6db0c5",
+  "en": "<p><code>VALUES</code> is the quickest way to try out these rules: it creates a literal table in the middle of the query (we will come back to it in the last section). Run it and check each result against the figure:</p>"
+ },
+ "c09-2/4:title": {
+  "src": "49b271ebc1ed",
+  "en": "Multiplicities with VALUES"
+ },
+ "c09-2/5:html": {
+  "src": "472c7647f20e",
+  "en": "<p>Two things to notice. <code>EXCEPT ALL</code> returns one 1: there were three on the left and two on the right, and each copy on the right canceled one on the left. And <code>NULL</code> behaved like an ordinary value, matching the <code>NULL</code> on the other side. In the section on <code>NULL</code> we will see why this differs from what happens in a <code>WHERE</code>.</p>"
+ },
+ "c09-2/6:text": {
+  "src": "e9646797a1ba",
+  "en": "Business questions"
+ },
+ "c09-2/7:html": {
+  "src": "2a9a59c377f9",
+  "en": "<p>With real data, <code>INTERSECT</code> answers “who is on both lists” and <code>EXCEPT</code> answers “who is on one list and not the other”, without having to write a join condition:</p>"
+ },
+ "c09-2/8:title": {
+  "src": "a56758e020b6",
+  "en": "Customers who bought in January and also in December"
+ },
+ "c09-2/9:title": {
+  "src": "179c63d6360e",
+  "en": "Bought in January, but not in December"
+ },
+ "c09-2/10:html": {
+  "src": "fd0057a81433",
+  "en": "<p>Notice that a customer with three orders in January appears only once: the version without <code>ALL</code> works with distinct values. The comparison is over the <strong>whole row</strong> of the output list. If you include more columns, the question changes. <code>SELECT cliente_id, status … INTERSECT SELECT cliente_id, status …</code> asks for (customer, status) pairs present in both months.</p>"
+ },
+ "c09-2/11:text": {
+  "src": "88d643fd013c",
+  "en": "How PostgreSQL executes INTERSECT and EXCEPT"
+ },
+ "c09-2/12:title": {
+  "src": "ba721eb54397",
+  "en": "HashSetOp and SetOp"
+ },
+ "c09-2/13:html": {
+  "src": "5dd4c83e85d0",
+  "en": "<p>The hash strategy (<code>HashSetOp</code>) builds a hash table with the rows of one of the sides, keeping two counters for each distinct row: how many times it appeared on the left and how many on the right. At the end, it applies the formula from the table above to each entry. The sort strategy (<code>SetOp</code>) sorts both sides and walks the streams in parallel, like a merge, counting the copies in each group. The counters explain why <code>INTERSECT ALL</code> and <code>EXCEPT ALL</code> cost practically the same as the versions without <code>ALL</code>: the counting happens either way.</p>"
+ },
+ "c09-2/14:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c09-2/14:title": {
+  "src": "892cd7c92032",
+  "en": "PostgreSQL 18 changed the shape of the plan"
+ },
+ "c09-2/14/0:html": {
+  "src": "bdbb66d252c9",
+  "en": "<p>Up to PostgreSQL 17, <code>SetOp</code> received a single <code>Append</code> of the two branches, with an extra column marking which branch each row came from (old plans show <code>Subquery Scan on \"*SELECT* 1\"</code>). In 18, it receives the two branches as separate children and can choose which side becomes the hash table. If you compare plans across versions, that is the difference you will see.</p>"
+ },
+ "c09-2/15:html": {
+  "src": "a2bbc1862be4",
+  "en": "<p>An important limitation: the planner does not turn <code>INTERSECT</code> into a semi-join or <code>EXCEPT</code> into an anti-join. Both branches are read in full and then combined (PostgreSQL 18 only skips reading the right side when the left one returns no rows). With suitable indexes, an equivalent <code>EXISTS</code>/<code>NOT EXISTS</code> can be much cheaper, because the planner chooses the join strategy (including a <code>Nested Loop</code> with an index). We will see the semantic differences between the forms in the section on <code>NULL</code>.</p>"
+ },
+ "c09-2/16:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c09-2/16:title": {
+  "src": "4fa057c29738",
+  "en": "Reviewed and used a coupon"
+ },
+ "c09-2/16:task": {
+  "src": "f730c3607254",
+  "en": "<p>List the <code>cliente_id</code> of customers who wrote at least one review <strong>and</strong> placed at least one order with a coupon. One column.</p>"
+ },
+ "c09-2/16:hints/0": {
+  "src": "ee915441bc45",
+  "en": "One <code>SELECT cliente_id</code> from <code>avaliacoes</code>, another from <code>pedidos WHERE cupom IS NOT NULL</code>."
+ },
+ "c09-2/16/x0:html": {
+  "src": "84b29127051f",
+  "en": "<p>The same question with a join would require <code>DISTINCT</code> (a customer with 5 reviews and 3 orders with a coupon would produce 15 rows). With <code>EXISTS</code>: <code>SELECT DISTINCT cliente_id FROM avaliacoes a WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = a.cliente_id AND p.cupom IS NOT NULL)</code>. <code>INTERSECT</code> is the most readable when the two lists have the same shape.</p>"
+ },
+ "c09-2/17:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c09-2/17:title": {
+  "src": "39906cda53ce",
+  "en": "Checking a delivery"
+ },
+ "c09-2/17:task": {
+  "src": "39c4aac38150",
+  "en": "<p>The purchase order sent to the supplier listed these items (one row per unit): mouse, mouse, mouse, keyboard, monitor. What arrived: mouse, keyboard, keyboard, monitor. Using <code>VALUES</code> and a set operation, return <strong>the missing units</strong>, one row per missing unit. One column: <code>item</code>.</p>"
+ },
+ "c09-2/17:hints/0": {
+  "src": "9e830103d20e",
+  "en": "“Missing” is what was ordered and did not arrive, counting copies. Which operation subtracts copy for copy?"
+ },
+ "c09-2/17/x0:html": {
+  "src": "b2db78dcfa39",
+  "en": "<p>Result: two <code>mouse</code> rows. With <code>EXCEPT</code> without <code>ALL</code> the result would be empty, because “mouse” did arrive (once). The reverse calculation, <code>recebido EXCEPT ALL pedido</code> (received minus ordered), returns the extra keyboard that came. Combining the two with labels gives you the complete check. It is the same reasoning as the reconciliation we will do later with whole tables.</p>"
+ },
+ "c09-2/18:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c09-2/18:title": {
+  "src": "0f1734f3c9e4",
+  "en": "Same day, two channels"
+ },
+ "c09-2/18:task": {
+  "src": "4ac81d3c98b7",
+  "en": "<p>How many distinct (<code>usuario_id</code>, <code>dia</code>) pairs appear <strong>both</strong> in <code>acessos_app</code> and in <code>acessos_web</code>? In other words: how many times a user used both channels on the same day. One column, one row: <code>pares</code>.</p>"
+ },
+ "c09-2/18:hints/0": {
+  "src": "d085f99ecaeb",
+  "en": "The operation compares the whole row: select both columns in each branch."
+ },
+ "c09-2/18/x0:html": {
+  "src": "52e812ec2fb5",
+  "en": "<p>With a single column (<code>usuario_id</code>), the question would be “who used both channels at some point”, which is much larger. Run <code>EXPLAIN ANALYZE</code> on the solution: <code>HashSetOp Intersect</code> builds the hash table from one of the sides and only probes it with the other. An alternative is <code>SELECT count(*) FROM (SELECT DISTINCT usuario_id, dia FROM acessos_app) a WHERE EXISTS (SELECT 1 FROM acessos_web w WHERE w.usuario_id = a.usuario_id AND w.dia = a.dia)</code>, which becomes a semi-join.</p>"
+ },
+ "c09-3:title": {
+  "src": "11a1a67db281",
+  "en": "Columns, types and names"
+ },
+ "c09-3/0:html": {
+  "src": "277030b4d83f",
+  "en": "<p>The compatibility rules of a set operation are few and strict: the branches must have the <strong>same number of columns</strong>, and columns are matched <strong>by position</strong>, never by name. Each position must have types that PostgreSQL can unify into a common type.</p>"
+ },
+ "c09-3/1:title": {
+  "src": "2747f0b26544",
+  "en": "Different number of columns"
+ },
+ "c09-3/2:html": {
+  "src": "08cceec8b605",
+  "en": "<p>Positional matching is the source of a silent bug: if the types are compatible, swapped columns go through without an error.</p>"
+ },
+ "c09-3/3:title": {
+  "src": "6f1a141f148c",
+  "en": "Swapped columns: no error, mixed-up data"
+ },
+ "c09-3/4:html": {
+  "src": "6fa672a459cf",
+  "en": "<p>The people's names from the second branch ended up in the <code>cidade</code> column. No database complains, because <code>text</code> with <code>text</code> is perfectly compatible. In queries with many columns, write the branches aligned vertically and with the same aliases in all of them, even knowing that only the first one counts: the redundant alias works as documentation.</p>"
+ },
+ "c09-3/5:text": {
+  "src": "d10879fe1e10",
+  "en": "The names come from the first branch"
+ },
+ "c09-3/6:html": {
+  "src": "5ec904ae2c6d",
+  "en": "<p>The result of a set operation inherits the column names of the first branch. Aliases in the following branches are ignored, and that includes the final <code>ORDER BY</code>: it only sees the names of the first branch.</p>"
+ },
+ "c09-3/7:title": {
+  "src": "43391c23c7e6",
+  "en": "The second branch's alias does not exist"
+ },
+ "c09-3/8:text": {
+  "src": "bf434f71b3ea",
+  "en": "Type resolution"
+ },
+ "c09-3/9:html": {
+  "src": "e13fb5b7be56",
+  "en": "<p>For each position, PostgreSQL applies the type resolution algorithm for <code>UNION</code>/<code>CASE</code>/<code>VALUES</code> (section 10.5 of the manual). In short:</p>"
+ },
+ "c09-3/10:html": {
+  "src": "2cdfac8de751",
+  "en": "<ol>\n  <li>If all branches have the same type, that is the type.</li>\n  <li>Untyped literals (<code>'abc'</code>, <code>NULL</code>) have type <code>unknown</code> and adopt the type of the other branches. If they are all <code>unknown</code>, the result is <code>text</code>.</li>\n  <li>Among known types, all must belong to the same <em>category</em> (numeric, string, date/time...). Within the category, the <em>preferred</em> type wins, or the one to which all the others have an implicit cast.</li>\n  <li>The <code>unknown</code> literals are then converted to the chosen type. If the conversion fails, the error is an input conversion error, not one about incompatible types.</li>\n</ol>"
+ },
+ "c09-3/11:title": {
+  "src": "d2e1c99f36f4",
+  "en": "The cases that work"
+ },
+ "c09-3/11:sql": {
+  "src": "e5fb6b11b7bb",
+  "en": "SELECT pg_typeof(x) AS tipo, x FROM (SELECT 1 AS x UNION ALL SELECT 2.5) t;           -- integer + numeric\nSELECT pg_typeof(x) AS tipo, x FROM (SELECT 'a' AS x UNION ALL SELECT 'b') t;         -- unknown + unknown\nSELECT pg_typeof(x) AS tipo, x FROM (SELECT 1 AS x UNION ALL SELECT '2') t;           -- integer + unknown\nSELECT pg_typeof(x) AS tipo, x FROM (SELECT current_date AS x UNION ALL SELECT now()) t; -- date + timestamptz"
+ },
+ "c09-3/12:html": {
+  "src": "f552b4135f65",
+  "en": "<p>Look at the third case: <code>'2'</code> is not text, it is an <code>unknown</code> literal, and it became the integer 2. The same mechanism produces an error that confuses anyone expecting “incompatible types”:</p>"
+ },
+ "c09-3/13:title": {
+  "src": "18e761385917",
+  "en": "An unknown literal that does not convert"
+ },
+ "c09-3/14:title": {
+  "src": "21fc761bddf4",
+  "en": "Types from different categories"
+ },
+ "c09-3/15:html": {
+  "src": "005ce6234d43",
+  "en": "<p>The first fails with <code>22P02</code> (<em>invalid input syntax for type integer</em>): PostgreSQL decided that the column is <code>integer</code> and tried to convert <code>'a'</code>. The second fails with <code>42804</code> (<em>UNION types integer and text cannot be matched</em>): now both sides have a known type, from different categories, and there is no implicit cast between them. The fix is always an explicit cast on the side you want to convert: <code>SELECT 1::text UNION ALL SELECT 'a'::text</code>.</p>"
+ },
+ "c09-3/16:text": {
+  "src": "ee41203bcbc0",
+  "en": "The three-branch trap"
+ },
+ "c09-3/17:html": {
+  "src": "c7feb719902b",
+  "en": "<p>A chain of <code>UNION</code>s is resolved pair by pair, from left to right: <code>A UNION B UNION C</code> is <code>(A UNION B) UNION C</code>. If the first two branches are just <code>NULL</code>, they become <code>text</code> before PostgreSQL looks at the third:</p>"
+ },
+ "c09-3/18:title": {
+  "src": "ce3468aa1d6e",
+  "en": "NULL, NULL, 1"
+ },
+ "c09-3/19:html": {
+  "src": "1c5fc229dcf7",
+  "en": "<p>The same list in another order (<code>SELECT 1 UNION ALL SELECT NULL UNION ALL SELECT NULL</code>) works, because the first pair already fixes <code>integer</code>. This shows up in code-generated queries, when some branches fill an optional column with <code>NULL</code>. The robust solution is to type the <code>NULL</code> in the first branch: <code>NULL::int</code>.</p>"
+ },
+ "c09-3/20:text": {
+  "src": "8946d557b609",
+  "en": "Typmods get lost"
+ },
+ "c09-3/21:html": {
+  "src": "f56e52ebf7a4",
+  "en": "<p>The resulting type keeps the <em>typmod</em> (the <code>(10,2)</code> of <code>numeric(10,2)</code>, the <code>(20)</code> of <code>varchar(20)</code>) only when all branches have exactly the same one. This matters when the result becomes a table with <code>CREATE TABLE AS</code> or a view:</p>"
+ },
+ "c09-3/22:title": {
+  "src": "7df569fa9850",
+  "en": "What is left of the typmod"
+ },
+ "c09-3/23:html": {
+  "src": "0ba36c6d96eb",
+  "en": "<p><code>preco</code> with <code>preco</code> kept <code>numeric(10,2)</code>. But <code>varchar(10)</code> with <code>varchar(40)</code> became <code>character varying</code> with no limit, and <code>preco * 2</code> (a <code>numeric</code> expression without a typmod) dragged the column to <code>numeric</code> without precision. If the derived table needs exact types, cast in the first branch or create the table first and use <code>INSERT … SELECT</code>.</p>"
+ },
+ "c09-3/24:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c09-3/24:title": {
+  "src": "4ff0af69d7d9",
+  "en": "The column needs equality"
+ },
+ "c09-3/24/0:html": {
+  "src": "f8b606622a5f",
+  "en": "<p><code>UNION</code>, <code>INTERSECT</code> and <code>EXCEPT</code> (with and without <code>ALL</code>, except <code>UNION ALL</code>) have to compare rows, so each type needs an equality operator (or a hash/btree operator class). <code>json</code>, <code>point</code> and <code>xml</code> do not have one: <code>SELECT '{}'::json UNION SELECT '{}'::json</code> fails with <code>42883</code>. Use <code>jsonb</code>, which has equality, or convert to text if a textual comparison will do.</p>"
+ },
+ "c09-3/25:title": {
+  "src": "7f92497dcaab",
+  "en": "json has no equality"
+ },
+ "c09-3/26:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c09-3/26:title": {
+  "src": "b3d4dc734f5b",
+  "en": "Trigger the type error"
+ },
+ "c09-3/26:task": {
+  "src": "d61f571f0e55",
+  "en": "<p>Write a <code>UNION ALL</code> between <code>clientes.criado_em</code> (a <code>date</code>) and <code>clientes.id</code> (an <code>integer</code>) and watch PostgreSQL refuse it with <code>42804</code>.</p>"
+ },
+ "c09-3/26/x0:html": {
+  "src": "695408166778",
+  "en": "<p><code>42804</code> is <code>datatype_mismatch</code>. <code>date</code> is in the date/time category and <code>integer</code> in the numeric one; the resolution algorithm does not even try. Compare with <code>SELECT criado_em FROM clientes UNION ALL SELECT '2025-01-01'</code>, which works: the literal is <code>unknown</code> and gets converted to <code>date</code>.</p>"
+ },
+ "c09-3/27:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c09-3/27:title": {
+  "src": "8b5fdeef0a52",
+  "en": "Code-generated optional columns"
+ },
+ "c09-3/27:task": {
+  "src": "916c64f6c945",
+  "en": "<p>The starter query comes from a report generator and fails with <code>42804</code>. Fix it by changing <strong>only the first branch</strong>, without touching the others. The result must have the columns <code>fonte</code> and <code>valor</code>, with <code>valor</code> of type <code>numeric</code>.</p>"
+ },
+ "c09-3/27:hints/0": {
+  "src": "bdb8c1fda349",
+  "en": "The first two branches are resolved together before the third. What do they become?"
+ },
+ "c09-3/27:hints/1": {
+  "src": "bdeeeada9ef5",
+  "en": "Give the <code>NULL</code> in the first branch a type."
+ },
+ "c09-3/27/x0:html": {
+  "src": "1d8e04a6a597",
+  "en": "<p><code>NULL</code> with <code>NULL</code> becomes <code>text</code> in the first pair, and <code>text</code> with <code>numeric</code> cannot be resolved. With <code>NULL::numeric</code> in the first branch, the second <code>NULL</code> (still <code>unknown</code>) adopts <code>numeric</code> and the third branch matches. The <code>fonte</code> column has no problem: all branches are <code>unknown</code> literals and resolve to <code>text</code>.</p>"
+ },
+ "c09-3/28:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c09-3/28:question": {
+  "src": "4e52affcf014",
+  "en": "What is the result of <code>SELECT 1 AS n UNION ALL SELECT '01'</code>?"
+ },
+ "c09-3/28:why": {
+  "src": "d5a20a02c3f4",
+  "en": "<p><code>'01'</code> is an <code>unknown</code> literal, not <code>text</code>. Resolution picks <code>integer</code> (the only known type) and converts the literal to 1. With <code>UNION ALL</code> nothing is deduplicated, so two rows with the same value come out. With <code>UNION</code>, one would.</p>"
+ },
+ "c09-3/28:options/0": {
+  "src": "42ac1dbfb481",
+  "en": "Error 42804: integer and text cannot be matched."
+ },
+ "c09-3/28:options/1": {
+  "src": "9e59ab59c3c8",
+  "en": "Two text rows: <code>'1'</code> and <code>'01'</code>."
+ },
+ "c09-3/28:options/2": {
+  "src": "fbb64ca8c00e",
+  "en": "Two integer rows, both with value 1."
+ },
+ "c09-3/28:options/3": {
+  "src": "42cfa207922d",
+  "en": "A single row, because 1 and 01 are the same number."
+ },
+ "c09-4:title": {
+  "src": "3367a457133b",
+  "en": "ORDER BY, LIMIT and precedence"
+ },
+ "c09-4/0:html": {
+  "src": "860d7dd7dbb5",
+  "en": "<p>An <code>ORDER BY</code>, <code>LIMIT</code> or <code>OFFSET</code> written after the last branch belongs to the <strong>whole result</strong> of the set operation, not to the last branch. This is the logical order from chapter 4: set operations happen after each branch's <code>SELECT</code> and <code>DISTINCT</code>, and before the final <code>ORDER BY</code>.</p>"
+ },
+ "c09-4/1:html": {
+  "src": "bbe5f77edc34",
+  "en": "<p>That final <code>ORDER BY</code> has a limitation: it can only use output column names (from the first branch) or positions. It cannot use columns from the source tables, nor expressions:</p>"
+ },
+ "c09-4/2:title": {
+  "src": "66e45bf05d0a",
+  "en": "A source column in the final ORDER BY"
+ },
+ "c09-4/3:title": {
+  "src": "5221829135e5",
+  "en": "An expression in the final ORDER BY"
+ },
+ "c09-4/4:html": {
+  "src": "33f5e1b95016",
+  "en": "<p>The way out in both cases is the same: turn the set operation into a subquery and sort outside it, where it is an ordinary table. Or include the sort column in the output list of every branch.</p>"
+ },
+ "c09-4/5:title": {
+  "src": "2506b59e15d0",
+  "en": "Sorting outside"
+ },
+ "c09-4/6:text": {
+  "src": "ab3153b82c89",
+  "en": "Sorting or limiting a single branch"
+ },
+ "c09-4/7:html": {
+  "src": "e05d5097a7d9",
+  "en": "<p>To apply <code>ORDER BY</code>/<code>LIMIT</code> to one branch, put the branch in parentheses. Without parentheses, the parser does not accept an <code>ORDER BY</code> clause in the middle of the operation:</p>"
+ },
+ "c09-4/8:title": {
+  "src": "c1ffb99b61cc",
+  "en": "LIMIT in the middle, without parentheses"
+ },
+ "c09-4/9:title": {
+  "src": "e679c1e7d8ce",
+  "en": "The 2 most expensive and the 2 cheapest"
+ },
+ "c09-4/10:html": {
+  "src": "1debbfbcdc33",
+  "en": "<p>Each branch in parentheses is a complete query, with its own <code>ORDER BY</code> and <code>LIMIT</code>. The <code>ORDER BY preco DESC</code> at the end, outside the parentheses, sorts the combined result. Careful: an <code>ORDER BY</code> inside a branch <strong>without</strong> <code>LIMIT</code> guarantees nothing about the final order. It decides which rows the <code>LIMIT</code> cuts; the order of the result is only guaranteed by the outer <code>ORDER BY</code>.</p>"
+ },
+ "c09-4/11:html": {
+  "src": "9b8249666b64",
+  "en": "<p>This pattern solves “top N of a few fixed groups” without a window function, and it has a physical advantage: each branch can use a different index and stop early. The planner also pushes the sort down into the branches when that pays off. If each branch can deliver rows already sorted by an index, it replaces the <code>Sort</code> over the <code>Append</code> with a <code>Merge Append</code>, which interleaves the sorted streams, and the <code>Limit</code> on top stops reading as soon as it has enough rows:</p>"
+ },
+ "c09-4/12:title": {
+  "src": "31eb6b80373e",
+  "en": "Merge Append with Limit"
+ },
+ "c09-4/13:html": {
+  "src": "efbcacf1a5d4",
+  "en": "<p>Look at the <code>rows</code> of the two <code>Index Scan Backward</code> nodes: out of 160 thousand rows, the executor read half a dozen. Without the indexes (delete the first two lines and run it again), the plan becomes <code>Limit</code> over <code>Sort</code> over <code>Append</code>, which reads everything to return five. Switch to <code>UNION</code> and the indexes stop being used: the plan goes back to reading both tables in full, because the planner deduplicates with a <code>HashAggregate</code> over <code>(usuario_id, dia)</code>, which consumes the whole input before returning the first row, and only then sorts for the <code>LIMIT</code>.</p>"
+ },
+ "c09-4/14:text": {
+  "src": "54bf6ec4e78e",
+  "en": "Precedence"
+ },
+ "c09-4/15:html": {
+  "src": "0dcea02cefc1",
+  "en": "<p><code>INTERSECT</code> binds tighter than <code>UNION</code> and <code>EXCEPT</code>, the same way multiplication binds tighter than addition. <code>UNION</code> and <code>EXCEPT</code> have the same precedence and associate from left to right. So:</p>"
+ },
+ "c09-4/16:html": {
+  "src": "aa13433b025a",
+  "en": "<ul>\n  <li><code>A UNION B INTERSECT C</code> is <code>A UNION (B INTERSECT C)</code>;</li>\n  <li><code>A EXCEPT B UNION C</code> is <code>(A EXCEPT B) UNION C</code>;</li>\n  <li><code>A UNION B EXCEPT C</code> is <code>(A UNION B) EXCEPT C</code>.</li>\n</ul>"
+ },
+ "c09-4/17:title": {
+  "src": "aeb7874cddd9",
+  "en": "INTERSECT first"
+ },
+ "c09-4/18:html": {
+  "src": "caeaa6464ba6",
+  "en": "<p>Without parentheses, <code>b INTERSECT c</code> is empty and the union with <code>a</code> returns 3 rows. With parentheses, the union (1 to 4) is intersected with <code>{5}</code> and nothing is left. A rule that avoids confusing reviews: whenever you mix different operations, use parentheses, even when precedence would already do what you want.</p>"
+ },
+ "c09-4/19:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c09-4/19:title": {
+  "src": "43e683e157a1",
+  "en": "Highlights from two categories"
+ },
+ "c09-4/19:task": {
+  "src": "d84dda46ff42",
+  "en": "<p>Show the 2 most expensive notebooks (category 3) and the 2 most expensive tech books (category 12) in a single result. Columns: <code>categoria_id</code>, <code>nome</code>, <code>preco</code>. Sort the final result by <code>categoria_id</code> and then by <code>preco</code> descending. Within each branch, break ties by <code>id</code>.</p>"
+ },
+ "c09-4/19:hints/0": {
+  "src": "351491c33d63",
+  "en": "Each branch needs its own <code>ORDER BY … LIMIT 2</code>, in parentheses."
+ },
+ "c09-4/19/x0:html": {
+  "src": "f842160f42e8",
+  "en": "<p>For an arbitrary number of categories, the general form is <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id)</code> in a subquery, or a <code>LATERAL (… LIMIT 2)</code> per category. The <code>UNION ALL</code> version shines when the groups are few and fixed and each branch has its own index, as in “the last 10 paid orders and the last 10 canceled ones”.</p>"
+ },
+ "c09-4/20:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c09-4/20:question": {
+  "src": "82182700f316",
+  "en": "How many rows does <code>SELECT 1 UNION SELECT 2 EXCEPT SELECT 2 INTERSECT SELECT 3</code> return?"
+ },
+ "c09-4/20:why": {
+  "src": "aaa13fcc0e9b",
+  "en": "<p><code>INTERSECT</code> binds first: <code>SELECT 2 INTERSECT SELECT 3</code> is empty. What is left is <code>(1 UNION 2) EXCEPT ∅</code>, which is <code>{1, 2}</code>. Someone reading from left to right expects <code>((1 ∪ 2) − 2) ∩ 3 = ∅</code>.</p>"
+ },
+ "c09-4/20:options/0": {
+  "src": "68d1ab4fdfe6",
+  "en": "None."
+ },
+ "c09-4/20:options/1": {
+  "src": "75d30ab12adb",
+  "en": "One: the 1."
+ },
+ "c09-4/20:options/2": {
+  "src": "254f3922883d",
+  "en": "Two: 1 and 2."
+ },
+ "c09-4/20:options/3": {
+  "src": "71b7254a853f",
+  "en": "Three: 1, 2 and 3."
+ },
+ "c09-5:title": {
+  "src": "cf4341afbaa9",
+  "en": "NULL, duplicates and the alternatives to EXCEPT"
+ },
+ "c09-5/0:html": {
+  "src": "f1c807070607",
+  "en": "<p>In a <code>WHERE</code>, <code>NULL = NULL</code> is <code>NULL</code>, and the row is discarded. In set operations, two rows are equal when each column is <strong>not distinct</strong> from its counterpart, in the sense of <code>IS NOT DISTINCT FROM</code>: <code>NULL</code> matches <code>NULL</code>. It is the same rule as <code>DISTINCT</code> and <code>GROUP BY</code>, which also put all <code>NULL</code>s into a single group.</p>"
+ },
+ "c09-5/1:title": {
+  "src": "e114c5133800",
+  "en": "NULL equals NULL... sometimes"
+ },
+ "c09-5/2:html": {
+  "src": "3dc2268915c3",
+  "en": "<p>This difference decides which tool to use for “what is in A and not in B”. There are five common ways to write it, and they are <strong>not</strong> equivalent when there are duplicates or <code>NULL</code>s:</p>"
+ },
+ "c09-5/3:head/0": {
+  "src": "d0f2807cb2ff",
+  "en": "Form"
+ },
+ "c09-5/3:head/1": {
+  "src": "89fc20c18c5b",
+  "en": "Duplicates in A"
+ },
+ "c09-5/3:head/2": {
+  "src": "b3a4438f42c3",
+  "en": "NULL in A"
+ },
+ "c09-5/3:head/3": {
+  "src": "f9c8c515675d",
+  "en": "NULL in B"
+ },
+ "c09-5/3:head/4": {
+  "src": "a91005906b6a",
+  "en": "Output columns"
+ },
+ "c09-5/3:rows/0/1": {
+  "src": "262e09214382",
+  "en": "collapsed"
+ },
+ "c09-5/3:rows/0/2": {
+  "src": "d1c15962fd6f",
+  "en": "matches B's NULL"
+ },
+ "c09-5/3:rows/0/3": {
+  "src": "884c6c8082db",
+  "en": "matches A's NULL"
+ },
+ "c09-5/3:rows/0/4": {
+  "src": "54c60ca6cd2c",
+  "en": "only the compared ones"
+ },
+ "c09-5/3:rows/1/1": {
+  "src": "486c11232e67",
+  "en": "subtracted one by one"
+ },
+ "c09-5/3:rows/1/2": {
+  "src": "d1c15962fd6f",
+  "en": "matches B's NULL"
+ },
+ "c09-5/3:rows/1/3": {
+  "src": "884c6c8082db",
+  "en": "matches A's NULL"
+ },
+ "c09-5/3:rows/1/4": {
+  "src": "54c60ca6cd2c",
+  "en": "only the compared ones"
+ },
+ "c09-5/3:rows/2/1": {
+  "src": "f67d6c86608e",
+  "en": "preserved"
+ },
+ "c09-5/3:rows/2/2": {
+  "src": "8a11027b2473",
+  "en": "never matches: always comes out"
+ },
+ "c09-5/3:rows/2/3": {
+  "src": "d7609b738f2f",
+  "en": "ignored"
+ },
+ "c09-5/3:rows/2/4": {
+  "src": "dcab55bf5ab6",
+  "en": "any column of A"
+ },
+ "c09-5/3:rows/3/1": {
+  "src": "f67d6c86608e",
+  "en": "preserved"
+ },
+ "c09-5/3:rows/3/2": {
+  "src": "8a11027b2473",
+  "en": "never matches: always comes out"
+ },
+ "c09-5/3:rows/3/3": {
+  "src": "d7609b738f2f",
+  "en": "ignored"
+ },
+ "c09-5/3:rows/3/4": {
+  "src": "dcab55bf5ab6",
+  "en": "any column of A"
+ },
+ "c09-5/3:rows/4/1": {
+  "src": "f67d6c86608e",
+  "en": "preserved"
+ },
+ "c09-5/3:rows/4/2": {
+  "src": "23800f87372c",
+  "en": "never comes out"
+ },
+ "c09-5/3:rows/4/3": {
+  "src": "f34e6378a2d6",
+  "en": "<strong>empties the result</strong>"
+ },
+ "c09-5/3:rows/4/4": {
+  "src": "dcab55bf5ab6",
+  "en": "any column of A"
+ },
+ "c09-5/4:title": {
+  "src": "ca3c02134562",
+  "en": "The five forms side by side"
+ },
+ "c09-5/5:html": {
+  "src": "ef23cd2d02a5",
+  "en": "<p>Read it row by row. <code>EXCEPT</code> returns <code>{1,4}</code>: the duplicated 1 becomes a single one and A's <code>NULL</code> was canceled by B's <code>NULL</code>. <code>NOT EXISTS</code> and the <code>LEFT JOIN</code> return both 1s, the 4 and the <code>NULL</code>, because <code>NULL = NULL</code> is not true and A's <code>NULL</code> never finds a match. And <code>NOT IN</code> returns nothing (the <code>array_agg</code> of zero rows is <code>NULL</code>): for each value of A, <code>x NOT IN (2, NULL)</code> means <code>x &lt;&gt; 2 AND x &lt;&gt; NULL</code>, which is never true.</p>"
+ },
+ "c09-5/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c09-5/6:title": {
+  "src": "ef6a95bb49a3",
+  "en": "NOT IN with a subquery that can contain NULL"
+ },
+ "c09-5/6/0:html": {
+  "src": "359bd182c667",
+  "en": "<p>It is one of the most expensive bugs in SQL because it raises no error: the query returns zero rows and the report comes out empty. One <code>NULL</code> in the subquery's column is enough, and columns that “are never null” tend to get a <code>NULL</code> the day someone runs a load without validation. Prefer <code>NOT EXISTS</code> for anti-joins and <code>EXCEPT</code> when set semantics is what you want. Besides the risk, <code>NOT IN</code> with a subquery does not become an <code>Anti Join</code> in PostgreSQL 18, not even when the columns are <code>NOT NULL</code>: the semantics only coincide when there are no <code>NULL</code>s on either side, the planner does not prove that, and it ends up using a <code>hashed SubPlan</code> (or, if the subquery does not fit in memory, a <code>SubPlan</code> re-executed row by row).</p>"
+ },
+ "c09-5/7:html": {
+  "src": "442e11f85908",
+  "en": "<p>With real data, the effect shows up in <code>clientes.cidade</code>, which has two <code>NULL</code>s (customers 21 and 25). Question: which cities have customers, but no customer who came through a referral?</p>"
+ },
+ "c09-5/8:title": {
+  "src": "66f946c9a8e8",
+  "en": "The NULL that empties the NOT IN"
+ },
+ "c09-5/8:sql": {
+  "src": "c1c611c86bd3",
+  "en": "-- Customer 25 was referred and has a NULL city: the subquery contains a NULL\nSELECT DISTINCT cidade FROM clientes\nWHERE cidade NOT IN (SELECT cidade FROM clientes WHERE indicado_por IS NOT NULL);\n\nSELECT cidade FROM clientes\nEXCEPT\nSELECT cidade FROM clientes WHERE indicado_por IS NOT NULL\nORDER BY cidade;"
+ },
+ "c09-5/9:text": {
+  "src": "8df3e967f612",
+  "en": "Semantics and plan"
+ },
+ "c09-5/10:html": {
+  "src": "87513cc04be0",
+  "en": "<p>For the classic question “customers without orders”, with keys that are not null, the forms agree on the result and differ in the plan:</p>"
+ },
+ "c09-5/11:title": {
+  "src": "8c018eb5ddef",
+  "en": "Four plans for the same anti-join"
+ },
+ "c09-5/12:html": {
+  "src": "0266e20e7f75",
+  "en": "<p><code>NOT EXISTS</code> and <code>LEFT JOIN … IS NULL</code> become the same <code>Hash Anti Join</code>: the planner recognizes both forms. <code>EXCEPT</code> becomes <code>HashSetOp Except</code>, which reads all of <code>pedidos</code> with no option of using an index per customer. <code>NOT IN</code> becomes a filter with a <code>hashed SubPlan</code>.</p>"
+ },
+ "c09-5/13:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c09-5/13:title": {
+  "src": "6d34387c322f",
+  "en": "Which column to test in LEFT JOIN … IS NULL"
+ },
+ "c09-5/13/0:html": {
+  "src": "3cfdbb140c4f",
+  "en": "<p>The planner only turns the <code>LEFT JOIN</code> into an <code>Anti Join</code> when the column tested with <code>IS NULL</code> is one that the join condition forces to be non-null (here, <code>p.cliente_id</code>, which appears in <code>p.cliente_id = c.id</code>). Change it to <code>WHERE p.id IS NULL</code> and run the <code>EXPLAIN</code> again: even though it is the PK, the plan goes back to a <code>Hash Right Join</code> with <code>Filter: (p.id IS NULL)</code>. The result is the same, but the join produces all the matched rows only to discard them afterward. Test the join column.</p>"
+ },
+ "c09-5/14:text": {
+  "src": "8d0973a7f56c",
+  "en": "Making NOT EXISTS behave like EXCEPT"
+ },
+ "c09-5/15:html": {
+  "src": "ca3a9a977450",
+  "en": "<p>When you need the columns of A that do not take part in the comparison (which <code>EXCEPT</code> does not give you) but want <code>NULL</code> to match <code>NULL</code> (which <code>NOT EXISTS</code> with <code>=</code> does not do), use <code>IS NOT DISTINCT FROM</code> in the correlation. The cost: this operator is not indexable and does not become a hash join, so the anti-join becomes a <code>Nested Loop</code>. For large tables, prefer <code>EXCEPT</code> on the keys and a join back to fetch the other columns.</p>"
+ },
+ "c09-5/16:title": {
+  "src": "115df9eff2e5",
+  "en": "NOT EXISTS with IS NOT DISTINCT FROM"
+ },
+ "c09-5/17:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c09-5/17:title": {
+  "src": "2c7ccb36ddc9",
+  "en": "Customers without orders, with name"
+ },
+ "c09-5/17:task": {
+  "src": "b7970242030c",
+  "en": "<p>List the <code>id</code> and <code>nome</code> of customers who never placed an order. Use <code>EXCEPT</code> to find the ids. Columns: <code>id</code>, <code>nome</code>.</p>"
+ },
+ "c09-5/17:hints/0": {
+  "src": "0b1eb29b8480",
+  "en": "<code>EXCEPT</code> only returns the compared columns. Compute the ids with it and join back to <code>clientes</code>, or use the <code>EXCEPT</code> in an <code>IN</code> subquery."
+ },
+ "c09-5/17/x0:html": {
+  "src": "327ae07c8e24",
+  "en": "<p>Why not <code>SELECT id, nome FROM clientes EXCEPT SELECT cliente_id, ???</code>: the second branch has no <code>nome</code>. You could do <code>SELECT id, nome FROM clientes EXCEPT SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id</code>, but that is more work and one more join. For this specific case, <code>NOT EXISTS</code> is the idiomatic form: it returns any column, becomes an <code>Anti Join</code> and has no <code>NULL</code> trap because <code>pedidos.cliente_id</code> is <code>NOT NULL</code>.</p>"
+ },
+ "c09-5/18:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c09-5/18:title": {
+  "src": "a76a8ce4ce4a",
+  "en": "The report that always comes out empty"
+ },
+ "c09-5/18:task": {
+  "src": "2230e825ee6f",
+  "en": "<p>The starter query should list the cities of customers that do not appear as the city of any customer who placed an order with a coupon. It returns zero rows. Find out why and rewrite it to return the correct cities, <strong>without</strong> including <code>NULL</code> in the result. One column: <code>cidade</code>, without repetition.</p>"
+ },
+ "c09-5/18:hints/0": {
+  "src": "f27c27bbe644",
+  "en": "Did any customer with a <code>NULL</code> city use a coupon? Run just the subquery."
+ },
+ "c09-5/18:hints/1": {
+  "src": "a44e3e9955e9",
+  "en": "Rewrite it with <code>EXCEPT</code> and filter out the <code>NULL</code>s in the first branch (or with <code>NOT EXISTS</code>)."
+ },
+ "c09-5/18/x0:html": {
+  "src": "88331d3b5144",
+  "en": "<p>The two customers without a city (21 and 25) used coupons, so the subquery contains <code>NULL</code> and the <code>NOT IN</code> is never true. With <code>EXCEPT</code>, <code>NULL</code> is an ordinary value and contaminates nothing. Here it would even be canceled by the <code>NULL</code> on the right, but the filter in the first branch makes the intent explicit and protects you on the day no customer without a city uses a coupon. With <code>NOT EXISTS (… WHERE c.cidade = x.cidade)</code> the filter is mandatory: the <code>NULL</code> on the left never matches anything and would come out in the result.</p>"
+ },
+ "c09-5/19:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c09-5/19:title": {
+  "src": "c9fd089d6e3e",
+  "en": "Difference with counts"
+ },
+ "c09-5/19:task": {
+  "src": "870e3651e68f",
+  "en": "<p>For each product, compare how many times it appears in orders from customers in SP with how many times it appears in orders from customers in RJ. Return, <strong>using <code>EXCEPT ALL</code></strong>, the products that appear more times in SP than in RJ, with the difference. Columns: <code>produto_id</code>, <code>a_mais_em_sp</code>.</p>"
+ },
+ "c09-5/19:hints/0": {
+  "src": "b99aa4300e57",
+  "en": "<code>EXCEPT ALL</code> over the <code>produto_id</code> column leaves max(m − n, 0) copies of each product."
+ },
+ "c09-5/19:hints/1": {
+  "src": "9e42cd3f73b5",
+  "en": "Then group the result by <code>produto_id</code> and count."
+ },
+ "c09-5/19/x0:html": {
+  "src": "3c11c5f6f2f0",
+  "en": "<p>It is a bag algebra trick: <code>EXCEPT ALL</code> followed by <code>count(*)</code> computes max(m − n, 0) per value. The “normal” form is to aggregate both sides and compare: <code>count(*) FILTER (WHERE uf = 'SP') - count(*) FILTER (WHERE uf = 'RJ')</code> in a single <code>GROUP BY</code>, with <code>HAVING</code> to keep only the positive ones. The <code>FILTER</code> version reads the data only once; the <code>EXCEPT ALL</code> one reads it twice. But the idea of “each copy cancels one copy” is the basis of the result comparison we will do in the last section.</p>"
+ },
+ "c09-6:title": {
+  "src": "9b16bb090416",
+  "en": "Reconciliation: what changed between two versions of a table"
+ },
+ "c09-6/0:html": {
+  "src": "8efebf0f31ae",
+  "en": "<p>A real and frequent case: a new catalog arrived from the supplier, a replica diverged, a migration was done in two steps, or an ETL job ran twice. You have two versions of the same table and need to know what was <strong>inserted</strong>, what was <strong>removed</strong> and what was <strong>changed</strong>. This chapter's <code>setup</code> created <code>produtos_v2</code>, a copy of <code>produtos</code> with a few changes. Let's find them without looking at the setup.</p>"
+ },
+ "c09-6/1:text": {
+  "src": "d0d35e1b84c9",
+  "en": "Insertions and removals: difference on the keys"
+ },
+ "c09-6/2:title": {
+  "src": "a8ca7a404d10",
+  "en": "Inserted and removed"
+ },
+ "c09-6/3:html": {
+  "src": "31e0c2c25590",
+  "en": "<p>The comparison uses only the primary key. <code>public.produtos</code> is qualified for clarity: the chapter's schema comes first in the <code>search_path</code>, but since there is no <code>produtos</code> table in it, the plain name would also reach <code>public</code>.</p>"
+ },
+ "c09-6/4:text": {
+  "src": "0b078cedafe4",
+  "en": "Changes: difference on whole rows"
+ },
+ "c09-6/5:html": {
+  "src": "0a43d50c04fd",
+  "en": "<p>Comparing all the columns catches insertions <em>and</em> changes: a changed row has a version in <code>v2</code> that does not exist in <code>v1</code>. It works with <code>*</code> because <code>produtos_v2</code> was created with <code>CREATE TABLE AS SELECT *</code>, so the columns are in the same order and have the same types. <code>jsonb</code> and <code>text[]</code> have equality, so they take part in the comparison without problems.</p>"
+ },
+ "c09-6/6:title": {
+  "src": "9b057a44162f",
+  "en": "Rows of v2 that do not exist in v1"
+ },
+ "c09-6/7:html": {
+  "src": "ae04c901fd25",
+  "en": "<p>Ids 35 and 36 are insertions; the others are changes. To separate them, join with the keys: a changed row is one that has a different new version <em>and</em> exists in both tables.</p>"
+ },
+ "c09-6/8:title": {
+  "src": "df79abd7257e",
+  "en": "Changed rows, with before and after"
+ },
+ "c09-6/9:text": {
+  "src": "fc4790e8509a",
+  "en": "Symmetric difference"
+ },
+ "c09-6/10:html": {
+  "src": "61d8eeee9d43",
+  "en": "<p>The <em>symmetric difference</em> (A − B) ∪ (B − A) is the set of rows that exist on only one of the sides. It is the “are these two tables equal?” query: if it comes back empty, they are (as sets). Label each side so you know where the row came from:</p>"
+ },
+ "c09-6/11:title": {
+  "src": "5f8c318c4da2",
+  "en": "Labeled symmetric difference"
+ },
+ "c09-6/12:html": {
+  "src": "0f175f768721",
+  "en": "<p>Each change appears as a pair of rows with the same id: the old version under “só em v1” (only in v1) and the new one under “só em v2” (only in v2). Insertions and removals appear on their own. The alternative form, with <code>FULL JOIN</code>, gives one row per key and lets you compare column by column:</p>",
+  "allow": "portuguese"
+ },
+ "c09-6/13:title": {
+  "src": "57c1227c97a1",
+  "en": "FULL JOIN and IS DISTINCT FROM"
+ },
+ "c09-6/14:html": {
+  "src": "0602a818d40b",
+  "en": "<p><code>o IS DISTINCT FROM n</code> compares the two whole rows as values of the composite type, column by column, treating <code>NULL</code> as comparable. It works because the two tables have the same structure. Be careful with the intuition carried over from the previous section: between <em>composite values</em> (such as the whole-row references <code>o</code> and <code>n</code>), even <code>o &lt;&gt; n</code> treats null fields on both sides as equal; the “<code>NULL</code> contaminates” rule applies to <code>ROW(…)</code> constructors written in the query. The difference that matters here is another one: in the <code>FULL JOIN</code>, when one side does not exist, the whole row (<code>o</code> or <code>n</code>) is <code>NULL</code>, and <code>o &lt;&gt; n</code> gives <code>NULL</code> while <code>IS DISTINCT FROM</code> gives true. Prefer <code>IS DISTINCT FROM</code>, which states the intent and does not depend on that subtlety.</p>"
+ },
+ "c09-6/15:text": {
+  "src": "fed98b72950e",
+  "en": "Which column changed"
+ },
+ "c09-6/16:html": {
+  "src": "12e8afdb43d0",
+  "en": "<p>For a per-column report, convert each row to <code>jsonb</code> (<code>to_jsonb(linha)</code> produces an object with one key per column) and take the difference between the key/value pairs. It is a preview of the next chapter, and a very useful pattern for auditing:</p>"
+ },
+ "c09-6/17:title": {
+  "src": "1bc79aab1add",
+  "en": "Changed fields per product"
+ },
+ "c09-6/18:text": {
+  "src": "6d08954d64b7",
+  "en": "Surrogate key versus natural key"
+ },
+ "c09-6/19:html": {
+  "src": "260233799ea0",
+  "en": "<p>Look at ids 14 (removed) and 36 (inserted): both are called “Fone com fio” (wired headphones). By the primary key, they are different products. By the name (the natural key, from the business point of view), it may be the same product registered again, with different stock and status. The reconciliation depends on the chosen key, and that is a business decision, not an SQL one:</p>",
+  "allow": "portuguese"
+ },
+ "c09-6/20:title": {
+  "src": "f96e7e8472ac",
+  "en": "Reconciling by name"
+ },
+ "c09-6/21:html": {
+  "src": "8a16ed8e9508",
+  "en": "<p>By name, the headphones do not appear on either side, and the name changes (the collector's edition of Duna) show up as if they were a removal and an insertion. Neither view is wrong. They answer different questions.</p>"
+ },
+ "c09-6/22:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c09-6/22:title": {
+  "src": "cf37927820ac",
+  "en": "Reconciliation on large tables"
+ },
+ "c09-6/22/0:html": {
+  "src": "8309c387b2c8",
+  "en": "<p><code>EXCEPT</code> over the whole row builds a hash table (or sorts) with all the columns of one of the sides. With millions of rows and wide columns, that spills out of <code>work_mem</code>. Two tactics: first compare a per-row <em>hash</em> (<code>md5(t::text)</code> or <code>hashtext(t::text)</code>) along with the key, and only fetch the columns of the diverging keys; or split by key ranges (<code>WHERE id BETWEEN …</code>) and reconcile in batches. For databases on different servers, compute hashes per range on each side and compare only the summaries.</p>"
+ },
+ "c09-6/23:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c09-6/23:title": {
+  "src": "88a0ad3acdb3",
+  "en": "New products in the catalog"
+ },
+ "c09-6/23:task": {
+  "src": "d4c278d11361",
+  "en": "<p>List the <code>id</code> and <code>nome</code> of the products that exist in <code>produtos_v2</code> and do not exist (by <code>id</code>) in <code>public.produtos</code>.</p>"
+ },
+ "c09-6/23:hints/0": {
+  "src": "b8bbd896fe27",
+  "en": "The new ids are <code>SELECT id FROM produtos_v2 EXCEPT SELECT id FROM public.produtos</code>."
+ },
+ "c09-6/23/x0:html": {
+  "src": "b1e3b5eaab0b",
+  "en": "<p>Equivalent alternatives here (the key is <code>NOT NULL</code>): <code>NOT EXISTS (SELECT 1 FROM public.produtos o WHERE o.id = n.id)</code> and <code>LEFT JOIN … WHERE o.id IS NULL</code>. On the other hand, <code>SELECT id, nome FROM produtos_v2 EXCEPT SELECT id, nome FROM public.produtos</code> would answer something else: it would include product 27, whose name changed.</p>"
+ },
+ "c09-6/24:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c09-6/24:title": {
+  "src": "b1ba00c541b8",
+  "en": "Price changes"
+ },
+ "c09-6/24:task": {
+  "src": "9f08f3d8a08f",
+  "en": "<p>List the products that exist in both versions and whose <strong>price</strong> changed. Columns: <code>id</code>, <code>preco_antes</code>, <code>preco_depois</code>, <code>variacao_pct</code> (percentage change rounded to 1 decimal place).</p>"
+ },
+ "c09-6/24:hints/0": {
+  "src": "297538bd3259",
+  "en": "Use <code>EXCEPT</code> over the pair (<code>id</code>, <code>preco</code>): a row of v2 that does not exist in v1 is a new price or a new product."
+ },
+ "c09-6/24:hints/1": {
+  "src": "1bb12fd10a58",
+  "en": "Join the result with <code>public.produtos</code> by id to eliminate the new ones and bring in the old price."
+ },
+ "c09-6/24/x0:html": {
+  "src": "1823b48b32ad",
+  "en": "<p>Comparing only (<code>id</code>, <code>preco</code>) isolates one kind of change: product 7, which was only deactivated, does not appear. The inner join with the old version eliminates the new products (35 and 36), which have no previous price. With <code>FULL JOIN … WHERE o.preco IS DISTINCT FROM n.preco</code> you would get the same result, plus the inserted and removed ones.</p>"
+ },
+ "c09-6/25:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c09-6/25:title": {
+  "src": "bc9cd91bb4ea",
+  "en": "Per-column audit report"
+ },
+ "c09-6/25:task": {
+  "src": "d170f1d65083",
+  "en": "<p>For each changed product (it exists in both versions with different content), return one row per column that changed. Columns: <code>id</code> and <code>coluna</code> (the name of the changed column, as text). Do not include inserted or removed products.</p>"
+ },
+ "c09-6/25:hints/0": {
+  "src": "d6f0cee099ec",
+  "en": "<code>to_jsonb(linha)</code> turns the row into an object; <code>jsonb_each</code> expands it into (<code>key</code>, <code>value</code>) pairs."
+ },
+ "c09-6/25:hints/1": {
+  "src": "8f1670c86c23",
+  "en": "For each pair of rows with the same id, do <code>jsonb_each(to_jsonb(n)) EXCEPT jsonb_each(to_jsonb(o))</code> inside a <code>LATERAL</code>."
+ },
+ "c09-6/25/x0:html": {
+  "src": "77c93af5c41d",
+  "en": "<p>The <code>LATERAL</code> runs the <code>EXCEPT</code> once per pair of rows. The comparison of <code>value</code> is between <code>jsonb</code> values, so <code>8999.00</code> and <code>8999</code> would be equal (jsonb compares numbers by value), and the order of the keys inside <code>atributos</code> does not matter. That is a useful side effect: the comparison is semantic, not textual. The same pattern works for audit triggers that record only the changed fields of an <code>UPDATE</code> (with <code>to_jsonb(NEW)</code> and <code>to_jsonb(OLD)</code>).</p>"
+ },
+ "c09-7:title": {
+  "src": "c9df062eec0c",
+  "en": "VALUES as a table and the query equivalence test"
+ },
+ "c09-7/0:html": {
+  "src": "a64f71dd7267",
+  "en": "<p><code>VALUES</code> is a complete query. On its own, it returns literal rows with columns named <code>column1</code>, <code>column2</code>... In <code>FROM</code>, with an alias and a list of names, it becomes a table like any other, which you can join, filter and aggregate. Type resolution for each column follows the <code>UNION</code> rules, with one difference: <code>VALUES</code> looks at all the rows of the column at once, while <code>UNION</code> resolves pair by pair. <code>VALUES (NULL), (NULL), (1)</code> works; the equivalent chain of <code>UNION ALL</code> falls into the three-branch trap.</p>"
+ },
+ "c09-7/1:title": {
+  "src": "3df75251ca93",
+  "en": "VALUES alone, named and typed"
+ },
+ "c09-7/2:title": {
+  "src": "98acd143c948",
+  "en": "Same type rules as UNION"
+ },
+ "c09-7/3:html": {
+  "src": "5567fa2e1db0",
+  "en": "<p>The most practical use is as an inline lookup table: mapping codes to labels, defining ranges, listing a report's parameters. It avoids creating temporary tables and keeps the rule visible in the query itself:</p>"
+ },
+ "c09-7/4:title": {
+  "src": "67a3a0f4c4d0",
+  "en": "Labels and display order via VALUES"
+ },
+ "c09-7/5:html": {
+  "src": "96a5b82435aa",
+  "en": "<p>Since the <code>VALUES</code> is on the left side of the <code>LEFT JOIN</code>, a status without orders would still appear with zero. That is an important difference from a <code>CASE status WHEN … END</code> in the <code>SELECT</code>: the <code>CASE</code> only labels what exists.</p>"
+ },
+ "c09-7/6:text": {
+  "src": "2e5f0e5abd91",
+  "en": "Proving that two queries return the same thing"
+ },
+ "c09-7/7:html": {
+  "src": "45872d4cdde3",
+  "en": "<p>When refactoring SQL (replacing a subquery with a join, rewriting a CTE, moving a filter), the question is always: did the result change? Set operations answer that inside the database itself, with the real data:</p>"
+ },
+ "c09-7/8:lang": {
+  "src": "172eea52ba4a",
+  "en": "sql (standard)"
+ },
+ "c09-7/8:caption": {
+  "src": "0ed691a95c2e",
+  "en": "SQL (standard)"
+ },
+ "c09-7/8:text": {
+  "src": "d0638c8eba44",
+  "en": "-- Empty  ⇔  Q1 and Q2 return the same multiset of rows\n(Q1 EXCEPT ALL Q2)\nUNION ALL\n(Q2 EXCEPT ALL Q1)"
+ },
+ "c09-7/9:html": {
+  "src": "60b9c81ae3da",
+  "en": "<p>Three details make this test reliable:</p>"
+ },
+ "c09-7/10:html": {
+  "src": "f796bb353c5b",
+  "en": "<ul>\n  <li><strong>Use <code>ALL</code></strong>. With plain <code>EXCEPT</code>, a refactoring that duplicates rows (the most common mistake when replacing a subquery with a join) passes the test.</li>\n  <li><strong>Test both directions</strong>. An empty <code>Q1 EXCEPT ALL Q2</code> only proves that Q1 is contained in Q2.</li>\n  <li><strong><code>NULL</code> matches <code>NULL</code></strong>, so the test does not report false differences in null columns, unlike a join-based comparison.</li>\n</ul>"
+ },
+ "c09-7/11:html": {
+  "src": "06b6f40a7abd",
+  "en": "<p>The test ignores row order. If the order is part of the contract, include <code>row_number() OVER (ORDER BY …)</code> as a column on both sides.</p>"
+ },
+ "c09-7/12:html": {
+  "src": "c5ab636f75af",
+  "en": "<p>Example: the original query counts orders per customer with a correlated subquery. The refactoring replaces it with a join and <code>GROUP BY</code>. It looks equivalent:</p>"
+ },
+ "c09-7/13:title": {
+  "src": "c184bb933c15",
+  "en": "A refactoring that looks right"
+ },
+ "c09-7/13:sql": {
+  "src": "c860bd33ab13",
+  "en": "WITH q1 AS (   -- original\n  SELECT c.id, c.nome, (SELECT count(*) FROM pedidos p WHERE p.cliente_id = c.id) AS pedidos\n  FROM clientes c\n),\nq2 AS (        -- refactored\n  SELECT c.id, c.nome, count(*) AS pedidos\n  FROM clientes c\n  LEFT JOIN pedidos p ON p.cliente_id = c.id\n  GROUP BY c.id, c.nome\n)\n(SELECT 'only in original' AS lado, * FROM (SELECT * FROM q1 EXCEPT ALL SELECT * FROM q2) a)\nUNION ALL\n(SELECT 'only in refactored', * FROM (SELECT * FROM q2 EXCEPT ALL SELECT * FROM q1) b)\nORDER BY id, lado;",
+  "allow": "literals"
+ },
+ "c09-7/14:html": {
+  "src": "3948be65d2c0",
+  "en": "<p>The test finds three customers, the ones who never bought anything: the original says 0 orders, the refactored one says 1, because <code>count(*)</code> counts the row padded with <code>NULL</code> by the <code>LEFT JOIN</code>. Change <code>count(*)</code> to <code>count(p.id)</code> in <code>q2</code> and run it again: the result becomes empty.</p>"
+ },
+ "c09-7/15:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c09-7/15:title": {
+  "src": "b38f0810c260",
+  "en": "Equality on today's data is not equivalence"
+ },
+ "c09-7/15/0:html": {
+  "src": "8782f008a59e",
+  "en": "<p>The test proves that the queries return the same thing <em>on this data</em>. A refactoring can be wrong only for cases that do not exist in the database yet (a <code>NULL</code> where there is none today, a tie, a customer without orders). Use the test together with edge-case data created on purpose, for example with <code>VALUES</code> in a CTE in place of the table, or in a transaction in which you insert the hard cases and roll back at the end.</p>"
+ },
+ "c09-7/16:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c09-7/16:title": {
+  "src": "a1b3a6460157",
+  "en": "Price ranges with VALUES"
+ },
+ "c09-7/16:task": {
+  "src": "fc7fb0389bae",
+  "en": "<p>Using a <code>VALUES</code> table with the ranges <code>'até 100'</code> (from 0 to 100), <code>'100 a 1000'</code> (above 100 up to 1000) and <code>'acima de 1000'</code>, count how many products there are in each range. Bounds: a range includes prices greater than the minimum and less than or equal to the maximum. Columns: <code>faixa</code>, <code>produtos</code>.</p>"
+ },
+ "c09-7/16:hints/0": {
+  "src": "4a5e9b9bf798",
+  "en": "<code>FROM (VALUES ('até 100', 0, 100), …) AS f(faixa, minimo, maximo)</code>; use a large number (or a <code>NULL</code> handled in the <code>ON</code>) as the maximum of the last range."
+ },
+ "c09-7/16:hints/1": {
+  "src": "3d163b10f794",
+  "en": "Join with <code>produtos</code> on <code>preco &gt; minimo AND preco &lt;= maximo</code>."
+ },
+ "c09-7/16/x0:html": {
+  "src": "56618ca2070f",
+  "en": "<p>The <code>LEFT JOIN</code> starting from the <code>VALUES</code> guarantees that an empty range appears with zero, which a <code>GROUP BY CASE …</code> over <code>produtos</code> would not do. In the next chapter we will see <em>ranges</em> (<code>numrange(0, 100, '(]')</code>), which express the bounds more safely than minimum/maximum pairs.</p>"
+ },
+ "c09-7/17:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c09-7/17:title": {
+  "src": "f015e9773172",
+  "en": "Test the refactoring"
+ },
+ "c09-7/17:task": {
+  "src": "ae49c81d75cf",
+  "en": "<p>The original query lists the products that have had at least one review with a rating of 5:</p>\n    <p><code>SELECT id, nome FROM produtos pr WHERE EXISTS (SELECT 1 FROM avaliacoes a WHERE a.produto_id = pr.id AND a.nota = 5)</code></p>\n    <p>The refactored version is: <code>SELECT pr.id, pr.nome FROM produtos pr JOIN avaliacoes a ON a.produto_id = pr.id WHERE a.nota = 5</code>.</p>\n    <p>Write the equivalence test and return the rows that are <strong>extra</strong> in the refactored version (with multiplicity), with the columns <code>id</code> and <code>nome</code>.</p>"
+ },
+ "c09-7/17:hints/0": {
+  "src": "fd5a14b683a0",
+  "en": "“Extra in the refactored version” with multiplicity: <code>refatorada EXCEPT ALL original</code>."
+ },
+ "c09-7/17/x0:html": {
+  "src": "2123a3179ec4",
+  "en": "<p>Each product with <em>k</em> 5-star reviews appears <em>k</em> times in the join and once in the <code>EXISTS</code>, so <em>k</em> − 1 copies are left over. With <code>EXCEPT</code> without <code>ALL</code>, the test would come back empty and the refactoring would pass. That is exactly the bug the test exists to catch: replacing a semi-join with a join without <code>DISTINCT</code>.</p>"
+ },
+ "c09-7/18:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c09-7/18:title": {
+  "src": "2a859d78eb8f",
+  "en": "Equivalence with order"
+ },
+ "c09-7/18:task": {
+  "src": "be18ae9ef9e3",
+  "en": "<p>Two queries should return the ranking of the 10 customers with the most orders, sorted by number of orders descending and, on ties, by <code>id</code>:</p>\n    <p>Q1: <code>SELECT cliente_id, count(*) AS n FROM pedidos GROUP BY cliente_id ORDER BY n DESC, cliente_id LIMIT 10</code></p>\n    <p>Q2: <code>SELECT cliente_id, count(*) AS n FROM pedidos GROUP BY cliente_id ORDER BY n DESC, cliente_id DESC LIMIT 10</code></p>\n    <p>Write a test that takes the <strong>position</strong> of each row into account and return the symmetric difference. Columns: <code>posicao</code>, <code>cliente_id</code>, <code>n</code> (no side column).</p>"
+ },
+ "c09-7/18:hints/0": {
+  "src": "aa0fb612860f",
+  "en": "Compute <code>row_number() OVER (ORDER BY …)</code> with the same ordering as each query, as a <code>posicao</code> column, and only then apply the <code>LIMIT</code> (or filter <code>posicao &lt;= 10</code>)."
+ },
+ "c09-7/18:hints/1": {
+  "src": "3b99af1b14db",
+  "en": "Symmetric difference: <code>(A EXCEPT ALL B) UNION ALL (B EXCEPT ALL A)</code>, with each side in parentheses or in CTEs."
+ },
+ "c09-7/18/x0:html": {
+  "src": "d2f2bc73cdad",
+  "en": "<p>Without the <code>posicao</code> column, the two queries might even return the same set of customers and the test would pass. With it, the ties show up: customers with the same <code>n</code> swap positions between the versions, and the test shows each one twice (once per position). If there is a tie at the boundary of the <code>LIMIT 10</code>, even the set changes. It is a good reminder from chapter 4: <code>ORDER BY</code> without a unique tie-breaker does not define a result.</p>"
+ },
+ "c09-8:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c09-8/0:html": {
+  "src": "400cc3e9e3f4",
+  "en": "<ul>\n  <li>SQL works with bags. <code>UNION ALL</code> adds multiplicities (<em>m + n</em>), <code>INTERSECT ALL</code> takes the minimum, <code>EXCEPT ALL</code> subtracts (max(<em>m − n</em>, 0)). Without <code>ALL</code>, the result is deduplicated over the whole row, including duplicates that came from a single branch.</li>\n  <li><code>UNION ALL</code> is a cheap, streaming <code>Append</code>. <code>UNION</code> adds a <code>HashAggregate</code> (or <code>Unique</code> over a sort) that needs memory and can go to disk. Use <code>UNION</code> only when deduplicating is the intent: deduplicating before summing silently loses data.</li>\n  <li><code>INTERSECT</code>/<code>EXCEPT</code> become <code>HashSetOp</code> or <code>SetOp</code> and read both sides in full. The planner does not convert them into semi/anti-joins; <code>EXISTS</code>/<code>NOT EXISTS</code> can use indexes.</li>\n  <li>Columns match by position, not by name. Swapped columns of compatible types go through without an error. The names of the result come from the first branch, and the final <code>ORDER BY</code> only sees those names or positions.</li>\n  <li>Types: an <code>unknown</code> literal adopts the type of the other branch (and can fail with <code>22P02</code>); different categories fail with <code>42804</code>; resolution is pair by pair, so <code>NULL, NULL, 1</code> breaks. Type the first branch. Different typmods get lost.</li>\n  <li>Types without equality (<code>json</code>, <code>point</code>) cannot go into <code>UNION</code>/<code>INTERSECT</code>/<code>EXCEPT</code> (<code>42883</code>).</li>\n  <li><code>ORDER BY</code>/<code>LIMIT</code> at the end apply to the whole result. For a single branch, use parentheses. <code>ORDER BY</code> in a branch without <code>LIMIT</code> does not guarantee the final order.</li>\n  <li><code>INTERSECT</code> binds tighter than <code>UNION</code>/<code>EXCEPT</code>; those associate to the left. Use parentheses when mixing them.</li>\n  <li>In set operations, <code>NULL</code> matches <code>NULL</code>. <code>NOT EXISTS</code> and <code>LEFT JOIN … IS NULL</code> do not match <code>NULL</code> and preserve duplicates. <code>NOT IN</code> with one <code>NULL</code> in the subquery returns zero rows.</li>\n  <li>Reconciliation: <code>EXCEPT</code> on the keys gives insertions and removals; <code>EXCEPT</code> on the whole row gives changes; the labeled symmetric difference shows everything; <code>to_jsonb</code> + <code>jsonb_each</code> + <code>EXCEPT</code> gives the changed column. The chosen key (surrogate or natural) changes the answer.</li>\n  <li>Equivalence test: <code>(Q1 EXCEPT ALL Q2) UNION ALL (Q2 EXCEPT ALL Q1)</code> is empty. Without <code>ALL</code>, duplications slip through. For order, include <code>row_number()</code>. It holds for the data present, not for all possible data.</li>\n</ul>"
+ },
+ "c09-8/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c09-8/2:html": {
+  "src": "cbba5340a5bd",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-union.html\">PostgreSQL documentation: Combining Queries</a>, with the multiplicity and precedence rules.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/typeconv-union-case.html\">Type Conversion: UNION, CASE, and Related Constructs</a>, the complete type resolution algorithm, with the <code>unknown</code> examples.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-select.html#SQL-UNION\">SELECT: the UNION, INTERSECT and EXCEPT clauses</a>, including the restrictions on <code>FOR UPDATE</code> with set operations.</li>\n  <li>Markus Winand, <a href=\"https://modern-sql.com/\">modern-sql.com</a>: support for <code>INTERSECT ALL</code>, <code>EXCEPT ALL</code> and other standard constructs in each database.</li>\n</ul>",
+  "allow": "portuguese"
+ }
+}

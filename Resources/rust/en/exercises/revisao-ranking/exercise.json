@@ -1,0 +1,11 @@
+{
+  "title": "Review · Podium",
+  "concept": "lifetimes, tuples and iterators",
+  "kind": "write",
+  "summary": "Return the name of the highest scorer meeting the minimum. The first entry wins a tie. Return `None` if nobody qualifies.",
+  "hints": [
+    "Keep the pair together until you have a winner.",
+    "Use `filter` and `reduce`. Replace the leader only for a strictly higher score."
+  ],
+  "file": "ranking_review"
+}

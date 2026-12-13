@@ -1,0 +1,11 @@
+{
+  "title": "Ao contrário",
+  "concept": "chars() e letras de vários bytes",
+  "kind": "write",
+  "summary": "Duas funções sobre letras, e não bytes:\n\n- `inverter(texto)`: o texto de trás para frente. `\"ação\"` vira `\"oãça\"`, com cada letra acentuada inteira.\n- `eh_palindromo(frase)`: se a frase é igual de trás para frente, ignorando espaços e maiúsculas. `\"A sacada da casa\"` é.",
+  "hints": [
+    "O que acontece com uma letra acentuada se você inverter os bytes do texto? Pense na unidade que deve permanecer inteira.",
+    "Percorra os caracteres com `chars()`, inverta a ordem com `rev()` e junte o resultado em um `String`.",
+    "Em `eh_palindromo`, monte primeiro um `String` só com as letras em minúsculas e sem espaços, e compare com o inverso dele. `c.to_lowercase()` devolve um iterador; `.to_string()` o transforma em texto."
+  ]
+}

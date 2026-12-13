@@ -1,0 +1,11 @@
+{
+  "title": "Hello, shell",
+  "file": "hello.sh",
+  "concept": "echo and the first script",
+  "kind": "write",
+  "summary": "Write a script that prints exactly these two lines:\n\n```text\nHello, shell!\nMy first script.\n```",
+  "hints": [
+    "One `echo` per line. `echo` ends the line by itself.",
+    "Put the text in double quotes: protecting the whole sentence is a good habit, since it may contain characters the shell interprets."
+  ]
+}

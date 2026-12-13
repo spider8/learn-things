@@ -1,0 +1,15 @@
+{
+  "title": "Configuration value",
+  "file": "config-value.sh",
+  "concept": "while read with fields, continue and exit in a loop",
+  "kind": "write",
+  "summary": "`server.conf` has one setting per line, in the form `key = value`, plus comments (lines starting with `#`) and blank lines. Write a script that takes a key as its argument and prints its value:\n\n```text\n$ bash config-value.sh port\n8080\n```\n\nThe key has to be equal to the one asked for, not just similar: `user` is not `db_user`. If the key does not exist, write `key not found: <key>` to standard error and end with status 1. With no argument, write a message starting with `usage:` to standard error and end with 2.",
+  "hints": [
+    "Read the file with `while read -r key sign value; do ... done < server.conf`. In `port = 8080`, the key is `port`, the sign is `=` and the value is `8080`; the last variable gets the rest of the line, spaces included.",
+    "Compare the whole key: `[ \"$key\" = \"$1\" ]`. Searching for a piece of the text, the way `grep` does, finds `db_user` when you asked for `user`.",
+    "When you find it, print the value and leave with `exit 0`. If the loop ends without finding it, write the error to standard error and use `exit 1`."
+  ],
+  "data": [
+    "server.conf"
+  ]
+}

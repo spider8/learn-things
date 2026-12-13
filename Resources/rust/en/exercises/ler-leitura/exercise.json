@@ -1,0 +1,11 @@
+{
+  "title": "Parse a reading",
+  "concept": "slices, error enum and Result",
+  "kind": "write",
+  "summary": "Parse a line in the format `Station,value`. Trim both fields and return the borrowed name alongside the `i32` value. Validation precedence is `MissingComma` first, then `EmptyName`, finally `InvalidNumber`.",
+  "hints": [
+    "Use `split_once(',')` to get both sides without allocating.",
+    "Check whether the trimmed name is empty before calling `parse::<i32>()`."
+  ],
+  "file": "parse_reading"
+}

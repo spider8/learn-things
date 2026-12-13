@@ -1,0 +1,12 @@
+{
+  "title": "Collatz sequence",
+  "concept": "while and if as an expression",
+  "kind": "write",
+  "file": "collatz",
+  "summary": "The Collatz sequence starts from a number and repeats one rule until it reaches 1: if the number is **even**, divide it by 2; if it is **odd**, multiply it by 3 and add 1. Nobody has proved that every sequence reaches 1, but every one tested so far does.\n\n- `next(n)`: the next number in the sequence.\n- `steps(n)`: how many times the rule is applied until it reaches 1. For 6: 6, 3, 10, 5, 16, 8, 4, 2, 1 is **8** steps.",
+  "hints": [
+    "`next` fits on one line with `if` as an expression: `if n % 2 == 0 { … } else { … }`, no `return`.",
+    "In `steps`, you don't know in advance how many iterations it will take, only when to stop: that's a `while current != 1`.",
+    "Count one iteration each time you apply the rule. Starting from 1, the loop doesn't run at all, and the answer is 0."
+  ]
+}

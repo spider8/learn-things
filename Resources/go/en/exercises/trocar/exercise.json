@@ -1,0 +1,11 @@
+{
+  "title": "Swapping two values",
+  "concept": "changing the caller's variables through pointers",
+  "kind": "write",
+  "summary": "Implement `Swap`, which takes the addresses of two variables and swaps their values. After `Swap(&a, &b)`, `a` has the value that used to be in `b`, and vice versa.",
+  "hints": [
+    "`a` and `b` are addresses. To reach the values, use `*a` and `*b`.",
+    "`*a, *b = *b, *a` swaps the two values pointed to. Swapping `a, b = b, a` only swaps the copies of the addresses."
+  ],
+  "file": "swap_pointers"
+}

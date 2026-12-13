@@ -1,0 +1,230 @@
+import Darwin
+import Foundation
+import LearnCore
+
+/// O que um processo deixou: saídas, código de saída e se foi interrompido.
+public struct ProcessResult: Sendable, Hashable {
+    /// O código de saída; morto por um sinal, 128 + o número do sinal, como o shell mostra em `$?`.
+    public let status: Int32
+    public let stdout: String
+    public let stderr: String
+    /// Passou do prazo e foi encerrado.
+    public let timedOut: Bool
+    /// Escreveu mais que o limite e foi encerrado: o que passou do limite se perdeu.
+    public let truncated: Bool
+    public let duration: Duration
+
+    public init(status: Int32, stdout: String, stderr: String, timedOut: Bool, truncated: Bool, duration: Duration) {
+        self.status = status
+        self.stdout = stdout
+        self.stderr = stderr
+        self.timedOut = timedOut
+        self.truncated = truncated
+        self.duration = duration
+    }
+
+    public var succeeded: Bool { status == 0 && !timedOut }
+}
+
+/// Roda um programa com prazo, com teto de saída e com entrada opcional.
+///
+/// O processo nasce num grupo próprio (`posix_spawn` com `POSIX_SPAWN_SETPGROUP`), e é o grupo
+/// inteiro que leva o sinal no fim: um script que deixa um `sleep 100 &` para trás, ou que entra
+/// num laço sem fim dentro de um pipeline, não fica rodando depois que a rodada termina.
+public enum ProcessRunner {
+    public enum SpawnError: Error, CustomStringConvertible {
+        case failed(Int32)
+
+        public var description: String {
+            switch self {
+            case .failed(let code): String(cString: strerror(code))
+            }
+        }
+    }
+
+    public static func run(
+        _ executable: String,
+        arguments: [String] = [],
+        in directory: URL? = nil,
+        environment: [String: String],
+        stdin: String? = nil,
+        timeout: Duration = .seconds(5),
+        outputLimit: Int = 256 * 1024
+    ) async throws -> ProcessResult {
+        // Escrever num pipe que o filho já fechou daria SIGPIPE no app inteiro.
+        signal(SIGPIPE, SIG_IGN)
+
+        var input: [Int32] = [-1, -1]
+        var output: [Int32] = [-1, -1]
+        var errors: [Int32] = [-1, -1]
+        guard pipe(&output) == 0, pipe(&errors) == 0 else { throw SpawnError.failed(errno) }
+        if stdin != nil, pipe(&input) != 0 { throw SpawnError.failed(errno) }
+
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        if stdin != nil {
+            posix_spawn_file_actions_adddup2(&actions, input[0], 0)
+        } else {
+            posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
+        }
+        posix_spawn_file_actions_adddup2(&actions, output[1], 1)
+        posix_spawn_file_actions_adddup2(&actions, errors[1], 2)
+        if let directory {
+            posix_spawn_file_actions_addchdir(&actions, directory.path)
+        }
+
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        // Grupo próprio, nenhum descritor do app herdado, sinais no padrão: o app ignora SIGPIPE,
+        // mas um `yes | head` precisa que o `yes` morra com ele.
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT
+                                                    | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+        posix_spawnattr_setpgroup(&attributes, 0)
+        var defaults = sigset_t()
+        sigfillset(&defaults)
+        posix_spawnattr_setsigdefault(&attributes, &defaults)
+        var mask = sigset_t()
+        sigemptyset(&mask)
+        posix_spawnattr_setsigmask(&attributes, &mask)
+
+        let argv = ([executable] + arguments).map { strdup($0) } + [nil]
+        let envp = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        defer {
+            argv.forEach { free($0) }
+            envp.forEach { free($0) }
+        }
+
+        let clock = ContinuousClock()
+        let start = clock.now
+        var pid: pid_t = 0
+        let spawned = posix_spawn(&pid, executable, &actions, &attributes, argv, envp)
+        // As pontas do filho só servem a ele.
+        for fd in [input[0], output[1], errors[1]] where fd >= 0 { close(fd) }
+        guard spawned == 0 else {
+            for fd in [input[1], output[0], errors[0]] where fd >= 0 { close(fd) }
+            throw SpawnError.failed(spawned)
+        }
+        let group = pid
+        let child = pid
+
+        let buffer = OutputBuffer(limit: outputLimit)
+        // Cada saída é lida até o fim numa fila própria, enquanto o processo roda: um pipe cheio
+        // (64 KB) travaria quem escreve. O resultado só é montado depois que as leituras chegam ao
+        // fim, senão o último pedaço lido pode ainda não estar no buffer.
+        let readers = DispatchGroup()
+        for (fd, stream) in [(output[0], OutputBuffer.Stream.stdout), (errors[0], .stderr)] {
+            DispatchQueue.global().async(group: readers) {
+                var chunk = [UInt8](repeating: 0, count: 16 * 1024)
+                while true {
+                    let n = read(fd, &chunk, chunk.count)
+                    if n < 0, errno == EINTR { continue }
+                    if n <= 0 { break }
+                    if !buffer.append(Data(chunk[0..<n]), to: stream) { kill(-group, SIGKILL) }
+                }
+                close(fd)
+            }
+        }
+        if let stdin {
+            let fd = input[1]
+            DispatchQueue.global().async {
+                let bytes = Array(stdin.utf8)
+                var offset = 0
+                while offset < bytes.count {
+                    let n = bytes[offset...].withUnsafeBufferPointer { write(fd, $0.baseAddress, $0.count) }
+                    if n < 0, errno == EINTR { continue }
+                    if n <= 0 { break }
+                    offset += n
+                }
+                close(fd)
+            }
+        }
+
+        let finished = Flag()
+        let watchdog = Task.detached {
+            try? await Task.sleep(for: timeout)
+            guard !finished.isSet else { return }
+            buffer.markTimedOut()
+            kill(-group, SIGTERM)
+            // Quem ignora o SIGTERM leva o SIGKILL logo depois.
+            try? await Task.sleep(for: .milliseconds(300))
+            if !finished.isSet { kill(-group, SIGKILL) }
+        }
+        let status: Int32 = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                var raw: Int32 = 0
+                while waitpid(child, &raw, 0) < 0, errno == EINTR {}
+                continuation.resume(returning: raw)
+            }
+        }
+        finished.set()
+        watchdog.cancel()
+        let duration = clock.now - start
+        // O que o script deixou rodando em segundo plano morre com ele, e solta os pipes.
+        kill(-group, SIGKILL)
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async {
+                _ = readers.wait(timeout: .now() + 2)
+                continuation.resume()
+            }
+        }
+        let (stdout, stderr, timedOut, truncated) = buffer.snapshot()
+        return ProcessResult(status: exitCode(status), stdout: stdout, stderr: stderr, timedOut: timedOut,
+                             truncated: truncated, duration: duration)
+    }
+
+    /// O código que o shell mostraria em `$?`: o de saída, ou 128 + o sinal que matou.
+    static func exitCode(_ raw: Int32) -> Int32 {
+        let signal = raw & 0x7F
+        return signal == 0 ? (raw >> 8) & 0xFF : 128 + signal
+    }
+}
+
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
+}
+
+/// As duas saídas juntas contra um teto só.
+private final class OutputBuffer: @unchecked Sendable {
+    enum Stream { case stdout, stderr }
+
+    private let lock = NSLock()
+    private let limit: Int
+    private var out = Data()
+    private var err = Data()
+    private var timedOut = false
+    private var truncated = false
+
+    init(limit: Int) { self.limit = limit }
+
+    /// Guarda o pedaço; devolve false quando o teto foi atingido.
+    func append(_ data: Data, to stream: Stream) -> Bool {
+        lock.withLock {
+            let room = limit - out.count - err.count
+            guard room > 0 else {
+                truncated = true
+                return false
+            }
+            let piece = data.prefix(room)
+            if piece.count < data.count { truncated = true }
+            switch stream {
+            case .stdout: out.append(piece)
+            case .stderr: err.append(piece)
+            }
+            return !truncated
+        }
+    }
+
+    func markTimedOut() { lock.withLock { timedOut = true } }
+
+    func snapshot() -> (String, String, Bool, Bool) {
+        lock.withLock {
+            (String(decoding: out, as: UTF8.self), String(decoding: err, as: UTF8.self), timedOut, truncated)
+        }
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "title": "Datas no formato brasileiro",
+  "concept": "grupos com sed -E, \\1 e o g",
+  "kind": "write",
+  "summary": "Escreva um script que imprime o arquivo recebido como argumento com cada data `AAAA-MM-DD` trocada por `DD/MM/AAAA`. O resto do texto fica como está, e uma linha pode ter mais de uma data:\n\n```text\n$ bash inverte-datas.sh vendas.csv | head -3\ndata,regiao,produto,quantidade,preco\n02/11/2026,Sul,caderno,12,18.90\n02/11/2026,Sudeste,caneta,40,2.50\n```",
+  "hints": [
+    "Uma data é `[0-9]{4}-[0-9]{2}-[0-9]{2}` na regex estendida, com `sed -E`.",
+    "Ponha o ano, o mês e o dia em grupos e devolva-os na ordem nova com `\\3`, `\\2` e `\\1`. Com `|` como delimitador, a barra da data não precisa de escape.",
+    "Sem `g` no fim, só a primeira data de cada linha muda."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

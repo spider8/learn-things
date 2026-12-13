@@ -1,0 +1,11 @@
+{
+  "title": "Situação do aluno",
+  "concept": "validar com =~ e comparar com (( ))",
+  "kind": "write",
+  "summary": "O script recebe uma nota inteira de 0 a 100 como argumento e imprime a situação: `aprovado` de 70 para cima, `recuperação` de 50 a 69 e `reprovado` abaixo de 50.\n\nSe o argumento não vier, não for um número inteiro ou passar de 100, o script escreve uma mensagem que começa com `erro:` na saída de erro e termina com o código 2.",
+  "hints": [
+    "Valide antes de comparar: com `formato='^[0-9]+$'`, o teste `[[ $nota =~ $formato ]]` só dá certo quando o texto é feito só de dígitos.",
+    "Com a nota validada, compare como número com `(( ))`, do maior limite para o menor, num `if`/`elif`/`else`.",
+    "Dentro de `[[ ]]`, o `>` compara texto: para ele, `100` vem antes de `69`. Use `(( nota >= 70 ))`."
+  ]
+}

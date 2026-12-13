@@ -1,0 +1,10 @@
+{
+  "title": "Fila heterogênea de regras",
+  "concept": "Vec<Box<dyn Trait>> e polimorfismo",
+  "kind": "write",
+  "summary": "Implemente a trait `Regra` (método `aplicar(&self, centavos: i64) -> i64`) para `DescontoFixo(i64)` (subtrai sem ficar abaixo de zero) e `DescontoPercentual(u8)` (reduz em `p%`, limitado a 100%, usando divisão inteira `centavos * (100 - p) / 100`). Depois implemente `aplicar_todas(valor: i64, regras: &[Box<dyn Regra>]) -> i64` aplicando as regras em ordem.",
+  "hints": [
+    "Use `.max(0)` para garantir que um desconto fixo nunca gere valor negativo.",
+    "Em `aplicar_todas`, use `fold(valor, |acc, r| r.aplicar(acc))`."
+  ]
+}

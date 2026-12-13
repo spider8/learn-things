@@ -1,0 +1,12 @@
+{
+  "title": "The area of each shape",
+  "concept": "variants with data, and patterns",
+  "kind": "write",
+  "file": "shapes",
+  "summary": "Each variant of `Shape` carries its own measurements. Implement:\n\n- `area()`: π·r² for the circle, width·height for the rectangle, base·height/2 for the triangle. The `PI` constant is already imported.\n- `name()`: `\"circle\"`, `\"rectangle\"` or `\"triangle\"`.",
+  "hints": [
+    "In `match self`, the pattern `Shape::Circle { radius }` creates a variable `radius` holding the measurement.",
+    "Since `self` is a reference, `radius` is a `&f64`, and the calculation `PI * radius * radius` works just the same.",
+    "In `name`, the measurements do not matter: `Shape::Circle { .. }` ignores every field."
+  ]
+}

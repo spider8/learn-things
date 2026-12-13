@@ -1,0 +1,10 @@
+{
+  "title": "Tornar compatível com dyn",
+  "concept": "compatibilidade com dyn e E0038",
+  "kind": "fix",
+  "summary": "O código falha com `E0038` porque a trait `Descritivel` tem um método `clonar(&self) -> Self` que impede criar `&dyn Descritivel`. Corrija restringindo esse método com `where Self: Sized` para que `&dyn Descritivel` compile mantendo `rotulo`.",
+  "hints": [
+    "O E0038 diz que a trait não é compatível com `dyn` por causa de um método que devolve `Self`.",
+    "Adicione `where Self: Sized` na assinatura de `clonar` dentro da trait."
+  ]
+}

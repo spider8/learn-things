@@ -1,0 +1,34 @@
+{
+  "title": "Um futuro que ninguém esperou",
+  "concept": "execução preguiçosa de async fn",
+  "kind": "predict",
+  "summary": "A função `async` é chamada dentro de `main`, mas o valor devolvido é descartado sem `.await` nem `poll`. O que aparece na saída?",
+  "hints": [
+    "Quando o corpo de uma `async fn` começa a rodar em Rust?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`dentro` seguido de `fim`"
+      },
+      {
+        "id": "1",
+        "label": "`fim`"
+      },
+      {
+        "id": "2",
+        "label": "`fim` seguido de `dentro`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "fim\n"
+    },
+    "explanation": "Em Rust, futuros são preguiçosos: chamar uma `async fn` só constrói a máquina de estados. Sem um executor chamando `poll` (ou `.await`), o corpo nunca roda."
+  }
+}

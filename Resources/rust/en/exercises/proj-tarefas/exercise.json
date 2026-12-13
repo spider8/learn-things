@@ -1,0 +1,11 @@
+{
+  "title": "Project · Task manager",
+  "concept": "in-memory CRUD and text serialization",
+  "kind": "write",
+  "summary": "Implement `TaskBoard` to manage tasks with strictly increasing IDs (starting at 1, never reused after deletions). Methods: `new()`, `add(&mut self, title: &str) -> Option<u32>` (rejects blank titles and replaces `|` with a space), `complete(&mut self, id: u32) -> bool`, `remove(&mut self, id: u32) -> bool`, `pending(&self) -> Vec<&Task>`, `export(&self) -> String` (one line per task: `id|x|title` or `id| |title`) and `import(text: &str) -> Result<Self, usize>` (parses non-blank lines, returns `Err(line_1_based)` on invalid input and sets next ID to `max_id + 1`).",
+  "hints": [
+    "Store `next_id: u32` initialized to `1` and increment it on every valid addition.",
+    "In `import`, use `splitn(3, '|')`, accept `\"x\"` (done) or `\" \"` (pending), reject ID 0 or duplicate IDs and set `next_id` to max ID + 1."
+  ],
+  "file": "task_manager"
+}

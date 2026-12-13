@@ -1,0 +1,10 @@
+{
+  "title": "A última mensagem",
+  "concept": "encerramento de um canal",
+  "kind": "write",
+  "summary": "Receba todas as mensagens até o fechamento do canal. Devolva os valores em ordem crescente, inclusive repetições. A primeira pausa entre mensagens não encerra a leitura.",
+  "hints": [
+    "Qual iterador espera a próxima mensagem enquanto houver remetentes?",
+    "Colete `rx.iter()` em um vetor mutável e ordene no fim."
+  ]
+}

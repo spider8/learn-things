@@ -1,0 +1,31 @@
+use super::*;
+
+/// Groups, skips blanks and sorts
+#[test]
+fn case_1() {
+    assert_eq!(report("Sol, 12\n   \nLua,-3\nSol,8"), Ok(vec![("Lua".into(), -3), ("Sol".into(), 20)]));
+}
+
+/// Empty or blank text
+#[test]
+fn case_2() {
+    assert_eq!(report(" \n\n\t "), Ok(vec![]));
+}
+
+/// Invalid line after blanks keeps real line number
+#[test]
+fn case_3() {
+    assert_eq!(report("Sol,1\n\n  \nbad"), Err(4));
+}
+
+/// First invalid line wins
+#[test]
+fn case_4() {
+    assert_eq!(report("Sol,1\n ,2\nLua,x"), Err(2));
+}
+
+/// Sums without i32 overflow
+#[test]
+fn case_5() {
+    assert_eq!(report("Sol,2147483647\nSol,1"), Ok(vec![("Sol".into(), 2_147_483_648)]));
+}

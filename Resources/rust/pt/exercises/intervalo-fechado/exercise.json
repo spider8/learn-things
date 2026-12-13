@@ -1,0 +1,20 @@
+{
+  "title": "As duas pontas",
+  "concept": "intervalo inclusivo",
+  "kind": "refactor",
+  "summary": "Troque o `while` por um `for` que conte os pares entre dois limites inclusivos. Um intervalo invertido deve ficar vazio.",
+  "hints": [
+    "Deixe o intervalo cuidar do avanço até o limite.",
+    "Use `..=` para incluir a última posição. O zero também é par."
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "Deixe o intervalo cuidar do avanço até o limite."
+    },
+    {
+      "word": "loop",
+      "reason": "Deixe o intervalo cuidar do avanço até o limite."
+    }
+  ]
+}

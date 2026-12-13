@@ -1,0 +1,53 @@
+[
+  {
+    "name": "ana e bruno",
+    "args": [
+      "ana",
+      "bruno"
+    ],
+    "stdout": "ana: /bin/zsh\nbruno: /bin/bash\n"
+  },
+  {
+    "name": "root",
+    "args": [
+      "root"
+    ],
+    "stdout": "root: /bin/sh\n"
+  },
+  {
+    "name": "Um login que não existe no meio",
+    "args": [
+      "ana",
+      "zelia",
+      "eva"
+    ],
+    "stdout": "ana: /bin/zsh\neva: /bin/zsh\n",
+    "stderr": "usuário não encontrado: zelia",
+    "status": 1
+  },
+  {
+    "name": "Um pedaço do login não conta",
+    "args": [
+      "an"
+    ],
+    "stdout": "",
+    "stderr": "usuário não encontrado: an",
+    "status": 1
+  },
+  {
+    "name": "ana não é mariana",
+    "args": [
+      "ana"
+    ],
+    "files": {
+      "usuarios.txt": "mariana:510:20:Mariana Reis:/Users/mariana:/bin/bash\nana:501:20:Ana Souza:/Users/ana:/bin/zsh\n"
+    },
+    "stdout": "ana: /bin/zsh\n"
+  },
+  {
+    "name": "Sem argumentos, mostra o uso e termina com 2",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

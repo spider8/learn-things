@@ -1,0 +1,21 @@
+{
+  "title": "The birthday that didn't stick",
+  "concept": "a value receiver gets a copy",
+  "kind": "predict",
+  "summary": "`HaveBirthday` adds one to the age. The method is called twice. Say what the program prints.",
+  "hints": [
+    "Is the receiver of `HaveBirthday` `p Person` or `p *Person`? What does the method change?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "32", "label": "`32`" },
+      { "id": "30", "label": "`30`" },
+      { "id": "31", "label": "`31`" },
+      { "id": "erro", "label": "Doesn't compile: a value method can't change fields" }
+    ],
+    "answer": "30",
+    "expect": { "output": "30\n" },
+    "explanation": "With a value receiver, `p` is a copy of the `Person` on each call. The method changes the copy, which disappears when it returns, and the `ana` in `main` stays at 30. The compiler accepts it: changing the copy is allowed, it just doesn't do anything useful. With `func (p *Person) HaveBirthday()`, the program would print 32."
+  },
+  "file": "value_receiver"
+}

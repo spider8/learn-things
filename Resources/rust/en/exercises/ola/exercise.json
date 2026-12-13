@@ -1,0 +1,11 @@
+{
+  "title": "Hello, compiler",
+  "concept": "macros and the help suggestion",
+  "kind": "fix",
+  "summary": "The `greeting` function should build the text `Hello, <name>!` and return it, but the macro name has a typo, and the file does not compile.\n\nPress **Run Tests**, read the compiler's message from start to finish, and apply the fix that `help` suggests.",
+  "hints": [
+    "The line with `-->` says where the problem is; the line with `help:` says what to put there instead.",
+    "The macro that builds text without printing it is called `format!`."
+  ],
+  "file": "hello"
+}

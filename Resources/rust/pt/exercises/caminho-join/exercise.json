@@ -1,0 +1,34 @@
+{
+  "title": "Juntar um caminho absoluto",
+  "concept": "Path::join com raiz",
+  "kind": "predict",
+  "summary": "O segundo argumento de `join` começa com `/`. Qual caminho é impresso?",
+  "hints": [
+    "Como `Path::join` trata um segmento que já é um caminho absoluto?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`/var/log/etc/hosts`"
+      },
+      {
+        "id": "1",
+        "label": "`/etc/hosts`"
+      },
+      {
+        "id": "2",
+        "label": "`/var/log//etc/hosts`"
+      },
+      {
+        "id": "3",
+        "label": "Entra em pânico"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "/etc/hosts\n"
+    },
+    "explanation": "Quando o argumento de `join` é absoluto, ele substitui o caminho base inteiro. Para concatenar dentro de `base`, remova a barra inicial (`\"etc/hosts\"`)."
+  }
+}

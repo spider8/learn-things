@@ -1,0 +1,48 @@
+[
+  {
+    "name": "product",
+    "args": [
+      "product"
+    ],
+    "stdout": "notebook\npen\nbackpack\nnotebook\npencil\npencil-case\npen\nbackpack\nnotebook\npen\npencil\nnotebook\npencil-case\npen\npencil-case\nbackpack\npen\nnotebook\npencil\nnotebook\n"
+  },
+  {
+    "name": "date",
+    "args": [
+      "date"
+    ],
+    "stdout": "2026-11-02\n2026-11-02\n2026-11-03\n2026-11-03\n2026-11-04\n2026-11-05\n2026-11-05\n2026-11-06\n2026-11-07\n2026-11-08\n2026-11-09\n2026-11-10\n2026-11-11\n2026-11-12\n2026-11-13\n2026-11-14\n2026-11-15\n2026-11-16\n2026-11-17\n2026-11-18\n"
+  },
+  {
+    "name": "The last column",
+    "args": [
+      "price"
+    ],
+    "stdout": "18.90\n2.50\n129.00\n18.90\n1.20\n24.00\n2.50\n129.00\n18.90\n2.50\n1.20\n18.90\n24.00\n2.50\n24.00\n129.00\n2.50\n18.90\n1.20\n18.90\n"
+  },
+  {
+    "name": "price is not old_price",
+    "args": [
+      "price"
+    ],
+    "files": {
+      "sales.csv": "product,old_price,price\npen,2.00,2.50\npencil,1.00,1.20\n"
+    },
+    "stdout": "2.50\n1.20\n"
+  },
+  {
+    "name": "A column that does not exist",
+    "args": [
+      "color"
+    ],
+    "stdout": "",
+    "stderr": "column not found: color",
+    "status": 1
+  },
+  {
+    "name": "No argument: shows the usage",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

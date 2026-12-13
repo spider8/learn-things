@@ -1,0 +1,11 @@
+{
+  "title": "Safe swap over unsafe",
+  "concept": "safety invariants and ptr::swap",
+  "kind": "write",
+  "summary": "Implement `safe_swap<T>(slice: &mut [T], i: usize, j: usize) -> bool` using raw pointers (`as_mut_ptr`, `add`, `std::ptr::swap`) inside a safe wrapper. If `i` or `j` is out of bounds, return `false` without touching memory. If `i == j` (in bounds), return `true` without swapping. Otherwise swap both elements and return `true`.",
+  "hints": [
+    "Check `if i >= slice.len() || j >= slice.len() { return false; }` before any `unsafe`.",
+    "With `i != j` and both within length, `ptr.add(i)` and `ptr.add(j)` point to valid distinct elements, satisfying `std::ptr::swap`."
+  ],
+  "file": "safe_swap"
+}

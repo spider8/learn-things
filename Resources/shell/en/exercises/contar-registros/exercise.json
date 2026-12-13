@@ -1,0 +1,14 @@
+{
+  "title": "How many records?",
+  "file": "count-records.sh",
+  "concept": "tail -n +2 skips the header",
+  "kind": "fix",
+  "summary": "This script should count the records in a CSV, the lines not counting the header:\n\n```text\n$ bash count-records.sh sales.csv\nrecords: 20\n```\n\nBut for `sales.csv` it says `records: 2`. Fix it.",
+  "hints": [
+    "Run just the `tail` and look at what it prints.",
+    "`tail -n 2` is the last two lines. With a `+` in front, the number becomes the line to start from."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

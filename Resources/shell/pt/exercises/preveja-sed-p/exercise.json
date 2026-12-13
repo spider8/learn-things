@@ -1,0 +1,35 @@
+{
+  "title": "p sem -n",
+  "concept": "o sed já imprime toda linha; p imprime de novo",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. Repare que o `sed` veio sem `-n`.",
+  "hints": [
+    "O `sed` imprime cada linha no fim do ciclo, a menos que você peça `-n`.",
+    "O `p` imprime a linha na hora em que roda. O que acontece com a linha que o endereço escolheu?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "so-rato",
+        "label": "`rato`"
+      },
+      {
+        "id": "todas",
+        "label": "`gato`, `rato` e `pato`"
+      },
+      {
+        "id": "dobrada",
+        "label": "`gato`, `rato`, `rato` e `pato`"
+      },
+      {
+        "id": "sem-rato",
+        "label": "`gato` e `pato`"
+      }
+    ],
+    "answer": "dobrada",
+    "expect": {
+      "stdout": "gato\nrato\nrato\npato\n"
+    },
+    "explanation": "Sem `-n`, o `sed` imprime toda linha no fim do ciclo. O `p` imprime a linha escolhida mais uma vez, na hora em que roda, então `rato` sai duas vezes e as outras saem uma vez cada. Para ver só `rato`, use `sed -n '/rato/p'`. Para tirar `rato`, o comando é `d`."
+  }
+}

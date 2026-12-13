@@ -1,0 +1,11 @@
+{
+  "title": "Contar palavras",
+  "concept": "contar com m[k]++",
+  "kind": "write",
+  "summary": "Implemente `ContarPalavras`, que devolve quantas vezes cada palavra aparece no texto. As palavras são separadas por espaços (um ou vários) e contam igual em maiúsculas e minúsculas: `Go` e `go` são a mesma palavra, guardada em minúsculas.",
+  "hints": [
+    "`strings.Fields(texto)` separa o texto nas palavras, ignorando espaços repetidos.",
+    "Crie o mapa antes de escrever nele: `contagem := map[string]int{}`.",
+    "`contagem[strings.ToLower(p)]++` funciona até na primeira vez que a palavra aparece."
+  ]
+}

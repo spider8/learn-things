@@ -1,0 +1,10 @@
+{
+  "title": "A posição que ninguém usa",
+  "concept": "descartar a posição do range com _",
+  "kind": "fix",
+  "summary": "`Espacos` conta quantos espaços um texto tem, percorrendo o texto com `for range`. O laço recebe a posição e a runa, mas só usa a runa, e o arquivo não compila.\n\nFaça compilar mantendo o resultado.",
+  "hints": [
+    "O compilador diz `declared and not used: i`. A posição que o `range` devolve é uma variável como qualquer outra, e também precisa ser usada.",
+    "Troque o `i` por `_`: `for _, r := range s`. O identificador em branco recebe a posição e a descarta."
+  ]
+}

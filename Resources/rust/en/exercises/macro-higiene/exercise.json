@@ -1,0 +1,35 @@
+{
+  "title": "Does the macro touch my variable?",
+  "concept": "hygiene in macro_rules!",
+  "kind": "predict",
+  "summary": "The macro creates a local binding `x` holding `10`. What does `main` print?",
+  "hints": [
+    "Do bindings created inside `macro_rules!` share scope with the caller?"
+  ],
+  "file": "macro_hygiene",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`10 16`"
+      },
+      {
+        "id": "1",
+        "label": "`3 16`"
+      },
+      {
+        "id": "2",
+        "label": "`3 30`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "3 16\n"
+    },
+    "explanation": "`macro_rules!` is hygienic: the `x = 10` inside the macro is distinct from `x = 3` in `main`. The argument `$v` still refers to the caller's `x` (3), so `y = 3 * 2 + 10 = 16` and `x` remains `3`."
+  }
+}

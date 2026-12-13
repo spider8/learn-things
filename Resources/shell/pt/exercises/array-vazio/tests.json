@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Procura terra",
+    "args": [
+      "terra"
+    ],
+    "stdout": "1:Minha terra tem palmeiras,\n13:Minha terra tem palmeiras,\n16:Minha terra tem primores,\n20:Minha terra tem palmeiras,\n"
+  },
+  {
+    "name": "minha com -i",
+    "args": [
+      "minha",
+      "-i"
+    ],
+    "stdout": "1:Minha terra tem palmeiras,\n13:Minha terra tem palmeiras,\n16:Minha terra tem primores,\n20:Minha terra tem palmeiras,\n"
+  },
+  {
+    "name": "Procura Sabiá",
+    "args": [
+      "Sabiá"
+    ],
+    "stdout": "2:Onde canta o Sabiá;\n14:Onde canta o Sabiá.\n21:Onde canta o Sabiá.\n28:Onde canta o Sabiá.\n"
+  },
+  {
+    "name": "minha sem -i não acha nada",
+    "args": [
+      "minha"
+    ],
+    "stdout": "",
+    "status": 1
+  },
+  {
+    "name": "Sem argumentos, mostra o uso",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

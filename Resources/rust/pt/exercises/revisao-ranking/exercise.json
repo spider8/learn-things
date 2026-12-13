@@ -1,0 +1,10 @@
+{
+  "title": "Revisão · Pódio",
+  "concept": "lifetimes, tuplas e iteradores",
+  "kind": "write",
+  "summary": "Devolva o nome de quem tem a maior pontuação entre os que atingem o mínimo. Em empate, vence a primeira pessoa. Sem candidatos, devolva `None`.",
+  "hints": [
+    "Guarde o par completo até saber quem venceu.",
+    "Use `filter` e `reduce`. Troque o melhor apenas se a nova pontuação for estritamente maior."
+  ]
+}

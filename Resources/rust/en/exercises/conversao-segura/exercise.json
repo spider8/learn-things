@@ -1,0 +1,17 @@
+{
+  "title": "Widen without a cast",
+  "concept": "From and lossless conversion",
+  "kind": "refactor",
+  "summary": "Use `From` instead of a cast to add two `u16` distances in a `u32`.",
+  "hints": [
+    "Convert each term with a `From` implementation.",
+    "`u32::from` accepts a `u16`. Convert before adding."
+  ],
+  "file": "widen",
+  "forbidden": [
+    {
+      "word": "as",
+      "reason": "Convert each term with a `From` implementation."
+    }
+  ]
+}

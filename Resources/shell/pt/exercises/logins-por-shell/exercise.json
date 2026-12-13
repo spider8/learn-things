@@ -1,0 +1,14 @@
+{
+  "title": "Logins por shell",
+  "concept": "juntar valores por grupo num array e ordenar antes e depois",
+  "kind": "write",
+  "summary": "Escreva um script que recebe um arquivo no formato de `usuarios.txt` e imprime uma linha por shell, com os logins que usam aquele shell, em ordem alfabética e separados por vírgula. As linhas saem em ordem de shell:\n\n```text\n$ bash logins-por-shell.sh usuarios.txt\n/bin/bash: bruno,davi,fabio\n/bin/sh: root\n/bin/zsh: ana,carla,eva\n/usr/bin/false: backup,daemon,www\n```",
+  "hints": [
+    "O login é o campo 1 e o shell é o último, `$NF`, com `-F:`.",
+    "Se o arquivo entrar no `awk` já ordenado pelo login (`sort -t: -k1,1`), basta ir emendando cada login no fim da lista do seu shell, com uma vírgula quando a lista já tiver alguém.",
+    "`l[s] = (s in l) ? l[s] \",\" $1 : $1` emenda sem vírgula sobrando. No `END`, imprima cada shell e passe tudo por um `sort`."
+  ],
+  "data": [
+    "usuarios.txt"
+  ]
+}

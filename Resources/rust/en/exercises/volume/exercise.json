@@ -1,0 +1,11 @@
+{
+  "title": "Volume control",
+  "concept": "overflow: saturating_ and wrapping_",
+  "kind": "write",
+  "summary": "A speaker's volume is a `u8`, from 0 to 255. Implement:\n\n- `turn_up(volume, step)`: adds the step, but **stops at 255**.\n- `turn_down(volume, step)`: subtracts the step, but **stops at 0**.\n- `next_color(color)`: a color picker numbered from 0 to 255 that **wraps around**: after 255 comes 0.\n\nThe starting code uses `+` and `-`, which in debug mode stop the program with *attempt to add with overflow*. Run the tests to see.",
+  "hints": [
+    "Integers have methods for each behavior at the limit: `checked_`, `saturating_` and `wrapping_`.",
+    "Stopping at the limit is `saturating_add` and `saturating_sub`; wrapping around is `wrapping_add`."
+  ],
+  "file": "volume"
+}

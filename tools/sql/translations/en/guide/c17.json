@@ -1,0 +1,1279 @@
+{
+ "c17:title": {
+  "src": "cac06e3f56e6",
+  "en": "Partitioning and sharding"
+ },
+ "c17:lede": {
+  "src": "9f230dd33298",
+  "en": "Partitioning splits one table into several on the same server; sharding spreads the data across several servers. Both techniques trade simplicity for scale, and both hinge on a single decision that is hard to undo: the key. This chapter shows PostgreSQL’s declarative partitioning from the inside (routing, pruning, indexes, lifecycle) and the math you need to do before sharding."
+ },
+ "c17-1:title": {
+  "src": "fceece163fe5",
+  "en": "Declarative partitioning: one table, many tables"
+ },
+ "c17-1/0:html": {
+  "src": "ae72bf04b665",
+  "en": "<p>A partitioned table is a logical table with no data of its own. The data lives in the <em>partitions</em>, which are ordinary tables, each responsible for a slice of the <em>partition key</em>’s domain. PostgreSQL does three things for you: it routes each inserted row to the right partition, discards irrelevant partitions when planning a query (<em>partition pruning</em>), and propagates indexes and constraints from the parent to the children.</p>"
+ },
+ "c17-1/1:label": {
+  "src": "540d42a958a8",
+  "en": "Table partitioned by month"
+ },
+ "c17-1/1:caption": {
+  "src": "4de5514d20fa",
+  "en": "The parent is just a shell with routing rules. Each partition is a real table, with its own heap, indexes, statistics, and autovacuum."
+ },
+ "c17-1/1:svg/0": {
+  "src": "590d77f63823",
+  "en": "eventos (relkind = 'p')"
+ },
+ "c17-1/1:svg/1": {
+  "src": "242aa2dd9665",
+  "en": "PARTITION BY RANGE (criado_em), no data"
+ },
+ "c17-1/1:svg/2": {
+  "src": "9685f1be5475",
+  "en": "eventos_2025_01"
+ },
+ "c17-1/1:svg/3": {
+  "src": "59a85fa4fd1a",
+  "en": "eventos_2025_02"
+ },
+ "c17-1/1:svg/4": {
+  "src": "696ce9a620d8",
+  "en": "eventos_2025_12"
+ },
+ "c17-1/1:svg/5": {
+  "src": "82dea4cc1f17",
+  "en": "error 23514"
+ },
+ "c17-1/1:svg/6": {
+  "src": "007333032fd9",
+  "en": "INSERT: the router compares criado_em with each partition’s bounds"
+ },
+ "c17-1/1:svg/7": {
+  "src": "7789dd7aced7",
+  "en": "lower bound included, upper excluded; with no DEFAULT partition, a row with nowhere to go is an error"
+ },
+ "c17-1/2:html": {
+  "src": "3a1483b14c99",
+  "en": "<p>This chapter’s setup created <code>eventos</code>, partitioned by month with 12 partitions for 2025, like this:</p>"
+ },
+ "c17-1/3:lang": {
+  "src": "9a9173ebf710",
+  "en": "sql (from the setup)"
+ },
+ "c17-1/3:caption": {
+  "src": "b712172fdd99",
+  "en": "SQL (from the setup)"
+ },
+ "c17-1/3:text": {
+  "src": "35e707040a76",
+  "en": "CREATE TABLE eventos (\n  id bigint NOT NULL, criado_em timestamptz NOT NULL,\n  cliente_id int NOT NULL, tipo text NOT NULL, valor numeric(10,2) NOT NULL\n) PARTITION BY RANGE (criado_em);\n\nCREATE TABLE eventos_2025_01 PARTITION OF eventos\n  FOR VALUES FROM ('2025-01-01 00:00:00-03') TO ('2025-02-01 00:00:00-03');\n-- ... one per month, generated in a DO block with format()"
+ },
+ "c17-1/4:html": {
+  "src": "0f10a62055ba",
+  "en": "<p><code>RANGE</code> bounds are <strong>inclusive at the bottom and exclusive at the top</strong>, so consecutive months fit together with no gap and no overlap (overlap is an error at creation time). Each row knows where it came from through the <code>tableoid</code> system column:</p>"
+ },
+ "c17-1/5:title": {
+  "src": "1226327f60e7",
+  "en": "Where each row lives"
+ },
+ "c17-1/6:html": {
+  "src": "b6c006bd4604",
+  "en": "<p>The catalog treats parent and children as different relations. The parent has <code>relkind = 'p'</code> (partitioned) and no data; each partition has <code>relkind = 'r'</code>, <code>relispartition = true</code>, and a <code>relpartbound</code> with its bounds:</p>"
+ },
+ "c17-1/7:title": {
+  "src": "6c37c1285699",
+  "en": "Parent and partitions in pg_class"
+ },
+ "c17-1/8:title": {
+  "src": "1f67a0d99832",
+  "en": "The partition tree"
+ },
+ "c17-1/9:html": {
+  "src": "5ff4b95bd15c",
+  "en": "<p><code>pg_partition_tree</code> walks the hierarchy (useful with subpartitions, which we’ll see later). The parent-child relationship is also in <code>pg_inherits</code>, the same table used by PostgreSQL’s old inheritance. Declarative partitioning (PostgreSQL 10+) replaced the inheritance scheme with routing triggers and <code>CHECK</code> constraints; there is no reason to use the old one today.</p>"
+ },
+ "c17-1/10:text": {
+  "src": "84101cb8f0cc",
+  "en": "What partitioning buys you, and what it doesn’t"
+ },
+ "c17-1/11:html": {
+  "src": "c1ec54270a7f",
+  "en": "<ul>\n  <li><strong>Cheap removal of old data</strong>: <code>DROP</code> or <code>DETACH</code> of a whole partition, instead of a <code>DELETE</code> of millions of rows. This is by far the best reason.</li>\n  <li><strong>Pruning</strong>: queries that filter on the key read only the relevant partitions. It helps when the query would seq scan a large chunk of the table; when it already uses a selective index, the gain is small (a B-tree one level shallower).</li>\n  <li><strong>Per-piece maintenance</strong>: <code>VACUUM</code>, <code>REINDEX</code>, and <code>ANALYZE</code> per partition; old partitions, which don’t change, stay frozen and autovacuum ignores them.</li>\n  <li><strong>Locality</strong>: hot data (the current month) concentrated in small partitions, with indexes that fit in memory.</li>\n</ul>"
+ },
+ "c17-1/12:html": {
+  "src": "7a85fd3f10bb",
+  "en": "<p>What it does <strong>not</strong> buy you: queries that don’t filter on the key stay the same or get worse (the plan has one branch per partition), global uniqueness only if the partition key is part of it, and planning gets more expensive as the number of partitions grows. Partitioning a 5 GB table “just in case” is usually just complexity.</p>"
+ },
+ "c17-1/13:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c17-1/13:title": {
+  "src": "cacdddca3696",
+  "en": "Create a table partitioned by month"
+ },
+ "c17-1/13:task": {
+  "src": "9c8abf130ee8",
+  "en": "<p>Create the <code>acessos</code> table with the columns <code>dia date NOT NULL</code> and <code>usuario_id int NOT NULL</code>, partitioned by <code>RANGE (dia)</code>, with two partitions: <code>acessos_2026_01</code> (January 2026) and <code>acessos_2026_02</code> (February 2026).</p>"
+ },
+ "c17-1/13/x0:html": {
+  "src": "5497c437effb",
+  "en": "<p>January’s upper bound is <code>'2026-02-01'</code>, not <code>'2026-01-31'</code>: since it is exclusive, writing 31 would leave the 31st without a partition. With <code>date</code> that is obvious; with <code>timestamptz</code> the same reasoning keeps you from losing everything after 00:00 on the last day. Also notice that the bounds of a <code>timestamptz</code> column are converted in the session’s time zone at <code>CREATE</code> time: the setup used <code>make_timestamptz(…, 'America/Sao_Paulo')</code> so that the “month” is the Brasília month regardless of the <code>TimeZone</code> of whoever ran it.</p>",
+  "allow": "portuguese"
+ },
+ "c17-1/14:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c17-1/14:title": {
+  "src": "ce95f90ddd8b",
+  "en": "Rows per partition"
+ },
+ "c17-1/14:task": {
+  "src": "32636e1a8e4b",
+  "en": "<p>Show, for each partition of <code>contas</code>, the partition’s name (column <code>particao</code>, as text) and the sum of the balances (<code>saldo_total</code>).</p>"
+ },
+ "c17-1/14:hints/0": {
+  "src": "7ce30afd01cc",
+  "en": "Group by <code>tableoid</code> and convert with <code>tableoid::regclass::text</code>."
+ },
+ "c17-1/14/x0:html": {
+  "src": "eb3c08cb4037",
+  "en": "<p><code>tableoid</code> is a system column present in every table; in a query on the parent, it reveals each row’s partition of origin. It is the simplest tool for checking routing and distribution. Another way is to query each partition directly (<code>SELECT sum(saldo) FROM contas_sul</code>): partitions are ordinary tables and can be read, written, and indexed individually.</p>"
+ },
+ "c17-2:title": {
+  "src": "07f6c75b6680",
+  "en": "LIST, HASH, DEFAULT, and INSERT routing"
+ },
+ "c17-2/0:text": {
+  "src": "32112cad1c60",
+  "en": "LIST: discrete values"
+ },
+ "c17-2/1:html": {
+  "src": "4f4fde4fbc92",
+  "en": "<p><code>LIST</code> maps each partition to an explicit set of values. It suits dimensions with few, stable values: region, country, a large tenant, document type. A partition can take several values (<code>contas_outras</code> takes norte and centro-oeste).</p>"
+ },
+ "c17-2/2:title": {
+  "src": "879a1d2ba1ce",
+  "en": "Routing made visible with RETURNING"
+ },
+ "c17-2/3:html": {
+  "src": "62a89686e6da",
+  "en": "<p>A row whose value matches no partition is rejected with <code>23514</code> (<code>check_violation</code>), the same SQLSTATE as a <code>CHECK</code> constraint, because that is what a partition bound is under the hood:</p>"
+ },
+ "c17-2/4:title": {
+  "src": "b5c5ba30d90c",
+  "en": "No partition for the row"
+ },
+ "c17-2/5:html": {
+  "src": "90f63fd0ed5f",
+  "en": "<p>An <code>UPDATE</code> that changes the partition key <em>moves</em> the row (since PostgreSQL 11): underneath, it is a <code>DELETE</code> in the old partition and an <code>INSERT</code> in the new one. That has consequences: the partitions’ <code>DELETE</code>/<code>INSERT</code> triggers fire, and a concurrent transaction trying to update the same row gets a serialization error instead of following the new version.</p>"
+ },
+ "c17-2/6:title": {
+  "src": "296a524f257d",
+  "en": "An UPDATE that moves the row to another partition"
+ },
+ "c17-2/7:text": {
+  "src": "c9f8dbea0b12",
+  "en": "HASH: spreading without meaning"
+ },
+ "c17-2/8:html": {
+  "src": "7249dc0eb086",
+  "en": "<p><code>HASH</code> distributes rows by <code>hash(chave) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>"
+ },
+ "c17-2/9:title": {
+  "src": "6526fa069fea",
+  "en": "Distribution across the HASH partitions"
+ },
+ "c17-2/10:html": {
+  "src": "d51020dac47a",
+  "en": "<p>The hash function used is the type’s own (the same one hash indexes use) with a fixed seed, combined per column. To know in advance where a value lands, there is the internal function <code>satisfies_hash_partition</code>, which is exactly what the partition’s implicit <code>CHECK</code> evaluates:</p>"
+ },
+ "c17-2/11:title": {
+  "src": "eb94999147fc",
+  "en": "Which partition is customer 42 in?"
+ },
+ "c17-2/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c17-2/12:title": {
+  "src": "95c814c1b556",
+  "en": "You can’t change the MODULUS later"
+ },
+ "c17-2/12/0:html": {
+  "src": "4618efd7ff53",
+  "en": "<p>Going from 4 to 8 HASH partitions requires recreating the table or doing surgery: <code>DETACH</code> a <code>MODULUS 4</code> partition, create two <code>MODULUS 8</code> partitions in its place (remainders <code>r</code> and <code>r + 4</code>), and reinsert the data. The moduli of a single table must be divisors of one another. Pick a number of partitions with headroom from the start (8, 16, 32) if the table is going to grow.</p>"
+ },
+ "c17-2/13:text": {
+  "src": "4768e9349593",
+  "en": "DEFAULT: the safety net that charges a toll"
+ },
+ "c17-2/14:html": {
+  "src": "6b8298146238",
+  "en": "<p>A <code>DEFAULT</code> partition takes everything that doesn’t fit in the others. It avoids the <code>23514</code> error on an <code>INSERT</code> with an unexpected date, but it creates a problem: when creating a new partition, PostgreSQL has to verify that no row in the <code>DEFAULT</code> belongs to it, scanning the whole <code>DEFAULT</code> under a lock. And if some row does belong, the creation fails.</p>"
+ },
+ "c17-2/15:title": {
+  "src": "59929f2ec0bf",
+  "en": "DEFAULT accepts the row, and then blocks the new partition"
+ },
+ "c17-2/15:sql": {
+  "src": "c8c02fabf8fc",
+  "en": "CREATE TABLE eventos_default PARTITION OF eventos DEFAULT;\nINSERT INTO eventos VALUES (1, '2026-01-05 10:00:00-03', 1, 'view', 1);\nSELECT tableoid::regclass, id, criado_em FROM eventos WHERE criado_em >= '2026-01-01';\n-- now creating the January 2026 partition fails: the row above is in the DEFAULT\nCREATE TABLE eventos_2026_01 PARTITION OF eventos\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');"
+ },
+ "c17-2/16:html": {
+  "src": "0c7c30283b9f",
+  "en": "<p>The way out is to move the rows by hand (<code>DETACH</code> the <code>DEFAULT</code>, create the partition, reinsert), which on a large production table is a delicate operation. Recommended practice: create future partitions ahead of time (a job, or the <code>pg_partman</code> extension), monitor the <code>DEFAULT</code>, and treat any row in it as an alert. Many teams prefer not to have a <code>DEFAULT</code> and let the <code>INSERT</code> fail loudly.</p>"
+ },
+ "c17-2/17:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c17-2/17:title": {
+  "src": "2dada4043f71",
+  "en": "A row with nowhere to go"
+ },
+ "c17-2/17:task": {
+  "src": "b1531c200e83",
+  "en": "<p>Trigger the routing error: insert into <code>eventos</code> a row with <code>criado_em</code> in 2024, for which there is no partition.</p>"
+ },
+ "c17-2/17:hints/0": {
+  "src": "0d02b7fa260a",
+  "en": "All the columns are <code>NOT NULL</code>: <code>INSERT INTO eventos VALUES (id, criado_em, cliente_id, tipo, valor)</code>."
+ },
+ "c17-2/17/x0:html": {
+  "src": "11379edf4e68",
+  "en": "<p>The message is <code>no partition of relation \"eventos\" found for row</code>, with the key in the <code>DETAIL</code>. Notice the boundary: <code>'2024-12-31 23:59:59-03'</code> falls outside, but <code>'2025-01-01 00:00:00-03'</code> goes into <code>eventos_2025_01</code>. And <code>'2024-12-31 23:59:59-05'</code>? That is 01:59:59 on January 1 in Brasília: it goes in. <code>timestamptz</code> bounds compare instants, not text.</p>",
+  "allow": "portuguese"
+ },
+ "c17-2/18:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c17-2/18:title": {
+  "src": "d76b473dea69",
+  "en": "A partition for the rest of Brazil"
+ },
+ "c17-2/18:task": {
+  "src": "d23a01b6401f",
+  "en": "<p>Today <code>contas</code> rejects regions it doesn’t expect. Create a <code>DEFAULT</code> partition named <code>contas_default</code> and insert the account <code>(200001, 'exterior', 'XX', 0)</code>.</p>"
+ },
+ "c17-2/18/x0:html": {
+  "src": "16709e04b941",
+  "en": "<p>A <code>DEFAULT</code> partition’s bound shows up as <code>DEFAULT</code> in <code>pg_get_expr(relpartbound, …)</code>. Internally, PostgreSQL derives the <code>DEFAULT</code>’s constraint as the negation of the union of the other partitions, and that constraint has to be revalidated (with a scan) whenever a new partition is created or attached. With a large <code>DEFAULT</code>, creating a partition becomes an expensive operation that holds a lock.</p>"
+ },
+ "c17-2/19:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c17-2/19:title": {
+  "src": "e016bfb06e54",
+  "en": "Where each customer goes"
+ },
+ "c17-2/19:task": {
+  "src": "2799abed4935",
+  "en": "<p>For customers with <code>cliente_id</code> 1 to 10, show which partition of <code>pedidos_h</code> each one is in. Columns: <code>cliente_id</code> and <code>particao</code> (name as text). One row per customer.</p>"
+ },
+ "c17-2/19:hints/0": {
+  "src": "f7a3e9dd0e33",
+  "en": "Select from <code>pedidos_h</code> with <code>DISTINCT</code> on <code>cliente_id</code> and <code>tableoid</code>."
+ },
+ "c17-2/19/x0:html": {
+  "src": "394222a15fde",
+  "en": "<p>Customers 1 to 10 land in partitions with no visible pattern: that is the hash doing its job. That is why <code>WHERE cliente_id BETWEEN 1 AND 10</code> can’t prune any HASH partition (the plan reads all four), while <code>WHERE cliente_id IN (1, 2)</code> reads only the ones that contain those values. Run <code>EXPLAIN</code> on both forms and compare.</p>"
+ },
+ "c17-3:title": {
+  "src": "e7d32953e607",
+  "en": "Partition pruning: at planning time and at execution"
+ },
+ "c17-3/0:html": {
+  "src": "241650eab443",
+  "en": "<p>Pruning is the planner (or the executor) proving, from the <code>WHERE</code>, that a partition can’t contain rows of the result and removing it from the plan. The rules are the same as for sargability: the partition key alone on one side, compared with something PostgreSQL can evaluate.</p>"
+ },
+ "c17-3/1:title": {
+  "src": "3549e1f69696",
+  "en": "Pruning at planning time"
+ },
+ "c17-3/2:html": {
+  "src": "a4f488d9fe6b",
+  "en": "<p>A single partition in the plan, and not even an <code>Append</code> node: the planner saw that only <code>eventos_2025_03</code> matters and built the plan as if the query were on it. Now the same question, written with a function on the key:</p>"
+ },
+ "c17-3/3:title": {
+  "src": "94940e403515",
+  "en": "A function on the key: no pruning"
+ },
+ "c17-3/4:html": {
+  "src": "a9dd9286912e",
+  "en": "<p>All 12 partitions show up under an <code>Append</code>, each with the same <code>Filter</code>. The planner doesn’t know how to invert <code>date_trunc</code> to work out which ranges the expression holds for. Everything the optimization chapter said about functions on the column applies doubly here.</p>"
+ },
+ "c17-3/5:text": {
+  "src": "ee64bf15a3fe",
+  "en": "Pruning at executor startup: “Subplans Removed”"
+ },
+ "c17-3/6:html": {
+  "src": "6d8f92547711",
+  "en": "<p>When the value is only known at execution time, like the parameter of a prepared statement with a generic plan, the planner can’t prune. The generic plan includes every partition, and the executor prunes at startup, when the parameters already have values. <code>EXPLAIN</code> shows the result as <code>Subplans Removed</code>:</p>"
+ },
+ "c17-3/7:title": {
+  "src": "cf09a467dcb6",
+  "en": "Generic plan: pruning at execution startup"
+ },
+ "c17-3/7:sql": {
+  "src": "7f3054a5b54e",
+  "en": "DEALLOCATE ALL;   -- PREPARE is not undone by ROLLBACK\nSET LOCAL plan_cache_mode = force_generic_plan;\nPREPARE eventos_do_mes(timestamptz) AS\n  SELECT count(*) FROM eventos\n  WHERE criado_em >= $1 AND criado_em < $1 + interval '1 month';\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) EXECUTE eventos_do_mes('2025-03-01');"
+ },
+ "c17-3/8:html": {
+  "src": "d86c27ed7659",
+  "en": "<p>By default, PostgreSQL uses custom plans for the first five executions of a prepared statement and may then switch to the generic one if it isn’t much more expensive. With partitioned tables, pruning at startup is what keeps the generic plan cheap to execute, but the initial planning of the generic plan still considers every partition.</p>"
+ },
+ "c17-3/9:text": {
+  "src": "93503b906324",
+  "en": "Pruning during execution: “never executed”"
+ },
+ "c17-3/10:html": {
+  "src": "96a4308c889d",
+  "en": "<p>Some values only appear in the middle of execution: the result of a subquery (<code>InitPlan</code>) or the outer row’s value in a <code>Nested Loop</code>. In those cases the executor initializes every branch but skips the ones that don’t apply, and <code>EXPLAIN ANALYZE</code> marks them as <code>(never executed)</code>:</p>"
+ },
+ "c17-3/11:title": {
+  "src": "88bac98c04b9",
+  "en": "Value coming from a subquery"
+ },
+ "c17-3/12:title": {
+  "src": "037a54b1def3",
+  "en": "Value coming from the outer row of a Nested Loop"
+ },
+ "c17-3/13:html": {
+  "src": "e495c24e7d10",
+  "en": "<p>In the second plan, the inner <code>Append</code> runs twice (once per row of the <code>VALUES</code>) and, each time, only the matching month’s partition is visited: the other ten show up as <code>never executed</code>. That is what makes a join between a small table and a large partitioned one viable with a <code>Nested Loop</code>.</p>"
+ },
+ "c17-3/14:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c17-3/14:title": {
+  "src": "08c95322fa82",
+  "en": "enable_partition_pruning"
+ },
+ "c17-3/14/0:html": {
+  "src": "9a88160cddae",
+  "en": "<p>The <code>enable_partition_pruning</code> parameter (default <code>on</code>) turns all three forms of pruning on and off. Turning it off is useful for measuring the gain and for diagnosis. The old <code>constraint_exclusion</code> still exists, but it only applies to traditional inheritance and to <code>UNION ALL</code> with <code>CHECK</code> constraints; for declarative partitioning, it is irrelevant.</p>"
+ },
+ "c17-3/15:title": {
+  "src": "86f1b801153e",
+  "en": "Without pruning, every partition comes back"
+ },
+ "c17-3/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c17-3/16:question": {
+  "src": "fe3e600e9bfa",
+  "en": "A query on <code>eventos</code> (RANGE on <code>criado_em</code>) uses <code>WHERE criado_em &gt;= now() - interval '7 days'</code>. What happens with pruning?"
+ },
+ "c17-3/16:why": {
+  "src": "bb97b8db91b8",
+  "en": "<p>The planner only uses immutable expressions for planning-time pruning. A <code>STABLE</code> function like <code>now()</code> has a fixed value during the statement, but a plan can be reused in another transaction, so the planner can’t “freeze” the value. The executor does the pruning, at startup. That is different from a <code>VOLATILE</code> function (like <code>clock_timestamp()</code>), which allows no pruning at all. Indexes have nothing to do with pruning.</p>"
+ },
+ "c17-3/16:options/0": {
+  "src": "97f5007489d3",
+  "en": "No pruning: <code>now()</code> is not a constant."
+ },
+ "c17-3/16:options/1": {
+  "src": "954ff52e6d90",
+  "en": "Pruning at planning time, because <code>now()</code> is computed once per transaction."
+ },
+ "c17-3/16:options/2": {
+  "src": "559d516dafe0",
+  "en": "Pruning at executor startup: <code>now()</code> is <code>STABLE</code>, so the value is evaluated when execution starts and the partitions outside the range show up in <code>Subplans Removed</code>."
+ },
+ "c17-3/16:options/3": {
+  "src": "fd39662d321b",
+  "en": "There will only be pruning if there is an index on <code>criado_em</code> in each partition."
+ },
+ "c17-3/17:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c17-3/17:title": {
+  "src": "4387bade8ac5",
+  "en": "Rewrite it to prune"
+ },
+ "c17-3/17:task": {
+  "src": "b8f3f85b053e",
+  "en": "<p>Rewrite the query below so the plan reads only the August partition, returning the same result (columns <code>tipo</code> and <code>eventos</code>). Check with <code>EXPLAIN</code>.</p>\n    <p><code>SELECT tipo, count(*) AS eventos FROM eventos WHERE extract(month FROM criado_em) = 8 GROUP BY tipo;</code></p>"
+ },
+ "c17-3/17:hints/0": {
+  "src": "a4c2d951b196",
+  "en": "All the events are from 2025, so “month 8” is the range from August 1 to September 1, 2025."
+ },
+ "c17-3/17/x0:html": {
+  "src": "b0eba5453b08",
+  "en": "<p>The rewrite is only equivalent because the data is from a single year: <code>extract(month …) = 8</code> would catch August of any year. When rewriting filters in production, check the equivalence against the real data and the data that may come. The time zone matters too: <code>extract</code> and the literals use the session’s <code>TimeZone</code>, and the partition bounds were defined in Brasília time. With the session in UTC, an event at 22:00 on July 31 in Brasília is 01:00 on August 1 in UTC.</p>",
+  "allow": "portuguese"
+ },
+ "c17-3/18:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c17-3/18:title": {
+  "src": "15791f3f052b",
+  "en": "One month, one index"
+ },
+ "c17-3/18:task": {
+  "src": "e4073e55639b",
+  "en": "<p>The query below is already pruned to June, but it does a <code>Seq Scan</code> on the partition. Create an index <strong>on the partitioned table</strong> (not on the partition) so that the plan uses an index scan on <code>eventos_2025_06</code>.</p>\n    <p><code>SELECT id, valor FROM eventos WHERE cliente_id = 42 AND criado_em &gt;= '2025-06-01' AND criado_em &lt; '2025-07-01';</code></p>"
+ },
+ "c17-3/18:hints/0": {
+  "src": "44e0bc01033b",
+  "en": "An index created on the parent is created automatically on each partition."
+ },
+ "c17-3/18:hints/1": {
+  "src": "e102ea6a609d",
+  "en": "<code>CREATE INDEX … ON eventos (cliente_id);</code> or a composite <code>(cliente_id, criado_em)</code>."
+ },
+ "c17-3/18/x0:html": {
+  "src": "c0c04f06d7e2",
+  "en": "<p>Pruning and the index do different jobs: pruning picks the partition (June), the index finds the customer’s rows inside it. With the composite index <code>(cliente_id, criado_em)</code>, the date condition also becomes an <code>Index Cond</code>; inside a monthly partition it is nearly redundant, but the same index serves queries that span several months.</p>"
+ },
+ "c17-4:title": {
+  "src": "4efddb398f73",
+  "en": "Indexes and constraints on partitioned tables"
+ },
+ "c17-4/0:text": {
+  "src": "2900d3f8ec96",
+  "en": "An index on the parent propagates"
+ },
+ "c17-4/1:html": {
+  "src": "85b9b77aa2b4",
+  "en": "<p>A <code>CREATE INDEX</code> on the partitioned table creates a “partitioned” index on the parent (which has no data, just like the table itself) and a real index on each partition, linked through <code>pg_inherits</code>. Partitions created later get the index automatically.</p>"
+ },
+ "c17-4/2:title": {
+  "src": "1293dd2ebb36",
+  "en": "One CREATE INDEX, thirteen indexes"
+ },
+ "c17-4/3:html": {
+  "src": "a13de0ec3649",
+  "en": "<p>The parent’s index has <code>relkind = 'I'</code> (partitioned index); the partitions’ have <code>'i'</code>. On a large production table, creating the index on the parent blocks writes on every partition until it finishes. <code>CREATE INDEX CONCURRENTLY</code> doesn’t work directly on the partitioned table; the way to do it is to create the index on the parent only, invalid, and then each partition’s concurrently, attaching them one by one:</p>"
+ },
+ "c17-4/4:lang": {
+  "src": "37d12ea54250",
+  "en": "sql (production index, without blocking writes)"
+ },
+ "c17-4/4:caption": {
+  "src": "73aeb97ecb23",
+  "en": "SQL (production index, without blocking writes)"
+ },
+ "c17-4/4:text": {
+  "src": "f62ad889f0b1",
+  "en": "-- 1. Index on the parent only (invalid until every partition has its own)\nCREATE INDEX eventos_cliente_idx ON ONLY eventos (cliente_id);\n\n-- 2. For each partition: create concurrently and attach\nCREATE INDEX CONCURRENTLY eventos_2025_01_cliente_idx ON eventos_2025_01 (cliente_id);\nALTER INDEX eventos_cliente_idx ATTACH PARTITION eventos_2025_01_cliente_idx;\n-- ... repeat for each partition; when the last one is attached, the parent's index becomes valid"
+ },
+ "c17-4/5:text": {
+  "src": "7abe9675824e",
+  "en": "PK and UNIQUE must contain the partition key"
+ },
+ "c17-4/6:html": {
+  "src": "1d42cc4deca5",
+  "en": "<p>Each partition has its own B-tree index. There is no global index spanning partitions. That is why PostgreSQL only accepts a uniqueness constraint if the partition key is part of it: that way, two rows equal on the constraint would necessarily land in the same partition, and the local index is enough to guarantee uniqueness.</p>"
+ },
+ "c17-4/7:title": {
+  "src": "f2e008b39aec",
+  "en": "PRIMARY KEY without the partition key"
+ },
+ "c17-4/8:title": {
+  "src": "a05527e2dfe9",
+  "en": "PRIMARY KEY with the partition key"
+ },
+ "c17-4/9:html": {
+  "src": "40f1788873a8",
+  "en": "<p>The consequence is subtle and important: with <code>PRIMARY KEY (id, criado_em)</code>, the database accepts two events with the same <code>id</code> and different dates. In practice, if <code>id</code> comes from a sequence or <code>identity</code>, it doesn’t repeat, but the database doesn’t guarantee it. If uniqueness of <code>id</code> alone is a business rule, the options are: trust the sequence (and don’t accept an <code>id</code> from outside), keep an auxiliary non-partitioned table with just the unique ids, or choose another partition key.</p>"
+ },
+ "c17-4/10:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c17-4/10:title": {
+  "src": "59ede0e2e22f",
+  "en": "Foreign keys"
+ },
+ "c17-4/10/0:html": {
+  "src": "7eb523e89157",
+  "en": "<p>A partitioned table can have FKs to other tables, and since PostgreSQL 12 it can also <em>be referenced</em> by FKs. Since the FK needs a unique constraint on the target, anything referencing <code>eventos</code> would have to carry <code>(id, criado_em)</code>. That is one more reason partitioned event and log tables are rarely FK targets.</p>"
+ },
+ "c17-4/11:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c17-4/11:title": {
+  "src": "ab5d0c7b243d",
+  "en": "Impossible uniqueness"
+ },
+ "c17-4/11:task": {
+  "src": "20b539b7e106",
+  "en": "<p>Try to create a <code>UNIQUE</code> constraint on <code>pedidos_h</code> on the <code>id</code> column alone and observe the error.</p>"
+ },
+ "c17-4/11/x0:html": {
+  "src": "461ef057e6da",
+  "en": "<p><code>0A000</code> is <code>feature_not_supported</code>: the message says the constraint must include all the partitioning columns. In <code>pedidos_h</code> the key is <code>cliente_id</code>, so <code>UNIQUE (id, cliente_id)</code> is accepted. With HASH partitions by customer, that means “an order is unique within the customer,” which is often what the multi-tenant model actually wants.</p>"
+ },
+ "c17-4/12:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c17-4/12:title": {
+  "src": "e493919a7847",
+  "en": "A PK that partitioning accepts"
+ },
+ "c17-4/12:task": {
+  "src": "f6620154833c",
+  "en": "<p>Create a primary key on <code>pedidos_h</code> that PostgreSQL accepts, using the order’s <code>id</code> and whatever else is needed.</p>"
+ },
+ "c17-4/12:hints/0": {
+  "src": "4edc2c5e501c",
+  "en": "The PK must contain <code>cliente_id</code>, the partition key."
+ },
+ "c17-4/12/x0:html": {
+  "src": "5889d56729ed",
+  "en": "<p>The PK on the parent creates a PK on each of the four partitions, each with its own local unique index. Column order matters for the index: <code>(id, cliente_id)</code> serves lookups by <code>id</code>; <code>(cliente_id, id)</code> serves lookups by customer, which within a HASH partition by customer tend to be the most common. Choose by the query, not by looks.</p>"
+ },
+ "c17-5:title": {
+  "src": "169e2ce1a49f",
+  "en": "Lifecycle: ATTACH, DETACH, retention, and subpartitions"
+ },
+ "c17-5/0:text": {
+  "src": "ed3807340000",
+  "en": "ATTACH PARTITION: load outside, attach afterward"
+ },
+ "c17-5/1:html": {
+  "src": "848f3329b8bf",
+  "en": "<p>A common pattern for large loads: load the data into an ordinary table, without affecting the partitioned table, and attach it as a partition. <code>ATTACH</code> has to validate that every row fits within the bounds; if the table already has an equivalent <code>CHECK</code> constraint, the scan is skipped.</p>"
+ },
+ "c17-5/2:title": {
+  "src": "2a75dbd630aa",
+  "en": "Separate load and ATTACH without a scan"
+ },
+ "c17-5/2:sql": {
+  "src": "48c653768120",
+  "en": "CREATE TABLE eventos_2026_01 (LIKE eventos INCLUDING DEFAULTS INCLUDING CONSTRAINTS);\nINSERT INTO eventos_2026_01\nSELECT 200000 + g, timestamptz '2026-01-01 00:00:00-03' + g * interval '5 minutes', 1 + g % 5000, 'view', 1\nFROM generate_series(1, 5000) g;\n\n-- the CHECK proves the bounds; ATTACH reuses it and doesn't scan the table\nALTER TABLE eventos_2026_01 ADD CONSTRAINT eventos_2026_01_limites\n  CHECK (criado_em >= '2026-01-01 00:00:00-03' AND criado_em < '2026-02-01 00:00:00-03');\n\nALTER TABLE eventos ATTACH PARTITION eventos_2026_01\n  FOR VALUES FROM ('2026-01-01 00:00:00-03') TO ('2026-02-01 00:00:00-03');\n\nSELECT tableoid::regclass, count(*) FROM eventos WHERE criado_em >= '2025-12-01' GROUP BY 1 ORDER BY 1;"
+ },
+ "c17-5/3:html": {
+  "src": "8e72f5ee331c",
+  "en": "<p><code>ATTACH</code> takes a <code>SHARE UPDATE EXCLUSIVE</code> lock on the parent (which allows reads and writes on the other partitions) and <code>ACCESS EXCLUSIVE</code> on the table being attached. After attaching, the auxiliary <code>CHECK</code> is redundant and can be dropped. If any row is outside the bounds, the <code>ATTACH</code> fails:</p>"
+ },
+ "c17-5/4:title": {
+  "src": "7cd49eaeccc0",
+  "en": "ATTACH of a table with a row outside the bounds"
+ },
+ "c17-5/5:text": {
+  "src": "a0ef2797cf19",
+  "en": "DETACH and retention: DROP versus DELETE"
+ },
+ "c17-5/6:html": {
+  "src": "ea695d6c9d73",
+  "en": "<p>Deleting the oldest month is where partitioning pays for itself. Compare the two approaches, measuring WAL generated and time. For a fair baseline, the example creates a non-partitioned copy:</p>"
+ },
+ "c17-5/7:title": {
+  "src": "b0fa329fc1dc",
+  "en": "Retention: DELETE on an ordinary table versus DROP of a partition"
+ },
+ "c17-5/8:html": {
+  "src": "564c8490f596",
+  "en": "<p>The <code>DELETE</code> writes WAL proportional to the number of rows (each deleted tuple generates a record, and the WAL goes to the replicas and to the backup), leaves dead tuples that <code>VACUUM</code> will have to clean up, and doesn’t return space to the operating system. The <code>DROP</code> writes a few catalog records and deletes the file. The difference grows linearly: with a 500-million-row month, one takes hours and the other, milliseconds.</p>"
+ },
+ "c17-5/9:html": {
+  "src": "f5a836092e43",
+  "en": "<p><code>DETACH</code> without <code>DROP</code> keeps the data as an ordinary table: useful for archiving (export with <code>COPY</code>, move to a cheap tablespace, or keep it queryable on the side).</p>"
+ },
+ "c17-5/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c17-5/10:title": {
+  "src": "a5f868b385e9",
+  "en": "DETACH CONCURRENTLY"
+ },
+ "c17-5/10/0:html": {
+  "src": "22c6164f8cde",
+  "en": "<p>A plain <code>DETACH PARTITION</code> takes <code>ACCESS EXCLUSIVE</code> on the parent: it waits for all running queries on the table to finish and blocks new ones meanwhile. In production, use <code>DETACH PARTITION … CONCURRENTLY</code> (PostgreSQL 14+), which works in two transactions and only takes <code>SHARE UPDATE EXCLUSIVE</code>. It doesn’t run inside a transaction block (the server refuses with <code>25001</code>), doesn’t work if there is a <code>DEFAULT</code> partition, and, if interrupted, leaves the partition in a “detach pending” state, which is completed with <code>ALTER TABLE … DETACH PARTITION … FINALIZE</code>.</p>"
+ },
+ "c17-5/11:lang": {
+  "src": "df1f10a729c7",
+  "en": "sql (production)"
+ },
+ "c17-5/11:caption": {
+  "src": "1a25ec22ea6a",
+  "en": "SQL (production)"
+ },
+ "c17-5/11:text": {
+  "src": "6cb0c7ed8515",
+  "en": "ALTER TABLE eventos DETACH PARTITION eventos_2025_01 CONCURRENTLY;\n-- if the session drops midway:\nALTER TABLE eventos DETACH PARTITION eventos_2025_01 FINALIZE;\nDROP TABLE eventos_2025_01;"
+ },
+ "c17-5/12:text": {
+  "src": "bd35b3c66b79",
+  "en": "Subpartitioning"
+ },
+ "c17-5/13:html": {
+  "src": "d03464267850",
+  "en": "<p>A partition can itself be partitioned, by another key. A typical example: by month and, within the month, by hash of the tenant, to keep each piece a manageable size. Each level is a <code>PARTITION BY</code> when creating the partition:</p>"
+ },
+ "c17-5/14:title": {
+  "src": "e9333f4ae66f",
+  "en": "Logs by quarter and, within it, by level"
+ },
+ "c17-5/15:html": {
+  "src": "376955add2cd",
+  "en": "<p>Pruning works at every level: the filter on <code>nivel</code> alone already discards the <code>outros</code> subpartition. Subpartitioning multiplies the number of partitions (12 months × 16 hashes = 192 tables per year), and planning cost grows with it. Use it only when one level isn’t enough.</p>"
+ },
+ "c17-5/16:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c17-5/16:title": {
+  "src": "cbd0315eb861",
+  "en": "Attach February"
+ },
+ "c17-5/16:task": {
+  "src": "600af48c13e2",
+  "en": "<p>Create the ordinary table <code>eventos_2026_02</code> with the same structure as <code>eventos</code>, insert into it an event <code>(500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99)</code>, and attach it to <code>eventos</code> as the February 2026 partition (bounds in Brasília time).</p>",
+  "allow": "portuguese"
+ },
+ "c17-5/16:hints/0": {
+  "src": "556e68d2d793",
+  "en": "<code>CREATE TABLE … (LIKE eventos);</code> then <code>ALTER TABLE eventos ATTACH PARTITION … FOR VALUES FROM (…) TO (…);</code>"
+ },
+ "c17-5/16/x0:html": {
+  "src": "9ec3f7941a50",
+  "en": "<p>Without a prior <code>CHECK</code>, the <code>ATTACH</code> scanned the table to validate its single row: cheap here, expensive with 50 million rows, and done under a lock. For large loads, create the <code>CHECK</code> first (it can be created <code>NOT VALID</code> and validated later with <code>VALIDATE CONSTRAINT</code>, which takes a weaker lock). <code>LIKE eventos</code> copies columns and types; add <code>INCLUDING ALL</code> to copy defaults, constraints, and indexes, or let the <code>ATTACH</code> create whichever of the parent’s indexes are missing.</p>"
+ },
+ "c17-5/17:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c17-5/17:title": {
+  "src": "5e1acbc364b3",
+  "en": "Retention policy"
+ },
+ "c17-5/17:task": {
+  "src": "13a5b6cfbcfa",
+  "en": "<p>Retention for <code>eventos</code> is 10 months. Remove the January and February 2025 partitions from the table (the data can be discarded), without using <code>DELETE</code>.</p>"
+ },
+ "c17-5/17:hints/0": {
+  "src": "38554347a609",
+  "en": "<code>DROP TABLE</code> on a partition removes it from the partitioned table. A <code>DETACH</code> first is optional."
+ },
+ "c17-5/17/x0:html": {
+  "src": "6e12361016fc",
+  "en": "<p>A direct <code>DROP TABLE</code> on a partition also takes <code>ACCESS EXCLUSIVE</code> on the parent, like a plain <code>DETACH</code>. In production, the safe sequence is <code>DETACH … CONCURRENTLY</code> followed by <code>DROP</code> of the now-detached table. Automate it: a daily job that creates the partitions for the coming months and detaches the ones past retention (that is what <code>pg_partman</code> does, with <code>run_maintenance()</code>).</p>"
+ },
+ "c17-5/18:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c17-5/18:title": {
+  "src": "6a9029d80890",
+  "en": "Two levels"
+ },
+ "c17-5/18:task": {
+  "src": "f9e6a2121ef0",
+  "en": "<p>Create <code>metricas (dia date NOT NULL, host_id int NOT NULL, valor real)</code> partitioned by <code>RANGE (dia)</code>, with a <code>metricas_2026_01</code> partition for January 2026 that is <strong>subpartitioned</strong> by <code>HASH (host_id)</code> into two partitions: <code>metricas_2026_01_h0</code> and <code>metricas_2026_01_h1</code>.</p>"
+ },
+ "c17-5/18:hints/0": {
+  "src": "c573717372d4",
+  "en": "The January partition is created with <code>PARTITION OF metricas FOR VALUES FROM … TO … PARTITION BY HASH (host_id)</code>."
+ },
+ "c17-5/18:hints/1": {
+  "src": "4355bf8a8711",
+  "en": "The subpartitions: <code>PARTITION OF metricas_2026_01 FOR VALUES WITH (MODULUS 2, REMAINDER 0)</code> and <code>REMAINDER 1</code>."
+ },
+ "c17-5/18/x0:html": {
+  "src": "6b15638753f8",
+  "en": "<p>The intermediate partition <code>metricas_2026_01</code> has <code>relkind = 'p'</code>: it stores no data, it only routes. An <code>INSERT</code> into <code>metricas</code> goes down two levels. Queries with <code>WHERE dia = …</code> prune the first level; with <code>WHERE host_id = …</code>, the second; with both, they reach a single leaf.</p>"
+ },
+ "c17-6:title": {
+  "src": "9ba9c77bca26",
+  "en": "Partitionwise operations, costs, and when to partition"
+ },
+ "c17-6/0:text": {
+  "src": "ca5aa5068c9e",
+  "en": "Partitionwise join and aggregate"
+ },
+ "c17-6/1:html": {
+  "src": "c13976ae3a3f",
+  "en": "<p>When two tables are partitioned the same way (same key, same bounds or same <code>MODULUS</code>) and the join is on the partition key, the join can be done partition by partition: <code>pedidos_h0</code> with <code>faturas_h0</code>, <code>pedidos_h1</code> with <code>faturas_h1</code>… Each join is smaller, fits better in memory, and, on servers with parallelism, can run in different workers. Aggregations grouped by the partition key can be done entirely within each partition. Both optimizations are <strong>off</strong> by default, because they increase planning time:</p>"
+ },
+ "c17-6/2:title": {
+  "src": "aa7aa07adb3e",
+  "en": "Join and aggregation, without and with partitionwise"
+ },
+ "c17-6/3:html": {
+  "src": "94c120b22c2a",
+  "en": "<p>In the first plan, a <code>Hash Join</code> between two <code>Append</code>s, and a <code>HashAggregate</code> on top of everything. In the second, an <code>Append</code> of four independent blocks, each with its own <code>Hash Join</code> and <code>HashAggregate</code>. When the <code>GROUP BY</code> doesn’t contain the partition key, the aggregation can still be partial per partition and finalized at the top:</p>"
+ },
+ "c17-6/4:title": {
+  "src": "2ecb7f7541b3",
+  "en": "Partial aggregation per partition"
+ },
+ "c17-6/5:html": {
+  "src": "47987fc1a30f",
+  "en": "<p>Notice the <code>Partial HashAggregate</code> under each partition and the <code>Finalize GroupAggregate</code> at the top. It is the same two-phase structure a distributed database uses to aggregate across shards, as we’ll see later.</p>"
+ },
+ "c17-6/6:text": {
+  "src": "536a943b78f7",
+  "en": "The cost of many partitions"
+ },
+ "c17-6/7:html": {
+  "src": "ba9fd32ee8d3",
+  "en": "<p>Each partition is a relation the planner has to open, whose bounds it has to compare and whose statistics it has to read, even when pruning happens early. Queries that don’t prune (or that prune only at execution) plan with all of them. The example creates a table with 365 daily partitions and measures planning time with and without pruning:</p>"
+ },
+ "c17-6/8:title": {
+  "src": "989768a37870",
+  "en": "365 partitions: planning time"
+ },
+ "c17-6/9:html": {
+  "src": "60ef4a422462",
+  "en": "<p>The query that doesn’t filter on the key plans 365 branches. With empty tables and the catalog cached, the absolute time is small; with thousands of partitions, indexes on each one, and real statistics, planning starts to dominate queries that should take milliseconds, and backend memory grows (each session keeps the catalog cache for every relation it has touched). Recent versions improved the pruned case a lot; the practical guidance is still to keep the number of partitions in the hundreds, not the tens of thousands.</p>"
+ },
+ "c17-6/10:text": {
+  "src": "4b7b570691d3",
+  "en": "Inspecting through the catalog"
+ },
+ "c17-6/11:html": {
+  "src": "2ec6c6e50792",
+  "en": "<p>The functions and columns you will use to manage partitioned tables:</p>"
+ },
+ "c17-6/12:title": {
+  "src": "0fd0d4a6896a",
+  "en": "Root, ancestors, and bounds"
+ },
+ "c17-6/13:html": {
+  "src": "52c7740c0543",
+  "en": "<p><code>partstrat</code> is <code>r</code> (range), <code>l</code> (list), or <code>h</code> (hash). <code>pg_get_partkeydef</code> shows the key as it was declared (it can be an expression, like <code>RANGE ((criado_em::date))</code> on a <code>timestamp</code> column). With subpartitions, <code>pg_partition_ancestors</code> returns the whole chain up to the root, and <code>pg_partition_root</code> jumps straight to it.</p>"
+ },
+ "c17-6/14:text": {
+  "src": "ac16e34aeba2",
+  "en": "When to partition, and when not to"
+ },
+ "c17-6/15:head/0": {
+  "src": "b76cf4bf00f0",
+  "en": "Signal"
+ },
+ "c17-6/15:head/1": {
+  "src": "2121a1f5a4b6",
+  "en": "Partition?"
+ },
+ "c17-6/15:rows/0/0": {
+  "src": "6e103100f498",
+  "en": "Event/log/time-series table with retention (the oldest data is deleted)"
+ },
+ "c17-6/15:rows/0/1": {
+  "src": "288e5d46ae96",
+  "en": "Yes, by time. It is the ideal case."
+ },
+ "c17-6/15:rows/1/0": {
+  "src": "be51eb3621f2",
+  "en": "Queries almost always filter on a range of the key, with large scans"
+ },
+ "c17-6/15:rows/1/1": {
+  "src": "80246b76af56",
+  "en": "Probably: pruning avoids reading the rest."
+ },
+ "c17-6/15:rows/2/0": {
+  "src": "c18b61342939",
+  "en": "Table of hundreds of GB where autovacuum can’t keep up"
+ },
+ "c17-6/15:rows/2/1": {
+  "src": "bebac495e6ed",
+  "en": "Yes: per-piece maintenance, old partitions frozen."
+ },
+ "c17-6/15:rows/3/0": {
+  "src": "44cd5c49f00d",
+  "en": "Multi-tenant with a few huge tenants"
+ },
+ "c17-6/15:rows/3/1": {
+  "src": "6db360903c03",
+  "en": "Maybe, LIST for the big ones and HASH or DEFAULT for the rest."
+ },
+ "c17-6/15:rows/4/0": {
+  "src": "4a7c86be1b1c",
+  "en": "Queries by PK or a selective index, with no filter on the candidate key"
+ },
+ "c17-6/15:rows/4/1": {
+  "src": "ad5d6c538931",
+  "en": "No: the plan just gets bigger."
+ },
+ "c17-6/15:rows/5/0": {
+  "src": "0c13924c1cba",
+  "en": "Needs global uniqueness on a column that is not the key"
+ },
+ "c17-6/15:rows/5/1": {
+  "src": "0926336488ed",
+  "en": "No, or accept the limitation."
+ },
+ "c17-6/15:rows/6/0": {
+  "src": "9e9a677795a3",
+  "en": "A table of a few GB “that is going to grow”"
+ },
+ "c17-6/15:rows/6/1": {
+  "src": "31f3adb1d2d1",
+  "en": "Not yet. The right indexes and well-tuned <code>VACUUM</code> solve a lot long before that."
+ },
+ "c17-6/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c17-6/16:question": {
+  "src": "b7f1980540f5",
+  "en": "The <code>pedidos</code> table (800 GB) is partitioned by <code>HASH (cliente_id)</code> into 64 partitions. The most frequent query is <code>WHERE id = $1</code> (the order id). What can you expect?"
+ },
+ "c17-6/16:why": {
+  "src": "c4ebbd585056",
+  "en": "<p>Without <code>cliente_id</code> in the <code>WHERE</code>, PostgreSQL has no way of knowing which partition the order is in, and there is no global index. That is 64 lookups in 64 local indexes, plus planning 64 branches. The query works, but it is 64 times the work of a single table. Either the application starts sending <code>cliente_id</code> along (common in multi-tenant setups), or the partition key is wrong for this access pattern.</p>"
+ },
+ "c17-6/16:options/0": {
+  "src": "02f03fac4b30",
+  "en": "It reads only one partition, because the <code>id</code> determines the customer."
+ },
+ "c17-6/16:options/1": {
+  "src": "0f70f11af181",
+  "en": "It queries the <code>id</code> index on all 64 partitions (or on all that aren’t pruned, none here), each one a B-tree descent."
+ },
+ "c17-6/16:options/2": {
+  "src": "95db53f62a86",
+  "en": "It fails, because the PK must contain <code>cliente_id</code>."
+ },
+ "c17-6/16:options/3": {
+  "src": "f158399b3db8",
+  "en": "It uses a global index on <code>id</code>, created automatically by partitioning."
+ },
+ "c17-6/17:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c17-6/17:title": {
+  "src": "816e7d1787a8",
+  "en": "Partition inventory"
+ },
+ "c17-6/17:task": {
+  "src": "3786dd11b51a",
+  "en": "<p>List all the leaf partitions of <code>contas</code> and <code>pedidos_h</code>, with the columns <code>tabela</code> (the parent, as text), <code>particao</code> (as text), and <code>limites</code> (the bound expression).</p>"
+ },
+ "c17-6/17:hints/0": {
+  "src": "7a4c2e5360fa",
+  "en": "Use <code>pg_partition_tree</code> for each table (with <code>isleaf</code>) or <code>pg_inherits</code> together with <code>pg_class</code>."
+ },
+ "c17-6/17:hints/1": {
+  "src": "6cac0992a0e9",
+  "en": "<code>pg_get_expr(c.relpartbound, c.oid)</code> returns the bound’s text."
+ },
+ "c17-6/17/x0:html": {
+  "src": "4130bf90c861",
+  "en": "<p>With subpartitions, <code>parentrelid</code> is the immediate parent, not the root; for the root, use <code>pg_partition_root(relid)</code>. This query is the basis of maintenance scripts: finding the oldest partition to discard, or checking whether next month’s partition already exists (comparing the bounds with <code>now()</code>).</p>"
+ },
+ "c17-6/18:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c17-6/18:title": {
+  "src": "d10d1d33e46f",
+  "en": "Partition or not?"
+ },
+ "c17-6/18:task": {
+  "src": "1d5ea6fbe3c5",
+  "en": "<p>A <code>notificacoes</code> table has 300 million rows and grows by 20 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
+ },
+ "c17-6/18:solution": {
+  "src": "3e846ac1817d",
+  "en": "-- Sketch of the proposed solution\nCREATE TABLE notificacoes (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  usuario_id bigint NOT NULL,\n  criado_em timestamptz NOT NULL,\n  corpo jsonb NOT NULL,\n  PRIMARY KEY (id, criado_em)\n) PARTITION BY RANGE (criado_em);\nCREATE INDEX ON notificacoes (usuario_id, criado_em DESC);\n-- weekly or monthly partitions created ahead of time; retention = DETACH CONCURRENTLY + DROP"
+ },
+ "c17-6/18/x0:html": {
+  "src": "5e3021668e3c",
+  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of tens of millions of rows. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
+ },
+ "c17-7:title": {
+  "src": "271ec5ea038b",
+  "en": "Sharding: shard key, routing, and imbalance"
+ },
+ "c17-7/0:html": {
+  "src": "8e0b2a45fdb3",
+  "en": "<p>Partitioning splits a table within one server. <em>Sharding</em> splits the data across independent servers, each with its own PostgreSQL, its own memory, its own disks, and its own WAL. The reason is always the same: one server can no longer keep up (with writes, with volume, or with memory for the working set), and read replicas don’t help because the bottleneck is writes or size. The price is always the same too: queries and transactions that span shards become expensive, slow, or impossible.</p>"
+ },
+ "c17-7/1:label": {
+  "src": "3228dd5982b6",
+  "en": "Partitioning versus sharding"
+ },
+ "c17-7/1:caption": {
+  "src": "a4571fadae3e",
+  "en": "Partitioning keeps a single planner, a single WAL, and local transactions. Sharding multiplies all of that, and what used to be a join becomes a conversation between servers."
+ },
+ "c17-7/1:svg/0": {
+  "src": "fc179aae1886",
+  "en": "Partitioning: one server"
+ },
+ "c17-7/1:svg/1": {
+  "src": "d3b3ecbdd2aa",
+  "en": "eventos (planner, pruning, single WAL)"
+ },
+ "c17-7/1:svg/2": {
+  "src": "e1ba4d8b1035",
+  "en": "p_01"
+ },
+ "c17-7/1:svg/3": {
+  "src": "350e40f7426f",
+  "en": "p_02"
+ },
+ "c17-7/1:svg/4": {
+  "src": "beb513892353",
+  "en": "p_03"
+ },
+ "c17-7/1:svg/5": {
+  "src": "ddb7bdf6e787",
+  "en": "ACID transactions across partitions, local joins"
+ },
+ "c17-7/1:svg/6": {
+  "src": "5c3307392832",
+  "en": "Sharding: several servers"
+ },
+ "c17-7/1:svg/7": {
+  "src": "051c2693c130",
+  "en": "router: shard = f(shard key)"
+ },
+ "c17-7/1:svg/8": {
+  "src": "82f93decdc85",
+  "en": "shard 0"
+ },
+ "c17-7/1:svg/9": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c17-7/1:svg/10": {
+  "src": "135d27fa66cd",
+  "en": "shard 1"
+ },
+ "c17-7/1:svg/11": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c17-7/1:svg/12": {
+  "src": "eaa72720a449",
+  "en": "shard 2"
+ },
+ "c17-7/1:svg/13": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c17-7/1:svg/14": {
+  "src": "b930cbf90442",
+  "en": "cross-shard: network, 2PC, two-phase aggregation"
+ },
+ "c17-7/2:text": {
+  "src": "5a096d4b0fe1",
+  "en": "Choosing the shard key"
+ },
+ "c17-7/3:html": {
+  "src": "c2f2e54a7014",
+  "en": "<p>The shard key decides, forever (or until an expensive rebalance), which data lives together. Four criteria, in order of importance:</p>"
+ },
+ "c17-7/4:html": {
+  "src": "a5b55be40cbc",
+  "en": "<ol>\n  <li><strong>Query locality.</strong> The most frequent queries and transactions should touch a single shard. In a multi-tenant SaaS, almost everything is “within one tenant”: <code>tenant_id</code> is the natural key, and all of the tenant’s tables (orders, items, payments) carry that column and are sharded by it.</li>\n  <li><strong>Cardinality.</strong> There must be many more values than shards, so the data can be distributed and redistributed. <code>uf</code> (27 values) is bad; <code>cliente_id</code> (millions) is good.</li>\n  <li><strong>Even distribution of volume.</strong> Having many values isn’t enough; the volume per value needs to be similar, or the large values need to fit in one shard.</li>\n  <li><strong>No hot spots over time.</strong> A monotonic key (sequential id, timestamp) with range routing sends every new write to the last shard.</li>\n</ol>"
+ },
+ "c17-7/5:text": {
+  "src": "c017b49a2261",
+  "en": "Hash routing"
+ },
+ "c17-7/6:html": {
+  "src": "3a73c034a162",
+  "en": "<p>The most common form is <code>shard = hash(chave) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>"
+ },
+ "c17-7/7:title": {
+  "src": "f63df0c7ebf2",
+  "en": "abs() of a hash can overflow"
+ },
+ "c17-7/7:sql": {
+  "src": "ebfde0a83c31",
+  "en": "SELECT abs(hashtext('x')) AS ok;\nSELECT abs(-2147483648) AS estoura;   -- a hash can be exactly this value"
+ },
+ "c17-7/8:html": {
+  "src": "86cf94be1fb8",
+  "en": "<p><code>abs(-2147483648)</code> doesn’t fit in <code>int4</code>. With billions of keys, some hash will produce that value, and the router breaks in production every once in a while. The safe way is to convert to <code>bigint</code> and mask off the sign bit (or add 2<sup>31</sup>):</p>"
+ },
+ "c17-7/9:title": {
+  "src": "226e37834a79",
+  "en": "Distribution of 100 thousand keys by hash across 4 shards"
+ },
+ "c17-7/10:html": {
+  "src": "361ea8435f8f",
+  "en": "<p>About 25 thousand per shard, with sequential keys. The uniformity is in the <em>number of keys</em>; the data volume per key is another story. See what happens with customers of different sizes, the common case:</p>"
+ },
+ "c17-7/11:title": {
+  "src": "c03b25d6eee5",
+  "en": "Well-distributed keys, unbalanced volume"
+ },
+ "c17-7/11:sql": {
+  "src": "19e5c6be1a7a",
+  "en": "WITH clientes AS (\n  SELECT g AS cliente_id,\n         CASE WHEN g = 7 THEN 200000        -- one giant customer\n              WHEN g % 100 = 0 THEN 5000    -- 1% large customers\n              ELSE 50 END AS linhas\n  FROM generate_series(1, 10000) g\n)\nSELECT (hashint4(cliente_id)::bigint & 2147483647) % 4 AS shard,\n       count(*) AS clientes,\n       sum(linhas) AS linhas,\n       round(100.0 * sum(linhas) / sum(sum(linhas)) OVER (), 1) AS pct_linhas\nFROM clientes\nGROUP BY 1\nORDER BY 1;"
+ },
+ "c17-7/12:html": {
+  "src": "3f230a1bcb32",
+  "en": "<p>The number of customers per shard is balanced, but the shard that got customer 7 carries far more rows than the others. Hashing doesn’t solve the “celebrity customer.” The ways out: isolate large tenants in dedicated shards (Citus calls this <em>tenant isolation</em>), or use a composite key for them (<code>(tenant_id, usuario_id)</code>) and accept that that tenant’s queries span shards.</p>"
+ },
+ "c17-7/13:text": {
+  "src": "d70770354328",
+  "en": "Range routing"
+ },
+ "c17-7/14:html": {
+  "src": "5ecb931e0fef",
+  "en": "<p>Key ranges (ids 1 to 1 million on shard 0, and so on) preserve order and allow range queries on a single shard. The problem is the monotonic key: all new data goes to the last range.</p>"
+ },
+ "c17-7/15:title": {
+  "src": "09d6b005cc47",
+  "en": "Id ranges with a sequential id: the hot shard"
+ },
+ "c17-7/15:sql": {
+  "src": "1f12520d6c98",
+  "en": "WITH pedidos AS (\n  SELECT g AS id, date '2025-01-01' + (g / 274) AS dia   -- ids grow over time\n  FROM generate_series(1, 100000) g\n)\nSELECT CASE WHEN id <= 25000 THEN 0 WHEN id <= 50000 THEN 1 WHEN id <= 75000 THEN 2 ELSE 3 END AS shard,\n       count(*) AS total,\n       count(*) FILTER (WHERE dia >= '2025-12-01') AS escritas_em_dezembro\nFROM pedidos\nGROUP BY 1\nORDER BY 1;"
+ },
+ "c17-7/16:html": {
+  "src": "9674a04293b2",
+  "en": "<p>Total volume is balanced, but the last month’s writes all land on shard 3: it gets 100% of the write load while the others sit idle. Databases with range sharding (CockroachDB, YugabyteDB, HBase/Bigtable) split ranges automatically as they grow, but the problem of writes concentrated at the end remains, and they recommend not using monotonic keys as the leading part of the primary key (or using <em>hash-sharded indexes</em>).</p>"
+ },
+ "c17-7/17:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c17-7/17:title": {
+  "src": "16e47d3f0c1a",
+  "en": "Distribute the customers"
+ },
+ "c17-7/17:task": {
+  "src": "faddc8ca98cc",
+  "en": "<p>For the <code>id</code>s in the loja database’s <code>public.clientes</code> table, compute which of <strong>3</strong> shards each customer would land in with <code>(hashint4(id)::bigint &amp; 2147483647) % 3</code>, and return how many customers each shard gets. Columns: <code>shard</code>, <code>clientes</code>.</p>"
+ },
+ "c17-7/17/x0:html": {
+  "src": "ac25b1671176",
+  "en": "<p>With only 30 customers, the distribution tends to be much less even than with 100 thousand: hashing balances on average, and the relative variance drops with the number of keys. That is one of the reasons to have many more logical shards than servers (Citus uses 32 by default): many small shards distribute better across a few nodes and can be moved one at a time.</p>"
+ },
+ "c17-7/18:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c17-7/18:title": {
+  "src": "2f18712102d5",
+  "en": "The São Paulo shard",
+  "allow": "portuguese"
+ },
+ "c17-7/18:task": {
+  "src": "15c3cd950b95",
+  "en": "<p>A colleague proposed sharding the loja database’s customers by <code>uf</code>, one shard per state (UF). Using <code>public.pedidos</code> joined with <code>public.clientes</code>, show how many orders each state would have and the percentage of the total (rounded to 1 decimal place), from largest to smallest. Columns: <code>uf</code>, <code>pedidos</code>, <code>pct</code>. Ignore customers with no state.</p>"
+ },
+ "c17-7/18:hints/0": {
+  "src": "42f65fc82272",
+  "en": "Aggregate by <code>c.uf</code> and use <code>sum(count(*)) OVER ()</code> for the total."
+ },
+ "c17-7/18/x0:html": {
+  "src": "079e23ea0e84",
+  "en": "<p>SP concentrates a much larger slice than any other state: the SP shard would be the bottleneck, and the shards for small states would sit idle. A low-cardinality key with a skewed distribution is the worst possible choice. The state can be useful for <em>geographic locality</em> (keeping data close to the user, or for legal requirements), but then it picks the region, and within the region the distribution is by hash of a high-cardinality key.</p>"
+ },
+ "c17-8:title": {
+  "src": "642c155d2c44",
+  "en": "Cross-shard queries, rebalancing, and Citus"
+ },
+ "c17-8/0:text": {
+  "src": "6d43593a1759",
+  "en": "Cross-shard queries and distributed aggregation"
+ },
+ "c17-8/1:html": {
+  "src": "a8b09b1b118d",
+  "en": "<p>A query that doesn’t supply the shard key has to go to every shard (<em>scatter-gather</em>): the coordinator sends the query, each shard computes its part, and the coordinator combines them. Latency becomes that of the slowest shard. For aggregations, combining takes care, because not every aggregate is decomposable. The four HASH partitions of <code>pedidos_h</code> serve to simulate four shards:</p>"
+ },
+ "c17-8/2:title": {
+  "src": "ab5cdb3f9409",
+  "en": "Partial aggregates per shard and the correct combination"
+ },
+ "c17-8/2:sql": {
+  "src": "9b4021fc00cb",
+  "en": "WITH parcial AS (               -- what each shard would return\n  SELECT tableoid::regclass AS shard,\n         count(*) AS n, sum(total) AS soma, avg(total) AS media,\n         min(total) AS minimo, max(total) AS maximo\n  FROM pedidos_h\n  GROUP BY tableoid\n)\nSELECT sum(n)                         AS n,\n       sum(soma)                      AS soma,\n       round(sum(soma) / sum(n), 4)   AS media_correta,       -- sum of the sums / sum of the counts\n       round(avg(media), 4)           AS media_das_medias,    -- wrong: ignores each shard's size\n       min(minimo) AS minimo, max(maximo) AS maximo,\n       (SELECT round(avg(total), 4) FROM pedidos_h) AS media_real\nFROM parcial;"
+ },
+ "c17-8/3:html": {
+  "src": "0af0673e5895",
+  "en": "<p><code>count</code>, <code>sum</code>, <code>min</code>, and <code>max</code> combine directly; <code>avg</code> has to be carried as <code>(soma, contagem)</code>. The average of the averages only matches the real average when every shard has the same number of rows; here the difference is small because the partitions are similar, but with unbalanced shards it can be large. This is exactly what the previous section’s <code>Partial HashAggregate</code> / <code>Finalize</code> does: the partial state of <code>avg</code> is the pair (sum, count). <code>count(DISTINCT …)</code> and percentiles are worse:</p>"
+ },
+ "c17-8/4:title": {
+  "src": "d1393c86e104",
+  "en": "count(DISTINCT) doesn’t add up across shards"
+ },
+ "c17-8/5:html": {
+  "src": "557dc70cb0f7",
+  "en": "<p>The same <code>total</code> value appears in several shards and is counted several times. To combine distinct counts, each shard has to send the values (expensive) or a probabilistic sketch, like HyperLogLog (the <code>hll</code> extension, approximate). An important exception: if the <code>DISTINCT</code> column is the shard key, each value is in only one shard and the sum is correct, which is why <code>count(DISTINCT cliente_id)</code> on tables sharded by customer is cheap. Top-N also combines well if each shard returns its top N and the coordinator picks among them, as long as the ranking is per row and not by an aggregate whose group spans shards.</p>"
+ },
+ "c17-8/6:text": {
+  "src": "a7a0c8fb2ced",
+  "en": "Rebalancing: mod N and consistent hashing"
+ },
+ "c17-8/7:html": {
+  "src": "afe2817744fa",
+  "en": "<p>With <code>hash mod N</code>, adding a shard changes the destination of most keys. Going from 4 to 5 shards, a key only stays where it was if <code>h mod 4 = h mod 5</code>:</p>"
+ },
+ "c17-8/8:title": {
+  "src": "d4b809e34475",
+  "en": "How many keys change shard from 4 to 5 with mod N"
+ },
+ "c17-8/9:html": {
+  "src": "99321c2c1c6f",
+  "en": "<p>About 80% of the data would have to travel between servers to gain 25% capacity. <em>Consistent hashing</em> solves this: shards and keys are placed on the same circle of hashes, and each key belongs to the first shard point ahead of it on the circle. Each shard occupies several points (<em>virtual nodes</em>) for balance. When a shard is added, it “steals” only the arcs immediately before its points: ideally 1/(N+1) of the keys, all of them going to the new shard.</p>"
+ },
+ "c17-8/10:title": {
+  "src": "6bc3d746f446",
+  "en": "Consistent hashing: a ring with 64 virtual nodes per shard"
+ },
+ "c17-8/10:sql": {
+  "src": "78bba01db3d7",
+  "en": "CREATE TEMP TABLE anel AS\nSELECT n AS shard, v, hashtext(n || '#' || v) AS h\nFROM generate_series(0, 4) n, generate_series(1, 64) v;   -- shard 4 is the new one\nCREATE INDEX ON anel (h);\n\nWITH chaves AS (SELECT g AS k, hashtext(g::text) AS h FROM generate_series(1, 20000) g),\ndono AS (\n  SELECT k,\n         coalesce((SELECT shard FROM anel a WHERE a.shard < 4 AND a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM anel a WHERE a.shard < 4 ORDER BY a.h LIMIT 1)) AS com_4,\n         coalesce((SELECT shard FROM anel a WHERE a.h >= c.h ORDER BY a.h LIMIT 1),\n                  (SELECT shard FROM anel a ORDER BY a.h LIMIT 1)) AS com_5\n  FROM chaves c\n)\nSELECT round(100.0 * count(*) FILTER (WHERE com_4 <> com_5) / count(*), 1) AS pct_que_muda,\n       count(*) FILTER (WHERE com_4 <> com_5 AND com_5 <> 4)           AS mudaram_para_shard_antigo\nFROM dono;"
+ },
+ "c17-8/11:html": {
+  "src": "0fe10059b6ad",
+  "en": "<p>The <code>coalesce</code> wraps around the circle: a key after the last point belongs to the first. The result is close to 20% (the ideal is 1/5), and no key moves between old shards. In practice, systems like Citus (and Redis Cluster, with its 16,384 slots) use a simpler and equally effective variation: <strong>many fixed logical shards</strong> (for example, 32 or 256 hash ranges) mapped onto a few servers. Rebalancing means moving whole logical shards from one server to another, without rehashing any key. Vitess takes another path: shards are ranges of the keyspace, and growing means splitting a range in two, copying the data while the system stays online.</p>"
+ },
+ "c17-8/12:text": {
+  "src": "3a7b96ace428",
+  "en": "Citus: sharding inside PostgreSQL"
+ },
+ "c17-8/13:html": {
+  "src": "901edd0f1c10",
+  "en": "<p>Citus is an extension that turns a group of PostgreSQL servers into a distributed database: a <em>coordinator</em> receives the queries, and distributed tables are split into shards (ordinary tables, with names like <code>pedidos_102008</code>) spread across the <em>workers</em>. It isn’t installed here; the commands below are for a real cluster.</p>"
+ },
+ "c17-8/14:lang": {
+  "src": "b9a2337fc63c",
+  "en": "sql (citus)"
+ },
+ "c17-8/14:caption": {
+  "src": "67e400d7cb54",
+  "en": "SQL (Citus)"
+ },
+ "c17-8/14:text": {
+  "src": "8f1e6243e6d8",
+  "en": "-- Tables distributed by the same key, co-located: shards with the same\n-- hash range live on the same worker, so joins on tenant_id are local.\nSELECT create_distributed_table('pedidos', 'tenant_id');\nSELECT create_distributed_table('itens_pedido', 'tenant_id', colocate_with => 'pedidos');\n\n-- Small, heavily read tables: a full copy on each worker (local joins with any shard).\nSELECT create_reference_table('produtos');\n\n-- Query with the shard key: routed to a single shard (\"router query\").\nSELECT sum(i.quantidade * i.preco)\nFROM pedidos p JOIN itens_pedido i ON i.tenant_id = p.tenant_id AND i.pedido_id = p.id\nWHERE p.tenant_id = 42;\n\n-- Without the shard key: goes to every shard, and the coordinator aggregates in two phases.\nSELECT status, count(*) FROM pedidos GROUP BY status;\n\n-- Inspection and operation\nSELECT * FROM citus_shards WHERE table_name = 'pedidos'::regclass LIMIT 5;\nSELECT citus_add_node('10.0.0.5', 5432);\nSELECT citus_rebalance_start();                         -- moves shards to the new node, online\nSELECT isolate_tenant_to_new_shard('pedidos', 7, cascade_option => 'CASCADE');  -- celebrity tenant"
+ },
+ "c17-8/15:html": {
+  "src": "94526ac65e77",
+  "en": "<p>Three Citus concepts that apply to any sharded system:</p>"
+ },
+ "c17-8/16:html": {
+  "src": "d56ab39cfc52",
+  "en": "<ul>\n  <li><strong>Colocation</strong>: tables joined on the shard key must be distributed by the same key and with the same shard layout. Joins between co-located tables are local on each worker; between non-co-located ones, they require repartitioning data over the network.</li>\n  <li><strong>Reference tables</strong>: small dimensions replicated on every node. They trade write cost (each write goes to all of them) for joins that are always local.</li>\n  <li><strong>Transactions</strong>: within a shard, normal ACID. Across shards, Citus uses two-phase commit (<code>PREPARE TRANSACTION</code>) for atomicity, but without a global snapshot: a read that spans shards can see a distributed transaction committed on one shard and not yet on another.</li>\n</ul>"
+ },
+ "c17-8/17:text": {
+  "src": "46af9a83769f",
+  "en": "Alternatives"
+ },
+ "c17-8/18:html": {
+  "src": "e885284b9c24",
+  "en": "<ul>\n  <li><strong>Application-level sharding</strong>: the code picks the connection by the tenant’s hash. Simple to start, hard to rebalance and to query across shards. It is how many companies started (and some still do it).</li>\n  <li><strong><code>postgres_fdw</code> + partitioning</strong>: partitions that are <em>foreign tables</em> on other servers. It works for simple reads and writes, with pruning and some pushdown, but without consistent distributed transactions or rebalancing.</li>\n  <li><strong>Vitess</strong>: sharding for MySQL (created at YouTube, used by PlanetScale and Slack), with <em>vindexes</em> that define routing and online resharding.</li>\n  <li><strong>CockroachDB and YugabyteDB</strong>: distributed databases with a PostgreSQL-compatible protocol. They split data into Raft-replicated ranges that split and move on their own, and offer serializable transactions across nodes, at the cost of higher latency per write and partial PostgreSQL compatibility.</li>\n</ul>"
+ },
+ "c17-8/19:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c17-8/19:title": {
+  "src": "a0ddd1c8d96f",
+  "en": "Before you shard"
+ },
+ "c17-8/19/0:html": {
+  "src": "18de6ed3728f",
+  "en": "<p>Sharding is the last optimization, not the first. Before it: the right indexes, queries without N+1, read replicas, partitioning for retention, archiving cold data, a bigger server (servers with terabytes of RAM and dozens of NVMe drives exist and are cheaper than months of engineering), and caching. When sharding becomes unavoidable, pick the shard key by looking at the real queries (<code>pg_stat_statements</code> shows which ones filter on which column) and start carrying the shard key column in every table well before the migration.</p>"
+ },
+ "c17-8/20:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c17-8/20:question": {
+  "src": "3bbc7776e1f9",
+  "en": "In a Citus cluster, <code>pedidos</code> and <code>pagamentos</code> are distributed by <code>tenant_id</code> and co-located. <code>produtos</code> is a reference table. Which of these queries runs entirely on a single worker?"
+ },
+ "c17-8/20:why": {
+  "src": "ce49e54b30cf",
+  "en": "<p>With <code>tenant_id = 42</code>, the coordinator knows the shard; the join with <code>pagamentos</code> is co-located (the condition includes the shard key) and <code>produtos</code> exists on every worker. The first and the last go to every shard. The third doesn’t supply the tenant: the join on <code>pedido_id</code> without <code>tenant_id</code> isn’t even a co-located join, and Citus has to go to every shard (or refuses, depending on the repartition join settings).</p>"
+ },
+ "c17-8/21:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c17-8/21:title": {
+  "src": "35b13a985576",
+  "en": "Distributed average"
+ },
+ "c17-8/21:task": {
+  "src": "cdc17c7fcff6",
+  "en": "<p>Simulate a coordinator’s aggregation: from a subquery that returns, per partition of <code>faturas_h</code> (the “shard”), the count and the sum of <code>valor</code>, compute the global average of <code>valor</code> rounded to 2 decimal places. The outer query may only use the subquery’s columns. One column, <code>media</code>.</p>"
+ },
+ "c17-8/21:hints/0": {
+  "src": "fe2550d44f0a",
+  "en": "The subquery: <code>SELECT tableoid, count(*) AS n, sum(valor) AS soma FROM faturas_h GROUP BY tableoid</code>."
+ },
+ "c17-8/21:hints/1": {
+  "src": "7c0b247c9445",
+  "en": "On the outside: <code>round(sum(soma) / sum(n), 2)</code>."
+ },
+ "c17-8/21/x0:html": {
+  "src": "f26fa1e63cc1",
+  "en": "<p>The pair (sum, count) is the average’s “transition state.” Aggregates with a combinable state are called decomposable; in PostgreSQL, an aggregate function declares this with <code>COMBINEFUNC</code> in <code>CREATE AGGREGATE</code>, and that is what enables parallel and partitionwise aggregation. Variance and standard deviation are also decomposable (the state is count, sum, and sum of squares); the median and exact percentiles are not.</p>"
+ },
+ "c17-8/22:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c17-8/22:title": {
+  "src": "97cdb9425ce8",
+  "en": "The cost of doubling the cluster"
+ },
+ "c17-8/22:task": {
+  "src": "89748fb450f4",
+  "en": "<p>With routing <code>(hashint4(k)::bigint &amp; 2147483647) % N</code>, compute for keys 1 to 100,000 the percentage (1 decimal place) that changes shard in two scenarios: from 4 to 8 shards (column <code>de_4_para_8</code>) and from 4 to 6 shards (column <code>de_4_para_6</code>). One row.</p>"
+ },
+ "c17-8/22:hints/0": {
+  "src": "cba36974042d",
+  "en": "Use <code>count(*) FILTER (WHERE h % 4 &lt;&gt; h % 8)</code> over a subquery that computes <code>h</code> once."
+ },
+ "c17-8/22/x0:html": {
+  "src": "4e603e969f18",
+  "en": "<p>Doubling (4 → 8) moves about half the keys, and each old shard splits in two (the keys with <code>h mod 4 = r</code> go to <code>r</code> or <code>r + 4</code>): it is the only <code>mod N</code> expansion with a simple structure, and that is why PostgreSQL’s HASH partitions require moduli that are multiples of one another. From 4 to 6, most keys change and the data gets shuffled across all the shards. With fixed logical shards (for example, 64 mapped onto 4 servers), going to 6 servers means moving some of the 64 whole.</p>"
+ },
+ "c17-8/23:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c17-8/23:title": {
+  "src": "c863e366f70c",
+  "en": "Choose the shard key"
+ },
+ "c17-8/23:task": {
+  "src": "40d98b69a90e",
+  "en": "<p>A multi-tenant e-commerce SaaS has the tables <code>lojas</code>, <code>produtos</code> (per store), <code>pedidos</code>, <code>itens_pedido</code>, <code>clientes</code> (per store), and <code>categorias_globais</code> (200 rows, shared by all stores). 99% of the queries come from a store dashboard. There is a daily internal report with revenue per store and a marketplace that searches products across all stores. Three stores account for 30% of the volume. Propose the shard key, the treatment of each table, and how to handle the large stores and the marketplace.</p>"
+ },
+ "c17-8/23:solution": {
+  "src": "a26b5be4f686",
+  "en": "-- Sketch (Citus)\nSELECT create_distributed_table('lojas', 'loja_id');\nSELECT create_distributed_table('produtos', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('pedidos', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('itens_pedido', 'loja_id', colocate_with => 'lojas');\nSELECT create_distributed_table('clientes', 'loja_id', colocate_with => 'lojas');\nSELECT create_reference_table('categorias_globais');\n-- Composite PKs: (loja_id, id) on every distributed table; FKs include loja_id.\nSELECT isolate_tenant_to_new_shard('pedidos', 1, cascade_option => 'CASCADE');  -- for each large store"
+ },
+ "c17-8/23/x0:html": {
+  "src": "146dc4ec7534",
+  "en": "<p><code>loja_id</code> on all the store’s tables, co-located: the dashboard (99% of the traffic) becomes single-shard queries, with local joins and local transactions. <code>categorias_globais</code> is a reference table. The primary keys become composite with <code>loja_id</code> (and so do the FKs), which requires changes to the model and the application: that is the biggest cost of the migration. The three large stores get isolated shards, eventually on dedicated nodes. The daily report is scatter-gather with decomposable aggregates (<code>sum</code>, <code>count</code>), cheap once a day. The marketplace is the case that doesn’t fit: search across all stores shouldn’t hit every shard on every request; the pattern is to feed a separate search index (Elasticsearch/OpenSearch, or a replicated catalog table optimized for search) via CDC.</p>"
+ },
+ "c17-9:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c17-9/0:html": {
+  "src": "7bc790304a01",
+  "en": "<ul>\n  <li>A partitioned table (<code>relkind = 'p'</code>) has no data; the partitions are ordinary tables with <code>relispartition</code> and <code>relpartbound</code>. <code>tableoid::regclass</code> shows where each row lives; <code>pg_partition_tree</code>, <code>pg_partition_root</code>, <code>pg_inherits</code>, and <code>pg_partitioned_table</code> describe the hierarchy.</li>\n  <li><strong>RANGE</strong> (lower included, upper excluded) for time; <strong>LIST</strong> for discrete values; <strong>HASH</strong> for spreading without meaning, with pruning only on equality and moduli that can’t change without recreating.</li>\n  <li>A row with no partition: error <code>23514</code>. <code>DEFAULT</code> avoids the error, but every new partition has to scan the <code>DEFAULT</code> and fails if some row belongs to it. Create partitions ahead of time and monitor the <code>DEFAULT</code>.</li>\n  <li>An <code>UPDATE</code> of the key moves the row between partitions (DELETE + INSERT underneath).</li>\n  <li><strong>Pruning</strong> requires the key alone in the predicate: <code>date_trunc</code>/<code>extract</code> on the key turn it all off. At planning time (constants), at executor startup (parameters, <code>now()</code>: <code>Subplans Removed</code>), and during execution (<code>InitPlan</code>, <code>Nested Loop</code>: <code>never executed</code>).</li>\n  <li>An index on the parent propagates to every partition (including future ones). In production, <code>CREATE INDEX … ON ONLY</code> + <code>CONCURRENTLY</code> per partition + <code>ATTACH PARTITION</code> of the index.</li>\n  <li>PK/UNIQUE must include the partition key (<code>0A000</code>): there is no global index, and uniqueness of <code>id</code> alone is no longer guaranteed.</li>\n  <li><code>ATTACH</code> validates the rows (skip the scan with an equivalent <code>CHECK</code>); <code>DETACH CONCURRENTLY</code> outside a transaction in production. Retention with a partition <code>DROP</code>: no proportional WAL, no dead tuples, no <code>VACUUM</code>.</li>\n  <li>Partitionwise join/aggregate (<code>enable_partitionwise_*</code>, off by default) when the tables have the same partition layout and the join/grouping is on the key.</li>\n  <li>Many partitions cost planning time and memory; hundreds, not tens of thousands. Partition for retention and range scans, not “just in case.”</li>\n  <li><strong>Shard key</strong>: query locality first, then cardinality, volume distribution, and no hot spots. Hashing doesn’t solve the celebrity tenant; ranges with a monotonic key concentrate writes on the last shard. <code>abs(hashtext(x))</code> overflows at <code>-2147483648</code>: use <code>::bigint &amp; 2147483647</code>.</li>\n  <li>Cross-shard aggregation in two phases: <code>avg</code> as (sum, count); <code>count(DISTINCT)</code> only adds up if it is on the shard key; percentiles don’t combine.</li>\n  <li><code>mod N</code> moves ~80% of the keys going from 4 to 5 shards; consistent hashing or fixed logical shards move only what is necessary.</li>\n  <li>Citus: distributed tables co-located by the same key, reference tables for dimensions, router queries when the shard key is in the <code>WHERE</code>. Sharding is the last optimization.</li>\n</ul>"
+ },
+ "c17-9/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c17-9/2:html": {
+  "src": "334fbd072cde",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/ddl-partitioning.html\">Documentation: Table Partitioning</a>, including “Partition Pruning” and “Best Practices for Declarative Partitioning.”</li>\n  <li><a href=\"https://docs.citusdata.com/en/stable/\">Citus documentation</a>, especially “Choosing Distribution Column” and “Multi-tenant Applications.”</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 6 (“Partitioning”): hash versus range, hot spots, rebalancing, and routing.</li>\n  <li>David Karger et al., “Consistent Hashing and Random Trees” (1997), the original paper; and the <a href=\"https://github.com/pgpartman/pg_partman\">pg_partman</a> documentation for automating time-based partitions.</li>\n</ul>"
+ }
+}

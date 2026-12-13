@@ -1,0 +1,21 @@
+{
+  "title": "Three meals",
+  "concept": "the order of defer and when the arguments are evaluated",
+  "kind": "predict",
+  "summary": "The variable `meal` changes twice, and two `defer`s print its value. Say what the program prints.",
+  "hints": [
+    "Read the section \"defer\" again: in what order do the deferred calls run, and when are their arguments evaluated?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "codigo", "label": "`1: breakfast`, `2: lunch` and `3: dinner`, each on its own line" },
+      { "id": "pilha", "label": "`3: dinner`, `2: lunch` and `1: breakfast`, each on its own line" },
+      { "id": "fila", "label": "`3: dinner`, `1: breakfast` and `2: lunch`, each on its own line" },
+      { "id": "fim", "label": "`3: dinner`, `2: dinner` and `1: dinner`, each on its own line" }
+    ],
+    "answer": "pilha",
+    "expect": { "output": "3: dinner\n2: lunch\n1: breakfast\n" },
+    "explanation": "The two `defer`s only run when `main` finishes, so `3: dinner` comes out first. Deferred calls run in the reverse order they were written: the last `defer`, the one for `2`, comes first. And the arguments of each one were evaluated at the moment of the `defer`: the first one saved `breakfast`, the second one saved `lunch`, and the change to `dinner` came too late for both."
+  },
+  "file": "defer_order"
+}

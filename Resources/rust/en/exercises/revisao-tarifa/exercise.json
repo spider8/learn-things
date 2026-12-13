@@ -1,0 +1,11 @@
+{
+  "title": "Review · Tiered fares",
+  "concept": "function, condition and tuple",
+  "kind": "write",
+  "summary": "A ride costs 300 cents for up to 5 km plus 80 per extra km. A zero distance costs nothing. Return the fare in cents and the extra distance in km.",
+  "hints": [
+    "Handle zero before calculating the extra distance.",
+    "Use `saturating_sub` and convert the extra distance to `u32` before multiplying."
+  ],
+  "file": "fare_review"
+}

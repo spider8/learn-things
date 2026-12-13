@@ -1,0 +1,11 @@
+{
+  "title": "The last message",
+  "concept": "channel shutdown",
+  "kind": "write",
+  "summary": "Read every message until the channel closes. Return values in ascending order, keeping duplicates. A pause between messages does not end the stream.",
+  "hints": [
+    "Which iterator waits for the next message while senders exist?",
+    "Collect `rx.iter()` into a mutable vector and sort at the end."
+  ],
+  "file": "sorted_channel"
+}

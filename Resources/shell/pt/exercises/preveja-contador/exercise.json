@@ -1,0 +1,35 @@
+{
+  "title": "O contador que não conta",
+  "concept": "$( ) roda a função numa cópia do shell",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "A função é chamada três vezes: duas dentro de `$( )` e uma direto.",
+    "O `$( )` roda a função numa cópia do shell. O que acontece com a variável da cópia quando ela acaba?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "um-dois-tres",
+        "label": "`1 2 3`"
+      },
+      {
+        "id": "um-um-um",
+        "label": "`1 1 1`"
+      },
+      {
+        "id": "um-dois-zero",
+        "label": "`1 2 0`"
+      },
+      {
+        "id": "um-um-zero",
+        "label": "`1 1 0`"
+      }
+    ],
+    "answer": "um-um-um",
+    "expect": {
+      "stdout": "1 1 1\n"
+    },
+    "explanation": "Cada `$( )` roda a função numa cópia do shell. A cópia começa com `contador` valendo 0, soma 1, imprime `1` e acaba, levando a soma junto; no script, `contador` continua 0. Por isso `a` e `b` valem `1`. A terceira chamada roda no próprio script: o `> /dev/null` só joga fora o que ela imprime, e o `contador` do script passa a valer 1."
+  }
+}

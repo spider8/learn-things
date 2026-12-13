@@ -1,0 +1,14 @@
+{
+  "title": "The final exam ranking",
+  "file": "exam-ranking.sh",
+  "concept": "sort -k with -n and the end of the key",
+  "kind": "fix",
+  "summary": "In `grades.txt`, each line has the login and three grades; the last one is the final exam. This script should print the login and the final exam grade, from highest to lowest, in alphabetical order on ties:\n\n```text\n$ bash exam-ranking.sh\ncarla 10.0\nann 9.0\nbruno 7.5\n...\n```\n\nBut carla's `10.0` ended up at the bottom. Fix it.",
+  "hints": [
+    "Without `-n`, `sort` compares text, and `1` comes before `9`.",
+    "Give each key its start, its end and its letters: `-k4,4nr` for the grade and a second key for the login."
+  ],
+  "data": [
+    "grades.txt"
+  ]
+}

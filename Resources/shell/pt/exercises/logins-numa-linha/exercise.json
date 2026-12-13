@@ -1,0 +1,14 @@
+{
+  "title": "Logins numa linha",
+  "concept": "paste -s junta linhas",
+  "kind": "write",
+  "summary": "Escreva um script que recebe o nome de um shell e imprime, numa linha só e separados por vírgula, os logins de `usuarios.txt` que usam esse shell, na ordem do arquivo:\n\n```text\n$ bash logins-numa-linha.sh zsh\nana,carla,eva\n```\n\nO shell é o último campo, e `sh` não é `zsh` nem `bash`. Quando ninguém usa o shell, nada sai.",
+  "hints": [
+    "Primeiro as linhas certas (`grep` com o shell no fim da linha), depois o login (`cut`), depois juntar.",
+    "Para o `grep`, o padrão `\"/$1\\$\"` exige a barra antes do nome e o fim da linha depois.",
+    "`paste -s -d, -` junta as linhas da entrada numa só, com vírgulas."
+  ],
+  "data": [
+    "usuarios.txt"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Faixas que se cruzam",
+  "concept": "o primeiro braço que serve",
+  "kind": "predict",
+  "summary": "As faixas deste `match` se cruzam: 17 cabe em `0..=17` e também em `13..=19`. O que o programa faz com 17?\n\nO `&'static str` no retorno é o tipo de um texto entre aspas; o capítulo de lifetimes explica o `'static`.",
+  "hints": [
+    "O `match` testa os braços de cima para baixo."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "adolescente",
+        "label": "Imprime `adolescente`"
+      },
+      {
+        "id": "jovem",
+        "label": "Imprime `jovem`, a faixa mais específica"
+      },
+      {
+        "id": "erro",
+        "label": "Não compila: as faixas não podem se cruzar"
+      },
+      {
+        "id": "crianca",
+        "label": "Imprime `criança`, porque `0..=17` começa em zero como a primeira"
+      }
+    ],
+    "answer": "adolescente",
+    "expect": {
+      "output": "adolescente\n"
+    },
+    "explanation": "O `match` roda o **primeiro** braço cujo padrão serve, de cima para baixo. 17 não cabe em `0..=12`, cabe em `0..=17`, e ali o `match` para: `13..=19` nem é testado. Faixas que se cruzam são permitidas. O compilador só avisa quando um braço nunca pode rodar, porque os de cima já cobrem tudo o que ele cobriria."
+  }
+}

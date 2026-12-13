@@ -1,0 +1,10 @@
+{
+  "title": "Estádio pequeno demais",
+  "concept": "o tamanho dos tipos inteiros",
+  "kind": "fix",
+  "summary": "`Lugares` devolve a capacidade de um estádio, 45 mil pessoas. Quem escreveu escolheu um tipo pequeno para economizar memória, e o número não cabe nele.\n\nFaça compilar escolhendo um tipo em que 45000 caiba. Os testes não dependem do tipo exato.",
+  "hints": [
+    "O compilador diz `overflows`: o valor é grande demais para o tipo de retorno.",
+    "Um `int16` vai até 32767. Um `int32` ou, mais simples, um `int` cabem 45000 com folga."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "A division that might be missing",
+  "concept": "Option instead of null",
+  "kind": "write",
+  "file": "divide",
+  "summary": "Three functions with `Option<i32>`, without `unwrap`:\n\n- `divide(a, b)`: `Some(a / b)`, or `None` when `b` is zero, instead of panicking.\n- `add(a, b)`: the sum when both exist; if either one is missing, `None`.\n- `or_zero(value)`: the number, or `0` if it is missing.",
+  "hints": [
+    "Which divisor makes division impossible? Check for it before computing the quotient and choose between `None` and `Some`.",
+    "In `add`, use `match` on a tuple of the two inputs. Which pattern gives you two numbers to add?",
+    "For `or_zero`, use `unwrap_or` to supply a fallback when the number is missing."
+  ]
+}

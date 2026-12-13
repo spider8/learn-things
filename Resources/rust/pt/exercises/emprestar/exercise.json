@@ -1,0 +1,11 @@
+{
+  "title": "Emprestar para ler e para alterar",
+  "concept": "& e &mut como parâmetros",
+  "kind": "fix",
+  "summary": "Duas funções que usam um texto sem ficar com ele:\n\n- `vogais(texto)`: quantas vogais sem acento (`a e i o u`, maiúsculas ou minúsculas) o texto tem. Só lê.\n- `completar(texto)`: acrescenta um ponto final, a menos que o texto já termine em `.`. Altera o texto de quem chamou.\n\nO `main` já chama as funções do jeito certo, mas os parâmetros pedem a posse, e o arquivo não compila. Comece pelos tipos; depois escreva os corpos.",
+  "hints": [
+    "O `main` chama `vogais(&frase)` e `completar(&mut frase)`. Os parâmetros precisam ser `&String` e `&mut String`.",
+    "Para percorrer as letras: `for letra in texto.chars()`. E `\"aeiouAEIOU\".contains(letra)` diz se `letra` é uma vogal.",
+    "`texto.ends_with('.')` diz se o texto já termina em ponto, e `texto.push('.')` acrescenta um."
+  ]
+}

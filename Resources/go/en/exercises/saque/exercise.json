@@ -1,0 +1,12 @@
+{
+  "title": "Withdrawals without a negative balance",
+  "concept": "checking and changing inside the same lock",
+  "kind": "write",
+  "race": true,
+  "summary": "Implement `Withdraw`, which takes `amount` out of the balance and returns `true`, or refuses with `false` when the balance doesn't cover it. Many goroutines withdraw at the same time, and the balance can never go negative.\n\nThe struct already has the mutex. The care is in **where** to lock: checking the balance under one lock and subtracting under another lets two goroutines pass the check before either one subtracts.",
+  "hints": [
+    "Lock at the start of `Withdraw` and unlock only at the end, with `defer`: the check and the subtraction stay in the same critical section.",
+    "`if amount > a.balance { return false }`, then `a.balance -= amount` and `return true`."
+  ],
+  "file": "withdraw"
+}

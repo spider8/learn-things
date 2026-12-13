@@ -1,0 +1,35 @@
+use super::*;
+
+/// Precedência de operadores
+#[test]
+fn caso_1() {
+    assert_eq!(avaliar("2 + 3 * 4"), Ok(14.0));
+    assert_eq!(avaliar("20 - 12 / 4"), Ok(17.0));
+}
+
+/// Parênteses aninhados e decimais
+#[test]
+fn caso_2() {
+    assert_eq!(avaliar("((2 + 3) * 4.5) - 2.5"), Ok(20.0));
+}
+
+/// Menos unário
+#[test]
+fn caso_3() {
+    assert_eq!(avaliar("-5 + 8"), Ok(3.0));
+    assert_eq!(avaliar("-(2 + 3) * 2"), Ok(-10.0));
+}
+
+/// Divisão por zero
+#[test]
+fn caso_4() {
+    assert_eq!(avaliar("10 / (5 - 5)"), Err(ErroCalc::DivisaoPorZero));
+}
+
+/// Erros de sintaxe
+#[test]
+fn caso_5() {
+    for bad in ["", "  ", "(2 + 3", "2 + * 3", "2 3", "2 + x"] {
+        assert_eq!(avaliar(bad), Err(ErroCalc::SintaxeInvalida), "bad = {bad}");
+    }
+}

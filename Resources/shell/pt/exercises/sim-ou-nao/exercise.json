@@ -1,0 +1,11 @@
+{
+  "title": "Sim ou não",
+  "concept": "case com alternativas",
+  "kind": "write",
+  "summary": "O script lê uma resposta da entrada padrão e decide pelo código de saída:\n\n- `s`, `S`, `sim` ou `Sim`: imprime `confirmado` e termina com 0;\n- `n`, `N`, `não` ou `Não`: imprime `cancelado` e termina com 1;\n- qualquer outra coisa, inclusive uma linha vazia: escreve `responda s ou n` na saída de erro e termina com 2.",
+  "hints": [
+    "Leia a resposta com `IFS= read -r resposta` e compare com `case $resposta in`.",
+    "Um ramo pode ter várias alternativas separadas por `|`: `s | S | sim | Sim)`.",
+    "O ramo `*)` pega tudo o que sobrou, inclusive a resposta vazia. Não esqueça o `exit 1` do cancelado e o `exit 2` do último ramo."
+  ]
+}

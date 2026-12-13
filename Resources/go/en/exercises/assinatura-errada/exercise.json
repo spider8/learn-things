@@ -1,0 +1,11 @@
+{
+  "title": "Almost a Shape",
+  "concept": "satisfying an interface takes the exact signature",
+  "kind": "fix",
+  "summary": "`Floor` adds up the area of two square rooms using `TotalArea`, which takes two `Shape` values. `Square` has an `Area` method, but the file doesn't compile.\n\nMake it compile without changing `Shape` or `TotalArea`. Rooms with fractional sides, like 1.5 m, have to give the exact area.",
+  "hints": [
+    "The compiler says `wrong type for method Area`: the `have` and `want` lines of the message show the signature `Square` has and the one `Shape` asks for.",
+    "To satisfy `Shape`, the method has to be `Area() float64`, with the same result. Converting to `int` also threw away the decimals: return `s.Side * s.Side` directly."
+  ],
+  "file": "almost_a_shape"
+}

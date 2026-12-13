@@ -1,0 +1,36 @@
+{
+  "title": "What comes out?",
+  "file": "predict-printf.sh",
+  "concept": "echo -n and printf reusing its template",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "`echo -n` does not end the line.",
+    "`printf` reuses the template for each leftover argument, and only breaks the line where there is a `\\n`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "separadas",
+        "label": "Three lines: `a`, `b` and `x-y-`"
+      },
+      {
+        "id": "colado",
+        "label": "Two lines: `ab` and `x-y-`"
+      },
+      {
+        "id": "quebrado",
+        "label": "Three lines: `ab`, `x-` and `y-`"
+      },
+      {
+        "id": "espaco",
+        "label": "Two lines: `a b` and `x-y-`"
+      }
+    ],
+    "answer": "colado",
+    "expect": {
+      "stdout": "ab\nx-y-\n"
+    },
+    "explanation": "`echo -n a` writes `a` without a newline, so `b` comes right after it. `printf '%s-' x y` uses the template twice, once per argument, and the template has no `\\n`: `x-y-` lands on one line. A bare `echo`, with no arguments, just ends the line."
+  }
+}

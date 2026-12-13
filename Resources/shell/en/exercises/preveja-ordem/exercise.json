@@ -1,0 +1,36 @@
+{
+  "title": "The order of redirections",
+  "file": "predict-order.sh",
+  "concept": "> file 2>&1 and 2>&1 > file",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. The folder has `grades.txt`, but not `missing.txt`.",
+  "hints": [
+    "Redirections are read from left to right, and `2>&1` copies whatever standard output points to at that moment.",
+    "Each `>` empties the file before the command runs: `grep` only sees what the second `ls` left in `out.txt`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "dois",
+        "label": "`2`"
+      },
+      {
+        "id": "um",
+        "label": "`1`"
+      },
+      {
+        "id": "erro-e-um",
+        "label": "The error message from `ls`, then `1`"
+      },
+      {
+        "id": "erro-e-dois",
+        "label": "The error message from `ls`, then `2`"
+      }
+    ],
+    "answer": "erro-e-um",
+    "expect": {
+      "stdout": "ls: missing.txt: No such file or directory\n1\n"
+    },
+    "explanation": "The first `ls` writes both lines to `out.txt`, the error and the file name, and prints nothing. The second starts by emptying `out.txt` again. In it, `2>&1` comes before `>`: standard error copies standard output's target while it is still the screen, and only then does standard output move to the file. The error message is printed on the screen, as regular output, and `out.txt` keeps only `grades.txt`. `grep -c .` counts that one line: `1`."
+  }
+}

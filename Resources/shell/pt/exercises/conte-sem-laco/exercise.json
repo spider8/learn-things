@@ -1,0 +1,24 @@
+{
+  "title": "Conte sem laço",
+  "concept": "grep -c no lugar de um laço",
+  "kind": "refactor",
+  "summary": "Este script conta as linhas de `app.log` com o nível pedido no argumento (`INFO`, `WARN` ou `ERROR`), e funciona. Mas ele percorre o arquivo num laço do shell para fazer o que um comando faz sozinho.\n\nReescreva sem `while` e sem `for`, com a mesma saída.",
+  "hints": [
+    "`grep -c padrão arquivo` imprime quantas linhas casam com o padrão.",
+    "No log, o nível aparece entre espaços, e o padrão pode ter os espaços também: `grep -c \" $nivel \" app.log`.",
+    "Evite `grep ... | wc -l`: no macOS, o `wc` alinha o número com espaços à esquerda, e a saída deixa de ser só o número."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "O `grep -c` conta as linhas que casam, sem laço."
+    },
+    {
+      "word": "for",
+      "reason": "O `grep -c` conta as linhas que casam, sem laço."
+    }
+  ]
+}

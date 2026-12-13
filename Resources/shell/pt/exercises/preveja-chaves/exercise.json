@@ -1,0 +1,35 @@
+{
+  "title": "Onde o nome termina",
+  "concept": "chaves e aspas simples",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "Letras, números e `_` fazem parte do nome de uma variável.",
+    "Entre aspas simples, o `$` é só um cifrão."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "vazia",
+        "label": "Uma linha vazia, depois `banana_2` e `$fruta`"
+      },
+      {
+        "id": "iguais",
+        "label": "`banana_2`, `banana_2` e `banana`"
+      },
+      {
+        "id": "sufixo",
+        "label": "`_2`, `banana_2` e `$fruta`"
+      },
+      {
+        "id": "erro",
+        "label": "Um erro de variável inexistente, depois `banana_2` e `banana`"
+      }
+    ],
+    "answer": "vazia",
+    "expect": {
+      "stdout": "\nbanana_2\n$fruta\n"
+    },
+    "explanation": "Na primeira linha o bash procura uma variável chamada `fruta_2`, porque `_` e números fazem parte de nomes. Ela não existe, e ler uma variável inexistente dá texto vazio, sem erro. As chaves marcam onde o nome acaba, então a segunda linha dá `banana_2`. Entre aspas simples nada é trocado: sai `$fruta`, com o cifrão."
+  }
+}

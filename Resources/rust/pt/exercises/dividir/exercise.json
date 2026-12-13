@@ -1,0 +1,11 @@
+{
+  "title": "Divisão que pode faltar",
+  "concept": "Option no lugar de null",
+  "kind": "write",
+  "summary": "Três funções com `Option<i32>`, sem `unwrap`:\n\n- `dividir(a, b)`: `Some(a / b)`, ou `None` quando `b` é zero, em vez de entrar em pânico.\n- `somar(a, b)`: a soma quando os dois existem; se faltar qualquer um, `None`.\n- `ou_zero(valor)`: o número, ou `0` se ele faltar.",
+  "hints": [
+    "Qual divisor torna a divisão impossível? Confira esse caso antes de calcular o quociente e escolha entre `None` e `Some`.",
+    "Em `somar`, use `match` em uma tupla com as duas entradas. Qual padrão garante que você tem dois números para somar?",
+    "Para `ou_zero`, `unwrap_or` permite definir o valor que entra quando falta o número."
+  ]
+}

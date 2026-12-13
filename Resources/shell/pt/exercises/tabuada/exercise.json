@@ -1,0 +1,10 @@
+{
+  "title": "A tabuada que para cedo",
+  "concept": "local para a variável do laço",
+  "kind": "fix",
+  "summary": "Este script deveria imprimir uma tabela de multiplicação com tantas linhas e colunas quanto o número do argumento (3, se não vier nenhum):\n\n```text\n$ bash tabuada.sh 3\n   1   2   3\n   2   4   6\n   3   6   9\n```\n\nMas ele imprime só a primeira linha. Conserte sem mudar o formato.",
+  "hints": [
+    "Depois de chamar `linha` pela primeira vez, quanto vale o `i` do laço de fora?",
+    "O `i` da função e o `i` do script são a mesma variável. Declare a da função com `local i` antes do `for`."
+  ]
+}

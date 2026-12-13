@@ -1,0 +1,20 @@
+{
+  "title": "O mapa que não foi criado",
+  "concept": "ler um mapa nil funciona; escrever, não",
+  "kind": "predict",
+  "summary": "O programa declara um mapa com `var`, lê uma chave e depois tenta gravar outra. Diga o que acontece.",
+  "hints": [
+    "Qual é o valor zero de um mapa? O que dá para fazer com ele?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "erro", "label": "Não compila: o mapa é usado sem ser criado" },
+      { "id": "ok", "label": "Imprime `0` e depois `1`" },
+      { "id": "panico-leitura", "label": "Entra em pânico já na leitura, antes de imprimir" },
+      { "id": "panico-escrita", "label": "Imprime `0` e entra em pânico na escrita" }
+    ],
+    "answer": "panico-escrita",
+    "expect": { "panics": true, "panic": "assignment to entry in nil map" },
+    "explanation": "Um mapa declarado com `var` vale `nil`. O compilador aceita, porque um mapa `nil` é um valor válido: ler uma chave dele devolve o valor zero, e por isso a primeira linha imprime `0`. Escrever exige a estrutura no heap, que não existe: o runtime entra em pânico com `assignment to entry in nil map`. Crie o mapa com `make(map[string]int)` ou `map[string]int{}`."
+  }
+}

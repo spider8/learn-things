@@ -1,0 +1,12 @@
+{
+  "title": "Anything becomes text",
+  "concept": "type switch, including case nil",
+  "kind": "write",
+  "summary": "Implement `ToText`, which takes a value of any type and returns text to show in a spreadsheet:\n\n- an `int` shows as the number: `42` becomes `42`;\n- a `float64` shows with two decimal places: `2.5` becomes `2.50`;\n- a `bool` becomes `yes` or `no`;\n- a `string` shows as it is;\n- `nil`, the empty interface, becomes `empty`;\n- any other type becomes `?`.",
+  "hints": [
+    "A `switch x := v.(type)` with a `case` for each type. Inside each single-type `case`, `x` already has that type.",
+    "A type switch accepts `case nil:`, which catches the interface with nothing inside. Without it, `nil` falls into `default`.",
+    "For the `int`, `strconv.Itoa(x)` or `fmt.Sprint(x)`; for the `float64`, `fmt.Sprintf(\"%.2f\", x)`; for the `bool`, an `if x { return \"yes\" }`."
+  ],
+  "file": "spreadsheet_cell"
+}

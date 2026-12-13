@@ -1,0 +1,35 @@
+{
+  "title": "xargs de dois em dois",
+  "concept": "o xargs separa em espaços e quebras de linha",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. A entrada tem duas linhas, e o `xargs` vem com `-n 2`.",
+  "hints": [
+    "Para o `xargs`, espaço e quebra de linha são a mesma coisa: os dois separam argumentos.",
+    "Conte as palavras da entrada e agrupe de duas em duas, sem olhar para as linhas."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "por-linha",
+        "label": "`um dois` e `três quatro cinco`"
+      },
+      {
+        "id": "de-dois",
+        "label": "`um dois`, `três quatro` e `cinco`"
+      },
+      {
+        "id": "uma-linha",
+        "label": "`um dois três quatro cinco`"
+      },
+      {
+        "id": "uma-por-linha",
+        "label": "uma palavra em cada linha"
+      }
+    ],
+    "answer": "de-dois",
+    "expect": {
+      "stdout": "um dois\ntrês quatro\ncinco\n"
+    },
+    "explanation": "O `xargs` não pensa em linhas: ele quebra a entrada em qualquer espaço ou quebra de linha e junta tudo numa lista só, `um dois três quatro cinco`. O `-n 2` chama o `echo` com no máximo dois argumentos de cada vez, então saem três linhas, a última com a palavra que sobrou. É por esse mesmo motivo que um nome de arquivo com espaço vira vários argumentos."
+  }
+}

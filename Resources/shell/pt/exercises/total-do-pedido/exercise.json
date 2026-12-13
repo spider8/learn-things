@@ -1,0 +1,10 @@
+{
+  "title": "Total do pedido",
+  "concept": "atribuição e $(( ))",
+  "kind": "fix",
+  "summary": "O script lê da entrada padrão a quantidade e o preço unitário em centavos, separados por um espaço, e devia mostrar o total. Com a entrada `3 250`, a saída esperada é:\n\n```text\nTotal: 750 centavos\nEm reais: R$ 7,50\n```\n\nEm vez disso, o bash reclama e o total sai vazio. Conserte o cálculo.",
+  "hints": [
+    "O bash diz `total: command not found`: com espaços em volta do `=`, a linha virou um comando chamado `total`.",
+    "Multiplicar é conta, e conta vai dentro de `$(( ))`: `total=$((quantidade * centavos))`, sem espaço em volta do `=`."
+  ]
+}

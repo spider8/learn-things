@@ -1,0 +1,10 @@
+{
+  "title": "Falhe direito",
+  "concept": "saída de erro e exit",
+  "kind": "fix",
+  "summary": "Este script deveria avisar que a configuração está faltando e terminar com falha, mas a mensagem sai na saída normal e o script termina com sucesso.\n\nFaça a mensagem ir para a **saída de erro** e o script terminar com o código **2**. A linha `Fim.` não pode aparecer.",
+  "hints": [
+    "Redirecione o `echo` com `>&2` para mandar a linha para a saída de erro.",
+    "`exit 2` encerra o script na hora, com código 2. Tudo depois dele deixa de rodar."
+  ]
+}

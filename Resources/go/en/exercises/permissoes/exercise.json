@@ -1,0 +1,11 @@
+{
+  "title": "Permissions in bits",
+  "concept": "options combined with 1 << iota, | and &",
+  "kind": "write",
+  "summary": "Each permission takes one bit of `Permission`. Implement the three methods:\n\n- `Has(q)` says whether **all** the permissions in `q` are on in `p`.\n- `With(q)` returns `p` with the permissions in `q` turned on.\n- `Without(q)` returns `p` with the permissions in `q` turned off.",
+  "hints": [
+    "`p | q` turns on the bits of `q`. `p &^ q` (\"and not\") turns them off.",
+    "For `Has`, all of `q`'s permissions are on when `p&q == q`. With `p&q != 0`, one would be enough, and the test with two permissions catches that difference."
+  ],
+  "file": "permissions"
+}

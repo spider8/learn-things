@@ -1,0 +1,11 @@
+{
+  "title": "Make it dyn-compatible",
+  "concept": "dyn compatibility and E0038",
+  "kind": "fix",
+  "summary": "The file fails with `E0038` because trait `Describable` has a method `clone_it(&self) -> Self` that prevents creating `&dyn Describable`. Fix it by gating that method with `where Self: Sized` so `&dyn Describable` compiles while keeping `label`.",
+  "hints": [
+    "E0038 says the trait is not dyn-compatible because a method returns `Self`.",
+    "Add `where Self: Sized` to `clone_it` in the trait definition."
+  ],
+  "file": "dyn_compat"
+}

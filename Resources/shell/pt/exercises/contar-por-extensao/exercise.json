@@ -1,0 +1,11 @@
+{
+  "title": "Arquivos por extensão",
+  "concept": "find com sed, tr, sort e uniq -c",
+  "kind": "write",
+  "summary": "Escreva um script que recebe uma pasta e conta os arquivos de cada extensão nela e em todas as subpastas. A extensão é o que vem depois do último ponto do nome, em minúsculas (`JPG` conta como `jpg`); arquivos sem ponto no nome ficam de fora. A saída tem o formato do `uniq -c`, da extensão mais comum para a menos comum, e nos empates em ordem alfabética:\n\n```text\n$ bash contar-por-extensao.sh fotos\n   3 jpg\n   2 png\n   1 mov\n   1 txt\n```",
+  "hints": [
+    "`find \"$1\" -type f -name '*.*'` lista só os arquivos com ponto no nome.",
+    "`sed 's/.*\\.//'` apaga tudo até o último ponto, porque o `.*` é guloso. Depois, `tr '[:upper:]' '[:lower:]'`.",
+    "Termine com `sort | uniq -c | sort -k1,1nr -k2,2`: a contagem, maior primeiro, e a extensão para desempatar."
+  ]
+}

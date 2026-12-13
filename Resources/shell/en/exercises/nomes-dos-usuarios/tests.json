@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Lists the people in users.txt",
+    "stdout": "ana: Ann Smith\nbruno: Bruno Lee\ncarla: Carla Diaz\ndavi: David Roth\neva: Eva Martin\nfabio: Fabio Nash\n"
+  },
+  {
+    "name": "Keeps the name as it is, with spaces and an asterisk",
+    "files": {
+      "users.txt": "root:0:0:Administrator:/var/root:/bin/sh\njoe:510:20:Joe   * Carlson:/Users/joe:/bin/bash\n"
+    },
+    "stdout": "joe: Joe   * Carlson\n"
+  }
+]

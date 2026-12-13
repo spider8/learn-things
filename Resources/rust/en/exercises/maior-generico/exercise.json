@@ -1,0 +1,12 @@
+{
+  "title": "Largest and smallest of anything",
+  "concept": "generic functions with PartialOrd",
+  "kind": "write",
+  "file": "largest_smallest",
+  "summary": "Implement `largest` and `smallest`, which work for lists of any type that can be compared: numbers, characters, strings. An empty list has neither: return `None`.",
+  "hints": [
+    "`list.first()` returns `Option<&T>`. With `?` at the end, an empty list already returns `None`: `let mut answer = list.first()?;`.",
+    "Loop with `for item in list` and compare references with references: `item > answer`.",
+    "At the end, `Some(answer)`."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "O valor do loop",
+  "concept": "break com valor",
+  "kind": "predict",
+  "summary": "O `loop` desta função devolve um valor pelo `break`. Acompanhe `pontos` volta a volta e diga o que o programa imprime.",
+  "hints": [
+    "Anote o valor de `pontos` no fim de cada volta: 3, 6, …",
+    "O `break` só acontece quando `pontos` passa de 10, e o que ele leva é `pontos * 2`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "20",
+        "label": "Imprime `20`"
+      },
+      {
+        "id": "24",
+        "label": "Imprime `24`"
+      },
+      {
+        "id": "12",
+        "label": "Imprime `12`"
+      },
+      {
+        "id": "e0308",
+        "label": "Não compila: um `loop` não devolve valor"
+      }
+    ],
+    "answer": "24",
+    "expect": {
+      "output": "24\n"
+    },
+    "explanation": "`pontos` passa por 3, 6, 9 e 12. Só no 12 a condição `pontos > 10` é verdadeira, e o `break` leva `12 * 2`, que é o valor do `loop` inteiro e vai para `total`. Quem marcou 20 parou no 10, mas 10 nunca aparece: os pontos sobem de 3 em 3."
+  }
+}

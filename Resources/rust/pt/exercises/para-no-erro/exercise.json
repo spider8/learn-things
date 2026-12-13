@@ -1,0 +1,34 @@
+{
+  "title": "Para no primeiro erro",
+  "concept": "o ? sai da função",
+  "kind": "predict",
+  "summary": "A lista tem um texto que não é número no meio. O que o programa imprime?",
+  "hints": [
+    "O que o `?` faz quando o `parse` devolve `Err`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "para",
+        "label": "`somou 1` e depois `Err(ParseIntError { kind: InvalidDigit })`"
+      },
+      {
+        "id": "pula",
+        "label": "`somou 1`, `somou 3` e depois `Ok(4)`: o `?` pula o que não é número"
+      },
+      {
+        "id": "panico",
+        "label": "`somou 1` e depois entra em pânico em `dois`"
+      },
+      {
+        "id": "so-erro",
+        "label": "Só `Err(ParseIntError { kind: InvalidDigit })`: nada é somado se algum texto falhar"
+      }
+    ],
+    "answer": "para",
+    "expect": {
+      "output": "somou 1\nErr(ParseIntError { kind: InvalidDigit })\n"
+    },
+    "explanation": "O `for` começa normalmente: `\"1\"` vira 1 e a linha `somou 1` sai. Em `\"dois\"`, o `parse` devolve `Err`, e o `?` **sai da função na hora**, devolvendo esse erro: o laço não continua, o `\"3\"` nunca é lido e o `Ok(total)` não chega a rodar. Nada entra em pânico; o `main` recebe o `Err` e o imprime com `{:?}`. O que já tinha sido impresso fica impresso: o `?` não desfaz nada."
+  }
+}

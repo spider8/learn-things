@@ -1,0 +1,21 @@
+{
+  "title": "The lock nobody released",
+  "concept": "a Lock without an Unlock blocks the next Lock",
+  "kind": "predict",
+  "summary": "`Withdraw` locks the mutex and returns early when the balance isn't enough, without unlocking. The program calls `Withdraw` twice. Say what happens.",
+  "hints": [
+    "On the first call, the withdrawal is refused. What state is the lock in when the function returns?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "duas", "label": "Prints `false` and then `true`" },
+      { "id": "uma", "label": "Prints `false` and the program ends normally" },
+      { "id": "trava", "label": "Prints `false` and the runtime reports a deadlock" },
+      { "id": "vet", "label": "Doesn't compile: `go vet` requires an `Unlock` for each `Lock`" }
+    ],
+    "answer": "trava",
+    "expect": { "panics": true, "panic": "all goroutines are asleep" },
+    "explanation": "The first withdrawal is refused and the function returns in the middle, with the lock still held. The second `Withdraw` calls `Lock` and waits for someone to unlock, but there is nobody else: the only goroutine is the one waiting. The runtime reports the deadlock. Neither the compiler nor `go vet` checks this. A `defer a.mu.Unlock()` right after `Lock` would fix it, because it runs on any exit from the function."
+  },
+  "file": "forgotten_unlock"
+}

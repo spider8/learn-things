@@ -1,0 +1,11 @@
+{
+  "title": "Days with names",
+  "concept": "a String method for an enum",
+  "kind": "write",
+  "summary": "The `Day` type already has the constants from `Sunday` to `Saturday`. Implement the `String` method, which returns the name in lowercase: `sunday`, `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`.\n\nFor a value outside the list, return `Day(9)`, with the number.",
+  "hints": [
+    "A `switch d` with one `case` per constant does it. Another way is a slice of names indexed by `d`, checking first that `d` is within range.",
+    "In the invalid case, `fmt.Sprintf(\"Day(%d)\", int(d))`. Without the `int(...)`, `%d` would still work, but it's a good habit not to pass `d` itself to `fmt` from inside `String`."
+  ],
+  "file": "weekday"
+}

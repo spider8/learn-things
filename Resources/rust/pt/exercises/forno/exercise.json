@@ -1,0 +1,11 @@
+{
+  "title": "Tempo de forno",
+  "concept": "funções, constantes e subtração sem sinal",
+  "kind": "write",
+  "summary": "Uma receita de torta leva **40 minutos** de forno, e o preparo leva **3 minutos por camada**. Implemente:\n\n- `minutos_restantes(no_forno)`: quanto falta de forno. Se a torta já passou do tempo, falta **0**.\n- `tempo_de_preparo(camadas)`: os minutos de preparo.\n- `tempo_total(camadas, no_forno)`: o preparo mais o tempo que a torta já ficou no forno.\n\nUse as constantes `TEMPO_DE_FORNO` e `MINUTOS_POR_CAMADA` em vez de escrever 40 e 3 nas funções.",
+  "hints": [
+    "Os minutos são `u32`, que não tem negativos: `40 - 45` não dá −5, dá `panic!` por estouro. Leia o teste que falha.",
+    "`TEMPO_DE_FORNO.saturating_sub(no_forno)` para em zero em vez de estourar.",
+    "`tempo_total` pode reaproveitar `tempo_de_preparo`: `tempo_de_preparo(camadas) + no_forno`."
+  ]
+}

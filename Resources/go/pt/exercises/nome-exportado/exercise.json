@@ -1,0 +1,10 @@
+{
+  "title": "Minúscula não sai do pacote",
+  "concept": "só nomes com maiúscula são exportados",
+  "kind": "fix",
+  "summary": "`Limpar` tira os espaços das pontas e põe o texto em minúsculas, usando o pacote `strings`. Mas os nomes das funções foram escritos com a inicial errada, e o arquivo não compila.\n\nFaça compilar.",
+  "hints": [
+    "O compilador diz `but have ToLower`: de fora do pacote `strings`, só os nomes com maiúscula existem.",
+    "Troque `strings.trimSpace` por `strings.TrimSpace` e `strings.toLower` por `strings.ToLower`."
+  ]
+}

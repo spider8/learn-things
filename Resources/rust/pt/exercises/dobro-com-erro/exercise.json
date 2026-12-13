@@ -1,0 +1,10 @@
+{
+  "title": "? sem Result",
+  "concept": "E0277: o ? precisa de um Result para devolver",
+  "kind": "fix",
+  "summary": "A função `dobro` usa o `?`, mas a assinatura promete um `i32`, e o `?` não tem para onde mandar o erro. O `main` já trata o resultado como um `Result`.\n\nConserte a assinatura e o retorno de `dobro`: ela deve devolver `Result<i32, ParseIntError>`.",
+  "hints": [
+    "O operador `?` pode devolver o erro de `parse` antes de chegar ao dobro. Que tipo de retorno representa tanto o número quanto o erro importado no começo do arquivo?",
+    "Com a nova assinatura, o valor do fim também precisa ir embrulhado: `Ok(n * 2)`."
+  ]
+}

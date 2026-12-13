@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Repete uma palavra",
+    "stdin": "Ana\n",
+    "stdout": "[Ana]\n"
+  },
+  {
+    "name": "Guarda os espaços do começo, do meio e do fim",
+    "stdin": "  Ana   Souza  \n",
+    "stdout": "[  Ana   Souza  ]\n"
+  },
+  {
+    "name": "Guarda as barras invertidas",
+    "stdin": "C:\\novo\\teste\n",
+    "stdout": "[C:\\novo\\teste]\n"
+  },
+  {
+    "name": "Não troca o asterisco por nomes de arquivo",
+    "stdin": "5 * 3\n",
+    "stdout": "[5 * 3]\n"
+  }
+]

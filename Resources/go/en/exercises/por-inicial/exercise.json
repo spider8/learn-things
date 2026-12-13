@@ -1,0 +1,12 @@
+{
+  "title": "Grouping by initial",
+  "concept": "a map of slices and append on a nil slice",
+  "kind": "write",
+  "summary": "Implement `ByInitial`, which groups names by their first letter. The key is the initial in uppercase (as a string), and each group keeps the order in which the names appeared. Empty names are left out.\n\n`ByInitial([]string{\"ana\", \"Bia\", \"Álvaro\", \"bruno\"})` returns `A: [ana]`, `B: [Bia bruno]` and `Á: [Álvaro]`.",
+  "hints": [
+    "The initial is the first **rune**, not the first byte: `[]rune(name)[0]`, or a `for range` that stops on the first iteration.",
+    "`strings.ToUpper(string(initial))` gives you the key.",
+    "`groups[key] = append(groups[key], name)` works even when the group doesn't exist yet. Skip empty names."
+  ],
+  "file": "by_initial"
+}

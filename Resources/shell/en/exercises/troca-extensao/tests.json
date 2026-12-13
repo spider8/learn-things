@@ -1,0 +1,80 @@
+[
+  {
+    "name": "txt to md",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "read-me.txt": "a\n",
+      "class notes.txt": "b\n",
+      "report.2026.txt": "c\n",
+      "txt-old.txt": "d\n",
+      "photo.jpg": "e\n"
+    },
+    "stdout": "class notes.txt -> class notes.md\nread-me.txt -> read-me.md\nreport.2026.txt -> report.2026.md\ntxt-old.txt -> txt-old.md\n",
+    "filesAfter": {
+      "read-me.md": "a\n",
+      "class notes.md": "b\n",
+      "report.2026.md": "c\n",
+      "txt-old.md": "d\n",
+      "photo.jpg": "e\n"
+    },
+    "absent": [
+      "read-me.txt",
+      "class notes.txt",
+      "report.2026.txt",
+      "txt-old.txt"
+    ]
+  },
+  {
+    "name": "jpg to png",
+    "args": [
+      "jpg",
+      "png"
+    ],
+    "files": {
+      "photo.jpg": "e\n",
+      "read-me.txt": "a\n"
+    },
+    "stdout": "photo.jpg -> photo.png\n",
+    "filesAfter": {
+      "photo.png": "e\n",
+      "read-me.txt": "a\n"
+    },
+    "absent": [
+      "photo.jpg"
+    ]
+  },
+  {
+    "name": "No file with that extension",
+    "args": [
+      "csv",
+      "txt"
+    ],
+    "files": {
+      "photo.jpg": "e\n"
+    },
+    "stdout": "",
+    "stderr": "no .csv files",
+    "status": 1,
+    "filesAfter": {
+      "photo.jpg": "e\n"
+    }
+  },
+  {
+    "name": "Only one extension: shows the usage",
+    "args": [
+      "txt"
+    ],
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  },
+  {
+    "name": "No arguments: shows the usage",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

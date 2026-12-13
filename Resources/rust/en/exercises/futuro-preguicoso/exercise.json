@@ -1,0 +1,35 @@
+{
+  "title": "A future nobody awaited",
+  "concept": "lazy execution of async fn",
+  "kind": "predict",
+  "summary": "The `async` function is called inside `main`, but its return value is dropped without `.await` or `poll`. What gets printed?",
+  "hints": [
+    "When does the body of an `async fn` start running in Rust?"
+  ],
+  "file": "lazy_future",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`inside` followed by `end`"
+      },
+      {
+        "id": "1",
+        "label": "`end`"
+      },
+      {
+        "id": "2",
+        "label": "`end` followed by `inside`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "end\n"
+    },
+    "explanation": "In Rust, futures are lazy: calling an `async fn` only builds the state machine. Without an executor polling it (or `.await`), its body never runs."
+  }
+}

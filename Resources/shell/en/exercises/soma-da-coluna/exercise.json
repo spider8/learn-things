@@ -1,0 +1,15 @@
+{
+  "title": "Column sum",
+  "file": "column-sum.sh",
+  "concept": "checking input, messages with the script's name and exit statuses",
+  "kind": "write",
+  "summary": "Write a script that takes a CSV file and a column number and prints the sum of the values in that column, leaving out the header line, with two decimal places:\n\n```text\n$ bash column-sum.sh sales.csv 4\n487.00\n```\n\nEach problem has its own message, on standard error, starting with the script's name, and its own status:\n\n```text\ncolumn-sum.sh: cannot read missing.csv      (status 1)\ncolumn-sum.sh: invalid column: abc          (status 2)\n```\n\nThe column is a whole number starting at 1. Without both arguments, write a message starting with `usage:` and exit with 2.",
+  "hints": [
+    "Check in order: the number of arguments (`usage:`, status 2), the column (`[[ $2 =~ $number ]]` with `number='^[1-9][0-9]*$'`, status 2) and the file (`[ -r \"$1\" ]`, status 1).",
+    "`${0##*/}` is the script's name without the folder. Every error message goes to standard error, with `>&2`.",
+    "The sum is a job for `awk`: `awk -F, -v c=\"$2\" 'NR > 1 { sum += $c } END { printf \"%.2f\\n\", sum }' \"$1\"`."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Reais não é float64",
+  "concept": "o ~ numa restrição",
+  "kind": "predict",
+  "summary": "A restrição `Numero` lista `int | float64`, e o programa soma uma slice de `Reais`, um tipo definido a partir de `float64`. Diga o que acontece.",
+  "hints": [
+    "Na restrição, `float64` quer dizer exatamente `float64`, ou também os tipos feitos a partir dele?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "dez", "label": "Imprime `3` e depois `10`" },
+      { "id": "erro", "label": "Não compila: `Reais` não está na restrição" },
+      { "id": "zero", "label": "Imprime `3` e depois `0`" },
+      { "id": "panico", "label": "Compila, mas entra em pânico ao somar `Reais`" }
+    ],
+    "answer": "erro",
+    "expect": { "error": "does not satisfy Numero" },
+    "explanation": "`Reais` tem `float64` como base, mas é outro tipo. Na restrição, `float64` sem til aceita só o próprio `float64`, e o compilador recusa a chamada, até sugerindo o conserto: `possibly missing ~ for float64`. Com `~int | ~float64`, a restrição aceita qualquer tipo cuja base seja um dos dois, e o programa imprimiria 3 e 10."
+  }
+}

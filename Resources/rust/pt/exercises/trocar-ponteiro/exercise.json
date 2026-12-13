@@ -1,0 +1,10 @@
+{
+  "title": "Troca segura sobre unsafe",
+  "concept": "invariantes de segurança e ptr::swap",
+  "kind": "write",
+  "summary": "Implemente `trocar<T>(fatia: &mut [T], i: usize, j: usize) -> bool` usando ponteiros crus (`as_mut_ptr`, `add`, `std::ptr::swap`) dentro de uma abstração segura. Se `i` ou `j` estiver fora dos limites, devolva `false` sem tocar na memória. Se `i == j` (e dentro dos limites), devolva `true` sem trocar. Caso contrário, troque os dois elementos e devolva `true`.",
+  "hints": [
+    "Verifique `if i >= fatia.len() || j >= fatia.len() { return false; }` antes de qualquer `unsafe`.",
+    "Com `i != j` e ambos dentro do comprimento, `ptr.add(i)` e `ptr.add(j)` apontam para elementos válidos e distintos, satisfazendo o contrato de `std::ptr::swap`."
+  ]
+}

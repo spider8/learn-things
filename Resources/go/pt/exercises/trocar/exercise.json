@@ -1,0 +1,10 @@
+{
+  "title": "Trocar dois valores",
+  "concept": "alterar variáveis de quem chamou por ponteiros",
+  "kind": "write",
+  "summary": "Implemente `Trocar`, que recebe o endereço de duas variáveis e troca os valores delas. Depois de `Trocar(&a, &b)`, `a` tem o valor que era de `b` e vice-versa.",
+  "hints": [
+    "`a` e `b` são endereços. Para chegar aos valores, use `*a` e `*b`.",
+    "`*a, *b = *b, *a` troca os dois valores apontados. Trocar `a, b = b, a` só troca as cópias dos endereços."
+  ]
+}

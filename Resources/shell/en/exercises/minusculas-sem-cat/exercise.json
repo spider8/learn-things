@@ -1,0 +1,20 @@
+{
+  "title": "Lowercase without cat",
+  "file": "lowercase.sh",
+  "concept": "tr only reads standard input: use <",
+  "kind": "refactor",
+  "summary": "This script prints the file given as argument in lowercase and without punctuation:\n\n```text\n$ bash lowercase.sh greeting.txt\nhello world\nhow are you\n```\n\nIt works, but it uses `cat` only to carry the file to `tr`. Rewrite it without `cat`, with the same output.",
+  "hints": [
+    "`tr` does not take a file name as an argument: given one, it just shows its usage.",
+    "The shell can open the file: `tr ... < \"$1\"`."
+  ],
+  "data": [
+    "poem.txt"
+  ],
+  "forbidden": [
+    {
+      "word": "cat",
+      "reason": "The shell hands the file to `tr` with `<`."
+    }
+  ]
+}

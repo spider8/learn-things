@@ -1,0 +1,20 @@
+{
+  "title": "O aniversário que não pegou",
+  "concept": "receptor por valor recebe uma cópia",
+  "kind": "predict",
+  "summary": "`FazerAniversario` soma um à idade. O método é chamado duas vezes. Diga o que o programa imprime.",
+  "hints": [
+    "O receptor de `FazerAniversario` é `p Pessoa` ou `p *Pessoa`? O que o método altera?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "32", "label": "`32`" },
+      { "id": "30", "label": "`30`" },
+      { "id": "31", "label": "`31`" },
+      { "id": "erro", "label": "Não compila: um método por valor não pode alterar campos" }
+    ],
+    "answer": "30",
+    "expect": { "output": "30\n" },
+    "explanation": "Com receptor por valor, `p` é uma cópia da `Pessoa` a cada chamada. O método altera a cópia, que some quando ele termina, e a `ana` do `main` continua com 30. O compilador aceita: alterar a cópia é permitido, só não serve para nada. Com `func (p *Pessoa) FazerAniversario()`, o programa imprimiria 32."
+  }
+}

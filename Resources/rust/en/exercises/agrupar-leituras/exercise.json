@@ -1,0 +1,11 @@
+{
+  "title": "Totals by station",
+  "concept": "BTreeMap, i64 and ordering",
+  "kind": "write",
+  "summary": "Take a slice of `(&str, i32)` pairs. Sum each station’s readings in `i64` to avoid `i32` overflow and return a `Vec<(String, i64)>` sorted in ascending alphabetical order by name.",
+  "hints": [
+    "A `BTreeMap` keeps keys ordered as you accumulate totals.",
+    "Use `entry(name).or_insert(0)` and convert each reading with `i64::from(n)` before adding."
+  ],
+  "file": "group_readings"
+}

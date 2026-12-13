@@ -1,0 +1,17 @@
+use super::*;
+
+/// Returns the previous value
+#[test]
+fn case_1() {
+    assert_eq!(close(&Cell::new(42)), 42);
+}
+
+/// Readers see the change
+#[test]
+fn case_2() {
+    let n = Cell::new(u32::MAX);
+    let a = &n;
+    assert_eq!(close(&n), u32::MAX);
+    assert_eq!(a.get(), 0);
+    assert_eq!(close(a), 0);
+}

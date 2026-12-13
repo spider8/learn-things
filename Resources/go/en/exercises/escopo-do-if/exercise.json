@@ -1,0 +1,11 @@
+{
+  "title": "A variable that ends too soon",
+  "concept": "the scope of the if init statement",
+  "kind": "fix",
+  "summary": "`Band` doubles a value and says whether the result went over 100, as in `high 140` or `normal 60`. The double is computed in the init statement of the `if`, and the last line can't see it.\n\nMake it compile and keep the result.",
+  "hints": [
+    "The compiler says `undefined: double`: the variable created in the `if` only exists inside it and its `else` branches.",
+    "Compute the double before the `if`, on its own line (`double := value * 2`), and leave only the condition in the `if`."
+  ],
+  "file": "double_band"
+}

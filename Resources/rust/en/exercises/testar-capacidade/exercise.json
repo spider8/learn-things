@@ -1,0 +1,11 @@
+{
+  "title": "Test capacity",
+  "concept": "assert! and boundary cases",
+  "kind": "write",
+  "summary": "Write assertions to check a function `accepts(used, capacity) -> bool`. The mailbox accepts a new message only when `used < capacity`. Your check must pass on the correct implementation and fail when a bug uses `<=`, always accepts, always refuses or accepts zero capacity.",
+  "hints": [
+    "Pick inputs that separate each bug from the rule `used < capacity`.",
+    "Include a case with room left, one exactly full (`used == capacity`) and one with zero capacity."
+  ],
+  "file": "test_capacity"
+}

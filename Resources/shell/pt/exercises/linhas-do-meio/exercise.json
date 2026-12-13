@@ -1,0 +1,16 @@
+{
+  "title": "Linhas do meio",
+  "concept": "head e tail juntos",
+  "kind": "write",
+  "summary": "Escreva um script que recebe uma linha inicial, uma final e um arquivo, e imprime as linhas do arquivo dessa faixa, as duas pontas incluídas. Use `head` e `tail`:\n\n```text\n$ bash linhas-do-meio.sh 2 3 notas.txt\nbruno 6.0 5.5 7.5\ncarla 9.5 9.0 10.0\n```",
+  "hints": [
+    "`tail -n +A` começa na linha A. Depois, quantas linhas você quer?",
+    "Da linha A até a B são `B - A + 1` linhas; o `$(( ))` faz a conta.",
+    "`tail -n +\"$1\" \"$3\" | head -n $(( $2 - $1 + 1 ))`"
+  ],
+  "data": [
+    "app.log",
+    "poema.txt",
+    "notas.txt"
+  ]
+}

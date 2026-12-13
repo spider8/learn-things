@@ -1,0 +1,23 @@
+{
+  "number": 2,
+  "title": "Cabeçalhos",
+  "concept": "campos nome: valor, um por linha, até a linha vazia",
+  "pieces": ["Headers"],
+  "summary": "Depois da linha de pedido vêm os **cabeçalhos**: uma linha por campo, no formato `Nome: valor`, cada uma terminada por CRLF. Uma linha vazia (só o CRLF) fecha a seção. Escreva a classe `Headers`, que guarda os campos e sabe lê-los do fluxo.\n\n`parse(data)` lê **uma** linha do começo de `data` e devolve `{ n, done }`. Sem CRLF ainda, `{ n: 0, done: false }`. Uma linha vazia dá `{ n: 2, done: true }`. Um campo dá `{ n, done: false }`, com `n` contando a linha e o CRLF, e o campo fica guardado. Quem chama repete até `done`.\n\nO nome vai até os primeiros dois-pontos e o valor é o resto, sem espaços nas pontas; espaços antes do nome também são tolerados. Mas um espaço **entre o nome e os dois-pontos** é erro (`Host : x`), assim como uma linha sem dois-pontos ou um nome com caractere fora do permitido: letras, dígitos e ``!#$%&'*+-.^_`|~``. Nesses casos, lance um erro.\n\nNomes de campo não diferenciam maiúsculas: guarde em minúsculas, e `get('Content-Type')` acha `content-type`. Um campo repetido vira lista: `set` junta o valor novo ao antigo com `\", \"`. `replace` troca o valor, `delete` tira o campo, e `entries()` devolve os pares `[nome, valor]` na ordem em que cada nome apareceu pela primeira vez.",
+  "hints": [
+    "Um `Map<string, string>` já guarda a ordem de inserção: `entries()` é `[...this.fields.entries()]`.",
+    "Corte a linha com `trim()` antes de procurar os dois-pontos. Assim os espaços das pontas somem, e um espaço que sobrar no fim do nome é o erro de `Host : x`.",
+    "`` /^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/ `` testa o nome inteiro de uma vez. Em `parse`, guarde o campo com o seu próprio `set`, para o repetido virar lista."
+  ],
+  "reading": {
+    "title": "Metadados em texto",
+    "text": "Os cabeçalhos são tudo o que a requisição diz sobre si mesma: quem é o servidor (`Host`, obrigatório no HTTP/1.1), o que o cliente aceita (`Accept`), quanto corpo vem depois (`Content-Length`). A RFC 9110 chama cada um de *field*, e a RFC 9112, seção 5, dá a gramática da linha: `field-line = field-name \":\" OWS field-value OWS`. OWS é espaço opcional, permitido em volta do valor e em nenhum outro lugar.\n\nA proibição do espaço antes dos dois-pontos não é capricho. Proxies e servidores antigos liam `Content-Length : 5` de jeitos diferentes, e essa diferença era o caminho de um ataque, o *request smuggling*: o proxy enxergava uma requisição e o servidor, duas. A RFC manda responder 400 a quem manda isso.\n\nO nome não diferencia maiúsculas porque cada implementação escreve de um jeito; o HTTP/2 foi além e exige tudo em minúsculas no fio. E repetir um campo equivale a uma lista separada por vírgulas, o que permite juntar `Accept: text/html` e `Accept: image/png` num só valor. A exceção conhecida é o `Set-Cookie`, que não pode ser juntado; o nosso servidor não usa cookies.",
+    "rules": [
+      "Uma linha por chamada de `parse`; linha vazia encerra com `{ n: 2, done: true }`.",
+      "Sem CRLF ainda: `{ n: 0, done: false }`.",
+      "Espaço entre o nome e os dois-pontos, falta de dois-pontos ou caractere inválido no nome: erro.",
+      "Nomes em minúsculas; `get` não diferencia maiúsculas.",
+      "Campo repetido: valores juntos com `\", \"`."
+    ]
+  }
+}

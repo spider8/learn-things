@@ -1,0 +1,11 @@
+{
+  "title": "The position nobody uses",
+  "concept": "discarding the range position with _",
+  "kind": "fix",
+  "summary": "`Spaces` counts how many spaces a string has, walking through it with `for range`. The loop receives the position and the rune, but only uses the rune, and the file doesn't compile.\n\nMake it compile and keep the result.",
+  "hints": [
+    "The compiler says `declared and not used: i`. The position that `range` returns is a variable like any other, and it has to be used too.",
+    "Replace `i` with `_`: `for _, r := range s`. The blank identifier receives the position and discards it."
+  ],
+  "file": "space_count"
+}

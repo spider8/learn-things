@@ -1,0 +1,20 @@
+{
+  "title": "O placar copiado",
+  "concept": "atribuir uma struct copia todos os campos",
+  "kind": "predict",
+  "summary": "O programa guarda o placar do primeiro tempo, copia para `final` e muda o placar final. Depois imprime os dois e os compara. Diga o que sai.",
+  "hints": [
+    "Depois de `final := primeiro`, as duas variáveis são a mesma struct ou duas structs com os mesmos valores?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "juntos", "label": "`{1 2} {1 2} true`" },
+      { "id": "copia", "label": "`{1 0} {1 2} false`" },
+      { "id": "copia-igual", "label": "`{1 0} {1 2} true`" },
+      { "id": "erro", "label": "Não compila: structs não podem ser comparadas com `==`" }
+    ],
+    "answer": "copia",
+    "expect": { "output": "{1 0} {1 2} false\n" },
+    "explanation": "Uma atribuição copia a struct inteira, campo por campo, como a passagem de um argumento. `final` nasce igual a `primeiro`, mas é outra struct: mudar `final.Visitante` não toca em `primeiro`. E duas structs com todos os campos comparáveis aceitam `==`, que compara campo a campo: como o `Visitante` difere, o resultado é `false`."
+  }
+}

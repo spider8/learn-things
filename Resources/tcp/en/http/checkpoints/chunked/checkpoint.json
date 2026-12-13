@@ -1,0 +1,22 @@
+{
+  "number": 5,
+  "title": "Chunked",
+  "concept": "a body in chunks, without knowing its size up front",
+  "pieces": ["ChunkedBody"],
+  "summary": "`Content-Length` requires knowing the size of the body before sending the first byte. When the server does not know it yet (it is relaying another server's response, or generating a report line by line), it uses `Transfer-Encoding: chunked` and sends the body in chunks. Write the `ChunkedBody`, which writes a body like that through a `ResponseWriter` that is already past the headers.\n\n`write(data)` writes one chunk: the size of `data` in **hexadecimal** (lowercase, no leading zeros), CRLF, the bytes of `data`, and one more CRLF. All of it goes through `writer.writeBody`. An empty `data` writes nothing, because a zero-size chunk means something else.\n\n`end(trailers?)` closes the body: the zero-size chunk (`0` and CRLF), a `name: value` line with CRLF for each field in `trailers`, if given, and the final empty line. After `end`, calling `write` or `end` again is an error: throw an exception.",
+  "hints": [
+    "`n.toString(16)` writes a number in hexadecimal: 26 becomes `1a`, 256 becomes `100`.",
+    "The size counts the bytes of `data`, including any CRLF inside it.",
+    "`end` is `writeHeaders` again, after a `0\\r\\n`: trailers have the same format as headers, and the empty line closes both."
+  ],
+  "reading": {
+    "title": "Chunks with the size up front",
+    "text": "RFC 9112, section 7.1, defines the format: each chunk starts with its size in hexadecimal on a line of its own, followed by the bytes and a CRLF, and a zero-size chunk marks the end. It is the same principle as `Content-Length`, applied to each chunk: the reader always knows how many bytes to expect, and never has to search for a separator inside the data.\n\nThe course uses this to build a proxy: the server relays another service's response as it arrives, without waiting for the end. In the pocket network, the `GET /stream/5` scenario sends five JSON lines, one per chunk, and the client can process each one as soon as it arrives. With `Content-Length`, the server would have to hold everything before starting.\n\nSince the headers are already gone when the body starts, whatever is only known at the end goes in the **trailers**, fields after the last chunk. The server announces up front, with `Trailer: X-Content-Length`, what will come. The course sends the SHA-256 hash of the body this way; ours sends the total length. HTTP/2 and HTTP/3 have no chunked encoding: their data frames already carry a length, and the end of the body is a flag on the last frame (HTTP/2's `END_STREAM`) or the end of the QUIC stream itself (in HTTP/3).",
+    "rules": [
+      "Each chunk: size in hexadecimal, CRLF, the bytes, CRLF.",
+      "An empty chunk is not written.",
+      "The end is the `0` chunk, the trailers, and the empty line.",
+      "After `end`, nothing more."
+    ]
+  }
+}

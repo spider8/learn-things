@@ -1,0 +1,12 @@
+{
+  "title": "Class grades",
+  "concept": "filter, map, count, sum and collect",
+  "kind": "write",
+  "summary": "Three functions about a class, preferably with iterators instead of loops:\n\n- `passed_count`: how many grades are **6 or more**;\n- `passing_average`: the average of just those grades, or `None` if there are none;\n- `names_starting_with`: the names that start with the given letter, ignoring case even for accented letters, in **uppercase** and in their original order.",
+  "hints": [
+    "Which operation selects grades of 6 or more? Use the same rule for the count and the average.",
+    "The predicate in `filter` receives a reference. With `iter().copied()`, the iterator yields numbers and the predicate receives `&f64`. Check for an empty result before dividing.",
+    "To compare `Á` with `á`, use `to_lowercase()` on both sides. For a `char`, call `.to_string()` on the result. Apply `to_uppercase()` only to the selected names."
+  ],
+  "file": "class_grades"
+}

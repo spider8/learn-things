@@ -1,0 +1,11 @@
+{
+  "title": "A wrapped error isn't equal",
+  "concept": "errors.Is instead of ==",
+  "kind": "write",
+  "summary": "`CanRetry` says whether a purchase is worth retrying: only when the failure was a lack of stock. Right now it compares with `==`, and that works with the bare error, but the store wraps its errors with the order number (`order 12: out of stock`), and then the comparison fails.\n\nFix it so it recognizes the wrapped error too.",
+  "hints": [
+    "`==` is only true for the same value, unwrapped. An error created with `fmt.Errorf(\"...: %w\", ErrOutOfStock)` is a different value.",
+    "`errors.Is(err, ErrOutOfStock)` unwraps layer by layer. It also returns `false` for `nil`."
+  ],
+  "file": "can_retry"
+}

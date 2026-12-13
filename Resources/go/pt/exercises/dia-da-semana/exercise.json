@@ -1,0 +1,10 @@
+{
+  "title": "Dias com nome",
+  "concept": "um método String para um enum",
+  "kind": "write",
+  "summary": "O tipo `Dia` já tem as constantes de `Domingo` a `Sabado`. Implemente o método `String`, que devolve o nome em minúsculas e sem acento: `domingo`, `segunda`, `terca`, `quarta`, `quinta`, `sexta`, `sabado`.\n\nPara um valor fora da lista, devolva `Dia(9)`, com o número.",
+  "hints": [
+    "Um `switch d` com um `case` por constante resolve. Outra saída é uma slice de nomes indexada por `d`, conferindo antes se `d` está no intervalo.",
+    "No caso inválido, `fmt.Sprintf(\"Dia(%d)\", int(d))`. Sem o `int(...)`, o `%d` funcionaria, mas é bom hábito não passar o próprio `d` para o `fmt` de dentro do `String`."
+  ]
+}

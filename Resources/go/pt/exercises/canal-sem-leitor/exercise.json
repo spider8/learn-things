@@ -1,0 +1,20 @@
+{
+  "title": "Ninguém do outro lado",
+  "concept": "envio num canal sem buffer espera um recebedor",
+  "kind": "predict",
+  "summary": "A `main` cria um canal sem buffer, envia um valor e só depois tenta recebê-lo. Diga o que acontece.",
+  "hints": [
+    "Num canal sem buffer, o envio termina quando? Quem estaria recebendo naquele momento?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "imprime", "label": "Imprime `42`" },
+      { "id": "zero", "label": "Imprime `0`: o valor se perde no envio" },
+      { "id": "trava", "label": "O programa trava, e o runtime acusa um deadlock" },
+      { "id": "erro", "label": "Não compila: a mesma goroutine não pode enviar e receber" }
+    ],
+    "answer": "trava",
+    "expect": { "panics": true, "panic": "all goroutines are asleep" },
+    "explanation": "Num canal sem buffer, o envio só termina quando alguém recebe. A única goroutine é a `main`, que está parada no envio e nunca chega à linha que receberia. O runtime percebe que nenhuma goroutine pode andar e encerra com `all goroutines are asleep - deadlock!`. O compilador não vê o problema: o código é válido, só não pode terminar. Com `make(chan int, 1)`, ou com o envio numa goroutine, imprimiria 42."
+  }
+}

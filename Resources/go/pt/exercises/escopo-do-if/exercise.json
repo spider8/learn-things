@@ -1,0 +1,10 @@
+{
+  "title": "Uma variável que acaba cedo",
+  "concept": "o escopo da instrução inicial do if",
+  "kind": "fix",
+  "summary": "`Faixa` calcula o dobro de um valor e diz se ele passou de 100, como em `alta 140` ou `normal 60`. O dobro foi calculado na instrução inicial do `if`, e a última linha não o enxerga.\n\nFaça compilar mantendo o resultado.",
+  "hints": [
+    "O compilador diz `undefined: dobro`: a variável criada no `if` só existe dentro dele e dos seus `else`.",
+    "Calcule o dobro antes do `if`, numa linha própria (`dobro := valor * 2`), e deixe só a condição no `if`."
+  ]
+}

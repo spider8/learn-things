@@ -1,0 +1,31 @@
+{
+  "title": "The reader is still here",
+  "concept": "RefCell guard lifetime",
+  "kind": "predict",
+  "summary": "Reading has finished. Can writing begin?",
+  "hints": [
+    "When is `guard` dropped?"
+  ],
+  "file": "live_guard",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4`"
+      },
+      {
+        "id": "1",
+        "label": "Panics"
+      },
+      {
+        "id": "2",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "panics": true
+    },
+    "explanation": "The guard lives until the end of the block. `borrow_mut` detects the conflict at run time. Add `drop(guard)` after the assertion and try again."
+  }
+}

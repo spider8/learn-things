@@ -1,0 +1,11 @@
+{
+  "title": "A closure that changes things",
+  "concept": "E0596: calling an FnMut closure",
+  "kind": "fix",
+  "summary": "The closure `count` adds one to `total` for each vowel. The code looks right, but it does not compile.\n\nMake it compile by changing one word.",
+  "hints": [
+    "E0596 says that `count` has to be borrowed as mutable to be called.",
+    "A closure that changes what it captured is `FnMut`, and calling it changes the closure too: declare `let mut count`."
+  ],
+  "file": "vowel_counter"
+}

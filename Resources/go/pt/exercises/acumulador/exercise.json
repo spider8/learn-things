@@ -1,0 +1,11 @@
+{
+  "title": "Um total que se lembra",
+  "concept": "closures guardam estado entre chamadas",
+  "kind": "write",
+  "summary": "Implemente `Acumulador`, que recebe um valor inicial e devolve uma função. Cada chamada dessa função soma o valor recebido ao total e devolve o total até ali.\n\n```go,ignore\nsaldo := Acumulador(10)\nsaldo(5)  // 15\nsaldo(-3) // 12\n```\n\nCada `Acumulador` tem o seu próprio total: dois acumuladores criados separadamente não se misturam.",
+  "hints": [
+    "O total precisa sobreviver de uma chamada para a outra. Uma variável criada **dentro** da função devolvida nasce de novo a cada chamada.",
+    "Declare `total := inicial` no corpo de `Acumulador`, antes do `return`. A função anônima enxerga esse `total` e pode mudá-lo.",
+    "Dentro da função devolvida: `total += valor` e `return total`."
+  ]
+}

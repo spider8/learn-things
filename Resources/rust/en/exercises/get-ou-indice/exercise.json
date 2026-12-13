@@ -1,0 +1,35 @@
+{
+  "title": "Fourth in line",
+  "concept": "get returns an Option, the index panics",
+  "kind": "predict",
+  "file": "fourth_in_line",
+  "summary": "The queue has three people, at positions 0, 1 and 2. The program asks for position 3 in two ways.",
+  "hints": [
+    "Which of the two ways returns an `Option`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "none-panic",
+        "label": "Prints `None` and then panics"
+      },
+      {
+        "id": "panic",
+        "label": "Panics on the first line, without printing anything"
+      },
+      {
+        "id": "none-none",
+        "label": "Prints `None`, an empty line and `end`"
+      },
+      {
+        "id": "erro",
+        "label": "Doesn't compile: the compiler sees that position 3 does not exist"
+      }
+    ],
+    "answer": "none-panic",
+    "expect": {
+      "panics": true
+    },
+    "explanation": "`queue.get(3)` returns `Option<&&str>` and, since there is no fourth item, `None`, which `{:?}` prints. `queue[3]` has no way to return \"nothing\": it panics with *index out of bounds: the len is 3 but the index is 3*, and `end` never shows up. The compiler does not check the index because the size of a `Vec` is only known at run time."
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Levar para a thread",
+  "concept": "E0373: move na closure da thread",
+  "kind": "fix",
+  "summary": "A thread soma a lista, mas a closure só pega `numeros` emprestado, e o compilador não aceita: a thread poderia continuar depois que a função acabasse e a lista fosse descartada.\n\nFaça compilar mudando uma palavra.",
+  "hints": [
+    "O E0373 diz que a closure pode viver mais que a função e sugere a palavra que falta.",
+    "`thread::spawn(move || …)` passa a posse de `numeros` para a thread."
+  ]
+}

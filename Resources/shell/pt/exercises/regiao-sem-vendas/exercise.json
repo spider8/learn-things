@@ -1,0 +1,13 @@
+{
+  "title": "A região que derruba o script",
+  "concept": "grep sem resultado com set -e, e o || true",
+  "kind": "fix",
+  "summary": "Este script conta as vendas de cada região dos argumentos em `vendas.csv`:\n\n```text\n$ bash regiao-sem-vendas.sh Sul Leste Norte\nSul: 4\nLeste: 0\nNorte: 3\n```\n\nMas, quando chega numa região sem vendas, ele termina sem mostrar nada dela nem das seguintes, e sem mensagem de erro. Conserte, mantendo o `set -euo pipefail`.",
+  "hints": [
+    "O `grep -c` imprime `0` quando não acha nada, mas também termina com o código 1, e o `set -e` encerra o script.",
+    "Diga ao bash que, ali, não achar é uma resposta válida: `n=$(grep -c \",$regiao,\" vendas.csv || true)`. Cuidado com `|| echo 0`: o `grep -c` já imprimiu o zero."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

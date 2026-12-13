@@ -1,0 +1,15 @@
+{
+  "title": "The region from the argument",
+  "file": "region-from-argument.sh",
+  "concept": "-v passes a shell variable into awk",
+  "kind": "fix",
+  "summary": "This script should print the product and quantity of each sale in the region given as argument, from `sales.csv`:\n\n```text\n$ bash region-from-argument.sh South\nnotebook 12\npencil-case 7\npen 22\nbackpack 2\n```\n\nBut it prints nothing, for any region, and it doesn't fail either. Fix it.",
+  "hints": [
+    "The `awk` program is in single quotes. What does `awk` get where `$1` is?",
+    "Inside `awk`, `\"$1\"` is text with a dollar sign and a 1. No region is called that.",
+    "Pass the argument with `-v region=\"$1\"` and compare with `$2 == region`."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

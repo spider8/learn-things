@@ -1,0 +1,18 @@
+{
+  "title": "No counting positions",
+  "concept": "for over &v and &mut v",
+  "kind": "refactor",
+  "summary": "The three functions work, but they go over the lists by index, from `0` to `len()`, and each `values[i]` is an access that could land out of place. Refactor them to go over the **items** with `for`, with no indexes and no `len`.",
+  "forbidden": [
+    {
+      "word": "len",
+      "reason": "go over the items with `for v in values` instead of counting positions."
+    }
+  ],
+  "hints": [
+    "`for v in values` gives you a reference to each item: compare and add with `v` as if it were the number.",
+    "To change items in place, iterate with mutable references and write through `*`: `for v in values { *v *= 2; }`, since `values` is a `&mut Vec<i32>`.",
+    "In `largest`, `values.first()` returns `Option<&i32>`. A `let Some(&first) = values.first() else { return None; };` takes the first item or returns, and the `&` in the pattern already copies the number."
+  ],
+  "file": "no_indexes"
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Review · Order line",
+  "concept": "slice, tuple and Result",
+  "kind": "write",
+  "summary": "Read `product:quantity`. Trim both fields. Return the borrowed name and a positive `u16` quantity. A missing separator or name gives `Err(\"format\")`. An invalid quantity gives `Err(\"quantity\")`.",
+  "hints": [
+    "Split with `split_once` and check the name first.",
+    "`ok_or` turns an `Option` into a `Result`. Use `map_err` to replace the parse error."
+  ],
+  "file": "order_review"
+}

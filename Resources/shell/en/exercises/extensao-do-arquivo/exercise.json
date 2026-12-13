@@ -1,0 +1,11 @@
+{
+  "title": "The file extension",
+  "file": "file-extension.sh",
+  "concept": "rev | cut | rev takes the last field",
+  "kind": "fix",
+  "summary": "This script reads file paths from standard input, one per line, and should print the extension of each, what comes after the **last** dot:\n\n```text\n$ printf 'grades.txt\\nbackup.tar.gz\\n' | bash file-extension.sh\ntxt\ngz\n```\n\nWith a single dot it gets it right, but not with more. Fix it.",
+  "hints": [
+    "`cut -f2` takes the second field, and the number of fields changes from one path to the next.",
+    "Reversed with `rev`, the last field becomes the first. Remember to reverse it back at the end."
+  ]
+}

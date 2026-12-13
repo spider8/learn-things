@@ -1,0 +1,10 @@
+{
+  "title": "Olá, shell",
+  "concept": "echo e o primeiro script",
+  "kind": "write",
+  "summary": "Escreva um script que imprima exatamente estas duas linhas:\n\n```text\nOlá, shell!\nMeu primeiro script.\n```",
+  "hints": [
+    "Um `echo` por linha. O `echo` pula a linha sozinho no fim.",
+    "Ponha o texto entre aspas duplas: é um bom hábito proteger a frase inteira, que pode ter caracteres que o shell interpreta."
+  ]
+}

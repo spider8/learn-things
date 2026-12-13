@@ -1,0 +1,11 @@
+{
+  "title": "Double on another thread",
+  "concept": "spawn, move and JoinHandle",
+  "kind": "write",
+  "summary": "Move the vector to a new thread. Inside it, record the current thread ID and double each number in `i64`. Return the handle so the caller can wait for the result.",
+  "hints": [
+    "Call `thread::current().id()` inside the closure.",
+    "`into_iter` consumes the vector. Use `i64::from` before multiplication."
+  ],
+  "file": "spawn_double"
+}

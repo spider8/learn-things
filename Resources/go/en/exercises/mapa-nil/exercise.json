@@ -1,0 +1,21 @@
+{
+  "title": "The map that was never created",
+  "concept": "reading a nil map works; writing doesn't",
+  "kind": "predict",
+  "summary": "The program declares a map with `var`, reads a key and then tries to store another one. Say what happens.",
+  "hints": [
+    "What is the zero value of a map? What can you do with it?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "erro", "label": "Doesn't compile: the map is used without being created" },
+      { "id": "ok", "label": "Prints `0` and then `1`" },
+      { "id": "panico-leitura", "label": "Panics right at the read, before printing" },
+      { "id": "panico-escrita", "label": "Prints `0` and panics at the write" }
+    ],
+    "answer": "panico-escrita",
+    "expect": { "panics": true, "panic": "assignment to entry in nil map" },
+    "explanation": "A map declared with `var` is `nil`. The compiler accepts it, because a `nil` map is a valid value: reading a key from it returns the zero value, which is why the first line prints `0`. Writing needs the structure on the heap, which doesn't exist: the runtime panics with `assignment to entry in nil map`. Create the map with `make(map[string]int)` or `map[string]int{}`."
+  },
+  "file": "nil_map"
+}

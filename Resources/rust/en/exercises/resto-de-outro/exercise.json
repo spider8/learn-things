@@ -1,0 +1,35 @@
+{
+  "title": "The rest from another",
+  "concept": "..other moves the fields that are not Copy",
+  "kind": "predict",
+  "file": "struct_update",
+  "summary": "The second order is created from the first with `..first`. After that, the program still reads two fields of the first one. Which fields were copied and which were moved?",
+  "hints": [
+    "`..first` does a field-by-field assignment. Which of the three fields are `Copy`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "e0382",
+        "label": "Does not compile: E0382, `first` was moved entirely into `second`"
+      },
+      {
+        "id": "ok",
+        "label": "Compiles and prints `Sam true` and then `2 false`"
+      },
+      {
+        "id": "ok2",
+        "label": "Compiles and prints `Sam true` and then `2 true`"
+      },
+      {
+        "id": "e0063",
+        "label": "Does not compile: E0063, the field `customer` is missing in `second`"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "Sam true\n2 false\n"
+    },
+    "explanation": "`..first` fills in `customer` and `items`, the fields that were not written out. `customer` is a `String` and is moved: `first.customer` is no longer valid. `items` is a `u32` and is copied. `paid` does not come from `first`, so `first.paid` is still `false`. Since the last `println!` only reads `items` and `paid`, the program compiles. Rust tracks ownership field by field; if the program read `first.customer`, that would be E0382."
+  }
+}

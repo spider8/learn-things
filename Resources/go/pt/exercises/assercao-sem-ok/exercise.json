@@ -1,0 +1,20 @@
+{
+  "title": "Um preço que parecia decimal",
+  "concept": "a asserção de tipo sem ok",
+  "kind": "predict",
+  "summary": "Um `any` recebe o número `10`, e o programa o recupera como `float64` para somar um desconto. Diga o que acontece.",
+  "hints": [
+    "Qual é o tipo de uma constante `10` sem tipo, quando ela vai para uma variável `any`? E o que a asserção faz quando o tipo não bate e não há `ok`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "soma", "label": "Imprime `9.5`" },
+      { "id": "zero", "label": "Imprime `-0.5`, porque a asserção devolve o valor zero" },
+      { "id": "erro", "label": "Não compila: `any` não pode ser convertido para `float64`" },
+      { "id": "panico", "label": "Compila e entra em pânico na asserção" }
+    ],
+    "answer": "panico",
+    "expect": { "panics": true, "panic": "interface {} is int, not float64" },
+    "explanation": "Uma constante como `10`, sem ponto decimal, ganha o tipo padrão `int` quando vai para um `any`. A asserção `preco.(float64)` pede um `float64`, o tipo guardado é outro, e a forma de um resultado só não tem como avisar: o programa entra em pânico com `interface conversion: interface {} is int, not float64`. Com `p, ok := preco.(float64)`, `ok` seria falso e `p` valeria `0`. O compilador aceita o programa, porque o tipo dentro de um `any` só é conhecido na execução."
+  }
+}

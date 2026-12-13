@@ -1,0 +1,11 @@
+{
+  "title": "Filter and highlight",
+  "concept": "lifetimes, iterators and Option",
+  "kind": "write",
+  "summary": "Take `(name, total)` pairs and an inclusive range `[min, max]`. Format each station inside the range as `\"Name: total\"` in input order, and also return the name of the qualifying station with the highest total (first wins ties). Return `None` if none qualify.",
+  "hints": [
+    "First filter the items satisfying `total >= min && total <= max`.",
+    "To keep the first entry on a tie, update the leader only when a total is strictly greater (`>`)."
+  ],
+  "file": "station_summary"
+}

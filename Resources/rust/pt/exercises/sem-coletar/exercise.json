@@ -1,0 +1,20 @@
+{
+  "title": "Pare no primeiro",
+  "concept": "busca preguiçosa",
+  "kind": "refactor",
+  "summary": "Encontre o primeiro múltiplo de 7 na ordem de entrada, sem montar uma lista temporária. Inclua o zero.",
+  "hints": [
+    "Encerre a busca assim que encontrar um item.",
+    "Depois de `copied()`, `find` devolve `Option<i32>` e o predicado recebe `&i32`."
+  ],
+  "forbidden": [
+    {
+      "word": "collect",
+      "reason": "Encerre a busca assim que encontrar um item."
+    },
+    {
+      "word": "Vec",
+      "reason": "Encerre a busca assim que encontrar um item."
+    }
+  ]
+}

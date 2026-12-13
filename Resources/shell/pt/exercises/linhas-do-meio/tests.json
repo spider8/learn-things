@@ -1,0 +1,47 @@
+[
+  {
+    "name": "Duas linhas das notas",
+    "args": [
+      "2",
+      "3",
+      "notas.txt"
+    ],
+    "stdout": "bruno 6.0 5.5 7.5\ncarla 9.5 9.0 10.0\n"
+  },
+  {
+    "name": "Do meio do log",
+    "args": [
+      "5",
+      "7",
+      "app.log"
+    ],
+    "stdout": "2026-12-12 08:05:10 INFO user=ana action=search took=95ms\n2026-12-12 08:07:42 ERROR user=carla action=checkout took=3021ms payment gateway timeout\n2026-12-12 08:08:03 INFO user=carla action=checkout took=410ms\n"
+  },
+  {
+    "name": "Começando na primeira",
+    "args": [
+      "1",
+      "2",
+      "poema.txt"
+    ],
+    "stdout": "Minha terra tem palmeiras,\nOnde canta o Sabiá;\n"
+  },
+  {
+    "name": "Uma linha só",
+    "args": [
+      "4",
+      "4",
+      "notas.txt"
+    ],
+    "stdout": "davi 4.0 6.5 5.0\n"
+  },
+  {
+    "name": "As últimas",
+    "args": [
+      "27",
+      "28",
+      "poema.txt"
+    ],
+    "stdout": "Sem qu'inda aviste as palmeiras,\nOnde canta o Sabiá.\n"
+  }
+]

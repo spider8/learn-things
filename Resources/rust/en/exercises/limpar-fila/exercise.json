@@ -1,0 +1,25 @@
+{
+  "title": "Clean the queue",
+  "concept": "Vec::retain",
+  "kind": "refactor",
+  "summary": "Remove blank or whitespace-only strings, keeping the others exactly as supplied. Use `retain` on the original vector.",
+  "hints": [
+    "Filter in place without cloning or building another vector.",
+    "`retain` keeps an item when the function takes `&String` and returns `true`. Check `trim().is_empty()`."
+  ],
+  "file": "clean_queue",
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "Filter in place without cloning or building another vector."
+    },
+    {
+      "word": "push",
+      "reason": "Filter in place without cloning or building another vector."
+    },
+    {
+      "word": "collect",
+      "reason": "Filter in place without cloning or building another vector."
+    }
+  ]
+}

@@ -1,0 +1,477 @@
+// O conteúdo em inglês é uma fonte própria, separada da do português.
+//
+// Resources/pt/*.json sai do tools/extract.mjs (HTML de origem + adaptações + correções). O texto
+// em inglês fica em tools/translations/en/, uma entrada por texto traduzível, com a chave do lugar
+// dele na estrutura em português (capítulo, seção, índice do bloco, campo) e o hash do texto em
+// português de onde veio. Resources/en/*.json é montado a partir da estrutura do português com
+// esses textos no lugar: ids, SQL, resultados esperados e todo campo que não é prosa são copiados,
+// nunca traduzidos à mão.
+//
+// Quando o português muda (uma correção nova, uma extração nova), o hash do trecho alterado não
+// confere e o `check` o lista como velho; um bloco que entra ou sai desloca as chaves e aparece
+// como entradas faltando e órfãs. Nada é sobrescrito: o build do inglês se recusa a rodar até as
+// traduções concordarem de novo com o português.
+//
+//   node tools/i18n.mjs check                  confere todas as traduções com Resources/pt
+//   node tools/i18n.mjs build                  confere e grava Resources/en/*.json
+//   node tools/i18n.mjs source <unit> <out>    os textos em português de uma unidade, para traduzir
+//   node tools/i18n.mjs adopt <unit> <file>    confere o arquivo de um tradutor e o guarda
+//   node tools/i18n.mjs stale                  entradas velhas, com o texto atual em português
+//
+// Uma unidade é o id de um capítulo (c01…c33), `parts`, `exercises` ou `labs`.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const ptDir = join(root, 'Resources/pt');
+const enDir = join(root, 'Resources/en');
+const trDir = join(root, 'tools/translations/en');
+
+const readJSON = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
+
+// ---------- SQL tokens ----------
+
+// Quebra o SQL em tokens, sem comentários nem espaços. Literais, identificadores entre aspas e
+// corpos entre $$ ficam inteiros: dois scripts que só diferem nos comentários (ou na diagramação
+// em volta deles) dão os mesmos tokens.
+export function sqlTokens(sql) {
+  const out = [];
+  let i = 0;
+  const n = sql.length;
+  while (i < n) {
+    const ch = sql[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '-' && sql[i + 1] === '-') {
+      const start = i;
+      while (i < n && sql[i] !== '\n') i++;
+      out.push({ comment: true, text: sql.slice(start, i) });
+      continue;
+    }
+    if (ch === '/' && sql[i + 1] === '*') {
+      const start = i;
+      let depth = 1; i += 2;
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') { depth++; i += 2; }
+        else if (sql[i] === '*' && sql[i + 1] === '/') { depth--; i += 2; }
+        else i++;
+      }
+      out.push({ comment: true, text: sql.slice(start, i) });
+      continue;
+    }
+    if (ch === "'" || ((ch === 'E' || ch === 'e') && sql[i + 1] === "'")) {
+      let j = ch === "'" ? i + 1 : i + 2;
+      while (j < n) {
+        if (sql[j] === '\\' && ch !== "'") { j += 2; continue; }
+        if (sql[j] === "'") { if (sql[j + 1] === "'") { j += 2; continue; } j++; break; }
+        j++;
+      }
+      out.push({ lit: true, text: sql.slice(i, j) });
+      i = j; continue;
+    }
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < n && !(sql[j] === '"' && sql[j + 1] !== '"')) j += sql[j] === '"' ? 2 : 1;
+      out.push({ lit: false, text: sql.slice(i, j + 1) });
+      i = j + 1; continue;
+    }
+    if (ch === '$') {
+      const m = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(sql.slice(i));
+      if (m) {
+        const end = sql.indexOf(m[0], i + m[0].length);
+        const stop = end < 0 ? n : end + m[0].length;
+        // O corpo de uma função é código: compara os tokens, não os bytes.
+        out.push({ lit: false, text: m[0] });
+        out.push(...sqlTokens(sql.slice(i + m[0].length, end < 0 ? n : end)));
+        out.push({ lit: false, text: m[0] });
+        i = stop; continue;
+      }
+    }
+    let j = i;
+    while (j < n && !/\s/.test(sql[j]) && !(sql[j] === '-' && sql[j + 1] === '-') && !(sql[j] === '/' && sql[j + 1] === '*')
+      && sql[j] !== "'" && sql[j] !== '"' && !(j > i && sql[j] === '$' && /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.test(sql.slice(j)))) j++;
+    if (j === i) j++;
+    out.push({ lit: false, text: sql.slice(i, j) });
+    i = j;
+  }
+  return out;
+}
+
+const codeTokens = (sql) => sqlTokens(sql).filter((t) => !t.comment);
+
+// Mesmo código, só os comentários mudam. Com `literals`, os literais também podem mudar (uma
+// mensagem mostrada ao aluno), e nada mais.
+function sameSQL(pt, en, literals) {
+  const a = codeTokens(pt), b = codeTokens(en);
+  const flat = (ts) => ts.map((t) => (t.lit ? '\u0001' : t.text)).join('');
+  if (literals) return flat(a) === flat(b) && a.filter((t) => t.lit).length === b.filter((t) => t.lit).length;
+  return a.map((t) => t.text).join('') === b.map((t) => t.text).join('');
+}
+
+// ---------- unidades traduzíveis ----------
+
+const LETTERS = /[A-Za-zÀ-ÿ]/;
+const ONLY_CODE = /^\s*(<code>[^<]*<\/code>[\s,;.]*)+$/;
+
+// Um texto que vale traduzir: tem letras e não é só código.
+const prosey = (s) => typeof s === 'string' && LETTERS.test(s) && !ONLY_CODE.test(s);
+const hasComment = (s) => typeof s === 'string' && sqlTokens(s).some((t) => t.comment);
+// Código estático num dialeto de SQL tem a mesma conferência do SQL executável: só os comentários mudam.
+const SQL_LANG = /sql|postgres|mysql|sqlite|duckdb|clickhouse|oracle|cockroach|citus|psql/;
+
+// Cada entrada é { key, kind, get, set }. kind: html | text | sql | code | svg.
+function svgTexts(svg) {
+  const re = />([^<]+)</g;
+  const out = [];
+  let m;
+  while ((m = re.exec(svg))) if (LETTERS.test(m[1])) out.push({ start: m.index + 1, text: m[1] });
+  return out;
+}
+
+function blockUnits(b, key, out) {
+  const field = (obj, name, kind, k = `${key}:${name}`) => {
+    const v = obj[name];
+    if (kind === 'sql' ? hasComment(v) : kind === 'code' ? prosey(v) || hasComment(v) : prosey(v)) {
+      out.push({ key: k, kind, get: () => obj[name], set: (s) => { obj[name] = s; } });
+    }
+  };
+  const list = (arr, name, kind) => arr.forEach((_, i) => {
+    if (prosey(arr[i])) out.push({ key: `${key}:${name}/${i}`, kind, get: () => arr[i], set: (s) => { arr[i] = s; } });
+  });
+  switch (b.type) {
+    case 'heading': field(b, 'text', 'text'); break;
+    case 'prose': case 'quote': field(b, 'html', 'html'); break;
+    case 'code':
+      field(b, 'lang', 'text'); field(b, 'caption', 'text');
+      field(b, 'text', SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg/.test(b.lang) ? 'sql' : 'code');
+      break;
+    case 'table':
+      list(b.head, 'head', 'html');
+      b.rows.forEach((r, i) => list(r, `rows/${i}`, 'html'));
+      break;
+    case 'definitions':
+      b.items.forEach((it, i) => { field(it, 'term', 'html', `${key}:items/${i}/term`); field(it, 'html', 'html', `${key}:items/${i}/html`); });
+      break;
+    case 'figure': {
+      field(b, 'label', 'text'); field(b, 'caption', 'html');
+      svgTexts(b.svg).forEach((t, i) => out.push({
+        key: `${key}:svg/${i}`, kind: 'text',
+        get: () => svgTexts(b.svg)[i].text,
+        set: (s) => { const cur = svgTexts(b.svg)[i]; b.svg = b.svg.slice(0, cur.start) + s + b.svg.slice(cur.start + cur.text.length); },
+      }));
+      break;
+    }
+    case 'callout':
+      field(b, 'label', 'text'); field(b, 'title', 'text');
+      b.blocks.forEach((c, i) => blockUnits(c, `${key}/${i}`, out));
+      break;
+    case 'example': field(b, 'title', 'text'); field(b, 'sql', 'sql'); break;
+    case 'exercise':
+      field(b, 'num', 'text'); field(b, 'title', 'text'); field(b, 'task', 'html');
+      list(b.hints, 'hints', 'html');
+      field(b, 'starter', 'sql'); field(b, 'solution', 'sql');
+      b.explain.forEach((c, i) => blockUnits(c, `${key}/x${i}`, out));
+      break;
+    case 'quiz':
+      field(b, 'label', 'text'); field(b, 'question', 'html'); field(b, 'why', 'html');
+      b.options.forEach((o, i) => field(o, 'html', 'html', `${key}:options/${i}`));
+      break;
+    case 'lab': field(b, 'title', 'text'); break;
+    default: throw new Error(`unknown block type ${b.type} at ${key}`);
+  }
+}
+
+function guideUnits(guide) {
+  const units = { parts: [] };
+  guide.parts.forEach((p, i) => {
+    if (prosey(p.title)) units.parts.push({ key: `part/${i}:title`, kind: 'text', get: () => p.title, set: (s) => { p.title = s; } });
+  });
+  for (const ch of guide.chapters) {
+    const out = (units[ch.id] = []);
+    out.push({ key: `${ch.id}:title`, kind: 'text', get: () => ch.title, set: (s) => { ch.title = s; } });
+    if (prosey(ch.lede)) out.push({ key: `${ch.id}:lede`, kind: 'html', get: () => ch.lede, set: (s) => { ch.lede = s; } });
+    for (const s of ch.sections) {
+      out.push({ key: `${s.id}:title`, kind: 'text', get: () => s.title, set: (v) => { s.title = v; } });
+      s.blocks.forEach((b, i) => blockUnits(b, `${s.id}/${i}`, out));
+    }
+  }
+  return units;
+}
+
+function exerciseUnits(book) {
+  const out = [];
+  const field = (obj, name, kind, key) => {
+    const v = obj[name];
+    if (kind === 'sql' ? hasComment(v) : prosey(v)) out.push({ key, kind, get: () => obj[name], set: (s) => { obj[name] = s; } });
+  };
+  book.modules.forEach((_, i) => field(book.modules, i, 'text', `module/${i}`));
+  for (const e of book.exercises) {
+    const k = `ex/${e.id}`;
+    field(e, 'title', 'text', `${k}:title`);
+    field(e, 'concept', 'text', `${k}:concept`);
+    field(e, 'summary', 'html', `${k}:summary`);
+    e.hints.forEach((_, i) => field(e.hints, i, 'html', `${k}:hints/${i}`));
+    field(e, 'starter', 'sql', `${k}:starter`);
+    field(e, 'solution', 'sql', `${k}:solution`);
+    e.forbid.forEach((f, i) => field(f, 'message', 'html', `${k}:forbid/${i}`));
+    e.traps.forEach((t, i) => field(t, 'message', 'html', `${k}:traps/${i}`));
+    e.tests.forEach((t, i) => {
+      field(t, 'name', 'text', `${k}:tests/${i}/name`);
+      field(t, 'detail', 'html', `${k}:tests/${i}/detail`);
+      field(t, 'hasText', 'text', `${k}:tests/${i}/hasText`);
+      field(t, 'notText', 'text', `${k}:tests/${i}/notText`);
+    });
+  }
+  return out;
+}
+
+function labUnits(labs) {
+  const out = [];
+  for (const [id, lab] of Object.entries(labs)) {
+    lab.steps.forEach((st, i) => {
+      if (prosey(st.note)) out.push({ key: `lab/${id}/${i}:note`, kind: 'text', get: () => st.note, set: (s) => { st.note = s; } });
+    });
+    if (prosey(lab.setupError)) out.push({ key: `lab/${id}:setupError`, kind: 'text', get: () => lab.setupError, set: (s) => { lab.setupError = s; } });
+  }
+  return out;
+}
+
+// ---------- leitura ----------
+
+function loadPortuguese() {
+  const guide = readJSON(join(ptDir, 'guide.json'));
+  const book = readJSON(join(ptDir, 'exercises.json'));
+  const labs = readJSON(join(ptDir, 'labs.json'));
+  const units = { ...guideUnits(guide), exercises: exerciseUnits(book), labs: labUnits(labs) };
+  return { guide, book, labs, units };
+}
+
+const unitFile = (unit) => (/^c\d+$/.test(unit) || unit === 'parts' ? join(trDir, 'guide', `${unit}.json`) : join(trDir, `${unit}.json`));
+const loadTranslation = (unit) => (existsSync(unitFile(unit)) ? readJSON(unitFile(unit)) : {});
+
+// ---------- conferências ----------
+
+// Português que sobrou no inglês: acentos do português e palavras que o inglês não tem.
+const PT_WORDS = /\b(não|nao|são|também|então|você|vocês|está|estão|isso|essa|esse|esta|este|isto|pelo|pela|pelos|pelas|uma|umas|uns|para|com|sem|que|quando|porque|mas|cada|aqui|ainda|depois|antes|onde|já|só|mais|muito|muitos|entre|sobre|até|dos|das|nas|aos|seu|sua|seus|suas|ou|em|um|na|ao|à|é|linha|linhas|tabela|tabelas|coluna|colunas|consulta|consultas|exemplo|exercício|índice|índices)\b/u;
+const PT_ACCENTS = /[ãõçáàâéêíóôú]/i;
+
+// O texto que o leitor vê, sem código: <code>, literais de SQL e identificadores.
+function visibleProse(s, kind) {
+  if (kind === 'sql') return sqlTokens(s).filter((t) => t.comment).map((t) => t.text).join('\n');
+  if (kind === 'code') {
+    const comments = [];
+    s.replace(/--([^\n]*)|\/\*([\s\S]*?)\*\/|\/\/([^\n]*)|(?:^|\s)#\s([^\n]*)|(?:^|\s);\s([^\n]*)/gm, (_, a, b, c, d, e) => { comments.push(a ?? b ?? c ?? d ?? e ?? ''); return ''; });
+    return comments.join('\n').replace(/'[^'\n]*'/g, ' ').replace(/"[^"\n]*"/g, ' ');
+  }
+  return s.replace(/<code>[\s\S]*?<\/code>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/'[^'\n]{0,60}'/g, ' ');
+}
+
+// Exceções da interface (allowed-portuguese.json): `words`, nomes em português citados no texto
+// em inglês (dados, como o nome de uma categoria); `english`, frases em inglês citadas no texto em
+// português (as mensagens de erro do próprio PostgreSQL). No conteúdo, cada entrada usa `allow`.
+const ALLOWED = readAllowed();
+function readAllowed() {
+  const p = join(trDir, 'allowed-portuguese.json');
+  return existsSync(p) ? readJSON(p) : { words: [], english: [], keys: {} };
+}
+
+function portugueseLeft(text, kind, key) {
+  if (ALLOWED.keys[key]) return null;
+  // Domínios e e-mails (modern-sql.com, ana@exemplo.com) não são prosa em português.
+  let prose = visibleProse(text, kind).replace(/[\w.+-]+@[\w.-]+|\b[\w-]+(\.[\w-]+)*\.(com|org|net|io|dev|br)\b/g, ' ');
+  for (const w of ALLOWED.words) prose = prose.split(w).join(' ');
+  const word = PT_WORDS.exec(prose);
+  if (word) return word[0];
+  const accent = /\S*[ãõçáàâéêíóôú]\S*/i.exec(prose);
+  return accent ? accent[0] : null;
+}
+
+// Nomes das tags e destinos dos links: a tradução pode mudar a marcação de lugar, mas não criar, tirar ou redirecionar.
+const tagsOf = (html) => (html.match(/<\/?[a-z0-9]+(\s+href="[^"]*")?/gi) || []).map((t) => t.toLowerCase()).sort().join(' ');
+const codesOf = (html) => (html.match(/<code>[\s\S]*?<\/code>/g) || []).sort();
+
+// Os problemas de uma entrada, ou null.
+function entryProblem(u, entry) {
+  const en = entry.en;
+  const allow = new Set((entry.allow ?? '').split(',').filter(Boolean));
+  if (typeof en !== 'string' || !en.trim()) return 'empty';
+  const pt = u.get();
+  if (u.kind === 'sql' && !sameSQL(pt, en, allow.has('literals'))) return 'sql differs from the Portuguese beyond comments';
+  if (u.kind === 'html' && tagsOf(pt) !== tagsOf(en)) return `tags differ: pt [${tagsOf(pt)}] en [${tagsOf(en)}]`;
+  if (u.kind === 'html' && !allow.has('code') && codesOf(pt).join('\u0000') !== codesOf(en).join('\u0000')) {
+    const a = codesOf(pt), b = codesOf(en);
+    const missing = a.filter((c) => !b.includes(c));
+    const extra = b.filter((c) => !a.includes(c));
+    return `inline code differs: missing ${JSON.stringify(missing)} extra ${JSON.stringify(extra)}`;
+  }
+  if (u.kind === 'text' && /[<>]/.test(pt) !== /[<>]/.test(en) && !/[<>]/.test(pt)) return 'markup added to plain text';
+  const leak = allow.has('portuguese') ? null : portugueseLeft(en, u.kind, u.key);
+  if (leak) return `looks Portuguese: “${leak}”`;
+  return null;
+}
+
+// Todos os problemas das unidades pedidas, ou de todas.
+function check(pt, only) {
+  const problems = [];
+  const units = only ? Object.fromEntries(only.map((u) => [u, pt.units[u]])) : pt.units;
+  for (const [unit, list] of Object.entries(units)) {
+    if (!list) { problems.push({ unit, key: '-', problem: 'no such unit' }); continue; }
+    const tr = loadTranslation(unit);
+    const seen = new Set();
+    for (const u of list) {
+      seen.add(u.key);
+      const entry = tr[u.key];
+      if (!entry) { problems.push({ unit, key: u.key, problem: 'missing' }); continue; }
+      if (entry.src !== hash(u.get())) { problems.push({ unit, key: u.key, problem: 'stale: the Portuguese text changed' }); continue; }
+      const p = entryProblem(u, entry);
+      if (p) problems.push({ unit, key: u.key, problem: p });
+    }
+    for (const key of Object.keys(tr)) if (!seen.has(key)) problems.push({ unit, key, problem: 'orphan: no such string in the Portuguese' });
+  }
+  return problems;
+}
+
+function report(problems, limit = 60) {
+  const byKind = {};
+  for (const p of problems) byKind[p.problem.split(':')[0]] = (byKind[p.problem.split(':')[0]] ?? 0) + 1;
+  for (const p of problems.slice(0, limit)) console.error(`${p.unit}  ${p.key}  ${p.problem}`);
+  if (problems.length > limit) console.error(`… and ${problems.length - limit} more`);
+  console.error(`${problems.length} problems: ${Object.entries(byKind).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+}
+
+// ---------- textos da interface ----------
+
+// Cada par `t("english", "português")` do Swift: o lado inglês não pode parecer português, e o
+// lado português não pode ser cópia do inglês nem parecer inglês.
+const EN_WORDS = /\b(the|and|with|you|your|is|are|was|of|to|from|this|that|which|when|without|should|could)\b/;
+
+function swiftPairs() {
+  const files = [];
+  const walk = (d) => readdirSync(d, { withFileTypes: true }).forEach((e) => {
+    const p = join(d, e.name);
+    if (e.isDirectory()) walk(p); else if (e.name.endsWith('.swift')) files.push(p);
+  });
+  walk(join(root, 'Sources'));
+  const str = String.raw`"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"`;
+  const re = new RegExp(String.raw`\bt\(\s*(${str})\s*,\s*(${str})\s*\)`, 'g');
+  const unquote = (q) => (q.startsWith('"""') ? q.slice(3, -3) : q.slice(1, -1)).replace(/\\\(([^()]|\([^()]*\))*\)/g, ' ');
+  const out = [];
+  for (const f of files) {
+    const src = readFileSync(f, 'utf8');
+    for (const m of src.matchAll(re)) {
+      const line = src.slice(0, m.index).split('\n').length;
+      out.push({ where: `${f.slice(root.length + 1)}:${line}`, en: unquote(m[1]), pt: unquote(m[2]) });
+    }
+  }
+  return out;
+}
+
+function checkInterface() {
+  const problems = [];
+  const pairs = swiftPairs();
+  for (const { where, en, pt } of pairs) {
+    const leak = portugueseLeft(en, 'html', where);
+    if (leak) problems.push({ unit: 'ui', key: where, problem: `English looks Portuguese: “${leak}”` });
+    if (en === pt && LETTERS.test(en) && en.split(/\s+/).length > 1) problems.push({ unit: 'ui', key: where, problem: 'Portuguese is the English text' });
+    let ptProse = visibleProse(pt, 'html');
+    for (const phrase of ALLOWED.english ?? []) ptProse = ptProse.split(phrase).join(' ');
+    const english = EN_WORDS.exec(ptProse);
+    if (english) problems.push({ unit: 'ui', key: where, problem: `Portuguese looks English: “${english[0]}”` });
+  }
+  return { problems, count: pairs.length };
+}
+
+// ---------- comandos ----------
+
+function build(pt) {
+  const problems = check(pt);
+  if (problems.length) {
+    report(problems);
+    console.error('Resources/en was left as it was. Fix the translations (node tools/i18n.mjs stale) and build again.');
+    process.exit(1);
+  }
+  for (const [unit, list] of Object.entries(pt.units)) {
+    const tr = loadTranslation(unit);
+    // Trocar um texto do SVG de uma figura desloca os seguintes: vai de trás para a frente.
+    for (const u of [...list].reverse()) u.set(tr[u.key].en);
+  }
+  const ptGuide = readFileSync(join(ptDir, 'guide.json'));
+  mkdirSync(enDir, { recursive: true });
+  // `source` amarra o inglês ao arquivo exato em português de onde ele saiu; um teste confere.
+  writeFileSync(join(enDir, 'guide.json'), JSON.stringify({ source: hash(ptGuide.toString('utf8')), ...pt.guide }));
+  writeFileSync(join(enDir, 'exercises.json'), JSON.stringify(pt.book));
+  writeFileSync(join(enDir, 'labs.json'), JSON.stringify(pt.labs));
+  const total = Object.values(pt.units).reduce((n, l) => n + l.length, 0);
+  console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
+}
+
+function source(pt, unit, out) {
+  const list = pt.units[unit];
+  if (!list) throw new Error(`no unit ${unit}`);
+  const tr = loadTranslation(unit);
+  const obj = {};
+  for (const u of list) if (!tr[u.key] || tr[u.key].src !== hash(u.get())) obj[u.key] = u.get();
+  writeFileSync(out, JSON.stringify(obj, null, 1) + '\n');
+  console.log(`${Object.keys(obj).length} of ${list.length} strings of ${unit} need translation → ${out}`);
+}
+
+// O arquivo de um tradutor é { chave: inglês, …, "$allow": { chave: "flags" } }; flags é uma lista
+// separada por vírgulas de: literals (um literal de SQL é prosa e foi traduzido), code (um <code>
+// no meio do texto mudou de propósito), portuguese (palavras em português de propósito: dados, nomes).
+function adopt(pt, unit, file) {
+  const list = pt.units[unit];
+  if (!list) throw new Error(`no unit ${unit}`);
+  const given = readJSON(file);
+  const allow = given.$allow ?? {};
+  delete given.$allow;
+  const tr = loadTranslation(unit);
+  const byKey = new Map(list.map((u) => [u.key, u]));
+  const problems = [];
+  for (const [key, en] of Object.entries(given)) {
+    const u = byKey.get(key);
+    if (!u) { problems.push({ unit, key, problem: 'orphan: no such string in the Portuguese' }); continue; }
+    const entry = { src: hash(u.get()), en, ...(allow[key] ? { allow: allow[key] } : {}) };
+    const p = entryProblem(u, entry);
+    if (p) problems.push({ unit, key, problem: p });
+    else tr[key] = entry;
+  }
+  const ordered = {};
+  for (const u of list) if (tr[u.key]) ordered[u.key] = tr[u.key];
+  mkdirSync(dirname(unitFile(unit)), { recursive: true });
+  writeFileSync(unitFile(unit), JSON.stringify(ordered, null, 1) + '\n');
+  const missing = list.filter((u) => !ordered[u.key]).length;
+  console.log(`${unit}: stored ${Object.keys(given).length - problems.length} entries; ${missing} of ${list.length} still missing`);
+  if (problems.length) { report(problems, 200); process.exit(1); }
+}
+
+function stale(pt) {
+  for (const p of check(pt)) {
+    const u = pt.units[p.unit]?.find((x) => x.key === p.key);
+    console.log(`${p.unit}  ${p.key}  ${p.problem}`);
+    if (u) console.log(`  pt: ${u.get().slice(0, 400)}`);
+    const en = loadTranslation(p.unit)[p.key]?.en;
+    if (en) console.log(`  en: ${en.slice(0, 400)}`);
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [cmd, ...args] = process.argv.slice(2);
+  const pt = loadPortuguese();
+  if (cmd === 'check') {
+    const problems = check(pt, args.length ? args : undefined);
+    if (!args.length) {
+      const ui = checkInterface();
+      problems.push(...ui.problems);
+      console.log(`${ui.count} interface strings checked`);
+    }
+    if (problems.length) { report(problems, 200); process.exit(1); }
+    console.log('Translations agree with Resources/pt.');
+  } else if (cmd === 'build') build(pt);
+  else if (cmd === 'source') source(pt, args[0], args[1]);
+  else if (cmd === 'adopt') adopt(pt, args[0], args[1]);
+  else if (cmd === 'stale') stale(pt);
+  else if (cmd === 'units') console.log(Object.entries(pt.units).map(([u, l]) => `${u} ${l.length}`).join('\n'));
+  else { console.error('usage: node tools/i18n.mjs check|build|source|adopt|stale|units'); process.exit(2); }
+}

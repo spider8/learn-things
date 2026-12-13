@@ -1,0 +1,10 @@
+{
+  "title": "Uma conta esquecida",
+  "concept": "variável declarada e não usada",
+  "kind": "fix",
+  "summary": "`Area` devolve a área de um retângulo e está certa, mas alguém deixou uma conta pela metade no meio dela, e o arquivo não compila.\n\nFaça compilar sem mudar o resultado de `Area`.",
+  "hints": [
+    "O compilador diz `declared and not used: perimetro`. Em Go isso é erro, e não aviso.",
+    "O perímetro não entra no resultado: apague a linha que o calcula."
+  ]
+}

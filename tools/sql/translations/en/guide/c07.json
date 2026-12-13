@@ -1,0 +1,1784 @@
+{
+ "c07:title": {
+  "src": "9e09da3c1fdd",
+  "en": "Subqueries and CTEs"
+ },
+ "c07-1:title": {
+  "src": "596c29707c18",
+  "en": "Scalar subqueries"
+ },
+ "c07-1/0:html": {
+  "src": "77ed6778cb91",
+  "en": "<p>A subquery is a <code>SELECT</code> in parentheses used inside another statement. The simplest form is the <em>scalar</em> one: it appears where the syntax expects a value (in the <code>SELECT</code> list, in <code>WHERE</code>, in <code>ORDER BY</code>, as a function argument) and must return <strong>one column</strong> and <strong>at most one row</strong>. The contract has three cases:</p>"
+ },
+ "c07-1/1:html": {
+  "src": "f760acda3122",
+  "en": "<ul>\n  <li>One row: the subquery's value is that row's value.</li>\n  <li>Zero rows: the value is <code>NULL</code>. No error.</li>\n  <li>More than one row: error <code>21000</code> (<em>cardinality_violation</em>), at run time.</li>\n</ul>"
+ },
+ "c07-1/2:title": {
+  "src": "1ef80155afe7",
+  "en": "Each product against the catalog average"
+ },
+ "c07-1/3:html": {
+  "src": "12961380d40f",
+  "en": "<p>The subquery does not depend on the outer row, so its result is the same for every row. PostgreSQL knows this: it runs it <strong>once</strong>, before everything else, as an <em>InitPlan</em>. Look at the plan:</p>"
+ },
+ "c07-1/4:title": {
+  "src": "b858fbc32add",
+  "en": "An uncorrelated subquery becomes an InitPlan"
+ },
+ "c07-1/5:html": {
+  "src": "ce4d47dd9c9d",
+  "en": "<p>Note the line <code>Filter: (preco &gt; (InitPlan 1).col1)</code>: the filter compares against the already computed result of the InitPlan, which shows up as a separate subplan. Each textual occurrence of a subquery becomes its own InitPlan, even when the text is identical: in the first example, <code>avg(preco)</code> was computed twice (once per column). That is cheap here; for an expensive subquery, compute it once in a <code>CROSS JOIN</code> or a CTE.</p>"
+ },
+ "c07-1/6:text": {
+  "src": "cfe95e9ef4a5",
+  "en": "More than one row: the error that depends on the data"
+ },
+ "c07-1/7:html": {
+  "src": "0d3e0edc5f38",
+  "en": "<p>Error <code>21000</code> is not detected when the query is analyzed: PostgreSQL only finds out when the second row shows up. That is why it is a production classic: the query passes the tests (where only one notebook existed) and breaks the day someone adds the second one.</p>"
+ },
+ "c07-1/8:title": {
+  "src": "774ecf001216",
+  "en": "Three notebooks in a scalar subquery"
+ },
+ "c07-1/9:html": {
+  "src": "3296abc7b5b7",
+  "en": "<p>If you want a representative value, say which one: an aggregate (<code>max</code>, <code>min</code>, <code>string_agg</code>) or <code>ORDER BY … LIMIT 1</code>. If the business rule says there can be only one, enforce it with a <code>UNIQUE</code> constraint, not with the hope that the subquery never returns two.</p>"
+ },
+ "c07-1/10:title": {
+  "src": "6e907a60ba09",
+  "en": "Three ways to return a single value"
+ },
+ "c07-1/11:text": {
+  "src": "d02479d52d34",
+  "en": "Zero rows: NULL, and the difference from an aggregate"
+ },
+ "c07-1/12:html": {
+  "src": "5fdab856ef40",
+  "en": "<p>When the subquery finds nothing, the value is <code>NULL</code>. Watch the difference between “zero rows” and “one row containing NULL”: a subquery with an aggregate and no <code>GROUP BY</code> <em>always</em> returns one row. <code>max()</code> of nothing is <code>NULL</code>; <code>count()</code> of nothing is <code>0</code>.</p>"
+ },
+ "c07-1/13:title": {
+  "src": "27d0b0f73e10",
+  "en": "Nothing found, three different results"
+ },
+ "c07-1/13:sql": {
+  "src": "67031d382f3f",
+  "en": "SELECT\n  (SELECT nome FROM clientes WHERE id = 999)            AS sem_linha,      -- zero rows: NULL\n  (SELECT max(criado_em) FROM pedidos WHERE cliente_id = 23) AS max_de_nada, -- one row, value NULL\n  (SELECT count(*) FROM pedidos WHERE cliente_id = 23)  AS count_de_nada,  -- one row, value 0\n  coalesce((SELECT nome FROM clientes WHERE id = 999), '(desconhecido)') AS com_default;"
+ },
+ "c07-1/14:html": {
+  "src": "0b945b2ae8c5",
+  "en": "<p>There is also a variation that checks the shape: a scalar subquery must have exactly one column, and PostgreSQL checks that already during analysis (error <code>42601</code>). To compare several columns at once, use a <em>row constructor</em> on the left-hand side:</p>"
+ },
+ "c07-1/15:title": {
+  "src": "97676e1780db",
+  "en": "Two columns where one fits"
+ },
+ "c07-1/16:title": {
+  "src": "133bba0a2063",
+  "en": "Row comparison with a subquery"
+ },
+ "c07-1/16:sql": {
+  "src": "4921442eefda",
+  "en": "-- The most expensive product in category 3, comparing the pair (category, price)\nSELECT id, nome, preco\nFROM produtos\nWHERE (categoria_id, preco) = (SELECT categoria_id, max(preco)\n                               FROM produtos\n                               WHERE categoria_id = 3\n                               GROUP BY categoria_id);"
+ },
+ "c07-1/17:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c07-1/17:title": {
+  "src": "71586b5064f0",
+  "en": "LIMIT 1 without ORDER BY is not a fix"
+ },
+ "c07-1/17/0:html": {
+  "src": "e4056cccb3cb",
+  "en": "<p>Adding <code>LIMIT 1</code> to “silence” the <code>21000</code> trades a visible error for an arbitrary result: without <code>ORDER BY</code>, any of the rows can come back, and the one chosen changes when the plan changes. If the <code>21000</code> showed up, either the data model allows duplicates you did not anticipate, or the question is badly posed. Fix the cause.</p>"
+ },
+ "c07-1/18:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c07-1/18:title": {
+  "src": "0feba07aaf0d",
+  "en": "Above the catalog average"
+ },
+ "c07-1/18:task": {
+  "src": "bfc2b28405ea",
+  "en": "<p>List <code>nome</code> and <code>preco</code> of the <strong>active</strong> products whose price is greater than the average price of <strong>all</strong> products (active or not). Use a scalar subquery.</p>"
+ },
+ "c07-1/18:hints/0": {
+  "src": "82aacb96495d",
+  "en": "The average goes in a subquery in the <code>WHERE</code>: <code>preco &gt; (SELECT avg(preco) FROM produtos)</code>."
+ },
+ "c07-1/18/x0:html": {
+  "src": "d75e54556dec",
+  "en": "<p>The subquery does not reference the outer query, so it becomes an InitPlan and runs a single time. Note that the <code>ativo</code> filter stays out of the subquery: the average is over the whole catalog. If you also put <code>WHERE ativo</code> inside it, the question would change to “above the average of the active ones”. Subqueries have their own scope: an outer <code>WHERE</code> does not apply inside.</p>"
+ },
+ "c07-1/19:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c07-1/19:title": {
+  "src": "b8dbfe639ec3",
+  "en": "Trigger the 21000"
+ },
+ "c07-1/19:task": {
+  "src": "4deee4cf27d4",
+  "en": "<p>Write a query that uses, in the <code>SELECT</code> list, a scalar subquery over <code>pedidos</code> that returns more than one row, to watch PostgreSQL fail with SQLSTATE <code>21000</code>.</p>"
+ },
+ "c07-1/19:hints/0": {
+  "src": "e63483d29d82",
+  "en": "Something like the <code>id</code> of the orders of a customer who has several orders."
+ },
+ "c07-1/19/x0:html": {
+  "src": "083ed4499178",
+  "en": "<p><code>21000</code> is <code>cardinality_violation</code>. The same query with <code>cliente_id = 23</code> runs without error and returns <code>NULL</code> (customer 23 never bought anything). This data-dependent behavior is the reason to test scalar subqueries with realistic data, including the “many” case.</p>"
+ },
+ "c07-1/20:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c07-1/20:title": {
+  "src": "a8f75af1ce10",
+  "en": "Payments above the largest Pix"
+ },
+ "c07-1/20:task": {
+  "src": "de1bf70d4bb8",
+  "en": "<p>List <code>id</code>, <code>metodo</code> and <code>valor</code> of the payments whose amount is greater than the <strong>largest</strong> payment made by <code>pix</code>. Consider only completed payments (<code>pago_em IS NOT NULL</code>), both in the list and in the calculation of the largest Pix.</p>"
+ },
+ "c07-1/20:hints/0": {
+  "src": "6efeb76824f6",
+  "en": "The largest Pix is a scalar subquery with <code>max(valor)</code>."
+ },
+ "c07-1/20:hints/1": {
+  "src": "2e223dbc8b0d",
+  "en": "The two <code>pago_em</code> filters are independent: one in the outer <code>WHERE</code>, the other inside the subquery."
+ },
+ "c07-1/20/x0:html": {
+  "src": "5f68cd598831",
+  "en": "<p>If there were no paid Pix at all, <code>max</code> would return <code>NULL</code>, <code>valor &gt; NULL</code> would be <code>NULL</code> and the query would come back empty, with no error. That is the behavior of <code>&gt; (SELECT max …)</code>; the form <code>&gt; ALL (SELECT valor …)</code>, which we will see later, does the opposite with the empty set: it returns everything.</p>"
+ },
+ "c07-2:title": {
+  "src": "c17b45bb4828",
+  "en": "Correlated subqueries"
+ },
+ "c07-2/0:html": {
+  "src": "31bc089918d5",
+  "en": "<p>A subquery is <em>correlated</em> when it references columns of the outer query. The semantics SQL defines is: for <strong>each row</strong> of the outer query, evaluate the subquery with that row's values. It is a nested loop written declaratively.</p>"
+ },
+ "c07-2/1:title": {
+  "src": "fa801b81e983",
+  "en": "Two correlated subqueries per customer"
+ },
+ "c07-2/2:html": {
+  "src": "f7f07c454af1",
+  "en": "<p>Customers 23 and 26 show up with <code>0</code> and <code>NULL</code>: the correlated subquery behaves like an aggregated <code>LEFT JOIN</code>, losing no one. Now look at what the executor actually does:</p>"
+ },
+ "c07-2/3:title": {
+  "src": "d3862c7466f4",
+  "en": "SubPlan: executed once per row"
+ },
+ "c07-2/4:html": {
+  "src": "4d72d0058821",
+  "en": "<p>The node shows up as <code>SubPlan 1</code>, hanging off the scan of <code>clientes</code>, and the detail that matters is <code>loops=30</code>: the subquery ran 30 times, once per customer, each time reading <code>pedidos</code>. With 30 customers and 240 orders this is nothing. With 1 million customers and a subquery without an index, it is a quadratic disaster. With an index, it can be perfectly acceptable: each execution becomes a point lookup.</p>"
+ },
+ "c07-2/5:title": {
+  "src": "18e95bf649c5",
+  "en": "Correlated with an index: 100 point lookups"
+ },
+ "c07-2/6:html": {
+  "src": "f70eb9aa2c45",
+  "en": "<p>The <code>eventos</code> table (created in the chapter setup, 50 thousand rows) has an index on <code>usuario_id</code>. The SubPlan runs 100 times, and each time it uses the index to find the user's rows. The total cost is proportional to 100 lookups, not to 100 × 50 thousand.</p>"
+ },
+ "c07-2/7:text": {
+  "src": "a440688c538b",
+  "en": "What the planner rewrites, and what it does not"
+ },
+ "c07-2/8:html": {
+  "src": "974bd2ea2879",
+  "en": "<p>PostgreSQL tries to turn subqueries into joins (<em>sublink pull-up</em>), because joins can use any algorithm (hash, merge, nested loop) in any order. The rule of thumb:</p>"
+ },
+ "c07-2/9:html": {
+  "src": "09feca70c243",
+  "en": "<ul>\n  <li><code>EXISTS</code> and <code>IN (subconsulta)</code> in the <code>WHERE</code>, connected by <code>AND</code> at the top level: become a <strong>semi-join</strong>.</li>\n  <li><code>NOT EXISTS</code>: becomes an <strong>anti-join</strong>.</li>\n  <li><code>NOT IN (subconsulta)</code>: does <strong>not</strong> become an anti-join (because of <code>NULL</code>, as we will see in the next section). It stays a SubPlan, usually in the <em>hashed</em> form.</li>\n  <li>Scalar subqueries (in the <code>SELECT</code> list or compared with <code>=</code>, <code>&gt;</code>…), <code>ALL</code>, and <code>EXISTS</code> inside an <code>OR</code>: stay SubPlans. PostgreSQL does not “decorrelate” scalar subqueries with an aggregate.</li>\n</ul>"
+ },
+ "c07-2/10:title": {
+  "src": "cd629e5928f2",
+  "en": "EXISTS became a join; the scalar stayed a SubPlan"
+ },
+ "c07-2/11:html": {
+  "src": "179f0067c797",
+  "en": "<p>In the first plan there is no subquery at all: there is a <code>Hash Join</code> with a <code>HashAggregate</code> over <code>pedidos</code>. The planner turned the semi-join into “join with the distinct <code>cliente_id</code> values of pedidos”, one of the semi-join strategies (<em>unique-ify</em> the inner side and do an ordinary join). In the second, <code>SubPlan 1</code> is still there, re-executed for each row of <code>produtos</code>.</p>"
+ },
+ "c07-2/12:title": {
+  "src": "5f3ff81f6edb",
+  "en": "EXISTS inside OR: no pull-up"
+ },
+ "c07-2/13:html": {
+  "src": "458f29d9eba4",
+  "en": "<p>With the <code>OR</code>, the <code>EXISTS</code> cannot become a join (a customer row can get through the other side of the <code>OR</code>). The planner does the best it can: since the correlation is a simple equality, it turns the <code>EXISTS</code> into a membership test against a hash table (<code>hashed SubPlan</code>), built once. If the correlation were more complex, it would be a SubPlan re-executed for each row. When this hurts, rewrite it as a <code>UNION</code> of two queries, each with its own efficient path.</p>"
+ },
+ "c07-2/14:text": {
+  "src": "c71de35c84b6",
+  "en": "Rewriting the correlated scalar"
+ },
+ "c07-2/15:html": {
+  "src": "085760d1834f",
+  "en": "<p>For the scalar with an aggregate, you do the decorrelation yourself. Two common forms: aggregate first and then join (one pass over each table), or <code>LATERAL</code> (which is, explicitly, a loop per row, but lets you return several columns at once):</p>"
+ },
+ "c07-2/16:title": {
+  "src": "c260da3eb580",
+  "en": "Same question, three plans"
+ },
+ "c07-2/16:sql": {
+  "src": "c419f113c1ca",
+  "en": "-- 1. Correlated scalar: SubPlan per customer\nEXPLAIN (COSTS OFF)\nSELECT c.id, (SELECT count(*) FROM pedidos p WHERE p.cliente_id = c.id) AS n\nFROM clientes c;\n\n-- 2. LEFT JOIN + GROUP BY: one pass over each table\nEXPLAIN (COSTS OFF)\nSELECT c.id, count(p.id) AS n\nFROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id;\n\n-- 3. LATERAL: explicit loop, several columns per iteration\nEXPLAIN (COSTS OFF)\nSELECT c.id, x.n, x.ultimo\nFROM clientes c\nCROSS JOIN LATERAL (SELECT count(*) AS n, max(criado_em) AS ultimo\n                    FROM pedidos p WHERE p.cliente_id = c.id) x;"
+ },
+ "c07-2/17:html": {
+  "src": "031a070318e0",
+  "en": "<p>Version 2 is the one that scales to large tables without an index: a <code>Hash Right Join</code> and an aggregation. Version 3 shows up as a <code>Nested Loop</code> with the aggregate on the inner side: it is the same strategy as the SubPlan, except that both columns are computed in a single pass (the two scalar subqueries of the first example would read <code>pedidos</code> twice per customer). None is always the best: with an index and few customers in the output (a <code>LIMIT</code>, a selective filter), the loop wins; for reports over the whole table, aggregating first wins.</p>"
+ },
+ "c07-2/18:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c07-2/18:title": {
+  "src": "6f890b039269",
+  "en": "Memoize"
+ },
+ "c07-2/18/0:html": {
+  "src": "2d216c50354b",
+  "en": "<p>Since PostgreSQL 14, a <code>Nested Loop</code> (including one from <code>LATERAL</code>) can get a <code>Memoize</code> node on the inner side: a cache of results per parameter value. If the same <code>cliente_id</code> appears many times on the outer side, the inner side runs only once per distinct value. Look for <code>Memoize</code> with <code>Hits</code> and <code>Misses</code> in <code>EXPLAIN ANALYZE</code> when the outer side has many repeats.</p>"
+ },
+ "c07-2/19:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c07-2/19:title": {
+  "src": "4cd40a9521aa",
+  "en": "Above the average of its own category"
+ },
+ "c07-2/19:task": {
+  "src": "6f1a6a480e5c",
+  "en": "<p>List <code>nome</code>, <code>categoria_id</code> and <code>preco</code> of the products whose price is <strong>greater than the average price of their own category</strong>. Use a correlated subquery.</p>"
+ },
+ "c07-2/19:hints/0": {
+  "src": "2b7e4590a743",
+  "en": "Inside the subquery, use another alias for <code>produtos</code> and correlate on the category: <code>q.categoria_id = p.categoria_id</code>."
+ },
+ "c07-2/19/x0:html": {
+  "src": "bcaac5b5b16a",
+  "en": "<p>Categories with a single product never show up (the price is not greater than its own average). The version without correlation, with a window function, is <code>SELECT … FROM (SELECT *, avg(preco) OVER (PARTITION BY categoria_id) AS m FROM produtos) t WHERE preco &gt; m</code>: a single pass, no SubPlan. We will see window functions in the next chapter.</p>"
+ },
+ "c07-2/20:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c07-2/20:title": {
+  "src": "54a93ffc8764",
+  "en": "The status of the latest order"
+ },
+ "c07-2/20:task": {
+  "src": "b1f6e87ea7ec",
+  "en": "<p>For each customer who has orders, show <code>nome</code> and the <code>status</code> of their most recent order (column <code>ultimo_status</code>). If two orders have the same <code>criado_em</code>, the one with the higher <code>id</code> wins. Use a correlated subquery in the <code>SELECT</code> list.</p>"
+ },
+ "c07-2/20:hints/0": {
+  "src": "ad31d749bac2",
+  "en": "A scalar subquery with <code>ORDER BY criado_em DESC, id DESC LIMIT 1</code> returns exactly one row (or zero)."
+ },
+ "c07-2/20:hints/1": {
+  "src": "87ac43daddc5",
+  "en": "To exclude customers without orders, use <code>WHERE EXISTS (…)</code> in the outer query."
+ },
+ "c07-2/20/x0:html": {
+  "src": "69ada759d49e",
+  "en": "<p>Here <code>LIMIT 1</code> is legitimate, because it comes with an <code>ORDER BY</code> that defines which row is “the latest” (with a unique tie-breaker). With the index on <code>pedidos(cliente_id)</code>, each execution of the SubPlan is a point lookup. An index on <code>(cliente_id, criado_em DESC, id DESC)</code> would let each execution read exactly one index entry, without sorting.</p>"
+ },
+ "c07-2/21:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c07-2/21:title": {
+  "src": "5c7eb571ba16",
+  "en": "Order and share of the customer's total"
+ },
+ "c07-2/21:task": {
+  "src": "4826c090a1fe",
+  "en": "<p>For the orders of customer 8, show <code>id</code>, the payment amount (<code>valor</code>) and that payment's share of the total the customer paid across all their orders (<code>pct</code>, as a percentage with 1 decimal place). Use only <code>pagamentos</code> and <code>pedidos</code> and a correlated subquery for the total. Orders without a payment do not appear.</p>"
+ },
+ "c07-2/21:hints/0": {
+  "src": "1927af0bcb83",
+  "en": "Join <code>pedidos</code> and <code>pagamentos</code>; the customer's total is a subquery that sums <code>pagamentos</code> over all of that customer's orders."
+ },
+ "c07-2/21:hints/1": {
+  "src": "5fd34722d7ea",
+  "en": "Inside the subquery you also need a join: <code>pagamentos pg2 JOIN pedidos p2 ON p2.id = pg2.pedido_id WHERE p2.cliente_id = p.cliente_id</code>."
+ },
+ "c07-2/21/x0:html": {
+  "src": "51914a61dee1",
+  "en": "<p>The correlation is on <code>p.cliente_id</code>, not on <code>p.id</code>: we want the customer's total, not the order's. With 10 orders, the SubPlan runs 10 times, recomputing the same total. That waste is the argument for the window function version (<code>sum(pg.valor) OVER (PARTITION BY p.cliente_id)</code>), which computes the total once per partition.</p>"
+ },
+ "c07-3:title": {
+  "src": "fd3c242b748a",
+  "en": "IN, EXISTS, ANY/SOME and ALL"
+ },
+ "c07-3/0:html": {
+  "src": "b1d8e9004278",
+  "en": "<p>Four ways to ask something about a <em>set</em> of rows returned by a subquery. All of them follow three-valued logic, and that is where the pitfalls live.</p>"
+ },
+ "c07-3/1:items/0/html": {
+  "src": "b0237551cce9",
+  "en": "Identical to <code>x = ANY (subconsulta)</code>. True if some row equals <code>x</code>."
+ },
+ "c07-3/1:items/1/term": {
+  "src": "769cc298a485",
+  "en": "<code>x op ANY (subconsulta)</code> / <code>SOME</code>"
+ },
+ "c07-3/1:items/1/html": {
+  "src": "f7860248133b",
+  "en": "True if <code>x op linha</code> is true for <strong>some</strong> row. <code>SOME</code> is a synonym."
+ },
+ "c07-3/1:items/2/html": {
+  "src": "33c566440045",
+  "en": "True if <code>x op linha</code> is true for <strong>all</strong> rows. With an empty set, it is true."
+ },
+ "c07-3/1:items/3/html": {
+  "src": "c14fe3ea4636",
+  "en": "True if the subquery returns at least one row. Never <code>NULL</code>."
+ },
+ "c07-3/2:text": {
+  "src": "f7f8df9cb635",
+  "en": "The NULL rule, case by case"
+ },
+ "c07-3/3:html": {
+  "src": "d56503e17cb2",
+  "en": "<p><code>x IN (a, b, c)</code> is <code>x = a OR x = b OR x = c</code>. <code>x NOT IN (a, b, c)</code> is <code>x &lt;&gt; a AND x &lt;&gt; b AND x &lt;&gt; c</code>. A single <code>NULL</code> in the list is enough for the <code>AND</code> never to give <code>TRUE</code>: the best it can do is <code>NULL</code>.</p>"
+ },
+ "c07-3/4:title": {
+  "src": "10d4e5ff531a",
+  "en": "Three-valued logic in IN, ANY and ALL"
+ },
+ "c07-3/4:sql": {
+  "src": "be4e5de3a986",
+  "en": "SELECT\n  1 IN (1, NULL)                        AS in_achou,         -- true\n  5 IN (1, NULL)                        AS in_nao_achou,     -- NULL, not false\n  5 NOT IN (1, NULL)                    AS not_in,           -- NULL, not true\n  5 > ALL (VALUES (1), (NULL))          AS all_com_null,     -- NULL\n  0 > ALL (VALUES (1), (NULL))          AS all_falso,        -- false: 0 > 1 is already false\n  5 > ALL (SELECT 1 WHERE false)        AS all_vazio,        -- true: vacuous truth\n  EXISTS (SELECT NULL)                  AS exists_null;      -- true: a row exists"
+ },
+ "c07-3/5:html": {
+  "src": "1254438d7e0d",
+  "en": "<p>Now the effect of this on real data. The question is “which customers have not referred anyone?”. The <code>indicado_por</code> (referred by) column holds <code>NULL</code> for customers who came on their own. Compare:</p>"
+ },
+ "c07-3/6:title": {
+  "src": "e56ba774d3ae",
+  "en": "The NOT IN that returns zero"
+ },
+ "c07-3/7:html": {
+  "src": "471cfc14afe0",
+  "en": "<p>The first query returns <strong>zero</strong> rows. For any customer who has not referred anyone, <code>id NOT IN (…, NULL, …)</code> gives <code>NULL</code>, and the <code>WHERE</code> discards it. <code>NOT EXISTS</code> does not have this problem: the subquery only looks for rows with <code>x.indicado_por = c.id</code>, and rows with <code>NULL</code> simply do not match.</p>"
+ },
+ "c07-3/8:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c07-3/8:title": {
+  "src": "a82394263b43",
+  "en": "NOT IN with a subquery is a time bomb"
+ },
+ "c07-3/8/0:html": {
+  "src": "4b12902c6675",
+  "en": "<p>The query with <code>NOT IN</code> works as long as the subquery's column has no <code>NULL</code>. The day someone inserts a row with <code>NULL</code> there, the report starts coming back empty, with no error. Always prefer <code>NOT EXISTS</code>. If you have to keep <code>NOT IN</code>, filter explicitly: <code>NOT IN (SELECT col FROM t WHERE col IS NOT NULL)</code>. <code>NOT IN</code> with a literal list of non-null constants (<code>status NOT IN ('cancelado', 'pendente')</code>) is safe.</p>"
+ },
+ "c07-3/9:html": {
+  "src": "b696e5982855",
+  "en": "<p>There is also a difference in the plan. Since <code>NOT IN</code> and <code>NOT EXISTS</code> are not equivalent in the presence of <code>NULL</code>, the planner cannot turn the <code>NOT IN</code> into an anti-join:</p>"
+ },
+ "c07-3/10:title": {
+  "src": "6cf1b0ef5310",
+  "en": "NOT IN: hashed SubPlan. NOT EXISTS: Anti Join"
+ },
+ "c07-3/11:html": {
+  "src": "a2b38db4de0d",
+  "en": "<p>The <code>hashed SubPlan</code> builds a hash table with the subquery's result and tests each outer row against it. That works well as long as the hash fits in <code>work_mem</code> × <code>hash_mem_multiplier</code>. If the planner estimates it will not fit, it picks the plain SubPlan, re-executed (and re-read) for each outer row: the <code>NOT IN</code> that was fast in staging turns quadratic in production as the subquery's table grows. The <code>Hash Anti Join</code> knows how to spill to disk in parts (<em>batches</em>).</p>"
+ },
+ "c07-3/12:text": {
+  "src": "8250e44e5cf8",
+  "en": "IN with a list and = ANY(array)"
+ },
+ "c07-3/13:html": {
+  "src": "31a59ea17afc",
+  "en": "<p>A literal list in <code>IN</code> is converted to <code>= ANY</code> over an array. This matters in the application: with a driver such as <code>node-postgres</code>, you pass an array as a single parameter (<code>WHERE id = ANY($1)</code>) instead of building <code>IN ($1, $2, …)</code> with a variable number of placeholders (which produces a different prepared plan for each list size).</p>"
+ },
+ "c07-3/14:title": {
+  "src": "bd37172da6c9",
+  "en": "The list becomes an array"
+ },
+ "c07-3/14:sql": {
+  "src": "d02668339d7d",
+  "en": "EXPLAIN (COSTS OFF)\nSELECT * FROM produtos WHERE id IN (1, 2, 3);\n\n-- ANY with other operators, including LIKE\nSELECT id, nome FROM produtos\nWHERE nome LIKE ANY (ARRAY['Notebook%', 'Fone%'])\nORDER BY id;\n\n-- ANY over an array column\nSELECT id, nome, tags FROM produtos\nWHERE 'gamer' = ANY (tags)\nORDER BY id;"
+ },
+ "c07-3/15:text": {
+  "src": "f81a1072b379",
+  "en": "ALL and the empty set"
+ },
+ "c07-3/16:html": {
+  "src": "1301dfa18b48",
+  "en": "<p><code>preco &gt; ALL (subconsulta)</code> means “greater than the maximum”, with two differences from <code>preco &gt; (SELECT max(...))</code>: an empty set gives <code>TRUE</code> (with <code>max</code>, it gives <code>NULL</code>), and a <code>NULL</code> in the set contaminates the result. Choose deliberately.</p>"
+ },
+ "c07-3/17:title": {
+  "src": "72434706f283",
+  "en": "ALL versus max() on the empty set"
+ },
+ "c07-3/18:text": {
+  "src": "eeccb2cded7e",
+  "en": "EXISTS ignores the SELECT list"
+ },
+ "c07-3/19:html": {
+  "src": "4b0b57b4a22f",
+  "en": "<p>In <code>EXISTS</code>, all that matters is whether there is a row. The planner discards the subquery's output list; that is why <code>SELECT 1</code>, <code>SELECT *</code> and <code>SELECT NULL</code> are equivalent, and the example below, which would divide by zero, runs without error:</p>"
+ },
+ "c07-3/20:title": {
+  "src": "a2cd278bf3ba",
+  "en": "The division by zero that is never evaluated"
+ },
+ "c07-3/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c07-3/21:question": {
+  "src": "0f6dd4bf328b",
+  "en": "Table <code>t</code> has a column <code>x</code> with the values 1, 2 and <code>NULL</code>. How many rows does <code>SELECT * FROM generate_series(1, 5) g WHERE g NOT IN (SELECT x FROM t)</code> return?"
+ },
+ "c07-3/21:why": {
+  "src": "ef2c4b7c0cfa",
+  "en": "<p><code>3 NOT IN (1, 2, NULL)</code> is <code>3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; NULL</code> = <code>true AND true AND NULL</code> = <code>NULL</code>. The <code>WHERE</code> keeps only <code>TRUE</code>. With <code>NOT EXISTS (SELECT 1 FROM t WHERE t.x = g)</code>, the result would be 3, 4 and 5.</p>"
+ },
+ "c07-3/21:options/0": {
+  "src": "2d9d18308e34",
+  "en": "3: the values 3, 4 and 5."
+ },
+ "c07-3/21:options/1": {
+  "src": "ccbf4eb5400b",
+  "en": "5: the <code>NULL</code> is ignored and nothing is excluded."
+ },
+ "c07-3/21:options/2": {
+  "src": "b5e425ff966b",
+  "en": "0: for 3, 4 and 5 the condition gives <code>NULL</code>, and for 1 and 2 it gives <code>false</code>."
+ },
+ "c07-3/21:options/3": {
+  "src": "bb43e842e645",
+  "en": "Error: you cannot compare with <code>NULL</code> in <code>NOT IN</code>."
+ },
+ "c07-3/22:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c07-3/22:title": {
+  "src": "5b8b6102a45a",
+  "en": "Customers who never wrote a review"
+ },
+ "c07-3/22:task": {
+  "src": "482d07abb39e",
+  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have <strong>never</strong> written a review.</p>"
+ },
+ "c07-3/22:hints/0": {
+  "src": "f2b62a8f1681",
+  "en": "Anti-join: <code>NOT EXISTS</code> correlated on <code>a.cliente_id = c.id</code>."
+ },
+ "c07-3/22/x0:html": {
+  "src": "422df4de5b55",
+  "en": "<p>Here <code>NOT IN (SELECT cliente_id FROM avaliacoes)</code> would give the same result, because <code>avaliacoes.cliente_id</code> is <code>NOT NULL</code>. Even so, <code>NOT EXISTS</code> is the right choice: the plan becomes an <code>Anti Join</code>, and the query does not break if the column ever becomes nullable. A third form, <code>LEFT JOIN avaliacoes a … WHERE a.id IS NULL</code>, also becomes an anti-join in the plan.</p>"
+ },
+ "c07-3/23:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c07-3/23:title": {
+  "src": "95e5a033a4a0",
+  "en": "Who has not referred anyone"
+ },
+ "c07-3/23:task": {
+  "src": "10296beb0353",
+  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who have not referred any other customer. The starter code uses <code>NOT IN</code> and returns zero rows. Fix it.</p>"
+ },
+ "c07-3/23:hints/0": {
+  "src": "c67d835d8562",
+  "en": "The <code>indicado_por</code> column has <code>NULL</code>s. Either you filter out the nulls inside the subquery, or you switch to <code>NOT EXISTS</code>."
+ },
+ "c07-3/23/x0:html": {
+  "src": "0eb2a3782c55",
+  "en": "<p>Both fixes give the same result: <code>NOT EXISTS</code>, or <code>NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)</code>. The first is better for two reasons: it is immune to <code>NULL</code> by construction, and the planner turns it into an <code>Anti Join</code>. Run <code>EXPLAIN</code> on both to see the difference.</p>"
+ },
+ "c07-3/24:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c07-3/24:title": {
+  "src": "331004a9ef6d",
+  "en": "Pricier than everything in Áudio",
+  "allow": "portuguese"
+ },
+ "c07-3/24:task": {
+  "src": "672371890b94",
+  "en": "<p>List <code>nome</code> and <code>preco</code> of the products that are more expensive than <strong>all</strong> products in the Áudio category (<code>categoria_id = 6</code>). Use <code>ALL</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c07-3/24/x0:html": {
+  "src": "0648ef8b0c85",
+  "en": "<p>It is equivalent to <code>preco &gt; (SELECT max(preco) …)</code> as long as the category has products and no null price. If category 6 became empty, the <code>ALL</code> form would return the whole catalog (vacuous truth) and the <code>max</code> form would return nothing. In the plan, <code>ALL</code> shows up as a filter <code>ALL (preco &gt; (SubPlan 1).col1)</code> over a materialized SubPlan.</p>"
+ },
+ "c07-3/25:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c07-3/25:title": {
+  "src": "516fed248f23",
+  "en": "A view the planner can optimize"
+ },
+ "c07-3/25:task": {
+  "src": "ada7ffff0339",
+  "en": "<p>Create the view <code>clientes_sem_pedido</code> (columns <code>id</code>, <code>nome</code>) with the customers who have never placed an order, written so that the planner can turn it into an <strong>anti-join</strong>. The check runs <code>EXPLAIN</code> on <code>SELECT * FROM clientes_sem_pedido</code> and looks for a join node (<code>Hash Join</code>; in text <code>EXPLAIN</code> it shows up as <code>Hash Anti Join</code>) instead of a SubPlan.</p>"
+ },
+ "c07-3/25:hints/0": {
+  "src": "5237e2f83d9b",
+  "en": "With <code>NOT IN</code> the plan shows a <code>hashed SubPlan</code>. Which form does the planner convert into an anti-join?"
+ },
+ "c07-3/25/x0:html": {
+  "src": "84a6635951e3",
+  "en": "<p>Views are expanded into the query text before planning, so the way you write the view decides the plans of everyone who uses it. <code>LEFT JOIN pedidos p ON … WHERE p.id IS NULL</code> also passes: the planner recognizes the pattern and converts it into an anti-join.</p>"
+ },
+ "c07-3/26:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c07-3/26:title": {
+  "src": "09c20991b70b",
+  "en": "Customers present in every quarter"
+ },
+ "c07-3/26:task": {
+  "src": "1f41c2ac42c4",
+  "en": "<p>List <code>id</code> and <code>nome</code> of the customers who placed at least one order (of any status) in <strong>each</strong> of the four quarters of 2025. Try to solve it with <em>relational division</em>: “there is no quarter in which there is no order from the customer”.</p>"
+ },
+ "c07-3/26:hints/0": {
+  "src": "d83b2a7eb57d",
+  "en": "Generate the quarters with <code>generate_series(1, 4) AS q</code> and compare with <code>extract(quarter FROM p.criado_em)</code>."
+ },
+ "c07-3/26:hints/1": {
+  "src": "8090dc4d2352",
+  "en": "Double <code>NOT EXISTS</code>: <code>NOT EXISTS (SELECT 1 FROM generate_series(1,4) q WHERE NOT EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id AND extract(quarter FROM p.criado_em) = q))</code>."
+ },
+ "c07-3/26/x0:html": {
+  "src": "ff05f5eeab02",
+  "en": "<p>Relational division (“customers who bought <em>all</em> the X”) has no operator of its own in SQL. The double <code>NOT EXISTS</code> is the literal translation of the logic “for every quarter, there is an order”. The counting alternative is shorter: <code>GROUP BY cliente_id HAVING count(DISTINCT extract(quarter FROM criado_em)) = 4</code>. It works here because all orders are from 2025; the <code>NOT EXISTS</code> version stays correct even if there are orders from other years, as long as you filter the year in the innermost subquery.</p>"
+ },
+ "c07-4:title": {
+  "src": "9d2ea927ace0",
+  "en": "Derived tables in FROM"
+ },
+ "c07-4/0:html": {
+  "src": "d6b99aef9bfe",
+  "en": "<p>A subquery in <code>FROM</code> produces a <em>derived table</em>: a temporary relation, with named columns, that the rest of the query uses like any table. It is the way to create an intermediate layer: compute an alias in order to filter on it, aggregate before joining, apply a window function and filter on it.</p>"
+ },
+ "c07-4/1:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c07-4/1:title": {
+  "src": "e2d3eb478bb1",
+  "en": "Optional alias since PostgreSQL 16"
+ },
+ "c07-4/1/0:html": {
+  "src": "cb216e5730ad",
+  "en": "<p>The SQL standard requires an alias for subqueries in <code>FROM</code>, and PostgreSQL required one up to version 15 (error <code>42601</code>: <em>subquery in FROM must have an alias</em>). Starting with 16, the alias is optional. Name it anyway: without a name you cannot qualify the columns, and the code does not run on earlier versions.</p>"
+ },
+ "c07-4/2:title": {
+  "src": "357603938f4d",
+  "en": "Subquery without an alias (PG 16+)"
+ },
+ "c07-4/3:text": {
+  "src": "f2e8ce770f69",
+  "en": "When the planner flattens the subquery, and when it does not"
+ },
+ "c07-4/4:html": {
+  "src": "a7555dbf7cb2",
+  "en": "<p>A simple derived table (only <code>SELECT</code>/<code>FROM</code>/<code>WHERE</code>/joins) is <em>flattened</em> (<em>pull-up</em>) into the outer query: it disappears from the plan, and the outer filters mix with the inner ones. When it has <code>GROUP BY</code>, <code>DISTINCT</code>, window functions, <code>LIMIT</code> or volatile functions, flattening would change the result, and it stays a separate node. Even then, the planner still tries to push filters down into it when that is safe:</p>"
+ },
+ "c07-4/5:title": {
+  "src": "1da555f65c24",
+  "en": "Filter pushed below the GROUP BY, but not through the LIMIT"
+ },
+ "c07-4/5:sql": {
+  "src": "221eea247273",
+  "en": "-- The filter on categoria_id is on a grouping column: it can go down before the aggregation\nEXPLAIN (COSTS OFF)\nSELECT * FROM (SELECT categoria_id, count(*) AS n FROM produtos GROUP BY categoria_id) t\nWHERE categoria_id = 3;\n\n-- Through a LIMIT, no: filtering first would change which 5 rows are \"the 5 most expensive\"\nEXPLAIN (COSTS OFF)\nSELECT * FROM (SELECT * FROM produtos ORDER BY preco DESC LIMIT 5) t\nWHERE categoria_id = 3;"
+ },
+ "c07-4/6:html": {
+  "src": "4e20bceed92c",
+  "en": "<p>In the first plan, <code>Filter: (categoria_id = 3)</code> appears on the <code>Seq Scan</code>, below the <code>GroupAggregate</code>: grouping only category 3 gives the same result as grouping everything and filtering afterward. In the second, a <code>Subquery Scan on t</code> appears with the filter <em>above</em> the <code>Limit</code>: first the 5 most expensive in the catalog, then the ones that belong to category 3.</p>"
+ },
+ "c07-4/7:text": {
+  "src": "c90e4147714e",
+  "en": "Aggregate before joining: the fan-out bug"
+ },
+ "c07-4/8:html": {
+  "src": "8b388fe33ad3",
+  "en": "<p>The most important use of derived tables in reports is avoiding row multiplication. An order has several items and one payment. When you join the order with its items <em>and</em> with its payments, each payment repeats once per item, and the sum of payments comes out multiplied:</p>"
+ },
+ "c07-4/9:title": {
+  "src": "b4aa3f1f2ed3",
+  "en": "Fan-out: the amount paid comes out multiplied"
+ },
+ "c07-4/9:sql": {
+  "src": "b905555217fd",
+  "en": "SELECT p.id,\n       sum(i.quantidade * i.preco_unitario) AS total_itens,\n       sum(pg.valor)                        AS total_pago   -- wrong\nFROM pedidos p\nJOIN itens_pedido i ON i.pedido_id = p.id\nJOIN pagamentos pg  ON pg.pedido_id = p.id\nWHERE p.cliente_id = 1\nGROUP BY p.id\nORDER BY p.id;"
+ },
+ "c07-4/10:html": {
+  "src": "4c4a9bcc7c41",
+  "en": "<p>Note that <code>total_pago</code> is an exact multiple of <code>total_itens</code> for orders with more than one item: the payment was added once per item. The fix is to reduce each side to the join's granularity <em>before</em> joining:</p>"
+ },
+ "c07-4/11:title": {
+  "src": "c317e5a580bd",
+  "en": "Each side aggregated at its own granularity"
+ },
+ "c07-4/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c07-4/12:title": {
+  "src": "2c853ea651bc",
+  "en": "DISTINCT does not fix fan-out"
+ },
+ "c07-4/12/0:html": {
+  "src": "a47453c36648",
+  "en": "<p>The “fix” <code>sum(DISTINCT pg.valor)</code> seems to work until two different payments have the same amount: then one of them drops out of the sum. If a join multiplies rows, aggregate first; do not try to deduplicate afterward.</p>"
+ },
+ "c07-4/13:text": {
+  "src": "fc7d433b971a",
+  "en": "LATERAL: the derived table that sees the row on its left"
+ },
+ "c07-4/14:html": {
+  "src": "fb8a26105674",
+  "en": "<p>An ordinary derived table cannot reference other tables in the same <code>FROM</code>. With <code>LATERAL</code>, it can: it is evaluated for each row of the tables to its left. It is the natural tool for “the first N of each group” with <code>ORDER BY … LIMIT</code>, and for returning several columns from a correlated subquery at once:</p>"
+ },
+ "c07-4/15:title": {
+  "src": "784393cf3f86",
+  "en": "The two most recent orders of a few customers"
+ },
+ "c07-4/16:html": {
+  "src": "b0845428f9ea",
+  "en": "<p><code>CROSS JOIN LATERAL</code> discards customers for whom the subquery returns nothing (like an inner join). To keep them, use <code>LEFT JOIN LATERAL (…) ult ON true</code>.</p>"
+ },
+ "c07-4/17:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c07-4/17:title": {
+  "src": "94764f5ea69e",
+  "en": "Items and payments per customer, without fan-out"
+ },
+ "c07-4/17:task": {
+  "src": "3b8bcecb410a",
+  "en": "<p>For each customer who has orders, show <code>cliente_id</code>, the item total across all their orders (<code>total_itens</code>, the sum of <code>quantidade * preco_unitario</code>) and the total paid (<code>total_pago</code>, the sum of <code>pagamentos.valor</code>, counting every payment, with or without <code>pago_em</code>). Customers with no payment at all appear with a null <code>total_pago</code> (which is what the <code>LEFT JOIN</code> naturally produces).</p>"
+ },
+ "c07-4/17:hints/0": {
+  "src": "078a80c7aa17",
+  "en": "Aggregate items per customer in one derived table and payments per customer in another; only then join the two."
+ },
+ "c07-4/17:hints/1": {
+  "src": "59fd53e57587",
+  "en": "To get to the customer, each derived table needs to join with <code>pedidos</code>: <code>FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id GROUP BY p.cliente_id</code>."
+ },
+ "c07-4/17/x0:html": {
+  "src": "a78e514f9d90",
+  "en": "<p>Joining everything in a single <code>FROM</code> and grouping by customer would multiply the payments by the number of items in each order. By aggregating each side at the “customer” granularity before the join, the relationship becomes 1:1 and nothing is multiplied. The same technique, with named CTEs in place of the derived tables, is more readable; that is the subject of the next section.</p>"
+ },
+ "c07-4/18:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c07-4/18:title": {
+  "src": "3dce6e57f952",
+  "en": "The two most expensive in each category"
+ },
+ "c07-4/18:task": {
+  "src": "a4b6485ff684",
+  "en": "<p>For each category that has products, list the <strong>two</strong> most expensive products: columns <code>categoria</code> (the category name), <code>produto</code> (the product name) and <code>preco</code>. Break ties between equal prices by the lowest product <code>id</code>. Use <code>LATERAL</code>.</p>"
+ },
+ "c07-4/18:hints/0": {
+  "src": "cd4c4c2917af",
+  "en": "Start from <code>categorias</code> and use <code>CROSS JOIN LATERAL (SELECT … FROM produtos p WHERE p.categoria_id = c.id ORDER BY … LIMIT 2)</code>."
+ },
+ "c07-4/18/x0:html": {
+  "src": "607215b13a41",
+  "en": "<p>Categories without direct products (Casa, Livros and Computadores) disappear because of the <code>CROSS JOIN</code>, which is what was asked; Eletrônicos shows up with a single row, because it has only the Kindle. With the index on <code>produtos(categoria_id)</code> and many categories, each iteration is a point lookup. The version with <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id)</code> and the filter <code>rn &lt;= 2</code> reads the whole table once; choose based on volume and indexes.</p>",
+  "allow": "portuguese"
+ },
+ "c07-5:title": {
+  "src": "597159178f15",
+  "en": "CTEs with WITH: readability and materialization"
+ },
+ "c07-5/0:html": {
+  "src": "c881572531ba",
+  "en": "<p>A CTE (<em>common table expression</em>) is a named derived table, declared before the main query. The first advantage is readability: the query is read top to bottom, in named steps, instead of inside out. Each CTE can reference the ones before it.</p>"
+ },
+ "c07-5/1:title": {
+  "src": "1b4f738965d4",
+  "en": "A report in named steps"
+ },
+ "c07-5/2:html": {
+  "src": "38a53b858534",
+  "en": "<p>A CTE can also name its columns in the declaration, which is useful when the <code>SELECT</code> list has unnamed expressions: <code>WITH t(mes, n) AS (SELECT date_trunc('month', criado_em), count(*) FROM pedidos GROUP BY 1) …</code>.</p>"
+ },
+ "c07-5/3:text": {
+  "src": "b9b014ef5d1b",
+  "en": "Inlining since PostgreSQL 12"
+ },
+ "c07-5/4:html": {
+  "src": "431fe78a53f1",
+  "en": "<p>Up to version 11, every CTE was <strong>materialized</strong>: executed once, its result stored, and the main query read that result. That made the CTE an <em>optimization fence</em>: outer filters did not get in, and the inner table's indexes were not used for them. A lot of old code uses CTEs precisely as a “hint” to the planner because of this.</p>"
+ },
+ "c07-5/5:html": {
+  "src": "cd0eee8e0c41",
+  "en": "<p>Since 12, a CTE that is non-recursive, side-effect free (no <code>INSERT/UPDATE/DELETE</code>, no volatile functions) and referenced <strong>only once</strong> is <em>inlined</em>: treated as a subquery in <code>FROM</code>, and optimized together with the rest. You control this explicitly with <code>AS MATERIALIZED</code> and <code>AS NOT MATERIALIZED</code>.</p>"
+ },
+ "c07-5/6:title": {
+  "src": "ca5d1d4861c9",
+  "en": "The same CTE, inlined and materialized"
+ },
+ "c07-5/6:sql": {
+  "src": "3301624ba5ce",
+  "en": "-- Inlined (default): the filter reaches the table and the index is used\nEXPLAIN (COSTS OFF)\nWITH e AS (SELECT * FROM eventos)\nSELECT * FROM e WHERE usuario_id = 42;\n\n-- Materialized: the whole CTE is computed, then filtered\nEXPLAIN (COSTS OFF)\nWITH e AS MATERIALIZED (SELECT * FROM eventos)\nSELECT * FROM e WHERE usuario_id = 42;"
+ },
+ "c07-5/7:html": {
+  "src": "42bb78c63f71",
+  "en": "<p>In the first plan there is no CTE at all: there is an index access on <code>eventos_usuario_id_idx</code>. In the second, <code>CTE e</code> (a <code>Seq Scan</code> over the whole table) and a <code>CTE Scan on e</code> with the filter show up. With <code>ANALYZE</code> the difference becomes concrete:</p>"
+ },
+ "c07-5/8:title": {
+  "src": "e98dc364f43a",
+  "en": "The real cost of the fence"
+ },
+ "c07-5/9:html": {
+  "src": "78a12ed16af4",
+  "en": "<p>In the materialized version, look for three things: <code>Rows Removed by Filter</code> on the <code>CTE Scan</code> (almost the whole table was read and discarded), the <code>Storage</code> line (PostgreSQL 18 shows where the CTE's result was stored and how much space it took; above <code>work_mem</code> it goes to disk) and the <code>Buffers</code> (every page of the table). In the inlined version, a few buffers and only the user's rows.</p>"
+ },
+ "c07-5/10:text": {
+  "src": "58d1fdca5a66",
+  "en": "When the CTE is materialized without you asking"
+ },
+ "c07-5/11:html": {
+  "src": "accbb94974dd",
+  "en": "<p>A CTE referenced two or more times is materialized by default: PostgreSQL computes it once and reads the result at each reference. That is usually good (it avoids recomputing), but it keeps filters specific to each reference from getting into the CTE. <code>NOT MATERIALIZED</code> forces inlining, and each reference becomes an independent copy:</p>"
+ },
+ "c07-5/12:title": {
+  "src": "1ef356d1e77e",
+  "en": "Two references: materialized vs. duplicated"
+ },
+ "c07-5/12:sql": {
+  "src": "d08bf48c5264",
+  "en": "-- Default: computed once (CTE t), read twice (CTE Scan on t a / b)\nEXPLAIN (COSTS OFF)\nWITH t AS (SELECT usuario_id, count(*) AS n FROM eventos GROUP BY usuario_id)\nSELECT * FROM t a JOIN t b ON b.usuario_id = a.usuario_id + 1\nWHERE a.n > 25;\n\n-- NOT MATERIALIZED: two full aggregations, but the filter n > 25 got into one of them\nEXPLAIN (COSTS OFF)\nWITH t AS NOT MATERIALIZED (SELECT usuario_id, count(*) AS n FROM eventos GROUP BY usuario_id)\nSELECT * FROM t a JOIN t b ON b.usuario_id = a.usuario_id + 1\nWHERE a.n > 25;"
+ },
+ "c07-5/13:html": {
+  "src": "7d1b5c80f125",
+  "en": "<p>In the inlined version, note the <code>Filter: (count(*) &gt; 25)</code> inside one of the <code>HashAggregate</code> nodes: the filter became a <code>HAVING</code>. And note the cost: <code>eventos</code> is read and aggregated twice. Which version wins depends on how much computing the CTE costs versus how much the filter saves.</p>"
+ },
+ "c07-5/14:html": {
+  "src": "4354dc1c3e32",
+  "en": "<p>CTEs with volatile functions (<code>random()</code>, <code>nextval()</code>, <code>clock_timestamp()</code>) are never inlined either: the result has to be computed once, so that every read sees the same values.</p>"
+ },
+ "c07-5/15:title": {
+  "src": "3109b6be59f8",
+  "en": "Volatile: always materialized"
+ },
+ "c07-5/16:text": {
+  "src": "2969ab9c38c1",
+  "en": "When materializing helps"
+ },
+ "c07-5/17:html": {
+  "src": "aaac2dead8b2",
+  "en": "<p>Inlining replaces references to the subquery's columns with the expressions that define them. If a column computed by an expensive function is used several times outside, the function can be evaluated several times per row. The example creates a function that emits a notice each time it is called:</p>"
+ },
+ "c07-5/18:title": {
+  "src": "54a89cc26df3",
+  "en": "How many times does the function run?"
+ },
+ "c07-5/18:sql": {
+  "src": "3db76ba7dc44",
+  "en": "CREATE FUNCTION lento(x int) RETURNS int\nLANGUAGE plpgsql STABLE AS $$\nBEGIN\n  RAISE NOTICE 'lento(%) called', x;\n  RETURN x * 2;\nEND $$;\n\n-- Flattened subquery: y appears in three places, lento() runs three times per row\nSELECT id, y, y + 1 AS y_mais_1\nFROM (SELECT id, lento(id) AS y FROM categorias WHERE id <= 2) t\nWHERE y > 0;\n\n-- Materialized CTE: one call per row\nWITH t AS MATERIALIZED (SELECT id, lento(id) AS y FROM categorias WHERE id <= 2)\nSELECT id, y, y + 1 AS y_mais_1 FROM t WHERE y > 0;",
+  "allow": "literals"
+ },
+ "c07-5/19:html": {
+  "src": "31ad5838aa89",
+  "en": "<p>Count the notices: six in the first query (three per row: in the filter, in column <code>y</code> and in <code>y + 1</code>), two in the second. The list of cases where materializing pays off is short and concrete:</p>"
+ },
+ "c07-5/20:html": {
+  "src": "e800c8ba4f9b",
+  "en": "<ul>\n  <li><strong>An expensive result reused</strong> several times in the same query (the default already does this when there are two references).</li>\n  <li><strong>An expensive expression</strong> used in several places, as in the example above.</li>\n  <li><strong>A deliberate fence</strong> against a bad plan: when the planner misestimates a filter pushed down inside and picks an unsuitable index, materializing the selective part first forces the order of evaluation. It is a plan hint in disguise; document the why in the code, because the next reader will want to “optimize” it by removing it.</li>\n</ul>"
+ },
+ "c07-5/21:html": {
+  "src": "e6d0a34d34c7",
+  "en": "<p>And when it hurts: whenever the outer query filters, joins or limits the result in a way that an index or an early reduction would help. The materialized result has no indexes, and outer filters do not get into it. Up to PostgreSQL 16 there were no column statistics either, and joins over a <code>CTE Scan</code> were planned with generic estimates; since 17, the planner uses the source column's statistics when the CTE's column is a simple reference to it.</p>"
+ },
+ "c07-5/22:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c07-5/22:title": {
+  "src": "b23ed1b5cad7",
+  "en": "Old migrations to PG 12+"
+ },
+ "c07-5/22/0:html": {
+  "src": "77c2e1c92096",
+  "en": "<p>When you upgrade from 11 to 12 or later, queries that relied on the fence behavior may change plans, for the better (almost always) or for the worse (sometimes). If a plan got worse after the upgrade and the query uses CTEs, the first thing to try is <code>AS MATERIALIZED</code> on the suspect CTE. The <code>MATERIALIZED</code> syntax does not exist before 12; code that has to run on old versions uses the <code>OFFSET 0</code> trick in a subquery, which also prevents flattening.</p>"
+ },
+ "c07-5/23:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c07-5/23:question": {
+  "src": "6113e4bf81be",
+  "en": "In PostgreSQL 18, which of these CTEs <strong>is inlined</strong> (treated as an ordinary subquery) without any extra keyword?"
+ },
+ "c07-5/23:why": {
+  "src": "f27e7e56f52e",
+  "en": "<p>The criteria are: non-recursive, no side effects, no volatile functions, a single reference. <code>GROUP BY</code> does not prevent inlining (the CTE becomes a subquery with aggregation, into which the planner can still push filters on the grouping columns). Two references, <code>random()</code> and <code>DELETE</code> force materialization.</p>"
+ },
+ "c07-5/23:options/0": {
+  "src": "963f510360b0",
+  "en": "A CTE referenced twice in the main query."
+ },
+ "c07-5/23:options/1": {
+  "src": "ae25fb210818",
+  "en": "A CTE that calls <code>random()</code>, referenced once."
+ },
+ "c07-5/23:options/2": {
+  "src": "5c0b1ea7831f",
+  "en": "A CTE with <code>GROUP BY</code>, referenced once."
+ },
+ "c07-5/23:options/3": {
+  "src": "941b94711d36",
+  "en": "A CTE with <code>DELETE … RETURNING</code>, referenced once."
+ },
+ "c07-5/24:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c07-5/24:title": {
+  "src": "95921a3d74ab",
+  "en": "Customers above the average, in steps"
+ },
+ "c07-5/24:task": {
+  "src": "46a252e0299d",
+  "en": "<p>Using chained CTEs, list the customers whose <strong>total spent</strong> (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in) is greater than the average total spent per customer (counting only customers with some completed payment). Columns: <code>nome</code>, <code>total</code>.</p>"
+ },
+ "c07-5/24:hints/0": {
+  "src": "75dbbffd046c",
+  "en": "First CTE: the total per <code>cliente_id</code> (join <code>pagamentos</code> with <code>pedidos</code>). Second: the average of those totals."
+ },
+ "c07-5/24:hints/1": {
+  "src": "129a630997ab",
+  "en": "In the final query, join the first CTE with <code>clientes</code> and with the second (a <code>CROSS JOIN</code> with a single row)."
+ },
+ "c07-5/24/x0:html": {
+  "src": "bcb98f0ad1e5",
+  "en": "<p>The <code>gasto</code> CTE is referenced twice (in <code>media</code> and in the final query), so it is materialized: the payments are aggregated only once. Run <code>EXPLAIN</code> and look for <code>CTE gasto</code> and two <code>CTE Scan on gasto</code> nodes. In this case materialization is exactly what you want.</p>"
+ },
+ "c07-5/25:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c07-5/25:title": {
+  "src": "7ef9f7ea0e55",
+  "en": "Remove the fence from the view"
+ },
+ "c07-5/25:task": {
+  "src": "f556c9d27740",
+  "en": "<p>The view <code>v_eventos</code> (from the chapter setup) was written as <code>WITH e AS MATERIALIZED (SELECT * FROM eventos) SELECT * FROM e</code>. Any query over it reads the whole table. Redefine the view with <code>CREATE OR REPLACE VIEW</code>, keeping the same columns, so that <code>SELECT * FROM v_eventos WHERE usuario_id = 42</code> uses the index <code>eventos_usuario_id_idx</code>.</p>"
+ },
+ "c07-5/25:hints/0": {
+  "src": "23091420aaa8",
+  "en": "Just remove the <code>MATERIALIZED</code> (or the whole CTE)."
+ },
+ "c07-5/25/x0:html": {
+  "src": "8816180e0579",
+  "en": "<p>Without <code>MATERIALIZED</code>, the CTE is inlined, the view becomes a plain <code>SELECT * FROM eventos</code> and the caller's filter goes down to the scan, where the index helps. <code>CREATE OR REPLACE VIEW</code> requires the new definition to have the same columns, in the same order and with the same types (it may add columns at the end). Views with hidden fences are a common source of slowness: whoever queries them does not see the CTE.</p>"
+ },
+ "c07-5/26:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c07-5/26:title": {
+  "src": "50f921a73f37",
+  "en": "Predict the plan"
+ },
+ "c07-5/26:task": {
+  "src": "aa151309011e",
+  "en": "<p>Without running them, say whether each CTE below will show up in the plan as a <code>CTE Scan</code> (materialized) or not. Then check with <code>EXPLAIN (COSTS OFF)</code>.</p>\n    <ol>\n      <li><code>WITH a AS (SELECT * FROM pedidos WHERE status = 'pago') SELECT count(*) FROM a;</code></li>\n      <li><code>WITH a AS (SELECT * FROM pedidos) SELECT * FROM a x JOIN a y ON y.id = x.id + 1;</code></li>\n      <li><code>WITH a AS (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>\n      <li><code>WITH a AS NOT MATERIALIZED (SELECT id, clock_timestamp() AS t FROM pedidos) SELECT * FROM a WHERE id = 1;</code></li>\n    </ol>"
+ },
+ "c07-5/26/x0:html": {
+  "src": "9032a1bd0401",
+  "en": "<p>(1) Inlined: one reference, nothing volatile. (2) Materialized: two references. (3) Materialized: <code>clock_timestamp()</code> is volatile. (4) Also materialized: <code>NOT MATERIALIZED</code> is ignored when the CTE is not side-effect free, and a volatile function counts as a side effect. The plan is identical to that of (3), with the filter <code>id = 1</code> on the <code>CTE Scan</code>, above a full <code>Seq Scan</code>. The lesson: <code>NOT MATERIALIZED</code> is a request, not an order, and the planner does not honor it when inlining could change how many times the volatile function is evaluated.</p>"
+ },
+ "c07-6:title": {
+  "src": "388a1422ddc1",
+  "en": "Recursive CTEs: anatomy and hierarchies"
+ },
+ "c07-6/0:html": {
+  "src": "f38515145937",
+  "en": "<p>With <code>WITH RECURSIVE</code>, a CTE can reference itself. That is what lets SQL traverse structures of arbitrary depth: category trees, org charts, referral networks, graphs. The shape is always the same:</p>"
+ },
+ "c07-6/1:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c07-6/1:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c07-6/1:text": {
+  "src": "9521dfba0075",
+  "en": "WITH RECURSIVE nome (colunas) AS (\n    termo_nao_recursivo      -- the anchor: runs once\n  UNION [ALL]\n    termo_recursivo          -- references \"nome\" exactly once\n)\nSELECT ... FROM nome;"
+ },
+ "c07-6/2:html": {
+  "src": "04815bcb592d",
+  "en": "<p>The name “recursive” is a bit misleading: the evaluation is <strong>iterative</strong>. PostgreSQL keeps a <em>working table</em> with the rows produced in the last iteration, and at each step the recursive term sees only those rows (not the whole accumulated result):</p>"
+ },
+ "c07-6/3:label": {
+  "src": "49526808f5b6",
+  "en": "Iterative evaluation of a recursive CTE"
+ },
+ "c07-6/3:caption": {
+  "src": "8c1bec53d1da",
+  "en": "A recursive CTE is a loop: the anchor, then the recursive term applied to the working table until it produces no new rows."
+ },
+ "c07-6/3:svg/0": {
+  "src": "f4bfec545208",
+  "en": "non-recursive term"
+ },
+ "c07-6/3:svg/1": {
+  "src": "da37cfac687e",
+  "en": "runs only once"
+ },
+ "c07-6/3:svg/2": {
+  "src": "714c2823ebdb",
+  "en": "working table"
+ },
+ "c07-6/3:svg/3": {
+  "src": "fda0ffcdc588",
+  "en": "rows from the last iteration"
+ },
+ "c07-6/3:svg/4": {
+  "src": "1d788a3e0f67",
+  "en": "recursive term"
+ },
+ "c07-6/3:svg/5": {
+  "src": "c53c0916ab3c",
+  "en": "reads only the working table"
+ },
+ "c07-6/3:svg/6": {
+  "src": "ece455937839",
+  "en": "intermediate"
+ },
+ "c07-6/3:svg/7": {
+  "src": "e62e12c527fa",
+  "en": "new rows"
+ },
+ "c07-6/3:svg/8": {
+  "src": "fc2e2f3413d8",
+  "en": "not empty: becomes the new working table"
+ },
+ "c07-6/3:svg/9": {
+  "src": "07a1e1aefd06",
+  "en": "accumulated result"
+ },
+ "c07-6/3:svg/10": {
+  "src": "7f65978b4576",
+  "en": "anchor + new rows of each iteration (UNION drops those already seen)"
+ },
+ "c07-6/3:svg/11": {
+  "src": "12a1c64eb3ce",
+  "en": "empty: done"
+ },
+ "c07-6/4:html": {
+  "src": "9dfcba057364",
+  "en": "<ol>\n  <li>Run the non-recursive term. Its result goes into the final result and into the working table.</li>\n  <li>While the working table is not empty: run the recursive term with the working table in place of the self-reference. The rows produced (with <code>UNION</code>, only those not already in the result) go into the result and become the new working table.</li>\n</ol>"
+ },
+ "c07-6/5:text": {
+  "src": "e6d7a9c8eb4d",
+  "en": "The category tree"
+ },
+ "c07-6/6:html": {
+  "src": "f3b9580c3e70",
+  "en": "<p>The <code>categorias</code> table is an adjacency list: each row points to its parent. The anchor is the roots; each iteration goes down one level. By carrying computed columns from one iteration to the next, you get the level and the full path:</p>"
+ },
+ "c07-6/7:title": {
+  "src": "679e835b1565",
+  "en": "Full path and depth"
+ },
+ "c07-6/8:html": {
+  "src": "6f492ac0ed02",
+  "en": "<p>Sorting by the text path gives a tree order (parent before children), but it depends on the collation and breaks when one name starts with another and the next character sorts before <code>' &gt; '</code> (a root <code>Casa (antiga)</code> would land between <code>Casa</code> and <code>Casa &gt; Cozinha</code>). A more robust order uses an array of ids or the <code>SEARCH</code> clause, which we will see in the next section.</p>"
+ },
+ "c07-6/9:html": {
+  "src": "156cf6fa7284",
+  "en": "<p>For “all descendants of Eletrônicos”, the anchor is Eletrônicos itself. For the ancestors of a category, the direction of the join is reversed: instead of “children whose <code>pai_id</code> is the current row”, it is “the parent whose <code>id</code> is the current row's <code>pai_id</code>”.</p>",
+  "allow": "portuguese"
+ },
+ "c07-6/10:title": {
+  "src": "87b77fe0d39b",
+  "en": "Descendants (downward) and ancestors (upward)"
+ },
+ "c07-6/10:sql": {
+  "src": "6377c791707f",
+  "en": "-- The whole subtree of Eletrônicos (id 1), including itself\nWITH RECURSIVE sub AS (\n  SELECT id, nome, 0 AS distancia FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id, c.nome, s.distancia + 1\n  FROM categorias c JOIN sub s ON c.pai_id = s.id\n)\nSELECT * FROM sub ORDER BY distancia, id;\n\n-- The ancestors of Notebooks (id 3), from nearest to farthest\nWITH RECURSIVE anc AS (\n  SELECT id, nome, pai_id, 0 AS distancia FROM categorias WHERE id = 3\n  UNION ALL\n  SELECT c.id, c.nome, c.pai_id, a.distancia + 1\n  FROM categorias c JOIN anc a ON c.id = a.pai_id\n)\nSELECT id, nome, distancia FROM anc ORDER BY distancia;",
+  "allow": "portuguese"
+ },
+ "c07-6/11:html": {
+  "src": "ae7415137c22",
+  "en": "<p>The most common production use of this: filtering products by a category <em>and all its subcategories</em>. The CTE generates the set of ids, and the query uses that set:</p>"
+ },
+ "c07-6/12:title": {
+  "src": "73cc25dd2e62",
+  "en": "Products in Eletrônicos and all its subcategories",
+  "allow": "portuguese"
+ },
+ "c07-6/13:text": {
+  "src": "095b2a5bd7fb",
+  "en": "How this shows up in the plan"
+ },
+ "c07-6/14:title": {
+  "src": "7ecccbbcc5a6",
+  "en": "Recursive Union and WorkTable Scan"
+ },
+ "c07-6/15:html": {
+  "src": "c83c5aecdf46",
+  "en": "<p>The <code>Recursive Union</code> node has two children: the anchor (executed once, <code>loops=1</code>) and the recursive term, whose <code>loops</code> is the number of iterations. Inside it, <code>WorkTable Scan on sub</code> is the read of the working table. Note that the recursive term read all of <code>categorias</code> in every iteration (<code>Seq Scan … loops=</code> equal to the number of iterations): with a large table, an index on <code>pai_id</code> makes each iteration look up only the children.</p>"
+ },
+ "c07-6/16:text": {
+  "src": "1097c482b614",
+  "en": "The org chart"
+ },
+ "c07-6/17:html": {
+  "src": "094e446e29fa",
+  "en": "<p>In <code>funcionarios</code> (employees), <code>gerente_id</code> points to the boss. Going up someone's chain of command has the same structure as the ancestors; going down, the same as the descendants.</p>"
+ },
+ "c07-6/18:title": {
+  "src": "39ab79eaf968",
+  "en": "All of the CTO's reports, direct and indirect"
+ },
+ "c07-6/18:sql": {
+  "src": "c53c71723a95",
+  "en": "WITH RECURSIVE equipe AS (\n  SELECT id, nome, cargo, gerente_id, 0 AS nivel\n  FROM funcionarios WHERE id = 2            -- Marcos Tavares, CTO\n  UNION ALL\n  SELECT f.id, f.nome, f.cargo, f.gerente_id, e.nivel + 1\n  FROM funcionarios f\n  JOIN equipe e ON f.gerente_id = e.id\n)\nSELECT nivel, id, nome, cargo\nFROM equipe\nORDER BY nivel, id;"
+ },
+ "c07-6/19:html": {
+  "src": "becad599e67f",
+  "en": "<p>A harder question: <em>the payroll of each subtree</em>, for all employees at once. The trick is to make the anchor <strong>everyone</strong>, carrying the root along as a column. Each row of the result is a pair (root, someone in its subtree): the <em>transitive closure</em> of the “manages” relation. Then you just group by root.</p>"
+ },
+ "c07-6/20:title": {
+  "src": "02b1fddbe219",
+  "en": "Transitive closure: payroll per subtree"
+ },
+ "c07-6/21:html": {
+  "src": "14d55d4381df",
+  "en": "<p>The closure has one row per (ancestor, descendant) pair, plus one row pairing each person with themselves. In a tree of <em>n</em> nodes and height <em>h</em>, that is at most <em>n·h</em> rows: small for org charts, but watch out in hierarchies with millions of nodes.</p>"
+ },
+ "c07-6/22:text": {
+  "src": "1202ed5ee1fd",
+  "en": "The referral network"
+ },
+ "c07-6/23:html": {
+  "src": "fe9159eff05f",
+  "en": "<p><code>clientes.indicado_por</code> forms a forest: several customers came on their own (roots) and referred others, who referred others. An array with the ids along the path serves as a readable label and as a depth-first sort key:</p>"
+ },
+ "c07-6/24:title": {
+  "src": "2a22fd6251d0",
+  "en": "Referral generations from each root"
+ },
+ "c07-6/25:html": {
+  "src": "96ca56348a1f",
+  "en": "<p>Sorting by an array of integers compares element by element, so <code>{1,2,4}</code> comes before <code>{1,2,12}</code> (unlike text, where <code>'1,2,12'</code> would come before <code>'1,2,4'</code>). Indenting with <code>repeat</code> is a cheap way to “draw” the tree in the result.</p>"
+ },
+ "c07-6/26:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c07-6/26:title": {
+  "src": "d342dadf22da",
+  "en": "Alternatives to the adjacency list"
+ },
+ "c07-6/26/0:html": {
+  "src": "726dbca1e133",
+  "en": "<p>For hierarchies that are read a lot and rarely changed, there are models that avoid recursion on reads: <em>materialized path</em> (the <code>ltree</code> extension, installed in this database, with GiST indexes for “descendants of”), <em>nested sets</em> and closure tables maintained by triggers. The adjacency list with <code>WITH RECURSIVE</code> is the simplest one to keep consistent; the others trade write cost for read cost.</p>"
+ },
+ "c07-6/27:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c07-6/27:title": {
+  "src": "e3dfc568c774",
+  "en": "Everything under Casa"
+ },
+ "c07-6/27:task": {
+  "src": "c64629a0dd99",
+  "en": "<p>List <code>id</code> and <code>nome</code> of all categories that sit below <strong>Casa</strong> (id 7), at any level. Do not include Casa itself.</p>"
+ },
+ "c07-6/27:hints/0": {
+  "src": "435f0d1a6bed",
+  "en": "Anchor: the direct children of Casa (<code>pai_id = 7</code>). Recursive term: the children of the rows already found."
+ },
+ "c07-6/27/x0:html": {
+  "src": "dd2693c8f4fe",
+  "en": "<p>Starting the anchor at the direct children excludes the root without needing a filter afterward. The alternative (anchor on <code>id = 7</code> and <code>WHERE id &lt;&gt; 7</code> at the end) also works and is easier to generalize when you sometimes want to include the root.</p>"
+ },
+ "c07-6/28:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c07-6/28:title": {
+  "src": "a2b84f87add8",
+  "en": "The category path of each product"
+ },
+ "c07-6/28:task": {
+  "src": "a547004d67d0",
+  "en": "<p>For each product, show <code>produto</code> (the name) and <code>caminho</code>: the full path of its category from the root, with the names separated by <code>' &gt; '</code> (for example, <code>Eletrônicos &gt; Computadores &gt; Notebooks</code>).</p>"
+ },
+ "c07-6/28:hints/0": {
+  "src": "616abcb5b209",
+  "en": "Build the path of every category with the CTE from the section's first example and join with <code>produtos</code> on <code>categoria_id</code>."
+ },
+ "c07-6/28/x0:html": {
+  "src": "5d1aaebdf511",
+  "en": "<p>The CTE computes the path of all 15 categories once; the join spreads it across the 34 products. Computing it “bottom up” for each product (anchor on the product's category, climbing to the root) also works, but it repeats the work for products in the same category and requires building the path in reverse order (<code>c.nome || ' &gt; ' || caminho</code>).</p>"
+ },
+ "c07-6/29:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c07-6/29:title": {
+  "src": "73fd2a80cfef",
+  "en": "The intern's chain of command"
+ },
+ "c07-6/29:task": {
+  "src": "b4c9d97c6669",
+  "en": "<p>List the chain of command from <strong>Mateus Coelho</strong> (id 20) up to the CEO: columns <code>passos</code> (0 for Mateus himself, 1 for his manager, and so on), <code>nome</code> and <code>cargo</code>, sorted by <code>passos</code>.</p>"
+ },
+ "c07-6/29:hints/0": {
+  "src": "e227b8e8e8ab",
+  "en": "The recursion goes up: <code>JOIN cadeia c ON f.id = c.gerente_id</code>. Carry <code>gerente_id</code> in the CTE so you can climb."
+ },
+ "c07-6/29/x0:html": {
+  "src": "22a871bd1627",
+  "en": "<p>Climbing a tree is always linear: each node has only one parent, so each iteration produces at most one row, and the recursion ends when it reaches the person with <code>gerente_id IS NULL</code> (the join finds nothing). If the data had a cycle (someone indirectly their own manager), this query would never end; we will see how to protect against that in the next section.</p>"
+ },
+ "c07-6/30:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c07-6/30:title": {
+  "src": "538e9b99034b",
+  "en": "Payroll per subtree of the Operações managers",
+  "allow": "portuguese"
+ },
+ "c07-6/30:task": {
+  "src": "bcde77a8dfbf",
+  "en": "<p>For each employee in the <strong>Operações</strong> (operations) department who has at least one report (direct or indirect), show <code>nome</code>, <code>subordinados</code> (the number of people below them, at any level, not counting themselves) and <code>folha</code> (the sum of their salary and that of their whole subtree).</p>",
+  "allow": "portuguese"
+ },
+ "c07-6/30:hints/0": {
+  "src": "f9b006e40a9b",
+  "en": "Use the transitive closure: an anchor with every employee as the root of themselves, and a recursive term that carries the root."
+ },
+ "c07-6/30:hints/1": {
+  "src": "844f4042974e",
+  "en": "Filter on the <strong>root's</strong> department at the end (not inside the recursion, or you would cut off reports from other departments)."
+ },
+ "c07-6/30/x0:html": {
+  "src": "134c634c4557",
+  "en": "<p>Filtering the anchor by department (<code>SELECT id, id FROM funcionarios WHERE departamento = 'Operações'</code>) would be more efficient and here would give the same result, because the whole subtree of anyone in Operações is also in Operações. But the business rule “subtree” says nothing about departments: if someone from Tecnologia reported to someone in Operações, only the version with the filter at the end (or in the anchor, on the root) would count them correctly. Filtering <em>inside</em> the recursive term would cut the traversal short.</p>",
+  "allow": "portuguese"
+ },
+ "c07-6/31:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c07-6/31:title": {
+  "src": "0f07a9620992",
+  "en": "Revenue per root category"
+ },
+ "c07-6/31:task": {
+  "src": "1e5bb294cf09",
+  "en": "<p>Compute the revenue (the sum of <code>quantidade * preco_unitario</code>) from non-canceled orders per <strong>root category</strong> (Eletrônicos, Casa, Livros, Esportes), adding up the products of all subcategories. Columns: <code>raiz</code> (the root category's name) and <code>receita</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c07-6/31:hints/0": {
+  "src": "66efea50b469",
+  "en": "First, map each category to its root: anchor on the roots with <code>id AS raiz_id</code>, and a recursive term that propagates <code>raiz_id</code> to the children."
+ },
+ "c07-6/31:hints/1": {
+  "src": "74abb7e43aac",
+  "en": "Then join that map with <code>produtos</code>, <code>itens_pedido</code> and <code>pedidos</code>, and group by the root."
+ },
+ "c07-6/31/x0:html": {
+  "src": "5cfc08ba1153",
+  "en": "<p>The pattern “propagate an attribute of the root to the whole subtree” is the most useful recursive CTE in reports: the recursion only builds a small mapping table (15 rows), and the heavy lifting is an ordinary join and aggregation. The <code>Kindle Paperwhite</code>, which sits directly in Eletrônicos (the root), comes in through the anchor, which maps the root to itself.</p>",
+  "allow": "portuguese"
+ },
+ "c07-6/32:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c07-6/32:title": {
+  "src": "307c6df4ca15",
+  "en": "The size of each referrer's network"
+ },
+ "c07-6/32:task": {
+  "src": "3b136907bf3c",
+  "en": "<p>For each customer who referred at least one person, show <code>nome</code>, <code>diretos</code> (how many people they referred directly) and <code>rede</code> (how many people are below them in the referral tree, in any generation).</p>"
+ },
+ "c07-6/32:hints/0": {
+  "src": "ce2c02a8ccd4",
+  "en": "Transitive closure again: (referrer, referred) pairs at any depth. The anchor is the direct referrals: <code>SELECT indicado_por AS raiz, id AS membro, 1 AS geracao FROM clientes WHERE indicado_por IS NOT NULL</code>."
+ },
+ "c07-6/32:hints/1": {
+  "src": "6d63bc366bc2",
+  "en": "The direct ones are the pairs with <code>geracao = 1</code>: <code>count(*) FILTER (WHERE geracao = 1)</code>."
+ },
+ "c07-6/32/x0:html": {
+  "src": "969fbbce9566",
+  "en": "<p>Starting from the edges (and not from the nodes) avoids the <code>count(*) - 1</code> of the employee example and already excludes people who referred no one. In a real referral program, this query is the basis for multi-level commissions; in that case, also keep the <code>geracao</code> so you can apply different percentages per level.</p>"
+ },
+ "c07-7:title": {
+  "src": "c7fd8eb791cf",
+  "en": "Search order and cycles: SEARCH, CYCLE and UNION"
+ },
+ "c07-7/0:html": {
+  "src": "33558edb56ea",
+  "en": "<p>The order in which rows come out of a recursive CTE is not guaranteed (as with any query without <code>ORDER BY</code>). In practice, PostgreSQL produces them breadth-first: first the anchor, then everything at level 1, then level 2. To sort like a tree, you need a sort column built during the recursion.</p>"
+ },
+ "c07-7/1:text": {
+  "src": "1120fb01ffbb",
+  "en": "SEARCH DEPTH FIRST and BREADTH FIRST"
+ },
+ "c07-7/2:html": {
+  "src": "ea4b68dca052",
+  "en": "<p>The SQL standard has clauses for this, and PostgreSQL has implemented them since version 14. <code>SEARCH DEPTH FIRST BY col SET ordem</code> creates a column <code>ordem</code> with the path of <code>col</code> values from the anchor; sorting by it gives depth-first order (the parent, then the whole subtree of the first child, then the second…). <code>BREADTH FIRST</code> creates a column that sorts by level and, within a level, by <code>col</code>.</p>"
+ },
+ "c07-7/3:title": {
+  "src": "c0e5d2d330d1",
+  "en": "Depth first"
+ },
+ "c07-7/4:title": {
+  "src": "f22299e8d33e",
+  "en": "Breadth first"
+ },
+ "c07-7/5:html": {
+  "src": "14aacbc8d42d",
+  "en": "<p>Note the format of the generated columns: depth-first, <code>ordem</code> is an array of records (<code>{(1),(2),(3)}</code>), exactly the path of ids we built by hand with <code>ARRAY[id]</code>; breadth-first, it is a record <code>(nível, id)</code>. The clauses are syntactic sugar: PostgreSQL rewrites the query, adding these columns to the non-recursive and recursive terms. The gain is clarity, plus the guarantee that the column is built the right way.</p>"
+ },
+ "c07-7/6:text": {
+  "src": "14456bca0e6c",
+  "en": "Cycles"
+ },
+ "c07-7/7:html": {
+  "src": "e4b74c6a6a0e",
+  "en": "<p>Trees have no cycles; graphs can. The setup's <code>dependencias</code> table is a directed graph of packages in which <code>util</code> depends on <code>log</code> and <code>log</code> depends on <code>util</code>. A naive recursion with <code>UNION ALL</code> never ends: every lap around the cycle produces “new” rows. The example below has a depth limit so you can run it and watch it grow:</p>"
+ },
+ "c07-7/8:title": {
+  "src": "f8650bd741f8",
+  "en": "UNION ALL on a graph with a cycle (with a limit)"
+ },
+ "c07-7/8:sql": {
+  "src": "9eecc8fa2fd1",
+  "en": "WITH RECURSIVE d(pacote, dep, prof) AS (\n  SELECT pacote, depende_de, 1 FROM dependencias WHERE pacote = 'app'\n  UNION ALL\n  SELECT d.pacote, x.depende_de, d.prof + 1\n  FROM d JOIN dependencias x ON x.pacote = d.dep\n  WHERE d.prof < 12                     -- without this, it runs forever\n)\nSELECT prof, count(*) AS linhas, string_agg(dep, ', ' ORDER BY dep) AS deps\nFROM d\nGROUP BY prof\nORDER BY prof;"
+ },
+ "c07-7/9:html": {
+  "src": "f555e7771d2e",
+  "en": "<p>From a certain depth on, each level has only <code>log</code> and <code>util</code> alternating: the traversal entered the cycle and never leaves. Without the limit, the query would run until it ran out of memory or disk (your production server's <code>statement_timeout</code> is the last line of defense; the examples here run without one, and you would have to stop the query with Cancel (⌘.)).</p>"
+ },
+ "c07-7/10:text": {
+  "src": "28656daac8ed",
+  "en": "Defense 1: UNION instead of UNION ALL"
+ },
+ "c07-7/11:html": {
+  "src": "451ff0e473f5",
+  "en": "<p>With <code>UNION</code>, each new row is compared with all rows already produced, and duplicates are discarded before entering the working table. If the rows are only the nodes reached, the cycle produces repeated rows, which are discarded, and the working table empties:</p>"
+ },
+ "c07-7/12:title": {
+  "src": "81d321da6945",
+  "en": "UNION terminates: nodes only, no changing columns"
+ },
+ "c07-7/13:html": {
+  "src": "9a3828db5663",
+  "en": "<p>The defense breaks as soon as you add a column that changes at each iteration (depth, path, accumulated cost): the rows stop being equal and <code>UNION</code> discards nothing. Swap the <code>UNION ALL</code> in the example with the limit for <code>UNION</code> and run it: the result keeps growing, because <code>(app, log, 5)</code> and <code>(app, log, 7)</code> are different rows.</p>"
+ },
+ "c07-7/14:text": {
+  "src": "5372a41aa27e",
+  "en": "Defense 2: detect the cycle by hand, with an array"
+ },
+ "c07-7/15:html": {
+  "src": "d4187b77b930",
+  "en": "<p>Carry the path traveled in an array and do not expand a node that is already in it. This allows changing columns and still guarantees termination (each path has at most as many steps as there are nodes in the graph):</p>"
+ },
+ "c07-7/16:title": {
+  "src": "ab5ad3897b47",
+  "en": "Path in an array, without revisiting nodes"
+ },
+ "c07-7/16:sql": {
+  "src": "e9ce3909c13e",
+  "en": "WITH RECURSIVE d(dep, prof, caminho) AS (\n  SELECT depende_de, 1, ARRAY['app', depende_de]\n  FROM dependencias WHERE pacote = 'app'\n  UNION ALL\n  SELECT x.depende_de, d.prof + 1, d.caminho || x.depende_de\n  FROM d JOIN dependencias x ON x.pacote = d.dep\n  WHERE x.depende_de <> ALL (d.caminho)   -- do not go back to where you have been\n)\nSELECT dep, prof, array_to_string(caminho, ' → ') AS caminho\nFROM d\nORDER BY caminho;"
+ },
+ "c07-7/17:html": {
+  "src": "7af655a02711",
+  "en": "<p>Note that the result now lists <em>paths</em>, not nodes: <code>log</code> appears several times, once per simple path that reaches it. In dense graphs, the number of simple paths grows exponentially. If the question is “which nodes are reachable”, the version with <code>UNION</code> over the nodes is the right one; use paths only when the path matters.</p>"
+ },
+ "c07-7/18:text": {
+  "src": "641dce39abb9",
+  "en": "Defense 3: the CYCLE clause"
+ },
+ "c07-7/19:html": {
+  "src": "ed64c38be65f",
+  "en": "<p>PostgreSQL 14 brought the standard form of the array trick. <code>CYCLE col SET marca USING caminho</code> adds two columns: <code>caminho</code> (an array of the <code>col</code> values visited) and <code>marca</code> (a boolean, true when the row closes a cycle). Marked rows are emitted, but not expanded:</p>"
+ },
+ "c07-7/20:title": {
+  "src": "d6877d2a5c44",
+  "en": "CYCLE: the cycle is detected and stopped"
+ },
+ "c07-7/21:html": {
+  "src": "05893654d1cc",
+  "en": "<p>The rows with <code>em_ciclo = true</code> show exactly where the traversal came back to a node on its own path. To list only what was reached without a cycle, filter with <code>WHERE NOT em_ciclo</code>. The clause also accepts custom values for the mark (<code>SET marca TO 'S' DEFAULT 'N'</code>) and can detect cycles on several columns (<code>CYCLE origem, destino SET …</code>).</p>"
+ },
+ "c07-7/22:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c07-7/22:title": {
+  "src": "637e507db41f",
+  "en": "Production data has cycles the model says cannot exist"
+ },
+ "c07-7/22/0:html": {
+  "src": "30daa7fc7021",
+  "en": "<p>An org chart is a tree on paper. In the database, a single wrong <code>UPDATE</code> (someone's <code>gerente_id</code> pointing to one of their own reports) is enough to turn it into a graph with a cycle, and every recursive query without a defense hangs. Recursive queries that run in production over editable data should have <code>CYCLE</code>, a visited array or a depth limit, even when “there cannot be a cycle”. Better still: prevent the cycle on write, with a trigger that runs the same CTE before accepting the <code>UPDATE</code>.</p>"
+ },
+ "c07-7/23:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c07-7/23:question": {
+  "src": "5f6a1f471d10",
+  "en": "A recursive CTE over a graph with a cycle uses <code>UNION</code> (not <code>UNION ALL</code>) and carries a <code>profundidade</code> column that adds 1 at each step. With no other limit, what happens?"
+ },
+ "c07-7/23:why": {
+  "src": "06de0d924dbd",
+  "en": "<p><code>UNION</code> compares whole rows. With a column that changes at each iteration, every row is new. The evaluation is iterative (it does not use the call stack), so there is no automatic depth limit. You need to remove the changing column, or detect the cycle with an array/<code>CYCLE</code>, or limit the depth in the <code>WHERE</code> of the recursive term.</p>"
+ },
+ "c07-7/23:options/0": {
+  "src": "f4c1c49fb39f",
+  "en": "It terminates: <code>UNION</code> discards the cycle's repeated rows."
+ },
+ "c07-7/23:options/1": {
+  "src": "989b9bcd3c84",
+  "en": "It does not terminate: the cycle's rows differ in <code>profundidade</code>, so they are never duplicates."
+ },
+ "c07-7/23:options/2": {
+  "src": "fe971b6db3aa",
+  "en": "It ends with error <code>42P19</code>, because <code>UNION</code> is not allowed in a recursive CTE."
+ },
+ "c07-7/23:options/3": {
+  "src": "36f71f64ef71",
+  "en": "It ends when the depth exceeds <code>max_stack_depth</code>."
+ },
+ "c07-7/24:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c07-7/24:title": {
+  "src": "cabc3cf89789",
+  "en": "Everything web depends on"
+ },
+ "c07-7/24:task": {
+  "src": "7dbcb87e323f",
+  "en": "<p>List, without repetition, every package that <code>web</code> depends on directly or indirectly. One column: <code>pacote</code>. Careful: the graph has a cycle.</p>"
+ },
+ "c07-7/24:hints/0": {
+  "src": "ab8625d86f59",
+  "en": "Recursion with only the column of the node reached, and <code>UNION</code> to discard repeats."
+ },
+ "c07-7/24/x0:html": {
+  "src": "4feb7fb1ad1a",
+  "en": "<p>With a single column, <code>UNION</code> is the cheapest defense: the set of nodes is finite, and each node gets in once. PostgreSQL implements this deduplication with a hash table of all rows already produced, so memory grows with the result (not with the number of paths).</p>"
+ },
+ "c07-7/25:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c07-7/25:title": {
+  "src": "8cdee3bdd73b",
+  "en": "Org chart breadth-first"
+ },
+ "c07-7/25:task": {
+  "src": "48fb9a8fd9a1",
+  "en": "<p>List all employees in breadth-first order starting from the CEO: first the CEO, then everyone who reports directly to her, then the next level, and so on; within each level, by <code>id</code>. Columns: <code>id</code>, <code>nome</code>. The order will be checked.</p>"
+ },
+ "c07-7/25:hints/0": {
+  "src": "8b7d6817b664",
+  "en": "<code>SEARCH BREADTH FIRST BY id SET ordem</code> right after the parenthesis that closes the CTE, and <code>ORDER BY ordem</code>."
+ },
+ "c07-7/25/x0:html": {
+  "src": "650be0f89990",
+  "en": "<p>Without <code>SEARCH</code>, the equivalent is to carry a <code>nivel</code> and sort by <code>nivel, id</code>. Note that the output order of a recursive CTE without <code>ORDER BY</code> is usually already “breadth-first”, but that is an implementation detail; within a level, the order depends on the join's plan. When the order matters, it has to be in the <code>ORDER BY</code>.</p>"
+ },
+ "c07-7/26:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c07-7/26:title": {
+  "src": "02269979491f",
+  "en": "Who is in a cycle"
+ },
+ "c07-7/26:task": {
+  "src": "284016ea39ec",
+  "en": "<p>List the packages that depend, directly or indirectly, <strong>on themselves</strong> (that is, that are in a cycle of the dependency graph). One column: <code>pacote</code>, without repetition.</p>"
+ },
+ "c07-7/26:hints/0": {
+  "src": "0d3692224ac7",
+  "en": "Start from each edge, keeping the <code>origem</code>. Follow the dependencies. The origin is in a cycle if the traversal comes back to it."
+ },
+ "c07-7/26:hints/1": {
+  "src": "da0dd6fe1afa",
+  "en": "Use <code>CYCLE</code> on the current node (or a visited array) to guarantee termination; then filter the rows in which the node reached is the origin itself."
+ },
+ "c07-7/26/x0:html": {
+  "src": "6d5440a1589f",
+  "en": "<p><code>CYCLE atual</code> stops the traversal when a node repeats on the path; the row in which the traversal comes back to the origin is produced before the stop (it is the row that closes the cycle), so the filter <code>atual = origem</code> finds it. Note that <code>origem</code> is not in the clause's visited array, only the values of <code>atual</code>: the traversal can come back to the origin once, and that is what we detect. On a large graph, prefer strongly connected component algorithms in the application; recursion in SQL enumerates paths and can blow up.</p>"
+ },
+ "c07-8:title": {
+  "src": "db655f9f6fb1",
+  "en": "Series, calendars and graph paths"
+ },
+ "c07-8/0:text": {
+  "src": "a145ecbd3cfc",
+  "en": "Generating sequences: recursion or generate_series"
+ },
+ "c07-8/1:html": {
+  "src": "36fee89fdc7e",
+  "en": "<p>The simplest recursive CTE generates a sequence. It is a good exercise for understanding the mechanics, but for regular sequences PostgreSQL has <code>generate_series</code>, which is simpler and faster (a function that returns rows, with no working table and no iterations):</p>"
+ },
+ "c07-8/2:title": {
+  "src": "94570a375376",
+  "en": "Two ways to generate the days of January"
+ },
+ "c07-8/2:sql": {
+  "src": "f527e8867d45",
+  "en": "-- Recursion\nWITH RECURSIVE dias(d) AS (\n  SELECT date '2025-01-01'\n  UNION ALL\n  SELECT d + 1 FROM dias WHERE d < date '2025-01-31'\n)\nSELECT count(*), min(d), max(d) FROM dias;\n\n-- generate_series (with timestamps and an interval; the cast to date goes in the SELECT)\nSELECT count(*), min(d)::date, max(d)::date\nFROM generate_series(timestamp '2025-01-01', timestamp '2025-01-31', interval '1 day') AS d;"
+ },
+ "c07-8/3:html": {
+  "src": "2a54324f548e",
+  "en": "<p>The most common pattern with series is the <strong>calendar</strong>: per-day reports also need to show the days with no activity, and a <code>GROUP BY</code> over <code>pedidos</code> only produces the days that have orders. Generate the days and do a <code>LEFT JOIN</code>:</p>"
+ },
+ "c07-8/4:title": {
+  "src": "557b671ac289",
+  "en": "Orders per day, including the empty days"
+ },
+ "c07-8/5:html": {
+  "src": "0ec91b4a4bd9",
+  "en": "<p>Note the join condition: a half-open interval on <code>criado_em</code> instead of <code>p.criado_em::date = d</code>. It works the same here, but the interval form can use the index on <code>pedidos(criado_em)</code>; the cast on the column cannot.</p>"
+ },
+ "c07-8/6:text": {
+  "src": "b4d339b3dc68",
+  "en": "When recursion wins: the next value depends on the previous one"
+ },
+ "c07-8/7:html": {
+  "src": "91efb45a9005",
+  "en": "<p><code>generate_series</code> only generates regular progressions. When each step depends on the result of the previous step in a non-trivial way (an outstanding balance, simulations, iterative conversions), recursion is the tool. A debt of 10,000 at 2% a month, paid in installments of 1,000:</p>"
+ },
+ "c07-8/8:title": {
+  "src": "28e90baad8c5",
+  "en": "Outstanding balance month by month"
+ },
+ "c07-8/9:html": {
+  "src": "3ba2e8698f74",
+  "en": "<p>The last row has a negative balance: it is the change from the last installment. Note that the column's type was fixed in the anchor (<code>10000.00::numeric</code>). If the anchor were <code>10000</code> (an <code>integer</code>), the recursive term would produce <code>numeric</code>, and PostgreSQL would refuse it, as we will see in the next section.</p>"
+ },
+ "c07-8/10:text": {
+  "src": "690ba814a518",
+  "en": "Graph paths: the shortest path between cities"
+ },
+ "c07-8/11:html": {
+  "src": "12d5633335bf",
+  "en": "<p>The setup's <code>rotas</code> table is a road network with distances, stored in both directions. To find the shortest path from São Paulo to each city, enumerate the simple paths (no repeated city) with an array and pick the shortest one per destination:</p>",
+  "allow": "portuguese"
+ },
+ "c07-8/12:title": {
+  "src": "f216582adef8",
+  "en": "Shortest path from São Paulo to each city",
+  "allow": "portuguese"
+ },
+ "c07-8/13:html": {
+  "src": "f0e4b400b64d",
+  "en": "<p>This is exhaustive search, not Dijkstra: the CTE produces <em>all</em> simple paths starting from São Paulo, and only at the end do we pick the shortest. With 11 cities it is instantaneous. On a graph with thousands of nodes, the number of simple paths is astronomical, and the approach is not viable. Recursion in SQL has no way to “prune” a path by comparing it with the best one already found for the same node, because the recursive term sees only the current working table (not the accumulated result, nor aggregates over it). For real graphs, use the pgRouting extension, or load the graph into the application.</p>",
+  "allow": "portuguese"
+ },
+ "c07-8/14:title": {
+  "src": "a4fd1a906fa9",
+  "en": "How many simple paths the search enumerated"
+ },
+ "c07-8/15:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c07-8/15:title": {
+  "src": "08bbadf225fe",
+  "en": "Days without a single order"
+ },
+ "c07-8/15:task": {
+  "src": "94bfa79449e1",
+  "en": "<p>How many days of 2025 (from January 1 to December 31, in the session's time zone) had <strong>no</strong> orders at all, of any status? One column, one row.</p>"
+ },
+ "c07-8/15:hints/0": {
+  "src": "ae94c280e0b5",
+  "en": "Generate the 365 days with <code>generate_series</code> and count the ones without orders using <code>NOT EXISTS</code>."
+ },
+ "c07-8/15/x0:html": {
+  "src": "4604f1914145",
+  "en": "<p>Comparing a <code>timestamp</code> (without time zone) with <code>criado_em</code> (<code>timestamptz</code>) converts the former using the session's time zone (<code>America/Sao_Paulo</code>): that is what we want, local days. On a server set to UTC, the same SQL would count UTC days. To not depend on that, use <code>timestamptz '2025-01-01 00:00-03'</code> or <code>AT TIME ZONE</code> explicitly.</p>"
+ },
+ "c07-8/16:num": {
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
+ },
+ "c07-8/16:title": {
+  "src": "b3a6d1d25ccc",
+  "en": "February calendar"
+ },
+ "c07-8/16:task": {
+  "src": "aa8dfbedc14e",
+  "en": "<p>Show every day of <strong>February 2025</strong> with the number of non-canceled orders on each day (zero on days without orders). Columns: <code>dia</code> (type <code>date</code>) and <code>pedidos</code>, sorted by <code>dia</code>.</p>"
+ },
+ "c07-8/16:hints/0": {
+  "src": "5a08423be513",
+  "en": "The status condition goes in the <code>ON</code> of the <code>LEFT JOIN</code>, not in the <code>WHERE</code> (remember chapter 4)."
+ },
+ "c07-8/16/x0:html": {
+  "src": "b4f1f5d9e194",
+  "en": "<p>With <code>p.status &lt;&gt; 'cancelado'</code> in the <code>WHERE</code>, the days without orders (which arrive with a null <code>p.status</code>) would be discarded, and the calendar would have holes again. An alternative is to generate the days with recursion (<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-02-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-02-28')</code>): same result, more code.</p>"
+ },
+ "c07-8/17:num": {
+  "src": "61cba2ad62bf",
+  "en": "Exercise 28"
+ },
+ "c07-8/17:title": {
+  "src": "16b20ba2f67c",
+  "en": "Up to two legs from Brasília",
+  "allow": "portuguese"
+ },
+ "c07-8/17:task": {
+  "src": "f8782d601157",
+  "en": "<p>List the cities that can be reached from <strong>Brasília</strong> in <strong>at most two legs</strong> of road, not including Brasília itself. One column: <code>cidade</code>, without repetition.</p>",
+  "allow": "portuguese"
+ },
+ "c07-8/17:hints/0": {
+  "src": "176fcdb4aa51",
+  "en": "Carry the number of legs and stop the recursion at 2: <code>WHERE c.trechos &lt; 2</code> in the recursive term."
+ },
+ "c07-8/17/x0:html": {
+  "src": "d3b9ca9fc4bf",
+  "en": "<p>The depth limit on its own already guarantees termination, so we do not need cycle detection (the path Brasília → Goiânia → Brasília shows up and is filtered out at the end). A query without recursion also solves it: a two-level self-join of <code>rotas</code>. Recursion pays off when the limit is variable or large.</p>",
+  "allow": "portuguese"
+ },
+ "c07-8/18:num": {
+  "src": "8c0688772ff6",
+  "en": "Exercise 29"
+ },
+ "c07-8/18:title": {
+  "src": "9af187a6c394",
+  "en": "From Porto Alegre to Recife"
+ },
+ "c07-8/18:task": {
+  "src": "449e184f473a",
+  "en": "<p>Find the shortest road path from <strong>Porto Alegre</strong> to <strong>Recife</strong> in the <code>rotas</code> table. Return one row with <code>km</code> (the total distance) and <code>rota</code> (the cities separated by <code>' → '</code>, starting at Porto Alegre and ending at Recife).</p>"
+ },
+ "c07-8/18:hints/0": {
+  "src": "0040f5c7871c",
+  "en": "Enumerate the simple paths starting from Porto Alegre, carrying the route in an array and the accumulated distance."
+ },
+ "c07-8/18:hints/1": {
+  "src": "948762a1871e",
+  "en": "At the end, filter the destination Recife and take the one with the smallest <code>km</code> with <code>ORDER BY km LIMIT 1</code>."
+ },
+ "c07-8/18/x0:html": {
+  "src": "f4e96a8f5a7e",
+  "en": "<p>A legitimate optimization: do not expand paths that go past Recife (<code>WHERE c.destino &lt;&gt; 'Recife'</code> in the recursive term), because no simple path that has already reached the destination can improve by going further. Another is to cut paths above a known limit (<code>c.km + r.km &lt; 5000</code>). Pruning of this kind, based on constants, is the most recursion in SQL allows; Dijkstra's pruning (comparing with the best distance already seen for the node) would require seeing the accumulated result, which the recursive term cannot do.</p>"
+ },
+ "c07-8/19:num": {
+  "src": "b39a7b323191",
+  "en": "Exercise 30"
+ },
+ "c07-8/19:title": {
+  "src": "0b4426c5919a",
+  "en": "When the debt is paid off"
+ },
+ "c07-8/19:task": {
+  "src": "33a5041c401a",
+  "en": "<p>A debt of 5,000.00 grows 3% a month and receives a payment of 600.00 at the end of each month: <code>saldo_novo = round(saldo * 1.03 - 600, 2)</code>, starting with <code>saldo = 5000.00</code> in month 0. Return one row with the <strong>first month</strong> in which the balance is less than or equal to zero (<code>mes</code>) and the balance in that month (<code>saldo</code>, which will be zero or negative).</p>"
+ },
+ "c07-8/19:hints/0": {
+  "src": "0ae93d035de1",
+  "en": "The recursion continues while <code>saldo &gt; 0</code>; the first row with a non-positive balance is produced and the recursion stops there."
+ },
+ "c07-8/19:hints/1": {
+  "src": "82b28e171057",
+  "en": "Fix the type in the anchor: <code>SELECT 0, 5000.00::numeric</code>."
+ },
+ "c07-8/19/x0:html": {
+  "src": "d3fa471c577f",
+  "en": "<p>The stop condition is in the recursive term and is evaluated on the <em>previous</em> row: as long as the previous balance is positive, the next one is computed. That is why the row with a negative balance exists (and it is the only one with <code>saldo &lt;= 0</code>). If the payment were smaller than the first month's interest (150.00), the balance would never go down and the recursion would be infinite: in simulations, always add a limit (<code>AND mes &lt; 600</code>).</p>"
+ },
+ "c07-9:title": {
+  "src": "e2c682595a72",
+  "en": "Limits, pitfalls and data-modifying CTEs"
+ },
+ "c07-9/0:text": {
+  "src": "17213350da03",
+  "en": "What the recursive term cannot do"
+ },
+ "c07-9/1:html": {
+  "src": "a36148983b23",
+  "en": "<p>The recursive term operates on the working table of one iteration, and several constructs do not make sense in that model (or have not been implemented). PostgreSQL refuses them during analysis:</p>"
+ },
+ "c07-9/2:html": {
+  "src": "ee4d1b369f89",
+  "en": "<ul>\n  <li>Aggregate functions over the self-reference (<code>42P19</code>): the aggregate would see only one iteration, not the whole set. <code>GROUP BY</code> without an aggregate, <code>DISTINCT</code> and window functions are accepted, and they too see only the iteration's rows.</li>\n  <li>A self-reference inside a subquery, or on the “optional” side of an outer join (<code>42P19</code>).</li>\n  <li><code>ORDER BY</code>, <code>LIMIT</code> and <code>OFFSET</code> written after the recursive term without parentheses (<code>0A000</code>, not implemented): there they belong to the whole union. With the recursive term in parentheses they are accepted, and apply to the rows of each iteration.</li>\n  <li>Different types between the anchor and the recursive term (<code>42804</code>): the type of each column is decided by the anchor.</li>\n</ul>"
+ },
+ "c07-9/3:title": {
+  "src": "d83116c02a48",
+  "en": "Aggregate in the recursive term"
+ },
+ "c07-9/4:title": {
+  "src": "72448aaaba83",
+  "en": "Self-reference in a LEFT JOIN"
+ },
+ "c07-9/5:title": {
+  "src": "b6c1e15fad45",
+  "en": "Integer anchor, numeric recursion"
+ },
+ "c07-9/6:html": {
+  "src": "feed04fa0562",
+  "en": "<p>The fix for the last one is always in the anchor: <code>SELECT 1::numeric</code>. The same goes for text built by concatenation from a <code>varchar(n)</code> column: the anchor fixes <code>varchar(n)</code>, the concatenation produces <code>text</code>, and PostgreSQL complains; use <code>coluna::text</code> in the anchor.</p>"
+ },
+ "c07-9/7:text": {
+  "src": "71b7372fe21f",
+  "en": "Infinite recursion and the outer LIMIT"
+ },
+ "c07-9/8:html": {
+  "src": "dcceca4e121d",
+  "en": "<p>The executor evaluates the recursive CTE on demand: the outer query asks for rows, and the CTE produces iterations until the request is satisfied. That is why a recursion with no stop condition <em>terminates</em> if the outer query has a <code>LIMIT</code> that is satisfied without needing everything:</p>"
+ },
+ "c07-9/9:title": {
+  "src": "cf7058c1a0d2",
+  "en": "Endless recursion, stopped by the outer LIMIT"
+ },
+ "c07-9/9:sql": {
+  "src": "c0337e1c36da",
+  "en": "WITH RECURSIVE t(n) AS (\n  SELECT 1\n  UNION ALL\n  SELECT n + 1 FROM t      -- no stop condition\n)\nSELECT n FROM t LIMIT 5;"
+ },
+ "c07-9/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c07-9/10:title": {
+  "src": "77cd169431fa",
+  "en": "Do not rely on this"
+ },
+ "c07-9/10/0:html": {
+  "src": "a1b376450b7b",
+  "en": "<p>The <code>LIMIT</code> only stops it if nothing between it and the CTE needs to read everything. Add an <code>ORDER BY n</code>, a <code>count(*)</code>, a join with a hash built over the CTE, and the query runs forever. The PostgreSQL documentation describes the trick and warns that it depends on the implementation. Put the stop condition in the recursive term. If you try it here without one, the query only stops when you cancel it (⌘.): the examples run without <code>statement_timeout</code>.</p>"
+ },
+ "c07-9/11:text": {
+  "src": "f63f8c825cb1",
+  "en": "Work table, UNION and memory"
+ },
+ "c07-9/12:html": {
+  "src": "64aa17d0a761",
+  "en": "<p>With <code>UNION ALL</code>, the <code>Recursive Union</code> node only needs to keep the current working table and the intermediate one; the result is handed upward as it goes, where the <code>CTE Scan</code> accumulates all of it (in memory up to <code>work_mem</code>, then on disk). With <code>UNION</code>, the <code>Recursive Union</code> also keeps a hash table with <strong>all</strong> rows already produced, to discard duplicates: it stays in memory and grows with the whole result, without respecting <code>work_mem</code>. Use <code>UNION</code> when deduplication is needed for termination or for the semantics, and <code>UNION ALL</code> otherwise (for example, in trees, where there is no way to reach the same node twice).</p>"
+ },
+ "c07-9/13:title": {
+  "src": "944753d537d1",
+  "en": "UNION in the recursion: the same set, with deduplication in the plan"
+ },
+ "c07-9/14:html": {
+  "src": "df1025ff0a6a",
+  "en": "<p>The plan has the same shape as the tree plan with <code>UNION ALL</code> (section 6): the deduplication does not show up as a separate node, it happens inside the <code>Recursive Union</code> itself. The recursive join's <code>loops</code> is the number of iterations: the recursion stopped when an iteration produced only nodes already seen, even with the <code>util</code> ↔ <code>log</code> cycle in the graph.</p>"
+ },
+ "c07-9/15:text": {
+  "src": "60bfef1a4527",
+  "en": "Data-modifying CTEs (preview)"
+ },
+ "c07-9/16:html": {
+  "src": "cb9cd1f57047",
+  "en": "<p>A CTE can contain <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> or <code>MERGE</code> with <code>RETURNING</code>, and the main query (or other CTEs) uses the rows returned. The classic case is moving rows between tables in a single atomic statement:</p>"
+ },
+ "c07-9/17:title": {
+  "src": "d7ee3e98fbb2",
+  "en": "Moving rows in a single statement"
+ },
+ "c07-9/18:html": {
+  "src": "e69f63a8581c",
+  "en": "<p>The rule that surprises people most: every part of the statement sees the <strong>same snapshot</strong>, taken before any modification. The main query does not see the changes the CTE made to the table; it only knows about them through <code>RETURNING</code>:</p>"
+ },
+ "c07-9/19:title": {
+  "src": "b549533e2a76",
+  "en": "The main query does not see the CTE's UPDATE"
+ },
+ "c07-9/20:html": {
+  "src": "3bf8769a2202",
+  "en": "<p>Data-modifying CTEs are always executed to completion, exactly once, even if the main query does not read their result. Details, pitfalls (two CTEs modifying the same row, execution order, <code>MERGE … RETURNING</code> from PostgreSQL 17) and usage patterns are in <a href=\"#c03\">chapter 3</a>.</p>"
+ },
+ "c07-9/21:num": {
+  "src": "80e8d3b6d4f0",
+  "en": "Exercise 31"
+ },
+ "c07-9/21:title": {
+  "src": "af64a8604485",
+  "en": "Trigger the invalid recursion error"
+ },
+ "c07-9/21:task": {
+  "src": "5f31c9b7f26c",
+  "en": "<p>Write a recursive CTE over <code>categorias</code> in which the recursive term uses the self-reference in a forbidden way (inside a subquery, an aggregate or the optional side of a <code>LEFT JOIN</code>), to watch PostgreSQL refuse it with <code>42P19</code>.</p>"
+ },
+ "c07-9/21:hints/0": {
+  "src": "2deb34aec108",
+  "en": "For example: <code>SELECT c.id FROM categorias c WHERE c.pai_id IN (SELECT id FROM sub)</code> in the recursive term."
+ },
+ "c07-9/21/x0:html": {
+  "src": "5b40b9970470",
+  "en": "<p><code>42P19</code> is <code>invalid_recursion</code>. The allowed version of the same idea is the direct join: <code>FROM categorias c JOIN sub s ON c.pai_id = s.id</code>. In queries that would need aggregation over the iteration (such as “stop when the sum goes past X”), carry an accumulator as a column instead of aggregating.</p>"
+ },
+ "c07-9/22:num": {
+  "src": "26fe54042220",
+  "en": "Exercise 32"
+ },
+ "c07-9/22:title": {
+  "src": "a968d8c73296",
+  "en": "Archive bad reviews"
+ },
+ "c07-9/22:task": {
+  "src": "83a754ee8979",
+  "en": "<p>In <strong>a single statement</strong>, delete from <code>avaliacoes</code> all reviews with <code>nota &lt;= 2</code> and insert their <code>id</code>, <code>produto_id</code> and <code>nota</code> into <code>avaliacoes_arquivo</code> (a table from the chapter setup). The check inspects both tables.</p>"
+ },
+ "c07-9/22/x0:html": {
+  "src": "130b12836279",
+  "en": "<p>In a single statement, the operation is atomic even without <code>BEGIN</code>: either the rows leave one table and enter the other, or nothing happens. Done in two statements without a transaction, a failure in the middle would leave reviews deleted and not archived. If <code>avaliacoes_arquivo</code> already had one of the ids, the <code>INSERT</code> would fail with <code>23505</code> and the <code>DELETE</code> would be undone too.</p>"
+ },
+ "c07-10:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c07-10/0:html": {
+  "src": "f8d7905337e7",
+  "en": "<ul>\n  <li>Scalar subquery: one column (checked during analysis, <code>42601</code>), at most one row (checked at execution, <code>21000</code>), zero rows gives <code>NULL</code>. An aggregate without <code>GROUP BY</code> always returns one row: <code>max</code> of nothing is <code>NULL</code>, <code>count</code> of nothing is <code>0</code>.</li>\n  <li>Uncorrelated becomes an <code>InitPlan</code> (runs once). Correlated becomes a <code>SubPlan</code> (runs per row; look at <code>loops</code>). With an index, a SubPlan can be great; without one, it is quadratic.</li>\n  <li><code>EXISTS</code>/<code>IN</code> become a semi-join and <code>NOT EXISTS</code> becomes an anti-join. Scalars with an aggregate, <code>ALL</code>, <code>NOT IN</code> and <code>EXISTS</code> inside <code>OR</code> stay SubPlans (sometimes <em>hashed</em>).</li>\n  <li><code>NOT IN (subconsulta)</code> with any <code>NULL</code> in the result returns zero rows. Use <code>NOT EXISTS</code>. <code>x &gt; ALL (vazio)</code> is true; <code>x &gt; (SELECT max(...))</code> over an empty set is <code>NULL</code>.</li>\n  <li><code>IN (lista)</code> is <code>= ANY(array)</code>; in the application, pass an array as a single parameter. <code>EXISTS</code> ignores the subquery's <code>SELECT</code> list.</li>\n  <li>Simple derived tables are flattened; with <code>GROUP BY</code>/<code>LIMIT</code>/window they become their own node, and filters only go down when it is safe. Aggregate each side at the join's granularity before joining, or fan-out multiplies sums.</li>\n  <li>A CTE that is non-recursive, side-effect free and referenced once is inlined since PG 12. Two references or a volatile function: materialized. <code>MATERIALIZED</code> creates a fence (filters and indexes do not get in); <code>NOT MATERIALIZED</code> asks for inlining, but does not beat the volatility rule.</li>\n  <li>A recursive CTE is an iterative loop over the working table. The anchor fixes the types. The recursive term cannot use aggregate functions or reference the CTE in a subquery or outer join; <code>ORDER BY</code> and <code>LIMIT</code> only inside parentheses.</li>\n  <li>Hierarchies: anchor on the roots and join on the child to go down; anchor on the node and join on the parent to go up; anchor on everyone with the root carried along for the transitive closure (sums per subtree).</li>\n  <li>Graphs with cycles: <code>UNION ALL</code> without a defense does not terminate. <code>UNION</code> only helps if the rows are nodes only. For paths, use a visited array or <code>CYCLE</code> (PG 14). <code>SEARCH DEPTH/BREADTH FIRST</code> gives the right sort column.</li>\n  <li>Path search with a CTE is exhaustive (it enumerates simple paths) and blows up on large graphs. Great for small networks; for the rest, pgRouting or the application.</li>\n  <li>Regular series: <code>generate_series</code>. Recursion when each step depends on the previous one. Calendars: generate the days and do a <code>LEFT JOIN</code> with a half-open interval.</li>\n  <li>Always a stop condition in the recursive term; the outer <code>LIMIT</code> only stops it by an accident of implementation. In production, <code>statement_timeout</code> as a safety net.</li>\n  <li>CTEs with <code>INSERT/UPDATE/DELETE … RETURNING</code> run once, to completion, and every part of the statement sees the snapshot from before the modifications.</li>\n</ul>"
+ },
+ "c07-10/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c07-10/2:html": {
+  "src": "b34ef20a4746",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-with.html\">PostgreSQL documentation: WITH Queries</a>, with the rules for materialization, <code>SEARCH</code>, <code>CYCLE</code> and data-modifying CTEs.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-subquery.html\">Subquery Expressions</a>: the exact semantics of <code>EXISTS</code>, <code>IN</code>, <code>ANY</code>, <code>ALL</code> and row comparisons, including the cases with <code>NULL</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Using EXPLAIN</a>: InitPlan, SubPlan and how to read <code>loops</code>.</li>\n  <li>Joe Celko, <em>Trees and Hierarchies in SQL for Smarties</em>: the adjacency list, nested sets, materialized path and their trade-offs.</li>\n</ul>"
+ }
+}

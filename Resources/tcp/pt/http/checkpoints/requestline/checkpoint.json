@@ -1,0 +1,23 @@
+{
+  "number": 1,
+  "title": "Linha de pedido",
+  "concept": "a primeira linha de uma requisição, achada num fluxo de bytes",
+  "pieces": ["parseRequestLine"],
+  "summary": "Toda requisição HTTP/1.1 começa com uma linha: o **método**, o **alvo** e a **versão**, separados por um espaço cada e terminados por CRLF (`\\r\\n`). Escreva `parseRequestLine(data)`, que lê essa linha do começo de `data`.\n\nO TCP entrega um fluxo de bytes, não mensagens: `data` é o que chegou até agora e pode não ter a linha inteira. Sem CRLF em `data`, devolva `{ line: null, consumed: 0 }`, sem erro: o resto ainda vem. Com a linha inteira, devolva `{ line: { method, target, version }, consumed }`, em que `consumed` conta os bytes da linha **com** o CRLF. O que vem depois (os cabeçalhos) não é da sua conta.\n\nA linha precisa ter exatamente três partes separadas por um espaço. O método tem só letras maiúsculas (`GET`, `POST`, `DELETE`). A versão aceita é só `HTTP/1.1`, e em `version` vai apenas o número: `\"1.1\"`. O alvo não pode ser vazio. Qualquer outra coisa é uma linha malformada: **lance um erro** (`throw new Error(...)`), e quem chamou responde 400.",
+  "hints": [
+    "`data.indexOf('\\r\\n')` diz onde a linha acaba; -1 quer dizer que ela ainda não chegou inteira.",
+    "`split(' ')` numa linha com dois espaços seguidos dá uma parte vazia: confira que são três partes e que nenhuma está vazia.",
+    "`/^[A-Z]+$/.test(method)` aceita só maiúsculas. `consumed` é a posição do CRLF mais 2."
+  ],
+  "reading": {
+    "title": "O fluxo não tem bordas",
+    "text": "Do lado de cá do `ByteStream`, a requisição chega do jeito que o TCP conseguiu entregar: às vezes inteira num segmento, às vezes cortada no meio de uma palavra, às vezes junto com o começo da próxima. O TCP garante a ordem e a integridade dos bytes, mas não marca onde uma mensagem termina. Quem marca é o próprio HTTP, com o CRLF no fim de cada linha.\n\nPor isso o parser nunca pode supor que recebeu tudo. A forma `{ line, consumed }` resolve isso: com a linha incompleta, nada é consumido e o chamador guarda os bytes para a próxima tentativa; com a linha inteira, ele sabe exatamente quantos bytes jogar fora antes de passar aos cabeçalhos. É o mesmo truque do `Reassembler`: guardar o que chegou e só avançar quando há o bastante.\n\nA gramática está na RFC 9112, seção 3: `request-line = method SP request-target SP HTTP-version`. Um servidor de verdade aceita mais formas de alvo (`*`, `http://host/caminho`) e mais versões; o nosso fica no `HTTP/1.1` e recusa o resto, como o servidor do curso.",
+    "rules": [
+      "Sem CRLF em `data`: `{ line: null, consumed: 0 }`, sem erro.",
+      "`consumed` inclui o CRLF e só a primeira linha.",
+      "Exatamente três partes, separadas por um espaço.",
+      "Método só com maiúsculas; versão só `HTTP/1.1`, guardada como `\"1.1\"`.",
+      "Linha malformada: lance um erro."
+    ]
+  }
+}

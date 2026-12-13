@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Photos in subfolders",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/2025/beach.jpg": "",
+      "photos/2025/IMG_0042.JPG": "",
+      "photos/2026/new year party.jpg": "",
+      "photos/2026/christmas/tree.png": "",
+      "photos/2026/video.mov": "",
+      "photos/readme.txt": "",
+      "photos/2026/christmas/dinner.png": ""
+    },
+    "stdout": "   3 jpg\n   2 png\n   1 mov\n   1 txt\n"
+  },
+  {
+    "name": "A tie and a folder with a dot",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/manual.md": "",
+      "docs/v1.2/notes.md": "",
+      "docs/v1.2/README": "",
+      "docs/cover.PNG": "",
+      "docs/index.txt": "",
+      "docs/extra/end.txt": ""
+    },
+    "stdout": "   2 md\n   2 txt\n   1 png\n"
+  },
+  {
+    "name": "No files with an extension",
+    "args": [
+      "empty"
+    ],
+    "files": {
+      "empty/README": "",
+      "empty/Makefile": ""
+    },
+    "stdout": ""
+  }
+]

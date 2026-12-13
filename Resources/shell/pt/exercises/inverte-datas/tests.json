@@ -1,0 +1,29 @@
+[
+  {
+    "name": "vendas.csv",
+    "args": [
+      "vendas.csv"
+    ],
+    "stdout": "data,regiao,produto,quantidade,preco\n02/11/2026,Sul,caderno,12,18.90\n02/11/2026,Sudeste,caneta,40,2.50\n03/11/2026,Nordeste,mochila,3,129.00\n03/11/2026,Sudeste,caderno,25,18.90\n04/11/2026,Norte,lapis,60,1.20\n05/11/2026,Sul,estojo,7,24.00\n05/11/2026,Centro-Oeste,caneta,35,2.50\n06/11/2026,Sudeste,mochila,5,129.00\n07/11/2026,Nordeste,caderno,18,18.90\n08/11/2026,Sul,caneta,22,2.50\n09/11/2026,Sudeste,lapis,80,1.20\n10/11/2026,Norte,caderno,9,18.90\n11/11/2026,Centro-Oeste,estojo,4,24.00\n12/11/2026,Nordeste,caneta,50,2.50\n13/11/2026,Sudeste,estojo,11,24.00\n14/11/2026,Sul,mochila,2,129.00\n15/11/2026,Norte,caneta,15,2.50\n16/11/2026,Sudeste,caderno,30,18.90\n17/11/2026,Nordeste,lapis,45,1.20\n18/11/2026,Centro-Oeste,caderno,14,18.90\n"
+  },
+  {
+    "name": "Duas datas na mesma linha",
+    "args": [
+      "ferias.txt"
+    ],
+    "files": {
+      "ferias.txt": "férias: de 2026-12-20 até 2027-01-06\nvolta ao trabalho em 2027-01-07\n"
+    },
+    "stdout": "férias: de 20/12/2026 até 06/01/2027\nvolta ao trabalho em 07/01/2027\n"
+  },
+  {
+    "name": "Hífens que não são datas",
+    "args": [
+      "agenda.txt"
+    ],
+    "files": {
+      "agenda.txt": "reunião Centro-Oeste 2026-03-15 às 14h\nsala 3-B, ramal 12-34\n"
+    },
+    "stdout": "reunião Centro-Oeste 15/03/2026 às 14h\nsala 3-B, ramal 12-34\n"
+  }
+]

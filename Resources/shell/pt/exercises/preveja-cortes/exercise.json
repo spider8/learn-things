@@ -1,0 +1,35 @@
+{
+  "title": "Um arquivo, três cortes",
+  "concept": "% e %% e # do começo e do fim",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "`%` corta do fim e `#` corta do começo.",
+    "Com um símbolo, o corte é o menor que casa com o padrão; com dois, o maior."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`backup.2026.tar backup 2026.tar.gz`"
+      },
+      {
+        "id": "trocou-um-e-dois",
+        "label": "`backup backup.2026.tar 2026.tar.gz`"
+      },
+      {
+        "id": "cortou-do-fim",
+        "label": "`backup.2026.tar backup gz`"
+      },
+      {
+        "id": "cortou-pouco",
+        "label": "`backup.2026.tar backup.2026 tar.gz`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "backup.2026.tar backup 2026.tar.gz\n"
+    },
+    "explanation": "`${arquivo%.*}` corta do fim o menor pedaço que começa num ponto, só o `.gz`. `${arquivo%%.*}` corta o maior, do primeiro ponto em diante, e sobra `backup`. `${arquivo#*.}` corta do começo o menor pedaço que termina num ponto, `backup.`, e sobra `2026.tar.gz`. Por isso, para tirar só a última extensão, o certo é um `%` só."
+  }
+}

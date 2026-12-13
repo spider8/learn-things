@@ -1,0 +1,10 @@
+{
+  "title": "Revisão · Linha de pedido",
+  "concept": "slice, tupla e Result",
+  "kind": "write",
+  "summary": "Leia `produto:quantidade`. Remova espaços nas pontas dos dois campos. Devolva o nome emprestado e a quantidade positiva em `u16`. Sem separador ou nome, devolva `Err(\"formato\")`. Uma quantidade inválida resulta em `Err(\"quantidade\")`.",
+  "hints": [
+    "Separe os campos com `split_once` e verifique o nome primeiro.",
+    "`ok_or` converte um `Option` em `Result`. Use `map_err` para trocar o erro do `parse`."
+  ]
+}

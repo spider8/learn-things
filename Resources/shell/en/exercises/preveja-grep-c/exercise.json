@@ -1,0 +1,39 @@
+{
+  "title": "Zero, but with which status?",
+  "file": "predict-grep-count.sh",
+  "concept": "grep -c and the exit status",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. In `app.log`, five lines mention `checkout` and none has `DEBUG`.",
+  "hints": [
+    "`-c` prints the count, whatever it is.",
+    "The exit status of `grep` says whether it found any line."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "zero-um",
+        "label": "`5`, `0` and `status: 1`"
+      },
+      {
+        "id": "zero-zero",
+        "label": "`5`, `0` and `status: 0`"
+      },
+      {
+        "id": "nada-um",
+        "label": "`5` and `status: 1`, no `0`"
+      },
+      {
+        "id": "nada-zero",
+        "label": "`5` and `status: 0`, no `0`"
+      }
+    ],
+    "answer": "zero-um",
+    "expect": {
+      "stdout": "5\n0\nstatus: 1\n"
+    },
+    "explanation": "`-c` prints the count even when it is zero, so the second line is `0`. And the exit status of `grep` says whether it found any line, not whether the command ran fine: with none, it exits with 1, even after printing the `0`. That is why, to ask in an `if` whether the pattern shows up, the right tool is `grep -q`."
+  }
+}

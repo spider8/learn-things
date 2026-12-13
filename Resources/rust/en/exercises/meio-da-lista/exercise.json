@@ -1,0 +1,12 @@
+{
+  "title": "The middle of the list",
+  "concept": "&[T] and ranges",
+  "kind": "write",
+  "file": "middle",
+  "summary": "Two functions on slices of integers:\n\n- `sum(values)`: the sum of all the items. An empty slice sums to zero.\n- `without_ends(values)`: the piece without the first and the last item. With two items or fewer, nothing is left: return an empty slice.\n\n`without_ends` returns a piece of the slice it receives, without copying.",
+  "hints": [
+    "A `for` loop over a slice gives you references. What should the accumulator start at so an empty slice has the right sum?",
+    "Write out the indices of a four-item list. The range starts at 1 and ends just before the last index. The upper bound of `..` is exclusive.",
+    "With fewer than 3 items, `values.len() - 1` can be less than 1, or overflow with 0 items. Handle that case first by returning `&values[..0]`, an empty slice."
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Declarar duas vezes",
+  "concept": "a diferença entre := e =",
+  "kind": "fix",
+  "summary": "`Pontos` dá 3 pontos por acerto e tira 1 por erro. A conta está certa, mas o arquivo não compila por causa de um único caractere.\n\nFaça compilar.",
+  "hints": [
+    "O compilador diz `no new variables on left side of :=`: a segunda linha tenta **criar** `pontos` de novo.",
+    "Para mudar o valor de uma variável que já existe, use `=`: `pontos = pontos - erros`."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Um contador para muitas goroutines",
+  "concept": "proteger um campo com sync.Mutex",
+  "kind": "write",
+  "race": true,
+  "summary": "`Contador` é usado por muitas goroutines ao mesmo tempo, e os testes disparam cem delas, cada uma somando mil. Hoje o total sai errado, e diferente a cada execução.\n\nProteja o campo `total` com um `sync.Mutex` dentro da struct, em `Incrementar` e em `Valor`.",
+  "hints": [
+    "Acrescente o campo `mu sync.Mutex` à struct e o `import \"sync\"`.",
+    "Em cada método: `c.mu.Lock()` e, logo abaixo, `defer c.mu.Unlock()`.",
+    "A leitura em `Valor` também trava: ler enquanto outra goroutine escreve é uma corrida."
+  ]
+}

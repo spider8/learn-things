@@ -1,0 +1,25 @@
+{
+  "title": "Optional points",
+  "concept": "Option patterns",
+  "kind": "refactor",
+  "summary": "Rewrite using `match`. Add two points to an existing grade, capped at 10. Preserve `None`.",
+  "hints": [
+    "Handle the variants directly with patterns.",
+    "Use `saturating_add` before applying `min`."
+  ],
+  "file": "optional_score",
+  "forbidden": [
+    {
+      "word": "unwrap",
+      "reason": "Handle the variants directly with patterns."
+    },
+    {
+      "word": "is_some",
+      "reason": "Handle the variants directly with patterns."
+    },
+    {
+      "word": "if",
+      "reason": "Handle the variants directly with patterns."
+    }
+  ]
+}

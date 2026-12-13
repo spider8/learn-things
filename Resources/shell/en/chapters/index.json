@@ -1,0 +1,230 @@
+[
+  {
+    "id": "ola-shell",
+    "part": "course",
+    "title": "Hello, shell",
+    "summary": "Commands, arguments, printf, the script file and the exit status.",
+    "exercises": [
+      "ola",
+      "tabela",
+      "codigo-de-saida",
+      "preveja-printf"
+    ]
+  },
+  {
+    "id": "variaveis",
+    "part": "course",
+    "title": "Variables and quoting",
+    "summary": "Assignment, double and single quotes, word splitting, $( ), arithmetic with $(( )) and read.",
+    "exercises": [
+      "repita-a-linha",
+      "total-do-pedido",
+      "media-das-notas",
+      "preveja-chaves"
+    ]
+  },
+  {
+    "id": "argumentos",
+    "part": "course",
+    "title": "Script arguments",
+    "summary": "$1, $#, \"$@\" and $*, shift, default values and the usage message.",
+    "exercises": [
+      "saudar-todos",
+      "copia-de-seguranca",
+      "lista-com-titulo",
+      "preveja-contagem"
+    ]
+  },
+  {
+    "id": "condicionais",
+    "part": "course",
+    "title": "Conditionals",
+    "summary": "if and the exit status, [ ], [[ ]], (( )), && and ||, elif and case.",
+    "exercises": [
+      "tipo-do-caminho",
+      "sim-ou-nao",
+      "situacao-do-aluno",
+      "preveja-comparacoes"
+    ]
+  },
+  {
+    "id": "lacos",
+    "part": "course",
+    "title": "Loops",
+    "summary": "for over lists, arguments and globs, while read line by line, CSV fields, break and continue.",
+    "exercises": [
+      "nomes-dos-usuarios",
+      "valor-da-config",
+      "conte-sem-laco",
+      "preveja-cano"
+    ]
+  },
+  {
+    "id": "funcoes",
+    "part": "course",
+    "title": "Functions",
+    "summary": "Declaring and calling, their own arguments, local, returning text with $( ) and a status with return, predicates and a function for giving up.",
+    "exercises": [
+      "shell-do-usuario",
+      "tabuada",
+      "mensagem-no-resultado",
+      "preveja-contador"
+    ]
+  },
+  {
+    "id": "expansoes",
+    "part": "course",
+    "title": "Expansions",
+    "summary": "Length and slices, trimming with # and %, replacing with /, default values, braces and globs.",
+    "exercises": [
+      "preveja-cortes",
+      "troca-extensao",
+      "fotos-numeradas",
+      "nome-sem-pasta"
+    ]
+  },
+  {
+    "id": "redirecionamento",
+    "part": "course",
+    "title": "Redirection and pipes",
+    "summary": "The three channels, >, >>, <, 2>&1 and its order, here documents, a pipeline's status, tee, <( ) and groups.",
+    "exercises": [
+      "preveja-ordem",
+      "gerar-config",
+      "log-da-conferencia",
+      "sem-cat"
+    ]
+  },
+  {
+    "id": "arrays",
+    "part": "course",
+    "title": "Arrays",
+    "summary": "Lists in one variable, \"${a[@]}\", +=, slices, arrays from commands, files with spaces and life without declare -A.",
+    "exercises": [
+      "preveja-array",
+      "ao-contrario",
+      "coluna-por-nome",
+      "lista-de-arquivos"
+    ]
+  },
+  {
+    "id": "robustez",
+    "part": "course",
+    "title": "Robust scripts",
+    "summary": "set -e and its limits, set -u, pipefail, trap and mktemp, messages and exit statuses, bash -x and a complete script.",
+    "exercises": [
+      "preveja-set-e",
+      "regiao-sem-vendas",
+      "array-vazio",
+      "soma-da-coluna"
+    ]
+  },
+  {
+    "id": "grep",
+    "part": "guide",
+    "title": "grep: finding lines",
+    "summary": "Fixed text and patterns, -i, -v, -c, -n, -o, -w and -x, several patterns, -F, context, several files and folders, -q and the exit status.",
+    "exercises": [
+      "acessos-do-ip",
+      "ha-erro-no-log",
+      "sem-wc",
+      "preveja-grep-c"
+    ]
+  },
+  {
+    "id": "regex",
+    "part": "guide",
+    "title": "Regular expressions",
+    "summary": "Basic and extended, . * ^ $, classes and POSIX classes, + ? {n,m}, groups and alternatives, backreferences, word boundaries, greediness and escaping.",
+    "exercises": [
+      "datas-no-texto",
+      "emails-no-texto",
+      "ips-no-texto",
+      "preveja-gulosa"
+    ]
+  },
+  {
+    "id": "cut-paste",
+    "part": "guide",
+    "title": "cut, paste and columns",
+    "summary": "Fields and ranges with cut, -c by character, repeated separators, paste side by side and paste -s, column -t, join on a key and rev for the last field.",
+    "exercises": [
+      "preveja-espacos",
+      "logins-numa-linha",
+      "extensao-do-arquivo",
+      "notas-com-nome"
+    ]
+  },
+  {
+    "id": "sort-uniq",
+    "part": "guide",
+    "title": "sort and uniq: sorting and counting",
+    "summary": "Text order and the locale, -n and -h, keys with -t and -k, -u, -f, -s and -c, uniq and neighbours, -c, -d, -u, the N most frequent and comm.",
+    "exercises": [
+      "regioes-sem-uniq",
+      "paginas-mais-pedidas",
+      "ranking-da-prova",
+      "preveja-uniq"
+    ]
+  },
+  {
+    "id": "tr-wc-head-tail",
+    "part": "guide",
+    "title": "tr, wc, head and tail",
+    "summary": "Swapping, deleting and squeezing characters, classes and accents, one word per line, counting with wc, the start and end of a file, skipping the header and the lines in the middle.",
+    "exercises": [
+      "preveja-wc",
+      "contar-registros",
+      "linhas-do-meio",
+      "minusculas-sem-cat"
+    ]
+  },
+  {
+    "id": "sed",
+    "part": "guide",
+    "title": "sed: editing the stream",
+    "summary": "How sed works, s with g, a number and I, another delimiter, & and groups, addresses and ranges, -n and p, d, ! and several commands, inserting and appending lines on macOS, sed -i and recipes for config files.",
+    "exercises": [
+      "preveja-sed-p",
+      "muda-valor",
+      "inverte-datas",
+      "bloco-sem-laco"
+    ]
+  },
+  {
+    "id": "awk",
+    "part": "guide",
+    "title": "awk: columns and sums",
+    "summary": "Pattern and action, fields, NF and NR, -F and OFS, print and printf, filtering by regex and by condition, BEGIN and END, totals, averages and maximums, arrays to count by group, -v and the text functions.",
+    "exercises": [
+      "preveja-campos-awk",
+      "acoes-por-usuario",
+      "regiao-por-argumento",
+      "total-sem-laco"
+    ]
+  },
+  {
+    "id": "find-xargs",
+    "part": "guide",
+    "title": "find and xargs: files in bulk",
+    "summary": "Searching by name, type, size, date and depth, combining tests, -path and -prune, -exec and -delete, xargs with -print0 and -0, -n, -I and -J, and safe loops with read -d ''.",
+    "exercises": [
+      "preveja-xargs",
+      "apagar-temporarios",
+      "contar-por-extensao",
+      "renomear-recursivo"
+    ]
+  },
+  {
+    "id": "receitas",
+    "part": "guide",
+    "title": "Recipes",
+    "summary": "Twelve real tasks with the course files, each one a pipeline: the busiest IPs, status codes per hour, 404 pages, totals per region, the biggest sale, duplicate keys, frequent words, join, a CSV from the log and a one-line report.",
+    "exercises": [
+      "relatorio-de-produtos",
+      "mais-lento-por-usuario",
+      "log-para-csv",
+      "logins-por-shell"
+    ]
+  }
+]

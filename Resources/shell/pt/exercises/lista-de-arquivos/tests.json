@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Um nome com espaço",
+    "args": [
+      "bash"
+    ],
+    "files": {
+      "notas de aula.txt": "bash e awk\n",
+      "lista.txt": "comprar pão\n",
+      "resumo.txt": "bash\n",
+      "outro.md": "bash\n"
+    },
+    "stdout": "encontrados: 2\n  notas de aula.txt\n  resumo.txt\n"
+  },
+  {
+    "name": "Um arquivo só",
+    "args": [
+      "pão"
+    ],
+    "files": {
+      "notas de aula.txt": "bash e awk\n",
+      "lista.txt": "comprar pão\n",
+      "resumo.txt": "bash\n",
+      "outro.md": "bash\n"
+    },
+    "stdout": "encontrados: 1\n  lista.txt\n"
+  },
+  {
+    "name": "Nenhum arquivo",
+    "args": [
+      "python"
+    ],
+    "files": {
+      "notas de aula.txt": "bash e awk\n",
+      "lista.txt": "comprar pão\n",
+      "resumo.txt": "bash\n",
+      "outro.md": "bash\n"
+    },
+    "stdout": "encontrados: 0\n"
+  }
+]

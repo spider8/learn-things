@@ -1,0 +1,12 @@
+{
+  "title": "Backwards",
+  "concept": "chars() and multi-byte letters",
+  "kind": "write",
+  "summary": "Two functions that work on letters, not bytes:\n\n- `reverse(text)`: the text backwards. `\"café\"` becomes `\"éfac\"`, with the accented letter kept whole.\n- `is_palindrome(sentence)`: whether the sentence reads the same backwards, ignoring spaces and case. `\"Never odd or even\"` does.",
+  "hints": [
+    "What happens to an accented letter if you reverse the bytes of the text? Think about what needs to stay intact.",
+    "Iterate over characters with `chars()`, reverse the order with `rev()` and gather the result into a `String`.",
+    "In `is_palindrome`, first build a `String` with only the lowercase letters and no spaces, and compare it with its reverse. `c.to_lowercase()` returns an iterator; `.to_string()` turns it into text."
+  ],
+  "file": "palindrome"
+}

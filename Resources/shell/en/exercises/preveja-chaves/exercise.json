@@ -1,0 +1,36 @@
+{
+  "title": "Where the name ends",
+  "file": "predict-braces.sh",
+  "concept": "braces and single quotes",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "Letters, digits and `_` are all part of a variable name.",
+    "Inside single quotes, `$` is just a dollar sign."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "vazia",
+        "label": "An empty line, then `banana_2` and `$fruit`"
+      },
+      {
+        "id": "iguais",
+        "label": "`banana_2`, `banana_2` and `banana`"
+      },
+      {
+        "id": "sufixo",
+        "label": "`_2`, `banana_2` and `$fruit`"
+      },
+      {
+        "id": "erro",
+        "label": "An undefined variable error, then `banana_2` and `banana`"
+      }
+    ],
+    "answer": "vazia",
+    "expect": {
+      "stdout": "\nbanana_2\n$fruit\n"
+    },
+    "explanation": "On the first line bash looks for a variable called `fruit_2`, because `_` and digits are part of names. It does not exist, and reading a variable that does not exist gives empty text, not an error. The braces mark where the name ends, so the second line gives `banana_2`. Inside single quotes nothing is replaced: out comes `$fruit`, dollar sign included."
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "title": "Filter any list",
+  "concept": "a generic function with another function as an argument",
+  "kind": "write",
+  "summary": "Implement `Filter`, which returns a new slice with only the elements for which `keep` returns `true`, in the same order. It needs to work for slices of any type: the tests use numbers, strings and structs.",
+  "hints": [
+    "The signature already has the type parameter: `T any`. Nothing in the body needs to know which type it is.",
+    "Start with `var out []T`, go through the list and do `out = append(out, v)` when `keep(v)` is true."
+  ],
+  "file": "filter"
+}

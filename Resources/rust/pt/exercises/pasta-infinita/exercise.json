@@ -1,0 +1,10 @@
+{
+  "title": "Pasta dentro de pasta",
+  "concept": "E0072: tipo recursivo precisa de Box",
+  "kind": "fix",
+  "summary": "Uma `Pasta` pode ter outra `Pasta` dentro, e o compilador recusa o tipo: o tamanho dele seria infinito.\n\nConserte o campo `dentro` para guardar a subpasta no heap. Os testes criam a subpasta com `Some(Box::new(…))`.",
+  "hints": [
+    "O E0072 diz que o tipo é recursivo e sugere onde pôr a indireção.",
+    "O campo passa a ser `dentro: Option<Box<Pasta>>`. A função `caminho` continua igual: o `sub` vira um `&Box<Pasta>`, que vale onde se pede `&Pasta`."
+  ]
+}

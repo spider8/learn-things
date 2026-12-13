@@ -1,0 +1,12 @@
+{
+  "title": "Adding line by line",
+  "concept": "the ? operator",
+  "kind": "write",
+  "summary": "Implement `sum_lines`, which takes a text with one integer per line and returns the sum. Empty lines, or lines with only spaces, are skipped; so are spaces around a number.\n\nIf a line is not a number, the function returns the error from `parse`, a `ParseIntError`, without adding the rest. Use `?` for that.",
+  "hints": [
+    "`text.lines()` goes over the lines. For each one, `trim()` it and, if it ends up empty, `continue`.",
+    "`let n: i64 = line.parse()?;` gives you the number or leaves the function with the error.",
+    "At the end, the sum goes wrapped: `Ok(total)`."
+  ],
+  "file": "sum_lines"
+}

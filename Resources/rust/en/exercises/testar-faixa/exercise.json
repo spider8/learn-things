@@ -1,0 +1,11 @@
+{
+  "title": "Test the bounds",
+  "concept": "assert_eq! at boundaries",
+  "kind": "write",
+  "summary": "Check a function that clamps an integer `x` to the closed interval `[min, max]` (with `min <= max`). Your assertions must accept the correct implementation and fail if a bug ignores the lower bound, ignores the upper bound, breaks on negative intervals or fails when `min == max`.",
+  "hints": [
+    "Test one input inside the range, one below `min` and one above `max`.",
+    "Add a range with only negative numbers and one where `min == max`."
+  ],
+  "file": "test_clamp"
+}

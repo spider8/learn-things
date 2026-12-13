@@ -1,0 +1,10 @@
+{
+  "title": "Zero ou ausente",
+  "concept": "v, ok := m[k]",
+  "kind": "write",
+  "summary": "Implemente `Situacao`, que descreve a nota de um aluno: `nota 7` quando o nome está no mapa, e `sem nota` quando não está.\n\nCuidado: tirar zero é diferente de não ter nota. Para quem tirou zero, a resposta é `nota 0`.",
+  "hints": [
+    "Ler um nome que não está no mapa devolve `0`, igual a quem tirou zero. Só o `ok` separa os dois casos.",
+    "`nota, ok := notas[nome]`; se `!ok`, devolva `\"sem nota\"`. Senão, `fmt.Sprintf(\"nota %d\", nota)`."
+  ]
+}

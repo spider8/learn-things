@@ -1,0 +1,21 @@
+{
+  "title": "Nobody on the other end",
+  "concept": "a send on an unbuffered channel waits for a receiver",
+  "kind": "predict",
+  "summary": "`main` creates an unbuffered channel, sends a value and only then tries to receive it. Say what happens.",
+  "hints": [
+    "On an unbuffered channel, when does a send finish? Who would be receiving at that moment?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "imprime", "label": "Prints `42`" },
+      { "id": "zero", "label": "Prints `0`: the value is lost in the send" },
+      { "id": "trava", "label": "The program hangs, and the runtime reports a deadlock" },
+      { "id": "erro", "label": "Doesn't compile: the same goroutine can't send and receive" }
+    ],
+    "answer": "trava",
+    "expect": { "panics": true, "panic": "all goroutines are asleep" },
+    "explanation": "On an unbuffered channel, a send only finishes when someone receives. The only goroutine is `main`, which is stuck on the send and never reaches the line that would receive. The runtime sees that no goroutine can make progress and ends with `all goroutines are asleep - deadlock!`. The compiler doesn't see the problem: the code is valid, it just can't finish. With `make(chan int, 1)`, or with the send in a goroutine, it would print 42."
+  },
+  "file": "no_receiver"
+}

@@ -1,0 +1,59 @@
+[
+  {
+    "name": "No target: adds .bak",
+    "args": [
+      "notes.txt"
+    ],
+    "files": {
+      "notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "copied: notes.txt -> notes.txt.bak\n",
+    "filesAfter": {
+      "notes.txt.bak": "ann 8.5 7.0 9.0\n"
+    },
+    "absent": [
+      "source.bak"
+    ]
+  },
+  {
+    "name": "With a target",
+    "args": [
+      "notes.txt",
+      "copy.txt"
+    ],
+    "files": {
+      "notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "copied: notes.txt -> copy.txt\n",
+    "filesAfter": {
+      "copy.txt": "ann 8.5 7.0 9.0\n"
+    }
+  },
+  {
+    "name": "Original with a space in its name",
+    "args": [
+      "my notes.txt"
+    ],
+    "files": {
+      "my notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "copied: my notes.txt -> my notes.txt.bak\n",
+    "filesAfter": {
+      "my notes.txt.bak": "ann 8.5 7.0 9.0\n"
+    }
+  },
+  {
+    "name": "Target with a space in its name",
+    "args": [
+      "notes.txt",
+      "today's copy.txt"
+    ],
+    "files": {
+      "notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "copied: notes.txt -> today's copy.txt\n",
+    "filesAfter": {
+      "today's copy.txt": "ann 8.5 7.0 9.0\n"
+    }
+  }
+]

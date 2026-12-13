@@ -1,0 +1,13 @@
+{
+  "title": "Tem ERROR no log?",
+  "concept": "grep -q num if",
+  "kind": "fix",
+  "summary": "Este script diz se um nível aparece em `app.log`:\n\n```text\n$ bash ha-erro-no-log.sh ERROR\napp.log tem ERROR\n$ bash ha-erro-no-log.sh DEBUG\napp.log não tem DEBUG\n```\n\nA resposta está certa, mas antes dela aparecem na tela todas as linhas que casaram. Conserte para sair só a frase.",
+  "hints": [
+    "O `if` só precisa do código de saída do `grep`; as linhas que ele imprime vão direto para a tela.",
+    "Há uma opção do `grep` que não imprime nada e só devolve o código: `-q`."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

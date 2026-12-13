@@ -1,0 +1,10 @@
+{
+  "title": "Controle de volume",
+  "concept": "estouro: saturating_ e wrapping_",
+  "kind": "write",
+  "summary": "O volume de um alto-falante é um `u8`, de 0 a 255. Implemente:\n\n- `aumentar(volume, passo)`: soma o passo, mas **para em 255**.\n- `diminuir(volume, passo)`: subtrai o passo, mas **para em 0**.\n- `proxima_cor(cor)`: um seletor de cores numerado de 0 a 255 que **dá a volta**: depois da 255 vem a 0.\n\nO código inicial usa `+` e `-`, que em modo de depuração param o programa com *attempt to add with overflow*. Rode os testes para ver.",
+  "hints": [
+    "Os inteiros têm métodos para cada comportamento no limite: `checked_`, `saturating_` e `wrapping_`.",
+    "Parar no limite é `saturating_add` e `saturating_sub`; dar a volta é `wrapping_add`."
+  ]
+}

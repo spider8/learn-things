@@ -1,0 +1,15 @@
+{
+  "title": "Actions per user",
+  "file": "actions-per-user.sh",
+  "concept": "counting by group with an array, sub and sort",
+  "kind": "write",
+  "summary": "Write a script that takes a log in the format of `app.log` and prints, for each user, how many of their lines show up in the log, in alphabetical order. The user is in the `user=name` field; lines with no user (like `server started` or `disk usage`) are left out:\n\n```text\n$ bash actions-per-user.sh app.log\nana 3\nbruno 4\ncarla 2\ndavi 3\neva 3\n```",
+  "hints": [
+    "On lines with a user, it's the fourth field. `$4 ~ /^user=/` picks only those lines.",
+    "`sub(/^user=/, \"\", $4)` strips the prefix, and `n[$4]++` counts.",
+    "In `END`, `for (u in n) print u, n[u]`. The order of the `for` isn't guaranteed: finish with `| sort`."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

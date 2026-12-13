@@ -1,0 +1,34 @@
+{
+  "title": "A macro muda minha variável?",
+  "concept": "higiene em macro_rules!",
+  "kind": "predict",
+  "summary": "A macro cria uma variável local `x` com valor `10`. O que `main` imprime?",
+  "hints": [
+    "Variáveis criadas dentro de `macro_rules!` compartilham escopo com o chamador?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`10 16`"
+      },
+      {
+        "id": "1",
+        "label": "`3 16`"
+      },
+      {
+        "id": "2",
+        "label": "`3 30`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "3 16\n"
+    },
+    "explanation": "`macro_rules!` é higiênica: o `x = 10` dentro da macro é uma variável diferente do `x = 3` de `main`. O argumento `$v` ainda se refere ao `x` do chamador (3), então `y = 3 * 2 + 10 = 16` e `x` continua `3`."
+  }
+}

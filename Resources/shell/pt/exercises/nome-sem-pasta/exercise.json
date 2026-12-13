@@ -1,0 +1,20 @@
+{
+  "title": "Só o nome",
+  "concept": "${caminho##*/} e ${nome%.*} no lugar de basename e sed",
+  "kind": "refactor",
+  "summary": "Este script recebe caminhos de arquivo como argumentos e imprime, para cada um, só o nome, sem a pasta e sem a última extensão:\n\n```text\n$ bash nome-sem-pasta.sh relatorios/vendas.csv dados/notas.final.txt\nvendas\nnotas.final\n```\n\nEle funciona, mas roda dois programas para cada caminho. Reescreva sem `basename` e sem `sed`, com as expansões do capítulo.",
+  "hints": [
+    "`${caminho##*/}` tira a pasta: o maior pedaço que termina numa `/`.",
+    "Depois, `${nome%.*}` tira só a última extensão. Faça nessa ordem: um ponto no nome da pasta não pode atrapalhar."
+  ],
+  "forbidden": [
+    {
+      "word": "basename",
+      "reason": "`${caminho##*/}` tira a pasta sem rodar outro programa."
+    },
+    {
+      "word": "sed",
+      "reason": "`${nome%.*}` tira a extensão sem rodar outro programa."
+    }
+  ]
+}

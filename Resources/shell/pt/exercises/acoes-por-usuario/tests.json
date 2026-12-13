@@ -1,0 +1,29 @@
+[
+  {
+    "name": "app.log",
+    "args": [
+      "app.log"
+    ],
+    "stdout": "ana 3\nbruno 4\ncarla 2\ndavi 3\neva 3\n"
+  },
+  {
+    "name": "Outro log",
+    "args": [
+      "hoje.log"
+    ],
+    "files": {
+      "hoje.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN disk usage at 90%\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=41ms timeout\n2026-12-13 09:05:50 INFO user=zeca action=logout took=9ms\n"
+    },
+    "stdout": "bia 1\nzeca 3\n"
+  },
+  {
+    "name": "Sem usuários",
+    "args": [
+      "vazio.log"
+    ],
+    "files": {
+      "vazio.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
+    },
+    "stdout": ""
+  }
+]

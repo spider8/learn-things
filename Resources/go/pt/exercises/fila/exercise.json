@@ -1,0 +1,11 @@
+{
+  "title": "Uma fila de qualquer coisa",
+  "concept": "um tipo genérico com métodos",
+  "kind": "write",
+  "summary": "Implemente a `Fila[T]`: `Entrar` põe um item no fim, `Sair` tira e devolve o primeiro (com `true`), e `Tamanho` diz quantos itens há. `Sair` numa fila vazia devolve o valor zero de `T` e `false`.\n\nO valor zero de `Fila` já precisa funcionar: `var f Fila[string]` está pronta para uso.",
+  "hints": [
+    "Guarde os itens numa slice `itens []T` dentro da struct. Uma slice `nil` aceita `append`, então o valor zero já funciona.",
+    "Em `Sair`: se a fila está vazia, `var zero T` e `return zero, false`. Senão, guarde `f.itens[0]`, faça `f.itens = f.itens[1:]` e devolva o primeiro.",
+    "Os métodos que mudam a fila usam receptor por ponteiro, `(f *Fila[T])`."
+  ]
+}

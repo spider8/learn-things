@@ -1,0 +1,11 @@
+{
+  "title": "E-mails no texto",
+  "concept": "classes POSIX e o fim do padrão",
+  "kind": "write",
+  "summary": "Escreva um script que lê um texto da entrada padrão e imprime os endereços de e-mail, um por linha, na ordem em que aparecem:\n\n```text\n$ echo 'Fale com ana@exemplo.com.br ou com bruno.lima@mail.org.' | bash emails-no-texto.sh\nana@exemplo.com.br\nbruno.lima@mail.org\n```\n\nUm endereço aqui é: letras, dígitos, `.`, `_` ou `-`; uma `@`; um domínio com letras, dígitos, `.` ou `-`; e no fim um ponto seguido só de letras. O ponto final da frase, vírgulas e os sinais `< >` em volta não fazem parte do endereço.",
+  "hints": [
+    "Monte o padrão em três partes: antes da `@`, o domínio e a terminação `\\.[[:alpha:]]+`.",
+    "Dentro de colchetes o ponto é um ponto: `[[:alnum:]._-]+` aceita letras, dígitos, ponto, `_` e `-`. O `-` vai no fim da lista para não virar faixa.",
+    "`grep -oE '[[:alnum:]._-]+@[[:alnum:].-]+\\.[[:alpha:]]+'`"
+  ]
+}

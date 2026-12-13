@@ -1,0 +1,11 @@
+{
+  "title": "The complaints that escaped the log",
+  "file": "check-files.sh",
+  "concept": "> file 2>&1, in that order",
+  "kind": "fix",
+  "summary": "This script checks whether the files in its arguments exist and should keep everything, the `ok:` lines and the `missing:` complaints, in `check.log`, leaving only the summary on screen:\n\n```text\n$ bash check-files.sh grades.txt missing.txt\nchecked: 2\n$ cat check.log\nok: grades.txt\nmissing: missing.txt\n```\n\nBut the complaints show up on screen and never reach the file. Fix it. Each run starts the log from scratch.",
+  "hints": [
+    "Read the redirections on `done` from left to right: where does standard output point when `2>&1` is read?",
+    "Send standard output to the file first, then standard error after it: `> check.log 2>&1`."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Ownership coming back",
+  "concept": "moving into a function and back",
+  "kind": "fix",
+  "file": "emphasize",
+  "summary": "`emphasize` takes a `String`, appends a `!` and returns it. `emphasize_twice` should apply it twice, but the file doesn't compile.\n\nFix `emphasize_twice` without changing `emphasize` and without `.clone()`: a string with two exclamation marks has to come out of two chained calls.",
+  "hints": [
+    "Read the E0382: on which line did ownership of `text` leave, and on which line was it used again?",
+    "The first call returns the text with a `!`. That returned value is being thrown away.",
+    "Store what comes back in a new `let text = …` (shadowing) and pass that one on. Or chain the calls: `emphasize(emphasize(text))`."
+  ]
+}

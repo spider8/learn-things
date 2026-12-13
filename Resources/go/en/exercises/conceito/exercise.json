@@ -1,0 +1,11 @@
+{
+  "title": "From score to letter grade",
+  "concept": "switch with no expression and the order of the cases",
+  "kind": "write",
+  "summary": "Implement `Grade`, which turns a score from 0 to 100 into a letter:\n\n- 90 or more: `A`\n- 75 to 89: `B`\n- 60 to 74: `C`\n- below 60: `D`\n\nA score outside 0 to 100 returns `invalid`.",
+  "hints": [
+    "Handle the special case first: `if score < 0 || score > 100 { return \"invalid\" }`.",
+    "A `switch` with no expression, with `case score >= 90:` first, keeps the ranges in order. Since only the first true case runs, the B case doesn't need to say `score < 90`."
+  ],
+  "file": "letter_grade"
+}

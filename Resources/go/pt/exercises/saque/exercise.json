@@ -1,0 +1,11 @@
+{
+  "title": "Saque sem saldo negativo",
+  "concept": "conferir e alterar dentro da mesma trava",
+  "kind": "write",
+  "race": true,
+  "summary": "Implemente `Sacar`, que tira `valor` do saldo e devolve `true`, ou recusa com `false` quando o saldo não cobre. Muitas goroutines sacam ao mesmo tempo, e o saldo nunca pode ficar negativo.\n\nA struct já tem o mutex. O cuidado está em **onde** travar: conferir o saldo numa trava e descontar em outra deixa duas goroutines passarem pela conferência antes de qualquer uma descontar.",
+  "hints": [
+    "Trave no começo de `Sacar` e destrave só no fim, com `defer`: a conferência e o desconto ficam na mesma seção crítica.",
+    "`if valor > c.saldo { return false }`, depois `c.saldo -= valor` e `return true`."
+  ]
+}

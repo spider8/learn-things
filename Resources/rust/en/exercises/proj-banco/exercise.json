@@ -1,0 +1,11 @@
+{
+  "title": "Project · Banking system",
+  "concept": "invariants, integer cents and atomic transfers",
+  "kind": "write",
+  "summary": "Implement struct `Bank` managing named accounts in integer cents (`i64`) with a transaction log. Methods: `new()`, `open(&mut self, account: &str) -> bool` (false if blank or duplicate), `balance(&self, account: &str) -> Option<i64>`, `deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `withdraw(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError>` (atomic: validates everything before mutating any balance; rejects self-transfer) and `history(&self) -> &[String]`.",
+  "hints": [
+    "Use a `HashMap<String, i64>` for balances and a `Vec<String>` to record every successful operation.",
+    "In transfer, validate positive amount, `from != to`, existence of both accounts and sufficient funds before debiting or crediting."
+  ],
+  "file": "bank_ledger"
+}

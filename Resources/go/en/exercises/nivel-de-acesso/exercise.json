@@ -1,0 +1,21 @@
+{
+  "title": "Falling into the case below",
+  "concept": "switch doesn't carry on by itself, only with fallthrough",
+  "kind": "predict",
+  "summary": "The `switch` picks the case for level 2, which ends with `fallthrough`. Say what the program prints.",
+  "hints": [
+    "`fallthrough` jumps to the body of the next case without testing the condition. And after that, what happens?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "so", "label": "`write`" },
+      { "id": "dois", "label": "`write` and `admin`, each on its own line" },
+      { "id": "tres", "label": "`write`, `admin` and `none`, each on its own line" },
+      { "id": "erro", "label": "Doesn't compile: `fallthrough` can't jump to a case with a different value" }
+    ],
+    "answer": "dois",
+    "expect": { "output": "write\nadmin\n" },
+    "explanation": "The `switch` runs case `2`, which prints `write`. `fallthrough` makes execution continue in the body of the next case, `3`, without checking whether `level` is 3, and it prints `admin`. Case `3` has no `fallthrough`, so the `switch` ends there, and `default` doesn't run."
+  },
+  "file": "access_level"
+}

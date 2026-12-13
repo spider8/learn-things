@@ -1,0 +1,12 @@
+{
+  "title": "Profile card",
+  "concept": "format!, {:.2} and {:>n}",
+  "kind": "write",
+  "summary": "Implement two functions that build text with `format!`.\n\n`profile(name, age, height)` returns a line like `Ana, 31 years old, 1.68 m`, with the height always shown to **two** decimal places: `1.7` becomes `1.70`.\n\n`column(text)` returns the text right-aligned in a column **8** characters wide, between square brackets: `column(\"Rust\")` is `[    Rust]`.",
+  "hints": [
+    "Inside the braces, after a colon, comes the format: `{height:.2}` shows two decimal places.",
+    "Right-aligning in 8 columns is `{text:>8}`; left-aligning would be `{text:<8}`.",
+    "`format!(\"{name}, {age} years old, {height:.2} m\")` solves the first function."
+  ],
+  "file": "formatting"
+}

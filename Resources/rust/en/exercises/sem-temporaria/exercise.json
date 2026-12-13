@@ -1,0 +1,21 @@
+{
+  "title": "Area without reassignment",
+  "concept": "return expression",
+  "kind": "refactor",
+  "summary": "Calculate the area without `mut` or `return`. Keep the result in `u64` even when the product exceeds `u32`.",
+  "hints": [
+    "Use the value of the last expression in the block.",
+    "Convert both sides before multiplying."
+  ],
+  "file": "direct_area",
+  "forbidden": [
+    {
+      "word": "mut",
+      "reason": "Use the value of the last expression in the block."
+    },
+    {
+      "word": "return",
+      "reason": "Use the value of the last expression in the block."
+    }
+  ]
+}

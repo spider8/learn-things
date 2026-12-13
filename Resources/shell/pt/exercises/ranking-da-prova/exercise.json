@@ -1,0 +1,13 @@
+{
+  "title": "O ranking da prova final",
+  "concept": "sort -k com -n e o fim da chave",
+  "kind": "fix",
+  "summary": "Em `notas.txt`, cada linha tem o login e três notas; a última é a da prova final. Este script devia imprimir o login e a nota da prova final, da maior para a menor, e em ordem alfabética nos empates:\n\n```text\n$ bash ranking-da-prova.sh\ncarla 10.0\nana 9.0\nbruno 7.5\n...\n```\n\nMas o `10.0` da carla foi parar no fim. Conserte.",
+  "hints": [
+    "Sem `-n`, o `sort` compara texto, e `1` vem antes de `9`.",
+    "Dê a cada chave o começo, o fim e as letras dela: `-k4,4nr` para a nota e uma segunda chave para o login."
+  ],
+  "data": [
+    "notas.txt"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "title": "O empréstimo já acabou?",
+  "concept": "o empréstimo dura até o último uso",
+  "kind": "predict",
+  "summary": "O programa cria uma referência para dentro do `Vec` e depois acrescenta um item. No capítulo, um código parecido deu E0502. Leia com atenção a ordem das linhas.",
+  "hints": [
+    "Onde está o último uso de `primeira`? E o `push` vem antes ou depois dele?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "e0502",
+        "label": "Não compila: E0502, `cidades` é alterada enquanto está emprestada"
+      },
+      {
+        "id": "ok",
+        "label": "Compila e imprime `primeira: Recife` e depois `3 cidades`"
+      },
+      {
+        "id": "e0382",
+        "label": "Não compila: E0382, a primeira cidade foi movida para `primeira`"
+      },
+      {
+        "id": "panic",
+        "label": "Compila, mas entra em pânico no `push`, porque a lista estava emprestada"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "primeira: Recife\n3 cidades\n"
+    },
+    "explanation": "O empréstimo de `primeira` dura até o último uso dela, que é o primeiro `println!`. Quando o `push` acontece, ninguém mais está olhando para dentro da lista, então não há conflito. Se houvesse um uso de `primeira` depois do `push`, aí sim seria E0502. E não há move: `&cidades[0]` é uma referência, a cidade continua dentro do `Vec`."
+  }
+}

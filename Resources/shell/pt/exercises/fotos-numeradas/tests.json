@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Até 3",
+    "args": [
+      "3"
+    ],
+    "stdout": "foto01.jpg\nfoto02.jpg\nfoto03.jpg\n"
+  },
+  {
+    "name": "Até 12",
+    "args": [
+      "12"
+    ],
+    "stdout": "foto01.jpg\nfoto02.jpg\nfoto03.jpg\nfoto04.jpg\nfoto05.jpg\nfoto06.jpg\nfoto07.jpg\nfoto08.jpg\nfoto09.jpg\nfoto10.jpg\nfoto11.jpg\nfoto12.jpg\n"
+  },
+  {
+    "name": "Só uma",
+    "args": [
+      "1"
+    ],
+    "stdout": "foto01.jpg\n"
+  },
+  {
+    "name": "Sem argumento, conta até 3",
+    "stdout": "foto01.jpg\nfoto02.jpg\nfoto03.jpg\n"
+  }
+]

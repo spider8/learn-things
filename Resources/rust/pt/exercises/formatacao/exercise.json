@@ -1,0 +1,11 @@
+{
+  "title": "Ficha de cadastro",
+  "concept": "format!, {:.2} e {:>n}",
+  "kind": "write",
+  "summary": "Implemente duas funções que montam texto com `format!`.\n\n`ficha(nome, idade, altura)` devolve uma linha como `Ana, 31 anos, 1.68 m`, com a altura sempre com **duas** casas decimais: `1.7` vira `1.70`.\n\n`coluna(texto)` devolve o texto alinhado à direita numa coluna de **8** caracteres, entre colchetes: `coluna(\"Rust\")` é `[    Rust]`.",
+  "hints": [
+    "Dentro das chaves, depois de dois pontos, vem o formato: `{altura:.2}` mostra duas casas decimais.",
+    "Alinhar à direita em 8 colunas é `{texto:>8}`; à esquerda seria `{texto:<8}`.",
+    "`format!(\"{nome}, {idade} anos, {altura:.2} m\")` resolve a primeira função."
+  ]
+}

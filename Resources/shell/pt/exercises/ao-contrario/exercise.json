@@ -1,0 +1,11 @@
+{
+  "title": "Ao contrário",
+  "concept": "copiar \"$@\" para um array e andar pelos índices",
+  "kind": "write",
+  "summary": "Escreva um script que imprima os argumentos na ordem inversa, um por linha, cada um inteiro como chegou:\n\n```text\n$ bash ao-contrario.sh um dois \"três e quatro\"\ntrês e quatro\ndois\num\n```\n\nSem argumentos, o script não imprime nada.",
+  "hints": [
+    "`args=(\"$@\")` copia os argumentos para um array, com as aspas para manter cada um inteiro.",
+    "O último índice é `${#args[@]} - 1`. Conte para trás com `for (( i = ${#args[@]} - 1; i >= 0; i-- ))`.",
+    "Imprima com `printf '%s\\n' \"${args[$i]}\"`: com aspas, um `*` sai como `*`, e não como a lista de arquivos."
+  ]
+}

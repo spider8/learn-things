@@ -1,0 +1,11 @@
+{
+  "title": "Lista com título",
+  "concept": "shift, $# e \"$@\"",
+  "kind": "write",
+  "summary": "O primeiro argumento é o título de uma lista, e os outros são os itens. O script imprime o título com o número de itens entre parênteses e depois um item por linha, com dois espaços e um hífen na frente. `bash lista-com-titulo.sh Compras arroz \"feijão preto\" café` imprime:\n\n```text\nCompras (3)\n  - arroz\n  - feijão preto\n  - café\n```\n\nSem itens, sai só a primeira linha: `Compras (0)`. Sem nenhum argumento, o script escreve uma mensagem que começa com `uso:` na saída de erro e termina com o código 2.",
+  "hints": [
+    "Guarde o `$1` numa variável e chame `shift`: dali em diante, `$#` e `\"$@\"` são só os itens.",
+    "`printf '  - %s\\n' \"$@\"` imprime um item por linha.",
+    "Sem argumentos, o `printf` ainda usa o modelo uma vez e imprime um `  - ` sozinho. Só chame o `printf` quando houver itens: `if [ $# -gt 0 ]; then ...; fi`."
+  ]
+}

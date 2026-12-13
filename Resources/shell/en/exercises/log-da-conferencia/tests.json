@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Two that exist and one missing",
+    "args": [
+      "grades.txt",
+      "missing.txt",
+      "sales.csv"
+    ],
+    "files": {
+      "grades.txt": "x\n",
+      "sales.csv": "y\n"
+    },
+    "stdout": "checked: 3\n",
+    "filesAfter": {
+      "check.log": "ok: grades.txt\nmissing: missing.txt\nok: sales.csv\n"
+    }
+  },
+  {
+    "name": "All of them exist",
+    "args": [
+      "grades.txt"
+    ],
+    "files": {
+      "grades.txt": "x\n"
+    },
+    "stdout": "checked: 1\n",
+    "filesAfter": {
+      "check.log": "ok: grades.txt\n"
+    }
+  },
+  {
+    "name": "Starts the log from scratch",
+    "args": [
+      "missing.txt"
+    ],
+    "files": {
+      "check.log": "old\n"
+    },
+    "stdout": "checked: 1\n",
+    "filesAfter": {
+      "check.log": "missing: missing.txt\n"
+    }
+  }
+]

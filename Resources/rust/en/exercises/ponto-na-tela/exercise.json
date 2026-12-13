@@ -1,0 +1,12 @@
+{
+  "title": "A point on the screen",
+  "concept": "implementing Display",
+  "kind": "fix",
+  "file": "point_display",
+  "summary": "`main` shows a `Point` and a `Segment` with `{}`, and neither implements `Display`. Implement it for both:\n\n- a point shows up as `(3, -4)`;\n- a segment, as `(0, 0) to (3, -4)`.",
+  "hints": [
+    "E0277 says the type does not implement `std::fmt::Display`. The `use std::fmt;` is already at the top.",
+    "`impl fmt::Display for Point { fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, …) } }`",
+    "In the segment's `Display`, the points already know how to show themselves: `write!(f, \"{} to {}\", self.start, self.end)`."
+  ]
+}

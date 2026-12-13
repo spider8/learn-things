@@ -1,0 +1,11 @@
+{
+  "title": "Tamanho que vem de fora",
+  "concept": "converter texto num enum, com validação",
+  "kind": "write",
+  "summary": "Implemente `LerTamanho`, que converte o texto de um formulário no `Tamanho` da camisa: `P`, `M`, `G` e `GG`, aceitando minúsculas e espaços nas pontas. Para qualquer outro texto, devolva `Indefinido` e um erro com a mensagem `tamanho desconhecido: \"XG\"` (o texto original entre aspas, como o `%q` escreve).",
+  "hints": [
+    "Normalize antes de comparar: `strings.ToUpper(strings.TrimSpace(texto))`.",
+    "Um mapa `map[string]Tamanho{\"P\": P, ...}` com a leitura `t, ok := mapa[chave]` separa o conhecido do desconhecido.",
+    "O erro: `fmt.Errorf(\"tamanho desconhecido: %q\", texto)`, com o texto original."
+  ]
+}

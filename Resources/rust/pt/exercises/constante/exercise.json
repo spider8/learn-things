@@ -1,0 +1,10 @@
+{
+  "title": "Pontos por acerto",
+  "concept": "const com tipo explícito",
+  "kind": "fix",
+  "summary": "Num jogo de perguntas, cada acerto vale 10 pontos e há um bônus fixo de 5 pontos para quem acerta tudo. Os dois valores viraram constantes, mas o arquivo não compila: constantes exigem o tipo escrito.\n\nConserte as declarações. As funções `pontos` e `pontos_com_bonus` já estão certas.",
+  "hints": [
+    "O `help` sugere `: i32`, que é o tipo padrão dos inteiros. Antes de aceitar, olhe as funções: elas trabalham com `u32`. Com `i32`, aparece um erro novo, E0308, porque Rust não mistura `i32` com `u32`.",
+    "Use o mesmo tipo das funções: `const PONTOS_POR_ACERTO: u32 = 10;`."
+  ]
+}

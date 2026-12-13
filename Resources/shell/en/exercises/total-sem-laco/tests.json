@@ -1,0 +1,29 @@
+[
+  {
+    "name": "sales.csv",
+    "args": [
+      "sales.csv"
+    ],
+    "stdout": "total: 4486.20\n"
+  },
+  {
+    "name": "Another month",
+    "args": [
+      "december.csv"
+    ],
+    "files": {
+      "december.csv": "date,region,product,quantity,price\n2026-12-01,South,pen,3,2.50\n2026-12-01,North,backpack,1,129.99\n2026-12-02,South,pencil,10,0.35\n"
+    },
+    "stdout": "total: 140.99\n"
+  },
+  {
+    "name": "Only the header",
+    "args": [
+      "empty.csv"
+    ],
+    "files": {
+      "empty.csv": "date,region,product,quantity,price\n"
+    },
+    "stdout": "total: 0.00\n"
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "title": "The short path",
+  "concept": "propagation with ?",
+  "kind": "refactor",
+  "summary": "Parse two `i32` integers and return their sum as `i64`. Replace both `match` expressions with `?` and preserve the first parse error.",
+  "hints": [
+    "Let `?` propagate the failures.",
+    "Convert to `i64` after each `parse::<i32>()?`."
+  ],
+  "file": "propagate",
+  "forbidden": [
+    {
+      "word": "match",
+      "reason": "Let `?` propagate the failures."
+    },
+    {
+      "word": "unwrap",
+      "reason": "Let `?` propagate the failures."
+    },
+    {
+      "word": "expect",
+      "reason": "Let `?` propagate the failures."
+    }
+  ]
+}

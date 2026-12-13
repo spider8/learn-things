@@ -1,0 +1,12 @@
+{
+  "title": "A division that can fail",
+  "concept": "returning an error along with the result",
+  "kind": "write",
+  "summary": "Implement `Divide`, which returns the integer division of `a` by `b` and an error.\n\n- When `b` is not zero, return the result and `nil`.\n- When `b` is zero, return `0` and an error with the message `division by zero`, without panicking.",
+  "hints": [
+    "Check `b == 0` before dividing: integer division by zero is a panic.",
+    "`errors.New(\"division by zero\")` creates the error. Don't forget the `import \"errors\"`.",
+    "The happy path ends with `return a / b, nil`."
+  ],
+  "file": "division_error"
+}

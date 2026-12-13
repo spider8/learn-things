@@ -1,0 +1,20 @@
+{
+  "title": "Quantos caracteres tem café?",
+  "concept": "len de uma string e de []rune",
+  "kind": "predict",
+  "summary": "O programa mede a palavra `café` de dois jeitos. Diga o que ele imprime.",
+  "hints": [
+    "O `é` ocupa quantos bytes em UTF-8? E quantas runas?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "44", "label": "`4 4`" },
+      { "id": "54", "label": "`5 4`" },
+      { "id": "45", "label": "`4 5`" },
+      { "id": "55", "label": "`5 5`" }
+    ],
+    "answer": "54",
+    "expect": { "output": "5 4\n" },
+    "explanation": "`len` de uma `string` conta bytes. O `c`, o `a` e o `f` ocupam um byte cada, e o `é`, dois: 5 bytes. Convertido para `[]rune`, o texto vira uma lista com uma runa por caractere, e o `len` dessa lista é 4."
+  }
+}

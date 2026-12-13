@@ -1,0 +1,11 @@
+{
+  "title": "Palavras de uma frase",
+  "concept": "struct com lifetime",
+  "kind": "write",
+  "summary": "`Frase` guarda uma referência para um texto, sem copiá-lo. Implemente três métodos que devolvem pedaços desse texto:\n\n- `primeira_palavra` e `ultima_palavra`;\n- `palavra_mais_longa`, contando letras; no empate, a que vem primeiro.\n\nPalavras são separadas por espaços, e uma frase sem palavras devolve `\"\"`. Repare no retorno `&'a str`: as palavras valem enquanto o **texto** vale, mesmo depois que a `Frase` acaba.",
+  "hints": [
+    "`self.texto.split_whitespace()` percorre as palavras. `.next()` dá a primeira e `.last()` a última, as duas como `Option`.",
+    "`.unwrap_or(\"\")` resolve a frase sem palavras.",
+    "Para a mais longa, guarde a melhor até agora numa variável e troque só quando a nova tiver **mais** letras (`chars().count()`), não igual."
+  ]
+}

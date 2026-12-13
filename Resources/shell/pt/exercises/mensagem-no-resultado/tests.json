@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Sul",
+    "args": [
+      "Sul"
+    ],
+    "stdout": "Sul: 43 itens\n",
+    "stderr": "somando as vendas de Sul..."
+  },
+  {
+    "name": "Norte",
+    "args": [
+      "Norte"
+    ],
+    "stdout": "Norte: 84 itens\n",
+    "stderr": "somando as vendas de Norte..."
+  },
+  {
+    "name": "Região sem vendas",
+    "args": [
+      "Leste"
+    ],
+    "stdout": "Leste: 0 itens\n",
+    "stderr": "somando as vendas de Leste..."
+  }
+]

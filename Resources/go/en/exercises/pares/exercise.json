@@ -1,0 +1,11 @@
+{
+  "title": "Only the even ones",
+  "concept": "building a new slice with append",
+  "kind": "write",
+  "summary": "Implement `Evens`, which returns a **new** slice with only the even numbers of `v`, in the same order. The slice it receives must not change.",
+  "hints": [
+    "Start with `var evens []int` and add to it with `evens = append(evens, n)`.",
+    "A number is even when `n%2 == 0`. That holds for negative numbers and for zero too."
+  ],
+  "file": "evens"
+}

@@ -1,0 +1,10 @@
+{
+  "title": "Contagem regressiva",
+  "concept": "implementar Iterator",
+  "kind": "write",
+  "summary": "Implemente `next` para `Regressiva`, um iterador que conta para trás a partir de `inicio`, de `passo` em `passo`, e para antes de chegar a zero ou passar dele: `Regressiva::new(10, 3)` dá `10, 7, 4, 1`.\n\nDepois que acaba, `next` continua devolvendo `None`.",
+  "hints": [
+    "Se `self.atual` é zero, acabou: `return None`.",
+    "Guarde o valor atual para devolver, e só então avance: `self.atual = self.atual.saturating_sub(self.passo)`. O `saturating_sub` para no zero em vez de estourar o `u32`."
+  ]
+}

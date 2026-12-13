@@ -1,0 +1,10 @@
+{
+  "title": "Um ponto e vírgula a mais",
+  "concept": "instrução, expressão e o E0308",
+  "kind": "fix",
+  "summary": "As duas funções calculam a coisa certa, mas nenhuma devolve o resultado: o arquivo não compila.\n\nLeia o rótulo do erro em cada uma (*implicitly returns `()`*) e conserte **sem** escrever `return`.",
+  "hints": [
+    "O ponto e vírgula transforma a expressão final em instrução, e a função passa a devolver `()`, a tupla vazia.",
+    "Em `area_retangulo`, tire o `;` da última linha. Em `quadrado`, o `let y = …` é uma instrução: a última linha do corpo precisa ser uma expressão, como `x * x`."
+  ]
+}

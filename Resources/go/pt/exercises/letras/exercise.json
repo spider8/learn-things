@@ -1,0 +1,10 @@
+{
+  "title": "Contar letras, e não bytes",
+  "concept": "len conta bytes; runas contam letras",
+  "kind": "write",
+  "summary": "Implemente `Letras`, que devolve quantas letras (runas) um texto tem. Para `ação`, são 4, mesmo que o texto ocupe 6 bytes.",
+  "hints": [
+    "`len(s)` conta bytes, e cada letra acentuada ocupa dois.",
+    "Converta para runas e conte, `len([]rune(s))`, ou use `utf8.RuneCountInString(s)`, do pacote `unicode/utf8`."
+  ]
+}

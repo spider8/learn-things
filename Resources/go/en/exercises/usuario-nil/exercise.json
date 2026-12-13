@@ -1,0 +1,11 @@
+{
+  "title": "A user who may be missing",
+  "concept": "checking nil before following a pointer",
+  "kind": "write",
+  "summary": "Implement `Greeting`, which takes a pointer to a `User` and returns `Hello, <name>!`. Someone who hasn't logged in arrives as `nil`, and then the answer is `Hello, guest!`. A user with an empty name is also treated as a guest.",
+  "hints": [
+    "Reading `u.Name` when `u` is `nil` is a panic: check `u == nil` first.",
+    "`if u == nil || u.Name == \"\"` covers both cases: `||` doesn't evaluate the second side when the first one is already true."
+  ],
+  "file": "nil_user"
+}

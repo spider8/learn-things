@@ -1,0 +1,798 @@
+{
+ "lab/c18-lab1/0:note": {
+  "src": "db535b4ce9b4",
+  "en": "A asks for the weakest level in the standard."
+ },
+ "lab/c18-lab1/1:note": {
+  "src": "10c72fee8090",
+  "en": "PostgreSQL accepts and records the name, but implements READ COMMITTED."
+ },
+ "lab/c18-lab1/4:note": {
+  "src": "2167fc5ffcff",
+  "en": "This is C's first statement: C's snapshot is taken now, not at BEGIN."
+ },
+ "lab/c18-lab1/6:note": {
+  "src": "0d36c11b95ec",
+  "en": "B zeroes Ana's balance, without committing."
+ },
+ "lab/c18-lab1/7:note": {
+  "src": "d1058bf84fb3",
+  "en": "A dirty read would be seeing 0 here. A sees 1000: B's version belongs to a transaction in progress and is invisible, even in READ UNCOMMITTED."
+ },
+ "lab/c18-lab1/9:note": {
+  "src": "a7c287eb514d",
+  "en": "Non-repeatable read: the same query, in the same transaction, now returns 0. Each statement of A takes a new snapshot."
+ },
+ "lab/c18-lab1/10:note": {
+  "src": "3c0d0be15462",
+  "en": "C still sees 1000: C's snapshot predates B's commit."
+ },
+ "lab/c18-lab1/11:note": {
+  "src": "c40bc27201bc",
+  "en": "B inserts a new account (autocommit)."
+ },
+ "lab/c18-lab1/12:note": {
+  "src": "128fedf5f91d",
+  "en": "Phantom: the set of rows that satisfies the query has changed. A sees 3 accounts."
+ },
+ "lab/c18-lab1/13:note": {
+  "src": "1d2cede4bf49",
+  "en": "C sees the same 2 accounts and the original total. PostgreSQL's REPEATABLE READ has no phantoms."
+ },
+ "lab/c18-lab1/15:note": {
+  "src": "49aa7368ea00",
+  "en": "Only a new transaction in C would see the current state."
+ },
+ "lab/c18-lab2/4:note": {
+  "src": "58cb3b5704ad",
+  "en": "A computed 100 + 50 in the application and writes the result."
+ },
+ "lab/c18-lab2/5:note": {
+  "src": "bdc34d73f0d1",
+  "en": "B computed 100 - 20 and tries to write 80. It blocks: A holds the row lock."
+ },
+ "lab/c18-lab2/6:note": {
+  "src": "aa4854250080",
+  "en": "A's commit releases the lock. B's UPDATE finishes and writes 80, a value computed from a stale read."
+ },
+ "lab/c18-lab2/7:note": {
+  "src": "387fd68d2849",
+  "en": "Final balance 80. The deposit of 50 was lost, and nobody got an error."
+ },
+ "lab/c18-lab2/8:note": {
+  "src": "529c4f46d93b",
+  "en": "Part two: reset the balance to 100 and repeat, with the database doing the math."
+ },
+ "lab/c18-lab2/10:note": {
+  "src": "39be7846d43d",
+  "en": "Atomic deposit: the database computes saldo + 50 on the row it locked."
+ },
+ "lab/c18-lab2/11:note": {
+  "src": "33738fa1fa27",
+  "en": "Atomic withdrawal in autocommit. It blocks, waiting for A."
+ },
+ "lab/c18-lab2/12:note": {
+  "src": "313d88b06ce7",
+  "en": "When A commits, B rereads the new version (150) and applies the -20 to it: 130, the correct value."
+ },
+ "lab/c18-lab3/1:note": {
+  "src": "034342aa88c3",
+  "en": "A reads and locks the row."
+ },
+ "lab/c18-lab3/3:note": {
+  "src": "54b4bc0a916d",
+  "en": "B wants to read the same row with FOR UPDATE and blocks right at the read."
+ },
+ "lab/c18-lab3/4:note": {
+  "src": "35ed97e8eb31",
+  "en": "A writes 100 + 50, computed in the application."
+ },
+ "lab/c18-lab3/5:note": {
+  "src": "6fdc4a27e559",
+  "en": "On commit, B's read is released and returns 150, not 100."
+ },
+ "lab/c18-lab3/6:note": {
+  "src": "1f80e35b5164",
+  "en": "B computes 150 - 20 from the right value."
+ },
+ "lab/c18-lab4/5:note": {
+  "src": "95c50f65e1a9",
+  "en": "B blocks, as in READ COMMITTED."
+ },
+ "lab/c18-lab4/6:note": {
+  "src": "2133e5f9f7b6",
+  "en": "When A commits, B cannot just overwrite: the row changed after B's snapshot. B gets 40001."
+ },
+ "lab/c18-lab4/7:note": {
+  "src": "dafb757ae57e",
+  "en": "B's transaction is aborted; all that is left is ROLLBACK."
+ },
+ "lab/c18-lab4/8:note": {
+  "src": "8ad80771cb43",
+  "en": "Retry: the application starts over from BEGIN."
+ },
+ "lab/c18-lab4/9:note": {
+  "src": "83c66411222e",
+  "en": "The new snapshot sees A's deposit."
+ },
+ "lab/c18-lab4/10:note": {
+  "src": "d0c439c8f12a",
+  "en": "B recomputes: 150 - 20."
+ },
+ "lab/c18-lab5/0:note": {
+  "src": "5719938968f6",
+  "en": "A is a report in READ COMMITTED."
+ },
+ "lab/c18-lab5/1:note": {
+  "src": "7dbb162905b6",
+  "en": "C is the same report in REPEATABLE READ."
+ },
+ "lab/c18-lab5/4:note": {
+  "src": "399ee0bcafad",
+  "en": "B transfers 50 from Ana to Bruno, in a correct transaction."
+ },
+ "lab/c18-lab5/8:note": {
+  "src": "69d4fb960bb6",
+  "en": "A reads Bruno after the transfer: 150. Added to Ana's 100 read earlier, the report shows 250 in the bank. Money out of nowhere."
+ },
+ "lab/c18-lab5/9:note": {
+  "src": "dc12b956c483",
+  "en": "C reads Bruno in the same snapshot as Ana: 100. Total 200, consistent."
+ },
+ "lab/c18-lab5/10:note": {
+  "src": "08093a7e2856",
+  "en": "A single statement is always consistent: A's sum in one query gives 200."
+ },
+ "lab/c18-lab6/1:note": {
+  "src": "d910a7ab20a8",
+  "en": "Alice checks: 2 on call, I can leave."
+ },
+ "lab/c18-lab6/3:note": {
+  "src": "13f10f1b6e38",
+  "en": "Bob checks at the same instant: he also sees 2."
+ },
+ "lab/c18-lab6/5:note": {
+  "src": "623d1c06e586",
+  "en": "A different row: no blocking."
+ },
+ "lab/c18-lab6/7:note": {
+  "src": "e5572b2aed5a",
+  "en": "With no write conflict, snapshot isolation accepts it. The business rule was violated."
+ },
+ "lab/c18-lab7/1:note": {
+  "src": "0e1c015cc332",
+  "en": "The read registers a predicate lock (SIReadLock) on what A read."
+ },
+ "lab/c18-lab7/4:note": {
+  "src": "87b479ad196e",
+  "en": "A writes to a row that B read: dependency B → A (rw-antidependency)."
+ },
+ "lab/c18-lab7/5:note": {
+  "src": "17f489f591b8",
+  "en": "B writes to a row that A read: dependency A → B. Now there is a potential cycle."
+ },
+ "lab/c18-lab7/6:note": {
+  "src": "0f4a9058c223",
+  "en": "The first to commit wins."
+ },
+ "lab/c18-lab7/7:note": {
+  "src": "32ad717b2422",
+  "en": "B cannot be serialized after A (B did not see Alice leave) nor before it (A did not see Bob leave). 40001."
+ },
+ "lab/c18-lab7/9:note": {
+  "src": "7284a4b3ece3",
+  "en": "Bob's retry: the new transaction sees 1 doctor on call and the application refuses to let him leave."
+ },
+ "lab/c18-lab8/1:note": {
+  "src": "9c9bf9d73e6f",
+  "en": "Withdrawal of 80 with a guard. A is left with a balance of 20 (not committed yet)."
+ },
+ "lab/c18-lab8/2:note": {
+  "src": "3c2b6c70f1cf",
+  "en": "Another withdrawal of 80, in autocommit. In B's snapshot the balance is 100, the guard passes, and B waits for the lock."
+ },
+ "lab/c18-lab8/3:note": {
+  "src": "4f70665bd008",
+  "en": "On waking, B re-evaluates saldo >= 80 against the new version (20): false. UPDATE 0. The recheck saved the rule."
+ },
+ "lab/c18-lab8/4:note": {
+  "src": "21f20e708f81",
+  "en": "Part two: the site table has the rows (1, 9) and (2, 10)."
+ },
+ "lab/c18-lab8/5:note": {
+  "src": "bc171a0c75e7",
+  "en": "A increments everything: (1, 10) and (2, 11), without committing."
+ },
+ "lab/c18-lab8/6:note": {
+  "src": "18268447e550",
+  "en": "B wants to delete whatever has hits = 10. In B's snapshot, only row 2 matches; row 1 (hits 9) is discarded without even asking for a lock. B waits for row 2's lock."
+ },
+ "lab/c18-lab8/7:note": {
+  "src": "214d4cb60e9f",
+  "en": "B wakes up and rechecks row 2 in its new version (hits 11): no match. Row 1, which now has hits 10, was never a candidate. DELETE 0."
+ },
+ "lab/c18-lab8/8:note": {
+  "src": "c10b9f08a314",
+  "en": "A row with hits = 10 is still in the table, right after a DELETE ... WHERE hits = 10 that finished without error."
+ },
+ "lab/c19-lab1/0:note": {
+  "src": "1f46b052b3a4",
+  "en": "A opens a REPEATABLE READ transaction. The snapshot does not exist yet: it is taken at the first statement."
+ },
+ "lab/c19-lab1/1:note": {
+  "src": "89e5888b8dc6",
+  "en": "A's first read: A's snapshot is taken now and holds until the end of the transaction."
+ },
+ "lab/c19-lab1/3:note": {
+  "src": "862cc9c729d2",
+  "en": "Forces B's xid to be assigned so we can compare it with the heap."
+ },
+ "lab/c19-lab1/4:note": {
+  "src": "100e43493eeb",
+  "en": "Look at the panel: there are now two tuples. The old one got t_xmax = B's xid and t_ctid (0,2); the new one has t_xmin = B's xid."
+ },
+ "lab/c19-lab1/5:note": {
+  "src": "af0bcc85e9c9",
+  "en": "A still sees 100, and the xmax column shows B's xid: the version was marked deleted by a transaction in progress, so it is still visible (rule 5)."
+ },
+ "lab/c19-lab1/6:note": {
+  "src": "7bc365b4e473",
+  "en": "B sees its own version: ctid (0,2), xmin = its own xid."
+ },
+ "lab/c19-lab1/8:note": {
+  "src": "efa601f8c3cf",
+  "en": "B committed, but B's xid was not committed when A's snapshot was taken. A keeps seeing 100."
+ },
+ "lab/c19-lab1/9:note": {
+  "src": "a9c48c0fa205",
+  "en": "A new session, with a new snapshot, sees B's version."
+ },
+ "lab/c19-lab1/10:note": {
+  "src": "21e42a957621",
+  "en": "The xmax of A's snapshot is less than or equal to B's xid: that is why B is invisible to A, even after committing."
+ },
+ "lab/c19-lab1/12:note": {
+  "src": "6feae1711a95",
+  "en": "Outside a transaction, each statement gets a new snapshot."
+ },
+ "lab/c19-lab2/1:note": {
+  "src": "081e17f307ff",
+  "en": "A inserts: the panel shows that A got a backend_xid."
+ },
+ "lab/c19-lab2/2:note": {
+  "src": "d1b00962da46",
+  "en": "C inserts and commits (autocommit) with an xid greater than A's. Now there is a finished transaction above A."
+ },
+ "lab/c19-lab2/4:note": {
+  "src": "0767898c0c39",
+  "en": "B's snapshot: xmin is A's xid, xmax is C's xid + 1, and A's xid appears in the xip list (after the second colon)."
+ },
+ "lab/c19-lab2/5:note": {
+  "src": "086b96fda3f5",
+  "en": "B sees row 3 (from C, finished before the snapshot) and not row 2 (from A, in progress). The panel shows B's backend_xmin."
+ },
+ "lab/c19-lab2/7:note": {
+  "src": "9985c389bfa3",
+  "en": "A committed, but A's xid is in B's xip: row 2 stays invisible."
+ },
+ "lab/c19-lab2/8:note": {
+  "src": "a443d37a076f",
+  "en": "C sees all three rows, and row 2's xmin is the xid that was in B's xip."
+ },
+ "lab/c19-lab2/9:note": {
+  "src": "ba97f01d2a80",
+  "en": "C's snapshot no longer has A's xid in progress."
+ },
+ "lab/c19-lab3/1:note": {
+  "src": "5b24b128c1f9",
+  "en": "Version 2 created by A, chained from version 1 (HOT: the valor column is not indexed)."
+ },
+ "lab/c19-lab3/2:note": {
+  "src": "8ef3b7013f32",
+  "en": "B finds version 1 through the index, sees that A changed it and waits."
+ },
+ "lab/c19-lab3/3:note": {
+  "src": "3463a67dfac2",
+  "en": "A commits. B follows t_ctid from (0,1) to (0,2), re-evaluates the WHERE on version 2 and creates version 3 from it: (100 + 10) * 2 = 220, ctid (0,3)."
+ },
+ "lab/c19-lab3/4:note": {
+  "src": "22a89c896226",
+  "en": "Three versions, one index entry. The visible one is 3. In the panel, version 3 has t_xmax equal to B's xid with xmax_so_lock: it is the lock B took on version 2 when rechecking it (EvalPlanQual), before updating it, carried over to the new version. It is not a deletion."
+ },
+ "lab/c19-lab4/0:note": {
+  "src": "3a42704884bd",
+  "en": "A is a report in an open transaction: it holds AccessShareLock on the table."
+ },
+ "lab/c19-lab4/2:note": {
+  "src": "c71aaf4930f6",
+  "en": "The table's current physical file and its size in pages."
+ },
+ "lab/c19-lab4/3:note": {
+  "src": "c1d2957d91c3",
+  "en": "Plain VACUUM takes ShareUpdateExclusiveLock, compatible with A's AccessShareLock: it runs right away."
+ },
+ "lab/c19-lab4/4:note": {
+  "src": "56823089878f",
+  "en": "VACUUM FULL needs AccessExclusiveLock and waits for A to finish."
+ },
+ "lab/c19-lab4/5:note": {
+  "src": "88468c89f334",
+  "en": "A simple read now waits too: it joined the queue behind B's exclusive request."
+ },
+ "lab/c19-lab4/6:note": {
+  "src": "2730ca31bb3e",
+  "en": "A finishes; B rewrites the table; only then does C read."
+ },
+ "lab/c19-lab4/7:note": {
+  "src": "d241a2207555",
+  "en": "New relfilenode (the table is a different file) and half the pages."
+ },
+ "lab/c19-lab5/0:note": {
+  "src": "50f12e0c1dc6",
+  "en": "A is a report in REPEATABLE READ, or any forgotten open transaction."
+ },
+ "lab/c19-lab5/1:note": {
+  "src": "643f98da92ea",
+  "en": "A's snapshot is taken here and defines the horizon."
+ },
+ "lab/c19-lab5/2:note": {
+  "src": "36f8e662e574",
+  "en": "B increments the counter 20 times, with a COMMIT on each iteration (DO with transaction control). Panel: 21 versions."
+ },
+ "lab/c19-lab5/3:note": {
+  "src": "44f3b89161ee",
+  "en": "VACUUM runs but removes nothing: the 20 old versions were deleted by xids later than A's snapshot. Still 21 versions."
+ },
+ "lab/c19-lab5/4:note": {
+  "src": "5688ba9ba750",
+  "en": "Who is holding it back? Session A, with backend_xmin set and a growing age."
+ },
+ "lab/c19-lab5/5:note": {
+  "src": "42f61e7fb377",
+  "en": "And A is right to hold it: it still sees n = 0, the oldest version in the chain."
+ },
+ "lab/c19-lab5/7:note": {
+  "src": "2a8e4e5170c1",
+  "en": "Now the horizon has advanced. VACUUM prunes the HOT chain: 1 live version, the root line pointer becomes a redirect, and 19 line pointers become free."
+ },
+ "lab/c19-lab6/1:note": {
+  "src": "6828e946d20c",
+  "en": "A, in READ COMMITTED, read and then sat idle. Panel: A is idle in transaction, with no backend_xid and no backend_xmin. It holds nothing."
+ },
+ "lab/c19-lab6/3:note": {
+  "src": "22bcbda3a716",
+  "en": "B, in REPEATABLE READ, keeps its snapshot until the end: backend_xmin is set."
+ },
+ "lab/c19-lab6/4:note": {
+  "src": "566757d65c85",
+  "en": "A wrote: it got a backend_xid. Now it holds the horizon through its own xid, even without a snapshot."
+ },
+ "lab/c19-lab6/5:note": {
+  "src": "c1962da8fbf1",
+  "en": "B leaves. Only A holds the horizon now."
+ },
+ "lab/c20-lab1/1:note": {
+  "src": "838edb1391c8",
+  "en": "A changes parent 1's name: an UPDATE that does not change the key, FOR NO KEY UPDATE lock. Panel: new version (lp 3), the old one with A's t_xmax."
+ },
+ "lab/c20-lab1/3:note": {
+  "src": "77ac9ecac27f",
+  "en": "B inserts a child of parent 1. The FK asks for FOR KEY SHARE, compatible with A's FOR NO KEY UPDATE: no blocking. Panel: the t_xmax of parent 1's old version became a MultiXact (HEAP_XMAX_IS_MULTI), with A (update) and B (key share) as members."
+ },
+ "lab/c20-lab1/4:note": {
+  "src": "a7f2207398cb",
+  "en": "C wants FOR UPDATE on parent 1, which conflicts with both. It waits."
+ },
+ "lab/c20-lab1/5:note": {
+  "src": "73879c4440db",
+  "en": "B commits. C keeps waiting: A still holds the row."
+ },
+ "lab/c20-lab1/6:note": {
+  "src": "392fbad8e7f1",
+  "en": "When A commits, C finally gets the row (the new version, from A)."
+ },
+ "lab/c20-lab1/7:note": {
+  "src": "a3c6bea5a8f4",
+  "en": "Part two: A is going to change parent 2's KEY. That takes FOR UPDATE."
+ },
+ "lab/c20-lab1/9:note": {
+  "src": "8158ad792c8e",
+  "en": "Now inserting a child of parent 2 blocks: FOR KEY SHARE conflicts with FOR UPDATE."
+ },
+ "lab/c20-lab1/10:note": {
+  "src": "20d31ba8233a",
+  "en": "A gives up on the key change. B proceeds and inserts."
+ },
+ "lab/c20-lab2/1:note": {
+  "src": "0c517fe45b89",
+  "en": "A takes the first pending job with the UPDATE ... WHERE id = (subquery) pattern."
+ },
+ "lab/c20-lab2/2:note": {
+  "src": "f7757d7c488b",
+  "en": "B tries with NOWAIT: in B's snapshot, job 1 is still pending; it is locked by A, so 55P03 right away."
+ },
+ "lab/c20-lab2/3:note": {
+  "src": "bdb615cc2ec3",
+  "en": "B uses the same UPDATE as A. The subquery (no lock) picks job 1 from B's snapshot, and the UPDATE waits for A."
+ },
+ "lab/c20-lab2/4:note": {
+  "src": "cd22078af790",
+  "en": "A commits. B rechecks status = 'pendente' on job 1: false. The subquery is not rerun: UPDATE 0. B got nothing, and there are 4 pending jobs."
+ },
+ "lab/c20-lab2/5:note": {
+  "src": "bf6f3c72dc21",
+  "en": "Third attempt, now with SELECT ... FOR UPDATE LIMIT 1."
+ },
+ "lab/c20-lab2/8:note": {
+  "src": "bc2e36debf18",
+  "en": "B tries the same and waits for job 2, locked by A."
+ },
+ "lab/c20-lab2/10:note": {
+  "src": "71087c7291ac",
+  "en": "B wakes up, rechecks job 2 (no longer pending), discards it and moves on to the next candidate: it returns 3. It worked, but B sat waiting for A the whole time."
+ },
+ "lab/c20-lab3/1:note": {
+  "src": "e9d2b9eda0fe",
+  "en": "The full pattern: the subquery locks the job with SKIP LOCKED and the UPDATE marks who took it."
+ },
+ "lab/c20-lab3/3:note": {
+  "src": "6a7a75384d28",
+  "en": "B skips job 1 (locked by A) and takes 2. No waiting."
+ },
+ "lab/c20-lab3/5:note": {
+  "src": "b02bcb3be310",
+  "en": "C skips 1 and 2 and takes 3."
+ },
+ "lab/c20-lab3/6:note": {
+  "src": "8067e9f6e48a",
+  "en": "B finishes job 2."
+ },
+ "lab/c20-lab3/8:note": {
+  "src": "a29bb48268f7",
+  "en": "Worker A dies (or rolls back): the lock and the marking vanish together. Job 1 is pending again."
+ },
+ "lab/c20-lab3/10:note": {
+  "src": "326fb6da36a6",
+  "en": "B takes the next one: 1, freed by A's crash, comes before 4 in the order."
+ },
+ "lab/c20-lab4/0:note": {
+  "src": "ef2cb581e033",
+  "en": "A takes lock 42 at session level, in autocommit. It stays even with no open transaction."
+ },
+ "lab/c20-lab4/1:note": {
+  "src": "18ee4de40696",
+  "en": "B tests without waiting: false."
+ },
+ "lab/c20-lab4/2:note": {
+  "src": "f887268535e1",
+  "en": "B asks to wait."
+ },
+ "lab/c20-lab4/3:note": {
+  "src": "3504dcf9291d",
+  "en": "A takes it again (reentrant): the count goes to 2."
+ },
+ "lab/c20-lab4/4:note": {
+  "src": "d12d575a4114",
+  "en": "One release: count 1. B keeps waiting."
+ },
+ "lab/c20-lab4/5:note": {
+  "src": "4c3d320c7e3f",
+  "en": "Second release: B finally gets it."
+ },
+ "lab/c20-lab4/7:note": {
+  "src": "20003eff4342",
+  "en": "Now a transaction lock."
+ },
+ "lab/c20-lab4/10:note": {
+  "src": "7e0f3f95c9ec",
+  "en": "COMMIT releases the transaction lock."
+ },
+ "lab/c20-lab4/11:note": {
+  "src": "03cf63586d6e",
+  "en": "Now B gets it (and the lock is released at the end of this statement, which is its own transaction)."
+ },
+ "lab/c20-lab5/0:note": {
+  "src": "60527b9cc202",
+  "en": "A transfers from 1 to 2."
+ },
+ "lab/c20-lab5/2:note": {
+  "src": "e5c40c01fa4f",
+  "en": "B transfers from 2 to 1, at the same time."
+ },
+ "lab/c20-lab5/4:note": {
+  "src": "66d1a6359abb",
+  "en": "A needs row 2, locked by B. It waits."
+ },
+ "lab/c20-lab5/5:note": {
+  "src": "a0020f499b9f",
+  "en": "B needs row 1, locked by A: a cycle. After deadlock_timeout (150 ms in this recording), the detector aborts B with 40P01 and A proceeds."
+ },
+ "lab/c20-lab5/8:note": {
+  "src": "7f83ec6e5844",
+  "en": "Part two: both transactions lock the accounts involved in id order before changing them."
+ },
+ "lab/c20-lab5/11:note": {
+  "src": "123b759d32b6",
+  "en": "B asks for the same rows in the same order: it waits on row 1, without holding row 2. No cycle is possible."
+ },
+ "lab/c20-lab5/14:note": {
+  "src": "9c4683261f6f",
+  "en": "B wakes up with both rows locked."
+ },
+ "lab/c20-lab6/0:note": {
+  "src": "b686132f53c6",
+  "en": "A is a report (or a forgotten psql) with an open transaction that has already read pedidos."
+ },
+ "lab/c20-lab6/2:note": {
+  "src": "c6002b5e1efc",
+  "en": "The deploy's migration: ADD COLUMN, pure metadata, would take milliseconds. It needs AccessExclusiveLock and joins the queue behind A."
+ },
+ "lab/c20-lab6/3:note": {
+  "src": "a5bd373e1941",
+  "en": "The application: a read by primary key. It gets stuck behind B. Panel: C blocked by B, B blocked by A."
+ },
+ "lab/c20-lab6/4:note": {
+  "src": "7b57503464e2",
+  "en": "Only when A finishes does the queue move: B runs the ALTER, and then C reads."
+ },
+ "lab/c20-lab7/2:note": {
+  "src": "96fa20cc748f",
+  "en": "The migration sets a short wait limit."
+ },
+ "lab/c20-lab7/3:note": {
+  "src": "8bcf9be9093e",
+  "en": "After 300 ms in the queue, it gives up with 55P03 and leaves the queue."
+ },
+ "lab/c20-lab7/4:note": {
+  "src": "0d133a5687e9",
+  "en": "The application reads normally: there is nobody in the queue."
+ },
+ "lab/c20-lab7/5:note": {
+  "src": "525e2b8aa271",
+  "en": "Retry: A is still open, it fails again, no harm done."
+ },
+ "lab/c20-lab7/7:note": {
+  "src": "119be680c6b6",
+  "en": "Next retry, with A's transaction gone: it goes through right away."
+ },
+ "lab/c20-lab8/0:note": {
+  "src": "a86a6d492ad1",
+  "en": "A has a write in progress on the table."
+ },
+ "lab/c20-lab8/2:note": {
+  "src": "6f4f6b10b560",
+  "en": "Plain CREATE INDEX: ShareLock conflicts with A's RowExclusiveLock. It waits."
+ },
+ "lab/c20-lab8/3:note": {
+  "src": "ab42b3870156",
+  "en": "An INSERT from the application: RowExclusiveLock conflicts with the queued ShareLock. It waits too."
+ },
+ "lab/c20-lab8/4:note": {
+  "src": "db97313e4ebd",
+  "en": "When A finishes, B builds the index and C inserts."
+ },
+ "lab/c20-lab8/6:note": {
+  "src": "076fda4cfff2",
+  "en": "Same scenario, now with CONCURRENTLY."
+ },
+ "lab/c20-lab8/8:note": {
+  "src": "1b8e53d210cd",
+  "en": "CIC takes ShareUpdateExclusiveLock (granted) and waits for A to finish: the wait is on A's virtualxid, not on the table."
+ },
+ "lab/c20-lab8/9:note": {
+  "src": "e07450b231d4",
+  "en": "The application's INSERT goes through right away."
+ },
+ "lab/c20-lab8/10:note": {
+  "src": "477ed820989b",
+  "en": "A finishes; CIC carries on with its scans and completes."
+ },
+ "lab/c20-lab8/11:note": {
+  "src": "5f97c4da260a",
+  "en": "The index is valid and ready."
+ },
+ "lab/c25-lab1/1:note": {
+  "src": "17001d07342b",
+  "en": "A's trigger recounts: 1 comment (its own). A now holds the lock on the post's row."
+ },
+ "lab/c25-lab1/3:note": {
+  "src": "70e073d83e75",
+  "en": "B's trigger takes a new snapshot: A's comment has not been committed yet, so the count gives 1. Then the UPDATE on posts blocks on A's lock."
+ },
+ "lab/c25-lab1/4:note": {
+  "src": "8a243b12ed4b",
+  "en": "A commits; B wakes up and rereads the post's updated row, but the SET value was already computed with the old snapshot."
+ },
+ "lab/c25-lab1/5:note": {
+  "src": "c06f2034bd32",
+  "en": "Two comments, counter 1. With n_comentarios = n_comentarios + 1 the result would be 2, because the expression is recomputed on the new version of the row."
+ },
+ "lab/c26-lab1/2:note": {
+  "src": "74eb463ecb4d",
+  "en": "A plain refresh takes ACCESS EXCLUSIVE on the MV and holds it until COMMIT."
+ },
+ "lab/c26-lab1/3:note": {
+  "src": "c2bfacb0e9a4",
+  "en": "A simple read waits."
+ },
+ "lab/c26-lab1/4:note": {
+  "src": "cb7474ae0848",
+  "en": "With the COMMIT, B is released and already sees the new value."
+ },
+ "lab/c26-lab1/7:note": {
+  "src": "325ec535bb27",
+  "en": "CONCURRENTLY takes only EXCLUSIVE: reads continue."
+ },
+ "lab/c26-lab1/8:note": {
+  "src": "f882823bddbb",
+  "en": "B reads right away, and sees the previously committed contents (without sale 1002)."
+ },
+ "lab/c26-lab1/10:note": {
+  "src": "dff724d548f8",
+  "en": "After A's commit, the read sees the refresh."
+ },
+ "lab/c28-lab1/0:note": {
+  "src": "04b60ed6776f",
+  "en": "The report opens a transaction."
+ },
+ "lab/c28-lab1/1:note": {
+  "src": "add80c74f354",
+  "en": "It reads the table and does not finish (a slow report, or code that forgot the COMMIT). The ACCESS SHARE stays granted."
+ },
+ "lab/c28-lab1/2:note": {
+  "src": "e9f5ec8dc22d",
+  "en": "The migration asks for ACCESS EXCLUSIVE. It conflicts with A's lock: it goes into the queue. Look at the panel: concedido = false."
+ },
+ "lab/c28-lab1/3:note": {
+  "src": "cb161f2889ef",
+  "en": "A simple read from the application. Compatible with A, but it conflicts with B's queued request. It waits too."
+ },
+ "lab/c28-lab1/4:note": {
+  "src": "d779cfb441cb",
+  "en": "Only when the report finishes does the queue move: B gets the lock, runs in milliseconds and releases it; then C runs."
+ },
+ "lab/c28-lab2/1:note": {
+  "src": "e53dc4fd55d4",
+  "en": "Again, a long transaction holding ACCESS SHARE."
+ },
+ "lab/c28-lab2/2:note": {
+  "src": "326c71fa98e3",
+  "en": "The migration sets a cap on lock waits. In production, something between 1s and 5s; here 200ms."
+ },
+ "lab/c28-lab2/3:note": {
+  "src": "69c2c7a192bf",
+  "en": "It waits 200ms in the queue and gives up with 55P03. The queue is empty."
+ },
+ "lab/c28-lab2/4:note": {
+  "src": "6dfd1ba486de",
+  "en": "The application's read goes straight through: nobody is in the queue anymore."
+ },
+ "lab/c28-lab2/5:note": {
+  "src": "f12601bf3517",
+  "en": "The migration runner tries again (with backoff). A is still open: it fails again, no harm done."
+ },
+ "lab/c28-lab2/7:note": {
+  "src": "bf3d4fde094a",
+  "en": "Now the lock comes right away and the migration goes through."
+ },
+ "lab/c28-lab3/0:note": {
+  "src": "7f0a49a5c670",
+  "en": "The migration tool opens a transaction for the whole file."
+ },
+ "lab/c28-lab3/1:note": {
+  "src": "6f6df4d8714f",
+  "en": "Instant, but B now holds the ACCESS EXCLUSIVE until COMMIT."
+ },
+ "lab/c28-lab3/2:note": {
+  "src": "23bd42fa2551",
+  "en": "The backfill in the same file. While it runs (and after it, until COMMIT), the table is closed."
+ },
+ "lab/c28-lab3/3:note": {
+  "src": "6fe0890cb084",
+  "en": "The application tries to read: blocked by B's ACCESS EXCLUSIVE."
+ },
+ "lab/c28-lab3/4:note": {
+  "src": "b8de5e690138",
+  "en": "Only here is C's read released."
+ },
+ "lab/c29-lab1/0:note": {
+  "src": "641f27048488",
+  "en": "A plays the role of pg_dump: a REPEATABLE READ, read-only transaction."
+ },
+ "lab/c29-lab1/1:note": {
+  "src": "bb971e64ae69",
+  "en": "pg_dump locks each table in ACCESS SHARE at the start of the dump."
+ },
+ "lab/c29-lab1/2:note": {
+  "src": "e9929d8e63b0",
+  "en": "The snapshot is fixed at the first query: 240 orders."
+ },
+ "lab/c29-lab1/3:note": {
+  "src": "631023ac895e",
+  "en": "The application keeps writing normally."
+ },
+ "lab/c29-lab1/4:note": {
+  "src": "af4920d7bbce",
+  "en": "The dump does not see the new order: the snapshot is from the start."
+ },
+ "lab/c29-lab1/5:note": {
+  "src": "b6f70926b663",
+  "en": "A migration during the backup: it waits for the dump's ACCESS SHARE."
+ },
+ "lab/c29-lab1/6:note": {
+  "src": "3047d0312a0f",
+  "en": "And the lock queue does the rest: the application's read waits behind the ALTER."
+ },
+ "lab/c29-lab1/7:note": {
+  "src": "a8ed3312a206",
+  "en": "End of the dump: the ALTER goes through, and only then C's read (which sees 241)."
+ },
+ "lab/c30-lab1/1:note": {
+  "src": "26d57e0f000f",
+  "en": "The first request inserts the charge, still uncommitted."
+ },
+ "lab/c30-lab1/3:note": {
+  "src": "c38a3bd2e117",
+  "en": "The client's retry arrives through another pod. The unique index has an unconfirmed entry with the same key: B waits to find out whether A will commit."
+ },
+ "lab/c30-lab1/4:note": {
+  "src": "b7d8f4855639",
+  "en": "A commits. B wakes up, sees the conflict and inserts nothing (empty RETURNING)."
+ },
+ "lab/c30-lab1/5:note": {
+  "src": "f4a3f5939f13",
+  "en": "In READ COMMITTED, a new query already sees A's row. B returns the same charge to the client."
+ },
+ "lab/c30-lab2/1:note": {
+  "src": "6164a8579b05",
+  "en": "Consumer A takes the first three pending rows."
+ },
+ "lab/c30-lab2/3:note": {
+  "src": "87233f7f6596",
+  "en": "B runs the same query and gets the next three: A's are locked and get skipped."
+ },
+ "lab/c30-lab2/4:note": {
+  "src": "ad22426ff657",
+  "en": "An old consumer, without SKIP LOCKED, waits for row 1's lock."
+ },
+ "lab/c30-lab2/5:note": {
+  "src": "e9333d3850f7",
+  "en": "A publishes to the queue (outside the database) and marks its own rows."
+ },
+ "lab/c30-lab2/8:note": {
+  "src": "8e1e27d1daea",
+  "en": "When B commits, C's wait ends. The rows it wanted are no longer pending."
+ },
+ "lab/c31-lab1/1:note": {
+  "src": "859290fee490",
+  "en": "A locks room 1's bookings between 9:00 and 14:00. In InnoDB, this would also lock the intervals (gaps) between them."
+ },
+ "lab/c31-lab1/2:note": {
+  "src": "471e35d4425e",
+  "en": "B inserts 10:00 in room 1, inside the range A read. In PostgreSQL it does not block: there are no gap locks. In InnoDB, B would wait for A."
+ },
+ "lab/c31-lab1/3:note": {
+  "src": "bfa11ea6ecce",
+  "en": "A still sees the snapshot from the start: 10:00 does not show up (no phantom on read)."
+ },
+ "lab/c31-lab1/4:note": {
+  "src": "8b1f2dd3d2bd",
+  "en": "B tries to change a row that A locked with FOR UPDATE: now it does wait."
+ },
+ "lab/c31-lab1/5:note": {
+  "src": "de394974c332",
+  "en": "A finishes and releases the locks; B's UPDATE proceeds."
+ },
+ "lab/c31-lab1/7:note": {
+  "src": "34bf0fb989c6",
+  "en": "A's snapshot is taken here."
+ },
+ "lab/c31-lab1/8:note": {
+  "src": "d46be133cc07",
+  "en": "B, in autocommit, changes the 14:00 booking and commits."
+ },
+ "lab/c31-lab1/9:note": {
+  "src": "f3addc105eee",
+  "en": "A tries to change the same row, which changed after its snapshot: error 40001. In InnoDB, the UPDATE would read the latest version and overwrite B's without error."
+ }
+}

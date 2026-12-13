@@ -1,0 +1,11 @@
+{
+  "title": "Join two futures",
+  "concept": "join Future combinator",
+  "kind": "write",
+  "summary": "Implement `join_pair<A, B>(a: A, b: B) -> (A::Output, B::Output)` (for `A: Future + Unpin, B: Future + Unpin`) that polls **both** futures on each turn of the loop until both finish, **never polling again** a future that already returned `Poll::Ready`.",
+  "hints": [
+    "Store partial results in `let mut res_a = None;` and `let mut res_b = None;`.",
+    "On each turn, only call `Pin::new(&mut a).poll(&mut cx)` while `res_a.is_none()`, and likewise for `b`."
+  ],
+  "file": "join_futures"
+}

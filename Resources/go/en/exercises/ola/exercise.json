@@ -1,0 +1,11 @@
+{
+  "title": "Hello, name",
+  "concept": "a function that returns text",
+  "kind": "write",
+  "summary": "Implement `Greeting`, which takes a name and returns the greeting `Hello, <name>!`. For the name `Ana`, the result is `Hello, Ana!`.\n\nIn Go, the `+` operator joins two strings.",
+  "hints": [
+    "The result is the text `\"Hello, \"`, followed by the name, followed by `\"!\"`.",
+    "`return \"Hello, \" + name + \"!\"`. Note the space after the comma."
+  ],
+  "file": "greeting"
+}

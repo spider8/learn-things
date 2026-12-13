@@ -1,0 +1,145 @@
+## Five end-to-end projects
+
+Practicing syntax in isolated drills is the first step. Building complete programs means combining type design, error modeling, collections, modules and tests in one place.
+
+In this chapter you build the testable core of five practical projects. In the **Playground**, the **Practical projects** category includes each one as a complete multi-file Cargo project with `lib.rs`, `main.rs`, unit tests and pre-filled `stdin` — ready to run, modify and export to your terminal.
+
+## 1. Terminal calculator
+
+A reliable calculator separates reading text from evaluating math. First we break the input into tokens: numbers, operators (`+`, `-`, `*`, `/`) and parentheses. Then we apply standard precedence: multiplication and division before addition and subtraction, honoring parentheses and unary minus.
+
+```rust,playground
+#[derive(Debug, PartialEq)]
+enum Token { Num(f64), Plus, Minus, Star, Slash, LParen, RParen }
+
+fn tokenize(input: &str) -> Result<Vec<Token>, String> {
+    let mut out = Vec::new();
+    let bytes = input.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b' ' | b'\t' => i += 1,
+            b'+' => { out.push(Token::Plus); i += 1; }
+            b'-' => { out.push(Token::Minus); i += 1; }
+            b'*' => { out.push(Token::Star); i += 1; }
+            b'/' => { out.push(Token::Slash); i += 1; }
+            b'(' => { out.push(Token::LParen); i += 1; }
+            b')' => { out.push(Token::RParen); i += 1; }
+            b'0'..=b'9' | b'.' => {
+                let start = i;
+                while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == b'.') {
+                    i += 1;
+                }
+                let n: f64 = input[start..i].parse().map_err(|_| "invalid number".to_string())?;
+                out.push(Token::Num(n));
+            }
+            c => return Err(format!("unexpected character: {}", c as char)),
+        }
+    }
+    Ok(out)
+}
+
+fn main() {
+    println!("{:?}", tokenize("(2 + 3) * 4.5"));
+}
+```
+
+Keeping lexing separate from evaluation makes tests much clearer: a division by zero is never confused with an unclosed parenthesis.
+
+## 2. Banking system
+
+In financial code, floating point (`f64`) accumulates rounding errors. We store balances and transfers as integer cents (`i64`) and validate every rule before mutating any account: strictly positive amounts, existing accounts, distinct source and destination, and sufficient balance.
+
+```rust
+use std::collections::BTreeMap;
+
+#[derive(Debug, PartialEq, Eq)]
+enum Entry { Deposit(i64), Withdraw(i64), Transfer { from: String, to: String, amount: i64 } }
+
+fn main() {
+    let mut balances = BTreeMap::from([("Ana".to_string(), 10_000_i64), ("Bea".to_string(), 2_500)]);
+    let amount = 3_000;
+    if balances["Ana"] >= amount {
+        *balances.get_mut("Ana").unwrap() -= amount;
+        *balances.get_mut("Bea").unwrap() += amount;
+    }
+    let ledger = [
+        Entry::Deposit(10_000),
+        Entry::Withdraw(500),
+        Entry::Transfer { from: "Ana".into(), to: "Bea".into(), amount },
+    ];
+    println!("{balances:?} | {ledger:?}");
+}
+```
+
+During a transfer, check both accounts before debiting the source. If the destination account is missing, the source balance must stay untouched.
+
+## 3. Text analyzer
+
+Counting words in real text calls for proper Unicode handling: accented letters like `É` and `é` should fold together with `to_lowercase()` rather than `to_ascii_lowercase()`, and outer punctuation should be stripped before counting.
+
+```rust
+use std::collections::HashMap;
+
+fn main() {
+    let text = "Café, café! Éclair and café.";
+    let mut freq: HashMap<String, usize> = HashMap::new();
+    for raw in text.split_whitespace() {
+        let clean: String = raw
+            .trim_matches(|c: char| !c.is_alphanumeric())
+            .to_lowercase();
+        if !clean.is_empty() {
+            *freq.entry(clean).or_insert(0) += 1;
+        }
+    }
+    let mut ranking: Vec<_> = freq.into_iter().collect();
+    ranking.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    println!("{ranking:?}");
+}
+```
+
+Sorting by descending frequency with alphabetical tie-breaking (`then_with`) keeps output deterministic across runs.
+
+## 4. Task manager
+
+A useful task manager survives restarts. Instead of inventing a brittle binary format, a simple line-based format — one task per line with `|` separators — is human-readable, easy to debug and straightforward to round-trip test.
+
+```rust
+#[derive(Debug, PartialEq, Eq)]
+struct Task { id: u32, done: bool, title: String }
+
+fn serialize(t: &Task) -> String {
+    format!("{}|{}|{}", t.id, if t.done { "x" } else { " " }, t.title)
+}
+
+fn main() {
+    let t = Task { id: 1, done: true, title: "Write tests".into() };
+    println!("{}", serialize(&t));
+}
+```
+
+Keeping the next ID strictly increasing even after deletions prevents accidentally reusing an old identifier.
+
+## 5. Parallel file processor
+
+When inspecting several independent files, splitting the workload into batches across threads cuts wall-clock time on multi-core machines. With `thread::spawn` and `JoinHandle`, each worker returns its own partial summary without contending on a `Mutex` for every line.
+
+```rust
+use std::thread;
+
+fn main() {
+    let files = vec![("a.txt", "one two\nthree"), ("b.txt", "four five six")];
+    let mut handles = Vec::new();
+    for (name, content) in files {
+        handles.push(thread::spawn(move || {
+            let words = content.split_whitespace().count();
+            (name, words)
+        }));
+    }
+    let mut totals: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    totals.sort_by_key(|(name, _)| *name);
+    println!("{totals:?}");
+}
+```
+
+Notice the pattern: each worker owns its slice of work independently, and only at the end do we collect and sort the final report.

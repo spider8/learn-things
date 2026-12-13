@@ -1,0 +1,28 @@
+use super::*;
+
+/// Counts lines, chars, words and ranking
+#[test]
+fn case_1() {
+    let r = analyze("Rust, rust!\nClean code — rust.", 2);
+    assert_eq!(r.lines, 2);
+    assert_eq!(r.words, 5);
+    assert_eq!(r.top_words, vec![("rust".into(), 3), ("clean".into(), 1)]);
+}
+
+/// Folds accented uppercase Unicode letters
+#[test]
+fn case_2() {
+    let r = analyze("CAFÉ café! ÉCLAIR éclair", 3);
+    assert_eq!(r.words, 4);
+    assert_eq!(r.top_words, vec![("café".into(), 2), ("éclair".into(), 2)]);
+}
+
+/// Empty text and zero top
+#[test]
+fn case_3() {
+    let r = analyze("", 5);
+    assert_eq!(r, TextReport { lines: 0, words: 0, chars: 0, top_words: vec![] });
+    let r2 = analyze("a b c", 0);
+    assert_eq!(r2.words, 3);
+    assert!(r2.top_words.is_empty());
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "name": "txt para md",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "leia-me.txt": "a\n",
+      "notas de aula.txt": "b\n",
+      "relatorio.2026.txt": "c\n",
+      "txt-velho.txt": "d\n",
+      "foto.jpg": "e\n"
+    },
+    "stdout": "leia-me.txt -> leia-me.md\nnotas de aula.txt -> notas de aula.md\nrelatorio.2026.txt -> relatorio.2026.md\ntxt-velho.txt -> txt-velho.md\n",
+    "filesAfter": {
+      "leia-me.md": "a\n",
+      "notas de aula.md": "b\n",
+      "relatorio.2026.md": "c\n",
+      "txt-velho.md": "d\n",
+      "foto.jpg": "e\n"
+    },
+    "absent": [
+      "leia-me.txt",
+      "notas de aula.txt",
+      "relatorio.2026.txt",
+      "txt-velho.txt"
+    ]
+  },
+  {
+    "name": "jpg para png",
+    "args": [
+      "jpg",
+      "png"
+    ],
+    "files": {
+      "foto.jpg": "e\n",
+      "leia-me.txt": "a\n"
+    },
+    "stdout": "foto.jpg -> foto.png\n",
+    "filesAfter": {
+      "foto.png": "e\n",
+      "leia-me.txt": "a\n"
+    },
+    "absent": [
+      "foto.jpg"
+    ]
+  },
+  {
+    "name": "Nenhum arquivo com a extensão",
+    "args": [
+      "csv",
+      "txt"
+    ],
+    "files": {
+      "foto.jpg": "e\n"
+    },
+    "stdout": "",
+    "stderr": "nenhum arquivo .csv",
+    "status": 1,
+    "filesAfter": {
+      "foto.jpg": "e\n"
+    }
+  },
+  {
+    "name": "Com uma extensão só, mostra o uso",
+    "args": [
+      "txt"
+    ],
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  },
+  {
+    "name": "Sem argumentos, mostra o uso",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

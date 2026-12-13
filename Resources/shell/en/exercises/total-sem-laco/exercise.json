@@ -1,0 +1,21 @@
+{
+  "title": "The total without a loop",
+  "file": "total-without-loop.sh",
+  "concept": "summing with awk instead of a loop with bc",
+  "kind": "refactor",
+  "summary": "This script adds up quantity times price for every sale in a CSV shaped like `sales.csv` and prints the total with two decimal places:\n\n```text\n$ bash total-without-loop.sh sales.csv\ntotal: 4486.20\n```\n\nIt works, but it reads line by line in a `while` and calls `bc` once for every sale. Rewrite it without `while`, with the same output.",
+  "hints": [
+    "`awk` already goes through every line and does arithmetic with decimals.",
+    "`NR > 1` skips the header, `total += $4 * $5` accumulates, and `END` prints.",
+    "`printf \"total: %.2f\\n\", total` gives two decimal places, even when the total is 0."
+  ],
+  "data": [
+    "sales.csv"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "`awk` reads the lines and adds them up on its own, without a `bc` per sale."
+    }
+  ]
+}

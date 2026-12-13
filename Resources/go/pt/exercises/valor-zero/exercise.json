@@ -1,0 +1,20 @@
+{
+  "title": "Variáveis sem valor",
+  "concept": "o valor zero de cada tipo",
+  "kind": "predict",
+  "summary": "Quatro variáveis declaradas sem valor inicial, e um `Println` com todas elas. Diga o que acontece **antes** de rodar.",
+  "hints": [
+    "Em Go, existe variável sem valor inicial?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "erro", "label": "Não compila: as variáveis são usadas antes de receber valor" },
+      { "id": "zeros", "label": "Compila e imprime `0 0 false []`" },
+      { "id": "nil", "label": "Compila e imprime `0 0 false nil`" },
+      { "id": "vazio", "label": "Compila e imprime `0 0 false` seguido de um espaço" }
+    ],
+    "answer": "vazio",
+    "expect": { "output": "0 0 false \n" },
+    "explanation": "Toda variável declarada sem valor recebe o valor zero do seu tipo: `0` para `int` e `float64`, `false` para `bool` e o texto vazio para `string`. O `Println` põe um espaço entre os valores, e por isso a linha termina com `false ` e nada depois. Texto vazio não é `nil`: uma `string` nunca é `nil` em Go."
+  }
+}

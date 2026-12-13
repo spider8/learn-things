@@ -1,0 +1,12 @@
+{
+  "title": "A queue of anything",
+  "concept": "a generic type with methods",
+  "kind": "write",
+  "summary": "Implement `Queue[T]`: `Enqueue` puts an item at the end, `Dequeue` removes and returns the first one (with `true`), and `Len` says how many items there are. `Dequeue` on an empty queue returns the zero value of `T` and `false`.\n\nThe zero value of `Queue` needs to work already: `var q Queue[string]` is ready to use.",
+  "hints": [
+    "Keep the items in a slice `items []T` inside the struct. A `nil` slice accepts `append`, so the zero value already works.",
+    "In `Dequeue`: if the queue is empty, `var zero T` and `return zero, false`. Otherwise, keep `q.items[0]`, do `q.items = q.items[1:]` and return the first one.",
+    "The methods that change the queue use a pointer receiver, `(q *Queue[T])`."
+  ],
+  "file": "queue"
+}

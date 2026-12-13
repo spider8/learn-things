@@ -1,0 +1,29 @@
+[
+  {
+    "name": "sales.csv",
+    "args": [
+      "sales.csv"
+    ],
+    "stdout": "date,region,product,quantity,price\n11/02/2026,South,notebook,12,18.90\n11/02/2026,Southeast,pen,40,2.50\n11/03/2026,Northeast,backpack,3,129.00\n11/03/2026,Southeast,notebook,25,18.90\n11/04/2026,North,pencil,60,1.20\n11/05/2026,South,pencil-case,7,24.00\n11/05/2026,Midwest,pen,35,2.50\n11/06/2026,Southeast,backpack,5,129.00\n11/07/2026,Northeast,notebook,18,18.90\n11/08/2026,South,pen,22,2.50\n11/09/2026,Southeast,pencil,80,1.20\n11/10/2026,North,notebook,9,18.90\n11/11/2026,Midwest,pencil-case,4,24.00\n11/12/2026,Northeast,pen,50,2.50\n11/13/2026,Southeast,pencil-case,11,24.00\n11/14/2026,South,backpack,2,129.00\n11/15/2026,North,pen,15,2.50\n11/16/2026,Southeast,notebook,30,18.90\n11/17/2026,Northeast,pencil,45,1.20\n11/18/2026,Midwest,notebook,14,18.90\n"
+  },
+  {
+    "name": "Two dates on one line",
+    "args": [
+      "vacation.txt"
+    ],
+    "files": {
+      "vacation.txt": "vacation: from 2026-12-20 to 2027-01-06\nback at work on 2027-01-07\n"
+    },
+    "stdout": "vacation: from 12/20/2026 to 01/06/2027\nback at work on 01/07/2027\n"
+  },
+  {
+    "name": "Hyphens that aren't dates",
+    "args": [
+      "calendar.txt"
+    ],
+    "files": {
+      "calendar.txt": "meeting about pencil-case stock 2026-03-15 at 2pm\nroom 3-B, extension 12-34\n"
+    },
+    "stdout": "meeting about pencil-case stock 03/15/2026 at 2pm\nroom 3-B, extension 12-34\n"
+  }
+]

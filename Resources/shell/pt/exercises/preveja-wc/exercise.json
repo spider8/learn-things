@@ -1,0 +1,35 @@
+{
+  "title": "Quantas linhas?",
+  "concept": "wc -l conta quebras de linha",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. Repare no fim do texto do `printf`.",
+  "hints": [
+    "O `$(( ))` tira os espaços que o `wc` do macOS põe na frente do número.",
+    "O que o `wc -l` conta, exatamente: linhas ou caracteres `\\n`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tres",
+        "label": "`linhas: 3`"
+      },
+      {
+        "id": "duas",
+        "label": "`linhas: 2`"
+      },
+      {
+        "id": "espacos",
+        "label": "`linhas:        3`, com os espaços do `wc`"
+      },
+      {
+        "id": "zero",
+        "label": "`linhas: 0`"
+      }
+    ],
+    "answer": "duas",
+    "expect": {
+      "stdout": "linhas: 2\n"
+    },
+    "explanation": "O `wc -l` conta caracteres de quebra de linha, e o `printf` só pôs dois: depois de `um` e depois de `dois`. A última linha, `três`, não termina com `\\n` e fica fora da conta. Arquivos de texto bem formados terminam com uma quebra de linha; quando você gera um com `printf`, ponha o `\\n` no fim. Os espaços do `wc` não aparecem porque o `$((n))` faz uma conta e devolve só o número."
+  }
+}

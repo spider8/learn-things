@@ -1,0 +1,19 @@
+{
+  "title": "Sem o cat",
+  "concept": "o arquivo vai direto para o comando, sem cat",
+  "kind": "refactor",
+  "summary": "Este script lista, em ordem alfabética, os usuários de `usuarios.txt` cujo shell é o do argumento, e no fim diz quantos são:\n\n```text\n$ bash sem-cat.sh zsh\nana\ncarla\neva\ntotal: 3\n```\n\nEle funciona, mas começa cada pipeline com um `cat` que só passa o arquivo adiante. Reescreva sem `cat`, com a mesma saída.",
+  "hints": [
+    "O `grep` aceita o nome do arquivo como argumento: `grep padrão usuarios.txt`.",
+    "Mantenha o padrão como está, com a `/` antes do nome e o `$` no fim: sem eles, `sh` também acharia `/bin/zsh` e `/bin/bash`."
+  ],
+  "data": [
+    "usuarios.txt"
+  ],
+  "forbidden": [
+    {
+      "word": "cat",
+      "reason": "O `grep` lê o arquivo sozinho: `grep padrão usuarios.txt`."
+    }
+  ]
+}

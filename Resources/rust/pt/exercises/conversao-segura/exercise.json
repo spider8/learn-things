@@ -1,0 +1,16 @@
+{
+  "title": "Ampliar sem cast",
+  "concept": "From e conversão sem perda",
+  "kind": "refactor",
+  "summary": "Troque o cast por `From` para somar duas distâncias `u16` em um `u32`.",
+  "hints": [
+    "Converta cada parcela com uma implementação de `From`.",
+    "`u32::from` aceita um valor `u16`. Faça a conversão antes da soma."
+  ],
+  "forbidden": [
+    {
+      "word": "as",
+      "reason": "Converta cada parcela com uma implementação de `From`."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Convert the error",
+  "concept": "E0277: ? converts the error with From",
+  "kind": "fix",
+  "file": "convert_error",
+  "summary": "In `parse_age`, the `?` gets a `ParseIntError` and the function returns `AgeError`. Without knowing how to turn one into the other, it does not compile.\n\nWithout changing `parse_age`, implement `From<ParseIntError> for AgeError`, wrapping the error in the `NotANumber` variant.",
+  "hints": [
+    "E0277 says `?` cannot convert the `ParseIntError` into `AgeError`: an implementation of `From` is missing.",
+    "`impl From<ParseIntError> for AgeError { fn from(error: ParseIntError) -> Self { … } }`",
+    "The body is just `AgeError::NotANumber(error)`."
+  ]
+}

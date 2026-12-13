@@ -1,0 +1,15 @@
+{
+  "title": "The most requested pages",
+  "file": "top-pages.sh",
+  "concept": "sort | uniq -c | sort with a tie-break",
+  "kind": "write",
+  "summary": "Write a script that takes a number N and prints the N most requested pages in `access.log` (the path is field 7), each with its count in front, in `uniq -c` format. Ties go in alphabetical order:\n\n```text\n$ bash top-pages.sh 3\n   6 /api/cart\n   6 /api/products\n   4 /api/products/17\n```",
+  "hints": [
+    "The recipe is `sort | uniq -c | sort | head`: group, count, sort by the count and keep the top.",
+    "`sort -rn` breaks ties on the whole line, backwards. Use two keys: `-k1,1nr` for the count and `-k2,2` for the path.",
+    "`head -n \"$n\"` keeps the first N."
+  ],
+  "data": [
+    "access.log"
+  ]
+}

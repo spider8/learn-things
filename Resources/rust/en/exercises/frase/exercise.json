@@ -1,0 +1,12 @@
+{
+  "title": "Words of a sentence",
+  "concept": "a struct with a lifetime",
+  "kind": "write",
+  "file": "sentence",
+  "summary": "`Sentence` holds a reference to a text, without copying it. Implement three methods that return pieces of that text:\n\n- `first_word` and `last_word`;\n- `longest_word`, counting letters; on a tie, the one that comes first.\n\nWords are separated by spaces, and a sentence with no words returns `\"\"`. Notice the return type `&'a str`: the words are valid as long as the **text** is, even after the `Sentence` is gone.",
+  "hints": [
+    "`self.text.split_whitespace()` goes through the words. `.next()` gives the first and `.last()` the last, both as an `Option`.",
+    "`.unwrap_or(\"\")` takes care of the sentence with no words.",
+    "For the longest, keep the best so far in a variable and replace it only when the new one has **more** letters (`chars().count()`), not the same number."
+  ]
+}

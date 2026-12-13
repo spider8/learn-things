@@ -1,0 +1,10 @@
+{
+  "title": "Projeto · Analisador de texto",
+  "concept": "Unicode, HashMap e ordenação determinística",
+  "kind": "write",
+  "summary": "Implemente `analisar(texto: &str, top: usize) -> RelatorioTexto`. Conte o número de linhas (`lines().count()`), caracteres Unicode (`chars().count()`), total de palavras limpas (removendo pontuação das pontas com `!c.is_alphanumeric()` e normalizando com `to_lowercase()` Unicode) e as `top` palavras mais frequentes ordenadas por frequência decrescente e, em empate, ordem alfabética crescente.",
+  "hints": [
+    "Use `trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()` em cada token de `split_whitespace()` e ignore resultados vazios.",
+    "Ordene o vetor de pares com `sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)))` e faça `truncate(top)`."
+  ]
+}

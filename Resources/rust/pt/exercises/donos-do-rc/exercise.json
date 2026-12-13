@@ -1,0 +1,34 @@
+{
+  "title": "Quantos donos",
+  "concept": "Rc conta os donos",
+  "kind": "predict",
+  "summary": "Três variáveis apontam para o mesmo texto, e duas deixam de existir no caminho. Quais contagens o programa imprime?",
+  "hints": [
+    "`Rc::clone` copia o texto ou só soma um dono?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "321",
+        "label": "`3`, `2` e `1`"
+      },
+      {
+        "id": "333",
+        "label": "`3`, `3` e `3`: a contagem só diminui no fim do programa"
+      },
+      {
+        "id": "111",
+        "label": "`1`, `1` e `1`: cada `Rc::clone` copia o texto e começa uma contagem nova"
+      },
+      {
+        "id": "erro",
+        "label": "Não compila: `a` foi movido para `b`"
+      }
+    ],
+    "answer": "321",
+    "expect": {
+      "output": "3\n2\n1\n"
+    },
+    "explanation": "`Rc::clone(&a)` não copia o `String`: cria mais um dono do mesmo valor e soma um na contagem, e `a` continua valendo. Dentro do bloco há três donos (`a`, `b` e `c`). No fim do bloco, `c` é descartado e a contagem cai para 2. `drop(b)` descarta `b` ali mesmo, e sobra 1, o próprio `a`. O texto só é liberado quando a contagem chega a zero, no fim do `main`."
+  }
+}

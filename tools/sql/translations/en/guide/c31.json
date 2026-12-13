@@ -1,0 +1,2557 @@
+{
+ "c31:title": {
+  "src": "62efb85f7f00",
+  "en": "Dialects: PostgreSQL, MySQL, SQLite, SQL Server"
+ },
+ "c31:lede": {
+  "src": "377a01e1705b",
+  "en": "The same SQL that runs on all four databases can give four different results, or run on three and corrupt data on the fourth. This chapter walks through the differences that bite in production: types and coercion, generated keys, pagination, UPSERT, grouping, collations, dates, DDL, storage and concurrency. For each one, the PostgreSQL version runs here; the others sit alongside for comparison."
+ },
+ "c31-1:title": {
+  "src": "057e3d9e4e6d",
+  "en": "One standard, many dialects"
+ },
+ "c31-1/0:html": {
+  "src": "32a4bdf884af",
+  "en": "<p>There is an SQL standard (ISO/IEC 9075, revised in 1992, 1999, 2003, 2006, 2008, 2011, 2016 and 2023), and no database implements all of it. Each one implements a subset, with its own extensions, and with behaviors inherited from decisions made decades ago that can no longer change without breaking clients. In practice, “SQL” is a family of languages with a common core (<code>SELECT … FROM … WHERE … GROUP BY</code>, joins, subqueries) and divergences that show up precisely where bugs are expensive: type conversion, text comparison, dates, concurrency.</p>"
+ },
+ "c31-1/1:html": {
+  "src": "beeedf124074",
+  "en": "<p>This chapter covers the versions current in 2026: <strong>PostgreSQL 18</strong>, <strong>MySQL 8.4 LTS</strong> (with notes on MariaDB where it differs), <strong>SQLite 3.5x</strong> and <strong>SQL Server 2022</strong> (with notes on 2025). When a feature depends on the version, the version appears in the text, because plenty of production systems still run MySQL 5.7 or SQL Server 2016.</p>"
+ },
+ "c31-1/2:html": {
+  "src": "a02d26a2d9f3",
+  "en": "<p>A useful way to think about the differences is by <em>philosophy</em>:</p>"
+ },
+ "c31-1/3:html": {
+  "src": "adf8b5bf8270",
+  "en": "<ul>\n  <li><strong>PostgreSQL</strong>: strict. Invalid data is an error, not a warning. Implicit conversions between type categories (text, number, boolean) barely exist. It follows the standard where there is one, and extends it a lot (types, operators, indexes).</li>\n  <li><strong>MySQL</strong>: historically permissive, “do what I meant”. Strict mode has been the default since 5.7, but the old behavior is still one configuration line away, and a lot of implicit coercion survives even in strict mode (in comparisons, for example).</li>\n  <li><strong>SQLite</strong>: dynamic typing. The type belongs to the <em>value</em>, not the column. It is a library, not a server: one file, one writer at a time, zero administration.</li>\n  <li><strong>SQL Server</strong>: strict about types, with its own syntax (T-SQL) in many places and a lock-based concurrency model by default.</li>\n</ul>"
+ },
+ "c31-1/4:html": {
+  "src": "93336394de4d",
+  "en": "<p>The rest of the chapter is about consequences. Start with one that surprises people coming from MySQL: comparing text with a number.</p>"
+ },
+ "c31-1/5:title": {
+  "src": "b3205c9c2959",
+  "en": "Text versus number: PostgreSQL refuses to guess"
+ },
+ "c31-1/6:html": {
+  "src": "a5bc4230ff59",
+  "en": "<p>The literal <code>'abc'</code> has no defined type (it is of type <code>unknown</code>); PostgreSQL resolves the <code>=</code> operator using the other side (<code>integer</code>), tries to convert <code>'abc'</code> to an integer and fails with <code>22P02</code> (<em>invalid_text_representation</em>). In MySQL, the same expression returns <strong>1</strong> (true): the string is converted to a number by reading its numeric prefix, and <code>'abc'</code> becomes 0.</p>"
+ },
+ "c31-1/7:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-1/7:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-1/7:text": {
+  "src": "09dc2e550195",
+  "en": "SELECT 'abc' = 0;          -- 1  (with warning 1292: Truncated incorrect DOUBLE value)\nSELECT '12abc' = 12;       -- 1\nSELECT '1e1' = 10;         -- 1\n-- Classic consequence: WHERE token = 0 matches every non-numeric token\nSELECT * FROM sessoes WHERE token = 0;   -- returns everything whose token doesn't start with a digit"
+ },
+ "c31-1/8:html": {
+  "src": "6a54e54cc6c0",
+  "en": "<p>With a column of type <code>integer</code>, PostgreSQL does the same thing: it tries to convert the literal to the column's type, and accepts it only if the conversion is valid. With a <code>text</code> column compared to a number, there is no operator: the error is <code>42883</code> and you have to write the <em>cast</em>.</p>"
+ },
+ "c31-1/9:title": {
+  "src": "75d9f4ae646c",
+  "en": "A text column versus a number"
+ },
+ "c31-1/10:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c31-1/10:title": {
+  "src": "1351f3e4698d",
+  "en": "Why PostgreSQL removed implicit casts"
+ },
+ "c31-1/10/0:html": {
+  "src": "5e3ab68e7f04",
+  "en": "<p>Up to version 8.2, PostgreSQL implicitly converted almost anything to text. Version 8.3 (2008) removed those implicit casts, broke a lot of applications and eliminated a whole class of bugs: comparisons that looked numeric and were textual (<code>'10' &lt; '9'</code> is true as text), indexes ignored because the column was converted, results that changed with the number's format. You can see what is still implicit in <code>pg_cast</code> with <code>castcontext = 'i'</code>.</p>"
+ },
+ "c31-1/11:title": {
+  "src": "5903b4f8925c",
+  "en": "Which conversions PostgreSQL does on its own"
+ },
+ "c31-1/12:html": {
+  "src": "45ddb6ed43c9",
+  "en": "<p>Notice that the implicit conversions stay within the same category (integer to a larger integer, integer to numeric and floating point, date to timestamp), go between text types, or lead to <code>oid</code> and the <code>reg*</code> types, which are object identifiers. There is no <code>integer → text</code>, no <code>text → integer</code>, and nothing involving <code>boolean</code>.</p>"
+ },
+ "c31-1/13:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-1/13:question": {
+  "src": "31e5c91bb5ea",
+  "en": "A MySQL application has <code>SELECT * FROM api_keys WHERE chave = 0</code> in an endpoint, because of a parameter that arrives as a number. The <code>chave</code> column is a <code>VARCHAR</code> with values like <code>'k_8f2a…'</code>. What happens?"
+ },
+ "c31-1/13:why": {
+  "src": "591e6a573d3e",
+  "en": "<p>When comparing a string with a number, MySQL converts the string to <code>DOUBLE</code> by reading its numeric prefix. <code>'k_8f2a'</code> becomes 0. Strict mode (<code>STRICT_TRANS_TABLES</code>) affects writes (INSERT/UPDATE), not comparisons. Besides the security hole, converting the column prevents the index from being used. In PostgreSQL the query doesn't even compile without an explicit cast.</p>"
+ },
+ "c31-1/13:options/0": {
+  "src": "add7fbb0bf1c",
+  "en": "A type error: strict MySQL doesn't compare VARCHAR with a number."
+ },
+ "c31-1/13:options/1": {
+  "src": "2ee2ee2af889",
+  "en": "No rows: no key equals the text <code>'0'</code>."
+ },
+ "c31-1/13:options/2": {
+  "src": "53b21c14453f",
+  "en": "It returns every key that doesn't start with a digit: each one is converted to a number, becomes 0, and matches."
+ },
+ "c31-1/13:options/3": {
+  "src": "49f77597db2e",
+  "en": "It only works if there is an index on <code>chave</code>."
+ },
+ "c31-2:title": {
+  "src": "c7b7daa2ecb3",
+  "en": "Types and coercion: strict, permissive and dynamic"
+ },
+ "c31-2/0:html": {
+  "src": "8a887b34b03b",
+  "en": "<p>Writing invalid data is where the philosophies diverge most. See what PostgreSQL does with three classic violations: text that is too long, text that isn't a number, and a number out of range.</p>"
+ },
+ "c31-2/1:title": {
+  "src": "d708582a68ca",
+  "en": "Text too long: 22001"
+ },
+ "c31-2/2:title": {
+  "src": "393f813b3836",
+  "en": "A number that isn't a number: 22P02"
+ },
+ "c31-2/2:sql": {
+  "src": "7d57a5d0311b",
+  "en": "INSERT INTO contatos (id, nome, idade) VALUES (11, 'Davi', '3O');  -- the letter O, not zero"
+ },
+ "c31-2/3:title": {
+  "src": "b7f8d3d976d3",
+  "en": "Out of smallint range: 22003"
+ },
+ "c31-2/4:html": {
+  "src": "b608ca7311c1",
+  "en": "<p>All three fail, and the whole transaction fails with them: nothing is half-written. There is one documented exception that confuses people: an <em>explicit cast</em> to <code>varchar(n)</code> truncates silently, because the SQL standard says so. Only <em>assignment</em> (INSERT/UPDATE) is strict.</p>"
+ },
+ "c31-2/5:title": {
+  "src": "79327e6a1f2f",
+  "en": "An explicit cast truncates; assignment fails"
+ },
+ "c31-2/6:html": {
+  "src": "7881c331fcd8",
+  "en": "<p>One detail of the standard shows up here too: on assignment, if the excess is only whitespace, PostgreSQL truncates without an error (<code>INSERT … VALUES ('Ana       ')</code> into a <code>varchar(3)</code> works). Beyond that, the rule is simple: data that doesn't fit is an error.</p>"
+ },
+ "c31-2/7:text": {
+  "src": "0d71828b6c57",
+  "en": "MySQL: sql_mode decides"
+ },
+ "c31-2/8:html": {
+  "src": "8594a53dcbd4",
+  "en": "<p>In MySQL, the behavior depends on the <code>sql_mode</code> variable. The 8.x default is <code>ONLY_FULL_GROUP_BY, STRICT_TRANS_TABLES, NO_ZERO_IN_DATE, NO_ZERO_DATE, ERROR_FOR_DIVISION_BY_ZERO, NO_ENGINE_SUBSTITUTION</code>. With <code>STRICT_TRANS_TABLES</code>, the same three INSERTs fail (errors 1406, 1265 and 1264). Without it, they become <em>warnings</em> and the data is mangled:</p>"
+ },
+ "c31-2/9:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-2/9:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-2/9:text": {
+  "src": "f849283f4d09",
+  "en": "SET SESSION sql_mode = '';           -- the \"legacy mode\" many old installations still use\nCREATE TABLE contatos (id INT PRIMARY KEY, nome VARCHAR(10), idade SMALLINT, nascimento DATE);\n\nINSERT INTO contatos VALUES (10, 'Maximiliano Augusto', '3O', '2025-02-30');\n-- Query OK, 1 row affected, 3 warnings\nSHOW WARNINGS;\n-- 1265 Data truncated for column 'nome' at row 1\n-- 1265 Data truncated for column 'idade' at row 1       (stored 3: numeric prefix)\n-- 1265 Data truncated for column 'nascimento'             (stored 0000-00-00)\n\nINSERT INTO contatos (id, idade) VALUES (11, 40000);  -- stores 32767 (saturates at the maximum)\nINSERT INTO contatos (id, nascimento) VALUES (12, '0000-00-00');  -- the \"zero date\" is accepted\n\nSELECT * FROM contatos;\n-- 10 | Maximilian | 3     | 0000-00-00\n-- 11 | NULL       | 32767 | NULL\n-- 12 | NULL       | NULL  | 0000-00-00"
+ },
+ "c31-2/10:html": {
+  "src": "c00ce598b098",
+  "en": "<p>Three pitfalls hide in here:</p>"
+ },
+ "c31-2/11:html": {
+  "src": "11bf2123628e",
+  "en": "<ul>\n  <li><strong>The mode is per session.</strong> An import job, an old ORM or a legacy server's <code>my.cnf</code> can run with <code>sql_mode = ''</code> while the main application runs strict. The same INSERT behaves differently depending on who runs it.</li>\n  <li><strong><code>STRICT_TRANS_TABLES</code> is only fully strict on transactional tables.</strong> On MyISAM, a multi-row INSERT can write the first rows and convert the following ones with a warning. <code>STRICT_ALL_TABLES</code> closes that hole.</li>\n  <li><strong>Zero dates.</strong> <code>'0000-00-00'</code> and <code>'2025-00-10'</code> exist in old MySQL databases. Drivers react in different ways (Connector/J has <code>zeroDateTimeBehavior</code>), and migrating this data to PostgreSQL means deciding what it means: almost always <code>NULL</code>.</li>\n</ul>"
+ },
+ "c31-2/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-2/12:title": {
+  "src": "634e9c5b46eb",
+  "en": "INSERT IGNORE turns off strict mode for that statement"
+ },
+ "c31-2/12/0:html": {
+  "src": "5a3c7a0089e6",
+  "en": "<p>In MySQL, <code>INSERT IGNORE</code> doesn't just ignore duplicates: it demotes several errors to warnings, including truncation and invalid conversion, even with <code>STRICT_TRANS_TABLES</code>. The safe equivalent in PostgreSQL is <code>INSERT … ON CONFLICT DO NOTHING</code>, which ignores only uniqueness conflicts and stays strict about everything else.</p>"
+ },
+ "c31-2/13:text": {
+  "src": "8bfc1002f4d3",
+  "en": "SQLite: the type belongs to the value"
+ },
+ "c31-2/14:html": {
+  "src": "cf4353fd338d",
+  "en": "<p>In SQLite, a column declared <code>INT</code> or <code>VARCHAR(10)</code> restricts nothing. The declaration gives the column an <em>affinity</em> (INTEGER, REAL, NUMERIC, TEXT or BLOB), which is only a preference: SQLite tries to convert the value to the affinity and, if it can't do so without loss, stores the value as it came. The length in <code>VARCHAR(10)</code> is ignored.</p>"
+ },
+ "c31-2/15:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-2/15:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-2/15:text": {
+  "src": "d70dec096424",
+  "en": "CREATE TABLE contatos (id INTEGER PRIMARY KEY, nome VARCHAR(10), idade INT);\nINSERT INTO contatos VALUES (1, 'Maximiliano Augusto Ferreira', '3O');\nINSERT INTO contatos VALUES (2, 42, '42');\nSELECT id, nome, typeof(nome), idade, typeof(idade) FROM contatos;\n-- 1 | Maximiliano Augusto Ferreira | text    | 3O | text      (nothing truncated, nothing refused)\n-- 2 | 42                           | text    | 42 | integer   ('42' became an integer through affinity)\n\n-- STRICT tables (3.37, 2021): real types, only INT/INTEGER/REAL/TEXT/BLOB/ANY\nCREATE TABLE contatos2 (id INTEGER PRIMARY KEY, nome TEXT, idade INT) STRICT;\nINSERT INTO contatos2 VALUES (1, 'Ana', '3O');\n-- Runtime error: cannot store TEXT value in INT column contatos2.idade (19)"
+ },
+ "c31-2/16:html": {
+  "src": "c685300147f7",
+  "en": "<p>Affinity has consequences beyond writes too. Since the same column can hold a mix of integers and text, sorting follows a fixed rule across classes (<code>NULL</code> &lt; numbers &lt; text &lt; blobs), and <code>WHERE idade = 42</code> doesn't find the row that stored <code>'42a'</code> as text. In new tables, use <code>STRICT</code>; in legacy databases, <code>typeof()</code> is your audit tool.</p>"
+ },
+ "c31-2/17:text": {
+  "src": "b140c517f423",
+  "en": "SQL Server: strict, with type precedence"
+ },
+ "c31-2/18:html": {
+  "src": "c4e1e62439af",
+  "en": "<p>SQL Server refuses truncation (error 2628, “String or binary data would be truncated in table…, column…”, with the column name since 2019) and invalid conversions (245, “Conversion failed”). But it does implicit conversion in comparisons and expressions following a <em>precedence</em> table: the type with lower precedence is converted to the one with higher precedence.</p>"
+ },
+ "c31-2/19:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-2/19:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-2/19:text": {
+  "src": "f883cf5ad46e",
+  "en": "SELECT '1' + 1;        -- 2      (int has precedence over varchar: '1' becomes 1)\nSELECT 'a' + 'b';      -- 'ab'   (+ also concatenates)\nSELECT 'abc' + 1;      -- error 245: Conversion failed when converting the varchar value 'abc' to data type int\n\n-- The performance trap: a VARCHAR column compared with an NVARCHAR parameter.\n-- nvarchar has precedence, the COLUMN is converted, and the index becomes a scan.\nSELECT * FROM clientes WHERE cpf = N'12345678900';"
+ },
+ "c31-2/20:html": {
+  "src": "076786a5c563",
+  "en": "<p>That last case is the T-SQL equivalent of a bug that shows up in every database: the implicit conversion lands on the column side and defeats the index. JDBC and .NET drivers send strings as Unicode by default (<code>sendStringParametersAsUnicode</code>), which turns this into a recurring production problem.</p>"
+ },
+ "c31-2/21:text": {
+  "src": "301ebe437ef6",
+  "en": "Tolerant import in PostgreSQL, done right"
+ },
+ "c31-2/22:html": {
+  "src": "0f7eff3217ef",
+  "en": "<p>Being strict doesn't stop you from being tolerant when you want to. Since PostgreSQL 16, <code>pg_input_is_valid(texto, tipo)</code> tells you whether a text is valid input for a type, without raising an error, and <code>pg_input_error_info</code> tells you why. You decide what to do with each bad row, instead of the database deciding silently.</p>"
+ },
+ "c31-2/23:title": {
+  "src": "9090814cbd69",
+  "en": "Auditing an import"
+ },
+ "c31-2/24:html": {
+  "src": "e9aba2d2328a",
+  "en": "<p>Look at a few cases: <code>' 7 '</code> is valid (leading and trailing spaces are accepted), so is <code>'0x1F'</code> (PostgreSQL 16 started accepting hexadecimal, octal and binary literals as integer input), and <code>'99999999999'</code> is invalid because it overflows <code>integer</code>. <code>'31/12/2025'</code> fails because this session's <code>DateStyle</code> is <code>ISO, MDY</code>: 31 would be the month. For <code>NULL</code>, the function returns <code>NULL</code>, not <code>false</code>.</p>"
+ },
+ "c31-2/25:title": {
+  "src": "608ac98bf79b",
+  "en": "Converting only what is valid"
+ },
+ "c31-2/26:html": {
+  "src": "8555c26df393",
+  "en": "<p>Be careful with formatting functions as “validation”: <code>to_date(data_txt, 'DD/MM/YYYY')</code> raises an error on impossible dates, and it was made to convert, not to test. The <code>CASE</code> with <code>pg_input_is_valid</code> is the form that never aborts.</p>"
+ },
+ "c31-2/27:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c31-2/27:title": {
+  "src": "7b71a6d53c3a",
+  "en": "Trigger the refused truncation"
+ },
+ "c31-2/27:task": {
+  "src": "7b196f45189d",
+  "en": "<p>Make PostgreSQL refuse an <code>UPDATE</code> on the <code>contatos</code> table because the new <code>nome</code> doesn't fit in <code>varchar(10)</code>. The expected error is <code>22001</code>.</p>"
+ },
+ "c31-2/27:hints/0": {
+  "src": "945d3dbb459b",
+  "en": "Any text longer than 10 characters, assigned to the column (not with an explicit cast)."
+ },
+ "c31-2/27/x0:html": {
+  "src": "33819e354bcc",
+  "en": "<p><code>22001</code> is <code>string_data_right_truncation</code>, the same SQLSTATE strict MySQL uses for error 1406. If you write <code>SET nome = 'Ana Beatriz Souza'::varchar(10)</code>, there is no error: the explicit cast truncates before the assignment, and the truncated data is stored. Be wary of explicit casts to length-limited types in application code.</p>"
+ },
+ "c31-2/28:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c31-2/28:title": {
+  "src": "eb89acfbe9bb",
+  "en": "MySQL's zero date"
+ },
+ "c31-2/28:task": {
+  "src": "54ca8076e3e4",
+  "en": "<p>An old MySQL dump has <code>'0000-00-00'</code> dates. Write a statement that tries to store that value in the <code>nascimento</code> column of <code>contatos</code> and watch PostgreSQL refuse it with <code>22008</code>.</p>"
+ },
+ "c31-2/28/x0:html": {
+  "src": "7f7b5076b6db",
+  "en": "<p><code>22008</code> is <code>datetime_field_overflow</code>: there is no month 0 or day 0. In a migration, the decision is yours: <code>NULLIF(col, '0000-00-00')</code> on the exported text, or a <code>CASE</code> in the ETL. <code>pgloader</code> has a ready-made rule (<code>zero-dates-to-null</code>) for exactly this.</p>"
+ },
+ "c31-2/29:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c31-2/29:title": {
+  "src": "9fb234dc4473",
+  "en": "Report of invalid rows"
+ },
+ "c31-2/29:task": {
+  "src": "5aaec835a1c6",
+  "en": "<p>In the <code>importacao</code> table, list the rows where <code>qtd_txt</code> <strong>or</strong> <code>preco_txt</code> is not valid input for <code>integer</code> and <code>numeric</code>, respectively. <code>NULL</code> values don't count as invalid. Columns: <code>linha</code>, <code>qtd_txt</code>, <code>preco_txt</code>.</p>"
+ },
+ "c31-2/29:hints/0": {
+  "src": "a94bcf86b6fe",
+  "en": "<code>pg_input_is_valid</code> returns <code>NULL</code> for <code>NULL</code> input. What does <code>NOT NULL</code> become in a <code>WHERE</code>?"
+ },
+ "c31-2/29:hints/1": {
+  "src": "852f38399913",
+  "en": "<code>WHERE NOT pg_input_is_valid(qtd_txt, 'integer') OR NOT pg_input_is_valid(preco_txt, 'numeric')</code> already drops row 7, because <code>NOT NULL</code> is <code>NULL</code>."
+ },
+ "c31-2/29/x0:html": {
+  "src": "ab0bd87c0fa2",
+  "en": "<p>Three-valued logic works in your favor here: for row 7, both conditions are <code>NULL</code>, the <code>OR</code> gives <code>NULL</code> and the <code>WHERE</code> drops it. Notice that <code>'1e3'</code> is a valid <code>numeric</code> (scientific notation) and <code>''</code> is not. In a real pipeline, write these rows to a rejects table with <code>pg_input_error_info</code> next to them, instead of aborting the whole load.</p>"
+ },
+ "c31-2/30:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c31-2/30:title": {
+  "src": "5d4966f7ed80",
+  "en": "Convert like non-strict MySQL, but in the open"
+ },
+ "c31-2/30:task": {
+  "src": "634af9e400f0",
+  "en": "<p>Reproduce, explicitly, the rule non-strict MySQL applies to <code>qtd_txt</code>: if the text is a valid integer, use the value; if it is invalid, use <code>0</code>; if it is <code>NULL</code>, keep <code>NULL</code>. Ignore range saturation (treat overflow as invalid). Columns: <code>linha</code>, <code>qtd</code>.</p>"
+ },
+ "c31-2/30:hints/0": {
+  "src": "2a06279f762c",
+  "en": "A <code>CASE</code> with three branches: <code>qtd_txt IS NULL</code>, <code>pg_input_is_valid(...)</code>, and the rest."
+ },
+ "c31-2/30/x0:html": {
+  "src": "3db30080a0f8",
+  "en": "<p>MySQL would also read the numeric prefix (<code>'12a'</code> would become 12, not 0) and saturate <code>'99999999999'</code> at the type's maximum. Reproducing that exact behavior is possible with <code>substring(qtd_txt from '^\\s*-?\\d+')</code>, but the right question in a migration is a different one: should these values have been accepted at all? The answer is almost always no, and the rejects table is where they belong.</p>"
+ },
+ "c31-2/31:text": {
+  "src": "e0b5947ed4c3",
+  "en": "Booleans"
+ },
+ "c31-2/32:html": {
+  "src": "4ccc75eb2990",
+  "en": "<p>PostgreSQL has a real <code>boolean</code>, with three states (<code>true</code>, <code>false</code>, <code>NULL</code>), and accepts <code>'t'</code>, <code>'yes'</code>, <code>'on'</code>, <code>'1'</code> and their opposites as input. But it doesn't mix booleans with integers:</p>"
+ },
+ "c31-2/33:title": {
+  "src": "b94b1163bf56",
+  "en": "A boolean is not an integer"
+ },
+ "c31-2/34:title": {
+  "src": "791a3ae83d98",
+  "en": "Explicit conversions and sums of booleans"
+ },
+ "c31-2/35:html": {
+  "src": "2b522d74a02d",
+  "en": "<p>In the others: MySQL has <code>BOOLEAN</code> as an alias for <code>TINYINT(1)</code> (you can store 2 or -7 in it, and <code>WHERE ativo = TRUE</code> doesn't find the 2); SQLite stores 0/1 in columns of any affinity (the words <code>TRUE</code>/<code>FALSE</code> have existed since 3.23 as aliases for 1/0); SQL Server has <code>BIT</code>, which is not a boolean: predicates are not values, so <code>SELECT preco &gt; 100 FROM produtos</code> is a syntax error in T-SQL and needs <code>CASE WHEN … THEN 1 ELSE 0 END</code>.</p>"
+ },
+ "c31-2/36:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-2/36:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-2/36:text": {
+  "src": "5be66b2b5437",
+  "en": "-- Doesn't compile: a predicate is not a value expression in T-SQL\nSELECT nome, preco > 100 AS caro FROM produtos;\n-- The T-SQL form\nSELECT nome, CASE WHEN preco > 100 THEN 1 ELSE 0 END AS caro FROM produtos;\n-- BIT accepts 'TRUE'/'FALSE' as text and converts any nonzero number to 1\nSELECT CAST(42 AS bit);   -- 1"
+ },
+ "c31-3:title": {
+  "src": "a38ca00a8b8c",
+  "en": "Identifiers, quotes and concatenation"
+ },
+ "c31-3/0:text": {
+  "src": "31492be93ad3",
+  "en": "Quotes"
+ },
+ "c31-3/1:html": {
+  "src": "6fa0217286d9",
+  "en": "<p>In the standard, single quotes delimit strings and double quotes delimit identifiers. PostgreSQL follows this to the letter. MySQL uses backticks for identifiers and, by default, treats double quotes as strings (unless <code>sql_mode</code> includes <code>ANSI_QUOTES</code>). SQL Server uses square brackets, and accepts double quotes for identifiers with <code>QUOTED_IDENTIFIER ON</code> (the default in modern drivers). SQLite accepts all three styles, plus a dangerous legacy behavior.</p>"
+ },
+ "c31-3/2:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-3/2:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-3/2:text": {
+  "src": "fa8efc41ac03",
+  "en": "SELECT `nome`, \"nome\" FROM `clientes`;  -- the 2nd column is the STRING 'nome' on every row\nSET sql_mode = CONCAT(@@sql_mode, ',ANSI_QUOTES');\nSELECT \"nome\" FROM clientes;            -- now it's the column"
+ },
+ "c31-3/3:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-3/3:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-3/3:text": {
+  "src": "69b0bf8d16cd",
+  "en": "SELECT [nome], \"nome\", [order] FROM [dbo].[clientes];  -- square brackets, or double quotes with QUOTED_IDENTIFIER ON"
+ },
+ "c31-3/4:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-3/4:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-3/4:text": {
+  "src": "e0dd52463493",
+  "en": "SELECT \"nome\", [nome], `nome` FROM clientes;   -- all three work\nSELECT \"nmoe\" FROM clientes;\n-- If \"nmoe\" is not a column, SQLite treats it as a STRING literal and returns 'nmoe' on every row.\n-- This is the \"double-quoted string literal misfeature\"; it can be turned off (SQLITE_DQS=0 at compile time)."
+ },
+ "c31-3/5:html": {
+  "src": "93ef5add1d1b",
+  "en": "<p>PostgreSQL also has a <em>case folding</em> rule that differs from the standard: unquoted identifiers become <strong>lowercase</strong> (the standard says uppercase, and Oracle complies). With quotes, the name is exact. This bites anyone who creates tables with tools that quote names:</p>"
+ },
+ "c31-3/6:title": {
+  "src": "e43e5fe465b8",
+  "en": "Case folding: unquoted becomes lowercase"
+ },
+ "c31-3/6:sql": {
+  "src": "e35486da6bcb",
+  "en": "CREATE TABLE \"PedidoLegado\" (\"Id\" int, \"Valor\" numeric);\nSELECT relname FROM pg_class WHERE relname ILIKE 'pedidolegado';\nSELECT \"Id\", \"Valor\" FROM \"PedidoLegado\";  -- works"
+ },
+ "c31-3/7:title": {
+  "src": "3707b95dece8",
+  "en": "Unquoted, the name is not found"
+ },
+ "c31-3/7:sql": {
+  "src": "7e0f728f98ba",
+  "en": "CREATE TABLE \"PedidoLegado\" (\"Id\" int);\nSELECT * FROM PedidoLegado;   -- looks for pedidolegado"
+ },
+ "c31-3/8:html": {
+  "src": "ca1bc90ea64d",
+  "en": "<p>In MySQL, case sensitivity of <em>table names</em> depends on the file system and on <code>lower_case_table_names</code> (0 on Linux, 1 on Windows, 2 on macOS), and in MySQL 8 that variable can only be set when the data directory is initialized. A schema developed on macOS with <code>Pedidos</code> and queries using <code>pedidos</code> breaks when deployed to Linux. Column names are always case-insensitive in MySQL. In SQL Server, everything follows the database collation (usually case-insensitive).</p>"
+ },
+ "c31-3/9:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c31-3/9:title": {
+  "src": "d1f13709b9f3",
+  "en": "A rule of thumb for portable schemas"
+ },
+ "c31-3/9/0:html": {
+  "src": "effc8eafd317",
+  "en": "<p>Lowercase <code>snake_case</code> identifiers, unquoted, with no reserved words. That works the same on all four databases and avoids quotes everywhere. ORMs that generate a quoted <code>\"createdAt\"</code> force every hand-written query to quote the name.</p>"
+ },
+ "c31-3/10:text": {
+  "src": "b32167abc52c",
+  "en": "Concatenation and NULL"
+ },
+ "c31-3/11:html": {
+  "src": "665731981ee8",
+  "en": "<p><code>||</code> is the standard operator. In PostgreSQL it propagates <code>NULL</code> (any null operand yields null), while the <code>concat()</code> function ignores nulls and <code>concat_ws()</code> ignores nulls and puts the separator only between the values that are present.</p>"
+ },
+ "c31-3/12:title": {
+  "src": "67066fb7230d",
+  "en": "Three ways to concatenate"
+ },
+ "c31-3/13:html": {
+  "src": "6e2f60065344",
+  "en": "<p>Look at customer 25 (null city): <code>||</code> gives <code>NULL</code>, <code>concat</code> gives <code>/SP</code>, <code>concat_ws</code> gives <code>SP</code>. Now the treacherous part: the same function names do different things in the other databases.</p>"
+ },
+ "c31-3/14:head/0": {
+  "src": "7ba10a4e1bb1",
+  "en": "Expression"
+ },
+ "c31-3/14:head/1": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c31-3/14:head/2": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-3/14:head/3": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-3/14:head/4": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-3/14:rows/0/2": {
+  "src": "ce47de5a3f28",
+  "en": "<code>0</code> (logical OR!) unless <code>PIPES_AS_CONCAT</code>"
+ },
+ "c31-3/14:rows/0/4": {
+  "src": "9c26184e6f64",
+  "en": "error up to 2022; <code>'ab'</code> in SQL Server 2025"
+ },
+ "c31-3/14:rows/1/2": {
+  "src": "25f30c50bfa5",
+  "en": "(logical OR)"
+ },
+ "c31-3/14:rows/1/4": {
+  "src": "3656bd7f8b1c",
+  "en": "<code>NULL</code> (2025)"
+ },
+ "c31-3/14:rows/2/2": {
+  "src": "089e48582b7f",
+  "en": "<strong><code>NULL</code></strong>"
+ },
+ "c31-3/14:rows/2/3": {
+  "src": "6bedd32b145d",
+  "en": "<code>'a'</code> (3.44+)"
+ },
+ "c31-3/14:rows/3/1": {
+  "src": "8ccb32f0bfde",
+  "en": "error"
+ },
+ "c31-3/14:rows/3/2": {
+  "src": "7346f720bef7",
+  "en": "<code>0</code> (numeric sum)"
+ },
+ "c31-3/14:rows/4/3": {
+  "src": "9a8254ab4c0b",
+  "en": "<code>'b'</code> (3.44+)"
+ },
+ "c31-3/14:rows/4/4": {
+  "src": "26c6250ff48a",
+  "en": "<code>'b'</code> (2017+)"
+ },
+ "c31-3/15:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-3/15:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-3/15:text": {
+  "src": "c8479f663248",
+  "en": "SELECT 'a' || 'b';              -- 0, with a warning: || is a synonym for OR (deprecated since 8.0.17)\nSET sql_mode = CONCAT(@@sql_mode, ',PIPES_AS_CONCAT');\nSELECT 'a' || 'b';              -- 'ab'\nSELECT CONCAT('São Paulo', '/', NULL);   -- NULL  (MySQL's CONCAT propagates NULL!)"
+ },
+ "c31-3/16:html": {
+  "src": "0cc97a3cf927",
+  "en": "<p>In a MySQL → PostgreSQL migration, MySQL's <code>CONCAT</code> should become <code>||</code> (same null semantics), not <code>concat()</code>. Translating name for name changes the result on rows with nulls, without any error.</p>"
+ },
+ "c31-3/17:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-3/17:title": {
+  "src": "0df708ce202d",
+  "en": "Oracle: the empty string is NULL"
+ },
+ "c31-3/17/0:html": {
+  "src": "01c3f0813104",
+  "en": "<p>In Oracle, <code>''</code> <em>is</em> <code>NULL</code>. <code>WHERE apelido = ''</code> is never true, <code>LENGTH('')</code> is <code>NULL</code>, and <code>INSERT INTO t (col_not_null) VALUES ('')</code> violates the <code>NOT NULL</code>. As a consequence, Oracle's <code>||</code> treats <code>NULL</code> as an empty string (<code>'a' || NULL = 'a'</code>), the opposite of PostgreSQL. When migrating from Oracle, queries with <code>IS NULL</code> that were meant to catch empty strings start missing them in PostgreSQL, where <code>''</code> and <code>NULL</code> are different. The typical fix is <code>NULLIF(col, '') IS NULL</code>, or normalizing the data during the load. Oracle also has no <code>boolean</code> in tables until version 23ai.</p>"
+ },
+ "c31-3/18:title": {
+  "src": "3caede63edf4",
+  "en": "In PostgreSQL, empty and null are different"
+ },
+ "c31-3/19:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c31-3/19:title": {
+  "src": "76a4f3dae564",
+  "en": "Translate MySQL's CONCAT"
+ },
+ "c31-3/19:task": {
+  "src": "4c5f162ed1e8",
+  "en": "<p>Translate the query below to PostgreSQL, preserving <strong>MySQL's</strong> semantics. Columns: <code>nome</code>, <code>local</code>.</p>\n    <p><code>SELECT nome, CONCAT(cidade, ' - ', uf) AS local FROM clientes WHERE id &lt;= 25;</code></p>"
+ },
+ "c31-3/19:hints/0": {
+  "src": "0427a80a41a1",
+  "en": "In MySQL, <code>CONCAT</code> returns <code>NULL</code> if any argument is null. Which PostgreSQL operator does that?"
+ },
+ "c31-3/19/x0:html": {
+  "src": "a0a5f4b206a7",
+  "en": "<p>With <code>concat(cidade, ' - ', uf)</code>, customers 21 and 25 would come out as <code>' - '</code> and <code>' - SP'</code> instead of <code>NULL</code>. The “literal” translation passes every test that only looks at customers with a city filled in, and breaks reports that count <code>local IS NULL</code>. If the original intent was to show whatever exists, the better answer is <code>concat_ws(' - ', cidade, uf)</code>, but then you have changed the rule and need to say so.</p>"
+ },
+ "c31-3/20:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c31-3/20:title": {
+  "src": "672d6d7d5759",
+  "en": "The capitalized name"
+ },
+ "c31-3/20:task": {
+  "src": "e3f6a8d2eeb9",
+  "en": "<p>Create the table <code>\"Auditoria\"</code> (quoted, with any one column) and, in the same script, try to query it <strong>without quotes</strong>, triggering error <code>42P01</code>.</p>"
+ },
+ "c31-3/20/x0:html": {
+  "src": "ea029f481d9e",
+  "en": "<p>Unquoted, <code>Auditoria</code> is folded to <code>auditoria</code>, which doesn't exist. <code>42P01</code> is <code>undefined_table</code>. The table exists, just under a different name. In psql's <code>\\d</code> it shows up as <code>Auditoria</code>, which makes the error even more confusing for anyone who doesn't know the rule.</p>"
+ },
+ "c31-4:title": {
+  "src": "72d8cdd0d7a7",
+  "en": "Generated keys: AUTO_INCREMENT, rowid, IDENTITY and sequences"
+ },
+ "c31-4/0:html": {
+  "src": "ea7714901169",
+  "en": "<p>All four generate increasing integer keys, and none of them guarantees they are <em>contiguous</em>. The differences are in where the counter lives, when it is consumed and how you find out the generated value.</p>"
+ },
+ "c31-4/1:text": {
+  "src": "4962ea427c60",
+  "en": "PostgreSQL: sequences underneath everything"
+ },
+ "c31-4/2:html": {
+  "src": "d6063cae0a24",
+  "en": "<p>In PostgreSQL, <code>serial</code> (legacy) and <code>GENERATED … AS IDENTITY</code> (SQL standard, since 10) use a <em>sequence</em>: a separate object with its own counter. <code>nextval()</code> is not transactional: a consumed value doesn't come back on <code>ROLLBACK</code>. That is what lets thousands of transactions ask for IDs without waiting on each other, and it is why there are gaps.</p>"
+ },
+ "c31-4/3:title": {
+  "src": "e8294b53ab45",
+  "en": "The identity and its sequence in the catalog"
+ },
+ "c31-4/4:html": {
+  "src": "cf616b94886f",
+  "en": "<p><code>attidentity</code> is <code>a</code> for <code>ALWAYS</code> and <code>d</code> for <code>BY DEFAULT</code>. Now watch a gap being born. This example controls its own transaction, so it runs without the wrapper and touches only <code>seq_demo</code>:</p>"
+ },
+ "c31-4/5:title": {
+  "src": "9aef7fd654a2",
+  "en": "ROLLBACK doesn't give the number back"
+ },
+ "c31-4/6:html": {
+  "src": "0a9ff2fdedba",
+  "en": "<p>The second <code>INSERT</code> gets the number after the one that was rolled back. Run it again and the numbers keep going up. Gaps also appear with <code>ON CONFLICT</code> (the value is generated before the conflict is detected), with a sequence <code>CACHE</code> and after a crash.</p>"
+ },
+ "c31-4/7:html": {
+  "src": "fe6ade915292",
+  "en": "<p><code>ALWAYS</code> and <code>BY DEFAULT</code> differ in what happens when someone supplies the value:</p>"
+ },
+ "c31-4/8:title": {
+  "src": "c57edacec6e3",
+  "en": "GENERATED ALWAYS refuses an explicit value"
+ },
+ "c31-4/9:title": {
+  "src": "dd79637d3afe",
+  "en": "BY DEFAULT accepts it, and the sequence never finds out"
+ },
+ "c31-4/9:sql": {
+  "src": "bf4bd1aa44f3",
+  "en": "INSERT INTO ids_demo (id, n) VALUES (1, 'migrado'), (2, 'migrado');\nINSERT INTO ids_demo (n) VALUES ('novo');   -- the sequence hands out 1: collision"
+ },
+ "c31-4/10:html": {
+  "src": "17a175a3142e",
+  "en": "<p>This is the classic error after a data migration with explicit IDs. The fix is to move the sequence up to the largest existing value:</p>"
+ },
+ "c31-4/11:title": {
+  "src": "7820c72888a7",
+  "en": "Resyncing the sequence"
+ },
+ "c31-4/12:html": {
+  "src": "c3c5c6ac27de",
+  "en": "<p>With <code>ALWAYS</code>, the migration has to say explicitly that it knows what it is doing: <code>INSERT … OVERRIDING SYSTEM VALUE VALUES (…)</code>. It is a useful protection: the application can't write IDs by mistake.</p>"
+ },
+ "c31-4/13:text": {
+  "src": "686f8a0f6a7c",
+  "en": "MySQL: AUTO_INCREMENT"
+ },
+ "c31-4/14:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-4/14:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-4/14:text": {
+  "src": "3e2c33feed43",
+  "en": "CREATE TABLE pedidos (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, total DECIMAL(10,2));\nINSERT INTO pedidos (total) VALUES (10), (20), (30);\nSELECT LAST_INSERT_ID();     -- 1  (the FIRST id of the multi-row INSERT, not the last)\nINSERT INTO pedidos (id, total) VALUES (1000, 5);   -- accepted; the counter jumps to 1001"
+ },
+ "c31-4/15:html": {
+  "src": "8d09b3ba2665",
+  "en": "<p>Details that matter:</p>"
+ },
+ "c31-4/16:html": {
+  "src": "681a29dc1e9c",
+  "en": "<ul>\n  <li><code>LAST_INSERT_ID()</code> is per connection (safe under concurrency) and returns the <em>first</em> value of the last multi-row INSERT.</li>\n  <li>Up to MySQL 5.7, InnoDB's counter lived only in memory and was recomputed as <code>max(id) + 1</code> on restart: deleting the last rows and restarting the server made IDs get <strong>reused</strong> (a serious problem if those IDs were stored in another system). Since 8.0, the counter is persisted in the redo log.</li>\n  <li>Inserting an explicit value larger than the counter pushes the counter forward (unlike PostgreSQL, where the sequence never finds out).</li>\n  <li><code>INSERT … ON DUPLICATE KEY UPDATE</code> and <code>INSERT IGNORE</code> consume values even when they don't insert (with <code>innodb_autoinc_lock_mode</code> 1 or 2), which creates large gaps in tables with heavy upsert traffic.</li>\n</ul>"
+ },
+ "c31-4/17:text": {
+  "src": "7bf72e8a40bc",
+  "en": "SQLite: rowid"
+ },
+ "c31-4/18:html": {
+  "src": "ebfa62235609",
+  "en": "<p>Every ordinary SQLite table is a B-tree keyed by a 64-bit integer, the <code>rowid</code>. A column declared exactly as <code>INTEGER PRIMARY KEY</code> becomes an alias for the <code>rowid</code>. Without the word <code>AUTOINCREMENT</code>, the next value is <code>max(rowid) + 1</code>: delete the last row and its number gets used again. With <code>AUTOINCREMENT</code>, SQLite records the largest value ever used in the internal table <code>sqlite_sequence</code> and never reuses it, at an extra cost per INSERT. The SQLite documentation recommends <em>not</em> using <code>AUTOINCREMENT</code> unless non-reuse is a requirement.</p>"
+ },
+ "c31-4/19:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-4/19:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-4/19:text": {
+  "src": "ed61cd1da46d",
+  "en": "CREATE TABLE t (id INTEGER PRIMARY KEY, n TEXT);   -- id is the rowid\nINSERT INTO t (n) VALUES ('a'), ('b'), ('c');      -- ids 1, 2, 3\nDELETE FROM t WHERE id = 3;\nINSERT INTO t (n) VALUES ('d');                    -- id 3 again\nSELECT last_insert_rowid();\n\nCREATE TABLE u (id INTEGER PRIMARY KEY AUTOINCREMENT, n TEXT);  -- never reuses\n-- Pitfall: \"INT PRIMARY KEY\" (without the \"EGER\") is NOT a rowid alias; it becomes a separate index."
+ },
+ "c31-4/20:text": {
+  "src": "7e96018e0323",
+  "en": "SQL Server: IDENTITY and SEQUENCE"
+ },
+ "c31-4/21:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-4/21:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-4/21:text": {
+  "src": "77cdc6e1c2ce",
+  "en": "CREATE TABLE pedidos (id INT IDENTITY(1,1) PRIMARY KEY, total DECIMAL(10,2));\nINSERT INTO pedidos (total) VALUES (10);\nSELECT SCOPE_IDENTITY();   -- the id generated in this scope: use this one\nSELECT @@IDENTITY;         -- the session's last id in ANY scope: a trigger that inserts\n                           -- into another table changes this value (classic bug)\nSELECT IDENT_CURRENT('pedidos');   -- the last one from any session: don't use it for \"my id\"\n\nSET IDENTITY_INSERT pedidos ON;    -- required to write explicit ids\nINSERT INTO pedidos (id, total) VALUES (500, 1);\nSET IDENTITY_INSERT pedidos OFF;\n\n-- Since 2012 there is also SEQUENCE, similar to PostgreSQL's:\nCREATE SEQUENCE seq_pedidos START WITH 1 CACHE 50;\nSELECT NEXT VALUE FOR seq_pedidos;"
+ },
+ "c31-4/22:html": {
+  "src": "18062bb37141",
+  "en": "<p>SQL Server caches IDENTITY values (1,000 values for <code>int</code>) and, after an unexpected restart, skips whatever was in the cache. The jumps of a thousand that show up in production tables come from that; 2017 added <code>ALTER DATABASE SCOPED CONFIGURATION SET IDENTITY_CACHE = OFF</code>.</p>"
+ },
+ "c31-4/23:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c31-4/23:title": {
+  "src": "1fc79b55eb24",
+  "en": "Contiguous IDs don't exist"
+ },
+ "c31-4/23/0:html": {
+  "src": "38d74c095bd5",
+  "en": "<p>In none of the four databases does the generated identifier work as a row counter or as a gap-free invoice number. If the business rule requires gap-free numbering (invoices, for example), use a counter table with <code>UPDATE … RETURNING</code> inside the same transaction as the document, accepting the serialization that imposes.</p>"
+ },
+ "c31-4/24:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c31-4/24:title": {
+  "src": "867847cc5352",
+  "en": "ALWAYS's protection"
+ },
+ "c31-4/24:task": {
+  "src": "be9daaa6fab7",
+  "en": "<p>Trigger the error PostgreSQL gives when someone tries to write an explicit <code>id</code> into <code>seq_demo</code>, whose column is <code>GENERATED ALWAYS AS IDENTITY</code>, using an <code>UPDATE</code> (not an INSERT).</p>"
+ },
+ "c31-4/24:hints/0": {
+  "src": "d65b958b5bd5",
+  "en": "First make sure there is a row to update, or update all of them."
+ },
+ "c31-4/24/x0:html": {
+  "src": "3b42a289b1d3",
+  "en": "<p>The SQLSTATE is the same as for the INSERT, <code>428C9</code> (<code>generated_always</code>), with the message “column \"id\" can only be updated to DEFAULT”. <code>UPDATE … SET id = DEFAULT</code> is allowed and pulls a new value from the sequence. With <code>BY DEFAULT</code>, the UPDATE would go through.</p>"
+ },
+ "c31-4/25:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c31-4/25:title": {
+  "src": "3219c1054d28",
+  "en": "Migrate with explicit IDs, with no collision afterward"
+ },
+ "c31-4/25:task": {
+  "src": "aebd5653dfe7",
+  "en": "<p>In <code>ids_demo</code>, insert the rows <code>(10, 'legado A')</code> and <code>(20, 'legado B')</code> with explicit IDs and then insert <code>'novo'</code> without supplying the id, so that it gets <strong>21</strong>. All in the same script.</p>"
+ },
+ "c31-4/25:hints/0": {
+  "src": "2eeb1095ca62",
+  "en": "After the explicit INSERTs, use <code>setval</code> with the largest id."
+ },
+ "c31-4/25/x0:html": {
+  "src": "3471f890450f",
+  "en": "<p><code>setval(seq, 20)</code> marks 20 as the last value handed out, so the next <code>nextval</code> is 21. The three-argument form, <code>setval(seq, 21, false)</code>, says “the next one is 21” and works even on an empty table. Tools like <code>pgloader</code> and <code>pg_dump</code> already emit that <code>setval</code> at the end of the load; hand-written migration scripts tend to forget it.</p>"
+ },
+ "c31-5:title": {
+  "src": "891276b327cd",
+  "en": "Pagination: LIMIT, TOP and FETCH FIRST"
+ },
+ "c31-5/0:html": {
+  "src": "405afac141d5",
+  "en": "<p>The SQL:2008 standard defined <code>OFFSET n ROWS FETCH FIRST m ROWS ONLY</code>, and SQL:2011 added <code>WITH TIES</code>. Before that, each database had already invented its own: <code>LIMIT</code> (MySQL, PostgreSQL, SQLite) and <code>TOP</code> (SQL Server). PostgreSQL accepts both forms.</p>"
+ },
+ "c31-5/1:title": {
+  "src": "6387ef8ff6a9",
+  "en": "LIMIT and FETCH FIRST are the same plan"
+ },
+ "c31-5/2:title": {
+  "src": "6f787184cf39",
+  "en": "WITH TIES: the top 3 with ties"
+ },
+ "c31-5/3:html": {
+  "src": "14aa2de0401a",
+  "en": "<p>There are five products with zero stock, and <code>WITH TIES</code> brings all of them, even though you asked for 3. Now the other dialects:</p>"
+ },
+ "c31-5/4:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-5/4:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-5/4:text": {
+  "src": "6d6778d44f37",
+  "en": "SELECT id, nome FROM produtos ORDER BY preco DESC, id LIMIT 3 OFFSET 2;\nSELECT id, nome FROM produtos ORDER BY preco DESC, id LIMIT 2, 3;   -- LIMIT offset, count (reversed order!)\n-- No FETCH FIRST or WITH TIES in MySQL 8.4 (MariaDB 10.6+ has both).\n-- LIMIT accepts no expression or subquery, only a literal or a prepared statement parameter."
+ },
+ "c31-5/5:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-5/5:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-5/5:text": {
+  "src": "1ac65fc1063d",
+  "en": "SELECT id, nome FROM produtos ORDER BY preco DESC, id LIMIT 3 OFFSET 2;\nSELECT id, nome FROM produtos ORDER BY preco DESC, id LIMIT 2, 3;   -- as in MySQL: offset first\n-- No FETCH FIRST or WITH TIES. Accepts expressions in LIMIT."
+ },
+ "c31-5/6:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-5/6:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-5/6:text": {
+  "src": "ba0cb99074cb",
+  "en": "SELECT TOP (3) id, nome FROM produtos ORDER BY preco DESC, id;\nSELECT TOP (3) WITH TIES nome, estoque FROM produtos ORDER BY estoque;\nSELECT TOP (10) PERCENT nome FROM produtos ORDER BY preco DESC;\n-- OFFSET/FETCH since 2012: requires ORDER BY and has no WITH TIES\nSELECT id, nome FROM produtos ORDER BY preco DESC, id OFFSET 2 ROWS FETCH NEXT 3 ROWS ONLY;\n-- TOP without ORDER BY is accepted and returns arbitrary rows\n-- UPDATE TOP (100) / DELETE TOP (100): maintenance batches (no ORDER BY possible)"
+ },
+ "c31-5/7:html": {
+  "src": "449f0432b41e",
+  "en": "<p>The last comment points to a difference that is useful for maintenance jobs. SQL Server has <code>DELETE TOP (n)</code> and MySQL has <code>DELETE … ORDER BY … LIMIT n</code>. PostgreSQL has no <code>LIMIT</code> on <code>DELETE</code>/<code>UPDATE</code>; the idiomatic form is to select the keys in a subquery (with <code>FOR UPDATE SKIP LOCKED</code> if there is concurrency):</p>"
+ },
+ "c31-5/8:title": {
+  "src": "3149e4dd0ad9",
+  "en": "Batched DELETE in PostgreSQL"
+ },
+ "c31-5/9:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c31-5/9:title": {
+  "src": "8f086d8aed9c",
+  "en": "Translate TOP WITH TIES"
+ },
+ "c31-5/9:task": {
+  "src": "06b68e646a0a",
+  "en": "<p>Translate this SQL Server query to PostgreSQL, keeping the same result. Columns: <code>nome</code>, <code>salario</code>.</p>\n    <p><code>SELECT TOP (2) WITH TIES nome, salario FROM funcionarios WHERE departamento = 'Operações' ORDER BY salario;</code></p>"
+ },
+ "c31-5/9/x0:html": {
+  "src": "d88afde5f7a5",
+  "en": "<p>The two attendants earning 4,800 tie at the top, so <code>TOP (2)</code> alone would already pick them; but if the second value had ties, <code>WITH TIES</code> would bring those too. A <code>LIMIT 2</code> would give the same result <em>today</em> and a different one when another attendant with the same salary is hired. To port <code>WITH TIES</code> to MySQL or SQLite, use <code>rank() OVER (ORDER BY salario) &lt;= 2</code> in a subquery.</p>"
+ },
+ "c31-5/10:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c31-5/10:title": {
+  "src": "dd17b28ae6e7",
+  "en": "The reversed LIMIT"
+ },
+ "c31-5/10:task": {
+  "src": "691079154554",
+  "en": "<p>Translate this MySQL query to PostgreSQL. The order will be checked. Columns: <code>id</code>, <code>nome</code>.</p>\n    <p><code>SELECT id, nome FROM clientes ORDER BY criado_em DESC, id LIMIT 5, 4;</code></p>"
+ },
+ "c31-5/10:hints/0": {
+  "src": "50322772b281",
+  "en": "In MySQL, <code>LIMIT a, b</code> means “skip <code>a</code>, return <code>b</code>”."
+ },
+ "c31-5/10/x0:html": {
+  "src": "02d19a824a86",
+  "en": "<p>PostgreSQL doesn't accept the comma form (it gives a syntax error, with a hint suggesting separate <code>LIMIT</code> and <code>OFFSET</code> clauses), so the wrong translation at least doesn't pass silently. The real trap is reading <code>LIMIT 5, 4</code> as “5 rows starting from the fourth”.</p>"
+ },
+ "c31-6:title": {
+  "src": "e66e62c7ab35",
+  "en": "UPSERT: four syntaxes, four semantics"
+ },
+ "c31-6/0:html": {
+  "src": "b5f64dd45050",
+  "en": "<p>“Insert, or update if it already exists” looks like a single operation. It isn't: there is the question of <em>which</em> uniqueness defines “already exists”, what happens to the columns not mentioned, which triggers fire, and what happens when two transactions do it at the same time. Each database answered differently.</p>"
+ },
+ "c31-6/1:text": {
+  "src": "bcd3895a0fcd",
+  "en": "PostgreSQL: INSERT … ON CONFLICT"
+ },
+ "c31-6/2:html": {
+  "src": "16c7dc30e199",
+  "en": "<p>Since 9.5. You name the <em>arbiter</em> (the columns of a unique index, or <code>ON CONSTRAINT nome</code>), and the row that tried to go in is available as <code>EXCLUDED</code>. The operation is atomic even under concurrency: if another transaction inserts the same key in the middle, PostgreSQL waits for it and then updates. There is no window for a duplicate key error.</p>"
+ },
+ "c31-6/3:title": {
+  "src": "255239420238",
+  "en": "ON CONFLICT DO UPDATE with EXCLUDED"
+ },
+ "c31-6/4:html": {
+  "src": "5f42b5bb87de",
+  "en": "<p>Notice three things: <code>estoque_loja.qtd</code> is the old value and <code>EXCLUDED.qtd</code> the proposed one; A-1's <code>fornecedor</code> is still <code>Acme</code>, because the <code>UPDATE</code> only touches the listed columns; and the <code>xmax &lt;&gt; 0</code> trick tells an update from an insert (the updated row is born with <code>xmax</code> set by the conflict's lock). That trick depends on an internal detail; since PostgreSQL 18 the official way is <code>RETURNING old.*, new.*</code>, where <code>old</code> is null for inserted rows.</p>"
+ },
+ "c31-6/5:title": {
+  "src": "d942a0053498",
+  "en": "PostgreSQL 18: RETURNING old and new"
+ },
+ "c31-6/6:html": {
+  "src": "2b77f411f86e",
+  "en": "<p>Two restrictions of <code>ON CONFLICT</code> that show up in production. First: the arbiter has to be a unique index (or an exclusion constraint for <code>DO NOTHING</code>); you can't upsert on a column without uniqueness.</p>"
+ },
+ "c31-6/7:title": {
+  "src": "d5fbf5846d8b",
+  "en": "No unique index, no arbiter"
+ },
+ "c31-6/8:html": {
+  "src": "9b2107a2fa6a",
+  "en": "<p>Second: the same statement can't update the same row twice. A batch with a repeated key fails entirely:</p>"
+ },
+ "c31-6/9:title": {
+  "src": "909e83c5dae9",
+  "en": "A repeated key in the same batch"
+ },
+ "c31-6/10:html": {
+  "src": "e4418a9e6b01",
+  "en": "<p>The fix is to aggregate the batch first (<code>SELECT sku, sum(qtd) … GROUP BY sku</code>), which also makes the combining rule explicit. MySQL, in this same case, would apply both updates in sequence without complaint.</p>"
+ },
+ "c31-6/11:text": {
+  "src": "880784c74fb2",
+  "en": "MySQL: ON DUPLICATE KEY UPDATE"
+ },
+ "c31-6/12:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-6/12:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-6/12:text": {
+  "src": "70b798eec51b",
+  "en": "INSERT INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7) AS novo\nON DUPLICATE KEY UPDATE qtd = estoque_loja.qtd + novo.qtd;\n-- Alias syntax since 8.0.19. The old form, VALUES(qtd), is deprecated since 8.0.20.\n-- \"Rows affected\": 1 = inserted, 2 = updated, 0 = updated to the same values."
+ },
+ "c31-6/13:html": {
+  "src": "0ce0348927fe",
+  "en": "<p>The semantic difference: there is no arbiter. <strong>Any</strong> unique index that collides triggers the update. In a table with a PK and a <code>UNIQUE(email)</code>, a row that collides with one row on the PK and with <em>another</em> on the email updates only one of them (the documentation says to avoid that usage). And as mentioned in the previous section, each attempt consumes an <code>AUTO_INCREMENT</code> value.</p>"
+ },
+ "c31-6/14:text": {
+  "src": "b361c74d58c6",
+  "en": "MySQL and SQLite: REPLACE is not an upsert"
+ },
+ "c31-6/15:html": {
+  "src": "2b10513ad09f",
+  "en": "<p><code>REPLACE INTO</code> (MySQL) and <code>INSERT OR REPLACE</code> (SQLite) look like upserts and aren't: on a conflict, they <strong>delete</strong> the existing row (or rows, if several unique keys collide) and <strong>insert</strong> the new one. The consequences:</p>"
+ },
+ "c31-6/16:html": {
+  "src": "2a45e7f762bc",
+  "en": "<ul>\n  <li>Columns not supplied go back to their <code>DEFAULT</code>: the data that was there disappears.</li>\n  <li><code>DELETE</code> triggers fire (always in MySQL; in SQLite, only with <code>PRAGMA recursive_triggers</code>).</li>\n  <li>Foreign keys with <code>ON DELETE CASCADE</code> delete the children (in MySQL with InnoDB, and in SQLite with <code>PRAGMA foreign_keys = ON</code>).</li>\n  <li>If the PK is <code>AUTO_INCREMENT</code> and wasn't supplied, the “replaced” row gets a <strong>new id</strong>.</li>\n</ul>"
+ },
+ "c31-6/17:html": {
+  "src": "fef7a19b9709",
+  "en": "<p>You can see exactly what this would do to our stock by writing the two operations in PostgreSQL:</p>"
+ },
+ "c31-6/18:title": {
+  "src": "c46cc8231a33",
+  "en": "What REPLACE INTO would do, step by step"
+ },
+ "c31-6/18:sql": {
+  "src": "4cdf87e638fd",
+  "en": "-- REPLACE INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7);  is equivalent to:\nDELETE FROM estoque_loja WHERE sku = 'A-1';\nINSERT INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7);\n\nSELECT * FROM estoque_loja WHERE sku = 'A-1';\nSELECT * FROM movimentos ORDER BY id;"
+ },
+ "c31-6/19:html": {
+  "src": "635af75dbf76",
+  "en": "<p>The supplier became <code>NULL</code>, the date went back to the default and A-1's two movements were deleted by the <code>ON DELETE CASCADE</code>. Nobody got an error. In SQLite, the correct form of upsert has existed since 3.24 (2018) and copied PostgreSQL's syntax: <code>INSERT … ON CONFLICT(sku) DO UPDATE SET qtd = qtd + excluded.qtd</code>.</p>"
+ },
+ "c31-6/20:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-6/20:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-6/20:text": {
+  "src": "4a663d6de0c1",
+  "en": "INSERT INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7)\nON CONFLICT(sku) DO UPDATE SET qtd = qtd + excluded.qtd;     -- a real upsert\n\nINSERT OR REPLACE INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7);  -- DELETE + INSERT\nINSERT OR IGNORE  INTO estoque_loja (sku, nome, qtd) VALUES ('A-1', 'Caneta', 7);  -- ignores conflicts\n-- OR IGNORE also ignores NOT NULL and CHECK violations, not just uniqueness."
+ },
+ "c31-6/21:text": {
+  "src": "581595ec84f3",
+  "en": "MERGE: the standard, and its pitfalls"
+ },
+ "c31-6/22:html": {
+  "src": "99bea6f4e68a",
+  "en": "<p><code>MERGE</code> is the SQL:2003 standard statement; it exists in SQL Server since 2008, in Oracle, and in PostgreSQL since 15. It is more general than upsert: it matches a source against a target and allows <code>UPDATE</code>, <code>DELETE</code> or <code>INSERT</code> depending on the case.</p>"
+ },
+ "c31-6/23:title": {
+  "src": "7251a9d135ba",
+  "en": "MERGE in PostgreSQL, with merge_action()"
+ },
+ "c31-6/24:html": {
+  "src": "2d3c6c535cbb",
+  "en": "<p><code>RETURNING</code> in <code>MERGE</code> and the <code>merge_action()</code> function arrived in PostgreSQL 17 (imitating SQL Server's <code>OUTPUT $action</code>), as did <code>WHEN NOT MATCHED BY SOURCE</code>, which lets you delete from the target whatever disappeared from the source. But <code>MERGE</code> has an important property that <code>ON CONFLICT</code> doesn't:</p>"
+ },
+ "c31-6/25:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-6/25:title": {
+  "src": "3dc7b5a9d1cf",
+  "en": "MERGE is not a concurrency-safe upsert"
+ },
+ "c31-6/25/0:html": {
+  "src": "c3e46458d114",
+  "en": "<p>Neither in PostgreSQL nor in SQL Server does <code>MERGE</code> lock the <em>absence</em> of a row. If two transactions run the same <code>MERGE</code> for a key that doesn't exist, both decide on <code>NOT MATCHED</code>, both insert, and one of them fails with a unique key violation (<code>23505</code> in PostgreSQL, error 2627 in SQL Server). In SQL Server, the current recommendation is <code>MERGE … WITH (HOLDLOCK)</code> (serializable isolation on the target table) or simply not using MERGE for upserts. In PostgreSQL, for concurrent upserts, use <code>ON CONFLICT</code>; keep <code>MERGE</code> for batch synchronizations, ideally with no concurrency on the target table.</p>"
+ },
+ "c31-6/26:html": {
+  "src": "457350c49963",
+  "en": "<p>Other pitfalls of <code>MERGE</code> in SQL Server, widely discussed in the community (Aaron Bertrand maintains a well-known list): the statement must end with a semicolon; the source can't match the same target row more than once (error 8672); there were years of bugs with filtered indexes, indexed views and triggers. And, as in PostgreSQL, a duplicated source is an error:</p>"
+ },
+ "c31-6/27:title": {
+  "src": "fa74ee120089",
+  "en": "A source that matches the same row twice"
+ },
+ "c31-6/28:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-6/28:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-6/28:text": {
+  "src": "05d166d11f49",
+  "en": "MERGE INTO estoque_loja WITH (HOLDLOCK) AS e\nUSING entrada AS n ON n.sku = e.sku\nWHEN MATCHED THEN UPDATE SET qtd = e.qtd + n.qtd\nWHEN NOT MATCHED BY TARGET THEN INSERT (sku, nome, qtd) VALUES (n.sku, n.nome, n.qtd)\nOUTPUT $action, inserted.sku, deleted.qtd AS antes, inserted.qtd AS depois;   -- semicolon required"
+ },
+ "c31-6/29:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-6/29:question": {
+  "src": "6261b185cb78",
+  "en": "In MySQL, the <code>clientes</code> table has <code>id AUTO_INCREMENT PRIMARY KEY</code>, <code>email UNIQUE</code>, <code>telefone</code>, and a <code>pedidos</code> table with an FK <code>ON DELETE CASCADE</code>. What does <code>REPLACE INTO clientes (email, nome) VALUES ('ana@x.com', 'Ana')</code> do when the email already exists?"
+ },
+ "c31-6/29:why": {
+  "src": "e2bfe44c3586",
+  "en": "<p><code>REPLACE</code> is a <code>DELETE</code> followed by an <code>INSERT</code>. The id wasn't supplied, so <code>AUTO_INCREMENT</code> generates another one; the phone wasn't supplied, so it becomes the default; and the <code>DELETE</code> fires the cascade. The intended operation is <code>INSERT … ON DUPLICATE KEY UPDATE nome = novo.nome</code>.</p>"
+ },
+ "c31-6/29:options/0": {
+  "src": "c7ec8b785507",
+  "en": "It updates Ana's name and keeps the rest."
+ },
+ "c31-6/29:options/1": {
+  "src": "c2e22d99f630",
+  "en": "It fails with a duplicate key error on the email."
+ },
+ "c31-6/29:options/2": {
+  "src": "eb6b706e0341",
+  "en": "It deletes the old row (and her orders, through the CASCADE) and inserts a new one, with a new id and a NULL phone."
+ },
+ "c31-6/29:options/3": {
+  "src": "26e6dcd0ad4c",
+  "en": "It inserts a second Ana, because the id is different."
+ },
+ "c31-6/30:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c31-6/30:title": {
+  "src": "011e6c1402f8",
+  "en": "Stock load with upsert"
+ },
+ "c31-6/30:task": {
+  "src": "0c3ae0d11d6c",
+  "en": "<p>Load the <code>entrada</code> table into <code>estoque_loja</code> with a single <code>INSERT … SELECT … ON CONFLICT</code>: new SKUs go in with the <code>nome</code> and <code>qtd</code> from the input; existing SKUs add the input <code>qtd</code> to the current one and <strong>keep the old name</strong>. In both cases, <code>atualizado_em</code> must end up as <code>'2025-03-01'</code>.</p>"
+ },
+ "c31-6/30:hints/0": {
+  "src": "7f96686b1b16",
+  "en": "Include <code>atualizado_em</code> in the INSERT list with the literal, and use <code>EXCLUDED.atualizado_em</code> in the <code>SET</code>."
+ },
+ "c31-6/30/x0:html": {
+  "src": "59045e2b9ec5",
+  "en": "<p>The <code>fornecedor</code> isn't touched, and the old <code>nome</code> survives because it isn't in the <code>SET</code>. With <code>REPLACE</code> (MySQL) or <code>INSERT OR REPLACE</code> (SQLite), A-1 and B-1 would lose their supplier and their movements. If <code>entrada</code> could have repeated SKUs, you would need to aggregate it first to avoid hitting <code>21000</code>.</p>"
+ },
+ "c31-6/31:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c31-6/31:title": {
+  "src": "d3ce10f908b1",
+  "en": "The batch with a repeated key"
+ },
+ "c31-6/31:task": {
+  "src": "6d1abaaa05f5",
+  "en": "<p>Write an <code>INSERT … SELECT … ON CONFLICT (sku) DO UPDATE</code> on <code>estoque_loja</code> whose source is <code>entrada</code> <strong>combined with itself</strong> (<code>UNION ALL</code>), triggering error <code>21000</code>.</p>"
+ },
+ "c31-6/31/x0:html": {
+  "src": "bffab0075d3a",
+  "en": "<p>Notice that even the new SKU (<code>C-9</code>) would cause the error: the first copy inserts, the second conflicts with the row the statement itself has just inserted. The error exists so the result doesn't depend on the order in which the source rows are processed. The fix is <code>SELECT sku, min(nome), sum(qtd) … GROUP BY sku</code> before the <code>ON CONFLICT</code>.</p>"
+ },
+ "c31-6/32:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c31-6/32:title": {
+  "src": "09f84aa63992",
+  "en": "Full synchronization with MERGE"
+ },
+ "c31-6/32:task": {
+  "src": "0fc31e2ef073",
+  "en": "<p>Use a single <code>MERGE</code> to synchronize <code>estoque_loja</code> with <code>entrada</code>: SKUs that exist in both get <code>qtd</code> and <code>nome</code> from the input (replacing, not adding); SKUs only in the input are inserted; SKUs that are in stock and <strong>not</strong> in the input are deleted. Ignore the <code>movimentos</code> table (the cascade takes care of it).</p>"
+ },
+ "c31-6/32:hints/0": {
+  "src": "ac3ea4cd8a46",
+  "en": "PostgreSQL 17+: <code>WHEN NOT MATCHED BY SOURCE THEN DELETE</code>."
+ },
+ "c31-6/32/x0:html": {
+  "src": "ec8e5eaa9017",
+  "en": "<p>A-2 disappears (it isn't in the input) and takes its movement with it through the cascade. Before PostgreSQL 17 this took two statements (the <code>MERGE</code> and a <code>DELETE … WHERE NOT EXISTS</code>). In SQL Server, <code>WHEN NOT MATCHED BY SOURCE</code> has existed since 2008. In full synchronizations, check that the source really is complete first: an <code>entrada</code> left empty by a failure in the extractor would wipe the whole table.</p>"
+ },
+ "c31-7:title": {
+  "src": "b786d590e27f",
+  "en": "Permissive GROUP BY, collations and text comparison"
+ },
+ "c31-7/0:text": {
+  "src": "7b6eebdd9ef1",
+  "en": "The column that isn't in the GROUP BY"
+ },
+ "c31-7/1:html": {
+  "src": "2ab3703aacb1",
+  "en": "<p>In the chapter on logical order we saw PostgreSQL refuse with <code>42803</code> a column that is neither grouped nor aggregated, except when it depends functionally on the grouped PK. MySQL, up to 5.7.5, accepted it and picked “any” value from the group (in practice, the one from the first row read, which changes with the plan). The <code>ONLY_FULL_GROUP_BY</code> mode, the default since then, refuses it like PostgreSQL, and MySQL also recognizes functional dependency (through the PK and through <code>UNIQUE NOT NULL</code>).</p>"
+ },
+ "c31-7/2:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-7/2:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-7/2:text": {
+  "src": "0e61f2ed7047",
+  "en": "SET sql_mode = REPLACE(@@sql_mode, 'ONLY_FULL_GROUP_BY', '');   -- how many legacy systems run\nSELECT uf, cidade, COUNT(*) FROM clientes GROUP BY uf;   -- accepted: \"any\" cidade for each UF\n-- With ONLY_FULL_GROUP_BY: ERROR 1055 ... 'cidade' isn't in GROUP BY\nSELECT uf, ANY_VALUE(cidade), COUNT(*) FROM clientes GROUP BY uf;   -- the explicit form"
+ },
+ "c31-7/3:html": {
+  "src": "3201b1613eb6",
+  "en": "<p>SQLite always accepts “bare” columns, and has a special documented rule: if the query has exactly one <code>min()</code> or <code>max()</code>, the bare columns come from the row that has the minimum or the maximum. A lot of SQLite queries depend on this without knowing it.</p>"
+ },
+ "c31-7/4:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-7/4:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-7/4:text": {
+  "src": "9f9172e29f6f",
+  "en": "SELECT categoria_id, nome, MAX(preco) FROM produtos GROUP BY categoria_id;\n-- nome is that of the most expensive product in each category (guaranteed by the SQLite documentation)"
+ },
+ "c31-7/5:html": {
+  "src": "590b6fb71bc8",
+  "en": "<p>PostgreSQL 16 gained <code>any_value()</code>, from the SQL:2023 standard, for when you really don't care which value comes back:</p>"
+ },
+ "c31-7/6:title": {
+  "src": "cb642507d6c3",
+  "en": "any_value: the arbitrary choice, in writing"
+ },
+ "c31-7/7:html": {
+  "src": "6e8b60fb9f9a",
+  "en": "<p>“Arbitrary” means the value can change between runs if the plan changes. For SQLite's behavior (the row with the maximum), the faithful translation is <code>DISTINCT ON</code> or a window function, as in the exercise at the end of the section.</p>"
+ },
+ "c31-7/8:text": {
+  "src": "d178cd86ae85",
+  "en": "Collations: MySQL compares text ignoring case and accents"
+ },
+ "c31-7/9:html": {
+  "src": "a90c9ba2d208",
+  "en": "<p>This is the difference that causes the most migration bugs, in both directions. MySQL 8's default collation is <code>utf8mb4_0900_ai_ci</code>: <em>accent insensitive</em>, <em>case insensitive</em>. For it, <code>'São Paulo' = 'sao paulo'</code> is true, <code>WHERE email = 'ANA@X.COM'</code> finds <code>ana@x.com</code>, and a <code>UNIQUE(email)</code> refuses having both. In SQL Server, the default collation of English-language installations (<code>SQL_Latin1_General_CP1_CI_AS</code>) is case-insensitive and accent-sensitive. In PostgreSQL and SQLite, the default comparison is binary: anything different is different.</p>"
+ },
+ "c31-7/10:title": {
+  "src": "1fb6d107ebc7",
+  "en": "PostgreSQL's default comparison: exact"
+ },
+ "c31-7/11:html": {
+  "src": "7ad8db2c9d01",
+  "en": "<p>No rows: for PostgreSQL there are no repeated emails. In a MySQL with the default collation, rows 1 and 2, 3 and 4, and 5 and 6 would collide (the accent in <code>josé</code> is ignored too). PostgreSQL's tools for comparing without case or accents:</p>"
+ },
+ "c31-7/12:html": {
+  "src": "dd11a659cb51",
+  "en": "<ul>\n  <li><code>lower(col) = lower($1)</code> with an expression index <code>CREATE INDEX … (lower(col))</code>. Simple and explicit.</li>\n  <li><code>ILIKE</code> for case-insensitive patterns (doesn't use an ordinary B-tree; use <code>pg_trgm</code> to index it).</li>\n  <li>The <code>citext</code> type (an extension), which compares with <code>lower()</code> internally.</li>\n  <li><code>unaccent()</code> to strip accents (an extension; it is not <code>IMMUTABLE</code>, so indexes need a wrapper function).</li>\n  <li><strong>Nondeterministic</strong> ICU collations (PostgreSQL 12+): equality according to linguistic rules, as in MySQL.</li>\n</ul>"
+ },
+ "c31-7/13:title": {
+  "src": "e00f0e5c1cbb",
+  "en": "Four ways to compare ignoring case"
+ },
+ "c31-7/14:title": {
+  "src": "8bca6d96defa",
+  "en": "Ignoring case and accents: the ai_ci collation (like MySQL's)"
+ },
+ "c31-7/15:html": {
+  "src": "40c6373cb32b",
+  "en": "<p>A column declared with a nondeterministic collation makes the unique index behave as in MySQL:</p>"
+ },
+ "c31-7/16:title": {
+  "src": "d86c0709ffb6",
+  "en": "Case-insensitive UNIQUE"
+ },
+ "c31-7/17:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c31-7/17:title": {
+  "src": "e561832ae2fd",
+  "en": "The price of nondeterministic collations"
+ },
+ "c31-7/17/0:html": {
+  "src": "ccb24f8e7e17",
+  "en": "<p>They work with B-trees and with equality, but PostgreSQL can't use the index for prefix <code>LIKE</code> (up to 17, <code>LIKE</code> wasn't even allowed on these columns; 18 started accepting it, without an index), B-tree deduplication is turned off, and hash and sort operations get more expensive. For email, the common practice is still to store it in lowercase (or a unique index on <code>lower(email)</code>) and compare in lowercase. Notice also that this database's <code>COLLATE \"C\"</code> sorts by bytes: PostgreSQL lets you choose the collation per column, per expression and per database, without depending on the installation.</p>"
+ },
+ "c31-7/18:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-7/18:title": {
+  "src": "84c57e85100e",
+  "en": "Trailing spaces and MySQL's 3-byte utf8"
+ },
+ "c31-7/18/0:html": {
+  "src": "4b36ed789e19",
+  "en": "<p>MySQL's older collations (<code>utf8mb4_general_ci</code>, <code>utf8mb4_unicode_ci</code>) are <code>PAD SPACE</code>: <code>'abc' = 'abc   '</code> is true. The <code>_0900_</code> ones are <code>NO PAD</code>. SQL Server always ignores trailing spaces in <code>=</code>, and so does <code>LEN()</code>. In PostgreSQL, <code>text</code> and <code>varchar</code> compare spaces; only <code>char(n)</code> ignores them. And MySQL's <code>utf8</code> charset is an alias for <code>utf8mb3</code>, which can't store emoji or many other characters outside the BMP: always use <code>utf8mb4</code>.</p>"
+ },
+ "c31-7/19:title": {
+  "src": "ae830717c36f",
+  "en": "Trailing spaces: text versus char(n)"
+ },
+ "c31-7/20:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c31-7/20:title": {
+  "src": "8c4a6cf3833a",
+  "en": "What would collide in MySQL"
+ },
+ "c31-7/20:task": {
+  "src": "a63e0d00554d",
+  "en": "<p>Before migrating <code>usuarios</code> to a MySQL with <code>utf8mb4_0900_ai_ci</code> and <code>UNIQUE(email)</code>, find the groups of emails that would collide (equal ignoring case and accents). Columns: <code>chave</code> (the email in lowercase without accents) and <code>ids</code> (an array of the ids, in ascending order). Only groups with more than one user.</p>"
+ },
+ "c31-7/20:hints/0": {
+  "src": "c314d3267a76",
+  "en": "Group by <code>lower(unaccent(email))</code>."
+ },
+ "c31-7/20:hints/1": {
+  "src": "b953fcc3b8ab",
+  "en": "<code>array_agg(id ORDER BY id)</code> and <code>HAVING count(*) &gt; 1</code>."
+ },
+ "c31-7/20/x0:html": {
+  "src": "8d9070697270",
+  "en": "<p>Grouping with <code>GROUP BY email COLLATE ai_ci</code> would also form the right groups, but the <code>email</code> value shown for each group would be an arbitrary representative. An explicit normalized key is deterministic. In MySQL, the migration would fail when creating the unique index with “Duplicate entry”, and you would find out in the middle of the maintenance window.</p>"
+ },
+ "c31-7/21:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c31-7/21:title": {
+  "src": "661f13511b83",
+  "en": "The index MySQL would have created"
+ },
+ "c31-7/21:task": {
+  "src": "42d0c84c0563",
+  "en": "<p>Try to create a unique index on <code>lower(email)</code> in <code>usuarios</code>, the PostgreSQL equivalent of MySQL's case-insensitive <code>UNIQUE</code>, and watch the creation fail with <code>23505</code> because of the existing data.</p>"
+ },
+ "c31-7/21/x0:html": {
+  "src": "5e7882fee9a5",
+  "en": "<p>The message includes the duplicated key (“Key (lower(email))=(ana.souza@email.com) is duplicated”). This index is also what makes <code>WHERE lower(email) = lower($1)</code> use an Index Scan. Notice that it still considers <code>jose</code> and <code>josé</code> different; to cover accents you would need an <code>IMMUTABLE</code> function that calls <code>unaccent</code> with a fixed dictionary.</p>",
+  "allow": "portuguese"
+ },
+ "c31-7/22:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c31-7/22:title": {
+  "src": "a1810bcc29c9",
+  "en": "SQLite's bare column"
+ },
+ "c31-7/22:task": {
+  "src": "cdc95a87527b",
+  "en": "<p>Translate to PostgreSQL, with SQLite's guaranteed semantics, the query <code>SELECT categoria_id, nome, MAX(preco) AS preco FROM produtos GROUP BY categoria_id;</code>. If prices tie, keep the smallest <code>id</code>. Columns: <code>categoria_id</code>, <code>nome</code>, <code>preco</code>.</p>"
+ },
+ "c31-7/22:hints/0": {
+  "src": "292d2d2453c5",
+  "en": "The bare column comes from the row with the maximum. Which PostgreSQL construct picks “the first row of each group” according to an ordering?"
+ },
+ "c31-7/22/x0:html": {
+  "src": "17db4f139240",
+  "en": "<p>A naive translation, <code>SELECT categoria_id, any_value(nome), max(preco) … GROUP BY categoria_id</code>, compiles and returns names that don't match the price. The version portable to all four databases is <code>row_number() OVER (PARTITION BY categoria_id ORDER BY preco DESC, id) = 1</code> in a subquery.</p>"
+ },
+ "c31-8:title": {
+  "src": "a84f135f7faa",
+  "en": "Dates, times and time zones"
+ },
+ "c31-8/0:html": {
+  "src": "9f1ea8df13ec",
+  "en": "<p>The four databases have different time models, and the differences don't raise errors: they produce shifted times.</p>"
+ },
+ "c31-8/1:html": {
+  "src": "140f90a8c3fe",
+  "en": "<ul>\n  <li><strong>PostgreSQL</strong>: <code>timestamptz</code> stores an instant (microseconds since 2000-01-01 UTC) and <em>does not store the time zone</em>; it converts on input and output according to the session's <code>TimeZone</code>. <code>timestamp</code> without time zone is a “wall-clock time”, with no defined instant. Default precision of a microsecond.</li>\n  <li><strong>MySQL</strong>: <code>TIMESTAMP</code> converts from the session's <code>time_zone</code> to UTC and stores that, but only goes up to 2038-01-19 03:14:07 UTC (a 32-bit integer). <code>DATETIME</code> has no time zone (like PostgreSQL's <code>timestamp</code>). Default precision of a <strong>second</strong>: fractions are rounded.</li>\n  <li><strong>SQLite</strong>: there is no date type. Dates are ISO-8601 TEXT, REAL (Julian day) or INTEGER (epoch), and functions such as <code>date()</code>, <code>datetime()</code>, <code>strftime()</code> interpret them. <code>'now'</code> is UTC.</li>\n  <li><strong>SQL Server</strong>: <code>datetime</code> (legacy, 1/300 s precision), <code>datetime2</code> (100 ns, no time zone), <code>datetimeoffset</code> (stores the offset, not the time zone rule), and <code>AT TIME ZONE</code> with Windows time zone names.</li>\n</ul>"
+ },
+ "c31-8/2:title": {
+  "src": "365df2943414",
+  "en": "The same instant in three sessions"
+ },
+ "c31-8/3:html": {
+  "src": "f2a365a4c954",
+  "en": "<p>The stored value didn't change; the presentation did, and with it everything that depends on the “day”: <code>::date</code>, <code>date_trunc</code>, <code>extract</code>. A daily report run by a job in UTC assigns orders placed after 9 p.m. Brasília time to the next day. The example runs in a rolled-back transaction, so the <code>SET</code> is undone too.</p>",
+  "allow": "portuguese"
+ },
+ "c31-8/4:title": {
+  "src": "87cff767c55c",
+  "en": "AT TIME ZONE in both directions"
+ },
+ "c31-8/5:html": {
+  "src": "b7aabbb092ea",
+  "en": "<p><code>timestamptz AT TIME ZONE z</code> returns the wall-clock time in <code>z</code> (a <code>timestamp</code> without time zone); <code>timestamp AT TIME ZONE z</code> does the opposite: it interprets the wall-clock time as being in <code>z</code> and returns the instant. The operation is the same words with opposite meanings depending on the input type, and it is the source of half the time zone bugs in PostgreSQL.</p>"
+ },
+ "c31-8/6:text": {
+  "src": "fe4d52e3e6b6",
+  "en": "Date arithmetic"
+ },
+ "c31-8/7:title": {
+  "src": "85bf9de3e511",
+  "en": "Calendar intervals versus fixed intervals"
+ },
+ "c31-8/7:sql": {
+  "src": "8506d5d1907a",
+  "en": "SELECT date '2025-01-31' + interval '1 month'   AS fim_de_mes,\n       date '2024-02-29' + interval '1 year'    AS bissexto,\n       date '2025-03-10' - date '2025-02-28'    AS dias_inteiros,\n       age(date '2025-03-10', date '2024-01-15') AS idade;\nSET TimeZone = 'America/New_York';  -- time zone with daylight saving time starting 2025-03-09\nSELECT timestamptz '2025-03-08 12:00' + interval '1 day'    AS mais_um_dia,\n       timestamptz '2025-03-08 12:00' + interval '24 hours' AS mais_24_horas;"
+ },
+ "c31-8/8:html": {
+  "src": "a14104c33a0e",
+  "en": "<p>In PostgreSQL, <code>'1 day'</code> is a calendar day (it keeps the wall-clock time, even on a 23-hour day) and <code>'24 hours'</code> is physical time. A month added to January 31 gives the last day of February. In the other databases:</p>"
+ },
+ "c31-8/9:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-8/9:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-8/9:text": {
+  "src": "a7c19a46d33a",
+  "en": "SELECT DATE_ADD('2025-01-31', INTERVAL 1 MONTH);   -- 2025-02-28 (same as PG)\nSELECT DATEDIFF('2025-03-10', '2025-02-28');       -- 10 (days; the order is end, start)\nSELECT TIMESTAMPDIFF(MONTH, '2025-01-31', '2025-02-28');   -- 0 (COMPLETE months)\nINSERT INTO t (dt) VALUES ('2025-03-01 23:59:59.7');      -- DATETIME(0): stores 2025-03-02 00:00:00"
+ },
+ "c31-8/10:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-8/10:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-8/10:text": {
+  "src": "7eb89ce87922",
+  "en": "SELECT date('2025-01-31', '+1 month');   -- 2025-03-03 (!) normalizes February 31 into March\nSELECT date('2025-01-31', '+1 month', 'floor');   -- 2025-02-28 (floor modifier, 3.46+)\nSELECT julianday('2025-03-10') - julianday('2025-02-28');   -- 10.0\nSELECT datetime('now');            -- UTC, not local time\nSELECT datetime('now', 'localtime');"
+ },
+ "c31-8/11:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-8/11:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-8/11:text": {
+  "src": "ec461783230e",
+  "en": "SELECT DATEADD(month, 1, '2025-01-31');          -- 2025-02-28\nSELECT DATEDIFF(year, '2025-12-31', '2026-01-01');   -- 1: counts BOUNDARIES crossed, not complete years\nSELECT DATEDIFF(day, '2025-03-01 23:59', '2025-03-02 00:01');  -- 1, with 2 minutes between them\n-- datetime rounds to .000/.003/.007: '2025-03-01 23:59:59.999' becomes 2025-03-02 00:00:00.000\n-- and a BETWEEN '2025-03-01' AND '2025-03-01 23:59:59.999' includes the next day's midnight.\nSELECT SYSDATETIMEOFFSET() AT TIME ZONE 'E. South America Standard Time';  -- Windows time zone names"
+ },
+ "c31-8/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-8/12:title": {
+  "src": "480be4149b02",
+  "en": "DATEDIFF is never the same function anywhere"
+ },
+ "c31-8/12/0:html": {
+  "src": "da89ccea0c7d",
+  "en": "<p>MySQL: <code>DATEDIFF(fim, início)</code>, in days only, ignoring the time. SQL Server: <code>DATEDIFF(unidade, início, fim)</code>, counting unit boundaries crossed. Snowflake and Redshift follow SQL Server; BigQuery has <code>DATE_DIFF(fim, início, unidade)</code>. PostgreSQL has no <code>DATEDIFF</code>: subtracting <code>date</code>s gives an integer number of days, subtracting <code>timestamp</code>s gives an <code>interval</code>, and <code>age()</code> gives symbolic years/months/days. When translating, decide which semantics the business rule wants, because each gives different numbers near the boundaries.</p>"
+ },
+ "c31-8/13:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c31-8/13:title": {
+  "src": "08d8542949a1",
+  "en": "Translate SQL Server's DATEDIFF"
+ },
+ "c31-8/13:task": {
+  "src": "d6fc89a20d4f",
+  "en": "<p>In SQL Server, with dates in Brasília time, a report computes <code>DATEDIFF(day, p.criado_em, pg.pago_em)</code> for each completed payment and counts how many payments there are for each value. Reproduce it in PostgreSQL. Columns: <code>dias</code>, <code>pagamentos</code>. Consider only payments with <code>pago_em</code> filled in.</p>",
+  "allow": "portuguese"
+ },
+ "c31-8/13:hints/0": {
+  "src": "e7e937463a30",
+  "en": "<code>DATEDIFF(day, …)</code> counts how many midnights were crossed. How many are there between two instants?"
+ },
+ "c31-8/13:hints/1": {
+  "src": "53df60964a10",
+  "en": "Subtract the <em>dates</em> (in the session's time zone), not the timestamps."
+ },
+ "c31-8/13/x0:html": {
+  "src": "653507292beb",
+  "en": "<p>The tempting translation, <code>extract(day FROM pg.pago_em - p.criado_em)</code>, gives 0 for all of them: no payment takes 24 hours. But an order placed at 9:50 p.m. and paid at 12:00 a.m. crossed a midnight, and SQL Server's <code>DATEDIFF</code> counts 1. The <code>::date</code> conversion uses the session's time zone; if the server were in UTC, the boundaries would be different. To pin the time zone, use <code>(pago_em AT TIME ZONE 'America/Sao_Paulo')::date</code>.</p>"
+ },
+ "c31-8/14:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c31-8/14:title": {
+  "src": "1bedd8dec022",
+  "en": "The report that runs in UTC"
+ },
+ "c31-8/14:task": {
+  "src": "1cc934c16aae",
+  "en": "<p>How many orders fall on a <strong>different day</strong> when the date is computed in UTC instead of Brasília time? One row, one column (<code>pedidos</code>). Don't change the session's <code>TimeZone</code>: use <code>AT TIME ZONE</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c31-8/14/x0:html": {
+  "src": "a4f591d457f3",
+  "en": "<p>They are the orders placed between 9 p.m. and midnight Brasília time (UTC−3, with no daylight saving time since 2019). This is the typical discrepancy between a dashboard that computes in the database and another that computes in a service configured for UTC. In MySQL, the same problem shows up with <code>TIMESTAMP</code> (which converts using the session's <code>time_zone</code>) and doesn't show up with <code>DATETIME</code> (which doesn't even know the time zone, which is worse).</p>",
+  "allow": "portuguese"
+ },
+ "c31-9:title": {
+  "src": "5a376b6c1de8",
+  "en": "Transactional DDL and RETURNING"
+ },
+ "c31-9/0:text": {
+  "src": "253975b3ceba",
+  "en": "Undoing a CREATE TABLE"
+ },
+ "c31-9/1:html": {
+  "src": "aca1cdad15ea",
+  "en": "<p>In PostgreSQL, almost all DDL is transactional: <code>CREATE TABLE</code>, <code>ALTER TABLE</code>, <code>DROP</code>, <code>CREATE INDEX</code> (not <code>CONCURRENTLY</code>) join the transaction like any <code>INSERT</code>, and a <code>ROLLBACK</code> undoes everything. This comes from the catalog being made of ordinary tables, with MVCC: creating a table means inserting rows into <code>pg_class</code> and <code>pg_attribute</code>.</p>"
+ },
+ "c31-9/2:title": {
+  "src": "827bc3bd6987",
+  "en": "CREATE TABLE and ALTER TABLE rolled back"
+ },
+ "c31-9/3:html": {
+  "src": "02d6b9a3fecf",
+  "en": "<p>Inside the transaction, the table and the column exist; after the <code>ROLLBACK</code>, neither does. That makes schema migrations atomic: either all the steps of a version go in, or none do. Tools like Flyway, Liquibase, Prisma Migrate and node-pg-migrate run each migration in a transaction on PostgreSQL for exactly that reason.</p>"
+ },
+ "c31-9/4:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-9/4:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-9/4:text": {
+  "src": "f8f2533b31fe",
+  "en": "START TRANSACTION;\nINSERT INTO auditoria VALUES (1, 'antes do DDL');\nCREATE TABLE ddl_teste (id INT PRIMARY KEY);   -- IMPLICIT COMMIT here: the INSERT above is already saved\nINSERT INTO ddl_teste VALUES (1);\nROLLBACK;                                      -- undoes only the last INSERT\n-- auditoria has row 1 and ddl_teste exists (empty).\n-- MySQL 8 has \"atomic DDL\": a single DDL statement is all-or-nothing even on a crash,\n-- but it can't take part in a larger transaction."
+ },
+ "c31-9/5:html": {
+  "src": "3b8fb5675c3b",
+  "en": "<p>In SQLite, DDL is transactional (the catalog is the <code>sqlite_schema</code> table), although <code>ALTER TABLE</code> is limited and many changes require recreating the table. In SQL Server, most DDL is transactional. In Oracle, DDL commits implicitly before and after, as in MySQL.</p>"
+ },
+ "c31-9/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c31-9/6:title": {
+  "src": "be0e415062c2",
+  "en": "Transactional DDL holds locks until COMMIT"
+ },
+ "c31-9/6/0:html": {
+  "src": "8b36b9fa79ba",
+  "en": "<p>The flip side: an <code>ALTER TABLE</code> takes <code>ACCESS EXCLUSIVE</code> on the table, and in a transactional migration that lock lasts until the end of the transaction. If the migration does an <code>ALTER</code> and then a ten-minute <code>UPDATE</code>, the table is inaccessible for ten minutes. Use <code>SET lock_timeout</code> in migrations, separate backfills from schema changes, and remember that <code>CREATE INDEX CONCURRENTLY</code> doesn't run inside a transaction.</p>"
+ },
+ "c31-9/7:text": {
+  "src": "973bcd3b7475",
+  "en": "RETURNING, OUTPUT and LAST_INSERT_ID"
+ },
+ "c31-9/8:html": {
+  "src": "46dbefe91839",
+  "en": "<p>To find out what a write statement did, PostgreSQL has <code>RETURNING</code> on <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code>; 18 added <code>old</code> and <code>new</code>. SQL Server has <code>OUTPUT</code> with the <code>inserted</code> and <code>deleted</code> pseudo-tables. SQLite has had <code>RETURNING</code> since 3.35 (2021). MariaDB has <code>RETURNING</code> on <code>INSERT</code> and <code>DELETE</code>. MySQL has none of this: you use <code>LAST_INSERT_ID()</code> for the generated id and reread the rows for the rest.</p>"
+ },
+ "c31-9/9:title": {
+  "src": "f6107b31ca8b",
+  "en": "UPDATE with before and after values (PostgreSQL 18)"
+ },
+ "c31-9/10:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-9/10:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-9/10:text": {
+  "src": "31abccd302af",
+  "en": "UPDATE produtos SET preco = ROUND(preco * 1.10, 2)\nOUTPUT inserted.id, deleted.preco AS antes, inserted.preco AS depois\nWHERE categoria_id = 4;\n-- If the table has an enabled trigger, OUTPUT needs INTO @tabela_variavel (error 334)."
+ },
+ "c31-9/11:html": {
+  "src": "e8940ac9984a",
+  "en": "<p>PostgreSQL goes one step further: <code>RETURNING</code> can feed another statement inside a CTE (a <em>data-modifying CTE</em>), something MySQL and SQLite don't have (in SQL Server, the route is <code>DELETE … OUTPUT deleted.* INTO</code>). Moving rows between tables becomes one atomic statement:</p>"
+ },
+ "c31-9/12:title": {
+  "src": "485a20aea3f4",
+  "en": "Moving rows with a data-modifying CTE"
+ },
+ "c31-9/13:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c31-9/13:title": {
+  "src": "3dbacb734a3f",
+  "en": "Translate the OUTPUT"
+ },
+ "c31-9/13:task": {
+  "src": "b22e68a6ea52",
+  "en": "<p>Translate to PostgreSQL 18, keeping the returned result:</p>\n    <p><code>UPDATE funcionarios SET salario = salario + 500 OUTPUT inserted.id, deleted.salario AS antes, inserted.salario AS depois WHERE cargo = 'Atendente';</code></p>\n    <p>Columns: <code>id</code>, <code>antes</code>, <code>depois</code>.</p>"
+ },
+ "c31-9/13/x0:html": {
+  "src": "0fa79f6995a9",
+  "en": "<p>Before PostgreSQL 18, <code>RETURNING</code> only saw the new row; for the old value you needed a self-join in the <code>UPDATE</code>'s <code>FROM</code> or a CTE that read it first. One subtle difference: <code>RETURNING</code> is evaluated after <code>BEFORE</code> triggers, so it shows what was actually written.</p>"
+ },
+ "c31-9/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-9/14:question": {
+  "src": "74e2a831145e",
+  "en": "In MySQL: <code>START TRANSACTION; UPDATE contas SET saldo = 0 WHERE id = 1; ALTER TABLE contas ADD COLUMN obs TEXT; ROLLBACK;</code>. What is the final state?"
+ },
+ "c31-9/14:why": {
+  "src": "6beb47e90f71",
+  "en": "<p>DDL in MySQL implicitly commits the current transaction before it runs. The <code>UPDATE</code> was saved at that point, the <code>ALTER</code> ran in its own atomic transaction, and the <code>ROLLBACK</code> had nothing left to undo. In PostgreSQL, the same script would leave no trace.</p>"
+ },
+ "c31-9/14:options/0": {
+  "src": "adde5e93c130",
+  "en": "Nothing changed: the ROLLBACK undoes the UPDATE and the ALTER."
+ },
+ "c31-9/14:options/1": {
+  "src": "47001298ec31",
+  "en": "The column exists, but the balance went back to the original."
+ },
+ "c31-9/14:options/2": {
+  "src": "6ab69d570e87",
+  "en": "The balance is 0 and the column exists: the ALTER committed implicitly before running."
+ },
+ "c31-9/14:options/3": {
+  "src": "1bb86ab79c34",
+  "en": "Error: MySQL doesn't allow DDL inside an explicit transaction."
+ },
+ "c31-10:title": {
+  "src": "24f502dbf7d0",
+  "en": "Storage and concurrency"
+ },
+ "c31-10/0:html": {
+  "src": "3d8913e33695",
+  "en": "<p>Below the SQL, the engines store rows in different ways, and that decides what is cheap.</p>"
+ },
+ "c31-10/1:text": {
+  "src": "304c82efb9bd",
+  "en": "PostgreSQL's heap versus InnoDB's clustered index"
+ },
+ "c31-10/2:html": {
+  "src": "1b2401409bdc",
+  "en": "<p>In PostgreSQL, the table is a <em>heap</em>: rows sit in pages in whatever order they fit, and every index (including the PK's) is a separate structure whose entries point to the row's physical position, the <code>ctid</code> (page, item). In InnoDB, the table <em>is</em> the primary key's B-tree: the leaves of the PK index hold the entire rows, sorted by PK. Secondary indexes store the PK value, not a physical position.</p>"
+ },
+ "c31-10/3:label": {
+  "src": "e3869d0d170d",
+  "en": "Heap with indexes versus clustered index"
+ },
+ "c31-10/3:caption": {
+  "src": "34595653bb82",
+  "en": "Two storage designs. SQLite resembles InnoDB (table = B-tree by <code>rowid</code>); SQL Server lets you choose (a table with a clustered index, the default when you create a PK, or a heap)."
+ },
+ "c31-10/3:svg/0": {
+  "src": "0492a6ddaa11",
+  "en": "PostgreSQL: heap + indexes pointing to ctid"
+ },
+ "c31-10/3:svg/1": {
+  "src": "71185f89e26f",
+  "en": "PK index (id)"
+ },
+ "c31-10/3:svg/2": {
+  "src": "2df7d54ce981",
+  "en": "index (email)"
+ },
+ "c31-10/3:svg/3": {
+  "src": "ee8a7a7a8c63",
+  "en": "heap"
+ },
+ "c31-10/3:svg/4": {
+  "src": "77e573bd04b3",
+  "en": "(0,1) id=1910"
+ },
+ "c31-10/3:svg/5": {
+  "src": "389089dd6ef6",
+  "en": "(0,2) id=1817"
+ },
+ "c31-10/3:svg/6": {
+  "src": "e9db4cb9081e",
+  "en": "arrival order"
+ },
+ "c31-10/3:svg/7": {
+  "src": "1b246b7fa45d",
+  "en": "InnoDB: the table is the PK B-tree"
+ },
+ "c31-10/3:svg/8": {
+  "src": "aefdef8077a5",
+  "en": "PK B-tree"
+ },
+ "c31-10/3:svg/9": {
+  "src": "fcc395dfb602",
+  "en": "leaves = whole rows"
+ },
+ "c31-10/3:svg/10": {
+  "src": "1e82955fc8b8",
+  "en": "sorted by id"
+ },
+ "c31-10/3:svg/11": {
+  "src": "2df7d54ce981",
+  "en": "index (email)"
+ },
+ "c31-10/3:svg/12": {
+  "src": "7dc9c017b14d",
+  "en": "stores the id"
+ },
+ "c31-10/3:svg/13": {
+  "src": "a590094e403f",
+  "en": "PG: an UPDATE creates a new heap version (new ctid) and, without HOT, new entries in every index."
+ },
+ "c31-10/3:svg/14": {
+  "src": "2c841486480f",
+  "en": "InnoDB: UPDATE changes the row in place and keeps the old version in the undo log; secondaries change only"
+ },
+ "c31-10/3:svg/15": {
+  "src": "f59206e10b03",
+  "en": "if the indexed column changes. In exchange, a secondary index lookup walks two B-trees."
+ },
+ "c31-10/4:html": {
+  "src": "278956602425",
+  "en": "<p>The setup's <code>heap_demo</code> table received its ids out of order. See the physical order and what the PK index stores:</p>"
+ },
+ "c31-10/5:title": {
+  "src": "31082fb4f737",
+  "en": "Physical order is arrival order"
+ },
+ "c31-10/6:title": {
+  "src": "6d5ad631b369",
+  "en": "PK index entries point into the heap"
+ },
+ "c31-10/7:html": {
+  "src": "8feb7578d788",
+  "en": "<p>In the index leaf, the keys are in order (the <code>data</code> field is the integer in little-endian), but each one points to a different heap page. Item 1 of a leaf that isn't the last one is the <em>high key</em>, the page's upper bound, not a row. The correlation near zero tells the planner that reading a range of ids through the index will jump all over the heap. In InnoDB that question doesn't even exist: a PK range is contiguous by construction.</p>"
+ },
+ "c31-10/8:title": {
+  "src": "714575ea85e6",
+  "en": "CLUSTER: sorting the heap once (and only once)"
+ },
+ "c31-10/9:html": {
+  "src": "35932cb13dc6",
+  "en": "<p><code>CLUSTER</code> rewrites the table in index order, holding <code>ACCESS EXCLUSIVE</code> for the whole operation, and the order is not maintained on future inserts. It isn't a clustered index; it is a one-time sort. Practical consequences of the design:</p>"
+ },
+ "c31-10/10:html": {
+  "src": "565fa89358a1",
+  "en": "<ul>\n  <li><strong>UUID v4 as a PK</strong> is bad in both, for different reasons: in InnoDB, each insert lands on a random leaf of the B-tree that <em>contains the rows</em> (page splits, fragmentation, a buffer pool full of half-empty pages); in PostgreSQL, the heap stays sequential and only the index suffers. UUID v7 (time-ordered; native <code>uuidv7()</code> in PostgreSQL 18) fixes it in both.</li>\n  <li><strong>A wide PK in InnoDB</strong> makes every secondary index more expensive, since they carry it. In PostgreSQL the pointer is always 6 bytes.</li>\n  <li><strong>UPDATE</strong> is cheaper in InnoDB on tables with many indexes; in PostgreSQL, HOT (<em>heap-only tuple</em>) avoids touching the indexes when no indexed column changes and there is room on the page.</li>\n</ul>"
+ },
+ "c31-10/11:text": {
+  "src": "2327c2654a82",
+  "en": "MVCC and locks: the same name, different behavior"
+ },
+ "c31-10/12:html": {
+  "src": "8632643c9b63",
+  "en": "<p>PostgreSQL, InnoDB and (optionally) SQL Server use MVCC, but with different contracts for the same isolation level:</p>"
+ },
+ "c31-10/13:html": {
+  "src": "0f28014e3704",
+  "en": "<ul>\n  <li><strong>PostgreSQL REPEATABLE READ</strong> is <em>snapshot isolation</em>: every read sees the snapshot from the first statement. If you try to update a row that another transaction modified after your snapshot, you get <code>40001</code> and have to retry the transaction. There are no <em>gap locks</em>: <code>SELECT … FOR UPDATE</code> locks the rows read, not the ranges between them.</li>\n  <li><strong>InnoDB REPEATABLE READ</strong> (MySQL's default): plain reads use a snapshot, but locking reads (<code>FOR UPDATE</code>, <code>UPDATE</code>, <code>DELETE</code>) read the <em>latest</em> version and lock with <em>next-key locks</em>: the row and the gap before it. That prevents phantoms in locking reads, at the cost of blocking INSERTs into whole ranges (and of many deadlocks in queues and tables with concurrent INSERTs). An <code>UPDATE</code> can affect rows that your earlier <code>SELECT</code>, in the same transaction, didn't see.</li>\n  <li><strong>SQL Server READ COMMITTED</strong> (the default in on-premises installations) uses <em>shared locks</em> for reading: readers wait for writers. With <code>READ_COMMITTED_SNAPSHOT ON</code> (the default in Azure SQL), reads use versions kept in tempdb, as in PostgreSQL. The separate <code>SNAPSHOT</code> level behaves like PostgreSQL's REPEATABLE READ (error 3960 on an update conflict).</li>\n  <li><strong>SQLite</strong>: one writer at a time for the whole database. In the default journal mode (<code>rollback</code>), the writer blocks readers during the commit; with <code>PRAGMA journal_mode = WAL</code>, readers and the writer coexist, but it is still one writer at a time. Write concurrency turns into <code>SQLITE_BUSY</code>, handled with <code>busy_timeout</code> and with <code>BEGIN IMMEDIATE</code> to take the write lock at the start.</li>\n</ul>"
+ },
+ "c31-10/14:html": {
+  "src": "ab7bf6a54588",
+  "en": "<p>The lab below was recorded on a real PostgreSQL 18 with two sessions. The comments say what InnoDB would do in the same steps.</p>"
+ },
+ "c31-10/15:title": {
+  "src": "a538c9f8eb8f",
+  "en": "REPEATABLE READ in PostgreSQL: no gap locks, with a serialization error"
+ },
+ "c31-10/16:html": {
+  "src": "c6b656745c62",
+  "en": "<p>Notice the two differences. B's insert into the range locked by A goes straight through: PostgreSQL protects rows, not ranges (to protect ranges, use <code>SERIALIZABLE</code>, which detects the conflict with predicate locks without blocking, or an exclusion constraint). And in the second block, PostgreSQL's REPEATABLE READ would rather abort than let A overwrite data it didn't see. InnoDB would do the update “successfully” and lose B's change. Code written for MySQL that uses REPEATABLE READ rarely handles <code>40001</code>; when migrating to PostgreSQL, either you add retries or you use READ COMMITTED (PostgreSQL's default).</p>"
+ },
+ "c31-10/17:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-10/17:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-10/17:text": {
+  "src": "f5936dc025d5",
+  "en": "-- Read without waiting for writers: turn on versioning in the database (requires little activity at the time)\nALTER DATABASE loja SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;\nALTER DATABASE loja SET ALLOW_SNAPSHOT_ISOLATION ON;\n-- The dangerous shortcut, still common in legacy code: read with no lock and no consistency\nSELECT * FROM pedidos WITH (NOLOCK);   -- can read rows twice, skip rows, read uncommitted data"
+ },
+ "c31-10/18:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-10/18:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-10/18:text": {
+  "src": "c91ca6ba4b28",
+  "en": "PRAGMA journal_mode = WAL;      -- readers don't block the writer (persisted in the file)\nPRAGMA busy_timeout = 5000;     -- wait up to 5 s for the lock instead of failing with SQLITE_BUSY\nPRAGMA synchronous = NORMAL;    -- common with WAL: durable up to the last checkpoint on power loss\nBEGIN IMMEDIATE;                -- takes the write lock right at BEGIN (avoids an upgrade deadlock)\nUPDATE contas SET saldo = saldo - 10 WHERE id = 1;\nCOMMIT;"
+ },
+ "c31-10/19:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c31-10/19:title": {
+  "src": "173cbf67223a",
+  "en": "A job queue migrated from MySQL"
+ },
+ "c31-10/19:task": {
+  "src": "d97877b118f6",
+  "en": "<p>A job queue in MySQL uses REPEATABLE READ and <code>SELECT id FROM jobs WHERE status = 'novo' ORDER BY id LIMIT 1 FOR UPDATE</code>, followed by <code>UPDATE jobs SET status = 'rodando'</code>. With several workers, there are many deadlocks and much waiting. Explain why, and write the PostgreSQL version that lets several workers run without blocking each other.</p>"
+ },
+ "c31-10/19:solution": {
+  "src": "d5fa0ae3256e",
+  "en": "WITH proximo AS (\n  SELECT id FROM heap_demo          -- imagine: jobs WHERE status = 'novo'\n  ORDER BY id\n  LIMIT 1\n  FOR UPDATE SKIP LOCKED\n)\nUPDATE heap_demo h SET txt = 'rodando'\nFROM proximo\nWHERE h.id = proximo.id\nRETURNING h.id;"
+ },
+ "c31-10/19/x0:html": {
+  "src": "bf6eb13ea7d3",
+  "en": "<p>In InnoDB, the <code>FOR UPDATE</code> with <code>ORDER BY … LIMIT</code> scans the index and locks the entries and gaps it walks with next-key locks; concurrent workers fight over the same entries and gaps, and inserts of new jobs wait on the gap locks. MySQL 8 also has <code>SKIP LOCKED</code>, which solves the contention per row, but the gap locks under REPEATABLE READ remain (which is why MySQL queues usually run under READ COMMITTED). In PostgreSQL, <code>FOR UPDATE SKIP LOCKED</code> skips rows locked by other workers, there are no gap locks, and the CTE with <code>UPDATE … RETURNING</code> claims and marks the job in a single statement. Run the solution: it uses <code>heap_demo</code> only as a stand-in for the jobs table.</p>"
+ },
+ "c31-10/20:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-10/20:question": {
+  "src": "741ae77f6ec0",
+  "en": "An SQLite application in WAL mode has 8 threads writing at the same time and gets <code>SQLITE_BUSY</code> often. What is the most likely cause?"
+ },
+ "c31-10/20:why": {
+  "src": "b266d41b42af",
+  "en": "<p>WAL allows concurrent readers alongside a writer, but it is still one writer per database. With <code>busy_timeout</code>, the threads wait instead of failing; with <code>BEGIN IMMEDIATE</code>, they avoid the case where two transactions start by reading and both try to become writers (one of them gets BUSY with no chance to wait). For a lot of concurrent writing, the answer is to serialize writes in the application or to use a server.</p>"
+ },
+ "c31-10/20:options/0": {
+  "src": "a0dbfd722bae",
+  "en": "WAL mode disables locks and corrupts concurrent writes."
+ },
+ "c31-10/20:options/1": {
+  "src": "bffdabe98fb4",
+  "en": "SQLite allows only one writer at a time; without <code>busy_timeout</code>, whoever can't get the lock fails immediately."
+ },
+ "c31-10/20:options/2": {
+  "src": "a83b40c5ac80",
+  "en": "A missing index: slow writes block each other row by row."
+ },
+ "c31-10/20:options/3": {
+  "src": "c24c4eaae139",
+  "en": "The default isolation level is SERIALIZABLE and produces serialization conflicts."
+ },
+ "c31-11:title": {
+  "src": "9b1e4d827a34",
+  "en": "Recursive CTEs, window functions and JSON"
+ },
+ "c31-11/0:html": {
+  "src": "e7e92dc0e60f",
+  "en": "<p>“Modern” features arrived at very different times. That matters because a lot of code is still written for the lowest common denominator of some old version.</p>"
+ },
+ "c31-11/1:head/0": {
+  "src": "701babe8bc47",
+  "en": "Feature"
+ },
+ "c31-11/1:head/1": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c31-11/1:head/2": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-11/1:head/3": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-11/1:head/4": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-11/1:rows/0/0": {
+  "src": "53d9bbbfa609",
+  "en": "CTE (<code>WITH</code>)"
+ },
+ "c31-11/1:rows/1/0": {
+  "src": "0dc9970d37cf",
+  "en": "Recursive CTE"
+ },
+ "c31-11/1:rows/1/1": {
+  "src": "7baef380c181",
+  "en": "<code>WITH RECURSIVE</code>, no limit"
+ },
+ "c31-11/1:rows/1/2": {
+  "src": "844c1b95b602",
+  "en": "<code>WITH RECURSIVE</code>, <code>cte_max_recursion_depth</code> = 1000"
+ },
+ "c31-11/1:rows/1/4": {
+  "src": "b3abccf3ec12",
+  "en": "without the word <code>RECURSIVE</code>; <code>MAXRECURSION</code> defaults to 100"
+ },
+ "c31-11/1:rows/2/0": {
+  "src": "cec65d785322",
+  "en": "Window functions"
+ },
+ "c31-11/1:rows/2/1": {
+  "src": "da1cff7bbb48",
+  "en": "8.4; <code>GROUPS</code>/<code>EXCLUDE</code> frames in 11"
+ },
+ "c31-11/1:rows/2/4": {
+  "src": "07dfec946f80",
+  "en": "2005 partial; <code>ORDER BY</code> in aggregates and frames in 2012"
+ },
+ "c31-11/1:rows/3/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/1:rows/3/4": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/1:rows/4/0": {
+  "src": "a5976fc8836e",
+  "en": "The standard's <code>SEARCH</code>/<code>CYCLE</code>"
+ },
+ "c31-11/1:rows/4/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/1:rows/4/3": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/1:rows/4/4": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/1:rows/5/3": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-11/2:title": {
+  "src": "2e934ad8619f",
+  "en": "A category tree with the full SQL standard"
+ },
+ "c31-11/3:html": {
+  "src": "eaeacae8413c",
+  "en": "<p><code>SEARCH DEPTH FIRST BY … SET ordem</code> generates a depth-first ordering column, without building the path by hand. In the other databases this is done with a sortable path column. Two syntax notes for porting: SQL Server doesn't accept the word <code>RECURSIVE</code> and requires the types of the anchor and recursive parts to match exactly (hence the <code>CAST(… AS varchar(200))</code> that shows up in every T-SQL example); and MySQL stops recursion at 1,000 levels by default, which breaks queries that use a recursive CTE to generate long date series.</p>"
+ },
+ "c31-11/4:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-11/4:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-11/4:text": {
+  "src": "5905b844bfcf",
+  "en": "WITH arvore AS (                          -- no RECURSIVE\n  SELECT id, nome, CAST(nome AS varchar(200)) AS caminho\n  FROM categorias WHERE pai_id IS NULL\n  UNION ALL\n  SELECT c.id, c.nome, CAST(a.caminho + ' > ' + c.nome AS varchar(200))\n  FROM categorias c JOIN arvore a ON c.pai_id = a.id\n)\nSELECT id, caminho FROM arvore ORDER BY caminho\nOPTION (MAXRECURSION 0);                  -- 0 = no limit"
+ },
+ "c31-11/5:text": {
+  "src": "b9bede394f96",
+  "en": "JSON: three and a half implementations"
+ },
+ "c31-11/6:html": {
+  "src": "6a2e33465271",
+  "en": "<p>PostgreSQL has two types: <code>json</code> stores the text as it came (it preserves whitespace, order and duplicate keys) and <code>jsonb</code> stores a decomposed binary representation (keys sorted and unique, the last one wins), indexable with GIN and queryable with jsonpath. MySQL has a binary <code>JSON</code> type (since 5.7) that also normalizes, indexable only through generated columns or <em>multi-valued indexes</em> (8.0.17). SQLite stores JSON as text and has the JSON1 functions built in (and a binary <code>jsonb</code> format since 3.45). SQL Server stores JSON in <code>nvarchar</code> with functions (<code>JSON_VALUE</code>, <code>OPENJSON</code>) since 2016, and gained a native <code>json</code> type in 2025.</p>"
+ },
+ "c31-11/7:title": {
+  "src": "c6944b14f94f",
+  "en": "json versus jsonb"
+ },
+ "c31-11/8:html": {
+  "src": "a4f549b795ec",
+  "en": "<p>The operators look the same and aren't. In all of them, <code>-&gt;</code> returns JSON and <code>-&gt;&gt;</code> returns the bare value (text in PostgreSQL and MySQL; in SQLite, text, integer or real, depending on the value), but the right-hand side changes: in PostgreSQL it is a key (or array index); in MySQL and SQLite it is a JSONPath (<code>'$.marca'</code>), although SQLite also accepts the bare key.</p>"
+ },
+ "c31-11/9:title": {
+  "src": "90d02179314b",
+  "en": "Extracting product attributes"
+ },
+ "c31-11/10:lang": {
+  "src": "f460c882a18c",
+  "en": "mysql"
+ },
+ "c31-11/10:caption": {
+  "src": "deaa0c393a66",
+  "en": "MySQL"
+ },
+ "c31-11/10:text": {
+  "src": "a0f4e72dd85e",
+  "en": "SELECT nome, atributos->>'$.marca' AS marca, CAST(atributos->>'$.ram_gb' AS UNSIGNED) AS ram\nFROM produtos WHERE JSON_CONTAINS_PATH(atributos, 'one', '$.ram_gb');\n-- Index: a generated column + an index, or a functional index (8.0.13)\nALTER TABLE produtos ADD COLUMN marca VARCHAR(50) GENERATED ALWAYS AS (atributos->>'$.marca') STORED, ADD INDEX (marca);"
+ },
+ "c31-11/11:lang": {
+  "src": "6d64a5ee3d48",
+  "en": "sqlite"
+ },
+ "c31-11/11:caption": {
+  "src": "9f09ccbd1cfb",
+  "en": "SQLite"
+ },
+ "c31-11/11:text": {
+  "src": "f37f0a36af3f",
+  "en": "SELECT nome, atributos->>'$.marca' AS marca, atributos->>'ram_gb' AS ram   -- both forms (3.38+)\nFROM produtos WHERE json_type(atributos, '$.ram_gb') IS NOT NULL;\nSELECT p.nome, t.value FROM produtos p, json_each(p.tags) t;              -- json_each ~ jsonb_array_elements"
+ },
+ "c31-11/12:lang": {
+  "src": "7bfc3c21d7e7",
+  "en": "sql server"
+ },
+ "c31-11/12:caption": {
+  "src": "725d4af7c0a6",
+  "en": "SQL Server"
+ },
+ "c31-11/12:text": {
+  "src": "036786c15c4f",
+  "en": "SELECT nome, JSON_VALUE(atributos, '$.marca') AS marca,\n       CAST(JSON_VALUE(atributos, '$.ram_gb') AS int) AS ram\nFROM produtos WHERE JSON_VALUE(atributos, '$.ram_gb') IS NOT NULL;\n-- JSON_VALUE returns nvarchar(4000): larger values become NULL in lax mode, without an error."
+ },
+ "c31-11/13:html": {
+  "src": "cf02b1cd697f",
+  "en": "<p>The SQL/JSON standard (SQL:2016) unified part of this, and PostgreSQL 17 implements <code>JSON_TABLE</code>, <code>JSON_VALUE</code>, <code>JSON_QUERY</code> and <code>JSON_EXISTS</code> with the same syntax as Oracle and MySQL (which has had <code>JSON_TABLE</code> since 8.0). It is the most portable way to extract JSON into a table today:</p>"
+ },
+ "c31-11/14:title": {
+  "src": "acc82687e3bc",
+  "en": "JSON_TABLE: the standard way"
+ },
+ "c31-11/15:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c31-11/15:title": {
+  "src": "901eb89044b9",
+  "en": "Translate the MySQL JSON report"
+ },
+ "c31-11/15:task": {
+  "src": "24df471a0100",
+  "en": "<p>Translate to PostgreSQL:</p>\n    <p><code>SELECT atributos-&gt;&gt;'$.marca' AS marca, COUNT(*) AS produtos, MAX(preco) AS mais_caro FROM produtos WHERE atributos-&gt;&gt;'$.marca' IS NOT NULL GROUP BY marca;</code></p>\n    <p>Columns: <code>marca</code>, <code>produtos</code>, <code>mais_caro</code>.</p>"
+ },
+ "c31-11/15:hints/0": {
+  "src": "cb42c3bb837f",
+  "en": "In PostgreSQL, the right-hand side of <code>-&gt;&gt;</code> is the key, without <code>$.</code>."
+ },
+ "c31-11/15/x0:html": {
+  "src": "0633edd92582",
+  "en": "<p>If you copy <code>atributos-&gt;&gt;'$.marca'</code> literally, PostgreSQL looks for a key named <code>$.marca</code> and returns <code>NULL</code> for all of them: no rows, no error. To use paths, the equivalent is <code>atributos #&gt;&gt; '{marca}'</code> or <code>jsonb_path_query_first(atributos, '$.marca') #&gt;&gt; '{}'</code>. To filter on existence with a GIN index, prefer <code>atributos ? 'marca'</code>.</p>"
+ },
+ "c31-11/16:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c31-11/16:title": {
+  "src": "6d9166dd2269",
+  "en": "Translate the SQL Server recursive CTE"
+ },
+ "c31-11/16:task": {
+  "src": "fd67f993eaf7",
+  "en": "<p>Translate the T-SQL category tree example above (with <code>caminho</code> built with <code>+</code> and <code>CAST</code>) to PostgreSQL, also returning the level (0 for the roots). Columns: <code>id</code>, <code>caminho</code>, <code>nivel</code>.</p>"
+ },
+ "c31-11/16:hints/0": {
+  "src": "62cc542c9c0f",
+  "en": "You need <code>WITH RECURSIVE</code>, <code>||</code> instead of <code>+</code>, and a <code>nivel</code> column that starts at 0 and adds 1."
+ },
+ "c31-11/16/x0:html": {
+  "src": "3e16e6e6df96",
+  "en": "<p>PostgreSQL also requires the types of the anchor and the recursive part to be compatible, but it resolves <code>text || text</code> without length casts. <code>OPTION (MAXRECURSION 0)</code> has no equivalent because there is no limit; to protect yourself against cycles, use the <code>CYCLE id SET em_ciclo USING rota</code> clause (PostgreSQL 14+).</p>"
+ },
+ "c31-12:title": {
+  "src": "80e258056c37",
+  "en": "Comparison table"
+ },
+ "c31-12/0:html": {
+  "src": "67998119463f",
+  "en": "<p>A summary for quick reference. Versions say since when the feature exists; “no” means it doesn't exist in the current version considered.</p>"
+ },
+ "c31-12/1:head/0": {
+  "src": "1bd77b892eea",
+  "en": "Aspect"
+ },
+ "c31-12/1:head/1": {
+  "src": "888ceeca1c65",
+  "en": "PostgreSQL 18"
+ },
+ "c31-12/1:head/2": {
+  "src": "536989308b6a",
+  "en": "MySQL 8.4 (InnoDB)"
+ },
+ "c31-12/1:head/3": {
+  "src": "393b20d54fcd",
+  "en": "SQLite 3.5x"
+ },
+ "c31-12/1:head/4": {
+  "src": "48e61378f29a",
+  "en": "SQL Server 2022"
+ },
+ "c31-12/1:rows/0/0": {
+  "src": "aab9cb5da1f6",
+  "en": "Typing"
+ },
+ "c31-12/1:rows/0/1": {
+  "src": "72f7012ce806",
+  "en": "strict; error on invalid data"
+ },
+ "c31-12/1:rows/0/2": {
+  "src": "032b1489dc7d",
+  "en": "strict only with <code>STRICT_*</code> in <code>sql_mode</code>"
+ },
+ "c31-12/1:rows/0/3": {
+  "src": "e1d9f2b5652c",
+  "en": "dynamic (affinity); <code>STRICT</code> per table"
+ },
+ "c31-12/1:rows/0/4": {
+  "src": "4da1033062a4",
+  "en": "strict, with type precedence"
+ },
+ "c31-12/1:rows/1/0": {
+  "src": "fb12b3c51ebc",
+  "en": "Text vs. number in <code>=</code>"
+ },
+ "c31-12/1:rows/1/1": {
+  "src": "19da26fb5457",
+  "en": "error or cast of the literal"
+ },
+ "c31-12/1:rows/1/2": {
+  "src": "23cd3dabc7b7",
+  "en": "converts to a number (<code>'abc' = 0</code> is true)"
+ },
+ "c31-12/1:rows/1/3": {
+  "src": "537b39615fec",
+  "en": "affinity rules"
+ },
+ "c31-12/1:rows/1/4": {
+  "src": "37167cdb5071",
+  "en": "converts to the type with higher precedence"
+ },
+ "c31-12/1:rows/2/0": {
+  "src": "b76ff4906f33",
+  "en": "Boolean"
+ },
+ "c31-12/1:rows/2/4": {
+  "src": "76581d4e77b5",
+  "en": "<code>BIT</code>; a predicate is not a value"
+ },
+ "c31-12/1:rows/3/0": {
+  "src": "fb3a67ddccc0",
+  "en": "Quoting identifiers"
+ },
+ "c31-12/1:rows/3/1": {
+  "src": "cffa2d4199c8",
+  "en": "<code>\"x\"</code>; unquoted becomes lowercase"
+ },
+ "c31-12/1:rows/3/2": {
+  "src": "c40dc0403f83",
+  "en": "<code>`x`</code> (<code>\"x\"</code> with <code>ANSI_QUOTES</code>)"
+ },
+ "c31-12/1:rows/4/0": {
+  "src": "72f8fb4d79d2",
+  "en": "Concatenation"
+ },
+ "c31-12/1:rows/4/1": {
+  "src": "6dcb1e1c50f3",
+  "en": "<code>||</code> (propagates NULL), <code>concat()</code> ignores NULL"
+ },
+ "c31-12/1:rows/4/2": {
+  "src": "46706a17eb9d",
+  "en": "<code>CONCAT()</code> propagates NULL; <code>||</code> is OR"
+ },
+ "c31-12/1:rows/4/4": {
+  "src": "3b8b02341230",
+  "en": "<code>+</code>, <code>CONCAT()</code>; <code>||</code> in 2025"
+ },
+ "c31-12/1:rows/5/0": {
+  "src": "36662227468c",
+  "en": "Generated key"
+ },
+ "c31-12/1:rows/5/1": {
+  "src": "9ce76ee59480",
+  "en": "<code>IDENTITY</code>/sequence"
+ },
+ "c31-12/1:rows/6/0": {
+  "src": "bf53b0a36a08",
+  "en": "Pagination"
+ },
+ "c31-12/1:rows/7/0": {
+  "src": "e66a0fdf4e2a",
+  "en": "Upsert"
+ },
+ "c31-12/1:rows/7/1": {
+  "src": "ffd3087086af",
+  "en": "<code>ON CONFLICT</code>, <code>MERGE</code> (15)"
+ },
+ "c31-12/1:rows/7/3": {
+  "src": "8090d6671b86",
+  "en": "<code>ON CONFLICT</code> (3.24), <code>OR REPLACE</code>"
+ },
+ "c31-12/1:rows/8/0": {
+  "src": "acfcfc92c723",
+  "en": "RETURNING"
+ },
+ "c31-12/1:rows/8/1": {
+  "src": "7e52462a5776",
+  "en": "yes, with <code>old</code>/<code>new</code> (18)"
+ },
+ "c31-12/1:rows/8/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/9/0": {
+  "src": "39b1c388e31b",
+  "en": "Transactional DDL"
+ },
+ "c31-12/1:rows/9/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/9/2": {
+  "src": "4906987f4dc4",
+  "en": "no (implicit commit)"
+ },
+ "c31-12/1:rows/9/3": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/9/4": {
+  "src": "d99b666e1edf",
+  "en": "almost all"
+ },
+ "c31-12/1:rows/10/0": {
+  "src": "b1d4df46128e",
+  "en": "Default collation"
+ },
+ "c31-12/1:rows/10/1": {
+  "src": "cc8816fc8f52",
+  "en": "the database's; deterministic"
+ },
+ "c31-12/1:rows/10/2": {
+  "src": "9b0e6166b910",
+  "en": "<code>utf8mb4_0900_ai_ci</code> (ignores case and accents)"
+ },
+ "c31-12/1:rows/10/3": {
+  "src": "d875161d28fb",
+  "en": "<code>BINARY</code>; <code>NOCASE</code> ASCII only"
+ },
+ "c31-12/1:rows/10/4": {
+  "src": "5c691f516834",
+  "en": "the installation's; usually <code>CI_AS</code>"
+ },
+ "c31-12/1:rows/11/0": {
+  "src": "5681a364299d",
+  "en": "<code>GROUP BY</code> without aggregating"
+ },
+ "c31-12/1:rows/11/1": {
+  "src": "a2d76eb92973",
+  "en": "error (except PK dependency)"
+ },
+ "c31-12/1:rows/11/2": {
+  "src": "efb3b6651624",
+  "en": "error with <code>ONLY_FULL_GROUP_BY</code>"
+ },
+ "c31-12/1:rows/11/3": {
+  "src": "1f592da04917",
+  "en": "accepted; row of the min/max"
+ },
+ "c31-12/1:rows/11/4": {
+  "src": "8ccb32f0bfde",
+  "en": "error"
+ },
+ "c31-12/1:rows/12/0": {
+  "src": "704f90e540fb",
+  "en": "FULL OUTER JOIN"
+ },
+ "c31-12/1:rows/12/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/12/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/12/3": {
+  "src": "8be51aa4ba14",
+  "en": "3.39 (with RIGHT JOIN)"
+ },
+ "c31-12/1:rows/12/4": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/13/0": {
+  "src": "965c1e733c03",
+  "en": "INTERSECT/EXCEPT"
+ },
+ "c31-12/1:rows/13/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/13/3": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/13/4": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/14/0": {
+  "src": "7c8e71cdac81",
+  "en": "CHECK constraint"
+ },
+ "c31-12/1:rows/14/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/14/2": {
+  "src": "f5b77a91ee9c",
+  "en": "enforced only since 8.0.16 (ignored before)"
+ },
+ "c31-12/1:rows/14/3": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/14/4": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/15/0": {
+  "src": "4c62c2ed011d",
+  "en": "Partial index"
+ },
+ "c31-12/1:rows/15/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/15/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/15/3": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/15/4": {
+  "src": "06cc35788a9c",
+  "en": "“filtered index”"
+ },
+ "c31-12/1:rows/16/0": {
+  "src": "3893d428d61a",
+  "en": "Expression index"
+ },
+ "c31-12/1:rows/16/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/16/2": {
+  "src": "5d2ce1f961d6",
+  "en": "8.0.13 (functional)"
+ },
+ "c31-12/1:rows/16/3": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/16/4": {
+  "src": "cc4a0270cc53",
+  "en": "via a computed column"
+ },
+ "c31-12/1:rows/17/0": {
+  "src": "b90cc9bfd235",
+  "en": "Arrays"
+ },
+ "c31-12/1:rows/17/1": {
+  "src": "813221ca5f14",
+  "en": "yes"
+ },
+ "c31-12/1:rows/17/2": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/17/3": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/17/4": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c31-12/1:rows/18/0": {
+  "src": "b598522ea0a0",
+  "en": "Storage"
+ },
+ "c31-12/1:rows/18/1": {
+  "src": "6e45d3962f0d",
+  "en": "heap + indexes (ctid)"
+ },
+ "c31-12/1:rows/18/2": {
+  "src": "a3bf6db056b1",
+  "en": "B-tree clustered by PK"
+ },
+ "c31-12/1:rows/18/3": {
+  "src": "4526cd8d34ba",
+  "en": "B-tree by rowid (or <code>WITHOUT ROWID</code>)"
+ },
+ "c31-12/1:rows/18/4": {
+  "src": "90e4ccb45771",
+  "en": "clustered (default) or heap"
+ },
+ "c31-12/1:rows/19/0": {
+  "src": "a967eb92e41a",
+  "en": "MVCC"
+ },
+ "c31-12/1:rows/19/1": {
+  "src": "6cfaa2a8bc71",
+  "en": "versions in the heap; VACUUM"
+ },
+ "c31-12/1:rows/19/2": {
+  "src": "fb9e76fb79dc",
+  "en": "undo log; purge"
+ },
+ "c31-12/1:rows/19/3": {
+  "src": "09a79a30b219",
+  "en": "no (database lock; WAL)"
+ },
+ "c31-12/1:rows/19/4": {
+  "src": "d1803573da34",
+  "en": "optional (tempdb)"
+ },
+ "c31-12/1:rows/20/0": {
+  "src": "94f2ceabc944",
+  "en": "Default isolation"
+ },
+ "c31-12/1:rows/20/1": {
+  "src": "1eaea69c399d",
+  "en": "READ COMMITTED"
+ },
+ "c31-12/1:rows/20/2": {
+  "src": "7dd5ee209f97",
+  "en": "REPEATABLE READ (next-key locks)"
+ },
+ "c31-12/1:rows/20/3": {
+  "src": "4613d7584e95",
+  "en": "SERIALIZABLE (one writer)"
+ },
+ "c31-12/1:rows/20/4": {
+  "src": "3f1c4c31f457",
+  "en": "READ COMMITTED with locks (RCSI on Azure)"
+ },
+ "c31-12/1:rows/21/0": {
+  "src": "e596aca45bd9",
+  "en": "Time zone"
+ },
+ "c31-12/1:rows/21/1": {
+  "src": "054c793daf0f",
+  "en": "<code>timestamptz</code> (instant)"
+ },
+ "c31-12/1:rows/21/2": {
+  "src": "eae19145ceb4",
+  "en": "<code>TIMESTAMP</code> up to 2038; <code>DATETIME</code> without time zone"
+ },
+ "c31-12/1:rows/21/3": {
+  "src": "59e9a2e526e0",
+  "en": "no type; text/number"
+ },
+ "c31-12/1:rows/22/0": {
+  "src": "031a4e76f0b3",
+  "en": "JSON"
+ },
+ "c31-12/1:rows/22/1": {
+  "src": "4df3a79f1c44",
+  "en": "<code>json</code>, <code>jsonb</code> + GIN, jsonpath, <code>JSON_TABLE</code>"
+ },
+ "c31-12/1:rows/22/2": {
+  "src": "6ad5ab4609fb",
+  "en": "binary <code>JSON</code>, <code>JSON_TABLE</code>"
+ },
+ "c31-12/1:rows/22/3": {
+  "src": "ff07ca449c1c",
+  "en": "JSON1 (text), <code>jsonb</code> (3.45)"
+ },
+ "c31-12/1:rows/22/4": {
+  "src": "eb2c2a8640aa",
+  "en": "functions over <code>nvarchar</code>; <code>json</code> type in 2025"
+ },
+ "c31-12/2:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-12/2:question": {
+  "src": "23b66226a5bd",
+  "en": "In SQLite, in an ordinary table (not <code>STRICT</code>), the <code>preco</code> column was declared <code>NUMERIC(10,2)</code>. What happens with <code>INSERT INTO t (preco) VALUES ('R$ 10,00')</code>?"
+ },
+ "c31-12/2:why": {
+  "src": "4c1876902247",
+  "en": "<p>NUMERIC affinity tries to convert text that looks like a number (<code>'10.00'</code> becomes 10). When it can't, the value stays as text, and <code>typeof(preco)</code> shows <code>text</code>. The <code>(10,2)</code> precision is ignored. Sums over this column treat the text as 0, without an error.</p>"
+ },
+ "c31-12/2:options/0": {
+  "src": "7ac0d2d85ec4",
+  "en": "A type error."
+ },
+ "c31-12/2:options/1": {
+  "src": "98f7cd8c3e22",
+  "en": "It stores 10.00, reading the number out of the text."
+ },
+ "c31-12/2:options/2": {
+  "src": "1d03f0eca7b2",
+  "en": "It stores the text <code>'R$ 10,00'</code> as is: the conversion to a number would fail, so NUMERIC affinity keeps the value as TEXT."
+ },
+ "c31-12/2:options/3": {
+  "src": "286260deecdb",
+  "en": "It stores NULL and issues a warning."
+ },
+ "c31-13:title": {
+  "src": "8b5837a0b3c4",
+  "en": "Translation exercises"
+ },
+ "c31-13/0:html": {
+  "src": "4598dbdb18ce",
+  "en": "<p>Each query below comes from a real system (simplified) in another dialect. Translate it to PostgreSQL preserving the result. Watch out for functions that exist in both databases with the same name and different semantics.</p>"
+ },
+ "c31-13/1:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c31-13/1:title": {
+  "src": "e62d9087e304",
+  "en": "A monthly report from MySQL"
+ },
+ "c31-13/1:task": {
+  "src": "2a22b281b3db",
+  "en": "<p>Translate to PostgreSQL (session in Brasília time in both databases). The order will be checked. Columns: <code>mes</code> (text <code>'YYYY-MM'</code>), <code>pedidos</code>, <code>pago</code>, <code>metodos</code>.</p>\n<p><code>SELECT DATE_FORMAT(p.criado_em, '%Y-%m') AS mes, COUNT(DISTINCT p.id) AS pedidos, IFNULL(SUM(pg.valor), 0) AS pago, GROUP_CONCAT(DISTINCT pg.metodo ORDER BY pg.metodo SEPARATOR ',') AS metodos FROM pedidos p LEFT JOIN pagamentos pg ON pg.pedido_id = p.id AND pg.pago_em IS NOT NULL WHERE p.criado_em &gt;= '2025-10-01' GROUP BY mes ORDER BY mes;</code></p>",
+  "allow": "code,portuguese"
+ },
+ "c31-13/1:hints/0": {
+  "src": "66855e824dab",
+  "en": "<code>DATE_FORMAT(x, '%Y-%m')</code> → <code>to_char(x, 'YYYY-MM')</code>; <code>IFNULL</code> → <code>coalesce</code>."
+ },
+ "c31-13/1:hints/1": {
+  "src": "e1e80d48d73c",
+  "en": "<code>GROUP_CONCAT(DISTINCT x ORDER BY x SEPARATOR ',')</code> → <code>string_agg(DISTINCT x, ',' ORDER BY x)</code>."
+ },
+ "c31-13/1/x0:html": {
+  "src": "18770a1dbb52",
+  "en": "<p>Two semantic details. <code>GROUP_CONCAT</code> truncates the result at <code>group_concat_max_len</code> (1,024 bytes by default) with only a warning; <code>string_agg</code> has no limit. And <code>GROUP BY mes</code> in MySQL groups by the alias; PostgreSQL also accepts an alias in <code>GROUP BY</code>, but if the table had a column named <code>mes</code>, PostgreSQL would use the column, not the alias.</p>"
+ },
+ "c31-13/2:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c31-13/2:title": {
+  "src": "c5538c33f7d4",
+  "en": "Top customers from SQL Server"
+ },
+ "c31-13/2:task": {
+  "src": "b89d19b6c63d",
+  "en": "<p>Translate to PostgreSQL. The order will be checked. Columns: <code>nome</code>, <code>cidade</code>, <code>pedidos</code>.</p>\n    <p><code>SELECT TOP (5) c.nome, ISNULL(c.cidade, 'N/D') AS cidade, COUNT(p.id) AS pedidos FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id AND YEAR(p.criado_em) = 2025 AND DATEPART(quarter, p.criado_em) = 4 GROUP BY c.id, c.nome, c.cidade ORDER BY pedidos DESC, c.id;</code></p>"
+ },
+ "c31-13/2:hints/0": {
+  "src": "fef8452d9468",
+  "en": "<code>ISNULL</code> → <code>coalesce</code>; <code>YEAR(x)</code> and <code>DATEPART(quarter, x)</code> → <code>extract(year FROM x)</code> and <code>extract(quarter FROM x)</code>."
+ },
+ "c31-13/2:hints/1": {
+  "src": "a8a001345267",
+  "en": "Better still: a half-open range on <code>criado_em</code>, which can use an index."
+ },
+ "c31-13/2/x0:html": {
+  "src": "996607c5ff5a",
+  "en": "<p>SQL Server's <code>ISNULL</code> returns the type of the <em>first</em> argument: with a <code>varchar(2)</code> column, <code>ISNULL(uf, 'N/D')</code> would return <code>'N/'</code>, truncated without an error. <code>coalesce</code> resolves the common type of all its arguments (in SQL Server too, which is why it is the safer choice there). Functions on the column (<code>YEAR(criado_em)</code>) prevent index use in both databases; the half-open range doesn't.</p>"
+ },
+ "c31-13/3:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c31-13/3:title": {
+  "src": "282fbede57f5",
+  "en": "MySQL's boolean"
+ },
+ "c31-13/3:task": {
+  "src": "dcd0aba634c3",
+  "en": "<p>In a MySQL database, <code>produtos.ativo</code> is <code>TINYINT(1)</code> and a report does <code>SELECT categoria_id, SUM(ativo) AS ativos, SUM(estoque = 0) AS sem_estoque FROM produtos GROUP BY categoria_id;</code> (summing a comparison counts the true ones). Translate it. Columns: <code>categoria_id</code>, <code>ativos</code>, <code>sem_estoque</code>.</p>"
+ },
+ "c31-13/3:hints/0": {
+  "src": "283bcd51706e",
+  "en": "There is no <code>sum()</code> of boolean in PostgreSQL. There are two ways out: a cast to int or <code>count(*) FILTER</code>."
+ },
+ "c31-13/3/x0:html": {
+  "src": "6e549f4fe3d1",
+  "en": "<p><code>sum(ativo::int)</code> works too. Notice that <code>FILTER</code> returns 0 when no row passes, while a <code>sum</code> of nothing returns <code>NULL</code>; here both give 0 because every group has rows. In SQL Server, the same report needs <code>SUM(CASE WHEN estoque = 0 THEN 1 ELSE 0 END)</code>, because <code>estoque = 0</code> is not a value; in SQLite, <code>sum(estoque = 0)</code> works as in MySQL.</p>"
+ },
+ "c31-13/4:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c31-13/4:title": {
+  "src": "367c7eb7ce61",
+  "en": "A MySQL upsert that counts"
+ },
+ "c31-13/4:task": {
+  "src": "6ae06a5ab379",
+  "en": "<p>A view counter in MySQL does, for each event, <code>INSERT INTO views (produto_id, total) VALUES (?, 1) ON DUPLICATE KEY UPDATE total = total + 1</code>. In PostgreSQL, simulate processing a batch of events <strong>in a single statement</strong>: the products of each order item from March 2025 (one event per item). Create the table <code>views (produto_id int PRIMARY KEY, total int NOT NULL)</code> in the same script and, at the end, return <code>produto_id</code> and <code>total</code> for every row of <code>views</code>.</p>"
+ },
+ "c31-13/4:hints/0": {
+  "src": "4d996568ccc6",
+  "en": "An <code>INSERT … SELECT</code> with <code>ON CONFLICT DO UPDATE</code> would hit <code>21000</code> if a product appeared twice. Aggregate first."
+ },
+ "c31-13/4/x0:html": {
+  "src": "5b739c21fc5e",
+  "en": "<p>In MySQL, an <code>INSERT … SELECT … ON DUPLICATE KEY UPDATE</code> with repeated products would work row by row and reach the same total. In PostgreSQL, error <code>21000</code> forces you to aggregate, which is more efficient (one write per product) and makes the rule explicit. With the table empty, the <code>ON CONFLICT</code> never actually fires; run the <code>INSERT</code> twice in the editor and watch the totals double.</p>"
+ },
+ "c31-13/5:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c31-13/5:question": {
+  "src": "f703e460dd45",
+  "en": "In SQL Server, <code>SELECT DATEDIFF(month, '2025-01-31', '2025-02-01')</code> returns:"
+ },
+ "c31-13/5:why": {
+  "src": "1766efa865b4",
+  "en": "<p>SQL Server's <code>DATEDIFF</code> counts how many unit boundaries lie between the two dates. From January 31 to February 1 there is one month rollover. MySQL's <code>TIMESTAMPDIFF(MONTH, …)</code> would return 0 (complete months), and in PostgreSQL <code>age()</code> would return <code>1 day</code>. Text literals are implicitly converted to <code>datetime</code>.</p>"
+ },
+ "c31-13/5:options/0": {
+  "src": "a5976bbb4763",
+  "en": "0, because a full month hasn't passed."
+ },
+ "c31-13/5:options/1": {
+  "src": "09ffd7f39e79",
+  "en": "1, because a month boundary was crossed."
+ },
+ "c31-13/5:options/2": {
+  "src": "70b7a97cb1a7",
+  "en": "0.03, the fraction of a month elapsed."
+ },
+ "c31-13/5:options/3": {
+  "src": "01bec7ad3d8a",
+  "en": "Error: the arguments must be of type date, not text."
+ },
+ "c31-14:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c31-14/0:html": {
+  "src": "6522fc62ec5d",
+  "en": "<ul>\n  <li>PostgreSQL is strict: invalid data is an error (<code>22001</code>, <code>22P02</code>, <code>22003</code>, <code>22008</code>). To import tolerantly, use <code>pg_input_is_valid</code> and a rejects table. An explicit cast to <code>varchar(n)</code> truncates silently.</li>\n  <li>MySQL depends on the session's <code>sql_mode</code>: without <code>STRICT_TRANS_TABLES</code>, it truncates, saturates and accepts zero dates with a warning. <code>INSERT IGNORE</code> demotes errors to warnings. Comparing text with a number converts the text (<code>'abc' = 0</code> is true).</li>\n  <li>SQLite has dynamic typing: the type belongs to the value. Use <code>STRICT</code> tables and <code>typeof()</code>. <code>\"coluna_errada\"</code> can turn into a string literal.</li>\n  <li>MySQL's <code>CONCAT</code> propagates <code>NULL</code>; PostgreSQL's and SQL Server's ignore it. <code>||</code> is OR in MySQL. In Oracle, <code>''</code> is <code>NULL</code>.</li>\n  <li>Generated keys have gaps in every database. In PostgreSQL, after a load with explicit IDs, run <code>setval</code>. In SQL Server, use <code>SCOPE_IDENTITY()</code>, never <code>@@IDENTITY</code>. In SQLite, <code>INTEGER PRIMARY KEY</code> (exactly) is the rowid.</li>\n  <li><code>LIMIT a, b</code> in MySQL and SQLite puts the offset first. <code>WITH TIES</code> exists in PostgreSQL (<code>FETCH</code>) and SQL Server (<code>TOP</code>).</li>\n  <li><code>REPLACE</code>/<code>INSERT OR REPLACE</code> is DELETE + INSERT: it loses columns, fires cascades, generates a new id. <code>ON CONFLICT</code> is PostgreSQL's concurrency-safe upsert; <code>MERGE</code> doesn't lock the absence of rows, neither there nor in SQL Server (use <code>HOLDLOCK</code>).</li>\n  <li>MySQL compares text ignoring case and accents by default; unique indexes too. In PostgreSQL: <code>lower()</code> + an expression index, <code>citext</code>, <code>ILIKE</code>, <code>unaccent</code>, or nondeterministic ICU collations.</li>\n  <li><code>timestamptz</code> stores an instant, not a time zone; the “day” depends on the session's <code>TimeZone</code>. <code>DATEDIFF</code> has different semantics in each database. MySQL's <code>TIMESTAMP</code> ends in 2038; SQL Server's <code>datetime</code> rounds to 1/300 s.</li>\n  <li>DDL is transactional in PostgreSQL, in SQLite and almost entirely in SQL Server; in MySQL and Oracle there is an implicit commit. Transactional DDL holds <code>ACCESS EXCLUSIVE</code> until the end: use <code>lock_timeout</code>.</li>\n  <li>InnoDB is clustered by PK (UUID v4 is expensive, a wide PK makes secondaries more expensive); PostgreSQL is a heap with physical pointers (UPDATE creates a new version, HOT helps).</li>\n  <li>REPEATABLE READ: in PostgreSQL it is a snapshot with error <code>40001</code> on conflict and no gap locks; in InnoDB, locking reads use the latest version and next-key locks. SQLite: one writer at a time, WAL and <code>busy_timeout</code>. SQL Server: readers wait for writers, except with RCSI.</li>\n</ul>"
+ },
+ "c31-14/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c31-14/2:html": {
+  "src": "2a72c4aa1bc4",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/typeconv.html\">PostgreSQL: Type Conversion</a>, the exact rules for resolving operators and functions.</li>\n  <li><a href=\"https://dev.mysql.com/doc/refman/8.4/en/sql-mode.html\">MySQL 8.4: Server SQL Modes</a> and <a href=\"https://dev.mysql.com/doc/refman/8.4/en/innodb-locking.html\">InnoDB Locking</a>.</li>\n  <li><a href=\"https://www.sqlite.org/datatype3.html\">SQLite: Datatypes In SQLite</a> and <a href=\"https://www.sqlite.org/quirks.html\">Quirks, Caveats, and Gotchas</a>.</li>\n  <li><a href=\"https://modern-sql.com/\">Markus Winand, modern-sql.com</a>: support for each standard feature by database and version.</li>\n  <li><a href=\"https://www.mssqltips.com/sqlservertip/3074/use-caution-with-sql-servers-merge-statement/\">Aaron Bertrand, “Use Caution with SQL Server's MERGE Statement”</a>.</li>\n</ul>",
+  "allow": "portuguese"
+ }
+}

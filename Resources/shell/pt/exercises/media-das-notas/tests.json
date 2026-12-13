@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Média da ana",
+    "stdin": "ana 8.5 7.0 9.0\n",
+    "stdout": "ana: 8.17\n"
+  },
+  {
+    "name": "Média exata, com zero no fim",
+    "stdin": "carla 9.5 9.0 10.0\n",
+    "stdout": "carla: 9.50\n"
+  },
+  {
+    "name": "Arredonda para cima",
+    "stdin": "davi 4.0 6.5 5.0\n",
+    "stdout": "davi: 5.17\n"
+  },
+  {
+    "name": "Arredonda para baixo",
+    "stdin": "fabio 5.5 4.5 6.0\n",
+    "stdout": "fabio: 5.33\n"
+  }
+]

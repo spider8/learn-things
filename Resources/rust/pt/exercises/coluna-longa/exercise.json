@@ -1,0 +1,34 @@
+{
+  "title": "Cabe na coluna?",
+  "concept": "largura mínima em format!",
+  "kind": "predict",
+  "summary": "A palavra tem quatro letras. O que a largura 3 faz com ela?",
+  "hints": [
+    "Compare a largura de uma coluna com um limite de caracteres."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`[Rus]`"
+      },
+      {
+        "id": "1",
+        "label": "`[Rust]`"
+      },
+      {
+        "id": "2",
+        "label": "`[ust]`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "[Rust]\n"
+    },
+    "explanation": "A largura define o espaço mínimo. Um valor maior ocupa o espaço necessário e permanece inteiro."
+  }
+}

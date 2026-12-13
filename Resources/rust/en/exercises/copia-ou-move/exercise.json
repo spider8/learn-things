@@ -1,0 +1,35 @@
+{
+  "title": "Copy or move",
+  "concept": "Copy types and String",
+  "kind": "predict",
+  "file": "copy_or_move",
+  "summary": "Two similar assignments: one with an `i32`, the other with a `String`. One of them moves the value. Say what happens to the program as a whole.",
+  "hints": [
+    "Which of the two types is `Copy`? And after the move, is the old name used again?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Compiles and prints `10 10 hi`"
+      },
+      {
+        "id": "a",
+        "label": "Doesn't compile: E0382, `a` was moved into `b`"
+      },
+      {
+        "id": "s",
+        "label": "Doesn't compile: E0382, `s` was moved into `t`"
+      },
+      {
+        "id": "dois",
+        "label": "Doesn't compile: E0382 twice, on `a` and on `s`"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "10 10 hi\n"
+    },
+    "explanation": "`let b = a;` copies the number, because `i32` is `Copy`: `a` and `b` both stay valid. `let t = s;` moves the `String`, and `s` is no longer valid. But the `println!` only uses `a`, `b` and `t`, never `s`. Moving is not an error; the error is **using** the old name after the move. That's why the program compiles."
+  }
+}

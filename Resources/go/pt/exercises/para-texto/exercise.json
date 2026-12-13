@@ -1,0 +1,11 @@
+{
+  "title": "Qualquer coisa vira texto",
+  "concept": "switch de tipos, inclusive o case nil",
+  "kind": "write",
+  "summary": "Implemente `ParaTexto`, que recebe um valor de qualquer tipo e devolve um texto para mostrar numa planilha:\n\n- um `int` aparece como o número: `42` vira `42`;\n- um `float64` aparece com duas casas: `2.5` vira `2.50`;\n- um `bool` vira `sim` ou `não`;\n- uma `string` aparece como está;\n- `nil`, a interface vazia, vira `vazio`;\n- qualquer outro tipo vira `?`.",
+  "hints": [
+    "Um `switch x := v.(type)` com um `case` para cada tipo. Dentro de cada `case` de um tipo só, `x` já tem aquele tipo.",
+    "Um switch de tipos aceita `case nil:`, que pega a interface sem nada dentro. Sem ele, o `nil` cai no `default`.",
+    "Para o `int`, `strconv.Itoa(x)` ou `fmt.Sprint(x)`; para o `float64`, `fmt.Sprintf(\"%.2f\", x)`; para o `bool`, um `if x { return \"sim\" }`."
+  ]
+}

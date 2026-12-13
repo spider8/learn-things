@@ -1,0 +1,11 @@
+{
+  "title": "Numbered photos",
+  "file": "numbered-photos.sh",
+  "concept": "braces do not take variables",
+  "kind": "fix",
+  "summary": "This script should print the names `photo01.jpg`, `photo02.jpg` and so on, up to the number in its argument, with two digits:\n\n```text\n$ bash numbered-photos.sh 3\nphoto01.jpg\nphoto02.jpg\nphoto03.jpg\n```\n\nWith no argument, it counts to 3. But it prints a single name, a wrong one, and `printf` complains. Fix it.",
+  "hints": [
+    "Run it and look at what `printf` got: braces are expanded before variables, and `{1..$n}` does not become a sequence.",
+    "Count with `for (( i = 1; i <= n; i++ ))`, or go through the list from `seq 1 \"$n\"`. `printf` with `%02d` still takes care of the zeros."
+  ]
+}

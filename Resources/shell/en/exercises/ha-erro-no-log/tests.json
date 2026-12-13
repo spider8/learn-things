@@ -1,0 +1,26 @@
+[
+  {
+    "name": "ERROR shows up",
+    "args": [
+      "ERROR"
+    ],
+    "stdout": "app.log has ERROR\n"
+  },
+  {
+    "name": "DEBUG does not",
+    "args": [
+      "DEBUG"
+    ],
+    "stdout": "app.log has no DEBUG\n"
+  },
+  {
+    "name": "A log with only INFO",
+    "args": [
+      "WARN"
+    ],
+    "files": {
+      "app.log": "2026-12-13 09:00:01 INFO server started on port 8080\n2026-12-13 09:00:02 INFO user=ana action=login took=98ms\n"
+    },
+    "stdout": "app.log has no WARN\n"
+  }
+]

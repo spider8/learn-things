@@ -1,0 +1,25 @@
+{
+  "title": "Count without a loop",
+  "file": "count-level.sh",
+  "concept": "grep -c instead of a loop",
+  "kind": "refactor",
+  "summary": "This script counts the lines of `app.log` with the level given as its argument (`INFO`, `WARN` or `ERROR`), and it works. But it walks through the file in a shell loop to do what a single command does on its own.\n\nRewrite it without `while` and without `for`, with the same output.",
+  "hints": [
+    "`grep -c pattern file` prints how many lines match the pattern.",
+    "In the log, the level sits between spaces, and the pattern can include the spaces too: `grep -c \" $level \" app.log`.",
+    "Avoid `grep ... | wc -l`: on macOS, `wc` pads the number with spaces on the left, so the output is no longer just the number."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "`grep -c` counts the matching lines, no loop needed."
+    },
+    {
+      "word": "for",
+      "reason": "`grep -c` counts the matching lines, no loop needed."
+    }
+  ]
+}

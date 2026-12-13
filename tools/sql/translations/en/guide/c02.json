@@ -1,0 +1,1782 @@
+{
+ "c02:title": {
+  "src": "b688da146fba",
+  "en": "DDL: tables, types and constraints"
+ },
+ "c02:lede": {
+  "src": "1335bd2f877a",
+  "en": "Creating a table means choosing types, rules and identity. This chapter shows what each type really stores, what each constraint guarantees (and what it doesn't), and what an ALTER TABLE costs in production."
+ },
+ "c02-1:title": {
+  "src": "0ba117f8b3f8",
+  "en": "CREATE TABLE and the catalog"
+ },
+ "c02-1/0:html": {
+  "src": "73a1ad31422d",
+  "en": "<p><code>CREATE TABLE</code> registers a relation in the catalog: one row in <code>pg_class</code> (the table), one per column in <code>pg_attribute</code>, one per constraint in <code>pg_constraint</code>, one per index in <code>pg_index</code>, defaults in <code>pg_attrdef</code>, dependencies in <code>pg_depend</code>. It also creates an empty file on disk (the <em>relfilenode</em>) where the table's pages will live. DDL in PostgreSQL is <strong>transactional</strong>: all of this can be undone with <code>ROLLBACK</code>, which many databases don't allow. The examples in this chapter rely on that: each one runs in a transaction that is rolled back.</p>"
+ },
+ "c02-1/1:title": {
+  "src": "3f76c771a95f",
+  "en": "A table and what it leaves in the catalog"
+ },
+ "c02-1/2:html": {
+  "src": "721143381da2",
+  "en": "<p>Look at the generated names: <code>assinatura_pkey</code>, <code>assinatura_cliente_id_fkey</code>, <code>assinatura_plano_check</code> and <code>assinatura_check</code> (the table-level CHECK, which involves two columns, has no single column to take its name from). Starting with PostgreSQL 18, <code>NOT NULL</code> constraints also become rows in <code>pg_constraint</code>, with <code>contype = 'n'</code>. If you are going to reference a constraint in a migration or handle it in an error, name it yourself with <code>CONSTRAINT nome …</code>.</p>"
+ },
+ "c02-1/3:text": {
+  "src": "dd31168c67de",
+  "en": "The equivalent of psql's \\d"
+ },
+ "c02-1/4:html": {
+  "src": "7b6f31d5d13e",
+  "en": "<p>psql's <code>\\d tabela</code> is just a set of catalog queries. You can reproduce the column part with <code>pg_attribute</code> and <code>pg_attrdef</code>; <code>format_type</code> shows the type with its modifiers (<code>numeric(10,2)</code>) and <code>pg_get_expr</code> decompiles the default:</p>"
+ },
+ "c02-1/5:title": {
+  "src": "05cc24015102",
+  "en": "\\d produtos, by hand"
+ },
+ "c02-1/6:html": {
+  "src": "359b4e93bfd7",
+  "en": "<p><code>information_schema.columns</code> gives the same information portably (it is what ORMs and migration tools usually read), with types under their SQL-standard names (<code>character varying</code>, <code>timestamp with time zone</code>) and at a higher cost, because it is a complex view over the catalog.</p>"
+ },
+ "c02-1/7:text": {
+  "src": "829cc273a255",
+  "en": "Names: lowercase, quotes and 63 bytes"
+ },
+ "c02-1/8:html": {
+  "src": "6867d175bd88",
+  "en": "<p>Unquoted identifiers are folded to lowercase: <code>CREATE TABLE Pedido</code> creates <code>pedido</code>. With quotes, the name is preserved exactly and requires quotes forever after. This is the source of the classic “the table exists but PostgreSQL says it doesn't”, common when an ORM generates <code>\"Pedido\"</code>:</p>"
+ },
+ "c02-1/9:title": {
+  "src": "f6a72e882777",
+  "en": "Quotes preserve uppercase (and charge for it)"
+ },
+ "c02-1/9:sql": {
+  "src": "1063d55bc4bd",
+  "en": "CREATE TABLE \"PedidoLegado\" (id int);\nSELECT * FROM \"PedidoLegado\";   -- ok\nSELECT * FROM PedidoLegado;     -- becomes pedidolegado, which does not exist"
+ },
+ "c02-1/10:html": {
+  "src": "8b2b9f49a0e3",
+  "en": "<p>Names are at most 63 bytes long (<code>NAMEDATALEN - 1</code>). A longer name is truncated with a <code>NOTICE</code>, not an error. In generated names of constraints and indexes on columns with long names, this can produce collisions or names that don't match what the migration expects.</p>"
+ },
+ "c02-1/11:title": {
+  "src": "32069f88c328",
+  "en": "Silent truncation (almost)"
+ },
+ "c02-1/12:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c02-1/12:title": {
+  "src": "0c10fff34460",
+  "en": "Create the coupon table"
+ },
+ "c02-1/12:task": {
+  "src": "191030a0bc02",
+  "en": "<p>Create the <code>cupom</code> table with: <code>codigo</code> (<code>text</code>, primary key), <code>desconto_pct</code> (<code>numeric(5,2)</code>, required), <code>valido_ate</code> (<code>date</code>, optional) and <code>ativo</code> (<code>boolean</code>, required, default <code>true</code>), in that order.</p>"
+ },
+ "c02-1/12:hints/0": {
+  "src": "42d0643be621",
+  "en": "<code>PRIMARY KEY</code> already implies <code>NOT NULL</code>."
+ },
+ "c02-1/12/x0:html": {
+  "src": "5c1af8270184",
+  "en": "<p>The check reads <code>information_schema.columns</code>, which shows the type in the standard's vocabulary (<code>numeric</code> with precision and scale as separate fields) and the default as text. Using <code>text</code> as a PK is legitimate for short codes typed by humans; note that the comparison is case-sensitive, so <code>'natal10'</code> and <code>'NATAL10'</code> would be different coupons. A <code>CHECK (codigo = upper(codigo))</code> solves it at input time.</p>"
+ },
+ "c02-1/13:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c02-1/13:title": {
+  "src": "bdffadec8fcf",
+  "en": "The \\d of itens_pedido"
+ },
+ "c02-1/13:task": {
+  "src": "d388b52fdb6d",
+  "en": "<p>Using <code>pg_attribute</code>, list the columns of <code>public.itens_pedido</code> with <code>coluna</code>, <code>tipo</code> (via <code>format_type</code>) and <code>not_null</code>, ordered by <code>attnum</code>. Exclude system and dropped columns.</p>"
+ },
+ "c02-1/13/x0:html": {
+  "src": "7b8cba9ad4fd",
+  "en": "<p><code>'public.itens_pedido'::regclass</code> converts the name into an OID, resolving it through the <code>search_path</code> if you don't qualify the schema. Without <code>format_type</code>, <code>atttypid</code> would show only the type's OID, and <code>atttypmod</code> would hold the precision and scale of <code>numeric(10,2)</code> in an encoded integer.</p>"
+ },
+ "c02-2:title": {
+  "src": "1a1f85a39f4b",
+  "en": "Integers, numeric and floating point"
+ },
+ "c02-2/0:text": {
+  "src": "817501eb4f98",
+  "en": "Integers and overflow"
+ },
+ "c02-2/1:html": {
+  "src": "c74393404822",
+  "en": "<p><code>smallint</code> (2 bytes, up to 32,767), <code>integer</code> (4 bytes, up to 2,147,483,647) and <code>bigint</code> (8 bytes, up to 9.2 × 10<sup>18</sup>). Going past the limit is error <code>22003</code> (<em>numeric value out of range</em>), never a silent <em>wraparound</em> as in C:</p>"
+ },
+ "c02-2/2:title": {
+  "src": "81d47c2da47c",
+  "en": "Overflow is an error"
+ },
+ "c02-2/3:title": {
+  "src": "8c7fb6520cf2",
+  "en": "The same in integer"
+ },
+ "c02-2/4:html": {
+  "src": "5b4692f0589f",
+  "en": "<p>The classic production case: an <code>integer</code> identity PK on an events table reaches 2.1 billion and every <code>INSERT</code> starts failing with <code>22003</code>. Migrating a PK from <code>int</code> to <code>bigint</code> on a large table rewrites the table and all its indexes, and the FKs that point to it must change too. For tables that grow without bound, start with <code>bigint</code>: the 4 extra bytes per row are cheap compared with that migration.</p>"
+ },
+ "c02-2/5:title": {
+  "src": "42a3009e0a05",
+  "en": "How close to the limit is each sequence?"
+ },
+ "c02-2/6:text": {
+  "src": "9de92d5a77c7",
+  "en": "Integer division"
+ },
+ "c02-2/7:html": {
+  "src": "dd1cc3d52f54",
+  "en": "<p>An integer divided by an integer is an integer, truncated toward zero. <code>%</code> follows the sign of the dividend. This catches experienced people in percentage calculations:</p>"
+ },
+ "c02-2/8:title": {
+  "src": "0050611167da",
+  "en": "Integer arithmetic"
+ },
+ "c02-2/9:text": {
+  "src": "46fc652f9ea0",
+  "en": "numeric: exact, with declared precision"
+ },
+ "c02-2/10:html": {
+  "src": "dc04644d6904",
+  "en": "<p><code>numeric(p, s)</code> stores exact decimal numbers: <em>p</em> digits in total, <em>s</em> after the decimal point. Values with more decimal places are <strong>rounded</strong> when stored (no error); values whose integer part is too large fail with <code>22003</code>. <code>numeric</code> without parameters accepts any precision. It is the right type for money and quantities that must add up exactly.</p>"
+ },
+ "c02-2/11:title": {
+  "src": "17b4f8704335",
+  "en": "numeric(5,2): rounds the scale, rejects the precision"
+ },
+ "c02-2/11:sql": {
+  "src": "d43599f888d6",
+  "en": "CREATE TABLE preco_teste (v numeric(5,2));\nINSERT INTO preco_teste VALUES (123.456);   -- becomes 123.46\nSELECT * FROM preco_teste;\nINSERT INTO preco_teste VALUES (1234.5);    -- 4 integer digits don't fit in (5,2)"
+ },
+ "c02-2/12:text": {
+  "src": "64d78881b967",
+  "en": "real and double precision: binary, approximate"
+ },
+ "c02-2/13:html": {
+  "src": "734d38f14af6",
+  "en": "<p><code>real</code> (4 bytes, ~6 digits) and <code>double precision</code> (8 bytes, ~15 digits) are IEEE 754. They are fast and suited to physical measurements, coordinates, statistics. They can't represent 0.1 exactly, and it shows:</p>"
+ },
+ "c02-2/15:html": {
+  "src": "10d1855f842a",
+  "en": "<p>Note that the literal <code>0.1</code> without a cast is <code>numeric</code> in PostgreSQL, which is why the sum without a cast is exactly 0.3. In JavaScript, <code>0.1 + 0.2</code> is a double; if your Node application reads a <code>numeric</code> and converts it to <code>number</code>, the exactness ends right there (the <code>pg</code> driver returns <code>numeric</code> as a string for precisely this reason).</p>"
+ },
+ "c02-2/16:text": {
+  "src": "fe7d8eb7dd4e",
+  "en": "Rounding: depends on the type"
+ },
+ "c02-2/17:html": {
+  "src": "e38b24f4668d",
+  "en": "<p><code>round()</code> on <code>numeric</code> rounds half away from zero (2.5 → 3). On <code>double precision</code>, it uses the IEEE rule, round half to even (<em>banker's rounding</em>: 2.5 → 2, 3.5 → 4). The same function, two results:</p>"
+ },
+ "c02-2/18:title": {
+  "src": "93fdb222cc31",
+  "en": "round(2.5) depends on the type"
+ },
+ "c02-2/19:text": {
+  "src": "fb3a53fa4448",
+  "en": "money: why to avoid it"
+ },
+ "c02-2/20:html": {
+  "src": "f7560c6e6497",
+  "en": "<p>The <code>money</code> type stores an 8-byte integer in cents, with formatting that depends on <code>lc_monetary</code>. The problems: the output changes with the server configuration (a dump restored with a different <code>lc_monetary</code> may interpret the values differently), it has a single currency and a fixed scale, division truncates, and conversion to and from text includes a currency symbol and separators. The community's recommendation is <code>numeric</code> (with the currency in another column, if there is more than one).</p>"
+ },
+ "c02-2/21:title": {
+  "src": "5bf1e8265331",
+  "en": "money formats according to the server"
+ },
+ "c02-2/22:title": {
+  "src": "84dd4b4c7b4a",
+  "en": "Size of each numeric type"
+ },
+ "c02-2/23:html": {
+  "src": "cfaf822df5d7",
+  "en": "<p><code>numeric</code> has a variable size (a header plus groups of 4 decimal digits) and software arithmetic, which is why it is slower than integers and floats in heavy aggregations. For money in very high-volume systems, a common alternative is <code>bigint</code> in cents.</p>"
+ },
+ "c02-2/24:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c02-2/24:title": {
+  "src": "4eb2de2efa20",
+  "en": "Overflow the precision"
+ },
+ "c02-2/24:task": {
+  "src": "d62dd871b8d9",
+  "en": "<p>Write an expression that casts a value to <code>numeric(4,1)</code> and fails because the integer part has too many digits.</p>"
+ },
+ "c02-2/24:hints/0": {
+  "src": "9ece9710c6b2",
+  "en": "<code>numeric(4,1)</code> accepts up to 999.9."
+ },
+ "c02-2/24/x0:html": {
+  "src": "d91a2246ed12",
+  "en": "<p><code>999.94::numeric(4,1)</code> works (it rounds to 999.9), but <code>999.96::numeric(4,1)</code> fails: rounding to one decimal place produces 1000.0, which doesn't fit. The error happens after rounding, which surprises people in boundary validations.</p>"
+ },
+ "c02-2/25:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c02-2/25:title": {
+  "src": "9904c07fa22a",
+  "en": "Adding ten cents ten times"
+ },
+ "c02-2/25:task": {
+  "src": "59c52af36217",
+  "en": "<p>With <code>generate_series(1, 10)</code>, add 0.1 ten times as <code>double precision</code> and as <code>numeric</code>. Return one row with <code>soma_double</code>, <code>soma_numeric</code> and <code>double_e_um</code> (whether the double sum equals 1).</p>"
+ },
+ "c02-2/25:hints/0": {
+  "src": "ee693c88a14f",
+  "en": "<code>sum(0.1::float8)</code> and <code>sum(0.1::numeric)</code> over the series."
+ },
+ "c02-2/25/x0:html": {
+  "src": "b16735b87b9b",
+  "en": "<p>The double sum ends up at 0.9999999999999999, and the comparison with 1 is false. In float aggregations, the order of the terms changes the result in the last digit; with parallel workers (which sum in chunks), the same <code>SELECT sum()</code> can return slightly different values between runs. With <code>numeric</code>, it can't.</p>"
+ },
+ "c02-3:title": {
+  "src": "8a83b2080450",
+  "en": "Text, boolean and bytea"
+ },
+ "c02-3/0:text": {
+  "src": "19fe82e88816",
+  "en": "text, varchar(n) and char(n)"
+ },
+ "c02-3/1:html": {
+  "src": "21b6ac40773e",
+  "en": "<p>In PostgreSQL, <code>text</code> and <code>varchar</code> are the same storage type (variable length, up to 1 GB, with <em>TOAST</em> for large values). <code>varchar(n)</code> only adds a length check; there is no performance gain. <code>char(n)</code> is different: it pads with spaces up to <em>n</em> and has its own comparison rules. The practical recommendation is <code>text</code>, with <code>CHECK (length(col) &lt;= n)</code> when the limit is a business rule (a CHECK is easier to change than the type).</p>"
+ },
+ "c02-3/2:title": {
+  "src": "e9439e89648b",
+  "en": "varchar(n): error on write, truncation on cast"
+ },
+ "c02-3/2:sql": {
+  "src": "34a2ba9d246a",
+  "en": "SELECT 'abcdef'::varchar(3) AS cast_trunca_sem_aviso;\nCREATE TABLE sigla (v varchar(3));\nINSERT INTO sigla VALUES ('abc   ');   -- excess spaces are cut off: ok\nINSERT INTO sigla VALUES ('abcd');     -- 22001"
+ },
+ "c02-3/3:html": {
+  "src": "d601b220ec42",
+  "en": "<p>Two SQL-standard rules coexist here: on <em>write</em>, a value that is too long is an error (<code>22001</code>), unless the excess is only spaces; in an <em>explicit cast</em>, the value is silently truncated. A forgotten <code>::varchar(3)</code> in a query cuts data without warning.</p>"
+ },
+ "c02-3/4:title": {
+  "src": "765513c716c0",
+  "en": "char(n): the padding that disappears and comes back"
+ },
+ "c02-3/5:html": {
+  "src": "3996263af863",
+  "en": "<p>Notice: <code>length</code> ignores the padding spaces, but <code>octet_length</code> counts them (the value is stored with them). The <code>||</code> operator converts <code>char</code> to <code>text</code> and discards the spaces; <code>concat()</code> keeps them. Comparisons between <code>char</code> values ignore trailing spaces; between <code>varchar</code> values, they don't. The store uses <code>char(2)</code> in <code>clientes.uf</code>, where the length is always exact and none of this shows up. Outside that case, avoid <code>char(n)</code>.</p>"
+ },
+ "c02-3/6:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c02-3/6:title": {
+  "src": "dd1106170bea",
+  "en": "length counts characters, octet_length counts bytes"
+ },
+ "c02-3/6/0:html": {
+  "src": "7ae8fc4d7365",
+  "en": "<p>In UTF-8, <code>'ação'</code> has 4 characters and 6 bytes. <code>varchar(n)</code> and <code>length()</code> count characters. Protocol and index limits (a B-tree entry is limited to about 2.7 KB) count bytes.</p>"
+ },
+ "c02-3/7:text": {
+  "src": "48647474b89f",
+  "en": "boolean"
+ },
+ "c02-3/8:html": {
+  "src": "a02046142caa",
+  "en": "<p><code>boolean</code> takes 1 byte and accepts <code>true/false</code>, <code>'t'/'f'</code>, <code>'yes'/'no'</code>, <code>'on'/'off'</code>, <code>'1'/'0'</code> on input. It also accepts NULL, which makes it a three-valued type. A flag that must never be unknown needs <code>NOT NULL</code> (and usually a <code>DEFAULT</code>).</p>"
+ },
+ "c02-3/9:title": {
+  "src": "a724011df239",
+  "en": "Inputs accepted by boolean"
+ },
+ "c02-3/10:text": {
+  "src": "0450d85b88c5",
+  "en": "bytea"
+ },
+ "c02-3/11:html": {
+  "src": "7b2e0682d40d",
+  "en": "<p><code>bytea</code> stores arbitrary bytes. The default output is hexadecimal (<code>\\x…</code>). To convert text into bytes in a given encoding, use <code>convert_to</code>; to represent bytes as text, <code>encode(…, 'hex' | 'base64')</code>. Large files in <code>bytea</code> work (up to 1 GB per value), but they weigh on backups, replication and client memory; the usual approach is to keep the file in object storage and the path in the database.</p>"
+ },
+ "c02-3/12:title": {
+  "src": "30b5a7feab09",
+  "en": "Text, bytes and encoding"
+ },
+ "c02-3/13:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c02-3/13:title": {
+  "src": "cb609d9df6e3",
+  "en": "A three-letter UF"
+ },
+ "c02-3/13:task": {
+  "src": "0c165b545486",
+  "en": "<p>The <code>clientes.uf</code> column is <code>char(2)</code>. Try to store a three-letter state code (UF) on an existing customer and trigger the length error.</p>"
+ },
+ "c02-3/13/x0:html": {
+  "src": "e3b4a79c003a",
+  "en": "<p><code>22001</code> is <code>string_data_right_truncation</code>. With <code>'SP '</code> (a trailing space) the <code>UPDATE</code> would go through, because the excess is only a space. And with <code>'SPX'::char(2)</code> it would also go through, storing <code>'SP'</code>: the explicit cast truncates. Input validation should not depend on a cast.</p>"
+ },
+ "c02-3/14:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c02-3/14:title": {
+  "src": "8b63930484c2",
+  "en": "Characters versus bytes"
+ },
+ "c02-3/14:task": {
+  "src": "50f8c835bf17",
+  "en": "<p>List the customers whose <code>nome</code> has more bytes than characters (that is, it contains some non-ASCII character). Columns: <code>nome</code>, <code>caracteres</code>, <code>bytes</code>.</p>"
+ },
+ "c02-3/14:hints/0": {
+  "src": "e1b89c4a6e1a",
+  "en": "<code>length(nome)</code> and <code>octet_length(nome)</code>."
+ },
+ "c02-3/14/x0:html": {
+  "src": "329d224be7ac",
+  "en": "<p>Each accented letter takes 2 bytes in UTF-8. This matters when migrating to databases that measure <code>VARCHAR(n)</code> in bytes (Oracle, by default, and older MySQL versions under some configurations): a 40-character name with accents may not fit in 40 bytes.</p>"
+ },
+ "c02-4:title": {
+  "src": "a84f135f7faa",
+  "en": "Dates, times and time zones"
+ },
+ "c02-4/0:html": {
+  "src": "386a6554fc4a",
+  "en": "<p>The temporal types: <code>date</code> (4 bytes, a day), <code>time</code> (time of day, no date), <code>timestamp</code> (“wall clock” date and time, no time zone, 8 bytes), <code>timestamptz</code> (an absolute instant, 8 bytes) and <code>interval</code> (a duration in months, days and microseconds, 16 bytes). The distinction that matters most in production is between <code>timestamp</code> and <code>timestamptz</code>.</p>"
+ },
+ "c02-4/1:text": {
+  "src": "47acad02e272",
+  "en": "What timestamptz really stores"
+ },
+ "c02-4/2:html": {
+  "src": "63d0f7709881",
+  "en": "<p>The name is misleading: <code>timestamp with time zone</code> <strong>stores no time zone at all</strong>. It stores an instant, as an integer number of microseconds since 2000-01-01 00:00 UTC. On input, the text is converted to UTC using the time zone written in the literal (or the session's <code>TimeZone</code>, if there is none). On output, the instant is converted to the session's <code>TimeZone</code>. Plain <code>timestamp</code> (without time zone), on the other hand, stores the clock numbers exactly as they came in and ignores any time zone.</p>"
+ },
+ "c02-4/3:label": {
+  "src": "6092c9760c7e",
+  "en": "timestamptz: input converted to UTC, stored as an integer, displayed in the session's time zone"
+ },
+ "c02-4/3:caption": {
+  "src": "6a0bd170a9df",
+  "en": "timestamptz is an instant. The input time zone is used once, in the conversion to UTC, and discarded."
+ },
+ "c02-4/3:svg/0": {
+  "src": "3785bbd0ae0a",
+  "en": "input text"
+ },
+ "c02-4/3:svg/1": {
+  "src": "ab5e5d7e7681",
+  "en": "to UTC"
+ },
+ "c02-4/3:svg/2": {
+  "src": "d1b2c5b938c7",
+  "en": "794,923,200,000,000 µs"
+ },
+ "c02-4/3:svg/3": {
+  "src": "49d93b4997b0",
+  "en": "since 2000-01-01 UTC"
+ },
+ "c02-4/3:svg/4": {
+  "src": "e3759e3d236a",
+  "en": "8 bytes, no time zone"
+ },
+ "c02-4/3:svg/5": {
+  "src": "5a5e136beae3",
+  "en": "TimeZone = America/Sao_Paulo"
+ },
+ "c02-4/3:svg/6": {
+  "src": "a45475cd8cd5",
+  "en": "TimeZone = UTC"
+ },
+ "c02-4/3:svg/7": {
+  "src": "f492ecac5fee",
+  "en": "TimeZone = Asia/Tokyo"
+ },
+ "c02-4/3:svg/8": {
+  "src": "412c680a637e",
+  "en": "One stored value; three presentations. The time zone belongs to the session, not the data."
+ },
+ "c02-4/4:title": {
+  "src": "cb17c1334ec3",
+  "en": "Same instant, three sessions"
+ },
+ "c02-4/5:html": {
+  "src": "4fa505e8774f",
+  "en": "<p>The first three results are the same stored value. The last one shows the behavior of <code>timestamp</code>: the literal's <code>-03</code> was simply ignored. (The <code>SET</code> lasts until the end of the example's transaction, which is rolled back; the session goes back to <code>America/Sao_Paulo</code>.)</p>"
+ },
+ "c02-4/6:html": {
+  "src": "4d57734f903a",
+  "en": "<p>To prove it is just a number, extract the Unix epoch and check that it doesn't change with the time zone:</p>"
+ },
+ "c02-4/7:title": {
+  "src": "79a9343a81cd",
+  "en": "The epoch doesn't depend on the time zone"
+ },
+ "c02-4/8:text": {
+  "src": "9657ab4b6ce9",
+  "en": "AT TIME ZONE: the bridge between the two types"
+ },
+ "c02-4/9:html": {
+  "src": "693e73a13a15",
+  "en": "<p><code>AT TIME ZONE</code> converts in both directions, and the result type is the opposite of the input type:</p>"
+ },
+ "c02-4/10:html": {
+  "src": "9bb3800d601a",
+  "en": "<ul>\n  <li><code>timestamptz AT TIME ZONE 'X'</code> → <code>timestamp</code>: “what time did the clock in X show at this instant?”</li>\n  <li><code>timestamp AT TIME ZONE 'X'</code> → <code>timestamptz</code>: “this wall-clock time, interpreted in X, is which instant?”</li>\n</ul>"
+ },
+ "c02-4/11:title": {
+  "src": "4ed06b661d41",
+  "en": "The two directions of AT TIME ZONE"
+ },
+ "c02-4/12:html": {
+  "src": "340c618ee658",
+  "en": "<p>The second result is displayed in the session's time zone (São Paulo): 09:00 in Lisbon, in March, before European daylight saving time, is 06:00 in Brasília.</p>",
+  "allow": "portuguese"
+ },
+ "c02-4/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c02-4/13:title": {
+  "src": "f1d97ab0429d",
+  "en": "Use timestamptz for instants"
+ },
+ "c02-4/13/0:html": {
+  "src": "974aac9eab24",
+  "en": "<p>A <code>timestamp</code> without a time zone is only unambiguous if everyone agrees on the implicit time zone, and that breaks with the first server configured in UTC, the first customer in another country, or the first change in daylight saving rules (Brazil abolished its DST in 2019; old data is still subject to the rule in force at the time). Use <code>timestamptz</code> for “when it happened”. <code>timestamp</code> is for wall-clock times that are not instants, such as “the store opens at 09:00” in whatever time zone, or a future schedule that must follow rule changes.</p>"
+ },
+ "c02-4/14:text": {
+  "src": "e8c685779d7b",
+  "en": "interval and date arithmetic"
+ },
+ "c02-4/15:html": {
+  "src": "f8b63b738825",
+  "en": "<p><code>interval</code> stores months, days and microseconds separately, because a month doesn't have a fixed number of days and a day doesn't have a fixed number of hours (daylight saving time). That is why <code>'1 month'</code>, <code>'30 days'</code> and <code>'720 hours'</code> are different things.</p>"
+ },
+ "c02-4/16:title": {
+  "src": "66960c14d966",
+  "en": "Months don't commute"
+ },
+ "c02-4/17:html": {
+  "src": "cb61ccacb328",
+  "en": "<p>January 31 plus one month is February 28 (the day is clamped to the last valid day), and going back one month gives January 28, not 31. <code>date - date</code> gives an integer (days); <code>date - integer</code> gives a date. <code>age()</code> answers in “calendar” years, months and days; subtracting timestamps answers in days and hours.</p>"
+ },
+ "c02-4/18:html": {
+  "src": "90133759254f",
+  "en": "<p>And a day doesn't always have 24 hours. On November 4, 2018, São Paulo moved its clocks forward from 00:00 to 01:00 (Brazil's last daylight saving time). Adding <code>'1 day'</code> keeps the wall-clock time; adding <code>'24 hours'</code> keeps the duration:</p>",
+  "allow": "portuguese"
+ },
+ "c02-4/19:title": {
+  "src": "47bfee674bc3",
+  "en": "1 day ≠ 24 hours on a daylight saving day"
+ },
+ "c02-4/20:html": {
+  "src": "c5f36d6e082b",
+  "en": "<p>The last result is curious: 00:30 on November 4, 2018 never existed in São Paulo, and PostgreSQL interpreted it as 01:30 daylight saving time. The time zone database (tzdata) has the complete history, so old data stays correct.</p>",
+  "allow": "portuguese"
+ },
+ "c02-4/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c02-4/21:question": {
+  "src": "bdc86640f74a",
+  "en": "An application stores <code>'2025-06-01 10:00'</code> (no offset) in a <code>timestamptz</code> column. The production server has <code>TimeZone = 'UTC'</code>, the staging server <code>'America/Sao_Paulo'</code>. What happens?"
+ },
+ "c02-4/21:why": {
+  "src": "5c7e7949e9db",
+  "en": "<p>With no offset in the literal, the conversion to UTC uses the session's <code>TimeZone</code>. In production, 10:00 UTC; in staging, 10:00 Brasília time, which is 13:00 UTC. The fix is for the application to send instants with an offset (ISO 8601 with <code>Z</code> or <code>-03:00</code>) or to pin the connection's <code>TimeZone</code>. Drivers such as Node's <code>pg</code> send <code>Date</code> objects with an offset, but strings go as you wrote them.</p>",
+  "allow": "portuguese"
+ },
+ "c02-4/21:options/0": {
+  "src": "21aae24261c3",
+  "en": "Nothing: timestamptz stores the time zone alongside, and both environments show 10:00."
+ },
+ "c02-4/21:options/1": {
+  "src": "d23495786366",
+  "en": "The two environments store different instants (3 hours apart), because the literal without an offset is interpreted in the session's TimeZone."
+ },
+ "c02-4/21:options/2": {
+  "src": "771220bd5586",
+  "en": "Production stores 10:00 and staging stores 13:00, but both show 10:00 when read."
+ },
+ "c02-4/21:options/3": {
+  "src": "8f59ceef6d74",
+  "en": "PostgreSQL rejects the literal without an offset in a timestamptz column."
+ },
+ "c02-4/22:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c02-4/22:title": {
+  "src": "b6f394c1ee0a",
+  "en": "Order 1 on other clocks"
+ },
+ "c02-4/22:task": {
+  "src": "cb81aa4ac953",
+  "en": "<p>For the order with <code>id = 1</code>, show the <code>criado_em</code> instant as wall-clock time in UTC (<code>utc</code>) and in Tokyo (<code>toquio</code>), both as <code>timestamp</code> without time zone.</p>"
+ },
+ "c02-4/22:hints/0": {
+  "src": "652aa06233ab",
+  "en": "<code>criado_em AT TIME ZONE 'UTC'</code> and <code>AT TIME ZONE 'Asia/Tokyo'</code>."
+ },
+ "c02-4/22/x0:html": {
+  "src": "eb16eccc1512",
+  "en": "<p>Since <code>criado_em</code> is <code>timestamptz</code>, <code>AT TIME ZONE</code> returns <code>timestamp</code>: the clock numbers at that place. An alternative is <code>SET TimeZone = 'Asia/Tokyo'</code> and reading the column directly, but that changes the whole session (and, in a connection pool, it can leak into the next request that gets the same connection, unless it is <code>SET LOCAL</code>).</p>"
+ },
+ "c02-4/23:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c02-4/23:title": {
+  "src": "9a7c7684e089",
+  "en": "The last day of each month"
+ },
+ "c02-4/23:task": {
+  "src": "0bc7fecf6b9c",
+  "en": "<p>Generate the last day of each month of 2025, as <code>date</code>, in ascending order. One column: <code>ultimo_dia</code>.</p>"
+ },
+ "c02-4/23:hints/0": {
+  "src": "3144ae2d84b7",
+  "en": "Generate the first day of each month with <code>generate_series(date '2025-01-01', date '2025-12-01', interval '1 month')</code>."
+ },
+ "c02-4/23:hints/1": {
+  "src": "e6361fb0eab2",
+  "en": "Add a month and subtract a day: <code>(m + interval '1 month' - interval '1 day')::date</code>."
+ },
+ "c02-4/23/x0:html": {
+  "src": "f31417428639",
+  "en": "<p>Starting from the first day avoids the “January 31 + 1 month” problem. If you generated the series from 01/31 with a one-month step, <code>generate_series</code> adds the step to the previous term: 01/31, 02/28, 03/28, 04/28… From February on, day 28 “sticks”, and every month comes out wrong. Try it: <code>SELECT generate_series(date '2025-01-31', date '2025-06-30', interval '1 month')</code>. Note also that <code>generate_series</code> with <code>date</code> and <code>interval</code> returns <code>timestamptz</code>; the final cast to <code>date</code> is necessary.</p>"
+ },
+ "c02-4/24:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c02-4/24:title": {
+  "src": "324b466aaa72",
+  "en": "Length of service"
+ },
+ "c02-4/24:task": {
+  "src": "78054c656af5",
+  "en": "<p>For each employee, show <code>nome</code> and <code>tempo_de_casa</code>: the <code>age()</code> between December 31, 2025 and <code>admitido_em</code>.</p>"
+ },
+ "c02-4/24/x0:html": {
+  "src": "360d124ef479",
+  "en": "<p><code>age(a, b)</code> returns an <code>interval</code> in years, months and days, computed the way a person would count birthdays. With the one-argument <code>age(x)</code>, the reference is <code>current_date</code>, which makes the result depend on the day it runs; in reports and tests, pass the reference date explicitly.</p>"
+ },
+ "c02-4/25:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c02-4/25:title": {
+  "src": "ff85133b4496",
+  "en": "Orders per hour in UTC"
+ },
+ "c02-4/25:task": {
+  "src": "889a257aca5f",
+  "en": "<p>Count the orders by hour of the day <strong>in UTC</strong> (0 to 23). Columns: <code>hora_utc</code> (integer) and <code>pedidos</code>. Only hours with at least one order appear.</p>"
+ },
+ "c02-4/25:hints/0": {
+  "src": "ac6a52c77e78",
+  "en": "<code>extract(hour FROM criado_em)</code> uses the session's time zone. Convert first."
+ },
+ "c02-4/25/x0:html": {
+  "src": "4f764412ba74",
+  "en": "<p>Every function that “breaks” a <code>timestamptz</code> into fields (<code>extract</code>, <code>date_trunc</code>, <code>to_char</code>, the cast to <code>date</code>) uses the session's <code>TimeZone</code>. It is an invisible dependency: the same report gives different numbers depending on the connection's configuration. Converting with <code>AT TIME ZONE</code> makes the time zone explicit in the query.</p>"
+ },
+ "c02-5:title": {
+  "src": "5e59029a0860",
+  "en": "uuid, jsonb, arrays and enum"
+ },
+ "c02-5/0:text": {
+  "src": "001c507be2f9",
+  "en": "uuid: v4 and v7"
+ },
+ "c02-5/1:html": {
+  "src": "6f644a52cc48",
+  "en": "<p><code>uuid</code> takes 16 bytes. <code>gen_random_uuid()</code> generates version 4 (122 random bits). PostgreSQL 18 added <code>uuidv7()</code>, which puts a millisecond timestamp in the first 48 bits. The difference matters for indexes: v4 scatters insertions across the whole B-tree (each insertion touches a random page, which hurts cache and WAL), while v7 is roughly increasing, like a sequential <code>bigint</code>, and always inserts at the end of the index.</p>"
+ },
+ "c02-5/2:title": {
+  "src": "5f2328816737",
+  "en": "v4 random, v7 ordered by time"
+ },
+ "c02-5/3:html": {
+  "src": "46f923a9d794",
+  "en": "<p>The three v7 values generated in sequence usually share a prefix (the same millisecond) and are always increasing: PostgreSQL uses the bits after the timestamp for extra time precision to guarantee the order within the same session. The cost of v7: the id reveals when the row was created, which is sometimes sensitive information.</p>"
+ },
+ "c02-5/4:text": {
+  "src": "83aac2e76003",
+  "en": "json and jsonb"
+ },
+ "c02-5/5:html": {
+  "src": "a0460f29db0b",
+  "en": "<p><code>json</code> stores the text exactly as it came (whitespace, key order, duplicate keys) and reparses it on every access. <code>jsonb</code> stores a decomposed binary representation: sorted, unique keys (the last duplicate wins), no whitespace, with containment operators and GIN index support. Use <code>jsonb</code> unless you need to preserve the original text byte for byte (a payload signature, for example).</p>"
+ },
+ "c02-5/6:title": {
+  "src": "3a307b6ac3dc",
+  "en": "json preserves the text; jsonb normalizes"
+ },
+ "c02-5/7:title": {
+  "src": "95abadf4b4ac",
+  "en": "json doesn't even have an equality operator"
+ },
+ "c02-5/8:html": {
+  "src": "f98ba23ba8de",
+  "en": "<p>Since <code>json</code> has no equality, it also can't be used in <code>DISTINCT</code>, <code>GROUP BY</code>, <code>UNION</code> (without <code>ALL</code>) or in B-tree indexes. That is another practical reason for <code>jsonb</code>. The JSON chapter goes deep into the operators and indexes.</p>"
+ },
+ "c02-5/9:text": {
+  "src": "b90cc9bfd235",
+  "en": "Arrays"
+ },
+ "c02-5/10:html": {
+  "src": "ffb6532928af",
+  "en": "<p>Every type has an array type (<code>int[]</code>, <code>text[]</code>). Indexes start at 1; accessing out of range returns NULL, not an error. Arrays are handy for small lists read whole (tags, permissions). They don't work when you need a FK per element, attributes per element, or frequent updates to elements (each update rewrites the whole array).</p>"
+ },
+ "c02-5/11:title": {
+  "src": "9ed1d5b1e73e",
+  "en": "Arrays: 1-based and forgiving"
+ },
+ "c02-5/12:text": {
+  "src": "831347b28cb2",
+  "en": "Closed domain: enum, CHECK or lookup table"
+ },
+ "c02-5/13:html": {
+  "src": "ebd68634f8e1",
+  "en": "<p><code>pedidos.status</code> has five possible values. There are three ways to enforce that, and the difference lies in the cost of change:</p>"
+ },
+ "c02-5/14:head/3": {
+  "src": "4a361c5c08f1",
+  "en": "Lookup table + FK"
+ },
+ "c02-5/14:rows/0/0": {
+  "src": "b598522ea0a0",
+  "en": "Storage"
+ },
+ "c02-5/14:rows/0/1": {
+  "src": "1dac2ccdd173",
+  "en": "4 bytes"
+ },
+ "c02-5/14:rows/0/2": {
+  "src": "ce835494b33c",
+  "en": "the text"
+ },
+ "c02-5/14:rows/0/3": {
+  "src": "3ad27d87493a",
+  "en": "the text or an id"
+ },
+ "c02-5/14:rows/1/0": {
+  "src": "7df96c38ecf3",
+  "en": "Add a value"
+ },
+ "c02-5/14:rows/1/1": {
+  "src": "262b90bf31d4",
+  "en": "<code>ALTER TYPE … ADD VALUE</code>: fast, no table scan"
+ },
+ "c02-5/14:rows/1/2": {
+  "src": "260efb2b1497",
+  "en": "<code>DROP</code> + <code>ADD CONSTRAINT</code>: scans the table to validate (or <code>NOT VALID</code>)"
+ },
+ "c02-5/14:rows/1/3": {
+  "src": "811b29a9d3b8",
+  "en": "<code>INSERT</code> into the lookup table"
+ },
+ "c02-5/14:rows/2/0": {
+  "src": "7bc971431c87",
+  "en": "Remove a value"
+ },
+ "c02-5/14:rows/2/1": {
+  "src": "26567671da59",
+  "en": "Not possible: recreate the type and convert the columns"
+ },
+ "c02-5/14:rows/2/2": {
+  "src": "9b91ab38bbfe",
+  "en": "Replace the CHECK (scans)"
+ },
+ "c02-5/14:rows/2/3": {
+  "src": "d415984f0024",
+  "en": "<code>DELETE</code> (the FK blocks it if in use)"
+ },
+ "c02-5/14:rows/3/0": {
+  "src": "bb15f40ef54b",
+  "en": "Order"
+ },
+ "c02-5/14:rows/3/1": {
+  "src": "3710326cdb84",
+  "en": "Declaration order (<code>'pago' &lt; 'enviado'</code> can be true)"
+ },
+ "c02-5/14:rows/3/2": {
+  "src": "a297e8707132",
+  "en": "Alphabetical"
+ },
+ "c02-5/14:rows/3/3": {
+  "src": "de8d241e1a94",
+  "en": "An <code>ordem</code> column, if you want"
+ },
+ "c02-5/14:rows/4/0": {
+  "src": "0525df39eb81",
+  "en": "Metadata per value"
+ },
+ "c02-5/14:rows/4/1": {
+  "src": "997c23481b65",
+  "en": "None"
+ },
+ "c02-5/14:rows/4/2": {
+  "src": "997c23481b65",
+  "en": "None"
+ },
+ "c02-5/14:rows/4/3": {
+  "src": "746efd38ad37",
+  "en": "As much as you want: description, color, whether it is final…"
+ },
+ "c02-5/15:title": {
+  "src": "a94153c8e244",
+  "en": "enum: declaration order and new values"
+ },
+ "c02-5/16:title": {
+  "src": "ba6ee985ccf3",
+  "en": "enum: there is no DROP VALUE"
+ },
+ "c02-5/17:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c02-5/17:title": {
+  "src": "4092d4b96641",
+  "en": "ADD VALUE and transactions"
+ },
+ "c02-5/17/0:html": {
+  "src": "176a4da572e0",
+  "en": "<p><code>ALTER TYPE … ADD VALUE</code> can run inside a transaction, but the new value can only be <em>used</em> after <code>COMMIT</code> (the exception is a type created in the same transaction, as in the example above). Migration tools that run everything in a single transaction, adding the value and immediately using it in an <code>UPDATE</code>, fail with <code>55P04</code> (<em>unsafe use of new value</em>). Split it into two migrations.</p>"
+ },
+ "c02-5/18:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c02-5/18:title": {
+  "src": "313d1727a123",
+  "en": "A new status in the CHECK"
+ },
+ "c02-5/18:task": {
+  "src": "99e0ccb0ee74",
+  "en": "<p>The store now accepts returns. Change the rule on <code>pedidos.status</code> (the <code>pedidos_status_check</code> CHECK) so it also accepts <code>'devolvido'</code>, keeping the five current values and the same constraint name.</p>"
+ },
+ "c02-5/18:hints/0": {
+  "src": "758e9d6e2eb7",
+  "en": "There is no <code>ALTER CONSTRAINT</code> to change a CHECK's expression. Drop it and create it again, in the same <code>ALTER TABLE</code>."
+ },
+ "c02-5/18/x0:html": {
+  "src": "01de231a0441",
+  "en": "<p>The two actions in the same <code>ALTER TABLE</code> run under a single lock and leave no moment without a rule. <code>ADD CONSTRAINT</code> scans the table to validate the existing rows, holding an <code>ACCESS EXCLUSIVE</code> lock during the scan. On large tables, the safe sequence is: <code>ADD CONSTRAINT … NOT VALID</code> (instant), then <code>VALIDATE CONSTRAINT</code> (scans with a lock that blocks neither reads nor writes).</p>"
+ },
+ "c02-5/19:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c02-5/19:title": {
+  "src": "fa92cc205bde",
+  "en": "An enum with severity order"
+ },
+ "c02-5/19:task": {
+  "src": "15bc2414f4f5",
+  "en": "<p>Create the enum type <code>severidade</code> with the values <code>'info'</code>, <code>'aviso'</code> and <code>'erro'</code>, in that order. Then add <code>'critico'</code> at the end and <code>'debug'</code> <strong>before</strong> <code>'info'</code>.</p>"
+ },
+ "c02-5/19/x0:html": {
+  "src": "8606e7bb69df",
+  "en": "<p><code>pg_enum.enumsortorder</code> is a <code>real</code>: inserting between two values produces a fractional position between the neighbors (an <code>AFTER 'info'</code> would get 1.5), and inserting before the first, like <code>'debug'</code>, uses a number smaller than its own (0), without renumbering anything. That is why <code>ADD VALUE</code> is cheap. The declaration order is what <code>ORDER BY severidade</code> and <code>severidade &gt;= 'erro'</code> use, which makes enum a good fit for ordinal levels like these.</p>"
+ },
+ "c02-6:title": {
+  "src": "d3ce9e65863f",
+  "en": "Identity, sequences, DEFAULT and generated columns"
+ },
+ "c02-6/0:text": {
+  "src": "f8559eeae65f",
+  "en": "serial versus identity"
+ },
+ "c02-6/1:html": {
+  "src": "b754d4749e12",
+  "en": "<p><code>serial</code> is an old shorthand: it creates a sequence, puts <code>DEFAULT nextval('…')</code> on the column and marks the sequence as dependent on it. <code>GENERATED … AS IDENTITY</code> (SQL standard, PostgreSQL 10+) does the same with better semantics: the sequence is part of the column, permissions follow the table, and <code>GENERATED ALWAYS</code> prevents manual values by accident.</p>"
+ },
+ "c02-6/2:title": {
+  "src": "5abfe37a693b",
+  "en": "Under both serial and identity there is a sequence"
+ },
+ "c02-6/3:title": {
+  "src": "5ae4fa77a98b",
+  "en": "GENERATED ALWAYS rejects a manual value"
+ },
+ "c02-6/3:sql": {
+  "src": "9be7f0301881",
+  "en": "CREATE TABLE nota_fiscal (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, valor numeric);\nINSERT INTO nota_fiscal (valor) VALUES (10);          -- ok, id generated\nINSERT INTO nota_fiscal (id, valor) VALUES (99, 20);  -- 428C9"
+ },
+ "c02-6/4:html": {
+  "src": "7a6453db9f27",
+  "en": "<p>To import data with its ids preserved, there is <code>INSERT … OVERRIDING SYSTEM VALUE</code>. <code>GENERATED BY DEFAULT</code> accepts manual values without ceremony, and that is where the most common sequence pitfall lives:</p>"
+ },
+ "c02-6/5:title": {
+  "src": "e157e3d4103b",
+  "en": "Manual ids and the lagging sequence"
+ },
+ "c02-6/5:sql": {
+  "src": "f177c84abc9a",
+  "en": "CREATE TABLE importado (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nome text);\nINSERT INTO importado (id, nome) VALUES (1, 'a'), (2, 'b'), (3, 'c');   -- load with explicit ids\nSELECT max(id) AS maior_id, pg_sequence_last_value(pg_get_serial_sequence('importado', 'id')) AS seq FROM importado;\nINSERT INTO importado (nome) VALUES ('novo');   -- the sequence returns 1: 23505"
+ },
+ "c02-6/6:text": {
+  "src": "bc5f25c33d2e",
+  "en": "Sequences are not transactional"
+ },
+ "c02-6/7:html": {
+  "src": "fc8f213e20e7",
+  "en": "<p>A sequence hands out unique numbers, not consecutive numbers. <code>nextval</code> is never undone: if the transaction does a <code>ROLLBACK</code>, or the <code>INSERT</code> fails on a constraint, the consumed number is gone. For concurrency, that is a virtue (nobody waits for anyone else's number); for someone who expects invoices without gaps, it is a problem that calls for another solution (a counter table with a row lock).</p>"
+ },
+ "c02-6/8:title": {
+  "src": "21278388d2a9",
+  "en": "Id 2 was consumed by the INSERT that failed"
+ },
+ "c02-6/8:sql": {
+  "src": "771f84bb8384",
+  "en": "CREATE TABLE ticket (id int GENERATED ALWAYS AS IDENTITY, assunto text CHECK (assunto <> ''));\nINSERT INTO ticket (assunto) VALUES ('primeiro');\nSAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('');            -- violates the CHECK after calling nextval\nROLLBACK TO SAVEPOINT antes_do_erro;\nINSERT INTO ticket (assunto) VALUES ('terceiro');\nSELECT * FROM ticket;"
+ },
+ "c02-6/9:html": {
+  "src": "1fac49086f00",
+  "en": "<p>The <code>SAVEPOINT</code> lets you continue after the error within the same transaction (the example is marked to keep going after the error, as psql would). Notice the gap between 1 and 3: <code>nextval</code> ran before the CHECK rejected the row. The sequence also has a per-session cache (<code>CACHE n</code>): with a cache larger than 1, different sessions reserve blocks of numbers, and ids stop following insertion order across sessions.</p>"
+ },
+ "c02-6/10:text": {
+  "src": "c189207a55da",
+  "en": "DEFAULT"
+ },
+ "c02-6/11:html": {
+  "src": "194cf69ec84d",
+  "en": "<p>The <code>DEFAULT</code> is evaluated at <code>INSERT</code> time, for each row, when the column is omitted or when you write the word <code>DEFAULT</code>. It can be any expression without a subquery and without references to other columns: <code>now()</code>, <code>gen_random_uuid()</code>, <code>nextval()</code>. A detail: <code>now()</code> is the start of the <em>transaction</em>, the same for every row of a single <code>INSERT</code> (and of the whole transaction); <code>clock_timestamp()</code> is the clock at the moment of the call.</p>"
+ },
+ "c02-6/12:title": {
+  "src": "4b9ca582d7fc",
+  "en": "now() is frozen for the transaction; clock_timestamp() is not"
+ },
+ "c02-6/13:text": {
+  "src": "2f5e05be9672",
+  "en": "Generated columns: VIRTUAL and STORED"
+ },
+ "c02-6/14:html": {
+  "src": "9437aec35bfb",
+  "en": "<p>A generated column is computed from other columns of the same row: <code>GENERATED ALWAYS AS (expr)</code>. PostgreSQL 12 introduced the <code>STORED</code> form (computed on write and saved in the heap). PostgreSQL 18 introduced <code>VIRTUAL</code> (computed on read, taking no space) and made it the <strong>default</strong> when you write neither. Check it in <code>pg_attribute.attgenerated</code>: <code>'s'</code> or <code>'v'</code>.</p>"
+ },
+ "c02-6/15:title": {
+  "src": "1bb0338b4589",
+  "en": "VIRTUAL is the default in PostgreSQL 18"
+ },
+ "c02-6/15:sql": {
+  "src": "b8924975a119",
+  "en": "CREATE TABLE item_calc (\n  quantidade int     NOT NULL,\n  preco      numeric NOT NULL,\n  total_v    numeric GENERATED ALWAYS AS (quantidade * preco),          -- VIRTUAL\n  total_s    numeric GENERATED ALWAYS AS (quantidade * preco) STORED\n);\nINSERT INTO item_calc (quantidade, preco) VALUES (3, 10.5);\nSELECT * FROM item_calc;\nSELECT attname, attgenerated FROM pg_attribute\nWHERE attrelid = 'item_calc'::regclass AND attnum > 0 ORDER BY attnum;"
+ },
+ "c02-6/16:html": {
+  "src": "e3e314f1c839",
+  "en": "<p>To see that the virtual column takes no space, look at the stored tuple with <code>pageinspect</code>. The tuple has bytes for the three stored columns (<code>quantidade</code>, <code>preco</code>, <code>total_s</code>); <code>total_v</code> is not there:</p>"
+ },
+ "c02-6/17:title": {
+  "src": "42dcbe7d1c76",
+  "en": "The tuple on disk doesn't have the virtual column"
+ },
+ "c02-6/18:html": {
+  "src": "3684a4350ba5",
+  "en": "<p>Each <code>t_data</code> is 8 bytes: <code>a</code> and <code>s</code>, in little-endian (<code>01000000 03000000</code> for the first row). The restrictions: the expression must be <em>immutable</em> (no <code>now()</code>), it can't reference another generated column, and <code>VIRTUAL</code> columns can't be indexed in PostgreSQL 18 (use <code>STORED</code>, or an expression index on the expression itself).</p>"
+ },
+ "c02-6/19:title": {
+  "src": "982670bfd4b5",
+  "en": "A generated column must be immutable"
+ },
+ "c02-6/20:title": {
+  "src": "ed67bdadfe77",
+  "en": "A VIRTUAL column can't be indexed"
+ },
+ "c02-6/21:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c02-6/21:title": {
+  "src": "460121a84349",
+  "en": "Forcing an id"
+ },
+ "c02-6/21:task": {
+  "src": "aa74d6948d5c",
+  "en": "<p>The <code>c02.sala_reserva</code> table has <code>id GENERATED ALWAYS AS IDENTITY</code>. Try to insert a reservation with an explicit <code>id</code> and trigger the error.</p>"
+ },
+ "c02-6/21:hints/0": {
+  "src": "d4a5d08eba30",
+  "en": "Provide <code>id</code>, <code>sala</code> and <code>periodo</code> in the <code>INSERT</code>."
+ },
+ "c02-6/21/x0:html": {
+  "src": "c958aa40f09a",
+  "en": "<p><code>428C9</code> is <code>generated_always</code>. If the import is legitimate, <code>INSERT … OVERRIDING SYSTEM VALUE VALUES (…)</code> goes through, and the sequence is <em>not</em> adjusted: you need a <code>setval</code> afterward, or the next generated id will collide.</p>"
+ },
+ "c02-6/22:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c02-6/22:title": {
+  "src": "3b2f68d6b296",
+  "en": "Fix the legacy sequence"
+ },
+ "c02-6/22:task": {
+  "src": "86d5d5f51c14",
+  "en": "<p>In the <code>legado</code> table, ids 1 to 5 were inserted manually and the identity's sequence fell behind. Adjust the sequence so that the next generated id is <code>max(id) + 1</code>, computed from the data (don't write the number 5 or 6 by hand).</p>"
+ },
+ "c02-6/22:hints/0": {
+  "src": "0aad4958e87d",
+  "en": "<code>pg_get_serial_sequence('legado', 'id')</code> gives the sequence name, identity columns included."
+ },
+ "c02-6/22/x0:html": {
+  "src": "eb40fc627df9",
+  "en": "<p><code>setval(seq, n)</code> makes the next <code>nextval</code> return <code>n + 1</code>. For identity there is also <code>ALTER TABLE legado ALTER COLUMN id RESTART WITH 6</code>, but it requires the literal number. This adjustment is a mandatory step after any load with explicit ids (a data restore, a migration from another database); it is the cause of many “mysterious” <code>23505</code> errors right after a deploy. Remember that <code>setval</code> is not transactional: even with <code>ROLLBACK</code>, it stays.</p>"
+ },
+ "c02-6/23:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c02-6/23:title": {
+  "src": "ff92e2ca39bd",
+  "en": "A generated, stored total"
+ },
+ "c02-6/23:task": {
+  "src": "a463a328af4d",
+  "en": "<p>Create the <code>linha_nf</code> table with <code>quantidade int NOT NULL</code>, <code>preco_unitario numeric(10,2) NOT NULL</code> and a generated column <code>total</code> = <code>quantidade * preco_unitario</code>, <strong>stored</strong> (so it can be indexed). Then insert the row (2, 19.90).</p>"
+ },
+ "c02-6/23/x0:html": {
+  "src": "fa6f121077f7",
+  "en": "<p>With <code>STORED</code>, the total is computed on each <code>INSERT</code>/<code>UPDATE</code> and saved, so it can be indexed and read at no cost. With <code>VIRTUAL</code>, it takes no space and changing the expression doesn't require rewriting the table, but it is recomputed on every read. A restriction common to both: you can't write the generated column directly (<code>428C9</code>).</p>"
+ },
+ "c02-7:title": {
+  "src": "231ac0481b32",
+  "en": "NOT NULL, CHECK, UNIQUE and PRIMARY KEY"
+ },
+ "c02-7/0:text": {
+  "src": "bb783b8e88d1",
+  "en": "NOT NULL"
+ },
+ "c02-7/1:html": {
+  "src": "940a6bbedd49",
+  "en": "<p>The cheapest and most important constraint. Every column that has no business reason to be optional should be <code>NOT NULL</code>: that removes three-valued logic from that column for good. In PostgreSQL 18, <code>NOT NULL</code> is a real constraint in <code>pg_constraint</code> (<code>contype = 'n'</code>), with a name, which among other things lets you add it as <code>NOT VALID</code>.</p>"
+ },
+ "c02-7/2:title": {
+  "src": "bf38e514a718",
+  "en": "NOT NULL in pg_constraint (PG 18)"
+ },
+ "c02-7/3:text": {
+  "src": "41c1c4bbdf0d",
+  "en": "CHECK: column and table"
+ },
+ "c02-7/4:html": {
+  "src": "b27c54a529cb",
+  "en": "<p>A CHECK is a boolean expression evaluated for each inserted or updated row. Whether written next to the column or as a separate item, it can reference any column of the same row: the difference between a “column CHECK” and a “table CHECK” is only syntax and the generated name.</p>"
+ },
+ "c02-7/5:title": {
+  "src": "9e4d4d8c52d4",
+  "en": "A CHECK involving two columns"
+ },
+ "c02-7/5:sql": {
+  "src": "4a9c1bbfb560",
+  "en": "CREATE TABLE promocao (\n  id      int PRIMARY KEY,\n  inicio  date NOT NULL,\n  fim     date NOT NULL,\n  pct     numeric(5,2) NOT NULL CHECK (pct > 0 AND pct <= 90),\n  CONSTRAINT promocao_periodo_valido CHECK (fim > inicio)\n);\nINSERT INTO promocao VALUES (1, '2025-11-28', '2025-11-30', 30);   -- ok\nINSERT INTO promocao VALUES (2, '2025-12-10', '2025-12-01', 10);   -- 23514"
+ },
+ "c02-7/6:html": {
+  "src": "0c425471d0cd",
+  "en": "<p>The error message names <code>promocao_periodo_valido</code>: compare that with a generated name like <code>promocao_check</code>, which tells whoever reads the log nothing.</p>"
+ },
+ "c02-7/7:text": {
+  "src": "7cbcab096171",
+  "en": "What CHECK can't do"
+ },
+ "c02-7/8:html": {
+  "src": "a99a46dd39aa",
+  "en": "<ul>\n  <li><strong>Look at other rows or other tables.</strong> Subqueries are forbidden (<code>0A000</code>). “At most 3 addresses per customer” or “the price can't exceed the supplier's” need a trigger, an <code>EXCLUDE</code> constraint or a different model.</li>\n  <li><strong>Depend on something that changes.</strong> PostgreSQL accepts non-immutable functions in a CHECK (such as <code>CHECK (data &gt;= current_date)</code>), but the rule is only checked when the row is written. A dump and restore the next day fails when reloading “yesterday's” rows. Use only immutable expressions.</li>\n  <li><strong>Reject NULL.</strong> CHECK rejects only FALSE; UNKNOWN passes. <code>CHECK (pct &gt; 0)</code> accepts a null <code>pct</code>.</li>\n</ul>"
+ },
+ "c02-7/9:title": {
+  "src": "e755c7aaa222",
+  "en": "A subquery in a CHECK"
+ },
+ "c02-7/10:text": {
+  "src": "2d027fec55a5",
+  "en": "UNIQUE and PRIMARY KEY"
+ },
+ "c02-7/11:html": {
+  "src": "357e69ef7dd5",
+  "en": "<p><code>UNIQUE</code> is implemented by a unique B-tree index: the constraint appears in <code>pg_constraint</code> and the index in <code>pg_index</code>, linked by <code>conindid</code>. <code>PRIMARY KEY</code> is <code>UNIQUE</code> + <code>NOT NULL</code> + the mark of being “the” key of the table (one per table), used as the default target of FKs and for functional dependency in <code>GROUP BY</code>.</p>"
+ },
+ "c02-7/12:title": {
+  "src": "163d5e6dc1a6",
+  "en": "Constraint and index: two faces"
+ },
+ "c02-7/13:html": {
+  "src": "efa28812d734",
+  "en": "<p>Notice that the FKs also show up in the result: an FK's <code>conindid</code> points to the <em>parent's</em> unique index that it uses for validation (<code>produtos_pkey</code>, <code>clientes_pkey</code>). That is why an FK's target must have a unique index, and why you can't drop that index without dropping the FK.</p>"
+ },
+ "c02-7/14:html": {
+  "src": "54c5e41b60ad",
+  "en": "<p>Two practical consequences. A <code>UNIQUE (a, b)</code> already indexes queries on <code>a</code> (the first column of the index): don't create another index on <code>a</code> alone. And a unique index created with <code>CREATE UNIQUE INDEX</code> guarantees the same uniqueness, but it is not a constraint: it can't be the target of <code>ON CONFLICT ON CONSTRAINT</code> and doesn't appear in <code>pg_constraint</code>. It can, however, have a <code>WHERE</code> (partial uniqueness) or expressions (<code>lower(email)</code>), which the constraint doesn't accept.</p>"
+ },
+ "c02-7/15:title": {
+  "src": "06953c2bda90",
+  "en": "Uniqueness the constraint can't express: partial and expression indexes"
+ },
+ "c02-7/15:sql": {
+  "src": "fc646bfab219",
+  "en": "CREATE TABLE usuario (\n  id     int PRIMARY KEY,\n  email  text NOT NULL,\n  ativo  boolean NOT NULL DEFAULT true\n);\n-- case-insensitive unique email, and only among active users\nCREATE UNIQUE INDEX usuario_email_ativo_uq ON usuario (lower(email)) WHERE ativo;\nINSERT INTO usuario VALUES (1, 'ana@ex.com', false), (2, 'ANA@ex.com', true);  -- ok: user 1 is inactive\nINSERT INTO usuario VALUES (3, 'Ana@Ex.com', true);                             -- 23505"
+ },
+ "c02-7/16:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c02-7/16:title": {
+  "src": "f4c294999e07",
+  "en": "Zero price"
+ },
+ "c02-7/16:task": {
+  "src": "e0b4b27ff8ba",
+  "en": "<p>The <code>produtos</code> table has <code>CHECK (preco &gt; 0)</code>. Trigger the violation by changing the price of an existing product.</p>"
+ },
+ "c02-7/16/x0:html": {
+  "src": "4fc3f54b456d",
+  "en": "<p>The CHECK runs on <code>UPDATE</code> too, against the whole new row. <code>UPDATE produtos SET preco = NULL</code>, on the other hand, would fail for a different reason (<code>23502</code>, NOT NULL): the CHECK alone would let NULL through.</p>"
+ },
+ "c02-7/17:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c02-7/17:title": {
+  "src": "fa6456a27ee5",
+  "en": "Price ranges with a named CHECK"
+ },
+ "c02-7/17:task": {
+  "src": "33fc627b1620",
+  "en": "<p>Create the <code>faixa_preco</code> table with <code>nome text PRIMARY KEY</code>, <code>minimo numeric NOT NULL</code> and <code>maximo numeric</code> (null = no ceiling). Add a table CHECK named <code>faixa_preco_ordem</code> ensuring that <code>maximo</code> is greater than <code>minimo</code> when provided, and a CHECK named <code>faixa_preco_minimo_positivo</code> with <code>minimo &gt;= 0</code>.</p>"
+ },
+ "c02-7/17:hints/0": {
+  "src": "5df2e7fb3dfb",
+  "en": "Since CHECK accepts UNKNOWN, <code>CHECK (maximo &gt; minimo)</code> already lets a null <code>maximo</code> through. But making it explicit helps the reader."
+ },
+ "c02-7/17/x0:html": {
+  "src": "2f96f878b1f1",
+  "en": "<p>The check verifies the names and types, so both <code>CHECK (maximo &gt; minimo)</code> and <code>CHECK (maximo IS NULL OR maximo &gt; minimo)</code> pass: the two are equivalent precisely because of three-valued logic. The second form documents the intent; the first relies on the reader remembering the rule. Note that <code>faixa_preco_ordem</code> doesn't prevent overlapping ranges across different rows: that is a job for <code>EXCLUDE</code>.</p>"
+ },
+ "c02-7/18:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c02-7/18:title": {
+  "src": "9f1ab8e29e4d",
+  "en": "The CHECK that looks at another table"
+ },
+ "c02-7/18:task": {
+  "src": "4feaee876841",
+  "en": "<p>Try to create an <code>item_carrinho</code> table with a <code>produto_id</code> column and a CHECK requiring the product to be active (<code>SELECT ativo FROM produtos …</code>). Watch PostgreSQL refuse.</p>"
+ },
+ "c02-7/18/x0:html": {
+  "src": "e417dcdf6d53",
+  "en": "<p>Even if it were allowed, the CHECK would only run when the cart item was written: deactivating the product later wouldn't violate anything. Rules across tables need to be checked on both sides (a trigger on the item and on the product) or modeled as an FK, for example to a table of sellable products, or with a composite FK <code>(produto_id, ativo) REFERENCES produtos (id, ativo)</code> (which requires a <code>UNIQUE (id, ativo)</code> on <code>produtos</code>) plus a CHECK <code>ativo</code> on the child.</p>"
+ },
+ "c02-8:title": {
+  "src": "1c2124740226",
+  "en": "FOREIGN KEY and referential actions"
+ },
+ "c02-8/0:html": {
+  "src": "cb63b43c8cd1",
+  "en": "<p>An FK guarantees that the child's value exists in the parent. What happens when the parent changes is configured separately for <code>DELETE</code> and for <code>UPDATE</code> of the parent's key:</p>"
+ },
+ "c02-8/1:head/0": {
+  "src": "d621dc82376b",
+  "en": "Action"
+ },
+ "c02-8/1:head/1": {
+  "src": "4ab9074df067",
+  "en": "Effect on the child"
+ },
+ "c02-8/1:head/2": {
+  "src": "59ab87af0210",
+  "en": "When to use"
+ },
+ "c02-8/1:rows/0/0": {
+  "src": "d5ab649b713e",
+  "en": "<code>NO ACTION</code> (default)"
+ },
+ "c02-8/1:rows/0/1": {
+  "src": "2f4e60819d24",
+  "en": "Error if children still exist <em>at the time of the check</em> (end of the statement, or commit if deferred)"
+ },
+ "c02-8/1:rows/0/2": {
+  "src": "1078377717be",
+  "en": "The sensible default"
+ },
+ "c02-8/1:rows/1/1": {
+  "src": "e56e2bcdab3e",
+  "en": "Immediate error if children exist, never deferrable"
+ },
+ "c02-8/1:rows/1/2": {
+  "src": "1b6a0d891a24",
+  "en": "When the rule can't depend on the order of operations"
+ },
+ "c02-8/1:rows/2/1": {
+  "src": "c847843184e9",
+  "en": "Deletes (or updates) the children along with it"
+ },
+ "c02-8/1:rows/2/2": {
+  "src": "eeb9c358e1e3",
+  "en": "Children that don't exist without the parent: items of a draft, detail rows"
+ },
+ "c02-8/1:rows/3/1": {
+  "src": "e10b7b7e2c56",
+  "en": "Sets the child's FK to NULL (PG 15+: can list only some columns)"
+ },
+ "c02-8/1:rows/3/2": {
+  "src": "fee328b12a7d",
+  "en": "Optional relationship: “referred by” a customer who was removed"
+ },
+ "c02-8/1:rows/4/1": {
+  "src": "82448217a79d",
+  "en": "Sets the column's DEFAULT (which must exist in the parent)"
+ },
+ "c02-8/1:rows/4/2": {
+  "src": "7a3ce73413bf",
+  "en": "Rare: reassigning to a “generic” record"
+ },
+ "c02-8/2:title": {
+  "src": "212a24b65a01",
+  "en": "CASCADE and SET NULL in action"
+ },
+ "c02-8/2:sql": {
+  "src": "5e7d2176cb8a",
+  "en": "CREATE TABLE autor (id int PRIMARY KEY, nome text);\nCREATE TABLE post (\n  id       int PRIMARY KEY,\n  autor_id int REFERENCES autor ON DELETE SET NULL,\n  titulo   text\n);\nCREATE TABLE comentario (\n  id      int PRIMARY KEY,\n  post_id int NOT NULL REFERENCES post ON DELETE CASCADE,\n  texto   text\n);\nINSERT INTO autor VALUES (1, 'Ana');\nINSERT INTO post VALUES (10, 1, 'Índices'), (11, 1, 'MVCC');\nINSERT INTO comentario VALUES (100, 10, 'Ótimo'), (101, 10, 'Dúvida'), (102, 11, 'Valeu');\n\nDELETE FROM autor WHERE id = 1;     -- posts lose their author (SET NULL)\nSELECT * FROM post ORDER BY id;\nDELETE FROM post WHERE id = 10;     -- post 10's comments go with it (CASCADE)\nSELECT * FROM comentario ORDER BY id;"
+ },
+ "c02-8/3:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c02-8/3:title": {
+  "src": "fe0c340f3a3d",
+  "en": "Chained CASCADE"
+ },
+ "c02-8/3/0:html": {
+  "src": "85e396856644",
+  "en": "<p><code>ON DELETE CASCADE</code> is recursive: if <code>comentario</code> had children with CASCADE, they would go too. A <code>DELETE</code> of one row can wipe out millions across several tables, holding locks on all of them, and the only trace is the row count of the original statement. Use CASCADE where the child's life genuinely is the parent's, and document it.</p>"
+ },
+ "c02-8/4:text": {
+  "src": "b964e4ba3966",
+  "en": "RESTRICT versus NO ACTION"
+ },
+ "c02-8/5:html": {
+  "src": "85d96d11ec23",
+  "en": "<p>Both refuse to delete a parent that has children. The difference is <em>when</em> the check happens. <code>RESTRICT</code> checks immediately, row by row. <code>NO ACTION</code> checks at the end of the statement, and, if the FK is <code>DEFERRABLE</code>, it can be deferred until <code>COMMIT</code>: if the parent comes back into existence in the meantime, there is no violation. A single statement already shows the difference: a CTE that deletes the parent and reinserts it with the same key.</p>"
+ },
+ "c02-8/6:title": {
+  "src": "7c783d72ec6d",
+  "en": "NO ACTION: checked at the end of the statement"
+ },
+ "c02-8/6:sql": {
+  "src": "593625d6344c",
+  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE NO ACTION);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\n-- deletes and reinserts parent 1 in a single statement\nWITH d AS (DELETE FROM pai WHERE id = 1 RETURNING id)\nINSERT INTO pai SELECT id FROM d;\nSELECT * FROM pai;   -- at the end of the statement, the child has a parent: ok"
+ },
+ "c02-8/7:title": {
+  "src": "81296617658f",
+  "en": "RESTRICT: checked right away"
+ },
+ "c02-8/8:html": {
+  "src": "7685a825d3ea",
+  "en": "<p>Notice the SQLSTATE too: a <code>RESTRICT</code> violation is <code>23001</code> (<em>restrict_violation</em>), not <code>23503</code>. If your application translates <code>23503</code> into “record in use”, it won't recognize the error from an FK with <code>RESTRICT</code>.</p>"
+ },
+ "c02-8/9:text": {
+  "src": "82c6245def3e",
+  "en": "An FK doesn't create an index on the child"
+ },
+ "c02-8/10:html": {
+  "src": "53bef1a16dcb",
+  "en": "<p>PostgreSQL requires a unique index on the <em>referenced</em> side (the parent's PK or UNIQUE), but creates nothing on the referencing side. Without an index on <code>filho.pai_id</code>, every <code>DELETE</code> on the parent (and every <code>UPDATE</code> of the key) does a Seq Scan on the child to look for references. In production, this shows up as “deleting a customer takes 4 seconds” or as long locks during batch cleanups.</p>"
+ },
+ "c02-8/11:title": {
+  "src": "60027f014717",
+  "en": "The store's FKs and their actions"
+ },
+ "c02-8/12:html": {
+  "src": "da830cef171d",
+  "en": "<p>The codes in <code>confdeltype</code>/<code>confupdtype</code>: <code>a</code> = no action, <code>r</code> = restrict, <code>c</code> = cascade, <code>n</code> = set null, <code>d</code> = set default. <code>confmatchtype</code>: <code>s</code> = simple, <code>f</code> = full. All of the store's FKs use the default.</p>"
+ },
+ "c02-8/13:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c02-8/13:title": {
+  "src": "ebee55346a9a",
+  "en": "Photos that die with the review"
+ },
+ "c02-8/13:task": {
+  "src": "a443dd9717e9",
+  "en": "<p>Create the <code>avaliacao_foto</code> table with <code>id int PRIMARY KEY</code>, <code>avaliacao_id int NOT NULL</code> referencing <code>avaliacoes(id)</code> with <code>ON DELETE CASCADE</code>, and <code>url text NOT NULL</code>. Also create an index on <code>avaliacao_id</code>.</p>"
+ },
+ "c02-8/13:hints/0": {
+  "src": "9db405c7b88c",
+  "en": "<code>REFERENCES avaliacoes (id) ON DELETE CASCADE</code> and then <code>CREATE INDEX ON avaliacao_foto (avaliacao_id)</code>."
+ },
+ "c02-8/13/x0:html": {
+  "src": "ee48971dfe99",
+  "en": "<p>With CASCADE, deleting a review fires an internal <code>DELETE FROM avaliacao_foto WHERE avaliacao_id = $1</code>; the index turns that lookup into an Index Scan. Remember that CASCADE deletes the rows, not the files: if the photo lives in external storage, someone still has to clean up the file (a classic case for an “orphaned files” queue fed by a trigger or by the DELETE's own <code>RETURNING</code>).</p>"
+ },
+ "c02-8/14:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c02-8/14:title": {
+  "src": "0aa3907095ee",
+  "en": "FKs without an index"
+ },
+ "c02-8/14:task": {
+  "src": "8be41f889608",
+  "en": "<p>List the single-column FKs in the <code>public</code> schema whose source column is <strong>not</strong> the first column of any index on the child table. Columns: <code>tabela</code> (as text) and <code>conname</code>.</p>"
+ },
+ "c02-8/14:hints/0": {
+  "src": "376ca2f2e563",
+  "en": "FKs: <code>pg_constraint</code> with <code>contype = 'f'</code>. The source column is <code>conkey[1]</code> (a 1-based array)."
+ },
+ "c02-8/14:hints/1": {
+  "src": "2884d51f1d41",
+  "en": "Indexes: <code>pg_index</code>, where <code>indkey</code> is an <code>int2vector</code> indexed from 0: the first column is <code>indkey[0]</code>. Use <code>NOT EXISTS</code>."
+ },
+ "c02-8/14/x0:html": {
+  "src": "6f6d5a23530c",
+  "en": "<p>The result is the store's three self-references (<code>categorias.pai_id</code>, <code>clientes.indicado_por</code>, <code>funcionarios.gerente_id</code>). Notice that <code>avaliacoes.produto_id</code> doesn't appear: it is the first column of the index behind <code>UNIQUE (produto_id, cliente_id)</code>, which serves the lookup. And <code>itens_pedido.pedido_id</code> is covered by the composite PK. This query (in a version that handles composite FKs) is a good item for a schema review checklist.</p>"
+ },
+ "c02-9:title": {
+  "src": "11e90a7da8a5",
+  "en": "Deferrable constraints and EXCLUDE"
+ },
+ "c02-9/0:html": {
+  "src": "f4aeb52a7100",
+  "en": "<p>By default, constraints are checked immediately: <code>NOT NULL</code>, <code>CHECK</code>, <code>UNIQUE</code> and <code>PRIMARY KEY</code> on each row, FKs at the end of each statement. Some legitimate operations pass through invalid intermediate states. The classic example is swapping two unique values:</p>"
+ },
+ "c02-9/1:title": {
+  "src": "800766dcb78f",
+  "en": "Swapping positions with an immediate UNIQUE"
+ },
+ "c02-9/1:sql": {
+  "src": "4d982a120483",
+  "en": "-- c02.fila: posicao is UNIQUE (not deferrable)\nUPDATE fila SET posicao = CASE id WHEN 1 THEN 2 WHEN 2 THEN 1 END WHERE id IN (1, 2);"
+ },
+ "c02-9/2:html": {
+  "src": "f2274f8eca96",
+  "en": "<p>PostgreSQL checks uniqueness on each updated row: when it gives position 2 to id 1, position 2 still belongs to id 2. (The SQL standard says the check should happen at the end of the statement; PostgreSQL only does that for <code>DEFERRABLE</code> constraints.)</p>"
+ },
+ "c02-9/3:text": {
+  "src": "eb9fe9e9d3e0",
+  "en": "DEFERRABLE"
+ },
+ "c02-9/4:html": {
+  "src": "ca99ea60c779",
+  "en": "<ul>\n  <li><code>NOT DEFERRABLE</code> (default): immediate check.</li>\n  <li><code>DEFERRABLE INITIALLY IMMEDIATE</code>: checks at the end of each statement, and the transaction can defer it with <code>SET CONSTRAINTS nome DEFERRED</code>.</li>\n  <li><code>DEFERRABLE INITIALLY DEFERRED</code>: checks at <code>COMMIT</code>, unless the transaction asks for <code>SET CONSTRAINTS … IMMEDIATE</code>.</li>\n</ul>"
+ },
+ "c02-9/5:title": {
+  "src": "25d84a284960",
+  "en": "UNIQUE DEFERRABLE: the swap works in one statement"
+ },
+ "c02-9/6:text": {
+  "src": "c208fa50ea72",
+  "en": "Circular references"
+ },
+ "c02-9/7:html": {
+  "src": "1420b33f8804",
+  "en": "<p>With <code>INITIALLY DEFERRED</code>, you can insert two rows that reference each other (the department has a manager, the manager belongs to the department) without the dance of inserting with NULL and updating afterward. The check only happens at <code>COMMIT</code>. Since the examples here end in <code>ROLLBACK</code>, the example forces the check with <code>SET CONSTRAINTS ALL IMMEDIATE</code>, which checks everything that was pending at that point:</p>"
+ },
+ "c02-9/8:title": {
+  "src": "3c2d5fac3514",
+  "en": "Chicken and egg with deferred FKs"
+ },
+ "c02-9/8:sql": {
+  "src": "166471ed357c",
+  "en": "CREATE TABLE departamento (\n  id         int PRIMARY KEY,\n  nome       text NOT NULL,\n  gerente_id int NOT NULL\n);\nCREATE TABLE colaborador (\n  id      int PRIMARY KEY,\n  nome    text NOT NULL,\n  depto_id int NOT NULL REFERENCES departamento DEFERRABLE INITIALLY DEFERRED\n);\nALTER TABLE departamento ADD FOREIGN KEY (gerente_id) REFERENCES colaborador\n  DEFERRABLE INITIALLY DEFERRED;\n\nINSERT INTO departamento VALUES (1, 'Dados', 10);    -- employee 10 doesn't exist yet\nINSERT INTO colaborador  VALUES (10, 'Tânia', 1);\nSET CONSTRAINTS ALL IMMEDIATE;                       -- check now: everything is consistent\nSELECT d.nome, c.nome AS gerente FROM departamento d JOIN colaborador c ON c.id = d.gerente_id;"
+ },
+ "c02-9/9:html": {
+  "src": "1a2de39ab85c",
+  "en": "<p>Now the FK side: with a deferrable <code>NO ACTION</code>, deleting a parent and recreating it in the same transaction is valid; with <code>RESTRICT</code>, it isn't, even if the FK is declared <code>DEFERRABLE</code>.</p>"
+ },
+ "c02-9/10:title": {
+  "src": "f3b462e8fb2f",
+  "en": "RESTRICT ignores deferral"
+ },
+ "c02-9/10:sql": {
+  "src": "5dbd035e8bba",
+  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\nDELETE FROM pai WHERE id = 1;     -- RESTRICT: fails here, deferrable or not"
+ },
+ "c02-9/11:title": {
+  "src": "f66cf7d2b248",
+  "en": "Deferred NO ACTION: the parent can come back before commit"
+ },
+ "c02-9/11:sql": {
+  "src": "d14b64ccd57c",
+  "en": "CREATE TABLE pai (id int PRIMARY KEY);\nCREATE TABLE filho (id int, pai_id int REFERENCES pai ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED);\nINSERT INTO pai VALUES (1);\nINSERT INTO filho VALUES (1, 1);\nDELETE FROM pai WHERE id = 1;     -- no error: check deferred\nINSERT INTO pai VALUES (1);\nSET CONSTRAINTS ALL IMMEDIATE;    -- check: the child has a parent\nSELECT 'consistent' AS estado;",
+  "allow": "literals"
+ },
+ "c02-9/12:html": {
+  "src": "46916c358f98",
+  "en": "<p>Remove the <code>INSERT INTO pai VALUES (1)</code> from the last example and run it: error <code>23503</code> shows up at the <code>SET CONSTRAINTS</code>, which is where the <code>COMMIT</code> would fail. That is the cost of deferral: the error appears far from the statement that caused it, and a long transaction only discovers the violation at the end.</p>"
+ },
+ "c02-9/13:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c02-9/13:title": {
+  "src": "d8ad92e56989",
+  "en": "Limits of deferral"
+ },
+ "c02-9/13/0:html": {
+  "src": "e113b3428fa3",
+  "en": "<p><code>NOT NULL</code> and <code>CHECK</code> are never deferrable in PostgreSQL. A deferrable PK or UNIQUE can't be the target of an FK (<code>55000</code>), nor be used as the arbiter of <code>INSERT … ON CONFLICT</code>. And deferrable constraints have a cost: pending checks sit in an in-memory queue until the end of the transaction.</p>"
+ },
+ "c02-9/14:text": {
+  "src": "9cb33cc90a8a",
+  "en": "EXCLUDE"
+ },
+ "c02-9/15:html": {
+  "src": "41bcc2a5b305",
+  "en": "<p><code>UNIQUE</code> forbids two rows with <em>equal</em> values. <code>EXCLUDE</code> generalizes it: it forbids two rows for which <em>all</em> the listed operators return true. The classic use is preventing overlapping ranges: the same room (<code>=</code>) and periods that overlap (<code>&amp;&amp;</code>). It uses a GiST index; the <code>btree_gist</code> extension (installed in this database) lets you use <code>=</code> with scalar types in the same index.</p>"
+ },
+ "c02-9/16:title": {
+  "src": "e1a677d2cfb7",
+  "en": "Two bookings of the same room at the same time"
+ },
+ "c02-9/16:sql": {
+  "src": "5b0234182120",
+  "en": "-- c02.sala_reserva: EXCLUDE USING gist (sala WITH =, periodo WITH &&)\nSELECT sala, periodo FROM sala_reserva ORDER BY sala, periodo;\nINSERT INTO sala_reserva (sala, periodo) VALUES (2, '[2025-06-02 10:00-03, 2025-06-02 11:00-03)');"
+ },
+ "c02-9/17:html": {
+  "src": "85a73b8d941f",
+  "en": "<p>Notice that room 1 has one booking that ends at 10:00 and another that starts at 10:00: the half-open range <code>[início, fim)</code> means touching is not overlapping. The modern SQL chapter (JSONB, arrays and ranges) covers ranges in detail; what matters here is that this rule, impossible with CHECK and with UNIQUE, is a declarative constraint, enforced by the index, safe under concurrency.</p>"
+ },
+ "c02-9/18:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c02-9/18:question": {
+  "src": "bf21610a7f5f",
+  "en": "An FK was declared <code>ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED</code>. In a transaction, you delete the parent and, right after, insert a parent with the same key again. What happens?"
+ },
+ "c02-9/18:why": {
+  "src": "a3e74c619001",
+  "en": "<p>The documented difference between <code>RESTRICT</code> and <code>NO ACTION</code> is exactly this: <code>NO ACTION</code> can be deferred; <code>RESTRICT</code> can't. <code>DEFERRABLE</code> is accepted in the declaration (it still applies to the check on the child side, on the child's INSERTs and UPDATEs), but the action on the parent is immediate.</p>"
+ },
+ "c02-9/18:options/0": {
+  "src": "87c548747c9a",
+  "en": "It works: the FK check was deferred to COMMIT, and at COMMIT the parent exists."
+ },
+ "c02-9/18:options/1": {
+  "src": "7885ac0ef451",
+  "en": "The DELETE fails right away: RESTRICT is checked immediately, even on a deferrable FK."
+ },
+ "c02-9/18:options/2": {
+  "src": "84d014e8ed6f",
+  "en": "The DELETE goes through, but the COMMIT fails with 23503."
+ },
+ "c02-9/18:options/3": {
+  "src": "2235133991ab",
+  "en": "PostgreSQL doesn't allow declaring RESTRICT with DEFERRABLE."
+ },
+ "c02-9/19:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c02-9/19:title": {
+  "src": "4bc382797a20",
+  "en": "Swapping positions in the queue"
+ },
+ "c02-9/19:task": {
+  "src": "e3e8a9b3a9ae",
+  "en": "<p>In the <code>fila</code> table, swap the positions of Ana (id 1) and Carla (id 3) with a single <code>UPDATE</code>. To do that, first make the uniqueness constraint on <code>posicao</code> deferrable (keeping the name <code>fila_posicao_key</code>).</p>"
+ },
+ "c02-9/19:hints/0": {
+  "src": "51c37d48e0d0",
+  "en": "<code>ALTER CONSTRAINT</code> doesn't change a UNIQUE's deferrability. Drop it and recreate it: <code>DROP CONSTRAINT fila_posicao_key, ADD CONSTRAINT fila_posicao_key UNIQUE (posicao) DEFERRABLE</code>."
+ },
+ "c02-9/19:hints/1": {
+  "src": "d0566e1dc724",
+  "en": "With <code>DEFERRABLE INITIALLY IMMEDIATE</code> (the default for <code>DEFERRABLE</code>), the check already moves to the end of the statement."
+ },
+ "c02-9/19/x0:html": {
+  "src": "72a4afcbb790",
+  "en": "<p>Without making the constraint deferrable, the traditional way out is a temporary value (move Ana to position 0 or -1, then Carla, then Ana) in three statements, which requires the range of values to have a “free slot”. In production, recreating a UNIQUE recreates the index. On a large table, build the index first with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and swap the constraint with <code>ADD CONSTRAINT … UNIQUE USING INDEX nome DEFERRABLE</code>: the index is reused (PostgreSQL just turns off the <code>pg_index.indimmediate</code> flag), and the swap becomes a catalog-only change.</p>"
+ },
+ "c02-9/20:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c02-9/20:title": {
+  "src": "52e9edfdf7d8",
+  "en": "Conflicting booking"
+ },
+ "c02-9/20:task": {
+  "src": "f192b5c89494",
+  "en": "<p>Insert into <code>sala_reserva</code> a booking for room 1 that overlaps one of the existing ones by just 15 minutes.</p>"
+ },
+ "c02-9/20:hints/0": {
+  "src": "3cc23bc59162",
+  "en": "Room 1 is booked from 09:00 to 11:30 on 2025-06-02 (Brasília time).",
+  "allow": "portuguese"
+ },
+ "c02-9/20/x0:html": {
+  "src": "542b18a752b4",
+  "en": "<p><code>23P01</code> is <code>exclusion_violation</code>. The error's <code>DETAIL</code> shows the two conflicting keys, which you can pass back to the user (“conflicts with the booking from 10:00 to 11:30”). A booking from 11:30 to 12:00 would go through, because of the half-open range.</p>"
+ },
+ "c02-10:title": {
+  "src": "90d9176c9bff",
+  "en": "Domains"
+ },
+ "c02-10/0:html": {
+  "src": "11eef5ec27e9",
+  "en": "<p><code>CREATE DOMAIN</code> creates a type based on another, with its own constraints: the relational model's idea of a domain, with a name and reuse. An <code>email</code>, <code>cep</code> or <code>percentual</code> domain defined once applies to every column that uses it, and changing the rule is an <code>ALTER DOMAIN</code>.</p>"
+ },
+ "c02-10/1:title": {
+  "src": "c82d8dcc318b",
+  "en": "A domain for CEP (Brazilian postal code)"
+ },
+ "c02-10/1:sql": {
+  "src": "413ebf9f3cf6",
+  "en": "CREATE DOMAIN cep AS text\n  CONSTRAINT cep_formato CHECK (VALUE ~ '^\\d{5}-\\d{3}$');\nCREATE TABLE endereco_entrega (id int PRIMARY KEY, cep cep NOT NULL);\nINSERT INTO endereco_entrega VALUES (1, '01310-100');   -- ok\nSELECT '04538-133'::cep AS cast_valido;\nINSERT INTO endereco_entrega VALUES (2, '1310100');     -- 23514, names cep_formato"
+ },
+ "c02-10/2:html": {
+  "src": "0f3612650e0a",
+  "en": "<p>The domain's constraint uses <code>VALUE</code> to refer to the value. It applies everywhere the type appears: columns, casts, function parameters. The catalog records the domain in <code>pg_type</code> (<code>typtype = 'd'</code>) and its constraints in <code>pg_constraint</code> with <code>contypid</code> filled in.</p>"
+ },
+ "c02-10/3:title": {
+  "src": "12d4ec47fefe",
+  "en": "Domains in the catalog"
+ },
+ "c02-10/4:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c02-10/4:title": {
+  "src": "eda3b065d8ae",
+  "en": "A domain with NOT NULL is misleading"
+ },
+ "c02-10/4/0:html": {
+  "src": "9874b8b3850b",
+  "en": "<p>A domain can have <code>NOT NULL</code>, but the documentation advises against it: in some contexts (the right side of a <code>LEFT JOIN</code>, or an <code>INSERT</code> whose value comes from an empty scalar subquery, which produces a NULL “already of the domain type” that escapes the check), a domain value can be NULL anyway. Put <code>NOT NULL</code> on the column, not on the domain.</p>"
+ },
+ "c02-10/5:html": {
+  "src": "a4527becd627",
+  "en": "<p>Changing a domain's rule checks the existing columns: <code>ALTER DOMAIN … ADD CONSTRAINT</code> scans every table that uses the domain (or accepts <code>NOT VALID</code> followed by <code>VALIDATE CONSTRAINT</code>). That is the main advantage over repeating the CHECK in each table.</p>"
+ },
+ "c02-10/6:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c02-10/6:title": {
+  "src": "28668d00a53f",
+  "en": "An email domain"
+ },
+ "c02-10/6:task": {
+  "src": "84615ddf39f7",
+  "en": "<p>Create the <code>email_simples</code> domain based on <code>text</code> with a constraint requiring exactly one <code>@</code> with at least one character before it and a dot after it (use the regex <code>'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'</code>). The check tests that <code>'ana@ex.com'</code> is accepted and <code>'ana.ex.com'</code> is rejected.</p>"
+ },
+ "c02-10/6/x0:html": {
+  "src": "7f0314574886",
+  "en": "<p>Validating email “for real” with a regex is a bottomless pit (RFC 5322 allows absurd things); the rule in the database should be a coarse filter against garbage, and the real validation is the confirmation email. In PostgreSQL, a common combination is a domain over <code>citext</code> (case-insensitive comparison) with a simple regex like this one.</p>"
+ },
+ "c02-11:title": {
+  "src": "08bddcef051a",
+  "en": "ALTER TABLE: what rewrites and what doesn't"
+ },
+ "c02-11/0:html": {
+  "src": "60bb3b50dd4a",
+  "en": "<p>In production, the question that matters about an <code>ALTER TABLE</code> is “which lock does it take, and for how long?”. Almost every form of <code>ALTER TABLE</code> takes <code>ACCESS EXCLUSIVE</code>, which blocks even reads. If it only touches the catalog, the lock lasts milliseconds. If it <strong>rewrites</strong> the table (produces a new file with all the rows) or <strong>scans</strong> the table to validate something, the lock lasts as long as the operation, and every query on the table waits in line.</p>"
+ },
+ "c02-11/1:text": {
+  "src": "ccebfa6e35d3",
+  "en": "How to tell whether a rewrite happened"
+ },
+ "c02-11/2:html": {
+  "src": "1f2e25e4d814",
+  "en": "<p>A rewrite creates a new file for the table: <code>pg_relation_filenode()</code> changes. You can test each form of <code>ALTER</code> in a rolled-back transaction:</p>"
+ },
+ "c02-11/3:title": {
+  "src": "5a256fcff899",
+  "en": "Detecting a rewrite through the relfilenode"
+ },
+ "c02-11/3:sql": {
+  "src": "5a44fd8bf7c9",
+  "en": "-- marca(): compares the current filenode with the previous step's (RETURNING old/new, PG 18)\nCREATE TEMP TABLE fn AS SELECT pg_relation_filenode('eventos') AS f;\nCREATE FUNCTION pg_temp.marca(p text) RETURNS TABLE (comando text, reescreveu boolean)\nLANGUAGE sql AS $$\n  UPDATE fn SET f = pg_relation_filenode('eventos') RETURNING p, old.f <> new.f;\n$$;\n\nALTER TABLE eventos ADD COLUMN origem text;\nSELECT * FROM pg_temp.marca('ADD COLUMN without default');\nALTER TABLE eventos ADD COLUMN prioridade int NOT NULL DEFAULT 0;\nSELECT * FROM pg_temp.marca('ADD COLUMN ... DEFAULT 0');\nALTER TABLE eventos ALTER COLUMN origem TYPE varchar(100);\nSELECT * FROM pg_temp.marca('text -> varchar(100)');\nALTER TABLE eventos ALTER COLUMN origem TYPE varchar(200);\nSELECT * FROM pg_temp.marca('varchar(100) -> varchar(200)');\nALTER TABLE eventos ALTER COLUMN origem TYPE text;\nSELECT * FROM pg_temp.marca('varchar(200) -> text');\nALTER TABLE eventos ADD COLUMN ruido float8 DEFAULT random();\nSELECT * FROM pg_temp.marca('ADD COLUMN ... DEFAULT random()');\nALTER TABLE eventos ALTER COLUMN prioridade TYPE bigint;\nSELECT * FROM pg_temp.marca('int -> bigint');",
+  "allow": "literals"
+ },
+ "c02-11/4:html": {
+  "src": "ab6d36035b77",
+  "en": "<p>Read it line by line. <code>ADD COLUMN</code> without a default only changes the catalog: the old rows don't have the column, and it reads as NULL. Since PostgreSQL 11, <code>ADD COLUMN … DEFAULT constant</code> doesn't rewrite either (the <em>fast path</em>): the value is kept in <code>pg_attribute.attmissingval</code>, and old rows that lack the column return that value on read. Type changes fall into two groups. <em>Binary-compatible</em> ones, where the on-disk format doesn't change, only alter the catalog: raising a <code>varchar</code>'s limit, or switching <code>varchar</code> to <code>text</code>. The rest rewrite: <code>text</code> to <code>varchar(100)</code> (PostgreSQL applies the length-coercion function to each value and writes the table again), <code>int</code> to <code>bigint</code> (the value takes a different size). A <strong>volatile</strong> default (<code>random()</code>, <code>clock_timestamp()</code>, <code>gen_random_uuid()</code>), on the other hand, needs a different value per row, and that forces a rewrite of the whole table.</p>",
+  "allow": "code"
+ },
+ "c02-11/5:title": {
+  "src": "dfbe5f39d426",
+  "en": "The 'missing' value stored in the catalog"
+ },
+ "c02-11/6:text": {
+  "src": "2c2a296b01e0",
+  "en": "Changing a type with USING"
+ },
+ "c02-11/7:html": {
+  "src": "71b5eebda54d",
+  "en": "<p><code>ALTER COLUMN … TYPE</code> converts the existing values. If there is no implicit cast (or the default cast isn't what you want), <code>USING expr</code> says how to compute the new value from the old one. Almost every type change rewrites the table and rebuilds the column's indexes. The exceptions are binary-compatible conversions: <code>varchar(n)</code> to <code>varchar(m)</code> with a larger <em>m</em>, <code>varchar</code> to <code>text</code>, <code>numeric(p,s)</code> to unconstrained <code>numeric</code>, among others.</p>"
+ },
+ "c02-11/8:title": {
+  "src": "e0230f1364c9",
+  "en": "Spreadsheet text to date and numeric"
+ },
+ "c02-11/8:sql": {
+  "src": "02975705b95f",
+  "en": "-- c02.cadastro came from a spreadsheet: dates and amounts as Brazilian-formatted text\nSELECT * FROM cadastro ORDER BY id;\nALTER TABLE cadastro\n  ALTER COLUMN nascimento TYPE date USING to_date(nascimento, 'DD/MM/YYYY'),\n  ALTER COLUMN saldo TYPE numeric(12,2)\n    USING replace(replace(saldo, '.', ''), ',', '.')::numeric;\nSELECT id, nome, nascimento, saldo, pg_typeof(saldo) FROM cadastro ORDER BY id;"
+ },
+ "c02-11/9:html": {
+  "src": "0272c06c910d",
+  "en": "<p>The two conversions in the same <code>ALTER TABLE</code> make a single rewrite. If any value can't be converted, the whole statement fails and nothing changes: transactional DDL again.</p>"
+ },
+ "c02-11/10:title": {
+  "src": "3badf9880d1e",
+  "en": "Changing an integer's type: a full rewrite"
+ },
+ "c02-11/10:sql": {
+  "src": "0a2e3db10d66",
+  "en": "CREATE TEMP TABLE antes AS SELECT pg_relation_filenode('eventos') AS f;\nALTER TABLE eventos ALTER COLUMN id TYPE int;      -- bigint -> int: rewrites the table and the PK index\nSELECT pg_relation_filenode('eventos') <> (SELECT f FROM antes) AS reescreveu,\n       pg_size_pretty(pg_total_relation_size('eventos')) AS tamanho;"
+ },
+ "c02-11/11:text": {
+  "src": "832881d1086e",
+  "en": "Adding constraints without locking the table"
+ },
+ "c02-11/12:html": {
+  "src": "3eb85e5e2c9f",
+  "en": "<p><code>ADD CONSTRAINT</code> for a CHECK or FK scans the table to validate the existing rows. With <code>NOT VALID</code>, the constraint applies to new rows immediately and validating the old ones is left to a later <code>VALIDATE CONSTRAINT</code>, which takes a weaker lock (<code>SHARE UPDATE EXCLUSIVE</code>, which blocks neither reads nor writes). You can see the lock the transaction itself holds in <code>pg_locks</code>:</p>"
+ },
+ "c02-11/13:title": {
+  "src": "f36fe33ab7c1",
+  "en": "The locks of each step"
+ },
+ "c02-11/14:title": {
+  "src": "45ddc6227dfb",
+  "en": "VALIDATE CONSTRAINT takes a weaker lock"
+ },
+ "c02-11/15:html": {
+  "src": "2338a67df68b",
+  "en": "<p>This example controls its own transaction: the <code>ADD</code> must be committed first, otherwise the <code>VALIDATE</code> transaction would still be holding the <code>ADD</code>'s strong lock. The first and last lines make sure the example leaves nothing behind in the chapter's table. Compare the modes: <code>ADD … NOT VALID</code> holds <code>AccessExclusiveLock</code> (for an instant, catalog only); <code>VALIDATE</code> holds <code>ShareUpdateExclusiveLock</code> during the scan.</p>"
+ },
+ "c02-11/16:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c02-11/16:title": {
+  "src": "907371aaea3f",
+  "en": "The queue behind the lock"
+ },
+ "c02-11/16/0:html": {
+  "src": "0cba4140cf3b",
+  "en": "<p>Even an instant <code>ALTER TABLE</code> can take an application down. If a long query is reading the table, the <code>ALTER</code> waits for <code>ACCESS EXCLUSIVE</code>; while it waits, <strong>every new query</strong> on the table queues up behind it. A “10 ms” migration turns into a minutes-long outage. The defense is <code>SET lock_timeout = '2s'</code> in the migration's session (and retrying on failure).</p>"
+ },
+ "c02-11/17:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c02-11/17:question": {
+  "src": "59b572e75968",
+  "en": "Which of these statements, on a 500-million-row table in PostgreSQL 18, runs in milliseconds?"
+ },
+ "c02-11/17:why": {
+  "src": "88efa92069be",
+  "en": "<p>A constant default uses the fast path: the value goes into <code>attmissingval</code> and no row is touched. <code>gen_random_uuid()</code> is volatile and requires one value per row (a rewrite). Changing <code>int</code> to <code>bigint</code> rewrites the table and the indexes. The CHECK without <code>NOT VALID</code> scans all 500 million rows under <code>ACCESS EXCLUSIVE</code>.</p>"
+ },
+ "c02-11/18:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c02-11/18:title": {
+  "src": "6b1f2390f5ce",
+  "en": "Convert the phone numbers"
+ },
+ "c02-11/18:task": {
+  "src": "0e6515faaffe",
+  "en": "<p>In <code>cadastro</code>, normalize the <code>telefone</code> column so it holds only digits, changing its type to <code>varchar(11)</code> in the same statement (use <code>USING</code>). Null phone numbers stay null.</p>"
+ },
+ "c02-11/18:hints/0": {
+  "src": "f3806d14c96c",
+  "en": "<code>regexp_replace(telefone, '\\D', '', 'g')</code> removes everything that isn't a digit."
+ },
+ "c02-11/18/x0:html": {
+  "src": "2d7d5134406c",
+  "en": "<p>With <code>USING</code>, the expression runs once per row during the rewrite. <code>STRICT</code> functions like <code>regexp_replace</code> return NULL for NULL input, so nulls are preserved on their own. If some phone number had 12 digits, the whole statement would fail with <code>22001</code>: run the expression in a <code>SELECT … WHERE length(…) &gt; 11</code> before migrating.</p>"
+ },
+ "c02-11/19:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c02-11/19:title": {
+  "src": "9cb127889614",
+  "en": "Non-negative balance, from now on"
+ },
+ "c02-11/19:task": {
+  "src": "c07a4d5f6afe",
+  "en": "<p>Convert <code>cadastro.saldo</code> to <code>numeric(12,2)</code> (the text uses a period as the thousands separator and a comma as the decimal separator) and add the constraint <code>cadastro_saldo_nao_negativo</code> (<code>saldo &gt;= 0</code>) <strong>without validating</strong> the existing rows, because Bruno has a negative balance and the finance team still has to deal with it.</p>"
+ },
+ "c02-11/19:hints/0": {
+  "src": "1c21903752d6",
+  "en": "Two actions: <code>ALTER COLUMN saldo TYPE … USING …</code> and <code>ADD CONSTRAINT … CHECK (…) NOT VALID</code>."
+ },
+ "c02-11/19/x0:html": {
+  "src": "6b959d98afea",
+  "en": "<p>A <code>NOT VALID</code> constraint already applies to <code>INSERT</code> and <code>UPDATE</code>: an <code>UPDATE cadastro SET nome = 'Bruno L.' WHERE id = 2</code> would fail, because the new row (with a balance of -20.50) violates the CHECK. In other words, the invalid rows are “frozen” until they are fixed. When the finance team sorts it out, <code>VALIDATE CONSTRAINT</code> confirms that no row violates the rule.</p>"
+ },
+ "c02-12:title": {
+  "src": "f2e19d1bb8bc",
+  "en": "Schemas, search_path, temporary tables, UNLOGGED and dependencies"
+ },
+ "c02-12/0:text": {
+  "src": "d3d87a83c19f",
+  "en": "Schemas and search_path"
+ },
+ "c02-12/1:html": {
+  "src": "1e2dc7bee475",
+  "en": "<p>A schema is a namespace inside the database: <code>public.produtos</code> and <code>c02.produtos</code> are different tables. Unqualified names are resolved through the <code>search_path</code>, in order: the first schema that has the object wins. In this guide, each chapter runs with its own schema first: <code>c02, public</code>. That is why <code>cadastro</code> resolves to <code>c02.cadastro</code> and <code>produtos</code> to <code>public.produtos</code>. And that is why creating a table with the name of a store table <em>hides</em> the original:</p>"
+ },
+ "c02-12/2:title": {
+  "src": "1e599cbc6ea6",
+  "en": "Shadowing through the search_path"
+ },
+ "c02-12/2:sql": {
+  "src": "a45641b02cf0",
+  "en": "SHOW search_path;\nSELECT count(*) AS produtos_da_loja FROM produtos;\nCREATE TABLE produtos (id int, nome text);      -- goes into c02, the first in the search_path\nSELECT count(*) AS produtos_agora FROM produtos;\nSELECT count(*) AS public_produtos FROM public.produtos;\nSELECT 'produtos'::regclass::oid = 'public.produtos'::regclass::oid AS resolve_para_public;"
+ },
+ "c02-12/3:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c02-12/3:title": {
+  "src": "4974c10ecacf",
+  "en": "search_path is an attack surface"
+ },
+ "c02-12/3/0:html": {
+  "src": "7b381a8c3907",
+  "en": "<p><code>SECURITY DEFINER</code> functions run with a <code>search_path</code> that includes a schema writable by other users can be tricked: someone creates <code>public.lower()</code> or a table with the same name and the function starts using it. The defense is to pin the path in the function (<code>SET search_path = pg_catalog, pg_temp</code>) and qualify names. Since PostgreSQL 15, ordinary users can no longer create objects in <code>public</code> by default, which closed off the most common form of this attack.</p>"
+ },
+ "c02-12/4:title": {
+  "src": "50e47b987460",
+  "en": "Creating a schema and qualifying names"
+ },
+ "c02-12/5:text": {
+  "src": "bfb51cb6bfdd",
+  "en": "Temporary tables"
+ },
+ "c02-12/6:html": {
+  "src": "ffdb56dd41c3",
+  "en": "<p><code>CREATE TEMP TABLE</code> creates a table visible only to the session, in its own temporary schema (<code>pg_temp_N</code>), which implicitly comes <em>before</em> all the others in the <code>search_path</code> for tables. It disappears at the end of the session, or at the end of the transaction with <code>ON COMMIT DROP</code>. The data doesn't go to the WAL or to <em>shared buffers</em> (it uses <code>temp_buffers</code>, session memory), which makes these tables cheap for intermediate results. With connection pools in transaction mode (PgBouncer), session temporary tables are a trap: the next transaction may be on another connection.</p>"
+ },
+ "c02-12/7:title": {
+  "src": "b773e8576391",
+  "en": "Temporary: its own schema and priority in the search_path"
+ },
+ "c02-12/7:sql": {
+  "src": "68ef68863ef3",
+  "en": "CREATE TEMP TABLE clientes (id int, nome text);   -- hides public.clientes in this session!\nINSERT INTO clientes VALUES (1, 'só na sessão');\nSELECT * FROM clientes;\nSELECT relname, relpersistence, relnamespace::regnamespace AS schema\nFROM pg_class WHERE relname = 'clientes' ORDER BY relpersistence;"
+ },
+ "c02-12/8:text": {
+  "src": "16508e44ce2a",
+  "en": "UNLOGGED"
+ },
+ "c02-12/9:html": {
+  "src": "6dcac8a8ce29",
+  "en": "<p>An <code>UNLOGGED</code> table doesn't write WAL. Writes get much faster, but the table is <strong>emptied</strong> after a crash (PostgreSQL has no way of knowing whether it is consistent) and it is not replicated to physical replicas. It is for caches, staging of loads that can be redone, disposable queues. <code>ALTER TABLE … SET LOGGED</code> converts it, rewriting the table and generating all the WAL at once.</p>"
+ },
+ "c02-12/10:title": {
+  "src": "52ad0a4e77b1",
+  "en": "relpersistence: p, u, t"
+ },
+ "c02-12/11:text": {
+  "src": "83d7a50675de",
+  "en": "DROP, CASCADE and dependencies"
+ },
+ "c02-12/12:html": {
+  "src": "2ac4a16fa39f",
+  "en": "<p>PostgreSQL records in <code>pg_depend</code> who depends on whom: a view depends on the tables it reads, an FK depends on the referenced table, a <code>serial</code> sequence belongs to its column. <code>DROP</code> refuses to remove an object that has dependents (<code>2BP01</code>); <code>DROP … CASCADE</code> removes the dependents along with it and lists what it removed in a <code>NOTICE</code>.</p>"
+ },
+ "c02-12/13:title": {
+  "src": "3b8669a9b14f",
+  "en": "DROP refuses"
+ },
+ "c02-12/14:title": {
+  "src": "b82d628f819a",
+  "en": "DROP CASCADE takes things with it (and tells you)"
+ },
+ "c02-12/14:sql": {
+  "src": "cd537fc93543",
+  "en": "CREATE VIEW v_clientes_sp AS SELECT id, nome FROM clientes WHERE uf = 'SP';\nDROP TABLE clientes CASCADE;\n-- the child tables are still there, but with no FK to clientes\nSELECT count(*) AS pedidos_ainda_existem FROM pedidos;\nSELECT conrelid::regclass AS tabela, conname FROM pg_constraint\nWHERE contype = 'f' AND conname LIKE '%cliente_id%';"
+ },
+ "c02-12/15:html": {
+  "src": "58f1d97ef5a1",
+  "en": "<p>Read the <code>NOTICE</code>: <code>CASCADE</code> removed the view and the FK <em>constraints</em> on <code>pedidos</code> and <code>avaliacoes</code> that pointed to clientes, but not the <code>pedidos</code> and <code>avaliacoes</code> tables. They still have their <code>cliente_id</code> columns, now with no referential integrity at all. In a real environment, this would go unnoticed until someone spotted orders from customers who don't exist. Always read the <code>NOTICE</code> list (the example runs in a rolled-back transaction: nothing was lost).</p>"
+ },
+ "c02-12/16:title": {
+  "src": "aaf4b5672deb",
+  "en": "Who depends on clientes?"
+ },
+ "c02-12/17:html": {
+  "src": "8330e09ef32e",
+  "en": "<p>The <code>deptype</code> says how each dependency behaves on <code>DROP</code>. <code>n</code> (normal): the dependent blocks the object's <code>DROP</code>, unless <code>CASCADE</code> is used; that is the case for the FKs on <code>pedidos</code> and <code>avaliacoes</code>. <code>a</code> (automatic): the dependent goes along without needing <code>CASCADE</code>, like the table's own constraints. <code>i</code> (internal): it is part of the object's implementation, like the composite type every table has. The self-referencing FK appears twice because it depends on <code>clientes</code> in two roles: as the owning table and as the referenced table.</p>"
+ },
+ "c02-12/18:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c02-12/18:title": {
+  "src": "44acdaf88394",
+  "en": "A schema for marketing"
+ },
+ "c02-12/18:task": {
+  "src": "d0d812a6cce6",
+  "en": "<p>Create the <code>marketing</code> schema and, inside it, the <code>campanha</code> table with <code>id int PRIMARY KEY</code>, <code>nome text NOT NULL</code> and <code>cupom text</code>.</p>"
+ },
+ "c02-12/18:hints/0": {
+  "src": "5895b995446b",
+  "en": "Qualify the name: <code>CREATE TABLE marketing.campanha (…)</code>."
+ },
+ "c02-12/18/x0:html": {
+  "src": "ca05a6c863af",
+  "en": "<p>Without qualifying it, the table would go into the first schema in the <code>search_path</code> (here, <code>c02</code>). Schemas are useful for separating an application's domains, or for multi-tenancy with one schema per customer (which works up to a few hundred schemas; with thousands, the catalog and the migrations become the bottleneck).</p>"
+ },
+ "c02-12/19:num": {
+  "src": "8c62bada6284",
+  "en": "Exercise 27"
+ },
+ "c02-12/19:title": {
+  "src": "51d43045ce8d",
+  "en": "A protected dependency"
+ },
+ "c02-12/19:task": {
+  "src": "5977fc0ec1e0",
+  "en": "<p>Create a view over <code>produtos</code> and then try to drop the <code>preco</code> column from <code>produtos</code>, so that PostgreSQL refuses because of the view.</p>"
+ },
+ "c02-12/19:hints/0": {
+  "src": "5bd3ab8f56b0",
+  "en": "The view must use the <code>preco</code> column."
+ },
+ "c02-12/19/x0:html": {
+  "src": "3cfc83a065ef",
+  "en": "<p>Views store the already-analyzed query (columns by number, not by name), which is why they depend on each column they use. <code>ALTER TABLE … RENAME COLUMN preco TO valor</code>, on the other hand, works: the view keeps pointing to the same column, which only changed its name. To change the type of a column used by a view, you have to drop and recreate the view in the same transaction.</p>"
+ },
+ "c02-13:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c02-13/0:html": {
+  "src": "1c7912a14a70",
+  "en": "<ul>\n  <li>DDL in PostgreSQL is transactional: <code>CREATE</code>, <code>ALTER</code> and <code>DROP</code> can be rolled back. Test migrations inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li>Name your constraints (<code>CONSTRAINT nome …</code>). Unquoted identifiers become lowercase; quoted ones require quotes forever. Names longer than 63 bytes are truncated with a <code>NOTICE</code>.</li>\n  <li>Integer overflow is error <code>22003</code>. PKs of tables that grow without bound: <code>bigint</code>. Integer division truncates: cast before dividing.</li>\n  <li><code>numeric</code> is exact and rounds the scale on write; <code>real</code>/<code>double</code> are binary. <code>round</code> on <code>numeric</code> rounds half away from zero; on <code>double</code>, half to even. Avoid <code>money</code>.</li>\n  <li><code>text</code> = <code>varchar</code> in performance. <code>varchar(n)</code> errors on write (<code>22001</code>) and truncates on cast. <code>char(n)</code> pads with spaces and compares ignoring them: avoid it.</li>\n  <li><code>timestamptz</code> stores an instant in UTC, with no time zone; input and output use the session's <code>TimeZone</code>. <code>AT TIME ZONE</code> converts between <code>timestamptz</code> and wall-clock time. <code>extract</code>, <code>date_trunc</code> and <code>::date</code> depend on the session's time zone.</li>\n  <li><code>interval</code> keeps months, days and microseconds separate: <code>'1 month'</code> is not 30 days, <code>'1 day'</code> is not 24 hours on a daylight saving day.</li>\n  <li><code>uuidv7()</code> (PG 18) is time-ordered and B-tree friendly; v4 scatters insertions. <code>jsonb</code> &gt; <code>json</code> (which doesn't even have equality). Arrays are 1-based and return NULL out of range.</li>\n  <li>enum: cheap to extend, impossible to shrink, declaration order. CHECK: easy to read, changing it scans the table. Lookup + FK: flexible and with metadata.</li>\n  <li>Prefer <code>GENERATED ALWAYS AS IDENTITY</code> to <code>serial</code>. Sequences are not transactional (gaps are normal) and need <code>setval</code> after loads with explicit ids.</li>\n  <li>Generated columns: <code>VIRTUAL</code> is the default in PG 18 (computed on read, not indexable); <code>STORED</code> writes to the heap. The expression must be immutable.</li>\n  <li>CHECK rejects only FALSE (NULL passes), can't see other rows or tables, and shouldn't use volatile functions. UNIQUE is an index; a partial or expression unique index covers what the constraint can't express.</li>\n  <li>FK: <code>NO ACTION</code> checks at the end of the statement and can be deferred; <code>RESTRICT</code> is immediate and errors with <code>23001</code>. CASCADE is recursive. An FK doesn't create an index on the child: create it yourself.</li>\n  <li><code>DEFERRABLE</code> solves swaps of unique values and circular references; <code>NOT NULL</code> and CHECK are never deferrable. <code>EXCLUDE</code> prevents overlap (<code>23P01</code>).</li>\n  <li>Domains give a name to type + rule; put <code>NOT NULL</code> on the column, not on the domain.</li>\n  <li><code>ALTER TABLE</code>: ask whether it rewrites (the relfilenode changes) and which lock it takes. <code>ADD COLUMN</code> with a constant default is instant; with a volatile default, it rewrites. A type change almost always rewrites. Use <code>NOT VALID</code> + <code>VALIDATE</code> and <code>lock_timeout</code>.</li>\n  <li><code>search_path</code> decides which object an unqualified name finds; temporary tables come before everything. <code>DROP … CASCADE</code> removes dependents, including other tables' FKs: read the <code>NOTICE</code>.</li>\n</ul>"
+ },
+ "c02-13/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c02-13/2:html": {
+  "src": "0ac2b3dd1aea",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/datatype.html\">Documentation: data types</a>, especially <a href=\"https://www.postgresql.org/docs/current/datatype-datetime.html\">dates and times</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-altertable.html\">Documentation: ALTER TABLE</a>, with the notes on rewrites and the lock level of each form.</li>\n  <li><a href=\"https://wiki.postgresql.org/wiki/Don%27t_Do_This\">PostgreSQL wiki: Don't Do This</a> (money, char(n), timestamp without time zone, serial and others).</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/explicit-locking.html\">Documentation: explicit locking</a>, the table of conflicts between lock modes.</li>\n</ul>"
+ }
+}

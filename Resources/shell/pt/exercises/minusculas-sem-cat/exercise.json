@@ -1,0 +1,19 @@
+{
+  "title": "Minúsculas sem o cat",
+  "concept": "o tr só lê a entrada padrão: use <",
+  "kind": "refactor",
+  "summary": "Este script imprime o arquivo do argumento em minúsculas e sem pontuação:\n\n```text\n$ bash minusculas-sem-cat.sh saudacao.txt\nolá mundo\ncomo vai\n```\n\nEle funciona, mas usa o `cat` só para levar o arquivo até o `tr`. Reescreva sem `cat`, com a mesma saída.",
+  "hints": [
+    "O `tr` não aceita o nome do arquivo como argumento: com ele, mostra só como se usa.",
+    "Quem abre o arquivo pode ser o shell: `tr ... < \"$1\"`."
+  ],
+  "data": [
+    "poema.txt"
+  ],
+  "forbidden": [
+    {
+      "word": "cat",
+      "reason": "O shell entrega o arquivo ao `tr` com `<`."
+    }
+  ]
+}

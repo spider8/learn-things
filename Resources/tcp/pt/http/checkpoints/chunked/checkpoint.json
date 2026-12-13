@@ -1,0 +1,22 @@
+{
+  "number": 5,
+  "title": "Chunked",
+  "concept": "um corpo em pedaços, sem saber o tamanho antes",
+  "pieces": ["ChunkedBody"],
+  "summary": "O `Content-Length` exige saber o tamanho do corpo antes de mandar o primeiro byte. Quando o servidor ainda não sabe (está repassando a resposta de outro servidor, ou gerando um relatório linha a linha), ele usa `Transfer-Encoding: chunked` e manda o corpo em pedaços. Escreva o `ChunkedBody`, que escreve um corpo assim por um `ResponseWriter` que já passou dos cabeçalhos.\n\n`write(data)` escreve um pedaço: o tamanho de `data` em **hexadecimal** (minúsculas, sem zeros à esquerda), CRLF, os bytes de `data` e mais um CRLF. Tudo por `writer.writeBody`. Um `data` vazio não escreve nada, porque um pedaço de tamanho zero quer dizer outra coisa.\n\n`end(trailers?)` fecha o corpo: o pedaço de tamanho zero (`0` e CRLF), uma linha `nome: valor` com CRLF para cada campo de `trailers`, se vierem, e a linha vazia final. Depois de `end`, chamar `write` ou `end` de novo é erro: lance uma exceção.",
+  "hints": [
+    "`n.toString(16)` escreve um número em hexadecimal: 26 vira `1a`, 256 vira `100`.",
+    "O tamanho conta os bytes de `data`, inclusive os CRLF que estiverem dentro dele.",
+    "`end` é o `writeHeaders` de novo, depois de um `0\\r\\n`: os trailers têm o mesmo formato dos cabeçalhos, e a linha vazia fecha os dois."
+  ],
+  "reading": {
+    "title": "Pedaços com tamanho na frente",
+    "text": "A RFC 9112, seção 7.1, define o formato: cada pedaço começa com o tamanho em hexadecimal numa linha própria, seguido dos bytes e de um CRLF, e um pedaço de tamanho zero marca o fim. É o mesmo princípio do `Content-Length`, aplicado a cada pedaço: quem lê sabe sempre quantos bytes esperar, e não precisa procurar um separador dentro dos dados.\n\nO curso usa isso para fazer um proxy: o servidor repassa a resposta de outro serviço conforme ela chega, sem esperar o fim. Na rede de bolso, o cenário `GET /stream/5` manda cinco linhas JSON, uma por pedaço, e o cliente pode processar cada uma assim que ela chega. Com `Content-Length`, o servidor precisaria guardar tudo antes de começar.\n\nComo os cabeçalhos já foram embora quando o corpo começa, o que só se sabe no fim vai nos **trailers**, campos depois do último pedaço. O servidor anuncia antes, com `Trailer: X-Content-Length`, o que virá. O curso manda o hash SHA-256 do corpo assim; o nosso manda o tamanho total. No HTTP/2 e no HTTP/3 o chunked não existe: os quadros de dados já têm tamanho, e o fim do corpo é uma marca no último quadro (o `END_STREAM` do HTTP/2) ou o fim do próprio fluxo QUIC (no HTTP/3).",
+    "rules": [
+      "Cada pedaço: tamanho em hexadecimal, CRLF, os bytes, CRLF.",
+      "Pedaço vazio não é escrito.",
+      "O fim é o pedaço `0`, os trailers e a linha vazia.",
+      "Depois de `end`, nada mais."
+    ]
+  }
+}

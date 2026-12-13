@@ -1,0 +1,34 @@
+{
+  "title": "Corte no acento",
+  "concept": "slices contam bytes",
+  "kind": "predict",
+  "summary": "Dois cortes do começo do mesmo texto: um de 4 bytes e outro de 5. Conte os bytes de `Belém` com cuidado antes de responder.",
+  "hints": [
+    "`B`, `e`, `l` ocupam um byte cada. E o `é`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Imprime `Belé` e depois `Belém`"
+      },
+      {
+        "id": "bel",
+        "label": "Imprime `Bel`, e depois entra em pânico no segundo corte"
+      },
+      {
+        "id": "panic",
+        "label": "Imprime `Bel` e depois `Belé`"
+      },
+      {
+        "id": "primeiro",
+        "label": "Entra em pânico já no primeiro corte, sem imprimir nada"
+      }
+    ],
+    "answer": "primeiro",
+    "expect": {
+      "panics": true
+    },
+    "explanation": "`Belém` tem 5 letras e 6 bytes: o `é` ocupa os bytes 3 e 4. O corte `[..4]` termina entre esses dois bytes, no meio da letra, e Rust entra em pânico com *end byte index 4 is not a char boundary* antes do primeiro `println!`. O corte `[..5]` daria `Belé`, e `[..6]`, `Belém`, mas o programa não chega lá."
+  }
+}

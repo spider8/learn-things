@@ -1,0 +1,11 @@
+{
+  "title": "Counting letters, not bytes",
+  "concept": "len counts bytes; runes count letters",
+  "kind": "write",
+  "summary": "Implement `Letters`, which returns how many letters (runes) a string has. For `résumé`, that is 6, even though the text takes 8 bytes.",
+  "hints": [
+    "`len(s)` counts bytes, and each accented letter takes two.",
+    "Convert to runes and count them, `len([]rune(s))`, or use `utf8.RuneCountInString(s)`, from the `unicode/utf8` package."
+  ],
+  "file": "letter_count"
+}

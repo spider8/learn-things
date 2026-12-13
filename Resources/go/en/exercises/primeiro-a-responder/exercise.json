@@ -1,0 +1,11 @@
+{
+  "title": "With a deadline",
+  "concept": "select with time.After",
+  "kind": "write",
+  "summary": "Implement `WithTimeout`, which waits for the answer on the `reply` channel for at most `timeout`. If the answer arrives in time, return it right away, with `true`, without waiting out the rest of the timeout; if the time runs out first, return `\"\"` and `false`.",
+  "hints": [
+    "A `select` with two `case`s: one receives from `reply`, the other from `time.After(timeout)`.",
+    "`case r := <-reply: return r, true` and `case <-time.After(timeout): return \"\", false`."
+  ],
+  "file": "with_timeout"
+}

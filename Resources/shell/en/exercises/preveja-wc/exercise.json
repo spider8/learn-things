@@ -1,0 +1,36 @@
+{
+  "title": "How many lines?",
+  "file": "predict-wc.sh",
+  "concept": "wc -l counts line breaks",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. Look at how the `printf` text ends.",
+  "hints": [
+    "`$(( ))` strips the spaces macOS `wc` puts in front of the number.",
+    "What does `wc -l` count, exactly: lines or `\\n` characters?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "tres",
+        "label": "`lines: 3`"
+      },
+      {
+        "id": "duas",
+        "label": "`lines: 2`"
+      },
+      {
+        "id": "espacos",
+        "label": "`lines:        3`, with the `wc` spaces"
+      },
+      {
+        "id": "zero",
+        "label": "`lines: 0`"
+      }
+    ],
+    "answer": "duas",
+    "expect": {
+      "stdout": "lines: 2\n"
+    },
+    "explanation": "`wc -l` counts line break characters, and `printf` only wrote two: after `one` and after `two`. The last line, `three`, does not end in `\\n` and is left out of the count. Well-formed text files end with a line break; when you build one with `printf`, put the `\\n` at the end. The `wc` spaces don't show because `$((n))` does arithmetic and gives back just the number."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Same fields, different order",
+  "concept": "field alignment and padding",
+  "kind": "predict",
+  "summary": "`Reading` and `Tidy` have the same three fields: two `int8`, 1 byte each, and one `int32`, 4 bytes, which has to start at an address that is a multiple of 4. Say what the program prints.",
+  "hints": [
+    "Draw the bytes of each struct, in field order. Where can the `int32` start? And the size of the whole struct has to be a multiple of what?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "soma", "label": "`6 6`" },
+      { "id": "doze-oito", "label": "`12 8`" },
+      { "id": "doze-seis", "label": "`12 6`" },
+      { "id": "oito", "label": "`8 8`" }
+    ],
+    "answer": "doze-oito",
+    "expect": { "output": "12 8\n" },
+    "explanation": "In `Reading`, `Sensor` takes byte 0, and `Value` can't start at byte 1: it jumps to byte 4, leaving 3 empty bytes, and takes bytes 4 to 7. `Battery` goes in byte 8, and the struct is rounded up to the next multiple of 4, 12. In `Tidy`, `Value` takes bytes 0 to 3, the two `int8` fields go in bytes 4 and 5, and rounding brings it to 8."
+  },
+  "file": "field_order"
+}

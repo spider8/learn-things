@@ -1,0 +1,61 @@
+[
+  {
+    "name": "Um arquivo com conteúdo",
+    "args": [
+      "notas.txt"
+    ],
+    "files": {
+      "notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "arquivo\n"
+  },
+  {
+    "name": "Um arquivo vazio",
+    "args": [
+      "vazio.txt"
+    ],
+    "files": {
+      "vazio.txt": ""
+    },
+    "stdout": "arquivo vazio\n"
+  },
+  {
+    "name": "Uma pasta",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/praia.jpg": "x"
+    },
+    "stdout": "pasta\n"
+  },
+  {
+    "name": "Arquivo com espaço no nome",
+    "args": [
+      "minhas notas.txt"
+    ],
+    "files": {
+      "minhas notas.txt": "ana 8.5 7.0 9.0\n"
+    },
+    "stdout": "arquivo\n"
+  },
+  {
+    "name": "Pasta com espaço no nome",
+    "args": [
+      "fotos de viagem"
+    ],
+    "files": {
+      "fotos de viagem/praia.jpg": "x"
+    },
+    "stdout": "pasta\n"
+  },
+  {
+    "name": "Caminho que não existe",
+    "args": [
+      "nada.txt"
+    ],
+    "stdout": "",
+    "stderr": "não existe",
+    "status": 1
+  }
+]

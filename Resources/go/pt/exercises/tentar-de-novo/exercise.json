@@ -1,0 +1,10 @@
+{
+  "title": "Erro embrulhado não é igual",
+  "concept": "errors.Is em vez de ==",
+  "kind": "write",
+  "summary": "`PodeTentarDeNovo` diz se vale repetir uma compra: só quando a falha foi falta de estoque. Hoje ela compara com `==`, e funciona com o erro puro, mas a loja embrulha os erros com o número do pedido (`pedido 12: sem estoque`), e aí a comparação falha.\n\nConserte para reconhecer o erro embrulhado também.",
+  "hints": [
+    "O `==` só é verdadeiro para o mesmo valor, sem embrulho. Um erro criado com `fmt.Errorf(\"...: %w\", ErrSemEstoque)` é outro valor.",
+    "`errors.Is(err, ErrSemEstoque)` desembrulha camada por camada. Ele também devolve `false` para `nil`."
+  ]
+}

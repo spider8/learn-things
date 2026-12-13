@@ -1,0 +1,13 @@
+{
+  "title": "Quantos registros?",
+  "concept": "tail -n +2 pula o cabeçalho",
+  "kind": "fix",
+  "summary": "Este script devia contar os registros de um CSV, as linhas sem contar o cabeçalho:\n\n```text\n$ bash contar-registros.sh vendas.csv\nregistros: 20\n```\n\nMas para `vendas.csv` ele diz `registros: 2`. Conserte.",
+  "hints": [
+    "Rode só o `tail` e veja o que ele imprime.",
+    "`tail -n 2` são as duas últimas linhas. Com um `+` na frente, o número vira a linha onde começar."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

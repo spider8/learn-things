@@ -1,0 +1,12 @@
+{
+  "title": "Division with a remainder",
+  "concept": "tuples as return values and destructuring",
+  "kind": "write",
+  "summary": "A function can return several values together in a tuple. Implement:\n\n- `divide(dividend, divisor)`: returns the `(quotient, remainder)` of integer division. `divide(17, 5)` is `(3, 2)`.\n- `midpoint(a, b)`: takes two `(x, y)` points and returns the point halfway between them. `midpoint((0.0, 0.0), (4.0, 2.0))` is `(2.0, 1.0)`.\n- `hours_and_minutes(minutes)`: uses `divide` to convert minutes into `(hours, minutes)`. 135 minutes is `(2, 15)`.",
+  "hints": [
+    "The remainder of integer division is the `%` operator: `17 % 5` is `2`.",
+    "Destructure the tuples right at the start: `let (x1, y1) = a;`, or read the fields with `a.0` and `a.1`.",
+    "`hours_and_minutes` can be a single line: `divide(minutes, 60)`."
+  ],
+  "file": "tuples"
+}

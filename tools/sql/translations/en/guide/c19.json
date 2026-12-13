@@ -1,0 +1,1242 @@
+{
+ "c19:title": {
+  "src": "a967eb92e41a",
+  "en": "MVCC"
+ },
+ "c19-1:title": {
+  "src": "b34f4f1fd6c8",
+  "en": "Versions, not overwrites"
+ },
+ "c19-1/0:html": {
+  "src": "32376b060b6b",
+  "en": "<p>PostgreSQL never modifies a row in place. An <code>UPDATE</code> writes a <strong>new version</strong> of the row (a new <em>tuple</em> in the heap) and marks the old one as superseded. A <code>DELETE</code> only marks the current version as deleted. Nothing is physically removed at that moment. Each transaction, with its <em>snapshot</em>, chooses which version to see. This is <strong>MVCC</strong> (<em>multiversion concurrency control</em>), and it's why readers never block writers and writers never block readers.</p>"
+ },
+ "c19-1/1:html": {
+  "src": "fda059f7d683",
+  "en": "<p>Each tuple carries, in its header, the fields that decide visibility:</p>"
+ },
+ "c19-1/2:html": {
+  "src": "126fe1e2e736",
+  "en": "<ul>\n  <li><code>t_xmin</code>: the xid of the transaction that created this version.</li>\n  <li><code>t_xmax</code>: the xid of the transaction that deleted or replaced this version (or locked it with <code>FOR UPDATE</code>); 0 if none.</li>\n  <li><code>t_ctid</code>: the address (page, position) of the next version; it points to itself in the most recent version.</li>\n  <li><code>t_infomask</code> and <code>t_infomask2</code>: status bits (hint bits, lock type, whether it's HOT…).</li>\n  <li><code>t_cid</code>: the <em>command id</em> within the transaction (<code>cmin</code>/<code>cmax</code>).</li>\n</ul>"
+ },
+ "c19-1/3:html": {
+  "src": "5bb6a71f46e4",
+  "en": "<p>Some of this shows up as system columns, which exist in every table and only appear when you ask for them by name:</p>"
+ },
+ "c19-1/4:title": {
+  "src": "819158e93f44",
+  "en": "System columns"
+ },
+ "c19-1/5:html": {
+  "src": "9a32ceca7114",
+  "en": "<p>Look at the <code>ctid</code>s: rows 2 and 3 aren't at positions 2 and 3 of the page. This chapter's setup updated row 2 twice and row 3 once, and deleted row 4. The query only shows the visible versions. To see all of them, you have to read the raw page.</p>"
+ },
+ "c19-1/6:text": {
+  "src": "04abed5e6f97",
+  "en": "Opening the page with pageinspect"
+ },
+ "c19-1/7:html": {
+  "src": "98281707b58e",
+  "en": "<p>A table is a file divided into 8 KB pages. Each page has a header, an array of <em>line pointers</em> (the “items”, numbered from 1) that grows from the start toward the end, and the tuples, which grow from the end toward the start. The <code>ctid</code> <code>(0,6)</code> means “page 0, line pointer 6”. Indexes point to line pointers, not to bytes; that's what allows a tuple to move within the page without touching the indexes.</p>"
+ },
+ "c19-1/8:label": {
+  "src": "d9345a4ccad4",
+  "en": "Layout of a PostgreSQL heap page"
+ },
+ "c19-1/8:caption": {
+  "src": "1be712c90257",
+  "en": "An 8 KB heap page. Line pointers at the start, tuples at the end, free space in the middle. A line pointer can be <code>NORMAL</code> (1), <code>REDIRECT</code> (2), <code>DEAD</code> (3) or <code>UNUSED</code> (0)."
+ },
+ "c19-1/8:svg/0": {
+  "src": "d780f267dd4b",
+  "en": "PageHeader"
+ },
+ "c19-1/8:svg/1": {
+  "src": "8f3fc723b6f2",
+  "en": "lp1"
+ },
+ "c19-1/8:svg/2": {
+  "src": "39d36c733783",
+  "en": "lp2"
+ },
+ "c19-1/8:svg/3": {
+  "src": "e83d024dbaf0",
+  "en": "lp3"
+ },
+ "c19-1/8:svg/4": {
+  "src": "e1f2852f8fd1",
+  "en": "→ line pointers grow"
+ },
+ "c19-1/8:svg/5": {
+  "src": "1fcd3bbb2d84",
+  "en": "free space (pd_lower … pd_upper)"
+ },
+ "c19-1/8:svg/6": {
+  "src": "f66f795fa2d3",
+  "en": "tuples grow ←"
+ },
+ "c19-1/8:svg/7": {
+  "src": "3e46fbd00fe2",
+  "en": "tuple 3"
+ },
+ "c19-1/8:svg/8": {
+  "src": "62a6cbecf261",
+  "en": "xmin xmax ctid"
+ },
+ "c19-1/8:svg/9": {
+  "src": "e25dd5161ee5",
+  "en": "tuple 2"
+ },
+ "c19-1/8:svg/10": {
+  "src": "62a6cbecf261",
+  "en": "xmin xmax ctid"
+ },
+ "c19-1/8:svg/11": {
+  "src": "276118c11eb0",
+  "en": "tuple 1"
+ },
+ "c19-1/8:svg/12": {
+  "src": "62a6cbecf261",
+  "en": "xmin xmax ctid"
+ },
+ "c19-1/8:svg/13": {
+  "src": "6f1d0ff2445f",
+  "en": "A ctid (page, lp) points to the line pointer; the line pointer points to the tuple's bytes within the page."
+ },
+ "c19-1/9:title": {
+  "src": "eb4a84cd0c9e",
+  "en": "Every version in the hist table"
+ },
+ "c19-1/10:html": {
+  "src": "7a0fb07ccc37",
+  "en": "<p>Seven tuples for three visible rows. Read from top to bottom: <code>lp</code> 1 is row 1, untouched (<code>t_xmax = 0</code>). <code>lp</code> 2 is the original version of row 2; its <code>t_xmax</code> is the xid of the first <code>UPDATE</code>, and its <code>t_ctid</code> points to the next version, which in turn points to the current one. <code>lp</code> 4 is the deleted row: it has <code>t_xmax</code> filled in and <code>t_ctid</code> pointing to itself (there is no next version). The exact xids depend on how many transactions have already run in this database.</p>"
+ },
+ "c19-1/11:text": {
+  "src": "b06fe168e789",
+  "en": "The life cycle of a row"
+ },
+ "c19-1/12:html": {
+  "src": "94b41b8a6e76",
+  "en": "<p>The example below creates its own table and runs three separate transactions (each statement outside a <code>BEGIN</code> is a transaction). After each step, it reads the page.</p>"
+ },
+ "c19-1/13:title": {
+  "src": "a7621855e636",
+  "en": "INSERT, UPDATE and DELETE seen on the page"
+ },
+ "c19-1/14:html": {
+  "src": "0995a2b6c8e6",
+  "en": "<p>After the <code>UPDATE</code>, version 1 got a <code>t_xmax</code> equal to the <code>UPDATE</code>'s xid and <code>t_ctid = (0,2)</code>; version 2 was born with a <code>t_xmin</code> equal to that same xid. After the <code>DELETE</code>, the only physical change is version 2's <code>t_xmax</code>. The table has zero visible rows and two tuples taking up space.</p>"
+ },
+ "c19-1/15:title": {
+  "src": "e54c5209e826",
+  "en": "The page header"
+ },
+ "c19-1/16:html": {
+  "src": "8d4209951bda",
+  "en": "<p><code>lower</code> is where the line pointer array ends, <code>upper</code> is where the tuple area begins; the free space is <code>upper - lower</code>. <code>prune_xid</code> is a hint: the oldest xid that left a potentially removable tuple on the page. When it's older than the horizon (section 9), the next read of the page can do a local cleanup (<em>pruning</em>), without waiting for <code>VACUUM</code>.</p>"
+ },
+ "c19-1/17:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c19-1/17:title": {
+  "src": "211a492ddb7a",
+  "en": "Other databases do it differently"
+ },
+ "c19-1/17/0:html": {
+  "src": "602b0aff3a11",
+  "en": "<p>Oracle and MySQL/InnoDB are also MVCC, but they update the row in place and keep the old version in a separate <em>undo log</em>; whoever needs the old version rebuilds it from the undo. PostgreSQL keeps the versions in the heap itself. Consequences: rollback is instantaneous (there's no undo to apply), but cleaning up old versions becomes a separate job (<code>VACUUM</code>) and tables with many <code>UPDATE</code>s swell (<em>bloat</em>).</p>"
+ },
+ "c19-1/18:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c19-1/18:title": {
+  "src": "bb5efd22641c",
+  "en": "How many versions, how many alive"
+ },
+ "c19-1/18:task": {
+  "src": "37c5240e1806",
+  "en": "<p>On page 0 of <code>hist</code>, count the total number of tuples (line pointers with <code>lp_flags = 1</code>) and how many of them were neither deleted nor replaced (<code>t_xmax = 0</code>). One row, two columns: <code>versoes</code>, <code>sem_xmax</code>.</p>"
+ },
+ "c19-1/18:hints/0": {
+  "src": "5f6cf9e9593b",
+  "en": "<code>FROM heap_page_items(get_raw_page('hist', 0))</code> and <code>count(*) FILTER (WHERE …)</code>."
+ },
+ "c19-1/18/x0:html": {
+  "src": "0f531ecd7aa1",
+  "en": "<p>Seven versions, three without <code>xmax</code>. Be careful when generalizing: <code>t_xmax = 0</code> isn't the same as “alive”. A version can have a <code>t_xmax</code> from a transaction that aborted (it's still alive) or from a <code>SELECT … FOR UPDATE</code> (just a lock). What decides is <code>t_infomask</code> plus the commit log, as the next sections show.</p>"
+ },
+ "c19-1/19:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c19-1/19:title": {
+  "src": "9bcc18ed9017",
+  "en": "Following the version chain"
+ },
+ "c19-1/19:task": {
+  "src": "7592ca9f243b",
+  "en": "<p>Starting from line pointer 2 of <code>hist</code>, follow the <code>t_ctid</code>s to the most recent version (the one that points to itself). Return the <code>lp</code> and <code>t_ctid</code> of each version in the chain.</p>"
+ },
+ "c19-1/19:hints/0": {
+  "src": "53616e40ceba",
+  "en": "Use <code>WITH RECURSIVE</code>. To extract the line pointer number from a <code>tid</code>, convert it: <code>(t_ctid::text::point)[1]::int</code>."
+ },
+ "c19-1/19:hints/1": {
+  "src": "ca41877613c0",
+  "en": "Stop when <code>t_ctid</code> points to its own <code>lp</code>: only continue the recursion if <code>(c.t_ctid::text::point)[1]::int &lt;&gt; c.lp</code>."
+ },
+ "c19-1/19/x0:html": {
+  "src": "c3bbde005402",
+  "en": "<p>The chain is 2 → 5 → 6. That's exactly the path a blocked <code>UPDATE</code> in <code>READ COMMITTED</code> walks when the transaction it was waiting for commits: it follows <code>t_ctid</code> to the most recent version and re-evaluates the <code>WHERE</code> on it (the EvalPlanQual from the previous chapter). The conversion through <code>point</code> is a trick: the text of a <code>tid</code>, <code>(0,5)</code>, is also valid <code>point</code> text.</p>"
+ },
+ "c19-1/20:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c19-1/20:title": {
+  "src": "b5659d57198d",
+  "en": "What a DELETE writes"
+ },
+ "c19-1/20:task": {
+  "src": "ad43c9af6fcb",
+  "en": "<p>Delete the readings with <code>id</code> 1 through 10 and, in the same transaction, list the <code>lp</code>s on page 0 of <code>leituras</code> whose <code>t_xmax</code> is the current transaction's xid.</p>"
+ },
+ "c19-1/20:hints/0": {
+  "src": "3d9cccf5cd61",
+  "en": "<code>t_xmax</code> is of type <code>xid</code> (32 bits); <code>pg_current_xact_id()</code> returns <code>xid8</code>. Convert with <code>::xid</code>."
+ },
+ "c19-1/20/x0:html": {
+  "src": "879cf3e12c8e",
+  "en": "<p>Line pointers 1 through 10: the tuples are still exactly where they were, they just got a <code>t_xmax</code>. A <code>DELETE</code> of a million rows writes a million tuple headers (and WAL for each page), but frees nothing; what frees space is <code>VACUUM</code>, after the horizon has moved past. That's why mass deleting and “cleaning up” right afterward is a two-phase operation, and why <code>TRUNCATE</code> (which swaps out the whole file) is so much faster for emptying a table.</p>"
+ },
+ "c19-1/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-1/21:question": {
+  "src": "34041a768637",
+  "en": "In a freshly created table with no indexes, you insert a row and run three <code>UPDATE</code>s on it, each in autocommit, without <code>VACUUM</code>. How many tuples physically exist on the page?"
+ },
+ "c19-1/21:why": {
+  "src": "1b4aade09a90",
+  "en": "<p>Each <code>UPDATE</code> writes a new version and marks the previous one with <code>xmax</code>. The old ones only disappear through pruning or <code>VACUUM</code>, and only after no active snapshot could still need them. The isolation level changes who sees which version, not how many are written.</p>"
+ },
+ "c19-1/21:options/0": {
+  "src": "2c4b74c37371",
+  "en": "One: each <code>UPDATE</code> overwrites the previous one."
+ },
+ "c19-1/21:options/1": {
+  "src": "9a078a75b327",
+  "en": "Two: the current one and the one immediately before it, for rollback."
+ },
+ "c19-1/21:options/2": {
+  "src": "626ffc3e8b2d",
+  "en": "Four: the original and a new one per <code>UPDATE</code>."
+ },
+ "c19-1/21:options/3": {
+  "src": "77d76f883d06",
+  "en": "It depends on the transactions' isolation level."
+ },
+ "c19-2:title": {
+  "src": "aa8859777413",
+  "en": "Snapshots and the visibility rules"
+ },
+ "c19-2/0:html": {
+  "src": "2efe3edd4e13",
+  "en": "<p>A snapshot (<code>xmin:xmax:xip</code>, previous chapter) answers “had this transaction already committed when I started looking?”. An xid <code>X</code> is considered <strong>committed for the snapshot</strong> if <code>X &lt; xmax</code>, <code>X</code> isn't in the <code>xip</code> list, and the commit log says <code>X</code> committed. An implementation detail: the snapshot's <code>xmax</code> is the highest <em>finished</em> xid plus one, not the next xid to be handed out. An in-progress transaction with an xid above all finished ones stays out of the <code>xip</code> list, invisible because it's above <code>xmax</code>. With that, the visibility rule for a tuple, simplified, is:</p>"
+ },
+ "c19-2/1:html": {
+  "src": "81abc1e4f245",
+  "en": "<ol>\n  <li>If <code>t_xmin</code> is the current transaction: visible if it was created by an earlier command (<code>cmin</code> &lt; current command) and wasn't deleted by an earlier command.</li>\n  <li>If <code>t_xmin</code> isn't committed for the snapshot (in progress, aborted, or started later): <strong>invisible</strong>.</li>\n  <li>If <code>t_xmax</code> is 0, or belongs to an aborted transaction, or is just a lock: <strong>visible</strong>.</li>\n  <li>If <code>t_xmax</code> is the current transaction: invisible if the deletion came from an earlier command.</li>\n  <li>If <code>t_xmax</code> is committed for the snapshot: <strong>invisible</strong> (it was deleted before I looked). Otherwise: <strong>visible</strong> (whoever deleted it hasn't committed yet, or committed after my snapshot).</li>\n</ol>"
+ },
+ "c19-2/2:html": {
+  "src": "58fb5170f094",
+  "en": "<p>Rule 5 is the heart of MVCC: a tuple with <code>xmax</code> filled in stays visible to anyone who started before the deleter's commit. The lab shows two sessions seeing different versions of the same row, with the heap in view in the observation panel (which reads the raw page with <code>pageinspect</code> and therefore also shows uncommitted versions).</p>"
+ },
+ "c19-2/3:title": {
+  "src": "32b41a68bb96",
+  "en": "Two sessions, two versions of the same row"
+ },
+ "c19-2/4:html": {
+  "src": "b3ccd1954bc7",
+  "en": "<p>Step 6 is the most instructive: the <code>xmax</code> column of a visible row isn't zero. That's not a bug; it's rule 5 in action. When you see <code>xmax</code> filled in on live rows in a production query, it may be an <code>UPDATE</code>/<code>DELETE</code> in progress, one that aborted, or a <code>SELECT … FOR UPDATE</code>.</p>"
+ },
+ "c19-2/5:text": {
+  "src": "aadf4d33c885",
+  "en": "The xip list"
+ },
+ "c19-2/6:html": {
+  "src": "1a0fff846776",
+  "en": "<p>The second lab shows the third part of the snapshot. Session A has a write in progress when B takes its snapshot; A's xid goes into B's <code>xip</code> list, and A's versions stay invisible to B forever, even after A commits. The panel shows each session's <code>backend_xid</code> and <code>backend_xmin</code> in <code>pg_stat_activity</code>.</p>"
+ },
+ "c19-2/7:title": {
+  "src": "4fde46b1f48f",
+  "en": "The snapshot remembers who was in progress"
+ },
+ "c19-2/8:text": {
+  "src": "06289ffc0706",
+  "en": "Visibility within your own transaction: cmin and cmax"
+ },
+ "c19-2/9:html": {
+  "src": "da4eb7adc867",
+  "en": "<p>Within a transaction, what separates “what I've already done” from “what I'm doing right now” is the <em>command id</em>. Each command gets a number; a version created by command 3 is visible to command 4, not to command 3 itself. That's what prevents the <em>Halloween problem</em>: an <code>UPDATE … SET v = v + 1</code> never sees the versions it just created, so it doesn't update them again in a loop.</p>"
+ },
+ "c19-2/10:title": {
+  "src": "b38cac88c748",
+  "en": "cmin in a transaction with several commands"
+ },
+ "c19-2/11:html": {
+  "src": "498daa98db40",
+  "en": "<p>Rows 10 and 11 have the same <code>xmin</code> (the example's transaction, which runs entirely inside a <code>BEGIN … ROLLBACK</code>) and different <code>cmin</code>s. Row 11 has its <code>INSERT</code>'s <code>cmin</code>; the visible row 10 is the version created by the <code>UPDATE</code>, with the next <code>cmin</code>. The numbers don't start at 0 because the <code>CREATE TABLE</code> consumed several command ids: each catalog change inside it advances the counter, so the following steps see the earlier ones. The <code>cmin</code> and <code>cmax</code> fields share the same physical space in the tuple (<code>t_cid</code>); when a tuple is created and deleted by the same transaction, PostgreSQL uses a <em>combo command id</em> kept in the session's local memory.</p>"
+ },
+ "c19-2/12:title": {
+  "src": "5b6d12ef5d8c",
+  "en": "An UPDATE doesn't see its own work"
+ },
+ "c19-2/13:html": {
+  "src": "8b5d5811fafd",
+  "en": "<p>The total increment is exactly 1000: each row was updated once, even though the new versions were written at the end of the same table the <code>UPDATE</code>'s Seq Scan was walking through, ahead of the read position. In databases without MVCC, this requires extra care in the executor.</p>"
+ },
+ "c19-2/14:title": {
+  "src": "1e3918a671e2",
+  "en": "Testing a literal snapshot"
+ },
+ "c19-2/15:html": {
+  "src": "9e640d5151db",
+  "en": "<p><code>pg_visible_in_snapshot</code> applies only the snapshot part: below <code>xmin</code> (100) is visible, from <code>xmax</code> (105) up is not, and in between it depends on <code>xip</code>. The literal snapshot lets you reason about scenarios without having the real transactions. Note that the function doesn't consult the commit log: an xid “visible” to the snapshot may still have aborted, and then its versions are invisible all the same.</p>"
+ },
+ "c19-2/16:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c19-2/16:title": {
+  "src": "36bbdfa848bf",
+  "en": "Who is visible in this snapshot?"
+ },
+ "c19-2/16:task": {
+  "src": "7b3a9214160c",
+  "en": "<p>Consider the snapshot <code>'2000:2010:2002,2005,2007'</code>. Among xids 1998 through 2012, list only the ones that are visible according to that snapshot. One column, <code>xid</code> (integer).</p>"
+ },
+ "c19-2/16:hints/0": {
+  "src": "27a0bbadc5b2",
+  "en": "<code>generate_series(1998, 2012)</code> and a filter with <code>pg_visible_in_snapshot(x::text::xid8, '…'::pg_snapshot)</code>."
+ },
+ "c19-2/16/x0:html": {
+  "src": "b29e9dcd9459",
+  "en": "<p>Visible: 1998, 1999 (below <code>xmin</code>), 2000, 2001, 2003, 2004, 2006, 2008, 2009. Notice that 2000, the <code>xmin</code> itself, is visible here because it isn't in <code>xip</code>; in a real snapshot, <code>xmin</code> is by definition the lowest in-progress xid, so it would always be in the list. From 2010 on, nothing: they started later.</p>"
+ },
+ "c19-2/17:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-2/17:question": {
+  "src": "9e324a5093ac",
+  "en": "A tuple has <code>t_xmin = 500</code> (committed) and <code>t_xmax = 520</code>. Your transaction's snapshot is <code>510:530:510,520</code>. Do you see the tuple?"
+ },
+ "c19-2/17:why": {
+  "src": "82803e1dbff5",
+  "en": "<p>520 is in the <code>xip</code> list: for this snapshot, transaction 520 hadn't finished, so its deletion doesn't exist. Even if 520 committed a second later, the snapshot doesn't change. The option “depends on whether it has committed by now” describes <code>READ COMMITTED</code> in a <em>new</em> statement, which would take a new snapshot.</p>"
+ },
+ "c19-2/17:options/0": {
+  "src": "101ed9d92d5d",
+  "en": "No: it has an <code>xmax</code>, so it was deleted."
+ },
+ "c19-2/17:options/1": {
+  "src": "ee4bab368fb7",
+  "en": "Yes: whoever deleted it (520) was in progress when the snapshot was taken."
+ },
+ "c19-2/17:options/2": {
+  "src": "2517747278d0",
+  "en": "No: 520 is lower than the snapshot's <code>xmax</code> (530), so the deletion is visible."
+ },
+ "c19-2/17:options/3": {
+  "src": "d74cd2ce879e",
+  "en": "It depends on whether 520 has committed by now."
+ },
+ "c19-3:title": {
+  "src": "0e0dac12bc1b",
+  "en": "Commit log and hint bits"
+ },
+ "c19-3/0:html": {
+  "src": "af5d64f979e9",
+  "en": "<p>The visibility rule needs to know whether an xid committed or aborted. That information lives in the <strong>commit log</strong> (<code>pg_xact</code>, formerly called <code>pg_clog</code>): two bits per transaction, with the states <em>in progress</em>, <em>committed</em>, <em>aborted</em> and <em>subcommitted</em>. Committing a transaction is, essentially, writing the commit record to the WAL and changing those two bits. Aborting is changing the bits to “aborted” (or not even that: a transaction that vanishes in a crash stays “in progress” in the log and is treated as aborted because it's no longer running).</p>"
+ },
+ "c19-3/1:html": {
+  "src": "176e641240ea",
+  "en": "<p>Consulting <code>pg_xact</code> for every tuple read would be expensive. So the first reader that learns an xid's fate records the answer on the tuple itself, in the <strong>hint bits</strong> of <code>t_infomask</code>: <code>HEAP_XMIN_COMMITTED</code>, <code>HEAP_XMIN_INVALID</code> (aborted), <code>HEAP_XMAX_COMMITTED</code>, <code>HEAP_XMAX_INVALID</code>. Later readers don't need to consult the log.</p>"
+ },
+ "c19-3/2:title": {
+  "src": "bd76c228a2ff",
+  "en": "The first SELECT writes the hint bits"
+ },
+ "c19-3/3:html": {
+  "src": "190878d333be",
+  "en": "<p>Right after the <code>INSERT</code>, the tuple only has <code>HEAP_XMAX_INVALID</code> (known at creation: nobody deleted it). The <code>SELECT * FROM dicas</code> had to consult the commit log to find out whether the <code>t_xmin</code> committed, and wrote <code>HEAP_XMIN_COMMITTED</code>. Reading a page can therefore <strong>dirty it</strong> and cause it to be written to disk later.</p>"
+ },
+ "c19-3/4:title": {
+  "src": "bd0442c38055",
+  "en": "An aborted transaction leaves a trace"
+ },
+ "c19-3/5:html": {
+  "src": "eec68f6187be",
+  "en": "<p>The rollback didn't erase anything. Row 1 was left with a <code>t_xmax</code> equal to the aborted transaction's xid; the <code>SELECT</code> consulted the commit log, saw “aborted” and wrote <code>HEAP_XMAX_INVALID</code>: the deletion doesn't count. Row 2 is still in the heap, now with <code>HEAP_XMIN_INVALID</code>, invisible forever and waiting for <code>VACUUM</code>. The conversion <code>t_xmin::text::xid8</code> works here because this database is still in xid epoch 0; on an older server, the 32-bit xid would need the right epoch.</p>"
+ },
+ "c19-3/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c19-3/6:title": {
+  "src": "558819c5a7cb",
+  "en": "The SELECT that writes"
+ },
+ "c19-3/6/0:html": {
+  "src": "cb72c2c9f59f",
+  "en": "<p>After a large load (a <code>COPY</code> of millions of rows), the first full read of the table writes hint bits to every page. If <code>data_checksums</code> or <code>wal_log_hints</code> is on (common, and the default in new PostgreSQL 18 clusters, which enable checksums at <code>initdb</code>), the first hint bit change on a page after a checkpoint generates a <em>full page image</em> in the WAL. The result: a <code>SELECT count(*)</code> that generates gigabytes of WAL and write I/O, and lagging replicas. Running <code>VACUUM</code> right after the load (which also sets the visibility map and may freeze) does that work all at once, at a controlled moment. <code>COPY … FREEZE</code> on a table created or truncated in the same transaction writes the tuples already frozen.</p>"
+ },
+ "c19-3/7:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c19-3/7:title": {
+  "src": "f1dcb59bc3cf",
+  "en": "Decoding an infomask"
+ },
+ "c19-3/7:task": {
+  "src": "32e6e0ac782c",
+  "en": "<p>You found a tuple with <code>t_infomask = 2304</code> and <code>t_infomask2 = 2</code>. Use <code>heap_tuple_infomask_flags</code> to find out which flags are set. Return the <code>raw_flags</code> column.</p>"
+ },
+ "c19-3/7:hints/0": {
+  "src": "eea6a3c0f1f6",
+  "en": "The function returns two columns: <code>raw_flags</code> and <code>combined_flags</code>. Call it in the <code>FROM</code>."
+ },
+ "c19-3/7/x0:html": {
+  "src": "c578ae649e8d",
+  "en": "<p><code>2304 = 0x0900 = 0x0100 + 0x0800</code>: <code>HEAP_XMIN_COMMITTED</code> and <code>HEAP_XMAX_INVALID</code>. It's the most common state of a live tuple that someone has already read: creation confirmed, no valid deletion. The <code>t_infomask2 = 2</code> only says that the tuple has 2 attributes (the low 11 bits of <code>t_infomask2</code> hold the number of columns). Try <code>heap_tuple_infomask_flags(2816, 0)</code> (<code>0x0B00</code>): <code>combined_flags</code> shows <code>HEAP_XMIN_FROZEN</code>, which is <code>XMIN_COMMITTED</code> and <code>XMIN_INVALID</code> at the same time.</p>"
+ },
+ "c19-3/8:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-3/8:question": {
+  "src": "9198988e33ab",
+  "en": "Right after a <code>COPY</code> of 50 million rows, a <code>SELECT count(*)</code> on the table generates a lot of write I/O. Why?"
+ },
+ "c19-3/8:why": {
+  "src": "a35ab3fb8741",
+  "en": "<p>The first reader consults <code>pg_xact</code> to find out whether the <code>COPY</code>'s xid committed and writes <code>HEAP_XMIN_COMMITTED</code> on every tuple, marking the page dirty. Those pages go to disk later, via the background writer or at the checkpoint. A <code>VACUUM</code> right after the load concentrates that cost and also leaves the visibility map ready for index-only scans.</p>"
+ },
+ "c19-3/8:options/0": {
+  "src": "7a092f51b422",
+  "en": "<code>count(*)</code> updates the table's statistics in the catalog on every page."
+ },
+ "c19-3/8:options/1": {
+  "src": "3f23d1f0e39e",
+  "en": "It writes hint bits on every tuple, dirtying every page (and, with checksums, generating full page images in the WAL)."
+ },
+ "c19-3/8:options/2": {
+  "src": "cf9e05c818c4",
+  "en": "PostgreSQL rewrites the pages to compact the tuples that were read."
+ },
+ "c19-3/8:options/3": {
+  "src": "78000671e612",
+  "en": "Autovacuum kicks in along with the <code>SELECT</code> and writes on its behalf."
+ },
+ "c19-4:title": {
+  "src": "7f6ae52220a4",
+  "en": "HOT: updates that don't touch the indexes"
+ },
+ "c19-4/0:html": {
+  "src": "e31853893462",
+  "en": "<p>If an <code>UPDATE</code> creates a new tuple somewhere else, every index on the table would need a new entry pointing to it, even indexes on columns that didn't change. On a table with 8 indexes, an <code>UPDATE</code> of a non-indexed column would cost 1 write to the heap and 8 to the indexes. <strong>HOT</strong> (<em>heap-only tuple</em>, since 8.3) avoids that when two conditions hold:</p>"
+ },
+ "c19-4/1:html": {
+  "src": "42870d7fb0b9",
+  "en": "<ol>\n  <li>no column used by an index changed (<code>BRIN</code> indexes, which only summarize, don't count since PostgreSQL 16);</li>\n  <li>the new version fits on the <strong>same page</strong> as the old one.</li>\n</ol>"
+ },
+ "c19-4/2:html": {
+  "src": "efa20eee3b16",
+  "en": "<p>In that case the new version is marked <code>HEAP_ONLY_TUPLE</code>, the old one <code>HEAP_HOT_UPDATED</code>, and no index is touched. The indexes keep pointing to the original version's line pointer (the root of the chain); whoever arrives through an index follows the <code>t_ctid</code> chain within the page to the visible version.</p>"
+ },
+ "c19-4/3:title": {
+  "src": "29e39de8ce46",
+  "en": "A HOT chain and the index that didn't change"
+ },
+ "c19-4/3:sql": {
+  "src": "733040177c1d",
+  "en": "DROP TABLE IF EXISTS quente;\nCREATE TABLE quente (id int PRIMARY KEY, contador int NOT NULL);\nINSERT INTO quente VALUES (1, 0);\nBEGIN;   -- this script controls the transactions: outside BEGIN, each statement is a transaction\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nCOMMIT;\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nUPDATE quente SET contador = contador + 1 WHERE id = 1;\nSELECT lp, t_xmin, t_xmax, t_ctid, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('quente', 0));\nSELECT itemoffset, ctid, data FROM bt_page_items('quente_pkey', 1);"
+ },
+ "c19-4/4:html": {
+  "src": "2518ffe7d87a",
+  "en": "<p>Four versions in the heap, all chained (1 → 2 → 3 → 4), and a single entry in the PK index, pointing to <code>(0,1)</code>. Versions 2, 3 and 4 have <code>HEAP_ONLY_TUPLE</code>: no index points to them directly.</p>"
+ },
+ "c19-4/5:title": {
+  "src": "65c9fd4d582c",
+  "en": "An indexed column changed: no HOT"
+ },
+ "c19-4/6:html": {
+  "src": "cbfbad439cad",
+  "en": "<p>Now there's no <code>HEAP_ONLY_TUPLE</code> and both indexes have two entries each, one per version, including the PK index, whose column didn't change. It only takes <strong>one</strong> indexed column changing for every index to get new entries. An index created “just in case” on a frequently updated column (<code>updated_at</code>, <code>status</code>) takes HOT away from every <code>UPDATE</code> that touches it; if almost every <code>UPDATE</code> touches it, as with <code>updated_at</code>, the table gets no HOT at all.</p>"
+ },
+ "c19-4/7:text": {
+  "src": "ca21ac312d30",
+  "en": "Full page: fillfactor"
+ },
+ "c19-4/8:html": {
+  "src": "d142e8cbac46",
+  "en": "<p>The second condition fails when the page is full. Tables take <code>INSERT</code>s until each page is full (the default table <code>fillfactor</code> is 100), so the first <code>UPDATE</code> of a row on a full page goes to another page and isn't HOT. Reserving space with a lower <code>fillfactor</code> trades a little space for more HOT:</p>"
+ },
+ "c19-4/9:title": {
+  "src": "cd757c1f4125",
+  "en": "fillfactor 100 versus 70"
+ },
+ "c19-4/10:html": {
+  "src": "c65e0c2845e1",
+  "en": "<p>Both update 1,000 rows (10%). In <code>ff100</code>, no update is HOT; in <code>ff70</code>, all of them are, at the cost of more pages. <code>pg_stat_xact_user_tables</code> shows the current transaction's counters, which lets you measure inside an example that is rolled back; on a server, track <code>n_tup_hot_upd / n_tup_upd</code> in <code>pg_stat_user_tables</code>. Since PostgreSQL 16 there is also <code>n_tup_newpage_upd</code>, which counts exactly the updates that ended up on another page.</p>"
+ },
+ "c19-4/11:text": {
+  "src": "12806e29b56b",
+  "en": "Pruning: local cleanup"
+ },
+ "c19-4/12:html": {
+  "src": "35e0d31bab56",
+  "en": "<p>HOT chains have an extra advantage: they can be cleaned up without <code>VACUUM</code> and without touching the indexes. When a page is nearly full and has versions that are dead to everyone, any access to it can do <em>pruning</em>: the dead versions in the middle of the chain are removed, and the root line pointer (where the indexes point) becomes a <code>REDIRECT</code> to the live version.</p>"
+ },
+ "c19-4/13:title": {
+  "src": "cf14ac630436",
+  "en": "VACUUM on a HOT chain: the redirect"
+ },
+ "c19-4/14:html": {
+  "src": "a69b9501a026",
+  "en": "<p>After the <code>VACUUM</code>: line pointer 1 has <code>lp_flags = 2</code> (<code>REDIRECT</code>) and <code>lp_off = 4</code>, that is, “the row you're looking for is at line pointer 4”. Line pointers 2 and 3 became <code>UNUSED</code> (0), free for reuse. The index still has a single entry for <code>(0,1)</code>: it didn't need to be touched. That's the best possible case for an <code>UPDATE</code> in PostgreSQL.</p>"
+ },
+ "c19-4/15:html": {
+  "src": "e02eccee5573",
+  "en": "<p>The lab below combines HOT and concurrency: a session blocked on an <code>UPDATE</code> follows the <code>t_ctid</code> chain when the other one commits, and writes its own version at the end of it.</p>"
+ },
+ "c19-4/16:title": {
+  "src": "75e6eafe3584",
+  "en": "The waiting UPDATE follows the t_ctid chain"
+ },
+ "c19-4/17:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c19-4/17:title": {
+  "src": "c3d1561cdb6a",
+  "en": "Which ones are heap-only?"
+ },
+ "c19-4/17:task": {
+  "src": "d266a6f75be1",
+  "en": "<p>On page 0 of <code>hist</code>, list the <code>lp</code>s of the tuples that are <em>heap-only</em> (no index points directly to them).</p>"
+ },
+ "c19-4/17:hints/0": {
+  "src": "096c63c4f7d4",
+  "en": "<code>raw_flags</code> is a <code>text[]</code>: test with <code>'HEAP_ONLY_TUPLE' = ANY(raw_flags)</code>."
+ },
+ "c19-4/17/x0:html": {
+  "src": "ed79af2cd739",
+  "en": "<p>Versions 5, 6 and 7 (the ones created by the setup's three <code>UPDATE</code>s) are heap-only: the updates changed only <code>v</code>, which has no index, and there was room on the page. Versions 2, 3 and 5 have the complementary flag, <code>HEAP_HOT_UPDATED</code> (version 5 has both flags: it's heap-only and was updated again, by the second <code>UPDATE</code> of row 2). Check with <code>bt_page_items('hist_pkey', 1)</code>: the index has 4 entries, one per original row, and none for 5, 6 or 7.</p>"
+ },
+ "c19-4/18:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c19-4/18:title": {
+  "src": "852b26cc2005",
+  "en": "Reserving space for HOT"
+ },
+ "c19-4/18:task": {
+  "src": "cc24edfc06bc",
+  "en": "<p>The <code>leituras</code> table is about to start receiving many <code>UPDATE</code>s of <code>valor</code>. Set its <code>fillfactor</code> to 80.</p>"
+ },
+ "c19-4/18/x0:html": {
+  "src": "29a6ce7694a8",
+  "en": "<p>The change only applies to pages filled from now on; the current ones stay full until a <code>VACUUM FULL</code> or <code>CLUSTER</code> rewrites the table. And watch out: <code>valor</code> is part of the <code>leituras_sensor_valor</code> index, so updates of <code>valor</code> will never be HOT, with or without fillfactor. The right adjustment here would be to rethink the index; fillfactor only helps when HOT's condition 1 is already met.</p>"
+ },
+ "c19-4/19:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c19-4/19:title": {
+  "src": "62ea658ad196",
+  "en": "Index versus heap"
+ },
+ "c19-4/19:task": {
+  "src": "9e0224ba7a41",
+  "en": "<p>For the <code>hist</code> table, compare the number of entries in the leaf page of the <code>hist_pkey</code> index (page 1) with the number of tuples on page 0 of the heap. One row, two columns: <code>entradas_indice</code>, <code>tuplas_heap</code>.</p>"
+ },
+ "c19-4/19:hints/0": {
+  "src": "7d5bad8f329c",
+  "en": "<code>bt_page_items('hist_pkey', 1)</code> and <code>heap_page_items(get_raw_page('hist', 0))</code>, each in a scalar subquery."
+ },
+ "c19-4/19/x0:html": {
+  "src": "b8e71e5e0fa4",
+  "en": "<p>4 entries for 7 tuples: one entry per <em>original</em> row (the four from the <code>INSERT</code>), because the three <code>UPDATE</code>s were HOT. Without HOT, there would be 7 entries, and the index would need <code>VACUUM</code> to get rid of the ones pointing to dead versions. With HOT, the entry pointing to the root of the chain stays valid forever (after pruning, the root becomes a redirect).</p>"
+ },
+ "c19-4/20:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-4/20:question": {
+  "src": "19870810e8f7",
+  "en": "The <code>sessoes</code> table has indexes on <code>id</code> (PK), <code>usuario_id</code> and <code>ultimo_acesso</code>. The application runs <code>UPDATE sessoes SET ultimo_acesso = now() WHERE id = $1</code> on every request, and the table and indexes bloat quickly. What is the main cause?"
+ },
+ "c19-4/20:why": {
+  "src": "2be5f039c3ee",
+  "en": "<p>HOT's condition 1 fails: the updated column is indexed. Each update writes a new tuple and an entry in <em>every</em> index, including those on columns that didn't change. If the index on <code>ultimo_acesso</code> isn't essential, dropping it (and lowering the fillfactor) usually turns almost every update into a HOT update.</p>"
+ },
+ "c19-4/20:options/0": {
+  "src": "0ea45d0d2693",
+  "en": "The default fillfactor of 100 prevents HOT on any table."
+ },
+ "c19-4/20:options/1": {
+  "src": "4245471dbec5",
+  "en": "The index on <code>ultimo_acesso</code> makes every update change an indexed column, so none is HOT and all three indexes get one entry per update."
+ },
+ "c19-4/20:options/2": {
+  "src": "d186deb80abe",
+  "en": "<code>now()</code> makes the update nondeterministic, which turns HOT off."
+ },
+ "c19-4/20:options/3": {
+  "src": "78cb9e909ecc",
+  "en": "The PK on <code>id</code> forces PostgreSQL to create a new index entry on every update."
+ },
+ "c19-5:title": {
+  "src": "3c0be2d258bd",
+  "en": "Dead tuples and VACUUM"
+ },
+ "c19-5/0:html": {
+  "src": "13075f294166",
+  "en": "<p>A version is <strong>dead</strong> (a <em>dead tuple</em>) when no current or future snapshot can see it: it was deleted or replaced by a transaction that committed before the oldest still-active snapshot, or it was created by a transaction that aborted. Dead versions take up space, make scans slower and make indexes point to garbage. <code>VACUUM</code> is what removes them. What it does:</p>"
+ },
+ "c19-5/1:html": {
+  "src": "02e483beb77a",
+  "en": "<ol>\n  <li><strong>Scans the heap</strong> (skipping pages the visibility map says are clean), prunes the dead versions and notes the line pointers that became <code>DEAD</code>.</li>\n  <li><strong>Cleans the indexes</strong>: removes the entries pointing to those line pointers (one pass per index; with many dead tuples and little <code>maintenance_work_mem</code>, several).</li>\n  <li><strong>Goes back to the heap</strong> and marks the line pointers as <code>UNUSED</code>, freeing them for reuse.</li>\n  <li>Updates the <em>free space map</em> (where there's room for new <code>INSERT</code>s) and the <em>visibility map</em>; freezes old tuples (section 8); advances <code>relfrozenxid</code>; truncates empty pages at the end of the file, if it can get a quick lock.</li>\n</ol>"
+ },
+ "c19-5/2:html": {
+  "src": "ef43dd2b4c82",
+  "en": "<p>What plain <code>VACUUM</code> does <strong>not</strong> do: it doesn't return space to the operating system (except the empty pages at the end), doesn't compact the table, doesn't reorder rows, and doesn't block reads or writes. The freed space becomes available to the table itself.</p>"
+ },
+ "c19-5/3:title": {
+  "src": "02c7a3ef47de",
+  "en": "Counting dead tuples and vacuuming"
+ },
+ "c19-5/4:html": {
+  "src": "21d9fe376b48",
+  "en": "<p>Read the <code>VERBOSE</code> output (the <code>INFO</code> messages): <code>tuples: N removed, M remain, 0 are dead but not yet removable</code>, the <code>removable cutoff</code> (the horizon used), how many pages were marked all-visible, and the index pass (<code>index scans: 1</code>). The counts in <code>pg_stat_user_tables</code> are estimates kept by the statistics system; here we call <code>pg_stat_force_next_flush()</code> because a session's statistics are only published periodically (at most once per second, when the session goes idle). Notice also that the number of pages didn't change, even though a thousand rows were deleted: the new versions created by the <code>UPDATE</code> were written at the end of the file, so there was no empty page left at the end to truncate.</p>"
+ },
+ "c19-5/5:title": {
+  "src": "c98de6929b39",
+  "en": "Deleting at the end returns space; at the start, it doesn't"
+ },
+ "c19-5/6:html": {
+  "src": "8d56a3c7caab",
+  "en": "<p>Deleting the last quarter of the table made <code>VACUUM</code> shrink the file: the empty pages were at the end, and <code>VACUUM</code> truncates empty pages at the <strong>end</strong> (it needs a quick <code>ACCESS EXCLUSIVE</code> for that, and gives up if it can't get one). Deleting half from the start changed nothing: the empty pages are at the beginning and will only be reused by future <code>INSERT</code>s. <code>VACUUM FULL</code> rewrites the table into a new file, with only the live rows, and the size drops to about a quarter of the original.</p>"
+ },
+ "c19-5/7:text": {
+  "src": "70533147be7b",
+  "en": "VACUUM FULL and bloat"
+ },
+ "c19-5/8:html": {
+  "src": "aaa3abfc845c",
+  "en": "<p><code>VACUUM FULL</code> (like <code>CLUSTER</code>) creates a compact copy of the table and rebuilds every index. It takes <code>ACCESS EXCLUSIVE</code> for the whole operation: no reads or writes get through. It needs disk space for the copy. In production, for a large table, the usual alternative is the <code>pg_repack</code> extension (or <code>pg_squeeze</code>), which rebuilds the table alongside the live one and only takes the exclusive lock for a moment at the end. The lab shows how differently the two coexist with other sessions.</p>"
+ },
+ "c19-5/9:title": {
+  "src": "bb495902ea1d",
+  "en": "VACUUM coexists with readers; VACUUM FULL waits and blocks"
+ },
+ "c19-5/10:html": {
+  "src": "f5f04fa14901",
+  "en": "<p>Step 6 is the production lesson: <code>VACUUM FULL</code> hasn't even started working and it has already stopped read traffic, because lock requests are served in a queue. The locks chapter returns to this pattern, which applies to any DDL.</p>"
+ },
+ "c19-5/11:text": {
+  "src": "53baf21dbee8",
+  "en": "Measuring where the dead tuples are"
+ },
+ "c19-5/12:title": {
+  "src": "4145a89128ed",
+  "en": "Live and dead tuples per page"
+ },
+ "c19-5/13:html": {
+  "src": "e790ae3dce46",
+  "en": "<p>For large tables, reading every page with <code>pageinspect</code> is expensive. In production, use the <code>pgstattuple</code> extension (<code>pgstattuple_approx</code> is fast and uses the visibility map) or the bloat-estimate queries based on <code>pg_stats</code>, which compare the actual size with the size expected for the number of rows.</p>"
+ },
+ "c19-5/14:title": {
+  "src": "a5abafff3813",
+  "en": "Dead tuple dashboard"
+ },
+ "c19-5/15:html": {
+  "src": "2f1bc49308d6",
+  "en": "<p>This is the first query to run when a table seems slow or too big. A table with many dead tuples and a recent <code>last_autovacuum</code> points to a stuck horizon (section 9); many dead tuples and an old <code>last_autovacuum</code> points to badly tuned thresholds or an autovacuum that's too slow (section 6).</p>"
+ },
+ "c19-5/16:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c19-5/16:title": {
+  "src": "ffdc4a0c9dfa",
+  "en": "Pages according to the catalog and according to the file"
+ },
+ "c19-5/16:task": {
+  "src": "6b572272aead",
+  "en": "<p>For the <code>leituras</code> table, return <code>relpages</code> and <code>reltuples</code> from <code>pg_class</code> and the number of pages computed from the file size (<code>paginas_arquivo</code>).</p>"
+ },
+ "c19-5/16:hints/0": {
+  "src": "28d7cf8b1658",
+  "en": "<code>pg_relation_size(oid) / 8192</code>, with <code>current_setting('block_size')</code> if you want to be rigorous."
+ },
+ "c19-5/16/x0:html": {
+  "src": "0336e78829e2",
+  "en": "<p><code>relpages</code> and <code>reltuples</code> are updated by <code>VACUUM</code>, <code>ANALYZE</code> and <code>CREATE INDEX</code>, not on every write; here they match because the setup ended with <code>VACUUM ANALYZE</code>. The planner uses <code>reltuples / relpages</code> as a density and scales it by the file's <em>current</em> size, so a table that has grown since the last <code>ANALYZE</code> still gets reasonable estimates. <code>reltuples = -1</code> means “never analyzed”.</p>"
+ },
+ "c19-5/17:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c19-5/17:title": {
+  "src": "411c007fecc0",
+  "en": "The disk didn't empty out"
+ },
+ "c19-5/17:task": {
+  "src": "de0c757dfc2d",
+  "en": "<p>You deleted 80% of the rows of a 200 GB table with <code>DELETE</code>, waited for autovacuum to run, and the table is still 200 GB. Explain what happened, whether it's a problem, and what the options are for reclaiming disk space, with the cost of each.</p>"
+ },
+ "c19-5/17:solution": {
+  "src": "8a2e2d804db6",
+  "en": "-- VACUUM removed the dead versions and marked the space as free (free space map),\n-- but it only truncates empty pages at the END of the file.\n-- Options: (1) do nothing: new INSERTs reuse the space;\n-- (2) VACUUM FULL / CLUSTER: compacts, but ACCESS EXCLUSIVE for the whole rewrite and needs extra space;\n-- (3) pg_repack / pg_squeeze: rebuilds online, exclusive lock only at the end; needs extra space and a PK;\n-- (4) for recurring purges, partition and DROP/DETACH the old partition (instantaneous, gives everything back)."
+ },
+ "c19-5/17/x0:html": {
+  "src": "50892c72f86b",
+  "en": "<p>The space isn't lost: it's free <em>for the table</em>. If the table is going to grow again, leaving it as is is the cheapest option. If not, the choice is between downtime (<code>VACUUM FULL</code>) and operational complexity (<code>pg_repack</code>). For data with a life cycle (logs, events), the right design is to partition by time: deleting becomes a <code>DROP TABLE</code> of a partition, with no dead tuples, no bloat, no <code>VACUUM</code>.</p>"
+ },
+ "c19-6:title": {
+  "src": "7fc02d71b6a7",
+  "en": "Autovacuum: when and how much"
+ },
+ "c19-6/0:html": {
+  "src": "464e2a6a334b",
+  "en": "<p>Autovacuum is a <em>launcher</em> process that, every <code>autovacuum_naptime</code> (1 minute), picks a database and starts <em>workers</em> (up to <code>autovacuum_max_workers</code>, default 3) for the tables that have crossed some threshold. The thresholds are computed per table from the statistics in <code>pg_stat_user_tables</code> and from <code>pg_class.reltuples</code>:</p>"
+ },
+ "c19-6/1:head/0": {
+  "src": "347661456c97",
+  "en": "Triggers"
+ },
+ "c19-6/1:head/1": {
+  "src": "9cd63d01d858",
+  "en": "When"
+ },
+ "c19-6/1:head/2": {
+  "src": "3227e4b3ea41",
+  "en": "What for"
+ },
+ "c19-6/1:rows/0/2": {
+  "src": "c748ff5f1b49",
+  "en": "Remove dead versions."
+ },
+ "c19-6/1:rows/1/0": {
+  "src": "e5a9121a0780",
+  "en": "<code>VACUUM</code> for inserts"
+ },
+ "c19-6/1:rows/1/1": {
+  "src": "8dd67b91c1c1",
+  "en": "<code>n_ins_since_vacuum &gt; autovacuum_vacuum_insert_threshold + autovacuum_vacuum_insert_scale_factor × reltuples</code> (in 18, the proportional part only counts pages not yet frozen)"
+ },
+ "c19-6/1:rows/1/2": {
+  "src": "1889143f5c3e",
+  "en": "Tables that only receive <code>INSERT</code>s never have dead tuples, but they need the visibility map and freezing."
+ },
+ "c19-6/1:rows/2/2": {
+  "src": "fb411f5280d3",
+  "en": "Statistics for the planner."
+ },
+ "c19-6/1:rows/3/0": {
+  "src": "35a01a3b9574",
+  "en": "Anti-wraparound <code>VACUUM</code>"
+ },
+ "c19-6/1:rows/3/2": {
+  "src": "3ea435d290fc",
+  "en": "Freeze (section 8). Runs even with <code>autovacuum = off</code>."
+ },
+ "c19-6/2:title": {
+  "src": "a087ecc096e7",
+  "en": "The autovacuum parameters"
+ },
+ "c19-6/3:html": {
+  "src": "8ee0b348011b",
+  "en": "<p>With the defaults, a 10-thousand-row table is vacuumed after 2,050 dead rows: reasonable. A 1-billion-row table would wait for 200 million dead rows, which means gigabytes of bloat and an enormous <code>VACUUM</code> when it finally runs. PostgreSQL 18 introduced <code>autovacuum_vacuum_max_threshold</code> (100 million by default) precisely to put a ceiling on that. For large, hot tables, the practice is to lower the <code>scale_factor</code> per table:</p>"
+ },
+ "c19-6/4:title": {
+  "src": "6e6818d353aa",
+  "en": "Per-table tuning"
+ },
+ "c19-6/5:html": {
+  "src": "27acc66abd85",
+  "en": "<p>The query below computes, for each table in this chapter, the dead tuple threshold and how far it is from triggering autovacuum, honoring the per-table setting when there is one. It's a good basis for a monitoring dashboard.</p>"
+ },
+ "c19-6/6:title": {
+  "src": "79e1ffd32dca",
+  "en": "How far until autovacuum?"
+ },
+ "c19-6/7:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c19-6/7:title": {
+  "src": "d2c8e5b0ea1f",
+  "en": "No autovacuum here"
+ },
+ "c19-6/7/0:html": {
+  "src": "6289cfd9a869",
+  "en": "<p>The app starts the server with <code>autovacuum = off</code>: the launcher doesn't exist, and dead tuples, statistics and the visibility map only change when an example asks. Every <code>VACUUM</code> you see in this chapter was requested explicitly. On a server with the default (<code>on</code>), the <code>last_autovacuum</code> column would show when it went through each table.</p>"
+ },
+ "c19-6/8:text": {
+  "src": "1ee990fffd5b",
+  "en": "Throttling: why autovacuum is slow on purpose"
+ },
+ "c19-6/9:html": {
+  "src": "b7bb3bcdc1bd",
+  "en": "<p>Autovacuum uses a <em>cost-based delay</em>: each page read from cache costs <code>vacuum_cost_page_hit</code> (1), read from disk <code>vacuum_cost_page_miss</code> (2), dirtied <code>vacuum_cost_page_dirty</code> (20); once it accumulates <code>autovacuum_vacuum_cost_limit</code> (which inherits <code>vacuum_cost_limit</code>, 200), the worker sleeps for <code>autovacuum_vacuum_cost_delay</code> (2 ms). That limits autovacuum to something like a few hundred MB/s of reads in the best case, and much less when it has to dirty pages. On servers with SSDs and large tables, the defaults tend to be too conservative: an autovacuum that doesn't finish before the table accumulates the next batch of dead tuples never catches up with the bloat. Raising <code>autovacuum_vacuum_cost_limit</code> (to 1000–2000) is one of the most common tweaks. Manual <code>VACUUM</code> has no delay by default (<code>vacuum_cost_delay = 0</code>).</p>"
+ },
+ "c19-6/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c19-6/10:title": {
+  "src": "62ebe16d313e",
+  "en": "Autovacuum that gives up"
+ },
+ "c19-6/10/0:html": {
+  "src": "7b4142f2fda3",
+  "en": "<p>A regular autovacuum worker yields when someone requests a conflicting lock on the table (an <code>ALTER TABLE</code>, a <code>LOCK TABLE</code>, a <code>TRUNCATE</code>): it's canceled so it doesn't block the DDL, and the message “canceling autovacuum task” shows up in the log. A frequent DDL cron job can keep autovacuum from finishing on a large table for days. The exception is anti-wraparound, which doesn't yield and can therefore block your DDL for a long time.</p>"
+ },
+ "c19-6/11:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c19-6/11:title": {
+  "src": "488ff1dd693c",
+  "en": "The threshold for the leituras table"
+ },
+ "c19-6/11:task": {
+  "src": "8c6c07527d4c",
+  "en": "<p>With the server's current <strong>global</strong> parameters (ignoring per-table settings), compute how many dead tuples the <code>leituras</code> table has to accumulate for autovacuum to trigger a <code>VACUUM</code>. One column, <code>limite</code>. Also take into account the <code>autovacuum_vacuum_max_threshold</code> ceiling.</p>"
+ },
+ "c19-6/11:hints/0": {
+  "src": "63b37ef2ab4c",
+  "en": "<code>current_setting('autovacuum_vacuum_threshold')</code> returns text: convert it with <code>::float8</code>. <code>reltuples</code> is in <code>pg_class</code>."
+ },
+ "c19-6/11/x0:html": {
+  "src": "57b5e2cbd46a",
+  "en": "<p>50 + 0.2 × 100,000 = 20,050. The calculation uses <code>reltuples</code>, which is an estimate updated by <code>VACUUM</code>/<code>ANALYZE</code>: on a table that has grown a lot since the last analysis, the real threshold lags behind. And the trigger compares against <code>n_dead_tup</code>, also an estimate (the counter is incremented by committed <code>UPDATE</code>s/<code>DELETE</code>s and reset by <code>VACUUM</code>), not an exact count.</p>"
+ },
+ "c19-6/12:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c19-6/12:title": {
+  "src": "4c05af75a5df",
+  "en": "More aggressive autovacuum for one table"
+ },
+ "c19-6/12:task": {
+  "src": "55d3012faaa0",
+  "en": "<p>Configure the <code>hist</code> table so that autovacuum triggers at 1% dead rows (plus a fixed threshold of 100) and automatic <code>ANALYZE</code> triggers at 2% modified rows.</p>"
+ },
+ "c19-6/12:hints/0": {
+  "src": "696195d5e2f6",
+  "en": "The per-table parameters have the same names as the global ones: <code>autovacuum_vacuum_scale_factor</code>, <code>autovacuum_vacuum_threshold</code>, <code>autovacuum_analyze_scale_factor</code>."
+ },
+ "c19-6/12/x0:html": {
+  "src": "8f69f2bb2e3c",
+  "en": "<p><code>pg_options_to_table</code> turns the <code>reloptions</code> array into rows, which makes queries like the monitoring one above easier. To turn autovacuum off for a table (rarely a good idea), the parameter is <code>autovacuum_enabled = false</code>; anti-wraparound keeps running anyway. <code>ALTER TABLE … RESET (…)</code> goes back to the global defaults.</p>"
+ },
+ "c19-7:title": {
+  "src": "f7501f5b998f",
+  "en": "Visibility map and index-only scans"
+ },
+ "c19-7/0:html": {
+  "src": "5aa82ed92b15",
+  "en": "<p>Each table has a <strong>visibility map</strong> (the <code>_vm</code> file) with 2 bits per heap page:</p>"
+ },
+ "c19-7/1:html": {
+  "src": "6f79bbb9a58f",
+  "en": "<ul>\n  <li><strong>all-visible</strong>: every tuple on the page is visible to all current and future transactions. There's nothing there for <code>VACUUM</code> to clean.</li>\n  <li><strong>all-frozen</strong>: every tuple is frozen. Not even an aggressive <code>VACUUM</code> needs to visit the page.</li>\n</ul>"
+ },
+ "c19-7/2:html": {
+  "src": "0e159a3b1df9",
+  "en": "<p>The bits are set by <code>VACUUM</code> and cleared by any modification to the page: <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>, even if the transaction rolls back. A <code>SELECT … FOR UPDATE</code> also writes to the tuple (the lock's <code>xmax</code>) and clears the all-frozen bit, but not the all-visible one: the locked tuple stays visible to everyone. The map is tiny (2 bits per 8 KB: 32 KB of map for 1 GB of table) and is used in two places: <code>VACUUM</code> skips all-visible pages, and an <strong>index-only scan</strong> only skips the trip to the heap when the page is all-visible.</p>"
+ },
+ "c19-7/3:html": {
+  "src": "a8a0ff42116b",
+  "en": "<p>A B-tree index stores no visibility information: the entry doesn't know whether the tuple it points to is alive for your snapshot. That's why an “index-only scan” in PostgreSQL is “index-only when possible”: for each entry, it checks the visibility map; if the page is all-visible, it uses the value from the index; if not, it goes to the heap to check (that's the <code>Heap Fetches</code> in <code>EXPLAIN ANALYZE</code>).</p>"
+ },
+ "c19-7/4:title": {
+  "src": "54d4566bda22",
+  "en": "Index-only scan, before and after a write"
+ },
+ "c19-7/5:html": {
+  "src": "15ce6315c1d1",
+  "en": "<p>Right after the <code>VACUUM</code>, every page is all-visible and the plan shows <code>Index Only Scan</code> with <code>Heap Fetches: 0</code>. The <code>UPDATE</code> touches rows spread across the whole table (sensor 7 appears on every page), and the same plan now has more than a thousand <code>Heap Fetches</code> (the new index entries also point to pages that aren't all-visible). Notice that, after the <code>ROLLBACK</code>, the map does <strong>not</strong> go back: the touched pages stay marked as not visible until the next <code>VACUUM</code>, because they now contain aborted versions. Here the <code>UPDATE</code> touched every page, and the summary shows zero all-visible pages.</p>"
+ },
+ "c19-7/6:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c19-7/6:title": {
+  "src": "926b171605bf",
+  "en": "Index-only scans on a hot table"
+ },
+ "c19-7/6/0:html": {
+  "src": "12fe3ba35f6e",
+  "en": "<p>On tables that get scattered writes all the time, the index-only scan degrades to a plain index scan (plus the cost of checking the map). The planner knows this: it estimates the fraction of all-visible pages from <code>pg_class.relallvisible / relpages</code> and only chooses the index-only scan when it pays off. If a covering index (<code>INCLUDE</code>) “stopped working” in production, look at <code>relallvisible</code> and at when autovacuum last went through. Insert-only tables depend on the insert trigger (section 6) to keep the map up to date.</p>"
+ },
+ "c19-7/7:title": {
+  "src": "4150ef521b4c",
+  "en": "What the planner knows about the map"
+ },
+ "c19-7/8:html": {
+  "src": "6f357cf6542c",
+  "en": "<p><code>relallvisible</code> and <code>relallfrozen</code> (the latter new in PostgreSQL 18) are copied from the visibility map by <code>VACUUM</code> and <code>ANALYZE</code>. Those numbers, not the map itself, are what the planner consults when costing an index-only scan. They can be stale: after the previous example, the real map of <code>leituras</code> may have changed without <code>relallvisible</code> following along.</p>"
+ },
+ "c19-7/9:title": {
+  "src": "0ad7eab60e8e",
+  "en": "The map, page by page"
+ },
+ "c19-7/10:html": {
+  "src": "8e6d7cf56c1b",
+  "en": "<p><code>pg_visibility</code> shows, per page, the map's bits and the <code>PD_ALL_VISIBLE</code> bit that lives in the page header itself (the two have to agree). The <code>UPDATE</code> of a single row cleared the bit for the page where it was (page 1) and for the page where the new version ended up (the last one, which had room).</p>"
+ },
+ "c19-7/11:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c19-7/11:title": {
+  "src": "4b7862503b92",
+  "en": "An index for an index-only scan"
+ },
+ "c19-7/11:task": {
+  "src": "b7f78ad4b09f",
+  "en": "<p>The query below runs frequently. Create an index that lets the planner answer it with an <code>Index Only Scan</code>.</p>\n    <p><code>SELECT id FROM leituras WHERE valor = 123;</code></p>"
+ },
+ "c19-7/11:hints/0": {
+  "src": "73236ba7e250",
+  "en": "The index needs <code>valor</code> as its search column and must also contain <code>id</code>, which is what the query returns."
+ },
+ "c19-7/11:hints/1": {
+  "src": "cad49b813a3b",
+  "en": "<code>CREATE INDEX … ON leituras (valor) INCLUDE (id)</code>, or <code>(valor, id)</code>."
+ },
+ "c19-7/11/x0:html": {
+  "src": "eaafa6b40cd3",
+  "en": "<p>With <code>INCLUDE</code>, <code>id</code> lives only in the index leaves, without taking part in the ordering: the index is a bit smaller than <code>(valor, id)</code> and makes it clear that <code>id</code> isn't a search criterion. An index on <code>(valor)</code> alone isn't enough: to return <code>id</code>, the executor would have to go to the heap anyway. And an index-only scan is only cheap if the pages are all-visible; here they are, because the setup ended with <code>VACUUM</code>.</p>"
+ },
+ "c19-8:title": {
+  "src": "a4dbd8ea5ec6",
+  "en": "32-bit transaction IDs, wraparound and freezing"
+ },
+ "c19-8/0:html": {
+  "src": "b3d504f1b018",
+  "en": "<p>The xid stored in tuples is 32 bits. To compare xids, PostgreSQL uses circular arithmetic: for any xid, the previous 2³¹ (about 2.1 billion) are “in the past” and the next 2³¹ are “in the future”. That works as long as no live tuple has an <code>xmin</code> more than 2 billion transactions back. If one does, its <code>xmin</code> starts to look like it's “from the future” and the row vanishes from every query. That's <strong>wraparound</strong>.</p>"
+ },
+ "c19-8/1:html": {
+  "src": "93a2f361aed1",
+  "en": "<p>The defense is <strong>freezing</strong>: <code>VACUUM</code> marks old tuples as frozen, setting <code>HEAP_XMIN_COMMITTED</code> and <code>HEAP_XMIN_INVALID</code> at the same time (a combination that means <code>HEAP_XMIN_FROZEN</code>). A frozen tuple is visible to everyone, forever, regardless of the value of <code>t_xmin</code>, which is kept only for diagnostics.</p>"
+ },
+ "c19-8/2:title": {
+  "src": "705e6cf4447f",
+  "en": "Freezing and reading the result"
+ },
+ "c19-8/3:html": {
+  "src": "be2a521c0dae",
+  "en": "<p>After <code>VACUUM (FREEZE)</code>, <code>raw_flags</code> shows both <code>xmin</code> bits and <code>combined_flags</code> translates them into <code>HEAP_XMIN_FROZEN</code>; the original <code>t_xmin</code> is still there. The page became all-frozen in the visibility map. And <code>relfrozenxid</code>, the lower bound for unfrozen xids in the table, advanced: its age is the measure autovacuum uses.</p>"
+ },
+ "c19-8/4:text": {
+  "src": "15e090fea87b",
+  "en": "The limits"
+ },
+ "c19-8/5:head/0": {
+  "src": "7f7eb1f901e2",
+  "en": "Parameter"
+ },
+ "c19-8/5:head/1": {
+  "src": "d8e00743b1a4",
+  "en": "Default"
+ },
+ "c19-8/5:head/2": {
+  "src": "2ec2e9c3f6bf",
+  "en": "Effect"
+ },
+ "c19-8/5:rows/0/1": {
+  "src": "70f8d2d72b38",
+  "en": "50 million"
+ },
+ "c19-8/5:rows/0/2": {
+  "src": "06e4c8740e53",
+  "en": "A <code>VACUUM</code> freezes tuples whose <code>xmin</code> is at least this old on the pages it visits."
+ },
+ "c19-8/5:rows/1/1": {
+  "src": "92c8dbcb6254",
+  "en": "150 million"
+ },
+ "c19-8/5:rows/1/2": {
+  "src": "8d795e4be8e1",
+  "en": "With <code>age(relfrozenxid)</code> above this, <code>VACUUM</code> becomes <em>aggressive</em>: it visits every page that isn't all-frozen, not just the ones with dead tuples."
+ },
+ "c19-8/5:rows/2/1": {
+  "src": "175c4ba8f8df",
+  "en": "200 million"
+ },
+ "c19-8/5:rows/2/2": {
+  "src": "085409d61e02",
+  "en": "Autovacuum triggers an anti-wraparound <code>VACUUM</code> on the table, even with autovacuum turned off. It doesn't yield to conflicting locks."
+ },
+ "c19-8/5:rows/3/1": {
+  "src": "05e94e20ca1a",
+  "en": "1.6 billion"
+ },
+ "c19-8/5:rows/3/2": {
+  "src": "bffae46547eb",
+  "en": "Emergency mode: <code>VACUUM</code> skips index cleanup and ignores the cost delay to freeze as fast as possible."
+ },
+ "c19-8/5:rows/4/0": {
+  "src": "5e8d5e6936b6",
+  "en": "(fixed)"
+ },
+ "c19-8/5:rows/4/1": {
+  "src": "6af4162c5448",
+  "en": "~2.1 billion − 3 million"
+ },
+ "c19-8/5:rows/4/2": {
+  "src": "b717022b81e1",
+  "en": "The server stops assigning xids: “database is not accepting commands that assign new transaction IDs to avoid wraparound data loss”. Reads work; writes don't, until a <code>VACUUM</code> fixes it."
+ },
+ "c19-8/6:html": {
+  "src": "c9340fa5db35",
+  "en": "<p>PostgreSQL 18 added <em>eager freezing</em>: a normal <code>VACUUM</code> also tries to freeze a portion of the all-visible pages it comes across, so that the future aggressive <code>VACUUM</code> has less work (controlled by <code>vacuum_max_eager_freeze_failure_rate</code>). <em>MultiXacts</em> (ids used when several transactions lock the same row, locks chapter) follow the same scheme, with <code>relminmxid</code>, <code>mxid_age()</code> and the <code>*_multixact_*</code> parameters.</p>"
+ },
+ "c19-8/7:title": {
+  "src": "7cc322b7b05c",
+  "en": "Age of databases and tables"
+ },
+ "c19-8/8:html": {
+  "src": "35454d942ab4",
+  "en": "<p><code>datfrozenxid</code> is the lowest <code>relfrozenxid</code> among all the tables in the database (including TOAST tables, <code>relkind = 't'</code>). This database is new, so the ages are small. On a production server, the query below is the alarm worth having:</p>"
+ },
+ "c19-8/9:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c19-8/9:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c19-8/9:text": {
+  "src": "2e9725d2dd89",
+  "en": "-- alert when any database is more than 50% of the way to the shutdown limit\nSELECT datname, age(datfrozenxid) AS idade,\n       round(100.0 * age(datfrozenxid) / 2000000000, 1) AS pct_do_limite\nFROM pg_database\nORDER BY 2 DESC;\n\n-- the tables that are holding back datfrozenxid\nSELECT c.oid::regclass, age(c.relfrozenxid), pg_size_pretty(pg_total_relation_size(c.oid)),\n       s.last_autovacuum, s.last_vacuum\nFROM pg_class c LEFT JOIN pg_stat_all_tables s ON s.relid = c.oid\nWHERE c.relkind IN ('r', 'm', 't')\nORDER BY age(c.relfrozenxid) DESC\nLIMIT 20;"
+ },
+ "c19-8/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c19-8/10:title": {
+  "src": "ff6e1945ddea",
+  "en": "How you really get to wraparound"
+ },
+ "c19-8/10/0:html": {
+  "src": "db85a643b6c0",
+  "en": "<p>It's almost never a lack of autovacuum. It's something that keeps <code>VACUUM</code> from freezing: a transaction open for days, an abandoned <em>replication slot</em> (from a CDC consumer that was shut down), a forgotten <em>prepared transaction</em>, a replica's <code>hot_standby_feedback</code> with a long query. They all hold back the horizon from the next section, and <code>VACUUM</code> runs, spends I/O and can't advance <code>relfrozenxid</code>. The symptom in <code>VACUUM VERBOSE</code> is “removable cutoff: N, which was X XIDs old” with a huge X.</p>"
+ },
+ "c19-8/11:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c19-8/11:title": {
+  "src": "00c775d82582",
+  "en": "How much is left?"
+ },
+ "c19-8/11:task": {
+  "src": "51f8bddc990b",
+  "en": "<p>A database has <code>age(datfrozenxid) = 1.350.000.000</code>. Using the server's current values of <code>autovacuum_freeze_max_age</code> and <code>vacuum_failsafe_age</code>, return three columns: <code>acima_do_freeze_max</code> (how far the age is already past <code>autovacuum_freeze_max_age</code>), <code>ate_o_failsafe</code> (how much is left until <code>vacuum_failsafe_age</code>) and <code>ate_a_parada</code> (how much is left until 2³¹ − 3,000,000).</p>"
+ },
+ "c19-8/11:hints/0": {
+  "src": "75e758462252",
+  "en": "<code>current_setting(…)::bigint</code>; 2³¹ is <code>2147483648</code>."
+ },
+ "c19-8/11/x0:html": {
+  "src": "ca34802b71fc",
+  "en": "<p>1.15 billion past the point where anti-wraparound should have run, 250 million to the failsafe and about 794 million to the shutdown. A database in this state had anti-wraparound triggered a long time ago and it isn't managing to advance: look for what's holding back the horizon. At 10 thousand transactions per second, 794 million xids last less than 23 hours.</p>"
+ },
+ "c19-8/12:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-8/12:question": {
+  "src": "5041e1d00b94",
+  "en": "What happens when a database gets to about 3 million xids from the wraparound limit?"
+ },
+ "c19-8/12:why": {
+  "src": "2a398bad881d",
+  "en": "<p>PostgreSQL never actually lets wraparound happen: before that, it stops assigning xids, and any write fails. To get out, you have to remove whatever is holding back the horizon and run <code>VACUUM</code> on the oldest tables (in recent versions, in normal multi-user mode; single-user mode is no longer necessary or recommended). The “start over from zero” option is exactly the disaster that freezing prevents.</p>"
+ },
+ "c19-8/12:options/0": {
+  "src": "31ad2cd80a9f",
+  "en": "The oldest data is deleted automatically to free up xids."
+ },
+ "c19-8/12:options/1": {
+  "src": "343ff76d3464",
+  "en": "The server restarts on its own in single-user mode."
+ },
+ "c19-8/12:options/2": {
+  "src": "20ac8825dd9f",
+  "en": "The server rejects statements that need a new xid; reads keep working."
+ },
+ "c19-8/12:options/3": {
+  "src": "a6cbd0798898",
+  "en": "The xids start over from zero and the old tuples become invisible."
+ },
+ "c19-9:title": {
+  "src": "defbe2d377fb",
+  "en": "The xmin horizon: what keeps VACUUM from cleaning up"
+ },
+ "c19-9/0:html": {
+  "src": "f8ee5bff17e9",
+  "en": "<p><code>VACUUM</code> can only remove a deleted version if no snapshot could still need it. The limit is the <strong>xmin horizon</strong> (the <code>removable cutoff</code> in <code>VACUUM VERBOSE</code>): the lowest of</p>"
+ },
+ "c19-9/1:html": {
+  "src": "a6e711ff694e",
+  "en": "<ul>\n  <li>each session's <code>backend_xmin</code> (the <code>xmin</code> of the oldest snapshot it holds) and <code>backend_xid</code> (the xid of an in-progress write transaction);</li>\n  <li>each replication slot's <code>xmin</code> (the <code>catalog_xmin</code> of logical slots holds back only the catalog tables);</li>\n  <li>the <code>xmin</code> reported by replicas with <code>hot_standby_feedback = on</code> (it shows up in the walsender's <code>backend_xmin</code>);</li>\n  <li>unresolved prepared transactions (<code>PREPARE TRANSACTION</code>).</li>\n</ul>"
+ },
+ "c19-9/2:html": {
+  "src": "253cb39fdcaa",
+  "en": "<p>Versions deleted by xids at or above the horizon are <em>recently dead</em>: dead to new snapshots, but kept. The lab below records the classic scenario with three sessions. The panel reads the table's raw page and counts the versions.</p>"
+ },
+ "c19-9/3:title": {
+  "src": "b17492cbe1a5",
+  "en": "A long transaction holds back VACUUM"
+ },
+ "c19-9/4:html": {
+  "src": "efeb07a60106",
+  "en": "<p>On a real server, the same thing happens at scale: a 3-hour transaction on a replica with <code>hot_standby_feedback</code>, and a queue table on the primary with thousands of updates per second piles up millions of versions that no <code>VACUUM</code> can remove. The indexes bloat along with it, queries get slower and, when the transaction finally ends, the next <code>VACUUM</code> has a mountain to clean up.</p>"
+ },
+ "c19-9/5:text": {
+  "src": "fb50c5a0f23a",
+  "en": "Who holds back the horizon, and who doesn't"
+ },
+ "c19-9/6:html": {
+  "src": "5528d29fb2d9",
+  "en": "<p>Not every open transaction holds back the horizon. In <code>READ COMMITTED</code>, the snapshot only lives for the duration of each statement: an “idle in transaction” session that has only read has no <code>backend_xmin</code>. One that has written, on the other hand, has a <code>backend_xid</code>, and that in-progress xid holds back the horizon just the same.</p>"
+ },
+ "c19-9/7:title": {
+  "src": "e1158ea6264b",
+  "en": "backend_xmin and backend_xid: who holds what"
+ },
+ "c19-9/8:html": {
+  "src": "88052f0083bc",
+  "en": "<p>On a server, the session you use to investigate (<code>psql</code>) also shows up with a <code>backend_xmin</code> while the diagnostic query runs; filter it out with <code>pid &lt;&gt; pg_backend_pid()</code>. The queries below cover the four sources of the horizon:</p>"
+ },
+ "c19-9/9:lang": {
+  "src": "db1dfd45b163",
+  "en": "sql"
+ },
+ "c19-9/9:caption": {
+  "src": "2064cb643caa",
+  "en": "SQL"
+ },
+ "c19-9/9:text": {
+  "src": "43dc57ab7106",
+  "en": "-- 1. sessions: oldest transactions and snapshots\nSELECT pid, usename, application_name, state,\n       now() - xact_start AS duracao_tx, backend_xid, backend_xmin,\n       age(backend_xmin) AS idade_xmin, left(query, 60) AS consulta\nFROM pg_stat_activity\nWHERE (backend_xmin IS NOT NULL OR backend_xid IS NOT NULL) AND pid <> pg_backend_pid()\nORDER BY greatest(age(backend_xmin), age(backend_xid)) DESC;\n\n-- 2. replication slots (CDC, logical replicas, forgotten physical slots)\nSELECT slot_name, slot_type, active, xmin, catalog_xmin,\n       age(xmin) AS idade_xmin, age(catalog_xmin) AS idade_catalog_xmin\nFROM pg_replication_slots;\n\n-- 3. forgotten prepared transactions\nSELECT gid, prepared, owner, database, age(transaction) AS idade FROM pg_prepared_xacts;\n\n-- 4. replicas with hot_standby_feedback: the walsender's backend_xmin\nSELECT application_name, client_addr, backend_xmin, age(backend_xmin)\nFROM pg_stat_replication;"
+ },
+ "c19-9/10:title": {
+  "src": "81c11f0c66bc",
+  "en": "The removable cutoff in VACUUM VERBOSE"
+ },
+ "c19-9/11:html": {
+  "src": "371d3486876e",
+  "en": "<p>In the <code>VACUUM</code> output, the line <code>removable cutoff: N, which was 0 XIDs old when operation ended</code> shows the horizon used; here it's practically the next xid, because no other session holds an old snapshot or xid. The line <code>tuples: 40 removed, 60 remain, 0 are dead but not yet removable</code> is the one you want to see in production. In the lab above, the <code>VACUUM</code> in step 4 would have shown 20 versions as “dead but not yet removable” and a cutoff equal to session A's <code>backend_xmin</code>.</p>"
+ },
+ "c19-9/12:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c19-9/12:title": {
+  "src": "2e146f148080",
+  "en": "Diagnosing bloat"
+ },
+ "c19-9/12:task": {
+  "src": "ffa9d4b59076",
+  "en": "<p>The <code>jobs</code> table (a queue with 2 thousand updates per second) grew from 50 MB to 30 GB in two days. <code>pg_stat_user_tables</code> shows a <code>last_autovacuum</code> from 3 minutes ago and an <code>n_dead_tup</code> of 400 million. The log has lines like “tuples: 0 removed, … 380000000 are dead but not yet removable”. List, in order, what you would check and what you would do for each finding.</p>"
+ },
+ "c19-9/12:solution": {
+  "src": "e4972c2e11ce",
+  "en": "-- 1. VACUUM VERBOSE (or the autovacuum log): \"removable cutoff ... which was N XIDs old\" with a huge N confirms a stuck horizon.\n-- 2. pg_stat_activity ordered by age(backend_xmin)/age(backend_xid): find long or idle in transaction sessions.\n--    Action: terminate them (pg_terminate_backend) and fix the application; set idle_in_transaction_session_timeout.\n-- 3. pg_replication_slots: an inactive slot with an old xmin (an old catalog_xmin holds back only the catalogs and the WAL).\n--    Action: bring the consumer back or pg_drop_replication_slot; set max_slot_wal_keep_size and idle_replication_slot_timeout (18).\n-- 4. pg_prepared_xacts: COMMIT PREPARED / ROLLBACK PREPARED.\n-- 5. pg_stat_replication.backend_xmin: a replica with hot_standby_feedback and a long query.\n--    Action: cancel the query on the replica, limit it with statement_timeout there.\n-- 6. After freeing the horizon: VACUUM (VERBOSE) jobs; and, to give back the 30 GB, pg_repack (or VACUUM FULL in a maintenance window)."
+ },
+ "c19-9/12/x0:html": {
+  "src": "eb50569e1a9e",
+  "en": "<p>“Dead but not yet removable” is the signature of a stuck horizon: autovacuum is running, it just can't remove anything. Adding workers or lowering <code>scale_factor</code> doesn't help. Once you find the culprit, prevent a repeat: <code>idle_in_transaction_session_timeout</code> and <code>transaction_timeout</code> on the application's roles, an alert on the age of <code>backend_xmin</code> and of slots, and <code>max_slot_wal_keep_size</code> so abandoned slots don't hold on to WAL forever.</p>"
+ },
+ "c19-9/13:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c19-9/13:title": {
+  "src": "0675fbb4c788",
+  "en": "What if A were READ COMMITTED?"
+ },
+ "c19-9/13:task": {
+  "src": "e264951c67dd",
+  "en": "<p>In the lab “A long transaction holds back VACUUM”, replace step 1 with <code>BEGIN;</code> (READ COMMITTED) and keep the rest. What changes in steps 4, 5 and 6?</p>"
+ },
+ "c19-9/13:solution": {
+  "src": "9cb43b602a14",
+  "en": "-- Step 4: VACUUM removes the 19 intermediate versions (and the original): 1 version + 1 redirect are left.\n-- Step 5: the query doesn't find A (backend_xmin is null: A is idle in transaction with no snapshot).\n-- Step 6: A reads n = 20 (a new snapshot for each statement)."
+ },
+ "c19-9/13/x0:html": {
+  "src": "53ddf4113b6e",
+  "en": "<p>In <code>READ COMMITTED</code>, A's snapshot died when the <code>SELECT</code> in step 2 finished, and A has no xid (it didn't write). Nothing holds back the horizon, as in the next lab. An idle in transaction session is still a problem (it holds locks and a connection), but it doesn't bloat tables, unless it has written something or is in <code>REPEATABLE READ</code>/<code>SERIALIZABLE</code>.</p>"
+ },
+ "c19-9/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c19-9/14:question": {
+  "src": "8851fb1ff427",
+  "en": "Which of these sessions does <strong>not</strong> keep <code>VACUUM</code> from removing recently dead versions?"
+ },
+ "c19-9/14:why": {
+  "src": "8951fc018e13",
+  "en": "<p>In <code>READ COMMITTED</code>, the snapshot ends with the statement, and a transaction with no writes has no xid: nothing to hold. The <code>REPEATABLE READ</code> one keeps its snapshot; the one that ran an <code>UPDATE</code> has an in-progress xid; the physical slot keeps the <code>xmin</code> the replica last reported (a stalled logical slot only has a <code>catalog_xmin</code>, which holds back the catalogs and the WAL, not ordinary tables). Even so, the “harmless” session holds locks (the <code>SELECT</code>'s <code>ACCESS SHARE</code>) and a connection: <code>idle_in_transaction_session_timeout</code> applies to all of them.</p>"
+ },
+ "c19-9/14:options/0": {
+  "src": "95e132eb0ed1",
+  "en": "A <code>REPEATABLE READ</code> transaction sitting idle for 1 hour after a <code>SELECT</code>."
+ },
+ "c19-9/14:options/1": {
+  "src": "fe2745e893a4",
+  "en": "A <code>READ COMMITTED</code> transaction sitting idle for 1 hour after a <code>SELECT</code>, with no writes."
+ },
+ "c19-9/14:options/2": {
+  "src": "526995678928",
+  "en": "A <code>READ COMMITTED</code> transaction sitting idle for 1 hour after an <code>UPDATE</code>."
+ },
+ "c19-9/14:options/3": {
+  "src": "04beedc916e8",
+  "en": "A physical replication slot whose <code>xmin</code> got stuck because the replica went down."
+ },
+ "c19-10:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c19-10/0:html": {
+  "src": "503889786c56",
+  "en": "<ul>\n  <li>Every change creates a new version of the row; the old one gets a <code>t_xmax</code> and a <code>t_ctid</code> pointing to the next. <code>DELETE</code> only fills in <code>t_xmax</code>. Rollback doesn't physically undo anything: aborted versions stay in the heap.</li>\n  <li>Visibility = snapshot (<code>xmin:xmax:xip</code>) + commit log + <code>cmin/cmax</code> for your own transaction. A visible row can have <code>xmax</code> filled in (a deletion in progress, aborted, or just a lock).</li>\n  <li>Hint bits save lookups in <code>pg_xact</code>, but they make the first read after a load dirty every page (and generate WAL with checksums). Run <code>VACUUM</code> after large loads.</li>\n  <li>HOT requires: no indexed column changed, and room on the same page. An index on a “hot” column takes HOT away from every <code>UPDATE</code> that changes it. A lower <code>fillfactor</code> reserves space; track <code>n_tup_hot_upd</code> and <code>n_tup_newpage_upd</code>.</li>\n  <li><code>VACUUM</code> removes dead versions, cleans indexes, updates the FSM and visibility map, and freezes; it doesn't return space to the OS (it only truncates the end) and doesn't block reads or writes. <code>VACUUM FULL</code> compacts under <code>ACCESS EXCLUSIVE</code>; in production, use <code>pg_repack</code>.</li>\n  <li>Autovacuum triggers at <code>threshold + scale_factor × reltuples</code> (with a ceiling in 18); large tables need a per-table <code>scale_factor</code> and a higher <code>cost_limit</code>. It yields to DDL; anti-wraparound doesn't.</li>\n  <li>Index-only scans depend on the visibility map: high <code>Heap Fetches</code> mean pages that aren't all-visible. Any write (even a rolled-back one) clears the bit until the next <code>VACUUM</code>.</li>\n  <li>32-bit xids require freezing. Monitor <code>age(datfrozenxid)</code> and <code>age(relfrozenxid)</code>; near 2³¹ the server stops accepting writes.</li>\n  <li>The xmin horizon (sessions, slots, replicas with feedback, prepared transactions) defines what <code>VACUUM</code> can remove. “Dead but not yet removable” in <code>VACUUM VERBOSE</code> = stuck horizon. Set <code>idle_in_transaction_session_timeout</code>, <code>transaction_timeout</code> and slot alerts.</li>\n</ul>"
+ },
+ "c19-10/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c19-10/2:html": {
+  "src": "98d2630713ac",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/routine-vacuuming.html\">PostgreSQL documentation: Routine Vacuuming</a>, including “Preventing Transaction ID Wraparound Failures”, and <a href=\"https://www.postgresql.org/docs/current/storage-page-layout.html\">Database Page Layout</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/pageinspect.html\">pageinspect</a> and <a href=\"https://www.postgresql.org/docs/current/pgvisibility.html\">pg_visibility</a>, the extensions used in this chapter.</li>\n  <li>Hironobu Suzuki, <a href=\"https://www.interdb.jp/pg/\">The Internals of PostgreSQL</a>, chapters 5 (Concurrency Control) and 6 (VACUUM Processing): detailed diagrams of the visibility rules and of HOT.</li>\n  <li>The HOT README in the source code, <a href=\"https://github.com/postgres/postgres/blob/master/src/backend/access/heap/README.HOT\">src/backend/access/heap/README.HOT</a>, and the comment on <code>HeapTupleSatisfiesMVCC</code> in <code>heapam_visibility.c</code>.</li>\n</ul>"
+ }
+}

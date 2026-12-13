@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Um ponto só",
+    "stdin": "notas.txt\nfotos/praia.jpeg\n",
+    "stdout": "txt\njpeg\n"
+  },
+  {
+    "name": "Vários pontos no nome",
+    "stdin": "backup.tar.gz\nrelatorio.final.pdf\n",
+    "stdout": "gz\npdf\n"
+  },
+  {
+    "name": "Ponto no nome da pasta",
+    "stdin": "/Users/ana/.config/app.conf\nv1.2/leia.md\n",
+    "stdout": "conf\nmd\n"
+  }
+]

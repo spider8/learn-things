@@ -1,0 +1,29 @@
+[
+  {
+    "name": "vendas.csv",
+    "args": [
+      "vendas.csv"
+    ],
+    "stdout": "caderno 108 2041.20\nmochila 10 1290.00\nestojo 22 528.00\ncaneta 162 405.00\nlapis 185 222.00\n"
+  },
+  {
+    "name": "Outro mês, com empate",
+    "args": [
+      "dezembro.csv"
+    ],
+    "files": {
+      "dezembro.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,agenda,4,35.00\n2026-12-01,Norte,borracha,100,0.70\n2026-12-02,Sul,agenda,2,35.00\n2026-12-02,Sudeste,cola,7,10.00\n2026-12-03,Norte,regua,20,3.50\n"
+    },
+    "stdout": "agenda 6 210.00\nborracha 100 70.00\ncola 7 70.00\nregua 20 70.00\n"
+  },
+  {
+    "name": "Só o cabeçalho",
+    "args": [
+      "vazio.csv"
+    ],
+    "files": {
+      "vazio.csv": "data,regiao,produto,quantidade,preco\n"
+    },
+    "stdout": ""
+  }
+]

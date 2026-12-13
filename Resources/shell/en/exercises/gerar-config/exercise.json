@@ -1,0 +1,12 @@
+{
+  "title": "Make the config file",
+  "file": "make-config.sh",
+  "concept": "a here document with variables and a $ that stays",
+  "kind": "write",
+  "summary": "Write a script that takes a name and a port and creates the file `<name>.conf` with this content:\n\n```text\n$ bash make-config.sh shop 8080\ncreated: shop.conf\n$ cat shop.conf\n[shop]\nport = 8080\nlog = /var/log/shop.log\npassword = $PASSWORD\n```\n\nThe last line goes into the file exactly like that, with the `$`: the program that reads the config is the one that fills in `$PASSWORD`, not your script. If the file already exists, leave it alone: write `already exists: shop.conf` to standard error and exit with status 1. Without both arguments, write a message starting with `usage:` to standard error and exit with 2.",
+  "hints": [
+    "`cat > \"$file\" <<END` sends the following lines, up to the line `END`, to the file. With no quotes on the delimiter, `$1` and `$2` get replaced.",
+    "To keep a `$` in the text, escape just that one: `\\$PASSWORD`. Quoting the delimiter would leave `$1` and `$2` unreplaced as well.",
+    "Before writing, check with `[ -e \"$file\" ]`: `>` would wipe out a file that already exists."
+  ]
+}

@@ -1,0 +1,178 @@
+import Foundation
+import Testing
+@testable import TCPCore
+import LearnCore
+
+/// A parte "HTTP do zero": o livro, os cenários da rede de bolso e o leitor de respostas do cliente.
+
+private let resources = StackSources.resourceDirectory
+private let sources = try! StackSources.load(from: resources)
+private let runner = NetworkRunner(sources: sources)
+private let books = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
+    ($0, try! CheckpointBook.load(from: resources, sources: sources, part: .http, language: $0))
+})
+
+private let scenarios = ["http-get", "http-post", "http-errors", "http-chunked", "http-binary", "http-long", "http-bad", "http-custom"]
+
+private func exchange(_ scenario: String, files: [SourceFile] = [], language: AppLanguage = .en, request: String? = nil) async throws -> HTTPExchange {
+    guard case .finished(let sim) = await runner.run(scenario: scenario, files: files, language: language, request: request) else {
+        throw HTTPTestError.didNotFinish(scenario)
+    }
+    #expect(sim.status == .ok, "\(scenario): \(sim.flows)")
+    #expect(sim.crash == nil, "\(scenario): \(String(describing: sim.crash))")
+    let flow = try #require(sim.flows.first)
+    #expect(flow.intact && flow.closed, "\(scenario)")
+    return try #require(flow.http)
+}
+
+private enum HTTPTestError: Error {
+    case didNotFinish(String)
+}
+
+/// Só a parte de um checkpoint da solução de referência, como o aluno a escreveria.
+private func piece(_ id: String, _ change: (String) -> String) throws -> SourceFile {
+    let checkpoint = try #require(books[.en]?.checkpoint(id: id))
+    let code = change(checkpoint.solution)
+    try #require(code != checkpoint.solution, "a solução de \(id) mudou: ajuste o teste")
+    return SourceFile(name: id, code: code)
+}
+
+@Test(arguments: AppLanguage.allCases)
+func httpBookLoadsInOrder(language: AppLanguage) throws {
+    let book = try #require(books[language])
+    #expect(book.checkpoints.map(\.id) == ["requestline", "headers", "request", "response", "chunked", "server"])
+    #expect(book.checkpoints.map(\.number) == Array(1...6))
+    for checkpoint in book.checkpoints {
+        #expect(checkpoint.part == .http)
+        #expect(checkpoint.badge == "HTTP \(checkpoint.number)")
+        #expect(!checkpoint.solution.isEmpty)
+        #expect(!checkpoint.solution.contains("---------- Checkpoint"))
+        #expect(!checkpoint.solution.contains("__useHTTP"))
+    }
+    let chapters = try Reading.loadAll(from: resources, part: .http, language: language)
+    #expect(chapters.map(\.id) == ["http-intro", "http-fluxo", "http-mensagem", "http-respostas", "http-alem"])
+}
+
+@Test(arguments: scenarios)
+func referenceServerAnswersEveryScenario(scenario: String) async throws {
+    let http = try await exchange(scenario)
+    #expect(http.response == http.served)
+    let message = HTTPMessage.parse(http.response)
+    #expect(message.problem == nil, "\(scenario): \(String(describing: message.problem))")
+    let expected = [
+        "http-get": 200, "http-post": 200, "http-errors": 400, "http-chunked": 200,
+        "http-binary": 200, "http-long": 200, "http-bad": 400, "http-custom": 200,
+    ]
+    #expect(message.statusCode == expected[scenario])
+}
+
+@Test func postEchoesTheBodyByteForByte() async throws {
+    let http = try await exchange("http-post")
+    let request = HTTPMessage.parse(http.request)
+    let response = HTTPMessage.parse(http.response)
+    #expect(request.problem == nil)
+    #expect(!request.body.isEmpty)
+    #expect(response.body == request.body)
+    #expect(response.field("content-length") == String(request.body.utf8.count))
+}
+
+@Test func chunkedResponseCarriesItsTrailer() async throws {
+    let message = HTTPMessage.parse(try await exchange("http-chunked").response)
+    #expect(message.isChunked)
+    #expect(message.field("Content-Length") == nil)
+    let chunks = try #require(message.chunks)
+    #expect(chunks.count == 5)
+    #expect(message.trailers.map { $0.name.lowercased() } == ["x-content-length"])
+    #expect(message.trailers.first?.value == String(message.body.count))
+}
+
+@Test func binaryBodyArrivesAsAPNG() async throws {
+    let message = HTTPMessage.parse(try await exchange("http-binary").response)
+    #expect(message.field("content-type") == "image/png")
+    #expect(message.bodyData.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]))
+    #expect(message.bodyData.count == Int(message.field("content-length") ?? ""))
+}
+
+@Test func longPageSurvivesALostSegment() async throws {
+    guard case .finished(let sim) = await runner.run(scenario: "http-long") else {
+        Issue.record("did not finish")
+        return
+    }
+    #expect(sim.events.contains { $0.kind == .drop })
+    let http = try #require(sim.flows.first?.http)
+    #expect(http.response == http.served)
+    #expect(http.response.count > 6000)
+}
+
+@Test func customRequestReachesTheServer() async throws {
+    let http = try await exchange("http-custom", request: "GET /myproblem HTTP/1.1\r\nHost: web\r\n\r\n")
+    #expect(http.request.hasPrefix("GET /myproblem"))
+    #expect(HTTPMessage.parse(http.response).statusCode == 500)
+}
+
+/// "Minhas peças": as soluções entram como arquivos do aluno, nos dois idiomas.
+@Test(arguments: scenarios)
+func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async throws {
+    for language in AppLanguage.allCases {
+        let files = try #require(books[language]).checkpoints.map { SourceFile(name: $0.id, code: $0.solution) }
+        let mine = try await exchange(scenario, files: files, language: language)
+        let reference = try await exchange(scenario, language: language)
+        #expect(mine.response == reference.response, "\(scenario) [\(language.rawValue)]")
+    }
+}
+
+/// A peça do aluno é a que roda, mesmo quando outra peça a chama pelo nome.
+@Test func studentPiecesReplaceTheReferenceOnesInsideTheServer() async throws {
+    let writer = try piece("response") { $0.replacingOccurrences(of: "200: 'OK'", with: "200: 'Okay'") }
+    let okay = try await exchange("http-get", files: [writer])
+    #expect(okay.response.hasPrefix("HTTP/1.1 200 Okay\r\n"))
+
+    // HTTPConnection (a de referência) chama parseRequestLine pelo nome: uma versão frouxa
+    // aceita o pedido malformado, que então cai no 404 em vez do 400.
+    let lax = try piece("requestline") {
+        $0.replacingOccurrences(of: "if (!/^[A-Z]+$/.test(method))", with: "if (false)")
+            .replacingOccurrences(of: "if (version !== 'HTTP/1.1')", with: "if (false)")
+    }
+    let bad = try await exchange("http-bad", files: [lax])
+    #expect(HTTPMessage.parse(bad.response).statusCode == 404)
+}
+
+@Test func brokenStudentServerShowsUpAsABrokenExchange() async throws {
+    let silent = try piece("server") { $0.replacingOccurrences(of: "this.handler(this.parser.request(), w);", with: "") }
+    guard case .finished(let sim) = await runner.run(scenario: "http-get", files: [silent]) else {
+        Issue.record("did not finish")
+        return
+    }
+    let flow = try #require(sim.flows.first)
+    let http = try #require(flow.http)
+    #expect(http.response.isEmpty)
+    #expect(!flow.intact)
+    #expect(HTTPMessage.parse(http.response).problem == .empty)
+}
+
+@Test func messageParserReadsFieldsAndBody() {
+    let message = HTTPMessage.parse("HTTP/1.1 404 Not Found\r\nContent-Length: 9\r\ncontent-type: text/plain\r\n\r\nNot Found")
+    #expect(message.startLine == "HTTP/1.1 404 Not Found")
+    #expect(message.statusCode == 404)
+    #expect(message.reason == "Not Found")
+    #expect(message.field("Content-Type") == "text/plain")
+    #expect(message.body == "Not Found")
+    #expect(message.problem == nil)
+}
+
+@Test func messageParserReportsWhatIsMissing() {
+    #expect(HTTPMessage.parse("").problem == .empty)
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n").problem == .noEndOfHeaders)
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nabc").problem == .shortBody(expected: 5, got: 3))
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nabc").problem == .longBody(expected: 2, got: 3))
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n").problem == .unfinishedChunks)
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\nabc\r\n0\r\n\r\n").problem == .badChunk)
+}
+
+@Test func messageParserJoinsChunks() throws {
+    let message = HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n1\r\n!\r\n0\r\nX-Sum: 6\r\n\r\n")
+    #expect(message.problem == nil)
+    #expect(message.body == "hello!")
+    #expect(try #require(message.chunks).map(\.data) == ["hello", "!"])
+    #expect(message.trailers == [.init(name: "X-Sum", value: "6")])
+}

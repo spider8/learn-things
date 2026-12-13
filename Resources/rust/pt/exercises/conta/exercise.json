@@ -1,0 +1,11 @@
+{
+  "title": "Conta em centavos",
+  "concept": "&mut self e invariantes",
+  "kind": "write",
+  "summary": "Uma conta guarda o titular e o saldo em **centavos**, num `i64`, para fugir dos arredondamentos de `f64` com dinheiro. Implemente:\n\n- `new(titular)`: conta com saldo zero. O titular chega como `&str` e a conta guarda um `String` próprio.\n- `depositar(centavos)` soma ao saldo apenas valores positivos. Ignore zero e valores negativos.\n- `sacar(centavos)`: desconta e devolve `true`; se o valor for zero, negativo ou maior que o saldo, devolve `false` e **não** mexe no saldo.\n- `extrato()`: `\"Ana: R$ 74.50\"`, com os centavos sempre em dois dígitos.",
+  "hints": [
+    "`titular.to_string()` cria um `String` a partir da `&str`.",
+    "Confira o valor antes de alterar o saldo. Em um saque, quais são os dois limites para um valor válido?",
+    "Os reais são `self.saldo / 100` e os centavos, `self.saldo % 100`. O `{:02}` no `format!` completa com zero à esquerda até dois dígitos."
+  ]
+}

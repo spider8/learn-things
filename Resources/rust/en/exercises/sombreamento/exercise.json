@@ -1,0 +1,12 @@
+{
+  "title": "Text that becomes a number",
+  "concept": "shadowing with let, E0308",
+  "kind": "fix",
+  "summary": "`read_number` takes text like `\"  42 \"`, trims the spaces from both ends, and returns the number. The idea is good, but the code tries to store the number in the same mutable variable that held the text, and a variable never changes its type.\n\nRewrite it using **shadowing**: a new `let` for each stage, with the same name. No `mut`.",
+  "hints": [
+    "E0308 says it expected a `&str` and found a number: the variable started out as text and will be text forever.",
+    "Replace the assignment with a new `let`: `let input = input.trim();` creates a new variable that hides the old one.",
+    "For the number, annotate the type in the `let`: `let input: i32 = input.parse().unwrap();`, and return `input`."
+  ],
+  "file": "read_number"
+}

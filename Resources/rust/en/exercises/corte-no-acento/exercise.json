@@ -1,0 +1,35 @@
+{
+  "title": "Cut at the accent",
+  "concept": "slices count bytes",
+  "kind": "predict",
+  "file": "accent_cut",
+  "summary": "Two cuts from the start of the same text: one of 4 bytes and one of 5. Count the bytes of `Renée` carefully before you answer.",
+  "hints": [
+    "`R`, `e`, `n` take one byte each. What about the `é`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "ok",
+        "label": "Prints `René` and then `Renée`"
+      },
+      {
+        "id": "bel",
+        "label": "Prints `Ren`, then panics on the second cut"
+      },
+      {
+        "id": "panic",
+        "label": "Prints `Ren` and then `René`"
+      },
+      {
+        "id": "primeiro",
+        "label": "Panics on the very first cut, without printing anything"
+      }
+    ],
+    "answer": "primeiro",
+    "expect": {
+      "panics": true
+    },
+    "explanation": "`Renée` has 5 letters and 6 bytes: the `é` takes bytes 3 and 4. The cut `[..4]` ends between those two bytes, in the middle of the letter, and Rust panics with *end byte index 4 is not a char boundary* before the first `println!`. The cut `[..5]` would give `René`, and `[..6]`, `Renée`, but the program never gets there."
+  }
+}

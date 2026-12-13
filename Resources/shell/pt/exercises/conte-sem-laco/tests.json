@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Linhas de INFO",
+    "args": [
+      "INFO"
+    ],
+    "stdout": "15\n"
+  },
+  {
+    "name": "Linhas de WARN",
+    "args": [
+      "WARN"
+    ],
+    "stdout": "4\n"
+  },
+  {
+    "name": "Linhas de ERROR",
+    "args": [
+      "ERROR"
+    ],
+    "stdout": "4\n"
+  }
+]

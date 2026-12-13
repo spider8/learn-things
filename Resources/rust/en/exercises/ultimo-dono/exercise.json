@@ -1,0 +1,35 @@
+{
+  "title": "A temporary owner",
+  "concept": "Weak and upgrade",
+  "kind": "predict",
+  "summary": "The first `upgrade` saves its result. What survives each drop?",
+  "hints": [
+    "Which type is inside `Some`?"
+  ],
+  "file": "last_owner",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`true false`"
+      },
+      {
+        "id": "1",
+        "label": "`false false`"
+      },
+      {
+        "id": "2",
+        "label": "`true true`"
+      },
+      {
+        "id": "3",
+        "label": "Does not compile"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "true false\n"
+    },
+    "explanation": "The `Some(Rc)` in `b` keeps 7 alive. The temporary from `print!` is gone when `drop(b)` removes the last strong owner."
+  }
+}

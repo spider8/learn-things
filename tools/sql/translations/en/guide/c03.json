@@ -1,0 +1,1491 @@
+{
+ "c03:title": {
+  "src": "412b0ef3f671",
+  "en": "DML: reading and writing data"
+ },
+ "c03:lede": {
+  "src": "9409db01e7cb",
+  "en": "SELECT with expressions and functions that bite, INSERT, UPDATE and DELETE with joins, RETURNING with OLD and NEW, upsert, MERGE, TRUNCATE and CTEs that write. With the real behavior of each in the edge cases."
+ },
+ "c03-1:title": {
+  "src": "275593458428",
+  "en": "SELECT: expressions, CASE and text functions"
+ },
+ "c03-1/0:html": {
+  "src": "6cbfb8cf35b5",
+  "en": "<p>The <code>SELECT</code> list is a list of expressions, evaluated for each row that reaches the projection. Anything that returns a value fits there: arithmetic, function calls, scalar subqueries, <code>CASE</code>. The type of each expression is resolved at parse time, from the types of the operands, and that explains most of the surprises in this chapter.</p>"
+ },
+ "c03-1/1:title": {
+  "src": "b7d3285d16ff",
+  "en": "Expressions, aliases and types"
+ },
+ "c03-1/2:text": {
+  "src": "55c417bda058",
+  "en": "CASE"
+ },
+ "c03-1/3:html": {
+  "src": "5d7f0984e0cf",
+  "en": "<p><code>CASE</code> comes in two forms. The <em>searched</em> form (<code>CASE WHEN cond THEN …</code>) tests conditions in order and returns the first true branch. The <em>simple</em> form (<code>CASE expr WHEN valor THEN …</code>) compares an expression with values, using <code>=</code> (so <code>WHEN NULL</code> never matches). Without <code>ELSE</code>, the result is NULL. All branches must have compatible types.</p>"
+ },
+ "c03-1/4:title": {
+  "src": "cb41512cec8d",
+  "en": "The two forms of CASE"
+ },
+ "c03-1/5:html": {
+  "src": "0b8be584d467",
+  "en": "<p><code>CASE</code> in <code>ORDER BY</code> handles sorting by a business order that isn't alphabetical. And <code>CASE</code> inside an aggregate was, for a long time, the way to count conditionally; PostgreSQL has the standard <code>FILTER</code> syntax, which is more readable:</p>"
+ },
+ "c03-1/6:title": {
+  "src": "e9f06693c027",
+  "en": "CASE to sort, FILTER to count"
+ },
+ "c03-1/7:text": {
+  "src": "b32167abc52c",
+  "en": "Concatenation and NULL"
+ },
+ "c03-1/8:html": {
+  "src": "7d55473e5a7d",
+  "en": "<p>The <code>||</code> operator follows the general rule: any NULL operand makes the result NULL. The <code>concat()</code> and <code>concat_ws()</code> functions treat NULL as an empty string (and <code>concat_ws</code> doesn't even add the separator). In a report that builds “city/UF”, the difference decides whether Úrsula's row shows up blank or vanishes:</p>",
+  "allow": "portuguese"
+ },
+ "c03-1/9:title": {
+  "src": "37e6a9e86bee",
+  "en": "|| propagates NULL; concat ignores it"
+ },
+ "c03-1/10:text": {
+  "src": "73e4d63c913c",
+  "en": "Text functions you will use"
+ },
+ "c03-1/11:title": {
+  "src": "b7d8e873c2b4",
+  "en": "Slicing, searching, cleaning"
+ },
+ "c03-1/12:html": {
+  "src": "4d9597980e55",
+  "en": "<p><code>format()</code> deserves a mention: it is PostgreSQL's <code>printf</code>, with two specifiers that exist for safe dynamic SQL. <code>%I</code> quotes identifiers (adds quotes when needed) and <code>%L</code> quotes literals (escapes apostrophes, and writes <code>NULL</code> without quotes). Building SQL with <code>||</code> and user values is an injection waiting to happen.</p>"
+ },
+ "c03-1/13:title": {
+  "src": "f2732632b814",
+  "en": "format(): %s, %I and %L"
+ },
+ "c03-1/14:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c03-1/14:title": {
+  "src": "a7adba270290",
+  "en": "Collation C in this database"
+ },
+ "c03-1/14/0:html": {
+  "src": "ce38fa395624",
+  "en": "<p>This database uses the <code>C</code> collation: <code>upper</code>/<code>lower</code> work with accents (they are Unicode-based), but comparison and sorting are by bytes, so <code>'Úrsula' &lt; 'Zeca'</code> is false. In production, with <code>pt_BR</code> or ICU, the order changes; and <code>LIKE 'abc%'</code> only uses a plain B-tree index under the <code>C</code> collation (or with the <code>text_pattern_ops</code> operator class).</p>"
+ },
+ "c03-1/15:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c03-1/15:title": {
+  "src": "8556c6df78cc",
+  "en": "Price range"
+ },
+ "c03-1/15:task": {
+  "src": "5bc683106456",
+  "en": "<p>For each product, return <code>id</code>, <code>nome</code> and <code>faixa</code>: <code>'até 100'</code> for a price up to 100.00 (inclusive), <code>'até 1000'</code> for a price up to 1000.00 (inclusive) and <code>'acima de 1000'</code> for the rest.</p>"
+ },
+ "c03-1/15:hints/0": {
+  "src": "bfd392a2fcd5",
+  "en": "The searched <code>CASE</code> tests in order; the first true condition wins."
+ },
+ "c03-1/15/x0:html": {
+  "src": "b27a28b6079b",
+  "en": "<p>Since the branches are tested in order, the second one doesn't need <code>preco &gt; 100 AND</code>. That order is also an evaluation guarantee: <code>CASE</code> is the construct in which PostgreSQL promises not to evaluate a branch whose condition wasn't met (with the caveat of constants, which can be folded during planning, and of aggregates, which are computed beforehand); <code>COALESCE</code> gives a similar guarantee for the arguments after the first non-null one. <code>AND</code>/<code>OR</code> in <code>WHERE</code> have no guaranteed evaluation order, which is why <code>CASE</code> is what guards against division by zero.</p>"
+ },
+ "c03-1/16:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c03-1/16:title": {
+  "src": "79abea4e3463",
+  "en": "Generate logins"
+ },
+ "c03-1/16:task": {
+  "src": "d45c87de098a",
+  "en": "<p>Generate a login for each customer: the first name in lowercase, without accents, a period, and the surname's initial in lowercase without accents (Ana Souza → <code>ana.s</code>, Úrsula Pinto → <code>ursula.p</code>). Columns: <code>id</code>, <code>login</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c03-1/16:hints/0": {
+  "src": "648d7140002c",
+  "en": "<code>split_part(nome, ' ', 1)</code> and <code>split_part(nome, ' ', 2)</code> split the names."
+ },
+ "c03-1/16:hints/1": {
+  "src": "3261127113bf",
+  "en": "<code>unaccent(lower(…))</code> and <code>left(…, 1)</code>."
+ },
+ "c03-1/16/x0:html": {
+  "src": "8b241861dd17",
+  "en": "<p><code>unaccent</code> is an extension (installed in this database) with a dictionary of substitutions. It is not <code>IMMUTABLE</code> (the dictionary can change), so it can't be used directly in an expression index; the common trick is to wrap it in your own function declared immutable, accepting the risk. If the login must be unique, the rule needs a tie-breaker: two customers “Ana Souza” and “Ana Silva” would both generate <code>ana.s</code>.</p>"
+ },
+ "c03-1/17:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c03-1/17:title": {
+  "src": "c65d51f5792e",
+  "en": "City/UF or unknown"
+ },
+ "c03-1/17:task": {
+  "src": "70e7e4d762d3",
+  "en": "<p>For each customer, build <code>local</code> in the format <code>cidade/UF</code>, leaving out whichever part is null (and the slash with it). If both are null, show <code>'desconhecido'</code>. Columns: <code>id</code>, <code>local</code>.</p>"
+ },
+ "c03-1/17:hints/0": {
+  "src": "e51a42aa962e",
+  "en": "<code>concat_ws('/', cidade, uf)</code> skips NULLs. With everything NULL, it returns an empty string, not NULL."
+ },
+ "c03-1/17/x0:html": {
+  "src": "8520ffeac98d",
+  "en": "<p>The detail that catches people: <code>concat_ws</code> never returns NULL (unless the separator is NULL), so <code>COALESCE(concat_ws(…), 'desconhecido')</code> doesn't work. <code>NULLIF(x, '')</code> turns the empty string into NULL so that <code>COALESCE</code> can act. Yasmin (city NULL, UF SP) ends up as <code>SP</code>, with no slash.</p>"
+ },
+ "c03-2:title": {
+  "src": "d93f8f5312f3",
+  "en": "Numbers and dates: functions and pitfalls"
+ },
+ "c03-2/0:text": {
+  "src": "6887fde73dd2",
+  "en": "Arithmetic"
+ },
+ "c03-2/1:html": {
+  "src": "b4cb725a7c17",
+  "en": "<p>The result type comes from the operands. Integer with integer is integer (truncating division); any <code>numeric</code> in the expression promotes it to <code>numeric</code>; any <code>double precision</code>, to <code>double</code>. Division by zero is an error in all of them (<code>22012</code>), except in <code>double</code> with special operands.</p>"
+ },
+ "c03-2/2:title": {
+  "src": "96ecc51e8b1f",
+  "en": "Integer division in a percentage"
+ },
+ "c03-2/3:title": {
+  "src": "f3531a7b913c",
+  "en": "Division by zero"
+ },
+ "c03-2/4:html": {
+  "src": "ea8adc4836cd",
+  "en": "<p>The error appears when execution reaches the first product with zero stock, and the whole query fails. <code>preco / NULLIF(estoque, 0)</code> returns NULL on those rows.</p>"
+ },
+ "c03-2/5:title": {
+  "src": "4319310e2bf4",
+  "en": "Rounding, truncation and signs"
+ },
+ "c03-2/6:html": {
+  "src": "bd08d2c36124",
+  "en": "<p>Notice <code>greatest(1, NULL, 3) = 3</code>: in PostgreSQL, <code>greatest</code> and <code>least</code> ignore NULL and only return NULL if all arguments are NULL. In other databases (Oracle, MySQL), any NULL makes the result NULL. Something to watch for when porting queries.</p>"
+ },
+ "c03-2/7:text": {
+  "src": "6ca2cafdfa4c",
+  "en": "Dates: truncate, extract, measure"
+ },
+ "c03-2/8:html": {
+  "src": "fc950dcc62fb",
+  "en": "<p><code>date_trunc(campo, ts)</code> zeroes everything below the field (start of the month, of the ISO week, of the hour). <code>extract(campo FROM ts)</code> extracts a number. Both, applied to <code>timestamptz</code>, use the session's time zone; <code>date_trunc</code> has a third form that takes the time zone explicitly.</p>"
+ },
+ "c03-2/9:title": {
+  "src": "e75702f612ea",
+  "en": "date_trunc and extract"
+ },
+ "c03-2/10:html": {
+  "src": "50c51d973fb9",
+  "en": "<p>The same instant (March 31 at 23:30 Brasília time) is in March in the session's time zone and in April in UTC: <code>mes_utc</code> is April 1 00:00 UTC, displayed in the session's time zone as March 31 21:00. <code>dow</code> numbers Sunday as 0; <code>isodow</code>, as 7. Weeks from <code>date_trunc('week', …)</code> start on Monday (ISO).</p>",
+  "allow": "portuguese"
+ },
+ "c03-2/11:title": {
+  "src": "cfdee8b1520a",
+  "en": "to_char and the locale"
+ },
+ "c03-2/12:html": {
+  "src": "fc84f20b4a82",
+  "en": "<p>With <code>lc_time = C</code>, month names come out in English; and <code>G</code>/<code>D</code> (the locale's thousands and decimal separators, which come from <code>lc_numeric</code>, also <code>C</code> here) become a comma and a period. Formatting for the end user is usually better done in the application (<code>Intl.DateTimeFormat</code>, <code>Intl.NumberFormat</code>), where the locale is the user's, not the server's.</p>"
+ },
+ "c03-2/13:text": {
+  "src": "3ee4dbdac7e5",
+  "en": "Date series to fill gaps"
+ },
+ "c03-2/14:html": {
+  "src": "fe4edd008ef6",
+  "en": "<p>A <code>GROUP BY</code> per day only returns the days that have rows. For a chart, you want every day, with zero where nothing happened. <code>generate_series</code> generates the relation of days, and a <code>LEFT JOIN</code> hangs the data on it:</p>"
+ },
+ "c03-2/15:title": {
+  "src": "0fed8ef64cd8",
+  "en": "Orders per day, including days with no orders"
+ },
+ "c03-2/16:html": {
+  "src": "3ac610b6bd53",
+  "en": "<p>The join condition is a half-open range over <code>criado_em</code>, not <code>p.criado_em::date = d</code>: comparing the bare column allows the index on <code>pedidos(criado_em)</code> to be used, and a cast on the column would prevent it. Since <code>d</code> is <code>timestamptz</code> (that is what <code>generate_series</code> returns with an <code>interval</code>), the bounds are midnight in the session's time zone.</p>"
+ },
+ "c03-2/17:title": {
+  "src": "cbbbf9505db1",
+  "en": "Invalid dates are an error, not an adjustment"
+ },
+ "c03-2/18:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c03-2/18:title": {
+  "src": "5b3b83bd5a67",
+  "en": "Coupon percentage"
+ },
+ "c03-2/18:task": {
+  "src": "8d7d8b68c87e",
+  "en": "<p>Return the percentage of orders that used a coupon, with 2 decimal places. One column, <code>pct_cupom</code>.</p>"
+ },
+ "c03-2/18:hints/0": {
+  "src": "24b45a23f828",
+  "en": "Watch out for integer division: <code>100.0 * …</code>."
+ },
+ "c03-2/18/x0:html": {
+  "src": "06a18a60998d",
+  "en": "<p><code>count(cupom)</code> counts the non-null values, so you don't even need <code>FILTER</code>. With <code>100 * count(cupom) / count(*)</code>, the answer would be 17 instead of 17.50: integer division truncates, and the mistake goes unnoticed because the number “looks right”.</p>"
+ },
+ "c03-2/19:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c03-2/19:title": {
+  "src": "6974be43ea9f",
+  "en": "Orders by day of the week"
+ },
+ "c03-2/19:task": {
+  "src": "d71a6cf9eb30",
+  "en": "<p>Count the orders by ISO day of the week (1 = Monday, 7 = Sunday), in the session's time zone. Columns: <code>dia_semana</code> (integer) and <code>pedidos</code>.</p>"
+ },
+ "c03-2/19/x0:html": {
+  "src": "67464100ee11",
+  "en": "<p><code>extract</code> returns <code>numeric</code> (since PostgreSQL 14; before that, <code>double</code>), which is why the cast to <code>int</code> keeps the output clean. For day names, <code>to_char(criado_em, 'TMDay')</code> works, but it depends on <code>lc_time</code>; a <code>CASE</code> or an array <code>(ARRAY['seg','ter',…])[isodow]</code> is deterministic.</p>"
+ },
+ "c03-2/20:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c03-2/20:title": {
+  "src": "296e4d94b0de",
+  "en": "A week of February, without gaps"
+ },
+ "c03-2/20:task": {
+  "src": "5bfd3f19a5b5",
+  "en": "<p>For each day from February 1, 2025 to February 7, 2025 (inclusive), show <code>dia</code> (<code>date</code>) and <code>receita</code>: the sum of <code>valor</code> of the payments with <code>pago_em</code> on that day (session time zone), with 0 on days without payments. Order by day.</p>"
+ },
+ "c03-2/20:hints/0": {
+  "src": "d71ae641d848",
+  "en": "Start from <code>generate_series</code> and do a <code>LEFT JOIN pagamentos</code> with the range condition in the <code>ON</code>."
+ },
+ "c03-2/20:hints/1": {
+  "src": "57922fc5f6e0",
+  "en": "<code>COALESCE(sum(pg.valor), 0)</code>: the <code>sum</code> of no rows is NULL."
+ },
+ "c03-2/20/x0:html": {
+  "src": "49a55859020d",
+  "en": "<p>Three details work together: the <code>LEFT JOIN</code> keeps the days without payments, the condition goes in the <code>ON</code> (in the <code>WHERE</code>, it would eliminate those days), and <code>COALESCE</code> turns the NULL from the empty <code>sum</code> into 0. Payments for canceled orders have a NULL <code>pago_em</code> and drop out naturally, because no comparison with NULL is true.</p>"
+ },
+ "c03-2/21:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c03-2/21:title": {
+  "src": "da2aa52bbcbf",
+  "en": "An order before sign-up"
+ },
+ "c03-2/21:task": {
+  "src": "086a76b4b843",
+  "en": "<p>Find an inconsistency in the data: customers whose first order is earlier than their sign-up date (<code>clientes.criado_em</code>). Columns: <code>id</code>, <code>nome</code>, <code>cadastro</code>, <code>primeiro_pedido</code> (the <code>date</code> of the first order, in the session's time zone).</p>"
+ },
+ "c03-2/21:hints/0": {
+  "src": "0e66db7d5ad3",
+  "en": "Group orders by customer with <code>min(criado_em)</code> and compare with the sign-up date in <code>HAVING</code>."
+ },
+ "c03-2/21/x0:html": {
+  "src": "4f4a0f738721",
+  "en": "<p>Comparing <code>timestamptz</code> with <code>date</code> works (the <code>date</code> becomes midnight in the session's time zone), but converting explicitly makes the intent clear. The <code>HAVING</code> can use <code>c.criado_em</code> because the grouping is by the PK of <code>clientes</code> (functional dependency). Rules like “an order can't predate the sign-up” span tables, so no CHECK guarantees them; audit queries like this one are the safety net.</p>"
+ },
+ "c03-3:title": {
+  "src": "c20ea07e32d2",
+  "en": "INSERT"
+ },
+ "c03-3/0:html": {
+  "src": "f3906d0503aa",
+  "en": "<p><code>INSERT</code> takes a relation (from <code>VALUES</code> or from a <code>SELECT</code>) and writes it to the table. Columns left out of the list get their <code>DEFAULT</code> (or NULL, if there is no default). The statement is atomic: if one of the rows fails a constraint, none is written.</p>"
+ },
+ "c03-3/1:title": {
+  "src": "301d437e691a",
+  "en": "Multi-row, omitted columns and DEFAULT"
+ },
+ "c03-3/1:sql": {
+  "src": "9a901e97fb21",
+  "en": "INSERT INTO catalogo (sku, nome, preco)                 -- ativo and atualizado_em omitted\nVALUES (101, 'Cabo HDMI', 39.90),\n       (102, 'Suporte de monitor', 189.00);\nINSERT INTO catalogo (sku, nome, preco, ativo, atualizado_em)\nVALUES (103, 'Mousepad', 49.90, DEFAULT, now());        -- explicit DEFAULT in one column\nSELECT sku, nome, preco, ativo, atualizado_em IS NOT NULL AS tem_data\nFROM catalogo WHERE sku > 100 ORDER BY sku;"
+ },
+ "c03-3/2:title": {
+  "src": "acb86377d387",
+  "en": "All or nothing"
+ },
+ "c03-3/2:sql": {
+  "src": "5400838c503e",
+  "en": "INSERT INTO catalogo (sku, nome, preco)\nVALUES (201, 'Válido', 10),\n       (202, 'Preço zero', 0),       -- violates the CHECK\n       (203, 'Também válido', 20);"
+ },
+ "c03-3/3:html": {
+  "src": "97bc37ef82c9",
+  "en": "<p>None of the three rows gets in. For loads where you want to write the valid rows and report the invalid ones, validate beforehand (in a <code>SELECT</code> with the same rules), use <code>ON CONFLICT DO NOTHING</code> for the specific case of duplicates, or load into a staging table without constraints and move the good rows with <code>INSERT … SELECT</code>.</p>"
+ },
+ "c03-3/4:text": {
+  "src": "6de4952e87c1",
+  "en": "INSERT … SELECT and DEFAULT VALUES"
+ },
+ "c03-3/5:html": {
+  "src": "0164e415d197",
+  "en": "<p><code>INSERT … SELECT</code> writes the result of a query: it is how you copy, transform or archive data without bringing it into the application. <code>DEFAULT VALUES</code> inserts a row with defaults only.</p>"
+ },
+ "c03-3/6:title": {
+  "src": "b52a519813f8",
+  "en": "Copying with a transformation"
+ },
+ "c03-3/7:title": {
+  "src": "26c1adfec428",
+  "en": "DEFAULT VALUES"
+ },
+ "c03-3/8:text": {
+  "src": "58b197560b77",
+  "en": "VALUES has a type"
+ },
+ "c03-3/9:html": {
+  "src": "26236974bb6e",
+  "en": "<p>A <code>VALUES</code> list is a relation, and each of its columns needs a single type. PostgreSQL picks it by looking at all the rows: <code>1</code> and <code>2.5</code> become <code>numeric</code>. Quoted literals start out as type “unknown” and adapt; but text that isn't a number in a column that is already integer fails:</p>"
+ },
+ "c03-3/10:title": {
+  "src": "6e6f43b7f559",
+  "en": "Type resolution in VALUES"
+ },
+ "c03-3/11:title": {
+  "src": "23e8a1f37375",
+  "en": "More values than columns"
+ },
+ "c03-3/12:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c03-3/12:title": {
+  "src": "93a6a2cb14ff",
+  "en": "Three new products"
+ },
+ "c03-3/12:task": {
+  "src": "6a2438a42e56",
+  "en": "<p>Insert into <code>catalogo</code>, in a single <code>INSERT</code>, the products: sku 301 “Webcam 4K” at 899.00; sku 302 “Microfone USB” at 459.00 (inactive); sku 303 “Ring light” at 129.90. Leave <code>atualizado_em</code> null.</p>"
+ },
+ "c03-3/12:hints/0": {
+  "src": "618a7d79ed55",
+  "en": "List the columns <code>(sku, nome, preco, ativo)</code> and use <code>DEFAULT</code> or <code>true</code> for the active ones."
+ },
+ "c03-3/12/x0:html": {
+  "src": "d5c620a39a0e",
+  "en": "<p>A multi-row <code>INSERT</code> is a single round trip to the server, a single parse/plan and a single implicit transaction (one commit, one WAL flush; each row still generates its own WAL record). In application loads, batching hundreds of rows per <code>INSERT</code> is usually an order of magnitude faster than one <code>INSERT</code> per row. Beyond that, <code>COPY</code> (end of the chapter).</p>"
+ },
+ "c03-3/13:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c03-3/13:title": {
+  "src": "b0dd037b95c2",
+  "en": "Books in the catalog"
+ },
+ "c03-3/13:task": {
+  "src": "28ca9b4fcc1b",
+  "en": "<p>With an <code>INSERT … SELECT</code>, copy into <code>catalogo</code> all the products in <code>public.produtos</code> from category 12 (Tecnologia), using <code>id</code> as <code>sku</code>, the same name, the price with a 10% discount (rounded to 2 decimal places) and the same <code>ativo</code>.</p>"
+ },
+ "c03-3/13/x0:html": {
+  "src": "0d8bd38a3688",
+  "en": "<p>Without the <code>round</code>, the column's <code>numeric(10,2)</code> would round on its own when storing: the result would be the same here, but leaving the rounding to the column type hides the business rule (round how? up?). The <code>SELECT</code>'s columns match the <code>INSERT</code> list by position, not by name.</p>"
+ },
+ "c03-4:title": {
+  "src": "a3e777d763ca",
+  "en": "RETURNING, with OLD and NEW"
+ },
+ "c03-4/0:html": {
+  "src": "ebab1f18c61e",
+  "en": "<p><code>RETURNING</code> makes <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code> return rows, like a <code>SELECT</code>, with the values actually written: generated ids, defaults, generated columns, values changed by <code>BEFORE</code> triggers. It eliminates the “insert and then query to find the id” pattern, which costs a round trip to the database and, under concurrency, can read the wrong row.</p>"
+ },
+ "c03-4/1:title": {
+  "src": "ec00507037ba",
+  "en": "What was written, without a second query"
+ },
+ "c03-4/2:text": {
+  "src": "de6a96a11f8d",
+  "en": "OLD and NEW in PostgreSQL 18"
+ },
+ "c03-4/3:html": {
+  "src": "0c1a456c49c1",
+  "en": "<p>Up to PostgreSQL 17, the <code>RETURNING</code> of an <code>UPDATE</code> only saw the new row, and that of a <code>DELETE</code> only the old one. PostgreSQL 18 introduced the <code>old</code> and <code>new</code> aliases in every statement: in <code>UPDATE</code>, the two states of the row; in <code>INSERT</code>, <code>old</code> is all NULL; in <code>DELETE</code>, <code>new</code> is all NULL. If the name collides with a table, you can rename them with <code>RETURNING WITH (OLD AS o, NEW AS n)</code>.</p>"
+ },
+ "c03-4/4:title": {
+  "src": "96f68c9945a0",
+  "en": "Before and after in an UPDATE"
+ },
+ "c03-4/5:title": {
+  "src": "a8c3d426a8d9",
+  "en": "Renamed aliases and DELETE"
+ },
+ "c03-4/6:html": {
+  "src": "c6aa6eafdab4",
+  "en": "<p>The most useful application is in upserts, which we will see later: <code>old IS NULL</code> tells whether the row was inserted or updated. Before PostgreSQL 18, the trick was <code>RETURNING (xmax = 0) AS inserido</code>, which relies on an internal MVCC detail (the <code>xmax</code> of a freshly inserted tuple is zero; one updated by <code>ON CONFLICT</code> gets the lock's <code>xmax</code>). It works, but it isn't an API.</p>"
+ },
+ "c03-4/7:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c03-4/7:title": {
+  "src": "eb716db3a145",
+  "en": "RETURNING and the application"
+ },
+ "c03-4/7/0:html": {
+  "src": "1d6b8bdd3a7e",
+  "en": "<p>In Node's <code>pg</code> driver, an <code>INSERT … RETURNING</code> returns the rows in <code>result.rows</code> exactly like a <code>SELECT</code>. ORMs such as Prisma and Drizzle use <code>RETURNING</code> under the hood to return the created object. In MySQL, which has no <code>RETURNING</code>, the equivalent is <code>LAST_INSERT_ID()</code>, which only works for an auto-increment column.</p>"
+ },
+ "c03-4/8:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c03-4/8:title": {
+  "src": "396ba6d3e1c1",
+  "en": "The id the database generated"
+ },
+ "c03-4/8:task": {
+  "src": "f4f01c9d43a1",
+  "en": "<p>Insert into <code>movimento_estoque</code> a sale of 2 units of product 5 (<code>delta</code> = -2, <code>motivo</code> = <code>'venda'</code>) and return, with <code>RETURNING</code>, the columns <code>produto_id</code>, <code>delta</code> and <code>motivo</code>.</p>"
+ },
+ "c03-4/8/x0:html": {
+  "src": "e2f4f09c791f",
+  "en": "<p>The exercise doesn't ask for the <code>id</code> because it comes from a sequence, and sequences don't go back with <code>ROLLBACK</code>: each of your attempts consumes a number, so the value changes with every run. In the application, the <code>id</code> is precisely the most useful column of the <code>RETURNING</code>.</p>"
+ },
+ "c03-4/9:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c03-4/9:title": {
+  "src": "7596f33a9028",
+  "en": "A price increase with before and after"
+ },
+ "c03-4/9:task": {
+  "src": "f2aa4b5a943c",
+  "en": "<p>Raise by 8% (rounded to 2 decimal places) the price of the active products in category 13 in <code>public.produtos</code>, and return <code>id</code>, <code>preco_antigo</code> and <code>preco_novo</code>, in a single statement.</p>"
+ },
+ "c03-4/9/x0:html": {
+  "src": "34569f72fa6f",
+  "en": "<p>Without <code>old</code>, the alternative would be to compute the old price backward (<code>new.preco / 1.08</code>, which isn't even exact because of rounding) or to read it first in a separate query, with the risk of another transaction changing the value in between. This <code>RETURNING</code> is exactly what you would write to a price history table.</p>"
+ },
+ "c03-5:title": {
+  "src": "0325bceb7f05",
+  "en": "UPDATE and UPDATE … FROM"
+ },
+ "c03-5/0:html": {
+  "src": "55ab5811dea4",
+  "en": "<p>In an <code>UPDATE</code>, every expression in the <code>SET</code> sees the <strong>old</strong> row. There is no ordering effect between the assignments, which lets you swap values without a temporary variable:</p>"
+ },
+ "c03-5/1:title": {
+  "src": "ec8d2f1d6456",
+  "en": "SET sees the old row"
+ },
+ "c03-5/1:sql": {
+  "src": "c3114781d1bb",
+  "en": "CREATE TABLE par (a int, b int);\nINSERT INTO par VALUES (1, 2);\nUPDATE par SET a = b, b = a;      -- in imperative languages, both would end up as 2\nSELECT * FROM par;"
+ },
+ "c03-5/2:html": {
+  "src": "5886889d4f5e",
+  "en": "<p>Several columns can receive values from a subquery using row syntax: <code>SET (a, b) = (SELECT x, y …)</code>. If the scalar subquery returns more than one row, it is error <code>21000</code> (<em>cardinality violation</em>); if it returns none, the columns become NULL, which is often a silent bug.</p>"
+ },
+ "c03-5/3:title": {
+  "src": "9ca218999eaa",
+  "en": "A scalar subquery with two rows"
+ },
+ "c03-5/3:sql": {
+  "src": "367eba975110",
+  "en": "-- preco_reajuste has two rows for product 4\nUPDATE catalogo c\nSET preco = (SELECT r.novo_preco FROM preco_reajuste r WHERE r.produto_id = c.sku)\nWHERE sku IN (1, 4);"
+ },
+ "c03-5/4:title": {
+  "src": "ae56ace4f810",
+  "en": "A subquery with no row: NULL in place of the value"
+ },
+ "c03-5/4:sql": {
+  "src": "49f21cd9aab6",
+  "en": "-- sku 2 has no price change: the subquery returns NULL, and only NOT NULL saves the data\nUPDATE catalogo c\nSET preco = (SELECT r.novo_preco FROM preco_reajuste r WHERE r.produto_id = c.sku)\nWHERE sku = 2;"
+ },
+ "c03-5/5:text": {
+  "src": "7db3abb5cb3d",
+  "en": "UPDATE … FROM"
+ },
+ "c03-5/6:html": {
+  "src": "77701c8e27cb",
+  "en": "<p>PostgreSQL lets you join other tables into an <code>UPDATE</code> with <code>FROM</code>: the target table is joined to the <code>FROM</code> tables through the <code>WHERE</code> conditions, and each target row that matches is updated with values from the matched row. It is the most efficient way to apply a table of changes (one join instead of one subquery per row).</p>"
+ },
+ "c03-5/7:title": {
+  "src": "d942bec12b32",
+  "en": "Applying the promotional price changes"
+ },
+ "c03-5/8:text": {
+  "src": "791dfbb92c2f",
+  "en": "The multiple-match problem"
+ },
+ "c03-5/9:html": {
+  "src": "ae7e3cd5a16d",
+  "en": "<p>What if a target row matches <em>two</em> rows of the <code>FROM</code>? Product 4 has two price changes. The documentation is explicit: the target row is updated <strong>only once</strong>, with values from <em>one</em> of the matched rows, and which one is not predictable. There is no error and no warning.</p>"
+ },
+ "c03-5/10:label": {
+  "src": "8d6731d790be",
+  "en": "One catalog row matches two price-change rows"
+ },
+ "c03-5/10:caption": {
+  "src": "368fbe546df5",
+  "en": "With two matches, the executor applies the first one it finds and ignores the second (the row has already been updated by this statement). “First” depends on the plan and on the physical order of the rows."
+ },
+ "c03-5/10:svg/0": {
+  "src": "ede3bdd8a18b",
+  "en": "catalogo sku 4"
+ },
+ "c03-5/10:svg/1": {
+  "src": "008aa2e27053",
+  "en": "preco 129.90"
+ },
+ "c03-5/10:svg/2": {
+  "src": "408fd9f83306",
+  "en": "(4, 119.90, 'promo')"
+ },
+ "c03-5/10:svg/3": {
+  "src": "a52a27e59c1f",
+  "en": "preco_reajuste"
+ },
+ "c03-5/10:svg/4": {
+  "src": "d95258a72043",
+  "en": "(4, 139.90, 'fornecedor')"
+ },
+ "c03-5/10:svg/5": {
+  "src": "a52a27e59c1f",
+  "en": "preco_reajuste"
+ },
+ "c03-5/10:svg/6": {
+  "src": "34ab858ff342",
+  "en": "which?"
+ },
+ "c03-5/11:title": {
+  "src": "e317ab11cf28",
+  "en": "The result depends on the physical order"
+ },
+ "c03-5/11:sql": {
+  "src": "b0d907bbe868",
+  "en": "-- Two copies of the same price changes, written in different orders\nCREATE TABLE r_ordem1 AS SELECT * FROM preco_reajuste ORDER BY produto_id, origem DESC;\nCREATE TABLE r_ordem2 AS SELECT * FROM preco_reajuste ORDER BY produto_id, origem;\n\nUPDATE catalogo c SET preco = r.novo_preco FROM r_ordem1 r WHERE r.produto_id = c.sku AND c.sku = 4\nRETURNING 'order 1' AS fonte, c.sku, c.preco;\nUPDATE catalogo c SET preco = 129.90 WHERE sku = 4;   -- back to the original price\nUPDATE catalogo c SET preco = r.novo_preco FROM r_ordem2 r WHERE r.produto_id = c.sku AND c.sku = 4\nRETURNING 'order 2' AS fonte, c.sku, c.preco;",
+  "allow": "literals"
+ },
+ "c03-5/12:html": {
+  "src": "94ca5db5d149",
+  "en": "<p>Same data, same statement, different results, no error. In production, the physical order changes with <code>UPDATE</code>s on the source table (and with the space <code>VACUUM</code> frees for subsequent writes), and with the chosen plan (a Hash Join and a Nested Loop can find the matches in different orders). This is a bug that passes every test and shows up on some random day.</p>"
+ },
+ "c03-5/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c03-5/13:title": {
+  "src": "5eeab07ea3d4",
+  "en": "Guarantee one match per row"
+ },
+ "c03-5/13/0:html": {
+  "src": "528d789b0fad",
+  "en": "<p>Before an <code>UPDATE … FROM</code>, make sure the source has at most one row per join key: aggregate (<code>min</code>, <code>max</code>, <code>DISTINCT ON</code> with an explicit priority rule) in a subquery. To detect the problem, run <code>SELECT chave, count(*) FROM origem GROUP BY chave HAVING count(*) &gt; 1</code>. <code>MERGE</code>, by contrast, rejects the ambiguous case with error <code>21000</code>, and that is one of the arguments in its favor.</p>"
+ },
+ "c03-5/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c03-5/14:question": {
+  "src": "8137e29cf2f7",
+  "en": "An <code>UPDATE alvo SET v = o.v FROM origem o WHERE o.id = alvo.id</code> runs on a target row that matches three rows of <code>origem</code>. What happens?"
+ },
+ "c03-5/14:why": {
+  "src": "08c2fc03ab92",
+  "en": "<p>The executor updates the row with the first match it produces; the following ones find the row already updated by the statement itself and are ignored. The production order depends on the plan. <code>MERGE</code> and a scalar subquery in the <code>SET</code> raise error <code>21000</code> in this case; <code>UPDATE … FROM</code> doesn't.</p>"
+ },
+ "c03-5/14:options/0": {
+  "src": "959585c73ba7",
+  "en": "Error 21000: more than one row matched."
+ },
+ "c03-5/14:options/1": {
+  "src": "820804d42d47",
+  "en": "The row is updated three times, and the last value in origem.id order wins."
+ },
+ "c03-5/14:options/2": {
+  "src": "b9c18b96737a",
+  "en": "The row is updated once, with the value of one of the three, with no guarantee of which."
+ },
+ "c03-5/14:options/3": {
+  "src": "bb88ef79286b",
+  "en": "The row is not updated, because the match is ambiguous."
+ },
+ "c03-5/15:text": {
+  "src": "092de1371fb4",
+  "en": "An UPDATE that changes nothing still costs"
+ },
+ "c03-5/16:html": {
+  "src": "f28b536c605f",
+  "en": "<p>In PostgreSQL, every <code>UPDATE</code> of a row creates a new version of it, even if the values are the same: it generates WAL, fires triggers, takes up space until <code>VACUUM</code>. An <code>UPDATE … SET status = 'x'</code> on rows that already have <code>'x'</code> costs the same as a real change. Filter with <code>IS DISTINCT FROM</code>:</p>"
+ },
+ "c03-5/17:title": {
+  "src": "8dcf54884729",
+  "en": "Update only what changes"
+ },
+ "c03-5/17:sql": {
+  "src": "80ae24073dcc",
+  "en": "UPDATE catalogo SET ativo = true;                               -- touches every row\nUPDATE catalogo SET ativo = true WHERE ativo IS DISTINCT FROM true;  -- touches only the ones that change"
+ },
+ "c03-5/18:html": {
+  "src": "832e0d9055a8",
+  "en": "<p>Compare the counts of the two statements (<code>UPDATE n</code>). On a 10-row table it makes no difference; on a 50-million-row one, the first form rewrites 50 million tuples.</p>"
+ },
+ "c03-5/19:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c03-5/19:title": {
+  "src": "691d818c521b",
+  "en": "Apply the supplier's price changes"
+ },
+ "c03-5/19:task": {
+  "src": "51ece460c350",
+  "en": "<p>Using <code>UPDATE … FROM</code>, apply to <code>catalogo</code> the price changes in <code>preco_reajuste</code> with <code>origem = 'fornecedor'</code>, and stamp <code>atualizado_em</code> with <code>now()</code> on the changed rows.</p>"
+ },
+ "c03-5/19:hints/0": {
+  "src": "d2a0376cf3a2",
+  "en": "Join on <code>r.produto_id = c.sku</code> and filter the source in the <code>WHERE</code>."
+ },
+ "c03-5/19/x0:html": {
+  "src": "37524d55b500",
+  "en": "<p>Within the <code>'fornecedor'</code> source, each product appears once, so the result is deterministic. Without the source filter, product 4 would fall into the ambiguous case. Note that the <code>FROM</code> table can't be the target table itself without a different alias; to join the table with itself, list it again in the <code>FROM</code> under another name.</p>"
+ },
+ "c03-5/20:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c03-5/20:title": {
+  "src": "33bae0261944",
+  "en": "Price changes without ambiguity"
+ },
+ "c03-5/20:task": {
+  "src": "d6f78b09a02d",
+  "en": "<p>Apply to <code>catalogo</code> <strong>all</strong> the price changes in <code>preco_reajuste</code> (from both sources) with a deterministic rule: when a product has more than one change, the <strong>lowest</strong> price wins. A single <code>UPDATE</code>.</p>"
+ },
+ "c03-5/20:hints/0": {
+  "src": "1d7224ae3672",
+  "en": "Aggregate the source first: <code>FROM (SELECT produto_id, min(novo_preco) AS preco FROM preco_reajuste GROUP BY produto_id) r</code>."
+ },
+ "c03-5/20/x0:html": {
+  "src": "cc96dbf018b9",
+  "en": "<p>After the <code>GROUP BY produto_id</code>, the subquery has at most one row per product, and the <code>UPDATE … FROM</code> becomes deterministic again. For a priority rule that isn't min/max (for example, “promo beats fornecedor”), use <code>DISTINCT ON (produto_id) … ORDER BY produto_id, origem = 'promo' DESC</code>: the rule is written down in the <code>ORDER BY</code>.</p>"
+ },
+ "c03-6:title": {
+  "src": "42f35afa8d3b",
+  "en": "DELETE and DELETE … USING"
+ },
+ "c03-6/0:html": {
+  "src": "0ccc6a83aad8",
+  "en": "<p><code>DELETE</code> removes the rows that satisfy the <code>WHERE</code>. For conditions involving other tables, there are two forms: a subquery (<code>EXISTS</code>, <code>IN</code>) or <code>USING</code>, the equivalent of <code>UPDATE</code>'s <code>FROM</code>. Here multiple matches cause no ambiguity: the row is deleted once either way.</p>"
+ },
+ "c03-6/1:title": {
+  "src": "48e1e9bbcf90",
+  "en": "DELETE … USING and the equivalent with EXISTS"
+ },
+ "c03-6/1:sql": {
+  "src": "36d8b23e8ce8",
+  "en": "-- Removes from the catalog the items that are out of stock in the products table\nDELETE FROM catalogo c\nUSING produtos p\nWHERE p.id = c.sku AND p.estoque = 0\nRETURNING c.sku, c.nome;\n\nDELETE FROM catalogo c\nWHERE EXISTS (SELECT 1 FROM preco_reajuste r WHERE r.produto_id = c.sku)\nRETURNING c.sku;"
+ },
+ "c03-6/2:text": {
+  "src": "91ab73959edf",
+  "en": "Deleting duplicates while keeping one"
+ },
+ "c03-6/3:html": {
+  "src": "ab8fe568de8f",
+  "en": "<p>A classic case of <code>DELETE … USING</code> with a self-join: deleting repeated rows while keeping the one with the lowest id.</p>"
+ },
+ "c03-6/4:title": {
+  "src": "ae0025e92e81",
+  "en": "Deduplication with a self-join"
+ },
+ "c03-6/5:html": {
+  "src": "99b8578760cc",
+  "en": "<p>Row 4 matches two <code>k</code> rows (ids 1 and 3) and is deleted only once. After this cleanup, the natural next step is <code>ALTER TABLE inscricao ADD UNIQUE (email)</code>, so the problem doesn't come back.</p>"
+ },
+ "c03-6/6:text": {
+  "src": "72e09cea338e",
+  "en": "DELETE in batches"
+ },
+ "c03-6/7:html": {
+  "src": "2c3225ec3ee3",
+  "en": "<p>Deleting 50 million rows in a single <code>DELETE</code> holds row locks on all of them, generates the WAL all at once (delaying replicas) and leaves 50 million dead tuples for <code>VACUUM</code>. The standard approach is to delete in batches, each in its own transaction. <code>DELETE</code> has no <code>LIMIT</code> in PostgreSQL, but a subquery solves that:</p>"
+ },
+ "c03-6/8:title": {
+  "src": "8b85cc3a2a77",
+  "en": "A batch of up to 1000 rows"
+ },
+ "c03-6/9:html": {
+  "src": "71d3e48370b3",
+  "en": "<p>The application (or a procedure with <code>COMMIT</code> between batches) repeats until the statement returns zero rows. With <code>FOR UPDATE SKIP LOCKED</code> in the subquery, several workers can delete in parallel without fighting over the same rows.</p>"
+ },
+ "c03-6/10:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c03-6/10:title": {
+  "src": "ed914fba0900",
+  "en": "Clean up the catalog"
+ },
+ "c03-6/10:task": {
+  "src": "87cf2a2a3a7b",
+  "en": "<p>Delete from <code>catalogo</code> the skus that don't appear in <code>feed_fornecedor</code>, using <code>NOT EXISTS</code> or <code>USING</code> (whichever is possible).</p>"
+ },
+ "c03-6/10:hints/0": {
+  "src": "ac7b12b7c758",
+  "en": "“Doesn't appear” is an anti-join: <code>NOT EXISTS</code>. <code>USING</code> does an inner join, not an anti-join."
+ },
+ "c03-6/10/x0:html": {
+  "src": "739974276992",
+  "en": "<p><code>USING</code> can only express “delete the rows that <em>have</em> a match”. For “the ones that don't”, the form is <code>NOT EXISTS</code> (and not <code>NOT IN</code>, because of the NULL pitfall from chapter 1). In practice, you rarely delete a product: the usual approach is to mark it inactive, as we will do with <code>MERGE</code>, because old orders reference it.</p>"
+ },
+ "c03-7:title": {
+  "src": "a7f49477acd9",
+  "en": "UPSERT: INSERT … ON CONFLICT"
+ },
+ "c03-7/0:html": {
+  "src": "6a62ac4016de",
+  "en": "<p>“Insert; if it already exists, update” looks easy to do in the application: <code>SELECT</code>, and depending on the result, <code>INSERT</code> or <code>UPDATE</code>. Under concurrency, two transactions run the <code>SELECT</code> at the same time, neither finds anything, and one of them gets <code>23505</code> on the <code>INSERT</code>. <code>INSERT … ON CONFLICT</code> solves this in the database, atomically: it tries to insert and, if the insertion conflicts with a unique index (or, only in the case of <code>DO NOTHING</code>, with an <code>EXCLUDE</code> constraint), it carries out the alternative action on the existing row, with no window for another transaction in between.</p>"
+ },
+ "c03-7/1:text": {
+  "src": "e57e49b9c5e5",
+  "en": "DO NOTHING"
+ },
+ "c03-7/2:title": {
+  "src": "cd09f67561cc",
+  "en": "Ignoring what already exists"
+ },
+ "c03-7/3:html": {
+  "src": "eb82d930634d",
+  "en": "<p>Only <code>/contato</code> appears in the <code>RETURNING</code>: rows that fell into <code>DO NOTHING</code> are not returned. If you need the id of the existing row, <code>DO NOTHING</code> won't do; use a <code>DO UPDATE</code> that changes nothing useful, or a second query.</p>"
+ },
+ "c03-7/4:text": {
+  "src": "c3cfa0e785c9",
+  "en": "DO UPDATE and EXCLUDED"
+ },
+ "c03-7/5:html": {
+  "src": "f4c39ea7c6af",
+  "en": "<p>In <code>DO UPDATE</code>, the table name (or its alias) refers to the existing row, and <code>EXCLUDED</code> to the row you tried to insert. The visit counter is the canonical example:</p>"
+ },
+ "c03-7/6:title": {
+  "src": "9c12edfa49c1",
+  "en": "An atomic counter"
+ },
+ "c03-7/7:text": {
+  "src": "37d0ea8a0519",
+  "en": "The conflict target"
+ },
+ "c03-7/8:html": {
+  "src": "5de2638d5f42",
+  "en": "<p>The <em>conflict target</em> says which unique index arbitrates the conflict: a list of columns (PostgreSQL infers the index), <code>ON CONSTRAINT nome</code>, or nothing (only allowed with <code>DO NOTHING</code>, in which case any uniqueness violation is ignored). If no unique index matches the list, it is error <code>42P10</code>. With <strong>partial</strong> unique indexes, inference requires you to repeat the predicate:</p>"
+ },
+ "c03-7/9:title": {
+  "src": "cba5fc687f7d",
+  "en": "Partial index: the target needs the WHERE"
+ },
+ "c03-7/9:sql": {
+  "src": "a7b19ce70abc",
+  "en": "CREATE TABLE conta (id int PRIMARY KEY, email text NOT NULL, ativa boolean NOT NULL);\nCREATE UNIQUE INDEX conta_email_ativa ON conta (email) WHERE ativa;\nINSERT INTO conta VALUES (1, 'ana@x.com', true);\n-- with the predicate, the partial index is found:\nINSERT INTO conta VALUES (2, 'ana@x.com', true)\nON CONFLICT (email) WHERE ativa DO UPDATE SET id = EXCLUDED.id;\n-- without it, it isn't:\nINSERT INTO conta VALUES (3, 'ana@x.com', true)\nON CONFLICT (email) DO NOTHING;"
+ },
+ "c03-7/10:text": {
+  "src": "71e099f262a6",
+  "en": "WHERE in DO UPDATE"
+ },
+ "c03-7/11:html": {
+  "src": "1b51f95a162a",
+  "en": "<p>A <code>WHERE</code> clause in <code>DO UPDATE</code> decides whether the existing row actually gets updated. Without it, an upsert with the same values rewrites the row (new version, WAL, triggers). With it, only what changed changes, and the <code>RETURNING</code> shows exactly the affected rows:</p>"
+ },
+ "c03-7/12:title": {
+  "src": "c05499ee4884",
+  "en": "Update only if it changed"
+ },
+ "c03-7/13:html": {
+  "src": "d7ed31e3f2ce",
+  "en": "<p>Skus 1 and 3 are in the feed with the same values and don't appear: the <code>WHERE</code> skipped them. Notice the row comparison with <code>IS DISTINCT FROM</code>: it handles NULL correctly column by column.</p>"
+ },
+ "c03-7/14:text": {
+  "src": "a0f19423139f",
+  "en": "The same row twice"
+ },
+ "c03-7/15:title": {
+  "src": "2c41700bc2a3",
+  "en": "Two proposed rows for the same key"
+ },
+ "c03-7/16:html": {
+  "src": "d5ffce7fc7fe",
+  "en": "<p>If the same statement proposes two rows with the same key, the second would try to update a row that the statement itself has already inserted or updated, and the result would depend on the order. PostgreSQL refuses with <code>21000</code>. When building batch upserts in the application, deduplicate the keys first (or aggregate: <code>SELECT pagina, sum(total) … GROUP BY pagina</code>). Curiously, with <code>DO NOTHING</code> there is no error: the second row is simply ignored.</p>"
+ },
+ "c03-7/17:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c03-7/17:title": {
+  "src": "193838a3ca6f",
+  "en": "Upsert consumes the sequence"
+ },
+ "c03-7/17/0:html": {
+  "src": "b6b6139d5ff4",
+  "en": "<p><code>INSERT</code> computes the defaults (including <code>nextval</code>) <em>before</em> it discovers the conflict. An upsert that almost always updates burns a sequence number on every run: tables with counters updated millions of times a day can exhaust an <code>integer</code> sequence while having no more than a few thousand rows. And if ids were inserted manually, <code>nextval</code> can collide with an existing id and fall into <code>DO NOTHING</code> without you noticing.</p>"
+ },
+ "c03-7/18:title": {
+  "src": "09c27bb18abe",
+  "en": "The conflict that wasn't the expected one"
+ },
+ "c03-7/18:sql": {
+  "src": "8c91738f3ce3",
+  "en": "CREATE TABLE tag (id int GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, nome text UNIQUE);\nINSERT INTO tag (id, nome) VALUES (1, 'sql'), (2, 'postgres');   -- load with manual ids\n-- nextval returns 1: a conflict on the PK, not on the name\nINSERT INTO tag (nome) VALUES ('mvcc') ON CONFLICT DO NOTHING RETURNING *;\nSELECT * FROM tag ORDER BY id;"
+ },
+ "c03-7/19:html": {
+  "src": "5b6a78d924fd",
+  "en": "<p>The <code>mvcc</code> tag was not written, and nothing warned you. The <code>ON CONFLICT</code> without a target swallowed a PK violation that was a symptom of another problem (the lagging sequence from the previous chapter). Specify the target: with <code>ON CONFLICT (nome) DO NOTHING</code>, the PK conflict would become error <code>23505</code> and you would discover the problem.</p>"
+ },
+ "c03-7/20:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c03-7/20:title": {
+  "src": "dd8a1d74990f",
+  "en": "Count the visits"
+ },
+ "c03-7/20:task": {
+  "src": "7fbedd6a7293",
+  "en": "<p>With a single <code>INSERT … ON CONFLICT</code>, record 3 visits to <code>/produtos</code> and 1 to <code>/checkout</code> (a new page), adding to the existing total. Set <code>ultima</code> to <code>'2025-11-03 12:00-03'</code> on both.</p>"
+ },
+ "c03-7/20/x0:html": {
+  "src": "b0f85f120717",
+  "en": "<p><code>visita.total + EXCLUDED.total</code> is evaluated with the existing row locked (<code>ON CONFLICT</code> takes a row lock before the <code>UPDATE</code>), so two sessions incrementing the same page at the same time don't lose increments. For heavily contended counters, that row becomes a contention point; the alternative is to write events (one <code>INSERT</code> per visit) and aggregate periodically.</p>"
+ },
+ "c03-7/21:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c03-7/21:title": {
+  "src": "5dd4c6d2b6ce",
+  "en": "An upsert that returns only what changed"
+ },
+ "c03-7/21:task": {
+  "src": "11949f6e14bb",
+  "en": "<p>Upsert into <code>catalogo</code> the rows (1, 'Notebook Pro 14', 8999.00), (2, 'Notebook Air 13', 4999.00) and (50, 'Pen drive 64GB', 59.00), updating <code>nome</code> and <code>preco</code> <strong>only when either of them changed</strong>. Return with <code>RETURNING</code> the <code>sku</code>, the stored <code>preco</code> and an <code>inserida</code> column (true for new rows).</p>"
+ },
+ "c03-7/21:hints/1": {
+  "src": "d1e97e51b3c6",
+  "en": "For <code>inserida</code>, PostgreSQL 18: <code>old IS NULL</code>."
+ },
+ "c03-7/21/x0:html": {
+  "src": "47328d9ac1d4",
+  "en": "<p>Sku 1 already has exactly these values and doesn't appear in the result: the <code>WHERE</code> avoided the update, and rows that aren't updated aren't returned. To find out how many rows were “skipped because they were equal”, compare the number of rows sent with the size of the <code>RETURNING</code>. Without <code>old IS NULL</code>, the <code>inserida</code> column would be the <code>xmax = 0</code> trick.</p>"
+ },
+ "c03-7/22:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c03-7/22:title": {
+  "src": "7d6e29de5e6d",
+  "en": "The same key twice"
+ },
+ "c03-7/22:task": {
+  "src": "fc470aa5e497",
+  "en": "<p>Write an upsert into <code>visita</code> that proposes the same page twice in the same statement, with <code>DO UPDATE</code>, and trigger the cardinality error.</p>"
+ },
+ "c03-7/22/x0:html": {
+  "src": "725fac2d7da5",
+  "en": "<p>The error happens even if <code>/x</code> doesn't exist beforehand: the first row is inserted, and the second tries to update the row the statement itself just inserted. The fix is to aggregate the proposed rows by key before the upsert: <code>INSERT … SELECT pagina, sum(total) FROM (VALUES …) v(pagina, total) GROUP BY pagina ON CONFLICT …</code>.</p>"
+ },
+ "c03-8:title": {
+  "src": "1e0d71f7c2ca",
+  "en": "MERGE"
+ },
+ "c03-8/0:html": {
+  "src": "5165c5f81100",
+  "en": "<p><code>MERGE</code> (SQL standard, in PostgreSQL since version 15) joins a source to a target and decides, for each pair, what to do. Each <code>WHEN</code> clause has an optional condition and an action; the first one that applies wins:</p>"
+ },
+ "c03-8/1:html": {
+  "src": "547ff649fbf5",
+  "en": "<ul>\n  <li><code>WHEN MATCHED [AND cond] THEN UPDATE … | DELETE | DO NOTHING</code>: the source row matched a target row.</li>\n  <li><code>WHEN NOT MATCHED [BY TARGET] [AND cond] THEN INSERT … | DO NOTHING</code>: the source row has no match in the target.</li>\n  <li><code>WHEN NOT MATCHED BY SOURCE [AND cond] THEN UPDATE … | DELETE | DO NOTHING</code> (PostgreSQL 17): the <em>target</em> row has no match in the source.</li>\n</ul>"
+ },
+ "c03-8/2:html": {
+  "src": "cf258ed52c56",
+  "en": "<p>With the third form, <code>MERGE</code> synchronizes a table with a complete feed in a single statement: it updates what changed, inserts what is new, and deactivates or deletes what disappeared. PostgreSQL 17 also added <code>RETURNING</code> with <code>merge_action()</code>, which tells you what happened to each row.</p>"
+ },
+ "c03-8/3:title": {
+  "src": "56dd503ccf10",
+  "en": "Synchronizing the catalog with the feed"
+ },
+ "c03-8/4:html": {
+  "src": "ca9953475de7",
+  "en": "<p>Read the result through the <code>acao</code> column. Skus 2 and 5 changed price (<code>UPDATE</code>); 11 and 12 are new (<code>INSERT</code>); the ones not in the feed were deactivated (also <code>UPDATE</code>, through the <code>NOT MATCHED BY SOURCE</code> clause); 1 and 3 fell into <code>DO NOTHING</code> and don't appear. The order of the <code>WHEN MATCHED</code> clauses matters: the conditional one comes before the unconditional one.</p>"
+ },
+ "c03-8/5:text": {
+  "src": "a9c323bcd5d8",
+  "en": "MERGE inside a CTE"
+ },
+ "c03-8/6:html": {
+  "src": "458f7e6b804b",
+  "en": "<p>With <code>RETURNING</code>, a <code>MERGE</code> can be the source of a CTE, which lets you summarize what happened or write a log in the same statement:</p>"
+ },
+ "c03-8/7:title": {
+  "src": "f4daac11e336",
+  "en": "Summary of the actions"
+ },
+ "c03-8/8:text": {
+  "src": "bc8aa4d0b7c1",
+  "en": "A source with duplicates"
+ },
+ "c03-8/9:html": {
+  "src": "b600b8ff8092",
+  "en": "<p>Unlike <code>UPDATE … FROM</code>, <code>MERGE</code> doesn't choose silently: if a target row matches more than one source row, the statement fails.</p>"
+ },
+ "c03-8/10:title": {
+  "src": "edd854a118c2",
+  "en": "MERGE rejects the ambiguous match"
+ },
+ "c03-8/11:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c03-8/11:title": {
+  "src": "6034b940afb1",
+  "en": "MERGE is not a concurrent upsert"
+ },
+ "c03-8/11/0:html": {
+  "src": "3fccd9252d6a",
+  "en": "<p><code>INSERT … ON CONFLICT</code> uses a speculative insertion that guarantees “insert or update” even with another transaction inserting the same key at the same time. <code>MERGE</code> doesn't: it decides between <code>MATCHED</code> and <code>NOT MATCHED</code> based on the snapshot, and if another transaction inserts the key between the decision and the <code>INSERT</code>, the result is <code>23505</code>. For upserting individual rows under concurrency, prefer <code>ON CONFLICT</code>. For batch synchronizations (one job at a time), <code>MERGE</code> is more expressive.</p>"
+ },
+ "c03-8/12:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c03-8/12:title": {
+  "src": "a1c3dad228af",
+  "en": "Synchronize without deleting"
+ },
+ "c03-8/12:task": {
+  "src": "4272b6f12c92",
+  "en": "<p>Write a <code>MERGE</code> from <code>feed_fornecedor</code> into <code>catalogo</code> that: updates <code>preco</code> when it differs; inserts the new skus (active); and marks as <code>ativo = false</code> the catalog skus that are not in the feed. Don't change <code>atualizado_em</code>.</p>"
+ },
+ "c03-8/12:hints/0": {
+  "src": "14e65bfbefbc",
+  "en": "Three clauses: <code>WHEN MATCHED AND c.preco &lt;&gt; f.preco</code>, <code>WHEN NOT MATCHED</code> and <code>WHEN NOT MATCHED BY SOURCE</code>."
+ },
+ "c03-8/12/x0:html": {
+  "src": "b2dc59332388",
+  "en": "<p>In the <code>NOT MATCHED BY SOURCE</code> clause, only the target's columns exist (there is no source row), so referencing <code>f.preco</code> there is an error. If a sku missing from the feed were already inactive, this version would “deactivate” it again, creating a new row version for nothing; with <code>WHEN NOT MATCHED BY SOURCE AND c.ativo</code>, as in the section's example, it would be skipped. In daily synchronizations of millions of rows, that condition is the difference between rewriting the whole table and touching only what changed.</p>"
+ },
+ "c03-8/13:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c03-8/13:title": {
+  "src": "d24996c2366e",
+  "en": "How much the MERGE did"
+ },
+ "c03-8/13:task": {
+  "src": "a612e718e16b",
+  "en": "<p>Run the same <code>MERGE</code> as in the previous exercise, but inside a CTE, and return how many rows underwent each action. Columns: <code>acao</code> (the text from <code>merge_action()</code>) and <code>linhas</code>.</p>"
+ },
+ "c03-8/13/x0:html": {
+  "src": "1895be079adf",
+  "en": "<p><code>merge_action()</code> returns <code>'INSERT'</code>, <code>'UPDATE'</code> or <code>'DELETE'</code>, and can only appear in the <code>RETURNING</code> of a <code>MERGE</code>. A synchronization job that writes this summary to a table of runs gets observability for free: “yesterday the feed deactivated 3,000 products” is the kind of number that gives away a broken feed.</p>"
+ },
+ "c03-9:title": {
+  "src": "5dc74abbdd41",
+  "en": "TRUNCATE versus DELETE"
+ },
+ "c03-9/0:html": {
+  "src": "0c167d65ce5c",
+  "en": "<p><code>DELETE FROM t</code> without <code>WHERE</code> and <code>TRUNCATE t</code> both leave the table empty, but by completely different paths:</p>"
+ },
+ "c03-9/1:rows/0/0": {
+  "src": "c4ac6992de75",
+  "en": "How"
+ },
+ "c03-9/1:rows/0/1": {
+  "src": "f76a83f08abb",
+  "en": "Marks each tuple as deleted (<code>xmax</code>); the space comes back with <code>VACUUM</code>"
+ },
+ "c03-9/1:rows/0/2": {
+  "src": "4987f5a364bf",
+  "en": "Swaps the table's file for an empty one (new relfilenode)"
+ },
+ "c03-9/1:rows/1/0": {
+  "src": "3f2c8bad122a",
+  "en": "Cost"
+ },
+ "c03-9/1:rows/1/1": {
+  "src": "86d624cd52bf",
+  "en": "Proportional to the number of rows"
+ },
+ "c03-9/1:rows/1/2": {
+  "src": "685c7c8fb2aa",
+  "en": "Constant"
+ },
+ "c03-9/1:rows/2/0": {
+  "src": "891ebccd5baa",
+  "en": "Lock"
+ },
+ "c03-9/1:rows/2/1": {
+  "src": "010b0dfc9dea",
+  "en": "<code>ROW EXCLUSIVE</code> (coexists with reads and other writes)"
+ },
+ "c03-9/1:rows/2/2": {
+  "src": "4a474e02adeb",
+  "en": "<code>ACCESS EXCLUSIVE</code> (blocks everything, even <code>SELECT</code>)"
+ },
+ "c03-9/1:rows/3/0": {
+  "src": "047708b21883",
+  "en": "Triggers"
+ },
+ "c03-9/1:rows/3/1": {
+  "src": "0265a055a51d",
+  "en": "Fires <code>ON DELETE</code> triggers per row"
+ },
+ "c03-9/1:rows/3/2": {
+  "src": "f74cf9c2acb2",
+  "en": "Only <code>ON TRUNCATE</code> triggers (per statement)"
+ },
+ "c03-9/1:rows/4/0": {
+  "src": "54b4ef1b1802",
+  "en": "FKs"
+ },
+ "c03-9/1:rows/4/1": {
+  "src": "ec47795dd55a",
+  "en": "Checks each child row"
+ },
+ "c03-9/1:rows/4/2": {
+  "src": "f88d873f86a0",
+  "en": "Refuses if another table references this one, unless <code>CASCADE</code> is used"
+ },
+ "c03-9/1:rows/5/0": {
+  "src": "768bde49df9b",
+  "en": "Sequences"
+ },
+ "c03-9/1:rows/5/1": {
+  "src": "db03efa1ecfa",
+  "en": "Untouched"
+ },
+ "c03-9/1:rows/5/2": {
+  "src": "701370770ed5",
+  "en": "Untouched, unless <code>RESTART IDENTITY</code> is used"
+ },
+ "c03-9/1:rows/6/0": {
+  "src": "a967eb92e41a",
+  "en": "MVCC"
+ },
+ "c03-9/1:rows/6/1": {
+  "src": "fdb486b05acb",
+  "en": "Older transactions keep seeing the rows"
+ },
+ "c03-9/1:rows/6/2": {
+  "src": "f4545990be43",
+  "en": "Doesn't respect snapshots: an older <code>REPEATABLE READ</code> transaction sees the table empty"
+ },
+ "c03-9/1:rows/7/0": {
+  "src": "0596e8abbafb",
+  "en": "Transactional"
+ },
+ "c03-9/1:rows/7/1": {
+  "src": "84fb9bfc81c8",
+  "en": "Yes"
+ },
+ "c03-9/1:rows/7/2": {
+  "src": "4b6bbb007b2c",
+  "en": "Yes, in PostgreSQL (it can be rolled back)"
+ },
+ "c03-9/2:title": {
+  "src": "cae22cf38682",
+  "en": "DELETE leaves dead tuples in place"
+ },
+ "c03-9/3:html": {
+  "src": "e0db488b3730",
+  "en": "<p>The four tuples are still on the page; the two deleted ones only got an <code>xmax</code> (the id of the transaction that deleted them). Other transactions with earlier snapshots still see them. The space is only reclaimed by <code>VACUUM</code>, once no transaction can see them anymore.</p>"
+ },
+ "c03-9/4:title": {
+  "src": "fe2f846baf1f",
+  "en": "TRUNCATE swaps the file and takes the strongest lock"
+ },
+ "c03-9/5:html": {
+  "src": "e210a2c59ef4",
+  "en": "<p>The example runs in a rolled-back transaction: after the <code>ROLLBACK</code>, the old file is the table's file again and the 128 reviews reappear. That is what makes <code>TRUNCATE</code> transactional in PostgreSQL (the old file is only deleted at commit).</p>"
+ },
+ "c03-9/6:title": {
+  "src": "3ddd4458760e",
+  "en": "Row triggers: DELETE fires them, TRUNCATE doesn't"
+ },
+ "c03-9/6:sql": {
+  "src": "c7bfbdc62507",
+  "en": "CREATE TABLE fila_email (id int, para text);\nCREATE TABLE auditoria (op text, id int);\nCREATE FUNCTION pg_temp.audita() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO auditoria VALUES (TG_OP, OLD.id);\n  RETURN OLD;\nEND $$;\nCREATE TRIGGER fila_email_audit BEFORE DELETE ON fila_email\n  FOR EACH ROW EXECUTE FUNCTION pg_temp.audita();\n\nINSERT INTO fila_email SELECT g, 'x@y.com' FROM generate_series(1, 5) g;\nDELETE FROM fila_email WHERE id <= 2;   -- 2 rows audited\nTRUNCATE fila_email;                    -- 3 rows vanish with no audit\nSELECT op, count(*) FROM auditoria GROUP BY op;"
+ },
+ "c03-9/7:title": {
+  "src": "4024466cd78c",
+  "en": "RESTART IDENTITY"
+ },
+ "c03-9/8:title": {
+  "src": "22c4b83740ab",
+  "en": "TRUNCATE of a referenced table"
+ },
+ "c03-9/9:html": {
+  "src": "04b40fa2ecf2",
+  "en": "<p><code>TRUNCATE pedidos CASCADE</code> would also empty <code>itens_pedido</code> and <code>pagamentos</code> (and say so in a <code>NOTICE</code>). Unlike <code>ON DELETE CASCADE</code>, it doesn't check row by row: it empties the referencing tables entirely, even the rows that don't point to anything that was removed.</p>"
+ },
+ "c03-9/10:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c03-9/10:question": {
+  "src": "11f5e8dc635a",
+  "en": "A nightly job clears a staging table with <code>TRUNCATE</code> while a long report, in <code>REPEATABLE READ</code>, is still reading from it. What happens?"
+ },
+ "c03-9/10:why": {
+  "src": "5595bd8bdf55",
+  "en": "<p>As long as the report holds a lock on the table (any read takes <code>ACCESS SHARE</code> until the end of the transaction), the <code>TRUNCATE</code> waits, and everything that arrives afterward waits behind it. If the report hadn't touched the table yet, the <code>TRUNCATE</code> goes through, and the later read finds the new, empty file: <code>TRUNCATE</code> is not MVCC-safe, as the documentation warns.</p>"
+ },
+ "c03-9/10:options/0": {
+  "src": "8ac7dea32bc1",
+  "en": "The report keeps seeing the old data, as it would with DELETE."
+ },
+ "c03-9/10:options/1": {
+  "src": "cced5d78e7a0",
+  "en": "The TRUNCATE waits for the report to finish (it needs ACCESS EXCLUSIVE); if the report only touches the table after the TRUNCATE commits, it will see it empty, despite the old snapshot."
+ },
+ "c03-9/10:options/2": {
+  "src": "11f9675da2dd",
+  "en": "The report gets a serialization error immediately."
+ },
+ "c03-9/10:options/3": {
+  "src": "2e3654284651",
+  "en": "The TRUNCATE fails because there is an open transaction reading the table."
+ },
+ "c03-9/11:num": {
+  "src": "52ca9178491f",
+  "en": "Exercise 20"
+ },
+ "c03-9/11:title": {
+  "src": "6c9625ef2a37",
+  "en": "TRUNCATE blocked"
+ },
+ "c03-9/11:task": {
+  "src": "7a1ccd2ff35f",
+  "en": "<p>Try to empty the <code>produtos</code> table with <code>TRUNCATE</code>, without <code>CASCADE</code>, and see why PostgreSQL refuses.</p>"
+ },
+ "c03-9/11/x0:html": {
+  "src": "675bbc216d91",
+  "en": "<p><code>itens_pedido</code> and <code>avaliacoes</code> reference <code>produtos</code>. <code>TRUNCATE</code> doesn't check whether there are child rows: the mere existence of the FK is enough to refuse (code <code>0A000</code>, <em>feature not supported</em>). <code>DELETE FROM produtos</code> would also fail, but with <code>23503</code> and only because of the rows that are actually referenced.</p>"
+ },
+ "c03-9/12:num": {
+  "src": "25266529ac63",
+  "en": "Exercise 21"
+ },
+ "c03-9/12:title": {
+  "src": "8cc2cc418382",
+  "en": "Restart the numbering"
+ },
+ "c03-9/12:task": {
+  "src": "bf3a8f88d665",
+  "en": "<p>Empty <code>movimento_estoque</code> restarting the identity, and insert two movements: product 1, delta 10, motivo <code>'inventario'</code>; product 2, delta 5, motivo <code>'inventario'</code>.</p>"
+ },
+ "c03-9/12/x0:html": {
+  "src": "3123db5ae02b",
+  "en": "<p>With <code>RESTART IDENTITY</code>, the ids start over at 1, and that restart <em>is</em> transactional (it is done as part of the <code>TRUNCATE</code>, unlike a standalone <code>setval</code>). <code>DELETE FROM movimento_estoque</code> instead of <code>TRUNCATE</code> would leave the sequence where it was, and the check would see larger ids.</p>"
+ },
+ "c03-10:title": {
+  "src": "835c5ba8e64a",
+  "en": "CTEs that modify data"
+ },
+ "c03-10/0:html": {
+  "src": "ea9de84c45f1",
+  "en": "<p>In PostgreSQL, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>MERGE</code> with <code>RETURNING</code> can appear inside a <code>WITH</code>. The whole thing is a single statement: atomic, with a single snapshot, and with FKs checked at the end (CHECK, NOT NULL and UNIQUE are still checked row by row). The canonical use is moving rows between tables with no window for inconsistency:</p>"
+ },
+ "c03-10/1:title": {
+  "src": "738d9c1e0e4e",
+  "en": "Moving rows atomically"
+ },
+ "c03-10/1:sql": {
+  "src": "e770eb095b2c",
+  "en": "-- the skus that left the supplier's feed go to another table\nCREATE TABLE catalogo_fora_de_linha (LIKE catalogo);\nWITH movidos AS (\n  DELETE FROM catalogo c\n  WHERE NOT EXISTS (SELECT 1 FROM feed_fornecedor f WHERE f.sku = c.sku)\n  RETURNING *\n)\nINSERT INTO catalogo_fora_de_linha SELECT * FROM movidos\nRETURNING sku, nome;\nSELECT count(*) AS restam_no_catalogo FROM catalogo;"
+ },
+ "c03-10/2:html": {
+  "src": "4a937d49f684",
+  "en": "<p>If the <code>INSERT</code> fails (a constraint on the destination, for example), the <code>DELETE</code> is undone too: there is no “deleted but not archived” state. The same goes for FKs, which are checked at the end of the whole statement. Try archiving the pending orders the same way:</p>"
+ },
+ "c03-10/3:title": {
+  "src": "57b27b4b9d49",
+  "en": "The FK is checked at the end of the statement"
+ },
+ "c03-10/4:html": {
+  "src": "8bb8634facbc",
+  "en": "<p>The pending orders have items, and <code>itens_pedido</code> would keep pointing to orders that vanished. The whole statement is undone. The solution is to delete the items in the same statement, in one more CTE: since the check only happens at the end, the order of the CTEs doesn't matter. The exercise at the end of the section does exactly that.</p>"
+ },
+ "c03-10/5:text": {
+  "src": "26b3868ae4fe",
+  "en": "One snapshot for all"
+ },
+ "c03-10/6:html": {
+  "src": "68a825dd19d7",
+  "en": "<p>All the sub-statements of a <code>WITH</code> see the same snapshot, taken at the start of the statement. None of them sees the others' effects on the tables; the only way to pass data between them is through <code>RETURNING</code>.</p>"
+ },
+ "c03-10/7:title": {
+  "src": "6e76a98892b5",
+  "en": "The main query doesn't see the CTE's INSERT"
+ },
+ "c03-10/8:html": {
+  "src": "63be320e9ff5",
+  "en": "<p>Inside the statement, <code>visita</code> still has the rows from before (<code>/promo</code> doesn't appear); the next statement already sees it. A serious consequence: two sub-statements that modify the <strong>same row</strong> don't coordinate. Only one of the two takes effect, and which one is unspecified:</p>"
+ },
+ "c03-10/9:title": {
+  "src": "ff6264748629",
+  "en": "Two updates of the same row"
+ },
+ "c03-10/10:html": {
+  "src": "568b0bc8e80f",
+  "en": "<p>The documentation explicitly advises against modifying the same row twice in one statement. Notice that only one of the updates appears in the <code>RETURNING</code>: the other didn't find the row “available” and did nothing.</p>"
+ },
+ "c03-10/11:text": {
+  "src": "939cb6ef7a29",
+  "en": "Chaining with RETURNING"
+ },
+ "c03-10/12:html": {
+  "src": "2315f5bf7523",
+  "en": "<p>The most common use in applications: creating a record and its children in one round trip, using the parent's generated id.</p>"
+ },
+ "c03-10/13:title": {
+  "src": "663a954a364d",
+  "en": "An order and its items in one statement"
+ },
+ "c03-10/14:html": {
+  "src": "5fd55dc82313",
+  "en": "<p>The FK <code>itens_pedido.pedido_id → pedidos.id</code> is checked at the end of the statement, when order 1001 already exists, even though the items' <code>INSERT</code> doesn't “see” the order in the snapshot.</p>"
+ },
+ "c03-10/15:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c03-10/15:title": {
+  "src": "755245a73e69",
+  "en": "CTEs with DML always run"
+ },
+ "c03-10/15/0:html": {
+  "src": "f76f108c9f95",
+  "en": "<p>A CTE with a <code>SELECT</code> can be inlined, or not run at all if nobody references it. A CTE with <code>INSERT</code>/<code>UPDATE</code>/<code>DELETE</code> always runs, exactly once, to completion, even if the main query doesn't read its <code>RETURNING</code> (or reads only part of it with <code>LIMIT</code>).</p>"
+ },
+ "c03-10/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c03-10/16:question": {
+  "src": "8aadce5769e9",
+  "en": "In the statement <code>WITH d AS (DELETE FROM t WHERE x &lt; 10 RETURNING *) SELECT count(*) FROM t</code>, what does <code>count(*)</code> return?"
+ },
+ "c03-10/16:why": {
+  "src": "e10c18b28777",
+  "en": "<p>All the sub-statements of a statement share the initial snapshot; the changes made by a CTE are not visible in the table to the others or to the main query. To find out how many rows are left, count in the next statement, or compute <code>(SELECT count(*) FROM t) - (SELECT count(*) FROM d)</code>.</p>"
+ },
+ "c03-10/16:options/0": {
+  "src": "a6bd28131e8c",
+  "en": "The number of rows left in t after the DELETE."
+ },
+ "c03-10/16:options/1": {
+  "src": "98c95b17ce05",
+  "en": "The number of rows in t before the DELETE: the main query uses the same snapshot from the start of the statement."
+ },
+ "c03-10/16:options/2": {
+  "src": "1af82def86a6",
+  "en": "Zero, because t is locked by the DELETE."
+ },
+ "c03-10/16:options/3": {
+  "src": "d79029541124",
+  "en": "It depends on the order in which the planner runs the CTE and the main query."
+ },
+ "c03-10/17:num": {
+  "src": "fa4b000c7954",
+  "en": "Exercise 22"
+ },
+ "c03-10/17:title": {
+  "src": "268af65661cd",
+  "en": "Archive the canceled orders completely"
+ },
+ "c03-10/17:task": {
+  "src": "712e24ecaf53",
+  "en": "<p>In a single statement, archive the orders with status <code>'cancelado'</code>: delete their items from <code>itens_pedido</code>, their payments from <code>pagamentos</code>, delete the orders from <code>pedidos</code> and write them to <code>pedido_arquivo</code> (columns <code>id</code>, <code>cliente_id</code>, <code>criado_em</code>, <code>status</code>, <code>cupom</code>).</p>"
+ },
+ "c03-10/17:hints/0": {
+  "src": "643bca60025f",
+  "en": "One CTE with <code>DELETE FROM pedidos … RETURNING *</code>, two more deleting items and payments with <code>pedido_id IN (SELECT id FROM p)</code>, and the <code>INSERT</code> as the main query."
+ },
+ "c03-10/17:hints/1": {
+  "src": "bbef4d86ed3c",
+  "en": "FKs are checked at the end of the statement, when parents and children have already been deleted."
+ },
+ "c03-10/17/x0:html": {
+  "src": "6a0b6ffbe473",
+  "en": "<p>The CTEs <code>i</code> and <code>pg</code> are not referenced by the main query and run anyway (a CTE with DML always runs). Using <code>(SELECT id FROM p)</code> instead of repeating <code>status = 'cancelado'</code> guarantees that exactly the children of the orders this statement deleted are deleted, even if another transaction changes a status in between. On large tables, this cleanup would go in batches (by id ranges), each batch in a statement like this one.</p>"
+ },
+ "c03-10/18:num": {
+  "src": "1a5d98ccd399",
+  "en": "Exercise 23"
+ },
+ "c03-10/18:title": {
+  "src": "eb634c2212f2",
+  "en": "An order with items and a total"
+ },
+ "c03-10/18:task": {
+  "src": "a9f9fcc27fca",
+  "en": "<p>In a single statement, create order 2001 for customer 3 (<code>criado_em</code> = <code>'2025-12-31 09:00-03'</code>, status <code>'pendente'</code>) with the items: product 23, quantity 1; product 27, quantity 2. The unit price is the product's current price. Return <code>pedido_id</code>, <code>itens</code> (the number of item rows) and <code>total</code>.</p>"
+ },
+ "c03-10/18:hints/0": {
+  "src": "33444bab8b4c",
+  "en": "Chain them: the order's CTE returns the <code>id</code>; the items' CTE uses it and returns the subtotals; the main query aggregates the items' <code>RETURNING</code>."
+ },
+ "c03-10/18/x0:html": {
+  "src": "76cb7fb6ebdc",
+  "en": "<p>Computing the total with <code>SELECT … FROM itens_pedido WHERE pedido_id = 2001</code> in the main query would return zero rows: the freshly inserted items are not in the statement's snapshot. Only <code>RETURNING</code> carries data between the parts. In the application, this saves three round trips and an explicit transaction.</p>"
+ },
+ "c03-11:title": {
+  "src": "a614e7cd03b0",
+  "en": "COPY and bulk loads"
+ },
+ "c03-11/0:html": {
+  "src": "32072db7a9c9",
+  "en": "<p><code>COPY</code> is the fastest way to get data into and out of PostgreSQL: a stream of rows in text, CSV or binary, processed without the cost of parsing and planning a statement per row. <code>COPY tabela FROM STDIN</code> reads from the client; <code>COPY tabela FROM '/caminho'</code> reads a file <em>on the server</em> (requires privileges); psql's <code>\\copy</code> is a shortcut that reads a file on your machine and sends it via <code>STDIN</code>. The examples below are read-only: they depend on a file on disk or on a client, such as <code>psql</code>, that sends the rows through <code>STDIN</code>.</p>"
+ },
+ "c03-11/1:lang": {
+  "src": "15fbbe3ec90e",
+  "en": "psql"
+ },
+ "c03-11/1:caption": {
+  "src": "15fbbe3ec90e",
+  "en": "psql"
+ },
+ "c03-11/1:text": {
+  "src": "a7822eea6962",
+  "en": "-- Export a report to CSV on your machine\n\\copy (SELECT id, nome, preco FROM produtos WHERE ativo ORDER BY id) TO 'produtos.csv' WITH (FORMAT csv, HEADER)\n\n-- Load a CSV into a staging table\n\\copy staging_produtos FROM 'feed.csv' WITH (FORMAT csv, HEADER, NULL '')\n\n-- On the server, reading from STDIN (what \\copy does under the hood)\nCOPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv);\n1,Notebook Pro 14,8999.00\n2,Notebook Air 13,5299.00\n\\."
+ },
+ "c03-11/2:html": {
+  "src": "3947a953e2fe",
+  "en": "<p>Points that matter in production:</p>"
+ },
+ "c03-11/3:html": {
+  "src": "56d8d7eaa5f7",
+  "en": "<ul>\n  <li><strong>All or nothing.</strong> One invalid row aborts the whole <code>COPY</code> (by default). PostgreSQL 17 added <code>ON_ERROR ignore</code>, which skips rows with type conversion errors (not constraint errors) and reports how many it skipped.</li>\n  <li><strong>Staging first.</strong> Load into a table without constraints (or <code>UNLOGGED</code>), validate with SQL and move the rows with <code>INSERT … SELECT … ON CONFLICT</code> or <code>MERGE</code>.</li>\n  <li><strong>Triggers and constraints run.</strong> <code>COPY</code> respects CHECK, FK and triggers. Indexes are updated row by row; for huge loads into a new table, creating the indexes after the load is faster.</li>\n  <li><strong><code>FREEZE</code>.</strong> On a table created or truncated in the same transaction, <code>COPY … WITH (FREEZE)</code> writes the rows already frozen, sparing <code>VACUUM</code> from rewriting them later.</li>\n</ul>"
+ },
+ "c03-11/4:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c03-11/4:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c03-11/4:text": {
+  "src": "944269391bbc",
+  "en": "// Node: streaming a CSV into PostgreSQL with pg-copy-streams\nimport { pipeline } from 'node:stream/promises';\nimport fs from 'node:fs';\nimport { from as copyFrom } from 'pg-copy-streams';\n\nconst client = await pool.connect();\ntry {\n  const ingest = client.query(copyFrom(\n    \"COPY staging_produtos (sku, nome, preco) FROM STDIN WITH (FORMAT csv, HEADER)\"));\n  await pipeline(fs.createReadStream('feed.csv'), ingest);\n  console.log('linhas:', ingest.rowCount);\n} finally {\n  client.release();\n}"
+ },
+ "c03-11/5:text": {
+  "src": "1eed1e5e1128",
+  "en": "Batches without COPY: arrays and JSON"
+ },
+ "c03-11/6:html": {
+  "src": "fe07853dc109",
+  "en": "<p>When the load comes from the application in batches of hundreds or thousands of rows, there is an alternative that works with any driver and plain SQL: send <strong>arrays</strong> as parameters and turn them into a relation with <code>unnest</code>. It is a single statement with a fixed number of parameters (three arrays, whatever the batch size), which avoids the 65,535-parameter limit of a giant <code>VALUES</code> and lets the plan be reused.</p>"
+ },
+ "c03-11/7:title": {
+  "src": "8f8eb1f94bc1",
+  "en": "unnest of parallel arrays: the driver pattern"
+ },
+ "c03-11/7:sql": {
+  "src": "1475897e562d",
+  "en": "-- In the application: client.query(sql, [skus, nomes, precos])\nINSERT INTO catalogo (sku, nome, preco)\nSELECT * FROM unnest(\n  ARRAY[401, 402, 403]::int[],                         -- $1\n  ARRAY['Cabo USB-C', 'Carregador 65W', 'Hub HDMI']::text[],  -- $2\n  ARRAY[49.90, 199.00, 159.00]::numeric[]              -- $3\n) AS t(sku, nome, preco)\nON CONFLICT (sku) DO UPDATE SET nome = EXCLUDED.nome, preco = EXCLUDED.preco\nRETURNING sku, nome, preco;"
+ },
+ "c03-11/8:title": {
+  "src": "9fa797b31a8f",
+  "en": "A JSON payload as a relation"
+ },
+ "c03-11/9:html": {
+  "src": "6c274ebef2e2",
+  "en": "<p><code>jsonb_to_recordset</code> (or <code>json_populate_recordset(NULL::tabela, …)</code>, which uses the row type of an existing table) turns a JSON array into a typed relation, ready for <code>INSERT … SELECT</code>. It is handy when the API already receives the batch as JSON.</p>"
+ },
+ "c03-11/10:num": {
+  "src": "6f36d4169f5c",
+  "en": "Exercise 24"
+ },
+ "c03-11/10:title": {
+  "src": "890d7d387da9",
+  "en": "A batch via arrays"
+ },
+ "c03-11/10:task": {
+  "src": "9813a80dfa27",
+  "en": "<p>Using <code>unnest</code> of three arrays (sku, name, price), insert into <code>catalogo</code> the products 601 “Caneca térmica” at 89.90 and 602 “Squeeze 1L” at 39.90. If the sku already exists, update the price.</p>",
+  "allow": "portuguese"
+ },
+ "c03-11/10/x0:html": {
+  "src": "7134a2b96e1e",
+  "en": "<p><code>unnest</code> with several arguments “zips” the arrays position by position (if they have different lengths, it pads the shorter ones with NULL). The casts <code>::int[]</code>, <code>::text[]</code>, <code>::numeric[]</code> are what the driver needs to type the parameters; without them, an array arriving as text would be ambiguous.</p>"
+ },
+ "c03-12:title": {
+  "src": "217bb20d9bfa",
+  "en": "Chapter challenges"
+ },
+ "c03-12/0:num": {
+  "src": "dbdf390d9e74",
+  "en": "Exercise 25"
+ },
+ "c03-12/0:title": {
+  "src": "724ab1f1c296",
+  "en": "Stock from the movements"
+ },
+ "c03-12/0:task": {
+  "src": "06d3ac4a4549",
+  "en": "<p>In <code>public.produtos</code>, add to each product's <code>estoque</code> the total <code>delta</code> of its movements in <code>movimento_estoque</code> (only the products that have movements). Use a single <code>UPDATE … FROM</code> with no match ambiguity.</p>"
+ },
+ "c03-12/0:hints/0": {
+  "src": "533721b3bc6c",
+  "en": "Product 4 has two movements: aggregate the source by <code>produto_id</code> before the join."
+ },
+ "c03-12/0/x0:html": {
+  "src": "f5f401bf93d4",
+  "en": "<p>Without the aggregation, product 4 would match two movements (+50 and -3), and the <code>UPDATE … FROM</code> would apply only one of them: the stock would end up at 200 or 147, depending on the physical order, instead of 197. It is the same bug from the <code>UPDATE</code> section, now with numbers someone is going to check in the warehouse. The <code>CHECK (estoque &gt;= 0)</code> on <code>produtos</code> is also at work: a movement that left the stock negative would make the whole statement fail.</p>"
+ },
+ "c03-12/1:num": {
+  "src": "8a0f7bbbeccf",
+  "en": "Exercise 26"
+ },
+ "c03-12/1:title": {
+  "src": "96ee4d85d1a1",
+  "en": "Price history in one statement"
+ },
+ "c03-12/1:task": {
+  "src": "32f1f737f539",
+  "en": "<p>Create (in the same script) the table <code>historico_preco (produto_id int, antes numeric, depois numeric)</code>. Then, in a single statement, cut by 10% (2 decimal places) the price of the products in category 4 with stock greater than 50, record each change in <code>historico_preco</code> and return <code>produto_id</code>, <code>antes</code> and <code>depois</code> of the rows written to the history.</p>"
+ },
+ "c03-12/1:hints/0": {
+  "src": "2ed3ff376a85",
+  "en": "A CTE with the <code>UPDATE … RETURNING id, old.preco, new.preco</code> and the main query as <code>INSERT INTO historico_preco SELECT … FROM cte RETURNING *</code>."
+ },
+ "c03-12/1/x0:html": {
+  "src": "1e1a8ad1b3f7",
+  "en": "<p>Together, <code>RETURNING old/new</code> and the CTE with DML do in one statement what used to require an audit trigger or three round trips. The difference from the trigger: here the auditing only happens on this code path; a price <code>UPDATE</code> made from somewhere else leaves no history. For global guarantees, a trigger; for a specific flow, this pattern.</p>"
+ },
+ "c03-13:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c03-13/0:html": {
+  "src": "765d6856e49f",
+  "en": "<ul>\n  <li>An expression's type comes from its operands: integer/integer truncates; a <code>numeric</code> or <code>100.0</code> promotes. Division by zero is <code>22012</code>: use <code>NULLIF(divisor, 0)</code>.</li>\n  <li><code>||</code> with NULL gives NULL; <code>concat</code>/<code>concat_ws</code> ignore NULL (and <code>concat_ws</code> of all NULLs gives <code>''</code>). <code>format()</code> with <code>%I</code>/<code>%L</code> for dynamic SQL.</li>\n  <li>Simple <code>CASE</code> compares with <code>=</code> (<code>WHEN NULL</code> never matches); without <code>ELSE</code>, NULL. <code>FILTER</code> is the readable form of conditional aggregation. <code>greatest</code>/<code>least</code> ignore NULL in PostgreSQL.</li>\n  <li><code>date_trunc</code>, <code>extract</code>, <code>to_char</code> and <code>::date</code> on <code>timestamptz</code> use the session's time zone. <code>dow</code>: Sunday 0; <code>isodow</code>: Sunday 7. <code>generate_series</code> + <code>LEFT JOIN</code> fills gaps; filter the bare column with a half-open range to use an index.</li>\n  <li><code>INSERT</code> is all or nothing. Omitted columns get their <code>DEFAULT</code>. <code>VALUES</code> resolves one type per column. Always list the columns.</li>\n  <li><code>RETURNING</code> returns what was written. PostgreSQL 18: <code>old</code>/<code>new</code> in every statement; <code>old IS NULL</code> identifies an insertion in an upsert.</li>\n  <li><code>SET</code> sees the old row. Scalar subquery in <code>SET</code>: two rows = <code>21000</code>, none = NULL. An <code>UPDATE</code> with no change still creates a new version: filter with <code>IS DISTINCT FROM</code>.</li>\n  <li><code>UPDATE … FROM</code> with multiple matches applies an arbitrary value, with no error. Aggregate the source first. <code>MERGE</code> rejects that case with <code>21000</code>.</li>\n  <li><code>DELETE … USING</code> is an inner join; for “doesn't exist”, <code>NOT EXISTS</code>. Delete in batches on large tables.</li>\n  <li><code>ON CONFLICT</code> is the upsert that is safe under concurrency. <code>EXCLUDED</code> is the proposed row. A partial index requires the predicate in the target (<code>42P10</code> without it). <code>WHERE</code> in <code>DO UPDATE</code> avoids useless writes. A repeated key in the same statement with <code>DO UPDATE</code>: <code>21000</code>. Upsert consumes <code>nextval</code>; without a target, <code>DO NOTHING</code> swallows unexpected conflicts.</li>\n  <li><code>MERGE</code> (PG 15+): <code>NOT MATCHED BY SOURCE</code> and <code>RETURNING merge_action()</code> (PG 17+), usable in a CTE. It is not a concurrent upsert: it can raise <code>23505</code>.</li>\n  <li><code>TRUNCATE</code>: new file, <code>ACCESS EXCLUSIVE</code>, no row triggers, refuses a referenced table (<code>0A000</code>) without <code>CASCADE</code>, doesn't respect old snapshots, but is transactional. <code>RESTART IDENTITY</code> restarts sequences.</li>\n  <li>CTEs with DML: one statement, one snapshot, FKs checked at the end. Sub-statements don't see each other's effects (only through <code>RETURNING</code>); don't modify the same row twice. They always run, even if nobody reads them.</li>\n  <li><code>COPY</code> for volume; staging + <code>INSERT … SELECT</code>/<code>MERGE</code> to validate. From the application, <code>unnest</code> of arrays or <code>jsonb_to_recordset</code> give batches with a fixed number of parameters.</li>\n</ul>"
+ },
+ "c03-13/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c03-13/2:html": {
+  "src": "2707e3190364",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-insert.html\">Documentation: INSERT</a>, especially the section on <code>ON CONFLICT</code>, and <a href=\"https://www.postgresql.org/docs/current/sql-merge.html\">MERGE</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-update.html\">Documentation: UPDATE</a>, the notes on <code>FROM</code> and multiple matches.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-with.html\">Documentation: WITH Queries</a>, the section “Data-Modifying Statements in WITH”.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/populate.html\">Documentation: Populating a Database</a>, on <code>COPY</code>, indexes and bulk loads.</li>\n</ul>"
+ }
+}

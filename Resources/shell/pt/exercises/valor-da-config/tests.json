@@ -1,0 +1,58 @@
+[
+  {
+    "name": "porta",
+    "args": [
+      "porta"
+    ],
+    "stdout": "8080\n"
+  },
+  {
+    "name": "banco, e não usuario_banco",
+    "args": [
+      "banco"
+    ],
+    "stdout": "pedidos\n"
+  },
+  {
+    "name": "host",
+    "args": [
+      "host"
+    ],
+    "stdout": "0.0.0.0\n"
+  },
+  {
+    "name": "Chave comentada não conta",
+    "args": [
+      "senha"
+    ],
+    "stdout": "",
+    "stderr": "chave não encontrada: senha",
+    "status": 1
+  },
+  {
+    "name": "Valor com = no meio",
+    "args": [
+      "url"
+    ],
+    "files": {
+      "servidor.conf": "# teste\nnome = Servidor de testes\nurl = http://localhost/?a=1\n"
+    },
+    "stdout": "http://localhost/?a=1\n"
+  },
+  {
+    "name": "Valor com espaços",
+    "args": [
+      "nome"
+    ],
+    "files": {
+      "servidor.conf": "# teste\nnome = Servidor de testes\nurl = http://localhost/?a=1\n"
+    },
+    "stdout": "Servidor de testes\n"
+  },
+  {
+    "name": "Sem argumento, mostra o uso e termina com 2",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

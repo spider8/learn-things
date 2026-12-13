@@ -1,0 +1,29 @@
+[
+  {
+    "name": "A greeting",
+    "args": [
+      "greeting.txt"
+    ],
+    "files": {
+      "greeting.txt": "Hello, World!\nHOW ARE YOU?\n"
+    },
+    "stdout": "hello world\nhow are you\n"
+  },
+  {
+    "name": "The whole poem",
+    "args": [
+      "poem.txt"
+    ],
+    "stdout": "hope is the thing with feathers\nthat perches in the soul\nand sings the tune without the words\nand never stops at all\n\nand sweetest in the gale is heard\nand sore must be the storm\nthat could abash the little bird\nthat kept so many warm\n\nive heard it in the chillest land\nand on the strangest sea\nyet never in extremity\nit asked a crumb of me\n"
+  },
+  {
+    "name": "A name with a space",
+    "args": [
+      "my list.txt"
+    ],
+    "files": {
+      "my list.txt": "Café; Résumé.\nNAÏVE\n"
+    },
+    "stdout": "café résumé\nnaïve\n"
+  }
+]

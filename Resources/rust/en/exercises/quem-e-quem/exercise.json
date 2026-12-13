@@ -1,0 +1,35 @@
+{
+  "title": "Who is who",
+  "concept": "self, super and crate",
+  "kind": "predict",
+  "file": "who_is_who",
+  "summary": "Three functions called `name`, in three different modules. Which one is which?",
+  "hints": [
+    "`self` is the module the line is in; `super`, the one above it; `crate`, the root of the file."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "b-a-raiz",
+        "label": "Prints `b a root`"
+      },
+      {
+        "id": "a-b-raiz",
+        "label": "Prints `a b root`"
+      },
+      {
+        "id": "b-raiz-raiz",
+        "label": "Prints `b root root`: `super` goes all the way up to the root"
+      },
+      {
+        "id": "erro",
+        "label": "Doesn't compile: three functions with the same name"
+      }
+    ],
+    "answer": "b-a-raiz",
+    "expect": {
+      "output": "b a root\n"
+    },
+    "explanation": "Each module is a namespace of its own, so the three `name` functions live side by side without conflict. Inside `a::b`, `self::name()` is the one in `b` itself, and `super::name()` goes up **one** level, to `a`. In `main`, `crate::name()` is the one at the root of the file. The result is `b a root`."
+  }
+}

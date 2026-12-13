@@ -1,0 +1,32 @@
+[
+  {
+    "name": "One name",
+    "args": [
+      "Ann"
+    ],
+    "stdout": "Hello, Ann!\n"
+  },
+  {
+    "name": "A name with a space",
+    "args": [
+      "Ann",
+      "Bruno Lee"
+    ],
+    "stdout": "Hello, Ann!\nHello, Bruno Lee!\n"
+  },
+  {
+    "name": "Three names",
+    "args": [
+      "Ann",
+      "Bruno",
+      "Carla"
+    ],
+    "stdout": "Hello, Ann!\nHello, Bruno!\nHello, Carla!\n"
+  },
+  {
+    "name": "No arguments: shows the usage and ends with 2",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

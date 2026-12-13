@@ -1,0 +1,12 @@
+{
+  "title": "Quotient, remainder and ok",
+  "concept": "several results and returning early",
+  "kind": "write",
+  "summary": "Implement `Divide`, which returns three values: the quotient and the remainder of the integer division of `a` by `b`, and an `ok` that says whether the division was possible.\n\nDividing 17 by 5 gives quotient 3, remainder 2 and `ok` true. Dividing by zero is not possible: return `0, 0, false`, without trying the math.",
+  "hints": [
+    "Start with the special case, which returns early: `if b == 0 { return 0, 0, false }`.",
+    "The quotient is `a / b` and the remainder is `a % b`, both between integers.",
+    "`return a / b, a % b, true`. If you'd rather use the result names, remember to set `ok = true` before the naked return: a named result starts at the zero value, and a `bool`'s zero value is `false`."
+  ],
+  "file": "quotient_remainder"
+}

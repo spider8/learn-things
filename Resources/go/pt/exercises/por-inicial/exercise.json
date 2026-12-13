@@ -1,0 +1,11 @@
+{
+  "title": "Agrupar pela inicial",
+  "concept": "mapa de slices e append numa slice nil",
+  "kind": "write",
+  "summary": "Implemente `PorInicial`, que agrupa os nomes pela primeira letra. A chave é a inicial em maiúscula (como texto), e cada grupo mantém a ordem em que os nomes apareceram. Nomes vazios ficam de fora.\n\n`PorInicial([]string{\"ana\", \"Bia\", \"Álvaro\", \"bruno\"})` devolve `A: [ana]`, `B: [Bia bruno]` e `Á: [Álvaro]`.",
+  "hints": [
+    "A inicial é a primeira **runa**, não o primeiro byte: `[]rune(nome)[0]`, ou um `for range` que para na primeira volta.",
+    "`strings.ToUpper(string(inicial))` dá a chave.",
+    "`grupos[chave] = append(grupos[chave], nome)` funciona mesmo quando o grupo ainda não existe. Pule nomes vazios."
+  ]
+}

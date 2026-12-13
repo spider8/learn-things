@@ -1,0 +1,21 @@
+{
+  "title": "The Clippy way",
+  "concept": "is_empty and no needless clone",
+  "kind": "refactor",
+  "summary": "Refactor `first_non_empty` following classic Clippy lints: replace `.len() == 0` with `.is_empty()` and drop needless `.clone()` by working on borrowed slices with `trim()`.",
+  "hints": [
+    "Use `is_empty()` instead of `len() == 0` and work directly with `&str` without `clone()`.",
+    "`items.iter().map(|s| s.trim()).find(|s| !s.is_empty())` solves it with zero allocations."
+  ],
+  "file": "clippy_clean",
+  "forbidden": [
+    {
+      "word": "len",
+      "reason": "Prefer `.is_empty()` over comparing `.len()` to zero."
+    },
+    {
+      "word": "clone",
+      "reason": "Do not clone the `String` just to inspect its text."
+    }
+  ]
+}

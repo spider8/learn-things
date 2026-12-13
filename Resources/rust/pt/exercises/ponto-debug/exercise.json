@@ -1,0 +1,11 @@
+{
+  "title": "Imprimir e comparar",
+  "concept": "#[derive(Debug, PartialEq)]",
+  "kind": "fix",
+  "summary": "O `main` imprime um `Ponto` com `{:?}` e o compara com `==`, e nenhuma das duas coisas compila. Leia os dois erros e conserte só a declaração da struct: o resto do arquivo fica como está.",
+  "hints": [
+    "O E0277 sobre `Debug` traz no `help` a linha que falta.",
+    "O E0369 diz que `==` não está definido para `Ponto`. A capacidade de comparar com `==` se chama `PartialEq`.",
+    "Uma linha só resolve os dois: `#[derive(Debug, PartialEq)]` antes de `struct Ponto`."
+  ]
+}

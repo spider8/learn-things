@@ -1,0 +1,13 @@
+{
+  "title": "A counter for many goroutines",
+  "concept": "protecting a field with sync.Mutex",
+  "kind": "write",
+  "race": true,
+  "summary": "`Counter` is used by many goroutines at the same time, and the tests start a hundred of them, each adding a thousand. Right now the total comes out wrong, and different on every run.\n\nProtect the `total` field with a `sync.Mutex` inside the struct, in `Increment` and in `Value`.",
+  "hints": [
+    "Add the `mu sync.Mutex` field to the struct and the `import \"sync\"`.",
+    "In each method: `c.mu.Lock()` and, right below it, `defer c.mu.Unlock()`.",
+    "The read in `Value` locks too: reading while another goroutine writes is a race."
+  ],
+  "file": "safe_counter"
+}

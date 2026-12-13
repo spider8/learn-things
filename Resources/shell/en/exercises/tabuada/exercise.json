@@ -1,0 +1,11 @@
+{
+  "title": "The times table that stops early",
+  "file": "times-table.sh",
+  "concept": "local for the loop variable",
+  "kind": "fix",
+  "summary": "This script should print a multiplication table with as many rows and columns as the number in its argument (3 if none is given):\n\n```text\n$ bash times-table.sh 3\n   1   2   3\n   2   4   6\n   3   6   9\n```\n\nBut it prints only the first row. Fix it without changing the format.",
+  "hints": [
+    "After the first call to `row`, what is the outer loop's `i`?",
+    "The function's `i` and the script's `i` are the same variable. Declare the function's one with `local i` before the `for`."
+  ]
+}

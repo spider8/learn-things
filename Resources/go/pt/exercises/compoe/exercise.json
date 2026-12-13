@@ -1,0 +1,11 @@
+{
+  "title": "Uma função depois da outra",
+  "concept": "funções como parâmetros e como resultado",
+  "kind": "write",
+  "summary": "Implemente `Compoe`, que recebe duas funções, `f` e `g`, e devolve uma função nova que aplica `f` primeiro e `g` no resultado. Em outras palavras, `Compoe(f, g)(x)` vale `g(f(x))`.\n\nSe `f` soma 1 e `g` dobra, `Compoe(f, g)(5)` é 12: 5 mais 1 dá 6, e o dobro de 6 é 12.",
+  "hints": [
+    "O resultado é uma função: a última linha de `Compoe` é um `return func(x int) int { ... }`.",
+    "Dentro da função anônima, `f` e `g` continuam visíveis, porque ela é uma closure. Calcule `f(x)` e passe o resultado para `g`.",
+    "`return func(x int) int { return g(f(x)) }`. A ordem importa: `f(g(x))` aplicaria `g` primeiro."
+  ]
+}

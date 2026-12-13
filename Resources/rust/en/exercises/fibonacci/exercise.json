@@ -1,0 +1,12 @@
+{
+  "title": "Fibonacci with a loop",
+  "concept": "for over a range with two variables",
+  "kind": "write",
+  "file": "fibonacci",
+  "summary": "In the Fibonacci sequence, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Implement `fibonacci(n)`, which returns the number at position `n`, counting from zero: `fibonacci(0)` is 0, `fibonacci(1)` is 1 and `fibonacci(10)` is 55.\n\nUse a loop. The recursive version, `fibonacci(n - 1) + fibonacci(n - 2)`, is elegant but recomputes the same numbers an exponential number of times: for `n = 50` it doesn't finish within the 3 seconds each test gets.",
+  "hints": [
+    "Keep only the last two numbers, `previous` and `current`, and move both forward on each iteration.",
+    "A `for _ in 0..n` runs exactly `n` times. The `_` says the iteration number doesn't matter.",
+    "Starting with `previous = 0` and `current = 1`, after `n` iterations the answer is in `previous`."
+  ]
+}

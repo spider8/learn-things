@@ -1,0 +1,35 @@
+{
+  "title": "Mudar um campo",
+  "concept": "mudar um campo remonta a linha com o OFS",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. Repare nos espaços entre os campos da linha original.",
+  "hints": [
+    "Quando um campo muda, o `awk` monta `$0` de novo com os campos e o `OFS` entre eles.",
+    "O `OFS` padrão é um espaço só. E `NF` conta os campos, não os espaços."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "espacos",
+        "label": "`ana   10    7.0` e `3`"
+      },
+      {
+        "id": "um-espaco",
+        "label": "`ana 10 7.0` e `3`"
+      },
+      {
+        "id": "igual",
+        "label": "`ana   8.5    7.0` e `3`"
+      },
+      {
+        "id": "conta-espacos",
+        "label": "`ana 10 7.0` e `9`"
+      }
+    ],
+    "answer": "um-espaco",
+    "expect": {
+      "stdout": "ana 10 7.0\n3\n"
+    },
+    "explanation": "Ao trocar `$2`, o `awk` remonta a linha inteira com os campos separados pelo `OFS`, que é um espaço só. Os espaços repetidos da linha original se perdem. `NF` continua 3: os separadores repetidos contam como um só na hora de quebrar os campos. Se nenhum campo mudasse, `print` imprimiria a linha como chegou, com todos os espaços."
+  }
+}

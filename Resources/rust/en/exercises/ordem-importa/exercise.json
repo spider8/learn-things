@@ -1,0 +1,35 @@
+{
+  "title": "Is the borrow over yet?",
+  "concept": "a borrow lasts until the last use",
+  "kind": "predict",
+  "file": "borrow_order",
+  "summary": "The program creates a reference into the `Vec` and then adds an item. In the chapter, similar code gave E0502. Read the order of the lines carefully.",
+  "hints": [
+    "Where is the last use of `first`? Does the `push` come before or after it?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "e0502",
+        "label": "Doesn't compile: E0502, `cities` is changed while it is borrowed"
+      },
+      {
+        "id": "ok",
+        "label": "Compiles and prints `first: Boston` and then `3 cities`"
+      },
+      {
+        "id": "e0382",
+        "label": "Doesn't compile: E0382, the first city was moved into `first`"
+      },
+      {
+        "id": "panic",
+        "label": "Compiles, but panics at the `push`, because the list was borrowed"
+      }
+    ],
+    "answer": "ok",
+    "expect": {
+      "output": "first: Boston\n3 cities\n"
+    },
+    "explanation": "The borrow in `first` lasts until its last use, which is the first `println!`. By the time the `push` happens, nobody is looking inside the list anymore, so there is no conflict. If `first` were used after the `push`, then it would be E0502. And there is no move: `&cities[0]` is a reference, and the city stays inside the `Vec`."
+  }
+}

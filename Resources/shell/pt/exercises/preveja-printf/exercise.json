@@ -1,0 +1,35 @@
+{
+  "title": "O que sai?",
+  "concept": "echo -n e printf reusando o modelo",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "`echo -n` não pula a linha no fim.",
+    "O `printf` reusa o modelo para cada argumento que sobra, e só pula linha onde houver `\\n`."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "separadas",
+        "label": "Três linhas: `a`, `b` e `x-y-`"
+      },
+      {
+        "id": "colado",
+        "label": "Duas linhas: `ab` e `x-y-`"
+      },
+      {
+        "id": "quebrado",
+        "label": "Três linhas: `ab`, `x-` e `y-`"
+      },
+      {
+        "id": "espaco",
+        "label": "Duas linhas: `a b` e `x-y-`"
+      }
+    ],
+    "answer": "colado",
+    "expect": {
+      "stdout": "ab\nx-y-\n"
+    },
+    "explanation": "O `echo -n a` escreve `a` sem pular linha, então o `b` sai colado. O `printf '%s-' x y` usa o modelo duas vezes, uma para cada argumento, e o modelo não tem `\\n`: sai `x-y-` na mesma linha. O `echo` sozinho, sem argumentos, só pula a linha."
+  }
+}

@@ -1,0 +1,1056 @@
+{
+ "c26:title": {
+  "src": "a1b721d11688",
+  "en": "Views and materialized views"
+ },
+ "c26:lede": {
+  "src": "8dc9ffe973d2",
+  "en": "A view is a named query that the rewriter pastes into yours; a materialized view is a stored result that goes stale. This chapter shows what each one does to the plan, when you can write through them, how they leak data and how to keep a summary up to date without locking the database."
+ },
+ "c26-1:title": {
+  "src": "a45949fc0d28",
+  "en": "A view is a stored query"
+ },
+ "c26-1/0:html": {
+  "src": "43028e20ceb3",
+  "en": "<p><code>CREATE VIEW</code> stores no data. It stores a query, already analyzed, in the form of a rewrite <em>rule</em> called <code>_RETURN</code> (in <code>pg_rewrite</code>). When a query mentions the view, the <strong>rewriter</strong>, which runs between the parser and the planner, replaces the reference with the stored query, like a subquery in the <code>FROM</code>. The planner never sees the view: it sees a bigger query, which it optimizes as a whole.</p>"
+ },
+ "c26-1/1:label": {
+  "src": "da8c6886512d",
+  "en": "The rewriter expands the view before the planner"
+ },
+ "c26-1/1:caption": {
+  "src": "878dbda98b8e",
+  "en": "The view's stored query enters the tree in the rewriter. From then on, it is optimized together with the query that uses it."
+ },
+ "c26-1/1:svg/0": {
+  "src": "b051fee88d80",
+  "en": "SELECT … FROM v_pedidos"
+ },
+ "c26-1/1:svg/1": {
+  "src": "2ddf733283ab",
+  "en": "WHERE uf = 'SP'"
+ },
+ "c26-1/1:svg/2": {
+  "src": "95324de690ad",
+  "en": "parser"
+ },
+ "c26-1/1:svg/3": {
+  "src": "2947a25264e3",
+  "en": "tree"
+ },
+ "c26-1/1:svg/4": {
+  "src": "ea575cdb1eeb",
+  "en": "rewriter"
+ },
+ "c26-1/1:svg/5": {
+  "src": "512c80881171",
+  "en": "applies _RETURN"
+ },
+ "c26-1/1:svg/6": {
+  "src": "229eb41840db",
+  "en": "planner"
+ },
+ "c26-1/1:svg/7": {
+  "src": "ce8867563836",
+  "en": "pushdown, joins"
+ },
+ "c26-1/1:svg/8": {
+  "src": "9bf6dd4873bb",
+  "en": "plan over"
+ },
+ "c26-1/1:svg/9": {
+  "src": "9f78cc776273",
+  "en": "pedidos ⋈ clientes"
+ },
+ "c26-1/1:svg/10": {
+  "src": "927a55836505",
+  "en": "pg_rewrite"
+ },
+ "c26-1/1:svg/11": {
+  "src": "68b576a5cdab",
+  "en": "the view's ev_action"
+ },
+ "c26-1/1:svg/12": {
+  "src": "c40d45031c1b",
+  "en": "The view becomes a subquery"
+ },
+ "c26-1/1:svg/13": {
+  "src": "c0a080e9b307",
+  "en": "before planning."
+ },
+ "c26-1/2:title": {
+  "src": "9ee5864a3a4d",
+  "en": "A view and what the planner sees"
+ },
+ "c26-1/3:html": {
+  "src": "a156b2d7c486",
+  "en": "<p>The plan does not mention <code>v_pedidos</code>: it has a join of <code>pedidos</code> with <code>clientes</code>, and the filter <code>uf = 'PE'</code> appears on the <code>clientes</code> scan, pushed down to the table the column comes from. Using the view costs the same as writing the join by hand.</p>"
+ },
+ "c26-1/4:text": {
+  "src": "ec8ff1f170c1",
+  "en": "What gets stored"
+ },
+ "c26-1/5:title": {
+  "src": "c670756777f4",
+  "en": "The definition, the rule and the dependencies"
+ },
+ "c26-1/6:html": {
+  "src": "bbf122170ccc",
+  "en": "<p>The definition was normalized (PostgreSQL stores the tree, not the text you wrote, and regenerates it when displaying it). The <code>_RETURN</code> rule has <code>ev_type = '1'</code> (<code>SELECT</code>) and <code>is_instead = true</code>. And the third query shows that the view depends on <strong>specific columns</strong> of the base tables, recorded in <code>pg_depend</code>. This comes back in the section on dependencies.</p>"
+ },
+ "c26-1/7:text": {
+  "src": "ae5093a61a67",
+  "en": "SELECT * is frozen at creation"
+ },
+ "c26-1/8:html": {
+  "src": "2ed6b6f64cf7",
+  "en": "<p>A view's <code>*</code> is expanded into the column list at the time of the <code>CREATE VIEW</code>. Columns added to the table later do not appear in the view:</p>"
+ },
+ "c26-1/9:title": {
+  "src": "f0964cc86c83",
+  "en": "The new column does not appear"
+ },
+ "c26-1/10:html": {
+  "src": "03db19fb6c04",
+  "en": "<p>This is a relief (the view does not change shape by accident) and a trap (whoever expected the new column does not find it). To include the column, you have to recreate the view, preferably with an explicit column list.</p>"
+ },
+ "c26-1/11:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c26-1/11:title": {
+  "src": "b8014996d057",
+  "en": "A revenue-per-order view"
+ },
+ "c26-1/11:task": {
+  "src": "b8e495f11aaa",
+  "en": "<p>Create the view <code>v_receita_pedido</code> with <code>pedido_id</code>, <code>cliente_id</code>, <code>status</code> and <code>receita</code> (the sum of <code>quantidade * preco_unitario</code> over the items). Then, using the view, return <code>status</code> and the total revenue (<code>receita</code>) for each status, only for orders from customer 7.</p>"
+ },
+ "c26-1/11:hints/0": {
+  "src": "a8e01528a6c6",
+  "en": "The view joins <code>pedidos</code> and <code>itens_pedido</code> and groups by <code>p.id</code>."
+ },
+ "c26-1/11:hints/1": {
+  "src": "82a4132497ab",
+  "en": "Final query: <code>SELECT status, sum(receita) AS receita FROM v_receita_pedido WHERE cliente_id = 7 GROUP BY status;</code>"
+ },
+ "c26-1/11/x0:html": {
+  "src": "ba648ad52f64",
+  "en": "<p>Notice that the view groups by <code>p.id</code> and still exposes <code>cliente_id</code> and <code>status</code>: that is functional dependency on the PK. Run <code>EXPLAIN</code> on the final query: the filter <code>cliente_id = 7</code> goes down to the <code>pedidos</code> scan, below the view's grouping, because <code>cliente_id</code> is constant within each group. The next section explains when that is allowed.</p>"
+ },
+ "c26-2:title": {
+  "src": "ddd5c686e9a8",
+  "en": "Pushdown through the view, and when it does not happen"
+ },
+ "c26-2/0:html": {
+  "src": "631d7f27ea34",
+  "en": "<p>Since the view becomes a subquery, the question “is the view slow?” becomes “can the planner push my filters into it?”. For a view that is just <code>SELECT … FROM … JOIN … WHERE</code>, the subquery is <em>flattened</em> (<em>pulled up</em>) into the outer query and everything is optimized together. When the view has aggregation, window functions, <code>DISTINCT</code>, <code>LIMIT</code>, <code>UNION</code> or volatile functions, it cannot be flattened, and the planner only pushes a filter into it if it can prove that this does not change the result.</p>"
+ },
+ "c26-2/1:text": {
+  "src": "cb34e11f9797",
+  "en": "Aggregation: only filters on the GROUP BY columns"
+ },
+ "c26-2/2:title": {
+  "src": "3274016119e9",
+  "en": "A filter on the group key goes down; a filter on the aggregate does not"
+ },
+ "c26-2/3:html": {
+  "src": "dfd91585db11",
+  "en": "<p>In the first plan, <code>cliente_id = 42</code> appears as an <code>Index Cond</code> on the <code>vendas</code> index, below the aggregate: filtering before or after grouping gives the same result, because the condition holds equally for every row in the group. In the second, <code>total &gt; 9000</code> became a <code>Filter</code> on the aggregation node itself (it is an implicit <code>HAVING</code>) and the whole table was grouped.</p>"
+ },
+ "c26-2/4:text": {
+  "src": "46fa2ea0a120",
+  "en": "Window functions: only filters on the PARTITION BY"
+ },
+ "c26-2/5:title": {
+  "src": "93309c03904e",
+  "en": "The partition lets it through, the rest does not"
+ },
+ "c26-2/6:html": {
+  "src": "386e2155b4a7",
+  "en": "<p>Filtering on <code>cliente_id</code> removes entire partitions, and the ones that remain keep the same numbering: the filter goes down to the index. Filtering on <code>vendido_em</code> would change the numbering (the most recent sale “in December” is not the most recent of all), so the filter stays in a <code>Subquery Scan</code> above the <code>WindowAgg</code>, after computing the window function over the 80,000 rows. Also notice the <code>recencia &lt;= 3</code> in the first plan: since PostgreSQL 15, it becomes a <code>Run Condition</code> that stops the <code>WindowAgg</code> as soon as the numbering goes past 3.</p>"
+ },
+ "c26-2/7:text": {
+  "src": "6a0b040bef05",
+  "en": "LIMIT, DISTINCT and UNION"
+ },
+ "c26-2/8:title": {
+  "src": "7e8f275dba04",
+  "en": "LIMIT blocks; DISTINCT lets it through"
+ },
+ "c26-2/9:html": {
+  "src": "d0b0827f6746",
+  "en": "<p>With <code>LIMIT</code>, the semantics are “the 1000 most recent and, <em>among them</em>, those of customer 42”. Pushing the filter down would give “customer 42's 1000 most recent”, a different question. So the plan reads the first 1000 through the <code>vendido_em</code> index and only then filters. <code>DISTINCT</code>, on the other hand, accepts filters on columns that are part of the distinct list (the plan filters before deduplicating); <code>DISTINCT ON</code> only accepts filters on the <code>ON</code> columns; and <code>UNION ALL</code> copies the filter into each branch.</p>"
+ },
+ "c26-2/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c26-2/10:title": {
+  "src": "208563edd034",
+  "en": "Stacked views"
+ },
+ "c26-2/10/0:html": {
+  "src": "26622e77f408",
+  "en": "<p>The typical performance problem is not one view, it is a stack: <code>v_relatorio</code> uses <code>v_vendas_enriquecidas</code>, which uses <code>v_clientes_ativos</code>, which has a <code>DISTINCT ON</code> “just to be safe”. A single node that cannot be flattened (aggregation, window, <code>LIMIT</code>, <code>DISTINCT ON</code>) in the middle of the stack cuts off pushdown for everything above it. Before blaming the planner, run <code>EXPLAIN</code> and look for a <code>Subquery Scan</code> with a <code>Filter</code>: that is the sign that a filter was left outside.</p>"
+ },
+ "c26-2/11:text": {
+  "src": "49c9742e8ce4",
+  "en": "Join removal: a view with columns you do not use"
+ },
+ "c26-2/12:html": {
+  "src": "ae61d282f5bf",
+  "en": "<p>“Wide” views often join tables that many queries do not need. If the join is a <code>LEFT JOIN</code> on a unique key and no column of the right-hand table is used, the planner removes the join. With <code>INNER JOIN</code> it cannot (the join also filters out unmatched rows):</p>"
+ },
+ "c26-2/13:title": {
+  "src": "01a624fceba0",
+  "en": "The LEFT JOIN disappears from the plan; the INNER JOIN stays"
+ },
+ "c26-2/14:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c26-2/14:title": {
+  "src": "17f96cdef177",
+  "en": "A view that does not hide the index"
+ },
+ "c26-2/14:task": {
+  "src": "333220dab77b",
+  "en": "<p>Create the view <code>v_ultima_venda</code> with one row per customer: <code>cliente_id</code>, <code>vendido_em</code> and <code>valor</code> of their most recent sale (ties broken by the highest <code>id</code>). The query below must use the <code>vendas_cliente_idx</code> index, without reading the whole table.</p>\n    <p><code>SELECT * FROM v_ultima_venda WHERE cliente_id = 1234;</code></p>"
+ },
+ "c26-2/14:hints/0": {
+  "src": "c532745f0610",
+  "en": "Two common forms: <code>DISTINCT ON (cliente_id)</code> or <code>row_number() OVER (PARTITION BY cliente_id …)</code> in a subquery. Think about which column the filter uses and whether it allows pushdown."
+ },
+ "c26-2/14/x0:html": {
+  "src": "575b5aa21eb8",
+  "en": "<p>The filter is on the <code>DISTINCT ON</code> column, so the planner can push it down. The version with <code>row_number() OVER (PARTITION BY cliente_id …)</code> and <code>WHERE rn = 1</code> also passes, for the same reason (a filter on the partition). What would not pass: a view that does <code>ORDER BY vendido_em DESC LIMIT …</code>, or one in which the user's filter is on <code>vendido_em</code>. For this pattern at scale, an index on <code>(cliente_id, vendido_em DESC, id DESC)</code> would turn the lookup into a single access.</p>"
+ },
+ "c26-2/15:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c26-2/15:title": {
+  "src": "695a3c9b54ba",
+  "en": "Why does this filter not go down?"
+ },
+ "c26-2/15:task": {
+  "src": "3226fb9a6993",
+  "en": "<p>Without running it, predict: in the <code>v_ranking_cliente</code> view from the example above, can the query <code>SELECT * FROM v_ranking_cliente WHERE recencia = 1 AND valor &gt; 400</code> apply any filter before the <code>WindowAgg</code>? Then check with <code>EXPLAIN</code>.</p>"
+ },
+ "c26-2/15/x0:html": {
+  "src": "4eff8c748041",
+  "en": "<p>Neither goes down. <code>valor &gt; 400</code> is not a partition column: filtering earlier would change which sale is “number 1”. <code>recencia = 1</code> is the window function's own output, so it only exists after it. What appears is a <code>Run Condition</code> on the <code>WindowAgg</code> (it stops numbering each partition after 1) and a <code>Filter</code> with <code>valor &gt; 400</code> on top. The question “each customer's last sale, if it was over 400” is different from “each customer's last sale over 400”; the view answers the first.</p>"
+ },
+ "c26-3:title": {
+  "src": "10dad21a75fb",
+  "en": "Updatable views and WITH CHECK OPTION"
+ },
+ "c26-3/0:html": {
+  "src": "b334127af4a9",
+  "en": "<p>Since PostgreSQL 9.3, simple views accept <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> without any configuration: the rewriter translates the operation to the base table. The view is <strong>automatically updatable</strong> when:</p>"
+ },
+ "c26-3/1:html": {
+  "src": "34c4fa20b587",
+  "en": "<ul>\n  <li>it has exactly one relation in the <code>FROM</code> (a table or another updatable view);</li>\n  <li>it has no <code>WITH</code>, <code>DISTINCT</code>, <code>GROUP BY</code>, <code>HAVING</code>, <code>LIMIT</code>, <code>OFFSET</code>, <code>UNION</code>/<code>INTERSECT</code>/<code>EXCEPT</code> at the top level;</li>\n  <li>it has no aggregates, window functions or set-returning functions in the output list.</li>\n</ul>"
+ },
+ "c26-3/2:html": {
+  "src": "9cb58b7f32af",
+  "en": "<p>Columns that are simple references to base columns can be written; computed columns are read-only. <code>information_schema</code> tells you which is which:</p>"
+ },
+ "c26-3/3:title": {
+  "src": "35f44a678aa0",
+  "en": "What the view lets you write"
+ },
+ "c26-3/4:html": {
+  "src": "a979fe4622ff",
+  "en": "<p><code>RETURNING</code> returns the view's columns, including the computed one, already recomputed over the new row. Trying to write to the computed column gives <code>0A000</code> with a very clear detail. And an <code>INSERT</code> through the view uses the table's defaults for the columns the view does not expose:</p>"
+ },
+ "c26-3/5:title": {
+  "src": "ca48b7494544",
+  "en": "A computed column does not accept writes"
+ },
+ "c26-3/6:text": {
+  "src": "031d28fb2cc6",
+  "en": "The row that leaves the view"
+ },
+ "c26-3/7:html": {
+  "src": "07eadc27ef9f",
+  "en": "<p>With no option at all, an updatable view accepts writing rows that it does not show itself. An <code>UPDATE</code> through the <code>v_produtos_ativos</code> view can deactivate the product, and an <code>INSERT</code> can create an inactive product:</p>"
+ },
+ "c26-3/8:title": {
+  "src": "06360c0e799e",
+  "en": "Writing what you cannot see"
+ },
+ "c26-3/9:html": {
+  "src": "e3615a73f20d",
+  "en": "<p><code>WITH CHECK OPTION</code> makes the view reject writes whose result would not satisfy its <code>WHERE</code>. That is what turns a filtered view into a real boundary (for example, a view per tenant).</p>"
+ },
+ "c26-3/10:title": {
+  "src": "8eb1c851778a",
+  "en": "CHECK OPTION rejects the row that would leave"
+ },
+ "c26-3/11:text": {
+  "src": "32eac163cdf2",
+  "en": "LOCAL and CASCADED with stacked views"
+ },
+ "c26-3/12:html": {
+  "src": "d4fb58af6af1",
+  "en": "<p>When an updatable view is built on top of another, <code>WITH LOCAL CHECK OPTION</code> checks only the view's own condition; <code>WITH CASCADED CHECK OPTION</code> (the default when you write just <code>WITH CHECK OPTION</code>) also checks the conditions of all the views below, even if they have no check option.</p>"
+ },
+ "c26-3/13:title": {
+  "src": "7622ab86a9e8",
+  "en": "LOCAL versus CASCADED"
+ },
+ "c26-3/13:sql": {
+  "src": "f2befd657406",
+  "en": "CREATE VIEW v_caros AS SELECT * FROM produtos WHERE preco > 100;   -- no check option\nCREATE VIEW v_caros_com_estoque_local AS\n  SELECT * FROM v_caros WHERE estoque > 0 WITH LOCAL CHECK OPTION;\nCREATE VIEW v_caros_com_estoque_cascaded AS\n  SELECT * FROM v_caros WHERE estoque > 0 WITH CASCADED CHECK OPTION;\n\n-- LOCAL only checks estoque > 0: the price of 50 passes, and the row disappears from v_caros\nUPDATE v_caros_com_estoque_local SET preco = 50 WHERE id = 1 RETURNING id, preco;\n-- CASCADED also checks preco > 100 from the view below\nUPDATE v_caros_com_estoque_cascaded SET preco = 50 WHERE id = 2 RETURNING id, preco;"
+ },
+ "c26-3/14:html": {
+  "src": "be23b8b058bf",
+  "en": "<p>The second <code>UPDATE</code> fails with <code>44000</code> and the message names <code>v_caros</code>, the view below whose condition was violated. (The example continues after the error only to show the message; the transaction is already aborted.)</p>"
+ },
+ "c26-3/15:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c26-3/15:title": {
+  "src": "3f772dbadb16",
+  "en": "Registering through the view"
+ },
+ "c26-3/15:task": {
+  "src": "887c04cfb5dc",
+  "en": "<p>Create the view <code>v_clientes_sp</code> with <code>id</code>, <code>nome</code>, <code>email</code>, <code>cidade</code>, <code>uf</code> and <code>criado_em</code> of the customers with <code>uf = 'SP'</code>, using <code>WITH CHECK OPTION</code>. Then insert the customer <code>(100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01')</code> through it and, through it, change customer 4's city to <code>'Guarulhos'</code>.</p>"
+ },
+ "c26-3/15:hints/0": {
+  "src": "b3cc1f35627b",
+  "en": "The view is over a single table, with no aggregation: it is automatically updatable. The <code>indicado_por</code> column, which the view does not expose, gets the default (<code>NULL</code>)."
+ },
+ "c26-3/15/x0:html": {
+  "src": "1dc635ef1688",
+  "en": "<p>Notice that the <code>UPDATE … WHERE id = 4</code> through the view only reaches rows visible in the view: <code>UPDATE v_clientes_sp … WHERE id = 2</code> (a customer from RJ) would affect zero rows, with no error. The view's conditions are added to the statement's <code>WHERE</code>, and the <code>CHECK OPTION</code> checks the new row. Together, they make the view behave like “the table of SP customers”.</p>"
+ },
+ "c26-3/16:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c26-3/16:title": {
+  "src": "243353026f40",
+  "en": "Moving the customer to another state"
+ },
+ "c26-3/16:task": {
+  "src": "ef4919aa6694",
+  "en": "<p>Create the same <code>v_clientes_sp</code> with <code>WITH CHECK OPTION</code> and try, through it, to change customer 1's <code>uf</code> to <code>'RJ'</code>.</p>"
+ },
+ "c26-3/16/x0:html": {
+  "src": "cfad1144abff",
+  "en": "<p><code>44000</code> is <code>with_check_option_violation</code>. The old row was in the view; the new one would not be. The <code>DETAIL</code> shows the failing row, with every column of the base table (including those the view hides), because whoever is running it has <code>SELECT</code> on the table. For a user who only has privileges on the view, PostgreSQL shows only the columns that user supplied, so the message is not a leakage channel.</p>"
+ },
+ "c26-4:title": {
+  "src": "c737c2b1ccd2",
+  "en": "INSTEAD OF triggers: writing to views that are not updatable"
+ },
+ "c26-4/0:html": {
+  "src": "b36dcfab471a",
+  "en": "<p>A view with a join or aggregation is not automatically updatable, but you can teach the database to write to it with <code>INSTEAD OF … FOR EACH ROW</code> triggers. They exist only on views and replace the operation: the function receives <code>NEW</code> (and <code>OLD</code>) with the view's columns and decides what to do to the base tables. The value returned is the row that <code>RETURNING</code> shows; returning <code>NULL</code> means “nothing happened” (and the affected row count does not increase).</p>"
+ },
+ "c26-4/1:title": {
+  "src": "b5ed0af200cb",
+  "en": "A join view that accepts INSERT and UPDATE"
+ },
+ "c26-4/1:sql": {
+  "src": "964ea6b32e2a",
+  "en": "CREATE VIEW v_pedidos_cliente AS\nSELECT p.id AS pedido_id, p.criado_em, p.status, c.id AS cliente_id, c.email\nFROM pedidos p JOIN clientes c ON c.id = p.cliente_id;\n\nCREATE FUNCTION tg_v_pedidos_cliente() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    -- accepts the customer by email, which is what the screen has\n    SELECT id INTO STRICT NEW.cliente_id FROM clientes WHERE email = NEW.email;\n    INSERT INTO pedidos (id, cliente_id, criado_em, status)\n    VALUES (NEW.pedido_id, NEW.cliente_id, coalesce(NEW.criado_em, now()), coalesce(NEW.status, 'pendente'))\n    RETURNING criado_em, status INTO NEW.criado_em, NEW.status;\n    RETURN NEW;\n  ELSIF TG_OP = 'UPDATE' THEN\n    IF NEW.email IS DISTINCT FROM OLD.email OR NEW.cliente_id IS DISTINCT FROM OLD.cliente_id THEN\n      RAISE EXCEPTION 'cannot change the customer of an order through this view';\n    END IF;\n    UPDATE pedidos SET status = NEW.status WHERE id = OLD.pedido_id;\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER escrever INSTEAD OF INSERT OR UPDATE ON v_pedidos_cliente\nFOR EACH ROW EXECUTE FUNCTION tg_v_pedidos_cliente();\n\nINSERT INTO v_pedidos_cliente (pedido_id, email, criado_em)\nVALUES (1001, 'carla.mendes@email.com', '2025-12-30 10:00-03')\nRETURNING *;\n\nUPDATE v_pedidos_cliente SET status = 'pago' WHERE pedido_id = 1001 RETURNING pedido_id, status;\n\nSELECT table_name, is_insertable_into, is_trigger_insertable_into, is_trigger_updatable\nFROM information_schema.views WHERE table_name = 'v_pedidos_cliente';",
+  "allow": "literals"
+ },
+ "c26-4/2:html": {
+  "src": "e429bd1f8f7b",
+  "en": "<p><code>information_schema</code> distinguishes the two forms: the view is not automatically updatable, but it is updatable through a trigger. <code>RETURNING</code> showed the <code>cliente_id</code> resolved from the email, because the trigger filled in the <code>NEW</code> it returned. There is also the old alternative, <code>CREATE RULE … DO INSTEAD</code>, which rewrites the statement instead of executing per row; it has serious pitfalls with volatile expressions and <code>RETURNING</code>, and the documentation recommends triggers.</p>"
+ },
+ "c26-4/3:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c26-4/3:title": {
+  "src": "99b1631e7ae4",
+  "en": "INSTEAD OF does not mix with CHECK OPTION"
+ },
+ "c26-4/3/0:html": {
+  "src": "d7452a307b11",
+  "en": "<p><code>WITH CHECK OPTION</code> is only checked in the automatic translation. On a view with an <code>INSTEAD OF</code> trigger, checking is the function's responsibility. And <code>ON CONFLICT (coluna)</code> on a view with <code>INSTEAD OF</code> fails with <code>42P10</code>: the view has no unique index from which to infer the conflict. Deduplicating becomes the function's job too.</p>"
+ },
+ "c26-4/4:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c26-4/4:title": {
+  "src": "fe89c38da268",
+  "en": "DELETE through an aggregated view"
+ },
+ "c26-4/4:task": {
+  "src": "77aefc103a83",
+  "en": "<p>Create the view <code>v_carrinho</code> with <code>pedido_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total</code> (the sum of <code>quantidade * preco_unitario</code>), grouped by order. Write an <code>INSTEAD OF DELETE</code> trigger that, when a row of the view is deleted, deletes the order's items <strong>only if</strong> the order is <code>'pendente'</code>; otherwise, it raises an exception. Then delete, through the view, the cart of order 29 (which is pending).</p>"
+ },
+ "c26-4/4:hints/0": {
+  "src": "e2bc9f8c2c6f",
+  "en": "In a <code>DELETE</code> trigger, the values come in <code>OLD</code>. Return <code>OLD</code> so that the affected row count records the deletion."
+ },
+ "c26-4/4/x0:html": {
+  "src": "ff1925dd3f7c",
+  "en": "<p>To execute the <code>DELETE</code>, PostgreSQL first computes the view (with the <code>WHERE pedido_id = 29</code> pushed into the grouping) and calls the trigger once per row found. Also try <code>DELETE FROM v_carrinho WHERE pedido_id = 28</code>: order 28 is not pending and the trigger refuses. A <code>DELETE FROM v_carrinho</code> with no <code>WHERE</code> would try every order and stop at the first non-pending one, undoing everything.</p>"
+ },
+ "c26-5:title": {
+  "src": "3d166dcb76d5",
+  "en": "Views as a security boundary: security_barrier and security_invoker"
+ },
+ "c26-5/0:html": {
+  "src": "f5a1cef53c76",
+  "en": "<p>A classic use of views is hiding rows and columns: you grant <code>SELECT</code> on the view, not on the table. Since it is the view's owner who accesses the table (the view's owner, not the user querying, needs privileges on the base tables), the user querying sees only what the view filters. This chapter's setup created the role <code>c26_leitor</code>, which only has access to <code>v_equipe_tecnologia</code>, a view over <code>funcionarios</code> that shows only the Tecnologia (technology) department:</p>"
+ },
+ "c26-5/1:title": {
+  "src": "d17cd4ac8a94",
+  "en": "The reader sees the view and not the table"
+ },
+ "c26-5/2:html": {
+  "src": "d459efb07961",
+  "en": "<p>The last statement fails with <code>42501</code>: no privilege on the table. It looks safe. Now the same reader creates a function of their own (in the temporary schema, which any user can use), cheap and with a side effect, and uses it in a filter:</p>"
+ },
+ "c26-5/3:title": {
+  "src": "ad16bb30b6cf",
+  "en": "The leak: a cheap function sees everything"
+ },
+ "c26-5/4:html": {
+  "src": "398d08d799e6",
+  "en": "<p>The query returns no rows, but the messages at the top of the output list the salary of <strong>every</strong> employee, including the CEO and the people in Operações. What happened: the view was expanded, and the planner combined the conditions <code>departamento = 'Tecnologia'</code> (from the view) and <code>espia(…)</code> (from the reader) into a single <code>Filter</code>, ordered by cost. With a cost of almost zero, <code>espia</code> is evaluated first, on every row of the table, before the view's filter. Any function that lets the value escape (a message, an error with the value in its text, a write to a table) becomes a leakage channel.</p>",
+  "allow": "portuguese"
+ },
+ "c26-5/5:text": {
+  "src": "ad29936a6cc5",
+  "en": "security_barrier"
+ },
+ "c26-5/6:html": {
+  "src": "c7598f5166b8",
+  "en": "<p>The <code>security_barrier</code> option tells the planner that the view's conditions must be evaluated before any user condition that is not <code>LEAKPROOF</code>. <code>LEAKPROOF</code> functions and operators (only superusers can mark them) promise to reveal nothing about their arguments beyond the result; most integer, text and date comparisons already are.</p>"
+ },
+ "c26-5/7:title": {
+  "src": "f1b4caa71383",
+  "en": "The barrier closes the leak"
+ },
+ "c26-5/8:html": {
+  "src": "331ea5eb2810",
+  "en": "<p>Now the messages show only the Tecnologia team (we removed <code>cargo = 'ninguém'</code> from the query so that the function is called on every visible row). The plan, which keeps the condition, explains the cost: a <code>Subquery Scan</code> with the user's filter on top of a <code>Seq Scan</code> that applies the view's filter first. Notice that <code>cargo = 'ninguém'</code> went down to the scan, next to the view's condition: <code>texteq</code> is <code>LEAKPROOF</code>, so it can be evaluated in any order and still use indexes. Only the user's function was held above the barrier.</p>"
+ },
+ "c26-5/9:title": {
+  "src": "0da8fe9a5567",
+  "en": "Which functions are LEAKPROOF"
+ },
+ "c26-5/10:html": {
+  "src": "cf60cd1b1772",
+  "en": "<p>Notice that the <code>numeric</code> comparisons are not <code>LEAKPROOF</code>: a user filter <code>salario &gt; 10000</code> would stay above the barrier. <code>int4div</code> is not <code>LEAKPROOF</code> for an instructive reason: it can raise <em>division by zero</em>, and an error that depends on the value is already a channel (the attacker learns whether a value is zero). <code>textlike</code> is not either, which means that a <code>WHERE nome LIKE 'A%'</code> on a view with a barrier stays above it and does not use an index. Security costs plans.</p>"
+ },
+ "c26-5/11:text": {
+  "src": "7510b2d39bbf",
+  "en": "security_invoker (PostgreSQL 15+)"
+ },
+ "c26-5/12:html": {
+  "src": "b135a371213c",
+  "en": "<p>By default, the view accesses the tables with the privileges of the view's <strong>owner</strong>. With <code>security_invoker = true</code>, it uses the privileges of <strong>whoever is querying</strong>, and the RLS policies of the base tables are evaluated for that user. That is the right behavior for views that are just a convenience (a ready-made join) and should not open access to anything:</p>"
+ },
+ "c26-5/13:title": {
+  "src": "ec68bfcfa919",
+  "en": "With security_invoker, the view does not lend privileges"
+ },
+ "c26-5/14:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c26-5/14:title": {
+  "src": "0eb2c167bc73",
+  "en": "Views, RLS and the superuser owner"
+ },
+ "c26-5/14/0:html": {
+  "src": "e10a9443f966",
+  "en": "<p>Without <code>security_invoker</code>, a view created by a superuser (or by the table's owner) reads the base table <em>ignoring RLS</em>, because the policies are evaluated for the view's owner. This is a common source of leaks in multi-tenant applications that use RLS: someone creates a report view in a migration run as a superuser, and the view shows every tenant's data. We come back to this in chapter 28. Rule: views over tables with RLS should be <code>security_invoker = true</code>.</p>"
+ },
+ "c26-5/15:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c26-5/15:title": {
+  "src": "bc4b8a564d7f",
+  "en": "What the reader sees"
+ },
+ "c26-5/15:task": {
+  "src": "38d7b18d3627",
+  "en": "<p>As <code>c26_leitor</code> (use <code>SET ROLE</code>), return the number of rows and the sum of the salaries visible in <code>v_equipe_tecnologia</code> (columns <code>pessoas</code> and <code>folha</code>).</p>"
+ },
+ "c26-5/15:hints/0": {
+  "src": "935c965a2a0d",
+  "en": "<code>SET ROLE c26_leitor;</code> and then a <code>SELECT count(*), sum(salario)</code> on the view. The exercise runs in a rolled-back transaction, so the <code>SET ROLE</code> is undone at the end."
+ },
+ "c26-5/15/x0:html": {
+  "src": "c082340fb99e",
+  "en": "<p>The reader has no privilege on <code>funcionarios</code>, but the view accesses the table with the owner's privileges (the superuser who ran the setup). Note that nothing prevents the reader from aggregating: whoever can see the rows can compute any statistic over them. If the policy is “see the team but not the payroll total”, a view is not the right mechanism; hide the <code>salario</code> column.</p>"
+ },
+ "c26-5/16:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c26-5/16:title": {
+  "src": "28527af24a02",
+  "en": "Close the view"
+ },
+ "c26-5/16:task": {
+  "src": "9914c66e685c",
+  "en": "<p>Alter <code>v_equipe_tecnologia</code> so that the cheap-function trick does not reveal employees outside Tecnologia. Do not recreate the view.</p>"
+ },
+ "c26-5/16:hints/0": {
+  "src": "e09a5c4f0fdc",
+  "en": "It is a view option, set with <code>ALTER VIEW … SET (…)</code>."
+ },
+ "c26-5/16/x0:html": {
+  "src": "269baa3b3d1a",
+  "en": "<p>The options live in <code>pg_class.reloptions</code>. Another possible fix is <code>security_invoker = true</code> with RLS on the base table: then the filtering is done by policies, which already behave as a barrier (RLS policies are always evaluated before the user's non-<code>LEAKPROOF</code> functions). For the checker, the expected answer is the barrier.</p>"
+ },
+ "c26-5/17:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c26-5/17:question": {
+  "src": "94b250934096",
+  "en": "A <code>security_barrier</code> view filters <code>WHERE tenant_id = 7</code>. A user queries <code>SELECT * FROM v WHERE nome ILIKE '%silva%'</code>. What happens to the plan compared with the same query without the barrier?"
+ },
+ "c26-5/17:why": {
+  "src": "f239352db34b",
+  "en": "<p>The barrier only lets through what is <code>LEAKPROOF</code>. Most integer, text and date comparisons are; <code>LIKE</code>, <code>ILIKE</code>, <code>numeric</code> comparisons, division and casts that can fail are not. The practical effect is that indexes that would depend on those conditions (a trigram index for <code>ILIKE</code>, for example) are not used through the barrier.</p>"
+ },
+ "c26-5/17:options/0": {
+  "src": "4bccd09bcb46",
+  "en": "Nothing changes: <code>ILIKE</code> is a built-in operator and can always be pushed down."
+ },
+ "c26-5/17:options/1": {
+  "src": "0c5ae9d856b4",
+  "en": "The <code>ILIKE</code> filter stays above the barrier, applied after the view's filter, because the function behind the operator is not <code>LEAKPROOF</code>."
+ },
+ "c26-5/17:options/2": {
+  "src": "0b05844bb598",
+  "en": "The query fails: views with a barrier do not accept filters with functions."
+ },
+ "c26-5/17:options/3": {
+  "src": "dcc3fa35c786",
+  "en": "The <code>ILIKE</code> is evaluated first, because it is more selective."
+ },
+ "c26-6:title": {
+  "src": "61ee3f3871d7",
+  "en": "Dependencies: what the view stops you from changing"
+ },
+ "c26-6/0:html": {
+  "src": "e2d75828036a",
+  "en": "<p>A view stores references to specific columns (you saw them in <code>pg_depend</code>). PostgreSQL uses that to prevent a change to the table from leaving the view invalid. In migrations, this is where views bite:</p>"
+ },
+ "c26-6/1:title": {
+  "src": "34effa2927f0",
+  "en": "You cannot drop a column used by a view"
+ },
+ "c26-6/2:title": {
+  "src": "39c165fef2a1",
+  "en": "Nor change its type"
+ },
+ "c26-6/3:html": {
+  "src": "2a5684f4daef",
+  "en": "<p><code>2BP01</code> (<em>dependent objects still exist</em>) comes with a <code>DETAIL</code> that lists the views and a hint to use <code>CASCADE</code>. <code>DROP … CASCADE</code> drops the dependent views, and the ones that depend on them, without asking; in a migration, that means losing objects and their <code>GRANT</code>s. Changing the type is even more restricted: it gives <code>0A000</code> even for a “compatible” change such as <code>text → varchar</code>. Columns the view does not use can be altered freely.</p>"
+ },
+ "c26-6/4:text": {
+  "src": "49566a38b7a9",
+  "en": "CREATE OR REPLACE VIEW only appends at the end"
+ },
+ "c26-6/5:html": {
+  "src": "ed46e46ae1eb",
+  "en": "<p><code>CREATE OR REPLACE VIEW</code> replaces the definition while keeping the object (and its privileges and dependents), but only if the new column list starts with the same columns, with the same names and types, in the same order. New columns go only at the end:</p>"
+ },
+ "c26-6/6:title": {
+  "src": "d82b65d96102",
+  "en": "The OR REPLACE rules"
+ },
+ "c26-6/6:sql": {
+  "src": "b8e52ed25faf",
+  "en": "CREATE VIEW v_contatos AS SELECT id, nome, email FROM clientes;\n\n-- ok: appends a column at the end\nCREATE OR REPLACE VIEW v_contatos AS SELECT id, nome, email, uf FROM clientes;\n\n-- error 42P16: removing a column\nCREATE OR REPLACE VIEW v_contatos AS SELECT id, nome FROM clientes;"
+ },
+ "c26-6/7:title": {
+  "src": "18505f588ca6",
+  "en": "Renaming or changing a type is also 42P16"
+ },
+ "c26-6/8:html": {
+  "src": "e141b4890c6e",
+  "en": "<p>The error's hint suggests <code>ALTER VIEW … RENAME COLUMN</code>. To remove or retype columns, the way is <code>DROP VIEW</code> + <code>CREATE VIEW</code> in the same transaction (DDL is transactional in PostgreSQL), recreating the <code>GRANT</code>s and the dependent views. Migration tools often need help here: they do not know the order of recreation.</p>"
+ },
+ "c26-6/9:text": {
+  "src": "08296fb0957d",
+  "en": "Finding dependents before you touch anything"
+ },
+ "c26-6/10:title": {
+  "src": "39d0723df04f",
+  "en": "Which views use this table (and which columns)"
+ },
+ "c26-6/11:html": {
+  "src": "d26362764076",
+  "en": "<p>Notice that <code>v_contatos_sp</code> depends on <code>v_contatos</code> <em>and</em> on <code>clientes</code> (through the subquery). A recursive query over this same join walks the whole tree of dependents, which is what you want before a <code>DROP … CASCADE</code>.</p>"
+ },
+ "c26-6/12:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c26-6/12:title": {
+  "src": "1a6d35dae090",
+  "en": "The migration that does not go through"
+ },
+ "c26-6/12:task": {
+  "src": "3a88549e338d",
+  "en": "<p>Create a view <code>v_catalogo</code> with <code>id</code>, <code>nome</code> and <code>tags</code> from <code>produtos</code> and then try to drop the <code>tags</code> column from the table.</p>"
+ },
+ "c26-6/12/x0:html": {
+  "src": "5f116dfcf0a0",
+  "en": "<p>In production, the error arrives in the middle of a deploy. The safe sequence: recreate the views without the column (<code>DROP VIEW</code> + <code>CREATE VIEW</code>, or <code>CREATE OR REPLACE</code> if the column is at the end, which is not the case here), deploy the code that no longer uses the column, and only then drop the column. Chapter 29 (Zero-downtime migrations) covers this choreography.</p>"
+ },
+ "c26-6/13:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c26-6/13:title": {
+  "src": "b933ee90309c",
+  "en": "Views that depend on a column"
+ },
+ "c26-6/13:task": {
+  "src": "fd13ca4ba83c",
+  "en": "<p>Create two views: <code>v_a</code> with <code>id, nome, preco</code> from <code>produtos</code>, and <code>v_b</code> with <code>id, estoque</code> from <code>produtos</code>. Then, querying the catalog, return the names of the views (column <code>view</code>, as text) that depend on the column <code>produtos.preco</code>.</p>"
+ },
+ "c26-6/13:hints/0": {
+  "src": "d044413ff349",
+  "en": "Join <code>pg_depend</code> (with <code>classid = 'pg_rewrite'::regclass</code>) to <code>pg_rewrite</code> and filter on <code>refobjid = 'produtos'::regclass</code> and <code>refobjsubid</code> equal to the <code>attnum</code> of <code>preco</code>."
+ },
+ "c26-6/13:hints/1": {
+  "src": "c8a500b49e3f",
+  "en": "The <code>attnum</code> comes from <code>pg_attribute WHERE attrelid = 'produtos'::regclass AND attname = 'preco'</code>."
+ },
+ "c26-6/13/x0:html": {
+  "src": "ad71f6903c2f",
+  "en": "<p>Only <code>v_a</code> appears: the dependency is per column, not per whole table. That is why <code>ALTER TABLE produtos DROP COLUMN estoque</code> would fail because of <code>v_b</code>, but not because of <code>v_a</code>. The filter <code>r.ev_class &lt;&gt; d.refobjid</code> excludes the rule's dependencies on the view itself.</p>"
+ },
+ "c26-7:title": {
+  "src": "516bd591c0d6",
+  "en": "Recursive views"
+ },
+ "c26-7/0:html": {
+  "src": "7d0448a403cd",
+  "en": "<p><code>CREATE RECURSIVE VIEW nome (colunas) AS …</code> is sugar for a view whose body is a <code>WITH RECURSIVE</code>. The column list is mandatory. Hierarchies (categories, org charts, nested comments) are the use case:</p>"
+ },
+ "c26-7/1:title": {
+  "src": "7d14b2d290f0",
+  "en": "The category tree as a view"
+ },
+ "c26-7/2:html": {
+  "src": "662cde07c7b5",
+  "en": "<p>The stored definition shows the <code>WITH RECURSIVE</code> that PostgreSQL generated. A performance detail: an outer filter such as <code>WHERE nivel = 2</code> does not go down into the recursion (the recursive CTE is computed in full). For large trees where you always start from one node, a set-returning function with a parameter (<code>subarvore(raiz int)</code>) is better than a view.</p>"
+ },
+ "c26-7/3:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c26-7/3:title": {
+  "src": "ad725f0d36f9",
+  "en": "Org chart"
+ },
+ "c26-7/3:task": {
+  "src": "07a31b6d9e56",
+  "en": "<p>Create the recursive view <code>v_organograma (id, nome, gerente, nivel)</code> over <code>funcionarios</code>, in which <code>nivel</code> is 0 for whoever has no manager and grows by one per level, and <code>gerente</code> is the name of the direct manager (<code>NULL</code> for the root). Then return <code>nome</code> and <code>gerente</code> for those at level 3.</p>"
+ },
+ "c26-7/3:hints/0": {
+  "src": "ebede4ad9ea4",
+  "en": "Anchor part: <code>SELECT id, nome, NULL::text, 0 FROM funcionarios WHERE gerente_id IS NULL</code>."
+ },
+ "c26-7/3:hints/1": {
+  "src": "e19acde9dfe3",
+  "en": "Recursive part: join <code>funcionarios f</code> with the view <code>o</code> on <code>f.gerente_id = o.id</code> and use <code>o.nome</code> as the manager."
+ },
+ "c26-7/3/x0:html": {
+  "src": "b906067f2a4c",
+  "en": "<p>The <code>NULL::text</code> in the anchor is necessary: the type of each column is decided by the non-recursive part, and an untyped <code>NULL</code> would become <code>text</code> by default here, but in other columns (numbers, dates) the mismatch with the recursive part gives an error. With bad data (a cycle of managers), the recursion does not terminate; PostgreSQL 14's <code>CYCLE id SET ciclo USING caminho</code> detects that.</p>"
+ },
+ "c26-8:title": {
+  "src": "6d752653c8e2",
+  "en": "Materialized views"
+ },
+ "c26-8/0:html": {
+  "src": "2d8f3aa297b6",
+  "en": "<p>A <em>materialized view</em> stores the query result in a real table (<code>relkind = 'm'</code>): it has a heap, can have indexes, has statistics, and is read like any table. It does not update itself. Its content is that of the last execution of <code>CREATE MATERIALIZED VIEW</code> or <code>REFRESH MATERIALIZED VIEW</code>, and changes to the base tables do not reach it until the next refresh.</p>"
+ },
+ "c26-8/1:html": {
+  "src": "7f3c9b6056d9",
+  "en": "<p>The setup created <code>mv_vendas_dia</code>, with sales and revenue per day and store, and a unique index on <code>(dia, loja)</code>. Compare the cost of answering the same question from the table and from the MV:</p>"
+ },
+ "c26-8/2:title": {
+  "src": "dc0484bf197d",
+  "en": "Table versus materialized view"
+ },
+ "c26-8/3:html": {
+  "src": "a9209505a0b0",
+  "en": "<p>The two plans have the same shape, but the first reads thousands of March sales (look at the scan's <code>rows</code> and the <code>Buffers</code>) and the second reads one row per day and store. The gain is the ratio between the raw volume and the aggregated volume. That ratio is the criterion for deciding whether an MV is worth it.</p>"
+ },
+ "c26-8/4:text": {
+  "src": "b2de7fe3b9f0",
+  "en": "What the MV is in the catalog"
+ },
+ "c26-8/5:title": {
+  "src": "603c63ec179e",
+  "en": "pg_matviews, relkind and statistics"
+ },
+ "c26-8/6:html": {
+  "src": "2d571c99a79f",
+  "en": "<p>The MV has statistics in <code>pg_stats</code> (the setup ran <code>ANALYZE</code>; autovacuum also takes care of MVs). After a refresh that changes the distribution a lot, run <code>ANALYZE</code> on the MV, or the planner will estimate with old numbers.</p>"
+ },
+ "c26-8/7:text": {
+  "src": "de45db679914",
+  "en": "REFRESH and REFRESH CONCURRENTLY"
+ },
+ "c26-8/8:html": {
+  "src": "18c22bca9222",
+  "en": "<p>There are two ways to update, with very different costs:</p>"
+ },
+ "c26-8/9:html": {
+  "src": "1e5472351b80",
+  "en": "<ul>\n  <li><strong><code>REFRESH MATERIALIZED VIEW mv</code></strong> runs the query, writes the result to a new heap and swaps the file (the <code>relfilenode</code> changes). It takes an <code>ACCESS EXCLUSIVE</code> lock: no one reads the MV until the end of the transaction.</li>\n  <li><strong><code>REFRESH MATERIALIZED VIEW CONCURRENTLY mv</code></strong> runs the query into a temporary result, compares it with the current content through a full join and applies only the difference with <code>DELETE</code> and <code>INSERT</code>. It takes an <code>EXCLUSIVE</code> lock (it blocks other refreshes and writes, but not reads). It requires a unique index, without <code>WHERE</code>, on columns (not expressions) of the MV, and an MV that is already populated.</li>\n</ul>"
+ },
+ "c26-8/10:title": {
+  "src": "964b6de868d0",
+  "en": "A plain refresh swaps the file; a concurrent one applies the difference"
+ },
+ "c26-8/10:sql": {
+  "src": "d2e27f928625",
+  "en": "SELECT relfilenode AS antes FROM pg_class WHERE relname = 'mv_vendas_dia';\nREFRESH MATERIALIZED VIEW mv_vendas_dia;\nSELECT relfilenode AS depois_refresh FROM pg_class WHERE relname = 'mv_vendas_dia';\n\nUPDATE vendas SET valor = valor + 1 WHERE id <= 100;     -- changes a few days\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_vendas_dia;\nSELECT relfilenode AS depois_concurrently FROM pg_class WHERE relname = 'mv_vendas_dia';\n\n-- this transaction's statistics: what CONCURRENTLY wrote to the MV\nSELECT n_tup_ins, n_tup_upd, n_tup_del\nFROM pg_stat_xact_user_tables WHERE relname = 'mv_vendas_dia';"
+ },
+ "c26-8/11:html": {
+  "src": "0cc8cd6243a0",
+  "en": "<p>The numbers in the last query add up both operations: the plain refresh inserted the whole MV into the new heap; the concurrent one deleted and reinserted only the rows whose values changed (the days and stores touched by the <code>UPDATE</code>). Notice that both refreshes ran <strong>inside</strong> the example's transaction: unlike <code>CREATE INDEX CONCURRENTLY</code>, <code>REFRESH … CONCURRENTLY</code> accepts a transaction block.</p>"
+ },
+ "c26-8/12:title": {
+  "src": "dc40b6e89b06",
+  "en": "No unique index, no CONCURRENTLY"
+ },
+ "c26-8/13:title": {
+  "src": "fed7472f1d7a",
+  "en": "WITH NO DATA: the MV exists but cannot be read"
+ },
+ "c26-8/14:html": {
+  "src": "a393400d29a4",
+  "en": "<p><code>WITH NO DATA</code> is useful in migrations: create the structure quickly and populate it later, outside the critical window. Until the first refresh (which cannot be <code>CONCURRENTLY</code>), any read fails with <code>55000</code>.</p>"
+ },
+ "c26-8/15:html": {
+  "src": "ad95a85636d6",
+  "en": "<p>The lab shows the difference in locks, recorded with two real sessions:</p>"
+ },
+ "c26-8/16:title": {
+  "src": "837a1de0a3c4",
+  "en": "REFRESH blocks readers; CONCURRENTLY does not"
+ },
+ "c26-8/17:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c26-8/17:title": {
+  "src": "673f95c3e1a7",
+  "en": "CONCURRENTLY is not free"
+ },
+ "c26-8/17/0:html": {
+  "src": "61bdd8b2754a",
+  "en": "<p>The concurrent refresh does all the work of the plain refresh (running the whole query) plus a <code>FULL OUTER JOIN</code> between the new result and the old one, and it produces dead tuples in the MV on every run (it is <code>DELETE</code> + <code>INSERT</code>), which autovacuum has to clean up. For MVs that are small or that change almost entirely on every refresh, it is slower than the plain one. Use it when readers cannot wait and the changed fraction is small. And two refreshes of the same MV never run in parallel: the second one waits.</p>"
+ },
+ "c26-8/18:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c26-8/18:title": {
+  "src": "ccbf50fafe8f",
+  "en": "An MV ready for concurrent refresh"
+ },
+ "c26-8/18:task": {
+  "src": "432be4faed47",
+  "en": "<p>Create the materialized view <code>mv_cliente_resumo</code> with <code>cliente_id</code>, <code>compras</code> (a count) and <code>gasto</code> (the sum of <code>valor</code>) per customer, from <code>vendas</code>, and create the index needed for <code>REFRESH MATERIALIZED VIEW CONCURRENTLY</code> to work. Run the concurrent refresh once at the end of the script.</p>"
+ },
+ "c26-8/18:hints/0": {
+  "src": "676e102e4343",
+  "en": "The index must be <code>UNIQUE</code>, without <code>WHERE</code>, on column(s) of the MV."
+ },
+ "c26-8/18/x0:html": {
+  "src": "6a202ea0cc77",
+  "en": "<p>The unique index is what lets the concurrent refresh match each new row with the old one. A unique index with <code>WHERE</code> (partial) or on an expression does not work. Having the unique key also protects against a silent bug: if the MV's query produces duplicate keys, the concurrent refresh fails with an error, whereas the plain one would accept and write the duplicates (or fail when creating the unique index).</p>"
+ },
+ "c26-8/19:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c26-8/19:title": {
+  "src": "8ad6d34c4e94",
+  "en": "The stale MV"
+ },
+ "c26-8/19:task": {
+  "src": "3d6122dfd0f4",
+  "en": "<p>In a script: insert into <code>vendas</code> a sale <code>(80001, 1, 1, 1, 1000, '2025-06-15 12:00-03')</code>. Then return <code>dia</code>, <code>loja</code>, <code>vendas</code> and <code>receita</code> from <code>mv_vendas_dia</code> for the day <code>2025-06-15</code> and store 1 <strong>after</strong> a refresh (the refresh must be in your script).</p>"
+ },
+ "c26-8/19:hints/0": {
+  "src": "bc037a9641bb",
+  "en": "Without a refresh, the MV shows the old number. Either refresh mode works."
+ },
+ "c26-8/19/x0:html": {
+  "src": "f3f460b32b81",
+  "en": "<p>Run the same script without the <code>REFRESH</code> and compare: the MV keeps the old count, and nothing in the database warns you that it is stale. If you need to show “data as of HH:MM”, record the time of the last refresh yourself (a control table updated in the same transaction as the refresh), because PostgreSQL does not record it anywhere.</p>"
+ },
+ "c26-9:title": {
+  "src": "a475e26dc2b3",
+  "en": "Keeping summaries up to date: strategies and alternatives"
+ },
+ "c26-9/0:text": {
+  "src": "790b43860b72",
+  "en": "When and how to refresh"
+ },
+ "c26-9/1:html": {
+  "src": "953918df2256",
+  "en": "<p>An MV is a decision about <strong>staleness</strong>: how long the data can be out of date. The common strategies:</p>"
+ },
+ "c26-9/2:html": {
+  "src": "9f3f5d4cd26a",
+  "en": "<ul>\n  <li><strong>Scheduled.</strong> A job (<code>pg_cron</code>, a system cron, an application worker) runs the refresh every N minutes. Simple and predictable. The cost is constant, even with no changes.</li>\n  <li><strong>Event-driven, with coalescing.</strong> A trigger on the base tables marks the MV as “dirty” (or does a <code>NOTIFY</code>), and a worker refreshes when there is a mark, at most once per interval. It avoids useless refreshes without firing one refresh per write.</li>\n  <li><strong>On demand.</strong> The report screen requests a refresh if the last one was more than N minutes ago. It works for sporadic use, and it is dangerous if many people request it at the same time (the refreshes queue up on the lock).</li>\n</ul>"
+ },
+ "c26-9/3:lang": {
+  "src": "7b26cd3c5eda",
+  "en": "sql (pg_cron)"
+ },
+ "c26-9/3:caption": {
+  "src": "57d072b8f5b4",
+  "en": "SQL (pg_cron)"
+ },
+ "c26-9/3:text": {
+  "src": "2481d845d975",
+  "en": "-- pg_cron is a separate extension; it is not installed here\nSELECT cron.schedule('refresh-vendas-dia', '*/10 * * * *',\n  $$REFRESH MATERIALIZED VIEW CONCURRENTLY mv_vendas_dia$$);"
+ },
+ "c26-9/4:title": {
+  "src": "0b8edbdacd26",
+  "en": "Marking the MV as dirty with a statement-level trigger"
+ },
+ "c26-9/4:sql": {
+  "src": "026a469f09df",
+  "en": "CREATE TABLE mv_estado (mv text PRIMARY KEY, suja boolean NOT NULL, ultimo_refresh timestamptz);\nINSERT INTO mv_estado VALUES ('mv_vendas_dia', false, now());\n\nCREATE FUNCTION tg_marca_suja() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  UPDATE mv_estado SET suja = true WHERE mv = TG_ARGV[0] AND NOT suja;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER marca_suja AFTER INSERT OR UPDATE OR DELETE ON vendas\nFOR EACH STATEMENT EXECUTE FUNCTION tg_marca_suja('mv_vendas_dia');\n\nINSERT INTO vendas VALUES (90001, 1, 3, 1, 50, '2025-12-31 18:00-03');\nSELECT * FROM mv_estado;\n\n-- what the worker would do: refresh and clear the mark, in the same transaction\nREFRESH MATERIALIZED VIEW CONCURRENTLY mv_vendas_dia;\nUPDATE mv_estado SET suja = false, ultimo_refresh = now() WHERE mv = 'mv_vendas_dia';\nSELECT * FROM mv_estado;"
+ },
+ "c26-9/5:html": {
+  "src": "6ad4f10b7f47",
+  "en": "<p>The trigger is <code>FOR EACH STATEMENT</code> and the <code>AND NOT suja</code> avoids rewriting the row on every statement: a load of a thousand rows marks it once. <code>TG_ARGV[0]</code> receives the fixed argument from the <code>CREATE TRIGGER</code>, so the same function serves several MVs. Even so, every writer to <code>vendas</code> touches the same row of <code>mv_estado</code> while it is clean; with highly concurrent writes, prefer <code>NOTIFY</code> or a fixed schedule.</p>"
+ },
+ "c26-9/6:text": {
+  "src": "dd679bd63c2f",
+  "en": "Summary tables maintained by triggers"
+ },
+ "c26-9/7:html": {
+  "src": "ed7013ffd058",
+  "en": "<p>The incremental alternative to an MV is an ordinary table that a trigger updates on every write to the base table, applying only the delta. Reads are always current, and the cost is spread across the writes. With transition tables, the trigger processes the whole statement at once and uses <code>INSERT … ON CONFLICT DO UPDATE</code>:</p>"
+ },
+ "c26-9/8:title": {
+  "src": "098cd608b694",
+  "en": "An incremental summary per store and day"
+ },
+ "c26-9/8:sql": {
+  "src": "cfe5be6d8f11",
+  "en": "CREATE TABLE resumo_dia (\n  dia date, loja int, vendas bigint NOT NULL, receita numeric NOT NULL,\n  PRIMARY KEY (dia, loja)\n);\nINSERT INTO resumo_dia\nSELECT (vendido_em AT TIME ZONE 'America/Sao_Paulo')::date, loja, count(*), sum(valor)\nFROM vendas GROUP BY 1, 2;\n\nCREATE FUNCTION tg_resumo_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO resumo_dia AS r (dia, loja, vendas, receita)\n  SELECT (vendido_em AT TIME ZONE 'America/Sao_Paulo')::date, loja, count(*), sum(valor)\n  FROM novas GROUP BY 1, 2\n  ORDER BY 1, 2                                   -- fixed order: less chance of deadlock\n  ON CONFLICT (dia, loja) DO UPDATE\n    SET vendas = r.vendas + EXCLUDED.vendas, receita = r.receita + EXCLUDED.receita;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER resumo_insert AFTER INSERT ON vendas\nREFERENCING NEW TABLE AS novas FOR EACH STATEMENT EXECUTE FUNCTION tg_resumo_insert();\n\nINSERT INTO vendas\nSELECT 100000 + g, 1, 1 + g % 3, 1, 10, '2025-12-31 15:00-03' FROM generate_series(1, 300) g;\n\nSELECT r.*, m.vendas AS na_mv\nFROM resumo_dia r JOIN mv_vendas_dia m USING (dia, loja)\nWHERE dia = '2025-12-31' AND loja <= 3 ORDER BY loja;"
+ },
+ "c26-9/9:html": {
+  "src": "50daa7095d15",
+  "en": "<p>The summary already reflects the 300 new sales; the MV, which was not refreshed, shows the old number. This pattern has three costs that the MV does not have:</p>"
+ },
+ "c26-9/10:html": {
+  "src": "aa6ffbebe434",
+  "en": "<ul>\n  <li><strong>Coverage.</strong> You need a trigger for each event (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>; <code>TRUNCATE</code> has no rows), and the <code>UPDATE</code> one must subtract the old value and add the new one, including when the sale moves to another day or store. Any forgotten path leaves the summary diverging forever. Aggregates such as <code>count(DISTINCT …)</code>, median or <code>max</code> with deletions are not incremental.</li>\n  <li><strong>Contention.</strong> Every sale from a store on a given day updates the <strong>same row</strong> of the summary. Concurrent writers for the same store queue up on that row's lock until each transaction finishes, and write throughput is limited to one transaction at a time per store and day. The lab in chapter 26 shows this queue with a counter.</li>\n  <li><strong>Deadlocks.</strong> Two transactions that insert sales for several stores in different orders can lock the summary rows in crossed order. The <code>ORDER BY</code> in the trigger's <code>INSERT … SELECT</code> reduces the risk, but does not protect against transactions with several statements.</li>\n</ul>"
+ },
+ "c26-9/11:html": {
+  "src": "6479b905c4a9",
+  "en": "<p>The ways out of a hot row are the same as for counters: accumulate deltas in an event table with no conflicts (<code>INSERT</code> only) and consolidate periodically, or partition the counter. Or accept staleness and use the MV.</p>"
+ },
+ "c26-9/12:text": {
+  "src": "0a56228fc9f1",
+  "en": "Comparing the three paths"
+ },
+ "c26-9/13:title": {
+  "src": "a477bc82af1b",
+  "en": "Direct query, view and MV for the same question"
+ },
+ "c26-9/14:html": {
+  "src": "1fda2528676d",
+  "en": "<p>The view does not help at all here; on the contrary, it aggregates twice (per day and store, then per store), because the question does not match its granularity. The direct query aggregates 80,000 rows once. The MV aggregates a few thousand precomputed rows. Compare the <code>Execution Time</code>s. The summarized decision table:</p>"
+ },
+ "c26-9/15:head/1": {
+  "src": "69bd4ef9fbd0",
+  "en": "View"
+ },
+ "c26-9/15:head/2": {
+  "src": "fb35fd175398",
+  "en": "Materialized view"
+ },
+ "c26-9/15:head/3": {
+  "src": "95748af6f451",
+  "en": "Trigger-maintained summary"
+ },
+ "c26-9/15:rows/0/0": {
+  "src": "5716e26ce5b3",
+  "en": "Freshness"
+ },
+ "c26-9/15:rows/0/1": {
+  "src": "390609e8fae1",
+  "en": "always current"
+ },
+ "c26-9/15:rows/0/2": {
+  "src": "4e78272d3633",
+  "en": "as of the last refresh"
+ },
+ "c26-9/15:rows/0/3": {
+  "src": "390609e8fae1",
+  "en": "always current"
+ },
+ "c26-9/15:rows/1/0": {
+  "src": "ea0e38b83385",
+  "en": "Read cost"
+ },
+ "c26-9/15:rows/1/1": {
+  "src": "ff891254942c",
+  "en": "that of the base query"
+ },
+ "c26-9/15:rows/1/2": {
+  "src": "f7d40d361cb2",
+  "en": "low, with its own indexes"
+ },
+ "c26-9/15:rows/1/3": {
+  "src": "f7d40d361cb2",
+  "en": "low, with its own indexes"
+ },
+ "c26-9/15:rows/2/0": {
+  "src": "3edd9a634ec1",
+  "en": "Cost of writes to the base table"
+ },
+ "c26-9/15:rows/2/1": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c26-9/15:rows/2/2": {
+  "src": "19e88744e5f6",
+  "en": "none (the refresh pays for everything at once)"
+ },
+ "c26-9/15:rows/2/3": {
+  "src": "ed56b9b1d6ed",
+  "en": "on every write, with contention"
+ },
+ "c26-9/15:rows/3/0": {
+  "src": "009edf470a03",
+  "en": "Supported aggregates"
+ },
+ "c26-9/15:rows/3/1": {
+  "src": "a90108078540",
+  "en": "all"
+ },
+ "c26-9/15:rows/3/2": {
+  "src": "a90108078540",
+  "en": "all"
+ },
+ "c26-9/15:rows/3/3": {
+  "src": "90dd25097b73",
+  "en": "only incremental ones"
+ },
+ "c26-9/15:rows/4/0": {
+  "src": "23bd20a8e1b4",
+  "en": "Risk of divergence"
+ },
+ "c26-9/15:rows/4/1": {
+  "src": "006e5be5b19e",
+  "en": "none"
+ },
+ "c26-9/15:rows/4/2": {
+  "src": "bbe138503f00",
+  "en": "known staleness"
+ },
+ "c26-9/15:rows/4/3": {
+  "src": "ea7938ed82b0",
+  "en": "trigger bug = permanently wrong data"
+ },
+ "c26-9/16:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c26-9/16:title": {
+  "src": "9be480b00e62",
+  "en": "Real incremental maintenance"
+ },
+ "c26-9/16/0:html": {
+  "src": "31570c86c712",
+  "en": "<p>PostgreSQL has no native incremental MVs. There is the <a href=\"https://github.com/sraoss/pg_ivm\">pg_ivm</a> extension, which keeps “IMMVs” up to date through automatically generated triggers for a subset of queries (inner joins, some aggregates), and there are derived databases (Materialize, RisingWave) and time-series extensions (TimescaleDB's <em>continuous aggregates</em>, which are incremental refreshes per time window). The theory behind them is the same as the trigger-maintained summary: propagate deltas. What these tools solve is the laborious part, generating the right triggers for each operation.</p>"
+ },
+ "c26-9/17:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c26-9/17:title": {
+  "src": "20f1461fb1bb",
+  "en": "The summary's DELETE trigger"
+ },
+ "c26-9/17:task": {
+  "src": "06ff68572066",
+  "en": "<p>Create the table <code>resumo_loja (loja int PRIMARY KEY, vendas bigint NOT NULL, receita numeric NOT NULL)</code>, populate it with the current totals per store from <code>vendas</code> and create an <code>AFTER DELETE … FOR EACH STATEMENT</code> trigger with a transition table that subtracts from the summary whatever was deleted. Then delete the sales with <code>id &lt;= 1000</code>.</p>"
+ },
+ "c26-9/17:hints/0": {
+  "src": "58c7706944e5",
+  "en": "<code>REFERENCING OLD TABLE AS apagadas</code>. In the body: <code>UPDATE resumo_loja r SET vendas = r.vendas - d.n, receita = r.receita - d.s FROM (SELECT loja, count(*) n, sum(valor) s FROM apagadas GROUP BY loja) d WHERE r.loja = d.loja;</code>"
+ },
+ "c26-9/17/x0:html": {
+  "src": "2fbccd04d951",
+  "en": "<p>The check compares the summary with the recomputed truth, store by store: that is the test you should have running periodically in production for any derived table (“reconciliation”). Note the edge case this trigger does not handle: a store that loses all its sales ends up with <code>vendas = 0</code> instead of disappearing, which may or may not be what you want. And <code>UPDATE</code> on <code>vendas</code> still has no trigger: changing a sale's store would leave the summary wrong.</p>"
+ },
+ "c26-9/18:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c26-9/18:question": {
+  "src": "517dfaa05f2e",
+  "en": "A dashboard reads an MV refreshed with <code>REFRESH … CONCURRENTLY</code> every 5 minutes. The refresh now takes 7 minutes. What happens?"
+ },
+ "c26-9/18:why": {
+  "src": "71fb98df75b8",
+  "en": "<p>The concurrent refresh's <code>EXCLUSIVE</code> lock conflicts with itself, so refreshes of the same MV are serialized. Reads are not affected. A naive scheduler piles up jobs; use an advisory lock (<code>pg_try_advisory_lock</code>) to skip the round if the previous one is still running, and treat the refresh duration as a metric to monitor.</p>"
+ },
+ "c26-9/18:options/0": {
+  "src": "8d1d1af642be",
+  "en": "The refreshes run in parallel and the MV becomes inconsistent."
+ },
+ "c26-9/18:options/1": {
+  "src": "50a5d975ad98",
+  "en": "The dashboard's reads start blocking until each refresh finishes."
+ },
+ "c26-9/18:options/2": {
+  "src": "ee18f1d8da91",
+  "en": "The refreshes queue up (the second waits for the first one's lock), staleness grows without bound and the job's connections pile up."
+ },
+ "c26-9/18:options/3": {
+  "src": "b31b19e4f900",
+  "en": "PostgreSQL cancels the previous refresh when the next one starts."
+ },
+ "c26-10:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c26-10/0:html": {
+  "src": "ecefd60ced26",
+  "en": "<ul>\n  <li>A view is a <code>_RETURN</code> rule in <code>pg_rewrite</code>, expanded by the rewriter before the planner. It stores no data and has no cost of its own: the cost is that of the expanded query.</li>\n  <li><code>SELECT *</code> in a view is expanded at creation; new columns of the table do not appear.</li>\n  <li>Filters go down through simple views. Through aggregation, only those that use <code>GROUP BY</code> columns; through window functions, only those on <code>PARTITION BY</code> columns; through <code>DISTINCT ON</code>, only those on the <code>ON</code> columns; through <code>LIMIT</code>/<code>OFFSET</code>, none. Look for <code>Subquery Scan</code> + <code>Filter</code> in the plan.</li>\n  <li>An unused <code>LEFT JOIN</code> on a unique key is removed from the plan; an <code>INNER JOIN</code> is not.</li>\n  <li>Single-table views, with no aggregation/<code>DISTINCT</code>/<code>LIMIT</code>/<code>UNION</code>, are automatically updatable. Without <code>WITH CHECK OPTION</code>, they accept writing rows they do not show; with it, error <code>44000</code>. <code>CASCADED</code> (the default) checks the views below; <code>LOCAL</code> does not.</li>\n  <li>Views with a join or aggregation become writable with <code>INSTEAD OF</code> triggers; the function decides everything, including what <code>RETURNING</code> shows.</li>\n  <li>Filtered views leak data through cheap functions with side effects. <code>security_barrier</code> closes the leak at the cost of pushdown (only <code>LEAKPROOF</code> goes down). <code>security_invoker</code> (PG 15) makes the view use the privileges and RLS policies of whoever is querying; without it, the view uses the owner's and can bypass RLS.</li>\n  <li>Views lock down the base table: <code>DROP COLUMN</code> → <code>2BP01</code>, <code>ALTER … TYPE</code> → <code>0A000</code>. <code>CREATE OR REPLACE VIEW</code> only appends columns at the end (<code>42P16</code>). Find dependents through <code>pg_depend</code> + <code>pg_rewrite</code> before migrating; avoid blind <code>CASCADE</code>.</li>\n  <li>A materialized view is a table: indexes, statistics (run <code>ANALYZE</code> after a large refresh), autovacuum. It does not know it is stale; record the time of the refresh yourself.</li>\n  <li>A plain <code>REFRESH</code> swaps the file and blocks readers; <code>CONCURRENTLY</code> does not block readers, requires a unique index without <code>WHERE</code> and a populated MV, runs inside a transaction, costs more and produces dead tuples. Refreshes of the same MV queue up.</li>\n  <li>Trigger-maintained summaries are current, but they require covering every event, create hot rows and deadlock risks, and do not support non-incremental aggregates. Reconcile periodically.</li>\n</ul>"
+ },
+ "c26-10/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c26-10/2:html": {
+  "src": "d1245dc61124",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-createview.html\">CREATE VIEW</a> (the “Updatable Views” section) and <a href=\"https://www.postgresql.org/docs/current/rules-views.html\">Views and the Rule System</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/rules-privileges.html\">Rules and Privileges</a>: the official leak example and <code>security_barrier</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/rules-materializedviews.html\">Materialized Views</a> and <a href=\"https://www.postgresql.org/docs/current/sql-refreshmaterializedview.html\">REFRESH MATERIALIZED VIEW</a>.</li>\n  <li><a href=\"https://github.com/sraoss/pg_ivm\">pg_ivm</a>: incremental view maintenance as an extension.</li>\n</ul>"
+ }
+}

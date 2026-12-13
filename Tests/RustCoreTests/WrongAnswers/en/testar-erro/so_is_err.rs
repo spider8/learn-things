@@ -1,0 +1,21 @@
+fn check_port(f: fn(&str) -> Result<u16, &'static str>) {
+    assert_eq!(f("80"), Ok(80));
+    assert!(f("").is_err());
+    assert!(f("0").is_err());
+    assert!(f("65536").is_err());
+    assert!(f("abc").is_err());
+}
+
+fn main() {
+    check_port(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("empty"); }
+        match s.parse::<u16>() {
+            Ok(0) => Err("range"),
+            Ok(n) => Ok(n),
+            Err(e) if *e.kind() == std::num::IntErrorKind::PosOverflow => Err("range"),
+            Err(_) => Err("format"),
+        }
+    });
+    println!("ok");
+}

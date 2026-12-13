@@ -1,0 +1,12 @@
+{
+  "title": "Oven time",
+  "concept": "functions, constants and unsigned subtraction",
+  "kind": "write",
+  "summary": "A pie recipe needs **40 minutes** in the oven, and preparation takes **3 minutes per layer**. Implement:\n\n- `minutes_left(in_oven)`: how much oven time is left. If the pie has already gone past its time, **0** is left.\n- `prep_time(layers)`: the preparation minutes.\n- `total_time(layers, in_oven)`: the preparation plus the time the pie has already spent in the oven.\n\nUse the constants `BAKE_TIME` and `MINUTES_PER_LAYER` instead of writing 40 and 3 in the functions.",
+  "hints": [
+    "The minutes are `u32`, which has no negatives: `40 - 45` does not give −5, it gives an overflow `panic!`. Read the failing test.",
+    "`BAKE_TIME.saturating_sub(in_oven)` stops at zero instead of overflowing.",
+    "`total_time` can reuse `prep_time`: `prep_time(layers) + in_oven`."
+  ],
+  "file": "oven_time"
+}

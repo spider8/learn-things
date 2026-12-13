@@ -1,0 +1,30 @@
+{
+  "title": "O tamanho do café",
+  "concept": "bytes e caracteres",
+  "kind": "predict",
+  "summary": "Compare os comprimentos do texto e do último trecho.",
+  "hints": [
+    "Quantos bytes ocupa um `é` em UTF-8?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`4 4 1`"
+      },
+      {
+        "id": "1",
+        "label": "`5 4 2`"
+      },
+      {
+        "id": "2",
+        "label": "Entra em pânico"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "5 4 2\n"
+    },
+    "explanation": "O corte começa no início do `é`. Ele é um valor escalar Unicode e ocupa dois bytes. `len` conta bytes e `chars` percorre os valores escalares."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Dollars is not float64",
+  "concept": "the ~ in a constraint",
+  "kind": "predict",
+  "summary": "The `Number` constraint lists `int | float64`, and the program sums a slice of `Dollars`, a type defined from `float64`. Say what happens.",
+  "hints": [
+    "In the constraint, does `float64` mean exactly `float64`, or also the types made from it?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "dez", "label": "Prints `3` and then `10`" },
+      { "id": "erro", "label": "Doesn't compile: `Dollars` isn't in the constraint" },
+      { "id": "zero", "label": "Prints `3` and then `0`" },
+      { "id": "panico", "label": "Compiles, but panics when summing `Dollars`" }
+    ],
+    "answer": "erro",
+    "expect": { "error": "does not satisfy Number" },
+    "explanation": "`Dollars` has `float64` as its underlying type, but it is a different type. In the constraint, `float64` without a tilde accepts only `float64` itself, and the compiler rejects the call, even suggesting the fix: `possibly missing ~ for float64`. With `~int | ~float64`, the constraint accepts any type whose underlying type is one of the two, and the program would print 3 and 10."
+  },
+  "file": "missing_tilde"
+}

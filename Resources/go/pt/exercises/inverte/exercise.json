@@ -1,0 +1,11 @@
+{
+  "title": "De trás para a frente",
+  "concept": "percorrer runas com for range",
+  "kind": "write",
+  "summary": "Implemente `Inverte`, que devolve o texto com as letras na ordem contrária. `gopher` vira `rehpog`, e `ação` vira `oãça`: as letras acentuadas continuam inteiras.",
+  "hints": [
+    "Um laço sobre os bytes, com `s[i]`, parte o `ã` e o `ç` ao meio. O `for range` entrega cada runa inteira.",
+    "Percorra o texto do começo ao fim e ponha cada runa **na frente** do que já foi montado: a primeira letra acaba no fim.",
+    "Com `resultado := \"\"` antes do laço, cada volta faz `resultado = string(r) + resultado`."
+  ]
+}

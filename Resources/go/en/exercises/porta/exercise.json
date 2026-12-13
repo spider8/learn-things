@@ -1,0 +1,12 @@
+{
+  "title": "Reading a port",
+  "concept": "wrapping with %w and sentinel errors",
+  "kind": "write",
+  "summary": "Implement `ReadPort`, which converts text like `\"8080\"` into the port number.\n\n- If the text isn't a number, return the error from `strconv.Atoi` **wrapped** with `fmt.Errorf`, with the prefix `port: `. The caller has to be able to ask `errors.Is(err, strconv.ErrSyntax)`.\n- If the number is outside 1 to 65535, return `ErrOutOfRange` (already declared in the file).\n- If everything works, return the port and `nil`.",
+  "hints": [
+    "Start with `n, err := strconv.Atoi(text)` and handle the error right below.",
+    "`fmt.Errorf(\"port: %w\", err)` wraps the error. With `%v`, the message is the same, but `errors.Is` can no longer find the original error.",
+    "After the conversion, `if n < 1 || n > 65535 { return 0, ErrOutOfRange }`."
+  ],
+  "file": "read_port"
+}

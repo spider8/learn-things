@@ -1,0 +1,13 @@
+{
+  "title": "A mensagem que entrou no total",
+  "concept": "mensagens de uma função na saída de erro",
+  "kind": "fix",
+  "summary": "Este script soma os itens vendidos numa região de `vendas.csv` e deveria imprimir uma linha só:\n\n```text\n$ bash mensagem-no-resultado.sh Sul\nSul: 43 itens\n```\n\nMas a mensagem de progresso da função foi parar no meio do resultado. Conserte: a mensagem `somando as vendas de Sul...` continua aparecendo, só que na **saída de erro**, e a saída normal fica só com a linha do total.",
+  "hints": [
+    "O `$( )` captura tudo o que a função escreve na saída normal, a mensagem e o total.",
+    "Mande só o `echo` da mensagem para a saída de erro, com `>&2` no fim da linha. A saída de erro não entra no `$( )`."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

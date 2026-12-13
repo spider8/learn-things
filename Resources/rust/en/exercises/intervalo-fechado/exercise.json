@@ -1,0 +1,21 @@
+{
+  "title": "Both endpoints",
+  "concept": "inclusive range",
+  "kind": "refactor",
+  "summary": "Replace the `while` with a `for` that counts even numbers between inclusive bounds. A reversed interval is empty.",
+  "hints": [
+    "Let the range advance to the upper bound.",
+    "Use `..=` to include the last position. Zero is even."
+  ],
+  "file": "even_range",
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "Let the range advance to the upper bound."
+    },
+    {
+      "word": "loop",
+      "reason": "Let the range advance to the upper bound."
+    }
+  ]
+}

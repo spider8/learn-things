@@ -1,0 +1,11 @@
+{
+  "title": "Backup copy",
+  "file": "backup-copy.sh",
+  "concept": "quoted arguments and default values",
+  "kind": "fix",
+  "summary": "This script copies the file named in the first argument to the name in the second. When the second is missing, the copy should get the original name with `.bak` at the end: `bash backup-copy.sh notes.txt` creates `notes.txt.bak`.\n\nThe script has two bugs: without a target it creates a file with the wrong name, and names with spaces break `cp`. Fix both.",
+  "hints": [
+    "Look at the default: `${2:-source.bak}` uses the word `source`, not the variable's value. A `$` is missing.",
+    "`cp` gets the names without quotes, so `my notes.txt` reaches it as two files. Quote `\"$source\"` and `\"$target\"`."
+  ]
+}

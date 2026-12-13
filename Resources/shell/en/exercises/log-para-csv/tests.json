@@ -1,0 +1,29 @@
+[
+  {
+    "name": "app.log",
+    "args": [
+      "app.log"
+    ],
+    "stdout": "time,user,action,ms\n08:03:17,ana,login,120\n08:04:55,bruno,login,1830\n08:05:10,ana,search,95\n08:07:42,carla,checkout,3021\n08:08:03,carla,checkout,410\n08:12:30,davi,login,133\n08:16:21,bruno,search,88\n08:20:45,davi,upload,52\n08:22:09,ana,logout,12\n08:31:14,eva,login,140\n08:33:58,eva,checkout,502\n08:40:26,bruno,checkout,3005\n08:41:02,bruno,checkout,455\n08:47:33,davi,search,101\n08:58:40,eva,logout,10\n"
+  },
+  {
+    "name": "Another log",
+    "args": [
+      "today.log"
+    ],
+    "files": {
+      "today.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:01:10 INFO user=zeca action=login took=99ms\n2026-12-13 09:02:20 WARN user=zeca action=search took=1200ms slow response\n2026-12-13 09:03:30 INFO user=bia action=login took=80ms\n2026-12-13 09:04:40 ERROR user=zeca action=upload took=310ms timeout\n2026-12-13 09:05:50 INFO user=bia action=search took=700ms\n2026-12-13 09:06:00 WARN disk usage at 95%\n"
+    },
+    "stdout": "time,user,action,ms\n09:01:10,zeca,login,99\n09:02:20,zeca,search,1200\n09:03:30,bia,login,80\n09:04:40,zeca,upload,310\n09:05:50,bia,search,700\n"
+  },
+  {
+    "name": "No users",
+    "args": [
+      "empty.log"
+    ],
+    "files": {
+      "empty.log": "2026-12-13 09:00:00 INFO server started on port 8080\n2026-12-13 09:30:00 INFO server stopping\n"
+    },
+    "stdout": "time,user,action,ms\n"
+  }
+]

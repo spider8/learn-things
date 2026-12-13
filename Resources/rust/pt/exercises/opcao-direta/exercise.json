@@ -1,0 +1,24 @@
+{
+  "title": "Pontos opcionais",
+  "concept": "padrões de Option",
+  "kind": "refactor",
+  "summary": "Reescreva com `match`. Some dois pontos a uma nota existente, até 10. Preserve `None`.",
+  "hints": [
+    "Trate as variantes diretamente com padrões.",
+    "Use `saturating_add` antes de limitar com `min`."
+  ],
+  "forbidden": [
+    {
+      "word": "unwrap",
+      "reason": "Trate as variantes diretamente com padrões."
+    },
+    {
+      "word": "is_some",
+      "reason": "Trate as variantes diretamente com padrões."
+    },
+    {
+      "word": "if",
+      "reason": "Trate as variantes diretamente com padrões."
+    }
+  ]
+}

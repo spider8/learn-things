@@ -1,0 +1,66 @@
+[
+  {
+    "name": "Temporários em subpastas",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/a.tmp": "x\n",
+      "cache/sub/b.tmp": "x\n",
+      "cache/manter.txt": "não apague\n"
+    },
+    "filesAfter": {
+      "cache/manter.txt": "não apague\n"
+    },
+    "absent": [
+      "cache/a.tmp",
+      "cache/sub/b.tmp"
+    ]
+  },
+  {
+    "name": "Um nome com espaço",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/relatório final.tmp": "x\n",
+      "cache/c.tmp": "x\n",
+      "cache/manter.txt": "não apague\n"
+    },
+    "filesAfter": {
+      "cache/manter.txt": "não apague\n"
+    },
+    "absent": [
+      "cache/relatório final.tmp",
+      "cache/c.tmp"
+    ]
+  },
+  {
+    "name": "Só dentro da pasta dada",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/d.tmp": "x\n",
+      "fora.tmp": "não apague\n"
+    },
+    "filesAfter": {
+      "fora.tmp": "não apague\n"
+    },
+    "absent": [
+      "cache/d.tmp"
+    ]
+  },
+  {
+    "name": "Nenhum temporário",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/manter.txt": "não apague\n"
+    },
+    "filesAfter": {
+      "cache/manter.txt": "não apague\n"
+    }
+  }
+]

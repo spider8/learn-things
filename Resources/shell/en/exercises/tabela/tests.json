@@ -1,0 +1,6 @@
+[
+  {
+    "name": "Prints the header and the three items aligned",
+    "stdout": "item         price\npen           2.50\nnotebook     18.90\nbackpack    129.00\n"
+  }
+]

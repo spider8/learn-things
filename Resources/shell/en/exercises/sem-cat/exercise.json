@@ -1,0 +1,20 @@
+{
+  "title": "Without the cat",
+  "file": "users-by-shell.sh",
+  "concept": "the file goes straight to the command, no cat",
+  "kind": "refactor",
+  "summary": "This script lists, in alphabetical order, the users in `users.txt` whose shell is the one in the argument, and at the end says how many there are:\n\n```text\n$ bash users-by-shell.sh zsh\nana\ncarla\neva\ntotal: 3\n```\n\nIt works, but it starts each pipeline with a `cat` that only passes the file along. Rewrite it without `cat`, with the same output.",
+  "hints": [
+    "`grep` takes the file name as an argument: `grep pattern users.txt`.",
+    "Keep the pattern as it is, with the `/` before the name and the `$` at the end: without them, `sh` would also match `/bin/zsh` and `/bin/bash`."
+  ],
+  "data": [
+    "users.txt"
+  ],
+  "forbidden": [
+    {
+      "word": "cat",
+      "reason": "`grep` reads the file by itself: `grep pattern users.txt`."
+    }
+  ]
+}

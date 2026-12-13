@@ -1,0 +1,10 @@
+{
+  "title": "Arquivo ou pasta?",
+  "concept": "aspas dentro de [ ]",
+  "kind": "fix",
+  "summary": "O script recebe um caminho e diz o que ele é: `pasta`, `arquivo`, `arquivo vazio` ou, na saída de erro, `não existe`, terminando com o código 1.\n\nCom `notas.txt` funciona, mas um caminho com espaço, como `minhas notas.txt`, sai como se não existisse. Conserte.",
+  "hints": [
+    "Com `minhas notas.txt`, o bash reclama de `binary operator expected`: sem aspas, o `[` recebeu duas palavras onde esperava um nome.",
+    "Ponha aspas em todos os `$caminho` dentro dos `[ ]`: `[ -d \"$caminho\" ]`. Ou troque os `[ ]` por `[[ ]]`, que não divide a variável."
+  ]
+}

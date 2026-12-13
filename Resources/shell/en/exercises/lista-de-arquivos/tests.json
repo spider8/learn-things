@@ -1,0 +1,41 @@
+[
+  {
+    "name": "A name with a space",
+    "args": [
+      "bash"
+    ],
+    "files": {
+      "class notes.txt": "bash and awk\n",
+      "list.txt": "buy bread\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
+    },
+    "stdout": "matches: 2\n  class notes.txt\n  summary.txt\n"
+  },
+  {
+    "name": "Just one file",
+    "args": [
+      "bread"
+    ],
+    "files": {
+      "class notes.txt": "bash and awk\n",
+      "list.txt": "buy bread\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
+    },
+    "stdout": "matches: 1\n  list.txt\n"
+  },
+  {
+    "name": "No files",
+    "args": [
+      "python"
+    ],
+    "files": {
+      "class notes.txt": "bash and awk\n",
+      "list.txt": "buy bread\n",
+      "summary.txt": "bash\n",
+      "other.md": "bash\n"
+    },
+    "stdout": "matches: 0\n"
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "title": "Parsing a port",
+  "concept": "Result with an error enum",
+  "kind": "write",
+  "summary": "A configuration holds a server's port as text. Implement `parse_port`, which returns the number or the reason it was rejected:\n\n- empty text, or only spaces: `PortError::Empty`;\n- text that does not become a `u16` (letters, negative, above 65535): `PortError::NotANumber`;\n- a port below 1024, reserved for the system: `PortError::Reserved(port)`.\n\nSpaces around the number are fine.",
+  "hints": [
+    "Start with `let text = text.trim();` and handle the empty case with `return Err(…)`.",
+    "`text.parse::<u16>()` already rejects negatives and numbers above 65535. To swap the `ParseIntError` for your own error, use `.map_err(|_| PortError::NotANumber)?`.",
+    "After the `parse`, check the 1024 limit and return `Ok(port)`."
+  ],
+  "file": "parse_port"
+}

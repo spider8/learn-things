@@ -1,0 +1,23 @@
+{
+  "number": 1,
+  "title": "Request line",
+  "concept": "the first line of a request, found in a byte stream",
+  "pieces": ["parseRequestLine"],
+  "summary": "Every HTTP/1.1 request starts with one line: the **method**, the **target**, and the **version**, separated by single spaces and terminated by CRLF (`\\r\\n`). Write `parseRequestLine(data)`, which reads that line from the start of `data`.\n\nTCP delivers a byte stream, not messages: `data` is whatever has arrived so far and may not hold the whole line. With no CRLF in `data`, return `{ line: null, consumed: 0 }`, without an error: the rest is still on its way. With the whole line, return `{ line: { method, target, version }, consumed }`, where `consumed` counts the bytes of the line **including** the CRLF. Whatever comes after it (the headers) is not your concern.\n\nThe line must have exactly three parts separated by single spaces. The method has only uppercase letters (`GET`, `POST`, `DELETE`). The only accepted version is `HTTP/1.1`, and `version` holds just the number: `\"1.1\"`. The target cannot be empty. Anything else is a malformed line: **throw an error** (`throw new Error(...)`), and the caller answers 400.",
+  "hints": [
+    "`data.indexOf('\\r\\n')` tells you where the line ends; -1 means it has not fully arrived yet.",
+    "`split(' ')` on a line with two spaces in a row yields an empty part: check that there are three parts and that none is empty.",
+    "`/^[A-Z]+$/.test(method)` accepts only uppercase letters. `consumed` is the position of the CRLF plus 2."
+  ],
+  "reading": {
+    "title": "The stream has no edges",
+    "text": "On this side of the `ByteStream`, the request arrives however TCP managed to deliver it: sometimes whole in one segment, sometimes cut in the middle of a word, sometimes together with the start of the next one. TCP guarantees the order and integrity of the bytes, but it does not mark where a message ends. HTTP marks that itself, with the CRLF at the end of each line.\n\nThat is why the parser can never assume it has received everything. The `{ line, consumed }` shape solves this: with an incomplete line, nothing is consumed and the caller keeps the bytes for the next attempt; with the whole line, the caller knows exactly how many bytes to drop before moving on to the headers. It is the same trick as the `Reassembler`: keep what arrived and only move forward when there is enough.\n\nThe grammar is in RFC 9112, section 3: `request-line = method SP request-target SP HTTP-version`. A real server accepts more target forms (`*`, `http://host/path`) and more versions; ours sticks to `HTTP/1.1` and rejects the rest, like the course server.",
+    "rules": [
+      "No CRLF in `data`: `{ line: null, consumed: 0 }`, no error.",
+      "`consumed` includes the CRLF and only the first line.",
+      "Exactly three parts, separated by single spaces.",
+      "Method in uppercase letters only; version only `HTTP/1.1`, stored as `\"1.1\"`.",
+      "Malformed line: throw an error."
+    ]
+  }
+}

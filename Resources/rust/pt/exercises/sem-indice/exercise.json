@@ -1,0 +1,17 @@
+{
+  "title": "Sem contar posições",
+  "concept": "for sobre &v e &mut v",
+  "kind": "refactor",
+  "summary": "As três funções funcionam, mas percorrem as listas por índice, de `0` até `len()`, e cada `valores[i]` é um acesso que poderia sair do lugar. Refatore para percorrer os **itens** com `for`, sem índices e sem `len`.",
+  "forbidden": [
+    {
+      "word": "len",
+      "reason": "percorra os itens com `for v in valores` em vez de contar posições."
+    }
+  ],
+  "hints": [
+    "`for v in valores` dá uma referência para cada item: compare e some com `v` como se fosse o número.",
+    "Para alterar no lugar, percorra com referências mutáveis e escreva pelo `*`: `for v in valores { *v *= 2; }`, já que `valores` é `&mut Vec<i32>`.",
+    "Em `maior`, `valores.first()` devolve `Option<&i32>`. Um `let Some(&primeiro) = valores.first() else { return None; };` pega o primeiro ou sai, e o `&` no padrão já copia o número."
+  ]
+}

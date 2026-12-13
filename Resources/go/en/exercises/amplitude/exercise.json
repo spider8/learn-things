@@ -1,0 +1,11 @@
+{
+  "title": "Two values, one variable",
+  "concept": "receiving all the results of a function",
+  "kind": "fix",
+  "summary": "`MinMax` returns the smaller and the larger of two numbers, in that order, and it is correct. `Spread` uses `MinMax` to compute the distance between them, but it treats the function as if it returned a single value.\n\nMake it compile and keep `MinMax` as it is.",
+  "hints": [
+    "The compiler says `assignment mismatch: 1 variable but MinMax returns 2 values`: each call to `MinMax` returns two numbers, and there is only one name on the left side.",
+    "A single call already gives you both values: `low, high := MinMax(a, b)`. The second line is no longer needed."
+  ],
+  "file": "min_max_spread"
+}

@@ -1,0 +1,48 @@
+use super::*;
+
+/// IDs não são reutilizados após remoção
+#[test]
+fn caso_1() {
+    let mut q = QuadroTarefas::new();
+    assert_eq!(q.adicionar("   "), None);
+    let a = q.adicionar("Ler cap 1").unwrap();
+    let b = q.adicionar("Fazer testes").unwrap();
+    assert_eq!((a, b), (1, 2));
+    assert!(q.remover(2));
+    assert!(!q.remover(99));
+    let c = q.adicionar("Revisar").unwrap();
+    assert_eq!(c, 3);
+}
+
+/// Concluir e filtrar pendentes
+#[test]
+fn caso_2() {
+    let mut q = QuadroTarefas::new();
+    let a = q.adicionar("A").unwrap();
+    let b = q.adicionar("B").unwrap();
+    assert!(q.concluir(a));
+    assert!(!q.concluir(42));
+    let p = q.pendentes();
+    assert_eq!(p.len(), 1);
+    assert_eq!(p[0].id, b);
+}
+
+/// Exportação e importação preservam estado e próximo ID
+#[test]
+fn caso_3() {
+    let mut q = QuadroTarefas::new();
+    let a = q.adicionar("A|B").unwrap();
+    q.adicionar("C").unwrap();
+    q.concluir(a);
+    let dumped = q.exportar();
+    let mut loaded = QuadroTarefas::importar(&dumped).unwrap();
+    assert_eq!(loaded, q);
+    assert_eq!(loaded.adicionar("D"), Some(3));
+}
+
+/// Importação relata o número real da linha inválida
+#[test]
+fn caso_4() {
+    assert_eq!(QuadroTarefas::importar("1| |ok\n\n2|?|ruim"), Err(3));
+    assert_eq!(QuadroTarefas::importar("1| |a\n1|x|b"), Err(2));
+}

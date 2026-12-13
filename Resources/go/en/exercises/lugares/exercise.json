@@ -1,0 +1,11 @@
+{
+  "title": "A stadium too small",
+  "concept": "the size of integer types",
+  "kind": "fix",
+  "summary": "`Seats` returns the capacity of a stadium, 45 thousand people. Whoever wrote it picked a small type to save memory, and the number doesn't fit in it.\n\nMake it compile by choosing a type that 45000 fits in. The tests don't depend on the exact type.",
+  "hints": [
+    "The compiler says `overflows`: the value is too big for the return type.",
+    "An `int16` goes up to 32767. An `int32` or, more simply, an `int` holds 45000 with room to spare."
+  ],
+  "file": "stadium_seats"
+}

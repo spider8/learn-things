@@ -1,0 +1,10 @@
+{
+  "title": "Título vira endereço",
+  "concept": "usar a biblioteca padrão: strings.Fields, ToLower e Join",
+  "kind": "write",
+  "summary": "Implemente `Slug`, que transforma o título de um artigo no pedaço de endereço da página: palavras em minúsculas, separadas por um hífen, sem espaços sobrando.\n\n`Slug(\"  Aprendendo   Go Hoje \")` devolve `aprendendo-go-hoje`. Os acentos ficam como estão.",
+  "hints": [
+    "Procure no pacote `strings`: `Fields` separa as palavras ignorando espaços repetidos, `ToLower` passa para minúsculas e `Join` junta uma slice com um separador.",
+    "`strings.Join(strings.Fields(strings.ToLower(titulo)), \"-\")`."
+  ]
+}

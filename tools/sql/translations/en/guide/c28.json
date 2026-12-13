@@ -1,0 +1,1851 @@
+{
+ "c28:title": {
+  "src": "6da1ae19fcbb",
+  "en": "Zero-downtime migrations"
+ },
+ "c28-1:title": {
+  "src": "8a868cf0aa14",
+  "en": "Why a migration takes production down"
+ },
+ "c28-1/0:html": {
+  "src": "c497b29748d3",
+  "en": "<p>A migration \"that took production down\" almost never failed. It worked; it just took a while to get a lock, and while it waited it made everyone else wait along with it. Or it got the lock and held it through a ten-minute rewrite. There are three mechanisms, and every pattern in this chapter exists to neutralize one of them:</p>"
+ },
+ "c28-1/1:html": {
+  "src": "d2938f0901af",
+  "en": "<ol>\n  <li><strong>Lock level.</strong> Most forms of <code>ALTER TABLE</code> request <code>ACCESS EXCLUSIVE</code>, the only mode that conflicts even with <code>SELECT</code>. While it is granted, nobody reads or writes the table.</li>\n  <li><strong>Lock queue.</strong> If the <code>ALTER</code> can't get the lock because an old transaction holds an <code>ACCESS SHARE</code>, it goes into the queue. Every request that arrives afterward and conflicts with the queued request (that is, anything, including <code>SELECT</code>) joins the queue <em>behind</em> it. An <code>ALTER</code> that would take 2 ms holds up traffic for as long as the old transaction lasts.</li>\n  <li><strong>Work under the lock.</strong> Some operations rewrite the entire table (a new file, all indexes rebuilt) or scan the entire table to validate something. With <code>ACCESS EXCLUSIVE</code> granted, the downtime is the duration of the scan.</li>\n</ol>"
+ },
+ "c28-1/2:label": {
+  "src": "41581c946f59",
+  "en": "Lock queue: an ALTER TABLE waiting behind a long transaction blocks the SELECTs that arrive after it"
+ },
+ "c28-1/2:caption": {
+  "src": "112850430352",
+  "en": "The lock queue. The problem is rarely the lock itself; it's the time the request spends in the queue blocking whoever arrives later."
+ },
+ "c28-1/2:svg/0": {
+  "src": "42f4dd792e94",
+  "en": "A: BEGIN; SELECT …"
+ },
+ "c28-1/2:svg/1": {
+  "src": "95cf13fd2577",
+  "en": "ACCESS SHARE granted"
+ },
+ "c28-1/2:svg/2": {
+  "src": "9188b885b031",
+  "en": "B: ALTER TABLE …"
+ },
+ "c28-1/2:svg/3": {
+  "src": "828c058986d5",
+  "en": "ACCESS EXCLUSIVE queued"
+ },
+ "c28-1/2:svg/4": {
+  "src": "6d3b5decd3ad",
+  "en": "C: SELECT"
+ },
+ "c28-1/2:svg/5": {
+  "src": "eabe0db01d35",
+  "en": "queued"
+ },
+ "c28-1/2:svg/6": {
+  "src": "002722c0a959",
+  "en": "D: UPDATE"
+ },
+ "c28-1/2:svg/7": {
+  "src": "eabe0db01d35",
+  "en": "queued"
+ },
+ "c28-1/2:svg/8": {
+  "src": "5cde56b40789",
+  "en": "E: SELECT"
+ },
+ "c28-1/2:svg/9": {
+  "src": "eabe0db01d35",
+  "en": "queued"
+ },
+ "c28-1/2:svg/10": {
+  "src": "e2006de624df",
+  "en": "waits for A"
+ },
+ "c28-1/2:svg/11": {
+  "src": "ae69a894ed77",
+  "en": "waits for B"
+ },
+ "c28-1/2:svg/12": {
+  "src": "fe32ee9ab3b1",
+  "en": "C only wants ACCESS SHARE, which is compatible with A's lock. It waits anyway:"
+ },
+ "c28-1/2:svg/13": {
+  "src": "ec19970455a0",
+  "en": "B's request, already queued, conflicts with C's, and PostgreSQL lets no one jump the queue."
+ },
+ "c28-1/2:svg/14": {
+  "src": "81a73e9fe49f",
+  "en": "Result: the table is unavailable for as long as A takes, not for the ALTER's 2 ms."
+ },
+ "c28-1/2:svg/15": {
+  "src": "76a841f3bb68",
+  "en": "Defense: a short SET lock_timeout in the migration + retry. B gives up, the queue moves, B retries later."
+ },
+ "c28-1/3:text": {
+  "src": "2c1982e3c973",
+  "en": "The eight table lock modes"
+ },
+ "c28-1/4:html": {
+  "src": "68b572328213",
+  "en": "<p>PostgreSQL has eight table-level lock modes. The names are historical and confusing (\"ROW EXCLUSIVE\" is a table lock, taken by <code>UPDATE</code>); what matters is the conflict matrix. The table below summarizes who takes what and what it conflicts with.</p>"
+ },
+ "c28-1/5:head/0": {
+  "src": "0efb19cb80a5",
+  "en": "Mode"
+ },
+ "c28-1/5:head/1": {
+  "src": "9baea8fb6902",
+  "en": "Who requests it (examples)"
+ },
+ "c28-1/5:head/2": {
+  "src": "f787dcc3c814",
+  "en": "Conflicts with"
+ },
+ "c28-1/5:rows/0/2": {
+  "src": "208309dc60fd",
+  "en": "only <code>ACCESS EXCLUSIVE</code>"
+ },
+ "c28-1/5:rows/2/2": {
+  "src": "2e23fb494e28",
+  "en": "<code>SHARE</code> and everything above it"
+ },
+ "c28-1/5:rows/3/1": {
+  "src": "3482de7bb38d",
+  "en": "<code>VACUUM</code>, <code>ANALYZE</code>, <code>CREATE INDEX CONCURRENTLY</code>, <code>VALIDATE CONSTRAINT</code>, <code>SET STATISTICS</code>, <code>ATTACH PARTITION</code> (on the parent)"
+ },
+ "c28-1/5:rows/3/2": {
+  "src": "5a9354060484",
+  "en": "itself, <code>SHARE</code> and above"
+ },
+ "c28-1/5:rows/4/1": {
+  "src": "ea94b8146bb7",
+  "en": "<code>CREATE INDEX</code> (without CONCURRENTLY)"
+ },
+ "c28-1/5:rows/4/2": {
+  "src": "eba3d9da42a5",
+  "en": "<code>ROW EXCLUSIVE</code> (writes!), <code>SHARE UPDATE EXCLUSIVE</code> and above"
+ },
+ "c28-1/5:rows/5/1": {
+  "src": "9a82caa1f8f9",
+  "en": "<code>CREATE TRIGGER</code>, <code>ADD FOREIGN KEY</code> (on both tables)"
+ },
+ "c28-1/5:rows/5/2": {
+  "src": "a6f24bc20393",
+  "en": "writes and everything from <code>SHARE UPDATE EXCLUSIVE</code> up, including itself"
+ },
+ "c28-1/5:rows/6/2": {
+  "src": "293075cfe878",
+  "en": "everything except <code>ACCESS SHARE</code>"
+ },
+ "c28-1/5:rows/7/1": {
+  "src": "2f52ce44dfc9",
+  "en": "almost every <code>ALTER TABLE</code>, <code>DROP</code>, <code>TRUNCATE</code>, <code>VACUUM FULL</code>, <code>CLUSTER</code>, <code>LOCK TABLE</code>"
+ },
+ "c28-1/5:rows/7/2": {
+  "src": "453b7e8a7904",
+  "en": "everything, including <code>SELECT</code>"
+ },
+ "c28-1/6:html": {
+  "src": "e86034119c44",
+  "en": "<p>You don't need to memorize the matrix. You need to know how to ask the database. This chapter's setup created the function <code>meus_locks()</code>, which lists the table locks your own session holds at this moment. Since each example runs inside a transaction, the locks taken by the example's earlier statements are still there when the function is called.</p>"
+ },
+ "c28-1/7:title": {
+  "src": "877f6e56dfef",
+  "en": "What lock does an ADD COLUMN request?"
+ },
+ "c28-1/8:html": {
+  "src": "b2da73189101",
+  "en": "<p>Look: <code>AccessExclusiveLock</code> on <code>contas</code>. This <code>ADD COLUMN</code> is instantaneous (it only touches the catalog), but it requests the strongest lock there is. If the table is being read by a long transaction, it goes into the queue. Now compare it with everyday operations:</p>"
+ },
+ "c28-1/9:title": {
+  "src": "a9a2a9988016",
+  "en": "Read, write and SELECT FOR UPDATE"
+ },
+ "c28-1/10:html": {
+  "src": "63cc04e3c215",
+  "en": "<p>The <code>SELECT</code> takes <code>AccessShareLock</code> on the table and on the index it used; the <code>UPDATE</code> adds <code>RowExclusiveLock</code>. Locks accumulate until the end of the transaction: no table lock is released before <code>COMMIT</code> or <code>ROLLBACK</code>. That detail matters a lot for migrations, as we'll see.</p>"
+ },
+ "c28-1/11:title": {
+  "src": "5b9ccb7cf9cc",
+  "en": "Not every ALTER TABLE is ACCESS EXCLUSIVE"
+ },
+ "c28-1/12:html": {
+  "src": "8de3ca482ca1",
+  "en": "<p><code>SET STATISTICS</code> requests <code>ShareUpdateExclusiveLock</code>, which conflicts with neither reads nor writes. The <a href=\"https://www.postgresql.org/docs/current/sql-altertable.html\">ALTER TABLE</a> documentation states which lock each subcommand takes; and when an <code>ALTER TABLE</code> has several subcommands, the strongest of them applies.</p>"
+ },
+ "c28-1/13:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c28-1/13:title": {
+  "src": "bb773a3cfc2b",
+  "en": "A table lock lasts until the end of the transaction"
+ },
+ "c28-1/13/0:html": {
+  "src": "52861325741d",
+  "en": "<p>Migration tools (Prisma Migrate, node-pg-migrate, Knex, Flyway, Rails) usually run each migration file in a transaction. That's great for atomicity and terrible for locks: if the file does an <code>ALTER TABLE</code> (instantaneous, <code>ACCESS EXCLUSIVE</code>) and then an <code>UPDATE</code> of 10 million rows, the <code>ACCESS EXCLUSIVE</code> is held for the entire <code>UPDATE</code>. Rule: one migration, one kind of strong lock, and nothing slow after it in the same transaction.</p>"
+ },
+ "c28-1/14:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-1/14:question": {
+  "src": "54aa63b9c501",
+  "en": "A reporting transaction has been open for 4 minutes reading <code>pedidos</code>. You run <code>ALTER TABLE pedidos ADD COLUMN nota text</code> (a catalog-only operation). What happens to a <code>SELECT * FROM pedidos WHERE id = 1</code> that arrives one second later?"
+ },
+ "c28-1/14:why": {
+  "src": "f1a8f04957a9",
+  "en": "<p>The queued <code>ACCESS EXCLUSIVE</code> request conflicts with the new <code>SELECT</code>'s <code>ACCESS SHARE</code>, and PostgreSQL's lock manager serves requests in order so the <code>ALTER</code> doesn't wait forever (<em>starvation</em>). The side effect is that the queue stops the entire table. Without <code>lock_timeout</code>, this lasts until the report finishes.</p>"
+ },
+ "c28-1/14:options/0": {
+  "src": "2fe3bb965ebf",
+  "en": "It runs normally: <code>SELECT</code> only conflicts with writes."
+ },
+ "c28-1/14:options/1": {
+  "src": "6b278b840f2c",
+  "en": "It runs normally: the <code>ADD COLUMN</code> hasn't received the lock yet, so it doesn't block anyone."
+ },
+ "c28-1/14:options/2": {
+  "src": "cad18edab8b8",
+  "en": "It waits: it joins the queue behind the <code>ALTER</code>'s <code>ACCESS EXCLUSIVE</code> request, which in turn is waiting for the report."
+ },
+ "c28-1/14:options/3": {
+  "src": "5229231e0f61",
+  "en": "It gets a lock error immediately."
+ },
+ "c28-1/15:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c28-1/15:title": {
+  "src": "6b86fdefd1b0",
+  "en": "What lock does a regular CREATE INDEX request?"
+ },
+ "c28-1/15:task": {
+  "src": "b15ccdef6563",
+  "en": "<p>Create a regular index (without <code>CONCURRENTLY</code>) on <code>faturas (vence_em, status)</code> and then return the result of <code>meus_locks()</code> filtered to <code>objeto = 'faturas'</code>. One column: <code>modo</code>.</p>"
+ },
+ "c28-1/15:hints/0": {
+  "src": "59e9110fdb56",
+  "en": "Two statements in the same script: <code>CREATE INDEX … ;</code> and then <code>SELECT modo FROM meus_locks() WHERE objeto = 'faturas';</code>."
+ },
+ "c28-1/15/x0:html": {
+  "src": "6afdfcb94380",
+  "en": "<p><code>ShareLock</code>: compatible with reads and with other <code>CREATE INDEX</code>es, but it conflicts with <code>ROW EXCLUSIVE</code>. In other words, a regular <code>CREATE INDEX</code> on a large table blocks <strong>all writes</strong> for the duration of the build. That's why in production the index is always <code>CONCURRENTLY</code> (section 6), which requests <code>SHARE UPDATE EXCLUSIVE</code>.</p>"
+ },
+ "c28-1/16:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c28-1/16:title": {
+  "src": "ca80981a1e0f",
+  "en": "Trigger and foreign key"
+ },
+ "c28-1/16:task": {
+  "src": "527feb7cb919",
+  "en": "<p>In a single script, create on <code>faturas</code> a trigger <code>BEFORE UPDATE … FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger()</code> (a function that ships with PostgreSQL) and then return <code>objeto</code> and <code>modo</code> from <code>meus_locks()</code>, only for the objects <code>faturas</code> and <code>contas</code>.</p>"
+ },
+ "c28-1/16:hints/1": {
+  "src": "285238e67793",
+  "en": "Filter with <code>WHERE objeto IN ('faturas', 'contas')</code>."
+ },
+ "c28-1/16/x0:html": {
+  "src": "1072f483e971",
+  "en": "<p><code>CREATE TRIGGER</code> requests <code>ShareRowExclusiveLock</code>: reads go through, writes stop. It's fast (catalog only), so the risk is in the queue, not in the duration. <code>contas</code> doesn't appear because the trigger doesn't touch it. An <code>ADD FOREIGN KEY</code> from <code>faturas</code> to <code>contas</code>, on the other hand, would take <code>ShareRowExclusiveLock</code> on <em>both</em> tables: an FK migration can block writes to the referenced table, which is often the hottest one in the system (<code>usuarios</code>, <code>contas</code>).</p>"
+ },
+ "c28-2:title": {
+  "src": "961ad2d486e6",
+  "en": "The lock queue in practice and lock_timeout"
+ },
+ "c28-2/0:html": {
+  "src": "7f7fe1baaab8",
+  "en": "<p>An example runs on a single connection, so the lock queue doesn't show up in it. The lab below was recorded on PostgreSQL 18 with three sessions. Session A is a report that opened a transaction and read the table. Session B is your migration. Session C is the application's normal traffic. The observation panel shows, after each step, all the locks on <code>contas_lab</code> and whether they were granted.</p>"
+ },
+ "c28-2/1:title": {
+  "src": "83bf0908fcb3",
+  "en": "ALTER TABLE stuck behind a long transaction"
+ },
+ "c28-2/2:html": {
+  "src": "5b34fe04e6ff",
+  "en": "<p>Step through and watch the panel at step 4: there is a granted <code>AccessShareLock</code> (A), an ungranted <code>AccessExclusiveLock</code> (B) and another ungranted <code>AccessShareLock</code> (C). In production, every HTTP request that touches this table becomes a \"C\", the connection pool is exhausted within seconds and the API goes down, even though no slow statement is running.</p>"
+ },
+ "c28-2/3:text": {
+  "src": "f267c76fa9a6",
+  "en": "The defense: a short lock_timeout and retry"
+ },
+ "c28-2/4:html": {
+  "src": "fca38281805f",
+  "en": "<p><code>lock_timeout</code> limits how long a statement waits for <em>each</em> lock. If the time runs out, the statement fails with <code>55P03</code> (<code>lock_not_available</code>), leaves the queue, and whoever was behind it moves on. The migration tries again a few seconds later. It's the right trade-off: the migration is delayed, the traffic doesn't stop.</p>"
+ },
+ "c28-2/5:title": {
+  "src": "203f927625c1",
+  "en": "The same migration with lock_timeout and retry"
+ },
+ "c28-2/6:html": {
+  "src": "b9bfe6d07889",
+  "en": "<p>The full pattern in the migration runner is a loop: set <code>lock_timeout</code>, try, and on <code>55P03</code> wait with backoff and try again, up to a limit of attempts. In TypeScript with <code>pg</code>:</p>"
+ },
+ "c28-2/7:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c28-2/7:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c28-2/7:text": {
+  "src": "557732ddb9df",
+  "en": "import { Client } from \"pg\";\n\nasync function ddlComRetry(client: Client, ddl: string, tentativas = 10) {\n  for (let i = 1; i <= tentativas; i++) {\n    try {\n      await client.query(\"BEGIN\");\n      await client.query(\"SET LOCAL lock_timeout = '3s'\");\n      await client.query(\"SET LOCAL statement_timeout = '15s'\");\n      await client.query(ddl);\n      await client.query(\"COMMIT\");\n      return;\n    } catch (e: any) {\n      await client.query(\"ROLLBACK\").catch(() => {});        // don't let a failure here hide the original error\n      if (e.code !== \"55P03\" || i === tentativas) throw e;   // only retry lock failures\n      const espera = Math.min(30_000, 500 * 2 ** i) * (0.5 + Math.random());\n      console.warn(`lock ocupado (tentativa ${i}), nova tentativa em ${Math.round(espera)}ms`);\n      await new Promise((r) => setTimeout(r, espera));\n    }\n  }\n}"
+ },
+ "c28-2/8:html": {
+  "src": "e6ef095adfae",
+  "en": "<p>Three details in the code. <code>SET LOCAL</code> applies only to the transaction, so it doesn't leak into the next query that uses the same pooled connection. The <code>statement_timeout</code> is a second safety belt: if the statement gets the lock but takes a long time (because, without your knowing, it rewrites the table), it aborts instead of holding <code>ACCESS EXCLUSIVE</code> for half an hour. And the jitter (<code>Math.random()</code>) keeps several application pods, each running the migration at boot, from retrying in sync.</p>"
+ },
+ "c28-2/9:title": {
+  "src": "f6eeda35b9d9",
+  "en": "SET LOCAL dies with the transaction"
+ },
+ "c28-2/10:html": {
+  "src": "47d67e053ab8",
+  "en": "<p>Inside the transaction the values are active (<code>setting</code> in milliseconds). Since the example runs in a <code>BEGIN … ROLLBACK</code>, they disappear at the end. Run just the <code>SELECT</code> again, without the <code>SET LOCAL</code>s, and see the default values (<code>0</code>, off). The <code>context = user</code> column says any session can change them, including per role: <code>ALTER ROLE migrator SET lock_timeout = '3s'</code> is one way to ensure every migration process uses the ceiling, without depending on the code.</p>"
+ },
+ "c28-2/11:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c28-2/11:title": {
+  "src": "a815e7a940fc",
+  "en": "The four timeouts that matter for migrations"
+ },
+ "c28-2/11/0:html": {
+  "src": "8dbe1c069667",
+  "en": "<ul>\n  <li><code>lock_timeout</code>: maximum wait for each lock. The main one.</li>\n  <li><code>statement_timeout</code>: maximum duration of each statement. Catches the rewrite you didn't foresee.</li>\n  <li><code>idle_in_transaction_session_timeout</code>: kills sessions sitting idle inside an open transaction, which are the \"A sessions\" that block migrations. Configure it on the server (for example, a few minutes) so you don't depend on each application.</li>\n  <li><code>transaction_timeout</code> (PostgreSQL 17+): maximum duration of an entire transaction.</li>\n</ul>"
+ },
+ "c28-2/11/1:html": {
+  "src": "d614559a8bf8",
+  "en": "<p>In an example, alone on your connection, <code>lock_timeout</code> has no one to wait for. The labs, recorded with several sessions, show the timeouts firing.</p>"
+ },
+ "c28-2/12:text": {
+  "src": "641079c688e8",
+  "en": "Before migrating: who is holding the table?"
+ },
+ "c28-2/13:html": {
+  "src": "2165705d5d1a",
+  "en": "<p>Before a delicate migration, look at long-open transactions and the locks on the target table. This query runs here (it returns only the app's own few connections) and it's the same one you would use in production, where the <code>backend_type = 'client backend'</code> filter hides the internal processes:</p>"
+ },
+ "c28-2/14:title": {
+  "src": "916054f493d2",
+  "en": "Open transactions and who blocks whom"
+ },
+ "c28-2/15:html": {
+  "src": "e7ac10e55a7e",
+  "en": "<p><code>pg_blocking_pids(pid)</code> returns the pids that keep that process from getting the lock it requested, including whoever is ahead in the queue with a conflicting request. In lab 1, it would return <code>{A}</code> for B and <code>{B}</code> for C. During incidents, the quick path is to find the root of the blocking tree and decide between <code>pg_cancel_backend(pid)</code> (cancels the statement) and <code>pg_terminate_backend(pid)</code> (drops the connection, needed for an <em>idle in transaction</em> session).</p>"
+ },
+ "c28-2/16:title": {
+  "src": "8e011b19b17f",
+  "en": "DDL and backfill in the same transaction"
+ },
+ "c28-2/17:html": {
+  "src": "f396687fe300",
+  "en": "<p>The <code>ALTER</code> and the <code>UPDATE</code> should be in separate migrations: the first (catalog only, with <code>lock_timeout</code>) and the second as a batched backfill outside any long transaction (section 7).</p>"
+ },
+ "c28-2/18:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c28-2/18:title": {
+  "src": "bb01a98b647a",
+  "en": "Diagnosing an incident"
+ },
+ "c28-2/18:task": {
+  "src": "dc60c7052c2b",
+  "en": "<p>At 2:03 p.m. the API starts returning timeouts on every route that touches <code>pedidos</code>. The 2:02 p.m. deploy included <code>ALTER TABLE pedidos ALTER COLUMN cupom SET DEFAULT 'NENHUM'</code>. No query is consuming CPU. Describe (1) the most likely cause, (2) the query you would run to confirm it, (3) how to stop the bleeding now and (4) what changes in the migration process so it doesn't happen again.</p>"
+ },
+ "c28-2/18:solution": {
+  "src": "d9e641171544",
+  "en": "-- (2) confirm the blocking tree\nSELECT pid, state, now() - xact_start AS idade, pg_blocking_pids(pid) AS bloqueado_por, left(query, 80)\nFROM pg_stat_activity\nWHERE datname = current_database()\nORDER BY xact_start NULLS LAST;"
+ },
+ "c28-2/18/x0:html": {
+  "src": "071f78ff7b14",
+  "en": "<p>(1) <code>SET DEFAULT</code> is catalog only, but it requests <code>ACCESS EXCLUSIVE</code> (you can check with <code>meus_locks()</code>). Some old transaction reading <code>pedidos</code> (a job, an open console, an <em>idle in transaction</em> session) prevented the lock; the <code>ALTER</code> sat in the queue and all the traffic piled up behind it. Idle CPU is the signature of waiting on a lock. (2) The query above shows the <code>ALTER</code> with <code>bloqueado_por</code> pointing to the old transaction, and dozens of queries pointing to the <code>ALTER</code>. (3) Canceling the <code>ALTER</code> (<code>pg_cancel_backend</code>) frees the queue immediately; then investigate the old transaction and, if it's garbage, terminate it. (4) A <code>lock_timeout</code> of a few seconds on every migration, retry with backoff, <code>idle_in_transaction_session_timeout</code> on the server, and a lint (section 9) that requires the <code>lock_timeout</code>.</p>"
+ },
+ "c28-2/19:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-2/19:question": {
+  "src": "fb01ea79e52a",
+  "en": "With <code>lock_timeout = '3s'</code>, the migration fails with <code>55P03</code> five times in a row. What is the most sensible next step?"
+ },
+ "c28-2/19:why": {
+  "src": "f81aca8310e3",
+  "en": "<p>Five failures in a row mean someone is always holding a conflicting lock: a recurring long transaction, a batch job, a connection pool that leaves transactions open. Raising the timeout recreates exactly the incident it prevents. <code>NOWAIT</code> is the extreme case of <code>lock_timeout = 0+</code> (fails immediately), useful but it doesn't fix the cause.</p>"
+ },
+ "c28-2/19:options/0": {
+  "src": "94eae4b383f3",
+  "en": "Raise <code>lock_timeout</code> to 10 minutes and run it again."
+ },
+ "c28-2/19:options/1": {
+  "src": "2a48ee4bbd25",
+  "en": "Remove the <code>lock_timeout</code>: the migration is instantaneous, so there's no risk."
+ },
+ "c28-2/19:options/2": {
+  "src": "cb6418930e41",
+  "en": "Find out which transaction holds the lock for so long (<code>pg_stat_activity</code>, <code>pg_blocking_pids</code>) and fix the cause, or schedule it for a lower-traffic window."
+ },
+ "c28-2/19:options/3": {
+  "src": "6e78cd67ff53",
+  "en": "Switch to <code>LOCK TABLE … NOWAIT</code>, which never enters the queue."
+ },
+ "c28-3:title": {
+  "src": "32a81b2a9345",
+  "en": "Table rewrites: how to detect them before production"
+ },
+ "c28-3/0:html": {
+  "src": "c394a47acb91",
+  "en": "<p>Some changes force PostgreSQL to rewrite the table: create a new file on disk, copy every converted row, rebuild every index and swap the old file for the new one at the end. All of it under <code>ACCESS EXCLUSIVE</code>. On a 200 GB table, that's minutes or hours of total unavailability, plus double the disk space during the operation.</p>"
+ },
+ "c28-3/1:html": {
+  "src": "760957a133a3",
+  "en": "<p>The most reliable way to know whether an operation rewrites is to ask the catalog. Every table has a <em>filenode</em>, the number of the physical file in <code>base/&lt;oid do banco&gt;/</code>. A rewrite always creates a new file, so the filenode changes. <code>pg_relation_filenode()</code> reads that number.</p>"
+ },
+ "c28-3/2:title": {
+  "src": "b456c511ac4a",
+  "en": "ADD COLUMN with a constant default: no rewrite"
+ },
+ "c28-3/3:html": {
+  "src": "c77857495cfc",
+  "en": "<p>The filenode didn't change. Since PostgreSQL 11, an <code>ADD COLUMN</code> with a <em>non-volatile</em> default writes the value once into the catalog (<code>attmissingval</code>) and sets <code>atthasmissing</code>. The old rows physically don't have the column; when the executor reads a row with fewer attributes than the table, it fills in the \"missing value\". It's instantaneous at any table size, including with <code>NOT NULL</code>.</p>"
+ },
+ "c28-3/4:title": {
+  "src": "4a948fbe04b3",
+  "en": "Volatile default: rewrite"
+ },
+ "c28-3/5:html": {
+  "src": "4bdaf46c5f3c",
+  "en": "<p>Now it changed. <code>gen_random_uuid()</code> is volatile: each row needs a different value, so there is no \"one value\" to store in the catalog, and PostgreSQL rewrites the table computing the default row by row. The same goes for <code>clock_timestamp()</code>, <code>random()</code>, <code>nextval()</code> and <code>GENERATED … AS IDENTITY</code> or <code>GENERATED … STORED</code> columns. <code>now()</code>, on the other hand, is <code>STABLE</code> (the same value for the whole transaction) and doesn't rewrite: all the old rows get the instant of the migration. Check it with <code>DEFAULT now()</code> in place of the <code>uuid</code>.</p>"
+ },
+ "c28-3/6:text": {
+  "src": "794f4c842f38",
+  "en": "A second witness: the DEBUG messages"
+ },
+ "c28-3/7:html": {
+  "src": "989467a72232",
+  "en": "<p>The <code>ALTER TABLE</code> code emits <code>DEBUG1</code>-level messages when it rewrites (<code>rewriting table</code>) or when it only scans the table to verify something (<code>verifying table</code>). Just lower <code>client_min_messages</code> to see them. It's a cheap way to test a migration on a small copy of the database: if <code>rewriting</code> shows up, the operation will cost in proportion to the table's size.</p>"
+ },
+ "c28-3/8:title": {
+  "src": "cf06c83d4952",
+  "en": "client_min_messages = debug1 reveals the hidden work"
+ },
+ "c28-3/8:sql": {
+  "src": "190ac7af40b7",
+  "en": "SET LOCAL client_min_messages = debug1;\nALTER TABLE contas ALTER COLUMN saldo TYPE bigint;      -- int -> bigint\nALTER TABLE contas ALTER COLUMN nome TYPE varchar(100); -- raise the limit\nUPDATE contas SET plano = 'free' WHERE plano IS NULL;   -- (with no nulls, SET NOT NULL succeeds)\nALTER TABLE contas ALTER COLUMN plano SET NOT NULL;     -- scans the table"
+ },
+ "c28-3/9:html": {
+  "src": "aebd9d344c59",
+  "en": "<p>Read the messages: <code>int → bigint</code> rewrites the table and rebuilds every index (<code>rewriting table</code> followed by one <code>building index</code> per index); raising the <code>varchar</code> limit produces no message at all (catalog only); and <code>SET NOT NULL</code> produces <code>verifying table</code>: it doesn't rewrite, but it reads the entire table looking for nulls, holding <code>ACCESS EXCLUSIVE</code> during the read. Remove the <code>UPDATE</code> and run it again: <code>SET NOT NULL</code> fails with <code>23502</code>, after having scanned the table to find that out. Section 5 shows how to do this check without the strong lock.</p>"
+ },
+ "c28-3/10:label": {
+  "src": "86e48f9205c0",
+  "en": "Note"
+ },
+ "c28-3/10:title": {
+  "src": "a7daafe03b9e",
+  "en": "Isolating the messages"
+ },
+ "c28-3/10/0:html": {
+  "src": "c128e4f8a50c",
+  "en": "<p>To study one operation at a time, keep only the <code>SET LOCAL</code> and one <code>ALTER</code> per run. The messages named <code>pg_toast_…</code> that sometimes appear come from the associated TOAST table, which is also recreated in a rewrite.</p>"
+ },
+ "c28-3/11:text": {
+  "src": "229f85900a5c",
+  "en": "The map of type changes"
+ },
+ "c28-3/12:html": {
+  "src": "e41510a00aa2",
+  "en": "<p>For <code>ALTER COLUMN … TYPE</code>, PostgreSQL's rule is: if the new type is <em>binary-compatible</em> with the old one and no existing value can become invalid, only the catalog changes. If bytes have to be converted or every value revalidated, it rewrites. The cases below were checked on this PostgreSQL 18 with the filenode method:</p>"
+ },
+ "c28-3/13:head/0": {
+  "src": "eb534ff0af59",
+  "en": "Change"
+ },
+ "c28-3/13:head/1": {
+  "src": "cf26b2c075f9",
+  "en": "Rewrites?"
+ },
+ "c28-3/13:head/2": {
+  "src": "a0ecd44b2113",
+  "en": "Why"
+ },
+ "c28-3/13:rows/0/0": {
+  "src": "531483055702",
+  "en": "<code>ADD COLUMN x int</code> (no default)"
+ },
+ "c28-3/13:rows/0/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/0/2": {
+  "src": "f4d2e9a25cd3",
+  "en": "catalog only; old rows read <code>NULL</code>"
+ },
+ "c28-3/13:rows/1/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/1/2": {
+  "src": "31945c1dd37f",
+  "en": "a constant default becomes <code>attmissingval</code> (PG 11+)"
+ },
+ "c28-3/13:rows/2/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/2/2": {
+  "src": "fcff625afbf1",
+  "en": "<code>now()</code> is <code>STABLE</code>: a single value for all rows"
+ },
+ "c28-3/13:rows/3/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/3/2": {
+  "src": "2c8cd18605ff",
+  "en": "volatile default: one value per row"
+ },
+ "c28-3/13:rows/4/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/4/2": {
+  "src": "14599981dd9a",
+  "en": "each row gets a <code>nextval</code>"
+ },
+ "c28-3/13:rows/5/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/5/2": {
+  "src": "0478957c1740",
+  "en": "computes and stores it in every row (<code>VIRTUAL</code>, PG 18, doesn't rewrite)"
+ },
+ "c28-3/13:rows/6/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/6/2": {
+  "src": "967c8e24ed09",
+  "en": "4 bytes become 8: a different physical format"
+ },
+ "c28-3/13:rows/7/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/7/2": {
+  "src": "02af75224bc7",
+  "en": "every old value fits within the new limit"
+ },
+ "c28-3/13:rows/8/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/8/2": {
+  "src": "bd8794b7b69a",
+  "en": "has to check (and convert) every value"
+ },
+ "c28-3/13:rows/9/0": {
+  "src": "96ed70626b49",
+  "en": "<code>varchar(n) → text</code> and <code>varchar(n) → varchar</code>"
+ },
+ "c28-3/13:rows/9/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/9/2": {
+  "src": "43a82fe1ac38",
+  "en": "binary-compatible, no limit to check"
+ },
+ "c28-3/13:rows/10/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/10/2": {
+  "src": "b0278669545a",
+  "en": "the new limit has to be verified row by row"
+ },
+ "c28-3/13:rows/11/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/11/2": {
+  "src": "40d4060f27a5",
+  "en": "more precision, same scale"
+ },
+ "c28-3/13:rows/12/1": {
+  "src": "0138f11abe2b",
+  "en": "<strong>yes</strong>"
+ },
+ "c28-3/13:rows/12/2": {
+  "src": "eb76890eaf47",
+  "en": "a different scale changes the representation"
+ },
+ "c28-3/13:rows/13/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/13/2": {
+  "src": "1fed2afa3228",
+  "en": "removing the limit is catalog only"
+ },
+ "c28-3/13:rows/14/1": {
+  "src": "7680cce1b730",
+  "en": "depends"
+ },
+ "c28-3/13:rows/14/2": {
+  "src": "011ee11605b8",
+  "en": "doesn't rewrite if the session has <code>TimeZone = 'UTC'</code> (PG 12+); with any other time zone, it rewrites"
+ },
+ "c28-3/13:rows/15/1": {
+  "src": "f8ed6df39188",
+  "en": "no, but it <strong>scans</strong>"
+ },
+ "c28-3/13:rows/15/2": {
+  "src": "888d8c316c00",
+  "en": "reads the whole table under <code>ACCESS EXCLUSIVE</code>"
+ },
+ "c28-3/13:rows/16/0": {
+  "src": "7829f602faf5",
+  "en": "<code>SET DEFAULT</code> / <code>DROP DEFAULT</code>"
+ },
+ "c28-3/13:rows/16/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/16/2": {
+  "src": "a09c614d1f96",
+  "en": "catalog only (but <code>ACCESS EXCLUSIVE</code>)"
+ },
+ "c28-3/13:rows/17/1": {
+  "src": "23f93a61e395",
+  "en": "no"
+ },
+ "c28-3/13:rows/17/2": {
+  "src": "df07c832d41c",
+  "en": "the column becomes <code>attisdropped</code>; the space only comes back in a future rewrite"
+ },
+ "c28-3/14:title": {
+  "src": "894a396fffc0",
+  "en": "timestamp → timestamptz: the session's time zone decides"
+ },
+ "c28-3/14:sql": {
+  "src": "151b6d1f2d92",
+  "en": "-- With the America/Sao_Paulo time zone (this database's default):\nSELECT pg_relation_filenode('contas') AS antes;\nALTER TABLE contas ALTER COLUMN criado_em TYPE timestamptz;\nSELECT pg_relation_filenode('contas') AS depois_sp;"
+ },
+ "c28-3/15:html": {
+  "src": "3ae3721340d5",
+  "en": "<p>It rewrote. The values of a <code>timestamp</code> without time zone are interpreted in the session's time zone during the conversion, and with <code>America/Sao_Paulo</code> every value has to be shifted. Now repeat it with UTC:</p>"
+ },
+ "c28-3/16:title": {
+  "src": "dca5962349a5",
+  "en": "The same ALTER with TimeZone = UTC"
+ },
+ "c28-3/17:html": {
+  "src": "211c1176710c",
+  "en": "<p>Same filenode. With the session in UTC, the internal value of <code>timestamp</code> and <code>timestamptz</code> is identical (microseconds since 2000-01-01), and PostgreSQL 12+ recognizes that. Mind what this means: you are declaring that the old values <em>were</em> in UTC. If they were recorded in Brasília time, the conversion without a rewrite leaves all of them off by 3 hours.</p>",
+  "allow": "portuguese"
+ },
+ "c28-3/18:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c28-3/18:title": {
+  "src": "31c4db8c3de5",
+  "en": "A rewrite also rebuilds indexes and changes statistics"
+ },
+ "c28-3/18/0:html": {
+  "src": "f14ba5a73e5e",
+  "en": "<p>A rewrite rebuilds every index on the table, one by one, still under the lock. If the table has 12 indexes, the total time can be several times the time to copy the heap. And the new file requires free space equivalent to the table plus its indexes until the operation ends: a rewrite on a disk that's 70% full can fill the disk, which is a far worse incident than the lock. On the other hand, rewriting eliminates bloat and dropped columns: it's the same effect as a <code>VACUUM FULL</code>.</p>"
+ },
+ "c28-3/19:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-3/19:question": {
+  "src": "25d6039b7d3f",
+  "en": "Which of these changes, on a 500 GB table, is <strong>instantaneous</strong> in PostgreSQL 18?"
+ },
+ "c28-3/19:why": {
+  "src": "315628e7a9de",
+  "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For \"text with a limit\" without a rewrite, the way out is a <code>CHECK (length(descricao) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>"
+ },
+ "c28-3/19:options/0": {
+  "src": "b2fa3985f5a4",
+  "en": "<code>ALTER COLUMN id TYPE bigint</code> (from <code>int</code>)"
+ },
+ "c28-3/19:options/3": {
+  "src": "f85d93a91fce",
+  "en": "<code>ALTER COLUMN descricao TYPE varchar(500)</code> (from <code>text</code>)"
+ },
+ "c28-3/20:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-3/20:question": {
+  "src": "4b94cdf96d07",
+  "en": "You need to enlarge <code>preco numeric(10,2)</code> to hold bigger values. Which option avoids rewriting the table?"
+ },
+ "c28-3/20:why": {
+  "src": "d4f866254747",
+  "en": "<p>Increasing the precision while keeping the scale is catalog only: every old value is valid in the new type and the on-disk format doesn't change. Changing the scale changes the representation of every value, and <code>double precision</code> is a different type, with a different format (and a loss of exactness, which would be a bug for money anyway).</p>"
+ },
+ "c28-3/20:options/3": {
+  "src": "9f906f180409",
+  "en": "None: any change to a <code>numeric</code> rewrites."
+ },
+ "c28-3/21:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c28-3/21:title": {
+  "src": "de206a4b4964",
+  "en": "Enlarging the nickname without a rewrite"
+ },
+ "c28-3/21:task": {
+  "src": "449abd70aac4",
+  "en": "<p>The <code>perfis.apelido</code> column is <code>varchar(30)</code> and the product team asked for 80 characters. Change the type without rewriting the table. The check verifies the column's type and whether the filenode of <code>perfis</code> is still the original.</p>"
+ },
+ "c28-3/21:hints/0": {
+  "src": "3374d7f7bb1e",
+  "en": "Raising the limit of a <code>varchar</code> is binary-compatible."
+ },
+ "c28-3/21/x0:html": {
+  "src": "ec46614790eb",
+  "en": "<p>If you had written <code>TYPE text</code>, it wouldn't rewrite either, but the type would be different and the check would fail. Note that the exact type matters to PostgreSQL: <code>varchar(80)</code> requires checking new values, <code>text</code> doesn't. Many people use <code>text</code> with <code>CHECK (length(col) &lt;= n)</code> precisely because changing the limit of a <code>CHECK</code> is a two-phase operation (section 4), with no rewrite in either direction.</p>"
+ },
+ "c28-3/22:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c28-3/22:title": {
+  "src": "978cffb74666",
+  "en": "Does this change rewrite?"
+ },
+ "c28-3/22:task": {
+  "src": "5c32ef9a27fb",
+  "en": "<p>Write a script that finds out whether <code>ALTER TABLE perfis ALTER COLUMN nota TYPE numeric(6,1)</code> rewrites the table. The last query must return a boolean column <code>reescreveu</code>.</p>"
+ },
+ "c28-3/22:hints/0": {
+  "src": "ed5a5ba8b09d",
+  "en": "Save the filenode beforehand (in a temporary table, for example) and compare it with the one afterward."
+ },
+ "c28-3/22/x0:html": {
+  "src": "1fbc6430ad62",
+  "en": "<p>It returns <code>false</code>: increasing the precision of a <code>numeric</code> while keeping the scale doesn't rewrite. Change it to <code>numeric(6,2)</code> and run it again to see <code>true</code>. This little script is the test worth automating: run every new migration against a copy of the schema in CI and fail the pipeline if a table flagged as \"large\" changes filenode.</p>"
+ },
+ "c28-3/23:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c28-3/23:title": {
+  "src": "7e6418a527e8",
+  "en": "A new column with a default at no cost"
+ },
+ "c28-3/23:task": {
+  "src": "3dc79149d673",
+  "en": "<p>Add the column <code>moderado boolean NOT NULL</code> to <code>perfis</code> with the default value <code>false</code>, without rewriting the table. The check verifies <code>atthasmissing</code>, <code>attmissingval</code> and the filenode.</p>"
+ },
+ "c28-3/23/x0:html": {
+  "src": "23b447db8b06",
+  "en": "<p>The value sits in <code>attmissingval</code> as a one-element array (<code>{f}</code>). If someone later changes the default with <code>SET DEFAULT true</code>, the old rows keep reading <code>false</code>: the \"missing value\" is fixed at the moment of the <code>ADD COLUMN</code> and only goes away when the table is rewritten for some other reason (at that point the value is materialized in every row). The new default applies only to rows inserted afterward.</p>"
+ },
+ "c28-4:title": {
+  "src": "423c9a71277e",
+  "en": "Two-phase constraints: NOT VALID and VALIDATE"
+ },
+ "c28-4/0:html": {
+  "src": "f60bd368e2ca",
+  "en": "<p>Adding a <code>CHECK</code> or a <code>FOREIGN KEY</code> the direct way does two things at once: it records the rule in the catalog and scans the entire table to prove that no existing row violates it. The scan happens while holding the lock the <code>ADD CONSTRAINT</code> requested (<code>ACCESS EXCLUSIVE</code> for <code>CHECK</code>, <code>SHARE ROW EXCLUSIVE</code> on both tables for an FK). On a large table, that's writes blocked for minutes.</p>"
+ },
+ "c28-4/1:html": {
+  "src": "0d5475fced29",
+  "en": "<p>PostgreSQL lets you separate the two:</p>"
+ },
+ "c28-4/2:html": {
+  "src": "eb8365cff324",
+  "en": "<ol>\n  <li><code>ADD CONSTRAINT … NOT VALID</code>: catalog only, fast. From the <code>COMMIT</code> on, every <em>new or modified</em> row is already checked. The old rows are not read.</li>\n  <li><code>VALIDATE CONSTRAINT</code>: scans the table and marks the constraint as validated. It requests only <code>SHARE UPDATE EXCLUSIVE</code>, which coexists with <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>. It can take as long as it needs.</li>\n</ol>"
+ },
+ "c28-4/3:html": {
+  "src": "c8bb47c8836d",
+  "en": "<p>The setup created <code>faturas_conta_fk</code> (an FK to <code>contas</code>) and <code>faturas_valor_ck</code> (<code>CHECK (valor &gt; 0)</code>), both as <code>NOT VALID</code>. The catalog shows their state:</p>"
+ },
+ "c28-4/4:title": {
+  "src": "ec3d4381cfd0",
+  "en": "Constraints not validated yet"
+ },
+ "c28-4/5:html": {
+  "src": "43c3c766202b",
+  "en": "<p><code>convalidated = false</code> and the definition ends in <code>NOT VALID</code>. An unvalidated constraint isn't decorative. It already protects new data, including on the referenced table's side:</p>"
+ },
+ "c28-4/6:title": {
+  "src": "0397d2bcffe3",
+  "en": "NOT VALID already applies to new rows"
+ },
+ "c28-4/7:title": {
+  "src": "af1c24d1174b",
+  "en": "And the NOT VALID FK protects the referenced side"
+ },
+ "c28-4/7:sql": {
+  "src": "86dcd5bf5a4c",
+  "en": "DELETE FROM contas WHERE id = 1;  -- there are invoices pointing to account 1"
+ },
+ "c28-4/8:html": {
+  "src": "986905b4e0dc",
+  "en": "<p>Now phase 2. Note the lock <code>VALIDATE</code> takes on each table:</p>"
+ },
+ "c28-4/9:title": {
+  "src": "9c043af2ca66",
+  "en": "VALIDATE of the FK: SHARE UPDATE EXCLUSIVE"
+ },
+ "c28-4/10:html": {
+  "src": "aee55fecf429",
+  "en": "<p><code>faturas</code> gets <code>ShareUpdateExclusiveLock</code> and <code>contas</code> gets <code>RowShareLock</code> (the same as a <code>SELECT … FOR SHARE</code>, because the validation reads the referenced keys). Neither one blocks normal traffic. The price is the duration: the validation joins the two tables. Compare with the direct form, which requests a much stronger lock:</p>"
+ },
+ "c28-4/11:title": {
+  "src": "2c0c38762d85",
+  "en": "ADD FOREIGN KEY without NOT VALID"
+ },
+ "c28-4/12:html": {
+  "src": "50abb300539b",
+  "en": "<p>The <code>DROP CONSTRAINT</code> brought an <code>AccessExclusiveLock</code> on both tables, and the direct <code>ADD</code> takes <code>ShareRowExclusiveLock</code> on both and validates everything before returning control. In production, that <code>ADD</code> is a window of blocked writes on <code>faturas</code> <strong>and</strong> on <code>contas</code> proportional to the size of both.</p>"
+ },
+ "c28-4/13:text": {
+  "src": "c23762cd991a",
+  "en": "When VALIDATE fails"
+ },
+ "c28-4/14:html": {
+  "src": "99d29fe0f4b5",
+  "en": "<p>If some old row violates the rule, <code>VALIDATE</code> fails and the constraint stays <code>NOT VALID</code>: nothing is lost, it keeps protecting new rows. You fix the data and try again.</p>"
+ },
+ "c28-4/15:title": {
+  "src": "327b0f652aac",
+  "en": "Old rows that violate the rule"
+ },
+ "c28-4/16:html": {
+  "src": "3dd42fb5979f",
+  "en": "<p>The message says the constraint \"is violated by some row\", without saying which one. Before validating in production, find the offenders with the negation of the rule (remembering that <code>CHECK</code> accepts <code>NULL</code>: the violation is <code>NOT (regra)</code>, which discards rows where the rule yields <code>NULL</code>):</p>"
+ },
+ "c28-4/17:title": {
+  "src": "f1da29cb492e",
+  "en": "Who would block the validation?"
+ },
+ "c28-4/18:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c28-4/18:title": {
+  "src": "0da9372a0f97",
+  "en": "What doesn't accept NOT VALID"
+ },
+ "c28-4/18/0:html": {
+  "src": "a9bda1d5d825",
+  "en": "<p><code>NOT VALID</code> exists for <code>CHECK</code>, <code>FOREIGN KEY</code> and, as of PostgreSQL 18, <code>NOT NULL</code>. <code>UNIQUE</code> and <code>PRIMARY KEY</code> don't accept it (error <code>0A000</code>), because they need an index that can only exist if every row is known. For them, the path is to build the unique index with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and then promote it: <code>ALTER TABLE t ADD CONSTRAINT t_x_key UNIQUE USING INDEX t_x_idx</code> (or <code>PRIMARY KEY USING INDEX</code>). The promotion is catalog only, but it requests <code>ACCESS EXCLUSIVE</code>: use <code>lock_timeout</code>.</p>"
+ },
+ "c28-4/19:title": {
+  "src": "86c52bb64460",
+  "en": "UNIQUE and PK have no NOT VALID phase"
+ },
+ "c28-4/20:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c28-4/20:title": {
+  "src": "2030bef098b9",
+  "en": "FKs on partitioned tables and FKs to large tables"
+ },
+ "c28-4/20/0:html": {
+  "src": "a24086486187",
+  "en": "<p>Two sources of surprise. First, FK validation weighs on both tables: with a huge referenced table and no useful index, the validation's join can be slow; the referenced table's PK always has an index, so the dominant cost is usually reading the referencing table. Second, each FK creates internal triggers on both sides, and a <code>DELETE</code> on the referenced table looks for child rows: without an index on the FK column (here, <code>faturas_conta_idx</code>), every <code>DELETE</code> on <code>contas</code> becomes a seq scan on <code>faturas</code>. Create the index on the FK column (<code>CONCURRENTLY</code>) <em>before</em> creating the FK.</p>"
+ },
+ "c28-4/21:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c28-4/21:title": {
+  "src": "de4e8d63a091",
+  "en": "A CHECK in two phases"
+ },
+ "c28-4/21:task": {
+  "src": "20618a599c1d",
+  "en": "<p>Add to <code>perfis</code> the constraint <code>perfis_pontos_ck</code> ensuring <code>pontos &gt;= 0</code>, the safe way: first without validating, then validating. The check verifies the name, the definition and <code>convalidated</code>.</p>"
+ },
+ "c28-4/21:hints/0": {
+  "src": "c0caa7ccb328",
+  "en": "Two statements: <code>ADD CONSTRAINT … CHECK (…) NOT VALID</code> and <code>VALIDATE CONSTRAINT …</code>."
+ },
+ "c28-4/21/x0:html": {
+  "src": "d4fbeeb85d96",
+  "en": "<p>In production, the two lines go into <strong>separate migrations</strong> (or at least separate transactions). If they stay in the same transaction, the <code>ADD</code>'s <code>ACCESS EXCLUSIVE</code> is still held during the <code>VALIDATE</code>, and the gain disappears. Note also that <code>pontos</code> has nulls and the validation passes: <code>NULL &gt;= 0</code> is <code>NULL</code>, and <code>CHECK</code> only rejects <code>false</code>.</p>"
+ },
+ "c28-4/22:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c28-4/22:title": {
+  "src": "aaad6062f534",
+  "en": "Find the offenders before validating"
+ },
+ "c28-4/22:task": {
+  "src": "fd65a9df897c",
+  "en": "<p>The team wants to require that every invoice be due by 2025-11-30 (<code>vence_em &lt;= '2025-11-30'</code>). Before creating the constraint, count how many invoices would violate the rule, broken down by <code>status</code>. Columns: <code>status</code>, <code>violadoras</code>.</p>"
+ },
+ "c28-4/22:hints/0": {
+  "src": "3cb37a869331",
+  "en": "The violation of a CHECK is the negation of the condition: <code>WHERE NOT (vence_em &lt;= '2025-11-30')</code>."
+ },
+ "c28-4/22/x0:html": {
+  "src": "fdb52812265d",
+  "en": "<p>With that number in hand, the decision is a business one: fix the rows (batched backfill), narrow the rule (<code>CHECK (status = 'cancelada' OR vence_em &lt;= …)</code>) or keep the constraint <code>NOT VALID</code> forever, applying only to new data. The third option is legitimate and common in older systems: the catalog honestly records that the old data was not checked.</p>"
+ },
+ "c28-4/23:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c28-4/23:title": {
+  "src": "04977645ac9a",
+  "en": "The NOT VALID FK is already at work"
+ },
+ "c28-4/23:task": {
+  "src": "4f47d58f5294",
+  "en": "<p>Show that <code>faturas_conta_fk</code>, even without validation, already rejects a new invoice for a nonexistent account. Write an <code>INSERT</code> into <code>faturas</code> that fails with <code>23503</code>.</p>"
+ },
+ "c28-4/23:hints/0": {
+  "src": "7fa59186bc05",
+  "en": "The accounts go from 1 to 40000."
+ },
+ "c28-4/23/x0:html": {
+  "src": "747142c833b7",
+  "en": "<p>The internal referential integrity triggers are created at <code>ADD CONSTRAINT</code>, with or without <code>NOT VALID</code>. What <code>NOT VALID</code> skips is only the scan of the rows that already existed. That's why the safe order is always: create it <code>NOT VALID</code> (from then on the problem stops growing), clean up the old orphans, validate.</p>"
+ },
+ "c28-5:title": {
+  "src": "94db2eb55885",
+  "en": "NOT NULL without locking the table"
+ },
+ "c28-5/0:html": {
+  "src": "3af727bc81c6",
+  "en": "<p><code>ALTER COLUMN … SET NOT NULL</code> is the most treacherous case: it looks harmless, it rewrites nothing, and it still scans the entire table under <code>ACCESS EXCLUSIVE</code> to prove there are no nulls. On a table with hundreds of millions of rows, that's total unavailability for the length of a seq scan.</p>"
+ },
+ "c28-5/1:text": {
+  "src": "53a6b9e696ff",
+  "en": "The CHECK trick (PostgreSQL 12+)"
+ },
+ "c28-5/2:html": {
+  "src": "ad2a64d3293f",
+  "en": "<p>Since PostgreSQL 12, <code>SET NOT NULL</code> skips the scan when there is a <em>validated</em> <code>CHECK</code> constraint that already proves there are no nulls (<code>CHECK (col IS NOT NULL)</code>). That enables a four-step recipe, each step holding a strong lock only for an instant:</p>"
+ },
+ "c28-5/3:html": {
+  "src": "bc5aaef3c941",
+  "en": "<ol>\n  <li>Backfill the nulls (in batches, section 7).</li>\n  <li><code>ADD CONSTRAINT c CHECK (col IS NOT NULL) NOT VALID</code>: catalog, brief <code>ACCESS EXCLUSIVE</code>.</li>\n  <li><code>VALIDATE CONSTRAINT c</code>: the scan, with <code>SHARE UPDATE EXCLUSIVE</code>.</li>\n  <li><code>SET NOT NULL</code> (uses the CHECK as proof, without scanning) and <code>DROP CONSTRAINT c</code>, both brief.</li>\n</ol>"
+ },
+ "c28-5/4:title": {
+  "src": "e239ee801f7c",
+  "en": "The whole recipe, with the DEBUG messages"
+ },
+ "c28-5/4:sql": {
+  "src": "f5780e04cacd",
+  "en": "UPDATE contas SET plano = 'free' WHERE plano IS NULL;                          -- 1. backfill\nALTER TABLE contas ADD CONSTRAINT contas_plano_nn CHECK (plano IS NOT NULL) NOT VALID;  -- 2.\nSET LOCAL client_min_messages = debug1;\nALTER TABLE contas VALIDATE CONSTRAINT contas_plano_nn;                         -- 3. scans (weak lock)\nALTER TABLE contas ALTER COLUMN plano SET NOT NULL;                             -- 4. doesn't scan\nALTER TABLE contas DROP CONSTRAINT contas_plano_nn;\nRESET client_min_messages;\nSELECT attname, attnotnull FROM pg_attribute WHERE attrelid = 'contas'::regclass AND attname = 'plano';"
+ },
+ "c28-5/5:html": {
+  "src": "ff347e99066d",
+  "en": "<p>The messages tell the story: <code>VALIDATE</code> emits <code>verifying table \"contas\"</code> (the scan happened there, with a weak lock) and <code>SET NOT NULL</code> emits <code>existing constraints on column \"contas.plano\" are sufficient to prove that it does not contain nulls</code>. That text is what you want to see in the migration's dry run. If instead <code>verifying table</code> shows up at the <code>SET NOT NULL</code>, the proof didn't work (for example, because the CHECK is still <code>NOT VALID</code>, or was written differently, such as <code>CHECK (plano &lt;&gt; '')</code>).</p>"
+ },
+ "c28-5/6:text": {
+  "src": "de5e73a971b4",
+  "en": "PostgreSQL 18: NOT NULL as a real constraint"
+ },
+ "c28-5/7:html": {
+  "src": "0da947341d1d",
+  "en": "<p>In PostgreSQL 18, <code>NOT NULL</code> became a named constraint in <code>pg_constraint</code> (<code>contype = 'n'</code>), and gained <code>NOT VALID</code>. The recipe shrinks to two steps, with no auxiliary CHECK:</p>"
+ },
+ "c28-5/8:title": {
+  "src": "ea084968b253",
+  "en": "PG 18: ADD CONSTRAINT … NOT NULL … NOT VALID"
+ },
+ "c28-5/9:html": {
+  "src": "7ae9c033c1f6",
+  "en": "<p>The constraint is born with <code>convalidated = false</code> and already rejects new nulls. The validation requests the usual weak lock:</p>"
+ },
+ "c28-5/10:title": {
+  "src": "5ae7b3aa592e",
+  "en": "PG 18: VALIDATE of the NOT NULL"
+ },
+ "c28-5/10:sql": {
+  "src": "bba8c190a115",
+  "en": "UPDATE contas SET plano = 'free' WHERE plano IS NULL;\nALTER TABLE contas ADD CONSTRAINT contas_plano_not_null NOT NULL plano NOT VALID;\nSAVEPOINT depois_do_add;   -- only to separate the locks in the reading below\nALTER TABLE contas VALIDATE CONSTRAINT contas_plano_not_null;\nSELECT conname, convalidated FROM pg_constraint WHERE conname = 'contas_plano_not_null';\nSELECT * FROM meus_locks() WHERE objeto = 'contas';"
+ },
+ "c28-5/11:html": {
+  "src": "1f854785e062",
+  "en": "<p>Since everything is in a single transaction, <code>meus_locks()</code> shows both accumulated locks: the <code>ADD</code>'s <code>AccessExclusiveLock</code> and the <code>VALIDATE</code>'s <code>ShareUpdateExclusiveLock</code>. In production these are two migrations, and the strong lock lasts only for the <code>ADD</code>. (The <code>SAVEPOINT</code> doesn't release locks; it's there only as a reminder that splitting into a subtransaction doesn't help; you have to split into transactions.)</p>"
+ },
+ "c28-5/12:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c28-5/12:title": {
+  "src": "3bb913a70e46",
+  "en": "Don't call SET NOT NULL after NOT VALID"
+ },
+ "c28-5/12/0:html": {
+  "src": "47413e7297ac",
+  "en": "<p>If the column has a <code>NOT NULL … NOT VALID</code> and you run <code>ALTER COLUMN … SET NOT NULL</code>, PostgreSQL 18 validates the constraint right there, with a scan and under <code>ACCESS EXCLUSIVE</code>. Checked here with <code>debug1</code>: <code>verifying table</code> appears. The right step is <code>VALIDATE CONSTRAINT</code>.</p>"
+ },
+ "c28-5/13:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c28-5/13:title": {
+  "src": "d23fbdf4a1ba",
+  "en": "In versions before 18"
+ },
+ "c28-5/13/0:html": {
+  "src": "0ddfba7b3081",
+  "en": "<p>Up to PostgreSQL 17, <code>NOT NULL</code> was a flag in <code>pg_attribute.attnotnull</code>, with no name and no <code>NOT VALID</code>. The CHECK recipe still works in 18 and is the one you use on 12–17 databases. Tools that generate migrations from the schema (Prisma, Drizzle Kit) usually emit <code>SET NOT NULL</code> directly; on a large table, edit the generated SQL.</p>"
+ },
+ "c28-5/14:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c28-5/14:title": {
+  "src": "ae2c96e1b666",
+  "en": "NOT NULL on perfis.pontos, PG 12+ version"
+ },
+ "c28-5/14:task": {
+  "src": "e38f7b624f5e",
+  "en": "<p>Make <code>perfis.pontos</code> mandatory using the CHECK recipe: fill the nulls with <code>0</code>, create <code>perfis_pontos_nn CHECK (pontos IS NOT NULL) NOT VALID</code>, validate it, apply <code>SET NOT NULL</code> and drop the auxiliary CHECK. The check verifies <code>attnotnull</code>, the absence of the CHECK and the count of nulls.</p>"
+ },
+ "c28-5/14:hints/0": {
+  "src": "42ad85f44c69",
+  "en": "Order matters: <code>VALIDATE</code> would fail before the backfill."
+ },
+ "c28-5/14/x0:html": {
+  "src": "19017176d9f3",
+  "en": "<p>In PostgreSQL 18, <code>SET NOT NULL</code> creates an <code>n</code> constraint with a generated name (<code>perfis_pontos_not_null</code>). If you had skipped the CHECK's <code>DROP</code>, the table would end up with two equivalent rules, harmless but confusing. The check also verifies that the backfill chose <code>0</code> (and didn't, for example, delete the rows, which would also leave the column without nulls).</p>"
+ },
+ "c28-5/15:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c28-5/15:title": {
+  "src": "f2edb2d1424e",
+  "en": "NOT NULL on perfis.visto, PG 18 version"
+ },
+ "c28-5/15:task": {
+  "src": "fe1f7121432d",
+  "en": "<p>Use PostgreSQL 18 syntax to create the constraint <code>perfis_visto_not_null</code> (<code>NOT NULL</code> on <code>visto</code>) first as <code>NOT VALID</code> and then validate it. Don't use <code>SET NOT NULL</code>.</p>"
+ },
+ "c28-5/15/x0:html": {
+  "src": "a3442c0fb90c",
+  "en": "<p>The check lists all the <code>n</code> constraints of <code>perfis</code>: the one on <code>id</code> (created by the PK) and yours. Note that <code>pg_attribute.attnotnull</code> is already <code>true</code> at <code>NOT VALID</code>: in 18, it means \"there is a NOT NULL constraint\", not \"it was verified\". Code that read <code>attnotnull</code> to find columns guaranteed to be non-null needs to look at <code>pg_constraint.convalidated</code> too.</p>"
+ },
+ "c28-5/16:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-5/16:question": {
+  "src": "2f2182dc1121",
+  "en": "On PostgreSQL 16, you run <code>ADD CONSTRAINT c CHECK (email IS NOT NULL) NOT VALID</code> and, in the same migration, <code>ALTER COLUMN email SET NOT NULL</code>. The table has 300 million rows. What happens?"
+ },
+ "c28-5/16:why": {
+  "src": "fb47f89d40ee",
+  "en": "<p>Only a <em>validated</em> constraint counts as proof. Without the <code>VALIDATE</code> in between, <code>SET NOT NULL</code> does the scan itself, with the strongest lock, while still holding the <code>ADD</code>'s <code>ACCESS EXCLUSIVE</code> because it's in the same transaction. The right order is ADD NOT VALID, VALIDATE (separate transaction), SET NOT NULL.</p>"
+ },
+ "c28-5/16:options/0": {
+  "src": "190d10e06297",
+  "en": "<code>SET NOT NULL</code> uses the CHECK and is instantaneous."
+ },
+ "c28-5/16:options/1": {
+  "src": "6dd8cedb3c62",
+  "en": "<code>SET NOT NULL</code> scans the entire table under <code>ACCESS EXCLUSIVE</code>, because the CHECK hasn't been validated yet."
+ },
+ "c28-5/16:options/2": {
+  "src": "ff746623ff46",
+  "en": "An error: you can't have a CHECK and NOT NULL on the same column."
+ },
+ "c28-5/16:options/3": {
+  "src": "b300a96faa0a",
+  "en": "PostgreSQL validates the CHECK automatically with a weak lock."
+ },
+ "c28-6:title": {
+  "src": "80ad9c3d5614",
+  "en": "Indexes without blocking: CONCURRENTLY"
+ },
+ "c28-6/0:html": {
+  "src": "cdb8be02c13d",
+  "en": "<p>A regular <code>CREATE INDEX</code> requests <code>SHARE</code> (you saw it in exercise 1): reads go through, writes stop until the index is ready. <code>CREATE INDEX CONCURRENTLY</code> (CIC) swaps that for <code>SHARE UPDATE EXCLUSIVE</code>, which coexists with writes, at the cost of more work:</p>"
+ },
+ "c28-6/1:html": {
+  "src": "bd7d1694c020",
+  "en": "<ol>\n  <li>It registers the index in the catalog as invalid and not ready (<code>indisvalid = false</code>, <code>indisready = false</code>) and commits. From then on, new transactions know the index exists (and avoid HOT updates that would break it), but don't insert into it yet.</li>\n  <li>It waits for every transaction that could write to the table without seeing the new index to finish. Then it scans the table, builds the index with a snapshot and sets <code>indisready = true</code>: from then on, every write maintains the index.</li>\n  <li>It waits again, does a second scan to include the rows written during the first one, and sets <code>indisvalid = true</code>.</li>\n</ol>"
+ },
+ "c28-6/2:html": {
+  "src": "a7884bb1d959",
+  "en": "<p>The waits are the surprising part: CIC waits for old transactions <em>on any table</em> in the database whose snapshot predates the phases. A forgotten transaction still holding a snapshot (<code>REPEATABLE READ</code>, an open cursor, a long query), or one that wrote to this table and hasn't finished, leaves a CIC stalled indefinitely (blocking no one, but never finishing).</p>"
+ },
+ "c28-6/3:title": {
+  "src": "750c7b344397",
+  "en": "Always outside a transaction"
+ },
+ "c28-6/4:html": {
+  "src": "32908b61d4d7",
+  "en": "<p>Since CIC commits internally between phases, it can't run inside a transaction block. Migration tools that wrap each file in <code>BEGIN/COMMIT</code> need an escape hatch (<code>-- migrate:no-transaction</code>, <code>disable_ddl_transaction!</code>, a separate file). Outside a transaction it works; the example below creates, inspects and drops the index, all with <code>CONCURRENTLY</code>:</p>"
+ },
+ "c28-6/5:title": {
+  "src": "148b559d8553",
+  "en": "CIC, pg_index and DROP INDEX CONCURRENTLY"
+ },
+ "c28-6/6:html": {
+  "src": "6b269080157b",
+  "en": "<p>This example runs without the guide's <code>BEGIN … ROLLBACK</code> (because of <code>CONCURRENTLY</code>), so the changes persist; that's why it cleans up at the end. In the listing, note <code>faturas_vence_idx</code> with <code>indisvalid = false</code>: it's the index the setup left invalid on purpose, simulating a failed CIC.</p>"
+ },
+ "c28-6/7:text": {
+  "src": "d162a035c3d6",
+  "en": "When CIC fails, it leaves garbage behind"
+ },
+ "c28-6/8:html": {
+  "src": "8b62e013f4d0",
+  "en": "<p>If CIC fails (uniqueness violation, cancellation, <code>statement_timeout</code>, deadlock, a dropped connection), the index already exists in the catalog and <strong>stays there, invalid</strong>. If the failure came after the first build, the index is <code>indisready = true</code>: it keeps being updated on every write, costing I/O, without ever being used by queries. Watch it happen:</p>"
+ },
+ "c28-6/9:title": {
+  "src": "77ff2ff2bfaa",
+  "en": "A unique CIC that fails"
+ },
+ "c28-6/10:html": {
+  "src": "f12d1414438a",
+  "en": "<p>The <code>CREATE</code> fails with <code>23505</code> (there are several invoices per account), but the <code>faturas_conta_uq</code> index stays in the catalog with <code>indisvalid = false</code> (here also <code>indisready = false</code>, because the failure happened in the first build). The <code>DROP INDEX CONCURRENTLY</code> at the end does the cleanup. Running the <code>CREATE</code> again without cleaning up gives a name-already-exists error: migrations with CIC should be idempotent (<code>DROP INDEX CONCURRENTLY IF EXISTS</code> first, or check <code>indisvalid</code>).</p>"
+ },
+ "c28-6/11:title": {
+  "src": "502cdce41392",
+  "en": "Finding invalid indexes (run it in production now and then)"
+ },
+ "c28-6/12:text": {
+  "src": "d21c011c3093",
+  "en": "REINDEX CONCURRENTLY"
+ },
+ "c28-6/13:html": {
+  "src": "6e9ff4187b67",
+  "en": "<p>To rebuild a bloated or corrupted index without blocking writes, <code>REINDEX INDEX CONCURRENTLY</code> (PostgreSQL 12+) creates a new index alongside it (name suffixed with <code>_ccnew</code>), goes through the same phases as CIC, swaps the two and drops the old one. If it fails midway, an invalid <code>_ccnew</code> is left over, to be cleaned up with <code>DROP INDEX CONCURRENTLY</code>.</p>"
+ },
+ "c28-6/14:title": {
+  "src": "db9bf2be6001",
+  "en": "Rebuilding without locking"
+ },
+ "c28-6/15:html": {
+  "src": "645cfaea5213",
+  "en": "<p>The index has a new file (and a new OID underneath, even though the name is the same). <code>REINDEX TABLE CONCURRENTLY</code> does the same for all of the table's indexes, but skips the invalid ones; for those, use <code>REINDEX INDEX</code> or <code>DROP</code> + <code>CREATE … CONCURRENTLY</code>.</p>"
+ },
+ "c28-6/16:text": {
+  "src": "e1d90de4585b",
+  "en": "Partitioned tables"
+ },
+ "c28-6/17:html": {
+  "src": "98d684589656",
+  "en": "<p>CIC doesn't work directly on a partitioned table (error <code>0A000</code>). The recipe: create the index on the parent only with <code>ON ONLY</code> (born invalid, at no cost), create each partition's index with <code>CONCURRENTLY</code> and attach them to the parent; once every partition has its own, the parent's index becomes valid on its own.</p>"
+ },
+ "c28-6/18:lang": {
+  "src": "519968cbed98",
+  "en": "postgresql"
+ },
+ "c28-6/18:caption": {
+  "src": "24fd6c2d1150",
+  "en": "PostgreSQL"
+ },
+ "c28-6/18:text": {
+  "src": "c698d4f46a7f",
+  "en": "CREATE INDEX eventos_dia_idx ON ONLY eventos (dia);                       -- parent, invalid\nCREATE INDEX CONCURRENTLY eventos_2025_01_dia_idx ON eventos_2025_01 (dia); -- one per partition\nALTER INDEX eventos_dia_idx ATTACH PARTITION eventos_2025_01_dia_idx;\n-- ... repeat for each partition; after the last ATTACH, eventos_dia_idx becomes indisvalid = true"
+ },
+ "c28-6/19:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c28-6/19:title": {
+  "src": "a87a2e1957f8",
+  "en": "This chapter's invalid indexes"
+ },
+ "c28-6/19:task": {
+  "src": "bd09daf4e8c7",
+  "en": "<p>List the invalid indexes in the <code>c28</code> schema: columns <code>indice</code> (the name, as text) and <code>tabela</code> (the table's name, as text).</p>"
+ },
+ "c28-6/19:hints/0": {
+  "src": "423f20f287ae",
+  "en": "<code>pg_index.indisvalid</code>, joining <code>pg_class</code> twice (index and table)."
+ },
+ "c28-6/19:hints/1": {
+  "src": "0dee50c1d192",
+  "en": "Filter by schema with <code>c.relnamespace = 'c28'::regnamespace</code>."
+ },
+ "c28-6/19/x0:html": {
+  "src": "bb47756142e8",
+  "en": "<p>It's worth turning this into an alert: an invalid index is either a failed CIC (and maybe the migration was marked as applied anyway), or a <code>_ccnew</code> from an interrupted <code>REINDEX CONCURRENTLY</code>. Either way it weighs on writes and helps no read. Watch out: a migration that runs <code>CREATE INDEX CONCURRENTLY IF NOT EXISTS</code> does <em>not</em> fix the problem, because the name already exists and the statement does nothing.</p>"
+ },
+ "c28-6/20:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c28-6/20:title": {
+  "src": "88cbbfa4a2c9",
+  "en": "A robust index migration"
+ },
+ "c28-6/20:task": {
+  "src": "a769b8a8d16f",
+  "en": "<p>Write the SQL for a migration that ensures the index <code>faturas_status_idx</code> on <code>faturas (status)</code> and that can safely be run again after failing midway. It must not block writes or get stuck forever waiting for a lock.</p>"
+ },
+ "c28-6/20:solution": {
+  "src": "0cc7fd75f037",
+  "en": "SET lock_timeout = '5s';\n-- drops the index if it already exists, valid or not: here it can only be left over from a previous attempt\nDROP INDEX CONCURRENTLY IF EXISTS faturas_status_idx;\nCREATE INDEX CONCURRENTLY faturas_status_idx ON faturas (status);\nRESET lock_timeout;"
+ },
+ "c28-6/20/x0:html": {
+  "src": "2af048374f29",
+  "en": "<p>The unconditional <code>DROP … IF EXISTS</code> is simple and correct while the index isn't in use yet. To avoid dropping a valid index that already serves queries, the runner can check first: <code>SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass('faturas_status_idx')</code>, and only <code>DROP</code> + <code>CREATE</code> if the result is <code>false</code>, skip if it's <code>true</code>, create if it's <code>NULL</code>. The <code>lock_timeout</code> limits the wait for the <code>SHARE UPDATE EXCLUSIVE</code> and also CIC's internal waits for old transactions (those are waits on each transaction's <em>virtual xid</em> lock, a lock like any other). With a long transaction open, CIC fails with <code>55P03</code> midway and leaves the index invalid: hence the idempotency.</p>"
+ },
+ "c28-6/21:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-6/21:question": {
+  "src": "f799a0674a0f",
+  "en": "A <code>CREATE INDEX CONCURRENTLY</code> has been running for 40 minutes on a small table. <code>pg_stat_activity</code> shows it waiting on <code>Lock: virtualxid</code>. What is the most likely cause?"
+ },
+ "c28-6/21:why": {
+  "src": "ffbd6f8327ae",
+  "en": "<p>CIC's phases wait for every transaction whose snapshot predates the phase, identified by its <em>virtual transaction id</em>. A single forgotten transaction left open with an old snapshot, even one that never touched the table, holds up the CIC. The table keeps working normally, but the index never becomes ready. <code>pg_blocking_pids()</code> on the CIC's pid points to the culprit.</p>"
+ },
+ "c28-6/21:options/0": {
+  "src": "855841408076",
+  "en": "The table is locked by a mass <code>UPDATE</code>."
+ },
+ "c28-6/21:options/1": {
+  "src": "a32ee2f30485",
+  "en": "There is an old open transaction (possibly <em>idle in transaction</em>, on any table) that the CIC has to wait for."
+ },
+ "c28-6/21:options/2": {
+  "src": "ac9a1887e85a",
+  "en": "The index is too big for <code>maintenance_work_mem</code>."
+ },
+ "c28-6/21:options/3": {
+  "src": "08e5f59c4241",
+  "en": "CIC always takes at least an hour."
+ },
+ "c28-7:title": {
+  "src": "4249ec761122",
+  "en": "Expand/contract: changing the schema in compatible steps"
+ },
+ "c28-7/0:html": {
+  "src": "6c60f448d4f1",
+  "en": "<p>Some changes have no \"instantaneous\" version: renaming a column the code uses, changing the type of a large column, splitting a table. Doing it all at once (<code>RENAME COLUMN</code> and deploying the new code) breaks halfway through, because during a rolling deploy there are pods with the old code and pods with the new code at the same time, and someone is going to look for the column that no longer exists.</p>"
+ },
+ "c28-7/1:html": {
+  "src": "a903f72f70ee",
+  "en": "<p>The <em>expand/contract</em> pattern (also called <em>parallel change</em>) splits the change into steps in which <strong>each version of the schema is compatible with the previous version of the code and with the next one</strong>. First you expand (the schema supports both old and new), then you migrate data and code, and finally you contract (remove the old). Let's rename <code>usuarios.nome_completo</code> to <code>nome</code> in six steps.</p>"
+ },
+ "c28-7/2:label": {
+  "src": "4f4f97b4bb8a",
+  "en": "The six steps of expand/contract"
+ },
+ "c28-7/2:caption": {
+  "src": "2a6162dd1f3b",
+  "en": "Expand/contract. Each arrow is a separate deploy, on different days if need be."
+ },
+ "c28-7/2:svg/0": {
+  "src": "806f950f3392",
+  "en": "1. ADD nome"
+ },
+ "c28-7/2:svg/1": {
+  "src": "0a7f57e9166e",
+  "en": "schema"
+ },
+ "c28-7/2:svg/2": {
+  "src": "737141f28d69",
+  "en": "2. dual-write"
+ },
+ "c28-7/2:svg/3": {
+  "src": "63d62d4aee9a",
+  "en": "trigger"
+ },
+ "c28-7/2:svg/4": {
+  "src": "ac95733d8113",
+  "en": "3. backfill"
+ },
+ "c28-7/2:svg/5": {
+  "src": "be4ca83226af",
+  "en": "batches"
+ },
+ "c28-7/2:svg/6": {
+  "src": "d9691cb9924f",
+  "en": "4. read nome"
+ },
+ "c28-7/2:svg/7": {
+  "src": "b0d51b9ff91b",
+  "en": "deploy"
+ },
+ "c28-7/2:svg/8": {
+  "src": "f34489f16a9c",
+  "en": "5. stop old"
+ },
+ "c28-7/2:svg/9": {
+  "src": "e42b7fabc9bb",
+  "en": "deploy + trigger"
+ },
+ "c28-7/2:svg/10": {
+  "src": "8b6fd5018f66",
+  "en": "6. DROP old"
+ },
+ "c28-7/2:svg/11": {
+  "src": "0a7f57e9166e",
+  "en": "schema"
+ },
+ "c28-7/2:svg/12": {
+  "src": "bf4aa1b554d4",
+  "en": "expand: the database accepts old and new code"
+ },
+ "c28-7/2:svg/13": {
+  "src": "946b9e850c95",
+  "en": "contract: only the new"
+ },
+ "c28-7/2:svg/14": {
+  "src": "3377972a899e",
+  "en": "Between any two neighboring steps you can stop, roll back the code, and the system stays correct."
+ },
+ "c28-7/3:html": {
+  "src": "6a78b5204900",
+  "en": "<p>The examples in this section <strong>persist</strong> (they run with a commit), because each step depends on the previous one, as in a real migration. Run them in order. Step 0 recreates the table from scratch, if you want to start over.</p>"
+ },
+ "c28-7/4:title": {
+  "src": "b5f8364b5d19",
+  "en": "Step 0: (re)start from scratch"
+ },
+ "c28-7/5:text": {
+  "src": "a5da5e6d30dc",
+  "en": "Step 1: expand the schema"
+ },
+ "c28-7/6:html": {
+  "src": "1547792d5164",
+  "en": "<p>A new column, nullable, with no default: catalog only. The current code doesn't know it exists and keeps working.</p>"
+ },
+ "c28-7/7:title": {
+  "src": "6e9f4d538ab1",
+  "en": "Step 1: ADD COLUMN"
+ },
+ "c28-7/8:text": {
+  "src": "c2628c3bb0e6",
+  "en": "Step 2: write to both"
+ },
+ "c28-7/9:html": {
+  "src": "c7b28a55b6a4",
+  "en": "<p>Until the transition ends, all new data has to show up in both columns, whether it comes from the old code (which only knows <code>nome_completo</code>) or from the new one (which will write <code>nome</code>). A <code>BEFORE</code> trigger handles it in the database, without depending on any version of the code. It runs before the <code>NOT NULL</code> checks, so the new code can omit <code>nome_completo</code> from the <code>INSERT</code>.</p>"
+ },
+ "c28-7/10:title": {
+  "src": "e114c4507b1e",
+  "en": "Step 2: dual-write trigger"
+ },
+ "c28-7/10:sql": {
+  "src": "cea3489545b3",
+  "en": "CREATE OR REPLACE FUNCTION usuarios_sync_nome() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN\n  IF TG_OP = 'INSERT' THEN\n    NEW.nome          := coalesce(NEW.nome, NEW.nome_completo);\n    NEW.nome_completo := coalesce(NEW.nome_completo, NEW.nome);\n  ELSIF NEW.nome_completo IS DISTINCT FROM OLD.nome_completo THEN\n    NEW.nome := NEW.nome_completo;          -- write from the old code\n  ELSIF NEW.nome IS DISTINCT FROM OLD.nome THEN\n    NEW.nome_completo := NEW.nome;          -- write from the new code\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE OR REPLACE TRIGGER usuarios_sync_nome\n  BEFORE INSERT OR UPDATE ON usuarios\n  FOR EACH ROW EXECUTE FUNCTION usuarios_sync_nome();"
+ },
+ "c28-7/11:title": {
+  "src": "55e77aee7bfd",
+  "en": "Testing the dual-write (rolled back)"
+ },
+ "c28-7/12:html": {
+  "src": "a89baeae18f1",
+  "en": "<p>The new rows are synchronized in both directions. Row 1, an old one, still has a null <code>nome</code>: that's step 3's job. The trigger uses <code>CREATE OR REPLACE</code> (PostgreSQL 14+) so the migration can run twice; it requests <code>SHARE ROW EXCLUSIVE</code>, so it deserves a <code>lock_timeout</code> too.</p>"
+ },
+ "c28-7/13:text": {
+  "src": "408de686c44f",
+  "en": "Step 3: batched backfill"
+ },
+ "c28-7/14:html": {
+  "src": "b4e882fbc01c",
+  "en": "<p>The naive backfill is an <code>UPDATE usuarios SET nome = nome_completo</code>. On a large table it's bad for four reasons: a long transaction holds back the <em>xmin horizon</em> and keeps VACUUM from cleaning up any table in the database; every updated row becomes a new version, and with everything in a single transaction the table doubles in size before any cleanup; the WAL volume all at once can make replicas fall behind (chapter 30); and the row locks hold up any concurrent <code>UPDATE</code> of those rows until the end. The right way is in small batches, each in its own transaction, with a pause between them if the system is under load.</p>"
+ },
+ "c28-7/15:html": {
+  "src": "e94f44443020",
+  "en": "<p>The setup created the procedure <code>backfill_nome(lote)</code>, which walks the PK in ranges and does a <code>COMMIT</code> after each batch (procedures can control transactions; functions can't). It's idempotent: it only touches rows where <code>nome</code> still differs from <code>nome_completo</code>, so it can be interrupted and restarted.</p>"
+ },
+ "c28-7/16:title": {
+  "src": "0e7abaee9446",
+  "en": "Step 3: CALL the backfill (persists)"
+ },
+ "c28-7/17:html": {
+  "src": "e88417ef2cf5",
+  "en": "<p>The <code>NOTICE</code> messages show each batch. Run the <code>CALL</code> again: the batches go by with 0 rows, because everything already matches. In production, the same loop usually lives in an application script, which also records the last processed id so it can resume where it left off.</p>"
+ },
+ "c28-7/18:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c28-7/18:title": {
+  "src": "14cfecdfe6f1",
+  "en": "Batches by PK, by ctid and with SKIP LOCKED"
+ },
+ "c28-7/18/0:html": {
+  "src": "c8f0036d55ff",
+  "en": "<p><strong>By PK range</strong> (<code>WHERE id &gt; $1 AND id &lt;= $1 + 5000</code>) is the simplest; with large gaps in the sequence, prefer the batch's real limit: <code>WHERE id IN (SELECT id FROM t WHERE id &gt; $ultimo ORDER BY id LIMIT 5000)</code>, which always takes 5000. <strong>By ctid</strong> (<code>WHERE ctid &gt;= '(0,0)' AND ctid &lt; '(1000,0)'</code>, a <em>TID Range Scan</em> in PG 14+) walks the table in physical order, reading each page only once, good for tables without a useful PK. Careful: ctids change when the row is updated, so batching by ctid is for walking the table, not for identifying rows. <strong>With <code>FOR UPDATE SKIP LOCKED</code></strong> in the subselect, the backfill skips rows the application is editing at that moment instead of waiting for them (and picks them up on a later pass).</p>"
+ },
+ "c28-7/19:title": {
+  "src": "52b34e9b1fb7",
+  "en": "A batch by ctid: TID Range Scan"
+ },
+ "c28-7/20:text": {
+  "src": "75234c0d3bbb",
+  "en": "Steps 4 and 5: switch reads, then stop writing the old column"
+ },
+ "c28-7/21:html": {
+  "src": "124736e6e5e8",
+  "en": "<p>Step 4 is code only: deploy a version that reads <code>nome</code> (and still writes both, or only <code>nome</code>, since the trigger covers it). Before that, check that there's no divergence. Step 5 is the deploy that stops using <code>nome_completo</code> for good. Only then can the schema make the old column optional, make the new one mandatory (with the recipe from section 5) and drop the trigger.</p>"
+ },
+ "c28-7/22:lang": {
+  "src": "fb9da861bdb8",
+  "en": "typescript"
+ },
+ "c28-7/22:caption": {
+  "src": "d4a86cb946d4",
+  "en": "TypeScript"
+ },
+ "c28-7/22:text": {
+  "src": "ab740bed7250",
+  "en": "// step 4: read from the new column (the trigger still keeps both in sync)\nconst { rows } = await pool.query(\"SELECT id, nome, email FROM usuarios WHERE id = $1\", [id]);\n// step 5: write only the new one\nawait pool.query(\"UPDATE usuarios SET nome = $2 WHERE id = $1\", [id, nome]);"
+ },
+ "c28-7/23:title": {
+  "src": "e0036bc1eb5b",
+  "en": "Step 5: the new column's contract, end of dual-write"
+ },
+ "c28-7/23:sql": {
+  "src": "573bb438c0a7",
+  "en": "SET lock_timeout = '3s';\nALTER TABLE usuarios ALTER COLUMN nome_completo DROP NOT NULL;\nALTER TABLE usuarios ADD CONSTRAINT usuarios_nome_not_null NOT NULL nome NOT VALID;\nALTER TABLE usuarios VALIDATE CONSTRAINT usuarios_nome_not_null;   -- in production: another migration\nDROP TRIGGER IF EXISTS usuarios_sync_nome ON usuarios;\nDROP FUNCTION IF EXISTS usuarios_sync_nome();\nRESET lock_timeout;"
+ },
+ "c28-7/24:text": {
+  "src": "25c1e2c7c275",
+  "en": "Step 6: contract"
+ },
+ "c28-7/25:html": {
+  "src": "ffb732582b99",
+  "en": "<p>Days later, when no code, report, job or dashboard reads <code>nome_completo</code> (search the code, the BI tool and <code>pg_stat_statements</code> if you have it), the column goes. <code>DROP COLUMN</code> is catalog only: the column becomes <code>attisdropped</code> and the bytes stay in the old rows until a future rewrite.</p>"
+ },
+ "c28-7/26:title": {
+  "src": "dc23e5e91c03",
+  "en": "Step 6: DROP COLUMN"
+ },
+ "c28-7/27:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c28-7/27:title": {
+  "src": "2e8dc828749a",
+  "en": "Why not just a RENAME COLUMN?"
+ },
+ "c28-7/27/0:html": {
+  "src": "5024c9d66c43",
+  "en": "<p><code>RENAME COLUMN</code> is instantaneous and is sometimes the right choice: when you can stop all the traffic that uses the column for a moment (maintenance, an internal service). In a rolling deploy, though, the old and new code coexist for minutes. With the rename done before the deploy, the old pods break; done after, the new ones break. Expand/contract costs more steps, and in exchange no moment of the deploy breaks or requires to-the-second coordination.</p>"
+ },
+ "c28-7/28:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c28-7/28:title": {
+  "src": "ebda47c77e1c",
+  "en": "One backfill batch"
+ },
+ "c28-7/28:task": {
+  "src": "6505dc042ce6",
+  "en": "<p>In <code>perfis</code>, add the column <code>handle text</code> and fill it with <code>'@' || apelido</code> <strong>only in the first batch</strong>: the profiles with <code>id</code> from 1 to 1000. The other rows stay null.</p>"
+ },
+ "c28-7/28:hints/0": {
+  "src": "2f4a45ffab8f",
+  "en": "An <code>ALTER TABLE … ADD COLUMN</code> and an <code>UPDATE … WHERE id BETWEEN 1 AND 1000</code>."
+ },
+ "c28-7/28/x0:html": {
+  "src": "d56bc7a8f25e",
+  "en": "<p>In a real backfill this <code>UPDATE</code> runs in a loop, and each iteration is its own transaction. A detail that makes a difference on large tables: add <code>AND handle IS NULL</code> (or <code>IS DISTINCT FROM</code>) to the <code>WHERE</code>. Without it, running the batch again rewrites rows that are already correct, producing dead versions and WAL for nothing.</p>"
+ },
+ "c28-7/29:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c28-7/29:title": {
+  "src": "557dc964265d",
+  "en": "The next batch, with gaps"
+ },
+ "c28-7/29:task": {
+  "src": "429a648236d8",
+  "en": "<p>A backfill walks only the accounts on the <code>'pro'</code> plan, in batches of exactly 1000 rows, in <code>id</code> order. The last batch ended at <code>id</code> 30000. Return the starting <code>id</code>, the ending <code>id</code> and the number of rows of the next batch. Columns: <code>inicio</code>, <code>fim</code>, <code>linhas</code>.</p>"
+ },
+ "c28-7/29:hints/0": {
+  "src": "f20670a42918",
+  "en": "The ids of the pro accounts aren't contiguous: a range <code>id BETWEEN 30001 AND 31000</code> doesn't have 1000 pro accounts."
+ },
+ "c28-7/29:hints/1": {
+  "src": "142a074e8975",
+  "en": "Select the next 1000 ids with <code>ORDER BY id LIMIT 1000</code> in a subquery and aggregate outside it."
+ },
+ "c28-7/29/x0:html": {
+  "src": "ea5a88f5d3e5",
+  "en": "<p>It's keyset pagination applied to maintenance: this batch's <code>fim</code> is the next batch's <code>&gt;</code>. With an index on <code>(plano, id)</code> (or a partial one, <code>WHERE plano = 'pro'</code>), each batch is a short range scan, no matter how many batches have already gone by. The <code>OFFSET</code> version would get slower with every batch, and the version with fixed id ranges would produce batches of very different sizes.</p>"
+ },
+ "c28-7/30:num": {
+  "src": "97ca0730c880",
+  "en": "Exercise 16"
+ },
+ "c28-7/30:title": {
+  "src": "56b879044902",
+  "en": "Where the plan goes wrong"
+ },
+ "c28-7/30:task": {
+  "src": "f297112708a1",
+  "en": "<p>A colleague proposed renaming <code>pedidos.cupom</code> to <code>codigo_cupom</code> like this: (1) a migration with <code>ADD COLUMN codigo_cupom</code> and <code>UPDATE pedidos SET codigo_cupom = cupom</code>; (2) deploy the code that reads and writes only <code>codigo_cupom</code>; (3) a migration with <code>DROP COLUMN cupom</code>. Point out the problems.</p>"
+ },
+ "c28-7/30:solution": {
+  "src": "87348ba9fb91",
+  "en": "-- 1a. ADD COLUMN (catalog only, with lock_timeout)\n-- 1b. dual-write trigger (cupom <-> codigo_cupom)\n-- 1c. batched backfill, outside the migration's transaction\n-- 2.  deploy: read codigo_cupom (writes still reach both via the trigger)\n-- 3.  deploy: stop using cupom; drop the trigger\n-- 4.  days later: DROP COLUMN cupom"
+ },
+ "c28-7/30/x0:html": {
+  "src": "0c12dd28121f",
+  "en": "<p>Three problems. Without dual-write, everything the old code writes between the <code>UPDATE</code> and the end of deploy (2) lands only in <code>cupom</code> and is lost in the new column. The <code>UPDATE</code> in the same migration as the <code>ADD COLUMN</code> holds <code>ACCESS EXCLUSIVE</code> for the entire backfill (lab 3), and as a single transaction it creates bloat and holds back VACUUM. And the <code>DROP</code> right after the deploy ignores whoever else reads the column (reports, jobs, logical replicas) and eliminates the possibility of rolling back the code: after the <code>DROP</code>, going back to the previous version breaks.</p>"
+ },
+ "c28-8:title": {
+  "src": "9049e30b2728",
+  "en": "Renaming tables, enums and other pitfalls"
+ },
+ "c28-8/0:text": {
+  "src": "6fd6fed834d6",
+  "en": "Renaming a table with a compatibility view"
+ },
+ "c28-8/1:html": {
+  "src": "03a12c5fa9c6",
+  "en": "<p>For tables there's a shortcut that columns don't have: rename the table and, at the same instant, create a view with the old name. A simple view (<code>SELECT * FROM</code> a single table) is <em>automatically updatable</em>: <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> on it go to the table. The old code keeps working through the view; the new code uses the new name; at the end, the view goes away.</p>"
+ },
+ "c28-8/2:title": {
+  "src": "8f54a7ba128d",
+  "en": "RENAME + a view with the old name"
+ },
+ "c28-8/2:sql": {
+  "src": "cc3f4ff87f7c",
+  "en": "SET LOCAL lock_timeout = '3s';\nALTER TABLE faturas RENAME TO cobrancas;\nCREATE VIEW faturas AS SELECT * FROM cobrancas;\n-- old code, none the wiser:\nINSERT INTO faturas (id, conta_id, valor, vence_em) VALUES (900003, 7, 99, '2025-12-24');\nUPDATE faturas SET valor = 100 WHERE id = 900003;\nSELECT id, conta_id, valor, status FROM cobrancas WHERE id = 900003;"
+ },
+ "c28-8/3:html": {
+  "src": "a642f45fc965",
+  "en": "<p>Both operations are in the same transaction (the <code>RENAME</code>'s <code>ACCESS EXCLUSIVE</code> lasts only as long as the <code>CREATE VIEW</code>), so no query sees the gap where neither name exists. Note that the <code>status</code> default worked through the view: automatically updatable views inherit the base table's defaults. Indexes, constraints and sequences keep their old names (<code>faturas_pkey</code>); rename them later if you want, each with its own <code>ALTER INDEX … RENAME</code>.</p>"
+ },
+ "c28-8/4:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c28-8/4:title": {
+  "src": "2558e79d34d1",
+  "en": "SELECT * and frozen views"
+ },
+ "c28-8/4/0:html": {
+  "src": "a4f7eca6a030",
+  "en": "<p>The view stores the column list as of the moment it was created: <code>SELECT *</code> is expanded at <code>CREATE VIEW</code>. If you add a column to <code>cobrancas</code> later, the <code>faturas</code> view doesn't show it until it is recreated with <code>CREATE OR REPLACE VIEW</code>. For a transition view that lives a few days this rarely matters, but it's a classic surprise.</p>"
+ },
+ "c28-8/5:text": {
+  "src": "35eacfb9be40",
+  "en": "Prepared statements and schema changes"
+ },
+ "c28-8/6:html": {
+  "src": "9e331db4ae88",
+  "en": "<p>Drivers and ORMs prepare statements and reuse them per connection. If the shape of the result changes underneath them, PostgreSQL refuses to reuse the plan:</p>"
+ },
+ "c28-8/7:title": {
+  "src": "277eb2bda743",
+  "en": "cached plan must not change result type"
+ },
+ "c28-8/7:sql": {
+  "src": "826f0400f71e",
+  "en": "DEALLOCATE ALL;\nPREPARE busca_conta(int) AS SELECT * FROM contas WHERE id = $1;\nEXECUTE busca_conta(1);\nALTER TABLE contas ADD COLUMN apelido text;   -- another migration, another process\nEXECUTE busca_conta(1);"
+ },
+ "c28-8/8:html": {
+  "src": "bcdb394553a8",
+  "en": "<p>The prepared <code>SELECT *</code> returned six columns; after the <code>ADD COLUMN</code> it would return seven, and PostgreSQL fails with <code>0A000</code> instead of changing the shape the client already knows. With a connection pool, every connection that had the statement prepared fails once. Two defenses: list columns explicitly in queries (then <code>ADD COLUMN</code> no longer affects them) and drivers that re-prepare when they get this error. Dropping a column that the query names explicitly fails with <code>42703</code>, which is why step 6 of expand/contract comes last.</p>"
+ },
+ "c28-8/9:text": {
+  "src": "f3104dd45718",
+  "en": "Enums"
+ },
+ "c28-8/10:html": {
+  "src": "49f6fb32cf0a",
+  "en": "<p>Adding a value to an enum is cheap: <code>ALTER TYPE … ADD VALUE</code> only touches <code>pg_enum</code>, without touching the tables. The restrictions are around it:</p>"
+ },
+ "c28-8/11:html": {
+  "src": "f542b69df34a",
+  "en": "<ul>\n  <li>Inside a transaction (allowed since PG 12), the new value can't be <em>used</em> before the <code>COMMIT</code> (error <code>55P04</code>). A migration that adds the value and immediately backfills with it needs two transactions.</li>\n  <li>There is no <code>DROP VALUE</code> (error <code>0A000</code>). Removing a value requires creating a new type and converting the column, which rewrites the table.</li>\n  <li><code>BEFORE</code>/<code>AFTER</code> controls the comparison order; <code>RENAME VALUE</code> is catalog only.</li>\n</ul>"
+ },
+ "c28-8/12:title": {
+  "src": "7da96186e60c",
+  "en": "ADD VALUE in the same transaction"
+ },
+ "c28-8/13:title": {
+  "src": "53ae46f5d637",
+  "en": "An enum's catalog"
+ },
+ "c28-8/14:html": {
+  "src": "05233657977c",
+  "en": "<p>An enum's order is <code>enumsortorder</code>, a <code>real</code>: inserting with <code>BEFORE</code> or <code>AFTER</code> creates fractional values between the neighbors, without renumbering anything. For status lists that change often, many teams prefer <code>text</code> with <code>CHECK (status IN (…))</code>: changing the list is an <code>ADD CONSTRAINT … NOT VALID</code> + <code>VALIDATE</code> and a <code>DROP</code> of the old one, and removing a value is possible. Or a reference table with an FK, when the values have attributes of their own.</p>"
+ },
+ "c28-8/15:label": {
+  "src": "23ff506b610f",
+  "en": "Deep dive"
+ },
+ "c28-8/15:title": {
+  "src": "74ddaef6b82a",
+  "en": "int → bigint on a large PK"
+ },
+ "c28-8/15/0:html": {
+  "src": "aa5b41205e35",
+  "en": "<p>The <code>int</code> PK about to overflow 2,147,483,647 is the most dreaded migration, because <code>ALTER COLUMN id TYPE bigint</code> rewrites the table and all its indexes, and the FKs that point to it have to change too. The zero-downtime recipe is an expand/contract: a column <code>id_novo bigint</code>; a trigger copying <code>id</code>; a batched backfill; <code>CREATE UNIQUE INDEX CONCURRENTLY</code> on <code>id_novo</code>; <code>CHECK (id_novo IS NOT NULL) NOT VALID</code> + <code>VALIDATE</code>; and then, in a short transaction with <code>lock_timeout</code>: switch the sequence to feed <code>id_novo</code>, <code>DROP CONSTRAINT</code> on the old PK, <code>ADD CONSTRAINT … PRIMARY KEY USING INDEX</code>, rename the columns. The FKs from other tables follow the same script. It's days of work, which is why the recommendation is simple: a new PK is <code>bigint</code> (or <code>uuid</code>) from day one.</p>"
+ },
+ "c28-8/16:num": {
+  "src": "7b2ad5d56360",
+  "en": "Exercise 17"
+ },
+ "c28-8/16:title": {
+  "src": "21ace3b82b9b",
+  "en": "The new value doesn't exist yet"
+ },
+ "c28-8/16:task": {
+  "src": "341261ebb071",
+  "en": "<p>In the same transaction, add the value <code>'contestada'</code> to the <code>status_fatura</code> enum and try to use it in a <code>SELECT</code> (for example, by casting the literal to the type). The goal is to trigger <code>55P04</code>.</p>"
+ },
+ "c28-8/16:hints/0": {
+  "src": "1d525c3e589d",
+  "en": "<code>SELECT 'contestada'::status_fatura;</code> right after the <code>ALTER TYPE</code>."
+ },
+ "c28-8/16/x0:html": {
+  "src": "ca64c45adeb2",
+  "en": "<p>The reason is an implementation one: the new enum value's OID is in a state other sessions don't know about yet, and indexes built with it could become inconsistent if the transaction aborted. In practice: enum migrations in two files (or two steps without a transaction), the first with only the <code>ADD VALUE</code>.</p>"
+ },
+ "c28-8/17:num": {
+  "src": "2418af01c72c",
+  "en": "Exercise 18"
+ },
+ "c28-8/17:title": {
+  "src": "248001131a41",
+  "en": "Renaming without breaking anyone"
+ },
+ "c28-8/17:task": {
+  "src": "fbcd882b8c0b",
+  "en": "<p>Rename the <code>perfis</code> table to <code>perfis_publicos</code> and create a view <code>perfis</code> that lets the old code keep reading and writing. The check inserts a profile through the view and verifies where it ended up and the type of each object.</p>"
+ },
+ "c28-8/17:hints/0": {
+  "src": "ee23172fcc5a",
+  "en": "<code>ALTER TABLE … RENAME TO …</code> and <code>CREATE VIEW perfis AS SELECT * FROM perfis_publicos</code>."
+ },
+ "c28-8/17/x0:html": {
+  "src": "45d66df9f683",
+  "en": "<p><code>relkind</code> <code>v</code> is a view, <code>r</code> is a regular table. The <code>INSERT</code> on the view worked because it's automatically updatable: a single table in <code>FROM</code>, no aggregation, <code>DISTINCT</code>, <code>LIMIT</code> or <code>UNION</code>. If the view needed something more (renaming columns with expressions, for example), you would need an <code>INSTEAD OF</code> trigger for the writes.</p>"
+ },
+ "c28-9:title": {
+  "src": "daab13648da2",
+  "en": "Tools and a review checklist"
+ },
+ "c28-9/0:html": {
+  "src": "f2f133340849",
+  "en": "<p>Human review of migrations fails in a predictable way: the <code>ALTER</code> looks small and nobody remembers that it rewrites. That's why it pays to automate.</p>"
+ },
+ "c28-9/1:text": {
+  "src": "b67aacf560f2",
+  "en": "Migration linters"
+ },
+ "c28-9/2:html": {
+  "src": "6b0eaf5fedab",
+  "en": "<p><strong>squawk</strong> reads <code>.sql</code> files and flags dangerous operations: <code>ADD COLUMN</code> with a volatile default, <code>SET NOT NULL</code>, <code>CREATE INDEX</code> without <code>CONCURRENTLY</code>, an FK without <code>NOT VALID</code>, a type change, a missing <code>lock_timeout</code>. It runs in CI and comments on the PR.</p>"
+ },
+ "c28-9/3:lang": {
+  "src": "ec122f54cf16",
+  "en": "shell"
+ },
+ "c28-9/3:caption": {
+  "src": "ec122f54cf16",
+  "en": "shell"
+ },
+ "c28-9/3:text": {
+  "src": "53a6da4b060a",
+  "en": "$ squawk migrations/20251103_faturas.sql\nmigrations/20251103_faturas.sql:3:1: warning: require-concurrent-index-creation\n   3 | CREATE INDEX faturas_status_idx ON faturas (status);\n  note: Creating an index blocks writes.\n  help: Create the index CONCURRENTLY.\nmigrations/20251103_faturas.sql:5:1: warning: adding-foreign-key-constraint\n   5 | ALTER TABLE faturas ADD CONSTRAINT faturas_conta_fk FOREIGN KEY (conta_id) REFERENCES contas (id);\n  help: Add NOT VALID to the constraint in one transaction and then VALIDATE it in a separate transaction."
+ },
+ "c28-9/4:html": {
+  "src": "4ae8f77158bd",
+  "en": "<p>In the Ruby ecosystem, <strong>strong_migrations</strong> does the same at the framework level, rejecting the migration and suggesting the safe recipe. There are equivalents for other ORMs; and a simple CI test (apply the migrations to a database with sample data, with <code>client_min_messages = debug1</code>, and fail if <code>rewriting table</code> shows up on a large table) catches what the linters don't know about.</p>"
+ },
+ "c28-9/5:text": {
+  "src": "13ef75aa01af",
+  "en": "Zero-downtime schema change tools"
+ },
+ "c28-9/6:html": {
+  "src": "b545c2258351",
+  "en": "<p><strong>pgroll</strong> and <strong>reshape</strong> automate expand/contract: you describe the change (rename a column, change a type, add a constraint), and the tool creates the new column and the sync triggers, runs the backfill, and exposes two versions of the schema at the same time through views in versioned schemas. Each version of the application uses its own <code>search_path</code>. When the deploy finishes, a \"complete\" does the contract.</p>"
+ },
+ "c28-9/7:lang": {
+  "src": "05d97e6e9834",
+  "en": "json"
+ },
+ "c28-9/7:caption": {
+  "src": "031a4e76f0b3",
+  "en": "JSON"
+ },
+ "c28-9/7:text": {
+  "src": "45f930119a73",
+  "en": "{\n  \"name\": \"02_renomear_nome_completo\",\n  \"operations\": [\n    {\n      \"rename_column\": { \"table\": \"usuarios\", \"from\": \"nome_completo\", \"to\": \"nome\" }\n    }\n  ]\n}"
+ },
+ "c28-9/8:lang": {
+  "src": "ec122f54cf16",
+  "en": "shell"
+ },
+ "c28-9/8:caption": {
+  "src": "ec122f54cf16",
+  "en": "shell"
+ },
+ "c28-9/8:text": {
+  "src": "8d2f267dbb5f",
+  "en": "$ pgroll start 02_renomear_nome_completo.json   # expand: schema public_02_... with the new view\n# deploy the application with search_path = public_02_renomear_nome_completo\n$ pgroll complete                               # contract: removes the old version"
+ },
+ "c28-9/9:html": {
+  "src": "7accd4636dac",
+  "en": "<p>They are valuable when changes of this kind are frequent. The cost is one more piece in the schema's path: per-version views, generated triggers, and a mental model the whole team needs to understand.</p>"
+ },
+ "c28-9/10:text": {
+  "src": "07022c8c0752",
+  "en": "Review checklist"
+ },
+ "c28-9/11:head/0": {
+  "src": "53e61ca22a04",
+  "en": "Question"
+ },
+ "c28-9/11:head/1": {
+  "src": "6127f37385b1",
+  "en": "If the answer is yes"
+ },
+ "c28-9/11:rows/0/0": {
+  "src": "c17d30a7f9ea",
+  "en": "Does the migration request <code>ACCESS EXCLUSIVE</code> or <code>SHARE</code>/<code>SHARE ROW EXCLUSIVE</code> on a table with traffic?"
+ },
+ "c28-9/11:rows/0/1": {
+  "src": "2d4d75f6737c",
+  "en": "A <code>lock_timeout</code> of a few seconds and retry with backoff."
+ },
+ "c28-9/11:rows/1/0": {
+  "src": "f15318166df5",
+  "en": "Does it rewrite the table (type, volatile default, identity, <code>STORED</code>)?"
+ },
+ "c28-9/11:rows/1/1": {
+  "src": "426a2307863f",
+  "en": "Expand/contract with a new column and backfill, or a maintenance window."
+ },
+ "c28-9/11:rows/2/0": {
+  "src": "66b1a16c9e08",
+  "en": "Does it scan the table under a strong lock (<code>SET NOT NULL</code>, <code>ADD CHECK</code>, <code>ADD FOREIGN KEY</code>)?"
+ },
+ "c28-9/11:rows/2/1": {
+  "src": "4cd829c3ab41",
+  "en": "<code>NOT VALID</code> + <code>VALIDATE</code> in a separate transaction."
+ },
+ "c28-9/11:rows/3/0": {
+  "src": "7f0a3b1b1f17",
+  "en": "Does it create an index?"
+ },
+ "c28-9/11:rows/3/1": {
+  "src": "b5062bc27edd",
+  "en": "<code>CONCURRENTLY</code>, outside a transaction, idempotent, and check <code>indisvalid</code> afterward."
+ },
+ "c28-9/11:rows/4/0": {
+  "src": "9d3cd2214284",
+  "en": "Does it mix DDL and a mass <code>UPDATE</code>/<code>DELETE</code> in the same file?"
+ },
+ "c28-9/11:rows/4/1": {
+  "src": "0fb439ef5703",
+  "en": "Split them; batched backfill with a commit per batch."
+ },
+ "c28-9/11:rows/5/0": {
+  "src": "45ad266dc419",
+  "en": "Does it remove or rename something the production code uses?"
+ },
+ "c28-9/11:rows/5/1": {
+  "src": "0ed8b326e472",
+  "en": "Expand/contract; the <code>DROP</code> comes after the deploy that stopped using it."
+ },
+ "c28-9/11:rows/6/0": {
+  "src": "1d9f33e86308",
+  "en": "Does it add an enum value and use it in the same transaction?"
+ },
+ "c28-9/11:rows/6/1": {
+  "src": "6aeb72807205",
+  "en": "Two steps."
+ },
+ "c28-9/11:rows/7/0": {
+  "src": "00b27c18067d",
+  "en": "Does the previous version of the code work with the new schema?"
+ },
+ "c28-9/11:rows/7/1": {
+  "src": "31710bc28c6b",
+  "en": "It has to: that's what makes rolling back the deploy possible."
+ },
+ "c28-9/11:rows/8/0": {
+  "src": "612921b6e5a5",
+  "en": "Are there long transactions, lagging replicas or a backup running?"
+ },
+ "c28-9/11:rows/8/1": {
+  "src": "f75fbf665006",
+  "en": "Check <code>pg_stat_activity</code> and the lag first; CIC and locks will wait."
+ },
+ "c28-9/12:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c28-9/12:question": {
+  "src": "7b171c3093a8",
+  "en": "Which of these migrations is safe to run at peak hours, on an 80-million-row table, with no precaution other than <code>lock_timeout</code>?"
+ },
+ "c28-9/12:why": {
+  "src": "232af812561c",
+  "en": "<p>A constant default is catalog only (PG 11+); with <code>lock_timeout</code>, the queue risk is covered. The others: a volatile default rewrites the table; an FK without <code>NOT VALID</code> validates everything while holding <code>SHARE ROW EXCLUSIVE</code> on both tables; an index without <code>CONCURRENTLY</code> blocks writes during the build.</p>"
+ },
+ "c28-9/13:num": {
+  "src": "e815d4ec5460",
+  "en": "Exercise 19"
+ },
+ "c28-9/13:title": {
+  "src": "51e8a7f4c030",
+  "en": "Rewrite the migration"
+ },
+ "c28-9/13:task": {
+  "src": "ca9c99f20778",
+  "en": "<p>Rewrite this migration to run under traffic, splitting it into as many steps as needed and stating what goes in a transaction and what doesn't:</p>\n    <p><code>BEGIN; ALTER TABLE faturas ADD COLUMN pago_em timestamptz; UPDATE faturas SET pago_em = vence_em WHERE status = 'paga'; ALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL); CREATE INDEX ON faturas (pago_em); COMMIT;</code></p>"
+ },
+ "c28-9/13:solution": {
+  "src": "18d31eb88916",
+  "en": "-- migration 1 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\n\n-- step 2 (a script, outside any long transaction): batched backfill\n--   UPDATE faturas SET pago_em = vence_em\n--   WHERE id > $ultimo AND id <= $ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n--   COMMIT after each batch\n\n-- migration 3 (short transaction, weak lock)\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n\n-- migration 4 (no transaction)\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_pago_em_idx ON faturas (pago_em);"
+ },
+ "c28-9/13/x0:html": {
+  "src": "01caacd1f372",
+  "en": "<p>Note one detail of migration 1: the <code>NOT VALID</code> CHECK goes in <em>before</em> the backfill. Since it applies to new and modified rows, it forces the code (or a trigger) to fill in <code>pago_em</code> on every invoice paid from now on, and the backfill only has to deal with the past. If the current code doesn't fill in <code>pago_em</code> yet, reversing the order (deploying the code first) is necessary, otherwise payments start failing with <code>23514</code>. And the index's <code>IF NOT EXISTS</code> is only half idempotent: check <code>indisvalid</code> afterward.</p>"
+ },
+ "c28-10:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c28-10/0:html": {
+  "src": "e19b1569b380",
+  "en": "<ul>\n  <li>Migrations take production down through three mechanisms: the lock level (almost every <code>ALTER TABLE</code> is <code>ACCESS EXCLUSIVE</code>), the lock queue (a strong request in the queue blocks even <code>SELECT</code>s that arrive later) and heavy work under the lock (rewrite, scan).</li>\n  <li>Every migration on a table with traffic uses a short <code>lock_timeout</code> (1–5 s) and retry with backoff and jitter. Complement it with <code>statement_timeout</code> and, on the server, <code>idle_in_transaction_session_timeout</code>.</li>\n  <li>Table locks last until the end of the transaction. Don't mix strong DDL with a backfill in the same migration file.</li>\n  <li>Detect rewrites with <code>pg_relation_filenode()</code> before/after, or with <code>client_min_messages = debug1</code> (<code>rewriting table</code>, <code>verifying table</code>). Test in CI.</li>\n  <li>No rewrite: <code>ADD COLUMN</code> with no default or with a non-volatile default (including <code>now()</code>), raising <code>varchar(n)</code>, <code>varchar → text</code>, increasing <code>numeric</code> precision, <code>DROP COLUMN</code>. Rewrite: <code>int → bigint</code>, volatile default, identity, <code>STORED</code>, <code>text → varchar(n)</code>, lowering a limit, changing the scale, <code>timestamp → timestamptz</code> outside UTC.</li>\n  <li><code>CHECK</code> and FK in two phases: <code>NOT VALID</code> (catalog, already applies to new rows) and <code>VALIDATE</code> in another transaction (<code>SHARE UPDATE EXCLUSIVE</code>). <code>UNIQUE</code>/PK: a <code>CONCURRENTLY</code> index + <code>USING INDEX</code>.</li>\n  <li><code>SET NOT NULL</code> scans under <code>ACCESS EXCLUSIVE</code>. Use a validated <code>IS NOT NULL</code> CHECK as proof (PG 12+) or <code>ADD CONSTRAINT … NOT NULL … NOT VALID</code> + <code>VALIDATE</code> (PG 18). Don't call <code>SET NOT NULL</code> while the NOT NULL is still invalid.</li>\n  <li>Indexes always <code>CONCURRENTLY</code>, outside a transaction. A failed CIC leaves an invalid index (sometimes still maintained on writes): monitor <code>pg_index.indisvalid</code> and make the migration idempotent. CIC waits for old transactions across the whole database.</li>\n  <li>Renaming and changing types under traffic is expand/contract: add, dual-write (trigger), batched backfill with a commit per batch, switch reads, stop writing the old one, remove. Each step compatible with the previous code.</li>\n  <li>Prepared statements with <code>SELECT *</code> fail (<code>0A000</code>) after an <code>ADD COLUMN</code>; list the columns. Enums: <code>ADD VALUE</code> is cheap, but the value can't be used in the same transaction and can't be removed.</li>\n</ul>"
+ },
+ "c28-10/1:text": {
+  "src": "20845be5ae68",
+  "en": "Further reading"
+ },
+ "c28-10/2:html": {
+  "src": "904281ed63bf",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/explicit-locking.html\">Documentation: Explicit Locking</a>, with the full conflict matrix between lock modes.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-altertable.html\">Documentation: ALTER TABLE</a>, which gives the lock for each subcommand and when there is a rewrite.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-createindex.html#SQL-CREATEINDEX-CONCURRENTLY\">Documentation: Building Indexes Concurrently</a>, with the phases and the behavior on failure.</li>\n  <li><a href=\"https://squawkhq.com/\">squawk</a>, <a href=\"https://github.com/ankane/strong_migrations\">strong_migrations</a> and <a href=\"https://github.com/xataio/pgroll\">pgroll</a>: the rules they enforce are a good summary of what can go wrong.</li>\n</ul>"
+ }
+}

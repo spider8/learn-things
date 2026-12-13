@@ -1,0 +1,11 @@
+{
+  "title": "Project · Calculator",
+  "concept": "recursive parser, precedence and Result",
+  "kind": "write",
+  "summary": "Implement `evaluate(expr: &str) -> Result<f64, CalcError>` for expressions with decimal numbers, `+`, `-`, `*`, `/`, parentheses and unary minus (`-3`, `-(2 + 1)`). Follow standard precedence (`*` and `/` before `+` and `-`). Return `DivisionByZero` on division by `0.0` and `InvalidSyntax` for empty input, unknown characters or unclosed parentheses.",
+  "hints": [
+    "Split into two steps: first turn the string into a token list; then parse with recursive functions `expr` (+, -), `term` (*, /) and `factor` (number, unary `-`, parentheses).",
+    "After parsing `expr`, verify every token was consumed; leftovers like `\"1 2\"` or `\")\"` should return a syntax error."
+  ],
+  "file": "calc_engine"
+}

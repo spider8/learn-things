@@ -1,0 +1,46 @@
+use super::*;
+
+/// Computes stats and sorts by file name
+#[test]
+fn case_1() {
+    let files = vec![
+        ("z.txt".into(), "a b\nc".into()),
+        ("a.txt".into(), "café".into()),
+    ];
+    let res = process_parallel(files, 2);
+    assert_eq!(res, vec![
+        FileStats { name: "a.txt".into(), lines: 1, words: 1, bytes: 5 },
+        FileStats { name: "z.txt".into(), lines: 2, words: 3, bytes: 5 },
+    ]);
+}
+
+/// Spawns real worker threads distinct from main
+#[test]
+fn case_2() {
+    let files = vec![
+        ("1.txt".into(), "a".into()),
+        ("2.txt".into(), "b c".into()),
+        ("3.txt".into(), "d".into()),
+        ("4.txt".into(), "e f g".into()),
+    ];
+    let handles = spawn_batches(files, 2);
+    assert_eq!(handles.len(), 2);
+    let main_id = thread::current().id();
+    let mut total = 0;
+    for h in handles {
+        let expected = h.thread().id();
+        assert_ne!(expected, main_id);
+        let (actual, batch) = h.join().unwrap();
+        assert_eq!(actual, expected);
+        assert!(!batch.is_empty());
+        total += batch.len();
+    }
+    assert_eq!(total, 4);
+}
+
+/// Empty input and zero workers do not panic
+#[test]
+fn case_3() {
+    assert!(spawn_batches(vec![], 4).is_empty());
+    assert_eq!(process_parallel(vec![("a.txt".into(), "hi".into())], 0).len(), 1);
+}

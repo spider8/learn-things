@@ -1,0 +1,26 @@
+{
+  "title": "No loops",
+  "concept": "map, filter, collect and all instead of for",
+  "kind": "refactor",
+  "summary": "The three functions work, each with a `for` and helper variables. Rewrite each one as an iterator chain, **without loops**: no `for`, no `while`, no `loop`.",
+  "forbidden": [
+    {
+      "word": "for",
+      "reason": "write each function as an iterator chain that ends in a consumer."
+    },
+    {
+      "word": "while",
+      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+    },
+    {
+      "word": "loop",
+      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+    }
+  ],
+  "hints": [
+    "Which function transforms every item? Which selects a few? Which can stop as soon as it finds a counterexample?",
+    "Use `map` to transform items, `filter` to select them and `all` to check a condition for every item.",
+    "End the first chain with `sum()`. In the second, count the characters in each word with `chars().count()` and gather the matches with `collect()`. In the third, consider an empty list."
+  ],
+  "file": "no_loops"
+}

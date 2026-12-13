@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Lista as pessoas de usuarios.txt",
+    "stdout": "ana: Ana Souza\nbruno: Bruno Lima\ncarla: Carla Dias\ndavi: Davi Rocha\neva: Eva Matos\nfabio: Fábio Nunes\n"
+  },
+  {
+    "name": "Guarda o nome como está, com espaços e asterisco",
+    "files": {
+      "usuarios.txt": "root:0:0:Administrador:/var/root:/bin/sh\nzeca:510:20:José   * Carlos:/Users/zeca:/bin/bash\n"
+    },
+    "stdout": "zeca: José   * Carlos\n"
+  }
+]

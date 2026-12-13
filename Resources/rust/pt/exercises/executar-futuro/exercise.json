@@ -1,0 +1,10 @@
+{
+  "title": "Implementar um Future",
+  "concept": "Future, Pin e Poll",
+  "kind": "write",
+  "summary": "Implemente `Future` para `Espera { restantes: usize, valor: i32 }`. Enquanto `restantes > 0`, decremente em 1, acorde o waker com `cx.waker().wake_by_ref()` e devolva `Poll::Pending`. Quando chegar a 0, devolva `Poll::Ready(self.valor)`. Implemente também `rodar_contando<F: Future>(fut: F) -> (F::Output, usize)` que executa `fut` até concluir e devolve o resultado junto com o número total de chamadas a `poll`.",
+  "hints": [
+    "Em `poll`, use `mut self: Pin<&mut Self>` — como `usize` e `i32` são `Unpin`, você pode acessar `self.restantes` normalmente.",
+    "Em `rodar_contando`, fixe o futuro na pilha com `let mut fut = pin!(fut);` e use `Context::from_waker(Waker::noop())`."
+  ]
+}

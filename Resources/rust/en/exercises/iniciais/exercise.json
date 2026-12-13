@@ -1,0 +1,12 @@
+{
+  "title": "Accept both",
+  "concept": "&str instead of &String",
+  "kind": "fix",
+  "file": "initials",
+  "summary": "Both functions only read the text, but they take `&String`, so they do not accept a string literal: `main` and the tests do not compile.\n\nFix the signatures so the functions accept both a `&String` and a `\"string literal\"`, without changing `main` and without creating a `String` from the literals.",
+  "hints": [
+    "Read the E0308: what type does the function expect, and what type did it get?",
+    "A `&String` turns into a `&str` on its own when you pass it to something that asks for `&str`. The reverse does not happen.",
+    "Change `&String` to `&str` in both parameters. The body stays the same."
+  ]
+}

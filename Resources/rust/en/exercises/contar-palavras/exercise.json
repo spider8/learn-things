@@ -1,0 +1,12 @@
+{
+  "title": "Counting words",
+  "concept": "HashMap and entry",
+  "kind": "write",
+  "summary": "Implement:\n\n- `count_words(text)`: a `HashMap` from each word to how many times it appears. Words are separated by spaces, and case does not matter: `The` and `the` are the same word, stored in lowercase.\n- `times(counts, word)`: how many times the word appeared, or `0` if it never did. Also case-insensitive.",
+  "hints": [
+    "`text.split_whitespace()` goes over the words, and `word.to_lowercase()` returns a lowercase `String`.",
+    "`*counts.entry(key).or_insert(0) += 1;` creates the count with zero if it does not exist and adds one.",
+    "In `times`, `get` returns `Option<&u32>`. `.copied()` turns it into `Option<u32>`, and `.unwrap_or(0)` handles the missing case."
+  ],
+  "file": "word_count"
+}

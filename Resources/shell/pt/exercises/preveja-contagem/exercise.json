@@ -1,0 +1,35 @@
+{
+  "title": "Quantos argumentos?",
+  "concept": "$* com e sem aspas",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "As aspas em `\"a b\"` valem na hora do primeiro `set`.",
+    "`$*` sem aspas é dividido nos espaços; `\"$*\"` vira um argumento só."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "dois-tres-um",
+        "label": "`2`, `3` e `1`"
+      },
+      {
+        "id": "dois-dois-um",
+        "label": "`2`, `2` e `1`"
+      },
+      {
+        "id": "dois-tres-tres",
+        "label": "`2`, `3` e `3`"
+      },
+      {
+        "id": "tres-tres-um",
+        "label": "`3`, `3` e `1`"
+      }
+    ],
+    "answer": "dois-tres-um",
+    "expect": {
+      "stdout": "2\n3\n1\n"
+    },
+    "explanation": "No começo são dois argumentos: `a b`, protegido pelas aspas, e `c`. `$*` sem aspas passa pela divisão em palavras, e o segundo `set` recebe `a`, `b` e `c`: três. `\"$*\"` junta todos num texto só, `a b c`, e o último `set` recebe um argumento."
+  }
+}

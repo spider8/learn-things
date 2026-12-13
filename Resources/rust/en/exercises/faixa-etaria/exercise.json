@@ -1,0 +1,35 @@
+{
+  "title": "Overlapping ranges",
+  "concept": "the first arm that fits",
+  "kind": "predict",
+  "file": "age_group",
+  "summary": "The ranges in this `match` overlap: 17 fits in `0..=17` and also in `13..=19`. What does the program do with 17?\n\nThe `&'static str` in the return type is the type of a string literal; the lifetimes chapter explains the `'static`.",
+  "hints": [
+    "`match` tries the arms from top to bottom."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "adolescente",
+        "label": "Prints `minor`"
+      },
+      {
+        "id": "jovem",
+        "label": "Prints `teen`, the more specific range"
+      },
+      {
+        "id": "erro",
+        "label": "Does not compile: ranges cannot overlap"
+      },
+      {
+        "id": "crianca",
+        "label": "Prints `child`, because `0..=17` starts at zero like the first one"
+      }
+    ],
+    "answer": "adolescente",
+    "expect": {
+      "output": "minor\n"
+    },
+    "explanation": "`match` runs the **first** arm whose pattern fits, from top to bottom. 17 does not fit in `0..=12`, it fits in `0..=17`, and the `match` stops there: `13..=19` is not even tried. Overlapping ranges are allowed. The compiler only warns when an arm can never run, because the arms above it already cover everything it would."
+  }
+}

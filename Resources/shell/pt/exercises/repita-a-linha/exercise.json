@@ -1,0 +1,10 @@
+{
+  "title": "Repita a linha",
+  "concept": "IFS= read -r e aspas",
+  "kind": "write",
+  "summary": "O script recebe uma linha pela entrada padrão. Imprima essa linha entre colchetes, exatamente como veio: com os espaços do começo, do meio e do fim, as barras invertidas e qualquer `*`.\n\nCom a entrada `  Ana   Souza  `, a saída é:\n\n```text\n[  Ana   Souza  ]\n```",
+  "hints": [
+    "Para ler a linha sem que o `read` mexa nela, use `IFS= read -r linha`.",
+    "Na hora de imprimir, a variável vai entre aspas duplas: `echo \"[$linha]\"`. Sem aspas, os espaços se juntam e o `*` vira nomes de arquivo."
+  ]
+}

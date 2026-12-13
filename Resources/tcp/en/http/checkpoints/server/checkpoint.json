@@ -1,0 +1,23 @@
+{
+  "number": 6,
+  "title": "Server",
+  "concept": "one TCP connection, one request, a handler, and the response",
+  "pieces": ["HTTPConnection"],
+  "summary": "One piece is missing: the one that connects HTTP to TCP. Write the `HTTPConnection`: in the pocket network, every connection accepted on web's port 80 gets one, which receives the bytes the `TCPReceiver` delivered and writes the response to the outbound `ByteStream`. The constructor takes the application's `handler` and the destination `out`.\n\n`receive(data)` hands the bytes that arrived to your `RequestParser`. When the request is done, call `handler(request, writer)` once, with a `ResponseWriter` over `out`, and close: `out.close()`. The connection is `Connection: close`, one request only.\n\nIf the parser throws an error, the request is malformed: answer **400** yourself, with the status line, the `defaultHeaders` for the body length, and the body `Bad Request`, and close. If the `handler` throws an error **before writing anything**, answer **500** the same way, with the body `Internal Server Error`. If it had already written something, there is no going back: just close.\n\n`end()` signals that the client closed its sending side. If no response has gone out yet and some bytes had arrived, the request was cut off in the middle: answer 400 and close. If nothing arrived, just close. After closing, `receive` and `end` do nothing, and `out.close()` is called only once.",
+  "hints": [
+    "A `finished` field settles three rules at once: at the start of `receive` and `end`, if the connection is already closed, return.",
+    "To know whether the handler wrote something, give it a `ResponseWriter` over a destination of your own, which sets `wrote = true` and passes the bytes on to `out`.",
+    "A `fail(code, message)` function that writes the status, `defaultHeaders(message.length)`, and the body works for both the 400 and the 500."
+  ],
+  "reading": {
+    "title": "HTTP on top of your stack",
+    "text": "In the course server, `Serve` opens the port, a loop accepts connections, and each one runs in a goroutine: it reads from the socket, feeds the parser, calls the handler, and closes. `HTTPConnection` is the body of that goroutine. The difference is where the bytes come from: there, from the operating system's TCP; here, from the stack you wrote in the CS 144 checkpoints.\n\nIn the pocket network, ana opens a connection to 192.168.7.10:80 and writes the request to the outbound `ByteStream`. The `TCPSender` cuts it into segments, the `NetworkInterface` resolves the MAC with ARP, the `Router` forwards, and on web's side the `Reassembler` puts everything back in order. Each time web's application reads a piece, it calls `receive`. When the response goes out and the connection closes, web's FIN is the signal to ana that the response is over.\n\nThe two errors show who is at fault. A 400 is the client's fault: the request is not valid HTTP, and the handler never even sees it. A 500 is the server's fault: the request was fine, and the application broke. Answering, instead of just dropping the connection, is what lets the client tell the difference, and it is why a real server never lets a handler exception escape.",
+    "rules": [
+      "The handler runs once, with the complete request.",
+      "After the response, `out.close()`, only once.",
+      "The parser threw an error: 400 `Bad Request`, without calling the handler.",
+      "The handler threw before writing: 500 `Internal Server Error`; after writing, just close.",
+      "`end()` with a half-received request: 400; with nothing received: just close."
+    ]
+  }
+}

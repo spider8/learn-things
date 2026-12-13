@@ -1,0 +1,36 @@
+{
+  "title": "p without -n",
+  "file": "predict-sed-p.sh",
+  "concept": "sed already prints every line; p prints it again",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints. Notice there's no `-n` on the `sed`.",
+  "hints": [
+    "`sed` prints each line at the end of the cycle, unless you ask for `-n`.",
+    "`p` prints the line right when it runs. What happens to the line the address picked?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "so-rato",
+        "label": "`rat`"
+      },
+      {
+        "id": "todas",
+        "label": "`cat`, `rat` and `bat`"
+      },
+      {
+        "id": "dobrada",
+        "label": "`cat`, `rat`, `rat` and `bat`"
+      },
+      {
+        "id": "sem-rato",
+        "label": "`cat` and `bat`"
+      }
+    ],
+    "answer": "dobrada",
+    "expect": {
+      "stdout": "cat\nrat\nrat\nbat\n"
+    },
+    "explanation": "Without `-n`, `sed` prints every line at the end of the cycle. `p` prints the picked line one more time, right when it runs, so `rat` comes out twice and the others once each. To see only `rat`, use `sed -n '/rat/p'`. To drop `rat`, the command is `d`."
+  }
+}

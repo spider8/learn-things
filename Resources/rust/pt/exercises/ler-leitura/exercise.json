@@ -1,0 +1,10 @@
+{
+  "title": "Ler uma leitura",
+  "concept": "slices, enum de erro e Result",
+  "kind": "write",
+  "summary": "Interprete uma linha no formato `Estacao,valor`. Remova espaços nas pontas dos dois campos e devolva o nome emprestado junto com o inteiro `i32`. A prioridade de validação é: primeiro `SemVirgula`, depois `NomeVazio`, por fim `NumeroInvalido`.",
+  "hints": [
+    "Use `split_once(',')` para obter os dois lados sem alocar.",
+    "Verifique se o nome está vazio antes de chamar `parse::<i32>()`."
+  ]
+}

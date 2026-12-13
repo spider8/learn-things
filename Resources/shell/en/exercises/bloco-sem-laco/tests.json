@@ -1,0 +1,29 @@
+[
+  {
+    "name": "server.conf",
+    "args": [
+      "server.conf"
+    ],
+    "stdout": "# Database\ndatabase = orders\ndb_user = app\n# password = never-store-it-here\n\n"
+  },
+  {
+    "name": "The block at the end of the file",
+    "args": [
+      "shop.conf"
+    ],
+    "files": {
+      "shop.conf": "# Network\nport = 80\n\n# Database\ndatabase = shop\ndb_user = shop\ndb_password = secret\ndb_host = 10.0.0.5\ndb_port = 5432\n"
+    },
+    "stdout": "# Database\ndatabase = shop\ndb_user = shop\ndb_password = secret\ndb_host = 10.0.0.5\ndb_port = 5432\n"
+  },
+  {
+    "name": "No block",
+    "args": [
+      "network.conf"
+    ],
+    "files": {
+      "network.conf": "# Network\nport = 80\nhost = 0.0.0.0\n"
+    },
+    "stdout": ""
+  }
+]

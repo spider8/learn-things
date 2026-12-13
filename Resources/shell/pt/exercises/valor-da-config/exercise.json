@@ -1,0 +1,14 @@
+{
+  "title": "Valor da configuração",
+  "concept": "while read com campos, continue e exit no laço",
+  "kind": "write",
+  "summary": "`servidor.conf` tem uma configuração por linha, no formato `chave = valor`, além de comentários (linhas que começam com `#`) e linhas vazias. Escreva um script que receba uma chave como argumento e imprima o valor dela:\n\n```text\n$ bash valor-da-config.sh porta\n8080\n```\n\nA chave precisa ser igual à pedida, e não só parecida: `banco` não é `usuario_banco`. Se a chave não existir, escreva `chave não encontrada: <chave>` na saída de erro e termine com o código 1. Sem argumento, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "hints": [
+    "Leia o arquivo com `while read -r chave sinal valor; do ... done < servidor.conf`. Em `porta = 8080`, a chave é `porta`, o sinal é `=` e o valor é `8080`; a última variável fica com o resto da linha, espaços incluídos.",
+    "Compare a chave inteira: `[ \"$chave\" = \"$1\" ]`. Procurar um pedaço do texto, como o `grep` faz, acha `usuario_banco` quando você pediu `banco`.",
+    "Ao achar, imprima o valor e saia com `exit 0`. Se o laço terminar sem achar, escreva o erro na saída de erro e use `exit 1`."
+  ],
+  "data": [
+    "servidor.conf"
+  ]
+}

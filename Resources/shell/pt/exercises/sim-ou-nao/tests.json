@@ -1,0 +1,45 @@
+[
+  {
+    "name": "s confirma",
+    "stdin": "s\n",
+    "stdout": "confirmado\n"
+  },
+  {
+    "name": "Sim confirma",
+    "stdin": "Sim\n",
+    "stdout": "confirmado\n"
+  },
+  {
+    "name": "N cancela com 1",
+    "stdin": "N\n",
+    "stdout": "cancelado\n",
+    "status": 1
+  },
+  {
+    "name": "não cancela com 1",
+    "stdin": "não\n",
+    "stdout": "cancelado\n",
+    "status": 1
+  },
+  {
+    "name": "Outra palavra termina com 2",
+    "stdin": "talvez\n",
+    "stdout": "",
+    "stderr": "responda s ou n",
+    "status": 2
+  },
+  {
+    "name": "Começar com s não basta",
+    "stdin": "sempre\n",
+    "stdout": "",
+    "stderr": "responda s ou n",
+    "status": 2
+  },
+  {
+    "name": "Linha vazia termina com 2",
+    "stdin": "\n",
+    "stdout": "",
+    "stderr": "responda s ou n",
+    "status": 2
+  }
+]

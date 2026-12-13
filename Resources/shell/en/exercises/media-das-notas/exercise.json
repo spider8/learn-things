@@ -1,0 +1,12 @@
+{
+  "title": "Grade average",
+  "file": "grade-average.sh",
+  "concept": "read with several names and decimal arithmetic",
+  "kind": "write",
+  "summary": "Each line of `grades.txt` has a name and three grades, like `ann 8.5 7.0 9.0`. The script receives one of those lines on standard input and prints the name and the average of the three grades, rounded to two decimal places:\n\n```text\nann: 8.17\n```",
+  "hints": [
+    "`read -r name g1 g2 g3` splits the line into four variables.",
+    "The grades have decimals, and `$(( ))` only knows integers: the math goes to `awk` or `bc`.",
+    "`bc` cuts off instead of rounding. Ask it for more places (`scale=3`) and leave the rounding to bash's `printf '%.2f'`, or do it all in `awk`."
+  ]
+}

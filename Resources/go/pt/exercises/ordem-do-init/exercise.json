@@ -1,0 +1,20 @@
+{
+  "title": "Quem roda primeiro",
+  "concept": "variáveis do pacote, init e main",
+  "kind": "predict",
+  "summary": "O programa tem uma variável de pacote calculada por uma função, um `init` e a `main`, e cada um imprime uma linha. Escolha a saída.",
+  "hints": [
+    "O que precisa estar pronto antes de qualquer função do pacote rodar? E o `init` roda antes ou depois da `main`?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "main", "label": "`main`, depois `init`, depois `config`" },
+      { "id": "init", "label": "`init`, depois `config`, depois `main`" },
+      { "id": "config", "label": "`config`, depois `init`, depois `main`" },
+      { "id": "erro", "label": "Não compila: a `main` não chama o `init`" }
+    ],
+    "answer": "config",
+    "expect": { "output": "config\ninit\nmain: porta 8080\n" },
+    "explanation": "Primeiro o pacote inicializa as variáveis de nível de pacote, e para isso chama `carregar`, que imprime `config`. Depois rodam as funções `init`, na ordem em que aparecem. Só então a `main` começa. Ninguém chama o `init`: o runtime chama, e chamá-lo à mão nem compila."
+  }
+}

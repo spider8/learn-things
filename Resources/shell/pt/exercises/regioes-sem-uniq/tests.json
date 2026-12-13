@@ -1,0 +1,27 @@
+[
+  {
+    "name": "vendas.csv",
+    "args": [],
+    "stdout": "Centro-Oeste\nNordeste\nNorte\nSudeste\nSul\n"
+  },
+  {
+    "name": "Outro arquivo",
+    "args": [
+      "dezembro.csv"
+    ],
+    "files": {
+      "dezembro.csv": "data,regiao,produto,quantidade,preco\n2026-12-01,Sul,caneta,10,2.50\n2026-12-02,Norte,lapis,5,1.20\n2026-12-02,Sul,caderno,3,18.90\n2026-12-03,Norte,caneta,8,2.50\n"
+    },
+    "stdout": "Norte\nSul\n"
+  },
+  {
+    "name": "Só o cabeçalho",
+    "args": [
+      "vazio.csv"
+    ],
+    "files": {
+      "vazio.csv": "data,regiao,produto,quantidade,preco\n"
+    },
+    "stdout": ""
+  }
+]

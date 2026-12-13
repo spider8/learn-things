@@ -1,0 +1,11 @@
+{
+  "title": "Leap year",
+  "concept": "a rule with exceptions, tested with a table",
+  "kind": "write",
+  "summary": "Implement `IsLeap`. A year is a leap year when it is divisible by 4, **except** those divisible by 100, which are only leap years when they are also divisible by 400. So 2024 and 2000 are leap years; 2023 and 1900 are not.\n\nThe tests for this exercise are a table, like the one in the chapter: read `leap_year_test.go` in the tests panel to see the cases.",
+  "hints": [
+    "Write the rules from the most specific to the most general, returning early: first `year%400 == 0`, then `year%100 == 0`, then `year%4 == 0`.",
+    "In a single expression: `year%4 == 0 && (year%100 != 0 || year%400 == 0)`."
+  ],
+  "file": "leap_year"
+}

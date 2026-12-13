@@ -1,0 +1,13 @@
+{
+  "title": "Mean and median",
+  "concept": "Vec, sorting and Option",
+  "kind": "write",
+  "summary": "Two measures of a list of numbers:\n\n- `mean(values)`: the sum divided by the count.\n- `median(values)`: the middle value of the **sorted** list. With an even count, the mean of the two in the middle: the median of `[5, 1, 4, 2]` is `3.0`.\n\nAn empty list has neither: return `None`. The function receives a borrowed slice, which cannot be reordered.",
+  "hints": [
+    "`values.is_empty()` tests for the empty list. Handle that case first, with `return None`.",
+    "To divide by `values.len()`, convert it: `values.len() as f64`.",
+    "To sort without touching the original, make a copy with `values.to_vec()` and call `.sort()` on it.",
+    "For an odd count, take the value at `len / 2`. For an even count, use that value and the previous one. Convert each to `f64` before adding to avoid `i32` overflow."
+  ],
+  "file": "mean_median"
+}

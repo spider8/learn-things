@@ -1,0 +1,17 @@
+{
+  "title": "Lines in the middle",
+  "file": "middle-lines.sh",
+  "concept": "head and tail together",
+  "kind": "write",
+  "summary": "Write a script that takes a start line, an end line and a file, and prints the lines of the file in that range, both ends included. Use `head` and `tail`:\n\n```text\n$ bash middle-lines.sh 2 3 grades.txt\nbruno 6.0 5.5 7.5\ncarla 9.5 9.0 10.0\n```",
+  "hints": [
+    "`tail -n +A` starts at line A. Then, how many lines do you want?",
+    "From line A to B there are `B - A + 1` lines; `$(( ))` does the arithmetic.",
+    "`tail -n +\"$1\" \"$3\" | head -n $(( $2 - $1 + 1 ))`"
+  ],
+  "data": [
+    "app.log",
+    "poem.txt",
+    "grades.txt"
+  ]
+}

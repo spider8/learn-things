@@ -1,0 +1,34 @@
+{
+  "title": "Quando converter?",
+  "concept": "divisão inteira antes do cast",
+  "kind": "predict",
+  "summary": "As duas expressões devolvem `f64`. Elas preservam a mesma fração?",
+  "hints": [
+    "Determine o tipo dos operandos no momento da divisão."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`3.0 3.5`"
+      },
+      {
+        "id": "1",
+        "label": "`3.5 3.5`"
+      },
+      {
+        "id": "2",
+        "label": "`3.0 3.0`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "0",
+    "expect": {
+      "output": "3.0 3.5\n"
+    },
+    "explanation": "A divisão de inteiros descarta a fração. Converter o resultado preserva o 3. A segunda divisão já usa ponto flutuante."
+  }
+}

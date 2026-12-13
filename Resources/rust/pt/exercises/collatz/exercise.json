@@ -1,0 +1,11 @@
+{
+  "title": "Sequência de Collatz",
+  "concept": "while e if como expressão",
+  "kind": "write",
+  "summary": "A sequência de Collatz parte de um número e repete uma regra até chegar a 1: se o número é **par**, divida por 2; se é **ímpar**, multiplique por 3 e some 1. Ninguém provou que toda sequência chega a 1, mas todas as testadas até hoje chegam.\n\n- `proximo(n)`: o número seguinte da sequência.\n- `passos(n)`: quantas vezes a regra é aplicada até chegar a 1. Para o 6: 6, 3, 10, 5, 16, 8, 4, 2, 1 são **8** passos.",
+  "hints": [
+    "`proximo` cabe numa linha com `if` como expressão: `if n % 2 == 0 { … } else { … }`, sem `return`.",
+    "Em `passos`, você não sabe de antemão quantas voltas vai dar, só quando parar: é um `while atual != 1`.",
+    "Conte uma volta a cada aplicação da regra. Começando do 1, o laço nem roda, e a resposta é 0."
+  ]
+}

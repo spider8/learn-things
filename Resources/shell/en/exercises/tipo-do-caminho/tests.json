@@ -1,0 +1,61 @@
+[
+  {
+    "name": "A file with content",
+    "args": [
+      "notes.txt"
+    ],
+    "files": {
+      "notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "file\n"
+  },
+  {
+    "name": "An empty file",
+    "args": [
+      "empty.txt"
+    ],
+    "files": {
+      "empty.txt": ""
+    },
+    "stdout": "empty file\n"
+  },
+  {
+    "name": "A folder",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/beach.jpg": "x"
+    },
+    "stdout": "folder\n"
+  },
+  {
+    "name": "A file with a space in its name",
+    "args": [
+      "my notes.txt"
+    ],
+    "files": {
+      "my notes.txt": "ann 8.5 7.0 9.0\n"
+    },
+    "stdout": "file\n"
+  },
+  {
+    "name": "A folder with a space in its name",
+    "args": [
+      "trip photos"
+    ],
+    "files": {
+      "trip photos/beach.jpg": "x"
+    },
+    "stdout": "folder\n"
+  },
+  {
+    "name": "A path that does not exist",
+    "args": [
+      "nothing.txt"
+    ],
+    "stdout": "",
+    "stderr": "does not exist",
+    "status": 1
+  }
+]

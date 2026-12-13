@@ -1,0 +1,10 @@
+{
+  "title": "Mutável por escolha",
+  "concept": "let, let mut e o erro E0384",
+  "kind": "fix",
+  "summary": "A função `contar_ate` deveria somar 1 a um contador `n` vezes e devolver o total, mas o arquivo não compila: o contador foi declarado como imutável.\n\nConserte a declaração **sem** trocar o laço por uma conta pronta. Leia a mensagem do compilador antes: ela diz a linha e sugere o conserto.",
+  "hints": [
+    "O erro é o E0384: atribuir duas vezes a uma variável imutável. Em Rust, toda variável nasce imutável.",
+    "Uma palavra resolve: `let mut contador = 0;`."
+  ]
+}

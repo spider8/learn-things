@@ -1,0 +1,11 @@
+{
+  "title": "Texto que vira número",
+  "concept": "sombreamento com let, E0308",
+  "kind": "fix",
+  "summary": "`ler_numero` recebe um texto como `\"  42 \"`, tira os espaços das pontas e devolve o número. A ideia é boa, mas o código tenta guardar o número na mesma variável mutável que guardava o texto, e uma variável nunca muda de tipo.\n\nReescreva usando **sombreamento**: um `let` novo para cada etapa, com o mesmo nome. Sem `mut`.",
+  "hints": [
+    "O erro E0308 diz que esperava um `&str` e recebeu um número: a variável nasceu texto e vai ser texto para sempre.",
+    "Troque a atribuição por um novo `let`: `let texto = texto.trim();` cria uma variável nova que esconde a antiga.",
+    "Para o número, anote o tipo no `let`: `let texto: i32 = texto.parse().unwrap();`, e devolva `texto`."
+  ]
+}

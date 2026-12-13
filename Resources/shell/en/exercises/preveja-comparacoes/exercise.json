@@ -1,0 +1,36 @@
+{
+  "title": "Text, number or pattern",
+  "file": "predict-compare.sh",
+  "concept": "[[ ]] and (( )) comparing 10 and 9",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "`[[ ]]` and `(( ))` do not compare the same way.",
+    "In alphabetical order, the first character that differs decides."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "texto-e-padrao",
+        "label": "`text: 10 comes first` and `pattern: starts with 1`"
+      },
+      {
+        "id": "so-padrao",
+        "label": "Only `pattern: starts with 1`"
+      },
+      {
+        "id": "numero-e-padrao",
+        "label": "`number: 10 is smaller` and `pattern: starts with 1`"
+      },
+      {
+        "id": "as-tres",
+        "label": "All three lines"
+      }
+    ],
+    "answer": "texto-e-padrao",
+    "expect": {
+      "stdout": "text: 10 comes first\npattern: starts with 1\n"
+    },
+    "explanation": "Inside `[[ ]]`, `<` compares text, character by character: `1` comes before `9`, so `10` comes before `9`, and the first line is printed. `(( ))` compares numbers, and 10 is not less than 9. `==` with an unquoted `1*` is a pattern, and `10` starts with 1."
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "title": "Quantos itens?",
+  "concept": "\"${a[@]}\", ${a[@]}, \"${a[*]}\" e ${#a}",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "A função `contar` imprime quantos argumentos recebeu.",
+    "`${#nomes}`, sem o `[@]`, é o tamanho do primeiro item, em letras."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`3 4 1 9`"
+      },
+      {
+        "id": "sem-divisao",
+        "label": "`3 3 1 3`"
+      },
+      {
+        "id": "juntou-errado",
+        "label": "`3 4 3 9`"
+      },
+      {
+        "id": "conta-itens",
+        "label": "`3 4 1 3`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "3 4 1 9\n"
+    },
+    "explanation": "Com aspas, `\"${nomes[@]}\"` entrega os três itens intactos: `3`. Sem aspas, `Ana Souza` passa pela divisão em palavras e vira dois argumentos: `4`. `\"${nomes[*]}\"` junta tudo num texto só: `1`. E `${#nomes}`, sem índice, é o tamanho de `${nomes[0]}`, o texto `Ana Souza`, que tem 9 caracteres contando o espaço; o número de itens seria `${#nomes[@]}`."
+  }
+}

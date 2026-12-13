@@ -1,0 +1,11 @@
+{
+  "title": "Quociente, resto e ok",
+  "concept": "vários resultados e sair cedo",
+  "kind": "write",
+  "summary": "Implemente `Divide`, que devolve três valores: o quociente e o resto da divisão inteira de `a` por `b`, e um `ok` que diz se a divisão foi possível.\n\nDividir 17 por 5 dá quociente 3, resto 2 e `ok` verdadeiro. Dividir por zero não é possível: devolva `0, 0, false`, sem tentar a conta.",
+  "hints": [
+    "Comece pelo caso especial, que sai cedo: `if b == 0 { return 0, 0, false }`.",
+    "O quociente é `a / b` e o resto é `a % b`, ambos entre inteiros.",
+    "`return a / b, a % b, true`. Se preferir usar os nomes dos resultados, lembre de pôr `ok = true` antes do return nu: um resultado com nome começa no valor zero, e o de um `bool` é `false`."
+  ]
+}

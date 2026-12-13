@@ -1,0 +1,10 @@
+{
+  "title": "Fotos numeradas",
+  "concept": "chaves não aceitam variáveis",
+  "kind": "fix",
+  "summary": "Este script deveria imprimir os nomes `foto01.jpg`, `foto02.jpg` e assim por diante, até o número do argumento, com dois dígitos:\n\n```text\n$ bash fotos-numeradas.sh 3\nfoto01.jpg\nfoto02.jpg\nfoto03.jpg\n```\n\nSem argumento, ele conta até 3. Mas ele imprime um nome só, e errado, e o `printf` reclama. Conserte.",
+  "hints": [
+    "Rode e veja o que o `printf` recebeu: as chaves são expandidas antes das variáveis, e `{1..$n}` não vira uma sequência.",
+    "Conte com `for (( i = 1; i <= n; i++ ))`, ou percorra a lista do `seq 1 \"$n\"`. O `printf` com `%02d` continua cuidando dos zeros."
+  ]
+}

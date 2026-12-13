@@ -1,0 +1,10 @@
+{
+  "title": "Semáforo",
+  "concept": "enum simples e match",
+  "kind": "write",
+  "summary": "Um semáforo passa de **verde** para **amarelo**, de amarelo para **vermelho** e de vermelho de volta para verde. O verde dura **40** segundos, o amarelo **5** e o vermelho **45**.\n\nImplemente `proximo` e `segundos` com `match`. O `Sinal` é `Copy` (veja o `derive`), por isso os métodos podem receber `self` sem que o sinal deixe de valer.",
+  "hints": [
+    "Cada método é um `match self { … }` com um braço por variante.",
+    "Escreva as três variantes em vez de usar `_`: se um dia surgir uma quarta, o compilador avisa onde falta tratar."
+  ]
+}

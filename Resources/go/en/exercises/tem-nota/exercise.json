@@ -1,0 +1,11 @@
+{
+  "title": "Zero or missing",
+  "concept": "v, ok := m[k]",
+  "kind": "write",
+  "summary": "Implement `Status`, which describes a student's grade: `grade 7` when the name is in the map, and `no grade` when it isn't.\n\nCareful: scoring zero is not the same as having no grade. For someone who scored zero, the answer is `grade 0`.",
+  "hints": [
+    "Reading a name that isn't in the map returns `0`, the same as someone who scored zero. Only `ok` tells the two cases apart.",
+    "`grade, ok := grades[name]`; if `!ok`, return `\"no grade\"`. Otherwise, `fmt.Sprintf(\"grade %d\", grade)`."
+  ],
+  "file": "has_grade"
+}

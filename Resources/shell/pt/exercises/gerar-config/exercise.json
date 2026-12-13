@@ -1,0 +1,11 @@
+{
+  "title": "Gerar a configuração",
+  "concept": "here-document com variáveis e um $ que fica",
+  "kind": "write",
+  "summary": "Escreva um script que receba um nome e uma porta e crie o arquivo `<nome>.conf` com este conteúdo:\n\n```text\n$ bash gerar-config.sh loja 8080\ncriado: loja.conf\n$ cat loja.conf\n[loja]\nporta = 8080\nlog = /var/log/loja.log\nsenha = $SENHA\n```\n\nA última linha vai para o arquivo assim mesmo, com o `$`: quem troca o `$SENHA` é o programa que lê a configuração, e não o seu script. Se o arquivo já existir, não mexa nele: escreva `já existe: loja.conf` na saída de erro e termine com o código 1. Sem os dois argumentos, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "hints": [
+    "`cat > \"$arquivo\" <<FIM` manda as linhas seguintes, até a linha `FIM`, para o arquivo. Sem aspas no delimitador, `$1` e `$2` são trocados.",
+    "Para um `$` ficar no texto, escape só ele: `\\$SENHA`. Pôr o delimitador entre aspas deixaria o `$1` e o `$2` sem trocar também.",
+    "Antes de escrever, confira com `[ -e \"$arquivo\" ]`: o `>` apagaria o arquivo que já existe."
+  ]
+}

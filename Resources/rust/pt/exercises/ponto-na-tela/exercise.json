@@ -1,0 +1,11 @@
+{
+  "title": "Ponto na tela",
+  "concept": "implementar Display",
+  "kind": "fix",
+  "summary": "O `main` mostra um `Ponto` e um `Segmento` com `{}`, e nenhum dos dois implementa `Display`. Implemente os dois:\n\n- um ponto aparece como `(3, -4)`;\n- um segmento, como `(0, 0) até (3, -4)`.",
+  "hints": [
+    "O E0277 diz que o tipo não implementa `std::fmt::Display`. O `use std::fmt;` já está no topo.",
+    "`impl fmt::Display for Ponto { fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result { write!(f, …) } }`",
+    "No `Display` do segmento, os pontos já sabem se mostrar: `write!(f, \"{} até {}\", self.inicio, self.fim)`."
+  ]
+}

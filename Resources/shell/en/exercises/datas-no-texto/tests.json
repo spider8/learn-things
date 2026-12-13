@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Two dates and a phone number",
+    "stdin": "Ordered on 2026-11-02, delivered on 2026-11-04.\nPhone: 11-3333-4444\n",
+    "stdout": "2026-11-02\n2026-11-04\n"
+  },
+  {
+    "name": "Dates stuck to punctuation",
+    "stdin": "Due (2026-12-24); review:2027-01-05!\nCode 123-45-6789 does not count.\n",
+    "stdout": "2026-12-24\n2027-01-05\n"
+  },
+  {
+    "name": "One date per line",
+    "stdin": "2026-11-02,South,notebook\n2026-11-03,North,pen\n",
+    "stdout": "2026-11-02\n2026-11-03\n"
+  }
+]

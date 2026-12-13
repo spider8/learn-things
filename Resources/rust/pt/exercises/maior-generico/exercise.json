@@ -1,0 +1,11 @@
+{
+  "title": "Maior e menor de qualquer coisa",
+  "concept": "funções genéricas com PartialOrd",
+  "kind": "write",
+  "summary": "Implemente `maior` e `menor`, que valem para listas de qualquer tipo comparável: números, letras, textos. Uma lista vazia não tem nenhum dos dois: devolva `None`.",
+  "hints": [
+    "`lista.first()` devolve `Option<&T>`. Com `?` no fim, uma lista vazia já sai com `None`: `let mut resposta = lista.first()?;`.",
+    "Percorra com `for item in lista` e compare referências com referências: `item > resposta`.",
+    "No fim, `Some(resposta)`."
+  ]
+}

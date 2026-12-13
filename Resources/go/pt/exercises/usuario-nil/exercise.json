@@ -1,0 +1,10 @@
+{
+  "title": "Usuário que pode faltar",
+  "concept": "conferir nil antes de seguir um ponteiro",
+  "kind": "write",
+  "summary": "Implemente `Saudacao`, que recebe um ponteiro para `Usuario` e devolve `Olá, <nome>!`. Quem não fez login chega como `nil`, e aí a resposta é `Olá, visitante!`. Um usuário com nome vazio também é tratado como visitante.",
+  "hints": [
+    "Ler `u.Nome` com `u` valendo `nil` é um pânico: confira `u == nil` antes.",
+    "`if u == nil || u.Nome == \"\"` cobre os dois casos: o `||` não avalia o segundo lado quando o primeiro já é verdadeiro."
+  ]
+}

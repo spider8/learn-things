@@ -1,0 +1,11 @@
+{
+  "title": "Live shortcuts",
+  "concept": "Weak::upgrade and filter_map",
+  "kind": "write",
+  "summary": "Some shortcuts point to dropped items. Return the surviving `Rc` handles in their original order, keeping duplicates. Preserve the identity of each item.",
+  "hints": [
+    "What does `upgrade` return after the last owner goes away?",
+    "`filter_map` collects the values inside each `Some` and skips `None`."
+  ],
+  "file": "live_links"
+}

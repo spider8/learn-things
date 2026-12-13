@@ -1,0 +1,15 @@
+{
+  "title": "Each user's slowest request",
+  "file": "slowest-per-user.sh",
+  "concept": "sed to extract, sort with two keys and awk for the first of each group",
+  "kind": "write",
+  "summary": "Write a script that takes a log in the format of `app.log` and prints, for each user, the longest time (`took=`) they had, in milliseconds without the `ms`, in alphabetical order of user. Lines with no user are left out:\n\n```text\n$ bash slowest-per-user.sh app.log\nana 120\nbruno 3005\ncarla 3021\ndavi 133\neva 502\n```",
+  "hints": [
+    "Pull the user and the time out of each line: `sed -n 's/.*user=\\([a-z]*\\) .*took=\\([0-9]*\\)ms.*/\\1 \\2/p'`. Or use `awk`.",
+    "Sort by user and, within each user, by time as a number, descending: `sort -k1,1 -k2,2nr`.",
+    "Now the longest time is each user's first line. `awk '!seen[$1]++'` prints only the first time each user shows up."
+  ],
+  "data": [
+    "app.log"
+  ]
+}

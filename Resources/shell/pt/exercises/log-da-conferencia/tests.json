@@ -1,0 +1,44 @@
+[
+  {
+    "name": "Dois que existem e um que falta",
+    "args": [
+      "notas.txt",
+      "nada.txt",
+      "vendas.csv"
+    ],
+    "files": {
+      "notas.txt": "x\n",
+      "vendas.csv": "y\n"
+    },
+    "stdout": "conferidos: 3\n",
+    "filesAfter": {
+      "conferencia.log": "ok: notas.txt\nfalta: nada.txt\nok: vendas.csv\n"
+    }
+  },
+  {
+    "name": "Todos existem",
+    "args": [
+      "notas.txt"
+    ],
+    "files": {
+      "notas.txt": "x\n"
+    },
+    "stdout": "conferidos: 1\n",
+    "filesAfter": {
+      "conferencia.log": "ok: notas.txt\n"
+    }
+  },
+  {
+    "name": "Começa o log do zero",
+    "args": [
+      "nada.txt"
+    ],
+    "files": {
+      "conferencia.log": "antigo\n"
+    },
+    "stdout": "conferidos: 1\n",
+    "filesAfter": {
+      "conferencia.log": "falta: nada.txt\n"
+    }
+  }
+]

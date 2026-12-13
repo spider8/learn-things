@@ -1,0 +1,11 @@
+{
+  "title": "Order total",
+  "file": "order-total.sh",
+  "concept": "assignment and $(( ))",
+  "kind": "fix",
+  "summary": "The script reads the quantity and the unit price in cents from standard input, separated by a space, and should show the total. With the input `3 250`, the expected output is:\n\n```text\nTotal: 750 cents\nIn dollars: $7.50\n```\n\nInstead, bash complains and the total comes out empty. Fix the calculation.",
+  "hints": [
+    "Bash says `total: command not found`: with spaces around the `=`, the line became a command called `total`.",
+    "Multiplying is arithmetic, and arithmetic goes inside `$(( ))`: `total=$((quantity * cents))`, with no spaces around the `=`."
+  ]
+}

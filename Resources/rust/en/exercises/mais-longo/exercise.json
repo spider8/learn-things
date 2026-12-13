@@ -1,0 +1,11 @@
+{
+  "title": "The longest one",
+  "concept": "E0106: saying where the reference comes from",
+  "kind": "fix",
+  "file": "longest",
+  "summary": "The function returns the longer of two words, counting letters. The `'a` is already declared, but no reference uses it, and the compiler does not know whether the output comes from `a` or from `b`.\n\nComplete the signature to say that the output is valid as long as both inputs are.",
+  "hints": [
+    "E0106 says the returned reference is missing a lifetime.",
+    "Put the `'a` on all three references: `a: &'a str, b: &'a str` and `-> &'a str`."
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Vários caminhos",
+    "args": [
+      "relatorios/vendas.csv",
+      "dados/2026/notas.final.txt",
+      "leia-me",
+      "fotos/minhas férias.jpg",
+      "versao.2/notas"
+    ],
+    "stdout": "vendas\nnotas.final\nleia-me\nminhas férias\nnotas\n"
+  },
+  {
+    "name": "Sem pasta",
+    "args": [
+      "notas.txt"
+    ],
+    "stdout": "notas\n"
+  },
+  {
+    "name": "Sem argumentos, não imprime nada",
+    "stdout": ""
+  }
+]

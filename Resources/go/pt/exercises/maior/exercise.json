@@ -1,0 +1,11 @@
+{
+  "title": "O maior da lista",
+  "concept": "percorrer uma slice e o caso da slice vazia",
+  "kind": "write",
+  "summary": "Implemente `Maior`, que devolve o maior número da slice e `true`. Para uma slice vazia (ou `nil`), não existe maior: devolva `0` e `false`.\n\nOs números podem ser todos negativos.",
+  "hints": [
+    "Trate a slice vazia primeiro: `if len(v) == 0 { return 0, false }`.",
+    "Comece o maior com o primeiro elemento, e não com `0`: com `[-5, -2]`, começar em zero daria a resposta errada.",
+    "Percorra com `for _, n := range v[1:]` e troque o maior quando `n` for maior."
+  ]
+}

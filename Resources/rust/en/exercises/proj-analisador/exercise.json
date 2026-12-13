@@ -1,0 +1,11 @@
+{
+  "title": "Project · Text analyzer",
+  "concept": "Unicode, HashMap and deterministic sorting",
+  "kind": "write",
+  "summary": "Implement `analyze(text: &str, top: usize) -> TextReport`. Count lines (`lines().count()`), Unicode scalar values (`chars().count()`), total cleaned words (trimming outer punctuation via `!c.is_alphanumeric()` and folding case with Unicode `to_lowercase()`) and the `top` most frequent words sorted by descending frequency with ascending alphabetical tie-breaking.",
+  "hints": [
+    "Apply `trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()` to each `split_whitespace()` token and skip empty results.",
+    "Sort the pairs with `sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)))` and call `truncate(top)`."
+  ],
+  "file": "text_analyzer"
+}

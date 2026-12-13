@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Quantities",
+    "args": [
+      "sales.csv",
+      "4"
+    ],
+    "stdout": "487.00\n"
+  },
+  {
+    "name": "Prices",
+    "args": [
+      "sales.csv",
+      "5"
+    ],
+    "stdout": "588.50\n"
+  },
+  {
+    "name": "Another file",
+    "args": [
+      "small.csv",
+      "2"
+    ],
+    "files": {
+      "small.csv": "item,amount\na,1.5\nb,2.25\n"
+    },
+    "stdout": "3.75\n"
+  },
+  {
+    "name": "A file that does not exist",
+    "args": [
+      "missing.csv",
+      "4"
+    ],
+    "stdout": "",
+    "stderr": "column-sum.sh: cannot read missing.csv",
+    "status": 1
+  },
+  {
+    "name": "A column that is not a number",
+    "args": [
+      "sales.csv",
+      "abc"
+    ],
+    "stdout": "",
+    "stderr": "column-sum.sh: invalid column: abc",
+    "status": 2
+  },
+  {
+    "name": "Column zero",
+    "args": [
+      "sales.csv",
+      "0"
+    ],
+    "stdout": "",
+    "stderr": "column-sum.sh: invalid column: 0",
+    "status": 2
+  },
+  {
+    "name": "No column: shows the usage",
+    "args": [
+      "sales.csv"
+    ],
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

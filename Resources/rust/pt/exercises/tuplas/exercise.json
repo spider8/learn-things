@@ -1,0 +1,11 @@
+{
+  "title": "Divisão com resto",
+  "concept": "tuplas como retorno e desmontagem",
+  "kind": "write",
+  "summary": "Uma função pode devolver vários valores juntos numa tupla. Implemente:\n\n- `dividir(dividendo, divisor)`: devolve `(quociente, resto)` da divisão inteira. `dividir(17, 5)` é `(3, 2)`.\n- `ponto_medio(a, b)`: recebe dois pontos `(x, y)` e devolve o ponto no meio do caminho. `ponto_medio((0.0, 0.0), (4.0, 2.0))` é `(2.0, 1.0)`.\n- `horas_e_minutos(minutos)`: usa `dividir` para converter minutos em `(horas, minutos)`. 135 minutos são `(2, 15)`.",
+  "hints": [
+    "O resto da divisão inteira é o operador `%`: `17 % 5` é `2`.",
+    "Desmonte as tuplas logo na entrada: `let (x1, y1) = a;`, ou leia os campos com `a.0` e `a.1`.",
+    "`horas_e_minutos` pode ser uma linha só: `dividir(minutos, 60)`."
+  ]
+}

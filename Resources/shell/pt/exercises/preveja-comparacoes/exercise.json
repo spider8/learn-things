@@ -1,0 +1,35 @@
+{
+  "title": "Texto, número ou padrão",
+  "concept": "[[ ]] e (( )) comparando 10 e 9",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime.",
+  "hints": [
+    "`[[ ]]` e `(( ))` não comparam do mesmo jeito.",
+    "Em ordem alfabética, quem decide é o primeiro caractere diferente."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "texto-e-padrao",
+        "label": "`texto: 10 vem antes` e `padrão: começa com 1`"
+      },
+      {
+        "id": "so-padrao",
+        "label": "Só `padrão: começa com 1`"
+      },
+      {
+        "id": "numero-e-padrao",
+        "label": "`número: 10 é menor` e `padrão: começa com 1`"
+      },
+      {
+        "id": "as-tres",
+        "label": "As três linhas"
+      }
+    ],
+    "answer": "texto-e-padrao",
+    "expect": {
+      "stdout": "texto: 10 vem antes\npadrão: começa com 1\n"
+    },
+    "explanation": "Dentro de `[[ ]]`, o `<` compara texto, caractere por caractere: `1` vem antes de `9`, então `10` vem antes de `9`, e a primeira linha sai. O `(( ))` compara números, e 10 não é menor que 9. O `==` com `1*` sem aspas é um padrão, e `10` começa com 1."
+  }
+}

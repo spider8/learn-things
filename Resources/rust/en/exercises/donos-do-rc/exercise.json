@@ -1,0 +1,35 @@
+{
+  "title": "How many owners",
+  "concept": "Rc counts the owners",
+  "kind": "predict",
+  "summary": "Three variables point to the same text, and two of them stop existing along the way. Which counts does the program print?",
+  "hints": [
+    "Does `Rc::clone` copy the text, or does it just add an owner?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "321",
+        "label": "`3`, `2` and `1`"
+      },
+      {
+        "id": "333",
+        "label": "`3`, `3` and `3`: the count only goes down at the end of the program"
+      },
+      {
+        "id": "111",
+        "label": "`1`, `1` and `1`: each `Rc::clone` copies the text and starts a new count"
+      },
+      {
+        "id": "erro",
+        "label": "It does not compile: `a` was moved into `b`"
+      }
+    ],
+    "answer": "321",
+    "expect": {
+      "output": "3\n2\n1\n"
+    },
+    "explanation": "`Rc::clone(&a)` does not copy the `String`: it creates one more owner of the same value and adds one to the count, and `a` is still valid. Inside the block there are three owners (`a`, `b` and `c`). At the end of the block, `c` is dropped and the count falls to 2. `drop(b)` drops `b` right there, and 1 is left, `a` itself. The text is only freed when the count reaches zero, at the end of `main`."
+  },
+  "file": "rc_owners"
+}

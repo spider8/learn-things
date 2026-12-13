@@ -1,0 +1,68 @@
+[
+  {
+    "name": "Quantidades",
+    "args": [
+      "vendas.csv",
+      "4"
+    ],
+    "stdout": "487.00\n"
+  },
+  {
+    "name": "Preços",
+    "args": [
+      "vendas.csv",
+      "5"
+    ],
+    "stdout": "588.50\n"
+  },
+  {
+    "name": "Outro arquivo",
+    "args": [
+      "pequeno.csv",
+      "2"
+    ],
+    "files": {
+      "pequeno.csv": "item,valor\na,1.5\nb,2.25\n"
+    },
+    "stdout": "3.75\n"
+  },
+  {
+    "name": "Arquivo que não existe",
+    "args": [
+      "nada.csv",
+      "4"
+    ],
+    "stdout": "",
+    "stderr": "soma-da-coluna.sh: não consigo ler nada.csv",
+    "status": 1
+  },
+  {
+    "name": "Coluna que não é número",
+    "args": [
+      "vendas.csv",
+      "abc"
+    ],
+    "stdout": "",
+    "stderr": "soma-da-coluna.sh: coluna inválida: abc",
+    "status": 2
+  },
+  {
+    "name": "Coluna zero",
+    "args": [
+      "vendas.csv",
+      "0"
+    ],
+    "stdout": "",
+    "stderr": "soma-da-coluna.sh: coluna inválida: 0",
+    "status": 2
+  },
+  {
+    "name": "Sem a coluna, mostra o uso",
+    "args": [
+      "vendas.csv"
+    ],
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

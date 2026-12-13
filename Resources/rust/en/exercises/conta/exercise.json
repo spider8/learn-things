@@ -1,0 +1,12 @@
+{
+  "title": "An account in cents",
+  "concept": "&mut self and invariants",
+  "kind": "write",
+  "file": "account",
+  "summary": "An account stores its holder and its balance in **cents**, in an `i64`, to stay away from `f64` rounding with money. Implement:\n\n- `new(holder)`: an account with a zero balance. The holder arrives as a `&str` and the account keeps its own `String`.\n- `deposit(cents)` adds positive amounts to the balance. Ignore zero and negative amounts.\n- `withdraw(cents)`: subtracts and returns `true`; if the amount is zero, negative or greater than the balance, it returns `false` and does **not** touch the balance.\n- `statement()`: `\"Ana: $74.50\"`, with the cents always in two digits.",
+  "hints": [
+    "`holder.to_string()` creates a `String` from the `&str`.",
+    "Check the amount before changing the balance. What are the two bounds for a valid withdrawal?",
+    "The dollars are `self.balance / 100` and the cents, `self.balance % 100`. The `{:02}` in `format!` pads with zeros on the left up to two digits."
+  ]
+}

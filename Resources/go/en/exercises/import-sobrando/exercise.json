@@ -1,0 +1,21 @@
+{
+  "title": "One import too many",
+  "concept": "unused imports",
+  "kind": "predict",
+  "summary": "The program imports two packages, but only one shows up in the code. Choose what happens **before** it runs.",
+  "hints": [
+    "Read the section \"A demanding compiler\" again: what does Go do with an `import` that nobody uses?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "normal", "label": "Compiles and prints `Hello, gopher`" },
+      { "id": "maiusculo", "label": "Compiles and prints `Hello, GOPHER`" },
+      { "id": "aviso", "label": "Compiles with a warning about `strings` and prints `Hello, gopher`" },
+      { "id": "erro", "label": "Doesn't compile: `\"strings\" imported and not used`" }
+    ],
+    "answer": "erro",
+    "expect": { "error": "\"strings\" imported and not used" },
+    "explanation": "For Go, an `import` the file doesn't use is a compile error, not a warning. The program never gets to run. `strings` doesn't turn the text into capitals by itself: you would have to call `strings.ToUpper(name)`, and then the import would be used."
+  },
+  "file": "extra_import"
+}

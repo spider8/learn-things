@@ -1,0 +1,10 @@
+{
+  "title": "Comparar o que não se compara",
+  "concept": "a restrição any não garante operadores",
+  "kind": "fix",
+  "summary": "`Maior` devolve o maior de uma lista não vazia, para qualquer tipo que se possa ordenar: números e textos. O arquivo não compila na comparação.\n\nFaça compilar trocando a restrição.",
+  "hints": [
+    "O compilador diz `cannot use operator`: com `any`, o `T` pode ser um tipo sem `>`, como um mapa.",
+    "O pacote `cmp` tem a restrição `cmp.Ordered`, com todos os números e textos. Troque `T any` por `T cmp.Ordered` e importe `cmp`."
+  ]
+}

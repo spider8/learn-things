@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Duas datas e um telefone",
+    "stdin": "Pedido em 2026-11-02, entrega em 2026-11-04.\nTelefone: 11-3333-4444\n",
+    "stdout": "2026-11-02\n2026-11-04\n"
+  },
+  {
+    "name": "Datas grudadas em pontuação",
+    "stdin": "Prazo (2026-12-24); revisão:2027-01-05!\nCódigo 123-45-6789 não conta.\n",
+    "stdout": "2026-12-24\n2027-01-05\n"
+  },
+  {
+    "name": "Uma data por linha",
+    "stdin": "2026-11-02,Sul,caderno\n2026-11-03,Norte,caneta\n",
+    "stdout": "2026-11-02\n2026-11-03\n"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "title": "Do log para CSV, sem laço",
+  "concept": "awk com BEGIN, filtro e sub no lugar de um while read",
+  "kind": "refactor",
+  "summary": "Este script transforma as linhas com usuário de um log no formato de `app.log` num CSV com cabeçalho:\n\n```text\n$ bash log-para-csv.sh app.log | head -3\nhora,usuario,acao,ms\n08:03:17,ana,login,120\n08:04:55,bruno,login,1830\n```\n\nFunciona, mas lê o log num `while read`, com um `case` para pular as linhas sem usuário e quatro expansões para limpar os campos. Reescreva sem `while`, com o mesmo resultado.",
+  "hints": [
+    "O `awk` já separa os campos: a hora é `$2`, e o usuário, a ação e o tempo são `$4`, `$5` e `$6`.",
+    "`$4 ~ /^user=/` escolhe as linhas, e `sub(/^user=/, \"\", $4)` limpa um campo. O tempo precisa de dois `sub`, um para `took=` e outro para `ms`.",
+    "O cabeçalho sai no `BEGIN`, e cada linha com `print $2 \",\" $4 \",\" $5 \",\" $6`."
+  ],
+  "data": [
+    "app.log"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "O `awk` lê cada linha e já separa os campos."
+    }
+  ]
+}

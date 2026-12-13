@@ -1,0 +1,57 @@
+[
+  {
+    "name": "A porta",
+    "args": [
+      "servidor.conf",
+      "porta",
+      "9090"
+    ],
+    "stdout": "",
+    "filesAfter": {
+      "servidor.conf": "# Configuração do servidor\n# Linhas com # são comentários.\n\nporta = 9090\nhost = 0.0.0.0\n\n# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\nlog_nivel = info\nmax_conexoes = 200\n"
+    }
+  },
+  {
+    "name": "Só a chave inteira",
+    "args": [
+      "servidor.conf",
+      "banco",
+      "testes"
+    ],
+    "stdout": "",
+    "filesAfter": {
+      "servidor.conf": "# Configuração do servidor\n# Linhas com # são comentários.\n\nporta = 8080\nhost = 0.0.0.0\n\n# Banco de dados\nbanco = testes\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\nlog_nivel = info\nmax_conexoes = 200\n"
+    }
+  },
+  {
+    "name": "Um caminho com barras",
+    "args": [
+      "app.conf",
+      "diretorio_log",
+      "/var/log/loja"
+    ],
+    "files": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /var/log/loja\nlog = sim\n"
+    }
+  },
+  {
+    "name": "Chave que não existe",
+    "args": [
+      "app.conf",
+      "porta",
+      "80"
+    ],
+    "files": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    },
+    "status": 1,
+    "stderr": "chave não encontrada: porta",
+    "filesAfter": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    }
+  }
+]

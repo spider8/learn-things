@@ -1,0 +1,11 @@
+{
+  "title": "Tabela de preços",
+  "concept": "printf com largura e alinhamento",
+  "kind": "write",
+  "summary": "Use o `printf` para imprimir esta tabela, com o nome em 10 colunas alinhado à esquerda, um espaço, e o valor em 7 colunas alinhado à direita:\n\n```text\nproduto      valor\ncaneta        2.50\ncaderno      18.90\nmochila     129.00\n```",
+  "hints": [
+    "O modelo `'%-10s %7s\\n'` faz uma linha: `%-10s` ocupa 10 colunas à esquerda, `%7s` ocupa 7 à direita.",
+    "O `printf` reusa o modelo enquanto houver argumentos: um só `printf` imprime as quatro linhas, com oito argumentos.",
+    "Os valores vão como texto mesmo (`%s`), para sair exatamente `2.50`."
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Student status",
+  "file": "student-status.sh",
+  "concept": "validating with =~ and comparing with (( ))",
+  "kind": "write",
+  "summary": "The script receives an integer grade from 0 to 100 as its argument and prints the status: `passed` from 70 up, `retake` from 50 to 69 and `failed` below 50.\n\nIf the argument is missing, is not an integer or is over 100, the script writes a message starting with `error:` to standard error and ends with status 2.",
+  "hints": [
+    "Validate before comparing: with `format='^[0-9]+$'`, the test `[[ $grade =~ $format ]]` only succeeds when the text is made of digits alone.",
+    "Once the grade is validated, compare it as a number with `(( ))`, from the highest limit to the lowest, in an `if`/`elif`/`else`.",
+    "Inside `[[ ]]`, `>` compares text: to it, `100` comes before `69`. Use `(( grade >= 70 ))`."
+  ]
+}

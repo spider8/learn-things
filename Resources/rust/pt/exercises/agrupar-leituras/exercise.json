@@ -1,0 +1,10 @@
+{
+  "title": "Totais por estação",
+  "concept": "BTreeMap, i64 e ordenação",
+  "kind": "write",
+  "summary": "Receba uma fatia de pares `(&str, i32)`. Some as leituras de cada estação em `i64` para evitar estouro de `i32` e devolva um `Vec<(String, i64)>` em ordem alfabética crescente pelo nome.",
+  "hints": [
+    "Um `BTreeMap` mantém as chaves ordenadas enquanto você acumula os totais.",
+    "Use `entry(nome).or_insert(0)` e converta cada leitura com `i64::from(n)` antes de somar."
+  ]
+}

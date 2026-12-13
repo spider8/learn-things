@@ -1,0 +1,20 @@
+{
+  "title": "O bloco do banco, sem laço",
+  "concept": "faixa de endereços /ini/,/fim/ com sed -n",
+  "kind": "refactor",
+  "summary": "Este script imprime o bloco do banco de dados de um arquivo de configuração: da linha `# Banco de dados` até a primeira linha vazia depois dela, as duas incluídas.\n\n```text\n$ bash bloco-sem-laco.sh servidor.conf\n# Banco de dados\nbanco = pedidos\nusuario_banco = app\n# senha = nunca-guarde-aqui\n\n```\n\nFunciona, mas usa um laço `while` e uma variável para lembrar se está dentro do bloco. Reescreva sem `while`, com o mesmo resultado.",
+  "hints": [
+    "O `sed` aceita uma faixa de linhas entre duas regex: `/começo/,/fim/`.",
+    "A linha vazia é `^$`. Com `-n`, só sai o que o `p` imprimir.",
+    "`sed -n '/^# Banco de dados$/,/^$/p' \"$1\"`"
+  ],
+  "data": [
+    "servidor.conf"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "Uma faixa de endereços do `sed` lembra sozinha se está dentro do bloco."
+    }
+  ]
+}

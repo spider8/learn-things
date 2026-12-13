@@ -1,0 +1,14 @@
+{
+  "title": "A soma da coluna",
+  "concept": "validar, mensagens com o nome do script e códigos de saída",
+  "kind": "write",
+  "summary": "Escreva um script que receba um arquivo CSV e o número de uma coluna e imprima a soma dos valores dessa coluna, sem contar a linha do cabeçalho, com duas casas:\n\n```text\n$ bash soma-da-coluna.sh vendas.csv 4\n487.00\n```\n\nCada problema tem a sua mensagem, na saída de erro, começando com o nome do script, e o seu código:\n\n```text\nsoma-da-coluna.sh: não consigo ler nada.csv      (código 1)\nsoma-da-coluna.sh: coluna inválida: abc          (código 2)\n```\n\nA coluna é um número inteiro a partir de 1. Sem os dois argumentos, escreva uma mensagem que começa com `uso:` e termine com 2.",
+  "hints": [
+    "Confira na ordem: o número de argumentos (`uso:`, código 2), a coluna (`[[ $2 =~ $numero ]]` com `numero='^[1-9][0-9]*$'`, código 2) e o arquivo (`[ -r \"$1\" ]`, código 1).",
+    "`${0##*/}` é o nome do script sem a pasta. Toda mensagem de erro vai para a saída de erro, com `>&2`.",
+    "A soma é trabalho do `awk`: `awk -F, -v c=\"$2\" 'NR > 1 { soma += $c } END { printf \"%.2f\\n\", soma }' \"$1\"`."
+  ],
+  "data": [
+    "vendas.csv"
+  ]
+}

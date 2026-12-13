@@ -1,0 +1,12 @@
+{
+  "title": "Print and compare",
+  "concept": "#[derive(Debug, PartialEq)]",
+  "kind": "fix",
+  "file": "point",
+  "summary": "`main` prints a `Point` with `{:?}` and compares it with `==`, and neither of those compiles. Read both errors and fix only the struct declaration: the rest of the file stays as it is.",
+  "hints": [
+    "The E0277 about `Debug` has the missing line in its `help`.",
+    "E0369 says that `==` is not defined for `Point`. The ability to compare with `==` is called `PartialEq`.",
+    "A single line fixes both: `#[derive(Debug, PartialEq)]` before `struct Point`."
+  ]
+}

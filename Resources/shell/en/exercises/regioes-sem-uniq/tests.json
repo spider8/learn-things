@@ -1,0 +1,27 @@
+[
+  {
+    "name": "sales.csv",
+    "args": [],
+    "stdout": "Midwest\nNorth\nNortheast\nSouth\nSoutheast\n"
+  },
+  {
+    "name": "Another file",
+    "args": [
+      "december.csv"
+    ],
+    "files": {
+      "december.csv": "date,region,product,quantity,price\n2026-12-01,South,pen,10,2.50\n2026-12-02,North,pencil,5,1.20\n2026-12-02,South,notebook,3,18.90\n2026-12-03,North,pen,8,2.50\n"
+    },
+    "stdout": "North\nSouth\n"
+  },
+  {
+    "name": "Only the header",
+    "args": [
+      "empty.csv"
+    ],
+    "files": {
+      "empty.csv": "date,region,product,quantity,price\n"
+    },
+    "stdout": ""
+  }
+]

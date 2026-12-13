@@ -1,0 +1,12 @@
+{
+  "title": "Rectangles",
+  "concept": "impl, &self and associated functions",
+  "kind": "write",
+  "file": "rectangle",
+  "summary": "Complete the `impl Rectangle`:\n\n- `new(width, height)` and `square(side)`, the associated functions that create rectangles.\n- `area()` and `perimeter()`.\n- `fits_inside(other)`: whether this rectangle fits inside the other. Turning it 90 degrees is allowed: a 200 by 80 door fits in a 90 by 250 space lying on its side. The same size also fits.",
+  "hints": [
+    "Compare the parameters of `new` with the field names. Which names can you write just once when constructing `Self`?",
+    "Reuse `new` in `square`. How are the width and height of a square related?",
+    "In `fits_inside`, try both positions: width with width and height with height, or width with height and height with width. It fits if either one works: `upright || sideways`."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "title": "A large array",
+  "concept": "Copy for arrays",
+  "kind": "predict",
+  "summary": "Can you edit the copy and read the original array?",
+  "hints": [
+    "What is the element type?"
+  ],
+  "file": "copy_array",
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "`9 9`"
+      },
+      {
+        "id": "1",
+        "label": "Does not compile"
+      },
+      {
+        "id": "2",
+        "label": "`1 9`"
+      },
+      {
+        "id": "3",
+        "label": "`1 1`"
+      }
+    ],
+    "answer": "2",
+    "expect": {
+      "output": "1 9\n"
+    },
+    "explanation": "Since `u8` implements `Copy`, so does the array. Editing `b` only changes its own contents, even with 4096 elements."
+  }
+}

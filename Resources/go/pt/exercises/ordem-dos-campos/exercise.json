@@ -1,0 +1,20 @@
+{
+  "title": "Os mesmos campos, outra ordem",
+  "concept": "alinhamento e preenchimento dos campos",
+  "kind": "predict",
+  "summary": "`Leitura` e `Arrumada` têm os mesmos três campos: dois `int8`, de 1 byte cada, e um `int32`, de 4 bytes, que precisa começar num endereço múltiplo de 4. Diga o que o programa imprime.",
+  "hints": [
+    "Desenhe os bytes de cada struct, na ordem dos campos. Onde o `int32` pode começar? E o tamanho da struct inteira precisa ser múltiplo de quanto?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "soma", "label": "`6 6`" },
+      { "id": "doze-oito", "label": "`12 8`" },
+      { "id": "doze-seis", "label": "`12 6`" },
+      { "id": "oito", "label": "`8 8`" }
+    ],
+    "answer": "doze-oito",
+    "expect": { "output": "12 8\n" },
+    "explanation": "Em `Leitura`, o `Sensor` ocupa o byte 0, e o `Valor` não pode começar no byte 1: ele pula para o 4, deixando 3 bytes vazios, e ocupa do 4 ao 7. O `Bateria` fica no byte 8, e a struct é arredondada para o múltiplo de 4 seguinte, 12. Em `Arrumada`, o `Valor` ocupa do 0 ao 3, os dois `int8` ficam no 4 e no 5, e o arredondamento leva a 8."
+  }
+}

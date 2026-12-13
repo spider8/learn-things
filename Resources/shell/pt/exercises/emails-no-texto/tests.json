@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Dois endereços numa frase",
+    "stdin": "Fale com ana@exemplo.com.br ou com bruno.lima@mail.org.\n",
+    "stdout": "ana@exemplo.com.br\nbruno.lima@mail.org\n"
+  },
+  {
+    "name": "Entre sinais e vírgulas",
+    "stdin": "Para: <carla_dias@empresa.com>, davi-r@site.net\nCópia: eva@x.io; um @ solto não é e-mail\n",
+    "stdout": "carla_dias@empresa.com\ndavi-r@site.net\neva@x.io\n"
+  },
+  {
+    "name": "Um por linha",
+    "stdin": "fabio99@teste.com\nsem e-mail aqui\nroot@localhost.local\n",
+    "stdout": "fabio99@teste.com\nroot@localhost.local\n"
+  }
+]

@@ -1,0 +1,35 @@
+{
+  "title": "uniq sem sort",
+  "concept": "o uniq só junta vizinhos",
+  "kind": "predict",
+  "summary": "Sem rodar, diga o que este script imprime. O `uniq -c` alinha os números com espaços na frente; nas opções, os espaços foram deixados de lado.",
+  "hints": [
+    "O `uniq` compara cada linha só com a anterior.",
+    "Ninguém ordenou as linhas antes."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "agrupado",
+        "label": "`3 b` e `1 a`"
+      },
+      {
+        "id": "ordenado",
+        "label": "`1 a` e `3 b`"
+      },
+      {
+        "id": "vizinhos",
+        "label": "`1 b`, `1 a` e `2 b`"
+      },
+      {
+        "id": "todas",
+        "label": "`1 b`, `1 a`, `1 b` e `1 b`"
+      }
+    ],
+    "answer": "vizinhos",
+    "expect": {
+      "stdout": "   1 b\n   1 a\n   2 b\n"
+    },
+    "explanation": "O `uniq` só junta linhas iguais que estão uma depois da outra. O primeiro `b` tem um `a` depois, então fica sozinho; o `a` também; os dois últimos `b` estão colados e viram `2 b`. Para contar cada valor de uma vez, ordene antes: `sort | uniq -c` daria `1 a` e `3 b`."
+  }
+}

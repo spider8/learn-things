@@ -1,0 +1,12 @@
+{
+  "title": "Lista de presença",
+  "concept": "um mapa compartilhado precisa de trava",
+  "kind": "write",
+  "race": true,
+  "summary": "`Presenca` anota quantas vezes cada pessoa passou pela catraca. As catracas são goroutines, e um mapa escrito por várias goroutines ao mesmo tempo derruba o programa com `concurrent map writes`.\n\nImplemente `NovaPresenca`, `Marcar` e `Vezes` com um mutex protegendo o mapa.",
+  "hints": [
+    "A struct guarda `mu sync.Mutex` e `vezes map[string]int`. `NovaPresenca` cria o mapa: escrever num mapa `nil` é pânico.",
+    "`Marcar` trava, soma um em `p.vezes[nome]` e destrava. `Vezes` trava para ler.",
+    "Use `defer p.mu.Unlock()` logo depois de cada `Lock`."
+  ]
+}

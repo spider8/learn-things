@@ -1,0 +1,20 @@
+{
+  "title": "Adiado dentro do laço",
+  "concept": "a variável do laço é nova a cada volta",
+  "kind": "predict",
+  "summary": "Cada volta do laço adia uma função anônima que imprime `i`. Depois do laço, o programa imprime `fim`. Diga o que sai na tela.",
+  "hints": [
+    "Quando os adiados rodam, e em que ordem? E cada função anônima enxerga qual `i`: o da sua volta, ou um só para o laço inteiro?"
+  ],
+  "prediction": {
+    "options": [
+      { "id": "crescente", "label": "`fim`, `0`, `1` e `2`, um em cada linha" },
+      { "id": "decrescente", "label": "`fim`, `2`, `1` e `0`, um em cada linha" },
+      { "id": "tres", "label": "`fim`, `3`, `3` e `3`, um em cada linha" },
+      { "id": "antes", "label": "`2`, `1`, `0` e `fim`, um em cada linha" }
+    ],
+    "answer": "decrescente",
+    "expect": { "output": "fim\n2\n1\n0\n" },
+    "explanation": "Os adiados só rodam quando `main` termina, depois do `fim`, e rodam do último para o primeiro. Desde o Go 1.22, cada volta do laço tem o seu próprio `i`, e cada função anônima guardou o da sua volta: a última imprime 2, e a primeira, 0. Até o Go 1.21, havia um `i` só, que no fim valia 3, e a saída seria `3`, `3`, `3`."
+  }
+}

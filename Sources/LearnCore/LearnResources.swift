@@ -1,0 +1,57 @@
+import Foundation
+
+/// Onde estão o conteúdo dos cursos e o progresso do aluno.
+public enum LearnResources {
+    /// `Contents/Resources` no app montado; a pasta `Resources` do repositório nos testes e no
+    /// `swift run`. Dentro dela, uma pasta por curso.
+    public static var root: URL {
+        if let bundled = Bundle.main.resourceURL,
+           FileManager.default.fileExists(atPath: bundled.appendingPathComponent(CourseID.tcp.rawValue).path) {
+            return bundled
+        }
+        return repository
+    }
+
+    public static func directory(for course: CourseID) -> URL {
+        root.appendingPathComponent(course.rawValue)
+    }
+
+    /// O conteúdo de um curso num idioma: `Resources/<curso>/<en|pt>`.
+    public static func content(_ course: CourseID, _ language: AppLanguage) -> URL {
+        directory(for: course).appendingPathComponent(language.rawValue)
+    }
+
+    static var repository: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // LearnCore
+            .deletingLastPathComponent() // Sources
+            .deletingLastPathComponent() // raiz
+            .appendingPathComponent("Resources")
+    }
+
+    /// `~/Library/Application Support/LearnThings/<curso>`.
+    public static func supportDirectory(for course: CourseID) -> URL {
+        applicationSupport.appendingPathComponent("LearnThings").appendingPathComponent(course.rawValue)
+    }
+
+    static var applicationSupport: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    }
+
+    /// Na primeira vez que um curso abre aqui, copia o progresso do app avulso, se houver. Copia,
+    /// e não move: o app antigo continua com o que tinha. Só arquivos `.json` do topo da pasta:
+    /// bancos e registros (o `pgdata` do SQL) ficam onde estão.
+    @discardableResult
+    public static func importLegacyProgress(for course: CourseID, from legacyRoot: URL? = nil, to target: URL? = nil) -> [String] {
+        let fm = FileManager.default
+        let source = (legacyRoot ?? applicationSupport).appendingPathComponent(course.legacySupportFolder)
+        let destination = target ?? supportDirectory(for: course)
+        guard !fm.fileExists(atPath: destination.path),
+              let names = try? fm.contentsOfDirectory(atPath: source.path) else { return [] }
+        let files = names.filter { $0.hasSuffix(".json") }.sorted()
+        try? fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        return files.filter { name in
+            (try? fm.copyItem(at: source.appendingPathComponent(name), to: destination.appendingPathComponent(name))) != nil
+        }
+    }
+}

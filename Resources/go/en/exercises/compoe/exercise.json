@@ -1,0 +1,12 @@
+{
+  "title": "One function after the other",
+  "concept": "functions as parameters and as results",
+  "kind": "write",
+  "summary": "Implement `Compose`, which takes two functions, `f` and `g`, and returns a new function that applies `f` first and `g` to the result. In other words, `Compose(f, g)(x)` is `g(f(x))`.\n\nIf `f` adds 1 and `g` doubles, `Compose(f, g)(5)` is 12: 5 plus 1 is 6, and double 6 is 12.",
+  "hints": [
+    "The result is a function: the last line of `Compose` is a `return func(x int) int { ... }`.",
+    "Inside the anonymous function, `f` and `g` are still visible, because it is a closure. Compute `f(x)` and pass the result to `g`.",
+    "`return func(x int) int { return g(f(x)) }`. The order matters: `f(g(x))` would apply `g` first."
+  ],
+  "file": "compose"
+}

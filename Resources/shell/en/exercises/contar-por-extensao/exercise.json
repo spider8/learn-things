@@ -1,0 +1,12 @@
+{
+  "title": "Files per extension",
+  "file": "count-by-extension.sh",
+  "concept": "find with sed, tr, sort and uniq -c",
+  "kind": "write",
+  "summary": "Write a script that takes a folder and counts the files of each extension in it and in all its subfolders. The extension is whatever comes after the last dot in the name, in lowercase (`JPG` counts as `jpg`); files with no dot in their name are left out. The output is in `uniq -c` format, from the most common extension to the least common, with ties in alphabetical order:\n\n```text\n$ bash count-by-extension.sh photos\n   3 jpg\n   2 png\n   1 mov\n   1 txt\n```",
+  "hints": [
+    "`find \"$1\" -type f -name '*.*'` lists only the files with a dot in their name.",
+    "`sed 's/.*\\.//'` deletes everything up to the last dot, since `.*` is greedy. Then `tr '[:upper:]' '[:lower:]'`.",
+    "Finish with `sort | uniq -c | sort -k1,1nr -k2,2`: the count, largest first, and the extension to break ties."
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Quando o map roda",
+  "concept": "iteradores são preguiçosos",
+  "kind": "predict",
+  "summary": "O `map` imprime uma linha para cada item que dobra. Em que ordem as linhas aparecem?",
+  "hints": [
+    "Um adaptador faz alguma coisa antes de um consumidor pedir os itens?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "depois",
+        "label": "`antes da soma`, os três `dobrando` e `12`"
+      },
+      {
+        "id": "antes",
+        "label": "Os três `dobrando`, `antes da soma` e `12`"
+      },
+      {
+        "id": "nunca",
+        "label": "`antes da soma` e `12`: o `map` não imprime dentro de um iterador"
+      },
+      {
+        "id": "aviso",
+        "label": "Não compila: um `map` guardado numa variável sem ser consumido é erro"
+      }
+    ],
+    "answer": "depois",
+    "expect": {
+      "output": "antes da soma\ndobrando 1\ndobrando 2\ndobrando 3\n12\n"
+    },
+    "explanation": "`v.iter().map(…)` só **monta** o iterador; a closure ainda não rodou quando `antes da soma` é impresso. É o `sum` que pede os itens, um por vez, e cada pedido passa pelo `map`, que imprime e dobra. Guardar o iterador numa variável não é erro: o aviso de iterador não usado só aparece quando ele é montado e jogado fora sem nunca ser consumido."
+  }
+}

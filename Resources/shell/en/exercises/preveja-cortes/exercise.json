@@ -1,0 +1,36 @@
+{
+  "title": "One file, three cuts",
+  "file": "predict-trims.sh",
+  "concept": "% and %% and # from the start and the end",
+  "kind": "predict",
+  "summary": "Without running it, say what this script prints.",
+  "hints": [
+    "`%` trims from the end and `#` trims from the start.",
+    "With one symbol, the cut is the shortest match of the pattern; with two, the longest."
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "certa",
+        "label": "`backup.2026.tar backup 2026.tar.gz`"
+      },
+      {
+        "id": "trocou-um-e-dois",
+        "label": "`backup backup.2026.tar 2026.tar.gz`"
+      },
+      {
+        "id": "cortou-do-fim",
+        "label": "`backup.2026.tar backup gz`"
+      },
+      {
+        "id": "cortou-pouco",
+        "label": "`backup.2026.tar backup.2026 tar.gz`"
+      }
+    ],
+    "answer": "certa",
+    "expect": {
+      "stdout": "backup.2026.tar backup 2026.tar.gz\n"
+    },
+    "explanation": "`${file%.*}` trims from the end the shortest piece starting at a dot, just the `.gz`. `${file%%.*}` trims the longest, from the first dot on, leaving `backup`. `${file#*.}` trims from the start the shortest piece ending in a dot, `backup.`, leaving `2026.tar.gz`. That is why a single `%` is the right way to remove only the last extension."
+  }
+}

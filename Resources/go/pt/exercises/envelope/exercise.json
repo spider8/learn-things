@@ -1,0 +1,11 @@
+{
+  "title": "O envelope",
+  "concept": "campos promovidos de uma struct embutida",
+  "kind": "write",
+  "summary": "Um `Destinatario` embute um `Endereco`. Implemente o método `Envelope`, que devolve as três linhas do envelope, separadas por `\\n`: o nome; a rua, uma vírgula e o número; e a cidade.\n\n```text\nAna Souza\nRua da Aurora, 52\nRecife\n```\n\nUm endereço com `Numero` igual a zero é um endereço sem número: no lugar do número, escreva `s/n`.",
+  "hints": [
+    "Os campos de `Endereco` são promovidos: dentro do método, `d.Rua` e `d.Cidade` funcionam como se fossem do `Destinatario`.",
+    "Monte a segunda linha antes: `numero := fmt.Sprint(d.Numero)`, trocado por `\"s/n\"` quando `d.Numero == 0`.",
+    "`return d.Nome + \"\\n\" + d.Rua + \", \" + numero + \"\\n\" + d.Cidade`, ou o mesmo com `fmt.Sprintf(\"%s\\n%s, %s\\n%s\", ...)`."
+  ]
+}

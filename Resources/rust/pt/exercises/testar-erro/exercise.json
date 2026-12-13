@@ -1,0 +1,10 @@
+{
+  "title": "Distinguir os erros",
+  "concept": "asserções sobre Result",
+  "kind": "write",
+  "summary": "Verifique uma função que lê uma porta de rede em `u16` (ignorando espaços nas pontas). O contrato exige `Ok(n)` de 1 a 65535, `Err(\"vazio\")` para texto vazio ou só espaços, `Err(\"faixa\")` para 0 ou valores acima de 65535, e `Err(\"formato\")` para texto não numérico.",
+  "hints": [
+    "Compare o `Err(...)` exato em vez de usar apenas `is_err()`.",
+    "Cubra espaços nas pontas, entrada vazia, porta 0, porta 65536 e texto com letras."
+  ]
+}

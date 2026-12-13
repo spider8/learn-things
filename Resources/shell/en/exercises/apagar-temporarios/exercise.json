@@ -1,0 +1,12 @@
+{
+  "title": "Delete the temp files",
+  "file": "delete-temp-files.sh",
+  "concept": "find -delete, or -print0 with xargs -0",
+  "kind": "fix",
+  "summary": "This script should delete every `.tmp` file inside the folder given as argument, in any subfolder, and touch nothing else:\n\n```text\n$ bash delete-temp-files.sh cache\n```\n\nWith simple names it works. But a file called `final report.tmp` is still there afterwards, and `rm` complains about files that don't exist. Fix it.",
+  "hints": [
+    "Run just the `find`, then `find ... | xargs echo`, to see the arguments `rm` gets.",
+    "`xargs` splits its input on spaces. `find -print0` with `xargs -0` splits on the null byte.",
+    "Or let `find` delete them itself: `-delete` at the end, after the tests."
+  ]
+}

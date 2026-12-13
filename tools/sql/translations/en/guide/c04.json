@@ -1,0 +1,881 @@
+{
+ "c04:title": {
+  "src": "650e5c36f779",
+  "en": "The logical order of execution"
+ },
+ "c04:lede": {
+  "src": "ffa7a8ba92f1",
+  "en": "You write <code>SELECT … FROM … WHERE</code>, but the database thinks in a different order. Understanding that order explains half the errors that seem arbitrary: an alias that “does not exist”, aggregation forbidden in <code>WHERE</code>, a <code>LEFT JOIN</code> that silently turns into an <code>INNER</code> one."
+ },
+ "c04-1:title": {
+  "src": "005ae67f3f31",
+  "en": "The written order and the logical order"
+ },
+ "c04-1/0:html": {
+  "src": "270efac27b0a",
+  "en": "<p>SQL syntax was designed to read like English: “select these columns, from this table, where this condition holds”. But the semantics of a query are defined in a different order. Each clause receives a virtual table produced by the previous clause and hands another virtual table to the next. The logical order, which the SQL standard defines and PostgreSQL follows, is this:</p>"
+ },
+ "c04-1/1:label": {
+  "src": "c9156630cb35",
+  "en": "The logical pipeline of a SELECT query"
+ },
+ "c04-1/1:caption": {
+  "src": "597669b8b461",
+  "en": "The logical evaluation order of a <code>SELECT</code>. The physical order (what the executor actually does) can be quite different, as long as the result is the same."
+ },
+ "c04-1/1:svg/0": {
+  "src": "8e7f00cffd27",
+  "en": "FROM"
+ },
+ "c04-1/1:svg/1": {
+  "src": "6ae21aa27b03",
+  "en": "JOIN / ON"
+ },
+ "c04-1/1:svg/2": {
+  "src": "1c255b91e71a",
+  "en": "WHERE"
+ },
+ "c04-1/1:svg/3": {
+  "src": "e19a59f9e8e1",
+  "en": "GROUP BY"
+ },
+ "c04-1/1:svg/4": {
+  "src": "3472b7100ee6",
+  "en": "HAVING"
+ },
+ "c04-1/1:svg/5": {
+  "src": "201f5bdde790",
+  "en": "WINDOW"
+ },
+ "c04-1/1:svg/6": {
+  "src": "124f31985c13",
+  "en": "OVER (…)"
+ },
+ "c04-1/1:svg/7": {
+  "src": "a4942c26d073",
+  "en": "SELECT"
+ },
+ "c04-1/1:svg/8": {
+  "src": "2c9746067581",
+  "en": "aliases are born"
+ },
+ "c04-1/1:svg/9": {
+  "src": "45b1a3f093ba",
+  "en": "DISTINCT"
+ },
+ "c04-1/1:svg/10": {
+  "src": "ff2ef5f7713d",
+  "en": "UNION …"
+ },
+ "c04-1/1:svg/11": {
+  "src": "2164bde64d5e",
+  "en": "ORDER BY"
+ },
+ "c04-1/1:svg/12": {
+  "src": "fe64bfcecfd1",
+  "en": "LIMIT/OFFSET"
+ },
+ "c04-1/1:svg/13": {
+  "src": "42b4c562caf6",
+  "en": "individual rows"
+ },
+ "c04-1/1:svg/14": {
+  "src": "ec91d79ad4e3",
+  "en": "groups (one row per group)"
+ },
+ "c04-1/1:svg/15": {
+  "src": "ee7f0d2abb8c",
+  "en": "output rows"
+ },
+ "c04-1/1:svg/16": {
+  "src": "baf82ace8f1d",
+  "en": "Each step sees only what the previous ones produced. An alias created in SELECT does not exist in WHERE,"
+ },
+ "c04-1/1:svg/17": {
+  "src": "de74d55646e4",
+  "en": "because WHERE runs first; but it does exist in ORDER BY, which runs after."
+ },
+ "c04-1/2:html": {
+  "src": "dd33f0e9a7d3",
+  "en": "<p>Two practical consequences come up all the time:</p>"
+ },
+ "c04-1/3:html": {
+  "src": "86a9d39da47c",
+  "en": "<ul>\n  <li><strong>Name visibility.</strong> A clause can only use what already exists when it is evaluated. Column aliases are born in the <code>SELECT</code>; that is why <code>ORDER BY</code> sees them and <code>WHERE</code> and <code>HAVING</code> do not.</li>\n  <li><strong>Granularity.</strong> Up to the <code>WHERE</code>, each row is a row of the table (or of the product of the joins). After the <code>GROUP BY</code>, each row is a <em>group</em>. An expression is only valid if it makes sense at the granularity of that step.</li>\n</ul>"
+ },
+ "c04-1/4:html": {
+  "src": "258869062267",
+  "en": "<p>Here is a common query, with almost every clause. Read it inside out following the logical order: first the <code>FROM</code> joins orders and customers; the <code>WHERE</code> discards canceled ones; the <code>GROUP BY</code> forms one group per state (UF); the <code>HAVING</code> discards states with few orders; only then does the <code>SELECT</code> compute the output columns and the <code>ORDER BY</code> sort them.</p>"
+ },
+ "c04-1/5:title": {
+  "src": "da057d8bfbe3",
+  "en": "One query, eight steps"
+ },
+ "c04-1/6:html": {
+  "src": "e5163cea00aa",
+  "en": "<p>Notice two things. First, the <code>ORDER BY</code> uses <code>pedidos</code>, an alias created in the <code>SELECT</code>: allowed, because sorting happens afterwards. Second, the <code>HAVING</code> repeats <code>count(*)</code> instead of using the alias <code>pedidos</code>: it runs before the <code>SELECT</code>, so the alias does not exist yet. Try replacing <code>HAVING count(*) &gt;= 10</code> with <code>HAVING pedidos &gt;= 10</code> and run it.</p>"
+ },
+ "c04-1/7:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c04-1/7:title": {
+  "src": "856ff77d7ecb",
+  "en": "Logical is not physical"
+ },
+ "c04-1/7/0:html": {
+  "src": "29086634a9f4",
+  "en": "<p>The logical order defines <em>the result</em>, not the algorithm. The PostgreSQL planner pushes filters down close to the tables, reorders joins, uses indexes to avoid sorting, and stops reading rows as soon as the <code>LIMIT</code> is satisfied. The one thing it cannot do is change the result. We will see this at the end of the chapter, with <code>EXPLAIN</code>.</p>"
+ },
+ "c04-1/8:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c04-1/8:question": {
+  "src": "7947a2a16d4e",
+  "en": "In a query with <code>WHERE</code>, <code>GROUP BY</code>, <code>HAVING</code> and <code>ORDER BY</code>, which of these clauses can use an alias defined in the <code>SELECT</code>?"
+ },
+ "c04-1/8:why": {
+  "src": "2fb7cf75783e",
+  "en": "<p>Only <code>ORDER BY</code> is evaluated after the <code>SELECT</code>. PostgreSQL also has an extension that accepts aliases and positions in <code>GROUP BY</code> (we will see it later), but in <code>WHERE</code> and <code>HAVING</code> the alias does not exist.</p>"
+ },
+ "c04-1/8:options/3": {
+  "src": "72142eeea106",
+  "en": "None: aliases only exist in the final result"
+ },
+ "c04-2:title": {
+  "src": "7c5a3587b485",
+  "en": "FROM and JOIN: the initial virtual table"
+ },
+ "c04-2/0:html": {
+  "src": "eb9352ef3735",
+  "en": "<p>Everything starts in the <code>FROM</code>. Conceptually, when there is more than one table, the database forms the Cartesian product (every combination of rows) and the <code>ON</code> of each join filters the combinations. For a <code>LEFT JOIN</code>, the rows on the left that found no match come back, padded with <code>NULL</code> on the right side. This “coming back” happens <em>inside</em> the <code>FROM</code>, before the <code>WHERE</code>.</p>"
+ },
+ "c04-2/1:title": {
+  "src": "d9ce7fb6f485",
+  "en": "The Cartesian product that ON filters"
+ },
+ "c04-2/1:sql": {
+  "src": "4f90eec6f71c",
+  "en": "-- 3 root categories x 3 root categories = 9 combinations, no ON at all\nSELECT a.nome AS a, b.nome AS b\nFROM categorias a CROSS JOIN categorias b\nWHERE a.pai_id IS NULL AND b.pai_id IS NULL AND a.id < 12 AND b.id < 12\nORDER BY a.id, b.id;"
+ },
+ "c04-2/2:html": {
+  "src": "0db78345869b",
+  "en": "<p><code>CROSS JOIN</code> puts the product in plain sight. A <code>JOIN … ON cond</code> is, by definition, the same product filtered by <code>cond</code>. Nobody executes it that way (it would be prohibitive), but these are the semantics that guarantee predictable results.</p>"
+ },
+ "c04-2/3:text": {
+  "src": "987b296be569",
+  "en": "ON versus WHERE in a LEFT JOIN"
+ },
+ "c04-2/4:html": {
+  "src": "44f56f2e3abe",
+  "en": "<p>For an <code>INNER JOIN</code>, putting a condition in the <code>ON</code> or in the <code>WHERE</code> gives the same result. For a <code>LEFT JOIN</code>, it does not. A condition in the <code>ON</code> takes part in the matching: if it fails, the left row comes back with <code>NULL</code>s. A condition in the <code>WHERE</code> runs <em>after</em> the <code>LEFT JOIN</code> has already padded the rows with <code>NULL</code>, and discards those rows, because any comparison with <code>NULL</code> yields <code>NULL</code>, which <code>WHERE</code> treats as false.</p>"
+ },
+ "c04-2/5:title": {
+  "src": "bc10b347ff88",
+  "en": "Condition in the ON: every customer stays"
+ },
+ "c04-2/5:sql": {
+  "src": "257bdcc824f3",
+  "en": "-- How many CANCELED orders each customer has (including zero)\nSELECT c.id, c.nome, count(p.id) AS cancelados\nFROM clientes c\nLEFT JOIN pedidos p ON p.cliente_id = c.id AND p.status = 'cancelado'\nGROUP BY c.id, c.nome\nORDER BY cancelados DESC, c.id\nLIMIT 8;"
+ },
+ "c04-2/6:title": {
+  "src": "a0e1750b2c6b",
+  "en": "The same condition in the WHERE: the LEFT JOIN became INNER"
+ },
+ "c04-2/7:html": {
+  "src": "5a520ed3ac2c",
+  "en": "<p>The second query only returns customers who have some canceled order: the customers without a canceled order were discarded by the <code>WHERE</code>. PostgreSQL notices this and, in the plan, replaces the <code>LEFT JOIN</code> with an inner join (it is a legitimate optimization: the result is identical). Check it:</p>"
+ },
+ "c04-2/8:title": {
+  "src": "deda8eff3031",
+  "en": "The planner notices too"
+ },
+ "c04-2/9:html": {
+  "src": "8084bba8d1a5",
+  "en": "<p>No <code>Left Join</code> appears in the plan: what appears is a plain join (<code>Hash Join</code> or <code>Nested Loop</code>). This conversion is called <em>outer join reduction</em>, and it is a valuable clue when you read plans: if you wrote <code>LEFT</code> and the plan shows <code>Inner</code>, there is probably a filter in the <code>WHERE</code> that cancels out the “outer” part.</p>"
+ },
+ "c04-2/10:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c04-2/10:title": {
+  "src": "b1784e2da3f2",
+  "en": "The classic report bug"
+ },
+ "c04-2/10/0:html": {
+  "src": "c9bdb0de4302",
+  "en": "<p>“Show every product and its 2025 sales” with <code>LEFT JOIN itens_pedido … WHERE pedidos.criado_em &gt;= '2025-01-01'</code> hides precisely the products with no sales, which were the reason for the <code>LEFT JOIN</code>. Filters on the right-hand table of a <code>LEFT JOIN</code> go in the <code>ON</code>, or in an already-filtered subquery.</p>"
+ },
+ "c04-2/11:num": {
+  "src": "f5b9babc8778",
+  "en": "Exercise 1"
+ },
+ "c04-2/11:title": {
+  "src": "fde8f33c7624",
+  "en": "Products and their 5-star reviews"
+ },
+ "c04-2/11:task": {
+  "src": "eac72301057e",
+  "en": "<p>List <strong>all</strong> products with <code>id</code>, <code>nome</code> and the number of reviews with <code>nota = 5</code> each one received (zero for those with none). Three columns: <code>id</code>, <code>nome</code>, <code>cinco_estrelas</code>.</p>"
+ },
+ "c04-2/11:hints/0": {
+  "src": "1d1c3db25b3d",
+  "en": "The starter code loses products. Which clause runs after the LEFT JOIN and discards the rows padded with NULL?"
+ },
+ "c04-2/11:hints/1": {
+  "src": "c20ca5095db3",
+  "en": "Move the condition <code>a.nota = 5</code> into the <code>ON</code>."
+ },
+ "c04-2/11/x0:html": {
+  "src": "3e90f1422cec",
+  "en": "<p>With the condition in the <code>ON</code>, it takes part in the matching: products without a 5 rating come back with <code>a.id = NULL</code>, and <code>count(a.id)</code> counts zero (unlike <code>count(*)</code>, which would count 1). An equivalent alternative is to aggregate with a filter: <code>count(a.id) FILTER (WHERE a.nota = 5)</code> with the <code>LEFT JOIN</code> without the extra condition.</p>"
+ },
+ "c04-2/12:num": {
+  "src": "0d7c3f08e1f3",
+  "en": "Exercise 2"
+ },
+ "c04-2/12:title": {
+  "src": "886dad182b64",
+  "en": "Customers and December orders"
+ },
+ "c04-2/12:task": {
+  "src": "dee4af81ebd9",
+  "en": "<p>For each customer (all 30), show <code>nome</code> and how many orders they placed in <strong>December 2025</strong> (Brasília time, which is the session time zone). Customers with no order in December show up with 0. Columns: <code>nome</code>, <code>pedidos_dezembro</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c04-2/12:hints/0": {
+  "src": "09154255f3ce",
+  "en": "The date condition is on the right-hand table of the LEFT JOIN."
+ },
+ "c04-2/12:hints/1": {
+  "src": "7199355fb45c",
+  "en": "Use a half-open range: <code>p.criado_em &gt;= '2025-12-01' AND p.criado_em &lt; '2026-01-01'</code>, inside the <code>ON</code>."
+ },
+ "c04-2/12/x0:html": {
+  "src": "d303f7758e8b",
+  "en": "<p>Two details. The half-open range (<code>&gt;=</code> start, <code>&lt;</code> end) avoids the mistake of <code>BETWEEN '2025-12-01' AND '2025-12-31'</code>, which would lose everything after 00:00 on the 31st in a <code>timestamptz</code>. And grouping by <code>c.id</code> (not just by <code>nome</code>) protects against two customers with the same name collapsing into a single group.</p>"
+ },
+ "c04-3:title": {
+  "src": "9c3d734c1ee0",
+  "en": "WHERE: filtering rows, before any aggregation"
+ },
+ "c04-3/0:html": {
+  "src": "e2e6af497036",
+  "en": "<p><code>WHERE</code> receives the virtual table from the <code>FROM</code> and keeps only the rows for which the condition is <strong>true</strong>. “True” matters: SQL has three-valued logic, and a condition can yield <code>TRUE</code>, <code>FALSE</code> or <code>NULL</code> (unknown). <code>WHERE</code> discards both <code>FALSE</code> and <code>NULL</code>.</p>"
+ },
+ "c04-3/1:title": {
+  "src": "04cdae0509c8",
+  "en": "NULL in the WHERE vanishes from both lists"
+ },
+ "c04-3/2:html": {
+  "src": "c93b064a4efb",
+  "en": "<p>The sum of <code>sp</code> and <code>nao_sp</code> does not add up to the total: customers with <code>cidade IS NULL</code> are neither “equal to São Paulo” nor “different from São Paulo”, they are unknown. If the business rule says an unknown city counts as “not SP”, write that: <code>cidade IS DISTINCT FROM 'São Paulo'</code>.</p>",
+  "allow": "portuguese"
+ },
+ "c04-3/3:text": {
+  "src": "0cec6133e63f",
+  "en": "Why the alias does not exist in the WHERE"
+ },
+ "c04-3/4:html": {
+  "src": "a02142c12f62",
+  "en": "<p>Because <code>WHERE</code> runs before <code>SELECT</code>, the names you make up in the output list do not exist yet. The error is <code>42703</code> (undefined column):</p>"
+ },
+ "c04-3/5:title": {
+  "src": "38fad012a2f1",
+  "en": "Alias in the WHERE"
+ },
+ "c04-3/6:html": {
+  "src": "af91740b7a92",
+  "en": "<p>The ways out: repeat the expression (PostgreSQL does evaluate it twice, in the filter and in the projection, but for simple arithmetic that is negligible), or compute it in an earlier layer with a subquery, a CTE or <code>LATERAL</code>:</p>"
+ },
+ "c04-3/7:title": {
+  "src": "e95e4bea9161",
+  "en": "Three correct forms"
+ },
+ "c04-3/7:sql": {
+  "src": "06ee0fb6d579",
+  "en": "-- 1. Repeat the expression\nSELECT id, nome, preco * estoque AS valor_em_estoque\nFROM produtos\nWHERE preco * estoque > 50000\nORDER BY valor_em_estoque DESC;\n\n-- 2. Subquery in the FROM: the alias becomes a real column\nSELECT *\nFROM (SELECT id, nome, preco * estoque AS valor_em_estoque FROM produtos) t\nWHERE valor_em_estoque > 50000\nORDER BY valor_em_estoque DESC;\n\n-- 3. LATERAL: computes per row, still inside the FROM\nSELECT p.id, p.nome, v.valor_em_estoque\nFROM produtos p\nCROSS JOIN LATERAL (SELECT p.preco * p.estoque AS valor_em_estoque) v\nWHERE v.valor_em_estoque > 50000\nORDER BY v.valor_em_estoque DESC;"
+ },
+ "c04-3/8:text": {
+  "src": "1223b5b32ffd",
+  "en": "Why aggregation does not belong in the WHERE"
+ },
+ "c04-3/9:html": {
+  "src": "65db0475db64",
+  "en": "<p>At the time of the <code>WHERE</code> there are no groups yet: each row is an isolated item, and the <code>sum()</code> of one row makes no sense. PostgreSQL refuses with <code>42803</code>:</p>"
+ },
+ "c04-3/10:title": {
+  "src": "72d1db955b52",
+  "en": "Aggregation in the WHERE"
+ },
+ "c04-3/11:html": {
+  "src": "16cdfc1be00d",
+  "en": "<p>Filtering on an aggregate is the job of <code>HAVING</code>, the next section. A filter that compares each row with a <em>global</em> aggregate (for example, “products more expensive than the average”), on the other hand, needs a subquery, which is evaluated as a separate value:</p>"
+ },
+ "c04-3/12:title": {
+  "src": "4b36604cab3c",
+  "en": "Row versus global aggregate"
+ },
+ "c04-3/13:num": {
+  "src": "c0e119a10855",
+  "en": "Exercise 3"
+ },
+ "c04-3/13:title": {
+  "src": "75ae1398b8d7",
+  "en": "Unknown counts too"
+ },
+ "c04-3/13:task": {
+  "src": "4c14dff98679",
+  "en": "<p>Count how many customers are <strong>not</strong> from the state of São Paulo, considering that a customer with an unknown (NULL) <code>uf</code> is not from SP either. One column, one row.</p>",
+  "allow": "portuguese"
+ },
+ "c04-3/13:hints/0": {
+  "src": "26a15be45eae",
+  "en": "<code>uf &lt;&gt; 'SP'</code> discards the NULLs. There is an operator that treats NULL as a comparable value."
+ },
+ "c04-3/13/x0:html": {
+  "src": "6a9f430d4259",
+  "en": "<p><code>a IS DISTINCT FROM b</code> always returns <code>TRUE</code> or <code>FALSE</code>, never <code>NULL</code>: two NULLs are “not distinct”, and NULL versus a value is “distinct”. A more verbose equivalent: <code>WHERE uf &lt;&gt; 'SP' OR uf IS NULL</code>. Watch out: in PostgreSQL, <code>IS [NOT] DISTINCT FROM</code> cannot use a B-tree index. That matters for the positive form (<code>col IS NOT DISTINCT FROM $1</code>, “equal, counting NULL”), which in frequent queries is usually rewritten as <code>col = $1</code> (or <code>col = $1 OR (col IS NULL AND $1 IS NULL)</code> when the parameter may be null). In a negative filter like this one, which selects almost the whole table, a Seq Scan is the right plan anyway.</p>"
+ },
+ "c04-3/14:num": {
+  "src": "84b7cbb05181",
+  "en": "Exercise 4"
+ },
+ "c04-3/14:title": {
+  "src": "56df86282530",
+  "en": "Filtering on a computed value"
+ },
+ "c04-3/14:task": {
+  "src": "f9fb77d2eb12",
+  "en": "<p>List the key (<code>pedido_id</code>, <code>produto_id</code>) and the total value of each order item (<code>quantidade * preco_unitario</code>, column <code>total_item</code>) only for items whose total exceeds 9000. Use the name <code>total_item</code> in the filter; that is, write the query so that the filter can reference the alias. Columns: <code>pedido_id</code>, <code>produto_id</code>, <code>total_item</code>.</p>"
+ },
+ "c04-3/14:hints/0": {
+  "src": "c2936d9b1dec",
+  "en": "The alias has to exist before the filter: compute it in a subquery in the <code>FROM</code> (or in a <code>LATERAL</code>)."
+ },
+ "c04-3/14/x0:html": {
+  "src": "9f434613485a",
+  "en": "<p>The subquery in the <code>FROM</code> produces a derived table in which <code>total_item</code> is an ordinary column. PostgreSQL “flattens” that subquery in the plan (<em>subquery pull-up</em>), so there is no extra cost: the final plan is the same as repeating the expression in the <code>WHERE</code>. Run <code>EXPLAIN</code> on both versions to check.</p>"
+ },
+ "c04-4:title": {
+  "src": "929c3011a426",
+  "en": "GROUP BY and HAVING: when rows become groups"
+ },
+ "c04-4/0:html": {
+  "src": "19ced494b06d",
+  "en": "<p><code>GROUP BY</code> partitions the rows that survived the <code>WHERE</code> into groups with the same value in the grouping expressions. From then on, the query sees <strong>one row per group</strong>. The <code>SELECT</code> list (and the <code>HAVING</code> and <code>ORDER BY</code>) may contain only what has a single value per group: the grouping expressions themselves, aggregates, constants, or columns that are functionally dependent on the group key.</p>"
+ },
+ "c04-4/1:title": {
+  "src": "2371baa0999b",
+  "en": "A column outside the GROUP BY"
+ },
+ "c04-4/2:html": {
+  "src": "0c7ebd7d0b77",
+  "en": "<p>The message says that <code>c.cidade</code> must appear in the <code>GROUP BY</code> or inside an aggregate function. It makes sense: the state <code>SP</code> has several cities; which one should the database show? MySQL, in old modes, silently picked any one of them. PostgreSQL refuses.</p>"
+ },
+ "c04-4/3:text": {
+  "src": "4df3e70267fe",
+  "en": "Functional dependency: the useful exception"
+ },
+ "c04-4/4:html": {
+  "src": "a81ce3a22279",
+  "en": "<p>If you group by a table's primary key, every other column of that table has a single value per group. PostgreSQL recognizes this functional dependency (only for a PK, not for <code>UNIQUE</code>) and lets you select the other columns without listing them:</p>"
+ },
+ "c04-4/5:title": {
+  "src": "465f980755a3",
+  "en": "Grouping by the PK frees the other columns"
+ },
+ "c04-4/5:sql": {
+  "src": "6acbf847a8d3",
+  "en": "SELECT c.id, c.nome, c.cidade, count(p.id) AS pedidos\nFROM clientes c\nLEFT JOIN pedidos p ON p.cliente_id = c.id\nGROUP BY c.id          -- nome and cidade depend on c.id\nORDER BY pedidos DESC, c.id\nLIMIT 5;"
+ },
+ "c04-4/6:text": {
+  "src": "de12b19d13d5",
+  "en": "HAVING filters groups"
+ },
+ "c04-4/7:html": {
+  "src": "f8f14d1a4b13",
+  "en": "<p><code>HAVING</code> is the <code>WHERE</code> of groups: it runs after the <code>GROUP BY</code> and can use aggregates. A rule of thumb for both performance and clarity: conditions on <em>rows</em> go in the <code>WHERE</code> (they reduce the volume before aggregation); only conditions on <em>aggregates</em> go in the <code>HAVING</code>.</p>"
+ },
+ "c04-4/8:title": {
+  "src": "d76e5177115f",
+  "en": "WHERE for rows, HAVING for groups"
+ },
+ "c04-4/8:sql": {
+  "src": "eaf2518faf69",
+  "en": "-- Customers with at least 8 DELIVERED orders, and their average ticket\nSELECT p.cliente_id,\n       count(*)                          AS entregues,\n       round(avg(pg.valor), 2)           AS ticket_medio\nFROM pedidos p\nJOIN pagamentos pg ON pg.pedido_id = p.id\nWHERE p.status = 'entregue'             -- filters rows\nGROUP BY p.cliente_id\nHAVING count(*) >= 8                     -- filters groups\nORDER BY ticket_medio DESC, p.cliente_id;"
+ },
+ "c04-4/9:html": {
+  "src": "f7ff6375b044",
+  "en": "<p><code>HAVING</code> can even exist without <code>GROUP BY</code>: the whole table becomes a single group. It is rare, but it shows the semantics well:</p>"
+ },
+ "c04-4/10:title": {
+  "src": "302b2656dc78",
+  "en": "HAVING without GROUP BY"
+ },
+ "c04-4/10:sql": {
+  "src": "c5d9ac2fa642",
+  "en": "SELECT count(*) AS produtos_sem_estoque\nFROM produtos\nWHERE estoque = 0\nHAVING count(*) > 0;   -- returns one row, or none"
+ },
+ "c04-4/11:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c04-4/11:title": {
+  "src": "71740b513cfd",
+  "en": "GROUP BY with an alias and a position"
+ },
+ "c04-4/11/0:html": {
+  "src": "eaa8ce98d620",
+  "en": "<p>The SQL standard does not allow it, but PostgreSQL accepts <code>GROUP BY 1</code> (the position in the output list) and <code>GROUP BY nome_do_alias</code>. It is handy for exploratory queries. In code headed for production, prefer the explicit expression: positions break silently when someone reorders the columns.</p>"
+ },
+ "c04-4/12:title": {
+  "src": "42f1ab285668",
+  "en": "PostgreSQL extension: grouping by the alias"
+ },
+ "c04-4/13:num": {
+  "src": "846513e669a2",
+  "en": "Exercise 5"
+ },
+ "c04-4/13:title": {
+  "src": "3f954df6412e",
+  "en": "Categories with many active products"
+ },
+ "c04-4/13:task": {
+  "src": "a769ed506acc",
+  "en": "<p>Show the <code>categoria_id</code> and the number of <strong>active</strong> products for the categories that have at least 4 active products. Columns: <code>categoria_id</code>, <code>ativos</code>.</p>"
+ },
+ "c04-4/13:hints/0": {
+  "src": "5b1efc53b314",
+  "en": "“Active” is a condition on rows; “at least 4” is on groups."
+ },
+ "c04-4/13/x0:html": {
+  "src": "768a991fd238",
+  "en": "<p>Putting <code>ativo</code> in the <code>HAVING</code> does not even compile (the column is not constant per group). A version that compiles but is more confusing: <code>HAVING count(*) FILTER (WHERE ativo) &gt;= 4</code> without the <code>WHERE</code>; the result changes if you also show the total number of products per category, because then the inactive ones enter the group.</p>"
+ },
+ "c04-4/14:num": {
+  "src": "a986db88d593",
+  "en": "Exercise 6"
+ },
+ "c04-4/14:title": {
+  "src": "73e4719a2fd3",
+  "en": "Expensive departments"
+ },
+ "c04-4/14:task": {
+  "src": "86c7766027ed",
+  "en": "<p>In the <code>funcionarios</code> table, list the departments whose <strong>sum</strong> of salaries exceeds 100,000, considering only employees hired before 2023. Columns: <code>departamento</code>, <code>folha</code> (the sum) and <code>pessoas</code> (the count).</p>"
+ },
+ "c04-4/14:hints/0": {
+  "src": "293094b2d0d6",
+  "en": "The hire date filters rows; the sum filters groups."
+ },
+ "c04-4/14/x0:html": {
+  "src": "56e816f4b2ca",
+  "en": "<p>If the date condition went into the <code>HAVING</code> (for example, <code>HAVING max(admitido_em) &lt; '2023-01-01'</code>), the question would change: it would be departments in which <em>no one</em> was hired from 2023 on, with the sum of everyone. A different question, a different result.</p>"
+ },
+ "c04-4/15:num": {
+  "src": "f2a01a932e34",
+  "en": "Exercise 7"
+ },
+ "c04-4/15:title": {
+  "src": "4e4cc973429d",
+  "en": "Trigger the grouping error"
+ },
+ "c04-4/15:task": {
+  "src": "8c740f1568db",
+  "en": "<p>Write a query on <code>pedidos</code> that groups by <code>status</code> and tries to show <code>cupom</code> without aggregating it. The goal is to see PostgreSQL refuse with SQLSTATE <code>42803</code>.</p>"
+ },
+ "c04-4/15/x0:html": {
+  "src": "466a5745f4b5",
+  "en": "<p><code>42803</code> is <code>grouping_error</code>. To show something about the coupon per status, pick an aggregation that answers a question: <code>count(cupom)</code> (how many used a coupon), <code>array_agg(DISTINCT cupom)</code> (which coupons), <code>max(cupom)</code> (one representative, in alphabetical order).</p>"
+ },
+ "c04-5:title": {
+  "src": "8e29b7290f4a",
+  "en": "SELECT: projection, aliases and window functions"
+ },
+ "c04-5/0:html": {
+  "src": "babe837c59a6",
+  "en": "<p>Only now, with the groups already formed and filtered, does the <code>SELECT</code> evaluate the output expressions. This is where aliases are born. There is a step between the <code>HAVING</code> and the projection that often surprises people: <strong>window functions</strong> (<code>row_number()</code>, <code>rank()</code>, <code>sum() OVER (…)</code>). They are computed over the already grouped and filtered result, and before <code>DISTINCT</code> and <code>ORDER BY</code>.</p>"
+ },
+ "c04-5/1:title": {
+  "src": "be5c3eb20405",
+  "en": "A window function over the grouped result"
+ },
+ "c04-5/2:html": {
+  "src": "49bb3387a35e",
+  "en": "<p>Notice <code>sum(count(*)) OVER ()</code>: a window function applied to an aggregate. It is valid precisely because, by the time window functions run, each row is already a group with its own <code>count(*)</code>. The empty <code>OVER ()</code> means “the window is the whole result”.</p>"
+ },
+ "c04-5/3:text": {
+  "src": "f2604245c9bf",
+  "en": "You cannot filter on a window function in the WHERE"
+ },
+ "c04-5/4:html": {
+  "src": "10f0789f1dea",
+  "en": "<p>Because window functions are computed after the <code>WHERE</code> and the <code>HAVING</code>, you cannot use them to filter at the same level. The error is <code>42P20</code>:</p>"
+ },
+ "c04-5/5:title": {
+  "src": "d310ced11c20",
+  "en": "Window function in the WHERE"
+ },
+ "c04-5/6:html": {
+  "src": "dd7db8f78be3",
+  "en": "<p>The solution is always the same: compute in one layer and filter in the outer one.</p>"
+ },
+ "c04-5/7:title": {
+  "src": "bdaac13c1dd2",
+  "en": "Top 1 per category: compute inside, filter outside"
+ },
+ "c04-5/8:label": {
+  "src": "13919213daf3",
+  "en": "In PostgreSQL"
+ },
+ "c04-5/8:title": {
+  "src": "27128576445c",
+  "en": "DISTINCT ON"
+ },
+ "c04-5/8/0:html": {
+  "src": "60b622e83719",
+  "en": "<p>For “the first of each group”, PostgreSQL has a compact extension: <code>SELECT DISTINCT ON (categoria_id) … ORDER BY categoria_id, preco DESC</code>. It belongs to the <code>DISTINCT</code> step, but it needs the <code>ORDER BY</code> sorting to know which row of each group is “the first”. In practice, the executor sorts first and then discards the repeats (a <code>Sort</code> followed by <code>Unique</code> in the plan). That is why the <code>DISTINCT ON</code> expression has to be the start of the <code>ORDER BY</code>.</p>"
+ },
+ "c04-5/9:title": {
+  "src": "23a92d772db4",
+  "en": "The same top 1 with DISTINCT ON"
+ },
+ "c04-5/10:text": {
+  "src": "94acc9a16920",
+  "en": "DISTINCT is about the output"
+ },
+ "c04-5/11:html": {
+  "src": "b8d7fa312582",
+  "en": "<p><code>SELECT DISTINCT</code> removes duplicates from the output list <em>after</em> the projection. That explains a restriction: with <code>DISTINCT</code>, <code>ORDER BY</code> can only use expressions that are in the output list. Sorting by something that was discarded would be meaningless (which of the duplicate rows would set the order?).</p>"
+ },
+ "c04-5/12:title": {
+  "src": "e736f193802a",
+  "en": "ORDER BY outside the list with DISTINCT"
+ },
+ "c04-5/13:num": {
+  "src": "31d774355b16",
+  "en": "Exercise 8"
+ },
+ "c04-5/13:title": {
+  "src": "6d21d708cb5d",
+  "en": "Each customer's most recent order"
+ },
+ "c04-5/13:task": {
+  "src": "d2fc03021e9d",
+  "en": "<p>For each customer who has orders, show <code>cliente_id</code>, the <code>id</code> of the most recent order (column <code>pedido_id</code>) and that order's <code>criado_em</code>. If there is a tie on the date, keep the highest <code>id</code>.</p>"
+ },
+ "c04-5/13:hints/0": {
+  "src": "9324763ecede",
+  "en": "Use <code>row_number() OVER (PARTITION BY cliente_id ORDER BY criado_em DESC, id DESC)</code> in a subquery, or <code>DISTINCT ON</code>."
+ },
+ "c04-5/13/x0:html": {
+  "src": "3bb0a307d54a",
+  "en": "<p>Both forms work. <code>DISTINCT ON</code> is shorter and usually produces a plan with a sort (or an index) followed by a <code>Unique</code>. The <code>row_number()</code> version is portable to other databases and generalizes to “the N most recent” (<code>rn &lt;= 3</code>).</p>"
+ },
+ "c04-5/14:num": {
+  "src": "8d6060ede114",
+  "en": "Exercise 9"
+ },
+ "c04-5/14:title": {
+  "src": "e1f85011b169",
+  "en": "Each payment method's share"
+ },
+ "c04-5/14:task": {
+  "src": "5e57ae4c6ad8",
+  "en": "<p>For each payment <code>metodo</code>, show the total amount paid (<code>total</code>, only payments with <code>pago_em</code> filled in) and that method's percentage share of the grand total (<code>pct</code>, rounded to 1 decimal place). Do it in a single query, without subqueries.</p>"
+ },
+ "c04-5/14:hints/0": {
+  "src": "335c92bb1c8b",
+  "en": "Aggregate by method and, over the grouped result, use a window function with an empty window."
+ },
+ "c04-5/14/x0:html": {
+  "src": "9f2e598ce261",
+  "en": "<p>The inner aggregate (<code>sum(valor)</code>) is computed per group; the outer window function (<code>sum(…) OVER ()</code>) adds those results up across all groups. The logical order is what makes this construction valid: group first, then window.</p>"
+ },
+ "c04-6:title": {
+  "src": "480256ed6547",
+  "en": "ORDER BY, LIMIT and OFFSET"
+ },
+ "c04-6/0:html": {
+  "src": "b2cd23431e47",
+  "en": "<p><code>ORDER BY</code> is practically the last step, so it sees almost everything: <code>SELECT</code> aliases, positions (<code>ORDER BY 2</code>) and also columns of the source tables that are not in the output (when there is no <code>DISTINCT</code> or aggregation to prevent it).</p>"
+ },
+ "c04-6/1:html": {
+  "src": "ecad6231c307",
+  "en": "<p>There is a catch. The alias can only be used <em>on its own</em>. Inside an expression, the name is resolved against the input columns, and the alias is not there:</p>"
+ },
+ "c04-6/2:title": {
+  "src": "f402e8700ceb",
+  "en": "Alias on its own: ok"
+ },
+ "c04-6/3:title": {
+  "src": "a6fc4c81eee6",
+  "en": "Alias inside an expression: error"
+ },
+ "c04-6/4:text": {
+  "src": "0c4cc7253d71",
+  "en": "Without ORDER BY, there is no order"
+ },
+ "c04-6/5:html": {
+  "src": "5d67be73d54c",
+  "en": "<p>An SQL table is a set (actually, a multiset). Without <code>ORDER BY</code>, the database may return the rows in any order, and that order changes when the plan changes: a new index, a table that grew, a <code>VACUUM</code>, an <code>UPDATE</code> that moved the row to another page. <code>LIMIT</code> without <code>ORDER BY</code> returns “some” rows, not “the first ones”.</p>"
+ },
+ "c04-6/6:title": {
+  "src": "1371c6a098f7",
+  "en": "Physical order changes with an UPDATE"
+ },
+ "c04-6/6:sql": {
+  "src": "1579147a3dc0",
+  "en": "-- Run it and watch the order. The script runs in a rolled-back transaction.\nSELECT id, nome FROM categorias LIMIT 3;\nUPDATE categorias SET nome = nome WHERE id = 1;  -- creates a new version of row 1 at the end of the table\nSELECT id, nome FROM categorias LIMIT 3;"
+ },
+ "c04-6/7:html": {
+  "src": "e8c3b0e66d37",
+  "en": "<p>The <code>UPDATE</code> did not change any data, but in PostgreSQL it creates a new physical version of the row (we will see why in the MVCC chapter). The second sequential read finds category 1 somewhere else. If your pagination depends on “the order the rows come in”, it will duplicate and lose items.</p>"
+ },
+ "c04-6/8:text": {
+  "src": "4975fb9fe69f",
+  "en": "Ties"
+ },
+ "c04-6/9:html": {
+  "src": "ea68c267a26c",
+  "en": "<p>Even with <code>ORDER BY</code>, ties leave the order among the tied rows undefined. For pagination and for anything that needs to be reproducible, end the <code>ORDER BY</code> with a unique column (usually the PK). When you want to include every row tied for the last position, use <code>FETCH FIRST … WITH TIES</code>:</p>"
+ },
+ "c04-6/10:title": {
+  "src": "bae1bb527e00",
+  "en": "Top 3 ratings, including ties"
+ },
+ "c04-6/11:text": {
+  "src": "261a2eaa83ab",
+  "en": "OFFSET still reads the rows it skips"
+ },
+ "c04-6/12:html": {
+  "src": "3949f1c7803a",
+  "en": "<p><code>OFFSET 10000 LIMIT 20</code> produces and discards 10,000 rows before returning 20. Logically the result is right; physically, the cost grows with the page number. In the optimization chapter we will see key-based (<em>keyset</em>) pagination, which solves this.</p>"
+ },
+ "c04-6/13:title": {
+  "src": "a38ff5691f00",
+  "en": "The cost of OFFSET shows up in the plan"
+ },
+ "c04-6/14:html": {
+  "src": "155f0884941b",
+  "en": "<p>Look at the <code>Limit</code> node and the node right below it: the lower one produced 510 rows (<code>rows=510.00</code>; PostgreSQL 18 shows actual rows with two decimal places) for the <code>Limit</code> to deliver 10.</p>"
+ },
+ "c04-6/15:num": {
+  "src": "92ca2f1402eb",
+  "en": "Exercise 10"
+ },
+ "c04-6/15:title": {
+  "src": "59b17aaa2a6f",
+  "en": "The five most expensive products"
+ },
+ "c04-6/15:task": {
+  "src": "45ab9e27d509",
+  "en": "<p>List the <code>nome</code> and <code>preco</code> of the 5 most expensive products, from most to least expensive. If prices tie, order by ascending <code>id</code>. The row order will be checked.</p>"
+ },
+ "c04-6/15/x0:html": {
+  "src": "f6be6ad82baf",
+  "en": "<p>Even if there is no tie among the top 5 today, the tie-breaker on <code>id</code> guarantees the query stays deterministic when someone adds another laptop priced at 8,999. Queries with <code>LIMIT</code> should always have an <code>ORDER BY</code> that identifies each row uniquely.</p>"
+ },
+ "c04-6/16:num": {
+  "src": "1cea257ee243",
+  "en": "Exercise 11"
+ },
+ "c04-6/16:title": {
+  "src": "dc11a28e719e",
+  "en": "Second page of the catalog"
+ },
+ "c04-6/16:task": {
+  "src": "3a3d73e48893",
+  "en": "<p>The catalog shows active products sorted by <code>nome</code> (and by <code>id</code> as a tie-breaker), 10 per page. Return the <strong>second page</strong>: columns <code>id</code> and <code>nome</code>.</p>"
+ },
+ "c04-6/16:hints/0": {
+  "src": "efb83e4b30b2",
+  "en": "<code>LIMIT 10 OFFSET 10</code>, after the <code>ORDER BY</code>."
+ },
+ "c04-6/16/x0:html": {
+  "src": "7df8b58d1523",
+  "en": "<p>Notice how the names are sorted: this database's collation is <code>C</code> (UTF-8 byte order), so uppercase letters come before lowercase ones and accented letters go to the end. In production, the database collation (or a <code>COLLATE</code> clause) decides this; it is a common source of sorting “bugs” between environments.</p>"
+ },
+ "c04-6/17:num": {
+  "src": "2d52d196a987",
+  "en": "Exercise 12"
+ },
+ "c04-6/17:title": {
+  "src": "bba7319dba81",
+  "en": "Cities tied at the top"
+ },
+ "c04-6/17:task": {
+  "src": "1073bfceb864",
+  "en": "<p>Which cities have the most customers? Return <code>cidade</code> and <code>clientes</code> for the leading city <strong>and any other city tied with it</strong>. Ignore customers without a city.</p>"
+ },
+ "c04-6/17:hints/0": {
+  "src": "91e95cdce383",
+  "en": "<code>FETCH FIRST 1 ROW WITH TIES</code> after sorting by the count."
+ },
+ "c04-6/17/x0:html": {
+  "src": "0437ecdbec23",
+  "en": "<p><code>WITH TIES</code> requires <code>ORDER BY</code> and includes every row that ties with the last requested position. The portable alternative is to filter on <code>count(*) = (SELECT max(n) FROM (…))</code> or to use <code>rank() = 1</code> in an outer layer.</p>"
+ },
+ "c04-7:title": {
+  "src": "b3435cb91294",
+  "en": "Logical versus physical: what the planner really does"
+ },
+ "c04-7/0:html": {
+  "src": "70d7715aa8b6",
+  "en": "<p>The logical order is a contract about the result. Within that contract, the planner rewrites the query as it sees fit. Three rewrites show up in almost every plan:</p>"
+ },
+ "c04-7/1:html": {
+  "src": "32c091b5e2ab",
+  "en": "<ul>\n  <li><strong>Predicate pushdown</strong>: <code>WHERE</code> conditions move down to each table's scan, or into subqueries, to discard rows as early as possible.</li>\n  <li><strong>Join reordering</strong>: the order in which you wrote the <code>JOIN</code>s does not matter for inner joins; the planner picks the cheapest order (up to <code>join_collapse_limit</code> tables).</li>\n  <li><strong>Avoided sorting</strong>: if an index already delivers the rows in <code>ORDER BY</code> order, there is no <code>Sort</code>; and with <code>LIMIT</code>, reading stops early.</li>\n</ul>"
+ },
+ "c04-7/2:title": {
+  "src": "71c03ac55174",
+  "en": "The filter written last is applied first"
+ },
+ "c04-7/3:html": {
+  "src": "e000854222d4",
+  "en": "<p>In the plan, <code>status = 'cancelado'</code> appears as a <code>Filter</code> on the <code>pedidos</code> scan and <code>uf = 'SP'</code> as a filter on the <code>clientes</code> scan: each condition was pushed down to the table it belongs to, before the join, and the subquery <code>(SELECT * FROM pedidos)</code> disappeared from the plan.</p>"
+ },
+ "c04-7/4:title": {
+  "src": "cb281889b322",
+  "en": "ORDER BY + LIMIT handled by the index"
+ },
+ "c04-7/5:html": {
+  "src": "910fab1b083c",
+  "en": "<p>There is no <code>Sort</code> node: the index on <code>pedidos(criado_em)</code> is read backwards (<code>Index Scan Backward</code>) and the executor stops after 3 rows. Logically, the query “sorted everything and cut”; physically, it read three index entries.</p>"
+ },
+ "c04-7/6:label": {
+  "src": "f270bd9cc0b8",
+  "en": "Pitfall"
+ },
+ "c04-7/6:title": {
+  "src": "55e5aede1e76",
+  "en": "Do not count on the evaluation order of AND"
+ },
+ "c04-7/6/0:html": {
+  "src": "92955f284baa",
+  "en": "<p>Because the planner reorders conditions, <code>WHERE x &lt;&gt; 0 AND 100 / x &gt; 2</code> does not guarantee that <code>x &lt;&gt; 0</code> is tested first. PostgreSQL does tend to evaluate in the written order within a single node, but conditions can be moved into an index or to another node. When one condition protects another from an error, use <code>CASE</code>, which guarantees the order: <code>WHERE CASE WHEN x &lt;&gt; 0 THEN 100 / x &gt; 2 ELSE false END</code>. The documented exception is <code>CASE</code> itself (with caveats for constants, which may be folded at planning time).</p>"
+ },
+ "c04-7/7:title": {
+  "src": "ad538fa91db4",
+  "en": "CASE as a guard"
+ },
+ "c04-7/8:num": {
+  "src": "644f4852b1bb",
+  "en": "Exercise 13"
+ },
+ "c04-7/8:title": {
+  "src": "c5a2628da5fc",
+  "en": "Read the plan"
+ },
+ "c04-7/8:task": {
+  "src": "ea8dc5b7bf8d",
+  "en": "<p>Run <code>EXPLAIN (COSTS OFF)</code> on the query below and answer: in which plan node is the condition <code>pr.preco &gt; 1000</code> applied? And the condition <code>i.quantidade &gt; 1</code>? Does the <code>ORDER BY</code> produce a <code>Sort</code> node?</p>\n    <p><code>SELECT pr.nome, i.quantidade FROM itens_pedido i JOIN produtos pr ON pr.id = i.produto_id WHERE pr.preco &gt; 1000 AND i.quantidade &gt; 1 ORDER BY pr.nome;</code></p>"
+ },
+ "c04-7/8/x0:html": {
+  "src": "2d08a81bb416",
+  "en": "<p>Each condition appears as a <code>Filter</code> on its own table's scan, before the join: <code>preco &gt; 1000</code> on the <code>produtos</code> scan and <code>quantidade &gt; 1</code> on the <code>itens_pedido</code> scan. Since there is no index on <code>produtos(nome)</code> and the join does not preserve that order, the plan ends with a <code>Sort</code> on <code>pr.nome</code>. If you run <code>CREATE INDEX ON produtos (nome)</code> within the same example, the plan probably does not change: with 34 products, sorting in memory is cheaper than any alternative.</p>"
+ },
+ "c04-7/9:label": {
+  "src": "50c498779dda",
+  "en": "Quick check"
+ },
+ "c04-7/9:question": {
+  "src": "720acccd5ba6",
+  "en": "You wrote <code>FROM a LEFT JOIN b ON … WHERE b.status = 'x'</code>, and <code>EXPLAIN</code> shows a plain <code>Hash Join</code> (no “Left”). What happened?"
+ },
+ "c04-7/9:why": {
+  "src": "3d89adf4696e",
+  "en": "<p><code>b.status = 'x'</code> is <em>strict</em>: with a null <code>b.status</code>, it yields <code>NULL</code>, and the <code>WHERE</code> discards it. So no “orphan” row from the <code>LEFT JOIN</code> survives, and the planner performs <em>outer join reduction</em>. If the intent was to keep the rows of <code>a</code>, the condition should be in the <code>ON</code>.</p>"
+ },
+ "c04-7/9:options/0": {
+  "src": "2eb75c295bb5",
+  "en": "The planner has a bug: it should respect the LEFT JOIN as written."
+ },
+ "c04-7/9:options/1": {
+  "src": "8119ee53ff78",
+  "en": "The filter in the WHERE discards the rows padded with NULL, so the result is the same as an inner join's, and the planner simplified it."
+ },
+ "c04-7/9:options/2": {
+  "src": "48d1a3149e1f",
+  "en": "A LEFT JOIN only shows up in the plan when the right-hand table has an index."
+ },
+ "c04-7/9:options/3": {
+  "src": "b293074724cb",
+  "en": "Statistics are missing: running ANALYZE would bring the Left Join back."
+ },
+ "c04-8:title": {
+  "src": "217bb20d9bfa",
+  "en": "Chapter challenges"
+ },
+ "c04-8/0:html": {
+  "src": "3fac1f7b9060",
+  "en": "<p>The exercises below mix the steps. Before writing, decide which logical step each condition belongs in.</p>"
+ },
+ "c04-8/1:num": {
+  "src": "9de7c5678468",
+  "en": "Exercise 14"
+ },
+ "c04-8/1:title": {
+  "src": "ec6a1b713632",
+  "en": "Customers above their own state's average"
+ },
+ "c04-8/1:task": {
+  "src": "bc94761a6389",
+  "en": "<p>List the customers whose number of orders is <strong>greater than the average number of orders per customer in their state (UF)</strong> (count in the average only customers who have at least one order, and ignore customers without a state). Columns: <code>nome</code>, <code>uf</code>, <code>pedidos</code>, <code>media_uf</code> (rounded to 2 decimal places).</p>"
+ },
+ "c04-8/1:hints/0": {
+  "src": "dd37bdb2a050",
+  "en": "First aggregate orders per customer. Over that grouped result, compute the average per state with a window function."
+ },
+ "c04-8/1:hints/1": {
+  "src": "b947da273fec",
+  "en": "You will need an outer layer to filter on the comparison with the window function."
+ },
+ "c04-8/1/x0:html": {
+  "src": "81d9d6766e81",
+  "en": "<p>Three steps in sequence: the <code>GROUP BY</code> produces one row per customer; the window function <code>avg(count(*)) OVER (PARTITION BY uf)</code> computes, for each grouped row, the average for its state; and the filter needs an outer layer because window functions cannot appear in the <code>WHERE</code> or the <code>HAVING</code>. Notice that we compare with the rounded average; for full rigor, compare with the average without <code>round</code> and round only in the output.</p>"
+ },
+ "c04-8/2:num": {
+  "src": "4f752f8ee69c",
+  "en": "Exercise 15"
+ },
+ "c04-8/2:title": {
+  "src": "0e43381287da",
+  "en": "Each category's top month"
+ },
+ "c04-8/2:task": {
+  "src": "c251b1b97788",
+  "en": "<p>For each product sold, consider the item revenue (<code>quantidade * preco_unitario</code>) in orders that were not canceled. Group by <strong>the product's category</strong> (the product's own <code>categoria_id</code>, without walking up the hierarchy) and by month (<code>date_trunc('month', criado_em)</code>). For each category, return the month with the highest revenue and the revenue. Columns: <code>categoria_id</code>, <code>mes</code> (as a <code>date</code>), <code>receita</code>. If months tie, keep the earliest month.</p>"
+ },
+ "c04-8/2:hints/0": {
+  "src": "fbc703b66a37",
+  "en": "Join <code>itens_pedido</code>, <code>pedidos</code> and <code>produtos</code>; <code>WHERE</code> for canceled orders; <code>GROUP BY</code> category and month."
+ },
+ "c04-8/2:hints/1": {
+  "src": "71ac25ff0a46",
+  "en": "For “the top of each group”, <code>DISTINCT ON (categoria_id) … ORDER BY categoria_id, receita DESC, mes</code>."
+ },
+ "c04-8/2/x0:html": {
+  "src": "2c85f4d0b9a9",
+  "en": "<p>Here the logical order works in your favor: the <code>GROUP BY</code> produces one row per (category, month), the <code>ORDER BY</code> sorts those grouped rows (and can use the aliases <code>receita</code> and <code>mes</code>), and <code>DISTINCT ON</code> keeps the first one of each category. One subtle point: <code>date_trunc</code> on a <code>timestamptz</code> truncates in the session time zone (<code>America/Sao_Paulo</code>); on a server configured for UTC, orders placed after 9 p.m. on the last day of the month would fall into the next month.</p>"
+ },
+ "c04-9:title": {
+  "src": "3c7fd301b5d3",
+  "en": "Summary and pitfalls"
+ },
+ "c04-9/0:html": {
+  "src": "cea7b84ec187",
+  "en": "<ul>\n  <li>Logical order: <code>FROM/JOIN → WHERE → GROUP BY → HAVING → window functions → SELECT → DISTINCT → UNION/INTERSECT/EXCEPT → ORDER BY → OFFSET/LIMIT</code>.</li>\n  <li>A column alias is born in the <code>SELECT</code>: it works in <code>ORDER BY</code> (on its own, not inside an expression), not in <code>WHERE</code> or <code>HAVING</code>. PostgreSQL accepts an alias and a position in <code>GROUP BY</code> as an extension.</li>\n  <li>Row filters go in <code>WHERE</code>; aggregate filters in <code>HAVING</code>; window function filters only in an outer layer.</li>\n  <li>In a <code>LEFT JOIN</code>, a condition on the right-hand table goes in the <code>ON</code>. In the <code>WHERE</code>, it turns the join into an inner join (and the planner shows this in the plan).</li>\n  <li><code>WHERE</code> keeps only what is <code>TRUE</code>: <code>NULL</code> is discarded. Use <code>IS [NOT] DISTINCT FROM</code> when NULL should be comparable.</li>\n  <li>Without <code>ORDER BY</code> there is no guaranteed order, not even with <code>LIMIT</code>. With <code>ORDER BY</code>, ties have no order either: end with a unique column.</li>\n  <li><code>OFFSET n</code> reads and discards n rows; the cost grows with the page.</li>\n  <li>The logical order defines the result, not the execution: the planner pushes filters down, reorders joins and uses indexes to avoid a <code>Sort</code>. Do not depend on the evaluation order of conditions; use <code>CASE</code> as a guard.</li>\n</ul>"
+ },
+ "c04-9/1:text": {
+  "src": "20845be5ae68",
+  "en": "Going further"
+ },
+ "c04-9/2:html": {
+  "src": "c05f2981a240",
+  "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/sql-select.html\">PostgreSQL documentation: SELECT</a>, especially the “Description” section, which lists the processing order.</li>\n  <li>The <a href=\"https://www.postgresql.org/docs/current/queries-overview.html\">“Queries” chapter</a> of the manual, which describes each clause as a table transformation.</li>\n  <li>Markus Winand, <a href=\"https://use-the-index-luke.com/\">Use The Index, Luke</a>: how clauses translate into index access.</li>\n</ul>"
+ }
+}

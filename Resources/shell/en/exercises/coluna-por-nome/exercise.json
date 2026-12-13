@@ -1,0 +1,15 @@
+{
+  "title": "A column by name",
+  "file": "column-by-name.sh",
+  "concept": "read -a on the header and \"${!a[@]}\"",
+  "kind": "write",
+  "summary": "The first line of `sales.csv` is the header, with the name of each column. Write a script that takes a column name and prints its values, one per line, without the header:\n\n```text\n$ bash column-by-name.sh product\nnotebook\npen\nbackpack\n...\n```\n\nThe name has to be equal to the column's: `price` is not `old_price`. If the column does not exist, write `column not found: <name>` to standard error and exit with status 1. With no argument, write a message starting with `usage:` to standard error and exit with 2.",
+  "hints": [
+    "`IFS=, read -r -a columns < sales.csv` stores the column names in an array, one per item.",
+    "Walk the indexes with `for i in \"${!columns[@]}\"` and compare the whole name with `[ \"${columns[$i]}\" = \"$1\" ]`.",
+    "Indexes start at 0 and `cut` fields at 1: `tail -n +2 sales.csv | cut -d, -f$((i + 1))`."
+  ],
+  "data": [
+    "sales.csv"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "A lista que se partiu",
+  "concept": "uma lista de arquivos num array, e não num texto",
+  "kind": "fix",
+  "summary": "Este script procura a palavra do argumento nos arquivos `.txt` da pasta e mostra quantos a citam, e quais:\n\n```text\n$ bash lista-de-arquivos.sh bash\nencontrados: 2\n  notas de aula.txt\n  resumo.txt\n```\n\nMas ele guarda a lista num texto, e um nome com espaço vira vários: a conta sai errada e os nomes saem partidos. Conserte com um array.",
+  "hints": [
+    "Comece com `encontrados=()` e acrescente cada nome com `encontrados+=(\"$arquivo\")`, com aspas.",
+    "O total é `${#encontrados[@]}`, e o laço é `for arquivo in \"${encontrados[@]}\"`. Com isso, o laço que só contava deixa de ser preciso."
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": "Funciona no Linux, quebra no Mac",
+  "concept": "\"${a[@]}\" de array vazio com set -u no bash 3.2",
+  "kind": "fix",
+  "summary": "Este script mostra as linhas de `poema.txt` que têm a palavra do primeiro argumento, com o número de cada linha. Com `-i` como segundo argumento, ele ignora maiúsculas e minúsculas:\n\n```text\n$ bash array-vazio.sh terra\n1:Minha terra tem palmeiras,\n...\n```\n\nQuem o escreveu testou num Linux com bash 5, e lá ele funciona. No bash 3.2 do macOS, com o `-i` ele funciona, mas sem o `-i` ele morre com `unbound variable`. Conserte sem tirar o `set -u`.",
+  "hints": [
+    "Sem o `-i`, o array `opcoes` fica vazio. No bash 3.2, com `set -u`, `\"${opcoes[@]}\"` de um array vazio conta como variável que não existe.",
+    "`${opcoes[@]+\"${opcoes[@]}\"}` só expande o array quando ele tem algum item, e funciona em todas as versões."
+  ],
+  "data": [
+    "poema.txt"
+  ]
+}

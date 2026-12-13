@@ -1,0 +1,34 @@
+{
+  "title": "O caso que escapa",
+  "concept": "limites e assert_eq!",
+  "kind": "predict",
+  "summary": "Uma sala com 10 lugares está cheia. A função deveria recusar outra pessoa. O que estas verificações detectam?",
+  "hints": [
+    "Qual entrada distingue `<` de `<=`?"
+  ],
+  "prediction": {
+    "options": [
+      {
+        "id": "0",
+        "label": "Entra em pânico"
+      },
+      {
+        "id": "1",
+        "label": "`true`"
+      },
+      {
+        "id": "2",
+        "label": "`false`"
+      },
+      {
+        "id": "3",
+        "label": "Não compila"
+      }
+    ],
+    "answer": "1",
+    "expect": {
+      "output": "true\n"
+    },
+    "explanation": "Os dois testes passam mesmo com o defeito. A regra falha exatamente em 10. Acrescente `assert!(!accepts(10))` para expor o erro."
+  }
+}

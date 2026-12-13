@@ -1,0 +1,21 @@
+{
+  "title": "What each constant is worth",
+  "concept": "iota, repeated lines and _",
+  "kind": "predict",
+  "summary": "A block of constants uses `iota` in an expression, skips a line with `_` and changes the expression halfway through. Choose what the program prints.",
+  "hints": [
+    "`iota` is the line number inside the block, counting from zero, and it goes up even on lines with `_` or with another value. A line without a value repeats the expression of the line before."
+  ],
+  "prediction": {
+    "options": [
+      { "id": "a", "label": "`0 10 20 e e 4`" },
+      { "id": "b", "label": "`0 10 30 e e 6`" },
+      { "id": "c", "label": "`0 1 3 e e 6`" },
+      { "id": "d", "label": "`0 10 30 e 5 6`" }
+    ],
+    "answer": "b",
+    "expect": { "output": "0 10 30 e e 6\n" },
+    "explanation": "`A` is on line 0: `0 * 10`. `B` repeats the expression on line 1: `10`. Line 2 is discarded with `_`, but it counts. `D` is on line 3: `30`. `E` changes the expression to the string `\"e\"`, and `F`, without a value, repeats that string. `G` goes back to using `iota`, which by then is on line 6."
+  },
+  "file": "iota_values"
+}

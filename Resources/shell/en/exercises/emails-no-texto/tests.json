@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Two addresses in a sentence",
+    "stdin": "Write to ana@example.co.uk or to bruno.lee@mail.org.\n",
+    "stdout": "ana@example.co.uk\nbruno.lee@mail.org\n"
+  },
+  {
+    "name": "Between brackets and commas",
+    "stdin": "To: <carla_diaz@company.com>, davi-r@site.net\nCc: eva@x.io; a lone @ is not an email\n",
+    "stdout": "carla_diaz@company.com\ndavi-r@site.net\neva@x.io\n"
+  },
+  {
+    "name": "One per line",
+    "stdin": "fabio99@test.com\nno email here\nroot@localhost.local\n",
+    "stdout": "fabio99@test.com\nroot@localhost.local\n"
+  }
+]

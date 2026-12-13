@@ -1,0 +1,11 @@
+{
+  "title": "A posse de volta",
+  "concept": "move para a função e de volta",
+  "kind": "fix",
+  "summary": "`enfatizar` recebe um `String`, acrescenta um `!` e o devolve. `enfatizar_duas_vezes` deveria aplicá-la duas vezes, mas o arquivo não compila.\n\nConserte `enfatizar_duas_vezes` sem mudar `enfatizar` e sem `.clone()`: um texto com dois pontos de exclamação precisa sair de duas chamadas encadeadas.",
+  "hints": [
+    "Leia o E0382: em que linha a posse de `texto` foi embora, e em que linha ele foi usado de novo?",
+    "A primeira chamada devolve o texto com um `!`. Esse valor de volta está sendo jogado fora.",
+    "Guarde o que volta num novo `let texto = …` (sombreamento) e passe esse adiante. Ou encadeie: `enfatizar(enfatizar(texto))`."
+  ]
+}

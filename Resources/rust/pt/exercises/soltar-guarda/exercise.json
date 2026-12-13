@@ -1,0 +1,16 @@
+{
+  "title": "Liberar a guarda",
+  "concept": "escopo de RefMut",
+  "kind": "refactor",
+  "summary": "Substitua o `drop` explícito por um bloco curto. Acrescente o número ao vetor e consulte o novo tamanho com `borrow()`.",
+  "hints": [
+    "Faça a guarda sair de escopo antes da leitura.",
+    "Use chaves só em volta do trecho de escrita."
+  ],
+  "forbidden": [
+    {
+      "word": "drop",
+      "reason": "Faça a guarda sair de escopo antes da leitura."
+    }
+  ]
+}

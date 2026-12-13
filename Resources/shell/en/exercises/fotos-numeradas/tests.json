@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Up to 3",
+    "args": [
+      "3"
+    ],
+    "stdout": "photo01.jpg\nphoto02.jpg\nphoto03.jpg\n"
+  },
+  {
+    "name": "Up to 12",
+    "args": [
+      "12"
+    ],
+    "stdout": "photo01.jpg\nphoto02.jpg\nphoto03.jpg\nphoto04.jpg\nphoto05.jpg\nphoto06.jpg\nphoto07.jpg\nphoto08.jpg\nphoto09.jpg\nphoto10.jpg\nphoto11.jpg\nphoto12.jpg\n"
+  },
+  {
+    "name": "Just one",
+    "args": [
+      "1"
+    ],
+    "stdout": "photo01.jpg\n"
+  },
+  {
+    "name": "No argument: counts to 3",
+    "stdout": "photo01.jpg\nphoto02.jpg\nphoto03.jpg\n"
+  }
+]

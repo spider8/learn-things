@@ -1,0 +1,10 @@
+{
+  "title": "Permissões em bits",
+  "concept": "opções combinadas com 1 << iota, | e &",
+  "kind": "write",
+  "summary": "Cada permissão ocupa um bit de `Permissao`. Implemente os três métodos:\n\n- `Tem(q)` diz se **todas** as permissões de `q` estão ligadas em `p`.\n- `Com(q)` devolve `p` com as permissões de `q` ligadas.\n- `Sem(q)` devolve `p` com as permissões de `q` desligadas.",
+  "hints": [
+    "`p | q` liga os bits de `q`. `p &^ q` (\"e não\") desliga.",
+    "Para `Tem`, todas as de `q` estão ligadas quando `p&q == q`. Com `p&q != 0`, bastaria uma, e o teste com duas permissões pega essa diferença."
+  ]
+}

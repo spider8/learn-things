@@ -1,0 +1,11 @@
+{
+  "title": "Dois escritores",
+  "concept": "E0499: dois &mut ao mesmo tempo",
+  "kind": "fix",
+  "summary": "`jogo` cria duas referências mutáveis ao placar, uma por tempo de jogo, e o compilador recusa com E0499.\n\nConserte `jogo` mantendo as duas variáveis, `primeiro_tempo` e `segundo_tempo`. O placar final precisa ser `0 x 0 | 1 x 0 | 1 x 1`.\n\nO parâmetro `evento: &str` é um pedaço de texto emprestado, o tipo dos textos entre aspas. Ele aparece no capítulo de texto; aqui basta saber que `\"1 x 0\"` cabe nele.",
+  "hints": [
+    "Um empréstimo dura até o último uso da referência. Onde `primeiro_tempo` é usada pela última vez?",
+    "As duas referências convivem porque ambas são criadas antes de qualquer uso. Se a primeira terminar antes da segunda nascer, não há conflito.",
+    "Troque a ordem: crie `primeiro_tempo`, registre o primeiro tempo, e só então crie `segundo_tempo`."
+  ]
+}

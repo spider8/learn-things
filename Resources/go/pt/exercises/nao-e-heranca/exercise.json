@@ -1,0 +1,10 @@
+{
+  "title": "Tem uma Pessoa, não é uma Pessoa",
+  "concept": "embutir não é herdar",
+  "kind": "fix",
+  "summary": "`Funcionario` embute uma `Pessoa`, e `Contato` sabe montar o contato de uma `Pessoa`, como `Ana <ana@exemplo.com>`. `Assinatura` tenta passar o funcionário inteiro para `Contato`, e o arquivo não compila.\n\nFaça compilar sem mudar `Contato`.",
+  "hints": [
+    "O compilador diz `cannot use f (variable of struct type Funcionario) as Pessoa value`. Os campos de `Pessoa` são promovidos para `Funcionario`, mas o tipo continua sendo outro.",
+    "A `Pessoa` está dentro do funcionário, num campo com o nome do tipo: passe `f.Pessoa` para `Contato`."
+  ]
+}

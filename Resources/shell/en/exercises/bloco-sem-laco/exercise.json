@@ -1,0 +1,21 @@
+{
+  "title": "The database block, without a loop",
+  "file": "block-without-loop.sh",
+  "concept": "an address range /start/,/end/ with sed -n",
+  "kind": "refactor",
+  "summary": "This script prints the database block of a config file: from the `# Database` line to the first blank line after it, both included.\n\n```text\n$ bash block-without-loop.sh server.conf\n# Database\ndatabase = orders\ndb_user = app\n# password = never-store-it-here\n\n```\n\nIt works, but it uses a `while` loop and a variable to remember whether it's inside the block. Rewrite it without `while`, with the same output.",
+  "hints": [
+    "`sed` takes a range of lines between two regexes: `/start/,/end/`.",
+    "A blank line is `^$`. With `-n`, only what `p` prints comes out.",
+    "`sed -n '/^# Database$/,/^$/p' \"$1\"`"
+  ],
+  "data": [
+    "server.conf"
+  ],
+  "forbidden": [
+    {
+      "word": "while",
+      "reason": "A `sed` address range keeps track of being inside the block on its own."
+    }
+  ]
+}

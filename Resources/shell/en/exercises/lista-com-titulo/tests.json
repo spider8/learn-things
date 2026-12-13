@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Three items, one with a space",
+    "args": [
+      "Groceries",
+      "rice",
+      "black beans",
+      "coffee"
+    ],
+    "stdout": "Groceries (3)\n  - rice\n  - black beans\n  - coffee\n"
+  },
+  {
+    "name": "A title with a space",
+    "args": [
+      "To read",
+      "Moby Dick"
+    ],
+    "stdout": "To read (1)\n  - Moby Dick\n"
+  },
+  {
+    "name": "No items, just the title",
+    "args": [
+      "Groceries"
+    ],
+    "stdout": "Groceries (0)\n"
+  },
+  {
+    "name": "No arguments: shows the usage and ends with 2",
+    "stdout": "",
+    "stderr": "usage:",
+    "status": 2
+  }
+]

@@ -1,0 +1,113 @@
+import CryptoKit
+import Foundation
+import Testing
+@testable import SQLCore
+import LearnCore
+
+/// O inglês é montado por `tools/i18n.mjs` a partir da estrutura do português: mesmos capítulos,
+/// seções, blocos, ids e SQL. Estes testes conferem o resultado que o app carrega; a validação
+/// das traduções (texto velho, português que sobrou, tags) é `node tools/i18n.mjs check`.
+@Suite struct LanguageTests {
+    /// Regerar o português sem refazer o inglês deixa este teste vermelho, em vez de deixar o
+    /// inglês descrever um texto que mudou.
+    @Test func englishWasBuiltFromThisPortuguese() throws {
+        let pt = try Data(contentsOf: ResourceLocator.content(.pt).appendingPathComponent("guide.json"))
+        let en = try Data(contentsOf: ResourceLocator.content(.en).appendingPathComponent("guide.json"))
+        struct Stamp: Decodable { let source: String }
+        let digest = Insecure.SHA1.hash(data: pt).map { String(format: "%02x", $0) }.joined().prefix(12)
+        #expect(try JSONDecoder().decode(Stamp.self, from: en).source == String(digest),
+                "Resources/en/guide.json é de outra versão do português: rode node tools/i18n.mjs build")
+    }
+
+    @Test func guidesHaveTheSameShape() throws {
+        let pt = try Guide.load(from: ResourceLocator.content(.pt))
+        let en = try Guide.load(from: ResourceLocator.content(.en))
+        #expect(pt.parts.map(\.chapters) == en.parts.map(\.chapters))
+        #expect(pt.chapters.map(\.id) == en.chapters.map(\.id))
+        var differences: [String] = []
+        for (a, b) in zip(pt.chapters, en.chapters) {
+            if a.num != b.num || a.part != b.part { differences.append("\(a.id): número ou parte") }
+            if a.sections.map(\.id) != b.sections.map(\.id) { differences.append("\(a.id): seções"); continue }
+            for (s, t) in zip(a.sections, b.sections) {
+                differences += Self.compare(s.blocks, t.blocks, at: s.id)
+            }
+        }
+        #expect(differences.isEmpty, "\(differences.count) diferenças:\n\(differences.prefix(40).joined(separator: "\n"))")
+    }
+
+    @Test func exercisesAndLabsHaveTheSameShape() throws {
+        let pt = try ExerciseBook.load(from: ResourceLocator.content(.pt))
+        let en = try ExerciseBook.load(from: ResourceLocator.content(.en))
+        #expect(pt.modules.count == en.modules.count)
+        #expect(pt.exercises.map(\.id) == en.exercises.map(\.id))
+        var differences: [String] = []
+        for (a, b) in zip(pt.exercises, en.exercises) {
+            if a.module != b.module || a.cols != b.cols || a.manual != b.manual || a.searchPath != b.searchPath
+                || a.prep != b.prep || a.needs != b.needs || a.limitMs != b.limitMs || a.hints.count != b.hints.count
+                || a.forbid.map(\.pattern) != b.forbid.map(\.pattern) || a.traps.map(\.pattern) != b.traps.map(\.pattern) {
+                differences.append("\(a.id): campos")
+            }
+            if !Self.sameSQL(a.solution, b.solution) || !Self.sameSQL(a.starter, b.starter) { differences.append("\(a.id): SQL") }
+            let testsA = a.tests.map { [$0.check.rawValue, $0.setup, $0.verify ?? "", $0.sql ?? "", $0.expect ?? "", $0.target ?? ""] + $0.has + $0.not }
+            let testsB = b.tests.map { [$0.check.rawValue, $0.setup, $0.verify ?? "", $0.sql ?? "", $0.expect ?? "", $0.target ?? ""] + $0.has + $0.not }
+            if testsA != testsB { differences.append("\(a.id): testes") }
+        }
+        let labsPT = try LabRecording.loadAll(from: ResourceLocator.content(.pt))
+        let labsEN = try LabRecording.loadAll(from: ResourceLocator.content(.en))
+        #expect(Set(labsPT.keys) == Set(labsEN.keys))
+        for (id, lab) in labsPT where lab.steps.map(\.sql) != labsEN[id]?.steps.map(\.sql) {
+            differences.append("\(id): passos")
+        }
+        #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
+    }
+
+    // MARK: -
+
+    /// Mesmo SQL a menos de comentários e de literais que são texto mostrado ao aluno.
+    static func sameSQL(_ a: String, _ b: String) -> Bool {
+        let ca = SQLText.code(a), cb = SQLText.code(b)
+        if ca == cb { return true }
+        let literal = #"'(?:[^']|'')*'"#
+        return ca.replacingOccurrences(of: literal, with: "''", options: .regularExpression)
+            == cb.replacingOccurrences(of: literal, with: "''", options: .regularExpression)
+    }
+
+    static func compare(_ a: [GuideBlock], _ b: [GuideBlock], at path: String) -> [String] {
+        guard a.count == b.count else { return ["\(path): \(a.count) blocos em português, \(b.count) em inglês"] }
+        var out: [String] = []
+        for (i, (x, y)) in zip(a, b).enumerated() {
+            let here = "\(path)/\(i)"
+            switch (x, y) {
+            case (.prose, .prose), (.quote, .quote), (.definitions, .definitions), (.table, .table), (.figure, .figure), (.lab, .lab):
+                break
+            case let (.heading(l1, _, anchor1), .heading(l2, _, anchor2)):
+                if l1 != l2 || anchor1 != anchor2 { out.append("\(here): título") }
+            case let (.code(_, _, t1), .code(_, _, t2)):
+                if t1.isEmpty != t2.isEmpty { out.append("\(here): código") }
+            case let (.callout(k1, _, _, b1), .callout(k2, _, _, b2)):
+                if k1 != k2 { out.append("\(here): tipo de caixa") }
+                out += compare(b1, b2, at: here)
+            case let (.example(e1), .example(e2)):
+                if e1.id != e2.id || e1.mode != e2.mode || e1.expectError != e2.expectError || e1.autorun != e2.autorun
+                    || e1.continueOnError != e2.continueOnError || !sameSQL(e1.sql, e2.sql) {
+                    out.append("\(here): exemplo \(e1.id)")
+                }
+            case let (.exercise(e1), .exercise(e2)):
+                if e1.id != e2.id || e1.check != e2.check || e1.expect != e2.expect || e1.forbid != e2.forbid
+                    || e1.expectError != e2.expectError || e1.verify != e2.verify || e1.target != e2.target
+                    || e1.ordered != e2.ordered || e1.names != e2.names || e1.hints.count != e2.hints.count
+                    || !sameSQL(e1.solution, e2.solution) || !sameSQL(e1.starter, e2.starter) {
+                    out.append("\(here): exercício \(e1.id)")
+                }
+                out += compare(e1.explain, e2.explain, at: "\(here)/explain")
+            case let (.quiz(q1), .quiz(q2)):
+                if q1.id != q2.id || q1.options.map(\.key) != q2.options.map(\.key) || q1.options.map(\.correct) != q2.options.map(\.correct) {
+                    out.append("\(here): pergunta \(q1.id)")
+                }
+            default:
+                out.append("\(here): tipos diferentes")
+            }
+        }
+        return out
+    }
+}

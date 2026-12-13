@@ -1,0 +1,12 @@
+{
+  "title": "Rounded percentage",
+  "concept": "as, integer division and rounding",
+  "kind": "write",
+  "summary": "Implement `percentage(part, total)`, which says how much `part` is of `total`, as a percentage **rounded to the nearest integer**: 1 out of 3 is 33, and 2 out of 3 is **67**, not 66.\n\nIf `total` is zero, return 0.\n\nCareful: with integers, `2 / 3` is `0`, and `2 * 100 / 3` is `66`.",
+  "hints": [
+    "Convert to `f64` before dividing: `part as f64 / total as f64`.",
+    "Multiply by 100, call `.round()`, and only then convert back with `as u32`.",
+    "The zero case comes first: `if total == 0 { return 0; }`."
+  ],
+  "file": "percentage"
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Três itens, um com espaço",
+    "args": [
+      "Compras",
+      "arroz",
+      "feijão preto",
+      "café"
+    ],
+    "stdout": "Compras (3)\n  - arroz\n  - feijão preto\n  - café\n"
+  },
+  {
+    "name": "Título com espaço",
+    "args": [
+      "Para ler",
+      "Dom Casmurro"
+    ],
+    "stdout": "Para ler (1)\n  - Dom Casmurro\n"
+  },
+  {
+    "name": "Sem itens, só o título",
+    "args": [
+      "Compras"
+    ],
+    "stdout": "Compras (0)\n"
+  },
+  {
+    "name": "Sem argumentos, mostra o uso e termina com 2",
+    "stdout": "",
+    "stderr": "uso:",
+    "status": 2
+  }
+]

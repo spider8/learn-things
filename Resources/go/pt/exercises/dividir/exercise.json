@@ -1,0 +1,11 @@
+{
+  "title": "Divisão que pode falhar",
+  "concept": "devolver um error junto com o resultado",
+  "kind": "write",
+  "summary": "Implemente `Dividir`, que devolve a divisão inteira de `a` por `b` e um erro.\n\n- Quando `b` não é zero, devolva o resultado e `nil`.\n- Quando `b` é zero, devolva `0` e um erro com a mensagem `divisão por zero`, sem entrar em pânico.",
+  "hints": [
+    "Confira `b == 0` antes de dividir: a divisão inteira por zero é um pânico.",
+    "`errors.New(\"divisão por zero\")` cria o erro. Não esqueça o `import \"errors\"`.",
+    "O caminho feliz termina com `return a / b, nil`."
+  ]
+}
