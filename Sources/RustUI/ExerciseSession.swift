@@ -1,0 +1,281 @@
+import Foundation
+import LearnCore
+import LearnUI
+import Observation
+import RustCore
+
+/// Um exercício aberto: o código, a última rodada de testes e o que está escolhido nela.
+@MainActor
+@Observable
+final class ExerciseSession {
+    let exercise: Exercise
+    @ObservationIgnored unowned let app: AppModel
+
+    var code: String {
+        didSet {
+            guard code != oldValue else { return }
+            app.progress.update(exercise.id) { $0.code = code }
+            scheduleAutoRun()
+        }
+    }
+
+    /// O resultado de cada teste da última rodada, na ordem de `exercise.testCases`.
+    private(set) var results: [TestResult] = []
+    /// Os avisos do compilador numa rodada que compilou.
+    private(set) var warnings: [Diagnostic] = []
+    /// Os erros e avisos de uma rodada que não compilou.
+    private(set) var compileErrors: [Diagnostic]?
+    /// As palavras proibidas que o código usou, numa rodada recusada antes de compilar.
+    private(set) var violations: [Exercise.Violation]?
+    /// Falha do app, e não do código do aluno.
+    private(set) var failure: String?
+    private(set) var running = false
+    private(set) var finishedOnce = false
+    /// O código da última rodada, para as marcas do editor valerem só enquanto ele não muda.
+    private(set) var testedCode: String?
+
+    /// O que o painel de baixo mostra: um teste, ou os avisos do compilador.
+    var selection: TestSelection?
+
+    enum TestSelection: Hashable {
+        case test(Int)
+        case warnings
+    }
+
+    @ObservationIgnored private var runTask: Task<Void, Never>?
+    @ObservationIgnored private var autoRun: Task<Void, Never>?
+
+    init(exercise: Exercise, app: AppModel) {
+        self.exercise = exercise
+        self.app = app
+        code = app.progress.progress(exercise.id).code ?? exercise.starter
+        choice = app.progress.progress(exercise.id).prediction
+    }
+
+    /// Para tudo o que ainda poderia gravar no progresso depois de ele ser zerado.
+    func cancelPending() {
+        runTask?.cancel()
+        autoRun?.cancel()
+    }
+
+    var progress: ExerciseProgress { app.progress.progress(exercise.id) }
+    var total: Int { exercise.testCases.count }
+    var passedCount: Int { results.filter(\.passed).count }
+    var compiles: Bool { compileErrors == nil }
+    var allPassed: Bool {
+        finishedOnce && !running && compiles && violations == nil && failure == nil && total > 0 && passedCount == total
+    }
+
+    func result(_ index: Int) -> TestResult? {
+        results.indices.contains(index) ? results[index] : nil
+    }
+
+    /// O resultado da última rodada numa frase, para o painel e para o VoiceOver.
+    var resultText: String? {
+        guard finishedOnce, !running else { return nil }
+        let t = app.t
+        if let errors = compileErrors {
+            let count = errors.filter { $0.level == .error }.count
+            return count == 1
+                ? t("The file doesn't compile: 1 error.", "O arquivo não compila: 1 erro.")
+                : t("The file doesn't compile: \(count) errors.", "O arquivo não compila: \(count) erros.")
+        }
+        if let violations {
+            let words = Set(violations.map(\.word)).sorted().joined(separator: t(" and ", " e "))
+            return t("The code uses \(words), which this exercise forbids.", "O código usa \(words), que este exercício proíbe.")
+        }
+        if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
+        if allPassed {
+            return total == 1 ? t("The test passed.", "O teste passou.") : t("All \(total) tests passed.", "Todos os \(total) testes passaram.")
+        }
+        return t("\(passedCount) of \(total) tests passed.", "\(passedCount) de \(total) testes passaram.")
+    }
+
+    // MARK: Navegação
+
+    var nextExercise: Exercise? { app.course.next(after: exercise) }
+    var previousExercise: Exercise? { app.course.previous(before: exercise) }
+
+    func showNext() { nextExercise.map { app.route = .exercise($0.id) } }
+    func showPrevious() { previousExercise.map { app.route = .exercise($0.id) } }
+    func showChapter() { app.route = .chapter(exercise.chapter) }
+
+    var canReset: Bool { code != exercise.starter }
+    var confirmingReset = false
+
+    func requestReset() {
+        if canReset { confirmingReset = true }
+    }
+
+    // MARK: Dicas e solução
+
+    func showNextHint() {
+        app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
+    }
+
+    func hideHints() {
+        app.progress.update(exercise.id) { $0.hintsShown = 0 }
+    }
+
+    var showingSolution = false
+    var confirmingSolution = false
+
+    /// Abre a solução; antes de resolver (e da primeira vez), pergunta.
+    func requestSolution() {
+        if progress.solved || progress.sawSolution { openSolution() } else { confirmingSolution = true }
+    }
+
+    func openSolution() {
+        app.progress.update(exercise.id) { $0.sawSolution = true }
+        showingSolution = true
+    }
+
+    func resetToStarter() { replaceCode(exercise.starter) }
+    func loadSolution() { replaceCode(exercise.solution) }
+
+    private func replaceCode(_ text: String) {
+        code = text
+        autoRun?.cancel()
+    }
+
+    // MARK: Testes
+
+    /// Depois de uma rodada que compilou e passou em alguma coisa, editar testa de novo sozinho,
+    /// com calma: compilar leva perto de um segundo.
+    private func scheduleAutoRun() {
+        autoRun?.cancel()
+        guard finishedOnce, compiles, passedCount > 0 else { return }
+        autoRun = Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            guard !Task.isCancelled else { return }
+            runTests()
+        }
+    }
+
+    func runTests() {
+        if exercise.kind == .predict { return answer() }
+        autoRun?.cancel()
+        guard let runner = app.runner else { return }
+        let code = self.code
+        if running, code == testedCode { return }
+        runTask?.cancel()
+        running = true
+        testedCode = code
+        let exercise = self.exercise
+        runTask = Task {
+            let outcome = await runner.test(exercise, code: code)
+            guard !Task.isCancelled else { return }
+            apply(outcome)
+        }
+    }
+
+    private func apply(_ outcome: SuiteOutcome) {
+        running = false
+        finishedOnce = true
+        compileErrors = nil
+        violations = nil
+        failure = nil
+        warnings = []
+        switch outcome {
+        case .ran(let runs, let warnings):
+            results = runs
+            self.warnings = warnings
+        case .compileFailed(let diagnostics):
+            results = []
+            compileErrors = diagnostics
+        case .rejected(let found):
+            results = []
+            violations = found
+        case .failed(let message):
+            results = []
+            failure = message
+        }
+
+        // Abre o primeiro teste que falhou; se o escolhido continua falhando, fica nele.
+        if !selectionStillFails {
+            if let firstFailure = results.firstIndex(where: { !$0.passed }) {
+                selection = .test(firstFailure)
+            } else if !results.isEmpty, selection == nil {
+                selection = .test(0)
+            }
+        }
+
+        let solved = allPassed
+        app.progress.update(exercise.id) {
+            $0.solved = $0.solved || solved
+            $0.passed = passedCount
+            $0.total = total
+        }
+    }
+
+    private var selectionStillFails: Bool {
+        guard case .test(let i) = selection, let run = result(i) else { return false }
+        return !run.passed
+    }
+
+    // MARK: Editor
+
+    /// Marcas no editor: os erros e avisos do compilador, ou a linha do `panic!` no teste
+    /// escolhido, enquanto o código tiver as mesmas linhas da rodada que as produziu.
+    var marks: [LineMark] {
+        guard let tested = testedCode, Self.lineCount(tested) == Self.lineCount(code) else { return [] }
+        let file = exercise.fileName
+        if let violations {
+            return violations.map { LineMark(line: $0.line, message: $0.reason, severity: .error) }
+        }
+        if let errors = compileErrors {
+            return errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: d.level == .error ? .error : .warning) } }
+        }
+        var marks = warnings.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .warning) } }
+        if case .test(let i) = selection, let run = result(i), let location = run.location, location.file == file {
+            marks.append(LineMark(line: location.line, message: run.message ?? "panic", severity: .error))
+        }
+        return marks
+    }
+
+    private static func lineCount(_ text: String) -> Int { text.reduce(1) { $1 == "\n" ? $0 + 1 : $0 } }
+
+    // MARK: Previsão
+
+    /// A opção marcada; depois de responder, a resposta dada.
+    var choice: String?
+    /// O que o rustc fez com o programa, mostrado depois da resposta.
+    private(set) var revealed: RunOutcome?
+    private(set) var revealing = false
+
+    /// A resposta gravada, se o aluno já respondeu.
+    var answered: String? { progress.prediction }
+    var answeredRight: Bool { answered != nil && answered == exercise.prediction?.answer }
+
+    func answer() {
+        guard let choice, answered == nil, let prediction = exercise.prediction else { return }
+        app.progress.update(exercise.id) {
+            $0.prediction = choice
+            $0.solved = $0.solved || choice == prediction.answer
+        }
+        reveal()
+    }
+
+    /// Compila e roda o programa de verdade. Ao reabrir um exercício já respondido, roda de
+    /// novo em vez de guardar a saída no progresso.
+    func reveal() {
+        guard let runner = app.runner, revealed == nil, !revealing else { return }
+        revealing = true
+        let exercise = self.exercise
+        runTask = Task {
+            let outcome = await runner.run(exercise.starter, fileName: exercise.fileName)
+            guard !Task.isCancelled else { return }
+            revealing = false
+            revealed = outcome
+        }
+    }
+
+    /// Apaga a resposta, mas não o "resolvido" de quem já acertou uma vez.
+    func answerAgain() {
+        runTask?.cancel()
+        revealing = false
+        revealed = nil
+        choice = nil
+        app.progress.update(exercise.id) { $0.prediction = nil }
+    }
+}

@@ -1,0 +1,84 @@
+import LearnCore
+import SwiftUI
+
+/// Um curso aberto dentro do app: o modelo dele e a janela que ele desenha. Cada módulo de
+/// interface (TCPUI, SQLUI…) tem o seu, e o app só conversa com os cursos por aqui.
+@MainActor
+public protocol CourseHost: AnyObject {
+    var course: CourseID { get }
+    /// O split view do curso inteiro: barra lateral, tela e painel.
+    func makeRoot() -> AnyView
+    func setLanguage(_ language: AppLanguage)
+    /// Abre a confirmação de zerar o progresso deste curso.
+    func requestReset()
+    /// Links e atalhos do menu Ajuda enquanto o curso está aberto.
+    func helpItems() -> [HelpItem]
+    /// O que fechar antes de o app sair (o PostgreSQL do SQL).
+    func prepareToQuit() async
+}
+
+public extension CourseHost {
+    func prepareToQuit() async {}
+}
+
+public struct HelpItem: Identifiable {
+    public enum Action {
+        case open(URL)
+        case run(@MainActor () -> Void)
+    }
+
+    public let id = UUID()
+    public let title: String
+    public let action: Action
+    /// Um separador antes deste item.
+    public let startsGroup: Bool
+
+    public init(_ title: String, url: String, startsGroup: Bool = false) {
+        self.title = title
+        action = .open(URL(string: url)!)
+        self.startsGroup = startsGroup
+    }
+
+    public init(_ title: String, startsGroup: Bool = false, run: @escaping @MainActor () -> Void) {
+        self.title = title
+        action = .run(run)
+        self.startsGroup = startsGroup
+    }
+}
+
+/// O progresso de um curso como as Boas-vindas do app mostram, lido do disco sem abrir o curso.
+public struct CourseSummary: Sendable, Equatable {
+    public var done: Int
+    public var total: Int
+    /// "exercícios", "checkpoints"…, já no idioma.
+    public var unit: String
+    /// Onde o aluno parou ou por onde começar, já no idioma.
+    public var next: String?
+
+    public init(done: Int, total: Int, unit: String, next: String? = nil) {
+        self.done = done
+        self.total = total
+        self.unit = unit
+        self.next = next
+    }
+
+    public var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
+    public var started: Bool { done > 0 }
+}
+
+/// O que cada módulo de curso entrega ao app: como abrir o curso e como resumir o progresso.
+public struct CourseEntry: Sendable {
+    public let id: CourseID
+    public let open: @MainActor (_ language: AppLanguage, _ route: String?) -> CourseHost
+    public let summary: @MainActor (_ language: AppLanguage) -> CourseSummary
+
+    public init(
+        id: CourseID,
+        open: @escaping @MainActor (AppLanguage, String?) -> CourseHost,
+        summary: @escaping @MainActor (AppLanguage) -> CourseSummary
+    ) {
+        self.id = id
+        self.open = open
+        self.summary = summary
+    }
+}

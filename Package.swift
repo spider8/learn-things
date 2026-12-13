@@ -25,6 +25,10 @@ let package = Package(
         .target(name: "GoCore", dependencies: ["LearnCore"]),
         .target(name: "ShellCore", dependencies: ["LearnCore"]),
 
+        .target(name: "LearnUI", dependencies: ["LearnCore"]),
+        .target(name: "RustUI", dependencies: ["RustCore", "LearnUI"]),
+        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "RustUI"]),
+
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),

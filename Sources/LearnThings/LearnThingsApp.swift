@@ -1,0 +1,199 @@
+import AppKit
+import LearnCore
+import LearnUI
+import SwiftUI
+
+@main
+struct LearnThingsApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @State private var library: Library
+    @AppStorage("textScale") private var textScale = 1.0
+    @AppStorage("showInspector") private var showInspector = true
+
+    init() {
+        // `-lang en|pt` vale também para os menus do sistema nesta execução, sem gravar nada.
+        AppLanguage.applyLaunchArgument()
+        // `-appearance light`, `dark`, `light-hc` ou `dark-hc` na linha de comando, para conferir
+        // as telas em cada aparência sem mexer nos Ajustes do Sistema. Sem ele, segue o sistema.
+        let names: [String: NSAppearance.Name] = [
+            "light": .aqua, "dark": .darkAqua,
+            "light-hc": .accessibilityHighContrastAqua, "dark-hc": .accessibilityHighContrastDarkAqua,
+        ]
+        if let key = UserDefaults.standard.string(forKey: "appearance"), let name = names[key] {
+            NSApplication.shared.appearance = NSAppearance(named: name)
+        }
+        // `-window 1160x680` abre a janela num tamanho, para conferir o mínimo sem arrastar a borda.
+        let size = (UserDefaults.standard.string(forKey: "window") ?? "").split(separator: "x").compactMap { Double($0) }
+        if size.count == 2 { LaunchWindow.open(at: NSSize(width: size[0], height: size[1])) }
+        _library = State(initialValue: Library())
+    }
+
+    var body: some Scene {
+        // Com id fixo, a janela salva continua reconhecível depois de uma atualização: sem ele o
+        // macOS pode "restaurar" uma janela que não existe e o app abrir sem janela nenhuma.
+        WindowGroup("Learn Things", id: "main") {
+            RootView()
+                .environment(library)
+                .environment(\.library, library.actions)
+                .environment(\.locale, library.language.locale)
+                .onAppear { delegate.library = library }
+                // Só a altura: a largura mínima sai das colunas de cada tela.
+                .frame(minHeight: 680)
+        }
+        .defaultSize(width: 1440, height: 900)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .commands { commands }
+    }
+
+    @CommandsBuilder private var commands: some Commands {
+        let lang = library.language
+        SidebarCommands()
+        CommandGroup(after: .appInfo) {
+            if let course = library.current {
+                Button(lang.t("Reset Progress in ", "Zerar o progresso de ") + course.title(lang) + "…") {
+                    library.host?.requestReset()
+                }
+            }
+        }
+        CommandMenu(lang.t("Course", "Curso")) {
+            Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
+                .keyboardShortcut("0", modifiers: [.command, .control])
+            Divider()
+            ForEach(Array(Courses.ids.enumerated()), id: \.element) { index, course in
+                Toggle(course.title(lang), isOn: Binding(get: { library.current == course }, set: { _ in library.open(course) }))
+                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
+            }
+        }
+        ExerciseCommands(language: lang)
+        CommandMenu(lang.t("Language", "Idioma")) {
+            Picker(lang.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        }
+        CommandGroup(after: .sidebar) {
+            Button(showInspector ? lang.t("Hide Inspector", "Esconder o painel") : lang.t("Show Inspector", "Mostrar o painel")) {
+                showInspector.toggle()
+            }
+            .keyboardShortcut("0", modifiers: [.command, .option])
+            .disabled(library.current == nil)
+            Divider()
+            Button(lang.t("Larger Text", "Aumentar o texto")) { textScale = TextSteps.step(textScale, by: 1) }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(textScale >= TextSteps.all.last!)
+            Button(lang.t("Smaller Text", "Diminuir o texto")) { textScale = TextSteps.step(textScale, by: -1) }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(textScale <= TextSteps.all.first!)
+            Button(lang.t("Actual Text Size", "Tamanho original do texto")) { textScale = 1 }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(textScale == 1)
+        }
+        CommandGroup(replacing: .help) {
+            Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
+            if let items = library.host?.helpItems() {
+                Divider()
+                ForEach(items) { item in
+                    if item.startsGroup { Divider() }
+                    switch item.action {
+                    case .open(let url): Link(item.title, destination: url)
+                    case .run(let run): Button(item.title) { run() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Os tamanhos de texto do ⌘+ e do ⌘−, os mesmos em todos os cursos.
+enum TextSteps {
+    static let all: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
+
+    static func step(_ value: Double, by delta: Int) -> Double {
+        let index = all.firstIndex { $0 >= value - 0.001 } ?? 1
+        return all[min(max(index + delta, 0), all.count - 1)]
+    }
+}
+
+/// O menu do exercício, checkpoint ou rascunho aberto. Fora deles os itens ficam desligados, e
+/// um item desligado deixa o ⌘↩ passar para o editor da tela.
+private struct ExerciseCommands: Commands {
+    @FocusedValue(\.exerciseMenu) private var menu
+    let language: AppLanguage
+
+    var body: some Commands {
+        CommandMenu(menu?.title ?? language.t("Exercise", "Exercício")) {
+            if let menu {
+                ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+                    if item.startsGroup { Divider() }
+                    Button(item.title) { item.action() }
+                        .keyboardShortcut(item.shortcut)
+                        .disabled(!item.enabled)
+                }
+            } else {
+                Button(language.t("Run Tests", "Testar")) {}
+                    .keyboardShortcut(.run)
+                    .disabled(true)
+            }
+        }
+    }
+}
+
+/// Antes de sair, cada curso aberto fecha o que precisa. Se algo travar, o app sai mesmo assim
+/// depois de 3 s.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    var library: Library?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let library else { return .terminateNow }
+        var replied = false
+        let reply = {
+            guard !replied else { return }
+            replied = true
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        Task { @MainActor in
+            await library.prepareToQuit()
+            reply()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { MainActor.assumeIsolated { reply() } }
+        return .terminateLater
+    }
+}
+
+/// O tamanho pedido por `-window`, aplicado à primeira janela que aparecer.
+@MainActor
+private enum LaunchWindow {
+    private static var pending: NSSize?
+
+    static func open(at size: NSSize) {
+        pending = size
+        // Na primeira atualização da janela, e não quando ela vira a principal: aberto em segundo
+        // plano (`open -g`), o app nunca recebe esse aviso.
+        NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { note in
+            guard let window = note.object as? NSWindow else { return }
+            Task { @MainActor in
+                guard let size = pending, window.canBecomeMain else { return }
+                pending = nil
+                let least = window.contentMinSize
+                window.setContentSize(NSSize(width: max(size.width, least.width), height: max(size.height, least.height)))
+            }
+        }
+    }
+}
+
+/// A janela: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
+struct RootView: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        if let host = library.host {
+            host.makeRoot()
+                .id(host.course)
+        } else {
+            LibraryView()
+        }
+    }
+}
