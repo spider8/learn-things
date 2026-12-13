@@ -5,10 +5,21 @@ um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai m
 
 ## Módulos
 
-- **Cada `<X>UI` tem o seu `Theme`, `AppModel`, `ContentView`, `Route`.** Não colidem porque são
-  `internal`. O que for `public` no `LearnUI` ou no `LearnCore` não pode ter o nome de algo que um
+- **TCP, SQL e Parsers têm cada um o seu `Theme`, `AppModel`, `ContentView`, `Route`.** Não
+  colidem porque são `internal`. O que for `public` no `LearnUI` ou no `LearnCore` não pode ter o nome de algo que um
   curso declara: um `Color(hex:)` interno no `LearnUI` e outro em cada curso compilava, até o do
   `LearnUI` virar público. Antes de tornar algo público, `grep` o nome nos seis módulos.
+- **O que o `RustUI`, o `GoUI` e o `ShellUI` usam do `CodeUI` é `package`, não `public`.** Uma
+  tela, um tipo ou um `init` novo do `CodeUI` que um curso precisa chamar pede `package` no tipo,
+  no `init` e no `body`; sem isso o erro aparece só no módulo do curso. `package` não é
+  `public`: nada disso vaza para fora do pacote.
+- **Um módulo que declara um tipo com o nome de um do `CodeCore` não pode importá-lo inteiro.**
+  Durante a migração o `GoCore` ainda tinha `Course` e `Diagnostic` próprios: dentro dele os
+  dele valiam, mas no `GoUI` os dois nomes colidiam. Importe só o que precisa
+  (`import struct CodeCore.ProcessResult`) até o tipo antigo sumir.
+- **Texto que muda de um curso de programação para outro vai no `CourseSpec`, e não num `if`.**
+  Os padrões são os de uma linguagem compilada (Rust e Go); o Shell troca quase todos. Antes de
+  escrever "rustc", "go" ou "bash" numa tela do `CodeUI`, procure o campo do `CourseSpec`.
 - **`HighlightKind` é a soma dos papéis das seis linguagens.** O `switch` da paleta de cada curso
   tem `default: text` para os papéis que a linguagem dele não produz. Um papel novo num realce
   precisa de cor na paleta daquele curso, senão sai na cor do texto sem aviso do compilador.
@@ -59,9 +70,26 @@ um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai m
   `LearnThings/<curso>` ainda não existe, e copia só os `.json` do topo. Para importar de novo,
   a pasta nova tem de sumir; nunca apague a pasta do app antigo.
 
-## Conhecidos, de antes da mescla
+## Testes
 
-- **No tamanho mínimo (1160 pt), o Testar de Rust, Go e Shell vai para o menu de sobra (»)** da
-  barra de ferramentas. O Learn Rust avulso fazia o mesmo.
-- **A barra lateral não rola até o item aberto** quando o app abre direto num capítulo
-  avançado (`-route` ou Continuar). Nenhum dos apps avulsos fazia isso.
+- **O `c18-e19` do SQL (guia, "Visível para quem?") falha de vez em quando.** A solução supõe
+  que o xid anterior ao da transação já terminou; os casos `en` e `pt` de
+  `guideSolutionsPassTheirChecks` rodam em paralelo no mesmo servidor, e às vezes o xid
+  anterior é o da outra transação, ainda aberta. Repetido, passa.
+
+## Barra de ferramentas e barra lateral
+
+- **A barra mede cada item pela largura natural e manda para o menu de sobra (») o que não
+  cabe.** No tamanho mínimo, o caminho do exercício (220 pt) empurrava o Testar para lá, e
+  `.frame(minWidth:maxWidth:)` não adianta: a barra nunca encolhe um item. O caminho agora
+  passa por um `Layout` que devolve a largura natural até um teto (o detalhe menos 380 pt,
+  medido com `onGeometryChange`), e o título ganha reticências. Confira a janela mínima a cada
+  item novo na barra.
+- **A barra não mede um item de novo quando só o layout dele muda.** Com o teto num `Layout`
+  (ou num `.frame(width:)`), o tamanho ficava o da primeira medição, e o caminho aparecia
+  deslocado: por baixo do botão da barra lateral em 1440 pt, centralizado à direita no mínimo.
+  O `.id(teto)`, com o teto em degraus de 20 pt, faz dele outra view e força a medição.
+- **A lista da barra lateral só rola até a linha aberta depois de montada.** O `.task` da
+  lista espera 300 ms e chama `proxy.scrollTo(app.route)`; a rota é o valor de cada
+  `NavigationLink`, e é por ele que o `ScrollViewReader` acha a linha. Veio do Learn Shell
+  avulso.

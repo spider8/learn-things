@@ -101,8 +101,12 @@ Sources/
   LearnCore/    idiomas, cursos, recursos, importação do progresso, tipos de conteúdo comuns
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
   LearnThings/  o app: janela, Todos os cursos, menus, idioma
-  <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore, RustCore, GoCore, ShellCore)
-  <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI, RustUI, GoUI, ShellUI)
+  <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore)
+  <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI)
+  CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor
+  RustCore/, GoCore/, ShellCore/   o que é de cada linguagem: formato, exemplos, erros, ferramenta, execução
+  CodeUI/       as telas comuns dos cursos de programação, o editor e o tema
+  RustUI/, GoUI/, ShellUI/   os textos de cada curso (um CourseSpec) e o Rascunho dele
 Resources/<curso>/    conteúdo do curso, em en/ e pt/
 tools/<curso>/        ferramentas de conteúdo (conferência de tradução, geradores)
 docs/gotchas/         o que cada curso aprendeu quando era um app separado

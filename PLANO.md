@@ -27,19 +27,30 @@ Decidido com o Anderson em 13 de dezembro de 2026:
 LearnCore        sem interface: idioma, cursos (CourseID), recursos e progresso em disco,
                  JSONValue, watchdog, texto rico dos guias, desenho de memória, tipos de realce
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore + CLibPQ, ParsersCore, RustCore, GoCore, ShellCore)
+                 (TCPCore, SQLCore + CLibPQ, ParsersCore)
+CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
+                 testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
+                 (CodeLanguage, CodeToolchain, CodeRunner)
+RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
+                 glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
                  publica, cores adaptáveis, vidro do painel, escala do texto, linhas da barra
-<X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI, RustUI, GoUI, ShellUI)
+<X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI)
+CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
+                 painel de testes, editor, tema, barra lateral, Boas-vindas, Rascunho de um
+                 arquivo
+RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
+                 dele (o do Rust, com vários arquivos e Cargo, é próprio)
 LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas
 ```
 
 **TCP, SQL e Parsers** mantêm as telas de capítulo, exercício e laboratório deles, e os menus
 próprios (Rede no TCP; Navegar no Parsers; Navegar e Banco no SQL).
 
-**Rust, Go e Shell** ainda são três módulos de interface quase iguais (de 2 a 380 linhas de
-diferença por arquivo). Juntá-los numa família só pede antes um `CodeCore` comum (curso,
-capítulo, exercício, diagnóstico) com cada linguagem como um motor; ficou para a etapa 8.
+**Rust, Go e Shell** são uma família só desde a etapa 8: as telas estão no `CodeUI`, e cada
+curso declara um `CourseSpec` e o seu Rascunho. Onde as três versões divergiam, ficou a melhor
+de cada uma; os commits da etapa dizem qual e por quê. O tema e o editor de código ficaram no
+`CodeUI`, e não no `LearnUI`: só os cursos de programação os usam.
 
 ## O contrato de um curso
 
@@ -68,12 +79,14 @@ sem o PostgreSQL instalado.
 ## Etapas
 
 1. Feito: pacote, `LearnCore`, `LearnUI` e a moldura do app com o contrato de curso.
-2. Feito: Learn Rust, Learn Go e Learn Shell como cursos (ainda três módulos; ver a etapa 8).
+2. Feito: Learn Rust, Learn Go e Learn Shell como cursos (três módulos até a etapa 8).
 3. Feito: Parsers, com as telas dele.
 4. Feito: TCP do zero, com as telas dele.
 5. Feito: SQL a fundo, com as telas dele.
 6. Feito: Boas-vindas, troca de curso, importação do progresso, menus e rotas.
 7. Feito: build, todos os testes, as sete telas no claro e no escuro, no tamanho padrão e no
    mínimo, em inglês e em português, e a primeira abertura na VM sem a `libpq` e sem o Go.
-8. Depois: `CodeCore` e `CodeUI`, juntando Rust, Go e Shell numa família só, com o melhor dos
-   três; tema e editor de código comuns no `LearnUI`.
+8. Feito: `CodeCore` e `CodeUI`, juntando Rust, Go e Shell numa família só, com o melhor dos
+   três: um `ProcessRunner`, o modelo comum com cada linguagem como motor, as telas comuns e um
+   Rascunho de um arquivo para Go e Shell. A barra lateral rola até o item aberto e o Testar
+   não vai mais para o menu de sobra numa janela estreita.

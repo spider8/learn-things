@@ -101,8 +101,12 @@ Sources/
   LearnCore/    languages, courses, resources, progress import, shared content types
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
   LearnThings/  the app: window, All Courses, menus, language
-  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, RustCore, GoCore, ShellCore)
-  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, RustUI, GoUI, ShellUI)
+  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore)
+  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI)
+  CodeCore/     the programming courses' shared model and process runner; each language is an engine
+  RustCore/, GoCore/, ShellCore/   what is each language's own: format, examples, errors, toolchain, runner
+  CodeUI/       the programming courses' shared screens, editor and theme
+  RustUI/, GoUI/, ShellUI/   each course's texts (a CourseSpec) and its Playground
 Resources/<course>/   course content, in en/ and pt/
 tools/<course>/       content tooling (translation checks, generators)
 docs/gotchas/         what each course learned when it was a separate app
