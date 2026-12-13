@@ -4,10 +4,12 @@ import GoUI
 import ParsersUI
 import RustUI
 import ShellUI
+import TCPUI
 
 /// Os módulos dos cursos, na ordem das Boas-vindas.
 enum Courses {
     static let all: [CourseEntry] = [
+        TCPCourse.entry,
         ParsersCourse.entry,
         RustCourse.entry,
         GoCourse.entry,

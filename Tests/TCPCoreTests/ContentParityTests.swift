@@ -149,7 +149,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let pair = /[.\s(]t\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/
     var count = 0
-    for folder in ["Sources/TCPCore", "Sources/BuildYourTCP"] {
+    for folder in ["Sources/TCPCore", "Sources/TCPUI"] {
         let dir = root.appendingPathComponent(folder)
         for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
             let code = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
