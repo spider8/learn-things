@@ -1,13 +1,25 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import ShellCore
 import LearnCore
 
 /// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
 let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
-    ($0, try! Course.load(from: Course.resourceDirectory, language: $0))
+    ($0, try! ShellLanguage().loadCourse($0))
 })
 let course = courses[.pt]!
+
+/// Os campos de antes do modelo comum, para os testes continuarem legíveis.
+extension TestCase {
+    var name: String { title }
+    var args: [String] { program?.args ?? [] }
+    var stdin: String? { program?.stdin }
+    var stdout: String? { program?.stdout }
+    var stderr: String? { program?.stderr }
+    var status: Int32 { program?.status ?? 0 }
+    var files: [String: String] { program?.files ?? [:] }
+}
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
 /// Os exercícios com script para escrever e testes para passar; os de previsão ficam de fora.
 let graded = allExercises.filter { $0.kind != .predict }
@@ -52,9 +64,9 @@ extension Exercise: CustomTestStringConvertible {
     }
 
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
-        let exercise = Exercise(id: "x", chapter: "x", fileName: "x.sh", language: .pt, title: "", concept: "",
-                                kind: .refactor, summary: "", hints: [], starter: "", solution: "", tests: [],
-                                forbidden: [.init(word: "cat", reason: "")], data: [], prediction: nil)
+        let exercise = Exercise(id: "x", chapter: "x", language: .pt, fileName: "x.sh", title: "", concept: "",
+                                kind: .refactor, summary: "", hints: [], starter: "", solution: "", testSource: "", tests: [],
+                                forbidden: [.init(word: "cat", reason: "")], prediction: nil, data: [], options: [:])
         let code = """
         # cat no comentário
         echo "cat" 'cat'
@@ -64,7 +76,7 @@ extension Exercise: CustomTestStringConvertible {
         concat=1
         cat arquivo | wc -l
         """
-        #expect(exercise.violations(in: code).map(\.line) == [7])
+        #expect(ShellLanguage().violations(of: exercise, in: code).map(\.line) == [7])
     }
 }
 
@@ -74,7 +86,7 @@ extension Exercise: CustomTestStringConvertible {
     func solutionPasses(_ exercise: Exercise) async {
         let runner = ShellRunner(language: exercise.language)
         let outcome = await runner.test(exercise, code: exercise.solution, data: courses[exercise.language]!.dataFiles)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
@@ -90,18 +102,18 @@ extension Exercise: CustomTestStringConvertible {
         let runner = ShellRunner(language: exercise.language)
         let outcome = await runner.test(exercise, code: exercise.starter, data: courses[exercise.language]!.dataFiles)
         switch outcome {
-        case .syntaxError(let errors):
+        case .compileFailed(let errors):
             #expect(exercise.kind == .fix, "\(exercise.tag): só um Conserte começa com erro de sintaxe")
-            #expect(errors.first?.glossary(in: exercise.language) != nil,
+            #expect(errors.first.flatMap { ShellLanguage().glossary(for: $0, in: exercise.language) } != nil,
                     "\(exercise.tag): sem explicação para \(errors.first?.message ?? "")")
-        case .ran(let results):
+        case .ran(let results, _):
             #expect(results.contains { !$0.passed }, "\(exercise.tag): o script inicial já passa em tudo")
             #expect(exercise.kind != .refactor, "\(exercise.tag): o script inicial não usa o que é proibido")
         case .rejected:
             #expect(exercise.kind == .refactor, "\(exercise.tag): só um exercício de refatorar começa com palavra proibida")
             let passes = await runner.test(exercise, code: exercise.starter, data: courses[exercise.language]!.dataFiles,
                                            enforcing: false)
-            if case .ran(let results) = passes {
+            if case .ran(let results, _) = passes {
                 #expect(results.allSatisfy { $0.passed }, "\(exercise.tag): o script a refatorar já devia funcionar")
             } else {
                 Issue.record("\(exercise.tag): o script a refatorar não rodou: \(passes)")
@@ -109,7 +121,7 @@ extension Exercise: CustomTestStringConvertible {
         case .failed(let message):
             Issue.record("\(exercise.tag): \(message)")
         }
-        #expect(exercise.violations(in: exercise.solution).isEmpty, "\(exercise.tag): a solução usa o que é proibido")
+        #expect(ShellLanguage().violations(of: exercise, in: exercise.solution).isEmpty, "\(exercise.tag): a solução usa o que é proibido")
     }
 
     /// Respostas erradas mas plausíveis, em `WrongAnswers/<idioma>/<exercício>/`, não podem passar.
@@ -130,9 +142,9 @@ extension Exercise: CustomTestStringConvertible {
                 let code = try String(contentsOf: dir.appendingPathComponent(id).appendingPathComponent(file), encoding: .utf8)
                 let outcome = await runner.test(exercise, code: code, data: courses[language]!.dataFiles)
                 switch outcome {
-                case .ran(let results):
+                case .ran(let results, _):
                     #expect(results.contains { !$0.passed }, "\(language.rawValue)/\(id)/\(file) passou em todos os testes")
-                case .syntaxError(let errors):
+                case .compileFailed(let errors):
                     Issue.record("\(language.rawValue)/\(id)/\(file) tem erro de sintaxe, não testa nada: \(errors.map(\.message))")
                 case .rejected, .failed:
                     break
@@ -151,7 +163,7 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
     let outcome = await ShellRunner(language: exercise.language)
         .run(exercise.starter, fileName: exercise.fileName, files: courses[exercise.language]!.dataFiles)
     let process = try #require(outcome.process, "\(exercise.tag) não rodou: \(outcome.errors.map(\.message))")
-    #expect(process.stdout == expect.stdout, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
+    #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
     #expect(process.status == (expect.status ?? 0), "\(exercise.tag) terminou com \(process.status)")
     if let text = expect.stderr {
         #expect(process.stderr.contains(text), "\(exercise.tag): saída de erro \(process.stderr)")
@@ -184,9 +196,9 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
         let files = courses[language]!.dataFiles
         var ran = 0
         for chapter in courses[language]!.chapters {
-            for (index, example) in CodeExample.all(in: chapter.text).enumerated() where example.runnable {
+            for (index, example) in ShellLanguage().examples(in: chapter.text).enumerated() where example.runnable {
                 let name = "\(language.rawValue)/\(chapter.id), exemplo \(index + 1)"
-                let outcome = await runner.run(example.source, fileName: CodeExample.fileName(language), files: files)
+                let outcome = await runner.run(example.source, fileName: ShellLanguage().exampleFile(in: language), files: files)
                 guard let process = outcome.process else {
                     Issue.record("\(name) não rodou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
                     continue

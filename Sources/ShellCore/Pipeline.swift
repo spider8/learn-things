@@ -1,24 +1,11 @@
+import CodeCore
 import Foundation
 import LearnCore
 
 /// Um pipeline visto etapa por etapa: `cut -d, -f2 vendas.csv | sort | uniq -c` vira três
 /// rodadas, `cut`, `cut | sort` e `cut | sort | uniq -c`, cada uma mostrando o que sai daquele
 /// ponto do cano.
-public struct PipelineTrace: Sendable, Hashable {
-    /// O código que roda antes do pipeline em toda rodada (variáveis, arquivos criados).
-    public let preamble: String
-    /// O texto de cada etapa numa linha só, sem o `|`, para mostrar.
-    public let stages: [String]
-    /// O texto de cada etapa como está no código, com as quebras de linha: um `sed 'a\` ou um
-    /// programa de `awk` de várias linhas só roda assim.
-    let sources: [String]
-
-    /// O script que mostra a saída depois da etapa `index` (contando do zero).
-    public func script(through index: Int) -> String {
-        let pipeline = sources[0...index].joined(separator: " | ")
-        return preamble.isEmpty ? pipeline + "\n" : preamble + "\n" + pipeline + "\n"
-    }
-
+extension PipelineTrace {
     /// O último comando do código, se ele for um pipeline de duas etapas ou mais. Um pipeline
     /// com here-document, ou que termina em `&`, não se divide.
     public static func find(in code: String) -> PipelineTrace? {

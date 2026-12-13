@@ -8,7 +8,7 @@ import LearnCore
 /// todo Mac, então nada precisa ser instalado, e as saídas dos exercícios são as mesmas em
 /// qualquer máquina. As ferramentas de texto também são as do sistema (`/usr/bin`), as versões
 /// BSD de `grep`, `sed`, `awk` e companhia.
-public struct ShellInfo: Sendable, Equatable {
+public struct ShellToolchain: CodeToolchain, Equatable {
     public static let bash = "/bin/bash"
 
     /// "3.2.57(1)-release"
@@ -35,7 +35,7 @@ public struct ShellInfo: Sendable, Equatable {
     /// Homebrew e o MacPorts o põem.
     public static let shellcheckCandidates = ["/opt/homebrew/bin/shellcheck", "/usr/local/bin/shellcheck", "/opt/local/bin/shellcheck"]
 
-    public static func detect() async -> ShellInfo {
+    public static func detect() async -> ShellToolchain {
         let env = environment(home: FileManager.default.temporaryDirectory)
         let version = (try? await ProcessRunner.run(bash, arguments: ["-c", "printf %s \"$BASH_VERSION\""], environment: env,
                                                     timeout: .seconds(5)))?.stdout ?? ""
@@ -49,7 +49,7 @@ public struct ShellInfo: Sendable, Equatable {
                 .map { $0.dropFirst("version:".count).trimmingCharacters(in: .whitespaces) }
             break
         }
-        return ShellInfo(bashVersion: version.isEmpty ? "3.2" : version, shellcheck: checker, shellcheckVersion: checkerVersion)
+        return ShellToolchain(bashVersion: version.isEmpty ? "3.2" : version, shellcheck: checker, shellcheckVersion: checkerVersion)
     }
 
     /// O ambiente de todo script do app, montado do zero e não herdado: o PATH do sistema (as
@@ -70,5 +70,22 @@ public struct ShellInfo: Sendable, Equatable {
             "SHELL": bash,
             "PS4": "+ ",
         ]
+    }
+
+    public var version: String { "GNU bash \(bashVersion)" }
+    public func summary(in language: AppLanguage) -> String { "bash \(shortVersion)" }
+    public var title: String { "bash \(shortVersion)" }
+    public var location: String { Self.bash }
+
+    public func note(in language: AppLanguage) -> String {
+        language.t("The bash that comes with macOS: nothing to install. The text tools are the BSD ones in /usr/bin.",
+                   "O bash que vem com o macOS: nada para instalar. As ferramentas de texto são as BSD de /usr/bin.")
+    }
+
+    public func runner(language: AppLanguage) -> any CodeRunner { ShellRunner(language: language, shellcheck: shellcheck) }
+
+    /// O mesmo bash, sem o ShellCheck: `-shellcheck missing` mostra o Rascunho como fica sem ele.
+    public var withoutShellCheck: ShellToolchain {
+        ShellToolchain(bashVersion: bashVersion, shellcheck: nil, shellcheckVersion: nil)
     }
 }

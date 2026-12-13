@@ -96,6 +96,11 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         public let word: String
         /// Por que não pode, numa frase.
         public let reason: String
+
+        public init(word: String, reason: String) {
+            self.word = word
+            self.reason = reason
+        }
     }
 
     /// Onde o código do aluno usou uma palavra proibida.

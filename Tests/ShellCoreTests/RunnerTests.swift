@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import ShellCore
 import LearnCore
 
@@ -18,7 +19,7 @@ import LearnCore
         let outcome = await runner.run("echo um\nnao_existe\necho dois\n")
         #expect(outcome.process?.stdout == "um\ndois\n")
         #expect(outcome.errors.map(\.line) == [2])
-        #expect(outcome.errors.first?.glossary(in: .pt)?.id == "nao-encontrado")
+        #expect(outcome.errors.first.flatMap { ShellLanguage().glossary(for: $0, in: .pt) }?.id == "nao-encontrado")
     }
 
     @Test func filesAndArgumentsReachTheScript() async {

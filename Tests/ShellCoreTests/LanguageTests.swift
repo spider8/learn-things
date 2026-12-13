@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import ShellCore
 import LearnCore
 
@@ -52,7 +53,7 @@ import LearnCore
     }
 
     func shape(_ text: String) -> [String] {
-        CodeExample.all(in: text).map {
+        ShellLanguage().examples(in: text).map {
             "\($0.language) \($0.mode) \($0.fails) \($0.expectedError != nil) \($0.pipeline?.stages.count ?? 0)"
         }
     }
@@ -132,7 +133,7 @@ import LearnCore
                 if !inCode { text += line + "\n" }
             }
             out.append((chapter.id, text))
-            for example in CodeExample.all(in: chapter.text) where example.language == "bash" {
+            for example in ShellLanguage().examples(in: chapter.text) where example.language == "bash" {
                 out.append((chapter.id + " (código)", codeProse(example.display)))
             }
         }
@@ -161,7 +162,7 @@ import LearnCore
     }
 
     @Test func kindLabels() {
-        #expect(Exercise.Kind.fix.label(.en) == "Fix it")
-        #expect(Exercise.Kind.fix.label(.pt) == "Conserte")
+        #expect(ShellLanguage().kindLabel(.fix, in: .en) == "Fix it")
+        #expect(ShellLanguage().kindLabel(.fix, in: .pt) == "Conserte")
     }
 }

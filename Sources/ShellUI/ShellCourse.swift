@@ -1,289 +1,156 @@
+import CodeCore
+import CodeUI
+import Foundation
 import LearnCore
 import LearnUI
-import SwiftUI
 import ShellCore
+import SwiftUI
 
-/// O curso de Shell dentro do Learn Things.
+/// O curso de Shell dentro do Learn Things: as telas comuns do CodeUI, os textos do bash, o
+/// ShellCheck no painel e um Rascunho com entrada padrão, argumentos e os arquivos de exemplo.
 public enum ShellCourse {
-    public static let entry = CourseEntry(id: .shell, open: { ShellHost(language: $0, route: $1) }, summary: summary(_:))
-
-    @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
-        let unit = language.t("exercises", "exercícios")
-        guard let course = try? Course.load(from: Course.resourceDirectory, language: language) else {
-            return CourseSummary(done: 0, total: 0, unit: unit)
-        }
-        let progress = ProgressStore(url: ProgressStore.defaultURL(for: language))
-        let solved = course.exercises.filter { progress.progress($0.id).solved }
-        let next = course.exercises.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: course.exercises.count, unit: unit, next: next?.title)
-    }
+    public static let entry = CodeCourse.entry(.shell) { .shell }
 }
 
-@MainActor
-final class ShellHost: CourseHost {
-    let course = CourseID.shell
-    let app: AppModel
-
-    init(language: AppLanguage, route: String?) {
-        app = AppModel(language: language, route: route)
-    }
-
-    func makeRoot() -> AnyView { AnyView(ShellRoot(app: app)) }
-    func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
-    func requestReset() { app.confirmingReset = true }
-
-    func helpItems() -> [HelpItem] {
-        [
-            HelpItem(app.t("Course Overview", "Visão geral do curso")) { [app] in app.route = .welcome },
-            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.course.chapters.first?.title ?? "")) { [app] in
-                if let first = app.course.chapters.first { app.route = .chapter(first.id) }
+extension CourseSpec {
+    @MainActor static var shell: CourseSpec {
+        var spec = CourseSpec(
+            language: ShellLanguage(), name: "Shell", tool: "bash",
+            // O bash vem com o macOS: o curso nunca fica sem ele.
+            install: Install(explanation: { _ in Words("", "") }, command: nil, lookedIn: { [ShellToolchain.bash] }),
+            tagline: Words("Shell scripting with bash at your side: every example runs, every exercise runs your script against its tests",
+                           "Shell script com o bash ao lado: cada exemplo roda, cada exercício roda o seu script contra os testes"),
+            playgroundBlurb: Words("A script of your own, with standard input, arguments and the sample files, to try ideas and read bash's errors calmly.",
+                                   "Um script só seu, com entrada padrão, argumentos e os arquivos de exemplo, para testar ideias e ler os erros do bash com calma."),
+            howItWorks: Words("""
+                - The chapters explain with examples that run on the spot; the ones ending in a pipeline can be run stage by stage.
+                - Each exercise is a script: fix it, write it or predict what it prints. Each test runs it with its own arguments, input and files.
+                - The most common bash errors come with a short explanation.
+                - After the course, the deep guides cover grep, sed, awk and the other text tools one by one.
+                """, """
+                - Os capítulos explicam com exemplos que rodam na hora; os que terminam num pipeline rodam etapa por etapa.
+                - Cada exercício é um script: conserte, escreva ou preveja o que ele imprime. Cada teste roda o script com os seus argumentos, entrada e arquivos.
+                - Os erros mais comuns do bash vêm com uma explicação em português.
+                - Depois do curso, os guias a fundo tratam do grep, do sed, do awk e das outras ferramentas de texto, uma a uma.
+                """),
+            testsIntro: Words("Use Run Tests (⌘↩). Each test runs your script once, in a folder of its own, and compares what comes out with what was expected.",
+                              "Use Testar (⌘↩). Cada teste roda o seu script uma vez, numa pasta própria, e compara o que sai com o que era esperado."),
+            warnsNote: Words("ShellCheck complains about this example.", "O ShellCheck reclama deste exemplo."),
+            examplesNote: { course in
+                let files = course.data.map { "`\($0.name)`" }.joined(separator: ", ")
+                return Words("Every shell block has **Run**: bash runs it right there, in a temporary folder with the course's sample files (\(files)). When the block ends in a pipeline, **Stages** shows what comes out after each command. To play with an example, open it in the Playground.",
+                             "Cada bloco de shell tem **Executar**: o bash roda ali mesmo, numa pasta temporária com os arquivos de exemplo do curso (\(files)). Quando o bloco termina num pipeline, **Etapas** mostra o que sai depois de cada comando. Para mexer num exemplo, abra-o no Rascunho.")
             },
-            HelpItem(app.t("Playground", "Rascunho")) { [app] in app.route = .playground },
-            HelpItem(app.t("Bash Reference Manual", "Manual de referência do bash"), url: "https://www.gnu.org/software/bash/manual/bash.html", startsGroup: true),
-            HelpItem(app.t("POSIX Shell Command Language", "A linguagem de comandos do shell POSIX"), url: "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"),
-            HelpItem("ShellCheck Wiki", url: "https://www.shellcheck.net/wiki/"),
-            HelpItem("Greg's Wiki: Bash Pitfalls", url: "https://mywiki.wooledge.org/BashPitfalls"),
+            playground: { SingleFilePlayground(.shell, progress: $0, language: $1) })
+        spec.guidesSubtitle = Words("One tool at a time, for searching, cutting, sorting and rewriting text: to read after the course, or to look things up.",
+                                    "Uma ferramenta de cada vez, para buscar, recortar, ordenar e reescrever texto: para ler depois do curso, ou para consultar.")
+        spec.toolTitle = Words("The shell", "O shell")
+        spec.searching = Words("Looking at bash…", "Olhando o bash…")
+        spec.toolchainExtra = { toolchain in AnyView(ShellCheckStatus(toolchain: toolchain as? ShellToolchain)) }
+        spec.pretend = { found in
+            // `-shellcheck missing`: o Rascunho como fica sem o ShellCheck.
+            guard let shell = found as? ShellToolchain, UserDefaults.standard.string(forKey: "shellcheck") == "missing" else { return nil }
+            return .found(shell.withoutShellCheck)
+        }
+        spec.helpLinks = [
+            (Words("Bash Reference Manual", "Manual de referência do bash"), "https://www.gnu.org/software/bash/manual/bash.html"),
+            (Words("POSIX Shell Command Language", "A linguagem de comandos do shell POSIX"),
+             "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html"),
+            (Words("ShellCheck Wiki", "ShellCheck Wiki"), "https://www.shellcheck.net/wiki/"),
+            (Words("Greg's Wiki: Bash Pitfalls", "Greg's Wiki: Bash Pitfalls"), "https://mywiki.wooledge.org/BashPitfalls"),
         ]
+        spec.resetWhat = Words("the scripts", "os scripts")
+        spec.program = Words("script", "script")
+        spec.runExample = Words("Run this example with bash, in a folder with the course's sample files",
+                                "Rodar este exemplo com o bash, numa pasta com os arquivos de exemplo do curso")
+        spec.timeoutHint = Words("an endless loop, or a command waiting for input?", "laço sem fim, ou um comando esperando entrada?")
+        spec.showsZeroStatus = true
+        spec.runTestsHelp = Words("Run the script once per test", "Rodar o script uma vez por teste")
+        spec.runningPill = Words("Running", "Rodando")
+        spec.testingProgress = Words("Running the tests…", "Rodando os testes…")
+        spec.notEvenRun = Words("The script didn't even run", "O script nem rodou")
+        spec.rejectedPill = Words("Syntax error", "Erro de sintaxe")
+        spec.rejectedSummary = { _ in Words("Bash rejected the script's syntax: no test ran.", "O bash recusou a sintaxe do script: nenhum teste rodou.") }
+        spec.rejectedIntro = { _ in
+            Words("`bash -n` read the script before running it and rejected the syntax, so no test ran. Start with the first error: an unclosed `if` or quote often shows up lines later.",
+                  "O `bash -n` leu o script antes de rodar e recusou a sintaxe, então nenhum teste rodou. Comece pelo primeiro erro: um `if` ou uma aspa sem fechar costuma aparecer linhas depois.")
+        }
+        spec.testTimeoutHint = Words("Probably an endless loop, or a `read` (or a `cat`, `grep`, `sort` with no file) waiting for input that never comes: when the test sends nothing, standard input is empty only if the script reads it until the end.",
+                                     "Provável laço sem fim, ou um `read` (ou um `cat`, `grep`, `sort` sem arquivo) esperando uma entrada que não vem: quando o teste não manda nada, a entrada padrão só fica vazia se o script a ler até o fim.")
+        spec.expectedLabel = Words("want", "esperado")
+        spec.obtainedLabel = Words("got", "obtido")
+        spec.solutionNudge = Words("It will still be here later. A hint, or comparing what was expected with what came out, is usually enough.",
+                                   "Ela continua aqui depois. Uma dica, ou comparar o que era esperado com o que saiu, costuma bastar.")
+        spec.predictQuestion = Words("What happens when bash runs this script?", "O que acontece quando o bash roda este script?")
+        spec.predictFirst = Words("Answer before you run it: the point is to predict.", "Responda antes de rodar: o ponto é prever.")
+        return spec
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente.
-private struct ShellRoot: View {
-    let app: AppModel
-    @AppStorage("textScale") private var textScale = 1.0
-
-    var body: some View {
-        ContentView()
-            .environment(app)
-            .environment(\.textScale, textScale)
-            .environment(\.appLanguage, app.language)
-            .environment(\.locale, app.language.locale)
+extension PlaygroundSpec {
+    @MainActor static var shell: PlaygroundSpec {
+        var spec = PlaygroundSpec(
+            fileName: { $0.t("playground.sh", "rascunho.sh") },
+            starter: ShellSamples.starter,
+            samples: ShellSamples.samples,
+            eyebrow: { app, file in "\(file) · bash \(app.toolchainState.toolchain.map { ($0 as? ShellToolchain)?.shortVersion ?? "" } ?? "")" },
+            runHelp: { file in Words("Run \(file) with bash", "Rodar \(file) com o bash") },
+            emptyText: Words("Use Run (⌘↩). The script runs in a temporary folder with the course's sample files; what it prints shows up here.",
+                             "Use Executar (⌘↩). O script roda numa pasta temporária com os arquivos de exemplo do curso; o que ele imprimir aparece aqui."),
+            intro: Words("A script of your own to try an idea, run a chapter example or provoke bash on purpose. Script, input and arguments are saved between launches.",
+                         "Um script só seu para testar uma ideia, rodar um exemplo de capítulo ou provocar o bash de propósito. Script, entrada e argumentos ficam salvos entre uma abertura e outra."),
+            howItRuns: { app in
+                let shell = app.toolchainState.toolchain as? ShellToolchain
+                let version = shell?.shortVersion ?? "3.2"
+                let limit = ShellRunner.runTimeLimit.components.seconds
+                let install = ShellToolchain.shellcheckInstallCommand
+                let checkEN = shell?.shellcheckVersion.map { "ShellCheck \($0) runs alongside, and what it flags shows up as a warning." }
+                    ?? "With ShellCheck installed (`\(install)`), its warnings show up too."
+                let checkPT = shell?.shellcheckVersion.map { "O ShellCheck \($0) roda junto, e o que ele aponta aparece como aviso." }
+                    ?? "Com o ShellCheck instalado (`\(install)`), os avisos dele aparecem também."
+                return Words("""
+                    - With `/bin/bash` \(version), the one that comes with macOS, and the BSD tools in `/usr/bin`.
+                    - In a new temporary folder each time, which is also `HOME`: `rm` there touches nothing of yours.
+                    - `bash -n` checks the syntax first. \(checkEN)
+                    - The script is stopped after \(limit) s.
+                    """, """
+                    - Com o `/bin/bash` \(version), o que vem com o macOS, e as ferramentas BSD de `/usr/bin`.
+                    - Numa pasta temporária nova a cada vez, que também é o `HOME`: um `rm` ali não toca em nada seu.
+                    - O `bash -n` confere a sintaxe antes. \(checkPT)
+                    - O script é interrompido depois de \(limit) s.
+                    """)
+            })
+        spec.takesInput = true
+        spec.includesData = true
+        spec.lint = true
+        return spec
     }
 }
 
-struct ContentView: View {
-    @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
-
-    var body: some View {
-        NavigationSplitView {
-            Sidebar()
-        } detail: {
-            detail
-                .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
-        }
-        // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
-        // vidro, com a sua parte da barra de ferramentas por cima.
-        .inspector(isPresented: $showInspector) {
-            inspector
-                .inspectorColumnWidth(min: 280, ideal: 330, max: 440)
-                .background { BehindWindowMaterial().ignoresSafeArea() }
-                .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { inspectorToggle }
-                }
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigation) { breadcrumb }
-                .sharedBackgroundVisibility(.hidden)
-        }
-        // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
-        // rolagem, e o texto passava por baixo do caminho na barra.
-        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
-            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
-        } message: {
-            Text(app.t(
-                "Deletes the scripts you wrote in the exercises, the passed tests, the hints you saw, the chapters you read and the Playground, in English. Your Portuguese progress stays. This cannot be undone.",
-                "Apaga os scripts que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos e o Rascunho, em português. O progresso em inglês fica. Não dá para desfazer."))
-        }
-    }
-
-    @ViewBuilder private var detail: some View {
-        switch app.route {
-        case .welcome: WelcomeView()
-        case .playground: PlaygroundView()
-        case .chapter:
-            if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
-        case .exercise:
-            if let exercise = app.currentExercise {
-                ExerciseView(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
-            }
-        }
-    }
-
-    @ViewBuilder private var inspector: some View {
-        switch app.route {
-        case .welcome: WelcomeInspector()
-        case .playground: PlaygroundInspector()
-        case .chapter:
-            if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id + app.language.rawValue) }
-        case .exercise:
-            if let exercise = app.currentExercise {
-                ExerciseInspector(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
-            }
-        }
-    }
-
-    private var breadcrumb: some View {
-        let (section, title): (String, String) = switch app.route {
-        case .welcome: ("Shell", app.t("Overview", "Visão geral"))
-        case .playground: (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"))
-        case .chapter: (app.currentChapter.map(app.shortName) ?? "", app.currentChapter?.title ?? "")
-        // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
-        // Testar para o menu de sobra da barra.
-        case .exercise: (app.currentChapter.map(app.shortName) ?? app.t("Exercises", "Exercícios"),
-                         app.currentExercise?.title ?? "")
-        }
-        return HStack(spacing: 6) {
-            Text(section).foregroundStyle(Theme.secondary)
-            Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            Text(title).fontWeight(.semibold)
-        }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
-    }
-
-    private var inspectorToggle: some View {
-        Button { showInspector.toggle() } label: {
-            Label(showInspector ? app.t("Hide Inspector", "Esconder o painel") : app.t("Show Inspector", "Mostrar o painel"),
-                  systemImage: "sidebar.right")
-        }
-        .labelStyle(.iconOnly)
-        .help(showInspector ? app.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : app.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
-    }
-}
-
-struct Sidebar: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        // O rodapé fica abaixo da lista, e não num safeAreaInset: numa janela baixa a última
-        // linha da lista aparecia por baixo dele.
-        VStack(spacing: 0) {
-            list
-                .safeAreaBar(edge: .top, spacing: 4) { ShellHeader() }
-                .scrollEdgeEffectStyle(.hard, for: .top)
-            Divider().padding(.horizontal, 12)
-            ProgressFooter()
-        }
-        // Na raiz da coluna: aplicada só à lista, de dentro da pilha, a largura era ignorada e
-        // numa primeira abertura a barra lateral saía estreita, com os nomes cortados.
-        .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
-    }
-
-    private var list: some View {
-        List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
-            NavigationLink(value: Route.welcome) {
-                SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
-            }
-            NavigationLink(value: Route.playground) {
-                SidebarLabel(title: app.t("Playground", "Rascunho"), symbol: "square.and.pencil")
-            }
-            ForEach(app.course.chapters) { chapter in
-                Section(chapter.part == .course ? "\(chapter.number). \(chapter.title)" : app.t("Guide \(chapter.number) · ", "Guia \(chapter.number) · ") + chapter.title) {
-                    NavigationLink(value: Route.chapter(chapter.id)) {
-                        Label {
-                            HStack(spacing: 6) {
-                                Text(chapter.part == .course ? app.t("Reading", "Leitura") : app.t("The guide", "O guia")).lineLimit(1)
-                                Spacer(minLength: 4)
-                                if app.progress.isRead(chapter.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .rowTint(Theme.pass)
-                                        .accessibilityLabel(app.t("read", "lido"))
-                                }
-                            }
-                        } icon: {
-                            Image(systemName: chapter.part == .course ? "book" : "text.magnifyingglass").whiteWhenSelected()
-                        }
-                        .whiteWhenSelected()
-                    }
-                    ForEach(chapter.exercises) { exercise in
-                        NavigationLink(value: Route.exercise(exercise.id)) {
-                            ExerciseRow(exercise: exercise, progress: app.progress.progress(exercise.id))
-                        }
-                    }
-                }
-            }
-        }
-        .listStyle(.sidebar)
-    }
-}
-
-private struct ExerciseRow: View {
+/// O ShellCheck, se houver, abaixo do bash no painel das Boas-vindas.
+private struct ShellCheckStatus: View {
+    let toolchain: ShellToolchain?
     @Environment(\.appLanguage) private var lang
-    let exercise: Exercise
-    let progress: ExerciseProgress
 
     var body: some View {
-        Label {
-            HStack(spacing: 6) {
-                Text(exercise.title).lineLimit(1)
-                Spacer(minLength: 4)
-                if progress.solved {
-                    Image(systemName: "checkmark.circle.fill")
-                        .rowTint(Theme.pass)
-                        .accessibilityLabel(lang.t("solved", "resolvido"))
-                } else if progress.total > 0 {
-                    Text("\(progress.passed)/\(progress.total)")
-                        .font(.subheadline.monospacedDigit())
-                        .rowTint(Theme.secondary)
-                }
+        VStack(alignment: .leading, spacing: 4) {
+            if let version = toolchain?.shellcheckVersion, let path = toolchain?.shellcheck {
+                Label("ShellCheck \(version)", systemImage: "checkmark.circle.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.pass)
+                Text(path.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                    .font(.callout.monospaced())
+                    .foregroundStyle(Theme.secondary)
+            } else {
+                Label(lang.t("ShellCheck not found", "ShellCheck não encontrado"), systemImage: "minus.circle")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Theme.secondary)
+                Text(LocalizedStringKey(lang.t("Optional. It points out likely bugs in the Playground. Install it with `\(ShellToolchain.shellcheckInstallCommand)`.",
+                                               "Opcional. Ele aponta defeitos prováveis no Rascunho. Instale com `\(ShellToolchain.shellcheckInstallCommand)`.")))
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-        } icon: {
-            Image(systemName: exercise.kind.symbol)
-                .rowTint(progress.solved ? Theme.pass : Theme.secondary)
         }
-        .whiteWhenSelected()
-        .help("\(exercise.kind.label(lang)): \(exercise.concept)")
-    }
-}
-
-private struct SidebarLabel: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol).whiteWhenSelected()
-        }
-        .whiteWhenSelected()
-    }
-}
-
-/// Quantos exercícios já passaram em todos os testes.
-private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let total = app.course.exercises.count
-        let solved = app.solvedCount
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(app.t("Progress", "Progresso"))
-                Spacer()
-                Text(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")).monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: Double(solved), total: Double(max(total, 1)))
-                .accessibilityLabel(app.t("Progress", "Progresso"))
-                .accessibilityValue(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios"))
-                .tint(Theme.pass)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-    }
-}
-
-/// O shell em uso, no topo da barra lateral.
-private struct ShellHeader: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        CourseSwitcher(.shell, subtitle: app.shell.map { "bash \($0.shortVersion)" } ?? app.t("Looking at bash…", "Olhando o bash…"))
-            .help(app.shell.map { "GNU bash \($0.bashVersion)" } ?? "")
     }
 }
