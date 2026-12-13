@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// Um script do Rascunho ou de um exemplo de capítulo, depois de rodar.

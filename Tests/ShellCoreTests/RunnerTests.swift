@@ -3,46 +3,6 @@ import Testing
 @testable import ShellCore
 import LearnCore
 
-@Suite struct Processes {
-    @Test func runsWithInputAndStatus() async throws {
-        let result = try await ProcessRunner.run(ShellInfo.bash, arguments: ["-c", "tr a-z A-Z; exit 3"],
-                                                 environment: ShellInfo.environment(home: URL(fileURLWithPath: "/tmp")), stdin: "oi\n")
-        #expect(result.stdout == "OI\n")
-        #expect(result.status == 3)
-        #expect(!result.timedOut)
-    }
-
-    /// O prazo mata o grupo inteiro: o `sleep` de dentro do pipeline não segura a rodada.
-    @Test(.timeLimit(.minutes(1))) func timeoutKillsTheWholeGroup() async throws {
-        let clock = ContinuousClock()
-        let start = clock.now
-        let result = try await ProcessRunner.run(ShellInfo.bash, arguments: ["-c", "sleep 30 | cat; echo nunca"],
-                                                 environment: ShellInfo.environment(home: URL(fileURLWithPath: "/tmp")),
-                                                 timeout: .milliseconds(500))
-        #expect(result.timedOut)
-        #expect(clock.now - start < .seconds(4))
-        #expect(!result.stdout.contains("nunca"))
-    }
-
-    /// Um processo deixado em segundo plano não prende os pipes depois que o script acaba.
-    @Test(.timeLimit(.minutes(1))) func backgroundChildDoesNotHoldTheRun() async throws {
-        let clock = ContinuousClock()
-        let start = clock.now
-        let result = try await ProcessRunner.run(ShellInfo.bash, arguments: ["-c", "sleep 30 & echo pronto"],
-                                                 environment: ShellInfo.environment(home: URL(fileURLWithPath: "/tmp")))
-        #expect(result.stdout == "pronto\n")
-        #expect(clock.now - start < .seconds(2))
-    }
-
-    @Test func outputLimitStopsEndlessPrinting() async throws {
-        let result = try await ProcessRunner.run(ShellInfo.bash, arguments: ["-c", "yes"],
-                                                 environment: ShellInfo.environment(home: URL(fileURLWithPath: "/tmp")),
-                                                 outputLimit: 10_000)
-        #expect(result.truncated)
-        #expect(result.stdout.count <= 10_000)
-    }
-}
-
 @Suite struct Scripts {
     let runner = ShellRunner(language: .pt)
 

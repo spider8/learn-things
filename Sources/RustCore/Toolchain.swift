@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// O Rust instalado na máquina: onde está o `rustc` e qual versão ele diz ser.

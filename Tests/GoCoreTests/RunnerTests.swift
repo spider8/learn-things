@@ -268,32 +268,6 @@ func TestZero(t *testing.T) {
     }
 }
 
-@Suite struct ProcessOutput {
-    /// A última linha que o processo escreve antes de sair é a que diz `--- PASS`: se ela se
-    /// perde na leitura do pipe, um teste que passou aparece como falha.
-    @Test func keepsTheLastLine() async throws {
-        let sh = URL(fileURLWithPath: "/bin/sh")
-        try await withThrowingTaskGroup(of: String.self) { group in
-            for i in 0..<300 {
-                group.addTask {
-                    let result = try await ProcessRunner.run(sh, arguments: ["-c", "echo inicio; echo fim \(i)"])
-                    return result.stdout == "inicio\nfim \(i)\n" ? "" : result.stdout
-                }
-            }
-            for try await lost in group {
-                #expect(lost.isEmpty, "saída incompleta: \(lost.debugDescription)")
-            }
-        }
-    }
-
-    /// Um neto que segura o pipe não prende a rodada além do limite.
-    @Test func doesNotWaitForGrandchildren() async throws {
-        let result = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "sleep 30 & echo pronto"])
-        #expect(result.stdout == "pronto\n")
-        #expect(result.duration < .seconds(5))
-    }
-}
-
 @Suite struct Examples {
     @Test func wrapsLooseCodeInMainOnTheSameLine() {
         let example = CodeExample(info: "go", body: "# x := 1\nfmt.Println(x)")

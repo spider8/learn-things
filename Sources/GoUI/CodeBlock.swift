@@ -1,4 +1,5 @@
 import AppKit
+import CodeCore
 import LearnCore
 import LearnUI
 import SwiftUI

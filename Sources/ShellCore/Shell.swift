@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// O shell que roda tudo no app, e o ShellCheck, se estiver instalado.

@@ -26,7 +26,9 @@ public struct ProcessResult: Sendable, Hashable {
     public var succeeded: Bool { status == 0 && !timedOut }
 }
 
-/// Roda um programa com prazo, com teto de saída e com entrada opcional.
+/// Roda um programa com prazo, com teto de saída e com entrada opcional. O código do aluno pode
+/// nunca terminar ou imprimir sem parar: nos dois casos o processo é encerrado e a rodada sempre
+/// termina.
 ///
 /// O processo nasce num grupo próprio (`posix_spawn` com `POSIX_SPAWN_SETPGROUP`), e é o grupo
 /// inteiro que leva o sinal no fim: um script que deixa um `sleep 100 &` para trás, ou que entra
@@ -42,13 +44,28 @@ public enum ProcessRunner {
         }
     }
 
+    /// Sem `environment`, o processo herda o ambiente do app.
+    public static func run(
+        _ executable: URL,
+        arguments: [String] = [],
+        in directory: URL? = nil,
+        environment: [String: String]? = nil,
+        stdin: String? = nil,
+        timeout: Duration = .seconds(10),
+        outputLimit: Int = 256 * 1024
+    ) async throws -> ProcessResult {
+        try await run(executable.path, arguments: arguments, in: directory,
+                      environment: environment ?? ProcessInfo.processInfo.environment,
+                      stdin: stdin, timeout: timeout, outputLimit: outputLimit)
+    }
+
     public static func run(
         _ executable: String,
         arguments: [String] = [],
         in directory: URL? = nil,
         environment: [String: String],
         stdin: String? = nil,
-        timeout: Duration = .seconds(5),
+        timeout: Duration = .seconds(10),
         outputLimit: Int = 256 * 1024
     ) async throws -> ProcessResult {
         // Escrever num pipe que o filho já fechou daria SIGPIPE no app inteiro.

@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// O Go instalado na máquina: onde está o comando `go` e qual versão ele diz ser.

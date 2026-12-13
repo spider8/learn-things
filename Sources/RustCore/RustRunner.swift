@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// Onde um `panic!` aconteceu: arquivo, linha e coluna.

@@ -21,26 +21,28 @@ let package = Package(
             linkerSettings: [.unsafeFlags(["-L\(libpq)", "-Xlinker", "-weak-lpq", "-Xlinker", "-rpath", "-Xlinker", libpq])]
         ),
         .target(name: "ParsersCore", dependencies: ["LearnCore"]),
-        .target(name: "RustCore", dependencies: ["LearnCore"]),
-        .target(name: "GoCore", dependencies: ["LearnCore"]),
-        .target(name: "ShellCore", dependencies: ["LearnCore"]),
+        .target(name: "CodeCore", dependencies: ["LearnCore"]),
+        .target(name: "RustCore", dependencies: ["CodeCore", "LearnCore"]),
+        .target(name: "GoCore", dependencies: ["CodeCore", "LearnCore"]),
+        .target(name: "ShellCore", dependencies: ["CodeCore", "LearnCore"]),
 
         .target(name: "LearnUI", dependencies: ["LearnCore"]),
-        .target(name: "RustUI", dependencies: ["RustCore", "LearnUI"]),
-        .target(name: "GoUI", dependencies: ["GoCore", "LearnUI"]),
-        .target(name: "ShellUI", dependencies: ["ShellCore", "LearnUI"]),
+        .target(name: "RustUI", dependencies: ["RustCore", "CodeCore", "LearnUI"]),
+        .target(name: "GoUI", dependencies: ["GoCore", "CodeCore", "LearnUI"]),
+        .target(name: "ShellUI", dependencies: ["ShellCore", "CodeCore", "LearnUI"]),
         .target(name: "TCPUI", dependencies: ["TCPCore", "LearnUI"]),
         .target(name: "SQLUI", dependencies: ["SQLCore", "LearnUI"]),
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
         .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
+        .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
-        .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "LearnCore"], exclude: ["WrongAnswers"]),
-        .testTarget(name: "GoCoreTests", dependencies: ["GoCore", "LearnCore"], exclude: ["WrongAnswers"]),
-        .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        .testTarget(name: "GoCoreTests", dependencies: ["GoCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
     ]
 )

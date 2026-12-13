@@ -1,4 +1,5 @@
 import Foundation
+import CodeCore
 import LearnCore
 
 /// Um ponto do código: arquivo, linha e, quando se sabe, coluna.
