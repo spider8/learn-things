@@ -51,6 +51,7 @@ struct LearnThingsApp: App {
 
     @CommandsBuilder private var commands: some Commands {
         let lang = library.language
+        let scalesText = library.host?.scalesText ?? false
         SidebarCommands()
         CommandGroup(after: .appInfo) {
             if let course = library.current {
@@ -86,15 +87,15 @@ struct LearnThingsApp: App {
             .keyboardShortcut("0", modifiers: [.command, .option])
             .disabled(library.current == nil)
             Divider()
-            Button(lang.t("Larger Text", "Aumentar o texto")) { textScale = TextSteps.step(textScale, by: 1) }
+            Button(lang.t("Larger Text", "Aumentar o texto")) { textScale = TextScale.step(textScale, by: 1) }
                 .keyboardShortcut("+", modifiers: .command)
-                .disabled(textScale >= TextSteps.all.last!)
-            Button(lang.t("Smaller Text", "Diminuir o texto")) { textScale = TextSteps.step(textScale, by: -1) }
+                .disabled(!scalesText || textScale >= TextScale.steps.last!)
+            Button(lang.t("Smaller Text", "Diminuir o texto")) { textScale = TextScale.step(textScale, by: -1) }
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(textScale <= TextSteps.all.first!)
+                .disabled(!scalesText || textScale <= TextScale.steps.first!)
             Button(lang.t("Actual Text Size", "Tamanho original do texto")) { textScale = 1 }
                 .keyboardShortcut("0", modifiers: .command)
-                .disabled(textScale == 1)
+                .disabled(!scalesText || textScale == 1)
         }
         CommandGroup(replacing: .help) {
             Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
@@ -109,16 +110,6 @@ struct LearnThingsApp: App {
                 }
             }
         }
-    }
-}
-
-/// Os tamanhos de texto do ⌘+ e do ⌘−, os mesmos em todos os cursos.
-enum TextSteps {
-    static let all: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
-
-    static func step(_ value: Double, by delta: Int) -> Double {
-        let index = all.firstIndex { $0 >= value - 0.001 } ?? 1
-        return all[min(max(index + delta, 0), all.count - 1)]
     }
 }
 

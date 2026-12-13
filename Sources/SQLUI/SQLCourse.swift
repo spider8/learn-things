@@ -40,6 +40,7 @@ final class SQLHost: CourseHost {
 
     func makeRoot() -> AnyView { AnyView(SQLRoot(app: app, navigator: navigator)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
+    var scalesText: Bool { false }
     func requestReset() { app.confirmingProgressReset = true }
 
     func helpItems() -> [HelpItem] {

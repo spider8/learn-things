@@ -4,56 +4,6 @@ import LearnUI
 import SwiftUI
 import RustCore
 
-extension NSColor {
-    convenience init(hex: UInt32, alpha: CGFloat = 1) {
-        self.init(
-            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-            green: CGFloat((hex >> 8) & 0xFF) / 255,
-            blue: CGFloat(hex & 0xFF) / 255,
-            alpha: alpha
-        )
-    }
-
-    /// Uma cor por aparência. Sem a versão de alto contraste, vale a comum.
-    static func adaptive(dark: NSColor, light: NSColor, darkHC: NSColor? = nil, lightHC: NSColor? = nil) -> NSColor {
-        NSColor(name: nil) { appearance in
-            switch appearance.bestMatch(from: [.darkAqua, .aqua, .accessibilityHighContrastDarkAqua, .accessibilityHighContrastAqua]) {
-            case .accessibilityHighContrastDarkAqua: darkHC ?? dark
-            case .accessibilityHighContrastAqua: lightHC ?? light
-            case .darkAqua: dark
-            default: light
-            }
-        }
-    }
-
-    static func adaptive(dark: UInt32, light: UInt32, darkHC: UInt32? = nil, lightHC: UInt32? = nil) -> NSColor {
-        adaptive(dark: NSColor(hex: dark), light: NSColor(hex: light),
-                 darkHC: darkHC.map { NSColor(hex: $0) }, lightHC: lightHC.map { NSColor(hex: $0) })
-    }
-
-    /// Véu sobre o fundo: branco no escuro, preto no claro, mais forte com alto contraste.
-    static func veil(_ alpha: CGFloat, highContrast: CGFloat) -> NSColor {
-        adaptive(dark: NSColor(white: 1, alpha: alpha), light: NSColor(white: 0, alpha: alpha * 0.9),
-                 darkHC: NSColor(white: 1, alpha: highContrast), lightHC: NSColor(white: 0, alpha: highContrast))
-    }
-}
-
-extension Color {
-    init(hex: UInt32, opacity: Double = 1) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: opacity
-        )
-    }
-
-    static func adaptive(dark: UInt32, light: UInt32, darkHC: UInt32? = nil, lightHC: UInt32? = nil) -> Color {
-        Color(nsColor: .adaptive(dark: dark, light: light, darkHC: darkHC, lightHC: lightHC))
-    }
-}
-
 /// Cores e tipos do Learn Rust. Cada cor tem versão clara, escura e de alto contraste; os
 /// textos passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
 enum Theme {
@@ -203,23 +153,6 @@ extension View {
         return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
     }
 
-}
-
-/// O vidro do painel da direita: deixa a área de trabalho aparecer por trás da janela.
-struct BehindWindowMaterial: NSViewRepresentable {
-    var material: NSVisualEffectView.Material = .sidebar
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        view.material = material
-        return view
-    }
-
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {
-        view.material = material
-    }
 }
 
 /// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
@@ -467,19 +400,3 @@ struct MarkdownText: View {
     }
 }
 
-extension EnvironmentValues {
-    /// Escala do texto escolhida em Visualizar ▸ Aumentar o texto (⌘+).
-    @Entry var textScale: CGFloat = 1
-    /// O idioma escolhido, para as views que não têm o `AppModel` à mão.
-    @Entry var appLanguage: AppLanguage = .en
-}
-
-/// Os passos de Visualizar ▸ Aumentar/Diminuir o texto, até o dobro do tamanho.
-enum TextScale {
-    static let steps: [Double] = [0.85, 1, 1.15, 1.3, 1.5, 1.75, 2]
-
-    static func step(_ current: Double, by delta: Int) -> Double {
-        let index = steps.firstIndex { $0 >= current - 0.001 } ?? 1
-        return steps[min(max(index + delta, 0), steps.count - 1)]
-    }
-}

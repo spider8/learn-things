@@ -147,25 +147,6 @@ private struct RowIcon: View {
     }
 }
 
-/// Branco na linha selecionada, e a cor do sistema fora dela. O sistema já faz isso, menos no
-/// escuro com "Aumentar contraste", em que deixa texto e ícone num azul-claro apagado sobre
-/// o azul da seleção. O ícone de um `Label` não herda o estilo do rótulo: leva o seu.
-private struct WhiteWhenSelected: ViewModifier {
-    @Environment(\.backgroundProminence) private var prominence
-
-    func body(content: Content) -> some View {
-        if prominence == .increased {
-            content.foregroundStyle(.white)
-        } else {
-            content
-        }
-    }
-}
-
-private extension View {
-    func whiteWhenSelected() -> some View { modifier(WhiteWhenSelected()) }
-}
-
 /// O arquivo da bancada no topo da barra lateral, como o projeto no app de referência.
 private struct GrammarHeader: View {
     @Environment(AppModel.self) private var app

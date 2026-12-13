@@ -340,32 +340,6 @@ private struct SidebarLabel: View {
     }
 }
 
-private struct RowTint: ViewModifier {
-    @Environment(\.backgroundProminence) private var prominence
-    let color: Color
-
-    func body(content: Content) -> some View {
-        content.foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : AnyShapeStyle(color))
-    }
-}
-
-private struct WhiteWhenSelected: ViewModifier {
-    @Environment(\.backgroundProminence) private var prominence
-
-    func body(content: Content) -> some View {
-        if prominence == .increased {
-            content.foregroundStyle(.white)
-        } else {
-            content
-        }
-    }
-}
-
-private extension View {
-    func rowTint(_ color: Color) -> some View { modifier(RowTint(color: color)) }
-    func whiteWhenSelected() -> some View { modifier(WhiteWhenSelected()) }
-}
-
 /// How many pieces, of the stack and of HTTP, have passed every test.
 private struct ProgressFooter: View {
     @Environment(AppModel.self) private var app
