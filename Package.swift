@@ -27,7 +27,9 @@ let package = Package(
 
         .target(name: "LearnUI", dependencies: ["LearnCore"]),
         .target(name: "RustUI", dependencies: ["RustCore", "LearnUI"]),
-        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "RustUI"]),
+        .target(name: "GoUI", dependencies: ["GoCore", "LearnUI"]),
+        .target(name: "ShellUI", dependencies: ["ShellCore", "LearnUI"]),
+        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "RustUI", "GoUI", "ShellUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),

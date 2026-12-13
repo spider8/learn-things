@@ -1,11 +1,15 @@
 import LearnCore
 import LearnUI
+import GoUI
 import RustUI
+import ShellUI
 
 /// Os módulos dos cursos, na ordem das Boas-vindas.
 enum Courses {
     static let all: [CourseEntry] = [
         RustCourse.entry,
+        GoCourse.entry,
+        ShellCourse.entry,
     ]
 
     static var ids: [CourseID] { CourseID.allCases.filter { id in all.contains { $0.id == id } } }

@@ -1,0 +1,517 @@
+import LearnCore
+import LearnUI
+import SwiftUI
+import ShellCore
+
+/// Os testes do exercício: o resultado da rodada numa faixa em cima, a lista à esquerda e o
+/// teste escolhido à direita. Quando o arquivo não compila, o lugar todo é dos erros.
+struct TestPanel: View {
+    @Environment(\.appLanguage) private var lang
+    let session: ExerciseSession
+    let onReveal: (Int) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            RunSummary(session: session)
+            Divider().overlay(Theme.hairline)
+            if let violations = session.violations {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(lang.t("The script didn't even run: this exercise asks you to reach the same result without what is listed below. Comments and quoted strings don't count.",
+                                    "O script nem rodou: este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam."))
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ForEach(violations, id: \.self) { violation in
+                            Notice(symbol: "nosign", color: Theme.fail, title: lang.t("Line \(violation.line) uses \(violation.word)", "A linha \(violation.line) usa \(violation.word)")) {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    MarkdownText(text: violation.reason, size: 13)
+                                    Button(lang.t("Go to Line \(violation.line)", "Ir para a linha \(violation.line)")) { onReveal(violation.line) }
+                                        .buttonStyle(.link)
+                                        .font(.callout)
+                                }
+                            }
+                        }
+                    }
+                    .padding(14)
+                }
+            } else if let errors = session.syntaxErrors {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(LocalizedStringKey(lang.t("`bash -n` read the script before running it and rejected the syntax, so no test ran. Start with the first error: an unclosed `if` or quote often shows up lines later.",
+                                                       "O `bash -n` leu o script antes de rodar e recusou a sintaxe, então nenhum teste rodou. Comece pelo primeiro erro: um `if` ou uma aspa sem fechar costuma aparecer linhas depois.")))
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        DiagnosticList(diagnostics: errors, file: session.exercise.fileName, onReveal: onReveal)
+                    }
+                    .padding(14)
+                }
+            } else {
+                HStack(spacing: 0) {
+                    TestList(session: session)
+                        .frame(width: 250)
+                    Divider().overlay(Theme.hairline)
+                    detail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let failure = session.failure {
+            Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: lang.t("The app could not run the tests.", "O app não conseguiu rodar os testes.")) {
+                Text(failure).font(.callout.monospaced()).textSelection(.enabled)
+            }
+            .padding(14)
+        } else {
+            if let index = session.selection, session.exercise.tests.indices.contains(index) {
+                if let run = session.result(index) {
+                    TestDetail(session: session, run: run, onReveal: onReveal).id(run.index)
+                } else {
+                    TestPreview(session: session, test: session.exercise.tests[index]).id(index)
+                }
+            } else {
+                EmptyState(symbol: "play.circle", title: lang.t("Run the tests", "Rode os testes"),
+                           text: lang.t("Use Run Tests (⌘↩). Each test runs your script once, in a folder of its own, and compares what comes out with what was expected.",
+                                        "Use Testar (⌘↩). Cada teste roda o seu script uma vez, numa pasta só dele, e compara o que sai com o esperado."))
+            }
+        }
+    }
+}
+
+/// O resultado da última rodada. Fica numa faixa acima da lista, e não flutuando sobre ela,
+/// para nunca cobrir os últimos testes.
+private struct RunSummary: View {
+    @Environment(\.appLanguage) private var lang
+    let session: ExerciseSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 12) {
+            status
+            Spacer(minLength: 8)
+            if session.allPassed {
+                HStack(spacing: 8) {
+                    Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
+                        .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
+                    if let next = session.nextExercise {
+                        Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
+                            .buttonStyle(.borderedProminent)
+                            .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .font(.body)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 46)
+        .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: session.allPassed)
+    }
+
+    @ViewBuilder private var status: some View {
+        if session.running {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(lang.t("Running the tests…", "Rodando os testes…")).foregroundStyle(Theme.secondary)
+            }
+        } else if session.allPassed, let text = session.resultText {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.pass)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
+                    Text(session.nextExercise.map { lang.t("Next: ", "Próximo: ") + $0.title.sentence }
+                         ?? lang.t("You have finished every exercise.", "Você terminou todos os exercícios."))
+                        .font(.callout)
+                        .foregroundStyle(Theme.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+        } else if let text = session.resultText {
+            HStack(spacing: 8) {
+                if !session.parses || session.violations != nil || session.failure != nil {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
+                } else {
+                    ProgressView(value: Double(session.passedCount), total: Double(max(session.total, 1)))
+                        .tint(Theme.warn)
+                        .frame(width: 80)
+                        .accessibilityHidden(true)
+                }
+                Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
+            }
+        } else {
+            Text(session.total == 1 ? lang.t("1 test, not run yet.", "1 teste, ainda sem rodar.")
+                 : lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+}
+
+private struct TestList: View {
+    @Environment(\.appLanguage) private var lang
+    @Bindable var session: ExerciseSession
+
+    var body: some View {
+        List(selection: $session.selection) {
+            ForEach(Array(session.exercise.tests.enumerated()), id: \.offset) { i, test in
+                TestRow(name: test.name, outcome: session.result(i)?.outcome, dimmed: session.running)
+                    .tag(i)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .accessibilityLabel(lang.t("Tests", "Testes"))
+    }
+}
+
+private struct TestRow: View {
+    @Environment(\.appLanguage) private var lang
+    let name: String
+    let outcome: TestResult.Outcome?
+    let dimmed: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            symbol.frame(width: 14)
+            Text(name).font(.body).lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .opacity(dimmed ? 0.55 : 1)
+        .padding(.vertical, 2)
+        .help(name)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name), \(state)")
+    }
+
+    private var state: String {
+        switch outcome {
+        case .passed: lang.t("passed", "passou")
+        case .failed: lang.t("failed", "falhou")
+        case .timedOut: lang.t("timed out", "passou do tempo")
+        case nil: lang.t("not run", "não rodou")
+        }
+    }
+
+    @ViewBuilder private var symbol: some View {
+        switch outcome {
+        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
+        case .timedOut: Image(systemName: "hourglass.circle.fill").foregroundStyle(Theme.warn)
+        case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.tertiary)
+        }
+    }
+}
+
+/// O teste escolhido: como ele roda o script, o que entrou, o que se esperava e o que veio.
+private struct TestDetail: View {
+    @Environment(\.appLanguage) private var lang
+    let session: ExerciseSession
+    let run: TestResult
+    let onReveal: (Int) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                TestHeading(test: run.test, file: session.exercise.fileName)
+                switch run.outcome {
+                case .passed:
+                    Label(lang.t("Passed.", "Passou."), systemImage: "checkmark.circle.fill").foregroundStyle(Theme.pass)
+                case .timedOut:
+                    Notice(symbol: "hourglass", color: Theme.warn,
+                           title: lang.t("Took longer than \(ShellRunner.testTimeLimit.components.seconds) s and was stopped.",
+                                         "Passou de \(ShellRunner.testTimeLimit.components.seconds) s e foi interrompido.")) {
+                        MarkdownText(text: lang.t("Probably an endless loop, or a `read` (or a `cat`, `grep`, `sort` with no file) waiting for input that never comes: when the test sends nothing, standard input is empty only if the script reads it until the end.",
+                                                  "Provável laço sem fim, ou um `read` (ou um `cat`, `grep`, `sort` sem arquivo) esperando uma entrada que não vem. Confira a condição de parada dos laços e de onde cada comando lê."), size: 13)
+                    }
+                case .failed:
+                    if let failure = run.failure {
+                        Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: lang.t("The app could not run this test.", "O app não conseguiu rodar este teste.")) {
+                            Text(failure).font(.callout.monospaced()).textSelection(.enabled)
+                        }
+                    }
+                    ForEach(Array(run.mismatches.enumerated()), id: \.offset) { _, mismatch in
+                        MismatchView(mismatch: mismatch)
+                    }
+                }
+                TestInputs(test: run.test)
+                if let process = run.process {
+                    if run.passed, !process.stdout.isEmpty {
+                        Block(label: lang.t("output", "saída"), text: process.stdout)
+                    }
+                    if !process.stderr.isEmpty {
+                        ErrorOutput(stderr: process.stderr, diagnostics: run.diagnostics, onReveal: onReveal)
+                    }
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Um teste que ainda não rodou: o que ele vai mandar para o script e o que espera de volta.
+private struct TestPreview: View {
+    @Environment(\.appLanguage) private var lang
+    let session: ExerciseSession
+    let test: TestCase
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                TestHeading(test: test, file: session.exercise.fileName)
+                Text(lang.t("This test hasn't run yet. Use Run Tests (⌘↩).", "Este teste ainda não rodou. Use Testar (⌘↩)."))
+                    .font(.callout)
+                    .foregroundStyle(Theme.secondary)
+                TestInputs(test: test)
+                if let stdout = test.stdout {
+                    Block(label: lang.t("expected output", "saída esperada"), text: stdout, color: Theme.pass)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// O nome do teste e a linha de comando com que ele roda o script.
+private struct TestHeading: View {
+    let test: TestCase
+    let file: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(test.name).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("$ " + test.commandLine(file: file))
+                .font(.callout.monospaced())
+                .foregroundStyle(Theme.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A entrada padrão e os arquivos que o teste põe na pasta antes de rodar.
+private struct TestInputs: View {
+    @Environment(\.appLanguage) private var lang
+    let test: TestCase
+
+    var body: some View {
+        if let stdin = test.stdin {
+            Block(label: "stdin", text: stdin.isEmpty ? lang.t("(empty)", "(vazia)") : stdin)
+        }
+        ForEach(test.files.keys.sorted(), id: \.self) { name in
+            Block(label: lang.t("file ", "arquivo ") + name, text: test.files[name] ?? "")
+        }
+    }
+}
+
+/// O que não bateu, com o esperado e o obtido lado a lado quando cabe.
+private struct MismatchView: View {
+    @Environment(\.appLanguage) private var lang
+    let mismatch: Mismatch
+
+    var body: some View {
+        switch mismatch {
+        case .stdout(let expected, let got):
+            Comparison(title: lang.t("The output is different", "A saída é diferente"), expected: expected, got: got)
+        case .status(let expected, let got):
+            Notice(symbol: "number.circle", color: Theme.fail, title: lang.t("Exit status \(got), expected \(expected)", "Código de saída \(got), esperado \(expected)")) {
+                MarkdownText(text: statusText(expected: expected, got: got), size: 13)
+            }
+        case .stderr(let expected, _):
+            Notice(symbol: "text.badge.xmark", color: Theme.fail, title: lang.t("Standard error should mention this", "A saída de erro devia citar isto")) {
+                Text(expected).font(.callout.monospaced()).foregroundStyle(Theme.text).textSelection(.enabled)
+                MarkdownText(text: lang.t("Error messages go to standard error: `echo \"...\" >&2`.",
+                                          "Mensagens de erro vão para a saída de erro: `echo \"...\" >&2`."), size: 13)
+            }
+        case .file(let name, let expected, let got):
+            if let got {
+                Comparison(title: lang.t("\(name) has different contents", "\(name) tem outro conteúdo"), expected: expected, got: got)
+            } else {
+                Notice(symbol: "doc.badge.ellipsis", color: Theme.fail, title: lang.t("\(name) was not created", "\(name) não foi criado")) {
+                    Block(label: lang.t("expected contents", "conteúdo esperado"), text: expected, color: Theme.pass)
+                }
+            }
+        case .leftover(let name):
+            Notice(symbol: "trash", color: Theme.fail, title: lang.t("\(name) is still there", "\(name) continua lá")) {
+                Text(lang.t("The script should have removed it before finishing.", "O script devia apagá-lo antes de terminar."))
+                    .font(.callout).foregroundStyle(Theme.secondary)
+            }
+        }
+    }
+
+    private func statusText(expected: Int32, got: Int32) -> String {
+        if got >= 128 {
+            return lang.t("A code above 128 means the script was killed by a signal (\(got - 128)).", "Um código acima de 128 quer dizer que o script foi morto por um sinal (\(got - 128)).")
+        }
+        if expected == 0 {
+            return lang.t("A script's status is that of its last command, or the number given to `exit`. Something at the end failed, or an `exit` with a number other than 0 ran.",
+                          "O código de um script é o do último comando, ou o número dado ao `exit`. Algo no fim falhou, ou rodou um `exit` com número diferente de 0.")
+        }
+        return lang.t("This test expects the script to signal the problem: `exit \(expected)` at the right point.",
+                      "Este teste espera que o script avise o problema: `exit \(expected)` no ponto certo.")
+    }
+}
+
+/// Esperado em cima, obtido embaixo, com as linhas que diferem marcadas no obtido.
+private struct Comparison: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let title: String
+    let expected: String
+    let got: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+            }
+            Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
+                GridRow {
+                    LabelText(lang.t("want", "esperado"))
+                    lines(expected, against: nil)
+                }
+                GridRow {
+                    LabelText(lang.t("got", "obtido"))
+                    if got.isEmpty {
+                        Text(lang.t("(nothing)", "(nada)")).font(.callout).foregroundStyle(Theme.secondary)
+                    } else {
+                        lines(got, against: expected)
+                    }
+                }
+            }
+            if let hint {
+                Text(hint).font(.callout).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: Theme.innerRadius, fill: Theme.fail.opacity(0.06))
+    }
+
+    /// Uma pista para as diferenças que não aparecem a olho: espaços sobrando e linhas a mais.
+    private var hint: String? {
+        let want = Self.split(expected), have = Self.split(got)
+        if want.map({ $0.trimmingCharacters(in: .whitespaces) }) == have.map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            return lang.t("The difference is only in spaces at the start or end of some line.", "A diferença está só em espaços no começo ou no fim de alguma linha.")
+        }
+        if have.count != want.count {
+            return lang.t("\(have.count) lines came out; \(want.count) were expected.", "Saíram \(have.count) linhas; eram esperadas \(want.count).")
+        }
+        return nil
+    }
+
+    static func split(_ text: String) -> [String] {
+        var lines = text.components(separatedBy: "\n")
+        if lines.last == "" { lines.removeLast() }
+        return lines
+    }
+
+    private func lines(_ text: String, against reference: String?) -> some View {
+        let rows = Self.split(text)
+        let other = reference.map(Self.split)
+        return VStack(alignment: .leading, spacing: 1) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { i, line in
+                let differs = other.map { i >= $0.count || $0[i] != line } ?? false
+                Text(Self.visible(line))
+                    .font(.system(size: 12.5 * scale, design: .monospaced))
+                    .foregroundStyle(differs ? Theme.fail : Theme.text)
+                    .padding(.horizontal, 3)
+                    .background(differs ? Theme.fail.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Espaços no fim da linha e tabulações viram símbolos visíveis.
+    static func visible(_ line: String) -> String {
+        let trailing = line.reversed().prefix { $0 == " " }.count
+        let shown = line.replacingOccurrences(of: "\t", with: "→   ")
+        return trailing == 0 ? shown : String(shown.dropLast(trailing)) + String(repeating: "·", count: trailing)
+    }
+}
+
+/// A saída de erro de uma execução, com as linhas que o bash apontou e as explicações.
+struct ErrorOutput: View {
+    @Environment(\.appLanguage) private var lang
+    let stderr: String
+    let diagnostics: [Diagnostic]
+    var onReveal: ((Int) -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Block(label: "stderr", text: stderr, color: Theme.fail)
+            ForEach(diagnostics.filter { $0.line != nil }) { d in
+                if let line = d.line, let onReveal {
+                    Button(lang.t("Go to Line \(line): ", "Ir para a linha \(line): ") + d.message) { onReveal(line) }
+                        .buttonStyle(.link)
+                        .font(.callout)
+                        .lineLimit(1)
+                }
+            }
+            ForEach(ErrorGlossary.matches(in: stderr, language: lang)) { entry in
+                GlossaryNote(entry: entry)
+            }
+        }
+    }
+}
+
+/// Um texto monoespaçado com um microrrótulo em cima: a entrada, um arquivo, uma saída.
+struct Block: View {
+    @Environment(\.textScale) private var scale
+    let label: String
+    let text: String
+    var color: Color = Theme.text
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabelText(label)
+            Text(text.hasSuffix("\n") ? String(text.dropLast()) : text)
+                .font(.system(size: 12.5 * scale, design: .monospaced))
+                .foregroundStyle(color)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card(radius: Theme.innerRadius)
+    }
+}
+
+/// Um aviso com ícone e título, para quando não há resultado de teste para mostrar.
+struct Notice<Content: View>: View {
+    let symbol: String
+    let color: Color
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+                content
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .card(radius: Theme.innerRadius, fill: color.opacity(0.08))
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private extension String {
+    /// Termina com ponto, a menos que já termine com pontuação ("O que sai?").
+    var sentence: String { last.map { ".?!".contains($0) } == true ? self : self + "." }
+}
