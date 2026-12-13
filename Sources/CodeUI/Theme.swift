@@ -2,78 +2,83 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
-/// Cores e tipos do Learn Rust. Cada cor tem versão clara, escura e de alto contraste; os
-/// textos passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
-enum Theme {
-    static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let prose = Color.adaptive(dark: 0xE4E4E6, light: 0x2C2C2E, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let secondary = Color.adaptive(dark: 0xB0B0B5, light: 0x636366, darkHC: 0xD1D1D6, lightHC: 0x3A3A3C)
+/// Cores e tipos dos cursos de programação. Cada cor tem versão clara, escura e de alto
+/// contraste; os textos passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
+/// A cor da marca de cada curso é a do `CourseID`.
+package enum Theme {
+    package static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)
+    package static let prose = Color.adaptive(dark: 0xE4E4E6, light: 0x2C2C2E, darkHC: 0xFFFFFF, lightHC: 0x000000)
+    package static let secondary = Color.adaptive(dark: 0xB0B0B5, light: 0x636366, darkHC: 0xD1D1D6, lightHC: 0x3A3A3C)
     /// Para o que acompanha um texto principal: unidades, separadores, números de linha.
-    static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x7A7A80, darkHC: 0xB0B0B5, lightHC: 0x545458)
-    static let link = Color.adaptive(dark: 0x7DB2FF, light: 0x0058C7, darkHC: 0xA8CBFF, lightHC: 0x003F99)
+    package static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x7A7A80, darkHC: 0xB0B0B5, lightHC: 0x545458)
+    package static let link = Color.adaptive(dark: 0x7DB2FF, light: 0x0058C7, darkHC: 0xA8CBFF, lightHC: 0x003F99)
     /// Tinta dos botões principais: a cor de destaque escolhida nos Ajustes do Sistema.
-    static let accent = Color.accentColor
-    /// A cor da marca: ferrugem, no ícone e no topo da barra lateral.
-    static let brand = Color(hex: 0xC4522A)
+    package static let accent = Color.accentColor
     /// Fundo do editor e da margem de números.
-    static let panel = Color.adaptive(dark: 0x1A1A1C, light: 0xFFFFFF)
-    static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
-    static let cardRadius: CGFloat = 14
-    static let innerRadius: CGFloat = 10
+    package static let panel = Color.adaptive(dark: 0x1A1A1C, light: 0xFFFFFF)
+    package static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
+    package static let cardRadius: CGFloat = 14
+    package static let innerRadius: CGFloat = 10
     /// Linhas selecionadas, etiquetas e barras: o menor canto do app.
-    static let rowRadius: CGFloat = 6
+    package static let rowRadius: CGFloat = 6
     /// Fundos que podem cair no painel translúcido: um véu, e não uma cor opaca.
-    static let fill = Color(nsColor: .veil(0.05, highContrast: 0.1))
-    static let selection = Color(nsColor: .veil(0.09, highContrast: 0.18))
-    static let hairline = Color(nsColor: .veil(0.08, highContrast: 0.35))
-    static let inlineCode = Color(nsColor: .veil(0.09, highContrast: 0.16))
-    static let pass = Color.adaptive(dark: 0x5BC98A, light: 0x1A7A43, darkHC: 0x7DDCA4, lightHC: 0x0F5C30)
-    static let fail = Color.adaptive(dark: 0xFF847D, light: 0xC4302B, darkHC: 0xFFA19B, lightHC: 0x9E1F1A)
-    static let warn = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800, darkHC: 0xFFC97F, lightHC: 0x7A4500)
+    package static let fill = Color(nsColor: .veil(0.05, highContrast: 0.1))
+    package static let selection = Color(nsColor: .veil(0.09, highContrast: 0.18))
+    package static let hairline = Color(nsColor: .veil(0.08, highContrast: 0.35))
+    package static let inlineCode = Color(nsColor: .veil(0.09, highContrast: 0.16))
+    package static let pass = Color.adaptive(dark: 0x5BC98A, light: 0x1A7A43, darkHC: 0x7DDCA4, lightHC: 0x0F5C30)
+    package static let fail = Color.adaptive(dark: 0xFF847D, light: 0xC4302B, darkHC: 0xFFA19B, lightHC: 0x9E1F1A)
+    package static let warn = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800, darkHC: 0xFFC97F, lightHC: 0x7A4500)
     /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
-    static let track = Color.adaptive(dark: 0x232325, light: 0xE3E3E8, darkHC: 0x101012, lightHC: 0xC7C7CC)
+    package static let track = Color.adaptive(dark: 0x232325, light: 0xE3E3E8, darkHC: 0x101012, lightHC: 0xC7C7CC)
 
-    static let screenTitle = Font.title.bold()
+    package static let screenTitle = Font.title.bold()
     /// O título de um capítulo e o das Boas-vindas.
-    static func display(_ scale: CGFloat = 1) -> Font { .system(size: 32 * scale, weight: .bold) }
+    package static func display(_ scale: CGFloat = 1) -> Font { .system(size: 32 * scale, weight: .bold) }
     /// O título no alto do painel da direita.
-    static let panelTitle = Font.system(size: 20, weight: .bold)
+    package static let panelTitle = Font.system(size: 20, weight: .bold)
     /// O menor corpo de texto do app: 10 pt é o mínimo do macOS.
-    static let minimumSize: CGFloat = 10
+    package static let minimumSize: CGFloat = 10
 
     /// Rótulo em caixa alta e monoespaçado ("CAMADAS", "EMISSOR").
-    static func label(_ size: CGFloat = 10) -> Font {
+    package static func label(_ size: CGFloat = 10) -> Font {
         .system(size: max(size, minimumSize), weight: .semibold, design: .monospaced)
     }
 }
 
-/// Cores do código: as do Parsers no escuro, e uma versão para o fundo branco.
-enum TokenPalette {
-    /// `println!` e companhia: a ferrugem da marca.
-    static let macro = Color.adaptive(dark: 0xFF9F6B, light: 0xB4461A)
-    static let lifetime = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
-    static let attribute = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
-    static let number = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800)
-    static let op = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
-    static let identifier = Color.adaptive(dark: 0x86AEFF, light: 0x1F5FBF)
-    static let punctuation = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
-    static let type = Color.adaptive(dark: 0x58D3C4, light: 0x0B7A6E)
-    static let keyword = Color.adaptive(dark: 0xBEA4FF, light: 0x7B3FC4)
-    static let string = Color.adaptive(dark: 0x8FD49A, light: 0x2E7D32)
+/// Cores do código: as do Parsers no escuro, e uma versão para o fundo branco. Cada papel tem a
+/// mesma cor em todos os cursos; cada linguagem só usa os papéis que o realce dela produz.
+package enum TokenPalette {
+    package static let keyword = Color.adaptive(dark: 0xBEA4FF, light: 0x7B3FC4)
+    package static let string = Color.adaptive(dark: 0x8FD49A, light: 0x2E7D32)
+    package static let number = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800)
+    /// `|`, `>`, `&&`, `$(`, `+=`.
+    package static let op = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
+    /// Funções e programas: `grep`, `sed`, `awk` no shell.
+    package static let identifier = Color.adaptive(dark: 0x86AEFF, light: 0x1F5FBF)
+    package static let punctuation = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
+    /// Tipos, e as opções `-n`, `--count` no shell.
+    package static let type = Color.adaptive(dark: 0x58D3C4, light: 0x0B7A6E)
+    /// `println!` e companhia no Rust; `nil`, `true` e `iota` no Go; `$nome` e `${...}` no shell.
+    package static let macro = Color.adaptive(dark: 0xFF9F6B, light: 0xB4461A)
+    package static let lifetime = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
+    package static let attribute = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
+    /// `len` e `append` no Go; `echo`, `read` e `local` no bash.
+    package static let builtin = Color.adaptive(dark: 0x5DC9E2, light: 0x00758F)
 }
 
-struct LabelText: View {
+package struct LabelText: View {
     let text: String
     var color: Color = Theme.secondary
 
-    init(_ text: String, color: Color = Theme.secondary) {
+    package init(_ text: String, color: Color = Theme.secondary) {
         self.text = text
         self.color = color
     }
 
-    var body: some View {
+    package var body: some View {
         Text(text)
             .textCase(.uppercase)
             .font(Theme.label())
@@ -141,6 +146,9 @@ struct ScreenHeader<Trailing: View>: View {
 }
 
 extension EnvironmentValues {
+    /// A linguagem do curso aberto: monta os exemplos dos capítulos e pinta o código.
+    @Entry package var codeLanguage: (any CodeLanguage)?
+
     /// Os controles do cabeçalho estão embaixo do título, numa coluna estreita, e ficam pequenos
     /// para a tela caber na altura mínima da janela.
     @Entry var headerIsStacked = false
@@ -148,7 +156,7 @@ extension EnvironmentValues {
 
 extension View {
     /// Cartão do conteúdo: véu e fio de borda, sem vidro (o vidro fica para a camada de controles).
-    func card(radius: CGFloat = Theme.cardRadius, fill: Color = Theme.fill) -> some View {
+    package func card(radius: CGFloat = Theme.cardRadius, fill: Color = Theme.fill) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
     }
@@ -157,12 +165,18 @@ extension View {
 
 /// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
 /// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
-struct Pill: View {
+package struct Pill: View {
     let text: String
     var color: Color = Theme.secondary
     var symbol: String?
 
-    var body: some View {
+    package init(text: String, color: Color = Theme.secondary, symbol: String? = nil) {
+        self.text = text
+        self.color = color
+        self.symbol = symbol
+    }
+
+    package var body: some View {
         HStack(spacing: 5) {
             if let symbol { Image(systemName: symbol).font(.caption.bold()) }
             Text(text)
@@ -176,12 +190,18 @@ struct Pill: View {
 }
 
 /// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
-struct EmptyState: View {
+package struct EmptyState: View {
     let symbol: String
     let title: String
     let text: String
 
-    var body: some View {
+    package init(symbol: String, title: String, text: String) {
+        self.symbol = symbol
+        self.title = title
+        self.text = text
+    }
+
+    package var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 28))
@@ -189,7 +209,7 @@ struct EmptyState: View {
                 .padding(.bottom, 6)
                 .accessibilityHidden(true)
             Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-            Text(text)
+            Text(LocalizedStringKey(text))
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
@@ -203,10 +223,12 @@ struct EmptyState: View {
 }
 
 /// Atalho exibido ao lado do rótulo de um botão.
-struct KeyHint: View {
+package struct KeyHint: View {
     let keys: String
 
-    var body: some View {
+    package init(keys: String) { self.keys = keys }
+
+    package var body: some View {
         Text(keys)
             .font(.subheadline)
             .opacity(0.85)
@@ -215,9 +237,10 @@ struct KeyHint: View {
 
 /// O Markdown dos enunciados e dicas: parágrafos separados por linha em branco, `código` e
 /// **negrito**.
-struct MarkdownText: View {
+package struct MarkdownText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
+    @Environment(\.codeLanguage) private var codeLanguage
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -225,7 +248,7 @@ struct MarkdownText: View {
     /// Entrelinha, em fração do corpo.
     private let leading: CGFloat
 
-    init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
+    package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         blocks = Self.blocks(text)
         baseSize = size
         self.color = color
@@ -237,14 +260,15 @@ struct MarkdownText: View {
         case paragraph(String)
         case heading(String)
         case list([String])
-        case code(CodeExample)
+        /// Um bloco de código, como veio: o motor da linguagem decide como ele roda.
+        case code(info: String, body: String)
         /// Uma nota destacada, escrita com `> ` no começo das linhas.
         case note(String)
     }
 
     private var size: CGFloat { baseSize * scale }
 
-    var body: some View {
+    package var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { i, block in
                 view(block).padding(.top, gap(before: i))
@@ -286,7 +310,9 @@ struct MarkdownText: View {
                     }
                 }
             }
-        case .code(let example):
+        case .code(let info, let body):
+            let example = codeLanguage?.example(info: info, body: body)
+                ?? .displayOnly(info: info, language: CodeExample.tags(info).first ?? "", body: body)
             if example.language == "memoria" {
                 // Um desenho que não lê cai como código, com o erro em cima: o teste dos
                 // capítulos não deixa isso chegar ao app, mas um autor vê na hora o que errou.
@@ -344,7 +370,7 @@ struct MarkdownText: View {
         for line in text.components(separatedBy: "\n") {
             if let open = code {
                 if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
-                    blocks.append(.code(CodeExample(info: open.info, body: open.lines.joined(separator: "\n"))))
+                    blocks.append(.code(info: open.info, body: open.lines.joined(separator: "\n")))
                     code = nil
                 } else {
                     code = (open.info, open.lines + [line])
@@ -373,7 +399,7 @@ struct MarkdownText: View {
                 paragraph.append(trimmed)
             }
         }
-        if let code { blocks.append(.code(CodeExample(info: code.info, body: code.lines.joined(separator: "\n")))) }
+        if let code { blocks.append(.code(info: code.info, body: code.lines.joined(separator: "\n"))) }
         flush()
         return blocks
     }

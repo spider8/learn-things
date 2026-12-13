@@ -1,7 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
 /// O desenho de um bloco ```` ```memoria ```` de um capítulo: cada passo com a pilha à esquerda,
 /// o heap à direita e as setas dos ponteiros por cima.

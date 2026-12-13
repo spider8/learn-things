@@ -79,7 +79,7 @@ public struct PlaygroundWorkspace: Codable, Hashable, Sendable {
     [package]
     name = "playground"
     version = "0.1.0"
-    edition = "\(Toolchain.edition)"
+    edition = "\(RustToolchain.edition)"
 
     [dependencies]
 

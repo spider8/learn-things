@@ -1,10 +1,10 @@
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
-/// Uma mensagem do compilador: o que ele disse, o trecho como no terminal, a explicação curta
-/// do glossário quando o código do erro é conhecido e o caminho até a linha.
+/// Uma mensagem do compilador ou do verificador (`go vet`, ShellCheck): o que ele disse, o trecho
+/// como no terminal, a explicação curta quando a mensagem é conhecida e o caminho até a linha.
 struct DiagnosticCard: View {
     let diagnostic: Diagnostic
     /// O arquivo do aluno: só as linhas dele levam ao editor.
@@ -14,15 +14,17 @@ struct DiagnosticCard: View {
     var onRevealFile: ((String, Int) -> Void)?
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
+    @Environment(\.codeLanguage) private var codeLanguage
     @State private var showingExplanation = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-                Text(heading)
+                Text(codeLanguage?.heading(for: diagnostic, in: lang) ?? "")
                     .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(color)
+                    .fixedSize()
                 Text(diagnostic.message)
                     .font(.system(size: 13 * scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
@@ -30,12 +32,8 @@ struct DiagnosticCard: View {
                     .textSelection(.enabled)
                 Spacer(minLength: 0)
             }
-            if let entry = ErrorGlossary.entry(diagnostic.code, in: lang) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(entry.title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
-                    MarkdownText(text: entry.text, size: 13)
-                }
-                .padding(.leading, 22)
+            if let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
+                GlossaryNote(entry: entry).padding(.leading, 22)
             }
             if diagnostic.rendered != diagnostic.message {
                 RenderedText(text: diagnostic.rendered)
@@ -48,6 +46,9 @@ struct DiagnosticCard: View {
                     Button("rustc --explain \(code)") { showingExplanation = true }
                         .help(lang.t("The compiler's full explanation", "A explicação completa do compilador, em inglês"))
                 }
+                if let code = diagnostic.code, let url = codeLanguage?.documentation(for: diagnostic) {
+                    Link(lang.t("What \(code) means", "O que é o \(code)"), destination: url)
+                }
             }
             .buttonStyle(.link)
             .font(.callout)
@@ -56,18 +57,8 @@ struct DiagnosticCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(radius: Theme.innerRadius, fill: color.opacity(0.07))
         .sheet(isPresented: $showingExplanation) {
-            ExplanationSheet(code: diagnostic.code ?? "", text: diagnostic.explanation ?? "")
-        }
-    }
-
-    private var heading: String {
-        switch diagnostic.level {
-        // Em inglês, as mesmas palavras que o rustc escreve no terminal.
-        case .error: diagnostic.code.map { lang.t("error[\($0)]", "erro[\($0)]") } ?? lang.t("error", "erro")
-        case .warning: lang.t("warning", "aviso")
-        case .note: lang.t("note", "nota")
-        case .help: lang.t("help", "ajuda")
-        case .failureNote, .other: "rustc"
+            ExplanationSheet(code: diagnostic.code ?? "", text: diagnostic.explanation ?? "",
+                             title: codeLanguage?.glossary(for: diagnostic, in: lang)?.title)
         }
     }
 
@@ -110,20 +101,21 @@ struct RenderedText: View {
     }
 }
 
-/// A explicação longa de um código de erro, a mesma do `rustc --explain`.
+/// A explicação longa de um código de erro, a mesma do `rustc --explain`: só o rustc manda uma.
 private struct ExplanationSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
     let code: String
     let text: String
+    let title: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 LabelText("rustc --explain")
                 Text(code).font(.title2.weight(.semibold).monospaced()).foregroundStyle(Theme.text)
-                if let entry = ErrorGlossary.entry(code, in: lang) {
-                    Text(entry.title).foregroundStyle(Theme.secondary)
+                if let title {
+                    Text(title).foregroundStyle(Theme.secondary)
                 }
             }
             ScrollView {
@@ -151,7 +143,7 @@ private struct ExplanationSheet: View {
     }
 }
 
-/// Uma lista de mensagens do compilador, erros primeiro.
+/// Uma lista de mensagens do compilador e do verificador, erros primeiro.
 struct DiagnosticList: View {
     let diagnostics: [Diagnostic]
     var file: String?

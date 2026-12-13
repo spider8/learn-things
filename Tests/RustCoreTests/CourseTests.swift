@@ -1,30 +1,42 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import RustCore
 import LearnCore
 
 /// Precisa do Rust instalado: sem ele os testes que compilam são pulados. O mesmo caminho do
 /// app, mas síncrono, porque uma global não pode esperar.
-let toolchain: Toolchain? = Toolchain.candidates().lazy.compactMap { url -> Toolchain? in
+let toolchain: RustToolchain? = RustToolchain.candidates().lazy.compactMap { url -> RustToolchain? in
     guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
     let process = Process()
     let pipe = Pipe()
     process.executableURL = url
     process.arguments = ["--version"]
-    process.environment = Toolchain.environment(for: url)
+    process.environment = RustToolchain.environment(for: url)
     process.standardOutput = pipe
     process.standardError = FileHandle.nullDevice
     guard (try? process.run()) != nil else { return nil }
     let version = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     process.waitUntilExit()
     guard process.terminationStatus == 0, version.hasPrefix("rustc ") else { return nil }
-    return Toolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
+    return RustToolchain(rustc: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
 }.first
 /// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
 let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
-    ($0, try! Course.load(from: Course.resourceDirectory, language: $0))
+    ($0, try! RustLanguage().loadCourse($0))
 })
 let course = courses[.pt]!
+
+/// Os atalhos de antes do modelo comum, para os testes continuarem legíveis.
+extension RustRunner {
+    func run(_ code: String, fileName: String = "main.rs", stdin: String? = nil) async -> RunOutcome {
+        await run(Program(code: code, fileName: fileName, stdin: stdin))
+    }
+
+    func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
+        await test(exercise, code: code, course: courses[exercise.language]!)
+    }
+}
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
 /// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
 let graded = allExercises.filter { $0.kind != .predict }
@@ -32,8 +44,7 @@ let predictions = allExercises.filter { $0.kind == .predict }
 
 extension Exercise {
     /// `en/forno`: o mesmo id existe nos dois idiomas.
-    var tag: String { (testModule == "tests" ? "en/" : "pt/") + id }
-    var language: AppLanguage { testModule == "tests" ? .en : .pt }
+    var tag: String { (language == .en ? "en/" : "pt/") + id }
 }
 
 @Suite struct CourseLoading {
@@ -58,7 +69,7 @@ extension Exercise {
     @Test func everyExerciseHasTests() throws {
         #expect(!course.exercises.isEmpty)
         for exercise in graded {
-            #expect(!exercise.testCases.isEmpty, "\(exercise.tag) sem testes")
+            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
             #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
         }
         for exercise in predictions {
@@ -74,8 +85,8 @@ extension Exercise {
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = try #require(course.exercises.first { !$0.forbidden.isEmpty })
         let word = exercise.forbidden[0].word
-        #expect(exercise.violations(in: "// \(word)\nlet s = \"\(word)\";\nlet x = 1;").isEmpty)
-        #expect(exercise.violations(in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
+        #expect(RustLanguage().violations(of: exercise, in: "// \(word)\nlet s = \"\(word)\";\nlet x = 1;").isEmpty)
+        #expect(RustLanguage().violations(of: exercise, in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
     }
 
     @Test func exerciseIdsAreUnique() {
@@ -86,7 +97,7 @@ extension Exercise {
     }
 
     @Test func testNamesComeFromDocComments() {
-        let cases = TestCase.parse("""
+        let cases = RustLanguage.parseTests("""
         use super::*;
 
         /// Soma dois números
@@ -97,8 +108,8 @@ extension Exercise {
         #[should_panic]
         fn sem_titulo() {}
         """)
-        #expect(cases == [TestCase(function: "soma", title: "Soma dois números"),
-                          TestCase(function: "sem_titulo", title: "sem titulo")])
+        #expect(cases == [TestCase(title: "Soma dois números", function: "soma"),
+                          TestCase(title: "sem titulo", function: "sem_titulo")])
     }
 }
 
@@ -113,7 +124,7 @@ extension Exercise {
             return
         }
         for result in results where !result.passed {
-            Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.left ?? "") \(result.right ?? "")")
+            Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.obtained ?? "") \(result.expected ?? "")")
         }
     }
 
@@ -229,7 +240,7 @@ func errorCode(in text: String) -> String? {
 @Test(arguments: AppLanguage.allCases) func everyMemoryDiagramParses(_ language: AppLanguage) throws {
     var parsed = 0
     for chapter in courses[language]!.chapters {
-        for example in CodeExample.all(in: chapter.text) where example.language == "memoria" {
+        for example in RustLanguage().examples(in: chapter.text) where example.language == "memoria" {
             #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
             // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
             // precisa rolar o desenho de lado.
@@ -249,7 +260,7 @@ func errorCode(in text: String) -> String? {
 @Suite(.serialized) struct ChapterExamples {
     static func examples(_ language: AppLanguage) -> [(chapter: String, index: Int, example: CodeExample)] {
         courses[language]!.chapters.flatMap { chapter in
-            CodeExample.all(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
+            RustLanguage().examples(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
         }
     }
 
@@ -262,7 +273,7 @@ func errorCode(in text: String) -> String? {
             let name = "\(language.rawValue)/\(chapter), exemplo \(index)"
             switch example.mode {
             case .compileFail:
-                #expect(!outcome.compiled, "\(name) devia não compilar")
+                #expect(!outcome.ran, "\(name) devia não compilar")
                 if let code = example.expectedError {
                     #expect(outcome.errors.first?.code == code,
                             "\(name): esperava \(code), veio \(outcome.errors.map { $0.code ?? $0.message })")

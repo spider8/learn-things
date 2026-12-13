@@ -6,7 +6,7 @@ import LearnCore
 ///
 /// Um app aberto pelo Finder não herda o PATH do terminal, então o `rustc` é procurado nos
 /// lugares em que o rustup e o Homebrew o põem.
-public struct Toolchain: Sendable, Equatable {
+public struct RustToolchain: CodeToolchain, Equatable {
     public let rustc: URL
     /// `cargo` na mesma pasta do `rustc`, quando disponível.
     public let cargo: URL?
@@ -55,13 +55,13 @@ public struct Toolchain: Sendable, Equatable {
 
     /// O primeiro `rustc` que responde a `--version`. O proxy do rustup sem toolchain padrão
     /// existe mas falha, e é pulado.
-    public static func locate(candidates: [URL] = candidates()) async -> Toolchain? {
+    public static func locate(candidates: [URL] = candidates()) async -> RustToolchain? {
         for url in candidates where FileManager.default.isExecutableFile(atPath: url.path) {
             let result = try? await ProcessRunner.run(url, arguments: ["--version"], environment: environment(for: url),
                                                       timeout: .seconds(20))
             if let result, result.succeeded {
                 let version = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
-                if version.hasPrefix("rustc ") { return Toolchain(rustc: url, version: version) }
+                if version.hasPrefix("rustc ") { return RustToolchain(rustc: url, version: version) }
             }
         }
         return nil
@@ -81,4 +81,17 @@ public struct Toolchain: Sendable, Equatable {
     }
 
     public var environment: [String: String] { Self.environment(for: rustc) }
+
+    public func summary(in language: AppLanguage) -> String {
+        "rustc \(shortVersion) · " + language.t("edition", "edição") + " \(Self.edition)"
+    }
+
+    public var title: String { "rustc \(shortVersion)" }
+    public var location: String { rustc.path }
+
+    public func note(in language: AppLanguage) -> String {
+        language.t("Edition \(Self.edition), in debug mode.", "Edição \(Self.edition), em modo de depuração.")
+    }
+
+    public func runner(language: AppLanguage) -> any CodeRunner { RustRunner(toolchain: self, language: language) }
 }

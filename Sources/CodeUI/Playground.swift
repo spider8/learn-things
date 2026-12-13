@@ -1,0 +1,18 @@
+import LearnCore
+import SwiftUI
+
+/// O Rascunho de um curso. O do Go e o do Shell são o mesmo, de um arquivo só
+/// (`SingleFilePlayground`); o do Rust tem vários arquivos e Cargo, e fica no RustUI.
+@MainActor
+package protocol CoursePlayground: AnyObject {
+    var app: AppModel? { get set }
+    /// Troca o código do Rascunho (por um exemplo de capítulo) e abre a tela.
+    func open(_ source: String)
+    /// Depois da troca de idioma: o que estava salvo no arquivo do outro idioma, ou o inicial dele.
+    func reload(language: AppLanguage)
+    func reset()
+    /// `-test` com a tela do Rascunho aberta: põe o código no editor, se veio um, e executa.
+    func runAtLaunch(_ code: String?)
+    var screen: AnyView { get }
+    var inspector: AnyView { get }
+}

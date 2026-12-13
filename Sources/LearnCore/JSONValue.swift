@@ -33,6 +33,7 @@ public enum JSONValue: Hashable, Sendable, Codable {
     }
 
     public var string: String? { if case .string(let s) = self { s } else { nil } }
+    public var bool: Bool? { if case .bool(let b) = self { b } else { nil } }
     public var number: Double? { if case .number(let n) = self { n } else { nil } }
     public var int: Int? { number.map { Int($0) } }
     public var array: [JSONValue]? { if case .array(let a) = self { a } else { nil } }

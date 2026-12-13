@@ -1,7 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
 /// Um capítulo: corpo em serifa numa coluna de 600 pt (cerca de 70 caracteres por linha), com
 /// os exemplos executáveis no meio do texto e os exercícios no fim.
@@ -32,13 +32,21 @@ struct ChapterView: View {
                 withAnimation(.smooth) { proxy.scrollTo(heading, anchor: .top) }
                 app.readingJump = nil
             }
+            .task {
+                // Um pedido feito antes de a página existir (`-anchor`, ou um clique que trocou de
+                // capítulo): espera o texto montar e rola.
+                guard let heading = app.readingJump else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                proxy.scrollTo(heading, anchor: .top)
+                app.readingJump = nil
+            }
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                LabelText(app.t("Chapter \(chapter.number) of \(app.course.chapters.count)", "Capítulo \(chapter.number) de \(app.course.chapters.count)"), color: Theme.link)
+                LabelText(app.eyebrow(chapter), color: Theme.link)
                 if app.progress.isRead(chapter.id) {
                     Pill(text: app.t("Read", "Lido"), color: Theme.pass, symbol: "checkmark")
                 }
@@ -79,7 +87,8 @@ struct ChapterView: View {
             }
             if let next = nextChapter {
                 Button { app.route = .chapter(next.id) } label: {
-                    Label(app.t("Next chapter: ", "Próximo capítulo: ") + next.title, systemImage: "arrow.right")
+                    Label((next.part == .course ? app.t("Next chapter: ", "Próximo capítulo: ") : app.t("Next guide: ", "Próximo guia: ")) + next.title,
+                          systemImage: "arrow.right")
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -114,7 +123,7 @@ private struct ExerciseLink: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-                    Text("\(exercise.kind.label(app.language)) · \(exercise.concept)")
+                    Text("\(app.engine.kindLabel(exercise.kind, in: app.language)) · \(exercise.concept)")
                         .font(.callout)
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
@@ -127,7 +136,7 @@ private struct ExerciseLink: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(exercise.title), " + (saved.solved ? app.t("solved", "resolvido") : exercise.kind.label(app.language)))
+        .accessibilityLabel("\(exercise.title), " + (saved.solved ? app.t("solved", "resolvido") : app.engine.kindLabel(exercise.kind, in: app.language)))
     }
 }
 
@@ -143,7 +152,7 @@ struct ChapterInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 2) {
-                    LabelText(app.t("In this chapter", "Neste capítulo")).padding(.bottom, 6)
+                    LabelText(chapter.part == .course ? app.t("In this chapter", "Neste capítulo") : app.t("In this guide", "Neste guia")).padding(.bottom, 6)
                     ForEach(headings, id: \.self) { heading in
                         row(heading) { app.readingJump = heading }
                     }
@@ -160,9 +169,7 @@ struct ChapterInspector: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText(app.t("The examples", "Os exemplos"))
-                    MarkdownText(text: app.t(
-                        "Every Rust block has **Run**: the rustc on your machine compiles and runs it right there. The ones that fail to compile on purpose show the error, which is the point. To play with an example, open it in the Playground.",
-                        "Cada bloco de Rust tem **Executar**: o rustc da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho."), size: 13)
+                    MarkdownText(text: app.spec.examplesNote(app.course)(app.language), size: 13)
                 }
             }
             .padding(16)

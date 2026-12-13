@@ -1,17 +1,18 @@
 import AppKit
-import RustCore
+import CodeCore
 import LearnCore
 import LearnUI
 import SwiftUI
 
 @MainActor
-enum CodePalette {
+package enum CodePalette {
     static func color(_ kind: HighlightKind) -> NSColor {
         switch kind {
         case .keyword: NSColor(TokenPalette.keyword)
-        case .type: NSColor(TokenPalette.type)
-        case .function: NSColor(TokenPalette.identifier)
-        case .macro: NSColor(TokenPalette.macro)
+        case .type, .option: NSColor(TokenPalette.type)
+        case .function, .command: NSColor(TokenPalette.identifier)
+        case .macro, .constant, .variable: NSColor(TokenPalette.macro)
+        case .builtin: NSColor(TokenPalette.builtin)
         case .string: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
         case .comment: NSColor(Theme.tertiary)
@@ -19,7 +20,7 @@ enum CodePalette {
         case .attribute: NSColor(TokenPalette.attribute)
         case .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
-        // Papéis de outras linguagens: o realce de Rust não os produz.
+        // Papéis de outros cursos (gramáticas, SQL): nenhuma destas linguagens os produz.
         default: text
         }
     }
@@ -27,38 +28,54 @@ enum CodePalette {
     static let text = NSColor(Theme.text)
     static func font(_ size: CGFloat) -> NSFont { NSFont.monospacedSystemFont(ofSize: size, weight: .regular) }
 
-    /// Rust colorido para mostrar fora do editor: a solução, os exemplos dos capítulos.
-    static func attributed(_ code: String, size: CGFloat) -> AttributedString {
+    /// Uma tabulação ocupa quatro colunas, como a maioria dos editores mostra.
+    static func paragraph(_ font: NSFont) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.tabStops = []
+        style.defaultTabInterval = 4 * (" " as NSString).size(withAttributes: [.font: font]).width
+        return style
+    }
+
+    /// Código colorido para mostrar fora do editor: a solução, os exemplos dos capítulos. O `Text`
+    /// do SwiftUI não segue as paradas de tabulação, então elas viram quatro espaços.
+    static func attributed(_ code: String, size: CGFloat, language: (any CodeLanguage)?) -> AttributedString {
+        let code = code.replacingOccurrences(of: "\t", with: "    ")
         let ns = NSMutableAttributedString(string: code, attributes: [.foregroundColor: text, .font: font(size)])
-        for span in Highlighter.rust(code) where NSMaxRange(span.range) <= ns.length {
+        for span in language?.highlight(code) ?? [] where NSMaxRange(span.range) <= ns.length {
             ns.addAttribute(.foregroundColor, value: color(span.kind), range: span.range)
         }
         return (try? AttributedString(ns, including: \.appKit)) ?? AttributedString(code)
     }
 }
 
-/// Uma marca numa linha do editor: um erro ou aviso do compilador, ou a linha de um `panic!`.
-struct LineMark: Equatable {
-    enum Severity { case error, warning }
+/// Uma marca numa linha do editor: um erro ou um aviso, ou a linha de um pânico.
+package struct LineMark: Equatable {
+    package enum Severity { case error, warning }
 
     let line: Int
     let message: String
     var severity = Severity.error
 
+    package init(line: Int, message: String, severity: Severity = .error) {
+        self.line = line
+        self.message = message
+        self.severity = severity
+    }
+
     var color: NSColor { NSColor(severity == .error ? Theme.fail : Theme.warn) }
 }
 
 /// Pedido para levar o cursor até uma linha. Cada pedido é novo, mesmo para a mesma linha.
-struct LineReveal: Equatable {
+package struct LineReveal: Equatable {
     let line: Int
     private let id = UUID()
 
-    init(line: Int) { self.line = line }
+    package init(line: Int) { self.line = line }
 }
 
-/// Editor de Rust: realce, números de linha, ⌘/ comenta com `//` e ⌘↩ chama `onRun`.
-/// O corpo é `fontSize` vezes a escala de Visualizar ▸ Aumentar o texto.
-struct CodeEditor: NSViewRepresentable {
+/// Editor de código: realce e recuo da linguagem do curso, números de linha, ⌘/ comenta e ⌘↩
+/// chama `onRun`. O corpo é `fontSize` vezes a escala de Visualizar ▸ Aumentar o texto.
+package struct CodeEditor: NSViewRepresentable {
     @Binding var text: String
     var marks: [LineMark] = []
     var revealLine: LineReveal?
@@ -67,9 +84,19 @@ struct CodeEditor: NSViewRepresentable {
     var editable = true
     var onRun: (() -> Void)?
 
-    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    package init(text: Binding<String>, marks: [LineMark] = [], revealLine: LineReveal? = nil, fontSize: CGFloat = 13,
+                 editable: Bool = true, onRun: (() -> Void)? = nil) {
+        _text = text
+        self.marks = marks
+        self.revealLine = revealLine
+        self.fontSize = fontSize
+        self.editable = editable
+        self.onRun = onRun
+    }
 
-    func makeNSView(context: Context) -> NSScrollView {
+    package func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    package func makeNSView(context: Context) -> NSScrollView {
         let scroll = PassthroughScrollView()
         // Desde o macOS 14 as views não recortam o próprio desenho: sem isto, a linha da margem
         // de números escapa do editor e sobe até a barra da janela.
@@ -124,6 +151,8 @@ struct CodeEditor: NSViewRepresentable {
         let c = context.coordinator
         c.textView = editor
         c.ruler = ruler
+        c.language = context.environment.codeLanguage
+        if let style = c.language?.editing { editor.style = style }
         c.pointSize = fontSize * context.environment.textScale
         editor.string = text
         c.applyFont()
@@ -139,7 +168,7 @@ struct CodeEditor: NSViewRepresentable {
         return scroll
     }
 
-    func updateNSView(_ scroll: NSScrollView, context: Context) {
+    package func updateNSView(_ scroll: NSScrollView, context: Context) {
         let c = context.coordinator
         c.parent = self
         guard let tv = c.textView else { return }
@@ -169,17 +198,18 @@ struct CodeEditor: NSViewRepresentable {
     }
 
     @MainActor
-    final class Coordinator: NSObject, NSTextViewDelegate {
+    package final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: CodeEditor
         weak var textView: EditorTextView?
         weak var ruler: LineNumberRuler?
         var pointSize: CGFloat = 13
         var appliedMarks: [LineMark] = []
         var revealed: LineReveal?
+        var language: (any CodeLanguage)?
 
         init(_ parent: CodeEditor) { self.parent = parent }
 
-        func textDidChange(_ notification: Notification) {
+        package func textDidChange(_ notification: Notification) {
             guard let tv = textView else { return }
             parent.text = tv.string
             rehighlight()
@@ -200,8 +230,9 @@ struct CodeEditor: NSViewRepresentable {
             let full = NSRange(location: 0, length: storage.length)
             storage.beginEditing()
             let font = CodePalette.font(pointSize)
-            storage.setAttributes([.font: font, .foregroundColor: CodePalette.text], range: full)
-            for span in Highlighter.rust(tv.string) where NSMaxRange(span.range) <= storage.length {
+            storage.setAttributes([.font: font, .foregroundColor: CodePalette.text,
+                                   .paragraphStyle: CodePalette.paragraph(font)], range: full)
+            for span in language?.highlight(tv.string) ?? [] where NSMaxRange(span.range) <= storage.length {
                 storage.addAttribute(.foregroundColor, value: CodePalette.color(span.kind), range: span.range)
                 if span.kind == .comment {
                     storage.addAttribute(.font, value: NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask), range: span.range)
@@ -255,11 +286,15 @@ extension NSString {
     }
 }
 
-/// NSTextView com a edição de código que se espera: Tab vira quatro espaços (o padrão do
-/// rustfmt), Enter mantém a
-/// indentação (e entra um nível depois de "{" ou "("), e "}" ou ")" volta um nível.
+/// NSTextView com a edição de código que se espera, no estilo da linguagem: Tab insere um nível
+/// (quatro espaços no Rust, uma tabulação no Go, dois espaços no shell), Enter mantém o recuo e
+/// entra um nível depois de quem abre bloco (`{`, `(`, `then`, `do`), e quem fecha (`}`, `)`,
+/// `fi`, `done`) volta um nível quando é digitado no começo da linha.
 final class EditorTextView: NSTextView {
-    private let indent = "    "
+    var style = EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+    private var indent: String { style.indent }
+    /// Quantos espaços de quem colou código recuado com espaços valem um nível.
+    private var spacesPerLevel: Int { indent == "\t" ? 4 : indent.count }
     private static let closing: [Character: String] = ["(": ")", "{": "}", "[": "]"]
     var onRun: (() -> Void)?
 
@@ -270,38 +305,64 @@ final class EditorTextView: NSTextView {
     override func insertBacktab(_ sender: Any?) { shiftLines(by: -1) }
 
     override func insertNewline(_ sender: Any?) {
+        dedentIfClosing()
         let ns = string as NSString
         let caret = selectedRange().location
         let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
         let before = ns.substring(with: NSRange(location: lineRange.location, length: caret - lineRange.location))
         var leading = String(before.prefix { $0 == " " || $0 == "\t" })
         let trimmed = before.trimmingCharacters(in: .whitespaces)
-        if let open = trimmed.last, open == "(" || open == "{" || open == "[" {
+        if opensBlock(trimmed) {
             leading += indent
-            let after = caret < ns.length ? ns.substring(with: NSRange(location: caret, length: 1)) : ""
-            if after == Self.closing[open] {
-                let closing = String(leading.dropLast(indent.count))
-                insertText("\n" + leading + "\n" + closing, replacementRange: selectedRange())
-                setSelectedRange(NSRange(location: caret + 1 + (leading as NSString).length, length: 0))
-                return
+            // Entre `{` e o `}` logo depois, o Enter abre uma linha vazia no meio.
+            if style.splitsPairs, let open = trimmed.last {
+                let after = caret < ns.length ? ns.substring(with: NSRange(location: caret, length: 1)) : ""
+                if after == Self.closing[open] {
+                    let closing = String(leading.dropLast(indent.count))
+                    insertText("\n" + leading + "\n" + closing, replacementRange: selectedRange())
+                    setSelectedRange(NSRange(location: caret + 1 + (leading as NSString).length, length: 0))
+                    return
+                }
             }
         }
         insertText("\n" + leading, replacementRange: selectedRange())
     }
 
+    /// A linha termina com quem abre bloco: um `{` colado no que vem antes, ou uma palavra inteira
+    /// como `then` (e não o fim de `undo`).
+    private func opensBlock(_ trimmed: String) -> Bool {
+        let lastWord = trimmed.split(whereSeparator: { $0 == " " || $0 == ";" }).last.map(String.init) ?? ""
+        return style.openers.contains { opener in
+            "{([".contains(opener) ? trimmed.hasSuffix(opener) : lastWord == opener
+        }
+    }
+
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
-        if let s = insertString as? String, s == ")" || s == "}" || s == "]" {
-            let ns = string as NSString
-            let caret = selectedRange().location
-            let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
-            let before = ns.substring(with: NSRange(location: lineRange.location, length: caret - lineRange.location))
-            if !before.isEmpty, before.allSatisfy({ $0 == " " }), before.count >= indent.count {
-                let r = NSRange(location: caret - indent.count, length: indent.count)
-                super.insertText(s, replacementRange: NSRange(location: r.location, length: r.length + selectedRange().length))
-                return
-            }
+        if let s = insertString as? String {
+            if s == "}" || s == ")" || s == "]" { dedentIfClosing(blankOnly: true) }
+            if s == " " || s == ";" { dedentIfClosing() }
         }
         super.insertText(insertString, replacementRange: replacementRange)
+    }
+
+    /// A linha até o cursor é só uma palavra que fecha um bloco (`fi`, `done`…), ou nada antes de
+    /// um `}` que vai ser digitado: volta um nível.
+    private func dedentIfClosing(blankOnly: Bool = false) {
+        let ns = string as NSString
+        let caret = selectedRange().location
+        guard selectedRange().length == 0 else { return }
+        let lineRange = ns.lineRange(for: NSRange(location: caret, length: 0))
+        let before = ns.substring(with: NSRange(location: lineRange.location, length: caret - lineRange.location))
+        let word = before.trimmingCharacters(in: .whitespaces)
+        guard blankOnly ? word.isEmpty : style.closers.contains(word) else { return }
+        let lead = before.prefix { $0 == " " || $0 == "\t" }
+        let unit = lead.hasSuffix("\t") ? 1 : min(lead.count, spacesPerLevel)
+        guard unit > 0 else { return }
+        let r = NSRange(location: lineRange.location + lead.count - unit, length: unit)
+        if shouldChangeText(in: r, replacementString: "") {
+            replaceCharacters(in: r, with: "")
+            didChangeText()
+        }
     }
 
     /// ⌘/ comenta ou descomenta as linhas selecionadas.
@@ -313,15 +374,15 @@ final class EditorTextView: NSTextView {
         let hasTrailingNewline = parts.last == ""
         if hasTrailingNewline { parts.removeLast() }
         let allCommented = parts.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-            .allSatisfy { $0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .allSatisfy { $0.trimmingCharacters(in: .whitespaces).hasPrefix(style.lineComment) }
         let changed = parts.map { line -> String in
             if line.trimmingCharacters(in: .whitespaces).isEmpty { return line }
             if allCommented {
-                guard let r = line.range(of: "// ") ?? line.range(of: "//") else { return line }
+                guard let r = line.range(of: style.lineComment + " ") ?? line.range(of: style.lineComment) else { return line }
                 return line.replacingCharacters(in: r, with: "")
             }
-            let lead = line.prefix { $0 == " " }
-            return lead + "// " + line.dropFirst(lead.count)
+            let lead = line.prefix { $0 == " " || $0 == "\t" }
+            return lead + style.lineComment + " " + line.dropFirst(lead.count)
         }
         let result = changed.joined(separator: "\n") + (hasTrailingNewline ? "\n" : "")
         if shouldChangeText(in: lines, replacementString: result) {
@@ -353,8 +414,8 @@ final class EditorTextView: NSTextView {
         if hasTrailingNewline { parts.removeLast() }
         let changed = parts.map { line -> String in
             if delta > 0 { return line.isEmpty ? line : indent + line }
-            let remove = min(indent.count, line.prefix { $0 == " " }.count)
-            return String(line.dropFirst(remove))
+            if line.hasPrefix("\t") { return String(line.dropFirst()) }
+            return String(line.dropFirst(min(spacesPerLevel, line.prefix { $0 == " " }.count)))
         }
         let result = changed.joined(separator: "\n") + (hasTrailingNewline ? "\n" : "")
         if shouldChangeText(in: lines, replacementString: result) {

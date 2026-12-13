@@ -2,75 +2,21 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// Onde um `panic!` aconteceu: arquivo, linha e coluna.
-public struct SourceLocation: Sendable, Hashable {
-    public let file: String
-    public let line: Int
-    public let column: Int
-}
-
-/// O resultado de um `#[test]`.
-public struct TestResult: Sendable, Hashable {
-    public enum Outcome: Sendable, Hashable {
-        case passed, failed, timedOut
-    }
-
-    public let index: Int
-    public let test: TestCase
-    public let outcome: Outcome
-    /// A mensagem do `panic!` ("assertion `left == right` failed: …"), sem o `left`/`right`.
-    public let message: String?
-    /// Num `assert_eq!(obtido, esperado)`, os dois lados.
-    public let left: String?
-    public let right: String?
-    public let location: SourceLocation?
-    /// O que o código imprimiu com `println!` durante o teste.
-    public let output: String
-
-    public var passed: Bool { outcome == .passed }
-}
-
-public enum SuiteOutcome: Sendable {
-    case ran([TestResult], warnings: [Diagnostic])
-    case compileFailed([Diagnostic])
-    /// O código usa o que o exercício proíbe; nem chega ao compilador.
-    case rejected([Exercise.Violation])
-    /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
-    case failed(String)
-}
-
-/// Um programa com `fn main`, do Rascunho ou de um exemplo de capítulo.
-public struct RunOutcome: Sendable {
-    public let diagnostics: [Diagnostic]
-    /// Nil quando não compilou.
-    public let process: ProcessResult?
-    public let compileTime: Duration
-    /// O `panic!` que derrubou o programa, se foi isso.
-    public let panic: Panic?
-
-    public struct Panic: Sendable, Hashable {
-        public let message: String
-        public let location: SourceLocation?
-    }
-
-    public var compiled: Bool { process != nil }
-    public var errors: [Diagnostic] { diagnostics.filter { $0.level == .error } }
-    public var warnings: [Diagnostic] { diagnostics.filter { $0.level == .warning } }
-}
-
 /// Compila e roda Rust com o `rustc` da máquina. Cada rodada usa uma pasta temporária própria,
 /// apagada no fim.
-public actor RustRunner {
-    public let toolchain: Toolchain
+public actor RustRunner: CodeRunner {
+    public let toolchain: RustToolchain
 
     /// Prazo de cada teste e de cada programa. Um laço sem fim é interrompido aqui.
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     static let compileTimeLimit: Duration = .seconds(60)
+    public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
+    public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
     /// O idioma das mensagens do próprio app (pasta temporária, prazo); as do rustc são as dele.
     public let language: AppLanguage
 
-    public init(toolchain: Toolchain, language: AppLanguage = .en) {
+    public init(toolchain: RustToolchain, language: AppLanguage = .en) {
         self.toolchain = toolchain
         self.language = language
     }
@@ -81,8 +27,8 @@ public actor RustRunner {
 
     /// Compila o arquivo do aluno com o módulo de testes e roda cada teste num processo próprio,
     /// para um laço sem fim num teste não levar os outros junto.
-    public func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
-        let violations = exercise.violations(in: code)
+    public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
+        let violations = RustLanguage().violations(of: exercise, in: code)
         if !violations.isEmpty { return .rejected(violations) }
         let dir: URL
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
@@ -90,13 +36,13 @@ public actor RustRunner {
 
         // O módulo de testes entra por `#[path]` numa linha no fim: as linhas do aluno ficam com
         // os mesmos números, e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês).
-        let module = exercise.testModule
+        let module = RustLanguage.testModule(exercise)
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
             + "#[cfg(test)] #[path = \"\(module).rs\"] mod \(module);\n"
         let binary = dir.appendingPathComponent("testes-bin")
         do {
             try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
-            try exercise.tests.write(to: dir.appendingPathComponent(module + ".rs"), atomically: true, encoding: .utf8)
+            try exercise.testSource.write(to: dir.appendingPathComponent(module + ".rs"), atomically: true, encoding: .utf8)
         } catch {
             return .failed(t("Could not save the code: ", "Não deu para gravar o código: ") + error.localizedDescription)
         }
@@ -107,7 +53,7 @@ public actor RustRunner {
         } catch {
             return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
-        let diagnostics = Diagnostic.parse(compile.stderr)
+        let diagnostics = Diagnostic.parseRustc(compile.stderr)
         if compile.timedOut {
             let limit = Self.compileTimeLimit.seconds
             return .failed(t("rustc took longer than \(limit) s and was stopped.", "O rustc passou de \(limit) s e foi interrompido."))
@@ -119,7 +65,7 @@ public actor RustRunner {
 
         let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
-            for (i, test) in exercise.testCases.enumerated() {
+            for (i, test) in exercise.tests.enumerated() {
                 group.addTask { await Self.runTest(binary, index: i, test: test, module: module, in: dir, language: language) }
             }
             var all: [TestResult] = []
@@ -130,35 +76,42 @@ public actor RustRunner {
     }
 
     static func runTest(_ binary: URL, index: Int, test: TestCase, module: String, in dir: URL, language: AppLanguage) async -> TestResult {
-        let name = "\(module)::\(test.function)"
+        let name = "\(module)::\(test.function ?? "")"
         let result = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1"],
                                                   in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: testTimeLimit,
                                                   outputLimit: 64 * 1024)
         guard let result else {
-            return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."), left: nil, right: nil,
-                              location: nil, output: "")
+            return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."))
         }
         if result.timedOut {
-            return TestResult(index: index, test: test, outcome: .timedOut, message: nil, left: nil, right: nil, location: nil,
-                              output: TestOutput.captured(result.stdout, test: name) ?? "")
+            return TestResult(index: index, test: test, outcome: .timedOut, output: TestOutput.captured(result.stdout, test: name) ?? "")
         }
         if result.status == 0,
            result.stdout.contains("test \(name) ... ok") || result.stdout.contains("test \(name) - should panic ... ok") {
-            return TestResult(index: index, test: test, outcome: .passed, message: nil, left: nil, right: nil, location: nil, output: "")
+            return TestResult(index: index, test: test, outcome: .passed)
         }
         let failure = TestOutput.failure(stdout: result.stdout, stderr: result.stderr, test: name, status: result.status,
                                          language: language)
-        return TestResult(index: index, test: test, outcome: .failed, message: failure.message, left: failure.left,
-                          right: failure.right, location: failure.location, output: failure.output)
+        return TestResult(index: index, test: test, outcome: .failed, message: failure.message, obtained: failure.left,
+                          expected: failure.right, location: failure.location, output: failure.output)
     }
 
     // MARK: Programas
 
-    /// Compila e roda um programa ou uma suíte marcada com `// rustc --test`. É `fileName`
-    /// que aparece nas mensagens do compilador.
-    public func run(_ code: String, fileName: String = "main.rs", stdin: String? = nil) async -> RunOutcome {
-        let workspace = PlaygroundWorkspace(files: [PlaygroundFile(name: fileName, content: code)], activeFile: fileName, stdin: stdin ?? "")
-        return await runWithRustc(workspace, entryFile: fileName, test: CodeExample.usesTestHarness(code))
+    /// Compila e roda um programa ou uma suíte marcada com `// rustc --test`. É o nome do
+    /// arquivo que aparece nas mensagens do compilador.
+    public func run(_ program: Program) async -> RunOutcome {
+        let workspace = PlaygroundWorkspace(files: [PlaygroundFile(name: program.fileName, content: program.code)],
+                                            activeFile: program.fileName, stdin: program.stdin ?? "")
+        return await runWithRustc(workspace, entryFile: program.fileName, test: RustLanguage.usesTestHarness(program.code))
+    }
+
+    public func run(example: CodeExample, course: Course) async -> RunOutcome {
+        await run(Program(code: example.source, fileName: "main.rs"))
+    }
+
+    public func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome {
+        await run(Program(code: exercise.starter, fileName: exercise.fileName))
     }
 
     /// Compila e roda o projeto do Rascunho (um ou vários arquivos, com `rustc` ou `Cargo`,
@@ -166,7 +119,7 @@ public actor RustRunner {
     public func runProject(_ workspace: PlaygroundWorkspace, test: Bool = false) async -> RunOutcome {
         switch workspace.engine {
         case .rustc:
-            let useTest = test || CodeExample.usesTestHarness(workspace.mainCode)
+            let useTest = test || RustLanguage.usesTestHarness(workspace.mainCode)
             return await runWithRustc(workspace, entryFile: "main.rs", test: useTest)
         case .cargo:
             return await runWithCargo(workspace, test: test)
@@ -192,7 +145,7 @@ public actor RustRunner {
             if test { flags.append("--test") }
             if workspace.profile == .release { flags.append("-O") }
             let compile = try await rustc(flags + [entryFile, "-o", binary.path], in: dir)
-            let diagnostics = Diagnostic.parse(compile.stderr)
+            let diagnostics = Diagnostic.parseRustc(compile.stderr)
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
                 let shown = diagnostics.contains { $0.level == .error } ? diagnostics
@@ -300,7 +253,7 @@ public actor RustRunner {
         do {
             let result = try await ProcessRunner.run(
                 rustfmt,
-                arguments: ["--edition", Toolchain.edition, "--emit", "stdout"],
+                arguments: ["--edition", RustToolchain.edition, "--emit", "stdout"],
                 environment: toolchain.environment,
                 stdin: code,
                 timeout: .seconds(10),
@@ -364,7 +317,7 @@ public actor RustRunner {
     private func rustc(_ arguments: [String], in dir: URL) async throws -> ProcessResult {
         try await ProcessRunner.run(
             toolchain.rustc,
-            arguments: ["--edition", Toolchain.edition, "--error-format=json", "--color", "never", "-C", "debuginfo=0"] + arguments,
+            arguments: ["--edition", RustToolchain.edition, "--error-format=json", "--color", "never", "-C", "debuginfo=0"] + arguments,
             in: dir,
             environment: toolchain.environment,
             timeout: Self.compileTimeLimit,
@@ -380,14 +333,7 @@ public actor RustRunner {
         return dir
     }
 
-    static func appError(_ message: String) -> Diagnostic {
-        Diagnostic(id: 0, level: .error, message: message, code: nil, lint: nil, explanation: nil, spans: [], children: [],
-                   rendered: message)
-    }
-}
-
-extension Duration {
-    var seconds: Int { Int(components.seconds) }
+    static func appError(_ message: String) -> Diagnostic { .appError(message) }
 }
 
 /// Lê o que o executável de testes do Rust (libtest) escreve.

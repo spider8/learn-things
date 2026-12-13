@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
-import RustCore
+import CodeCore
 
 /// O que fica salvo de cada exercício.
 struct ExerciseProgress: Codable, Equatable {
@@ -35,10 +35,13 @@ struct SavedState: Codable {
     var lastRoute: String?
     /// Os capítulos lidos até o fim.
     var chapters: Set<String> = []
-    /// O código do Rascunho (mantido por compatibilidade com versões anteriores).
+    /// O código do Rascunho; no Shell, também a entrada padrão e os argumentos dele.
     var playground: String?
-    /// Projeto completo do Rascunho (múltiplos arquivos, stdin, motor e perfil).
-    var playgroundWorkspace: PlaygroundWorkspace?
+    var playgroundInput: String?
+    var playgroundArguments: String?
+    /// O projeto inteiro do Rascunho do Rust (vários arquivos, stdin, Cargo), guardado como veio:
+    /// só o Rascunho do Rust sabe ler.
+    var playgroundWorkspace: JSONValue?
 
     init() {}
 
@@ -50,16 +53,18 @@ struct SavedState: Codable {
         lastRoute = try c.decodeIfPresent(String.self, forKey: .lastRoute)
         chapters = try c.decodeIfPresent(Set<String>.self, forKey: .chapters) ?? []
         playground = try c.decodeIfPresent(String.self, forKey: .playground)
-        playgroundWorkspace = try c.decodeIfPresent(PlaygroundWorkspace.self, forKey: .playgroundWorkspace)
+        playgroundInput = try c.decodeIfPresent(String.self, forKey: .playgroundInput)
+        playgroundArguments = try c.decodeIfPresent(String.self, forKey: .playgroundArguments)
+        playgroundWorkspace = try c.decodeIfPresent(JSONValue.self, forKey: .playgroundWorkspace)
     }
 }
 
-/// Progresso em ~/Library/Application Support/LearnThings/rust/, um arquivo por idioma: o código do
-/// aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O português ficou
-/// com o nome de sempre, `progresso.json`, para o progresso de antes do inglês continuar valendo.
+/// Progresso em ~/Library/Application Support/LearnThings/<curso>/, um arquivo por idioma: o
+/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O
+/// português ficou com o nome de sempre, `progresso.json`, e o inglês é `progress-en.json`.
 @MainActor
 @Observable
-final class ProgressStore {
+package final class ProgressStore {
     private(set) var state: SavedState
     private var url: URL
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -69,8 +74,8 @@ final class ProgressStore {
         state = Self.read(url)
     }
 
-    static func defaultURL(for language: AppLanguage) -> URL {
-        LearnResources.supportDirectory(for: .rust).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
+    static func defaultURL(for course: CourseID, language: AppLanguage) -> URL {
+        LearnResources.supportDirectory(for: course).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
     }
 
     private static func read(_ url: URL) -> SavedState {
@@ -112,7 +117,7 @@ final class ProgressStore {
         }
     }
 
-    var playground: String? {
+    package var playground: String? {
         get { state.playground }
         set {
             guard newValue != state.playground else { return }
@@ -121,15 +126,34 @@ final class ProgressStore {
         }
     }
 
-    var playgroundWorkspace: PlaygroundWorkspace? {
-        get { state.playgroundWorkspace }
+    var playgroundInput: String? {
+        get { state.playgroundInput }
         set {
-            guard newValue != state.playgroundWorkspace else { return }
-            state.playgroundWorkspace = newValue
-            state.playground = newValue?.mainCode
+            guard newValue != state.playgroundInput else { return }
+            state.playgroundInput = newValue
             scheduleSave()
         }
     }
+
+    var playgroundArguments: String? {
+        get { state.playgroundArguments }
+        set {
+            guard newValue != state.playgroundArguments else { return }
+            state.playgroundArguments = newValue
+            scheduleSave()
+        }
+    }
+
+    /// O projeto do Rascunho do Rust e, junto, o código do `main.rs` dele em `playground`, que é
+    /// o que as versões antigas liam.
+    package func setPlaygroundWorkspace(_ workspace: JSONValue?, mainCode: String?) {
+        guard workspace != state.playgroundWorkspace else { return }
+        state.playgroundWorkspace = workspace
+        state.playground = mainCode
+        scheduleSave()
+    }
+
+    package var playgroundWorkspace: JSONValue? { state.playgroundWorkspace }
 
     func isRead(_ chapter: String) -> Bool { state.chapters.contains(chapter) }
 

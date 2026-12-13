@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
-import RustCore
+import CodeCore
 
 /// Um exercício aberto: o código, a última rodada de testes e o que está escolhido nela.
 @MainActor
@@ -19,11 +19,11 @@ final class ExerciseSession {
         }
     }
 
-    /// O resultado de cada teste da última rodada, na ordem de `exercise.testCases`.
+    /// O resultado de cada teste da última rodada, na ordem de `exercise.tests`.
     private(set) var results: [TestResult] = []
     /// Os avisos do compilador numa rodada que compilou.
     private(set) var warnings: [Diagnostic] = []
-    /// Os erros e avisos de uma rodada que não compilou.
+    /// Os erros e avisos de uma rodada que não compilou (ou cuja sintaxe o `bash -n` recusou).
     private(set) var compileErrors: [Diagnostic]?
     /// As palavras proibidas que o código usou, numa rodada recusada antes de compilar.
     private(set) var violations: [Exercise.Violation]?
@@ -59,7 +59,7 @@ final class ExerciseSession {
     }
 
     var progress: ExerciseProgress { app.progress.progress(exercise.id) }
-    var total: Int { exercise.testCases.count }
+    var total: Int { exercise.tests.count }
     var passedCount: Int { results.filter(\.passed).count }
     var compiles: Bool { compileErrors == nil }
     var allPassed: Bool {
@@ -75,10 +75,7 @@ final class ExerciseSession {
         guard finishedOnce, !running else { return nil }
         let t = app.t
         if let errors = compileErrors {
-            let count = errors.filter { $0.level == .error }.count
-            return count == 1
-                ? t("The file doesn't compile: 1 error.", "O arquivo não compila: 1 erro.")
-                : t("The file doesn't compile: \(count) errors.", "O arquivo não compila: \(count) erros.")
+            return app.spec.rejectedSummary(errors.filter { $0.level == .error }.count)(app.language)
         }
         if let violations {
             let words = Set(violations.map(\.word)).sorted().joined(separator: t(" and ", " e "))
@@ -92,6 +89,9 @@ final class ExerciseSession {
     }
 
     // MARK: Navegação
+
+    /// O exercício é de um guia a fundo, e não de um capítulo do curso.
+    var fromGuide: Bool { app.course.chapter(id: exercise.chapter)?.part == .guide }
 
     var nextExercise: Exercise? { app.course.next(after: exercise) }
     var previousExercise: Exercise? { app.course.previous(before: exercise) }
@@ -141,7 +141,7 @@ final class ExerciseSession {
     // MARK: Testes
 
     /// Depois de uma rodada que compilou e passou em alguma coisa, editar testa de novo sozinho,
-    /// com calma: compilar leva perto de um segundo.
+    /// com calma, para não compilar a cada tecla.
     private func scheduleAutoRun() {
         autoRun?.cancel()
         guard finishedOnce, compiles, passedCount > 0 else { return }
@@ -162,8 +162,9 @@ final class ExerciseSession {
         running = true
         testedCode = code
         let exercise = self.exercise
+        let course = app.course
         runTask = Task {
-            let outcome = await runner.test(exercise, code: code)
+            let outcome = await runner.test(exercise, code: code, course: course)
             guard !Task.isCancelled else { return }
             apply(outcome)
         }
@@ -215,8 +216,9 @@ final class ExerciseSession {
 
     // MARK: Editor
 
-    /// Marcas no editor: os erros e avisos do compilador, ou a linha do `panic!` no teste
-    /// escolhido, enquanto o código tiver as mesmas linhas da rodada que as produziu.
+    /// Marcas no editor: os erros e avisos do compilador, ou a linha do pânico e as reclamações
+    /// do programa no teste escolhido, enquanto o código tiver as mesmas linhas da rodada que as
+    /// produziu.
     var marks: [LineMark] {
         guard let tested = testedCode, Self.lineCount(tested) == Self.lineCount(code) else { return [] }
         let file = exercise.fileName
@@ -227,8 +229,11 @@ final class ExerciseSession {
             return errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: d.level == .error ? .error : .warning) } }
         }
         var marks = warnings.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .warning) } }
-        if case .test(let i) = selection, let run = result(i), let location = run.location, location.file == file {
-            marks.append(LineMark(line: location.line, message: run.message ?? "panic", severity: .error))
+        if case .test(let i) = selection, let run = result(i) {
+            if let location = run.location, location.file == file {
+                marks.append(LineMark(line: location.line, message: run.message ?? app.t("panic", "pânico"), severity: .error))
+            }
+            marks += run.diagnostics.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .error) } }
         }
         return marks
     }
@@ -239,7 +244,7 @@ final class ExerciseSession {
 
     /// A opção marcada; depois de responder, a resposta dada.
     var choice: String?
-    /// O que o rustc fez com o programa, mostrado depois da resposta.
+    /// O que o programa fez de verdade, mostrado depois da resposta.
     private(set) var revealed: RunOutcome?
     private(set) var revealing = false
 
@@ -256,14 +261,15 @@ final class ExerciseSession {
         reveal()
     }
 
-    /// Compila e roda o programa de verdade. Ao reabrir um exercício já respondido, roda de
-    /// novo em vez de guardar a saída no progresso.
+    /// Roda o programa de verdade. Ao reabrir um exercício já respondido, roda de novo em vez de
+    /// guardar a saída no progresso.
     func reveal() {
         guard let runner = app.runner, revealed == nil, !revealing else { return }
         revealing = true
         let exercise = self.exercise
+        let course = app.course
         runTask = Task {
-            let outcome = await runner.run(exercise.starter, fileName: exercise.fileName)
+            let outcome = await runner.reveal(exercise, course: course)
             guard !Task.isCancelled else { return }
             revealing = false
             revealed = outcome

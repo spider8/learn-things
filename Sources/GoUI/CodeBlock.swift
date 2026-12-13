@@ -1,5 +1,5 @@
 import AppKit
-import CodeCore
+import struct CodeCore.ProcessResult
 import LearnCore
 import LearnUI
 import SwiftUI

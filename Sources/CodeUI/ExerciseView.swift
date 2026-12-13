@@ -2,7 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
 /// Um exercício: o editor em cima e, embaixo, os testes ou os erros do compilador. O enunciado
 /// e as dicas ficam no painel da direita.
@@ -18,7 +18,7 @@ struct ExerciseView: View {
             Divider().overlay(Theme.hairline)
             if session.exercise.kind == .predict {
                 // O programa não muda, então ocupa só a altura das suas linhas: o espaço que sobra
-                // vai para as respostas, a explicação e a saída do rustc.
+                // vai para as respostas, a explicação e o que o programa fez.
                 VStack(spacing: 0) {
                     CodeEditor(text: .constant(session.exercise.starter), marks: predictionMarks,
                                revealLine: revealLine, editable: false) { session.runTests() }
@@ -33,13 +33,15 @@ struct ExerciseView: View {
                     CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
                         .frame(minHeight: 160, idealHeight: 380)
                         .background(Theme.panel)
-                    Group {
-                        if app.toolchainState == .missing {
+                    // Contêiner fixo: o VSplitView desloca o editor quando a segunda metade troca de tipo.
+                    VStack(spacing: 0) {
+                        if app.toolchainState.isMissing {
                             ToolchainMissing()
                         } else {
                             TestPanel(session: session) { revealLine = LineReveal(line: $0) }
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .frame(minHeight: 220, idealHeight: 320)
                 }
             }
@@ -54,8 +56,7 @@ struct ExerciseView: View {
             Button(app.t("See the Solution", "Ver a solução")) { session.openSolution() }
             Button(app.t("Keep Trying", "Continuar tentando"), role: .cancel) {}
         } message: {
-            Text(app.t("It will still be here later. A hint, or the compiler's message read carefully, is usually enough.",
-                       "Ela continua aqui depois. Uma dica, ou a mensagem do compilador lida com calma, costuma bastar."))
+            Text(app.spec.solutionNudge(app.language))
         }
         .confirmationDialog(app.t("Restore the starter code?", "Restaurar o código inicial?"), isPresented: $session.confirmingReset) {
             Button(app.t("Restore", "Restaurar"), role: .destructive) { session.resetToStarter() }
@@ -73,13 +74,13 @@ struct ExerciseView: View {
         return min(CGFloat(lines) * 13 * scale * 1.25 + 24, 320)
     }
 
-    /// Depois da resposta, os erros do rustc marcados no programa.
+    /// Depois da resposta, os erros e o pânico marcados no programa.
     private var predictionMarks: [LineMark] {
         guard let outcome = session.revealed else { return [] }
         let file = session.exercise.fileName
         var marks = outcome.errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .error) } }
         if let location = outcome.panic?.location, location.file == file {
-            marks.append(LineMark(line: location.line, message: outcome.panic?.message ?? "panic", severity: .error))
+            marks.append(LineMark(line: location.line, message: outcome.panic?.message ?? app.t("panic", "pânico"), severity: .error))
         }
         return marks
     }
@@ -129,7 +130,7 @@ struct ExerciseView: View {
                 .tint(Theme.accent)
                 .disabled(session.choice == nil || session.answered != nil)
                 .accessibilityLabel(app.t("Answer", "Responder"))
-                .help(app.t("Answer and see what rustc does (⌘↩)", "Responder e ver o que o rustc faz (⌘↩)"))
+                .help(app.t("Answer and see what \(app.spec.tool) does (⌘↩)", "Responder e ver o que o \(app.spec.tool) faz (⌘↩)"))
             } else {
                 Button { session.runTests() } label: {
                     HStack(spacing: 6) {
@@ -141,7 +142,7 @@ struct ExerciseView: View {
                 .tint(Theme.accent)
                 .disabled(app.runner == nil)
                 .accessibilityLabel(app.t("Run Tests", "Testar"))
-                .help(app.t("Compile and run every test (⌘↩)", "Compilar e rodar todos os testes (⌘↩)"))
+                .help(app.spec.runTestsHelp(app.language) + " (⌘↩)")
             }
         }
     }
@@ -183,7 +184,7 @@ private struct ExerciseHeader: View {
     private var eyebrow: String {
         let all = app.course.exercises
         let n = (all.firstIndex(of: session.exercise) ?? 0) + 1
-        return "\(session.exercise.kind.label(app.language)) · \(session.exercise.fileName) · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)")
+        return "\(app.engine.kindLabel(session.exercise.kind, in: app.language)) · \(session.exercise.fileName) · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)")
     }
 
     @ViewBuilder private var status: some View {
@@ -198,11 +199,11 @@ private struct ExerciseHeader: View {
                 Pill(text: app.t("Wrong", "Errou"), color: Theme.fail, symbol: "xmark")
             }
         } else if session.running {
-            Pill(text: app.t("Compiling", "Compilando"), color: Theme.secondary, symbol: "circle.dotted")
+            Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
             Pill(text: app.t("Uses ", "Usa ") + violations[0].word, color: Theme.fail, symbol: "nosign")
         } else if session.finishedOnce, !session.compiles {
-            Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+            Pill(text: app.spec.rejectedPill(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
         } else if session.allPassed || (!session.finishedOnce && saved.solved) {
             Pill(text: app.t("Solved", "Resolvido"), color: Theme.pass, symbol: "checkmark")
         } else if session.finishedOnce, session.failure == nil {
@@ -228,7 +229,7 @@ private struct SolutionSheet: View {
                 Text(session.exercise.title).font(.title2.weight(.semibold)).foregroundStyle(Theme.text)
             }
             ScrollView {
-                Text(CodePalette.attributed(session.exercise.solution, size: 12.5 * scale))
+                Text(CodePalette.attributed(session.exercise.solution, size: 12.5 * scale, language: app.engine))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -273,18 +274,9 @@ extension ExerciseSession {
             .init(predicts ? lang.t("Answer", "Responder") : lang.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset && !predicts, startsGroup: true) { self.requestReset() },
             .init(lang.t("Show Solution", "Mostrar a solução"), enabled: !predicts) { self.requestSolution() },
-            .init(lang.t("Read the Chapter", "Ler o capítulo")) { self.showChapter() },
+            .init(fromGuide ? lang.t("Read the Guide", "Ler o guia") : lang.t("Read the Chapter", "Ler o capítulo")) { self.showChapter() },
             .init(lang.t("Previous Exercise", "Exercício anterior"), shortcut: .previous, enabled: previousExercise != nil, startsGroup: true) { self.showPrevious() },
             .init(lang.t("Next Exercise", "Próximo exercício"), shortcut: .next, enabled: nextExercise != nil) { self.showNext() },
-        ])
-    }
-}
-
-extension Playground {
-    var menu: MenuContent {
-        MenuContent(title: language.t("Playground", "Rascunho"), items: [
-            .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
-            .init(language.t("Run Tests", "Rodar testes"), shortcut: KeyboardShortcut(.return, modifiers: [.command, .shift])) { self.runTests() },
         ])
     }
 }

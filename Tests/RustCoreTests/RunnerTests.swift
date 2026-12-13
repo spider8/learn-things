@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import RustCore
 import LearnCore
 
@@ -8,7 +9,7 @@ import LearnCore
 
     @Test(.enabled(if: toolchain != nil)) func runsAProgram() async {
         let outcome = await runner!.run("fn main() { println!(\"olá, {}\", 40 + 2); }")
-        #expect(outcome.compiled)
+        #expect(outcome.ran)
         #expect(outcome.process?.stdout == "olá, 42\n")
         #expect(outcome.process?.status == 0)
     }
@@ -21,7 +22,7 @@ import LearnCore
             assert_eq!(2 + 2, 4);
         }
         """)
-        #expect(passing.compiled)
+        #expect(passing.ran)
         #expect(passing.process?.status == 0)
         #expect(passing.process?.stdout.contains("test soma ... ok") == true)
 
@@ -32,7 +33,7 @@ import LearnCore
             assert_eq!(2 + 2, 5);
         }
         """)
-        #expect(failing.compiled)
+        #expect(failing.ran)
         #expect(failing.process?.status != 0)
         #expect(failing.process?.stdout.contains("test falha ... FAILED") == true)
     }
@@ -45,7 +46,7 @@ import LearnCore
             println!("{s} {t}");
         }
         """)
-        #expect(!outcome.compiled)
+        #expect(!outcome.ran)
         let error = try #require(outcome.errors.first)
         #expect(error.code == "E0382")
         #expect(error.line(in: "main.rs") == 4)
@@ -113,8 +114,8 @@ import LearnCore
         }
         let first = try #require(results.first)
         #expect(first.outcome == .failed)
-        #expect(first.left == "4")
-        #expect(first.right == "3")
+        #expect(first.obtained == "4")
+        #expect(first.expected == "3")
         #expect(first.output == "contando até 3")
         #expect(first.location?.file == "testes.rs")
         #expect(first.message?.hasPrefix("assertion") == true)
@@ -136,8 +137,8 @@ import LearnCore
         }
         let first = try #require(results.first)
         #expect(first.outcome == .failed)
-        #expect(first.left == "4")
-        #expect(first.right == "3")
+        #expect(first.obtained == "4")
+        #expect(first.expected == "3")
         #expect(first.output == "counting to 3")
         #expect(first.location?.file == "tests.rs")
         #expect(first.test.title == "Counting to 3 gives 3")
@@ -146,26 +147,26 @@ import LearnCore
 
 @Suite struct Examples {
     @Test func wrapsLooseCodeInMain() {
-        let example = CodeExample(info: "rust", body: "# let x = 1;\nprintln!(\"{x}\");")
+        let example = RustLanguage().example(info: "rust", body: "# let x = 1;\nprintln!(\"{x}\");")
         #expect(example.display == "println!(\"{x}\");")
         #expect(example.source == "fn main() {\nlet x = 1;\nprintln!(\"{x}\");\n}\n")
         #expect(example.mode == .run)
     }
 
     @Test func keepsAttributesVisible() {
-        let example = CodeExample(info: "rust,compile_fail", body: "#[derive(Debug)]\nstruct P;\nfn main() {}")
+        let example = RustLanguage().example(info: "rust,compile_fail", body: "#[derive(Debug)]\nstruct P;\nfn main() {}")
         #expect(example.display.hasPrefix("#[derive(Debug)]"))
         #expect(example.mode == .compileFail)
     }
 
     @Test func textIsNotRun() {
-        #expect(CodeExample(info: "text", body: "$ cargo run").mode == .display)
-        #expect(CodeExample(info: "rust,ignore", body: "x").mode == .display)
+        #expect(RustLanguage().example(info: "text", body: "$ cargo run").mode == .display)
+        #expect(RustLanguage().example(info: "rust,ignore", body: "x").mode == .display)
     }
 
     @Test func keepsTestHarnessWithoutMain() {
-        let example = CodeExample(info: "rust,playground", body: "// rustc --test\n#[test]\nfn ok() { assert!(true); }")
-        #expect(CodeExample.usesTestHarness(example.source))
+        let example = RustLanguage().example(info: "rust,playground", body: "// rustc --test\n#[test]\nfn ok() { assert!(true); }")
+        #expect(RustLanguage.usesTestHarness(example.source))
         #expect(!example.source.contains("fn main()"))
         #expect(example.mode == .run)
     }
@@ -241,12 +242,12 @@ import LearnCore
         }
         """
         let outcome = await runner!.run(code, stdin: "10\n20\n12\n")
-        #expect(outcome.compiled)
+        #expect(outcome.ran)
         #expect(outcome.process?.stdout == "42\n")
 
         // Programa que sai sem ler a entrada padrão não deve causar SIGPIPE nem travar.
         let fastExit = await runner!.run("fn main() { println!(\"ok\"); }", stdin: String(repeating: "abc\n", count: 5000))
-        #expect(fastExit.compiled)
+        #expect(fastExit.ran)
         #expect(fastExit.process?.stdout == "ok\n")
     }
 
@@ -256,7 +257,7 @@ import LearnCore
             PlaygroundFile(name: "calc.rs", content: "pub fn dobro(x: i32) -> i32 { x * 2 }\n"),
         ])
         let ok = await runner!.runProject(ws)
-        #expect(ok.compiled)
+        #expect(ok.ran)
         #expect(ok.process?.stdout == "42\n")
 
         let broken = PlaygroundWorkspace(files: [
@@ -264,7 +265,7 @@ import LearnCore
             PlaygroundFile(name: "calc.rs", content: "pub fn dobro(x: i32) -> i32 {\n    let y: &str = x;\n    y.len() as i32\n}\n"),
         ])
         let err = await runner!.runProject(broken)
-        #expect(!err.compiled)
+        #expect(!err.ran)
         #expect(err.errors.first?.line(in: "calc.rs") == 2)
     }
 
@@ -294,18 +295,18 @@ import LearnCore
             engine: .cargo
         )
         let runOutcome = await runner!.runProject(ws, test: false)
-        #expect(runOutcome.compiled)
+        #expect(runOutcome.ran)
         #expect(runOutcome.process?.stdout == "42\n")
 
         let testOutcome = await runner!.runProject(ws, test: true)
-        #expect(testOutcome.compiled)
+        #expect(testOutcome.ran)
         #expect(testOutcome.process?.status == 0)
         #expect(testOutcome.process?.stdout.contains("test tests::funciona ... ok") == true)
 
         var bad = ws
         bad.files[1].content = "pub fn dobro(n: i32) -> i32 {\n    let s: i32 = \"err\";\n    n + s\n}\n"
         let errOutcome = await runner!.runProject(bad, test: false)
-        #expect(!errOutcome.compiled)
+        #expect(!errOutcome.ran)
         #expect(errOutcome.errors.first?.line(in: "lib.rs") == 2)
     }
 
@@ -329,7 +330,7 @@ import LearnCore
         }
         """, engine: .cargo)
         let outcome = await runner!.clippy(ws)
-        #expect(outcome.compiled)
+        #expect(outcome.ran)
         #expect(outcome.warnings.contains { $0.lint?.contains("len_zero") == true || $0.message.contains("is_empty") })
     }
 
@@ -341,7 +342,7 @@ import LearnCore
         for exp in experiments {
             if exp.workspace.engine == .cargo, toolchain?.cargo == nil { continue }
             let outcome = await runner.runProject(exp.workspace, test: false)
-            #expect(outcome.compiled, "\(language.rawValue)/\(exp.id) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
+            #expect(outcome.ran, "\(language.rawValue)/\(exp.id) não compilou: \(outcome.errors.map(\.rendered).joined(separator: "\n"))")
             #expect(outcome.warnings.isEmpty, "\(language.rawValue)/\(exp.id) teve avisos: \(outcome.warnings.map(\.message))")
             let process = try #require(outcome.process, "\(language.rawValue)/\(exp.id) sem processo")
             if exp.expectPanic {
@@ -352,7 +353,7 @@ import LearnCore
             }
             if exp.workspace.engine == .cargo {
                 let tested = await runner.runProject(exp.workspace, test: true)
-                #expect(tested.compiled && tested.process?.status == 0, "\(language.rawValue)/\(exp.id) falhou em cargo test")
+                #expect(tested.ran && tested.process?.status == 0, "\(language.rawValue)/\(exp.id) falhou em cargo test")
             }
         }
     }

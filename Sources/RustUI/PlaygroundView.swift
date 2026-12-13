@@ -2,12 +2,14 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import CodeCore
+import CodeUI
 import RustCore
 
 /// O Rascunho: um ou vários arquivos Rust, entrada padrão (`stdin`), Depuração/Release e suporte a Cargo.
 @MainActor
 @Observable
-final class Playground {
+final class Playground: CoursePlayground {
     @ObservationIgnored let progress: ProgressStore
     @ObservationIgnored weak var app: AppModel?
     @ObservationIgnored private(set) var language: AppLanguage
@@ -19,7 +21,7 @@ final class Playground {
     var workspace: PlaygroundWorkspace {
         didSet {
             if workspace != oldValue {
-                progress.playgroundWorkspace = workspace
+                progress.setPlaygroundWorkspace(Self.encode(workspace), mainCode: workspace.mainCode)
             }
         }
     }
@@ -81,10 +83,32 @@ final class Playground {
     }
 
     private static func loadInitial(from progress: ProgressStore, language: AppLanguage) -> PlaygroundWorkspace {
-        if let saved = progress.playgroundWorkspace, !saved.files.isEmpty {
+        if let saved = progress.playgroundWorkspace.flatMap(decode), !saved.files.isEmpty {
             return saved
         }
         return .single(progress.playground ?? starter(language))
+    }
+
+    // O progresso guarda o projeto como JSON genérico: o formato no disco é o de sempre, mas
+    // só este Rascunho sabe o que tem dentro.
+    private static func encode(_ workspace: PlaygroundWorkspace) -> JSONValue? {
+        guard let data = try? JSONEncoder().encode(workspace) else { return nil }
+        return try? JSONDecoder().decode(JSONValue.self, from: data)
+    }
+
+    private static func decode(_ value: JSONValue) -> PlaygroundWorkspace? {
+        guard let data = try? JSONEncoder().encode(value) else { return nil }
+        return try? JSONDecoder().decode(PlaygroundWorkspace.self, from: data)
+    }
+
+    private var runner: RustRunner? { app?.runner as? RustRunner }
+
+    var screen: AnyView { AnyView(PlaygroundView().environment(self)) }
+    var inspector: AnyView { AnyView(PlaygroundInspector().environment(self)) }
+
+    func runAtLaunch(_ code: String?) {
+        if let code { self.code = code }
+        run()
     }
 
     /// Depois da troca de idioma: o projeto salvo do outro idioma, ou o inicial dele.
@@ -105,7 +129,7 @@ final class Playground {
     }
 
     func runClippy() {
-        guard let runner = app?.runner else { return }
+        guard let runner else { return }
         task?.cancel()
         running = true
         lastRunWasTest = false
@@ -120,7 +144,7 @@ final class Playground {
     }
 
     func formatActiveFile() async -> String? {
-        guard let runner = app?.runner, workspace.activeFile.hasSuffix(".rs") else { return nil }
+        guard let runner, workspace.activeFile.hasSuffix(".rs") else { return nil }
         switch await runner.format(code) {
         case .formatted(let formatted):
             code = formatted
@@ -131,7 +155,7 @@ final class Playground {
     }
 
     private func execute(test: Bool) {
-        guard let runner = app?.runner else { return }
+        guard let runner else { return }
         task?.cancel()
         running = true
         lastRunWasTest = test
@@ -242,6 +266,7 @@ struct PlaygroundView: View {
     private enum BottomTab { case output, stdin }
 
     @Environment(AppModel.self) private var app
+    @Environment(Playground.self) private var playground
     @State private var revealLine: LineReveal?
     @State private var bottomTab: BottomTab = .output
     @State private var addingFile = false
@@ -250,7 +275,7 @@ struct PlaygroundView: View {
     @State private var exportStatus: String?
 
     var body: some View {
-        @Bindable var playground = app.playground
+        @Bindable var playground = self.playground
         VStack(spacing: 0) {
             header
             Divider().overlay(Theme.hairline)
@@ -279,7 +304,7 @@ struct PlaygroundView: View {
                         KeyHint(keys: "⇧⌘↩")
                     }
                 }
-                .disabled(app.runner == nil || (playground.engine == .cargo && app.toolchainState.toolchain?.cargo == nil))
+                .disabled(app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil))
                 .accessibilityLabel(app.t("Run Tests", "Rodar testes"))
                 .help(playground.engine == .cargo
                       ? app.t("Run cargo test (⇧⌘↩)", "Executar cargo test (⇧⌘↩)")
@@ -297,7 +322,7 @@ struct PlaygroundView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
-                .disabled(app.runner == nil || (playground.engine == .cargo && app.toolchainState.toolchain?.cargo == nil))
+                .disabled(app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil))
                 .accessibilityLabel(app.t("Run", "Executar"))
                 .help(playground.engine == .cargo
                       ? app.t("Build and run with Cargo (⌘↩)", "Compilar e executar com Cargo (⌘↩)")
@@ -305,7 +330,7 @@ struct PlaygroundView: View {
             }
         }
         .focusedSceneValue(\.exerciseMenu, playground.menu)
-        .onChange(of: playground.outcome.map { $0.compiled }) { _, compiled in
+        .onChange(of: playground.outcome.map { $0.ran }) { _, compiled in
             guard let compiled else { return }
             AccessibilityNotification.Announcement(compiled
                 ? app.t("Program ran.", "Programa executado.")
@@ -314,13 +339,13 @@ struct PlaygroundView: View {
     }
 
     private var header: some View {
-        @Bindable var playground = app.playground
+        @Bindable var playground = self.playground
         return HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 let engineTag = playground.engine.label(app.language)
                 LabelText(app.t(
-                    "\(playground.workspace.activeFile) · \(engineTag) · edition \(Toolchain.edition)",
-                    "\(playground.workspace.activeFile) · \(engineTag) · edição \(Toolchain.edition)"), color: Theme.link)
+                    "\(playground.workspace.activeFile) · \(engineTag) · edition \(RustToolchain.edition)",
+                    "\(playground.workspace.activeFile) · \(engineTag) · edição \(RustToolchain.edition)"), color: Theme.link)
                 Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 8)
@@ -353,17 +378,17 @@ struct PlaygroundView: View {
     }
 
     @ViewBuilder private var statusPill: some View {
-        if app.playground.running {
+        if playground.running {
             Pill(text: app.t("Compiling", "Compilando"), symbol: "circle.dotted")
-        } else if let outcome = app.playground.outcome {
-            if !outcome.compiled {
+        } else if let outcome = playground.outcome {
+            if !outcome.ran {
                 Pill(text: app.t("Doesn't compile", "Não compila"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
             } else if outcome.panic != nil {
                 Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
             } else if let status = outcome.process?.status, status != 0 {
                 Pill(text: app.t("Failed", "Falhou"), color: Theme.fail, symbol: "xmark")
             } else {
-                Pill(text: app.playground.lastRunWasTest ? app.t("Passed", "Passou") : app.t("Ran", "Executado"),
+                Pill(text: playground.lastRunWasTest ? app.t("Passed", "Passou") : app.t("Ran", "Executado"),
                      color: Theme.pass, symbol: "checkmark")
             }
         }
@@ -373,7 +398,7 @@ struct PlaygroundView: View {
         HStack(spacing: 6) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
-                    ForEach(app.playground.workspace.files) { file in
+                    ForEach(playground.workspace.files) { file in
                         fileTab(file)
                     }
                     Button {
@@ -401,10 +426,10 @@ struct PlaygroundView: View {
                     .foregroundStyle(Theme.pass)
                     .lineLimit(1)
             }
-            if app.playground.workspace.activeFile.hasSuffix(".rs"), app.toolchainState.toolchain?.rustfmt != nil {
+            if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
                 Button {
                     Task {
-                        if let err = await app.playground.formatActiveFile() {
+                        if let err = await playground.formatActiveFile() {
                             exportStatus = err
                         } else {
                             exportStatus = app.t("Formatted", "Formatado")
@@ -420,17 +445,17 @@ struct PlaygroundView: View {
                 .buttonStyle(.plain)
                 .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
             }
-            if app.toolchainState.toolchain?.hasClippy == true, app.toolchainState.toolchain?.cargo != nil {
+            if app.rustToolchain?.hasClippy == true, app.rustToolchain?.cargo != nil {
                 Button {
                     bottomTab = .output
-                    app.playground.runClippy()
+                    playground.runClippy()
                 } label: {
                     Label("Clippy", systemImage: "wand.and.stars")
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Theme.secondary)
                 }
                 .buttonStyle(.plain)
-                .disabled(app.playground.running)
+                .disabled(playground.running)
                 .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
             }
             Button {
@@ -450,11 +475,11 @@ struct PlaygroundView: View {
     }
 
     private func fileTab(_ file: PlaygroundFile) -> some View {
-        let active = app.playground.workspace.activeFile == file.name
-        let removable = app.playground.canRemoveFile(file.name)
+        let active = playground.workspace.activeFile == file.name
+        let removable = playground.canRemoveFile(file.name)
         return HStack(spacing: 5) {
             Button {
-                app.playground.selectFile(file.name)
+                playground.selectFile(file.name)
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: file.name == "Cargo.toml" ? "shippingbox" : "doc.text")
@@ -468,7 +493,7 @@ struct PlaygroundView: View {
             .buttonStyle(.plain)
             if removable {
                 Button {
-                    app.playground.removeFile(file.name)
+                    playground.removeFile(file.name)
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 9, weight: .semibold))
@@ -514,7 +539,7 @@ struct PlaygroundView: View {
     }
 
     private func submitNewFile() {
-        if app.playground.addFile(named: newFileName) {
+        if playground.addFile(named: newFileName) {
             addingFile = false
             newFileError = nil
         } else {
@@ -531,7 +556,7 @@ struct PlaygroundView: View {
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try app.playground.exportCargoProject(to: url)
+            try playground.exportCargoProject(to: url)
             exportStatus = app.t("Exported to \(url.lastPathComponent)", "Exportado em \(url.lastPathComponent)")
             Task {
                 try? await Task.sleep(for: .seconds(4))
@@ -543,7 +568,7 @@ struct PlaygroundView: View {
     }
 
     private var bottomPane: some View {
-        @Bindable var playground = app.playground
+        @Bindable var playground = self.playground
         let stdinLines = playground.stdin.split(separator: "\n", omittingEmptySubsequences: true).count
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -596,7 +621,7 @@ struct PlaygroundView: View {
     }
 
     private var stdinEditor: some View {
-        @Bindable var playground = app.playground
+        @Bindable var playground = self.playground
         return VStack(alignment: .leading, spacing: 6) {
             Text(app.t("Text typed here is sent to standard input (`std::io::stdin()`) when you run the program.",
                        "O texto digitado aqui é enviado à entrada padrão (`std::io::stdin()`) ao executar o programa."))
@@ -614,34 +639,34 @@ struct PlaygroundView: View {
     }
 
     @ViewBuilder private var output: some View {
-        if app.toolchainState == .missing {
+        if app.toolchainState.isMissing {
             ToolchainMissing()
-        } else if let outcome = app.playground.outcome {
+        } else if let outcome = playground.outcome {
             ScrollView {
                 RunOutput(
                     outcome: outcome,
-                    fileName: app.playground.workspace.activeFile,
-                    files: app.playground.fileNames,
+                    fileName: playground.workspace.activeFile,
+                    files: playground.fileNames,
                     onReveal: { revealLine = LineReveal(line: $0) },
                     onRevealFile: { file, line in
-                        app.playground.selectFile(file)
+                        playground.selectFile(file)
                         revealLine = LineReveal(line: line)
                     }
                 )
                 .padding(14)
             }
-            .opacity(app.playground.running ? 0.55 : 1)
-        } else if app.playground.running {
+            .opacity(playground.running ? 0.55 : 1)
+        } else if playground.running {
             ProgressView(app.t("Compiling…", "Compilando…")).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             EmptyState(
                 symbol: "play.circle",
                 title: app.t("Write and run", "Escreva e execute"),
-                text: app.playground.engine == .cargo
+                text: playground.engine == .cargo
                     ? app.t("Use Run (⌘↩) for `cargo run` or Test (⇧⌘↩) for `cargo test`. Add modules in the tab bar or feed text via Input (stdin).",
                             "Use Executar (⌘↩) para `cargo run` ou Testar (⇧⌘↩) para `cargo test`. Crie módulos na barra de abas ou envie dados pela aba Entrada (stdin).")
-                    : app.t("Use Run (⌘↩) or Test (⇧⌘↩). rustc compiles edition \(Toolchain.edition) with multi-file modules, stdin and Debug/Release.",
-                            "Use Executar (⌘↩) ou Testar (⇧⌘↩). O rustc compila na edição \(Toolchain.edition) com vários arquivos, stdin e Depuração/Release.")
+                    : app.t("Use Run (⌘↩) or Test (⇧⌘↩). rustc compiles edition \(RustToolchain.edition) with multi-file modules, stdin and Debug/Release.",
+                            "Use Executar (⌘↩) ou Testar (⇧⌘↩). O rustc compila na edição \(RustToolchain.edition) com vários arquivos, stdin e Depuração/Release.")
             )
         }
     }
@@ -649,6 +674,7 @@ struct PlaygroundView: View {
 
 struct PlaygroundInspector: View {
     @Environment(AppModel.self) private var app
+    @Environment(Playground.self) private var playground
     @State private var selectedCategory: PlaygroundExperiment.Category? = nil
     @State private var showChapterSamples = false
     @State private var pending: PlaygroundWorkspace?
@@ -730,7 +756,7 @@ struct PlaygroundInspector: View {
         .confirmationDialog(app.t("Replace the Playground project?", "Trocar o projeto do Rascunho?"),
                             isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
             Button(app.t("Replace", "Trocar"), role: .destructive) {
-                if let pending { app.playground.open(pending) }
+                if let pending { playground.open(pending) }
                 pending = nil
             }
         } message: {
@@ -821,13 +847,27 @@ struct PlaygroundInspector: View {
     }
 
     private func load(_ next: PlaygroundWorkspace) {
-        let current = app.playground.workspace
+        let current = playground.workspace
         let isUnmodifiedTemplate = PlaygroundExperiment.library(app.language).contains { $0.workspace == current }
             || chapterSamples.contains { $0.workspace == current }
         if isUnmodifiedTemplate {
-            app.playground.open(next)
+            playground.open(next)
         } else {
             pending = next
         }
     }
+}
+
+extension Playground {
+    var menu: MenuContent {
+        MenuContent(title: language.t("Playground", "Rascunho"), items: [
+            .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
+            .init(language.t("Run Tests", "Rodar testes"), shortcut: KeyboardShortcut(.return, modifiers: [.command, .shift])) { self.runTests() },
+        ])
+    }
+}
+
+extension AppModel {
+    /// O `rustc` encontrado, com o Cargo, o rustfmt e o Clippy ao lado dele, se houver.
+    var rustToolchain: RustToolchain? { toolchainState.toolchain as? RustToolchain }
 }

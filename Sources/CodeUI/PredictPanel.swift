@@ -1,10 +1,10 @@
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
 /// Embaixo do programa num exercício de previsão: as respostas possíveis e, depois de
-/// responder, o veredito, a explicação e o que o rustc fez de verdade.
+/// responder, o veredito, a explicação e o que o programa fez de verdade.
 struct PredictPanel: View {
     @Environment(AppModel.self) private var app
     @Bindable var session: ExerciseSession
@@ -17,7 +17,7 @@ struct PredictPanel: View {
             VStack(alignment: .leading, spacing: 16) {
                 if session.answered != nil { verdict }
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(app.t("What happens when rustc compiles and runs this program?", "O que acontece quando o rustc compila e roda este programa?"))
+                    Text(app.spec.predictQuestion(app.language))
                         .font(.headline)
                         .foregroundStyle(Theme.text)
                     ForEach(prediction.options) { option in
@@ -29,7 +29,7 @@ struct PredictPanel: View {
                 if session.answered == nil {
                     HStack {
                         Text(session.choice == nil ? app.t("Pick an answer.", "Escolha uma resposta.")
-                             : app.t("Answer before you compile: the point is to predict.", "Responda antes de compilar: o ponto é prever."))
+                             : app.spec.predictFirst(app.language))
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                         Spacer()
@@ -98,17 +98,17 @@ struct PredictPanel: View {
 
     @ViewBuilder private var compiler: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LabelText(app.t("What rustc did", "O que o rustc fez"))
+            LabelText(app.t("What \(app.spec.tool) did", "O que o \(app.spec.tool) fez"))
             if let outcome = session.revealed {
                 RunOutput(outcome: outcome, fileName: session.exercise.fileName, onReveal: onReveal)
             } else if session.revealing {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(app.t("Compiling…", "Compilando…")).foregroundStyle(Theme.secondary)
+                    Text(app.spec.runningPill(app.language) + "…").foregroundStyle(Theme.secondary)
                 }
-            } else if app.toolchainState == .missing {
-                Text(app.t("Without Rust installed, there is only the explanation. See the course Overview for how to install it.",
-                           "Sem o Rust instalado, fica só a explicação. Veja na Visão geral do curso como instalar."))
+            } else if app.toolchainState.isMissing {
+                Text(app.t("Without \(app.spec.name) installed, there is only the explanation. See the course Overview for how to install it.",
+                           "Sem o \(app.spec.name) instalado, fica só a explicação. Veja na Visão geral do curso como instalar."))
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
             }

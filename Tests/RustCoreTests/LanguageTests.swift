@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import RustCore
 import LearnCore
 
@@ -19,7 +20,7 @@ import LearnCore
 
     @Test func chaptersHaveTheSameShape() {
         for (a, b) in zip(pt.chapters, en.chapters) {
-            #expect(CodeExample.all(in: a.text).map(\.info) == CodeExample.all(in: b.text).map(\.info), "\(a.id): blocos de código")
+            #expect(RustLanguage().examples(in: a.text).map(\.info) == RustLanguage().examples(in: b.text).map(\.info), "\(a.id): blocos de código")
             #expect(headings(a.text).count == headings(b.text).count, "\(a.id): títulos")
             #expect((a.sample == nil) == (b.sample == nil), "\(a.id): exemplo no Rascunho")
         }
@@ -28,7 +29,7 @@ import LearnCore
     @Test func exercisesHaveTheSameShape() {
         for (a, b) in zip(pt.exercises, en.exercises) {
             #expect(a.kind == b.kind, "\(a.id): tipo")
-            #expect(a.testCases.count == b.testCases.count, "\(a.id): testes")
+            #expect(a.tests.count == b.tests.count, "\(a.id): testes")
             #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
             #expect(a.forbidden.map(\.word) == b.forbidden.map(\.word), "\(a.id): palavras proibidas")
             #expect(errorCode(in: a.concept) == errorCode(in: b.concept), "\(a.id): erro citado no conceito")
@@ -38,8 +39,8 @@ import LearnCore
             #expect(a.prediction?.expect.panics == b.prediction?.expect.panics, "\(a.id): pânico esperado")
             #expect((a.prediction?.expect.output == nil) == (b.prediction?.expect.output == nil), "\(a.id): saída esperada")
             // Os testes ingleses têm título próprio, não o nome da função com espaços.
-            #expect(b.testCases.allSatisfy { $0.title != $0.function.replacingOccurrences(of: "_", with: " ") } ==
-                    a.testCases.allSatisfy { $0.title != $0.function.replacingOccurrences(of: "_", with: " ") }, "\(a.id): títulos dos testes")
+            #expect(b.tests.allSatisfy { $0.title != ($0.function ?? "").replacingOccurrences(of: "_", with: " ") } ==
+                    a.tests.allSatisfy { $0.title != ($0.function ?? "").replacingOccurrences(of: "_", with: " ") }, "\(a.id): títulos dos testes")
         }
     }
 
@@ -137,18 +138,18 @@ import LearnCore
                 if !inCode { text += line + "\n" }
             }
             out.append((chapter.id, text))
-            for example in CodeExample.all(in: chapter.text) where example.language == "rust" {
+            for example in RustLanguage().examples(in: chapter.text) where example.language == "rust" {
                 out.append((chapter.id + " (código)", codeProse(example.display)))
             }
         }
         for exercise in course.exercises {
             var parts = [exercise.title, exercise.concept, exercise.summary] + exercise.hints
-            parts += exercise.testCases.map(\.title) + exercise.forbidden.map(\.reason)
+            parts += exercise.tests.map(\.title) + exercise.forbidden.map(\.reason)
             if let prediction = exercise.prediction {
                 parts += prediction.options.map(\.label) + [prediction.explanation]
             }
             out.append((exercise.id, parts.joined(separator: "\n")))
-            out.append((exercise.id + " (código)", [exercise.starter, exercise.solution, exercise.tests].map(codeProse).joined(separator: "\n")))
+            out.append((exercise.id + " (código)", [exercise.starter, exercise.solution, exercise.testSource].map(codeProse).joined(separator: "\n")))
         }
         for exp in PlaygroundExperiment.library(course.language) {
             out.append(("playground/\(exp.id)", exp.title + "\n" + exp.summary))
@@ -168,7 +169,7 @@ import LearnCore
     }
 
     @Test func kindLabels() {
-        #expect(Exercise.Kind.fix.label(.en) == "Make it compile")
-        #expect(Exercise.Kind.fix.label(.pt) == "Faça compilar")
+        #expect(RustLanguage().kindLabel(.fix, in: .en) == "Make it compile")
+        #expect(RustLanguage().kindLabel(.fix, in: .pt) == "Faça compilar")
     }
 }

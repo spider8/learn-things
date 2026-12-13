@@ -27,7 +27,8 @@ let package = Package(
         .target(name: "ShellCore", dependencies: ["CodeCore", "LearnCore"]),
 
         .target(name: "LearnUI", dependencies: ["LearnCore"]),
-        .target(name: "RustUI", dependencies: ["RustCore", "CodeCore", "LearnUI"]),
+        .target(name: "CodeUI", dependencies: ["CodeCore", "LearnUI"]),
+        .target(name: "RustUI", dependencies: ["RustCore", "CodeCore", "CodeUI", "LearnUI"]),
         .target(name: "GoUI", dependencies: ["GoCore", "CodeCore", "LearnUI"]),
         .target(name: "ShellUI", dependencies: ["ShellCore", "CodeCore", "LearnUI"]),
         .target(name: "TCPUI", dependencies: ["TCPCore", "LearnUI"]),

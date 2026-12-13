@@ -2,10 +2,10 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
-import RustCore
+import CodeCore
 
 /// As telas do app.
-enum Route: Hashable {
+package enum Route: Hashable {
     case welcome
     case playground
     case chapter(String)
@@ -37,32 +37,38 @@ enum Route: Hashable {
     }
 }
 
-/// Se o Rust da máquina já foi encontrado.
-enum ToolchainState: Equatable {
+/// Se a ferramenta da linguagem (o `rustc`, o `go`, o `bash`) já foi encontrada.
+package enum ToolchainState {
     case searching
-    case found(Toolchain)
-    case missing
+    case found(any CodeToolchain)
+    /// Nenhuma, ou só uma mais velha do que o curso aceita (`outdated`).
+    case missing(outdated: (any CodeToolchain)?)
 
-    var toolchain: Toolchain? {
+    package var toolchain: (any CodeToolchain)? {
         if case .found(let toolchain) = self { toolchain } else { nil }
+    }
+
+    package var isMissing: Bool {
+        if case .missing = self { true } else { false }
     }
 }
 
-/// O que o app inteiro compartilha: o curso, o compilador, o progresso e a tela aberta.
+/// O que o app inteiro compartilha: o curso, a ferramenta, o progresso e a tela aberta.
 @MainActor
 @Observable
-final class AppModel {
-    private(set) var language: AppLanguage
-    private(set) var course: Course
-    let progress: ProgressStore
-    let playground: Playground
-    @ObservationIgnored private let resources: URL
+package final class AppModel {
+    package let spec: CourseSpec
+    package private(set) var language: AppLanguage
+    package private(set) var course: Course
+    package let progress: ProgressStore
+    package let playground: any CoursePlayground
+    @ObservationIgnored private let resources: URL?
 
-    private(set) var toolchainState = ToolchainState.searching
-    /// Existe enquanto há um `rustc`; sem ele, nada compila.
-    private(set) var runner: RustRunner?
+    package private(set) var toolchainState = ToolchainState.searching
+    /// Existe enquanto há uma ferramenta que serve; sem ela, nada roda.
+    package private(set) var runner: (any CodeRunner)?
 
-    var route: Route {
+    package var route: Route {
         didSet { progress.lastRoute = route.key }
     }
 
@@ -76,22 +82,25 @@ final class AppModel {
     @ObservationIgnored private var sessions: [String: ExerciseSession] = [:]
     @ObservationIgnored private let launchTest: String?
 
-    init(language: AppLanguage, route requested: String?, resources: URL = Course.resourceDirectory) {
+    package var engine: any CodeLanguage { spec.language }
+
+    init(spec: CourseSpec, language: AppLanguage, route requested: String?, resources: URL? = nil) {
         let course: Course
         do {
-            course = try Course.load(from: resources, language: language)
+            course = try spec.language.loadCourse(language, from: resources)
         } catch {
-            fatalError("Recursos do app faltando em \(resources.path): \(error)")
+            fatalError("Recursos do curso \(spec.name) faltando: \(error)")
         }
+        self.spec = spec
         self.course = course
         self.language = language
         self.resources = resources
         // Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
         launchTest = UserDefaults.standard.string(forKey: "test")
         progress = launchTest == nil
-            ? ProgressStore(url: ProgressStore.defaultURL(for: language))
-            : ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("learn-rust-\(UUID().uuidString).json"))
-        playground = Playground(progress: progress, language: language)
+            ? ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
+            : ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("learn-\(spec.id.rawValue)-\(UUID().uuidString).json"))
+        playground = spec.makePlayground(progress, language)
         // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
@@ -99,20 +108,27 @@ final class AppModel {
         case .exercise(let id) where course.exercise(id: id) == nil: route = .welcome
         default: route = saved ?? .welcome
         }
+        // `-anchor <título>` abre o capítulo já rolado até essa seção.
+        readingJump = UserDefaults.standard.string(forKey: "anchor")
         playground.app = self
         Task { await findToolchain() }
     }
 
-    /// Procura o `rustc`. `-toolchain missing` finge que ele não existe, para ver as telas de
-    /// instalação sem desinstalar nada.
-    func findToolchain() async {
+    /// Procura a ferramenta. `-toolchain missing` finge que ela não existe, para ver as telas de
+    /// instalação sem desinstalar nada; cada curso pode fingir outros estados (`spec.pretend`).
+    package func findToolchain() async {
         toolchainState = .searching
-        let found = UserDefaults.standard.string(forKey: "toolchain") == "missing" ? nil : await Toolchain.locate()
-        if let found {
+        var search = UserDefaults.standard.string(forKey: "toolchain") == "missing"
+            ? ToolchainSearch.missing(outdated: nil) : await engine.findToolchain()
+        if case .found(let found) = search, let pretended = spec.pretend(found) {
+            search = pretended
+        }
+        switch search {
+        case .found(let found):
             toolchainState = .found(found)
-            runner = RustRunner(toolchain: found, language: language)
-        } else {
-            toolchainState = .missing
+            runner = found.runner(language: language)
+        case .missing(let outdated):
+            toolchainState = .missing(outdated: outdated)
             runner = nil
         }
         if let launchTest {
@@ -120,9 +136,9 @@ final class AppModel {
         }
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo.rs>`: num exercício, roda os testes com
-    /// aquele código (numa previsão, responde); no Rascunho, executa o que estiver no editor. Serve para conferir as telas
-    /// de resultado sem clicar.
+    /// `-test starter`, `-test solution` ou `-test <arquivo>`: num exercício, roda os testes com
+    /// aquele código (numa previsão, responde); no Rascunho, executa o que estiver no editor.
+    /// Serve para conferir as telas de resultado sem clicar.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .exercise:
@@ -141,31 +157,28 @@ final class AppModel {
             }
             session.runTests()
         case .playground:
-            if what != "starter", what != "solution", let code = try? String(contentsOfFile: what, encoding: .utf8) {
-                playground.code = code
-            }
-            playground.run()
+            playground.runAtLaunch(what == "starter" || what == "solution" ? nil : try? String(contentsOfFile: what, encoding: .utf8))
         case .welcome, .chapter:
             break
         }
     }
 
-    func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
+    package func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
     /// Troca o idioma na hora, sem reabrir: outro curso, outro arquivo de progresso (o código do
     /// aluno é escrito sobre o arquivo inicial de um idioma), as mensagens do runner e o Rascunho.
     /// A tela aberta continua a mesma, porque os ids são os mesmos nos dois idiomas.
     func setLanguage(_ next: AppLanguage) {
-        guard next != language, let nextCourse = try? Course.load(from: resources, language: next) else { return }
+        guard next != language, let nextCourse = try? engine.loadCourse(next, from: resources) else { return }
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
         language = next
         course = nextCourse
         if launchTest == nil {
-            progress.switchFile(to: ProgressStore.defaultURL(for: next))
+            progress.switchFile(to: ProgressStore.defaultURL(for: spec.id, language: next))
             progress.lastRoute = route.key
         }
-        runner = toolchainState.toolchain.map { RustRunner(toolchain: $0, language: next) }
+        runner = toolchainState.toolchain?.runner(language: next)
         playground.reload(language: next)
         readingJump = nil
     }
@@ -203,6 +216,22 @@ final class AppModel {
     /// O próximo exercício a fazer: o primeiro que ainda não passou em tudo.
     var nextExercise: Exercise? {
         course.exercises.first { !progress.progress($0.id).solved }
+    }
+
+    /// "Capítulo 3 de 11" ou "Guia a fundo 2 de 8", no alto da página e nos cartões.
+    func eyebrow(_ chapter: Chapter) -> String {
+        switch chapter.part {
+        case .course: t("Chapter \(chapter.number) of \(course.lessons.count)", "Capítulo \(chapter.number) de \(course.lessons.count)")
+        case .guide: t("Deep guide \(chapter.number) of \(course.guides.count)", "Guia a fundo \(chapter.number) de \(course.guides.count)")
+        }
+    }
+
+    /// "Capítulo 3" ou "Guia 2", no caminho da barra e na barra lateral.
+    func shortName(_ chapter: Chapter) -> String {
+        switch chapter.part {
+        case .course: t("Chapter \(chapter.number)", "Capítulo \(chapter.number)")
+        case .guide: t("Guide \(chapter.number)", "Guia \(chapter.number)")
+        }
     }
 
     var solvedCount: Int {

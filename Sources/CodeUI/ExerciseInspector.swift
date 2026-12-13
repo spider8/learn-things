@@ -1,7 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
-import RustCore
+import CodeCore
 
 /// O painel da direita num exercício: o enunciado, as dicas abertas uma de cada vez e o
 /// capítulo de onde ele vem.
@@ -9,6 +9,7 @@ struct ExerciseInspector: View {
     @Environment(AppModel.self) private var app
     let session: ExerciseSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var openFile: String?
 
     var body: some View {
         let exercise = session.exercise
@@ -16,7 +17,7 @@ struct ExerciseInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(exercise.kind.label(app.language))
+                        LabelText(app.engine.kindLabel(exercise.kind, in: app.language))
                         Text(exercise.title).font(Theme.panelTitle)
                         MarkdownText(text: exercise.summary, size: 13.5)
                     }
@@ -33,13 +34,24 @@ struct ExerciseInspector: View {
                             }
                         }
                     }
-                    if !exercise.testCases.isEmpty {
+                    if !exercise.tests.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
                             LabelText(app.t("The tests check", "Os testes conferem"))
-                            ForEach(exercise.testCases, id: \.function) { test in
+                            ForEach(Array(exercise.tests.enumerated()), id: \.offset) { _, test in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text("•").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
                                     Text(test.title).font(.callout).foregroundStyle(Theme.prose)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    }
+                    if !exercise.data.isEmpty {
+                        VStack(alignment: .leading, spacing: 2) {
+                            LabelText(app.t("Files in the folder", "Arquivos na pasta")).padding(.bottom, 6)
+                            ForEach(app.course.data.filter { exercise.data.contains($0.name) }) { file in
+                                DataFileRow(file: file, open: openFile == file.name) {
+                                    openFile = openFile == file.name ? nil : file.name
                                 }
                             }
                         }
@@ -47,9 +59,13 @@ struct ExerciseInspector: View {
                     if !exercise.hints.isEmpty { hints }
                     if let chapter = app.course.chapter(id: exercise.chapter) {
                         VStack(alignment: .leading, spacing: 8) {
-                            LabelText(app.t("From the chapter", "Do capítulo"))
+                            LabelText(chapter.part == .course ? app.t("From the chapter", "Do capítulo") : app.t("From the guide", "Do guia"))
                             Button { app.route = .chapter(chapter.id) } label: {
-                                Label("\(chapter.number). \(chapter.title)", systemImage: "book")
+                                if chapter.part == .course {
+                                    Label("\(chapter.number). \(chapter.title)", systemImage: "book")
+                                } else {
+                                    Label(chapter.title, systemImage: "text.magnifyingglass")
+                                }
                             }
                             .buttonStyle(.link)
                         }
@@ -105,4 +121,53 @@ struct ExerciseInspector: View {
     private var motion: Animation? { reduceMotion ? nil : .smooth }
 
     private func hintID(_ index: Int) -> String { "hint-\(index)" }
+}
+
+/// Um arquivo de exemplo no painel: nome e tamanho, e as primeiras linhas ao abrir.
+struct DataFileRow: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let file: DataFile
+    let open: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Button(action: toggle) {
+                HStack(spacing: 6) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.tertiary)
+                        .frame(width: 12)
+                    Text(file.name).font(.callout.monospaced()).foregroundStyle(Theme.prose)
+                    Spacer()
+                    Text(lang.t("\(file.lineCount) lines", "\(file.lineCount) linhas"))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 6)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? lang.t("open", "aberto") : lang.t("closed", "fechado"))
+            if open {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Text(preview)
+                        .font(.system(size: 11 * scale, design: .monospaced))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize()
+                        .textSelection(.enabled)
+                        .padding(8)
+                }
+                .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+            }
+        }
+    }
+
+    private var preview: String {
+        let lines = file.content.split(separator: "\n", omittingEmptySubsequences: false)
+        let shown = lines.prefix(12).joined(separator: "\n")
+        return lines.count > 13 ? shown + "\n…" : shown.trimmingCharacters(in: .newlines)
+    }
 }
