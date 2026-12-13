@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import GoCore
 import LearnCore
 
@@ -29,8 +30,8 @@ import LearnCore
     @Test func exercisesHaveTheSameShape() {
         for (a, b) in zip(pt.exercises, en.exercises) {
             #expect(a.kind == b.kind, "\(a.id): tipo")
-            #expect(a.race == b.race, "\(a.id): detector de corridas")
-            #expect(a.testCases.count == b.testCases.count, "\(a.id): testes")
+            #expect(a.options["race"] == b.options["race"], "\(a.id): detector de corridas")
+            #expect(a.tests.count == b.tests.count, "\(a.id): testes")
             #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
             #expect(a.forbidden.map(\.word) == b.forbidden.map(\.word), "\(a.id): palavras proibidas")
             #expect(a.prediction?.options.map(\.id) == b.prediction?.options.map(\.id), "\(a.id): opções")
@@ -50,14 +51,16 @@ import LearnCore
                         "s390x", "wasm"]
         for exercise in en.exercises {
             let name = exercise.fileName.dropLast(3)
-            #expect(exercise.file != nil, "\(exercise.id): sem nome de arquivo em inglês")
+            let meta = GoLanguage().format.resources.appendingPathComponent("en/exercises/\(exercise.id)/exercise.json")
+            let declared = (try? JSONDecoder().decode([String: JSONValue].self, from: Data(contentsOf: meta)))?["file"]
+            #expect(declared != nil, "\(exercise.id): sem nome de arquivo em inglês")
             #expect(name.wholeMatch(of: /[a-z][a-z0-9_]*/) != nil, "\(exercise.id): \(exercise.fileName)")
             #expect(!suffixes.contains { name.hasSuffix("_" + $0) }, "\(exercise.id): \(exercise.fileName)")
         }
     }
 
     func shape(_ text: String) -> [String] {
-        CodeExample.all(in: text).map { "\($0.language) \($0.mode) \($0.panics) \($0.warns) \($0.expectedError != nil)" }
+        GoLanguage().examples(in: text).map { "\($0.language) \($0.mode) \($0.panics) \($0.warns) \($0.expectedError != nil)" }
     }
 
     func headings(_ text: String) -> [Substring] {
@@ -134,18 +137,18 @@ import LearnCore
                 if !inCode { text += line + "\n" }
             }
             out.append((chapter.id, text))
-            for example in CodeExample.all(in: chapter.text) where example.language == "go" {
+            for example in GoLanguage().examples(in: chapter.text) where example.language == "go" {
                 out.append((chapter.id + " (código)", codeProse(example.display)))
             }
         }
         for exercise in course.exercises {
             var parts = [exercise.title, exercise.concept, exercise.summary] + exercise.hints
-            parts += exercise.testCases.map(\.title) + exercise.forbidden.map(\.reason)
+            parts += exercise.tests.map(\.title) + exercise.forbidden.map(\.reason)
             if let prediction = exercise.prediction {
                 parts += prediction.options.map(\.label) + [prediction.explanation]
             }
             out.append((exercise.id, parts.joined(separator: "\n")))
-            out.append((exercise.id + " (código)", [exercise.starter, exercise.solution, exercise.tests].map(codeProse).joined(separator: "\n")))
+            out.append((exercise.id + " (código)", [exercise.starter, exercise.solution, exercise.testSource].map(codeProse).joined(separator: "\n")))
         }
         return out
     }
@@ -163,7 +166,7 @@ import LearnCore
     }
 
     @Test func kindLabels() {
-        #expect(Exercise.Kind.fix.label(.en) == "Make it compile")
-        #expect(Exercise.Kind.fix.label(.pt) == "Faça compilar")
+        #expect(GoLanguage().kindLabel(.fix, in: .en) == "Make it compile")
+        #expect(GoLanguage().kindLabel(.fix, in: .pt) == "Faça compilar")
     }
 }

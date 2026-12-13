@@ -2,86 +2,24 @@ import Foundation
 import CodeCore
 import LearnCore
 
-/// Um ponto do código: arquivo, linha e, quando se sabe, coluna.
-public struct SourceLocation: Sendable, Hashable {
-    public let file: String
-    public let line: Int
-    public let column: Int?
-}
-
-/// O resultado de um `func TestX`.
-public struct TestResult: Sendable, Hashable {
-    public enum Outcome: Sendable, Hashable {
-        case passed, failed, timedOut
-    }
-
-    public let index: Int
-    public let test: TestCase
-    public let outcome: Outcome
-    /// O que o teste disse ao falhar (`t.Errorf`), ou a mensagem do pânico.
-    public let message: String?
-    /// Num `confira(t, …, obtido, esperado)` (`check(t, …, got, want)` no inglês), os dois lados,
-    /// como o Go os escreve com `%#v`.
-    public let obtained: String?
-    public let expected: String?
-    /// A linha do arquivo do aluno onde o pânico aconteceu, ou a linha do teste que reclamou.
-    public let location: SourceLocation?
-    /// Foi um pânico (ou um erro fatal do runtime), e não uma reclamação do teste.
-    public let panicked: Bool
-    /// O que o código imprimiu durante o teste.
-    public let output: String
-
-    public var passed: Bool { outcome == .passed }
-}
-
-public enum SuiteOutcome: Sendable {
-    case ran([TestResult])
-    /// Não compilou, ou o `go vet` que o `go test` roda antes recusou.
-    case compileFailed([Diagnostic])
-    /// O código usa o que o exercício proíbe; nem chega ao compilador.
-    case rejected([Exercise.Violation])
-    /// O app não conseguiu rodar (sem Go, disco cheio): não é culpa do código do aluno.
-    case failed(String)
-}
-
-/// Um programa com `func main`, do Rascunho ou de um exemplo de capítulo.
-public struct RunOutcome: Sendable {
-    /// Os erros de compilação, ou os avisos do `go vet` de um programa que compilou.
-    public let diagnostics: [Diagnostic]
-    /// Nil quando não compilou.
-    public let process: ProcessResult?
-    public let compileTime: Duration
-    /// O pânico (ou o erro fatal do runtime) que derrubou o programa, se foi isso.
-    public let panic: Panic?
-
-    public struct Panic: Sendable, Hashable {
-        public let message: String
-        public let location: SourceLocation?
-        /// `fatal error:` em vez de `panic:`: um deadlock, por exemplo, que nem `recover` pega.
-        public let fatal: Bool
-    }
-
-    public var compiled: Bool { process != nil }
-    public var errors: [Diagnostic] { diagnostics.filter { $0.level == .error } }
-    public var warnings: [Diagnostic] { diagnostics.filter { $0.level == .warning } }
-}
-
 /// Compila e roda Go com o `go` da máquina. Cada rodada usa uma pasta temporária própria,
 /// apagada no fim; o cache de compilação do Go é o de sempre, então a segunda vez é rápida.
-public actor GoRunner {
-    public let toolchain: Toolchain
+public actor GoRunner: CodeRunner {
+    public let toolchain: GoToolchain
 
     /// Prazo de cada teste e de cada programa. Um laço sem fim é interrompido aqui.
     public static let testTimeLimit: Duration = .seconds(3)
     public static let runTimeLimit: Duration = .seconds(5)
     static let compileTimeLimit: Duration = .seconds(90)
+    public nonisolated var testTimeLimit: Duration { Self.testTimeLimit }
+    public nonisolated var runTimeLimit: Duration { Self.runTimeLimit }
     /// O nome do módulo de tudo o que o app compila.
     static let module = "exercicio"
     /// O idioma das mensagens do próprio app e da função de comparação dos testes; as do Go são
     /// as dele.
     public let language: AppLanguage
 
-    public init(toolchain: Toolchain, language: AppLanguage = .en) {
+    public init(toolchain: GoToolchain, language: AppLanguage = .en) {
         self.toolchain = toolchain
         self.language = language
     }
@@ -93,15 +31,15 @@ public actor GoRunner {
     /// Compila o arquivo do aluno com os testes (o `go test -c` passa também pelo `go vet`) e
     /// roda cada teste num processo próprio, para um laço sem fim num teste não levar os
     /// outros junto.
-    public func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
-        let violations = exercise.violations(in: code)
+    public func test(_ exercise: Exercise, code: String, course: Course) async -> SuiteOutcome {
+        let violations = GoLanguage().violations(of: exercise, in: code)
         if !violations.isEmpty { return .rejected(violations) }
         let dir: URL
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
         let binary = dir.appendingPathComponent("testes.bin")
-        let sources = [exercise.fileName: code, exercise.testFileName: exercise.tests]
+        let sources = [exercise.fileName: code, GoLanguage.testFileName(exercise): exercise.testSource]
         do {
             try writeModule(in: dir)
             for (name, text) in sources {
@@ -117,7 +55,7 @@ public actor GoRunner {
             var arguments = ["test", "-c", "-o", binary.path]
             // Sem clang, os testes rodam sem o detector: os de corrida são escritos para falhar
             // quase sempre mesmo assim, com milhares de goroutines disputando o mesmo dado.
-            let race = exercise.race && Toolchain.raceAvailable
+            let race = exercise.options["race"]?.bool == true && GoToolchain.raceAvailable
             if race { arguments.append("-race") }
             compile = try await go(arguments + ["."], in: dir, race: race)
         } catch {
@@ -128,33 +66,33 @@ public actor GoRunner {
             return .failed(t("go took longer than \(limit) s to compile and was stopped.", "O go passou de \(limit) s compilando e foi interrompido."))
         }
         guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
-            let diagnostics = Diagnostic.parse(compile.stderr + "\n" + compile.stdout, sources: sources)
+            let diagnostics = Diagnostic.parseGo(compile.stderr + "\n" + compile.stdout, sources: sources)
             return diagnostics.isEmpty ? .failed(t("go failed without saying why.", "O go falhou sem dizer por quê.")) : .compileFailed(diagnostics)
         }
 
         let file = exercise.fileName
         let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
-            for (i, test) in exercise.testCases.enumerated() {
+            for (i, test) in exercise.tests.enumerated() {
                 group.addTask { await Self.runTest(binary, index: i, test: test, studentFile: file, in: dir, language: language) }
             }
             var all: [TestResult] = []
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return .ran(results)
+        return .ran(results, warnings: [])
     }
 
     static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, in dir: URL,
                         language: AppLanguage) async -> TestResult {
-        let result = try? await ProcessRunner.run(binary, arguments: ["-test.v", "-test.run", "^\(test.function)$"],
+        let result = try? await ProcessRunner.run(binary, arguments: ["-test.v", "-test.run", "^\(test.function ?? "")$"],
                                                   in: dir, environment: ["GOTRACEBACK": "single"], timeout: testTimeLimit,
                                                   outputLimit: 64 * 1024)
         guard let result else {
             return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."), obtained: nil,
                               expected: nil, location: nil, panicked: false, output: "")
         }
-        let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function, studentFile: studentFile,
+        let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function ?? "", studentFile: studentFile,
                                      language: language)
         if result.timedOut {
             return TestResult(index: index, test: test, outcome: .timedOut, message: nil, obtained: nil, expected: nil,
@@ -181,7 +119,19 @@ public actor GoRunner {
     /// Compila um programa com `func main` e roda; em paralelo, passa o `go vet`, cujas queixas
     /// voltam como avisos. O arquivo se chama `fileName`, e é esse o nome que aparece nas
     /// mensagens.
-    public func run(_ code: String, fileName: String = "main.go") async -> RunOutcome {
+    public func run(_ program: Program) async -> RunOutcome {
+        await run(program.code, fileName: program.fileName)
+    }
+
+    public func run(example: CodeExample, course: Course) async -> RunOutcome {
+        example.localize(await run(example.source))
+    }
+
+    public func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome {
+        await run(exercise.starter, fileName: exercise.fileName)
+    }
+
+    func run(_ code: String, fileName: String = "main.go") async -> RunOutcome {
         let clock = ContinuousClock()
         let start = clock.now
         guard let dir = try? makeWorkDirectory() else {
@@ -197,7 +147,7 @@ public actor GoRunner {
             let compile = try await go(["build", "-o", binary.path, "."], in: dir)
             let compileTime = clock.now - start
             guard compile.status == 0, FileManager.default.fileExists(atPath: binary.path) else {
-                var diagnostics = Diagnostic.parse(compile.stderr + "\n" + compile.stdout, sources: sources)
+                var diagnostics = Diagnostic.parseGo(compile.stderr + "\n" + compile.stdout, sources: sources)
                 if diagnostics.isEmpty {
                     diagnostics = [Self.appError(compile.timedOut
                         ? t("go ran out of time compiling.", "O go passou do prazo compilando.")
@@ -208,7 +158,7 @@ public actor GoRunner {
             async let vet = try? go(["vet", "."], in: dir)
             let process = try await ProcessRunner.run(binary, in: dir, environment: ["GOTRACEBACK": "single"],
                                                       timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
-            let warnings = await vet.map { Diagnostic.parse($0.stderr, sources: sources, vetIsWarning: true) } ?? []
+            let warnings = await vet.map { Diagnostic.parseGo($0.stderr, sources: sources, vetIsWarning: true) } ?? []
             return RunOutcome(diagnostics: warnings.filter { $0.file != nil }, process: process, compileTime: compileTime,
                               panic: TestOutput.panic(in: process.stderr, file: fileName))
         } catch {
@@ -256,7 +206,7 @@ public actor GoRunner {
     }
 
     private func writeModule(in dir: URL) throws {
-        try "module \(Self.module)\n\ngo \(Toolchain.languageVersion)\n"
+        try "module \(Self.module)\n\ngo \(GoToolchain.languageVersion)\n"
             .write(to: dir.appendingPathComponent("go.mod"), atomically: true, encoding: .utf8)
     }
 
@@ -279,14 +229,7 @@ public actor GoRunner {
         return dir
     }
 
-    static func appError(_ message: String) -> Diagnostic {
-        Diagnostic(id: 0, level: .error, source: .compiler, message: message, file: nil, line: nil, column: nil,
-                   rendered: message)
-    }
-}
-
-extension Duration {
-    var seconds: Int { Int(components.seconds) }
+    static func appError(_ message: String) -> Diagnostic { .appError(message) }
 }
 
 /// Lê o que um executável de testes do Go escreve com `-test.v`.

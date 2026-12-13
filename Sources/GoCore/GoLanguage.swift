@@ -1,70 +1,112 @@
+import CodeCore
 import Foundation
 import LearnCore
 
-/// Um bloco de código de um capítulo. A linha de abertura diz o que fazer com ele, e linhas que
-/// começam com `# ` rodam mas não aparecem (como no mdBook).
-///
-/// Um exemplo não precisa de `package` nem de `import`: o app acrescenta `package main` e os
-/// pacotes da biblioteca padrão que o código usa, na mesma linha do começo, para os números de
-/// linha dos erros baterem com os do bloco. Sem `func main`, os comandos vão dentro de uma.
-public struct CodeExample: Sendable, Hashable {
-    public enum Mode: Sendable, Hashable {
-        /// Compila e roda.
-        case run
-        /// Compila, mas o erro de compilação é o ponto do exemplo.
-        case compileFail
-        /// Só para ler: pedaço solto, saída de terminal, pseudocódigo.
-        case display
+/// O curso de Go para o motor comum: arquivos `.go`, testes num `main_test.go`, o realce, o
+/// glossário de erros e pânicos, e os exemplos de capítulo sem `package` nem `import`.
+public struct GoLanguage: CodeLanguage {
+    public init() {}
+
+    public var format: CourseFormat {
+        CourseFormat(course: .go, fileExtension: "go", testsFile: "main_test.go", testsAreCode: true, parseTests: Self.parseTests)
     }
 
-    public let mode: Mode
-    /// O que aparece na página.
-    public let display: String
-    /// O que vai para o compilador, num `main.go` completo.
-    public let source: String
-    /// O que o app pôs antes do código na primeira linha de `source`.
-    let header: String
-    /// Para cada linha de `source`, a linha de `display` de onde ela veio (contando do zero), ou
-    /// nil para as linhas que o app escreveu e as escondidas com `# `.
-    let shownLine: [Int?]
-    /// O programa completo e formatado, para abrir no Rascunho.
-    public let editable: String
-    public let language: String
-    /// O exemplo termina em pânico de propósito (`go,should_panic`).
-    public let panics: Bool
-    /// O exemplo existe para mostrar um aviso do `go vet` (`go,aviso`).
-    public let warns: Bool
-    /// Um trecho do primeiro erro que o exemplo precisa dar: `go,compile_fail,erro:declared and not used`.
-    public let expectedError: String?
+    public var editing: EditingStyle {
+        EditingStyle(indent: "\t", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+    }
 
-    /// `info` é o que vem depois das crases: `go`, `go,compile_fail`, `go,should_panic`,
-    /// `go,aviso`, `go,ignore`, `text`.
-    public init(info: String, body: String) {
-        let tags = info.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+    public var codeTags: Set<String> { ["go"] }
+
+    public func exampleFile(in language: AppLanguage) -> String { "main.go" }
+
+    public func highlight(_ code: String) -> [HighlightSpan] { Highlighter.go(code) }
+
+    public func kindLabel(_ kind: Exercise.Kind, in language: AppLanguage) -> String {
+        switch kind {
+        case .fix: language.t("Make it compile", "Faça compilar")
+        case .write: language.t("Implement", "Implemente")
+        case .predict: language.t("Predict", "Preveja")
+        case .refactor: language.t("Refactor", "Refatore")
+        }
+    }
+
+    /// O erro do compilador leva o lugar (`dobro.go:6`); o do `go vet`, o nome dele.
+    public func heading(for diagnostic: Diagnostic, in language: AppLanguage) -> String {
+        let place = diagnostic.line.map { "\(diagnostic.file ?? ""):\($0)" }
+        switch (diagnostic.level, diagnostic.source) {
+        case (.error, .checker): return "go vet" + (place.map { " · \($0)" } ?? "")
+        case (.error, _): return place ?? language.t("error", "erro")
+        default: return language.t("go vet warning", "aviso do go vet") + (diagnostic.line.map { language.t(" · line \($0)", " · linha \($0)") } ?? "")
+        }
+    }
+
+    public func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry? {
+        glossary(forPanic: diagnostic.message, in: language)
+    }
+
+    public func glossary(forPanic message: String, in language: AppLanguage) -> GlossaryEntry? {
+        ErrorGlossary.match(message, in: language).map { GlossaryEntry(id: $0.id, title: $0.title, text: $0.text) }
+    }
+
+    public func testFile(for exercise: Exercise) -> String? { Self.testFileName(exercise) }
+
+    /// `dobro_test.go`: o nome que o Go mostra quando um teste reclama.
+    public static func testFileName(_ exercise: Exercise) -> String {
+        String(exercise.fileName.dropLast(3)) + "_test.go"
+    }
+
+    /// Um go mais velho que o `go.mod` do app aceita conta como faltando.
+    public func findToolchain() async -> ToolchainSearch {
+        guard let found = await GoToolchain.locate() else { return .missing(outdated: nil) }
+        return found.isSupported ? .found(found) : .missing(outdated: found)
+    }
+
+    // MARK: Testes
+
+    /// Os `func TestX(t *testing.T)` do arquivo, na ordem, com o comentário logo acima como título.
+    public static func parseTests(_ tests: String) -> [TestCase] {
+        var out: [TestCase] = []
+        var doc: [String] = []
+        for raw in tests.split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("//") {
+                doc.append(line.dropFirst(2).trimmingCharacters(in: .whitespaces))
+            } else if let match = line.firstMatch(of: /^func\s+(Test[A-Za-z0-9_]*)\s*\(\s*\w+\s+\*testing\.T\s*\)/) {
+                let name = String(match.output.1)
+                let title = doc.isEmpty ? String(name.dropFirst(4)) : doc.joined(separator: " ")
+                out.append(TestCase(title: title, function: name))
+                doc = []
+            } else {
+                doc = []
+            }
+        }
+        return out
+    }
+
+    // MARK: Exemplos
+
+    /// Um bloco de código de capítulo. `go` roda, `go,compile_fail` (ou `go,erro:<trecho>`)
+    /// mostra o erro, `go,should_panic` espera um pânico, `go,aviso` um aviso do `go vet`, e
+    /// `go,ignore` e as outras linguagens só aparecem. Linhas com `# ` na frente rodam, mas não
+    /// aparecem.
+    ///
+    /// Um exemplo não precisa de `package` nem de `import`: o app acrescenta `package main` e os
+    /// pacotes da biblioteca padrão que o código usa, na mesma linha do começo, para os números
+    /// de linha dos erros baterem com os do bloco. Sem `func main`, os comandos vão dentro de uma.
+    public func example(info: String, body: String) -> CodeExample {
+        let tags = CodeExample.tags(info)
         let lower = tags.map { $0.lowercased() }
-        language = lower.first ?? ""
-        panics = lower.contains("should_panic")
-        warns = lower.contains("aviso")
-        expectedError = tags.first { $0.lowercased().hasPrefix("erro:") }.map { String($0.dropFirst(5)) }
-        let isGo = language == "go"
-        if !isGo || lower.contains("ignore") || lower.contains("no_run") {
-            mode = .display
+        let language = lower.first ?? ""
+        let expectedError = tags.first { $0.lowercased().hasPrefix("erro:") }.map { String($0.dropFirst(5)) }
+        guard language == "go" else { return .displayOnly(info: info, language: language, body: body) }
+        let mode: CodeExample.Mode = if lower.contains("ignore") || lower.contains("no_run") {
+            .display
         } else if lower.contains("compile_fail") || expectedError != nil {
-            mode = .compileFail
+            .compileFail
         } else {
-            mode = .run
+            .run
         }
-
         let lines = body.components(separatedBy: "\n")
-        guard isGo else {
-            display = body
-            source = body
-            header = ""
-            editable = body
-            shownLine = []
-            return
-        }
-        display = lines.filter { !Self.isHidden($0) }.joined(separator: "\n")
         let code = lines.map { line -> String in
             let trimmed = line.drop { $0 == " " || $0 == "\t" }
             if trimmed == "#" { return "" }
@@ -72,17 +114,21 @@ public struct CodeExample: Sendable, Hashable {
             return line
         }.joined(separator: "\n")
         let assembled = Self.assemble(code)
-        (source, header, editable) = (assembled.source, assembled.header, assembled.editable)
-        var shown: [Int?] = []
-        var visible = 0
-        for line in lines {
-            shown.append(Self.isHidden(line) ? nil : visible)
-            if !Self.isHidden(line) { visible += 1 }
-        }
-        shownLine = assembled.origin.map { $0.flatMap { shown[$0] } }
+        let shown = CodeExample.visibleLines(lines, hidden: Self.isHidden)
+        return CodeExample(
+            mode: mode,
+            info: info,
+            language: language,
+            display: lines.filter { !Self.isHidden($0) }.joined(separator: "\n"),
+            source: assembled.source,
+            editable: assembled.editable,
+            panics: lower.contains("should_panic"),
+            warns: lower.contains("aviso"),
+            expectedError: expectedError,
+            header: assembled.header,
+            shownLine: assembled.origin.map { $0.flatMap { shown[$0] } }
+        )
     }
-
-    public var runnable: Bool { mode != .display }
 
     static func isHidden(_ line: String) -> Bool {
         let trimmed = line.drop { $0 == " " || $0 == "\t" }
@@ -114,7 +160,7 @@ public struct CodeExample: Sendable, Hashable {
     /// `origin` diz, para cada linha de `source`, de que linha de `code` ela veio.
     static func assemble(_ code: String) -> Assembled {
         let code = code.trimmingSuffixNewline
-        let blanked = withoutCommentsAndStrings(code)
+        let blanked = GoLanguage().withoutCommentsAndStrings(code)
         let lines = code.components(separatedBy: "\n")
         let same: [Int?] = Array(lines.indices)
         if blanked.range(of: #"(?m)^package\s"#, options: .regularExpression) != nil {
@@ -176,9 +222,12 @@ public struct CodeExample: Sendable, Hashable {
         return (source, header, editableHeader + (groups + [main]).joined(separator: "\n\n") + "\n", origin)
     }
 
+}
+
+extension CodeExample {
     /// Os erros e o pânico de um exemplo vistos como estão no bloco: sem o cabeçalho que o app
     /// pôs na primeira linha, e com o trecho apontado tirado do código que aparece.
-    public func localize(_ outcome: RunOutcome) -> RunOutcome {
+    func localize(_ outcome: RunOutcome) -> RunOutcome {
         guard !shownLine.isEmpty else { return outcome }
         let width = header.utf8.count
         // A linha do bloco, e a coluna sem o cabeçalho, de uma linha:coluna de `main.go`.
@@ -188,9 +237,8 @@ public struct CodeExample: Sendable, Hashable {
         }
         let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
             guard let line = d.line, d.file == "main.go", let place = shown(line, d.column) else { return d }
-            return Diagnostic(id: d.id, level: d.level, source: d.source, message: d.message, file: d.file,
-                              line: place.line, column: place.column,
-                              rendered: Diagnostic.snippet(display, line: place.line, column: place.column) ?? d.rendered)
+            return d.moved(line: place.line, column: place.column,
+                           rendered: Diagnostic.snippet(display, line: place.line, column: place.column, counting: .bytes))
         }
         var panic = outcome.panic
         if let p = panic, let location = p.location, location.file == "main.go",
@@ -203,37 +251,6 @@ public struct CodeExample: Sendable, Hashable {
                           panic: panic)
     }
 
-    /// O código com comentários e textos trocados por espaços, mantendo as quebras de linha.
-    static func withoutCommentsAndStrings(_ code: String) -> String {
-        var units = Array(code.utf16)
-        for span in Highlighter.go(code) where span.kind == .comment || span.kind == .string {
-            for i in span.range.location..<min(units.count, NSMaxRange(span.range)) where units[i] != 0x0A {
-                units[i] = 0x20
-            }
-        }
-        return String(decoding: units, as: UTF16.self)
-    }
-
-    /// Os blocos cercados por crases de um texto em Markdown, na ordem.
-    public static func all(in markdown: String) -> [CodeExample] {
-        var out: [CodeExample] = []
-        var open: (info: String, lines: [String])?
-        for line in markdown.components(separatedBy: "\n") {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if var block = open {
-                if trimmed.hasPrefix("```") {
-                    out.append(CodeExample(info: block.info, body: block.lines.joined(separator: "\n")))
-                    open = nil
-                } else {
-                    block.lines.append(line)
-                    open = block
-                }
-            } else if trimmed.hasPrefix("```") {
-                open = (String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces), [])
-            }
-        }
-        return out
-    }
 }
 
 private extension String {

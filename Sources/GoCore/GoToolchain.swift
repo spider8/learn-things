@@ -6,7 +6,7 @@ import LearnCore
 ///
 /// Um app aberto pelo Finder não herda o PATH do terminal, então o `go` é procurado nos lugares
 /// em que o instalador oficial, o Homebrew e o `golang.org/dl` o põem.
-public struct Toolchain: Sendable, Equatable {
+public struct GoToolchain: CodeToolchain, Equatable {
     public let go: URL
     /// "go version go1.27.5 darwin/arm64"
     public let version: String
@@ -53,15 +53,15 @@ public struct Toolchain: Sendable, Equatable {
     }
 
     /// O primeiro `go` que responde a `version`, de preferência um que o app aceite.
-    public static func locate(candidates: [URL] = candidates()) async -> Toolchain? {
-        var tooOld: Toolchain?
+    public static func locate(candidates: [URL] = candidates()) async -> GoToolchain? {
+        var tooOld: GoToolchain?
         for url in candidates where FileManager.default.isExecutableFile(atPath: url.path) {
             let result = try? await ProcessRunner.run(url, arguments: ["version"], environment: environment(for: url),
                                                       timeout: .seconds(20))
             guard let result, result.succeeded else { continue }
             let version = result.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
             guard version.hasPrefix("go version ") else { continue }
-            let found = Toolchain(go: url, version: version)
+            let found = GoToolchain(go: url, version: version)
             if found.isSupported { return found }
             tooOld = tooOld ?? found
         }
@@ -108,4 +108,15 @@ public struct Toolchain: Sendable, Equatable {
         }
         return 0
     }
+
+    public func summary(in language: AppLanguage) -> String { "Go \(shortVersion)" }
+    public var title: String { "Go \(shortVersion)" }
+    public var location: String { go.path }
+
+    public func note(in language: AppLanguage) -> String {
+        language.t("The app's modules declare go \(Self.languageVersion), with no cgo and no internet.",
+                   "Os módulos do app declaram go \(Self.languageVersion), sem cgo e sem internet.")
+    }
+
+    public func runner(language: AppLanguage) -> any CodeRunner { GoRunner(toolchain: self, language: language) }
 }

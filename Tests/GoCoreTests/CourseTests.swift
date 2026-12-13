@@ -1,31 +1,39 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import GoCore
 import LearnCore
 
 /// Precisa do Go instalado: sem ele os testes que compilam são pulados. O mesmo caminho do app,
 /// mas síncrono, porque uma global não pode esperar.
-let toolchain: Toolchain? = Toolchain.candidates().lazy.compactMap { url -> Toolchain? in
+let toolchain: GoToolchain? = GoToolchain.candidates().lazy.compactMap { url -> GoToolchain? in
     guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
     let process = Process()
     let pipe = Pipe()
     process.executableURL = url
     process.arguments = ["version"]
-    process.environment = Toolchain.environment(for: url)
+    process.environment = GoToolchain.environment(for: url)
     process.standardOutput = pipe
     process.standardError = FileHandle.nullDevice
     guard (try? process.run()) != nil else { return nil }
     let version = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     process.waitUntilExit()
     guard process.terminationStatus == 0, version.hasPrefix("go version ") else { return nil }
-    let found = Toolchain(go: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
+    let found = GoToolchain(go: url, version: version.trimmingCharacters(in: .whitespacesAndNewlines))
     return found.isSupported ? found : nil
 }.first
 /// O curso nos dois idiomas. Cada teste que olha o conteúdo roda nos dois.
 let courses: [AppLanguage: Course] = Dictionary(uniqueKeysWithValues: AppLanguage.allCases.map {
-    ($0, try! Course.load(from: Course.resourceDirectory, language: $0))
+    ($0, try! GoLanguage().loadCourse($0))
 })
 let course = courses[.pt]!
+
+/// O atalho de antes do modelo comum, para os testes continuarem legíveis.
+extension GoRunner {
+    func test(_ exercise: Exercise, code: String) async -> SuiteOutcome {
+        await test(exercise, code: code, course: courses[exercise.language]!)
+    }
+}
 let allExercises = AppLanguage.allCases.flatMap { courses[$0]!.exercises }
 /// Os exercícios com arquivo para escrever e testes para passar; os de previsão ficam de fora.
 let graded = allExercises.filter { $0.kind != .predict }
@@ -40,7 +48,7 @@ extension Exercise {
     @Test func everyExerciseHasTests() throws {
         #expect(!course.exercises.isEmpty)
         for exercise in graded {
-            #expect(!exercise.testCases.isEmpty, "\(exercise.tag) sem testes")
+            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
             #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
             #expect(exercise.starter.hasPrefix("package main") || exercise.starter.hasPrefix("//"),
                     "\(exercise.tag): o arquivo começa pelo package")
@@ -58,8 +66,8 @@ extension Exercise {
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = try #require(course.exercises.first { !$0.forbidden.isEmpty })
         let word = exercise.forbidden[0].word
-        #expect(exercise.violations(in: "// \(word)\ns := \"\(word)\"\nx := 1").isEmpty)
-        #expect(exercise.violations(in: "a := \(word)ar()\nb := x.\(word)(1)").map(\.line) == [2])
+        #expect(GoLanguage().violations(of: exercise, in: "// \(word)\ns := \"\(word)\"\nx := 1").isEmpty)
+        #expect(GoLanguage().violations(of: exercise, in: "a := \(word)ar()\nb := x.\(word)(1)").map(\.line) == [2])
     }
 
     @Test func exerciseIdsAndFilesAreUnique() {
@@ -74,13 +82,13 @@ extension Exercise {
     /// Os testes que o `go test` vai rodar são todos os que o app lista.
     @Test func everyTestFunctionIsListed() {
         for exercise in graded {
-            let declared = exercise.tests.matches(of: /(?m)^func (Test\w*)\(/).map { String($0.output.1) }
-            #expect(declared == exercise.testCases.map(\.function), "\(exercise.tag)")
+            let declared = exercise.testSource.matches(of: /(?m)^func (Test\w*)\(/).map { String($0.output.1) }
+            #expect(declared == exercise.tests.map(\.function), "\(exercise.tag)")
         }
     }
 
     @Test func testNamesComeFromComments() {
-        let cases = TestCase.parse("""
+        let cases = GoLanguage.parseTests("""
         package main
 
         import "testing"
@@ -92,8 +100,8 @@ extension Exercise {
 
         func ajuda() {}
         """)
-        #expect(cases == [TestCase(function: "TestSoma", title: "Soma dois números"),
-                          TestCase(function: "TestSemTitulo", title: "SemTitulo")])
+        #expect(cases == [TestCase(title: "Soma dois números", function: "TestSoma"),
+                          TestCase(title: "SemTitulo", function: "TestSemTitulo")])
     }
 }
 
@@ -103,7 +111,7 @@ extension Exercise {
     func solutionPasses(_ exercise: Exercise) async {
         let runner = GoRunner(toolchain: toolchain!, language: exercise.language)
         let outcome = await runner.test(exercise, code: exercise.solution)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
@@ -121,7 +129,7 @@ extension Exercise {
         case .compileFailed(let errors):
             #expect(exercise.kind == .fix, "\(exercise.tag): o código inicial de um exercício de escrever deve compilar")
             // O primeiro erro que o aluno vê tem explicação.
-            #expect(errors.first?.glossary(in: exercise.language) != nil, "\(exercise.tag): sem explicação para \(errors.first?.message ?? "")")
+            #expect(errors.first.flatMap { GoLanguage().glossary(for: $0, in: exercise.language) } != nil, "\(exercise.tag): sem explicação para \(errors.first?.message ?? "")")
             // Uma dica que cita a mensagem ("O compilador diz `…`", "The compiler says `…`") fala do
             // erro que o código dá.
             for hint in exercise.hints {
@@ -131,7 +139,7 @@ extension Exercise {
                             "\(exercise.tag): uma dica cita \(cited), veio \(errors.map(\.message))")
                 }
             }
-        case .ran(let results):
+        case .ran(let results, _):
             #expect(results.contains { !$0.passed }, "\(exercise.tag): o código inicial já passa em tudo")
             #expect(exercise.kind != .fix, "\(exercise.tag): um Faça compilar começa sem compilar")
         case .rejected:
@@ -158,7 +166,7 @@ extension Exercise {
             for file in files {
                 let code = try String(contentsOf: dir.appendingPathComponent(id).appendingPathComponent(file), encoding: .utf8)
                 let outcome = await runner.test(exercise, code: code)
-                if case .ran(let results) = outcome, results.allSatisfy(\.passed) {
+                if case .ran(let results, _) = outcome, results.allSatisfy(\.passed) {
                     Issue.record("\(language.rawValue)/\(id)/\(file) passou em todos os testes")
                 }
                 if case .compileFailed(let errors) = outcome {
@@ -212,7 +220,7 @@ extension Exercise {
 /// Todo diagrama de memória dos capítulos se lê sem erro.
 @Test(arguments: AppLanguage.allCases) func everyMemoryDiagramParses(_ language: AppLanguage) throws {
     for chapter in courses[language]!.chapters {
-        for example in CodeExample.all(in: chapter.text) where example.language == "memoria" {
+        for example in GoLanguage().examples(in: chapter.text) where example.language == "memoria" {
             #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
             // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
             // precisa rolar o desenho de lado.
@@ -231,7 +239,7 @@ extension Exercise {
 @Suite(.serialized) struct ChapterExamples {
     static func examples(_ language: AppLanguage) -> [(chapter: String, index: Int, example: CodeExample)] {
         courses[language]!.chapters.flatMap { chapter in
-            CodeExample.all(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
+            GoLanguage().examples(in: chapter.text).enumerated().map { (chapter.id, $0.offset + 1, $0.element) }
         }
     }
 
@@ -244,7 +252,7 @@ extension Exercise {
             let name = "\(language.rawValue)/\(chapter), exemplo \(index)"
             switch example.mode {
             case .compileFail:
-                #expect(!outcome.compiled, "\(name) devia não compilar")
+                #expect(!outcome.ran, "\(name) devia não compilar")
                 if let text = example.expectedError {
                     #expect(outcome.errors.first?.message.contains(text) == true,
                             "\(name): esperava \(text), veio \(outcome.errors.map(\.message))")

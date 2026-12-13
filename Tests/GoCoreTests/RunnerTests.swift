@@ -1,13 +1,14 @@
 import Foundation
 import Testing
+import CodeCore
 @testable import GoCore
 import LearnCore
 
 /// Um exercício feito aqui, para os testes do corretor não dependerem do conteúdo do curso.
 func sample(tests: String, race: Bool = false) -> Exercise {
-    Exercise(id: "dobro", chapter: "teste", file: nil, language: .pt, title: "Dobro", concept: "", kind: .write, summary: "", hints: [],
-             starter: "", solution: "", tests: tests, testCases: TestCase.parse(tests), forbidden: [], race: race,
-             prediction: nil)
+    Exercise(id: "dobro", chapter: "teste", language: .pt, fileName: "dobro.go", title: "Dobro", concept: "", kind: .write,
+             summary: "", hints: [], starter: "", solution: "", testSource: tests, tests: GoLanguage.parseTests(tests),
+             forbidden: [], prediction: nil, data: [], options: race ? ["race": .bool(true)] : [:])
 }
 
 let doubleTests = """
@@ -31,7 +32,7 @@ func TestZero(t *testing.T) {
 
     @Test(.enabled(if: toolchain != nil)) func runsAProgram() async {
         let outcome = await runner!.run("package main\n\nimport \"fmt\"\n\nfunc main() { fmt.Println(\"olá,\", 40+2) }\n")
-        #expect(outcome.compiled)
+        #expect(outcome.ran)
         #expect(outcome.process?.stdout == "olá, 42\n")
         #expect(outcome.process?.status == 0)
         #expect(outcome.diagnostics.isEmpty)
@@ -45,13 +46,13 @@ func TestZero(t *testing.T) {
         \tx := 3
         }
         """)
-        #expect(!outcome.compiled)
+        #expect(!outcome.ran)
         let error = try #require(outcome.errors.first)
         #expect(error.message == "declared and not used: x")
         #expect(error.line(in: "main.go") == 4)
         #expect(error.column == 2)
         #expect(error.rendered == "4 │     x := 3\n  │     ^")
-        #expect(error.glossary(in: .pt)?.id == "nao-usada")
+        #expect(GoLanguage().glossary(for: error, in: .pt)?.id == "nao-usada")
     }
 
     @Test(.enabled(if: toolchain != nil)) func keepsContinuationLines() async throws {
@@ -65,7 +66,7 @@ func TestZero(t *testing.T) {
         let error = try #require(outcome.errors.first)
         #expect(error.message.hasPrefix("not enough arguments in call to soma"))
         #expect(error.message.contains("have (number)"))
-        #expect(error.glossary(in: .pt)?.id == "argumentos")
+        #expect(GoLanguage().glossary(for: error, in: .pt)?.id == "argumentos")
     }
 
     @Test(.enabled(if: toolchain != nil)) func vetComplaintsAreWarnings() async throws {
@@ -76,11 +77,11 @@ func TestZero(t *testing.T) {
 
         func main() { fmt.Printf("%d\\n", "texto") }
         """)
-        #expect(outcome.compiled)
+        #expect(outcome.ran)
         let warning = try #require(outcome.warnings.first)
-        #expect(warning.source == .vet)
+        #expect(warning.source == .checker)
         #expect(warning.line(in: "main.go") == 5)
-        #expect(warning.glossary(in: .pt)?.id == "vet-formato")
+        #expect(GoLanguage().glossary(for: warning, in: .pt)?.id == "vet-formato")
     }
 
     @Test(.enabled(if: toolchain != nil)) func reportsPanics() async throws {
@@ -125,7 +126,7 @@ func TestZero(t *testing.T) {
 
     @Test(.enabled(if: toolchain != nil)) func passingTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: "package main\n\nfunc Dobro(n int) int { return n * 2 }\n")
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -144,7 +145,7 @@ func TestZero(t *testing.T) {
         \treturn n * 3
         }
         """)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -171,12 +172,12 @@ func TestZero(t *testing.T) {
         \tcheck(t, "Double(2)", Double(2), 4)
         }
         """
-        let exercise = Exercise(id: "dobro", chapter: "test", file: "double", language: .en, title: "Double", concept: "",
-                                kind: .write, summary: "", hints: [], starter: "", solution: "", tests: tests,
-                                testCases: TestCase.parse(tests), forbidden: [], race: false, prediction: nil)
+        let exercise = Exercise(id: "dobro", chapter: "test", language: .en, fileName: "double.go", title: "Double", concept: "",
+                                kind: .write, summary: "", hints: [], starter: "", solution: "", testSource: tests,
+                                tests: GoLanguage.parseTests(tests), forbidden: [], prediction: nil, data: [], options: [:])
         let outcome = await GoRunner(toolchain: toolchain!, language: .en)
             .test(exercise, code: "package main\n\nfunc Double(n int) int { return n * 3 }\n")
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -197,7 +198,7 @@ func TestZero(t *testing.T) {
         \treturn m[n]
         }
         """)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -221,7 +222,7 @@ func TestZero(t *testing.T) {
         \treturn n
         }
         """)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -244,7 +245,7 @@ func TestZero(t *testing.T) {
             Issue.record("devia ser recusado pelo vet: \(outcome)")
             return
         }
-        #expect(errors.first?.source == .vet)
+        #expect(errors.first?.source == .checker)
         #expect(errors.first?.line(in: "dobro.go") == 6)
     }
 
@@ -259,7 +260,7 @@ func TestZero(t *testing.T) {
         \treturn n * 2
         }
         """)
-        guard case .ran(let results) = outcome else {
+        guard case .ran(let results, _) = outcome else {
             Issue.record("não rodou: \(outcome)")
             return
         }
@@ -270,34 +271,34 @@ func TestZero(t *testing.T) {
 
 @Suite struct Examples {
     @Test func wrapsLooseCodeInMainOnTheSameLine() {
-        let example = CodeExample(info: "go", body: "# x := 1\nfmt.Println(x)")
+        let example = GoLanguage().example(info: "go", body: "# x := 1\nfmt.Println(x)")
         #expect(example.display == "fmt.Println(x)")
         #expect(example.source == "package main; import (\"fmt\"); func main() { x := 1\nfmt.Println(x)\n}\n")
         #expect(example.mode == .run)
     }
 
     @Test func keepsFilesWithMain() {
-        let example = CodeExample(info: "go", body: "func main() {\n\tfmt.Println(strings.ToUpper(\"oi\"))\n}")
+        let example = GoLanguage().example(info: "go", body: "func main() {\n\tfmt.Println(strings.ToUpper(\"oi\"))\n}")
         #expect(example.source == "package main; import (\"fmt\"; \"strings\"); func main() {\n\tfmt.Println(strings.ToUpper(\"oi\"))\n}\n")
     }
 
     @Test func ignoresPackagesInCommentsAndStrings() {
-        let example = CodeExample(info: "go", body: "// strings.ToUpper\nfmt.Println(\"os.Exit\")")
+        let example = GoLanguage().example(info: "go", body: "// strings.ToUpper\nfmt.Println(\"os.Exit\")")
         #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() {"))
     }
 
     @Test func declarationsGetAnEmptyMain() {
-        let example = CodeExample(info: "go", body: "type Ponto struct{ X, Y int }")
+        let example = GoLanguage().example(info: "go", body: "type Ponto struct{ X, Y int }")
         #expect(example.source == "package main; type Ponto struct{ X, Y int }\nfunc main() {}\n")
     }
 
     @Test func readsTags() {
-        let example = CodeExample(info: "go,compile_fail,erro:declared and not used", body: "x := 1")
+        let example = GoLanguage().example(info: "go,compile_fail,erro:declared and not used", body: "x := 1")
         #expect(example.mode == .compileFail)
         #expect(example.expectedError == "declared and not used")
-        #expect(CodeExample(info: "text", body: "$ go run .").mode == .display)
-        #expect(CodeExample(info: "go,ignore", body: "x").mode == .display)
-        #expect(CodeExample(info: "go,should_panic", body: "panic(1)").panics)
+        #expect(GoLanguage().example(info: "text", body: "$ go run .").mode == .display)
+        #expect(GoLanguage().example(info: "go,ignore", body: "x").mode == .display)
+        #expect(GoLanguage().example(info: "go,should_panic", body: "panic(1)").panics)
     }
 }
 
@@ -337,31 +338,31 @@ func TestZero(t *testing.T) {
 
 extension Examples {
     @Test func movesDeclarationsOutOfMain() {
-        let example = CodeExample(info: "go", body: "type Ponto struct{ X int }\np := Ponto{2}\nfunc (p Ponto) Dobro() int {\n\treturn p.X * 2\n}\nfmt.Println(p.Dobro())")
+        let example = GoLanguage().example(info: "go", body: "type Ponto struct{ X int }\np := Ponto{2}\nfunc (p Ponto) Dobro() int {\n\treturn p.X * 2\n}\nfmt.Println(p.Dobro())")
         #expect(example.source == "package main; import (\"fmt\"); func main() { \np := Ponto{2}\n\n\n\nfmt.Println(p.Dobro())\n}\ntype Ponto struct{ X int }\nfunc (p Ponto) Dobro() int {\n\treturn p.X * 2\n}\n")
     }
 
     @Test func constantsLeaveMainWithTheFunctionsThatUseThem() {
-        let example = CodeExample(info: "go", body: "type Cor int\n\nconst (\n\tVerde Cor = iota\n\tAzul\n)\n\nfunc (c Cor) String() string {\n\tif c == Verde {\n\t\treturn \"verde\"\n\t}\n\treturn \"azul\"\n}\n\nfmt.Println(Azul)")
+        let example = GoLanguage().example(info: "go", body: "type Cor int\n\nconst (\n\tVerde Cor = iota\n\tAzul\n)\n\nfunc (c Cor) String() string {\n\tif c == Verde {\n\t\treturn \"verde\"\n\t}\n\treturn \"azul\"\n}\n\nfmt.Println(Azul)")
         #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() { "))
         #expect(example.source.contains("}\ntype Cor int\nconst (\n\tVerde Cor = iota\n\tAzul\n)\nfunc (c Cor)"))
     }
 
     @Test func varStatementsStayInMain() {
-        let example = CodeExample(info: "go", body: "var vagas int = 3\nvagas = 4\nfmt.Println(vagas)")
+        let example = GoLanguage().example(info: "go", body: "var vagas int = 3\nvagas = 4\nfmt.Println(vagas)")
         #expect(example.source.hasPrefix("package main; import (\"fmt\"); func main() { var vagas int = 3\n"))
     }
 }
 
 extension Examples {
     @Test func editableProgramIsFormatted() {
-        let example = CodeExample(info: "go", body: "type Ponto struct{ X int }\np := Ponto{2}\nfmt.Println(p)")
+        let example = GoLanguage().example(info: "go", body: "type Ponto struct{ X int }\np := Ponto{2}\nfmt.Println(p)")
         #expect(example.editable == "package main\n\nimport \"fmt\"\n\ntype Ponto struct{ X int }\n\nfunc main() {\n\tp := Ponto{2}\n\tfmt.Println(p)\n}\n")
     }
 
     @Test func errorsPointAtTheShownCode() async throws {
         guard let toolchain else { return }
-        let example = CodeExample(info: "go,compile_fail", body: "total := 10")
+        let example = GoLanguage().example(info: "go,compile_fail", body: "total := 10")
         let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
         let error = try #require(outcome.errors.first)
         #expect(error.rendered == "1 │ total := 10\n  │ ^")
@@ -371,7 +372,7 @@ extension Examples {
     @Test func errorsInMovedDeclarationsPointAtTheShownLine() async throws {
         guard let toolchain else { return }
         let body = "func Maior[T any](a, b T) T {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\nfmt.Println(Maior(3, 8))"
-        let example = CodeExample(info: "go,compile_fail", body: body)
+        let example = GoLanguage().example(info: "go,compile_fail", body: body)
         let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
         let error = try #require(outcome.errors.first)
         #expect(error.line == 2)
@@ -381,7 +382,7 @@ extension Examples {
     /// Linhas escondidas com `# ` não contam na numeração do que aparece.
     @Test func hiddenLinesDoNotCount() async throws {
         guard let toolchain else { return }
-        let example = CodeExample(info: "go,compile_fail", body: "# x := 1\n# _ = x\ntotal := 10")
+        let example = GoLanguage().example(info: "go,compile_fail", body: "# x := 1\n# _ = x\ntotal := 10")
         let outcome = example.localize(await GoRunner(toolchain: toolchain).run(example.source))
         let error = try #require(outcome.errors.first)
         #expect(error.line == 1)

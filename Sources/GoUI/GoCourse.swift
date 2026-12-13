@@ -1,298 +1,119 @@
+import CodeCore
+import CodeUI
+import Foundation
+import GoCore
 import LearnCore
 import LearnUI
-import SwiftUI
-import GoCore
 
-/// O curso de Go dentro do Learn Things.
+/// O curso de Go dentro do Learn Things: as telas comuns do CodeUI, os textos do `go` e do
+/// `go vet`, e um Rascunho de um `main.go` só.
 public enum GoCourse {
-    public static let entry = CourseEntry(id: .go, open: { GoHost(language: $0, route: $1) }, summary: summary(_:))
-
-    @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
-        let unit = language.t("exercises", "exercícios")
-        guard let course = try? Course.load(from: Course.resourceDirectory, language: language) else {
-            return CourseSummary(done: 0, total: 0, unit: unit)
-        }
-        let progress = ProgressStore(url: ProgressStore.defaultURL(for: language))
-        let solved = course.exercises.filter { progress.progress($0.id).solved }
-        let next = course.exercises.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: course.exercises.count, unit: unit, next: next?.title)
-    }
+    public static let entry = CodeCourse.entry(.go) { .go }
 }
 
-@MainActor
-final class GoHost: CourseHost {
-    let course = CourseID.go
-    let app: AppModel
-
-    init(language: AppLanguage, route: String?) {
-        app = AppModel(language: language, route: route)
-    }
-
-    func makeRoot() -> AnyView { AnyView(GoRoot(app: app)) }
-    func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
-    func requestReset() { app.confirmingReset = true }
-
-    func helpItems() -> [HelpItem] {
-        [
-            HelpItem(app.t("Course Overview", "Visão geral do curso")) { [app] in app.route = .welcome },
-            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.course.chapters.first?.title ?? "")) { [app] in
-                if let first = app.course.chapters.first { app.route = .chapter(first.id) }
+extension CourseSpec {
+    @MainActor static var go: CourseSpec {
+        var spec = CourseSpec(
+            language: GoLanguage(), name: "Go", tool: "Go",
+            install: Install(
+                explanation: { outdated in
+                    if let outdated {
+                        let version = (outdated as? GoToolchain)?.shortVersion ?? outdated.title
+                        return Words("The examples and exercises declare go \(GoToolchain.languageVersion) in go.mod, and Go \(version) rejects the module. Update it with Homebrew, or download the official installer from go.dev/dl, which puts Go in /usr/local/go.",
+                                     "Os exemplos e os exercícios declaram go \(GoToolchain.languageVersion) no go.mod, e o Go \(version) recusa o módulo. Atualize pelo Homebrew, ou baixe o instalador oficial em go.dev/dl, que põe o Go em /usr/local/go.")
+                    }
+                    return Words("The examples and exercises use the go on your machine. Install it with Homebrew, in Terminal, or with the official installer from go.dev/dl, which puts Go in /usr/local/go.",
+                                 "Os exemplos e os exercícios usam o go da sua máquina. Instale com o Homebrew, no Terminal, ou com o instalador oficial de go.dev/dl, que põe o Go em /usr/local/go.")
+                },
+                command: GoToolchain.installCommand,
+                page: GoToolchain.downloadPage,
+                lookedIn: { GoToolchain.candidates().map { $0.deletingLastPathComponent().path } },
+                tooOld: { old in
+                    let path = old.location.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+                    return Words("Found \(path), but the app needs Go \(GoToolchain.languageVersion) or newer.",
+                                 "Encontrei \(path), mas o app precisa do Go \(GoToolchain.languageVersion) ou mais novo.")
+                }),
+            tagline: Words("Go with the compiler at your side: every example runs, every exercise is graded by go test",
+                           "Go com o compilador ao lado: cada exemplo roda, cada exercício é corrigido pelo go test"),
+            playgroundBlurb: Words("A main.go of your own to try ideas, run examples and read the compiler's errors calmly.",
+                                   "Um main.go só seu para testar ideias, rodar exemplos e ler os erros do compilador com calma."),
+            howItWorks: Words("""
+                - The chapters explain with examples that run on the spot.
+                - Each exercise is a `.go` file: fix what doesn't compile, or write what's missing, until `go test` passes.
+                - The most common errors from the compiler and `go vet`, and the most common panics, come with a short explanation.
+                - Everything runs on the Go on your machine, with no internet.
+                """, """
+                - Os capítulos explicam com exemplos que rodam na hora.
+                - Cada exercício é um arquivo `.go`: conserte o que não compila, ou escreva o que falta, até o `go test` passar.
+                - Os erros do compilador, do `go vet` e os pânicos mais comuns vêm com uma explicação em português.
+                - Tudo roda no Go da sua máquina, sem internet.
+                """),
+            testsIntro: Words("Use Run Tests (⌘↩). `go test` compiles your file together with the tests; if it doesn't compile, the errors show up down here.",
+                              "Use Testar (⌘↩). O `go test` compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo."),
+            warnsNote: Words("This example runs, but go vet complains.", "Este exemplo roda, mas o go vet reclama."),
+            examplesNote: { _ in
+                Words("Every Go block has **Run**: the go on your machine compiles and runs it right there. The ones that fail to compile on purpose show the error, which is the point. To play with an example, open it in the Playground.",
+                      "Cada bloco de Go tem **Executar**: o go da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho.")
             },
-            HelpItem(app.t("Playground", "Rascunho")) { [app] in app.route = .playground },
-            HelpItem(app.t("A Tour of Go", "Um Tour pelo Go"), url: "https://go.dev/tour/", startsGroup: true),
-            HelpItem("Effective Go", url: "https://go.dev/doc/effective_go"),
-            HelpItem(app.t("Language Specification", "Especificação da linguagem"), url: "https://go.dev/ref/spec"),
-            HelpItem(app.t("Standard Library Documentation", "Documentação da biblioteca padrão"), url: "https://pkg.go.dev/std"),
+            playground: { SingleFilePlayground(.go, progress: $0, language: $1) })
+        spec.searching = Words("Looking for go…", "Procurando o go…")
+        spec.notFound = Words("go not found", "go não encontrado")
+        spec.pretend = { found in
+            // `-toolchain old`: o Go encontrado passa por velho demais, para ver o aviso.
+            guard let go = found as? GoToolchain, UserDefaults.standard.string(forKey: "toolchain") == "old" else { return nil }
+            return .missing(outdated: GoToolchain(go: go.go, version: "go version go1.21.6 darwin/arm64"))
+        }
+        spec.rejectedIntro = { errors in
+            // O `go test` passa o `go vet` antes de rodar: quando só ele reclamou, o código compila.
+            if errors.allSatisfy({ $0.source == .checker }) {
+                return Words("The code compiles, but `go vet`, which `go test` runs before the tests, found a likely bug. The tests only run once it is satisfied.",
+                             "O código compila, mas o `go vet`, que o `go test` roda antes dos testes, achou um defeito provável. Os testes só rodam depois que ele fica satisfeito.")
+            }
+            return Words("The compiler rejected the file, so the tests did not run. Start with the first error: the ones after it are often a consequence of it.",
+                         "O compilador recusou o arquivo, e os testes não rodaram. Comece pelo primeiro erro: os seguintes costumam ser consequência dele.")
+        }
+        spec.testTimeoutHint = Words("Probably an endless loop, or a goroutine waiting on a channel that never gets anything. Check the stop condition of your `for` loops and who sends on each channel.",
+                                     "Provável laço sem fim, ou uma goroutine esperando num canal que nunca recebe nada. Confira a condição de parada dos seus `for` e quem envia em cada canal.")
+        spec.expectedLabel = Words("want", "esperado")
+        spec.obtainedLabel = Words("got", "obtido")
+        spec.functionKeyword = "func"
+        spec.helpLinks = [
+            (Words("A Tour of Go", "Um Tour pelo Go"), "https://go.dev/tour/"),
+            (Words("Effective Go", "Effective Go"), "https://go.dev/doc/effective_go"),
+            (Words("Language Specification", "Especificação da linguagem"), "https://go.dev/ref/spec"),
+            (Words("Standard Library Documentation", "Documentação da biblioteca padrão"), "https://pkg.go.dev/std"),
         ]
+        return spec
     }
 }
 
-/// O curso com o que as telas dele leem do ambiente.
-private struct GoRoot: View {
-    let app: AppModel
-    @AppStorage("textScale") private var textScale = 1.0
-
-    var body: some View {
-        ContentView()
-            .environment(app)
-            .environment(\.textScale, textScale)
-            .environment(\.appLanguage, app.language)
-            .environment(\.locale, app.language.locale)
-    }
-}
-
-struct ContentView: View {
-    @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
-
-    var body: some View {
-        NavigationSplitView {
-            Sidebar()
-        } detail: {
-            detail
-                .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
-        }
-        // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
-        // vidro, com a sua parte da barra de ferramentas por cima.
-        .inspector(isPresented: $showInspector) {
-            inspector
-                .inspectorColumnWidth(min: 280, ideal: 330, max: 440)
-                .background { BehindWindowMaterial().ignoresSafeArea() }
-                .toolbar {
-                    ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { inspectorToggle }
-                }
-        }
-        .toolbar {
-            ToolbarItem(placement: .navigation) { breadcrumb }
-                .sharedBackgroundVisibility(.hidden)
-        }
-        // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
-        // rolagem, e o texto passava por baixo do caminho na barra.
-        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
-            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
-        } message: {
-            Text(app.t(
-                "Deletes the code you wrote in the exercises, the passed tests, the hints you saw, the chapters you read and the Playground, in English. Your Portuguese progress stays. This cannot be undone.",
-                "Apaga o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos e o Rascunho, em português. O progresso em inglês fica. Não dá para desfazer."))
-        }
-    }
-
-    @ViewBuilder private var detail: some View {
-        switch app.route {
-        case .welcome: WelcomeView()
-        case .playground: PlaygroundView()
-        case .chapter:
-            if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
-        case .exercise:
-            if let exercise = app.currentExercise {
-                ExerciseView(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
-            }
-        }
-    }
-
-    @ViewBuilder private var inspector: some View {
-        switch app.route {
-        case .welcome: WelcomeInspector()
-        case .playground: PlaygroundInspector()
-        case .chapter:
-            if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id + app.language.rawValue) }
-        case .exercise:
-            if let exercise = app.currentExercise {
-                ExerciseInspector(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
-            }
-        }
-    }
-
-    private var breadcrumb: some View {
-        let (section, title): (String, String) = switch app.route {
-        case .welcome: ("Go", app.t("Overview", "Visão geral"))
-        case .playground: (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"))
-        case .chapter: (app.t("Chapter ", "Capítulo ") + "\(app.currentChapter?.number ?? 0)", app.currentChapter?.title ?? "")
-        // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
-        // Testar para o menu de sobra da barra.
-        case .exercise: (app.currentChapter.map { app.t("Chapter ", "Capítulo ") + "\($0.number)" } ?? app.t("Exercises", "Exercícios"),
-                         app.currentExercise?.title ?? "")
-        }
-        return HStack(spacing: 6) {
-            Text(section).foregroundStyle(Theme.secondary)
-            Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            Text(title).fontWeight(.semibold)
-        }
-        .font(.body)
-        .lineLimit(1)
-        .padding(.horizontal, 6)
-    }
-
-    private var inspectorToggle: some View {
-        Button { showInspector.toggle() } label: {
-            Label(showInspector ? app.t("Hide Inspector", "Esconder o painel") : app.t("Show Inspector", "Mostrar o painel"),
-                  systemImage: "sidebar.right")
-        }
-        .labelStyle(.iconOnly)
-        .help(showInspector ? app.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : app.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
-    }
-}
-
-struct Sidebar: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        // O rodapé fica abaixo da lista, e não num safeAreaInset: numa janela baixa a última
-        // linha da lista aparecia por baixo dele.
-        VStack(spacing: 0) {
-            list
-                .safeAreaBar(edge: .top, spacing: 4) { ToolchainHeader() }
-                .scrollEdgeEffectStyle(.hard, for: .top)
-            Divider().padding(.horizontal, 12)
-            ProgressFooter()
-        }
-        // Na raiz da coluna: aplicada só à lista, de dentro da pilha, a largura era ignorada e
-        // numa primeira abertura a barra lateral saía estreita, com os nomes cortados.
-        .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
-    }
-
-    private var list: some View {
-        List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
-            NavigationLink(value: Route.welcome) {
-                SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
-            }
-            NavigationLink(value: Route.playground) {
-                SidebarLabel(title: app.t("Playground", "Rascunho"), symbol: "square.and.pencil")
-            }
-            ForEach(app.course.chapters) { chapter in
-                Section("\(chapter.number). \(chapter.title)") {
-                    NavigationLink(value: Route.chapter(chapter.id)) {
-                        Label {
-                            HStack(spacing: 6) {
-                                Text(app.t("Reading", "Leitura")).lineLimit(1)
-                                Spacer(minLength: 4)
-                                if app.progress.isRead(chapter.id) {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .rowTint(Theme.pass)
-                                        .accessibilityLabel(app.t("read", "lido"))
-                                }
-                            }
-                        } icon: {
-                            Image(systemName: "book").whiteWhenSelected()
-                        }
-                        .whiteWhenSelected()
-                    }
-                    ForEach(chapter.exercises) { exercise in
-                        NavigationLink(value: Route.exercise(exercise.id)) {
-                            ExerciseRow(exercise: exercise, progress: app.progress.progress(exercise.id))
-                        }
-                    }
-                }
-            }
-        }
-        .listStyle(.sidebar)
-    }
-}
-
-private struct ExerciseRow: View {
-    @Environment(\.appLanguage) private var lang
-    let exercise: Exercise
-    let progress: ExerciseProgress
-
-    var body: some View {
-        Label {
-            HStack(spacing: 6) {
-                Text(exercise.title).lineLimit(1)
-                Spacer(minLength: 4)
-                if progress.solved {
-                    Image(systemName: "checkmark.circle.fill")
-                        .rowTint(Theme.pass)
-                        .accessibilityLabel(lang.t("solved", "resolvido"))
-                } else if progress.total > 0 {
-                    Text("\(progress.passed)/\(progress.total)")
-                        .font(.subheadline.monospacedDigit())
-                        .rowTint(Theme.secondary)
-                }
-            }
-        } icon: {
-            Image(systemName: exercise.kind.symbol)
-                .rowTint(progress.solved ? Theme.pass : Theme.secondary)
-        }
-        .whiteWhenSelected()
-        .help("\(exercise.kind.label(lang)): \(exercise.concept)")
-    }
-}
-
-private struct SidebarLabel: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol).whiteWhenSelected()
-        }
-        .whiteWhenSelected()
-    }
-}
-
-/// Quantos exercícios já passaram em todos os testes.
-private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let total = app.course.exercises.count
-        let solved = app.solvedCount
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(app.t("Progress", "Progresso"))
-                Spacer()
-                Text(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")).monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: Double(solved), total: Double(max(total, 1)))
-                .accessibilityLabel(app.t("Progress", "Progresso"))
-                .accessibilityValue(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios"))
-                .tint(Theme.pass)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-    }
-}
-
-/// O curso e o compilador em uso, no topo da barra lateral.
-private struct ToolchainHeader: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        CourseSwitcher(.go, subtitle: subtitle, warns: app.toolchainState.isMissing)
-            .help(app.toolchainState.toolchain?.version ?? subtitle)
-    }
-
-    private var subtitle: String {
-        switch app.toolchainState {
-        case .searching: app.t("Looking for go…", "Procurando o go…")
-        case .found(let toolchain): "Go \(toolchain.shortVersion)"
-        case .missing(let outdated): outdated.map { app.t("Go \($0.shortVersion): too old", "Go \($0.shortVersion): velho demais") }
-            ?? app.t("Go not found", "Go não encontrado")
-        }
+extension PlaygroundSpec {
+    @MainActor static var go: PlaygroundSpec {
+        PlaygroundSpec(
+            fileName: { _ in "main.go" },
+            starter: GoSamples.starter,
+            samples: GoSamples.samples,
+            eyebrow: { _, file in "\(file) · go \(GoToolchain.languageVersion)" },
+            runHelp: { file in Words("Compile and run \(file)", "Compilar e rodar \(file)") },
+            emptyText: Words("Use Run (⌘↩). go compiles main.go and the output shows up here. Meanwhile, go vet looks for likely bugs.",
+                             "Use Executar (⌘↩). O go compila main.go e a saída aparece aqui. Em paralelo, o go vet procura defeitos prováveis."),
+            intro: Words("A single file, `package main` with `func main`, to try an idea, run a chapter example or provoke the compiler on purpose. The code is saved between launches.",
+                         "Um arquivo só, `package main` com `func main`, para testar uma ideia, rodar um exemplo de capítulo ou provocar o compilador de propósito. O código fica salvo entre uma abertura e outra."),
+            howItRuns: { _ in
+                let limit = GoRunner.runTimeLimit.components.seconds
+                return Words("""
+                    - Built with `go build`, as in `go run`: an index past the slice and a `nil` pointer become a panic.
+                    - `go vet` runs alongside; what it flags shows up as a warning, and the program runs anyway.
+                    - Standard library only: no internet, no `go get`.
+                    - No input: `os.Stdin` is empty.
+                    - The program is stopped after \(limit) s.
+                    """, """
+                    - Compilado com `go build`, como num `go run`: índice fora do slice e ponteiro `nil` viram pânico.
+                    - O `go vet` roda junto; o que ele aponta aparece como aviso, e o programa roda assim mesmo.
+                    - Só a biblioteca padrão: sem internet, nada de `go get`.
+                    - Sem entrada: `os.Stdin` chega vazio.
+                    - O programa é interrompido depois de \(limit) s.
+                    """)
+            })
     }
 }
