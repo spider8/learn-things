@@ -60,7 +60,7 @@ private struct ParsersRoot: View {
             .environment(app)
             .environment(\.locale, app.language.locale)
             .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
-            .focusedSceneValue(\.courseMenu, navigateMenu)
+            .focusedSceneValue(\.courseMenus, [navigateMenu])
     }
 
     /// Voltar e avançar no histórico, e as quatro telas fixas do curso.

@@ -5,7 +5,8 @@ import SwiftUI
 ///
 /// - `exerciseMenu`: o exercício, checkpoint ou rascunho da tela aberta. Fora dela o menu fica
 ///   desligado e o ⌘↩ passa adiante, para o editor ou o botão da tela.
-/// - `courseMenu`: um menu próprio do curso enquanto ele está aberto (o Navegar do Parsers).
+/// - `courseMenus`: os menus próprios do curso enquanto ele está aberto (o Navegar do Parsers,
+///   o Rede do TCP, o Navegar e o Banco do SQL). No máximo dois.
 public struct MenuContent {
     public struct Item {
         public let title: String
@@ -36,7 +37,7 @@ public struct MenuContent {
 
 public extension FocusedValues {
     @Entry var exerciseMenu: MenuContent?
-    @Entry var courseMenu: MenuContent?
+    @Entry var courseMenus: [MenuContent]?
 }
 
 public extension KeyboardShortcut {

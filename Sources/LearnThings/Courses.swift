@@ -3,6 +3,7 @@ import LearnUI
 import GoUI
 import ParsersUI
 import RustUI
+import SQLUI
 import ShellUI
 import TCPUI
 
@@ -10,6 +11,7 @@ import TCPUI
 enum Courses {
     static let all: [CourseEntry] = [
         TCPCourse.entry,
+        SQLCourse.entry,
         ParsersCourse.entry,
         RustCourse.entry,
         GoCourse.entry,

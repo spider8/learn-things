@@ -1,0 +1,88 @@
+import SQLCore
+import LearnCore
+import LearnUI
+import SwiftUI
+
+/// O resultado de Verificar: faixa verde ou vermelha com o motivo, o plano obtido nos exercícios
+/// de plano e, quando o resultado não bate, a tabela esperada sob demanda.
+struct GuideVerdictBanner: View {
+    @Environment(\.appLanguage) private var lang
+    let verdict: GuideVerdict
+    let exercise: GuideExercise
+    @State private var showExpected = false
+
+    var body: some View {
+        let color = verdict.ok ? Theme.pass : Theme.fail
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: verdict.ok ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .foregroundStyle(color)
+                VStack(alignment: .leading, spacing: 6) {
+                    if verdict.ok {
+                        Text(lang.t("Correct.", "Correto.")).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+                    }
+                    Text(message)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    if exercise.check == .plan, let nodes = verdict.planNodes, !nodes.isEmpty {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            LabelText(verdict.ok ? lang.t("Plan", "Plano") : lang.t("Actual plan", "Plano obtido"))
+                            Text(nodes.joined(separator: " → "))
+                                .font(.system(size: 12, design: .monospaced))
+                                .foregroundStyle(Theme.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    if canShowExpected {
+                        Button(showExpected ? lang.t("Hide expected result", "Ocultar resultado esperado") : lang.t("Show expected result", "Ver resultado esperado")) {
+                            showExpected.toggle()
+                        }
+                        .buttonStyle(.link)
+                        .font(.system(size: 13))
+                    }
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tinted(color)
+
+            if showExpected, canShowExpected, let expected = verdict.expected {
+                VStack(alignment: .leading, spacing: 6) {
+                    let count = Numbers.integer(expected.rows.count, language: lang)
+                    LabelText(expected.rows.count == 1
+                              ? lang.t("Expected result · 1 row", "Resultado esperado · 1 linha")
+                              : lang.t("Expected result · \(count) rows", "Resultado esperado · \(count) linhas"))
+                    ResultGrid(result: expected, maxRows: 50, maxHeight: 260)
+                }
+                .well()
+                .transition(.opacity)
+            }
+        }
+        .animation(.smooth, value: showExpected)
+    }
+
+    private var canShowExpected: Bool {
+        !verdict.ok && exercise.check != .plan && verdict.expected != nil
+    }
+
+    private var message: String {
+        if verdict.ok {
+            switch exercise.check {
+            case .error: return lang.t("PostgreSQL rejected it with the expected error", "O PostgreSQL recusou com o erro esperado") + (exercise.expectError.map { " (\($0))." } ?? ".")
+            case .plan: return lang.t("The plan matches what the exercise requires.", "O plano tem o que o exercício pede.")
+            case .script: return lang.t("The database ended in the expected state.", "O banco ficou no estado esperado.")
+            case .result: return lang.t("The result matches the reference solution.", "O resultado é igual ao da solução.")
+            case .none: return verdict.reason
+            }
+        }
+        guard !verdict.reason.isEmpty else { return lang.t("Not quite yet.", "Ainda não.") }
+        if exercise.check == .plan,
+           let cut = verdict.reason.range(of: " Actual plan: ") ?? verdict.reason.range(of: " Plano obtido: ") {
+            return String(verdict.reason[..<cut.lowerBound])
+        }
+        return verdict.reason
+    }
+}

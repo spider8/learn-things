@@ -146,19 +146,27 @@ private struct ExerciseCommands: Commands {
     }
 }
 
-/// O menu próprio do curso aberto, se ele tiver um.
+/// Os menus próprios do curso aberto, se ele tiver. A barra de menus não aceita uma lista de
+/// tamanho variável, por isso dois lugares fixos.
 private struct CourseCommands: Commands {
-    @FocusedValue(\.courseMenu) private var menu
+    @FocusedValue(\.courseMenus) private var menus
 
     var body: some Commands {
-        if let menu {
-            CommandMenu(menu.title) {
-                ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
-                    if item.startsGroup { Divider() }
-                    Button(item.title) { item.action() }
-                        .keyboardShortcut(item.shortcut)
-                        .disabled(!item.enabled)
-                }
+        if let menus, menus.count > 0 { MenuCommands(menu: menus[0]) }
+        if let menus, menus.count > 1 { MenuCommands(menu: menus[1]) }
+    }
+}
+
+private struct MenuCommands: Commands {
+    let menu: MenuContent
+
+    var body: some Commands {
+        CommandMenu(menu.title) {
+            ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+                if item.startsGroup { Divider() }
+                Button(item.title) { item.action() }
+                    .keyboardShortcut(item.shortcut)
+                    .disabled(!item.enabled)
             }
         }
     }

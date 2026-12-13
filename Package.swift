@@ -30,8 +30,9 @@ let package = Package(
         .target(name: "GoUI", dependencies: ["GoCore", "LearnUI"]),
         .target(name: "ShellUI", dependencies: ["ShellCore", "LearnUI"]),
         .target(name: "TCPUI", dependencies: ["TCPCore", "LearnUI"]),
+        .target(name: "SQLUI", dependencies: ["SQLCore", "LearnUI"]),
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
-        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "ParsersUI", "RustUI", "GoUI", "ShellUI"]),
+        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),

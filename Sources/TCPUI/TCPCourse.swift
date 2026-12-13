@@ -64,7 +64,7 @@ private struct TCPRoot: View {
             .environment(app.lab)
             .environment(\.textScale, textScale)
             .environment(\.appLanguage, app.language)
-            .focusedSceneValue(\.courseMenu, networkMenu)
+            .focusedSceneValue(\.courseMenus, [networkMenu])
     }
 
     /// Playback for Pocket Network and Sender. Elsewhere its items are disabled, and ⌘↩ runs
