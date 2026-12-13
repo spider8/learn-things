@@ -2,6 +2,8 @@
 
 [Português](README.pt-BR.md)
 
+![All Courses: the six courses and their progress](docs/screenshots/library.png)
+
 A native macOS app with six hands-on programming courses in one window. Each course pairs
 reading with a lab where your code runs and gets graded by tests:
 
@@ -22,6 +24,28 @@ All Courses (⌃⌘0, ⌃⌘1 to ⌃⌘6). Every course is in English and Brazil
 Learn Things merges six apps that used to ship separately (Build Your TCP, Learn SQL, Parsers,
 Learn Rust, Learn Go, Learn Shell). Each course keeps its own screens and lab; what they did the
 same way is shared.
+
+## Inside the courses
+
+**Build Your TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
+
+![Build Your TCP](docs/screenshots/tcp.png)
+
+**Learn SQL.** Every example runs on the course's own PostgreSQL, rolled back at the end.
+
+![Learn SQL](docs/screenshots/sql.png)
+
+**Parsers.** Chapters on each technique, with the grammar you are editing in the sidebar.
+
+![Parsers](docs/screenshots/parsers.png)
+
+**Learn Rust.** An exercise: rustc compiles your file together with the tests.
+
+![Learn Rust](docs/screenshots/rust.png)
+
+**Learn Shell.** Every shell block runs in a temporary folder with the course's sample files.
+
+![Learn Shell](docs/screenshots/shell.png)
 
 ## Requirements
 

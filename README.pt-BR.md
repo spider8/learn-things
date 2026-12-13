@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+![Todos os cursos: os seis cursos e o progresso de cada um](docs/screenshots/pt-BR/library.png)
+
 Um app nativo de macOS com seis cursos práticos de programação numa janela só. Cada curso junta
 leitura e um laboratório em que o seu código roda e é corrigido por testes:
 
@@ -22,6 +24,28 @@ uma vez.
 O Learn Things junta seis apps que eram separados (TCP do zero, SQL a fundo, Parsers, Learn
 Rust, Learn Go, Learn Shell). Cada curso mantém as telas e o laboratório dele; o que eles faziam
 do mesmo jeito virou uma peça só.
+
+## Dentro dos cursos
+
+**TCP do zero.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
+
+![TCP do zero](docs/screenshots/pt-BR/tcp.png)
+
+**SQL a fundo.** Cada exemplo roda no PostgreSQL do próprio curso e é desfeito ao final.
+
+![SQL a fundo](docs/screenshots/pt-BR/sql.png)
+
+**Parsers.** Um capítulo por técnica, com a gramática que você está editando na barra lateral.
+
+![Parsers](docs/screenshots/pt-BR/parsers.png)
+
+**Learn Rust.** Um exercício: o rustc compila o seu arquivo junto com os testes.
+
+![Learn Rust](docs/screenshots/pt-BR/rust.png)
+
+**Learn Shell.** Cada bloco de shell roda numa pasta temporária com os arquivos de exemplo do curso.
+
+![Learn Shell](docs/screenshots/pt-BR/shell.png)
 
 ## Requisitos
 

@@ -33,6 +33,10 @@ um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai m
 - **Com o Mac bloqueado, nada fotografa.** O `captura.sh` falha com "could not create image from
   window" e a VM do VMPal não retoma uma sessão suspensa. Confira com
   `ioreg -n Root -d1 -a | grep -A1 IOConsoleLocked`.
+- **Fotos na VM:** a tela da VM tem 1600×1000 pt em Retina e o `vmpal_screenshot` reduz para
+  1280; não confunda a janela reduzida com uma janela menor que o mínimo. Para fotos de
+  verdade, rode `captura.sh` dentro da VM (ela tem as ferramentas de linha de comando) e traga
+  com `vmpal_copy_out`. O `osascript` com System Events não tem permissão lá.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 
@@ -43,9 +47,21 @@ um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai m
 - **A `libpq` é ligada de forma fraca** (`-weak-lpq`). Confira com
   `otool -l .build/debug/LearnThings | grep -B2 libpq`: tem de aparecer `LC_LOAD_WEAK_DYLIB`.
   Sem isso, o app inteiro não abre num Mac sem o PostgreSQL, e não só o curso de SQL.
+- **Ligação fraca não basta: a biblioteca ausente vira ponteiro nulo.** Na VM, com a `libpq`
+  fora do caminho e o `postgres` instalado, abrir o SQL dava SIGSEGV em `PGConnection.init`.
+  `PostgresServer.init` confere `PostgresServer.isLibpqLoaded` (um `dlsym` de `PQconnectdb`)
+  antes de qualquer chamada `PQ*`. Para testar: copie o `.app`, troque o caminho da `libpq` com
+  `install_name_tool -change`, assine de novo com `codesign -f -s -` e abra a cópia.
 
 ## Progresso
 
 - **A importação do progresso antigo roda uma vez por curso**, na abertura do app, só se a pasta
   `LearnThings/<curso>` ainda não existe, e copia só os `.json` do topo. Para importar de novo,
   a pasta nova tem de sumir; nunca apague a pasta do app antigo.
+
+## Conhecidos, de antes da mescla
+
+- **No tamanho mínimo (1160 pt), o Testar de Rust, Go e Shell vai para o menu de sobra (»)** da
+  barra de ferramentas. O Learn Rust avulso fazia o mesmo.
+- **A barra lateral não rola até o item aberto** quando o app abre direto num capítulo
+  avançado (`-route` ou Continuar). Nenhum dos apps avulsos fazia isso.

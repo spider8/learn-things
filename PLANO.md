@@ -73,8 +73,7 @@ sem o PostgreSQL instalado.
 4. Feito: TCP do zero, com as telas dele.
 5. Feito: SQL a fundo, com as telas dele.
 6. Feito: Boas-vindas, troca de curso, importação do progresso, menus e rotas.
-7. Verificação: build e todos os testes feitos; telas conferidas no Mac (Rust, Parsers, SQL,
-   Boas-vindas). Faltam as fotos no claro e no escuro no tamanho mínimo e a primeira abertura
-   na VM, que pedem o Mac desbloqueado.
+7. Feito: build, todos os testes, as sete telas no claro e no escuro, no tamanho padrão e no
+   mínimo, em inglês e em português, e a primeira abertura na VM sem a `libpq` e sem o Go.
 8. Depois: `CodeCore` e `CodeUI`, juntando Rust, Go e Shell numa família só, com o melhor dos
    três; tema e editor de código comuns no `LearnUI`.
