@@ -50,7 +50,7 @@ struct TestPanel: View {
             } else {
                 HStack(spacing: 0) {
                     TestList(session: session)
-                        .frame(width: 250)
+                        .frame(width: 270)
                     Divider().overlay(Theme.hairline)
                     detail
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

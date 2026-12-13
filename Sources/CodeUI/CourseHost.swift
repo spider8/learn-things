@@ -66,6 +66,7 @@ private struct CodeRoot: View {
 struct ContentView: View {
     @Environment(AppModel.self) private var app
     @AppStorage("showInspector") private var showInspector = true
+    @State private var detailWidth: CGFloat = 800
 
     var body: some View {
         NavigationSplitView {
@@ -73,6 +74,7 @@ struct ContentView: View {
         } detail: {
             detail
                 .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
         // vidro, com a sua parte da barra de ferramentas por cima.
@@ -137,13 +139,24 @@ struct ContentView: View {
                          app.currentExercise?.title ?? "")
         }
         return HStack(spacing: 6) {
-            Text(section).foregroundStyle(Theme.secondary)
+            Text(section).foregroundStyle(Theme.secondary).fixedSize()
             Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            Text(title).fontWeight(.semibold)
+            Text(title).fontWeight(.semibold).truncationMode(.tail)
         }
         .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
+        // A barra mede o item pela largura natural e manda para o menu de sobra (») o que não
+        // cabe. Numa janela estreita o caminho tinha mais de 200 pt e empurrava o Testar para
+        // lá; com o teto do que sobra dos botões, quem cede é o título, com reticências.
+        .modifier(WidthCap(limit: breadcrumbLimit))
+        .id(breadcrumbLimit)
+    }
+
+    /// O teto do caminho, em degraus de 20 pt: a barra só mede o item de novo quando ele vira
+    /// outra view (`.id`), e não quando muda só o layout por dentro.
+    private var breadcrumbLimit: CGFloat {
+        (min(340, max(120, detailWidth - 380)) / 20).rounded(.down) * 20
     }
 
     private var inspectorToggle: some View {
@@ -311,5 +324,35 @@ private struct ToolchainHeader: View {
         case .found(let toolchain): toolchain.summary(in: app.language)
         case .missing(let outdated): outdated.map { app.t("\($0.title): too old", "\($0.title): velho demais") } ?? app.spec.notFound(app.language)
         }
+    }
+}
+
+/// Mede o conteúdo pela largura natural, até `limit`. Um `.frame(width:)` fixo também limita, mas
+/// a barra de ferramentas desloca um item fixo mais largo que o conteúdo quando ele está sozinho
+/// no detalhe: o caminho ia para baixo do botão da barra lateral.
+private struct WidthCap: ViewModifier {
+    let limit: CGFloat
+
+    func body(content: Content) -> some View {
+        CappedLayout(limit: limit) { content }
+    }
+}
+
+private struct CappedLayout: Layout {
+    let limit: CGFloat
+
+    private func width(_ subviews: Subviews) -> CGFloat {
+        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = width(subviews)
+        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: width(subviews), height: bounds.height))
     }
 }
