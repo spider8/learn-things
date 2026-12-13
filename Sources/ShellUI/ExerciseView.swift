@@ -253,10 +253,10 @@ private struct SolutionSheet: View {
 extension ExerciseSession {
     /// O menu Exercício enquanto este exercício está aberto. Numa previsão não há código para
     /// restaurar nem solução para mostrar: o ⌘↩ responde.
-    var menu: ExerciseMenu {
+    var menu: MenuContent {
         let lang = app.language
         let predicts = exercise.kind == .predict
-        return ExerciseMenu(title: lang.t("Exercise", "Exercício"), items: [
+        return MenuContent(title: lang.t("Exercise", "Exercício"), items: [
             .init(predicts ? lang.t("Answer", "Responder") : lang.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(lang.t("Restore Starter Code…", "Restaurar o código inicial…"), enabled: canReset && !predicts, startsGroup: true) { self.requestReset() },
             .init(lang.t("Show Solution", "Mostrar a solução"), enabled: !predicts) { self.requestSolution() },
@@ -268,8 +268,8 @@ extension ExerciseSession {
 }
 
 extension Playground {
-    var menu: ExerciseMenu {
-        ExerciseMenu(title: language.t("Playground", "Rascunho"), items: [
+    var menu: MenuContent {
+        MenuContent(title: language.t("Playground", "Rascunho"), items: [
             .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
         ])
     }

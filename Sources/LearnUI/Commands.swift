@@ -1,9 +1,12 @@
 import LearnCore
 import SwiftUI
 
-/// Os itens do menu Exercício. Cada curso publica os da tela aberta (exercício, checkpoint) com
-/// `.focusedSceneValue(\.exerciseMenu, …)`; fora dela o menu fica desligado e o ⌘↩ passa adiante.
-public struct ExerciseMenu {
+/// Um menu que o curso aberto publica para a barra de menus do app.
+///
+/// - `exerciseMenu`: o exercício, checkpoint ou rascunho da tela aberta. Fora dela o menu fica
+///   desligado e o ⌘↩ passa adiante, para o editor ou o botão da tela.
+/// - `courseMenu`: um menu próprio do curso enquanto ele está aberto (o Navegar do Parsers).
+public struct MenuContent {
     public struct Item {
         public let title: String
         public let shortcut: KeyboardShortcut?
@@ -32,7 +35,8 @@ public struct ExerciseMenu {
 }
 
 public extension FocusedValues {
-    @Entry var exerciseMenu: ExerciseMenu?
+    @Entry var exerciseMenu: MenuContent?
+    @Entry var courseMenu: MenuContent?
 }
 
 public extension KeyboardShortcut {

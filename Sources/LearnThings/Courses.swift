@@ -1,12 +1,14 @@
 import LearnCore
 import LearnUI
 import GoUI
+import ParsersUI
 import RustUI
 import ShellUI
 
 /// Os módulos dos cursos, na ordem das Boas-vindas.
 enum Courses {
     static let all: [CourseEntry] = [
+        ParsersCourse.entry,
         RustCourse.entry,
         GoCourse.entry,
         ShellCourse.entry,

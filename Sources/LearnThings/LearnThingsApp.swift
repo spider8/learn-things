@@ -11,6 +11,10 @@ struct LearnThingsApp: App {
     @AppStorage("showInspector") private var showInspector = true
 
     init() {
+        // Sem a restauração de janelas do AppKit: o app já reabre no último curso e na última tela,
+        // e um estado salvo por uma versão anterior "restaurava" uma janela que o SwiftUI não
+        // reconhece, e o app abria sem janela nenhuma.
+        UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
         // `-lang en|pt` vale também para os menus do sistema nesta execução, sem gravar nada.
         AppLanguage.applyLaunchArgument()
         // `-appearance light`, `dark`, `light-hc` ou `dark-hc` na linha de comando, para conferir
@@ -64,6 +68,7 @@ struct LearnThingsApp: App {
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
             }
         }
+        CourseCommands()
         ExerciseCommands(language: lang)
         CommandMenu(lang.t("Language", "Idioma")) {
             Picker(lang.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
@@ -136,6 +141,24 @@ private struct ExerciseCommands: Commands {
                 Button(language.t("Run Tests", "Testar")) {}
                     .keyboardShortcut(.run)
                     .disabled(true)
+            }
+        }
+    }
+}
+
+/// O menu próprio do curso aberto, se ele tiver um.
+private struct CourseCommands: Commands {
+    @FocusedValue(\.courseMenu) private var menu
+
+    var body: some Commands {
+        if let menu {
+            CommandMenu(menu.title) {
+                ForEach(Array(menu.items.enumerated()), id: \.offset) { _, item in
+                    if item.startsGroup { Divider() }
+                    Button(item.title) { item.action() }
+                        .keyboardShortcut(item.shortcut)
+                        .disabled(!item.enabled)
+                }
             }
         }
     }
