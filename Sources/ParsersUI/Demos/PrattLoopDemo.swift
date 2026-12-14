@@ -10,62 +10,79 @@ struct PrattLoopDemo: View {
     @Environment(AppModel.self) private var app
     @State private var source = "1 + 2 * 3 - 4"
     @State private var step = 0
+    /// O rastro de cada entrada, para um passo do reprodutor não refazer a análise inteira.
+    @State private var runs = BoundedCache<RunKey, PrattTrace.Run>(capacity: 16)
+
+    private struct RunKey: Hashable {
+        let source: String
+        let language: AppLanguage
+    }
 
     private static let presets = ["1 + 2 * 3 - 4", "-2 ^ 2", "(1 + 2) * 3", "a = b = c", "f(x, y)", "a ? b : c", "x!"]
 
     var body: some View {
-        let run = PrattTrace.run(source, language: app.language)
-        let current = run.steps[min(step, run.steps.count - 1)]
-        let finished = current.kind == .done || current.kind == .error
+        let language = app.language
+        let outcome = InputLimit.stepByStep.run(source, language: language) { source in
+            runs.value(for: RunKey(source: source, language: language)) { PrattTrace.run(source, language: language) }
+        }
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: Self.presets, label: app.t("Expression to parse", "Expressão a analisar"))
-
-            VStack(alignment: .leading, spacing: 8) {
-                PanelLabel(app.t("Tokens", "Tokens"), note: app.t("below each one read: what the parser did with it", "embaixo de cada um já lido: o que o parser fez com ele"))
-                FlowLayout(spacing: 6) {
-                    ForEach(Array(run.tokens.enumerated()), id: \.offset) { i, token in
-                        TokenChip(
-                            text: token.kind == .end ? "$" : token.text,
-                            caption: caption(i, token, run: run, consumed: current.consumed),
-                            color: color(token),
-                            state: finished ? .normal : i < current.consumed ? .done : i == current.consumed ? .current : .normal
-                        )
-                    }
-                }
+            switch outcome {
+            case .success(let run): steps(run)
+            case .failure(let error): DemoFailure(message: error.message)
             }
-
-            StepperBar(index: $step, count: run.steps.count, message: current.message, kind: stepKind(current.kind))
-
-            HStack(alignment: .top, spacing: 12) {
-                DemoPanel {
-                    PanelLabel(app.t("Live calls", "Chamadas vivas"), note: app.t("the last one is running", "a última é a que está rodando"))
-                    if current.frames.isEmpty {
-                        Text(current.kind == .error ? app.t("the parse stopped", "a análise parou") : app.t("every call has returned", "todas as chamadas voltaram"))
-                            .font(.system(size: 12))
-                            .foregroundStyle(Theme.secondary)
-                    }
-                    ForEach(Array(current.frames.enumerated()), id: \.offset) { depth, frame in
-                        FrameCard(frame: frame, running: depth == current.frames.count - 1)
-                            .padding(.leading, CGFloat(depth) * 14)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-
-                DemoPanel {
-                    PanelLabel(app.t("The loop decides", "O laço decide"))
-                    decision(current)
-                    PanelLabel(app.t("Tree so far", "Árvore até aqui"))
-                    Text(current.tree)
-                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(current.kind == .error ? Theme.fail : Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-                .frame(width: 250)
-            }
-            .fixedSize(horizontal: false, vertical: true)
         }
         .onChange(of: source) { step = 0 }
+    }
+
+    @ViewBuilder
+    private func steps(_ run: PrattTrace.Run) -> some View {
+        let current = run.steps[min(step, run.steps.count - 1)]
+        let finished = current.kind == .done || current.kind == .error
+        VStack(alignment: .leading, spacing: 8) {
+            PanelLabel(app.t("Tokens", "Tokens"), note: app.t("below each one read: what the parser did with it", "embaixo de cada um já lido: o que o parser fez com ele"))
+            FlowLayout(spacing: 6) {
+                ForEach(Array(run.tokens.enumerated()), id: \.offset) { i, token in
+                    TokenChip(
+                        text: token.kind == .end ? "$" : token.text,
+                        caption: caption(i, token, run: run, consumed: current.consumed),
+                        color: color(token),
+                        state: finished ? .normal : i < current.consumed ? .done : i == current.consumed ? .current : .normal
+                    )
+                }
+            }
+        }
+
+        StepperBar(index: $step, count: run.steps.count, message: current.message, kind: stepKind(current.kind))
+
+        HStack(alignment: .top, spacing: 12) {
+            DemoPanel {
+                PanelLabel(app.t("Live calls", "Chamadas vivas"), note: app.t("the last one is running", "a última é a que está rodando"))
+                if current.frames.isEmpty {
+                    Text(current.kind == .error ? app.t("the parse stopped", "a análise parou") : app.t("every call has returned", "todas as chamadas voltaram"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.secondary)
+                }
+                ForEach(Array(current.frames.enumerated()), id: \.offset) { depth, frame in
+                    FrameCard(frame: frame, running: depth == current.frames.count - 1)
+                        .padding(.leading, CGFloat(depth) * 14)
+                }
+            }
+            .frame(maxWidth: .infinity)
+
+            DemoPanel {
+                PanelLabel(app.t("The loop decides", "O laço decide"))
+                decision(current)
+                PanelLabel(app.t("Tree so far", "Árvore até aqui"))
+                Text(current.tree)
+                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(current.kind == .error ? Theme.fail : Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+            .frame(width: 250)
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

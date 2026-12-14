@@ -45,6 +45,7 @@ extension GuideEngine {
 
     /// As derivações mais à esquerda e mais à direita, tiradas da árvore que o parser SLR monta.
     public func derivations(of source: String) throws -> Derivations {
+        define(Self.slrBridge)
         define(Self.grammarBridge)
         return try evaluate("__derivations(\(Self.literal(source)))")
     }
@@ -112,9 +113,7 @@ extension GuideEngine {
       number(bottomUp, false);
       return { topDown, bottomUp, total };
     })();
-    let __slr = null;
     function __derivations(src) {
-      __slr = __slr || Engine.buildSLR();
       const tree = Engine.lrTrace(Engine.lex(src), __slr).tree;
       return { left: Engine.derivation(tree, 'left'), right: Engine.derivation(tree, 'right') };
     }

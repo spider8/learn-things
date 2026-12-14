@@ -11,8 +11,11 @@ struct PrattLab: View {
     @State private var source = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     @State private var showTrace = false
 
+    // Cada par de entrada e tabela fica no cache do motor; abrir o rastro só redesenha.
     var body: some View {
-        let run = app.engine.pratt(source, operators: table)
+        let outcome = InputLimit.prattLab.run(source, language: app.language) { app.engine.pratt($0, operators: table) }
+        let run = try? outcome.get()
+        let tokens = run?.tokens ?? []
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
                 DemoPanel {
@@ -31,11 +34,11 @@ struct PrattLab: View {
                     PanelLabel(app.t("Expression", "Expressão"))
                     DemoInput(text: $source, label: app.t("Expression", "Expressão"))
                     PanelLabel(app.t("Binding powers around each operator", "Forças em volta de cada operador"))
-                    TokenStrip(tokens: run.tokens.filter { $0.type != .eof }) { i, token in
-                        caption(i, token, tokens: run.tokens)
+                    TokenStrip(tokens: tokens.filter { $0.type != .eof }) { i, token in
+                        caption(i, token, tokens: tokens)
                     }
                     PanelLabel(app.t("Resulting grouping", "Agrupamento resultante"))
-                    if let paren = run.parenthesized {
+                    if let run, let paren = run.parenthesized {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(paren)
                                 .font(.system(size: 15, weight: .semibold, design: .monospaced))
@@ -48,21 +51,28 @@ struct PrattLab: View {
                         }
                         .textSelection(.enabled)
                     } else {
-                        Text(app.t("no grouping: the input has a syntax error", "sem agrupamento: a entrada tem erro de sintaxe"))
+                        Text(run == nil
+                            ? app.t("no grouping: the input is too long", "sem agrupamento: a entrada é longa demais")
+                            : app.t("no grouping: the input has a syntax error", "sem agrupamento: a entrada tem erro de sintaxe"))
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
             }
 
-            if let tree = run.tree {
-                TreeView(roots: [tree])
-            } else if let error = run.error {
-                ErrorCaret(source: source, error: error).styled()
+            switch outcome {
+            case .success(let run):
+                if let tree = run.tree {
+                    TreeView(roots: [tree])
+                } else if let error = run.error {
+                    ErrorCaret(source: source, error: error).styled()
+                }
+            case .failure(let error):
+                DemoFailure(message: error.message)
             }
 
             DisclosureGroup(isExpanded: $showTrace) {
-                Text(traceText(run))
+                Text(run.map(traceText) ?? "")
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(Theme.prose)
                     .textSelection(.enabled)

@@ -3,18 +3,38 @@ import LearnCore
 import JavaScriptCore
 
 /// Roda o motor dos diagramas do guia (Resources/js/guide-engine.js) e devolve os resultados
-/// como valores Swift. As entradas são pequenas e as chamadas, síncronas: cada uma leva
-/// menos de um milissegundo.
+/// como valores Swift. As chamadas são síncronas e levam menos de um milissegundo com as
+/// entradas do guia; mesmo assim, cada uma tem um prazo (o watchdog para o JavaScript que
+/// passar dele) e o resultado fica guardado, para o redesenho de um diagrama não refazer o
+/// trabalho.
 @MainActor
 public final class GuideEngine {
     private let context: JSContext
+    private let watchdog: Watchdog
+    /// O prazo de cada avaliação, em segundos.
+    public let timeLimit: TimeInterval
 
     public private(set) var language: AppLanguage
 
-    public init(jsDirectory: URL = ResourceLocator.jsDirectory, language: AppLanguage) throws {
+    private struct ResultKey: Hashable {
+        let type: ObjectIdentifier
+        let language: AppLanguage
+        let expression: String
+    }
+
+    // Falhas também ficam guardadas: uma entrada que estoura o prazo não pode estourá-lo de
+    // novo a cada redesenho.
+    private let results = BoundedCache<ResultKey, Result<Any, GuideEngineError>>(capacity: 128)
+    /// Quantas vezes o JavaScript rodou de fato; os testes conferem o cache por aqui.
+    private(set) var evaluations = 0
+    private var armedLimit: TimeInterval?
+
+    public init(jsDirectory: URL = ResourceLocator.jsDirectory, language: AppLanguage, timeLimit: TimeInterval = 1) throws {
         self.language = language
+        self.timeLimit = timeLimit
         let source = try String(contentsOf: jsDirectory.appendingPathComponent("guide-engine.js"), encoding: .utf8)
         context = JSContext()
+        watchdog = Watchdog(context: context)
         var failure: String?
         context.exceptionHandler = { _, exception in failure = exception?.toString() }
         context.evaluateScript(source, withSourceURL: URL(string: "guide-engine.js"))
@@ -38,19 +58,44 @@ public final class GuideEngine {
     }
 
     /// Avalia uma expressão JS e decodifica o resultado. A expressão pode usar `Engine` e os
-    /// auxiliares da ponte (`__try`, `__lexed`).
-    public func evaluate<T: Decodable>(_ expression: String, as: T.Type = T.self) throws -> T {
+    /// auxiliares da ponte (`__try`, `__lexed`). O resultado, ou a falha, fica guardado por
+    /// idioma e expressão: a mesma pergunta não roda o JavaScript de novo.
+    public func evaluate<T: Decodable>(_ expression: String, as: T.Type = T.self, timeLimit: TimeInterval? = nil) throws -> T {
+        let key = ResultKey(type: ObjectIdentifier(T.self), language: language, expression: expression)
+        let result = results.value(for: key) {
+            Result { try run(expression, as: T.self, timeLimit: timeLimit ?? self.timeLimit) }
+                .map { $0 as Any }
+                .mapError { $0 as? GuideEngineError ?? GuideEngineError(message: "\($0)") }
+        }
+        return try result.get() as! T
+    }
+
+    private func run<T: Decodable>(_ expression: String, as: T.Type, timeLimit: TimeInterval) throws -> T {
+        evaluations += 1
         var failure: String?
         context.exceptionHandler = { _, exception in failure = exception?.toString() }
+        // O prazo do JavaScriptCore vale para cada entrada na máquina virtual: basta armar de
+        // novo quando ele muda ou depois de disparar.
+        if timeLimit != armedLimit || watchdog.fired {
+            watchdog.arm(seconds: timeLimit)
+            armedLimit = timeLimit
+        }
         let json = context.evaluateScript("__out(\(expression))")?.toString()
+        if watchdog.fired {
+            context.exception = nil
+            throw GuideEngineError.timedOut(after: timeLimit, language: language)
+        }
         if let failure { throw GuideEngineError(message: failure) }
         guard let data = json?.data(using: .utf8) else { throw GuideEngineError(message: language.t("no result", "sem resultado")) }
         return try JSONDecoder().decode(T.self, from: data)
     }
 
     /// Um valor Swift como literal JS.
+    /// Chaves em ordem, para o mesmo valor dar sempre a mesma expressão e achar o cache.
     public static func literal(_ value: some Encodable) -> String {
-        String(decoding: (try? JSONEncoder().encode(value)) ?? Data("null".utf8), as: UTF8.self)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        return String(decoding: (try? encoder.encode(value)) ?? Data("null".utf8), as: UTF8.self)
     }
 
     public func lex(_ source: String) -> [GuideToken] {
@@ -65,9 +110,8 @@ public final class GuideEngine {
         }
     }
 
-    public func recursiveDescent(_ source: String) -> StepTrace<RecursiveDescentStep> {
-        (try? evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.rdTrace(t))"))
-            ?? StepTrace(tokens: [], steps: [], ok: false)
+    public func recursiveDescent(_ source: String) throws -> StepTrace<RecursiveDescentStep> {
+        try evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.rdTrace(t))")
     }
 
     // Árvores viram objetos com um id estável por nó: o mesmo nó tem o mesmo id em todos os
@@ -111,6 +155,18 @@ public final class GuideEngine {
 public struct GuideEngineError: Error, CustomStringConvertible {
     public let message: String
     public var description: String { message }
+
+    public init(message: String) {
+        self.message = message
+    }
+
+    static func timedOut(after seconds: TimeInterval, language: AppLanguage) -> GuideEngineError {
+        let shown = seconds.formatted(.number.precision(.fractionLength(0...1)).locale(language.locale))
+        return GuideEngineError(message: language.t(
+            "The diagram took more than \(shown) s on this input and was stopped.",
+            "O diagrama levou mais de \(shown) s com esta entrada e foi interrompido."
+        ))
+    }
 }
 
 public struct GuideToken: Decodable, Sendable, Hashable {

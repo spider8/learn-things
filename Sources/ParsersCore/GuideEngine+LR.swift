@@ -2,20 +2,29 @@ import Foundation
 import LearnCore
 
 extension GuideEngine {
-    /// As tabelas SLR(1) da gramática E / T / F, com recursão à esquerda.
+    /// As tabelas SLR(1) da gramática E / T / F, com recursão à esquerda. Montadas uma vez por
+    /// motor; a cópia em Swift fica no cache de `evaluate`.
     public func slrTables() -> SLRTables? {
-        define(Self.lrBridge)
+        defineLR()
         return try? evaluate("__slrTables()")
     }
 
-    public func lrTrace(_ source: String) -> StepTrace<LRStep> {
-        define(Self.lrBridge)
-        return (try? evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.lrTrace(t, __slr))"))
-            ?? StepTrace(tokens: [], steps: [], ok: false)
+    public func lrTrace(_ source: String) throws -> StepTrace<LRStep> {
+        defineLR()
+        return try evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.lrTrace(t, __slr))")
     }
 
+    private func defineLR() {
+        define(Self.slrBridge)
+        define(Self.lrBridge)
+    }
+
+    /// O autômato SLR, que o diagrama LR e as derivações dividem. Fica numa ponte à parte
+    /// porque um `const` declarado em duas pontes derrubava a segunda inteira: a que viesse
+    /// depois não definia nenhuma das suas funções.
+    static let slrBridge = "const __slr = Engine.buildSLR();"
+
     private static let lrBridge = """
-    const __slr = Engine.buildSLR();
     function __slrTables() {
       const lr = __slr;
       return {

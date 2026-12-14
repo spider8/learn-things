@@ -40,7 +40,7 @@ func prattReportsWhereTheErrorIs(_ language: AppLanguage) throws {
 @MainActor
 @Test func recursiveDescentTraceKeepsNodeIdentity() throws {
     let engine = try GuideEngine(language: .en)
-    let trace = engine.recursiveDescent("1 + 2")
+    let trace = try engine.recursiveDescent("1 + 2")
     #expect(trace.ok)
     #expect(trace.steps.first?.type == .start)
     #expect(trace.steps.last?.type == .accept)

@@ -14,9 +14,11 @@ public struct PackratPoint: Decodable, Sendable, Hashable, Identifiable {
 }
 
 extension GuideEngine {
+    /// Sem cache, a profundidade 12 faz mais de 3 milhões de chamadas (meio segundo): o prazo
+    /// desta conta é maior que o das outras.
     public func packratCalls(upTo depth: Int = 12) -> [PackratPoint] {
         define(Self.packratBridge)
-        return (try? evaluate("__packrat(\(depth))")) ?? []
+        return (try? evaluate("__packrat(\(depth))", timeLimit: max(timeLimit, 10))) ?? []
     }
 
     private static let packratBridge = """
