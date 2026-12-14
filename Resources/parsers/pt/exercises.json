@@ -3211,6 +3211,11 @@
      "pos": 0
     },
     {
+     "in": "_x + 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
      "in": "x2",
      "reject": true,
      "pos": 0
@@ -5401,9 +5406,9 @@
     "interpretador"
    ],
    "summary": "O chefão: uma linguagem pequena e completa, com variáveis de escopo de bloco, <code>if/else</code>, <code>while</code>, <code>print</code> e comentários. Desta vez o parser constrói uma árvore e um interpretador a executa.",
-   "grammar": "(* comentários começam com # e vão até o fim da linha;\n   ident e numero são como na calculadora, e palavras reservadas não são ident *)\nprograma  = { instrucao } ;\ninstrucao = \"let\" ident \"=\" expr \";\"\n          | ident \"=\" expr \";\"\n          | \"print\" expr { \",\" expr } \";\"\n          | se\n          | \"while\" \"(\" expr \")\" bloco\n          | bloco ;\nse        = \"if\" \"(\" expr \")\" bloco [ \"else\" ( se | bloco ) ] ;\nbloco     = \"{\" { instrucao } \"}\" ;\nexpr      = ou ;\nou        = e { \"||\" e } ;\ne         = igual { \"&&\" igual } ;\nigual     = rel { ( \"==\" | \"!=\" ) rel } ;\nrel       = soma [ ( \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma      = mult { ( \"+\" | \"-\" ) mult } ;\nmult      = unario { ( \"*\" | \"/\" | \"%\" ) unario } ;\nunario    = ( \"-\" | \"!\" ) unario | primario ;\nprimario  = numero | texto | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\ntexto     = '\"' { ? qualquer caractere exceto aspas ? } '\"' ;",
+   "grammar": "(* comentários começam com # e vão até o fim da linha;\n   numero é como na calculadora; ident não: aqui ele também pode\n   começar com \"_\", e palavras reservadas não são ident *)\nprograma  = { instrucao } ;\ninstrucao = \"let\" ident \"=\" expr \";\"\n          | ident \"=\" expr \";\"\n          | \"print\" expr { \",\" expr } \";\"\n          | se\n          | \"while\" \"(\" expr \")\" bloco\n          | bloco ;\nse        = \"if\" \"(\" expr \")\" bloco [ \"else\" ( se | bloco ) ] ;\nbloco     = \"{\" { instrucao } \"}\" ;\nexpr      = ou ;\nou        = e { \"||\" e } ;\ne         = igual { \"&&\" igual } ;\nigual     = rel { ( \"==\" | \"!=\" ) rel } ;\nrel       = soma [ ( \"<=\" | \">=\" | \"<\" | \">\" ) soma ] ;\nsoma      = mult { ( \"+\" | \"-\" ) mult } ;\nmult      = unario { ( \"*\" | \"/\" | \"%\" ) unario } ;\nunario    = ( \"-\" | \"!\" ) unario | primario ;\nprimario  = numero | texto | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\ntexto     = '\"' { ? qualquer caractere exceto aspas ? } '\"' ;\nident     = ( letra | \"_\" ) { letra | digito | \"_\" } ;\nletra     = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigito    = \"0\"..\"9\" ;",
    "returns": "Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. <code>print 1, \"a\";</code> → <code>[\"1 a\"]</code>. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.",
-   "theory": "<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p>",
+   "theory": "<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p><p>Os nomes têm regra própria: ao contrário da calculadora, aqui um <code>ident</code> pode começar com <code>_</code>, então <code>let _x = 1; print _x;</code> imprime <code>1</code>. Na calculadora, <code>_x</code> é um caractere inesperado.</p>",
    "hints": [
     "O lexer do código inicial já reconhece palavras reservadas, números, textos, nomes, operadores e comentários. Comece pelas instruções.",
     "Escopo de bloco: o interpretador recebe um ambiente <code>{ vars: Map, pai }</code>. <code>let</code> define no ambiente atual; atribuição e leitura sobem pela cadeia de <code>pai</code> até achar o nome.",
@@ -5589,6 +5594,14 @@
      ],
      "outShort": "[\"3\", \"1\"]",
      "outPretty": "[\"3\", \"1\"]"
+    },
+    {
+     "in": "let _x=1; print _x;",
+     "out": [
+      "1"
+     ],
+     "outShort": "[\"1\"]",
+     "outPretty": "[\"1\"]"
     },
     {
      "in": "if (false) { print 1; } else if (false) { print 2; } print \"fim\";",

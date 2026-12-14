@@ -27,7 +27,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (50 mutations across all 25 exercises)
+    // English (53 mutations across all 25 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -78,10 +78,11 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "setas", "arrow body rejects nested arrow", "return { params: ps, body: expr() };", "return { params: ps, body: sum() };"),
     wrong(.en, "mini", "block shares outer scope", "exec(i.body, { vars: new Map(), parent: env }, output);", "exec(i.body, env, output);"),
     wrong(.en, "mini", "every operator right-associative", "b: expr(BP[t.value] + 1) };", "b: expr(BP[t.value]) };"),
+    wrong(.en, "mini", "names cannot start with _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.en, "panico", "discards only one token", "      sync();", "      ts.next();"),
     wrong(.en, "panico", "does not stop at next statement", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
 
-    // Portuguese (50 mutations across all 25 exercises)
+    // Portuguese (53 mutations across all 25 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -132,6 +133,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "setas", "corpo da seta não aceita outra seta", "return { params: ps, corpo: expr() };", "return { params: ps, corpo: soma() };"),
     wrong(.pt, "mini", "bloco sem escopo próprio", "executa(i.corpo, { vars: new Map(), pai: amb }, saida);", "executa(i.corpo, amb, saida);"),
     wrong(.pt, "mini", "todo operador associa à direita", "b: expr(BP[t.value] + 1) };", "b: expr(BP[t.value]) };"),
+    wrong(.pt, "mini", "nome não pode começar com _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.pt, "panico", "descarta só um token", "      sincroniza();", "      ts.next();"),
     wrong(.pt, "panico", "não para na próxima instrução", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
 ]
