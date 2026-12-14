@@ -4,60 +4,16 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// Cores e tipos do curso de TCP. Cada cor tem versão clara, escura e de alto contraste; os
-/// textos passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
-enum Theme {
-    static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let prose = Color.adaptive(dark: 0xE4E4E6, light: 0x2C2C2E, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let secondary = Color.adaptive(dark: 0xB0B0B5, light: 0x636366, darkHC: 0xD1D1D6, lightHC: 0x3A3A3C)
-    /// Para o que acompanha um texto principal: unidades, separadores, números de linha.
-    static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x7A7A80, darkHC: 0xB0B0B5, lightHC: 0x545458)
-    static let link = Color.adaptive(dark: 0x7DB2FF, light: 0x0058C7, darkHC: 0xA8CBFF, lightHC: 0x003F99)
+/// O que o tema do TCP tem de seu; o comum está no `Theme` do LearnUI.
+extension Theme {
     /// Tinta dos botões principais: a cor de destaque escolhida nos Ajustes do Sistema.
     static let accent = Color.accentColor
     /// A marca da rede de bolso no topo da barra lateral.
-    static let brand = Color(hex: 0x17907E)
-    /// Fundo do editor e da margem de números.
-    static let panel = Color.adaptive(dark: 0x1A1A1C, light: 0xFFFFFF)
+    static let brand = CourseID.tcp.color
     static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
-    static let cardRadius: CGFloat = 14
-    static let innerRadius: CGFloat = 10
-    /// Linhas selecionadas, etiquetas e barras: o menor canto do app.
-    static let rowRadius: CGFloat = 6
-    /// Fundos que podem cair no painel translúcido: um véu, e não uma cor opaca.
-    static let fill = Color(nsColor: .veil(0.05, highContrast: 0.1))
-    static let selection = Color(nsColor: .veil(0.09, highContrast: 0.18))
-    static let hairline = Color(nsColor: .veil(0.08, highContrast: 0.35))
-    static let inlineCode = Color(nsColor: .veil(0.09, highContrast: 0.16))
-    static let pass = Color.adaptive(dark: 0x5BC98A, light: 0x1A7A43, darkHC: 0x7DDCA4, lightHC: 0x0F5C30)
-    static let fail = Color.adaptive(dark: 0xFF847D, light: 0xC4302B, darkHC: 0xFFA19B, lightHC: 0x9E1F1A)
-    static let warn = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800, darkHC: 0xFFC97F, lightHC: 0x7A4500)
     /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
     static let track = Color.adaptive(dark: 0x232325, light: 0xE3E3E8, darkHC: 0x101012, lightHC: 0xC7C7CC)
-
     static let screenTitle = Font.title.bold()
-    /// O título de um capítulo e o das Boas-vindas.
-    static func display(_ scale: CGFloat = 1) -> Font { .system(size: 32 * scale, weight: .bold) }
-    /// O título no alto do painel da direita.
-    static let panelTitle = Font.system(size: 20, weight: .bold)
-    /// O menor corpo de texto do app: 10 pt é o mínimo do macOS.
-    static let minimumSize: CGFloat = 10
-
-    /// Rótulo em caixa alta e monoespaçado ("CAMADAS", "EMISSOR").
-    static func label(_ size: CGFloat = 10) -> Font {
-        .system(size: max(size, minimumSize), weight: .semibold, design: .monospaced)
-    }
-}
-
-/// Cores do código: as do Parsers no escuro, e uma versão para o fundo branco.
-enum TokenPalette {
-    static let number = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800)
-    static let op = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
-    static let identifier = Color.adaptive(dark: 0x86AEFF, light: 0x1F5FBF)
-    static let punctuation = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
-    static let type = Color.adaptive(dark: 0x58D3C4, light: 0x0B7A6E)
-    static let keyword = Color.adaptive(dark: 0xBEA4FF, light: 0x7B3FC4)
-    static let string = Color.adaptive(dark: 0x8FD49A, light: 0x2E7D32)
 }
 
 /// O palco da rede: azul-noite com grade, como no protótipo.
@@ -88,38 +44,6 @@ enum SegmentPalette {
 
     static let lost = Theme.fail
     static let retransmit = Color.adaptive(dark: 0xF5B964, light: 0x9A5800)
-}
-
-struct LabelText: View {
-    let text: String
-    var color: Color = Theme.secondary
-
-    init(_ text: String, color: Color = Theme.secondary) {
-        self.text = text
-        self.color = color
-    }
-
-    var body: some View {
-        Text(text)
-            .textCase(.uppercase)
-            .font(Theme.label())
-            .tracking(1.2)
-            .foregroundStyle(color)
-            .lineLimit(1)
-    }
-}
-
-/// Barra flutuante de ações: botões em vidro num só contêiner, para o vidro se fundir quando
-/// eles ficam próximos.
-struct ActionBar<Content: View>: View {
-    var spacing: CGFloat = 8
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        GlassEffectContainer(spacing: spacing) {
-            HStack(spacing: spacing) { content }
-        }
-    }
 }
 
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
@@ -200,12 +124,6 @@ struct ShrinkToFit<Content: View>: View {
 }
 
 extension View {
-    /// Cartão do conteúdo: véu e fio de borda, sem vidro (o vidro fica para a camada de controles).
-    func card(radius: CGFloat = Theme.cardRadius, fill: Color = Theme.fill) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
-    }
-
     /// O palco azul-noite da rede. Fica escuro nas duas aparências, e o que está dentro dele
     /// resolve as cores do tema como no modo escuro.
     func stage(radius: CGFloat = Theme.cardRadius) -> some View {
@@ -301,17 +219,6 @@ struct EmptyState: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Atalho exibido ao lado do rótulo de um botão.
-struct KeyHint: View {
-    let keys: String
-
-    var body: some View {
-        Text(keys)
-            .font(.subheadline)
-            .opacity(0.85)
     }
 }
 

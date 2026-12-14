@@ -36,11 +36,14 @@ RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemp
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
                  publica, cores adaptáveis, vidro do painel, escala do texto, linhas da barra,
-                 o editor de código (cada curso dá a linguagem e a paleta, feita do tema dele)
-<X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI)
+                 o tema base (cores, raios e tipos iguais em todos os cursos, as cores do
+                 código, cartão, rótulo, barra de ações, atalho), o editor de código (cada
+                 curso dá a linguagem e a paleta, feita do tema dele)
+<X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
+                 tema do curso tem de seu
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
-                 painel de testes, tema, barra lateral, Boas-vindas, Rascunho de um
-                 arquivo
+                 painel de testes, o que o tema deles tem de seu, barra lateral, Boas-vindas,
+                 Rascunho de um arquivo
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
 LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas
@@ -51,9 +54,9 @@ próprios (Rede no TCP; Navegar no Parsers; Navegar e Banco no SQL).
 
 **Rust, Go e Shell** são uma família só desde a etapa 8: as telas estão no `CodeUI`, e cada
 curso declara um `CourseSpec` e o seu Rascunho. Onde as três versões divergiam, ficou a melhor
-de cada uma; os commits da etapa dizem qual e por quê. O tema ficou no `CodeUI`, e não no
-`LearnUI`: só os cursos de programação o usam. O editor de código é um só para os seis cursos,
-no `LearnUI`.
+de cada uma; os commits da etapa dizem qual e por quê. O editor de código e o tema base são
+um só para os seis cursos, no `LearnUI`; cada curso estende o `Theme` com o que tem de seu
+(a cor de destaque, o trilho, o título das telas) e só onde o valor difere.
 
 ## O contrato de um curso
 

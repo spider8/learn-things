@@ -17,7 +17,7 @@ struct PackratDemo: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                LabelText(app.t("nested parentheses", "parênteses aninhados"))
+                LabelText(app.t("nested parentheses", "parênteses aninhados"), tracking: 1)
                 Slider(value: Binding(get: { Double(depth) }, set: { depth = Int($0.rounded()) }), in: 1...12, step: 1)
                     .frame(minWidth: 160, maxWidth: 320)
                     .accessibilityLabel(app.t("Nested parentheses", "Parênteses aninhados"))
@@ -66,7 +66,7 @@ private struct Readout: View {
                 if let swatch {
                     Rectangle().fill(swatch).frame(width: 14, height: 2)
                 }
-                LabelText(title)
+                LabelText(title, tracking: 1)
             }
             Text("\(Text(value.formatted(.number.locale(app.language.locale))).font(.system(size: 20, weight: .bold, design: .monospaced)).foregroundStyle(Theme.text))\(Text(unit).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.secondary))")
                 .monospacedDigit()

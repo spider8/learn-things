@@ -45,7 +45,7 @@ struct PanelLabel: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             // Numa coluna estreita quem encolhe é a nota, nunca o nome do painel.
-            LabelText(title)
+            LabelText(title, tracking: 1)
                 .fixedSize()
             if let note {
                 Text(note)
@@ -375,7 +375,7 @@ struct DemoInput: View {
             if !presets.isEmpty {
                 // Muitos exemplos quebram linha em vez de alargar o diagrama.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    LabelText(app.t("input", "entrada"))
+                    LabelText(app.t("input", "entrada"), tracking: 1)
                     FlowLayout(spacing: 6) {
                         ForEach(presets, id: \.self) { preset in
                             Button(preset) { text = preset }

@@ -4,108 +4,33 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Cores e tipos do curso de SQL. Cada cor tem versão clara, escura e de alto contraste; os textos
-/// passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
-enum Theme {
-    static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let prose = Color.adaptive(dark: 0xE4E4E6, light: 0x2C2C2E, darkHC: 0xFFFFFF, lightHC: 0x000000)
-    static let secondary = Color.adaptive(dark: 0xB0B0B5, light: 0x636366, darkHC: 0xD1D1D6, lightHC: 0x3A3A3C)
-    /// Para o que acompanha um texto principal: separadores, números de linha, marcas apagadas.
-    /// Não passa de 4,5:1 sobre cartões: texto que informa algo vai em `secondary`.
-    static let tertiary = Color.adaptive(dark: 0x98989D, light: 0x7A7A80, darkHC: 0xB0B0B5, lightHC: 0x545458)
-    static let link = Color.adaptive(dark: 0x7DB2FF, light: 0x0058C7, darkHC: 0xA8CBFF, lightHC: 0x003F99)
+/// O que o tema do SQL tem de seu; o comum está no `Theme` do LearnUI.
+extension Theme {
     /// Tinta dos botões principais (`.buttonStyle(.glassProminent).tint(Theme.accent)`): o azul
     /// do ícone, escuro o bastante para o rótulo branco nas duas aparências.
     static let accent = Color(hex: 0x3567E0)
-    /// Fundo do editor de código e da margem de números.
-    static let panel = Color.adaptive(dark: 0x1A1A1C, light: 0xFFFFFF)
     /// Caixas dentro de um cartão (editor, resultado, plano): mais fundas que ele no escuro,
     /// papel branco no claro.
     static let well = Color.adaptive(dark: 0x1C1C1E, light: 0xFFFFFF, darkHC: 0x000000)
     /// Trilho opaco de barras e marcadores, por baixo da parte preenchida.
     static let track = Color.adaptive(dark: 0x38383B, light: 0xDCDCE1, darkHC: 0x4A4A4E, lightHC: 0xAEAEB2)
-    /// Raio dos cartões, como no app de referência; caixas dentro deles usam `innerRadius`, para
-    /// os cantos ficarem concêntricos com o padding de 4 a 16 pt.
-    static let cardRadius: CGFloat = 14
-    static let innerRadius: CGFloat = 10
-    /// Linhas de lista com realce ao passar o mouse e etiquetas pequenas.
-    static let rowRadius: CGFloat = 6
-    /// Fundos que podem cair no painel translúcido: um véu, e não uma cor opaca.
-    static let fill = Color(nsColor: .veil(0.05, highContrast: 0.1))
-    /// Fundo de `código` no meio do texto, pelo mesmo motivo.
-    static let inlineCode = Color(nsColor: .veil(0.09, highContrast: 0.16))
-    /// Linha escolhida numa lista dentro do painel, no cinza neutro da barra lateral.
-    static let selection = Color(nsColor: .veil(0.09, highContrast: 0.18))
     static let hover = Color(nsColor: .veil(0.06, highContrast: 0.12))
     /// Linhas alternadas das tabelas de resultado.
     static let stripe = Color(nsColor: .veil(0.03, highContrast: 0.06))
-    static let hairline = Color(nsColor: .veil(0.08, highContrast: 0.35))
-    static let pass = Color.adaptive(dark: 0x5BC98A, light: 0x1A7A43, darkHC: 0x7DDCA4, lightHC: 0x0F5C30)
-    static let fail = Color.adaptive(dark: 0xFF847D, light: 0xC4302B, darkHC: 0xFFA19B, lightHC: 0x9E1F1A)
-    static let warn = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800, darkHC: 0xFFC97F, lightHC: 0x7A4500)
 
-    /// Títulos na fonte do sistema, como no app de referência; a serifa fica para o texto corrido.
-    static let pageTitle = Font.system(size: 32, weight: .bold)
-    static let sectionTitle = Font.system(size: 21, weight: .bold)
     static let subheading = Font.system(size: 16, weight: .semibold)
     /// Título das telas de trabalho (exercício, laboratórios), mais denso que o de página.
     static let screenTitle = Font.system(size: 22, weight: .bold)
-    /// Título de um cartão (exemplo, exercício, laboratório).
-    static let cardTitle = Font.system(size: 13, weight: .semibold)
 
     /// Corpo do texto corrido dos capítulos, em serifa, e a entrelinha em fração do corpo.
     static let readingSize: CGFloat = 17
     static let readingLeading: CGFloat = 0.38
-    /// Coluna de leitura (~70 caracteres na serifa de 17 pt) e largura da página, onde cartões,
-    /// figuras e tabelas saem da coluna para os dois lados.
-    static let measure: CGFloat = 600
+    /// Largura da página, onde cartões, figuras e tabelas saem da coluna de leitura para os
+    /// dois lados.
     static let pageWidth: CGFloat = 780
-    /// O menor corpo de texto do app: 10 pt é o mínimo do macOS.
-    static let minimumSize: CGFloat = 10
-
-    /// Rótulo em caixa alta e monoespaçado ("RESULTADO", "PLANO").
-    static func label(_ size: CGFloat = 10) -> Font {
-        .system(size: max(size, minimumSize), weight: .semibold, design: .monospaced)
-    }
-}
-
-/// Cores de realce do SQL: as fichas do protótipo no escuro, e uma versão para o fundo branco.
-enum TokenPalette {
-    static let number = Color.adaptive(dark: 0xF2B15C, light: 0x9A5800)
-    static let op = Color.adaptive(dark: 0xF681B4, light: 0xB0336B)
-    static let identifier = Color.adaptive(dark: 0x86AEFF, light: 0x1F5FBF)
-    static let punctuation = Color.adaptive(dark: 0xA9B2C4, light: 0x5B6478)
-    static let type = Color.adaptive(dark: 0x58D3C4, light: 0x0B7A6E)
-    static let keyword = Color.adaptive(dark: 0xBEA4FF, light: 0x7B3FC4)
-    static let string = Color.adaptive(dark: 0x8FD49A, light: 0x2E7D32)
-}
-
-struct LabelText: View {
-    let text: String
-    var color: Color = Theme.secondary
-
-    init(_ text: String, color: Color = Theme.secondary) {
-        self.text = text
-        self.color = color
-    }
-
-    var body: some View {
-        Text(text)
-            .textCase(.uppercase)
-            .font(Theme.label())
-            .tracking(1.2)
-            .foregroundStyle(color)
-            .lineLimit(1)
-    }
 }
 
 extension View {
-    /// Cartão do conteúdo: véu e fio de borda, sem vidro (o vidro fica para a camada de controles).
-    func card(radius: CGFloat = Theme.cardRadius, fill: Color = Theme.fill) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
-    }
-
     /// Caixa dentro de um cartão: o editor, um resultado, um plano.
     func well(padding: CGFloat = 10) -> some View {
         self.padding(padding)
@@ -182,19 +107,6 @@ struct Pill: View {
     }
 }
 
-/// Barra flutuante de ações (Executar, Verificar…): botões em vidro num só contêiner, para o
-/// vidro se fundir quando eles ficam próximos.
-struct ActionBar<Content: View>: View {
-    var spacing: CGFloat = 8
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        GlassEffectContainer(spacing: spacing) {
-            HStack(spacing: spacing) { content }
-        }
-    }
-}
-
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
 struct ScreenHeader<Trailing: View>: View {
     let title: String
@@ -220,17 +132,6 @@ struct ScreenHeader<Trailing: View>: View {
 extension ScreenHeader where Trailing == EmptyView {
     init(title: String, subtitle: String) {
         self.init(title: title, subtitle: subtitle) { EmptyView() }
-    }
-}
-
-/// Atalho exibido ao lado do rótulo de um botão.
-struct KeyHint: View {
-    let keys: String
-
-    var body: some View {
-        Text(keys)
-            .font(.subheadline)
-            .opacity(0.85)
     }
 }
 

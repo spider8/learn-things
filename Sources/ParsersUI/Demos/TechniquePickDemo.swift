@@ -14,7 +14,7 @@ struct TechniquePickDemo: View {
         let pick = selected.flatMap { TechniquePick.all(for: app.language)[$0] }
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                LabelText(app.t("my situation", "minha situação"))
+                LabelText(app.t("my situation", "minha situação"), tracking: 1)
                 FlowLayout(spacing: 6) {
                     ForEach(demo.options ?? [], id: \.self) { option in
                         let key = option[0]

@@ -108,7 +108,7 @@ struct WelcomeView: View {
 
     private var recents: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabelText(app.t("Recent", "Recentes"))
+            LabelText(app.t("Recent", "Recentes"), tracking: 1)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -265,7 +265,7 @@ private struct LibraryTable: View {
         Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 ForEach(head, id: \.self) { title in
-                    LabelText(title).padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    LabelText(title, tracking: 1).padding(10).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .background(Theme.fill)
@@ -375,7 +375,7 @@ private struct MethodCard: View {
                 row(app.t("Returns", "Devolve"), html: method.returns)
                 row(app.t("Use when", "Use quando"), html: method.use)
                 GridRow {
-                    LabelText(app.t("Example", "Exemplo")).frame(width: 96, alignment: .leading)
+                    LabelText(app.t("Example", "Exemplo"), tracking: 1).frame(width: 96, alignment: .leading)
                     CodeBlock(code: method.example, language: .typeScript)
                 }
                 row(app.t("Watch out", "Cuidado"), html: method.care)
@@ -387,7 +387,7 @@ private struct MethodCard: View {
 
     private func row(_ title: String, html: String) -> some View {
         GridRow {
-            LabelText(title).frame(width: 96, alignment: .leading)
+            LabelText(title, tracking: 1).frame(width: 96, alignment: .leading)
             RichTextView(html: html, size: 13, color: Theme.prose)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -402,7 +402,7 @@ private struct CursorLabView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                LabelText(app.t("Text", "Texto")).frame(width: 68, alignment: .leading)
+                LabelText(app.t("Text", "Texto"), tracking: 1).frame(width: 68, alignment: .leading)
                 TextField(app.t("Text", "Texto"), text: $lab.source)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 13, design: .monospaced))
@@ -411,7 +411,7 @@ private struct CursorLabView: View {
             tape
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
-                    LabelText(app.t("Pattern", "Padrão"))
+                    LabelText(app.t("Pattern", "Padrão"), tracking: 1)
                     Text(app.t("text or /RegExp/", "texto ou /RegExp/")).font(.system(size: 10)).foregroundStyle(Theme.tertiary)
                 }
                 .frame(width: 68, alignment: .leading)

@@ -15,7 +15,7 @@ struct OrderedChoiceDemo: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 22) {
                 HStack(spacing: 8) {
-                    LabelText(app.t("rule", "regra"))
+                    LabelText(app.t("rule", "regra"), tracking: 1)
                     Picker(app.t("Rule", "Regra"), selection: $rule) {
                         ForEach(OrderedChoice.rules.indices, id: \.self) { i in
                             Text(OrderedChoice.label(OrderedChoice.rules[i])).tag(i)
@@ -23,7 +23,7 @@ struct OrderedChoiceDemo: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    LabelText(app.t("input", "entrada"))
+                    LabelText(app.t("input", "entrada"), tracking: 1)
                     Picker(app.t("Input", "Entrada"), selection: $input) {
                         ForEach(OrderedChoice.inputs, id: \.self) { Text($0).tag($0) }
                     }

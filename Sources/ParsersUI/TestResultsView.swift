@@ -262,7 +262,7 @@ private struct DetailField<Content: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            LabelText(title, color: Theme.tertiary).frame(width: 80, alignment: .leading)
+            LabelText(title, color: Theme.tertiary, tracking: 1).frame(width: 80, alignment: .leading)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
     }

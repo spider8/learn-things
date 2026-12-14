@@ -94,13 +94,13 @@ struct ChapterBlockView: View {
                     .foregroundStyle(Theme.text)
                     .padding(.top, 18)
             } else {
-                LabelText(text, color: Theme.text).padding(.top, 8)
+                LabelText(text, color: Theme.text, tracking: 1).padding(.top, 8)
             }
         case .uses(let label, let html):
             HStack(alignment: .top, spacing: 14) {
                 Rectangle().fill(Theme.tertiary).frame(width: 2)
                 VStack(alignment: .leading, spacing: 6) {
-                    LabelText(label)
+                    LabelText(label, tracking: 1)
                     RichTextView(html: html, size: 14, color: Theme.secondary)
                 }
             }
@@ -244,7 +244,7 @@ private struct FactsGrid: View {
                 VStack(alignment: .leading, spacing: 6) {
                     // Duas linhas: na janela mínima a coluna fica estreita para
                     // "How it’s built" e "Como se obtém".
-                    LabelText(item.term, lines: 2)
+                    LabelText(item.term, lines: 2, tracking: 1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(RichText.plain(item.html))
                         .font(.system(size: 13, weight: .medium))
@@ -296,7 +296,7 @@ private struct ProsConsView: View {
 
     private func side(_ title: String, items: [String], color: Color, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabelText(title, color: color)
+            LabelText(title, color: color, tracking: 1)
             Divider().overlay(Theme.hairline)
             ForEach(items, id: \.self) { html in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -452,7 +452,7 @@ private struct GrammarPairView: View {
 
     private func side(_ side: GrammarPair.Side) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            LabelText(side.caption)
+            LabelText(side.caption, tracking: 1)
             CodeBlock(snippet: side.code, size: 12.5)
         }
     }
@@ -497,7 +497,7 @@ private struct NextChapterButton: View {
             Button { nav.go(next.route) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
-                        LabelText(app.t("Next", "Próximo"))
+                        LabelText(app.t("Next", "Próximo"), tracking: 1)
                         Text(next.title)
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Theme.text)
@@ -529,7 +529,7 @@ struct ChapterInspector: View {
                 let demos = chapter.blocks.compactMap { if case .demo(let d) = $0 { d } else { nil } }
                 if !demos.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(app.t("Interactive", "Para mexer"))
+                        LabelText(app.t("Interactive", "Para mexer"), tracking: 1)
                         ForEach(demos, id: \.id) { demo in
                             Button { nav.anchor = demo.id } label: {
                                 Label(DemoView.name(of: demo, language: app.language), systemImage: "hand.tap")
@@ -546,7 +546,7 @@ struct ChapterInspector: View {
                 let practice = (Catalog.practice[chapter.id] ?? []).compactMap(app.book.exercise(id:))
                 if !practice.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(app.t("Practice", "Pratique"))
+                        LabelText(app.t("Practice", "Pratique"), tracking: 1)
                         ForEach(practice) { ex in
                             Button { nav.go(.exercise(ex.id)) } label: {
                                 HStack {

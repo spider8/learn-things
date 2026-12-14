@@ -260,7 +260,7 @@ private struct CallInfo: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let id = selected, tree.nodes.indices.contains(id) {
                     let n = tree.nodes[id]
-                    LabelText(app.t("Call", "Chamada"))
+                    LabelText(app.t("Call", "Chamada"), tracking: 1)
                     Text("\(n.rule)(\(n.args))").font(Theme.mono).foregroundStyle(TokenPalette.nonterminal)
                     info(
                         app.t("Span", "Trecho"),
@@ -271,7 +271,7 @@ private struct CallInfo: View {
                     else if let r = n.result { info(app.t("Returned", "Devolveu"), r) }
                     if n.callLine > 0 { info(app.t("Called at line", "Chamada na linha"), "\(n.callLine)") }
                 } else {
-                    LabelText(app.t("Call stack", "Pilha de chamadas"))
+                    LabelText(app.t("Call stack", "Pilha de chamadas"), tracking: 1)
                     let stack = tree.stack(at: step)
                     if stack.isEmpty {
                         Text(step == 0
@@ -294,7 +294,7 @@ private struct CallInfo: View {
 
     private func info(_ title: String, _ value: String, color: Color = Theme.text) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabelText(title, color: Theme.tertiary)
+            LabelText(title, color: Theme.tertiary, tracking: 1)
             Text(value).font(Theme.mono).foregroundStyle(color).textSelection(.enabled)
         }
     }

@@ -46,7 +46,7 @@ struct GrammarView: View {
                 case .success(let result):
                     AnalysisPanel(analysis: result)
                     VStack(alignment: .leading, spacing: 10) {
-                        LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"))
+                        LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"), tracking: 1)
                         GrammarPanel(grammar: progress.grammar)
                     }
                 case .failure(let error):
@@ -86,7 +86,7 @@ private struct AnalysisPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabelText(app.t("Analysis", "Análise"))
+            LabelText(app.t("Analysis", "Análise"), tracking: 1)
             finding(
                 ok: analysis.leftRecursive.isEmpty,
                 title: analysis.leftRecursive.isEmpty
@@ -165,7 +165,7 @@ struct GrammarInspector: View {
                     <p>A versão original é recursiva à esquerda de propósito: é o jeito mais direto de dizer que <code>8 - 3 - 2</code> agrupa pela esquerda, e é exatamente o que derruba a descida recursiva. Reescreva com repetição e volte à bancada para ver a descida funcionar.</p>
                     """
                 ))
-                LabelText(app.t("Notation", "Notação")).padding(.top, 4)
+                LabelText(app.t("Notation", "Notação"), tracking: 1).padding(.top, 4)
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
                     row("a = … ;", app.t("defines rule a", "define a regra a"))
                     row("a b", app.t("a followed by b", "a seguido de b"))
@@ -177,7 +177,7 @@ struct GrammarInspector: View {
                     row("\"0\"..\"9\"", app.t("a character in the range", "um caractere da faixa"))
                     row("(* … *)", app.t("comment", "comentário"))
                 }
-                LabelText(app.t("Further reading", "Para ler mais")).padding(.top, 4)
+                LabelText(app.t("Further reading", "Para ler mais"), tracking: 1).padding(.top, 4)
                 Button(app.t("Grammars", "Gramáticas")) { nav.go(.chapter("gramaticas")) }.buttonStyle(.link)
                 Button(app.t("Recursive descent", "Descida recursiva")) { nav.go(.chapter("descida-recursiva")) }.buttonStyle(.link)
             }

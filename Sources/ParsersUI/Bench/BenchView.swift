@@ -89,7 +89,7 @@ private struct Blueprint: View {
                     .foregroundStyle(Blue.label)
             }
             VStack(alignment: .leading, spacing: 6) {
-                LabelText(app.t("Source", "Fonte"), color: Blue.label)
+                LabelText(app.t("Source", "Fonte"), color: Blue.label, tracking: 1)
                 TextField(app.t("Expression", "Expressão"), text: $bench.source)
                     .textFieldStyle(.plain)
                     .font(.system(size: 22, weight: .medium, design: .monospaced))
@@ -100,7 +100,7 @@ private struct Blueprint: View {
             }
 
             HStack(alignment: .center, spacing: 12) {
-                LabelText("Tokens", color: Blue.label)
+                LabelText("Tokens", color: Blue.label, tracking: 1)
                 FlowLayout(spacing: 6) {
                     ForEach(Array(run.tokens.dropLast().enumerated()), id: \.offset) { i, token in
                         TokenChip(text: token.text, caption: token.label(for: app.language), color: color(token), state: state(i, event: event))
@@ -110,7 +110,7 @@ private struct Blueprint: View {
 
             if let event, !event.stack.isEmpty, !run.roots(at: event).isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    LabelText(app.t("Stack", "Pilha"), color: Blue.label)
+                    LabelText(app.t("Stack", "Pilha"), color: Blue.label, tracking: 1)
                     Text(event.stack.joined(separator: run.options.technique.isTopDown ? " › " : "  "))
                         .font(.system(size: 12.5, design: .monospaced))
                         .foregroundStyle(Blue.ink.opacity(0.85))
@@ -174,7 +174,7 @@ private struct Blueprint: View {
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabelText(title, color: Blue.label)
+            LabelText(title, color: Blue.label, tracking: 1)
             Text(value).font(.system(size: 16, weight: .semibold, design: .monospaced))
         }
     }
@@ -318,7 +318,7 @@ private struct StepPanel: View {
         let total = steps.count
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                LabelText(app.t("Step by step", "Passo a passo"))
+                LabelText(app.t("Step by step", "Passo a passo"), tracking: 1)
                 Spacer()
                 Picker(app.t("Mode", "Modo"), selection: $bench.byToken) {
                     Text(app.t("By token", "Por token")).tag(true)
@@ -378,7 +378,7 @@ private struct RecipePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabelText(app.t("Recipe", "Receita"))
+            LabelText(app.t("Recipe", "Receita"), tracking: 1)
             row(app.t("Technique", "Técnica"), app.t("Algorithm that builds the tree", "Algoritmo que monta a árvore")) {
                 Picker(app.t("Technique", "Técnica"), selection: $options.technique) {
                     ForEach(Workbench.Technique.allCases, id: \.self) { Text($0.title(for: app.language)).tag($0) }

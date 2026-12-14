@@ -18,7 +18,7 @@ struct EarleyDemo: View {
         let position = min(picked ?? run.initialPosition, run.words.count)
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 6) {
-                LabelText(app.t("input", "entrada"))
+                LabelText(app.t("input", "entrada"), tracking: 1)
                 ForEach(Self.presets, id: \.self) { preset in
                     Button(preset) {
                         source = preset

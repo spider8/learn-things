@@ -57,7 +57,7 @@ struct ExerciseInspector: View {
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabelText(title)
+            LabelText(title, tracking: 1)
             content()
         }
     }
