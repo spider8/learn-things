@@ -36,6 +36,29 @@
   },
   {
     "args": [
+      "070"
+    ],
+    "stdout": "aprovado\n",
+    "name": "070 é 70, aprovado"
+  },
+  {
+    "args": [
+      "0101"
+    ],
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "0101 é 101, acima de 100"
+  },
+  {
+    "args": [
+      "08"
+    ],
+    "stdout": "reprovado\n",
+    "name": "08 é 8, reprovado"
+  },
+  {
+    "args": [
       "abc"
     ],
     "stdout": "",

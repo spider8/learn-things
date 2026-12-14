@@ -50,7 +50,9 @@ extension Exercise: CustomTestStringConvertible {
 }
 
 @Suite struct Grading {
-    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
+    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa. Num
+    /// teste que termina com 0 sem esperar nada na saída de erro, ela não escreve nada lá: o
+    /// corretor só procura um trecho, e um `08: value too great for base` passaria calado.
     @Test(arguments: graded)
     func solutionPasses(_ exercise: Exercise) async {
         let runner = ShellRunner(language: exercise.language)
@@ -61,6 +63,9 @@ extension Exercise: CustomTestStringConvertible {
         }
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.name): \(result.outcome) \(result.mismatches) \(result.process?.stderr ?? "")")
+        }
+        for result in results where result.test.stderr == nil && result.test.status == 0 {
+            #expect(result.process?.stderr.isEmpty ?? true, "\(exercise.tag) · \(result.test.name): saída de erro \(result.process?.stderr ?? "")")
         }
     }
 
