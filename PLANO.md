@@ -139,5 +139,7 @@ sem o PostgreSQL instalado.
     apontam a linha certa; as demos do Parsers guardam o resultado, têm limite de entrada e
     prazo; os testes de paridade, sobras e conteúdo de Rust, Go e Shell existem uma vez
     (`CodeCoursesTests`).
-11. Falta: escala de texto no SQL e no Parsers; renomear os tipos que ainda têm nome de app
-    avulso; conteúdo que ainda está em Swift.
+11. Feito: SQL e Parsers seguem o tamanho do texto (⌘+, ⌘−, ⌘0) como os outros cursos; as
+    demos e diagramas do Parsers e os laboratórios do SQL ficam no tamanho em que foram
+    desenhados. O progresso pendente é gravado antes de contar os resumos das Boas-vindas.
+12. Falta: renomear os tipos que ainda têm nome de app avulso; conteúdo que ainda está em Swift.

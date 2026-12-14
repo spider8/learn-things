@@ -19,8 +19,8 @@ public protocol CourseHost: AnyObject {
     func saveProgress()
     /// O que fechar antes de o app sair, depois de `saveProgress`: no SQL, o PostgreSQL.
     func prepareToQuit() async
-    /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). SQL e Parsers nasceram
-    /// sem isso e usam o tamanho de texto do sistema.
+    /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
+    /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }
 }
 
