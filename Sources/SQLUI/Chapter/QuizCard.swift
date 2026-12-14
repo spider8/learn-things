@@ -25,7 +25,7 @@ struct QuizCard: View {
             }
         } content: {
             VStack(alignment: .leading, spacing: 14) {
-                RichTextView(html: quiz.question, size: 15)
+                GuideText(html: quiz.question, size: 15)
                 VStack(spacing: 6) {
                     ForEach(quiz.options, id: \.key) { option in
                         if let answer {
@@ -41,7 +41,7 @@ struct QuizCard: View {
                     VStack(alignment: .leading, spacing: 8) {
                         if !quiz.why.isEmpty {
                             LabelText(lang.t("Why", "Por quê"))
-                            RichTextView(html: quiz.why, size: 15)
+                            GuideText(html: quiz.why, size: 15)
                         }
                         Button { retrying = true } label: { Label(lang.t("Answer again", "Responder de novo"), systemImage: "arrow.counterclockwise") }
                             .buttonStyle(.glass)
@@ -61,15 +61,16 @@ struct QuizCard: View {
 }
 
 private struct QuizOptionLabel: View {
+    @Environment(\.textScale) private var scale
     let option: GuideQuiz.Option
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(option.key)
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
+                .font(.system(size: 12 * scale, weight: .bold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 14)
-            Text(quizInline(option.html, size: 14))
+                .frame(width: 14 * scale)
+            Text(quizInline(option.html, size: 14 * scale))
                 .foregroundStyle(Theme.prose)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -84,6 +85,7 @@ private struct QuizOptionLabel: View {
 /// Alternativa depois da resposta: verde a certa, vermelha a escolhida errada, as outras apagadas.
 private struct QuizOptionResult: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let option: GuideQuiz.Option
     let picked: Bool
 
@@ -97,9 +99,9 @@ private struct QuizOptionResult: View {
                     Text(option.key).foregroundStyle(Theme.secondary)
                 }
             }
-            .font(.system(size: 12, weight: .bold, design: .monospaced))
-            .frame(width: 14)
-            Text(quizInline(option.html, size: 14))
+            .font(.system(size: 12 * scale, weight: .bold, design: .monospaced))
+            .frame(width: 14 * scale)
+            Text(quizInline(option.html, size: 14 * scale))
                 .foregroundStyle(color == nil ? Theme.secondary : Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

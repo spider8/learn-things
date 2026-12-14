@@ -522,6 +522,7 @@ private struct SchemaTableDetail: View {
 struct SchemaInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
     @State private var copied = false
 
     var body: some View {
@@ -564,7 +565,7 @@ struct SchemaInspector: View {
 
                 section(lang.t("Extensions", "Extensões")) {
                     Text(app.info.extensions.joined(separator: ", "))
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 12 * scale, design: .monospaced))
                         .foregroundStyle(Theme.prose)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -575,7 +576,7 @@ struct SchemaInspector: View {
                         "Chapters with their own tables run in their own schema, with loja (public) right behind in search_path.",
                         "Capítulos com tabelas próprias rodam no schema deles, com a loja (public) atrás no search_path."
                     ))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 4) {
@@ -585,10 +586,10 @@ struct SchemaInspector: View {
                             } label: {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(id)
-                                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                        .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                                         .foregroundStyle(Theme.link)
                                     Text(app.guide.chapter(id: id)?.title ?? "")
-                                        .font(.system(size: 12))
+                                        .font(.system(size: 12 * scale))
                                         .foregroundStyle(Theme.prose)
                                         .lineLimit(1)
                                 }
@@ -610,9 +611,9 @@ struct SchemaInspector: View {
 
     private func fact(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(label).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            Text(label).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
             Spacer(minLength: 12)
-            Text(value).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text).monospacedDigit()
+            Text(value).font(.system(size: 12 * scale, weight: .medium)).foregroundStyle(Theme.text).monospacedDigit()
         }
     }
 

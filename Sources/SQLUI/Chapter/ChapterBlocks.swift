@@ -24,6 +24,7 @@ struct BlockList: View {
 /// empilha os blocos aninhados (avisos, explicações de exercícios).
 struct BlockView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let block: GuideBlock
     let chapter: Chapter
     var textSize: CGFloat = Theme.readingSize
@@ -33,10 +34,10 @@ struct BlockView: View {
     var body: some View {
         switch block {
         case .prose(let html):
-            RichTextView(blocks: BlockCache.rich(html), size: textSize)
+            GuideText(blocks: BlockCache.rich(html), size: textSize)
         case .heading(let level, let text, _):
             Text(text)
-                .font(level <= 3 ? .system(size: 18, weight: .bold) : Theme.subheading)
+                .font(level <= 3 ? .system(size: 18 * scale, weight: .bold) : Theme.subheading(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, level <= 3 ? 12 : 6)
@@ -45,7 +46,7 @@ struct BlockView: View {
         case .quote(let html):
             HStack(alignment: .top, spacing: 14) {
                 Capsule().fill(Theme.tertiary).frame(width: 3)
-                RichTextView(blocks: BlockCache.rich(html), size: textSize - 1, color: Theme.secondary)
+                GuideText(blocks: BlockCache.rich(html), size: textSize - 1, color: Theme.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 4)
@@ -114,6 +115,7 @@ enum BlockCache {
 }
 
 private struct DefinitionList: View {
+    @Environment(\.textScale) private var scale
     let items: [GuideDefinition]
     let textSize: CGFloat
 
@@ -123,11 +125,11 @@ private struct DefinitionList: View {
                 if i > 0 { Divider().overlay(Theme.hairline) }
                 GridRow {
                     Text(item.term)
-                        .font(.system(size: textSize - 1, weight: .semibold, design: .serif))
+                        .font(.system(size: (textSize - 1) * scale, weight: .semibold, design: .serif))
                         .foregroundStyle(Theme.text)
-                        .frame(width: 150, alignment: .leading)
+                        .frame(width: 150 * scale, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
-                    RichTextView(blocks: BlockCache.rich(item.html), size: textSize - 1)
+                    GuideText(blocks: BlockCache.rich(item.html), size: textSize - 1)
                 }
             }
         }
@@ -138,6 +140,7 @@ private struct DefinitionList: View {
 /// Tabela do guia. Até quatro colunas ela ocupa a largura do texto; mais que isso, as colunas
 /// ganham largura fixa e a tabela rola de lado.
 struct GuideTableView: View {
+    @Environment(\.textScale) private var scale
     let table: GuideTable
 
     private var wide: Bool { table.head.count > 4 }
@@ -173,10 +176,10 @@ struct GuideTableView: View {
                         Group {
                             if column == 0 && rowHeaders {
                                 Text(RichText.plain(html))
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .font(.system(size: 13 * scale, weight: .semibold))
                                     .foregroundStyle(Theme.text)
                             } else {
-                                RichTextView(blocks: BlockCache.rich(html), size: 13)
+                                GuideText(blocks: BlockCache.rich(html), size: 13)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -189,11 +192,12 @@ struct GuideTableView: View {
     }
 
     private struct ColumnWidth: ViewModifier {
+        @Environment(\.textScale) private var scale
         let wide: Bool
 
         func body(content: Content) -> some View {
             if wide {
-                content.frame(width: 170, alignment: .leading)
+                content.frame(width: 170 * scale, alignment: .leading)
             } else {
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -203,6 +207,7 @@ struct GuideTableView: View {
 
 /// Os quadros "Armadilha", "Mergulho", "No PostgreSQL" e "Observação".
 private struct CalloutView: View {
+    @Environment(\.textScale) private var scale
     let kind: String
     let label: String
     let title: String
@@ -220,7 +225,7 @@ private struct CalloutView: View {
             }
             if !title.isEmpty {
                 Text(title)
-                    .font(Theme.subheading)
+                    .font(Theme.subheading(scale))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -7,6 +7,7 @@ import SwiftUI
 /// solução. Executar roda na loja e desfaz ao final; Verificar corrige numa cópia dela.
 struct GuideExerciseCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let exercise: GuideExercise
     let chapter: Chapter
 
@@ -27,7 +28,7 @@ struct GuideExerciseCard: View {
             header
         } content: {
             VStack(alignment: .leading, spacing: 14) {
-                RichTextView(html: exercise.task, size: 15)
+                GuideText(html: exercise.task, size: 15)
                 editor
                 actions
                 if hintsShown > 0 { hints }
@@ -96,7 +97,7 @@ struct GuideExerciseCard: View {
         let lines = code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
         return CodeEditor(text: codeBinding, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
                           onRun: primaryAction)
-            .frame(height: CGFloat(min(max(lines + 1, 4), 18)) * 16 + 20)
+            .frame(height: CGFloat(min(max(lines + 1, 4), 18)) * 16 * scale + 20)
             .editorFrame()
     }
 
@@ -173,9 +174,9 @@ struct GuideExerciseCard: View {
             ForEach(0..<hintsShown, id: \.self) { i in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(i + 1).")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 13 * scale, weight: .semibold))
                         .foregroundStyle(Theme.warn)
-                    RichTextView(html: exercise.hints[i], size: 14)
+                    GuideText(html: exercise.hints[i], size: 14)
                 }
             }
         }

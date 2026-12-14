@@ -6,6 +6,7 @@ import SwiftUI
 /// Uma tabela de resultado: cabeçalho, linhas em monoespaçada, NULL em cinza e números à direita.
 struct ResultGrid: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let result: PGResult
     /// Total de linhas antes do corte para exibição (o executor guarda até 500).
     var total: Int?
@@ -13,6 +14,7 @@ struct ResultGrid: View {
     var maxRows = 200
     /// Cor de fundo por linha, para apontar diferenças contra o esperado.
     var rowTint: [Int: Color] = [:]
+    /// Na escala 1: com o texto maior, a tabela cresce junto e mostra as mesmas linhas.
     var maxHeight: CGFloat = 320
 
     private static let numericTypes: Set<UInt32> = [20, 21, 23, 26, 700, 701, 790, 1700]
@@ -20,7 +22,7 @@ struct ResultGrid: View {
     var body: some View {
         if result.fields.isEmpty {
             Text(result.command.isEmpty ? lang.t("No result", "Sem resultado") : result.command)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -29,7 +31,7 @@ struct ResultGrid: View {
                         GridRow {
                             ForEach(Array(result.fields.enumerated()), id: \.offset) { i, f in
                                 Text(f.name)
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.system(size: 11 * scale, weight: .semibold))
                                     .foregroundStyle(Theme.secondary)
                                     .gridColumnAlignment(isNumeric(i) ? .trailing : .leading)
                                     .padding(.horizontal, 10)
@@ -52,14 +54,14 @@ struct ResultGrid: View {
                     .fixedSize()
                 }
                 .defaultScrollAnchor(.topLeading)
-                .frame(maxHeight: maxHeight)
+                .frame(maxHeight: maxHeight * scale)
                 .fixedSize(horizontal: false, vertical: true)
                 if hidden > 0 {
                     Text(lang.t(
                         "\(Numbers.integer(hidden, language: lang)) more row\(hidden == 1 ? "" : "s") not shown",
                         "mais \(Numbers.integer(hidden, language: lang)) linha\(hidden == 1 ? "" : "s") não mostrada\(hidden == 1 ? "" : "s")"
                     ))
-                        .font(.system(size: 11))
+                        .font(.system(size: 11 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -77,12 +79,12 @@ struct ResultGrid: View {
     @ViewBuilder private func cell(_ value: String?) -> some View {
         if let value {
             Text(value.count > 300 ? String(value.prefix(300)) + "…" : value)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .lineLimit(value.contains("\n") ? 6 : 1)
         } else {
             Text("NULL")
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .italic()
                 .foregroundStyle(Theme.secondary)
         }
@@ -93,6 +95,7 @@ struct ResultGrid: View {
 /// faixa de números (linhas, comando, tempo).
 struct RunOutputView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let run: ScriptRun
     /// Código do erro que o exemplo quer provocar: aparece como esperado, não como falha.
     var expectError: String?
@@ -108,7 +111,7 @@ struct RunOutputView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(Array(run.notices.enumerated()), id: \.offset) { _, n in
                         Text(n.trimmingCharacters(in: .whitespacesAndNewlines))
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(.system(size: 12 * scale, design: .monospaced))
                             .foregroundStyle(Theme.warn)
                             .textSelection(.enabled)
                     }
@@ -145,6 +148,7 @@ struct RunOutputView: View {
 /// A faixa de baixo: comandos sem linhas ("UPDATE 1"), modo da transação e tempo total.
 struct RunStats: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let run: ScriptRun
 
     var body: some View {
@@ -172,7 +176,7 @@ struct RunStats: View {
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             LabelText(title)
-            Text(value).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(value).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.text).lineLimit(1)
         }
     }
 }
@@ -180,6 +184,7 @@ struct RunStats: View {
 /// Erro do PostgreSQL: código SQLSTATE, mensagem, detalhe e dica.
 struct ErrorBox: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     var title: String?
     var code: String?
     let message: String
@@ -207,15 +212,15 @@ struct ErrorBox: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Image(systemName: expected ? "checkmark.circle" : "xmark.octagon.fill").foregroundStyle(color)
-                Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(.system(size: 12, weight: .semibold)).foregroundStyle(color)
-                if let code { Text(code).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.secondary) }
-                if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(.system(size: 11)).foregroundStyle(Theme.secondary).lineLimit(1) }
+                Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(color)
+                if let code { Text(code).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary) }
+                if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
             }
-            Text(message).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
-            if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.secondary) }
-            if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(.system(size: 12)).foregroundStyle(Theme.secondary) }
+            Text(message).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.text)
+            if let detail { Text(detail).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary) }
+            if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary) }
             if expected {
-                Text(lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                Text(lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
             }
         }
         .textSelection(.enabled)

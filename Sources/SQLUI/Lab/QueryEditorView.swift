@@ -178,6 +178,7 @@ struct QueryEditorView: View {
 /// O painel lateral do editor: tabelas e colunas da loja para inserir no texto, e o histórico.
 struct QueryEditorInspector: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var openTables: Set<String> = []
 
     var body: some View {
@@ -191,7 +192,7 @@ struct QueryEditorInspector: View {
                         }
                     }
                     Text(lang.t("Click a name to append it to the editor; right-click to copy.", "Clique num nome para colocá-lo no fim do editor; o menu de contexto copia."))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -216,17 +217,17 @@ struct QueryEditorInspector: View {
                     NameButton(name: column.name, insert: insert) {
                         HStack(spacing: 6) {
                             Text(column.name)
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(size: 12 * scale, design: .monospaced))
                                 .foregroundStyle(Theme.text)
                             if !column.key.isEmpty {
                                 Text(column.key)
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                                    .font(.system(size: 10 * scale, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(column.key.hasPrefix("PK") ? Theme.warn : Theme.link)
                                     .lineLimit(1)
                             }
                             Spacer(minLength: 6)
                             Text(column.type)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 11 * scale, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
                         }
@@ -238,15 +239,15 @@ struct QueryEditorInspector: View {
             NameButton(name: table.name, insert: insert) {
                 HStack(spacing: 6) {
                     Image(systemName: "tablecells")
-                        .font(.system(size: 11))
+                        .font(.system(size: 11 * scale))
                         .foregroundStyle(Theme.secondary)
                     Text(table.name)
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Theme.text)
                     Spacer(minLength: 6)
                     let count = Numbers.integer(table.rows, language: app.language)
                     Text(table.rows == 1 ? app.language.t("1 row", "1 linha") : app.language.t("\(count) rows", "\(count) linhas"))
-                        .font(.system(size: 11))
+                        .font(.system(size: 11 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -261,7 +262,7 @@ struct QueryEditorInspector: View {
                 "Your last \(QueryEditorModel.historyLimit) runs appear here. Click one to restore it to the editor.",
                 "As últimas \(QueryEditorModel.historyLimit) execuções aparecem aqui. Clique numa para trazer o texto de volta ao editor."
             ))
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -272,7 +273,7 @@ struct QueryEditorInspector: View {
             }
             Button(lang.t("Clear history", "Limpar histórico")) { app.queryEditor.clearHistory() }
                 .buttonStyle(.borderless)
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
         }
     }
 
@@ -322,6 +323,7 @@ private struct NameButton<Label: View>: View {
 
 private struct HistoryRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let entry: QueryHistoryEntry
     let restore: () -> Void
     @State private var hovered = false
@@ -330,11 +332,11 @@ private struct HistoryRow: View {
         Button(action: restore) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: entry.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                    .font(.system(size: 10))
+                    .font(.system(size: 10 * scale))
                     .foregroundStyle(entry.ok ? Theme.pass : Theme.fail)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.firstLine)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 12 * scale, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -343,7 +345,7 @@ private struct HistoryRow: View {
                         Text(entry.summary).lineLimit(1)
                         if entry.explained { Text(lang.t("· plan", "· plano")) }
                     }
-                    .font(.system(size: 11))
+                    .font(.system(size: 11 * scale))
                     .foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)

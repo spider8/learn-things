@@ -7,6 +7,7 @@ import SwiftUI
 /// (resultado, erro ou espera por lock) e a nota. Passos que ainda não rodaram ficam apagados.
 struct LabStepRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let index: Int
     let step: LabRecording.Step
     let recording: LabRecording
@@ -30,7 +31,7 @@ struct LabStepRow: View {
             }
             if revealed, !step.note.isEmpty {
                 Text(step.note)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
                     .foregroundStyle(isCurrent ? Theme.prose : Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, LabTimeline.badgeWidth + LabTimeline.gap)
@@ -51,7 +52,7 @@ struct LabStepRow: View {
 
     private var cell: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(CodePalette.attributed(step.sql, size: 12))
+            Text(CodePalette.attributed(step.sql, size: 12 * scale))
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             if revealed { outcome }

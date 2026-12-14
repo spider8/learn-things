@@ -6,6 +6,7 @@ import SwiftUI
 /// Reproduz uma gravação de laboratório (duas ou três sessões no mesmo banco).
 struct LabPlayerView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let id: String
     let title: String
     let recording: LabRecording?
@@ -53,15 +54,15 @@ struct LabPlayerView: View {
             VStack(alignment: .leading, spacing: 4) {
                 if let error = recording?.setupError {
                     Text(lang.t("Recording this lab failed while setting up the scenario.", "A gravação deste laboratório falhou ao preparar o cenário."))
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.text)
                     Text(error)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 12 * scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .textSelection(.enabled)
                 } else {
                     Text(lang.t("This lab has not been recorded yet.", "Este laboratório ainda não foi gravado."))
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.text)
                 }
             }
@@ -76,7 +77,7 @@ struct LabPlayerView: View {
                 "Recorded \(rec.server.map { "on PostgreSQL \($0)" } ?? "on a live PostgreSQL server") with \(rec.sessions.count) concurrent sessions. Step through: each statement runs in its column's session.",
                 "Gravado \(rec.server.map { "em PostgreSQL \($0)" } ?? "num PostgreSQL real") com \(rec.sessions.count) sessões simultâneas. Avance passo a passo: cada comando roda na sessão da sua coluna."
             ))
-                .font(.system(size: 13))
+                .font(.system(size: 13 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             controls(count: count)

@@ -242,6 +242,7 @@ private struct TrailingIconLabel: LabelStyle {
 /// Um editor por sessão no modo livre, com BEGIN/COMMIT/ROLLBACK à mão.
 private struct FreeSessionCard: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let lab: ConcurrencyLab
     let side: ConcurrencyLab.Side
 
@@ -257,7 +258,7 @@ private struct FreeSessionCard: View {
                 CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12) {
                     lab.run(side, text.wrappedValue)
                 }
-                    .frame(height: 92)
+                    .frame(height: 92 * scale)
                     .editorFrame()
                 HStack {
                     ActionBar(spacing: 6) {
@@ -323,6 +324,7 @@ extension ConcurrencyLab.Side {
 struct ConcurrencyInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         let lang = app.language
@@ -338,7 +340,7 @@ struct ConcurrencyInspector: View {
                         }
                     }
                     Text(progress(lab))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
 
@@ -356,23 +358,23 @@ struct ConcurrencyInspector: View {
 
                 if lab.mode == .scenario {
                     section(lang.t("What happens", "O que acontece")) {
-                        RichTextView(html: lab.scenario.explanation, size: 14)
+                        GuideText(html: lab.scenario.explanation, size: 14)
                     }
                     Button(lang.t("Read chapter: \(lab.scenario.chapter.title)", "Ler o capítulo \(lab.scenario.chapter.title)")) {
                         nav.go(.chapter(lab.scenario.chapter.id))
                     }
                     .buttonStyle(.link)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
                     Text(lang.t(
                         "Each scenario runs in real transactions against the loja database. When it finishes or restarts, modified values are restored.",
                         "Cada roteiro roda em transações de verdade no banco loja. Ao terminar, ou ao recomeçar, os valores alterados voltam ao original."
                     ))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     section(lang.t("How to use", "Como usar")) {
-                        RichTextView(html: Self.freeHelp(for: lang), size: 14)
+                        GuideText(html: Self.freeHelp(for: lang), size: 14)
                     }
                 }
             }
@@ -433,6 +435,7 @@ struct ConcurrencyInspector: View {
 }
 
 private struct ScenarioRow: View {
+    @Environment(\.textScale) private var scale
     let scenario: ConcurrencyScenario
     let selected: Bool
     let action: () -> Void
@@ -441,10 +444,10 @@ private struct ScenarioRow: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(scenario.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13 * scale, weight: .semibold))
                     .foregroundStyle(selected ? Theme.text : Theme.prose)
                 Text(scenario.summary)
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -460,6 +463,7 @@ private struct ScenarioRow: View {
 }
 
 private struct IsolationRow: View {
+    @Environment(\.textScale) private var scale
     let level: ConcurrencyLab.Isolation
     let outcome: String?
     let selected: Bool
@@ -469,15 +473,15 @@ private struct IsolationRow: View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                     .foregroundStyle(selected ? Theme.link : Theme.secondary)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(level.rawValue)
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(selected ? Theme.text : Theme.secondary)
                     if let outcome {
                         Text(outcome)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13 * scale))
                             .foregroundStyle(selected ? Theme.prose : Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

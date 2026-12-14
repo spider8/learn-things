@@ -7,6 +7,7 @@ import SwiftUI
 /// com o motivo da falha, o obtido ao lado do esperado e o plano.
 struct TestResultsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void
     let onTry: (Int) -> Void
@@ -41,7 +42,7 @@ struct TestResultsView: View {
                     }
                     if onlyFailures, visible.isEmpty, !session.running {
                         Text(app.language.t("No failures.", "Nenhuma falha."))
-                            .font(.system(size: 12))
+                            .font(.system(size: 12 * scale))
                             .foregroundStyle(Theme.secondary)
                             .padding(20)
                     }
@@ -65,7 +66,7 @@ struct TestResultsView: View {
             Text(session.finishedOnce || session.running
                  ? lang.t("\(session.passedCount) of \(total) tests passed", "\(session.passedCount) de \(total) testes passaram")
                  : lang.t("\(total) tests", "\(total) testes"))
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .contentTransition(.numericText())
             if session.running { ProgressView().controlSize(.small) }
@@ -94,6 +95,7 @@ struct TestResultsView: View {
 /// tempo esgotado e BEGIN/COMMIT ignorados.
 private struct TestNotices: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void
 
@@ -107,7 +109,7 @@ private struct TestNotices: View {
         VStack(alignment: .leading, spacing: 8) {
             if let failure = session.failure {
                 Notice(symbol: "bolt.horizontal.circle", color: Theme.fail) {
-                    Text(failure).font(.system(size: 12))
+                    Text(failure).font(.system(size: 12 * scale))
                 }
             }
             if !session.finishedOnce, session.failure == nil {
@@ -119,7 +121,7 @@ private struct TestNotices: View {
                              : lang.t("PostgreSQL is still starting up; tests will be ready shortly.", "O PostgreSQL ainda está iniciando; os testes ficam disponíveis em seguida."))
                             .foregroundStyle(Theme.secondary)
                     }
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                 }
             }
             if let message = session.forbidMessage {
@@ -128,7 +130,7 @@ private struct TestNotices: View {
                         Text(lang.t("Tests did not run.", "Os testes não rodaram.")).fontWeight(.semibold)
                         Text(message).foregroundStyle(Theme.prose)
                     }
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                 }
             }
             if let notice = errorNotice {
@@ -138,21 +140,21 @@ private struct TestNotices: View {
                             Text(notice.syntax
                                  ? lang.t("Syntax error on line \(notice.line)", "Erro de sintaxe na linha \(notice.line)")
                                  : lang.t("Your code raised an error on line \(notice.line)", "Seu código gerou um erro na linha \(notice.line)"))
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 12 * scale, weight: .semibold))
                             Text([notice.error.code, notice.error.message].compactMap { $0 }.joined(separator: ": "))
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(size: 12 * scale, design: .monospaced))
                                 .textSelection(.enabled)
                         }
                         Spacer()
                         Button(lang.t("Go to line", "Ir para a linha")) { onReveal(notice.line) }
                             .buttonStyle(.link)
-                            .font(.system(size: 12))
+                            .font(.system(size: 12 * scale))
                     }
                 }
             }
             ForEach(Array(session.trapsHit.enumerated()), id: \.offset) { _, trap in
                 Notice(symbol: trap.on == "timeout" ? "clock" : "exclamationmark.bubble", color: Theme.warn) {
-                    RichTextView(html: trap.message, size: 13)
+                    GuideText(html: trap.message, size: 13)
                 }
             }
             if timedOut, !session.exercise.traps.contains(where: { $0.on == "timeout" }) {
@@ -162,7 +164,7 @@ private struct TestNotices: View {
                         Text(lang.t("Look for a Cartesian product (a join without a condition) or a recursion that never terminates.", "Procure um produto cartesiano (join sem condição) ou uma recursão que nunca para."))
                             .foregroundStyle(Theme.secondary)
                     }
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                 }
             }
             if droppedTx {
@@ -171,7 +173,7 @@ private struct TestNotices: View {
                         "BEGIN, COMMIT, and ROLLBACK in your code were ignored: each test already runs inside a rolled-back transaction.",
                         "BEGIN, COMMIT e ROLLBACK do seu código foram ignorados: cada teste já roda numa transação desfeita no final."
                     ))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                 }
             }
         }
@@ -210,6 +212,7 @@ private struct Notice<Content: View>: View {
 
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let index: Int
     let test: ExerciseTest
     let outcome: TestOutcome?
@@ -224,10 +227,12 @@ private struct TestRow: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
                 // Na janela estreita a coluna "Esperado" sai (está no detalhe da linha) e o nome do
-                // teste continua inteiro. A largura ideal fixa faz todas as linhas escolherem igual.
+                // teste continua inteiro; com o texto grande, o obtido desce para baixo do nome. A
+                // largura ideal fixa faz todas as linhas escolherem igual.
                 ViewThatFits(in: .horizontal) {
                     summary(expected: true)
                     summary(expected: false)
+                    stacked
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
@@ -249,31 +254,50 @@ private struct TestRow: View {
         HStack(spacing: 10) {
             statusIcon.frame(width: 16)
             Text(test.name)
-                .font(.system(size: 13))
+                .font(.system(size: 13 * scale))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
-                .frame(minWidth: 150, idealWidth: 150, maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 150 * scale, idealWidth: 150 * scale, maxWidth: .infinity, alignment: .leading)
             if expected {
                 column(lang.t("Expected", "Esperado"), TestText.expected(test, outcome, language: lang), color: Theme.secondary)
-                    .frame(width: 150, alignment: .leading)
+                    .frame(width: 150 * scale, alignment: .leading)
             }
             column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
-                .frame(width: 190, alignment: .leading)
+                .frame(width: 190 * scale, alignment: .leading)
             Text(outcome.map { Numbers.ms($0.ms, language: lang) } ?? "")
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 58, alignment: .trailing)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.secondary)
-                .rotationEffect(.degrees(expanded ? 90 : 0))
+                .frame(width: 58 * scale, alignment: .trailing)
+            chevron
         }
+    }
+
+    private var stacked: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            statusIcon.frame(width: 16)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(test.name)
+                    .font(.system(size: 13 * scale))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            chevron
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(Theme.secondary)
+            .rotationEffect(.degrees(expanded ? 90 : 0))
     }
 
     private func column(_ title: String, _ value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title.uppercased()).font(Theme.label()).tracking(0.8).foregroundStyle(Theme.secondary)
-            Text(value).font(.system(size: 12, design: .monospaced)).foregroundStyle(color).lineLimit(1).truncationMode(.tail)
+            Text(value).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(color).lineLimit(1).truncationMode(.tail)
         }
         .help(value)
     }
@@ -382,6 +406,7 @@ private enum TestText {
 
 private struct TestDetail: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let index: Int
     let test: ExerciseTest
     let outcome: TestOutcome?
@@ -392,7 +417,7 @@ private struct TestDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let d = test.detail {
-                Text(d).font(.system(size: 13)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+                Text(d).font(.system(size: 13 * scale)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
             }
             if !test.setup.isEmpty {
                 field(lang.t("Scenario setup", "Preparação do cenário")) {
@@ -401,7 +426,7 @@ private struct TestDetail: View {
             }
             if let r = outcome, !r.passed, !r.reason.isEmpty, r.why != .error {
                 Text(r.reason)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
                     .foregroundStyle(Theme.fail)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -418,7 +443,7 @@ private struct TestDetail: View {
                     "The prompt asks for \(max == 1 ? "a single statement" : "at most \(max) statements"). Comments and blank lines do not count.",
                     "O enunciado pede \(max == 1 ? "um único comando" : "no máximo \(max) comandos"). Comentários e linhas vazias não contam."
                 ))
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
                     .foregroundStyle(Theme.secondary)
             }
             HStack(spacing: 8) {
@@ -459,7 +484,7 @@ private struct TestDetail: View {
                     }
                 } else if r.why == .rows {
                     well(lang.t("Actual", "Obtido")) {
-                        Text(lang.t("no result", "nenhum resultado")).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.secondary)
+                        Text(lang.t("no result", "nenhum resultado")).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
                     }
                 }
             }
@@ -501,14 +526,14 @@ private struct TestDetail: View {
                 Text(test.expect == "ok"
                      ? lang.t("database accepts it", "o banco aceita")
                      : lang.t("database rejects with \(TestText.stateName(test.expect ?? ""))", "o banco recusa com \(TestText.stateName(test.expect ?? ""))"))
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
             }
             if let code = outcome?.probeCode {
                 well(lang.t("Actual", "Obtido")) {
                     Text(code == "ok"
                          ? lang.t("accepted", "aceitou")
                          : lang.t("rejected with \(TestText.stateName(code)): \(outcome?.probeMessage ?? "")", "recusou com \(TestText.stateName(code)): \(outcome?.probeMessage ?? "")"))
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(outcome?.passed == true ? Theme.text : Theme.fail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -519,14 +544,14 @@ private struct TestDetail: View {
     @ViewBuilder private var planDetail: some View {
         field(lang.t("Query analyzed with EXPLAIN", "Consulta analisada com EXPLAIN")) {
             if test.target == "$last" {
-                Text(lang.t("the last query in your code", "a última consulta do seu código")).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                Text(lang.t("the last query in your code", "a última consulta do seu código")).font(.system(size: 13 * scale)).foregroundStyle(Theme.secondary)
             } else if let target = test.target {
                 CodeBlock(code: target)
             }
         }
         field(lang.t("Expected", "Esperado")) {
             Text((test.hasText ?? test.has.joined(separator: ", ")) + (test.notText.map { lang.t("; without \($0)", "; sem \($0)") } ?? ""))
-                .font(.system(size: 13))
+                .font(.system(size: 13 * scale))
         }
         if let plan = outcome?.plan {
             well(lang.t("Actual plan", "Plano obtido")) {
@@ -553,7 +578,7 @@ private struct TestDetail: View {
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 5) {
             RoundedRectangle(cornerRadius: 2).fill(color.opacity(0.5)).frame(width: 10, height: 10)
-            Text(text).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+            Text(text).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -561,6 +586,7 @@ private struct TestDetail: View {
 /// Os nós do plano com o que o teste procura: verde o que ele quer ver, vermelho o que não pode
 /// aparecer.
 private struct PlanLines: View {
+    @Environment(\.textScale) private var scale
     let plan: Plan
     var has: [String] = []
     var not: [String] = []
@@ -575,25 +601,25 @@ private struct PlanLines: View {
                 let good = !bad && has.contains { line.range(of: $0, options: .regularExpression) != nil }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: bad ? "xmark" : good ? "checkmark" : "arrow.turn.down.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: 10 * scale, weight: .bold))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.secondary)
-                        .frame(width: 12)
+                        .frame(width: 12 * scale)
                     Text(item.node.displayName)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(.system(size: 12 * scale, weight: .medium, design: .monospaced))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.text)
                     if !item.node.subtitle.isEmpty, item.node.relation != nil || item.node.indexName != nil {
-                        Text(item.node.subtitle).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.secondary)
+                        Text(item.node.subtitle).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
                     }
                     ForEach(conditions(item.node), id: \.self) { tag in
                         Text(tag)
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
+                            .font(.system(size: 10 * scale, weight: .medium, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
                             .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
                     }
                 }
-                .padding(.leading, CGFloat(item.depth) * 16)
+                .padding(.leading, CGFloat(item.depth) * 16 * scale)
                 .lineLimit(1)
             }
         }

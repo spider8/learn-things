@@ -18,7 +18,7 @@ extension Theme {
     /// Linhas alternadas das tabelas de resultado.
     static let stripe = Color(nsColor: .veil(0.03, highContrast: 0.06))
 
-    static let subheading = Font.system(size: 16, weight: .semibold)
+    static func subheading(_ scale: CGFloat) -> Font { .system(size: 16 * scale, weight: .semibold) }
     /// Título das telas de trabalho (exercício, laboratórios), mais denso que o de página.
     static let screenTitle = Font.system(size: 22, weight: .bold)
 

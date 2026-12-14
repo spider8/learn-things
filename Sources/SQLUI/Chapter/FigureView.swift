@@ -13,6 +13,7 @@ struct FigureView: View {
     var caption: String?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         TitledCard {
@@ -38,11 +39,11 @@ struct FigureView: View {
                         .accessibilityLabel(title ?? lang.t("Figure", "Figura"))
                 } else {
                     Text(lang.t("Could not render this figure.", "Não foi possível desenhar esta figura."))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
                 if let caption, !caption.isEmpty {
-                    RichTextView(blocks: BlockCache.rich(caption), size: 13, color: Theme.secondary)
+                    GuideText(blocks: BlockCache.rich(caption), size: 13, color: Theme.secondary)
                 }
             }
         }
