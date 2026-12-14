@@ -91,8 +91,10 @@ extension PlaygroundSpec {
     @MainActor static var shell: PlaygroundSpec {
         var spec = PlaygroundSpec(
             fileName: { $0.t("playground.sh", "rascunho.sh") },
-            starter: ShellSamples.starter,
-            samples: ShellSamples.samples,
+            starter: ShellPlayground.starter,
+            samples: {
+                ShellPlayground.samples($0).map { PlaygroundSample(title: $0.title, code: $0.code, input: $0.input, arguments: $0.arguments) }
+            },
             eyebrow: { app, file in "\(file) · bash \(app.toolchainState.toolchain.map { ($0 as? ShellToolchain)?.shortVersion ?? "" } ?? "")" },
             runHelp: { file in Words("Run \(file) with bash", "Rodar \(file) com o bash") },
             emptyText: Words("Use Run (⌘↩). The script runs in a temporary folder with the course's sample files; what it prints shows up here.",

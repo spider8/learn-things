@@ -1,0 +1,7 @@
+[
+  { "file": "ola.go", "title": "Olá, mundo" },
+  { "file": "goroutines.go", "title": "Goroutines e um canal" },
+  { "file": "append.go", "title": "O append que divide a memória" },
+  { "file": "erro-como-valor.go", "title": "Erro como valor" },
+  { "file": "panico.go", "title": "Pânico em tempo de execução" }
+]

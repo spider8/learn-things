@@ -91,8 +91,8 @@ extension PlaygroundSpec {
     @MainActor static var go: PlaygroundSpec {
         PlaygroundSpec(
             fileName: { _ in "main.go" },
-            starter: GoSamples.starter,
-            samples: GoSamples.samples,
+            starter: GoPlayground.starter,
+            samples: { GoPlayground.samples($0).map { PlaygroundSample(title: $0.title, code: $0.code) } },
             eyebrow: { _, file in "\(file) · go \(GoToolchain.languageVersion)" },
             runHelp: { file in Words("Compile and run \(file)", "Compilar e rodar \(file)") },
             emptyText: Words("Use Run (⌘↩). go compiles main.go and the output shows up here. Meanwhile, go vet looks for likely bugs.",

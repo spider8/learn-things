@@ -1,0 +1,8 @@
+[
+  { "file": "ola.sh", "title": "Olá, mundo" },
+  { "file": "ler-linhas.sh", "title": "Ler linhas da entrada", "input": "primeira linha\n  linha recuada\núltima linha\n" },
+  { "file": "palavras-comuns.sh", "title": "As palavras mais comuns" },
+  { "file": "enderecos.sh", "title": "Os endereços que mais acessam" },
+  { "file": "argumentos.sh", "title": "Argumentos e código de saída", "arguments": "poema.txt sumiu.txt" },
+  { "file": "sem-aspas.sh", "title": "A variável sem aspas" }
+]

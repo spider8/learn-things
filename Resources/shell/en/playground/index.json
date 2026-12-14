@@ -1,0 +1,8 @@
+[
+  { "file": "ola.sh", "title": "Hello, world" },
+  { "file": "ler-linhas.sh", "title": "Read lines from standard input", "input": "first line\n  indented line\nlast line\n" },
+  { "file": "palavras-comuns.sh", "title": "The most common words" },
+  { "file": "enderecos.sh", "title": "Busiest addresses in a log" },
+  { "file": "argumentos.sh", "title": "Arguments and exit status", "arguments": "poem.txt missing.txt" },
+  { "file": "sem-aspas.sh", "title": "The unquoted variable" }
+]
