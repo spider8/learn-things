@@ -3,14 +3,16 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Os diagramas interativos do guia, escolhidos pelo id que o original dava a cada figura.
+/// Os diagramas interativos do guia, escolhidos pelo id que o original dava a cada figura. O
+/// título e a legenda crescem com o texto (⌘+); o diagrama não, porque as medidas dele (células,
+/// caixas, nós de árvore, a largura de `minWidth`) foram feitas para o texto de sempre.
 struct DemoView: View {
     @Environment(AppModel.self) private var app
     let demo: GuideDemo
 
     var body: some View {
         FigureCard(title: demo.title ?? Self.name(of: demo, language: app.language), caption: demo.caption?.isEmpty == false ? demo.caption : nil) {
-            content.scrollsSideways(below: minWidth)
+            content.scrollsSideways(below: minWidth).fixedTextScale()
         }
     }
 

@@ -216,6 +216,7 @@ private struct SolutionSheet: View {
 
 struct ConsoleView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
@@ -234,8 +235,8 @@ struct ConsoleView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
-                            Text(line.source).font(Theme.mono).foregroundStyle(Theme.secondary).frame(width: 96, alignment: .leading)
-                            Text(line.text).font(Theme.mono).foregroundStyle(line.text.hasPrefix("erro:") || line.text.hasPrefix("error:") ? Theme.fail : Theme.text)
+                            Text(line.source).font(Theme.mono(scale)).foregroundStyle(Theme.secondary).frame(width: 96 * scale, alignment: .leading)
+                            Text(line.text).font(Theme.mono(scale)).foregroundStyle(line.text.hasPrefix("erro:") || line.text.hasPrefix("error:") ? Theme.fail : Theme.text)
                                 .textSelection(.enabled)
                         }
                     }

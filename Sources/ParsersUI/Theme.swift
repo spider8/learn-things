@@ -41,7 +41,8 @@ extension Theme {
     static let screenTitle = Font.system(size: 22, weight: .bold)
     /// Largura da página, onde cartões e figuras saem da coluna de leitura.
     static let pageWidth: CGFloat = 800
-    static let mono = Font.system(size: 12, design: .monospaced)
+    /// Saída de código: testes, console, o rastro do Experimentar.
+    static func mono(_ scale: CGFloat = 1) -> Font { .system(size: 12 * scale, design: .monospaced) }
 }
 
 extension TokenPalette {
@@ -133,12 +134,13 @@ struct EmptyState: View {
 /// The "On this page" outline in the reading panel.
 struct PageOutline: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let title: String
     let entries: [(title: String, anchor: String)]
     let go: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 9 * scale) {
             LabelText(app.t("On this page", "Nesta página"), tracking: 1)
             entry(title, anchor: "top").fontWeight(.semibold).foregroundStyle(Theme.text)
             ForEach(entries, id: \.anchor) { entry($0.title, anchor: $0.anchor) }
@@ -150,7 +152,7 @@ struct PageOutline: View {
             Text(text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 13))
+        .font(.system(size: 13 * scale))
         .foregroundStyle(Theme.prose)
     }
 }

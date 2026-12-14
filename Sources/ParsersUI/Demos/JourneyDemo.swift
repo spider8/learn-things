@@ -59,7 +59,7 @@ struct JourneyDemo: View {
                     }
                 }
                 if steps.indices.contains(stage - 1) {
-                    RichTextView(html: Self.withoutNumber(steps[stage - 1]), size: 14)
+                    GuideText(html: Self.withoutNumber(steps[stage - 1]), size: 14)
                         .id(stage)
                         .transition(.opacity)
                 }

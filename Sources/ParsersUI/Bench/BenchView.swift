@@ -4,7 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// A Bancada de parsing do protótipo: uma expressão, a receita (técnica, associatividade de ^,
-/// lookahead) e a árvore montada passo a passo sobre um fundo quadriculado de prancheta.
+/// lookahead) e a árvore montada passo a passo sobre um fundo quadriculado de prancheta. Como os
+/// diagramas do guia, fica no tamanho de texto de sempre; o painel ao lado cresce com ⌘+.
 struct BenchView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
@@ -26,6 +27,7 @@ struct BenchView: View {
             .frame(maxWidth: 900)
             .frame(maxWidth: .infinity)
         }
+        .fixedTextScale()
         .onChange(of: leftRecursive, initial: true) { _, names in
             bench.grammarChanged(leftRecursive: names.contains("expr"))
         }
@@ -352,7 +354,7 @@ private struct StepPanel: View {
             .font(.system(size: 10.5, weight: .medium, design: .monospaced))
             .foregroundStyle(Theme.secondary)
             if let event = bench.current {
-                RichTextView(html: event.message, size: 13, color: event.isError ? Theme.fail : Theme.prose)
+                GuideText(html: event.message, size: 13, color: event.isError ? Theme.fail : Theme.prose)
                     .frame(minHeight: 36, alignment: .topLeading)
             }
             Text(app.t(
@@ -424,11 +426,12 @@ private struct RecipePanel: View {
 struct BenchInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                RichTextView(html: app.t(
+                GuideText(html: app.t(
                     """
                     <p>The bench is where the grammar from earlier chapters becomes a real parser. Type an expression, pick a technique, and follow every decision: the lexer slices text into tokens and the parser hangs them on the tree.</p>
                     <p>Notice that the parentheses disappear. They exist in the token stream, but in the tree the hierarchy already says what they meant: whatever sits lower is evaluated first.</p>
@@ -441,13 +444,13 @@ struct BenchInspector: View {
                     """
                 ))
                 Text(app.t("Reading the tree", "Lendo a árvore"))
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.system(size: 17 * scale, weight: .bold))
                     .foregroundStyle(Theme.text)
                     .padding(.top, 4)
                 Text(reading)
-                    .font(.system(size: 15, design: .serif))
+                    .font(.system(size: 15 * scale, design: .serif))
                     .foregroundStyle(Theme.prose)
-                    .lineSpacing(4)
+                    .lineSpacing(4 * scale)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)

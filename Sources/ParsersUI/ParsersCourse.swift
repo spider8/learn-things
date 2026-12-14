@@ -39,7 +39,6 @@ final class ParsersHost: CourseHost {
     func makeRoot() -> AnyView { AnyView(ParsersRoot(app: app, navigator: navigator)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func prepareToQuit() async { app.progress.flush() }
-    var scalesText: Bool { false }
     func requestReset() { app.confirmingReset = true }
 
     func helpItems() -> [HelpItem] {

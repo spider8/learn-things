@@ -333,7 +333,7 @@ struct StepperBar: View {
                 Text(kind == .error ? "✗" : kind == .accept ? "✓" : "▸")
                     .font(.system(size: 13, weight: .bold, design: .monospaced))
                     .foregroundStyle(kind == .error ? Theme.fail : kind == .accept ? Theme.pass : Theme.link)
-                RichTextView(html: message, size: 14)
+                GuideText(html: message, size: 14)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)

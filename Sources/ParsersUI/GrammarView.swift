@@ -7,6 +7,7 @@ import SwiftUI
 struct GrammarView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         @Bindable var progress = app.progress
@@ -18,17 +19,18 @@ struct GrammarView: View {
                     Eyebrow(app.t("Build your parser", "Construa seu parser"), color: Catalog.item(for: .grammar, language: app.language)?.section.color ?? Theme.link)
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(CalcGrammar.fileName)
-                            .font(Theme.pageTitle)
+                            .font(Theme.display(scale))
                             .foregroundStyle(Theme.text)
                         Text(app.grammarSummary)
-                            .font(.system(size: 12.5))
+                            .font(.system(size: 12.5 * scale))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
                     CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
-                        .frame(height: 210)
+                        // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
+                        .frame(height: 210 * scale)
                         .background(Theme.panel)
                         .clipShape(.rect(cornerRadius: Theme.insetRadius))
                         .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
@@ -51,14 +53,14 @@ struct GrammarView: View {
                     }
                 case .failure(let error):
                     Label(message(error), systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.fail)
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tinted(Theme.fail)
                 }
             }
-            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: 820 * scale, alignment: .leading)
             .padding(.horizontal, 44)
             .padding(.top, 30)
             .padding(.bottom, 60)
@@ -82,6 +84,7 @@ struct GrammarView: View {
 /// Analysis findings, each with what it means for the parsing techniques.
 private struct AnalysisPanel: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let analysis: GrammarAnalysis
 
     var body: some View {
@@ -136,10 +139,10 @@ private struct AnalysisPanel: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(ok ? Theme.pass : Theme.warn)
-                .font(.system(size: 14))
+                .font(.system(size: 14 * scale))
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
-                RichTextView(html: detail, size: 12.5, color: Theme.secondary)
+                Text(title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+                GuideText(html: detail, size: 12.5, color: Theme.secondary)
             }
         }
         .padding(12)
@@ -151,11 +154,12 @@ private struct AnalysisPanel: View {
 struct GrammarInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                RichTextView(html: app.t(
+                GuideText(html: app.t(
                     """
                     <p>This is the workbench grammar, in EBNF. Each rule defines a name in terms of other names and quoted terminals.</p>
                     <p>The original version is intentionally left-recursive: it's the most direct way to say that <code>8 - 3 - 2</code> groups to the left, and it's precisely what breaks recursive descent. Rewrite it with repetition and return to the bench to see descent work.</p>
@@ -188,8 +192,8 @@ struct GrammarInspector: View {
 
     private func row(_ notation: String, _ meaning: String) -> some View {
         GridRow {
-            Text(notation).font(.system(size: 12, design: .monospaced)).foregroundStyle(TokenPalette.keyword)
-            Text(meaning).font(.system(size: 13, design: .serif)).foregroundStyle(Theme.prose)
+            Text(notation).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(TokenPalette.keyword)
+            Text(meaning).font(.system(size: 13 * scale, design: .serif)).foregroundStyle(Theme.prose)
         }
     }
 }

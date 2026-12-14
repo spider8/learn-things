@@ -102,6 +102,7 @@ struct TryItView: View {
 
 private struct ResultLine: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let trace: TraceResult
     let input: String
 
@@ -109,10 +110,10 @@ private struct ResultLine: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             if let c = trace.compileError {
                 Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
-                Text(c.message + (c.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? "")).font(Theme.mono).foregroundStyle(Theme.fail)
+                Text(c.message + (c.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? "")).font(Theme.mono(scale)).foregroundStyle(Theme.fail)
             } else if trace.ok {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
-                Text(app.t("parse returned", "parse devolveu")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                Text(app.t("parse returned", "parse devolveu")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                 ValueText(text: trace.got ?? "undefined").lineLimit(3)
             } else if let e = trace.error {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
@@ -121,15 +122,15 @@ private struct ResultLine: View {
                     Text(e.kind == "parse"
                         ? app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")
                         : e.message)
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                     if e.kind == "parse", let p = e.pos { CaretInput(input: input, errorPos: p, expectedPos: nil) }
                 }
             }
             Spacer()
             if trace.truncated {
-                Text(app.t("trace truncated (too many calls)", "rastro cortado (muitas chamadas)")).font(.system(size: 11)).foregroundStyle(Theme.warn)
+                Text(app.t("trace truncated (too many calls)", "rastro cortado (muitas chamadas)")).font(.system(size: 11 * scale)).foregroundStyle(Theme.warn)
             }
-            Text(String(format: "%.2f ms", trace.milliseconds)).font(Theme.mono).foregroundStyle(Theme.tertiary)
+            Text(String(format: "%.2f ms", trace.milliseconds)).font(Theme.mono(scale)).foregroundStyle(Theme.tertiary)
         }
         .textSelection(.enabled)
     }
@@ -152,7 +153,7 @@ private struct StepControls: View {
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option]).help(app.t("Next step (⌥⌘→)", "Próximo passo (⌥⌘→)"))
             Button { step = count } label: { Image(systemName: "forward.end.fill") }.help(app.t("End", "Fim"))
             Slider(value: Binding(get: { Double(step) }, set: { step = Int($0.rounded()) }), in: 0...Double(max(count, 1)))
-            Text("\(step)/\(count)").font(Theme.mono).foregroundStyle(Theme.secondary).frame(width: 70, alignment: .trailing)
+            Text("\(step)/\(count)").font(Theme.mono()).foregroundStyle(Theme.secondary).frame(width: 70, alignment: .trailing)
             Toggle(app.t("Empty", "Vazias"), isOn: $showEmpty).toggleStyle(.checkbox).font(.system(size: 11))
                 .help(app.t("Show calls that consumed nothing", "Mostrar chamadas que não consumiram nada"))
         }
@@ -162,7 +163,8 @@ private struct StepControls: View {
 }
 
 /// A entrada no topo, uma célula por caractere; embaixo, uma caixa por chamada, do tamanho
-/// do trecho que ela consumiu.
+/// do trecho que ela consumiu. Fica no tamanho de sempre: a célula tem a largura de um
+/// caractere de 14 pt, e `CallBox` corta o nome pela largura do de 10 pt.
 private struct LaneView: View {
     let tree: CallTree
     let input: String
@@ -251,6 +253,7 @@ private struct CallBox: View {
 
 private struct CallInfo: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let tree: CallTree
     let step: Int
     let selected: Int?
@@ -261,7 +264,7 @@ private struct CallInfo: View {
                 if let id = selected, tree.nodes.indices.contains(id) {
                     let n = tree.nodes[id]
                     LabelText(app.t("Call", "Chamada"), tracking: 1)
-                    Text("\(n.rule)(\(n.args))").font(Theme.mono).foregroundStyle(TokenPalette.nonterminal)
+                    Text("\(n.rule)(\(n.args))").font(Theme.mono(scale)).foregroundStyle(TokenPalette.nonterminal)
                     info(
                         app.t("Span", "Trecho"),
                         app.t("positions \(n.start) to \(n.end)", "posições \(n.start) a \(n.end)")
@@ -277,13 +280,13 @@ private struct CallInfo: View {
                         Text(step == 0
                             ? app.t("Nothing has run yet.", "Nada rodou ainda.")
                             : app.t("Empty stack: parse finished.", "Pilha vazia: parse terminou."))
-                            .font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                            .font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                     }
                     ForEach(stack.reversed(), id: \.self) { id in
                         let n = tree.nodes[id]
-                        Text("\(n.rule)(\(n.args))").font(Theme.mono).foregroundStyle(Theme.text).lineLimit(1)
+                        Text("\(n.rule)(\(n.args))").font(Theme.mono(scale)).foregroundStyle(Theme.text).lineLimit(1)
                     }
-                    Text(app.t("Click a box to inspect the call.", "Clique numa caixa para ver a chamada.")).font(.system(size: 11)).foregroundStyle(Theme.tertiary)
+                    Text(app.t("Click a box to inspect the call.", "Clique numa caixa para ver a chamada.")).font(.system(size: 11 * scale)).foregroundStyle(Theme.tertiary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -295,7 +298,7 @@ private struct CallInfo: View {
     private func info(_ title: String, _ value: String, color: Color = Theme.text) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             LabelText(title, color: Theme.tertiary, tracking: 1)
-            Text(value).font(Theme.mono).foregroundStyle(color).textSelection(.enabled)
+            Text(value).font(Theme.mono(scale)).foregroundStyle(color).textSelection(.enabled)
         }
     }
 }

@@ -8,6 +8,7 @@ import SwiftUI
 struct LibraryView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
     @State private var sourceKey: SourceKey?
 
     /// O trecho do scanner.ts que a folha de código abre.
@@ -37,7 +38,8 @@ struct LibraryView: View {
         let lib = app.library
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: 20) {
+                // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
+                VStack(spacing: 20 * scale) {
                     header.id("top")
 
                     heading(.ebnf)
@@ -144,9 +146,9 @@ struct LibraryView: View {
                         """
                     ), language: .typeScript)
                     Text("ParseError")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 16 * scale, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                        .frame(maxWidth: Theme.measure, alignment: .leading)
+                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                     prose(app.t(
                         "This is the only error that counts as “rejecting the input”; any other error (TypeError, RangeError) shows up as a bug in the parser. Usually you don't construct it by hand: <code>expect</code>, <code>expectEnd</code>, and <code>error</code> already throw it at the right position. Throw <code>new ParseError(msg, pos)</code> directly only outside a cursor, such as in the mini-language interpreter.",
                         "É o único erro que conta como “rejeitar a entrada”; qualquer outro (TypeError, RangeError) aparece como bug do parser. Normalmente você não o cria à mão: <code>expect</code>, <code>expectEnd</code> e <code>error</code> já lançam com a posição certa. Crie direto com <code>throw new ParseError(msg, pos)</code> só fora de um cursor, como no interpretador da mini-linguagem."
@@ -156,12 +158,12 @@ struct LibraryView: View {
                         Button(app.t("ParseError source", "Código do ParseError")) { sourceKey = SourceKey(key: "ParseError") }
                     }
                     .buttonStyle(.link)
-                    .frame(maxWidth: Theme.measure, alignment: .leading)
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
 
                     heading(.editor)
                     EditorNotes()
                 }
-                .frame(maxWidth: Theme.pageWidth)
+                .frame(maxWidth: Theme.pageWidth * scale)
                 .padding(.horizontal, 44)
                 .padding(.top, 30)
                 .padding(.bottom, 60)
@@ -179,10 +181,10 @@ struct LibraryView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * scale) {
             Eyebrow(app.t("Reference", "Referência"), color: Catalog.item(for: .library, language: app.language)?.section.color ?? Theme.link)
             Text(app.t("Scanner library", "Biblioteca do Scanner"))
-                .font(Theme.pageTitle)
+                .font(Theme.display(scale))
                 .foregroundStyle(Theme.text)
             prose(app.t(
                 "Shared across every exercise: how grammar constructs translate to code, plus the methods of <code>Scanner</code>, <code>TokenStream</code>, and <code>ParseError</code>.",
@@ -191,22 +193,22 @@ struct LibraryView: View {
             Button(app.t("View library source code", "Ver o código-fonte da biblioteca")) { sourceKey = SourceKey(key: "Scanner") }
                 .buttonStyle(.link)
         }
-        .frame(maxWidth: Theme.measure, alignment: .leading)
-        .padding(.bottom, 8)
+        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+        .padding(.bottom, 8 * scale)
     }
 
     private func heading(_ section: Section) -> some View {
         Text(section.title(for: app.language))
-            .font(Theme.sectionTitle)
+            .font(.system(size: 21 * scale, weight: .bold))
             .foregroundStyle(Theme.text)
-            .frame(maxWidth: Theme.measure, alignment: .leading)
-            .padding(.top, 18)
+            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+            .padding(.top, 18 * scale)
             .id(section.rawValue)
     }
 
     private func prose(_ html: String, note: Bool = false) -> some View {
-        RichTextView(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
-            .frame(maxWidth: Theme.measure, alignment: .leading)
+        GuideText(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
+            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
     }
 }
 
@@ -215,14 +217,15 @@ private func escape(_ s: String) -> String {
 }
 
 private struct ReferenceCard: View {
+    @Environment(\.textScale) private var scale
     let row: ReferenceRow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text(row.name).font(.system(size: 13, weight: .semibold))
+                Text(row.name).font(.system(size: 13 * scale, weight: .semibold))
                 Text(row.ebnf)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: 12 * scale, design: .monospaced))
                     .foregroundStyle(TokenPalette.keyword)
                 Spacer()
             }
@@ -249,7 +252,7 @@ private struct ReferenceCard: View {
     private var code: some View {
         VStack(alignment: .leading, spacing: 6) {
             CodeBlock(code: row.code, language: .typeScript)
-            Text(row.note).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            Text(row.note).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +276,7 @@ private struct LibraryTable: View {
                 Divider()
                 GridRow {
                     ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                        RichTextView(html: cell, size: 13, color: Theme.prose)
+                        GuideText(html: cell, size: 13, color: Theme.prose)
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -285,7 +288,10 @@ private struct LibraryTable: View {
     }
 }
 
+/// As larguras das colunas ficam fixas: em ⌘+ o padrão quebra em linhas e o código rola de lado,
+/// em vez de a linha passar da largura da página.
 private struct PickTable: View {
+    @Environment(\.textScale) private var scale
     let rows: [ScannerLibrary.Pick]
 
     var body: some View {
@@ -294,10 +300,10 @@ private struct PickTable: View {
                 if i > 0 { Divider() }
                 HStack(alignment: .top, spacing: 14) {
                     Text(row.grammar)
-                        .font(.system(size: 12.5, design: .monospaced))
+                        .font(.system(size: 12.5 * scale, design: .monospaced))
                         .foregroundStyle(TokenPalette.keyword)
                         .frame(width: 110, alignment: .leading)
-                    RichTextView(html: row.situation, size: 13, color: Theme.prose)
+                    GuideText(html: row.situation, size: 13, color: Theme.prose)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     CodeBlock(code: row.code, language: .typeScript)
                         .frame(width: 290, alignment: .leading)
@@ -314,12 +320,12 @@ private struct MistakeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RichTextView(html: "<b>\(mistake.title)</b>", size: 13.5, color: Theme.text)
+            GuideText(html: "<b>\(mistake.title)</b>", size: 13.5, color: Theme.text)
             CodeBlock(code: mistake.code, language: .typeScript)
-            RichTextView(html: mistake.why, size: 13, color: Theme.prose)
+            GuideText(html: mistake.why, size: 13, color: Theme.prose)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "wrench.adjustable").foregroundStyle(Theme.pass)
-                RichTextView(html: mistake.fix, size: 13, color: Theme.pass)
+                GuideText(html: mistake.fix, size: 13, color: Theme.pass)
             }
         }
         .padding(14)
@@ -330,11 +336,12 @@ private struct MistakeCard: View {
 
 /// A etiqueta de cada método: olha, consome, lança ou cria.
 private struct KindTag: View {
+    @Environment(\.textScale) private var scale
     let kind: String
 
     var body: some View {
         Text(kind)
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(.system(size: 10.5 * scale, weight: .semibold))
             .foregroundStyle(color)
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
@@ -353,6 +360,7 @@ private struct KindTag: View {
 
 private struct MethodCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let method: ScannerLibrary.Method
     let showSource: () -> Void
 
@@ -360,7 +368,7 @@ private struct MethodCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 Text(method.signature)
-                    .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 12.5 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
                 KindTag(kind: method.kind)
@@ -388,7 +396,7 @@ private struct MethodCard: View {
     private func row(_ title: String, html: String) -> some View {
         GridRow {
             LabelText(title, tracking: 1).frame(width: 96, alignment: .leading)
-            RichTextView(html: html, size: 13, color: Theme.prose)
+            GuideText(html: html, size: 13, color: Theme.prose)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -498,6 +506,7 @@ private struct CursorLabView: View {
 
 private struct EditorNotes: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 14) {
@@ -542,11 +551,11 @@ private struct EditorNotes: View {
     private func note(_ title: String, _ html: String) -> some View {
         GridRow {
             Text(title)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(size: 13 * scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 150, alignment: .leading)
-            RichTextView(html: html, size: 14, color: Theme.prose)
-                .frame(maxWidth: 560, alignment: .leading)
+                .frame(width: 150 * scale, alignment: .leading)
+            GuideText(html: html, size: 14, color: Theme.prose)
+                .frame(maxWidth: 560 * scale, alignment: .leading)
         }
     }
 }
