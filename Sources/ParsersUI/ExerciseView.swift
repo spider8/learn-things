@@ -21,6 +21,10 @@ struct ExerciseView: View {
     private var content: some View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
+            if let run = session.reviewing {
+                Divider().overlay(Theme.hairline)
+                ReviewBanner(run: run) { session.endReview() }
+            }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
                 collapsedPromptBanner

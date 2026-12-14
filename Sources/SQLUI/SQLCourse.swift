@@ -105,6 +105,19 @@ final class SQLHost: CourseHost {
         guard app.guide.chapter(id: chapter) != nil else { return }
         navigator.go(.chapter(chapter), anchor: item)
     }
+
+    func review(item: String, run: ReviewRun) {
+        if let exercise = app.book.exercises.first(where: { $0.id == item }) {
+            app.session(for: exercise).beginReview(run)
+            navigator.go(.exercise(item))
+            return
+        }
+        let chapter = String(item.prefix { $0 != "-" })
+        guard let exercise = app.guide.chapter(id: chapter)?.exercises.first(where: { $0.id == item }),
+              exercise.check != .none else { return }
+        app.beginGuideReview(exercise, run: run)
+        navigator.go(.chapter(chapter), anchor: item)
+    }
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {

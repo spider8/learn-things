@@ -103,11 +103,11 @@ final class Library {
 
     /// O que falta revisar hoje, contado ao vivo do diário.
     var reviewQueue: [ReviewRef] {
-        StudySchedule.queue(entries: study.entries, catalogs: loadedCatalogs, today: study.today)
+        StudySchedule.queue(entries: study.entries, catalogs: loadedCatalogs, today: study.today, allowed: [.inline, .redo])
     }
 
     var nextReview: (day: StudyDay, count: Int)? {
-        StudySchedule.nextDue(entries: study.entries, catalogs: loadedCatalogs, after: study.today)
+        StudySchedule.nextDue(entries: study.entries, catalogs: loadedCatalogs, after: study.today, allowed: [.inline, .redo])
     }
 
     private var loadedCatalogs: [(CourseID, [StudyItem])] {
@@ -129,8 +129,16 @@ final class Library {
     /// curso não sabe mais mostrar (um conteúdo que mudou) ficam de fora.
     func startReview() {
         if let review, !review.finished, review.day == study.today { return }
-        let refs = reviewQueue.filter { deck($0.course)?.options(item: $0.id).isEmpty == false }
+        let refs = reviewQueue.filter {
+            item($0)?.review == .redo || deck($0.course)?.options(item: $0.id).isEmpty == false
+        }
         review = ReviewSession(day: study.today, items: refs)
+    }
+
+    /// Uma revisão nova com o que ainda falta hoje, como os itens pulados.
+    func restartReview() {
+        review = nil
+        startReview()
     }
 
     func answerReview(_ choice: String) {
@@ -139,6 +147,26 @@ final class Library {
         review.answer(choice, outcome)
         study.review(ref, outcome)
     }
+
+    /// Abre o exercício no curso, para refazer do zero. O curso devolve o resultado e o aluno à
+    /// revisão.
+    func redo(_ ref: ReviewRef) {
+        let run = ReviewRun(item: ref.id, finish: { [weak self] outcome in
+            self?.finishRedo(ref, outcome)
+        }, back: { [weak self] in
+            self?.show(.review)
+        })
+        open(ref.course)
+        host(for: ref.course).review(item: ref.id, run: run)
+    }
+
+    private func finishRedo(_ ref: ReviewRef, _ outcome: ReviewOutcome) {
+        study.review(ref, outcome)
+        if let review, review.current == ref, review.choice == nil { review.answer(Self.redone, outcome) }
+    }
+
+    /// A "escolha" de um exercício refeito, que não tem alternativas.
+    static let redone = "redone"
 
     func setLanguage(_ next: AppLanguage) {
         guard next != language else { return }
@@ -166,7 +194,7 @@ final class Library {
             summaries = counted
             catalogs = listed
             // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
-            if page == .review, current == nil, review?.items.isEmpty != false { review = nil; startReview() }
+            if page == .review, current == nil, review?.items.isEmpty != false { restartReview() }
         }
     }
 

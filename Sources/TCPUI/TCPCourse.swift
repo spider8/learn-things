@@ -50,6 +50,9 @@ final class TCPHost: CourseHost {
         app.route = .checkpoint(item)
     }
 
+    /// Os checkpoints levam horas: não voltam na revisão.
+    func review(item: String, run: ReviewRun) {}
+
     func helpItems() -> [HelpItem] {
         [
             HelpItem(app.t("Overview & Stack Map", "Visão geral e mapa da pilha")) { [app] in app.route = .overview },

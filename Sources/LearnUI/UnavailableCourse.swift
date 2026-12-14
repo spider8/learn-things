@@ -36,6 +36,7 @@ public final class UnavailableCourseHost: CourseHost {
     public func helpItems() -> [HelpItem] { [] }
     public func saveProgress() {}
     public func reveal(item: String) {}
+    public func review(item: String, run: ReviewRun) {}
     public var scalesText: Bool { false }
 }
 

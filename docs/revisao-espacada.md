@@ -203,6 +203,12 @@ código inicial num rascunho à parte, e o `code` gravado no progresso não muda
 - abriu a solução ou desistiu: **errou**.
 
 Isso precisa de suporte em quatro sessões (`CodeUI`, a prática do SQL, o guia do SQL e o Parsers).
+O app passa ao curso uma `ReviewRun` (`CourseHost.review(item:run:)`, no `LearnUI`): o curso só
+conta "abriu uma dica", "abriu a solução" e "passou", e a run decide o resultado. A `ReviewBanner`
+no alto do exercício tem Desistir e Voltar à revisão (sair sem resposta deixa o item pendente). No
+guia do SQL o cartão guarda o estado na própria view, então o rascunho da revisão fica no
+`CourseModel` (`GuideReview`). Na tela de revisão, o cartão de um exercício tem "Refazer no curso" e
+"Pular": um item pulado continua na revisão de hoje, e o resumo oferece voltar aos pulados.
 Os 40 exercícios do guia do SQL sem corretor e os 6 checkpoints do TCP ficam fora: os primeiros não
 têm como dar certo ou errado, e os outros levam horas.
 

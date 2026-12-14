@@ -26,6 +26,10 @@ struct ExerciseView: View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
+            if let run = session.reviewing {
+                ReviewBanner(run: run) { session.endReview() }
+                Divider().overlay(Theme.hairline)
+            }
             if session.justSolved {
                 SolvedToast()
                     .transition(.opacity)

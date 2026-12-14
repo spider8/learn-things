@@ -22,6 +22,9 @@ public protocol CourseHost: AnyObject {
     /// Mostra um item do curso (um exercício, uma pergunta, um checkpoint) pelo id que ele tem
     /// no diário, com o curso já aberto ou não. Um id que o curso não conhece não muda nada.
     func reveal(item: String)
+    /// Abre um exercício para refazer do zero na revisão do dia (`ReviewRun`), sem mexer no
+    /// código salvo. Um id que o curso não sabe refazer não muda nada.
+    func review(item: String, run: ReviewRun)
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }

@@ -52,6 +52,12 @@ final class ParsersHost: CourseHost {
         navigator.go(.exercise(item))
     }
 
+    func review(item: String, run: ReviewRun) {
+        guard let exercise = app.book.exercise(id: item) else { return }
+        app.session(for: exercise).beginReview(run)
+        navigator.go(.exercise(item))
+    }
+
     func helpItems() -> [HelpItem] {
         let firstChapter = Catalog.chapters(for: app.language)[0]
         return [

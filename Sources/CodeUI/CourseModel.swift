@@ -230,6 +230,13 @@ package final class CourseModel {
         study.progressWasReset()
     }
 
+    /// Refaz um exercício com corretor na revisão do dia.
+    func review(_ id: String, run: ReviewRun) {
+        guard let exercise = course.exercise(id: id), exercise.kind != .predict else { return }
+        session(exercise).beginReview(run)
+        route = .exercise(id)
+    }
+
     func session(_ exercise: Exercise) -> ExerciseSession {
         if let open = sessions[exercise.id] { return open }
         let session = ExerciseSession(exercise: exercise, app: self)

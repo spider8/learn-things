@@ -46,6 +46,8 @@ final class CodeHost: CourseHost {
         app.route = .exercise(item)
     }
 
+    func review(item: String, run: ReviewRun) { app.review(item, run: run) }
+
     func helpItems() -> [HelpItem] {
         [
             HelpItem(app.t("Course Overview", "Visão geral do curso")) { [app] in app.route = .overview },

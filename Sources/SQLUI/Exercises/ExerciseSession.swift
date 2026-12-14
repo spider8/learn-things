@@ -15,10 +15,15 @@ final class ExerciseSession {
     var code: String {
         didSet {
             guard code != oldValue, !adoptingTranslation else { return }
-            app.progress.update(exercise.id) { $0.code = code }
+            if reviewing == nil { app.progress.update(exercise.id) { $0.code = code } }
             scheduleAutoRun()
         }
     }
+
+    /// Refazendo o exercício na revisão do dia: o código começa do inicial, e nem ele nem as
+    /// dicas vão para o progresso.
+    private(set) var reviewing: ReviewRun?
+    private var reviewHints = 0
 
     private(set) var results: [TestOutcome?]
     /// Mensagem da regra `forbid` que o código quebrou: os testes nem rodam.
@@ -55,13 +60,49 @@ final class ExerciseSession {
     /// código, o inicial acompanha o idioma (os comentários dele são traduzidos).
     func setExercise(_ translated: Exercise) {
         exercise = translated
-        guard app.progress.progress(translated.id).code == nil else { return }
+        guard reviewing == nil, app.progress.progress(translated.id).code == nil else { return }
         adoptingTranslation = true
         code = translated.starter
         adoptingTranslation = false
     }
 
-    var progress: ExerciseProgress { app.progress.progress(exercise.id) }
+    func beginReview(_ run: ReviewRun) {
+        reviewing = run
+        reviewHints = 0
+        replace(with: exercise.starter)
+    }
+
+    /// Volta ao código salvo.
+    func endReview() {
+        guard reviewing != nil else { return }
+        reviewing = nil
+        replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
+    }
+
+    private func replace(with text: String) {
+        cancelPending()
+        adoptingTranslation = true
+        code = text
+        adoptingTranslation = false
+        results = Array(repeating: nil, count: exercise.tests.count)
+        forbidMessage = nil
+        failure = nil
+        running = false
+        finishedOnce = false
+        testedCode = nil
+        justSolved = false
+    }
+
+    /// O que vale para as telas: o salvo, ou o da revisão em andamento.
+    var progress: ExerciseProgress {
+        guard let reviewing else { return app.progress.progress(exercise.id) }
+        var shown = ExerciseProgress()
+        shown.code = code
+        shown.hintsShown = reviewHints
+        shown.solved = reviewing.outcome == .right || reviewing.outcome == .hard
+        shown.sawSolution = reviewing.outcome == .wrong
+        return shown
+    }
     var total: Int { exercise.tests.count }
     var passedCount: Int { results.compactMap { $0 }.filter(\.passed).count }
     var failedCount: Int { results.compactMap { $0 }.filter { !$0.passed }.count }
@@ -77,15 +118,21 @@ final class ExerciseSession {
     }
 
     func showNextHint() {
+        if let reviewing {
+            reviewHints = min(exercise.hints.count, reviewHints + 1)
+            return reviewing.hintShown()
+        }
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
         app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
+        if reviewing != nil { return reviewHints = 0 }
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
     func noteSolutionSeen() {
+        if let reviewing { return reviewing.solutionOpened() }
         app.progress.update(exercise.id) { $0.sawSolution = true }
         app.study.record(.solution, exercise.id)
     }
@@ -178,6 +225,10 @@ final class ExerciseSession {
     private func finish() {
         finishedOnce = true
         let all = allPassed
+        if let reviewing {
+            if all { reviewing.passed() }
+            return
+        }
         let was = progress.solved
         let passed = forbidMessage == nil ? passedCount : 0
         app.progress.update(exercise.id) {

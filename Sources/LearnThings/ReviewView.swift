@@ -62,8 +62,8 @@ struct ReviewPage: View {
             Label(library.t("Nothing to review today", "Nada para revisar hoje"), systemImage: "checkmark.circle")
         } description: {
             Text(nextReviewText ?? library.t(
-                "Questions and predictions you answer in the courses come back here the next day, then at growing intervals.",
-                "As perguntas e as previsões que você responde nos cursos voltam aqui no dia seguinte, e depois em intervalos cada vez maiores."))
+                "What you answer and solve in the courses comes back here the next day, then at growing intervals.",
+                "O que você responde e resolve nos cursos volta aqui no dia seguinte, e depois em intervalos cada vez maiores."))
         }
         .padding(.top, 40)
     }
@@ -83,7 +83,9 @@ private struct ReviewItem: View {
 
     var body: some View {
         let lang = library.language
-        let deck = library.deck(ref.course)
+        let item = library.item(ref)
+        let redo = item?.review == .redo
+        let deck = redo ? nil : library.deck(ref.course)
         let options = deck?.options(item: ref.id) ?? []
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
@@ -93,21 +95,29 @@ private struct ReviewItem: View {
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Button(lang.t("Open in Course", "Abrir no curso")) { library.reveal(ref.course, item: ref.id) }
-                    .buttonStyle(.link)
-                    .font(.subheadline)
-                    .help(lang.t("Opens this item where it is in the course. The review keeps its place.",
-                                 "Abre este item no lugar dele no curso. A revisão continua de onde parou."))
+                if !redo {
+                    Button(lang.t("Open in Course", "Abrir no curso")) { library.reveal(ref.course, item: ref.id) }
+                        .buttonStyle(.link)
+                        .font(.subheadline)
+                        .help(lang.t("Opens this item where it is in the course. The review keeps its place.",
+                                     "Abre este item no lugar dele no curso. A revisão continua de onde parou."))
+                }
             }
-            if let card = deck?.card(item: ref.id, choice: review.choice, choose: library.answerReview) {
-                card
-                    .padding(20)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.hairline))
-                    .id(ref)
+            Group {
+                if redo, let item {
+                    RedoCard(item: item, done: review.choice != nil, start: { library.redo(ref) }, skip: review.skip)
+                } else if let card = deck?.card(item: ref.id, choice: review.choice, choose: library.answerReview) {
+                    card
+                }
             }
-            if review.choice == nil {
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.hairline))
+            .id(ref)
+            if redo, review.choice == nil {
+                EmptyView()
+            } else if review.choice == nil {
                 Text(lang.t("Pick an answer, or press 1 to \(options.count).", "Escolha uma resposta, ou tecle de 1 a \(options.count)."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
@@ -135,19 +145,24 @@ private struct ReviewItem: View {
 
     private var verdict: some View {
         let lang = library.language
-        let right = review.outcomes.last?.outcome == .right
+        let outcome = review.outcomes.last?.outcome ?? .wrong
+        let color = switch outcome {
+        case .right: Theme.pass
+        case .hard: Theme.warn
+        case .wrong: Theme.fail
+        }
         let last = review.index + 1 == review.items.count
         return HStack(spacing: 12) {
-            Image(systemName: right ? "checkmark.seal.fill" : "xmark.circle.fill")
+            Image(systemName: outcome == .wrong ? "xmark.circle.fill" : outcome == .hard ? "checkmark.circle" : "checkmark.seal.fill")
                 .font(.system(size: max(20 * min(scale, 1.35), 18)))
-                .foregroundStyle(right ? Theme.pass : Theme.fail)
+                .foregroundStyle(color)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(right ? lang.t("Right.", "Acertou.") : lang.t("Not this time.", "Não foi dessa vez."))
+                Text(title(outcome))
                     .font(Theme.scaled(14, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                Text(right ? lang.t("It comes back in \(days) days.", "Volta daqui a \(days) dias.")
-                           : lang.t("It comes back tomorrow.", "Volta amanhã."))
+                Text(outcome != .wrong ? lang.t("It comes back in \(days) days.", "Volta daqui a \(days) dias.")
+                                       : lang.t("It comes back tomorrow.", "Volta amanhã."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
             }
@@ -160,13 +175,61 @@ private struct ReviewItem: View {
             .keyboardShortcut(.defaultAction)
         }
         .padding(12)
-        .background((right ? Theme.pass : Theme.fail).opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         .accessibilityElement(children: .contain)
+    }
+
+    private func title(_ outcome: ReviewOutcome) -> String {
+        let lang = library.language
+        return switch outcome {
+        case .right: lang.t("Right.", "Acertou.")
+        case .hard: lang.t("Right, with hints.", "Acertou, com dicas.")
+        case .wrong: lang.t("Not this time.", "Não foi dessa vez.")
+        }
     }
 
     private var days: Int {
         let entry = library.study.entry(ref.course, ref.id)
         return entry?.due.map { review.day.days(until: $0) } ?? 1
+    }
+}
+
+/// Um exercício para refazer: ele se faz no curso, num rascunho à parte.
+private struct RedoCard: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    let item: StudyItem
+    let done: Bool
+    let start: () -> Void
+    let skip: () -> Void
+
+    var body: some View {
+        let lang = library.language
+        VStack(alignment: .leading, spacing: 12) {
+            LabelText(lang.t("Redo the exercise", "Refaça o exercício"))
+            Text(item.title)
+                .font(Theme.scaled(20, scale: scale, maxFactor: 1.4, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(lang.t("It opens in the course with the starter code. Your saved code stays as it was. Solving it without hints moves it up; with hints it stays at the same interval; seeing the solution or giving up brings it back tomorrow.",
+                        "Ele abre no curso com o código inicial. O código que você salvou continua como estava. Resolver sem dicas faz ele subir; com dicas, ele fica no mesmo intervalo; ver a solução ou desistir traz ele de volta amanhã."))
+                .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if !done {
+                HStack(spacing: 10) {
+                    Button(action: start) {
+                        Label(lang.t("Redo in Course", "Refazer no curso"), systemImage: "arrow.up.forward.app")
+                            .padding(.horizontal, 4)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    Button(lang.t("Skip", "Pular"), action: skip)
+                        .help(lang.t("Leaves it for later: it stays in today's review", "Deixa para depois: ele continua na revisão de hoje"))
+                }
+                .padding(.top, 4)
+            }
+        }
     }
 }
 
@@ -181,11 +244,11 @@ private struct ReviewSummary: View {
         let missed = review.missed.compactMap { ref in library.item(ref).map { (ref, $0) } }
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 8) {
-                Text(lang.t("Done for today", "Revisão de hoje feita"))
+                Text(review.skipped > 0 ? lang.t("Some left for later", "Alguns ficaram para depois") : lang.t("Done for today", "Revisão de hoje feita"))
                     .font(Theme.pageTitle(scale))
                     .foregroundStyle(Theme.text)
-                Text(lang.t("\(review.rightCount) of \(review.outcomes.count) right.", "\(review.rightCount) de \(review.outcomes.count) certas.")
-                     + " " + (nextText ?? ""))
+                Text([review.outcomes.isEmpty ? nil : lang.t("\(review.rightCount) of \(review.outcomes.count) right.", "\(review.rightCount) de \(review.outcomes.count) certas."),
+                      skippedText, review.skipped > 0 ? nil : nextText].compactMap { $0 }.joined(separator: " "))
                     .font(Theme.scaled(15, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -194,12 +257,28 @@ private struct ReviewSummary: View {
                 VStack(alignment: .leading, spacing: 10) {
                     LabelText(lang.t("Come back tomorrow", "Voltam amanhã"))
                     StudyItemList(rows: missed.map { ref, item in
-                        StudyItemRow(course: ref.course, item: item, note: lang.t("answered wrong", "respondeu errado"), warns: true, showsCourse: true)
+                        StudyItemRow(course: ref.course, item: item,
+                                     note: item.review == .redo ? lang.t("not solved", "não resolveu") : lang.t("answered wrong", "respondeu errado"),
+                                     warns: true, showsCourse: true)
                     })
                 }
             }
-            Button(lang.t("Back to All Courses", "Voltar a Todos os cursos")) { library.show(.courses) }
+            HStack(spacing: 10) {
+                if review.skipped > 0 {
+                    Button(lang.t("Review the Skipped Ones", "Revisar os pulados")) { library.restartReview() }
+                        .buttonStyle(.borderedProminent)
+                }
+                Button(lang.t("Back to All Courses", "Voltar a Todos os cursos")) { library.show(.courses) }
+            }
         }
+    }
+
+    private var skippedText: String? {
+        guard review.skipped > 0 else { return nil }
+        let lang = library.language
+        return review.skipped == 1
+            ? lang.t("1 skipped item is still waiting today.", "1 item pulado continua esperando hoje.")
+            : lang.t("\(review.skipped) skipped items are still waiting today.", "\(review.skipped) itens pulados continuam esperando hoje.")
     }
 
     private var nextText: String? {
@@ -235,8 +314,8 @@ struct ReviewTodaySection: View {
                             count == 1 ? "1 item para revisar hoje" : "\(count) itens para revisar hoje"))
                     .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                Text(lang.t("Questions and predictions from the courses, answered right here.",
-                            "Perguntas e previsões dos cursos, respondidas aqui mesmo."))
+                Text(lang.t("Questions, predictions and exercises from the courses, back at growing intervals.",
+                            "Perguntas, previsões e exercícios dos cursos, de volta em intervalos cada vez maiores."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

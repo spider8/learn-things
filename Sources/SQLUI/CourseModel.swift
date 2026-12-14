@@ -136,11 +136,22 @@ final class CourseModel {
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
+        guideReview = nil
         queryEditor.clearHistory()
         progress.resetAll()
         progress.flush()
         study.progressWasReset()
     }
+
+    /// Um exercício do guia refeito na revisão do dia. O cartão dele fica no capítulo e guarda o
+    /// estado na própria view, então o código da revisão mora aqui, à parte do progresso.
+    private(set) var guideReview: GuideReview?
+
+    func beginGuideReview(_ exercise: GuideExercise, run: ReviewRun) {
+        guideReview = GuideReview(run: run, code: exercise.starter)
+    }
+
+    func endGuideReview() { guideReview = nil }
 
     func session(for exercise: Exercise) -> ExerciseSession {
         if let s = sessions[exercise.id] { return s }
@@ -201,5 +212,18 @@ final class CourseModel {
 
     private func tally(_ ids: [String]) -> (done: Int, total: Int) {
         (ids.filter { progress.progress($0).solved }.count, ids.count)
+    }
+}
+
+@MainActor
+@Observable
+final class GuideReview {
+    let run: ReviewRun
+    var code: String
+    var hintsShown = 0
+
+    init(run: ReviewRun, code: String) {
+        self.run = run
+        self.code = code
     }
 }

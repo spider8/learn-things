@@ -28,6 +28,10 @@ struct GuideExerciseCard: View {
             header
         } content: {
             VStack(alignment: .leading, spacing: 14) {
+                if let review {
+                    ReviewBanner(run: review.run) { app.endGuideReview() }
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+                }
                 GuideText(html: exercise.task, size: 15)
                 editor
                 actions
@@ -46,6 +50,7 @@ struct GuideExerciseCard: View {
         .motionSafeAnimation(.smooth, value: hintsShown)
         .motionSafeAnimation(.smooth, value: showSolution)
         .motionSafeAnimation(.smooth, value: attempt)
+        .onChange(of: review == nil) { clearAttempt() }
         .confirmationDialog(app.language.t("View solution before solving?", "Ver a solução antes de resolver?"), isPresented: $confirmSolution) {
             Button(app.language.t("Show solution", "Ver a solução")) { openSolution() }
             Button(app.language.t("Keep trying", "Continuar tentando"), role: .cancel) {}
@@ -56,8 +61,21 @@ struct GuideExerciseCard: View {
         }
     }
 
-    private var progress: ExerciseProgress { app.progress.progress(exercise.id) }
-    private var code: String { progress.code ?? exercise.starter }
+    /// A revisão do dia refazendo este exercício: o código e as dicas ficam nela.
+    private var review: GuideReview? {
+        app.guideReview.flatMap { $0.run.item == exercise.id ? $0 : nil }
+    }
+
+    /// O salvo, ou o da revisão em andamento.
+    private var progress: ExerciseProgress {
+        guard let review else { return app.progress.progress(exercise.id) }
+        var shown = ExerciseProgress()
+        shown.solved = review.run.outcome == .right || review.run.outcome == .hard
+        shown.sawSolution = review.run.outcome == .wrong
+        shown.hintsShown = review.hintsShown
+        return shown
+    }
+    private var code: String { review?.code ?? progress.code ?? exercise.starter }
     private var hintsShown: Int { min(progress.hintsShown, exercise.hints.count) }
 
     private var codeBinding: Binding<String> {
@@ -66,7 +84,11 @@ struct GuideExerciseCard: View {
 
     private func setCode(_ new: String) {
         guard new != code else { return }
-        app.progress.update(exercise.id) { $0.code = new == exercise.starter ? nil : new }
+        if let review {
+            review.code = new
+        } else {
+            app.progress.update(exercise.id) { $0.code = new == exercise.starter ? nil : new }
+        }
         marks = []
     }
 
@@ -250,7 +272,9 @@ struct GuideExerciseCard: View {
                 verdict = v
                 attempt += 1
                 if let user = v.user { show(user, sql: graded, source: source) } else { output = nil; failure = nil }
-                if v.ok {
+                if v.ok, let review {
+                    review.run.passed()
+                } else if v.ok {
                     app.progress.update(ex.id) { $0.solved = true }
                     app.study.record(.solved, ex.id)
                 }
@@ -283,13 +307,21 @@ struct GuideExerciseCard: View {
 
     private func showNextHint() {
         let next = hintsShown + 1
+        if let review {
+            review.hintsShown = next
+            return review.run.hintShown()
+        }
         app.progress.update(exercise.id) { $0.hintsShown = max($0.hintsShown, next) }
         app.study.record(.hint, exercise.id)
     }
 
     private func openSolution() {
-        if !progress.solved { app.progress.update(exercise.id) { $0.sawSolution = true } }
-        app.study.record(.solution, exercise.id)
+        if let review {
+            review.run.solutionOpened()
+        } else {
+            if !progress.solved { app.progress.update(exercise.id) { $0.sawSolution = true } }
+            app.study.record(.solution, exercise.id)
+        }
         showSolution = true
     }
 
@@ -304,6 +336,15 @@ struct GuideExerciseCard: View {
         verdict = nil
         failure = nil
         marks = []
+    }
+
+    /// Entrar ou sair da revisão começa o cartão de novo, sem a solução aberta.
+    private func clearAttempt() {
+        output = nil
+        verdict = nil
+        failure = nil
+        marks = []
+        showSolution = false
     }
 }
 

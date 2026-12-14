@@ -14,10 +14,16 @@ final class ExerciseSession {
     var code: String {
         didSet {
             guard code != oldValue else { return }
-            app.progress.update(exercise.id) { $0.code = code }
-            if app.progress.autoRun { scheduleRun() }
+            if reviewing == nil, !restoring { app.progress.update(exercise.id) { $0.code = code } }
+            if app.progress.autoRun, !restoring { scheduleRun() }
         }
     }
+
+    /// Refazendo o exercício na revisão do dia: o código começa do inicial, e nem ele nem as
+    /// dicas vão para o progresso.
+    private(set) var reviewing: ReviewRun?
+    private var reviewHints = 0
+    @ObservationIgnored private var restoring = false
 
     private(set) var results: [TestOutcome?]
     private(set) var compileError: CompileError?
@@ -27,7 +33,7 @@ final class ExerciseSession {
     private(set) var justSolved = false
 
     var tryInput: String {
-        didSet { app.progress.update(exercise.id) { $0.tryInput = tryInput } }
+        didSet { if reviewing == nil { app.progress.update(exercise.id) { $0.tryInput = tryInput } } }
     }
     /// A tela mostra a confirmação e a folha da solução; o pedido também vem do menu Exercício.
     var confirmingSolution = false
@@ -61,15 +67,56 @@ final class ExerciseSession {
         traceTask?.cancel()
     }
 
-    var progress: ExerciseProgress { app.progress.progress(exercise.id) }
+    func beginReview(_ run: ReviewRun) {
+        reviewing = run
+        reviewHints = 0
+        replace(with: exercise.starter)
+    }
+
+    /// Volta ao código salvo.
+    func endReview() {
+        guard reviewing != nil else { return }
+        reviewing = nil
+        replace(with: app.progress.progress(exercise.id).code ?? exercise.starter)
+    }
+
+    private func replace(with text: String) {
+        cancelPending()
+        restoring = true
+        code = text
+        restoring = false
+        results = Array(repeating: nil, count: exercise.tests.count)
+        compileError = nil
+        running = false
+        finishedOnce = false
+        justSolved = false
+        trace = nil
+        tracing = false
+    }
+
+    /// O que vale para as telas: o salvo, ou o da revisão em andamento.
+    var progress: ExerciseProgress {
+        guard let reviewing else { return app.progress.progress(exercise.id) }
+        var shown = ExerciseProgress()
+        shown.code = code
+        shown.hintsShown = reviewHints
+        shown.solved = reviewing.outcome == .right || reviewing.outcome == .hard
+        shown.sawSolution = reviewing.outcome == .wrong
+        return shown
+    }
     var hintsShown: Int { progress.hintsShown }
 
     func showNextHint() {
+        if let reviewing {
+            reviewHints = min(exercise.hints.count, reviewHints + 1)
+            return reviewing.hintShown()
+        }
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
         app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
+        if reviewing != nil { return reviewHints = 0 }
         app.progress.update(exercise.id) { $0.hintsShown = 0 }
     }
 
@@ -79,8 +126,12 @@ final class ExerciseSession {
     }
 
     func openSolution() {
-        app.progress.update(exercise.id) { $0.sawSolution = true }
-        app.study.record(.solution, exercise.id)
+        if let reviewing {
+            reviewing.solutionOpened()
+        } else {
+            app.progress.update(exercise.id) { $0.sawSolution = true }
+            app.study.record(.solution, exercise.id)
+        }
         showingSolution = true
     }
 
@@ -127,6 +178,10 @@ final class ExerciseSession {
         running = false
         finishedOnce = true
         let all = allPassed
+        if let reviewing {
+            if all { reviewing.passed() }
+            return
+        }
         let was = progress.solved
         app.progress.update(exercise.id) {
             $0.solved = $0.solved || all
