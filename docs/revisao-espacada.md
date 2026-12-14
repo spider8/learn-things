@@ -25,9 +25,10 @@ Conferido no código e nos `Resources` desta data:
   depois de acertar, só para comparar. Isso não diz se ele precisou de ajuda.
 - **`hintsShown` volta a zero** quando o aluno esconde as dicas (`hideHints` no `CodeUI`, no TCP,
   no Parsers e na prática do SQL). O progresso não guarda que ele as viu.
-- **Uma previsão só pode ser respondida uma vez** (`CodeUI/ExerciseSession.answer`) e fica
-  `solved` só se acertou. **Uma pergunta do SQL pode ser respondida de novo**, e a resposta nova
-  substitui a anterior (`QuizCard`, `answerQuiz`).
+- **Uma previsão fica `solved` só se acertou**, e "Responder de novo" apaga a resposta gravada
+  (`CodeUI/ExerciseSession.answerAgain`). **Uma pergunta do SQL também pode ser respondida de
+  novo**, e a resposta nova substitui a anterior (`QuizCard`, `answerQuiz`). Nos dois, o erro
+  não fica no progresso depois que o aluno acerta: só o diário guarda que ele errou.
 - **O app só abre um curso numa tela na primeira vez** (`Library.pendingRoute`, lido uma vez em
   `host(for:)`). O `CourseHost` não tem como mandar para outra tela um curso que já está aberto.
 - **Os atalhos `⌃⌘0` a `⌃⌘6`** abrem Todos os cursos e cada curso (`LearnThingsApp`).

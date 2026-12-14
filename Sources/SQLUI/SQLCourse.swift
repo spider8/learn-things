@@ -8,7 +8,27 @@ import SwiftUI
 public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
-    }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) })
+    }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) }, items: items(_:))
+
+    /// Os exercícios da prática, e os exercícios e as perguntas do guia na ordem dos capítulos.
+    static func items(_ language: AppLanguage) -> [StudyItem] {
+        let content = ResourceLocator.content(language)
+        let practice = ((try? ExerciseBook.items(from: content)) ?? []).map {
+            StudyItem(id: $0.id, title: $0.title, place: language.t("Practice", "Prática"), review: .redo)
+        }
+        guard let guide = try? Guide.load(from: content) else { return practice }
+        let chapters = guide.ordered.flatMap { chapter -> [StudyItem] in
+            let place = "\(chapter.num). \(chapter.title)"
+            let exercises = chapter.exercises.map {
+                StudyItem(id: $0.id, title: $0.title, place: place, review: $0.check == .none ? .never : .redo)
+            }
+            let quizzes = chapter.quizzes.map {
+                StudyItem(id: $0.id, title: RichText.plain($0.question), place: place, review: .inline)
+            }
+            return exercises + quizzes
+        }
+        return practice + chapters
+    }
 
     /// Os exercícios com corretor e as perguntas do guia, do arquivo único dos dois idiomas. Um
     /// exercício sem corretor (`check: none`) marcado como feito não entra: não há como errar.
@@ -72,6 +92,18 @@ final class SQLHost: CourseHost {
     func makeRoot() -> AnyView { AnyView(SQLRoot(app: app, navigator: navigator)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func requestReset() { app.confirmingProgressReset = true }
+
+    /// Um exercício da prática abre na tela dele; um exercício ou uma pergunta do guia (`c03-e2`,
+    /// `c03-q1`) abre o capítulo rolado até ele.
+    func reveal(item: String) {
+        if app.book.exercises.contains(where: { $0.id == item }) {
+            navigator.go(.exercise(item))
+            return
+        }
+        let chapter = String(item.prefix { $0 != "-" })
+        guard app.guide.chapter(id: chapter) != nil else { return }
+        navigator.go(.chapter(chapter), anchor: item)
+    }
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {

@@ -210,7 +210,7 @@ public final class StudyLog: StudyRecorder {
 
     public var today: StudyDay { StudyDay(now(), calendar: calendar) }
 
-    public static func key(_ course: CourseID, _ id: String) -> String { "\(course.rawValue)/\(id)" }
+    nonisolated public static func key(_ course: CourseID, _ id: String) -> String { "\(course.rawValue)/\(id)" }
 
     public func entry(_ course: CourseID, _ id: String) -> StudyEntry? { entries[Self.key(course, id)] }
 
@@ -228,8 +228,8 @@ public final class StudyLog: StudyRecorder {
             entry.firstSolved = now()
             if entry.step == nil { enqueue(&entry) }
         case .missed:
-            // Uma previsão só se responde uma vez: errada, ela nunca fica resolvida no curso, e
-            // é justamente o que precisa voltar.
+            // Uma previsão ou uma pergunta errada entra na fila mesmo sem estar resolvida: é
+            // justamente o que precisa voltar.
             entry.missed += 1
             entry.streak = 0
             enqueue(&entry)

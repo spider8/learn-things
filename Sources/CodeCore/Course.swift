@@ -354,6 +354,21 @@ public struct Course: Sendable {
         return try JSONDecoder().decode(Title.self, from: Data(contentsOf: meta)).title
     }
 
+    /// Os exercícios na ordem do curso, com o título, o capítulo e como voltam na revisão (uma
+    /// previsão se responde na tela de revisão; o resto se refaz). Lê o índice e o
+    /// `exercise.json` de cada um, sem os testes nem os arquivos.
+    public static func studyItems(from resources: URL, language: AppLanguage) throws -> [StudyItem] {
+        let base = resources.appendingPathComponent(language.rawValue)
+        let folder = base.appendingPathComponent("exercises")
+        return try chapterIndex(in: base).flatMap { chapter in
+            try chapter.exercises.map { id in
+                let url = folder.appendingPathComponent(id).appendingPathComponent("exercise.json")
+                let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: url))
+                return StudyItem(id: id, title: meta.title, place: chapter.title, review: meta.kind == .predict ? .inline : .redo)
+            }
+        }
+    }
+
     private static func chapterIndex(in base: URL) throws -> [ChapterEntry] {
         let url = base.appendingPathComponent("chapters").appendingPathComponent("index.json")
         return try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: url))
@@ -415,6 +430,11 @@ public struct Course: Sendable {
 
     private struct Title: Decodable {
         let title: String
+    }
+
+    private struct Meta: Decodable {
+        let title: String
+        let kind: Exercise.Kind
     }
 
     private struct ExerciseMeta: Decodable {

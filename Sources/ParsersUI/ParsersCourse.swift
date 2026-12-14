@@ -7,7 +7,12 @@ import SwiftUI
 public enum ParsersCourse {
     public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, study in
         UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch, study: study) }
-    }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") })
+    }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") }, items: items(_:))
+
+    static func items(_ language: AppLanguage) -> [StudyItem] {
+        let items = (try? ExerciseBook.items(from: ResourceLocator.directory(for: language))) ?? []
+        return items.map { StudyItem(id: $0.id, title: $0.title, review: .redo) }
+    }
 
     /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
     static func summary(_ language: AppLanguage) -> CourseSummary {
@@ -41,6 +46,11 @@ final class ParsersHost: CourseHost {
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
+
+    func reveal(item: String) {
+        guard app.book.exercises.contains(where: { $0.id == item }) else { return }
+        navigator.go(.exercise(item))
+    }
 
     func helpItems() -> [HelpItem] {
         let firstChapter = Catalog.chapters(for: app.language)[0]

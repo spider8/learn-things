@@ -12,6 +12,20 @@ import LearnCore
         #expect(!course[language].exercises.isEmpty)
     }
 
+    /// O catálogo que as páginas do diário leem sem abrir o curso tem os mesmos exercícios, na
+    /// mesma ordem, e só as previsões se respondem na tela de revisão.
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func studyItemsMatchTheCourse(_ course: CodeCourse, _ language: AppLanguage) throws {
+        let items = try Course.studyItems(from: course.engine.format.resources, language: language)
+        let exercises = course[language].exercises
+        #expect(items.map(\.id) == exercises.map(\.id))
+        #expect(items.map(\.title) == exercises.map(\.title))
+        for (item, exercise) in zip(items, exercises) {
+            #expect((item.review == .inline) == (exercise.kind == .predict), "\(exercise.tag)")
+            #expect(item.place == course[language].chapters.first { $0.id == exercise.chapter }?.title)
+        }
+    }
+
     @Test(arguments: CodeCourse.all)
     func everyExerciseHasWhatItNeeds(_ course: CodeCourse) throws {
         for exercise in course.graded {

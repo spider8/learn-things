@@ -19,6 +19,9 @@ public protocol CourseHost: AnyObject {
     func saveProgress()
     /// O que fechar antes de o app sair, depois de `saveProgress`: no SQL, o PostgreSQL.
     func prepareToQuit() async
+    /// Mostra um item do curso (um exercício, uma pergunta, um checkpoint) pelo id que ele tem
+    /// no diário, com o curso já aberto ou não. Um id que o curso não conhece não muda nada.
+    func reveal(item: String)
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }
@@ -109,8 +112,8 @@ public struct CourseSummary: Sendable, Equatable {
 ///
 /// O resumo roda fora da thread principal, com os seis cursos ao mesmo tempo: lê só o que o
 /// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
-/// `seed` também roda fora dela: o que o progresso dos dois idiomas tem para o diário
-/// (`StudySeed.read`).
+/// `seed` e `items` também rodam fora dela: o que o progresso dos dois idiomas tem para o diário
+/// (`StudySeed.read`) e os itens do curso no idioma, com o título e como voltam na revisão.
 public struct CourseEntry: Sendable {
     public typealias Open = @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions, _ study: CourseStudy) -> CourseHost
 
@@ -118,16 +121,19 @@ public struct CourseEntry: Sendable {
     public let open: Open
     public let summary: @Sendable (_ language: AppLanguage) -> CourseSummary
     public let seed: StudyLog.Seeder
+    public let items: @Sendable (_ language: AppLanguage) -> [StudyItem]
 
     public init(
         id: CourseID,
         open: @escaping Open,
         summary: @escaping @Sendable (AppLanguage) -> CourseSummary,
-        seed: @escaping StudyLog.Seeder
+        seed: @escaping StudyLog.Seeder,
+        items: @escaping @Sendable (AppLanguage) -> [StudyItem]
     ) {
         self.id = id
         self.open = open
         self.summary = summary
         self.seed = seed
+        self.items = items
     }
 }

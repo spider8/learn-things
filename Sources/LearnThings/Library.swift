@@ -12,9 +12,13 @@ final class Library {
     private(set) var language: AppLanguage {
         didSet { AppLanguage.current = language }
     }
-    /// O curso na janela; `nil` são as Boas-vindas com todos os cursos.
+    /// O curso na janela; `nil` é uma das páginas do app (`page`).
     private(set) var current: CourseID?
+    /// O que a janela mostra quando nenhum curso está aberto.
+    private(set) var page: Page = .courses
     private(set) var summaries: [CourseID: CourseSummary] = [:]
+    /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
+    private(set) var catalogs: [CourseID: [StudyItem]] = [:]
     /// O diário de estudo dos seis cursos.
     let study: StudyLog
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
@@ -23,6 +27,12 @@ final class Library {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     static let lastCourseKey = "lastCourse"
+
+    enum Page: Hashable {
+        /// As Boas-vindas, com todos os cursos.
+        case courses
+        case weakSpots
+    }
 
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
         self.launch = launch
@@ -34,9 +44,11 @@ final class Library {
         for course in CourseID.allCases {
             LearnResources.importLegacyProgress(for: course)
         }
-        // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas.
-        // Sem ele, o último curso aberto.
-        if let route = launch.route {
+        // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
+        // `-route weak`, os pontos fracos. Sem ele, o último curso aberto.
+        if launch.route == "weak" {
+            page = .weakSpots
+        } else if let route = launch.route {
             let parts = route.split(separator: "/", maxSplits: 1).map(String.init)
             current = parts.first.flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
             // A tela só vale para o curso da rota; `-route foo/bar` não a deixa para o próximo.
@@ -61,7 +73,24 @@ final class Library {
 
     func open(_ course: CourseID?) {
         current = course
+        if course == nil { page = .courses }
         UserDefaults.standard.set(course?.rawValue, forKey: Self.lastCourseKey)
+    }
+
+    func show(_ page: Page) {
+        open(nil)
+        self.page = page
+    }
+
+    /// Abre o curso no item, esteja o curso aberto ou não.
+    func reveal(_ course: CourseID, item: String) {
+        open(course)
+        host(for: course).reveal(item: item)
+    }
+
+    /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.
+    var weakSpots: [WeakSpot] {
+        WeakSpot.list(entries: study.entries, catalogs: Courses.ids.compactMap { id in catalogs[id].map { (id, $0) } })
     }
 
     func setLanguage(_ next: AppLanguage) {
@@ -82,9 +111,22 @@ final class Library {
         refreshing?.cancel()
         let language = language
         refreshing = Task {
-            let next = await Self.summaries(in: language)
+            async let next = Self.summaries(in: language)
+            async let items = Self.catalogs(in: language)
+            let (counted, listed) = await (next, items)
             guard !Task.isCancelled, language == self.language else { return }
-            summaries = next
+            summaries = counted
+            catalogs = listed
+        }
+    }
+
+    @concurrent
+    nonisolated private static func catalogs(in language: AppLanguage) async -> [CourseID: [StudyItem]] {
+        await withTaskGroup { group in
+            for entry in Courses.all {
+                group.addTask { (entry.id, entry.items(language)) }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
     }
 

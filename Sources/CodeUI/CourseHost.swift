@@ -8,7 +8,9 @@ package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
         CourseEntry(id: id, open: { language, route, launch, study in
             UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch, study: study) }
-        }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") })
+        }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") }, items: { language in
+            (try? Course.studyItems(from: LearnResources.directory(for: id), language: language)) ?? []
+        })
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.
@@ -38,6 +40,11 @@ final class CodeHost: CourseHost {
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
+
+    func reveal(item: String) {
+        guard app.course.exercises.contains(where: { $0.id == item }) else { return }
+        app.route = .exercise(item)
+    }
 
     func helpItems() -> [HelpItem] {
         [

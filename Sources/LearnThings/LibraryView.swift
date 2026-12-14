@@ -12,31 +12,12 @@ struct LibraryView: View {
         NavigationSplitView {
             LibrarySidebar()
         } detail: {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    heroHeader
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 270, maximum: 460), spacing: 16, alignment: .top)],
-                        spacing: 16
-                    ) {
-                        ForEach(Courses.ids) { course in
-                            CourseCard(course: course, summary: library.summaries[course])
-                        }
-                    }
-                    .padding(.horizontal, 28)
-                    .padding(.top, 20)
-                    .padding(.bottom, 32)
-                    .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .ignoresSafeArea(edges: .top)
-            .scrollEdgeEffectHidden(true, for: .top)
-            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+            detail
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Text(library.t("All Courses", "Todos os cursos"))
+                Text(title)
                     .font(.body.weight(.semibold))
                     .padding(.horizontal, 6)
             }
@@ -44,6 +25,51 @@ struct LibraryView: View {
         }
         .focusedSceneValue(\.hasInspector, false)
         .onAppear { library.refreshSummaries() }
+    }
+
+    private var title: String {
+        switch library.page {
+        case .courses: library.t("All Courses", "Todos os cursos")
+        case .weakSpots: library.t("Weak Spots", "Pontos fracos")
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch library.page {
+        case .courses: courses
+        case .weakSpots: WeakSpotsPage()
+        }
+    }
+
+    private var courses: some View {
+        let weak = library.weakSpots
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                heroHeader
+                if !weak.isEmpty {
+                    WeakSpotsSection(spots: weak)
+                        .padding(.horizontal, 28)
+                        .padding(.top, 12)
+                        .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                        .frame(maxWidth: .infinity)
+                }
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 270, maximum: 460), spacing: 16, alignment: .top)],
+                    spacing: 16
+                ) {
+                    ForEach(Courses.ids) { course in
+                        CourseCard(course: course, summary: library.summaries[course])
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .padding(.bottom, 32)
+                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .scrollEdgeEffectHidden(true, for: .top)
     }
 
     /// Faixa de abertura com degradê sutil das cores dos cursos e `backgroundExtensionEffect()`,
@@ -100,7 +126,7 @@ struct LibraryView: View {
 }
 
 private enum LibrarySidebarSelection: Hashable {
-    case all
+    case page(Library.Page)
     case course(CourseID)
 }
 
@@ -109,10 +135,12 @@ private struct LibrarySidebar: View {
 
     private var selection: Binding<LibrarySidebarSelection?> {
         Binding(
-            get: { .all },
+            get: { .page(library.page) },
             set: { next in
-                if case .course(let course) = next {
-                    library.open(course)
+                switch next {
+                case .course(let course): library.open(course)
+                case .page(let page): library.show(page)
+                case nil: break
                 }
             }
         )
@@ -127,7 +155,26 @@ private struct LibrarySidebar: View {
                 Image(systemName: "square.grid.2x2").whiteWhenSelected()
             }
             .whiteWhenSelected()
-            .tag(LibrarySidebarSelection.all)
+            .tag(LibrarySidebarSelection.page(.courses))
+
+            let weak = library.weakSpots.count
+            if weak > 0 || library.page == .weakSpots {
+                Label {
+                    HStack(spacing: 6) {
+                        Text(library.t("Weak Spots", "Pontos fracos")).lineLimit(1)
+                        Spacer(minLength: 4)
+                        if weak > 0 {
+                            Text("\(weak)")
+                                .font(.subheadline.monospacedDigit())
+                                .rowTint(Theme.secondary)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle").whiteWhenSelected()
+                }
+                .whiteWhenSelected()
+                .tag(LibrarySidebarSelection.page(.weakSpots))
+            }
 
             Section(library.t("Courses", "Cursos")) {
                 ForEach(Courses.ids) { course in
