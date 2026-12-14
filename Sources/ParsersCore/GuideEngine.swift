@@ -14,7 +14,8 @@ public final class GuideEngine {
     public init(jsDirectory: URL = ResourceLocator.jsDirectory, language: AppLanguage) throws {
         self.language = language
         let source = try String(contentsOf: jsDirectory.appendingPathComponent("guide-engine.js"), encoding: .utf8)
-        context = JSContext()
+        guard let context = JSContext() else { throw GuideEngineError(message: "JavaScriptCore could not create a context") }
+        self.context = context
         var failure: String?
         context.exceptionHandler = { _, exception in failure = exception?.toString() }
         context.evaluateScript(source, withSourceURL: URL(string: "guide-engine.js"))

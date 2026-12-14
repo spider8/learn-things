@@ -178,7 +178,7 @@ final class AppModel {
         httpLab.forget()
     }
 
-    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL = StackSources.resourceDirectory) {
+    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL = StackSources.resourceDirectory) throws {
         let sources: StackSources
         let book: CheckpointBook, httpBook: CheckpointBook
         let readings: [Reading], httpReadings: [Reading]
@@ -189,7 +189,7 @@ final class AppModel {
             readings = try Reading.loadAll(from: resources, language: initialLanguage)
             httpReadings = try Reading.loadAll(from: resources, part: .http, language: initialLanguage)
         } catch {
-            fatalError("Missing app resources at \(resources.path): \(error)")
+            throw CourseResourceError(resources, error)
         }
         self.resources = resources
         self.sources = sources

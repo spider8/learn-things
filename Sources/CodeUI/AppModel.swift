@@ -84,12 +84,12 @@ package final class AppModel {
 
     package var engine: any CodeLanguage { spec.language }
 
-    init(spec: CourseSpec, language: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL? = nil) {
+    init(spec: CourseSpec, language: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL? = nil) throws {
         let course: Course
         do {
             course = try spec.language.loadCourse(language, from: resources)
         } catch {
-            fatalError("Recursos do curso \(spec.name) faltando: \(error)")
+            throw CourseResourceError(resources ?? spec.language.format.resources, error)
         }
         self.spec = spec
         self.course = course

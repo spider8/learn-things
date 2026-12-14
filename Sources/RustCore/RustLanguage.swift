@@ -116,16 +116,67 @@ public struct RustLanguage: CodeLanguage {
             if trimmed.hasPrefix("# ") { return String(line.prefix(line.count - trimmed.count)) + trimmed.dropFirst(2) }
             return line
         }.joined(separator: "\n")
+        let complete = Self.usesTestHarness(code) || code.contains("fn main")
+        // O `fn main() {` fica numa linha só dele, e não na mesma do código como no Go: o rustc
+        // mostra a linha inteira no desenho do erro, e o cabeçalho apareceria ali.
+        let shown = CodeExample.visibleLines(lines, hidden: Self.isHidden)
         return CodeExample(
             mode: mode,
             info: info,
             language: language,
             display: lines.filter { !Self.isHidden($0) }.joined(separator: "\n"),
-            source: Self.usesTestHarness(code) || code.contains("fn main") ? code + "\n" : "fn main() {\n" + code + "\n}\n",
+            source: complete ? code + "\n" : "fn main() {\n" + code + "\n}\n",
             panics: tags.contains("should_panic"),
             warns: tags.contains("aviso"),
-            expectedError: tags.first { $0.hasPrefix("e0") }?.uppercased()
+            expectedError: tags.first { $0.hasPrefix("e0") }?.uppercased(),
+            shownLine: complete ? shown : [nil] + shown + [nil]
         )
+    }
+
+    /// Os erros e o pânico de um exemplo vistos como estão no bloco: a linha conta só as linhas
+    /// que aparecem, sem o `fn main() {` que o app pôs em cima e sem as escondidas. No desenho
+    /// do rustc mudam os números de `main.rs`; os de outros arquivos ficam.
+    static func localize(_ outcome: RunOutcome, of example: CodeExample) -> RunOutcome {
+        let shownLine = example.shownLine
+        guard !shownLine.isEmpty else { return outcome }
+        let file = "main.rs"
+        func shown(_ line: Int) -> Int? {
+            guard line >= 1, line <= shownLine.count else { return nil }
+            return shownLine[line - 1].map { $0 + 1 }
+        }
+        // Um erro numa linha que o bloco não mostra fica sem linha: o número dela apontaria
+        // outra, das que aparecem.
+        let diagnostics = outcome.diagnostics.map { d -> Diagnostic in
+            guard d.file == file, let line = d.line else { return d }
+            let place = shown(line)
+            return d.moved(line: place, column: place == nil ? nil : d.column, rendered: renumber(d.rendered, in: file, with: shown))
+        }
+        var panic = outcome.panic
+        if let p = panic, let location = p.location, location.file == file, let place = shown(location.line) {
+            panic = RunOutcome.Panic(message: p.message,
+                                     location: SourceLocation(file: file, line: place, column: location.column),
+                                     fatal: p.fatal)
+        }
+        return RunOutcome(diagnostics: diagnostics, process: outcome.process, compileTime: outcome.compileTime, panic: panic)
+    }
+
+    /// Troca os números de linha de `file` no texto do rustc: o `--> main.rs:3:5` e a margem
+    /// (`3 |`). Uma linha que o bloco não mostra fica sem número. O número novo
+    /// nunca é maior que o antigo, e ocupa a mesma largura, para a margem continuar alinhada.
+    static func renumber(_ rendered: String, in file: String, with shown: (Int) -> Int?) -> String {
+        var inFile = false
+        return rendered.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+            if let match = line.firstMatch(of: /^(\s*(?:-->|:::) )(.+?):(\d+):(\d+)$/) {
+                inFile = match.output.2 == file
+                guard inFile else { return String(line) }
+                guard let place = Int(match.output.3).flatMap(shown) else { return "\(match.output.1)\(file)" }
+                return "\(match.output.1)\(file):\(place):\(match.output.4)"
+            }
+            guard inFile, let match = line.firstMatch(of: /^(\s*)(\d+)( [|+~-].*)$/) else { return String(line) }
+            let width = match.output.1.count + match.output.2.count
+            let number = Int(match.output.2).flatMap(shown).map(String.init) ?? ""
+            return String(repeating: " ", count: width - number.count) + number + match.output.3
+        }.joined(separator: "\n")
     }
 
     static func isHidden(_ line: String) -> Bool {

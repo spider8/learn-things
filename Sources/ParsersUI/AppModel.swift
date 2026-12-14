@@ -133,7 +133,7 @@ final class AppModel {
     var confirmingReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language: AppLanguage) {
+    init(language: AppLanguage) throws {
         self.language = language
         let dir = ResourceLocator.directory(for: language)
         let loadedSources: RuntimeSources
@@ -145,7 +145,7 @@ final class AppModel {
             sources = loadedSources
             library = try ScannerLibrary.load(from: dir)
         } catch {
-            fatalError("Missing app resources in \(dir.path): \(error)")
+            throw CourseResourceError(dir, error)
         }
         runner = ExerciseRunner(sources: loadedSources, language: language)
         librarySource = LibrarySource(text: loadedSources.scannerTypeScript, language: language)
@@ -178,7 +178,7 @@ final class AppModel {
             librarySource = LibrarySource(text: newSources.scannerTypeScript, language: newLanguage)
             language = newLanguage
         } catch {
-            fatalError("Missing app resources in \(dir.path): \(error)")
+            return  // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
         }
     }
 

@@ -55,12 +55,22 @@ public struct MemoryDiagram: Sendable, Hashable {
     }
 
     public struct ParseError: Error, Sendable, CustomStringConvertible {
+        /// A linha do bloco, contando de 1; 0 quando o erro é do desenho inteiro.
         public let line: Int
         public let message: String
-        public var description: String { "linha \(line): \(message)" }
+        let language: AppLanguage
+
+        public var description: String {
+            line == 0 ? message : language.t("line \(line): ", "linha \(line): ") + message
+        }
     }
 
-    public init(_ text: String) throws {
+    /// `language` é o das mensagens de erro: quem lê é o autor do capítulo, no app.
+    public init(_ text: String, language: AppLanguage = .en) throws {
+        func failure(_ line: Int, _ en: String, _ pt: String) -> ParseError {
+            ParseError(line: line, message: language.t(en, pt), language: language)
+        }
+
         var steps: [Step] = []
         var title: String?
         var frames: [Frame] = []
@@ -107,11 +117,11 @@ public struct MemoryDiagram: Sendable, Hashable {
                 continue
             }
             guard let colon = line.firstIndex(of: ":") else {
-                throw ParseError(line: n, message: "esperava `nome: valor`")
+                throw failure(n, "expected `name: value`", "esperava `nome: valor`")
             }
             let name = line[..<colon].trimmingCharacters(in: .whitespaces)
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
-            guard !name.isEmpty, !value.isEmpty else { throw ParseError(line: n, message: "nome ou valor vazio") }
+            guard !name.isEmpty, !value.isEmpty else { throw failure(n, "empty name or value", "nome ou valor vazio") }
 
             if inHeap {
                 if value == "liberado" || value == "freed" {
@@ -123,13 +133,13 @@ public struct MemoryDiagram: Sendable, Hashable {
                     heap.append(HeapBlock(id: name, cells: [value], freed: false))
                 }
             } else {
-                guard current != nil else { throw ParseError(line: n, message: "variável fora de um quadro") }
+                guard current != nil else { throw failure(n, "variable outside a frame", "variável fora de um quadro") }
                 if value == "movido" || value == "moved" {
                     current!.slots.append(Slot(name: name, value: .moved, note: nil))
                 } else if value.hasPrefix("->") {
                     let rest = value.dropFirst(2).trimmingCharacters(in: .whitespaces)
                     let parts = rest.split(separator: " ", maxSplits: 1)
-                    guard let target = parts.first else { throw ParseError(line: n, message: "ponteiro sem alvo") }
+                    guard let target = parts.first else { throw failure(n, "pointer without a target", "ponteiro sem alvo") }
                     let note = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : nil
                     current!.slots.append(Slot(name: name, value: .pointer(String(target)), note: note))
                 } else {
@@ -138,7 +148,7 @@ public struct MemoryDiagram: Sendable, Hashable {
             }
         }
         closeStep()
-        guard !steps.isEmpty else { throw ParseError(line: 1, message: "desenho vazio") }
+        guard !steps.isEmpty else { throw failure(1, "empty diagram", "desenho vazio") }
 
         for step in steps {
             let cells = step.heap.flatMap { block in block.cells.indices.map { "\(block.id)[\($0)]" } }
@@ -146,7 +156,9 @@ public struct MemoryDiagram: Sendable, Hashable {
             for frame in step.frames {
                 for slot in frame.slots {
                     if case .pointer(let target) = slot.value, !targets.contains(target) {
-                        throw ParseError(line: 0, message: "\(frame.name).\(slot.name) aponta para \(target), que não existe no passo \(step.title ?? "")")
+                        let place = "\(frame.name).\(slot.name)", title = step.title ?? ""
+                        throw failure(0, "\(place) points to \(target), which does not exist in step \(title)",
+                                      "\(place) aponta para \(target), que não existe no passo \(title)")
                     }
                 }
             }

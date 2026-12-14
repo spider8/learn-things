@@ -6,7 +6,9 @@ import CodeCore
 /// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
-        CourseEntry(id: id, open: { CodeHost(spec: spec(), language: $0, route: $1, launch: $2) }, summary: { summary(id, $0) })
+        CourseEntry(id: id, open: { language, route, launch in
+            UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch) }
+        }, summary: { summary(id, $0) })
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.
@@ -27,9 +29,9 @@ final class CodeHost: CourseHost {
     let course: CourseID
     let app: AppModel
 
-    init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions) {
+    init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions) throws {
         course = spec.id
-        app = AppModel(spec: spec, language: language, route: route, launch: launch)
+        app = try AppModel(spec: spec, language: language, route: route, launch: launch)
     }
 
     func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }

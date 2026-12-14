@@ -193,16 +193,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @MainActor
 private enum LaunchWindow {
     private static var pending: NSSize?
+    private static var observer: (any NSObjectProtocol)?
 
     static func open(at size: NSSize) {
         pending = size
         // Na primeira atualização da janela, e não quando ela vira a principal: aberto em segundo
-        // plano (`open -g`), o app nunca recebe esse aviso.
-        NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { note in
+        // plano (`open -g`), o app nunca recebe esse aviso. O aviso chega a cada atualização de
+        // qualquer janela, por isso o observador sai assim que a janela ganha o tamanho.
+        observer = NotificationCenter.default.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { note in
             guard let window = note.object as? NSWindow else { return }
             Task { @MainActor in
                 guard let size = pending, window.canBecomeMain else { return }
                 pending = nil
+                if let observer { NotificationCenter.default.removeObserver(observer) }
+                observer = nil
                 let least = window.contentMinSize
                 window.setContentSize(NSSize(width: max(size.width, least.width), height: max(size.height, least.height)))
             }

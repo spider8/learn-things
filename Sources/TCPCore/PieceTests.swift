@@ -114,7 +114,7 @@ extension NetworkRunner {
 
     /// A context with the reference stack, test harness, tests, and optionally the student's file.
     private func testContext(_ checkpoint: Checkpoint, user: String?, language: AppLanguage) throws -> (context: JSContext, watchdog: Watchdog) {
-        let engine = engineSources()
+        let engine = try engineSources()
         let tests: String
         switch strip(SourceFile(name: "tests-\(checkpoint.id)", code: checkpoint.tests), language: language) {
         case .success(let js): tests = js
@@ -125,7 +125,7 @@ extension NetworkRunner {
             )))
         }
 
-        let context = JSContext(virtualMachine: JSVirtualMachine())!
+        guard let context = JSContext(virtualMachine: JSVirtualMachine()) else { throw EngineFailure.noContext }
         let watchdog = Watchdog(context: context)
         context.evaluateScript(engine.stack, withSourceURL: URL(string: "stack.ts"))
         context.evaluateScript(engine.http, withSourceURL: URL(string: "http.ts"))
