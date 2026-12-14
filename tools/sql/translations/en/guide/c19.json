@@ -1116,8 +1116,8 @@
   "en": "A long transaction holds back VACUUM"
  },
  "c19-9/4:html": {
-  "src": "efeb07a60106",
-  "en": "<p>On a real server, the same thing happens at scale: a 3-hour transaction on a replica with <code>hot_standby_feedback</code>, and a queue table on the primary with thousands of updates per second piles up millions of versions that no <code>VACUUM</code> can remove. The indexes bloat along with it, queries get slower and, when the transaction finally ends, the next <code>VACUUM</code> has a mountain to clean up.</p>"
+  "src": "12bdfeafcf87",
+  "en": "<p>On a real server, the same thing happens at scale: a single 3-hour transaction on a replica with <code>hot_standby_feedback</code> is enough for a queue table on the primary, with thousands of updates per second, to pile up millions of versions that no <code>VACUUM</code> can remove. The indexes bloat along with it, queries get slower and, when the transaction finally ends, the next <code>VACUUM</code> has a mountain to clean up.</p>"
  },
  "c19-9/5:text": {
   "src": "fb50c5a0f23a",

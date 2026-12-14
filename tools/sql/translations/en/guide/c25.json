@@ -1223,8 +1223,8 @@
   "en": "A recount-based counter loses comments"
  },
  "c25-10/17:html": {
-  "src": "47ab763d3d6c",
-  "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from the MVCC chapter). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
+  "src": "ddb9e278ac89",
+  "en": "<p><code>n_comentarios = n_comentarios + 1</code> is correct because, when B's <code>UPDATE</code> waits and the row changes, PostgreSQL re-evaluates the expression on the new version (the <em>EvalPlanQual</em> mechanism, from the isolation chapter). A subquery in the <code>SET</code> is not rerun with a fresh snapshot. Even when correct, the increment serializes every writer on the same post. For heavily contended counters (likes, views), the ways out are: <strong>partitioned counters</strong> (N rows per post, each writer increments one picked by hash, and reads sum them), <strong>asynchronous aggregation</strong> (insert events and consolidate periodically) or simply <code>count(*)</code> with a suitable index.</p>"
  },
  "c25-10/18:text": {
   "src": "fd0c804c9790",

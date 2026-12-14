@@ -777,6 +777,34 @@ export const corrections = [
     find: "As outras três opções eliminam a janela entre leitura e escrita: a primeira faz a conta no banco, a segunda trava a linha na leitura, a terceira detecta o conflito e força a repetição.",
     replace: "As outras três opções eliminam a janela entre leitura e escrita: o <code>UPDATE</code> condicional faz a conta no banco, o <code>FOR UPDATE</code> trava a linha na leitura e o <code>REPEATABLE READ</code> detecta o conflito e força a repetição.",
   },
+
+  // ---- Leitura dos laboratórios, 14 de dezembro de 2026 ----
+  // c25: o EvalPlanQual é explicado no capítulo de isolamento (c18-8); o de MVCC só remete para lá.
+  {
+    find: "(o mecanismo <em>EvalPlanQual</em>, do capítulo de MVCC)",
+    replace: "(o mecanismo <em>EvalPlanQual</em>, do capítulo de isolamento)",
+  },
+  // c20: depois da segunda passada, o CIC espera qualquer transação com snapshot anterior, mesmo
+  // só de leitura e em outra tabela do banco (sql-createindex, "Building Indexes Concurrently").
+  {
+    find: "faz uma segunda passada para pegar o que mudou e marca o índice como válido.",
+    replace: "faz uma segunda passada para pegar o que mudou, espera terminarem as transações com snapshot anterior a essa passada e só então marca o índice como válido.",
+  },
+  {
+    find: "ele não termina enquanto houver transações antigas que possam ter escrito na tabela.",
+    replace: "ele não termina enquanto houver transações antigas, que possam ter escrito na tabela ou que só seguram um snapshot anterior à segunda passada (um relatório em REPEATABLE READ, mesmo sobre outra tabela, basta).",
+  },
+  // c29: o ACCESS SHARE do pg_dump só conflita com ACCESS EXCLUSIVE; VALIDATE CONSTRAINT, ADD FOREIGN
+  // KEY e SET STATISTICS pedem locks mais fracos e passam.
+  {
+    find: "DDL não: qualquer <code>ALTER TABLE</code> entra na fila",
+    replace: "DDL que pede <code>ACCESS EXCLUSIVE</code> não: a maioria dos <code>ALTER TABLE</code> (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) entra na fila",
+  },
+  // c19: a frase não tinha verbo para a transação da réplica.
+  {
+    find: "a mesma coisa acontece em escala: uma transação de 3 horas numa réplica com <code>hot_standby_feedback</code>, e uma tabela de filas no primário com milhares de updates por segundo acumula milhões de versões",
+    replace: "a mesma coisa acontece em escala: basta uma transação de 3 horas numa réplica com <code>hot_standby_feedback</code> para que uma tabela de filas no primário, com milhares de updates por segundo, acumule milhões de versões",
+  },
 ];
 
 export function adapt(html) {

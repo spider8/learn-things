@@ -1077,8 +1077,8 @@
   "en": "CREATE INDEX CONCURRENTLY"
  },
  "c20-8/18:html": {
-  "src": "724b9bfe6c21",
-  "en": "<p><code>CREATE INDEX CONCURRENTLY</code> takes <code>SHARE UPDATE EXCLUSIVE</code>, which doesn't conflict with writes, and builds the index in phases: it creates the index as invalid, waits for every transaction that might be writing to the table to finish, does a scan, waits again, does a second pass to pick up what changed and marks the index as valid. The waits are on <code>virtualxid</code>, not on a table lock, and that's what the lab shows.</p>"
+  "src": "7d156473734c",
+  "en": "<p><code>CREATE INDEX CONCURRENTLY</code> takes <code>SHARE UPDATE EXCLUSIVE</code>, which doesn't conflict with writes, and builds the index in phases: it creates the index as invalid, waits for every transaction that might be writing to the table to finish, does a scan, waits again, does a second pass to pick up what changed, waits for the transactions with a snapshot older than that pass to finish, and only then marks the index as valid. The waits are on <code>virtualxid</code>, not on a table lock, and that's what the lab shows.</p>"
  },
  "c20-8/19:title": {
   "src": "78a9fb8d48d9",
@@ -1093,8 +1093,8 @@
   "en": "<p><code>SET LOCAL</code> lasts only until the end of the transaction, so the setting doesn't leak into the next transaction on the same connection (important with pools). Here there's no concurrency, and the <code>ALTER</code> gets the lock right away; on a server with a long transaction on the table, it would fail after 2 s with <code>55P03</code> instead of stopping traffic.</p>"
  },
  "c20-8/22:html": {
-  "src": "1e58ab6dbbbc",
-  "en": "<p>CIC also waits: it doesn't finish while there are old transactions that might have written to the table. On a system with a 3-hour transaction open, it takes 3 hours, but without blocking the application. If it fails midway (deadlock, uniqueness violation on a <code>UNIQUE</code> index, cancellation), an index with <code>indisvalid = false</code> is left behind, taking up space and receiving writes without being used by queries: drop it with <code>DROP INDEX CONCURRENTLY</code> and try again.</p>"
+  "src": "92dc97e2b719",
+  "en": "<p>CIC also waits: it doesn't finish while there are old transactions, whether they might have written to the table or only hold a snapshot older than the second pass (a report in REPEATABLE READ, even on another table, is enough). On a system with a 3-hour transaction open, it takes 3 hours, but without blocking the application. If it fails midway (deadlock, uniqueness violation on a <code>UNIQUE</code> index, cancellation), an index with <code>indisvalid = false</code> is left behind, taking up space and receiving writes without being used by queries: drop it with <code>DROP INDEX CONCURRENTLY</code> and try again.</p>"
  },
  "c20-8/23:num": {
   "src": "2d52d196a987",
