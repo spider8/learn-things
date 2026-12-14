@@ -9,7 +9,7 @@ import SQLCore
 @Observable
 final class ExerciseSession {
     private(set) var exercise: Exercise
-    @ObservationIgnored unowned let app: AppModel
+    @ObservationIgnored unowned let app: CourseModel
     @ObservationIgnored private var adoptingTranslation = false
 
     var code: String {
@@ -44,7 +44,7 @@ final class ExerciseSession {
     @ObservationIgnored private var autoRun: Task<Void, Never>?
     @ObservationIgnored private var tryTask: Task<Void, Never>?
 
-    init(exercise: Exercise, app: AppModel) {
+    init(exercise: Exercise, app: CourseModel) {
         self.exercise = exercise
         self.app = app
         code = app.progress.progress(exercise.id).code ?? exercise.starter

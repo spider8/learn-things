@@ -106,7 +106,7 @@ struct CheckpointView: View {
 }
 
 private struct CheckpointHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: CheckpointSession
 
     var body: some View {

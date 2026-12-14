@@ -30,8 +30,8 @@ extension CourseSpec {
                 lookedIn: { GoToolchain.candidates().map { $0.deletingLastPathComponent().path } },
                 tooOld: { old in
                     let path = old.location.replacingOccurrences(of: NSHomeDirectory(), with: "~")
-                    return Words("Found \(path), but the app needs Go \(GoToolchain.languageVersion) or newer.",
-                                 "Encontrei \(path), mas o app precisa do Go \(GoToolchain.languageVersion) ou mais novo.")
+                    return Words("Found \(path), but this course needs Go \(GoToolchain.languageVersion) or newer.",
+                                 "Encontrei \(path), mas este curso precisa do Go \(GoToolchain.languageVersion) ou mais novo.")
                 }),
             tagline: Words("Go with the compiler at your side: every example runs, every exercise is graded by go test",
                            "Go com o compilador ao lado: cada exemplo roda, cada exercício é corrigido pelo go test"),

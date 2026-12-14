@@ -9,7 +9,7 @@ import TCPCore
 @Observable
 final class CheckpointSession {
     let checkpoint: Checkpoint
-    @ObservationIgnored unowned let app: AppModel
+    @ObservationIgnored unowned let app: CourseModel
 
     var code: String {
         didSet {
@@ -39,7 +39,7 @@ final class CheckpointSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
-    init(checkpoint: Checkpoint, app: AppModel) {
+    init(checkpoint: Checkpoint, app: CourseModel) {
         self.checkpoint = checkpoint
         self.app = app
         code = app.progress.progress(checkpoint.id).code ?? checkpoint.starter

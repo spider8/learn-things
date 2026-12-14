@@ -27,11 +27,11 @@ package enum CodeCourse {
 @MainActor
 final class CodeHost: CourseHost {
     let course: CourseID
-    let app: AppModel
+    let app: CourseModel
 
     init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions) throws {
         course = spec.id
-        app = try AppModel(spec: spec, language: language, route: route, launch: launch)
+        app = try CourseModel(spec: spec, language: language, route: route, launch: launch)
     }
 
     func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }
@@ -41,7 +41,7 @@ final class CodeHost: CourseHost {
 
     func helpItems() -> [HelpItem] {
         [
-            HelpItem(app.t("Course Overview", "Visão geral do curso")) { [app] in app.route = .welcome },
+            HelpItem(app.t("Course Overview", "Visão geral do curso")) { [app] in app.route = .overview },
             HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.course.chapters.first?.title ?? "")) { [app] in
                 if let first = app.course.chapters.first { app.route = .chapter(first.id) }
             },
@@ -54,7 +54,7 @@ final class CodeHost: CourseHost {
 
 /// O curso com o que as telas dele leem do ambiente.
 private struct CodeRoot: View {
-    let app: AppModel
+    let app: CourseModel
 
     var body: some View {
         ContentView()
@@ -64,7 +64,7 @@ private struct CodeRoot: View {
 }
 
 struct ContentView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @State private var detailWidth: CGFloat = 800
 
@@ -104,7 +104,7 @@ struct ContentView: View {
 
     @ViewBuilder private var detail: some View {
         switch app.route {
-        case .welcome: WelcomeView()
+        case .overview: OverviewView()
         case .playground: app.playground.screen
         case .chapter:
             if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
@@ -117,7 +117,7 @@ struct ContentView: View {
 
     @ViewBuilder private var inspector: some View {
         switch app.route {
-        case .welcome: WelcomeInspector()
+        case .overview: OverviewInspector()
         case .playground: app.playground.inspector
         case .chapter:
             if let chapter = app.currentChapter { ChapterInspector(chapter: chapter).id(chapter.id + app.language.rawValue) }
@@ -130,7 +130,7 @@ struct ContentView: View {
 
     private var breadcrumb: some View {
         let (section, title): (String, String) = switch app.route {
-        case .welcome: (app.spec.name, app.t("Overview", "Visão geral"))
+        case .overview: (app.spec.name, app.t("Overview", "Visão geral"))
         case .playground: (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"))
         case .chapter: (app.currentChapter.map(app.shortName) ?? "", app.currentChapter?.title ?? "")
         // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
@@ -170,7 +170,7 @@ struct ContentView: View {
 }
 
 struct Sidebar: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         // O rodapé fica abaixo da lista, e não num safeAreaInset: numa janela baixa a última
@@ -212,7 +212,7 @@ struct Sidebar: View {
 
     private var rows: some View {
         List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
-            NavigationLink(value: Route.welcome) {
+            NavigationLink(value: Route.overview) {
                 SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
             }
             NavigationLink(value: Route.playground) {
@@ -282,7 +282,7 @@ private struct ExerciseRow: View {
 
 /// O curso e a ferramenta em uso, no topo da barra lateral.
 private struct ToolchainHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         CourseSwitcher(app.spec.id, subtitle: subtitle, warns: app.toolchainState.isMissing)

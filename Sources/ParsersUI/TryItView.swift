@@ -6,7 +6,7 @@ import SwiftUI
 /// Roda `parse` numa entrada livre e mostra as chamadas de cada regra em faixas, sobre a
 /// entrada, com um passo a passo.
 struct TryItView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
     @Binding var focusLine: Int?
     @State private var step = 0
@@ -101,7 +101,7 @@ struct TryItView: View {
 }
 
 private struct ResultLine: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let trace: TraceResult
     let input: String
@@ -137,7 +137,7 @@ private struct ResultLine: View {
 }
 
 private struct StepControls: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Binding var step: Int
     @Binding var playing: Bool
     let count: Int
@@ -252,7 +252,7 @@ private struct CallBox: View {
 }
 
 private struct CallInfo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let tree: CallTree
     let step: Int

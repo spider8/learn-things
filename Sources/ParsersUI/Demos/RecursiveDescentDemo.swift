@@ -6,7 +6,7 @@ import SwiftUI
 /// "Descida recursiva, passo a passo": as três funções, a pilha de chamadas e as árvores que
 /// nascem na volta de cada chamada.
 struct RecursiveDescentDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
 
@@ -61,7 +61,7 @@ struct RecursiveDescentDemo: View {
 
 /// Pilha de chamadas vertical: o topo em cima, destacado.
 struct CallStackView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let frames: [String]
     var minHeight: CGFloat = 150
 

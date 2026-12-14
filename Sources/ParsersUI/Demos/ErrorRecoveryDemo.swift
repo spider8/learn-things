@@ -6,7 +6,7 @@ import SwiftUI
 /// "Três estratégias para o mesmo arquivo": a mesma fonte com dois erros vista por um parser
 /// que para, um que entra em modo pânico e um resiliente.
 struct ErrorRecoveryDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var selection = 2
 
     var body: some View {

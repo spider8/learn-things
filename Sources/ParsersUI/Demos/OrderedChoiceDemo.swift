@@ -6,7 +6,7 @@ import SwiftUI
 /// "A ordem das alternativas muda a linguagem": a mesma regra PEG nas duas ordens, aplicada a
 /// `instanceof` ou a `in`.
 struct OrderedChoiceDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var rule = 0
     @State private var input = OrderedChoice.inputs[0]
 
@@ -69,7 +69,7 @@ struct OrderedChoiceDemo: View {
 }
 
 private struct AttemptRow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let attempt: OrderedChoice.Attempt
 
     var body: some View {

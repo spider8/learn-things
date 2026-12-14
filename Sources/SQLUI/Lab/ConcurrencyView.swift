@@ -7,7 +7,7 @@ import SwiftUI
 /// O laboratório de concorrência: duas sessões ao vivo no banco loja, lado a lado numa linha do
 /// tempo, com as versões físicas da linha disputada embaixo.
 struct ConcurrencyView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         @Bindable var lab = app.concurrencyLab
@@ -322,7 +322,7 @@ extension ConcurrencyLab.Side {
 
 /// O painel da direita: roteiro, isolamento com o que esperar de cada nível e a explicação.
 struct ConcurrencyInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
 

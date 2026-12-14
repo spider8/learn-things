@@ -5,7 +5,7 @@ import TCPCore
 
 /// A chapter (Fundamentals or HTTP from scratch), set in a 600 pt serif reading column (~70 characters per line).
 struct ReadingView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let reading: Reading
 
@@ -111,7 +111,7 @@ struct ReadingView: View {
 
 /// Chapter inspector: table of contents for this chapter and navigation across Fundamentals.
 struct ReadingInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let reading: Reading
 
     var body: some View {

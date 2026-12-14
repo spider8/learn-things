@@ -6,7 +6,7 @@ import SwiftUI
 /// Um exercício do guia: enunciado, editor com o rascunho salvo, Executar, Verificar, dicas e
 /// solução. Executar roda na loja e desfaz ao final; Verificar corrige numa cópia dela.
 struct GuideExerciseCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let exercise: GuideExercise
     let chapter: Chapter

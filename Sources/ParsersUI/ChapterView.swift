@@ -7,7 +7,7 @@ import SwiftUI
 /// interativos no meio, como no original.
 struct ChapterView: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let chapter: Chapter
 
@@ -290,7 +290,7 @@ private struct GlossaryList: View {
 }
 
 private struct ProsConsView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let value: ProsCons
 
@@ -500,7 +500,7 @@ private struct ReferencesView: View {
 
 private struct NextChapterButton: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let current: String
 
@@ -532,7 +532,7 @@ private struct NextChapterButton: View {
 /// O painel da direita num capítulo: o roteiro da página e onde praticar.
 struct ChapterInspector: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let chapter: Chapter
 

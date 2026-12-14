@@ -6,7 +6,7 @@ import SwiftUI
 /// "Parser LL(1), passo a passo": a pilha, a entrada, as produções aplicadas e a tabela de
 /// análise com a célula consultada em cada passo.
 struct LL1Demo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
 
@@ -137,7 +137,7 @@ private struct LL1TableGrid: View {
 
 /// As regras já aplicadas, em linha; a mais recente em destaque.
 private struct AppliedRules: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let rules: [String]
 
     var body: some View {

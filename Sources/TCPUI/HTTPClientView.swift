@@ -7,7 +7,7 @@ import TCPCore
 /// HTTP Client: ana sends a request to web through the pocket network, and the screen shows the
 /// bytes that went and came back, then the response as a client reads it.
 struct HTTPClientView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var width: CGFloat = 0
 
     var body: some View {
@@ -77,7 +77,7 @@ struct HTTPClientView: View {
 
 /// Reference or the student's pieces, the same switch as the Pocket Network.
 private struct PiecesSwitch: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.headerIsStacked) private var stacked
 
     var body: some View {
@@ -102,7 +102,7 @@ private struct PiecesSwitch: View {
 
 /// Which request to send, and the Send button.
 private struct RequestBar: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         let http = app.httpLab
@@ -141,7 +141,7 @@ private struct RequestBar: View {
 
 /// The request bytes; for "Your request", an editor where Return becomes CRLF.
 private struct RequestCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
 
     var body: some View {
@@ -283,7 +283,7 @@ private struct RawCard: View {
 
 /// The response as a client reads it: status, fields, and the body by its type.
 private struct ResponseCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let exchange: HTTPLab.Exchange
 
@@ -396,7 +396,7 @@ private struct ResponseCard: View {
 
 /// What the exchange cost the network underneath.
 private struct NetworkFacts: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let exchange: HTTPLab.Exchange
 
     var body: some View {
@@ -449,7 +449,7 @@ private struct CrashBox: View {
 
 /// HTTP Client inspector: whose pieces served the request, and the application events.
 struct HTTPClientInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     private static let pieces = ["parseRequestLine", "Headers", "RequestParser", "ResponseWriter", "ChunkedBody", "HTTPConnection"]
 

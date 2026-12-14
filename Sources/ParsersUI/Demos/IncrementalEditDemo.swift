@@ -6,7 +6,7 @@ import SwiftUI
 /// "Editar 3 para 30 dentro de g()": a árvore depois da edição, com o caminho recriado em
 /// destaque e as subárvores reaproveitadas tracejadas.
 struct IncrementalEditDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         TreeView(roots: [IncrementalEdit.tree(for: app.language)], fresh: IncrementalEdit.rebuiltIDs)

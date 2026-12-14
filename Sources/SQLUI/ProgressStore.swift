@@ -117,10 +117,10 @@ final class ProgressStore {
         set { state.planQuery = newValue; scheduleSave() }
     }
 
-    /// Guarda a tela aberta para reabrir o app nela e para a lista de recentes das Boas-vindas.
+    /// Guarda a tela aberta para reabrir o curso nela e para a lista de recentes da Visão geral.
     func visit(_ route: Route, at date: Date = .now) {
         state.lastRoute = route.key
-        if route != .welcome {
+        if route != .overview {
             state.recent.removeAll { $0.route == route.key }
             state.recent.insert(SavedState.Visit(route: route.key, at: date), at: 0)
             if state.recent.count > 6 { state.recent.removeLast(state.recent.count - 6) }

@@ -4,8 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// A tela de abertura do protótipo: a expressão desfocada ao fundo, três atalhos e os recentes.
-struct WelcomeView: View {
-    @Environment(AppModel.self) private var app
+struct OverviewView: View {
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
 
     var body: some View {
@@ -138,7 +138,7 @@ struct WelcomeView: View {
 }
 
 private struct ShortcutCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let title: String
     let detail: String
     let symbol: String
@@ -197,7 +197,7 @@ private struct ShortcutCard: View {
 }
 
 private struct RecentRow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let title: String
     let section: String
     let symbol: String

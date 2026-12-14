@@ -24,15 +24,15 @@ public enum SQLCourse {
 @MainActor
 final class SQLHost: CourseHost {
     let course = CourseID.sql
-    let app: AppModel
+    let app: CourseModel
     let navigator: Navigator
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try AppModel(language: language, launchTest: launch.test)
+        app = try CourseModel(language: language, launchTest: launch.test)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.
-        navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .welcome, goReplacesAnchor: true)
+        navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .overview, goReplacesAnchor: true)
         // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
         // aberto por `-route` até lá.
         navigator.anchor = launch.anchor
@@ -44,7 +44,7 @@ final class SQLHost: CourseHost {
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {
-        [HelpItem(app.language.t("Course Overview", "Visão geral do curso")) { [navigator] in navigator.go(.welcome) }]
+        [HelpItem(app.language.t("Course Overview", "Visão geral do curso")) { [navigator] in navigator.go(.overview) }]
             + app.catalog.tools.items.map { item in HelpItem(item.title) { [navigator] in navigator.go(item.route) } }
     }
 
@@ -59,7 +59,7 @@ final class SQLHost: CourseHost {
 /// O curso com o que as telas dele leem do ambiente, o servidor ligado ao abrir, e os menus
 /// Navegar e Banco enquanto ele está aberto.
 private struct SQLRoot: View {
-    let app: AppModel
+    let app: CourseModel
     let navigator: Navigator
 
     var body: some View {
@@ -86,7 +86,7 @@ private struct SQLRoot: View {
                   enabled: neighbor(-1) != nil, startsGroup: true) { step(-1) },
             .init(lang.t("Next", "Próximo"), shortcut: KeyboardShortcut(.rightArrow, modifiers: [.command, .option]),
                   enabled: neighbor(1) != nil) { step(1) },
-            .init(lang.t("Overview", "Visão geral"), startsGroup: true) { navigator.go(.welcome) },
+            .init(lang.t("Overview", "Visão geral"), startsGroup: true) { navigator.go(.overview) },
         ]
         items += app.catalog.tools.items.map { item in .init(item.title) { navigator.go(item.route) } }
         if case .chapter(let id) = navigator.route {

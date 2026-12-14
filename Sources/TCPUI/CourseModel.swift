@@ -4,9 +4,10 @@ import LearnUI
 import Observation
 import TCPCore
 
-/// Screens of the app.
+/// Screens of the TCP course.
 enum Route: Hashable {
-    case welcome
+    /// Overview and stack map. Its key stays "welcome": saved in progress and used by `-route`.
+    case overview
     case network
     case sender
     case challenges
@@ -17,7 +18,7 @@ enum Route: Hashable {
     /// How the screen is persisted in progress.
     var key: String {
         switch self {
-        case .welcome: "welcome"
+        case .overview: "welcome"
         case .network: "network"
         case .sender: "sender"
         case .challenges: "challenges"
@@ -29,7 +30,7 @@ enum Route: Hashable {
 
     init?(key: String) {
         switch key {
-        case "welcome": self = .welcome
+        case "welcome": self = .overview
         case "network": self = .network
         case "sender": self = .sender
         case "challenges": self = .challenges
@@ -46,10 +47,10 @@ enum Route: Hashable {
     }
 }
 
-/// Shared application state: engine runner, checkpoints, readings, progress, language, and current route.
+/// Shared course state: engine runner, checkpoints, readings, progress, language, and current route.
 @MainActor
 @Observable
-final class AppModel {
+final class CourseModel {
     let runner: NetworkRunner
     private(set) var language: AppLanguage
     /// The TCP/IP stack checkpoints (CS 144).
@@ -72,7 +73,7 @@ final class AppModel {
         didSet { progress.lastRoute = route.key }
     }
 
-    /// Selected piece in the Welcome stack map, by checkpoint id.
+    /// Selected piece in the Overview stack map, by checkpoint id.
     var mapPiece = "bytestream"
 
     /// Heading selected in a chapter's inspector; ReadingView scrolls to it.
@@ -168,11 +169,11 @@ final class AppModel {
         httpLab.reload(language: next)
     }
 
-    /// Resets the app to first-launch state for the active language.
+    /// Resets the course to first-launch state for the active language.
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
-        route = .welcome
+        route = .overview
         progress.resetAll()
         challenges.forgetMine()
         httpLab.forget()
@@ -213,9 +214,9 @@ final class AppModel {
         // `-route tcp/network` on the command line opens directly on a screen; otherwise the last visited one.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
-        case .checkpoint(let id) where book.checkpoint(id: id) == nil && httpBook.checkpoint(id: id) == nil: route = .welcome
-        case .reading(let id) where !(readings + httpReadings).contains(where: { $0.id == id }): route = .welcome
-        default: route = saved ?? .welcome
+        case .checkpoint(let id) where book.checkpoint(id: id) == nil && httpBook.checkpoint(id: id) == nil: route = .overview
+        case .reading(let id) where !(readings + httpReadings).contains(where: { $0.id == id }): route = .overview
+        default: route = saved ?? .overview
         }
         if let test = launch.test { runAtLaunch(test) }
     }
@@ -240,7 +241,7 @@ final class AppModel {
                 lab.myPieces = true
             }
             if route == .challenges { Task { await challenges.runAll() } }
-        case .welcome, .reading:
+        case .overview, .reading:
             break
         }
     }

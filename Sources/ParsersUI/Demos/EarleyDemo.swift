@@ -6,7 +6,7 @@ import SwiftUI
 /// "Conjuntos de Earley para S → S "+" S | n": os tokens intercalados com as posições, e os
 /// itens do conjunto da posição escolhida.
 struct EarleyDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "n + n + n"
     /// nil até o primeiro clique: vale a posição que o original abre, o fim ou o conjunto vazio.
     @State private var picked: Int?
@@ -97,7 +97,7 @@ struct EarleyDemo: View {
 }
 
 private struct EarleyItemRow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let item: EarleyItem
     let final: Bool
 

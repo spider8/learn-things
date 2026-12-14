@@ -52,7 +52,7 @@ package struct CourseSpec {
     package let makePlayground: @MainActor (ProgressStore, AppLanguage) -> any CoursePlayground
     package var install: Install
 
-    // Boas-vindas e barra lateral.
+    // Visão geral e barra lateral.
     package var tagline: Words
     package var playgroundBlurb: Words
     package var howItWorks: Words
@@ -62,7 +62,7 @@ package struct CourseSpec {
     package var searching: Words
     package var notFound: Words
     package var missing: Words
-    /// O que mais o painel das Boas-vindas mostra sobre a ferramenta (o ShellCheck do Shell).
+    /// O que mais o painel da Visão geral mostra sobre a ferramenta (o ShellCheck do Shell).
     package var toolchainExtra: @MainActor (any CodeToolchain) -> AnyView = { _ in AnyView(EmptyView()) }
     /// Estados fingidos da ferramenta por argumento de lançamento, além do `-toolchain missing`.
     package var pretend: @MainActor (any CodeToolchain, LaunchOptions) -> ToolchainSearch? = { _, _ in nil }

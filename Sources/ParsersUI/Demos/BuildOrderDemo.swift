@@ -6,7 +6,7 @@ import SwiftUI
 /// "Ordem de criação dos nós para 1 + 2 * 3": a mesma árvore numerada em pré-ordem (top-down)
 /// e em pós-ordem (bottom-up). Reproduzir acende os nós na ordem dos números.
 struct BuildOrderDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     /// Quantos nós já nasceram; nil mostra a árvore inteira, como antes de reproduzir.
     @State private var step: Int?
     @State private var runs = 0

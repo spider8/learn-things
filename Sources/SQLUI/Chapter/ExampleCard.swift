@@ -7,7 +7,7 @@ import SwiftUI
 /// Exemplo executável do capítulo: o SQL num editor, Executar e o resultado logo abaixo. O código
 /// editado fica salvo; Restaurar volta ao original.
 struct ExampleCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let example: GuideExample
     let chapter: Chapter

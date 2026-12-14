@@ -7,7 +7,7 @@ import SwiftUI
 /// Editor livre contra o banco loja: executa desfazendo ao final ou gravando, mede o plano e
 /// mostra resultado e plano lado a lado.
 struct QueryEditorView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var revealLine: LineReveal?
 
     private var model: QueryEditorModel { app.queryEditor }
@@ -177,7 +177,7 @@ struct QueryEditorView: View {
 
 /// O painel lateral do editor: tabelas e colunas da loja para inserir no texto, e o histórico.
 struct QueryEditorInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @State private var openTables: Set<String> = []
 

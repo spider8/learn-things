@@ -61,7 +61,7 @@ struct PanelLabel: View {
 struct TokenChip: View {
     enum State { case normal, done, current }
 
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let text: String
     let token: GuideToken?
     let customCaption: String?
@@ -185,7 +185,7 @@ struct FlowLayout: Layout {
 
 /// Uma floresta desenhada como no guia: caixas coloridas pelo tipo do nó, ligadas por arestas.
 struct TreeView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let roots: [GuideTree]
     var fresh: Set<Int> = []
     var empty: String?
@@ -282,7 +282,7 @@ private struct TreeNodeBox: View {
 /// Os botões de passo do guia: início, anterior, reproduzir, próximo, régua e contagem, com a
 /// mensagem do passo embaixo.
 struct StepperBar: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Binding var index: Int
     let count: Int
     let message: String
@@ -364,7 +364,7 @@ struct StepperBar: View {
 
 /// Campo de entrada dos diagramas, monoespaçado, com exemplos prontos ao lado.
 struct DemoInput: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Binding var text: String
     var presets: [String] = []
     var label: String?

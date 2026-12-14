@@ -6,7 +6,7 @@ import SwiftUI
 /// "Plano de execução": uma consulta medida com EXPLAIN (ANALYZE, BUFFERS), a árvore do plano e
 /// a leitura dela. Os controles do painel lateral medem de novo sozinhos.
 struct PlanView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
 
     private var lab: PlanLab { app.planLab }
@@ -203,7 +203,7 @@ struct PlanView: View {
 
 /// O painel lateral do plano: índices das tabelas lidas e os parâmetros do planner.
 struct PlanInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
 
     var body: some View {

@@ -4,38 +4,38 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
 
     var body: some View {
-        // As Boas-vindas ocupam a janela toda, como no app de referência: sem painel de leitura
+        // A Visão geral ocupa a janela toda, como no app de referência: sem painel de leitura
         // e sem barra de navegação sobre a imagem. A preferência do painel não muda por isso.
-        let welcome = nav.route == .welcome
+        let overview = nav.route == .overview
         NavigationSplitView {
             Sidebar()
         } detail: {
             DetailView(route: nav.route)
-                // As Boas-vindas têm três cartões e a lista de recentes em 660 pt fixos.
-                .frame(minWidth: welcome ? 720 : 560, maxWidth: .infinity, maxHeight: .infinity)
+                // A Visão geral tem três cartões e a lista de recentes em 660 pt fixos.
+                .frame(minWidth: overview ? 720 : 560, maxWidth: .infinity, maxHeight: .infinity)
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total, com a
         // sua parte da barra de ferramentas por cima, como no app de referência.
-        // Nas Boas-vindas o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
+        // Na Visão geral o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
         // binding nessa hora, e gravá-lo deixava o painel fechado em todas as outras telas. A
         // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
-        .inspector(isPresented: Binding(get: { showInspector && !welcome }, set: { if nav.route != .welcome { showInspector = $0 } })) {
+        .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
             InspectorView(route: nav.route)
                 .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
                 .background { BehindWindowMaterial().ignoresSafeArea() }
                 .toolbar {
-                    if !welcome {
+                    if !overview {
                         ToolbarSpacer(.flexible)
                         ToolbarItem(placement: .primaryAction) { inspectorToggle }
                     }
                 }
         }
         .toolbar {
-            if !welcome {
+            if !overview {
                 ToolbarItemGroup(placement: .navigation) {
                     Button { nav.goBack() } label: { Label(app.t("Back", "Voltar"), systemImage: "chevron.left") }
                         .disabled(!nav.canGoBack)
@@ -52,7 +52,7 @@ struct ContentView: View {
         }
         .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
             Button(app.t("Reset", "Zerar"), role: .destructive) {
-                nav.go(.welcome)
+                nav.go(.overview)
                 app.resetProgress()
             }
         } message: {
@@ -86,7 +86,7 @@ struct ContentView: View {
 }
 
 private struct Breadcrumb: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
 
     var body: some View {
@@ -128,7 +128,7 @@ private struct Breadcrumb: View {
 }
 
 struct DetailView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
 
     var body: some View {
@@ -147,14 +147,14 @@ struct DetailView: View {
             LibraryView()
         case .grammar:
             GrammarView()
-        case .welcome:
-            WelcomeView()
+        case .overview:
+            OverviewView()
         }
     }
 }
 
 struct InspectorView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
 
     var body: some View {
@@ -169,7 +169,7 @@ struct InspectorView: View {
             LibraryInspector()
         case .grammar:
             GrammarInspector()
-        case .welcome:
+        case .overview:
             // A Visão geral não abre o painel (veja o `.inspector` acima).
             EmptyView()
         }

@@ -4,10 +4,10 @@ import LearnUI
 import Observation
 import SQLCore
 
-/// O que o app carrega uma vez: guia, exercícios, gravações dos laboratórios e o banco.
+/// O que o curso carrega uma vez: guia, exercícios, gravações dos laboratórios e o banco.
 @MainActor
 @Observable
-final class AppModel {
+final class CourseModel {
     private(set) var language: AppLanguage
     private(set) var guide: Guide
     private(set) var book: ExerciseBook
@@ -63,7 +63,7 @@ final class AppModel {
         }
     }
 
-    /// Troca o idioma do app inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
+    /// Troca o idioma do curso inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
     /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
     func setLanguage(_ newLanguage: AppLanguage) {
         // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
@@ -114,7 +114,7 @@ final class AppModel {
         }
     }
 
-    /// Volta o app ao estado de primeira abertura: código de exercícios e exemplos, testes,
+    /// Volta o curso ao estado de primeira abertura: código de exercícios e exemplos, testes,
     /// dicas, respostas, capítulos lidos, recentes e o texto do editor. As sessões abertas saem
     /// junto, senão o código que elas guardam em memória seria salvo de novo. O banco loja não
     /// muda: para ele há "Restaurar o banco loja…".
@@ -148,7 +148,7 @@ final class AppModel {
     /// Nome da tela e da seção onde ela fica, para a barra de navegação e os recentes.
     func title(of route: Route) -> String {
         switch route {
-        case .welcome: language.t("Overview", "Visão geral")
+        case .overview: language.t("Overview", "Visão geral")
         case .exercise(let id): book.exercise(id: id)?.title ?? ""
         case .chapter(let id): guide.chapter(id: id)?.title ?? ""
         default: catalog.item(for: route)?.item.title ?? ""
@@ -157,7 +157,7 @@ final class AppModel {
 
     func section(of route: Route) -> String? {
         switch route {
-        case .welcome: nil
+        case .overview: nil
         case .exercise(let id):
             book.exercise(id: id).map { language.t("Exercises › ", "Exercícios › ") + book.modules[$0.module] }
         default: catalog.item(for: route)?.section.title

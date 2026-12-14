@@ -7,7 +7,7 @@ import SwiftUI
 /// lookahead) e a árvore montada passo a passo sobre um fundo quadriculado de prancheta. Como os
 /// diagramas do guia, fica no tamanho de texto de sempre; o painel ao lado cresce com ⌘+.
 struct BenchView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
 
     var body: some View {
@@ -77,7 +77,7 @@ private enum Blue {
 }
 
 private struct Blueprint: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Bindable var bench: BenchModel
 
     var body: some View {
@@ -211,7 +211,7 @@ func format(_ value: Double, language: AppLanguage) -> String {
 
 /// The workbench tree: 44×30 boxes, elbow connectors, and the value beside each completed operator.
 struct BenchTree: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let run: Workbench.Run
     let event: Workbench.Event
     var previous = 0
@@ -312,7 +312,7 @@ private struct BenchNodeBox: View {
 }
 
 private struct StepPanel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Bindable var bench: BenchModel
 
     var body: some View {
@@ -375,7 +375,7 @@ private struct StepPanel: View {
 }
 
 private struct RecipePanel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Binding var options: Workbench.Options
 
     var body: some View {
@@ -424,7 +424,7 @@ private struct RecipePanel: View {
 
 /// The inspector beside the bench. "Reading the tree" follows the current expression.
 struct BenchInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
 

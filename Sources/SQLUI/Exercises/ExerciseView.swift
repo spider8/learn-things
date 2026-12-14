@@ -7,7 +7,7 @@ import SwiftUI
 /// Um exercício do playground: enunciado e dicas no topo, o editor e, embaixo, os testes e o
 /// Experimentar.
 struct ExerciseView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
@@ -161,7 +161,7 @@ struct ExerciseView: View {
 }
 
 private struct ExerciseHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
     let onGo: (Exercise) -> Void
 

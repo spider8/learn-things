@@ -6,7 +6,7 @@ import SwiftUI
 /// O painel da direita de um exercício: conceito, progresso, o ambiente dos testes, as seções do
 /// guia que explicam o assunto e os atalhos.
 struct ExerciseInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     let session: ExerciseSession

@@ -215,7 +215,7 @@ import LearnCore
     }
 
     @Test func writesValidCargoProjectToDisk() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("LearnRustExport-\(UUID().uuidString)")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-rust-export-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
         let ws = PlaygroundWorkspace(
             files: [

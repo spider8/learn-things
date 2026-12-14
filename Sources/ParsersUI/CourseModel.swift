@@ -84,10 +84,10 @@ final class ProgressStore {
         set { state.autoRun = newValue; scheduleSave() }
     }
 
-    /// Saves the active screen to reopen there and feed the Welcome recents list.
+    /// Saves the active screen to reopen there and feed the Overview recents list.
     func visit(_ route: Route, at date: Date = .now) {
         state.lastRoute = route.key
-        if route != .welcome {
+        if route != .overview {
             state.recent.removeAll { $0.route == route.key }
             state.recent.insert(SavedState.Visit(route: route.key, at: date), at: 0)
             if state.recent.count > 6 { state.recent.removeLast(state.recent.count - 6) }
@@ -115,10 +115,10 @@ final class ProgressStore {
     private func scheduleSave() { file.save(state) }
 }
 
-/// Shared app state: exercises, guide, JS runtime, runner, workbench, and active language.
+/// Shared course state: exercises, guide, JS runtime, runner, workbench, and active language.
 @MainActor
 @Observable
-final class AppModel {
+final class CourseModel {
     private(set) var language: AppLanguage
     private(set) var book: ExerciseBook
     private(set) var guide: Guide
@@ -216,7 +216,7 @@ final class AppModel {
     /// Screen title and section for the navigation bar and recents list.
     func title(of route: Route) -> String {
         switch route {
-        case .welcome: t("Overview", "Visão geral")
+        case .overview: t("Overview", "Visão geral")
         case .exercise(let id): book.exercise(id: id)?.title ?? ""
         default: Catalog.item(for: route, language: language)?.item.title ?? ""
         }
@@ -224,7 +224,7 @@ final class AppModel {
 
     func section(of route: Route) -> String? {
         switch route {
-        case .welcome: nil
+        case .overview: nil
         case .exercise(let id): book.exercise(id: id).map { t("Exercises › ", "Exercícios › ") + book.modules[$0.module] }
         default: Catalog.item(for: route, language: language)?.section.title
         }

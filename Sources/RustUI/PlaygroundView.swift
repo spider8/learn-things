@@ -11,7 +11,7 @@ import RustCore
 @Observable
 final class Playground: CoursePlayground {
     @ObservationIgnored let progress: ProgressStore
-    @ObservationIgnored weak var app: AppModel?
+    @ObservationIgnored weak var app: CourseModel?
     @ObservationIgnored private(set) var language: AppLanguage
 
     static func starter(_ language: AppLanguage) -> String {
@@ -265,7 +265,7 @@ final class Playground: CoursePlayground {
 struct PlaygroundView: View {
     private enum BottomTab { case output, stdin }
 
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Playground.self) private var playground
     @State private var revealLine: LineReveal?
     @State private var bottomTab: BottomTab = .output
@@ -682,7 +682,7 @@ struct PlaygroundView: View {
 }
 
 struct PlaygroundInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Playground.self) private var playground
     @State private var selectedCategory: PlaygroundExperiment.Category? = nil
     @State private var showChapterSamples = false
@@ -876,7 +876,7 @@ extension Playground {
     }
 }
 
-extension AppModel {
+extension CourseModel {
     /// O `rustc` encontrado, com o Cargo, o rustfmt e o Clippy ao lado dele, se houver.
     var rustToolchain: RustToolchain? { toolchainState.toolchain as? RustToolchain }
 }

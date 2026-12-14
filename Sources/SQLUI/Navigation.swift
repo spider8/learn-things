@@ -1,7 +1,8 @@
 import LearnUI
 
 enum Route: Hashable {
-    case welcome
+    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    case overview
     /// Um capítulo do guia (c01…c33).
     case chapter(String)
     /// Um exercício do playground.
@@ -17,7 +18,7 @@ extension Route {
     /// (`-route chapter:c01`).
     var key: String {
         switch self {
-        case .welcome: "welcome"
+        case .overview: "welcome"
         case .chapter(let id): "chapter:" + id
         case .exercise(let id): "exercise:" + id
         case .editor: "editor"
@@ -30,7 +31,7 @@ extension Route {
     init?(key: String) {
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
         switch (parts.first, parts.count) {
-        case ("welcome", 1): self = .welcome
+        case ("welcome", 1): self = .overview
         case ("editor", 1): self = .editor
         case ("plan", 1): self = .plan
         case ("concurrency", 1): self = .concurrency

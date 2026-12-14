@@ -6,7 +6,7 @@ import SwiftUI
 /// "Conflito shift/reduce": com E + E na pilha e * na entrada, as duas ações valem pela
 /// gramática, e cada uma leva a uma árvore.
 struct ConflictDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -64,7 +64,7 @@ struct ConflictDemo: View {
 }
 
 private struct ConflictOption: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let title: String
     let note: String
     let tree: GuideTree

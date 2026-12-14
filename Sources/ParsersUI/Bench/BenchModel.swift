@@ -3,7 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Parsing bench state. Lives on AppModel so it persists across navigation.
+/// Parsing bench state. Lives on CourseModel so it persists across navigation.
 @MainActor
 @Observable
 final class BenchModel {

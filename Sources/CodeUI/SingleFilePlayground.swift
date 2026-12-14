@@ -31,17 +31,17 @@ package struct PlaygroundSpec {
     /// Passa também o verificador (o ShellCheck).
     package var lint = false
     /// A linha de cima do título: `main.go · go 1.25`.
-    package var eyebrow: @MainActor (AppModel, _ fileName: String) -> String
+    package var eyebrow: @MainActor (CourseModel, _ fileName: String) -> String
     package var runHelp: (_ fileName: String) -> Words
     package var emptyText: Words
     package var intro: Words
     /// "Como roda", no painel.
-    package var howItRuns: @MainActor (AppModel) -> Words
+    package var howItRuns: @MainActor (CourseModel) -> Words
 
     package init(fileName: @escaping (AppLanguage) -> String, starter: @escaping (AppLanguage) -> String,
                  samples: @escaping (AppLanguage) -> [PlaygroundSample],
-                 eyebrow: @escaping @MainActor (AppModel, String) -> String, runHelp: @escaping (String) -> Words,
-                 emptyText: Words, intro: Words, howItRuns: @escaping @MainActor (AppModel) -> Words) {
+                 eyebrow: @escaping @MainActor (CourseModel, String) -> String, runHelp: @escaping (String) -> Words,
+                 emptyText: Words, intro: Words, howItRuns: @escaping @MainActor (CourseModel) -> Words) {
         self.fileName = fileName
         self.starter = starter
         self.samples = samples
@@ -59,7 +59,7 @@ package struct PlaygroundSpec {
 @Observable
 package final class SingleFilePlayground: CoursePlayground {
     @ObservationIgnored let progress: ProgressStore
-    @ObservationIgnored package weak var app: AppModel?
+    @ObservationIgnored package weak var app: CourseModel?
     @ObservationIgnored let spec: PlaygroundSpec
 
     private(set) var language: AppLanguage
@@ -173,7 +173,7 @@ package final class SingleFilePlayground: CoursePlayground {
 }
 
 private struct PlaygroundView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(SingleFilePlayground.self) private var playground
     @State private var revealLine: LineReveal?
     @Environment(\.textScale) private var scale
@@ -305,7 +305,7 @@ private struct PlaygroundView: View {
 }
 
 private struct PlaygroundInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(SingleFilePlayground.self) private var playground
     @State private var pending: PlaygroundSample?
     @State private var opened: String?

@@ -8,7 +8,7 @@ import SwiftUI
 /// exercícios, perguntas e laboratórios no meio. Cada seção e cada bloco é uma linha de uma
 /// pilha preguiçosa: capítulos têm centenas de blocos e dezenas de editores.
 struct ChapterView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     let chapter: Chapter
@@ -219,7 +219,7 @@ private struct SectionTitle: View {
 
 /// Anterior e próximo na ordem de leitura (que termina nos laboratórios).
 private struct ChapterFooter: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     let chapter: Chapter
 
@@ -257,7 +257,7 @@ private struct ChapterFooter: View {
 
 /// O painel da direita num capítulo: o roteiro, o progresso nos exercícios e o próximo capítulo.
 struct ChapterInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     let chapter: Chapter

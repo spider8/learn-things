@@ -5,7 +5,7 @@ import SwiftUI
 
 /// "Duas derivações de 1 + 2 * 3": a mais à esquerda e a mais à direita, lado a lado.
 struct DerivationDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         let derivations = try? app.engine.derivations(of: "1 + 2 * 3")

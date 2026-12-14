@@ -5,9 +5,11 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 
 ## Módulos
 
-- **TCP, SQL e Parsers têm cada um o seu `AppModel`, `ContentView`, `Route`.** Não
-  colidem porque são `internal`. O que for `public` no `LearnUI` ou no `LearnCore` não pode ter o nome de algo que um
-  curso declara: um `Color(hex:)` interno no `LearnUI` e outro em cada curso compilava, até o do
+- **TCP, SQL e Parsers têm cada um o seu `CourseModel`, `ContentView`, `Route`.** Não
+  colidem porque são `internal`. Nos quatro `Route` (os três e o do `CodeUI`) a Visão geral do
+  curso é `.overview`, com a chave `"welcome"` de antes: é a gravada no progresso e a do
+  `-route`. As Boas-vindas são só as do app (`library`). O que for `public` no `LearnUI` ou no
+  `LearnCore` não pode ter o nome de algo que um curso declara: um `Color(hex:)` interno no `LearnUI` e outro em cada curso compilava, até o do
   `LearnUI` virar público. Antes de tornar algo público, `grep` o nome nos seis módulos.
 - **O `Theme` e a `TokenPalette` são do `LearnUI`; cada curso os estende com o que tem de seu.**
   No `LearnUI` fica só o valor igual em todos os cursos que o usam; `accent`, `track` e

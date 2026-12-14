@@ -47,7 +47,7 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
                  tema do curso tem de seu
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
-                 painel de testes, o que o tema deles tem de seu, barra lateral, Boas-vindas,
+                 painel de testes, o que o tema deles tem de seu, barra lateral, Visão geral,
                  Rascunho de um arquivo
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
@@ -95,7 +95,7 @@ ficam na tela dele.
 
 Cada curso continua com o formato de progresso dele, agora em
 `~/Library/Application Support/LearnThings/<curso>/`. Na abertura do app, para cada curso que
-ainda não tem essa pasta, os `.json` do app antigo (`TCPdoZero`, `SQLaFundo`, `Parsers`,
+ainda não tem nenhum `.json` nessa pasta, os `.json` do app antigo (`TCPdoZero`, `SQLaFundo`, `Parsers`,
 `LearnRust`, `LearnGo`, `LearnShell`) são **copiados**, nunca movidos: os apps antigos
 continuam funcionando com o que tinham. O banco do SQL (`pgdata`) não é copiado; o curso cria o
 seu na primeira abertura, como o app antigo fazia.
@@ -142,4 +142,20 @@ sem o PostgreSQL instalado.
 11. Feito: SQL e Parsers seguem o tamanho do texto (⌘+, ⌘−, ⌘0) como os outros cursos; as
     demos e diagramas do Parsers e os laboratórios do SQL ficam no tamanho em que foram
     desenhados. O progresso pendente é gravado antes de contar os resumos das Boas-vindas.
-12. Falta: renomear os tipos que ainda têm nome de app avulso; conteúdo que ainda está em Swift.
+12. Feito em parte: os nomes que sobraram dos apps avulsos. O modelo de cada curso se chama
+    `CourseModel` (era `AppModel` no TCP, no SQL, no Parsers e no `CodeUI`). A tela de abertura
+    de cada curso é a Visão geral também no código: `Route.overview`, `OverviewView`,
+    `OverviewInspector` (eram `welcome`/`Welcome…`); a chave `"welcome"` ficou, porque está
+    gravada no progresso e é a do `-route`. Os comentários que diziam "o app" querendo dizer o
+    curso, e o aviso do Go antigo, falam do curso. Ficaram de propósito: as pastas dos apps
+    avulsos em `CourseID.legacySupportFolder` (a importação lê delas), as chaves do
+    `UserDefaults`, os arquivos de progresso, o `ContentView` de cada curso (nome genérico do
+    SwiftUI, sem "app") e a variável `app` que guarda o `CourseModel` nas telas (uns 2000 usos).
+    Falta: o conteúdo que ainda está em Swift e caberia em `Resources/<curso>/<idioma>/`. O
+    maior é o do Rust (os projetos do Rascunho em `PlaygroundProjects.swift` e
+    `PlaygroundProject.swift`); depois os glossários de erros de Rust, Go e Shell, os exemplos
+    do Rascunho de Go e Shell, os roteiros do laboratório de concorrência do SQL, os desafios e
+    os textos dos cenários e do mapa da pilha do TCP, e a Biblioteca do Scanner, as classes de
+    gramática, a escolha de técnica e as estratégias de recuperação do Parsers. O que é montado
+    a partir de um estado (leitura do plano, correção, rastros do Pratt, eventos da rede) e o
+    `CourseSpec` ficam em Swift.

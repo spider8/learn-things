@@ -53,7 +53,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Na janela mínima, o caminho da barra disputa espaço com os botões.** Com o nome do capítulo
   inteiro no caminho do exercício ("3. Tipos, funções e expressões › Tempo de forno"), o
   Testar ia para o menu de sobra (») em 1160 pt. O caminho do exercício mostra só
-  "Capítulo 3" (`AppModel`, no `CodeUI`). Regra: confira a barra na largura mínima, com a barra
+  "Capítulo 3" (`CourseModel`, no `CodeUI`). Regra: confira a barra na largura mínima, com a barra
   lateral e o painel abertos.
 - **Título e nome da função lado a lado espremiam o título em quatro linhas** no detalhe do
   teste. O `TestPanel` usa `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()`

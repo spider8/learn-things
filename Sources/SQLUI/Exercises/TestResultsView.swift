@@ -6,7 +6,7 @@ import SwiftUI
 /// A lista de testes: resumo, avisos (erro, armadilhas, tempo) e uma linha por teste que abre
 /// com o motivo da falha, o obtido ao lado do esperado e o plano.
 struct TestResultsView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void
@@ -94,7 +94,7 @@ struct TestResultsView: View {
 /// Avisos acima da lista, como no playground: regra proibida, erro de sintaxe, armadilhas,
 /// tempo esgotado e BEGIN/COMMIT ignorados.
 private struct TestNotices: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void

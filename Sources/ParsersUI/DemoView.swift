@@ -7,7 +7,7 @@ import SwiftUI
 /// título e a legenda crescem com o texto (⌘+); o diagrama não, porque as medidas dele (células,
 /// caixas, nós de árvore, a largura de `minWidth`) foram feitas para o texto de sempre.
 struct DemoView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let demo: GuideDemo
 
     var body: some View {

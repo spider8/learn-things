@@ -26,10 +26,10 @@ public enum TCPCourse {
 @MainActor
 final class TCPHost: CourseHost {
     let course = CourseID.tcp
-    let app: AppModel
+    let app: CourseModel
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try AppModel(language: language, route: route, launch: launch)
+        app = try CourseModel(language: language, route: route, launch: launch)
     }
 
     func makeRoot() -> AnyView { AnyView(TCPRoot(app: app)) }
@@ -39,7 +39,7 @@ final class TCPHost: CourseHost {
 
     func helpItems() -> [HelpItem] {
         [
-            HelpItem(app.t("Overview & Stack Map", "Visão geral e mapa da pilha")) { [app] in app.route = .welcome },
+            HelpItem(app.t("Overview & Stack Map", "Visão geral e mapa da pilha")) { [app] in app.route = .overview },
             HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.readings.first?.title ?? "")) { [app] in
                 if let first = app.readings.first { app.route = .reading(first.id) }
             },
@@ -55,7 +55,7 @@ final class TCPHost: CourseHost {
 
 /// The course with what its screens read from the environment, and the Network menu while it is open.
 private struct TCPRoot: View {
-    let app: AppModel
+    let app: CourseModel
 
     var body: some View {
         ContentView()
@@ -79,7 +79,7 @@ private struct TCPRoot: View {
 }
 
 struct ContentView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     /// Below this, the breadcrumb drops its section so the checkpoint's Test button stays in the
     /// toolbar instead of moving to the overflow menu.
@@ -119,7 +119,7 @@ struct ContentView: View {
 
     @ViewBuilder private var detail: some View {
         switch app.route {
-        case .welcome: WelcomeView()
+        case .overview: OverviewView()
         case .network: NetworkView()
         case .sender: SenderView()
         case .challenges: ChallengesView()
@@ -138,7 +138,7 @@ struct ContentView: View {
 
     @ViewBuilder private var inspector: some View {
         switch app.route {
-        case .welcome: WelcomeInspector()
+        case .overview: OverviewInspector()
         case .network: NetworkInspector()
         case .sender: SenderInspector()
         case .challenges: ChallengesInspector()
@@ -157,7 +157,7 @@ struct ContentView: View {
 
     private var breadcrumb: some View {
         let (section, title): (String, String) = switch app.route {
-        case .welcome: ("TCP", app.t("Overview", "Visão geral"))
+        case .overview: ("TCP", app.t("Overview", "Visão geral"))
         case .network: (app.t("Lab", "Laboratório"), app.t("Pocket Network", "Rede de bolso"))
         case .sender: (app.t("Lab", "Laboratório"), app.t("Sender & Retransmission", "Emissor e retransmissão"))
         case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"))
@@ -200,7 +200,7 @@ struct ContentView: View {
 }
 
 struct Sidebar: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         VStack(spacing: 0) {
@@ -231,7 +231,7 @@ struct Sidebar: View {
     private var list: some View {
         @Bindable var app = app
         return List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
-            NavigationLink(value: Route.welcome) {
+            NavigationLink(value: Route.overview) {
                 SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
             }
             Section(app.t("Fundamentals", "Fundamentos")) {
@@ -335,7 +335,7 @@ private struct CheckpointRow: View {
 
 /// Below the course picker: the pocket network and active scenario.
 private struct NetworkHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
 
     var body: some View {

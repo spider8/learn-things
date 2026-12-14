@@ -4,7 +4,7 @@ import LearnUI
 import SwiftUI
 
 struct TestResultsView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
     let onReveal: (Int) -> Void
     let onTry: (String) -> Void
@@ -69,7 +69,7 @@ struct TestResultsView: View {
 }
 
 private struct CompileErrorRow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let error: CompileError
     let onReveal: (Int) -> Void
@@ -122,7 +122,7 @@ func whyText(_ test: ExerciseTest, _ r: TestOutcome, language: AppLanguage) -> S
 /// A linha fica no tamanho de sempre, com as colunas alinhadas; o que abre embaixo dela cresce
 /// com o texto (⌘+).
 private struct TestRow: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let index: Int
     let test: ExerciseTest
@@ -274,7 +274,7 @@ private struct DetailField<Content: View>: View {
 
 /// A entrada com marcadores na posição do erro (vermelho) e na esperada (verde).
 struct CaretInput: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let input: String
     let errorPos: Int?

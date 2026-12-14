@@ -5,12 +5,12 @@ import SwiftUI
 
 struct Sidebar: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var openModules: Set<Int> = [0]
 
     var body: some View {
         List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
-            NavigationLink(value: Route.welcome) {
+            NavigationLink(value: Route.overview) {
                 SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "sparkles")
             }
 
@@ -63,7 +63,7 @@ struct Sidebar: View {
 }
 
 private struct SidebarSection: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let section: NavSection
 
     var body: some View {
@@ -92,7 +92,7 @@ private struct SidebarSection: View {
 }
 
 private struct ModuleLabel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let index: Int
     let title: String
     let exercises: [Exercise]
@@ -131,7 +131,7 @@ private struct ExerciseRow: View {
 
 /// O arquivo da bancada no topo da barra lateral, como o projeto no app de referência.
 private struct GrammarHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
 
     var body: some View {
@@ -162,7 +162,7 @@ private struct GrammarHeader: View {
 }
 
 private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let value: Double
 
     var body: some View {

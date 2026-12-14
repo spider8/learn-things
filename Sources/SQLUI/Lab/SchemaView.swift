@@ -166,7 +166,7 @@ final class SchemaBrowser {
 
 /// "Esquema da loja": as tabelas com o detalhe da selecionada, ou o diagrama ER.
 struct SchemaView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -330,7 +330,7 @@ private struct SchemaTableList: View {
 }
 
 private struct SchemaTableDetail: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let browser: SchemaBrowser
     let table: DatabaseInfo.Table
 
@@ -520,7 +520,7 @@ private struct SchemaTableDetail: View {
 
 /// O painel da direita: o banco em resumo e atalhos para a tabela escolhida.
 struct SchemaInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @State private var copied = false

@@ -5,7 +5,7 @@ import SwiftUI
 
 /// "O parser expr como composição de funções": a árvore de combinadores que monta `expr`.
 struct CombinatorDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         TreeView(roots: [Self.tree(for: app.language)])

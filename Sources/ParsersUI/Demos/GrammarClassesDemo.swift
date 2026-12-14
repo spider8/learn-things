@@ -7,7 +7,7 @@ import SwiftUI
 /// contexto, com a faixa de LL(1) atravessando. Escolher uma classe, nos botões ou clicando
 /// na região, mostra o que a define e uma gramática que só cabe a partir dali.
 struct GrammarClassesDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let demo: GuideDemo
     @State private var selected = "lr1"
     @State private var hovered: String?

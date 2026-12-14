@@ -4,9 +4,10 @@ import LearnUI
 import Observation
 import CodeCore
 
-/// As telas do app.
+/// As telas de um curso de programação.
 package enum Route: Hashable {
-    case welcome
+    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    case overview
     case playground
     case chapter(String)
     case exercise(String)
@@ -14,7 +15,7 @@ package enum Route: Hashable {
     /// Como a tela fica salva no progresso e como se pede por `-route`.
     var key: String {
         switch self {
-        case .welcome: "welcome"
+        case .overview: "welcome"
         case .playground: "playground"
         case .chapter(let id): "chapter:" + id
         case .exercise(let id): "exercise:" + id
@@ -23,7 +24,7 @@ package enum Route: Hashable {
 
     init?(key: String) {
         switch key {
-        case "welcome": self = .welcome
+        case "welcome": self = .overview
         case "playground": self = .playground
         default:
             if key.hasPrefix("chapter:") {
@@ -53,10 +54,10 @@ package enum ToolchainState {
     }
 }
 
-/// O que o app inteiro compartilha: o curso, a ferramenta, o progresso e a tela aberta.
+/// O que o curso inteiro compartilha: o conteúdo, a ferramenta, o progresso e a tela aberta.
 @MainActor
 @Observable
-package final class AppModel {
+package final class CourseModel {
     package let spec: CourseSpec
     package private(set) var language: AppLanguage
     package private(set) var course: Course
@@ -103,9 +104,9 @@ package final class AppModel {
         // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
-        case .chapter(let id) where course.chapter(id: id) == nil: route = .welcome
-        case .exercise(let id) where course.exercise(id: id) == nil: route = .welcome
-        default: route = saved ?? .welcome
+        case .chapter(let id) where course.chapter(id: id) == nil: route = .overview
+        case .exercise(let id) where course.exercise(id: id) == nil: route = .overview
+        default: route = saved ?? .overview
         }
         // `-anchor <título>` abre o capítulo já rolado até essa seção.
         readingJump = launch.anchor
@@ -157,7 +158,7 @@ package final class AppModel {
             session.runTests()
         case .playground:
             playground.runAtLaunch(what == "starter" || what == "solution" ? nil : try? String(contentsOfFile: what, encoding: .utf8))
-        case .welcome, .chapter:
+        case .overview, .chapter:
             break
         }
     }
@@ -182,12 +183,12 @@ package final class AppModel {
         readingJump = nil
     }
 
-    /// Volta o app ao estado de primeira abertura. As sessões abertas saem junto, senão o código
+    /// Volta o curso ao estado de primeira abertura. As sessões abertas saem junto, senão o código
     /// que elas guardam em memória seria salvo de novo.
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
-        route = .welcome
+        route = .overview
         progress.resetAll()
         playground.reset()
     }

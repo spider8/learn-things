@@ -5,7 +5,7 @@ import SwiftUI
 
 /// O painel da direita de um exercício: enunciado, gramática, o que devolver, teoria e dicas.
 struct ExerciseInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
@@ -65,7 +65,7 @@ struct ExerciseInspector: View {
 }
 
 private struct HintsView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
 
     var body: some View {

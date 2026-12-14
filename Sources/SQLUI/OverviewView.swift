@@ -4,8 +4,8 @@ import LearnUI
 import SwiftUI
 
 /// A tela de abertura: uma consulta desfocada ao fundo, três atalhos e os recentes.
-struct WelcomeView: View {
-    @Environment(AppModel.self) private var app
+struct OverviewView: View {
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.colorScheme) private var scheme
 
@@ -43,7 +43,7 @@ struct WelcomeView: View {
         .background(Self.canvas)
     }
 
-    /// O banco por trás de tudo, numa linha: com o painel fora das Boas-vindas, é aqui que ele
+    /// O banco por trás de tudo, numa linha: com o painel fora da Visão geral, é aqui que ele
     /// aparece.
     private var databaseLine: some View {
         let lang = app.language

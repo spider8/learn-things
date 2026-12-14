@@ -6,7 +6,7 @@ import SwiftUI
 /// "Parser LR, passo a passo": pilha de estados e símbolos, as árvores que crescem das folhas
 /// para a raiz, os itens do estado no topo e as tabelas ACTION e GOTO.
 struct LRDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
 
@@ -127,7 +127,7 @@ struct LRDemo: View {
 /// ACTION e GOTO lado a lado, uma linha por estado. A célula de ACTION consultada fica cheia; a
 /// de GOTO usada depois de um reduce, tingida.
 private struct LRTableGrid: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let tables: SLRTables
     let cell: ParseTableCell<Int>
     let gotoCell: ParseTableCell<Int>?

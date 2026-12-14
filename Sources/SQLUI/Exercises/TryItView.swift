@@ -6,7 +6,7 @@ import SwiftUI
 /// Roda o código do editor num cenário (o banco original ou o de um teste), dentro de uma
 /// transação desfeita no final, e mostra a saída de cada comando e o plano da última consulta.
 struct TryItView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Bindable var session: ExerciseSession
 

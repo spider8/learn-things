@@ -5,7 +5,7 @@ import TCPCore
 
 /// Challenges: the entire stack, with the student's pieces, under harsher conditions than unit tests.
 struct ChallengesView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var width: CGFloat = 0
 
     private static let cardWidth: CGFloat = 340
@@ -74,7 +74,7 @@ struct ChallengesView: View {
 }
 
 private struct ChallengeCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let challenge: Challenge
 
@@ -243,7 +243,7 @@ private struct TimeBar: View {
 
 /// Challenges inspector: how to read results.
 struct ChallengesInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         ScrollView {

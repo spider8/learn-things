@@ -4,7 +4,7 @@ import LearnUI
 import SwiftUI
 
 struct ExerciseView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
     @State private var revealLine: LineReveal?
@@ -122,7 +122,7 @@ struct ExerciseView: View {
 }
 
 struct ExerciseHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
 
     var body: some View {
@@ -157,7 +157,7 @@ struct ExerciseHeader: View {
 }
 
 struct LevelDots: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let level: Int
     var body: some View {
         HStack(spacing: 3) {
@@ -172,7 +172,7 @@ struct LevelDots: View {
 }
 
 private struct SolvedBanner: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.pass)
@@ -185,7 +185,7 @@ private struct SolvedBanner: View {
 }
 
 private struct SolutionSheet: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     let session: ExerciseSession
 
@@ -215,7 +215,7 @@ private struct SolutionSheet: View {
 }
 
 struct ConsoleView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
 

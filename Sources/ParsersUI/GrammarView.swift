@@ -5,7 +5,7 @@ import SwiftUI
 
 /// O calc.gram que a bancada usa: editável, analisado a cada tecla e desenhado como diagramas.
 struct GrammarView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
 
@@ -83,7 +83,7 @@ struct GrammarView: View {
 
 /// Analysis findings, each with what it means for the parsing techniques.
 private struct AnalysisPanel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let analysis: GrammarAnalysis
 
@@ -152,7 +152,7 @@ private struct AnalysisPanel: View {
 }
 
 struct GrammarInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
 

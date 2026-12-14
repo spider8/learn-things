@@ -6,7 +6,7 @@ import CodeCore
 /// Embaixo do programa num exercício de previsão: as respostas possíveis e, depois de
 /// responder, o veredito, a explicação e o que o programa fez de verdade.
 struct PredictPanel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Bindable var session: ExerciseSession
     let onReveal: (Int) -> Void
 

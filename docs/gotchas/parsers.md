@@ -42,7 +42,7 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   (`scrollsSideways(below:)` em `DemoKit.swift`, com a largura por diagrama em `DemoView`),
   sempre dentro do mesmo `ScrollView` para não perder o passo ao redimensionar. 680 é o que
   sobra na janela padrão; acima disso nada rola.
-- As Boas-vindas do curso não têm painel e pedem 720 pt de detalhe (três cartões e a lista em
+- A Visão geral do curso não tem painel e pede 720 pt de detalhe (três cartões e a lista em
   660 pt fixos); as outras telas, 560. O mínimo do detalhe muda com a rota em `ContentView`.
 - "Da fila à árvore" não rola de lado: abaixo de 600 pt o texto das etapas desce para baixo do
   desenho (`AnyLayout`, para a etapa não se perder na troca).
@@ -119,8 +119,8 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 ## Testar no curso aberto
 
 - Para abrir numa tela: `./build.sh run -route parsers/<rota>` (rotas em
-  `Sources/ParsersUI/Navigation.swift`: `welcome`, `chapter:<id>`, `exercise:<id>`, `grammar`,
-  `bench`, `library`); com `-anchor <id>` o capítulo ou a biblioteca rola até uma seção ou um
+  `Sources/ParsersUI/Navigation.swift`: `welcome` (a Visão geral), `chapter:<id>`,
+  `exercise:<id>`, `grammar`, `bench`, `library`); com `-anchor <id>` o capítulo ou a biblioteca rola até uma seção ou um
   diagrama (`-route parsers/chapter:lr -anchor demo-lr`), e `-appearance
   light|dark|light-hc|dark-hc` troca a aparência só daquela execução.
 - `-window LxA` abre a janela num tamanho; `-window 100x100` dá o mínimo real.
@@ -135,11 +135,11 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   continua genérico no Dock mesmo depois de ganhar um, porque `rm -rf` e recompilar no mesmo
   lugar não avisa o sistema. Regra: o `build.sh` roda `lsregister -f` no `Learn Things.app`
   depois de assinar; para um Dock que já guardou o genérico, `killall Dock` e reabrir o app.
-- **O painel ficava fechado depois de passar pelas Boas-vindas.** O `isPresented` do
-  `.inspector` é `showInspector && !welcome`, e ao entrar nas Boas-vindas o SwiftUI devolve
+- **O painel ficava fechado depois de passar pela Visão geral.** O `isPresented` do
+  `.inspector` é `showInspector && !overview`, e ao entrar na Visão geral o SwiftUI devolve
   `false` pelo `set`, que gravava a preferência. O `set` agora ignora o valor quando a rota é
-  as Boas-vindas, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
-  troca de tela, e um `let welcome` capturado ainda vale `false`. Só apareceu clicando (na VM);
+  a Visão geral, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
+  troca de tela, e um `let overview` capturado ainda vale `false`. Só apareceu clicando (na VM);
   as capturas por argumento passavam `-showInspector` e escondiam o defeito.
 - **O Experimentar se refaz junto com os testes.** O rastro na tela era do código de antes:
   depois de carregar a solução ou recomeçar, continuava mostrando as chamadas antigas, e o

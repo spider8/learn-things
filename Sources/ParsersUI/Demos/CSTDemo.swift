@@ -5,7 +5,7 @@ import SwiftUI
 
 /// "Mesma entrada, duas árvores": a CST da gramática expr / term / factor ao lado da AST.
 struct CSTDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "(1 + 2) * 3"
 
     private static let presets = ["(1 + 2) * 3", "1 + 2 * 3", "((7))"]

@@ -6,7 +6,7 @@ import CodeCore
 /// Um capítulo: corpo em serifa numa coluna de 600 pt (cerca de 70 caracteres por linha), com
 /// os exemplos executáveis no meio do texto e os exercícios no fim.
 struct ChapterView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let chapter: Chapter
 
@@ -110,7 +110,7 @@ struct ChapterView: View {
 
 /// Uma linha que abre um exercício, com o estado dele.
 private struct ExerciseLink: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let exercise: Exercise
 
     var body: some View {
@@ -142,7 +142,7 @@ private struct ExerciseLink: View {
 
 /// O painel de um capítulo: as seções dele, que levam até o título, e os exercícios.
 struct ChapterInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let chapter: Chapter
 
     var body: some View {

@@ -6,7 +6,7 @@ import SwiftUI
 /// "Laboratório de precedência": mexer no nível e na associatividade de cada operador e ver a
 /// árvore se reorganizar sem mudar o parser.
 struct PrattLab: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var table = OperatorTable.standard
     @State private var source = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     @State private var showTrace = false
@@ -108,7 +108,7 @@ struct PrattLab: View {
 }
 
 struct OperatorTableEditor: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Binding var table: OperatorTable
 
     var body: some View {

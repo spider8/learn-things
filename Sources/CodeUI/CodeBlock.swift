@@ -17,7 +17,7 @@ struct CodeBlock: View {
     let example: CodeExample
     let size: CGFloat
     @Environment(\.runsExamples) private var runsExamples
-    @Environment(AppModel.self) private var app: AppModel?
+    @Environment(CourseModel.self) private var app: CourseModel?
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
     @State private var running = false
@@ -63,7 +63,7 @@ struct CodeBlock: View {
         return plain
     }
 
-    private func toolbar(_ app: AppModel) -> some View {
+    private func toolbar(_ app: CourseModel) -> some View {
         HStack(spacing: 10) {
             Button { run(app) } label: {
                 Label(example.mode == .compileFail ? lang.t("Compile", "Compilar") : lang.t("Run", "Executar"), systemImage: "play.fill")
@@ -116,7 +116,7 @@ struct CodeBlock: View {
         return nil
     }
 
-    private func run(_ app: AppModel) {
+    private func run(_ app: CourseModel) {
         guard let runner = app.runner else { return }
         running = true
         stages = nil
@@ -128,7 +128,7 @@ struct CodeBlock: View {
         }
     }
 
-    private func showStages(_ app: AppModel) {
+    private func showStages(_ app: CourseModel) {
         guard let runner = app.runner, let trace = example.pipeline else { return }
         running = true
         outcome = nil
@@ -230,7 +230,7 @@ package struct RunOutput: View {
     var onRevealFile: ((String, Int) -> Void)?
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     package init(outcome: RunOutcome, fileName: String, files: [String] = [], compact: Bool = false,
                  onReveal: ((Int) -> Void)? = nil, onRevealFile: ((String, Int) -> Void)? = nil) {

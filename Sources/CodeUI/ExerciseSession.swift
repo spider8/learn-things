@@ -9,7 +9,7 @@ import CodeCore
 @Observable
 final class ExerciseSession {
     let exercise: Exercise
-    @ObservationIgnored unowned let app: AppModel
+    @ObservationIgnored unowned let app: CourseModel
 
     var code: String {
         didSet {
@@ -45,7 +45,7 @@ final class ExerciseSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
-    init(exercise: Exercise, app: AppModel) {
+    init(exercise: Exercise, app: CourseModel) {
         self.exercise = exercise
         self.app = app
         code = app.progress.progress(exercise.id).code ?? exercise.starter

@@ -8,7 +8,7 @@ import SwiftUI
 /// rolagem; aqui as etapas são botões, e o texto da escolhida fica ao lado da figura.
 struct JourneyDemo: View {
     let demo: GuideDemo
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = 1
 

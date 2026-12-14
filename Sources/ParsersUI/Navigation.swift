@@ -2,7 +2,8 @@ import LearnUI
 import SwiftUI
 
 enum Route: Hashable {
-    case welcome
+    /// A Visão geral. A chave continua "welcome": é a gravada no progresso e a do `-route`.
+    case overview
     case chapter(String)
     case exercise(String)
     case grammar
@@ -15,7 +16,7 @@ extension Route {
     /// (`--route exercise:hora`).
     var key: String {
         switch self {
-        case .welcome: "welcome"
+        case .overview: "welcome"
         case .chapter(let id): "chapter:" + id
         case .exercise(let id): "exercise:" + id
         case .grammar: "grammar"
@@ -27,7 +28,7 @@ extension Route {
     init?(key: String) {
         let parts = key.split(separator: ":", maxSplits: 1).map(String.init)
         switch (parts.first, parts.count) {
-        case ("welcome", 1): self = .welcome
+        case ("welcome", 1): self = .overview
         case ("grammar", 1): self = .grammar
         case ("bench", 1): self = .bench
         case ("library", 1): self = .library

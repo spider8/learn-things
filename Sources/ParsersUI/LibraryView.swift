@@ -6,7 +6,7 @@ import SwiftUI
 /// A Biblioteca do Scanner: a aba Guia do playground original, que traduz gramática em código e
 /// explica Scanner, TokenStream e ParseError método a método.
 struct LibraryView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @State private var sourceKey: SourceKey?
@@ -359,7 +359,7 @@ private struct KindTag: View {
 }
 
 private struct MethodCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let method: ScannerLibrary.Method
     let showSource: () -> Void
@@ -403,7 +403,7 @@ private struct MethodCard: View {
 }
 
 private struct CursorLabView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var lab = CursorLab()
     @State private var pattern = "-"
 
@@ -505,7 +505,7 @@ private struct CursorLabView: View {
 }
 
 private struct EditorNotes: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
 
     var body: some View {
@@ -562,7 +562,7 @@ private struct EditorNotes: View {
 
 /// scanner.ts with an index by class and method; opens on the chosen slice.
 private struct LibrarySourceSheet: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let source: LibrarySource
     @State var selection: String
     @Environment(\.dismiss) private var dismiss
@@ -621,7 +621,7 @@ private struct LibrarySourceSheet: View {
 }
 
 struct LibraryInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
 
     var body: some View {

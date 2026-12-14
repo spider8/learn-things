@@ -6,7 +6,7 @@ import SwiftUI
 /// "minha situação": cada chip destaca na tabela do comparativo as técnicas que servem e troca
 /// a nota. Clicar de novo no chip ativo tira o filtro.
 struct TechniquePickDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let demo: GuideDemo
     @State private var selected: String?
 

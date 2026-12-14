@@ -6,7 +6,7 @@ import SwiftUI
 /// Pergunta de múltipla escolha. A escolha fica salva; depois dela a certa fica verde, a errada
 /// vermelha e aparece a explicação.
 struct QuizCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let quiz: GuideQuiz
     /// "Responder de novo" esconde a resposta salva até a próxima escolha, que a substitui.
     @State private var retrying = false

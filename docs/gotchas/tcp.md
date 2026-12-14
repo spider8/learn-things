@@ -121,8 +121,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   o `ViewThatFits` é seguro.
 - **Para escolher entre duas arrumações pela largura, meça com `onGeometryChange` e compare com
   um número.** `ViewThatFits` decide pelo tamanho ideal, e um subtítulo longo ou outro
-  `ViewThatFits` aninhado fazem o ideal passar de qualquer janela (cabeçalho das telas, mapa das
-  Boas-vindas).
+  `ViewThatFits` aninhado fazem o ideal passar de qualquer janela (cabeçalho das telas, mapa da
+  Visão geral).
 - **Um desenho com posições fixas não encolhe: abaixo da largura de projeto ele é reduzido
   inteiro** (`ShrinkToFit`), em vez de deixar os cartões saírem do palco.
 - **Rodapé da barra lateral em `safeAreaInset` deixa a última linha da lista aparecer por baixo

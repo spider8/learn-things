@@ -7,7 +7,7 @@ import SwiftUI
 /// "Chamadas de regra para analisar ((…(1)…))": quantas chamadas a regra `expr` faz com e sem
 /// o cache do packrat, em escala logarítmica.
 struct PackratDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var points: [PackratPoint] = []
     @State private var depth = 8
 
@@ -54,7 +54,7 @@ struct PackratDemo: View {
 }
 
 private struct Readout: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let title: String
     var swatch: Color?
     let value: Int
@@ -78,7 +78,7 @@ private struct Readout: View {
 }
 
 private struct PackratChart: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let points: [PackratPoint]
     @Binding var depth: Int
 

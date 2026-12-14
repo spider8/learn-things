@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Desenha um diagrama de sintaxe.
 struct RailroadView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let diagram: RailroadDiagram
     var onRule: ((String) -> Void)?
 
@@ -69,7 +69,7 @@ struct RailroadView: View {
 /// A gramática de um exercício, como diagramas ou como texto. Os diagramas ficam no tamanho de
 /// sempre: o desenho é medido pelo ParsersCore com o texto de 12 pt.
 struct GrammarPanel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let grammar: String
     @AppStorage("grammarView") private var mode = "diagram"

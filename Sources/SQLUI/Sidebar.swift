@@ -5,7 +5,7 @@ import SwiftUI
 
 struct Sidebar: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var openModules: Set<Int> = [0]
 
     var body: some View {
@@ -14,7 +14,7 @@ struct Sidebar: View {
             CourseSwitcher(.sql)
             DatabaseHeader()
             List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
-                NavigationLink(value: Route.welcome) {
+                NavigationLink(value: Route.overview) {
                     SidebarLabel(title: lang.t("Overview", "Visão geral"), symbol: "sparkles")
                 }
 
@@ -64,7 +64,7 @@ struct Sidebar: View {
 }
 
 private struct SidebarSection: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let section: NavSection
 
     var body: some View {
@@ -94,7 +94,7 @@ private struct SidebarSection: View {
 }
 
 private struct ModuleLabel: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let title: String
     let exercises: [Exercise]
 
@@ -134,7 +134,7 @@ private struct ExerciseRow: View {
 /// O banco por trás de tudo, no topo da barra lateral como o projeto aberto no app de
 /// referência: "loja", o estado do PostgreSQL e, ao clicar, as ações sobre ele.
 private struct DatabaseHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var open = false
     @State private var hovering = false
 

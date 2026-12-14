@@ -7,7 +7,7 @@ import SwiftUI
 /// chamada viva de parseExpr com o seu minBp, o left que já montou e o que está esperando; ao
 /// lado, a comparação lbp ≥ minBp que decide se o laço continua.
 struct PrattLoopDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var source = "1 + 2 * 3 - 4"
     @State private var step = 0
     /// O rastro de cada entrada, para um passo do reprodutor não refazer a análise inteira.
@@ -157,7 +157,7 @@ struct PrattLoopDemo: View {
 
 /// Uma chamada viva de parseExpr: o minBp, quem chamou, o left e o que ela está fazendo.
 private struct FrameCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let frame: PrattTrace.Frame
     let running: Bool
 

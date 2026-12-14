@@ -3,9 +3,9 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// Welcome screen: the stack map showing which pieces are yours, and shortcuts to continue.
-struct WelcomeView: View {
-    @Environment(AppModel.self) private var app
+/// Overview: the stack map showing which pieces are yours, and shortcuts to continue.
+struct OverviewView: View {
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         ScrollView {
@@ -166,7 +166,7 @@ struct WelcomeView: View {
 
 /// Host layers on ana and web on the left; the router in the middle on the right.
 private struct StackMap: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width = CGFloat.infinity
 
@@ -268,7 +268,7 @@ private struct AppLayer: View {
 private struct LayerButton: View {
     @Environment(\.appLanguage) private var lang
     let checkpoint: Checkpoint
-    let status: AppModel.PieceStatus
+    let status: CourseModel.PieceStatus
     let selected: Bool
     let action: () -> Void
 
@@ -326,7 +326,7 @@ private extension Checkpoint {
 
 struct StatusBadge: View {
     @Environment(\.appLanguage) private var lang
-    let status: AppModel.PieceStatus
+    let status: CourseModel.PieceStatus
 
     var body: some View {
         let (text, color): (String, Color) = switch status {
@@ -380,7 +380,7 @@ private struct StatusLegend: View {
         .foregroundStyle(Theme.secondary)
     }
 
-    private func item(_ status: AppModel.PieceStatus, _ text: String) -> some View {
+    private func item(_ status: CourseModel.PieceStatus, _ text: String) -> some View {
         HStack(spacing: 6) {
             StatusBadge(status: status)
             Text(text)
@@ -423,9 +423,9 @@ private struct ShortcutCard: View {
     }
 }
 
-/// Welcome inspector: details for the piece selected on the stack map.
-struct WelcomeInspector: View {
-    @Environment(AppModel.self) private var app
+/// Overview inspector: details for the piece selected on the stack map.
+struct OverviewInspector: View {
+    @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
 
     var body: some View {

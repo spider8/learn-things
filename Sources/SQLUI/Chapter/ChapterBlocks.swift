@@ -23,7 +23,7 @@ struct BlockList: View {
 /// Um bloco do guia. No capítulo cada bloco é uma linha da pilha preguiçosa; a `BlockList`
 /// empilha os blocos aninhados (avisos, explicações de exercícios).
 struct BlockView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let block: GuideBlock
     let chapter: Chapter

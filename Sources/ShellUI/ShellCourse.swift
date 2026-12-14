@@ -127,7 +127,7 @@ extension PlaygroundSpec {
     }
 }
 
-/// O ShellCheck, se houver, abaixo do bash no painel das Boas-vindas.
+/// O ShellCheck, se houver, abaixo do bash no painel da Visão geral.
 private struct ShellCheckStatus: View {
     let toolchain: ShellToolchain?
     @Environment(\.appLanguage) private var lang

@@ -4,9 +4,9 @@ import LearnUI
 import SwiftUI
 import CodeCore
 
-/// As Boas-vindas: por onde continuar, o mapa dos capítulos (e dos guias) e o estado da ferramenta.
-struct WelcomeView: View {
-    @Environment(AppModel.self) private var app
+/// A Visão geral: por onde continuar, o mapa dos capítulos (e dos guias) e o estado da ferramenta.
+struct OverviewView: View {
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         ScrollView {
@@ -98,7 +98,7 @@ struct WelcomeView: View {
 
 /// Um capítulo no mapa: número, título, se foi lido e um ponto por exercício.
 private struct ChapterCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let chapter: Chapter
 
     var body: some View {
@@ -147,7 +147,7 @@ private struct ChapterCard: View {
 
 /// Um cartão que leva a uma tela.
 struct ShortcutCard: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let symbol: String
     let title: String
     let text: String
@@ -183,9 +183,9 @@ struct ShortcutCard: View {
     }
 }
 
-/// O painel das Boas-vindas: a ferramenta, o progresso e como o app funciona.
-struct WelcomeInspector: View {
-    @Environment(AppModel.self) private var app
+/// O painel da Visão geral: a ferramenta, o progresso e como o curso funciona.
+struct OverviewInspector: View {
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         ScrollView {
@@ -226,7 +226,7 @@ struct WelcomeInspector: View {
 
 /// A ferramenta encontrada, ou a procura por ela.
 struct ToolchainStatus: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         switch app.toolchainState {
@@ -272,7 +272,7 @@ struct ToolchainStatus: View {
 
 /// Sem a ferramenta não há o que rodar: como instalar, e um botão para procurar de novo.
 package struct ToolchainMissing: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     var compact = false
 
     package init(compact: Bool = false) { self.compact = compact }

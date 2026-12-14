@@ -354,7 +354,7 @@ private struct WindowCard: View {
 
 /// Sender inspector: Checkpoint 3 reading and a live tip for the current step.
 struct SenderInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
 
     var body: some View {

@@ -6,7 +6,7 @@ import SwiftUI
 /// "Um texto, duas leituras": as duas árvores que a gramática ingênua E → E op E | num aceita,
 /// com o valor de cada uma e qual delas a convenção escolhe.
 struct AmbiguityDemo: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @State private var selected = 0
 
     private struct Example {
@@ -68,7 +68,7 @@ struct AmbiguityDemo: View {
 }
 
 private struct ReadingView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let reading: AmbiguousReading
     let chosen: Bool
 

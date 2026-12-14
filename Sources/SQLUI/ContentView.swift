@@ -4,15 +4,15 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(Navigator.self) private var nav
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @State private var detailWidth: CGFloat = 0
 
     var body: some View {
-        // As Boas-vindas ocupam a janela toda, como no app de referência: sem painel e sem barra
+        // A Visão geral ocupa a janela toda, como no app de referência: sem painel e sem barra
         // de navegação sobre a imagem. A preferência do painel não muda por isso.
         let lang = app.language
-        let welcome = nav.route == .welcome
+        let overview = nav.route == .overview
         NavigationSplitView {
             Sidebar()
         } detail: {
@@ -23,15 +23,15 @@ struct ContentView: View {
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
         // vidro, com a sua parte da barra de ferramentas por cima, como no app de referência.
-        // Nas Boas-vindas o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
+        // Na Visão geral o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
         // binding nessa hora, e gravá-lo deixava o painel fechado em todas as outras telas. A
         // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
-        .inspector(isPresented: Binding(get: { showInspector && !welcome }, set: { if nav.route != .welcome { showInspector = $0 } })) {
+        .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
             InspectorView(route: nav.route)
                 .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
                 .background { BehindWindowMaterial().ignoresSafeArea() }
                 .toolbar {
-                    if !welcome {
+                    if !overview {
                         ToolbarSpacer(.flexible)
                         ToolbarItemGroup(placement: .primaryAction) {
                             if case .chapter(let id) = nav.route { ReadToggle(chapter: id) }
@@ -41,7 +41,7 @@ struct ContentView: View {
                 }
         }
         .toolbar {
-            if !welcome {
+            if !overview {
                 ToolbarItemGroup(placement: .navigation) {
                     Button { nav.goBack() } label: { Label(lang.t("Back", "Voltar"), systemImage: "chevron.left") }
                         .disabled(!nav.canGoBack)
@@ -66,7 +66,7 @@ struct ContentView: View {
         // altura total.
         .confirmationDialog(lang.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingProgressReset) {
             Button(lang.t("Reset", "Zerar"), role: .destructive) {
-                nav.go(.welcome)
+                nav.go(.overview)
                 app.resetProgress()
             }
         } message: {
@@ -99,7 +99,7 @@ struct ContentView: View {
 
 /// O ✓ ao lado do botão do painel: marca o capítulo como lido, como no app de referência.
 private struct ReadToggle: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let chapter: String
 
     var body: some View {
@@ -118,7 +118,7 @@ private struct ReadToggle: View {
 /// Na largura mínima o caminho inteiro empurrava o botão Testar para o menu » da barra; ali só
 /// o título da tela fica.
 private struct Breadcrumb: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
     let compact: Bool
 
@@ -146,7 +146,7 @@ private struct Breadcrumb: View {
 /// Aviso flutuante enquanto o banco sobe pela primeira vez, ou quando ele falhou. Fica embaixo,
 /// fora do caminho do título da tela.
 private struct DatabaseBanner: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
 
     var body: some View {
         let lang = app.language
@@ -180,13 +180,13 @@ private struct DatabaseBanner: View {
 }
 
 struct DetailView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
 
     var body: some View {
         switch route {
-        case .welcome:
-            WelcomeView()
+        case .overview:
+            OverviewView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
                 ChapterView(chapter: chapter).id("\(app.language.rawValue):\(id)")
@@ -208,12 +208,12 @@ struct DetailView: View {
 }
 
 struct InspectorView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let route: Route
 
     var body: some View {
         switch route {
-        case .welcome:
+        case .overview:
             EmptyView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) { ChapterInspector(chapter: chapter).id("\(app.language.rawValue):\(id)") }

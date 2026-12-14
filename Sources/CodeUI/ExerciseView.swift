@@ -7,7 +7,7 @@ import CodeCore
 /// Um exercício: o editor em cima e, embaixo, os testes ou os erros do compilador. O enunciado
 /// e as dicas ficam no painel da direita.
 struct ExerciseView: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Bindable var session: ExerciseSession
     @State private var revealLine: LineReveal?
     @Environment(\.textScale) private var scale
@@ -150,7 +150,7 @@ struct ExerciseView: View {
 }
 
 private struct ExerciseHeader: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
 
     var body: some View {
@@ -219,7 +219,7 @@ private struct ExerciseHeader: View {
 
 private struct SolutionSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
 

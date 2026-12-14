@@ -6,7 +6,7 @@ import CodeCore
 /// O painel da direita num exercício: o enunciado, as dicas abertas uma de cada vez e o
 /// capítulo de onde ele vem.
 struct ExerciseInspector: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     let session: ExerciseSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openFile: String?

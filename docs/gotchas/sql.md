@@ -33,7 +33,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   (botões em vidro de um cartão nítidos atrás dos controles da barra) vinha da barra com o fundo
   escondido, e o recorte só o disfarçava, cortando também o conteúdo que deveria rolar por baixo
   da barra, desfocado. Regra: nenhum `.clipped()` em `ScrollView` de página. O único que sobrou
-  está no cabeçalho das Boas-vindas, onde recorta o brilho desfocado que passa da própria faixa.
+  está no cabeçalho da Visão geral, onde recorta o brilho desfocado que passa da própria faixa.
 - **Desde o macOS 14, `NSView` não recorta o próprio desenho (`clipsToBounds = false`).** A
   margem de números do editor desenhava uma linha até o topo da janela. Regra: a margem não é
   mais uma `NSRulerView` (veja `docs/gotchas/parsers.md`), e a view dela liga `clipsToBounds`.
@@ -113,7 +113,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 ## Testar no curso aberto
 
 - Para abrir numa tela: `./build.sh run -route sql/<rota>`. Rotas (`Sources/SQLUI/Navigation.swift`):
-  `welcome`, `chapter:c01` … `chapter:c33`, `exercise:<id>` (os ids estão em
+  `welcome` (a Visão geral), `chapter:c01` … `chapter:c33`, `exercise:<id>` (os ids estão em
   `Resources/sql/pt/exercises.json`), `editor`, `plan`, `concurrency`, `schema`. Com
   `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício ou pergunta) o capítulo rola até
   lá. `-appearance light|dark|light-hc|dark-hc` força a aparência; `-window 1160x680` abre no
@@ -123,7 +123,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `-test run` executa; no lab de concorrência, `-test 4` anda quatro passos. As capturas do
   README saem assim, no escuro, com `-window 1440x900`, reduzidas para 1440 de largura.
 - **A sequência de leitura não é a lista de capítulos.** Ela inclui o Plano e a Concorrência
-  (⌘→ passa por eles), e a barra dizia "15 de 35" enquanto as Boas-vindas diziam 33. O "N de M"
+  (⌘→ passa por eles), e a barra dizia "15 de 35" enquanto a Visão geral dizia 33. O "N de M"
   conta só capítulos.
 - **Coluna de largura fixa numa tabela esmaga a coluna flexível na janela mínima.** Na árvore
   de planos o nome do nó virava "H…"; abaixo de 520 pt a barra de tempo sai e a coluna de
@@ -137,11 +137,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   recortar.
 - Os testes do SQL levam ~5 min (os dois idiomas), quase tudo nas correções de plano e nos
   exemplos do guia, cada uma numa cópia nova do banco.
-- **O painel ficava fechado depois de passar pelas Boas-vindas.** O `isPresented` do
-  `.inspector` é `showInspector && !welcome`, e ao entrar nas Boas-vindas o SwiftUI devolve
+- **O painel ficava fechado depois de passar pela Visão geral.** O `isPresented` do
+  `.inspector` é `showInspector && !overview`, e ao entrar na Visão geral o SwiftUI devolve
   `false` pelo `set`, que gravava a preferência. O `set` agora ignora o valor quando a rota é
-  as Boas-vindas, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
-  troca de tela, e um `let welcome` capturado ainda vale `false`. Só apareceu clicando (na VM);
+  a Visão geral, lendo `nav.route` na hora: quem recebe o `false` é o binding criado antes da
+  troca de tela, e um `let overview` capturado ainda vale `false`. Só apareceu clicando (na VM);
   as capturas por argumento passavam `-showInspector` e escondiam o defeito.
 - **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
   light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com

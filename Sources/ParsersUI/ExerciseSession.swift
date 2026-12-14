@@ -9,7 +9,7 @@ import ParsersCore
 @Observable
 final class ExerciseSession {
     let exercise: Exercise
-    private unowned let app: AppModel
+    private unowned let app: CourseModel
 
     var code: String {
         didSet {
@@ -41,7 +41,7 @@ final class ExerciseSession {
     private var debounce: Task<Void, Never>?
     private var traceTask: Task<Void, Never>?
 
-    init(exercise: Exercise, app: AppModel) {
+    init(exercise: Exercise, app: CourseModel) {
         self.exercise = exercise
         self.app = app
         let saved = app.progress.progress(exercise.id)

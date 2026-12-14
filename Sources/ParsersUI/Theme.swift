@@ -133,7 +133,7 @@ struct EmptyState: View {
 
 /// The "On this page" outline in the reading panel.
 struct PageOutline: View {
-    @Environment(AppModel.self) private var app
+    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let title: String
     let entries: [(title: String, anchor: String)]
