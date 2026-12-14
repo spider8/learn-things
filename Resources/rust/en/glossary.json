@@ -1,0 +1,142 @@
+[
+  {
+    "id": "E0004",
+    "title": "match does not cover every case",
+    "text": "A `match` has to handle every possible value. The message lists what was left out: add an arm for each missing variant, or a `_ => …` if the remaining cases don't matter. Prefer listing an enum's variants: when a new one appears, the compiler points to every place that needs to handle it."
+  },
+  {
+    "id": "E0038",
+    "title": "Trait is not dyn-compatible",
+    "text": "Not every trait can become a trait object (`dyn Trait`). Generic methods, associated functions without `self`, or methods returning `Self` by value prevent building a vtable. Remove the `Self`/`Sized` requirement, add `where Self: Sized` to that method, or return `Box<dyn Trait>`."
+  },
+  {
+    "id": "E0046",
+    "title": "A trait method is missing",
+    "text": "An `impl Trait for Type` has to write every method of the trait that has no default body. The message says which ones are missing; copy their signatures from the trait declaration."
+  },
+  {
+    "id": "E0061",
+    "title": "Wrong number of arguments",
+    "text": "The function was called with more or fewer arguments than its signature asks for. Rust has no optional arguments or default values: check the `fn` declaration and pass exactly what it lists."
+  },
+  {
+    "id": "E0063",
+    "title": "A struct field is missing",
+    "text": "Every instance of a struct has to give a value to every field. Add the field the message names, or end with `..other` to copy the missing fields from another instance."
+  },
+  {
+    "id": "E0072",
+    "title": "Recursive type with infinite size",
+    "text": "A type that contains itself directly would have infinite size. Put the recursive part behind a pointer, which has a fixed size: `Box<T>`, or `Option<Box<T>>` when it can be absent."
+  },
+  {
+    "id": "E0106",
+    "title": "Missing lifetime",
+    "text": "A function returns (or a struct holds) a reference, and the compiler cannot tell which input it comes from. Annotate it with a lifetime (`fn f<'a>(x: &'a str) -> &'a str`) or return an owned value, such as `String`."
+  },
+  {
+    "id": "E0133",
+    "title": "Operation requires an unsafe block",
+    "text": "Dereferencing a raw pointer (`*const T` or `*mut T`) or calling an `unsafe fn` depends on invariants the compiler cannot prove on its own. Verify the preconditions (valid, aligned pointer without aliasing violations), document them in a `// SAFETY:` comment and wrap only the minimal operation in `unsafe { … }`."
+  },
+  {
+    "id": "E0277",
+    "title": "The type does not implement the required trait",
+    "text": "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type."
+  },
+  {
+    "id": "E0282",
+    "title": "The compiler could not infer the type",
+    "text": "There isn't enough information to infer the type, as in a `let v = Vec::new();` that never receives anything, or a `parse()` with no target. Annotate the type: `let v: Vec<i32> = Vec::new();` or `\"42\".parse::<i32>()`."
+  },
+  {
+    "id": "E0308",
+    "title": "Mismatched types",
+    "text": "The value has one type and the place expects another. Common causes: a `;` after the last expression of a function (it then returns `()`), an `if` without `else` used as a value, or `i32` where `u32` is expected. Rust doesn't convert numbers on its own: use `as`."
+  },
+  {
+    "id": "E0369",
+    "title": "Operator not implemented for the type",
+    "text": "An operator such as `+` or `==` was used with types that don't define it. Two `String`s can't be added directly: `s1 + &s2` (the first one is consumed) or `format!(\"{s1}{s2}\")`."
+  },
+  {
+    "id": "E0373",
+    "title": "The closure may outlive the function",
+    "text": "The closure borrows something from the function, but it may keep existing after the function returns, as in a thread. Write `move` before the bars so the closure takes ownership of what it uses."
+  },
+  {
+    "id": "E0381",
+    "title": "Variable used before it has a value",
+    "text": "A variable was declared and read before it got a value on every path. Rust has no implicit default value: initialize it in the declaration, or make sure every `if` and every `match` assigns something."
+  },
+  {
+    "id": "E0382",
+    "title": "Use after move",
+    "text": "The value was **moved** to another variable or into a function, and the old name is no longer valid. Types like `String` and `Vec` have a single owner. Borrow with `&` if the receiver only needs to read, or make an explicit copy with `.clone()`."
+  },
+  {
+    "id": "E0384",
+    "title": "Assigning twice to an immutable variable",
+    "text": "Variables in Rust are immutable by default. To change the value, declare it with `let mut`. If you meant a new value under the same name, use another `let` (shadowing)."
+  },
+  {
+    "id": "E0425",
+    "title": "Name not found",
+    "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed, or a function from another module without `use`."
+  },
+  {
+    "id": "E0499",
+    "title": "Two mutable borrows at the same time",
+    "text": "There can be only **one** `&mut` reference to a value at a time. Finish using the first one before creating the second; a borrow ends at its last use, not at the end of the block."
+  },
+  {
+    "id": "E0502",
+    "title": "Mutable and shared borrows mixed",
+    "text": "While a `&` reference is in use, you can't create a `&mut` (and vice versa). The classic example: keeping `&v[0]` and then calling `v.push(...)`, which may reallocate the vector and leave the reference pointing to freed memory."
+  },
+  {
+    "id": "E0505",
+    "title": "Moving a borrowed value",
+    "text": "A reference to the value is still in use, and the code tries to move it. The owner can't hand the value over while someone is borrowing it. Use the reference before the move, or clone."
+  },
+  {
+    "id": "E0507",
+    "title": "Moving out of a reference",
+    "text": "Through a reference you can read, but not take the value away from its owner. Clone the field (`.clone()`), swap it for another value with `std::mem::take`, or work with a reference to the field (`&x.field`)."
+  },
+  {
+    "id": "E0596",
+    "title": "Mutable borrow of something immutable",
+    "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`."
+  },
+  {
+    "id": "E0597",
+    "title": "The value does not live long enough",
+    "text": "A reference points to a value that is dropped at the end of its scope, before the reference stops being used. Make the value live longer (declare it outside the block) or keep an owned copy."
+  },
+  {
+    "id": "E0599",
+    "title": "Method not found",
+    "text": "The type has no such method: a typo, a method of another type (`len()` exists on `String` and `Vec`, not on numbers), or a trait that defines the method is out of scope without `use`."
+  },
+  {
+    "id": "E0603",
+    "title": "Private item",
+    "text": "The item exists, but it is private to its module: only that module and the ones inside it can see it. If it is meant to be used from outside, declare it `pub`; if not, use the public function the module offers."
+  },
+  {
+    "id": "E0616",
+    "title": "Private field",
+    "text": "The struct's field is private, even if the struct is `pub`: from outside the module it can't be read or written. Use a method of the type (often with the same name, like `balance()`), or mark the field `pub` if it really may be changed from outside."
+  },
+  {
+    "id": "E0624",
+    "title": "Private method",
+    "text": "The method exists, but it was declared without `pub` inside the `impl`, and only the type's module can call it. Put `pub` before the `fn` if it is part of what the type offers."
+  },
+  {
+    "id": "E0716",
+    "title": "Temporary value dropped while borrowed",
+    "text": "A reference was taken from a temporary value (the result of a call, for example) that dies at the end of the statement. Store the value in a variable with `let` before borrowing it."
+  }
+]
