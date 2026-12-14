@@ -8,6 +8,7 @@ import SwiftUI
 /// editado fica salvo; Restaurar volta ao original.
 struct ExampleCard: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let example: GuideExample
     let chapter: Chapter
 
@@ -29,7 +30,7 @@ struct ExampleCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 CodeEditor(text: codeBinding, language: .sql, palette: CodePalette.editor, marks: marks(for: code),
                            fontSize: Self.fontSize, onRun: { execute(explain: false) })
-                    .frame(height: Self.editorHeight(code))
+                    .frame(height: Self.editorHeight(code, scale: scale))
                     .editorFrame()
                 actions(edited: code != example.sql, explainable: statements.contains { SQLText.isExplainable($0.text) })
                 if let output {
@@ -140,7 +141,7 @@ struct ExampleCard: View {
                 RunOutputView(run: run, expectError: example.expectError)
             } else {
                 Text(run.planError ?? lang.t("There is no query to explain in this example.", "Não há consulta para explicar neste exemplo."))
-                    .font(.system(size: 12))
+                    .font(.system(size: 12 * scale))
                     .foregroundStyle(Theme.secondary)
             }
         case .failure(let error):
@@ -198,11 +199,19 @@ struct ExampleCard: View {
     }
 
     private static let fontSize: CGFloat = 12.5
-    private static let lineHeight = NSLayoutManager().defaultLineHeight(for: EditorPalette.font(fontSize))
+    /// A altura de uma linha do editor em cada escala do texto.
+    private static var lineHeights: [CGFloat: CGFloat] = [:]
+
+    private static func lineHeight(_ scale: CGFloat) -> CGFloat {
+        if let hit = lineHeights[scale] { return hit }
+        let height = NSLayoutManager().defaultLineHeight(for: EditorPalette.font(fontSize * scale))
+        lineHeights[scale] = height
+        return height
+    }
 
     /// Altura do editor pelo número de linhas: de 3 a 18, depois disso ele rola.
-    private static func editorHeight(_ code: String) -> CGFloat {
+    private static func editorHeight(_ code: String, scale: CGFloat) -> CGFloat {
         let lines = code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        return CGFloat(min(max(lines, 3), 18)) * lineHeight + 26
+        return CGFloat(min(max(lines, 3), 18)) * lineHeight(scale) + 26
     }
 }

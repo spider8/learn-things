@@ -8,6 +8,7 @@ import SwiftUI
 struct ExerciseInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
@@ -16,9 +17,9 @@ struct ExerciseInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 section(lang.t("Concept", "Conceito")) {
-                    Text(ex.concept).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(ex.concept).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(Theme.text)
                     Text(lang.t("Module \(ex.module + 1) · \(app.book.modules[ex.module])", "Módulo \(ex.module + 1) · \(app.book.modules[ex.module])"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
 
@@ -73,7 +74,7 @@ struct ExerciseInspector: View {
             } else if saved.total > 0 {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(lang.t("\(saved.passed) of \(saved.total) tests passed on last run", "\(saved.passed) de \(saved.total) testes na última correção"))
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.prose)
                     ProgressView(value: Double(saved.passed), total: Double(max(saved.total, 1)))
                         .tint(Theme.warn)
@@ -150,18 +151,18 @@ struct ExerciseInspector: View {
 
     private func fact(_ symbol: String, _ text: String, color: Color = Theme.secondary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 11)).foregroundStyle(color).frame(width: 16)
-            Text(text).font(.system(size: 13)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: symbol).font(.system(size: 11 * scale)).foregroundStyle(color).frame(width: 16 * scale)
+            Text(text).font(.system(size: 13 * scale)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func shortcut(_ keys: String, _ text: String) -> some View {
         HStack(spacing: 10) {
             Text(keys)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.system(size: 12 * scale, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.text)
-                .frame(width: 44, alignment: .leading)
-            Text(text).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                .frame(width: 44 * scale, alignment: .leading)
+            Text(text).font(.system(size: 13 * scale)).foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -169,6 +170,7 @@ struct ExerciseInspector: View {
 /// Uma seção do guia, em versão de leitura: texto, código e exemplos, sem a parte interativa.
 private struct ManualSection: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
     let section: SQLCore.Section
     let onOpen: () -> Void
@@ -177,10 +179,10 @@ private struct ManualSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("§\(chapter.num).\(number)")
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
             Text(plain(section.title))
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 14 * scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             if open {
@@ -202,6 +204,7 @@ private struct ManualSection: View {
 }
 
 private struct ManualBlocks: View {
+    @Environment(\.textScale) private var scale
     let blocks: [GuideBlock]
 
     var body: some View {
@@ -209,19 +212,19 @@ private struct ManualBlocks: View {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .prose(let html):
-                    RichTextView(html: html, size: 14)
+                    GuideText(html: html, size: 14)
                 case .heading(_, let text, _):
-                    Text(plain(text)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 4)
+                    Text(plain(text)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 4)
                 case .quote(let html):
-                    RichTextView(html: html, size: 14, color: Theme.secondary)
+                    GuideText(html: html, size: 14, color: Theme.secondary)
                         .padding(.leading, 10)
                         .overlay(alignment: .leading) { Rectangle().fill(Theme.hairline).frame(width: 2) }
                 case .definitions(let items):
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(items, id: \.term) { item in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(plain(item.term)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
-                                RichTextView(html: item.html, size: 13)
+                                Text(plain(item.term)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+                                GuideText(html: item.html, size: 13)
                             }
                         }
                     }
@@ -236,7 +239,7 @@ private struct ManualBlocks: View {
                     VStack(alignment: .leading, spacing: 6) {
                         LabelText(label, color: Theme.warn)
                         if !title.isEmpty {
-                            Text(plain(title)).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+                            Text(plain(title)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
                         }
                         ManualBlocks(blocks: inner)
                     }

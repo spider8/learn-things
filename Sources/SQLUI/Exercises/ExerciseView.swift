@@ -230,6 +230,7 @@ private struct ExerciseHeader: View {
 /// O enunciado, as colunas esperadas e as dicas, abertas uma de cada vez.
 private struct BriefPane: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onSolution: () -> Void
 
@@ -238,13 +239,13 @@ private struct BriefPane: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    RichTextView(html: ex.summary, size: 15)
+                    GuideText(html: ex.summary, size: 15)
                     if let cols = ex.cols, !cols.isEmpty {
                         columns(cols, ordered: ex.ordered)
                     }
                     hints
                 }
-                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: 760 * scale, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
@@ -264,7 +265,7 @@ private struct BriefPane: View {
                 HStack(spacing: 6) {
                     ForEach(cols, id: \.self) { c in
                         Text(c)
-                            .font(.system(size: 12, design: .monospaced))
+                            .font(.system(size: 12 * scale, design: .monospaced))
                             .foregroundStyle(TokenPalette.identifier)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -273,7 +274,7 @@ private struct BriefPane: View {
                     Text(ordered
                          ? lang.t("in this order; row order also matters", "nesta ordem; a ordem das linhas também conta")
                          : lang.t("in this order; row order does not matter", "nesta ordem; a ordem das linhas não importa"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                         .padding(.leading, 4)
                 }
@@ -288,7 +289,7 @@ private struct BriefPane: View {
             ForEach(0..<shown, id: \.self) { i in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(lang.t("HINT \(i + 1)", "DICA \(i + 1)")).font(Theme.label()).tracking(1).foregroundStyle(Theme.warn)
-                    RichTextView(html: hints[i], size: 14)
+                    GuideText(html: hints[i], size: 14)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)

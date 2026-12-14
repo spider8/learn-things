@@ -7,6 +7,7 @@ import SwiftUI
 /// transação desfeita no final, e mostra a saída de cada comando e o plano da última consulta.
 struct TryItView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     @Bindable var session: ExerciseSession
 
     var body: some View {
@@ -18,7 +19,7 @@ struct TryItView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text(note)
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     output
@@ -83,7 +84,7 @@ struct TryItView: View {
             ErrorBox(title: lang.t("Could not execute", "Não deu para executar"), message: failure)
         } else if let run = session.tryResult {
             if run.statements.isEmpty, run.internalError == nil {
-                Text(lang.t("The editor is empty.", "O editor está vazio.")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                Text(lang.t("The editor is empty.", "O editor está vazio.")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
             } else {
                 RunOutputView(run: run, maxHeight: 280)
                 if let plan = run.plan {
@@ -92,18 +93,18 @@ struct TryItView: View {
                             LabelText(lang.t("Last query plan", "Plano da última consulta"))
                             Spacer()
                             if let t = plan.executionTime {
-                                Text(lang.t("execution \(Numbers.ms(t, language: lang))", "execução \(Numbers.ms(t, language: lang))")).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.secondary)
+                                Text(lang.t("execution \(Numbers.ms(t, language: lang))", "execução \(Numbers.ms(t, language: lang))")).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
                             }
                         }
                         PlanTreeView(plan: plan)
                     }
                 } else if let error = run.planError, session.tryPlan {
-                    Text(lang.t("No plan: \(error)", "Sem plano: \(error)")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                    Text(lang.t("No plan: \(error)", "Sem plano: \(error)")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                 }
             }
         } else {
             Text(app.db.isReady ? lang.t("Click Try it to see your code's output.", "Aperte Experimentar para ver a saída do seu código.") : lang.t("PostgreSQL is still starting up.", "O PostgreSQL ainda está iniciando."))
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
         }
     }

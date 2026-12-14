@@ -10,6 +10,7 @@ import SwiftUI
 struct ChapterView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
 
     var body: some View {
@@ -21,16 +22,16 @@ struct ChapterView: View {
                 // dois lados, como no app de referência.
                 LazyVStack(spacing: 20) {
                     ChapterHeader(chapter: chapter, color: color)
-                        .frame(maxWidth: Theme.measure, alignment: .leading)
+                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .id(ReaderRow.top)
                     ForEach(rows) { row in
                         switch row.content {
                         case .section(let section, let number):
                             SectionTitle(number: number, title: section.title, color: color)
-                                .frame(maxWidth: Theme.measure, alignment: .leading)
+                                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         case .block(let block, let figure):
                             BlockView(block: block, chapter: chapter, figureNumber: figure)
-                                .frame(maxWidth: block.isWide ? .infinity : Theme.measure, alignment: .leading)
+                                .frame(maxWidth: block.isWide ? .infinity : Theme.measure * scale, alignment: .leading)
                         }
                     }
                     ChapterFooter(chapter: chapter)
@@ -38,7 +39,7 @@ struct ChapterView: View {
                         .onAppear { app.progress.markVisited(chapter.id) }
                 }
                 .scrollTargetLayout()
-                .frame(maxWidth: Theme.pageWidth)
+                .frame(maxWidth: Theme.pageWidth * scale)
                 .padding(.horizontal, 40)
                 .padding(.top, 28)
                 .padding(.bottom, 64)
@@ -164,6 +165,7 @@ final class ReadingPosition {
 
 private struct ChapterHeader: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
     let color: Color
 
@@ -175,13 +177,13 @@ private struct ChapterHeader: View {
                 .tracking(1.6)
                 .foregroundStyle(color)
             Text(chapter.title)
-                .font(Theme.pageTitle)
+                .font(Theme.display(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+                .padding(.top, 10 * scale)
                 .accessibilityAddTraits(.isHeader)
-            RichTextView(blocks: BlockCache.rich(chapter.lede), size: 18, color: Theme.secondary, italic: true)
-                .padding(.top, 18)
+            GuideText(blocks: BlockCache.rich(chapter.lede), size: 18, color: Theme.secondary, italic: true)
+                .padding(.top, 18 * scale)
             Text(chapter.summary(language: lang))
                 .font(.callout)
                 .foregroundStyle(Theme.secondary)
@@ -193,6 +195,7 @@ private struct ChapterHeader: View {
 }
 
 private struct SectionTitle: View {
+    @Environment(\.textScale) private var scale
     let number: String
     let title: String
     let color: Color
@@ -200,14 +203,15 @@ private struct SectionTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(number)
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .font(.system(size: 15 * scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
             Text(title)
-                .font(Theme.sectionTitle)
+                // Theme.sectionTitle na escala do texto.
+                .font(.system(size: 21 * scale, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 28)
+        .padding(.top, 28 * scale)
         .padding(.bottom, -4)
         .accessibilityAddTraits(.isHeader)
     }
@@ -255,6 +259,7 @@ private struct ChapterFooter: View {
 struct ChapterInspector: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
 
     var body: some View {
@@ -282,11 +287,11 @@ struct ChapterInspector: View {
                 Button { nav.go(.chapter(chapter.id), anchor: section.id) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("\(chapter.num).\(i + 1)")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 11 * scale, design: .monospaced))
                             .foregroundStyle(on ? color : Theme.secondary)
-                            .frame(minWidth: 34, alignment: .leading)
+                            .frame(minWidth: 34 * scale, alignment: .leading)
                         Text(section.title)
-                            .font(.system(size: 13, weight: on ? .semibold : .regular))
+                            .font(.system(size: 13 * scale, weight: on ? .semibold : .regular))
                             .foregroundStyle(on ? Theme.text : Theme.prose)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
@@ -323,15 +328,15 @@ struct ChapterInspector: View {
                     Button { nav.go(.chapter(chapter.id), anchor: ex.id) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                                .font(.system(size: 11))
+                                .font(.system(size: 11 * scale))
                                 .foregroundStyle(done ? Theme.pass : Theme.tertiary)
                                 .accessibilityLabel(done ? lang.t("solved", "resolvido") : lang.t("to do", "por fazer"))
                             Text("\(i + 1)")
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(size: 11 * scale, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
-                                .frame(width: 16, alignment: .trailing)
+                                .frame(width: 16 * scale, alignment: .trailing)
                             Text(ex.title)
-                                .font(.system(size: 13))
+                                .font(.system(size: 13 * scale))
                                 .foregroundStyle(Theme.prose)
                                 .lineLimit(1)
                         }
@@ -365,9 +370,9 @@ struct ChapterInspector: View {
 
     private func fact(_ name: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(name).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+            Text(name).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
             Spacer()
-            Text(value).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+            Text(value).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.text)
         }
     }
 
@@ -375,17 +380,17 @@ struct ChapterInspector: View {
         let lang = app.language
         return VStack(alignment: .leading, spacing: 6) {
             Label(lang.t("Chapter setup failed", "O setup do capítulo falhou"), systemImage: "exclamationmark.triangle.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12 * scale, weight: .semibold))
                 .foregroundStyle(Theme.warn)
             Text(lang.t(
                 "This chapter's tables could not be created; examples and exercises that depend on them will fail.",
                 "As tabelas próprias deste capítulo não foram criadas; exemplos e exercícios que dependem delas vão dar erro."
             ))
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Text(failure)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -403,7 +408,7 @@ struct ChapterInspector: View {
                 LabelText(app.language.t("Up next", "A seguir"))
                 Button(app.title(of: route)) { nav.go(route) }
                     .buttonStyle(.link)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13 * scale))
             }
         }
     }

@@ -7,6 +7,7 @@ import SwiftUI
 /// a leitura dela. Os controles do painel lateral medem de novo sozinhos.
 struct PlanView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     private var lab: PlanLab { app.planLab }
 
@@ -81,7 +82,7 @@ struct PlanView: View {
                     Pill(text: lang.t("rolled back", "desfeito ao final"), color: Theme.secondary, symbol: "arrow.uturn.backward")
                 }
                 CodeEditor(text: query, language: .sql, palette: CodePalette.editor, marks: marks, onRun: run)
-                    .frame(height: 176)
+                    .frame(height: 176 * scale)
                     .editorFrame()
             }
         }
@@ -157,7 +158,7 @@ struct PlanView: View {
         let lang = app.language
         return VStack(alignment: .leading, spacing: 12) {
             LabelText(lang.t("Reading the plan", "Leitura"))
-            RichTextView(html: PlanReading.html(plan, language: lang), size: 15)
+            GuideText(html: PlanReading.html(plan, language: lang), size: 15)
                 .textSelection(.enabled)
         }
         .padding(.horizontal, 4)
@@ -203,6 +204,7 @@ struct PlanView: View {
 /// O painel lateral do plano: índices das tabelas lidas e os parâmetros do planner.
 struct PlanInspector: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         let lang = app.language
@@ -221,8 +223,8 @@ struct PlanInspector: View {
                         setting("work_mem", lang.t("Memory per sort or hash operation", "Memória por operação de sort ou hash")) {
                             Stepper {
                                 Text(PlannerSettings.memory(lab.settings.workMemKB, language: lang))
-                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                                    .frame(minWidth: 52, alignment: .trailing)
+                                    .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                                    .frame(minWidth: 52 * scale, alignment: .trailing)
                             } onIncrement: {
                                 lab.settings.workMemKB = PlannerSettings.workMemSteps.first { $0 > lab.settings.workMemKB } ?? lab.settings.workMemKB
                             } onDecrement: {
@@ -239,8 +241,8 @@ struct PlanInspector: View {
                                 .controlSize(.small)
                                 .frame(width: 96)
                                 Text(String(format: "%.1f", lab.settings.randomPageCost))
-                                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                                    .frame(width: 28, alignment: .trailing)
+                                    .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                                    .frame(width: 28 * scale, alignment: .trailing)
                             }
                         }
                         toggle("enable_hashjoin", lang.t("Let planner choose Hash Join", "Deixa o planner escolher Hash Join"), $lab.settings.hashJoin)
@@ -260,7 +262,7 @@ struct PlanInspector: View {
                 if !lab.prep.isEmpty {
                     section(lang.t("Before the query", "Antes da consulta")) {
                         Text(lab.prep)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(size: 11 * scale, design: .monospaced))
                             .foregroundStyle(Theme.text)
                             .textSelection(.enabled)
                             .padding(10)
@@ -282,7 +284,7 @@ struct PlanInspector: View {
             Text(lab.run == nil
                  ? lang.t("Run the query to see indexes on the tables it reads.", "Execute a consulta para ver os índices das tabelas que ela lê.")
                  : lang.t("The tables in this plan have no indexes.", "As tabelas deste plano não têm índices."))
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
         } else {
             let tables = Array(Dictionary(grouping: lab.indexes, by: \.table)).sorted { $0.key < $1.key }
@@ -290,7 +292,7 @@ struct PlanInspector: View {
                 ForEach(tables, id: \.key) { table, indexes in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(table)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                         ForEach(indexes) { index in
                             indexRow(index, lab: lab)
@@ -308,20 +310,20 @@ struct PlanInspector: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(index.name)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(on.wrappedValue ? Theme.text : Theme.secondary)
                         .strikethrough(!on.wrappedValue)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if used {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10))
+                            .font(.system(size: 10 * scale))
                             .foregroundStyle(Theme.pass)
                             .help(app.language.t("The current plan uses this index", "O plano atual usa este índice"))
                     }
                 }
                 Text((index.primary ? "PK · " : index.constraint != nil ? "UNIQUE · " : "") + index.definition)
-                    .font(.system(size: 11))
+                    .font(.system(size: 11 * scale))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -339,10 +341,10 @@ struct PlanInspector: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(name)
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.text)
                 Text(detail)
-                    .font(.system(size: 11))
+                    .font(.system(size: 11 * scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -366,7 +368,7 @@ struct PlanInspector: View {
 
     private func explanation(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(.system(size: 12 * scale))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }

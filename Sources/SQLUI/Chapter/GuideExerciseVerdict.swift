@@ -7,6 +7,7 @@ import SwiftUI
 /// de plano e, quando o resultado não bate, a tabela esperada sob demanda.
 struct GuideVerdictBanner: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let verdict: GuideVerdict
     let exercise: GuideExercise
     @State private var showExpected = false
@@ -19,10 +20,10 @@ struct GuideVerdictBanner: View {
                     .foregroundStyle(color)
                 VStack(alignment: .leading, spacing: 6) {
                     if verdict.ok {
-                        Text(lang.t("Correct.", "Correto.")).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+                        Text(lang.t("Correct.", "Correto.")).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(color)
                     }
                     Text(message)
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
@@ -30,7 +31,7 @@ struct GuideVerdictBanner: View {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             LabelText(verdict.ok ? lang.t("Plan", "Plano") : lang.t("Actual plan", "Plano obtido"))
                             Text(nodes.joined(separator: " → "))
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(size: 12 * scale, design: .monospaced))
                                 .foregroundStyle(Theme.text)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .textSelection(.enabled)
@@ -41,7 +42,7 @@ struct GuideVerdictBanner: View {
                             showExpected.toggle()
                         }
                         .buttonStyle(.link)
-                        .font(.system(size: 13))
+                        .font(.system(size: 13 * scale))
                     }
                 }
             }
