@@ -55,7 +55,6 @@ public struct SidebarLabel: View {
 /// O rodapé da barra lateral: quanto do curso já foi feito. `summary` é o que cada curso conta
 /// ("3 de 10 peças", "42 %"), à direita do título e lido pelo VoiceOver.
 public struct SidebarProgress: View {
-    @Environment(\.appLanguage) private var language
     let value: Double
     let total: Double
     let summary: String
@@ -67,20 +66,42 @@ public struct SidebarProgress: View {
     }
 
     public var body: some View {
+        SidebarProgressLine(value: value, total: total, summary: summary)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+    }
+}
+
+/// Uma barra do rodapé, sem a margem: para o curso que mostra mais de uma conta, empilhadas
+/// dentro da mesma margem do `SidebarProgress`. Sem título, é "Progresso".
+public struct SidebarProgressLine: View {
+    @Environment(\.appLanguage) private var language
+    let title: String?
+    let value: Double
+    let total: Double
+    let summary: String
+
+    public init(_ title: String? = nil, value: Double, total: Double = 1, summary: String) {
+        self.title = title
+        self.value = value
+        self.total = total
+        self.summary = summary
+    }
+
+    public var body: some View {
+        let title = title ?? language.t("Progress", "Progresso")
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(language.t("Progress", "Progresso"))
-                Spacer()
+                Text(title).lineLimit(1)
+                Spacer(minLength: 8)
                 Text(summary).monospacedDigit()
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.secondary)
             ZeroSafeProgressBar(value: value, total: total, tint: Theme.pass)
-                .accessibilityLabel(language.t("Progress", "Progresso"))
+                .accessibilityLabel(title)
                 .accessibilityValue(summary)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
     }
 }
 
