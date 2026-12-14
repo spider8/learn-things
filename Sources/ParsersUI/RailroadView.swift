@@ -66,9 +66,11 @@ struct RailroadView: View {
     }
 }
 
-/// A gramática de um exercício, como diagramas ou como texto.
+/// A gramática de um exercício, como diagramas ou como texto. Os diagramas ficam no tamanho de
+/// sempre: o desenho é medido pelo ParsersCore com o texto de 12 pt.
 struct GrammarPanel: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let grammar: String
     @AppStorage("grammarView") private var mode = "diagram"
     @State private var highlighted: String?
@@ -99,7 +101,7 @@ struct GrammarPanel: View {
                     ForEach(rules, id: \.name) { rule in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name)
-                                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(highlighted == rule.name ? Theme.text : TokenPalette.keyword)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 RailroadView(diagram: Railroad.diagram(for: rule.expr, maxWidth: 300)) { target in

@@ -6,20 +6,21 @@ import SwiftUI
 /// O painel da direita de um exercício: enunciado, gramática, o que devolver, teoria e dicas.
 struct ExerciseInspector: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
         let ex = session.exercise
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                RichTextView(html: ex.summary, size: 15)
+                GuideText(html: ex.summary, size: 15)
 
                 section(app.t("Grammar", "Gramática")) {
                     GrammarPanel(grammar: ex.grammar)
                 }
 
                 section(app.t("What parse returns", "O que parse devolve")) {
-                    RichTextView(html: ex.returns, size: 14)
+                    GuideText(html: ex.returns, size: 14)
                 }
 
                 section(app.t("Hints", "Dicas")) {
@@ -27,12 +28,12 @@ struct ExerciseInspector: View {
                 }
 
                 section(app.t("The idea", "A ideia")) {
-                    RichTextView(html: ex.theory, size: 15)
+                    GuideText(html: ex.theory, size: 15)
                 }
 
                 if let world = ex.world {
                     section(app.t("In the real world", "No mundo real")) {
-                        RichTextView(html: world, size: 14, color: Theme.secondary)
+                        GuideText(html: world, size: 14, color: Theme.secondary)
                     }
                 }
 
@@ -41,8 +42,8 @@ struct ExerciseInspector: View {
                         VStack(alignment: .leading, spacing: 10) {
                             ForEach(ex.links, id: \.url) { link in
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Link(link.title, destination: link.url).font(.system(size: 13, weight: .medium))
-                                    Text(link.note).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                                    Link(link.title, destination: link.url).font(.system(size: 13 * scale, weight: .medium))
+                                    Text(link.note).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
                                 }
                             }
                         }
@@ -74,7 +75,7 @@ private struct HintsView: View {
             ForEach(0..<shown, id: \.self) { i in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("\(i + 1)").font(Theme.label()).foregroundStyle(Theme.warn)
-                    RichTextView(html: hints[i], size: 14)
+                    GuideText(html: hints[i], size: 14)
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)

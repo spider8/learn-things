@@ -8,23 +8,25 @@ import SwiftUI
 struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 // Coluna de leitura centrada; figuras, código e diagramas saem dela para os dois lados.
-                VStack(spacing: 20) {
+                // A coluna e a página crescem com o texto (⌘+), para a linha manter o comprimento.
+                VStack(spacing: 20 * scale) {
                     header.id("top")
                     ForEach(Array(chapter.blocks.enumerated()), id: \.offset) { _, block in
                         ChapterBlockView(block: block)
                             .id(anchor(of: block))
                     }
                     NextChapterButton(current: chapter.id)
-                        .frame(maxWidth: Theme.measure, alignment: .leading)
-                        .padding(.top, 24)
+                        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+                        .padding(.top, 24 * scale)
                 }
-                .frame(maxWidth: Theme.pageWidth)
+                .frame(maxWidth: Theme.pageWidth * scale)
                 .padding(.horizontal, 44)
                 .padding(.top, 34)
                 .padding(.bottom, 60)
@@ -48,15 +50,15 @@ struct ChapterView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10 * scale) {
             Eyebrow(chapter.eyebrow, color: Catalog.item(for: .chapter(chapter.id), language: app.language)?.section.color ?? Theme.link)
             Text(chapter.title)
-                .font(Theme.pageTitle)
+                .font(Theme.display(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: Theme.measure, alignment: .leading)
-        .padding(.bottom, 8)
+        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+        .padding(.bottom, 8 * scale)
     }
 
     private func anchor(of block: ChapterBlock) -> String? {
@@ -69,10 +71,11 @@ struct ChapterView: View {
 }
 
 struct ChapterBlockView: View {
+    @Environment(\.textScale) private var scale
     let block: ChapterBlock
 
     var body: some View {
-        content.frame(maxWidth: isWide ? .infinity : Theme.measure, alignment: .leading)
+        content.frame(maxWidth: isWide ? .infinity : Theme.measure * scale, alignment: .leading)
     }
 
     /// Blocos que saem da coluna de leitura, como as figuras no app de referência.
@@ -86,22 +89,22 @@ struct ChapterBlockView: View {
     @ViewBuilder private var content: some View {
         switch block {
         case .prose(let html, let note):
-            RichTextView(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
+            GuideText(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
         case .heading(let level, let text, _):
             if level <= 3 {
                 Text(text)
-                    .font(Theme.sectionTitle)
+                    .font(.system(size: 21 * scale, weight: .bold))
                     .foregroundStyle(Theme.text)
-                    .padding(.top, 18)
+                    .padding(.top, 18 * scale)
             } else {
-                LabelText(text, color: Theme.text, tracking: 1).padding(.top, 8)
+                LabelText(text, color: Theme.text, tracking: 1).padding(.top, 8 * scale)
             }
         case .uses(let label, let html):
             HStack(alignment: .top, spacing: 14) {
                 Rectangle().fill(Theme.tertiary).frame(width: 2)
                 VStack(alignment: .leading, spacing: 6) {
                     LabelText(label, tracking: 1)
-                    RichTextView(html: html, size: 14, color: Theme.secondary)
+                    GuideText(html: html, size: 14, color: Theme.secondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -135,6 +138,7 @@ struct ChapterBlockView: View {
 
 /// Moldura comum a figuras e diagramas: título em cima, legenda embaixo.
 struct FigureCard<Content: View>: View {
+    @Environment(\.textScale) private var scale
     let title: String?
     let caption: String?
     @ViewBuilder var content: Content
@@ -143,7 +147,7 @@ struct FigureCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.system(size: 12.5 * scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
@@ -154,7 +158,7 @@ struct FigureCard<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let caption {
                 Divider().overlay(Theme.hairline)
-                RichTextView(html: caption, size: 12, color: Theme.secondary, design: .default)
+                GuideText(html: caption, size: 12, color: Theme.secondary, design: .default)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
             }
@@ -164,9 +168,10 @@ struct FigureCard<Content: View>: View {
 }
 
 /// As figuras estáticas do guia. O SVG traz nomes no lugar das cores; aqui eles viram as cores
-/// do tema na aparência atual, e o NSImage desenha.
+/// do tema na aparência atual, e o NSImage desenha. Crescem com o texto, até onde a página deixa.
 struct SVGFigure: View {
     @Environment(\.appearanceName) private var appearance
+    @Environment(\.textScale) private var scale
     let svg: String
     var label: String?
 
@@ -175,7 +180,7 @@ struct SVGFigure: View {
             Image(nsImage: image)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: image.size.width)
+                .frame(maxWidth: image.size.width * scale)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(label ?? "")
         }
@@ -236,6 +241,7 @@ enum SVGCache {
 }
 
 private struct FactsGrid: View {
+    @Environment(\.textScale) private var scale
     let items: [Definition]
 
     var body: some View {
@@ -247,7 +253,7 @@ private struct FactsGrid: View {
                     LabelText(item.term, lines: 2, tracking: 1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(RichText.plain(item.html))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 13 * scale, weight: .medium))
                         .foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -263,27 +269,29 @@ private struct FactsGrid: View {
 }
 
 private struct GlossaryList: View {
+    @Environment(\.textScale) private var scale
     let items: [Definition]
 
     var body: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 14) {
+        Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 14 * scale) {
             ForEach(items, id: \.self) { item in
                 GridRow {
                     Text(item.term)
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(TokenPalette.nonterminal)
-                        .frame(width: 170, alignment: .leading)
-                    RichTextView(html: item.html, size: 15)
+                        .frame(width: 170 * scale, alignment: .leading)
+                    GuideText(html: item.html, size: 15)
                 }
                 Divider().overlay(Theme.hairline).gridCellColumns(2)
             }
         }
-        .frame(maxWidth: Theme.measure + 120, alignment: .leading)
+        .frame(maxWidth: (Theme.measure + 120) * scale, alignment: .leading)
     }
 }
 
 private struct ProsConsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let value: ProsCons
 
     var body: some View {
@@ -301,9 +309,9 @@ private struct ProsConsView: View {
             ForEach(items, id: \.self) { html in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: symbol)
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: 9 * scale, weight: .bold))
                         .foregroundStyle(color)
-                    RichTextView(html: html, size: 14)
+                    GuideText(html: html, size: 14)
                 }
             }
         }
@@ -312,6 +320,7 @@ private struct ProsConsView: View {
 }
 
 struct GuideTableView: View {
+    @Environment(\.textScale) private var scale
     let table: GuideTable
     /// Linhas em destaque (pelas chaves); as demais ficam apagadas. Vazio destaca todas.
     var highlighted: Set<String> = []
@@ -322,10 +331,10 @@ struct GuideTableView: View {
                 GridRow {
                     ForEach(Array(table.head.enumerated()), id: \.offset) { _, html in
                         Text(RichText.plain(html).uppercased())
-                            .font(Theme.label(9.5))
+                            .font(Theme.label(9.5 * scale))
                             .tracking(0.8)
                             .foregroundStyle(Theme.secondary)
-                            .frame(minWidth: 90, alignment: .leading)
+                            .frame(minWidth: 90 * scale, alignment: .leading)
                     }
                 }
                 Divider().overlay(Theme.hairline)
@@ -357,20 +366,21 @@ struct GuideTableView: View {
 }
 
 private struct TableCell: View {
+    @Environment(\.textScale) private var scale
     let cell: GuideTable.Cell
 
     var body: some View {
-        CappedWidth(max: 220) {
+        CappedWidth(max: 220 * scale) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if let tone = cell.tone {
                     Circle().fill(color(tone)).frame(width: 6, height: 6).offset(y: -1)
                 }
                 if cell.header {
                     Text(RichText.plain(cell.html))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 13 * scale, weight: .semibold))
                         .foregroundStyle(Theme.text)
                 } else {
-                    RichTextView(html: cell.html, size: 13)
+                    GuideText(html: cell.html, size: 13)
                 }
             }
         }
@@ -402,6 +412,7 @@ private struct CappedWidth: Layout {
 }
 
 private struct ColumnsView: View {
+    @Environment(\.textScale) private var scale
     let columns: [GuideColumn]
 
     var body: some View {
@@ -409,14 +420,14 @@ private struct ColumnsView: View {
             ForEach(Array(columns.enumerated()), id: \.offset) { i, col in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(col.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 15 * scale, weight: .semibold))
                         .foregroundStyle(Theme.text)
-                    RichTextView(html: col.html, size: 13.5, color: Theme.secondary)
+                    GuideText(html: col.html, size: 13.5, color: Theme.secondary)
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(col.links, id: \.self) { link in
                             if let url = URL(string: link[1]) {
                                 Link(link[0], destination: url)
-                                    .font(.system(size: 12, design: .monospaced))
+                                    .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.link)
                             }
                         }
@@ -436,16 +447,17 @@ private struct ColumnsView: View {
 }
 
 private struct GrammarPairView: View {
+    @Environment(\.textScale) private var scale
     let pair: GrammarPair
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
             side(pair.before)
             Text(pair.arrow)
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
-                .frame(width: 90)
+                .frame(width: 90 * scale)
             side(pair.after)
         }
     }
@@ -459,35 +471,37 @@ private struct GrammarPairView: View {
 }
 
 private struct ReferencesView: View {
+    @Environment(\.textScale) private var scale
     let refs: [GuideReference]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12 * scale) {
             ForEach(refs, id: \.self) { ref in
                 VStack(alignment: .leading, spacing: 2) {
                     if let url = URL(string: ref.url) {
                         Link(destination: url) {
                             HStack(spacing: 4) {
                                 Text(ref.title)
-                                Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .semibold))
+                                Image(systemName: "arrow.up.right").font(.system(size: 9 * scale, weight: .semibold))
                             }
                         }
-                        .font(.system(size: 15, weight: .medium, design: .serif))
+                        .font(.system(size: 15 * scale, weight: .medium, design: .serif))
                         .foregroundStyle(Theme.link)
                     }
                     Text(ref.note)
-                        .font(.system(size: 13, design: .serif))
+                        .font(.system(size: 13 * scale, design: .serif))
                         .foregroundStyle(Theme.secondary)
                 }
             }
         }
-        .frame(maxWidth: Theme.measure, alignment: .leading)
+        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
     }
 }
 
 private struct NextChapterButton: View {
     @Environment(Navigator.self) private var nav
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let current: String
 
     var body: some View {
@@ -499,14 +513,14 @@ private struct NextChapterButton: View {
                     VStack(alignment: .leading, spacing: 3) {
                         LabelText(app.t("Next", "Próximo"), tracking: 1)
                         Text(next.title)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 15 * scale, weight: .semibold))
                             .foregroundStyle(Theme.text)
                     }
                     Spacer()
                     Image(systemName: "arrow.right").foregroundStyle(Theme.secondary)
                 }
                 .padding(14)
-                .frame(maxWidth: 360)
+                .frame(maxWidth: 360 * scale)
                 .contentShape(Rectangle())
                 .card()
             }
@@ -519,6 +533,7 @@ private struct NextChapterButton: View {
 struct ChapterInspector: View {
     @Environment(Navigator.self) private var nav
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let chapter: Chapter
 
     var body: some View {
@@ -537,7 +552,7 @@ struct ChapterInspector: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13 * scale))
                             .foregroundStyle(Theme.prose)
                         }
                     }
@@ -556,7 +571,7 @@ struct ChapterInspector: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 13))
+                            .font(.system(size: 13 * scale))
                         }
                     }
                 }

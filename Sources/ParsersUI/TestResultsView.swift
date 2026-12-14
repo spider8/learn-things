@@ -70,6 +70,7 @@ struct TestResultsView: View {
 
 private struct CompileErrorRow: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let error: CompileError
     let onReveal: (Int) -> Void
 
@@ -78,7 +79,7 @@ private struct CompileErrorRow: View {
             Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.t("Code doesn't compile", "O código não compila")).fontWeight(.semibold)
-                Text(error.message).font(Theme.mono).foregroundStyle(Theme.prose).textSelection(.enabled)
+                Text(error.message).font(Theme.mono(scale)).foregroundStyle(Theme.prose).textSelection(.enabled)
             }
             Spacer()
             if let line = error.line {
@@ -118,8 +119,11 @@ func whyText(_ test: ExerciseTest, _ r: TestOutcome, language: AppLanguage) -> S
     }
 }
 
+/// A linha fica no tamanho de sempre, com as colunas alinhadas; o que abre embaixo dela cresce
+/// com o texto (⌘+).
 private struct TestRow: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let index: Int
     let test: ExerciseTest
     let outcome: TestOutcome?
@@ -136,7 +140,7 @@ private struct TestRow: View {
                 HStack(spacing: 10) {
                     statusIcon.frame(width: 16)
                     Text(visibleInput(test.input, language: app.language))
-                        .font(Theme.mono)
+                        .font(Theme.mono())
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -147,7 +151,7 @@ private struct TestRow: View {
                     .frame(width: 220, alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(app.t("GOT", "OBTIDO")).font(Theme.label(8)).foregroundStyle(Theme.tertiary)
-                        Text(gotText).font(Theme.mono).foregroundStyle(gotColor).lineLimit(1)
+                        Text(gotText).font(Theme.mono()).foregroundStyle(gotColor).lineLimit(1)
                     }
                     .frame(width: 240, alignment: .leading)
                     Image(systemName: "chevron.right")
@@ -180,9 +184,9 @@ private struct TestRow: View {
     @ViewBuilder private var expected: some View {
         switch test.kind {
         case .reject:
-            Text(app.t("rejects", "rejeita") + (test.pos.map { " · pos. \($0)" } ?? "")).font(Theme.mono).foregroundStyle(TokenPalette.op)
+            Text(app.t("rejects", "rejeita") + (test.pos.map { " · pos. \($0)" } ?? "")).font(Theme.mono()).foregroundStyle(TokenPalette.op)
         case .accept:
-            Text(app.t("accepts", "aceita")).font(Theme.mono).foregroundStyle(TokenPalette.string)
+            Text(app.t("accepts", "aceita")).font(Theme.mono()).foregroundStyle(TokenPalette.string)
         case .value:
             let short = test.expectedShort ?? ""
             Text(CodePalette.attributed(short, spans: Highlighter.value(short)))
@@ -214,9 +218,9 @@ private struct TestRow: View {
             DetailField(title: app.t("Expected", "Esperado")) {
                 switch test.kind {
                 case .reject:
-                    Text(app.t("reject with ParseError", "rejeitar com ParseError") + (test.pos.map { app.t(" at position \($0)", " na posição \($0)") } ?? "")).font(.system(size: 12))
+                    Text(app.t("reject with ParseError", "rejeitar com ParseError") + (test.pos.map { app.t(" at position \($0)", " na posição \($0)") } ?? "")).font(.system(size: 12 * scale))
                 case .accept:
-                    Text(app.t("accept (any value)", "aceitar (qualquer valor)")).font(.system(size: 12))
+                    Text(app.t("accept (any value)", "aceitar (qualquer valor)")).font(.system(size: 12 * scale))
                 case .value:
                     ValueText(text: test.expectedPretty ?? "")
                 }
@@ -227,12 +231,12 @@ private struct TestRow: View {
                         switch e.kind {
                         case "parse":
                             let pos = e.pos.map(String.init) ?? "?"
-                            Text(app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")).font(.system(size: 12))
+                            Text(app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")).font(.system(size: 12 * scale))
                         case "runtime":
                             let errName = e.name ?? app.t("Error", "Erro")
                             Text("\(errName): \(e.message)" + (e.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? ""))
-                                .font(.system(size: 12)).foregroundStyle(Theme.fail)
-                        default: Text(e.message).font(.system(size: 12)).foregroundStyle(Theme.fail)
+                                .font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
+                        default: Text(e.message).font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
                         }
                     } else if let got = r.got {
                         ValueText(text: got, highlightAgainst: test.expectedPretty)
@@ -240,7 +244,7 @@ private struct TestRow: View {
                 }
                 if !r.logs.isEmpty {
                     DetailField(title: "Console") {
-                        Text(r.logs.joined(separator: "\n")).font(Theme.mono).foregroundStyle(Theme.secondary)
+                        Text(r.logs.joined(separator: "\n")).font(Theme.mono(scale)).foregroundStyle(Theme.secondary)
                     }
                 }
             }
@@ -271,13 +275,14 @@ private struct DetailField<Content: View>: View {
 /// A entrada com marcadores na posição do erro (vermelho) e na esperada (verde).
 struct CaretInput: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.textScale) private var scale
     let input: String
     let errorPos: Int?
     let expectedPos: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(visibleInput(input, language: app.language)).font(Theme.mono)
+            Text(visibleInput(input, language: app.language)).font(Theme.mono(scale))
             if errorPos != nil || expectedPos != nil {
                 ZStack(alignment: .leading) {
                     if let p = expectedPos { caret(at: p, color: Theme.pass) }
@@ -288,7 +293,7 @@ struct CaretInput: View {
     }
 
     private func caret(at pos: Int, color: Color) -> some View {
-        Text(String(repeating: " ", count: max(0, pos)) + "^").font(Theme.mono).foregroundStyle(color)
+        Text(String(repeating: " ", count: max(0, pos)) + "^").font(Theme.mono(scale)).foregroundStyle(color)
     }
 }
 
@@ -299,6 +304,7 @@ func visibleInput(_ s: String, language: AppLanguage) -> String {
 }
 
 struct ValueText: View {
+    @Environment(\.textScale) private var scale
     let text: String
     var highlightAgainst: String?
 
@@ -309,12 +315,12 @@ struct ValueText: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, line in
                     let s = String(line)
-                    Text(CodePalette.attributed(s, spans: Highlighter.value(s)))
+                    Text(CodePalette.attributed(s, spans: Highlighter.value(s), size: 12 * scale))
                         .background(expected.contains(s.trimmingCharacters(in: CharacterSet(charactersIn: ", "))) ? Color.clear : Theme.fail.opacity(0.18))
                 }
             }
         } else {
-            Text(CodePalette.attributed(text, spans: Highlighter.value(text)))
+            Text(CodePalette.attributed(text, spans: Highlighter.value(text), size: 12 * scale))
         }
     }
 }
