@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Onde estão o conteúdo dos cursos e o progresso do aluno.
 public enum LearnResources {
@@ -65,12 +66,28 @@ public enum LearnResources {
         let source = (legacyRoot ?? applicationSupport).appendingPathComponent(course.legacySupportFolder)
         let destination = target ?? supportDirectory(for: course)
         let present = (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
-        guard !present.contains(where: { $0.hasSuffix(".json") }),
-              let names = try? fm.contentsOfDirectory(atPath: source.path) else { return [] }
-        let files = names.filter { $0.hasSuffix(".json") }.sorted()
-        try? fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        // Sem a pasta antiga não há o que importar, e isso é o normal.
+        guard !present.contains(where: { $0.hasSuffix(".json") }), fm.fileExists(atPath: source.path) else { return [] }
+        // Uma falha aqui não impede o curso de abrir, que começa do zero; fica no registro do
+        // sistema para se saber por que o progresso antigo não veio.
+        let files: [String]
+        do {
+            files = try fm.contentsOfDirectory(atPath: source.path).filter { $0.hasSuffix(".json") }.sorted()
+            try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+        } catch {
+            progressLog.error("importing \(course.rawValue, privacy: .public) progress: \(error.localizedDescription, privacy: .public)")
+            return []
+        }
         return files.filter { name in
-            (try? fm.copyItem(at: source.appendingPathComponent(name), to: destination.appendingPathComponent(name))) != nil
+            do {
+                try fm.copyItem(at: source.appendingPathComponent(name), to: destination.appendingPathComponent(name))
+                return true
+            } catch {
+                progressLog.error("importing \(course.rawValue, privacy: .public)/\(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return false
+            }
         }
     }
 }
+
+private let progressLog = Logger(subsystem: "local.learn.learn-things", category: "progress")
