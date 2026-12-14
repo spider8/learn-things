@@ -1,22 +1,22 @@
 import Foundation
-import LearnCore
 
-/// Realce léxico simples, linha a linha não: lê o texto inteiro uma vez.
-public enum Highlighter {
-    static let keywords: Set<String> = [
+/// O realce de TypeScript do TCP e do Parsers: léxico e simples, lê o texto inteiro uma vez.
+/// Com `keysBeforeColon`, um nome ou texto seguido de `:` é chave de objeto, para os valores
+/// que os testes esperam e obtêm.
+public enum TypeScriptHighlighter {
+    private static let keywords: Set<String> = [
         "let", "const", "var", "function", "return", "if", "else", "while", "for", "do", "break",
         "continue", "new", "throw", "try", "catch", "finally", "class", "extends", "of", "in",
         "typeof", "instanceof", "switch", "case", "default", "this", "null", "undefined", "true",
         "false", "void", "type", "interface", "as", "readonly", "declare", "export", "import",
-        "static", "private", "public", "protected", "implements", "enum", "get", "set", "async", "await", "yield", "delete", "super",
+        "static", "private", "public", "protected", "implements", "enum", "get", "set", "async",
+        "await", "yield", "delete", "super",
     ]
-    static let builtinTypes: Set<String> = [
+    private static let builtinTypes: Set<String> = [
         "string", "number", "boolean", "any", "unknown", "never", "object", "bigint", "symbol",
     ]
 
-    // MARK: TypeScript
-
-    public static func typeScript(_ text: String, keysBeforeColon: Bool = false) -> [HighlightSpan] {
+    public static func highlight(_ text: String, keysBeforeColon: Bool = false) -> [HighlightSpan] {
         let u = Array(text.utf16)
         var spans: [HighlightSpan] = []
         var i = 0
@@ -110,19 +110,11 @@ public enum Highlighter {
         return spans
     }
 
-    // MARK: Valores formatados (saídas esperadas e obtidas)
+    private static func isDigit(_ c: UInt16) -> Bool { c >= 0x30 && c <= 0x39 }
 
-    public static func value(_ text: String) -> [HighlightSpan] {
-        typeScript(text, keysBeforeColon: true)
-    }
-
-    // MARK: Classes de caractere
-
-    static func isDigit(_ c: UInt16) -> Bool { c >= 0x30 && c <= 0x39 }
-
-    static func isIdentStart(_ c: UInt16) -> Bool {
+    private static func isIdentStart(_ c: UInt16) -> Bool {
         (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || c == 0x5F || c == 0x24 || c >= 0xC0
     }
 
-    static func isIdentPart(_ c: UInt16) -> Bool { isIdentStart(c) || isDigit(c) }
+    private static func isIdentPart(_ c: UInt16) -> Bool { isIdentStart(c) || isDigit(c) }
 }

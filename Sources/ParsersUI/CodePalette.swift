@@ -42,6 +42,6 @@ enum CodePalette {
 extension EditorLanguage {
     private static let style = EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
 
-    static let typeScript = EditorLanguage(editing: style, highlight: { Highlighter.typeScript($0) })
+    static let typeScript = EditorLanguage(editing: style, highlight: { TypeScriptHighlighter.highlight($0) })
     static let ebnf = EditorLanguage(editing: style, highlight: Highlighter.ebnf)
 }

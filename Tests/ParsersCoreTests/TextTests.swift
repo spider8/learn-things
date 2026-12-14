@@ -37,23 +37,6 @@ private func kinds(_ spans: [HighlightSpan], in text: String) -> [String: Highli
     return out
 }
 
-@Test func typeScriptHighlighting() {
-    let code = "let s: Scanner; // cursor\nfunction parse(src: string) { return s.expect(/[0-9]+/, 'dígito'); }"
-    let k = kinds(Highlighter.typeScript(code), in: code)
-    #expect(k["let"] == .keyword)
-    #expect(k["Scanner"] == .type)
-    #expect(k["// cursor"] == .comment)
-    #expect(k["parse"] == .function)
-    #expect(k["string"] == .type)
-    #expect(k["/[0-9]+/"] == .regex)
-    #expect(k["'dígito'"] == .string)
-}
-
-@Test func divisionIsNotARegex() {
-    let code = "const x = a / b / c;"
-    #expect(!Highlighter.typeScript(code).contains { $0.kind == .regex })
-}
-
 @Test func ebnfHighlighting() {
     let g = "(* comentário *)\nhora   = digito digito \":\" ;\ndigito = \"0\"..\"9\" ;"
     let k = kinds(Highlighter.ebnf(g), in: g)

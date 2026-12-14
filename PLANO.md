@@ -25,8 +25,8 @@ Decidido com o Anderson em 13 de dezembro de 2026:
 
 ```
 LearnCore        sem interface: idioma, cursos (CourseID), recursos e progresso em disco,
-                 JSONValue, watchdog, texto rico dos guias, desenho de memória, tipos de realce
-                 e o estilo de edição de cada linguagem
+                 JSONValue, watchdog, texto rico dos guias, desenho de memória, tipos de realce,
+                 o estilo de edição de cada linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
                  (TCPCore, SQLCore + CLibPQ, ParsersCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
@@ -35,7 +35,8 @@ CodeCore         o modelo dos cursos de programação (curso, capítulo, exercí
 RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
-                 publica, cores adaptáveis, vidro do painel, escala do texto, linhas da barra,
+                 publica, o histórico de voltar e avançar (SQL e Parsers), cores adaptáveis,
+                 vidro do painel, escala do texto, linhas, rótulo e rodapé de progresso da barra,
                  o tema base (cores, raios e tipos iguais em todos os cursos, as cores do
                  código, cartão, rótulo, barra de ações, atalho), o editor de código (cada
                  curso dá a linguagem e a paleta, feita do tema dele)
@@ -57,6 +58,9 @@ curso declara um `CourseSpec` e o seu Rascunho. Onde as três versões divergiam
 de cada uma; os commits da etapa dizem qual e por quê. O editor de código e o tema base são
 um só para os seis cursos, no `LearnUI`; cada curso estende o `Theme` com o que tem de seu
 (a cor de destaque, o trilho, o título das telas) e só onde o valor difere.
+
+O que mais de um curso lê do disco fica em `Resources/shared`: hoje, o sucrase que tira os tipos
+do TypeScript no TCP e no Parsers.
 
 ## O contrato de um curso
 

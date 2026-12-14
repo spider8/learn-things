@@ -29,7 +29,7 @@ if (!id) {
 
 const compiler = vm.createContext({});
 vm.runInContext('var self = this;', compiler);
-vm.runInContext(read('js/sucrase.js'), compiler);
+vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
 /* "http/headers" mora em Resources/tcp/<lang>/http/checkpoints/headers, com a solução em http.ts. */

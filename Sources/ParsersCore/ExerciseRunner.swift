@@ -25,7 +25,7 @@ public struct RuntimeSources: Sendable {
             runtime: try read(js, "runtime.js"),
             scanner: try read(js, "scanner.js"),
             harness: try read(js, "harness.js"),
-            sucrase: try read(js, "sucrase.js"),
+            sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
             scannerTypeScript: try read(localized, "scanner.ts"),
             declarations: try read(localized, "scanner.d.ts")
         )

@@ -32,13 +32,13 @@ enum CodePalette {
 
     /// TypeScript colorido para mostrar fora do editor, como a solução.
     static func attributed(_ code: String, size: CGFloat) -> AttributedString {
-        editor.attributed(code, spans: Highlighter.typeScript(code), size: size)
+        editor.attributed(code, spans: TypeScriptHighlighter.highlight(code), size: size)
     }
 }
 
 extension EditorLanguage {
     static let typeScript = EditorLanguage(
         editing: EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true),
-        highlight: { Highlighter.typeScript($0) }
+        highlight: { TypeScriptHighlighter.highlight($0) }
     )
 }

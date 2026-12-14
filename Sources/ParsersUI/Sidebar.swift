@@ -11,12 +11,7 @@ struct Sidebar: View {
     var body: some View {
         List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
             NavigationLink(value: Route.welcome) {
-                Label {
-                    Text(app.t("Overview", "Visão geral"))
-                } icon: {
-                    Image(systemName: "sparkles").whiteWhenSelected()
-                }
-                .whiteWhenSelected()
+                SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "sparkles")
             }
 
             ForEach(Catalog.readingSections(for: app.language)) { section in
@@ -87,7 +82,7 @@ private struct SidebarSection: View {
                             }
                         }
                     } icon: {
-                        RowIcon(symbol: item.symbol, color: section.color)
+                        Image(systemName: item.symbol).rowTint(section.color)
                     }
                     .whiteWhenSelected()
                 }
@@ -123,27 +118,14 @@ private struct ExerciseRow: View {
             Text(exercise.title).lineLimit(1)
         } icon: {
             if progress.solved {
-                RowIcon(symbol: "checkmark.circle.fill", color: Theme.pass)
+                Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)
             } else if progress.passed > 0 {
-                RowIcon(symbol: "circle.lefthalf.filled", color: Theme.warn)
+                Image(systemName: "circle.lefthalf.filled").rowTint(Theme.warn)
             } else {
-                RowIcon(symbol: "circle", color: Catalog.exercisesColor)
+                Image(systemName: "circle").rowTint(Catalog.exercisesColor)
             }
         }
         .whiteWhenSelected()
-    }
-}
-
-/// Ícone colorido de uma linha. Na linha selecionada fica branco: sobre o azul da seleção as
-/// cores de categoria somem, e com "Aumentar contraste" o meio círculo âmbar ficava invisível.
-private struct RowIcon: View {
-    @Environment(\.backgroundProminence) private var prominence
-    let symbol: String
-    let color: Color
-
-    var body: some View {
-        Image(systemName: symbol)
-            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.white) : AnyShapeStyle(color))
     }
 }
 

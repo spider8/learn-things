@@ -16,6 +16,12 @@ public enum LearnResources {
         root.appendingPathComponent(course.rawValue)
     }
 
+    /// O sucrase, que tira os tipos do TypeScript antes de rodar no JavaScriptCore. TCP e Parsers
+    /// usam o mesmo, em `Resources/shared/js`.
+    public static var sucrase: URL {
+        root.appendingPathComponent("shared/js/sucrase.js")
+    }
+
     /// O conteúdo de um curso num idioma: `Resources/<curso>/<en|pt>`.
     public static func content(_ course: CourseID, _ language: AppLanguage) -> URL {
         directory(for: course).appendingPathComponent(language.rawValue)

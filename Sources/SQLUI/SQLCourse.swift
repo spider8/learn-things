@@ -32,7 +32,7 @@ final class SQLHost: CourseHost {
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.
-        navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .welcome)
+        navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .welcome, goReplacesAnchor: true)
         // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
         // aberto por `-route` até lá.
         navigator.anchor = UserDefaults.standard.string(forKey: "anchor")

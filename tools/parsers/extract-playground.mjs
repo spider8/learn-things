@@ -54,7 +54,8 @@ for (const [id, file] of [
 for (const [id, file] of [['src-scanner-ts', 'scanner.ts'], ['src-dts', 'scanner.d.ts']]) {
   writeFileSync(join(out, 'pt', file), script(id).replace(/^\n/, ''));
 }
-copyFileSync(join(tools, 'sources/sucrase.js'), join(out, 'js/sucrase.js'));
+// O TCP usa o mesmo sucrase; fica uma cópia só, em Resources/shared.
+copyFileSync(join(tools, 'sources/sucrase.js'), join(course, '../shared/js/sucrase.js'));
 
 const ctx = { module: { exports: {} } };
 vm.createContext(ctx);

@@ -181,11 +181,21 @@ struct Sidebar: View {
                 .safeAreaBar(edge: .top, spacing: 4) { ToolchainHeader() }
                 .scrollEdgeEffectStyle(.hard, for: .top)
             Divider().padding(.horizontal, 12)
-            ProgressFooter()
+            progress
         }
         // Na raiz da coluna: aplicada só à lista, de dentro da pilha, a largura era ignorada e
         // numa primeira abertura a barra lateral saía estreita, com os nomes cortados.
         .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
+    }
+
+    /// Quantos exercícios já passaram em todos os testes.
+    private var progress: some View {
+        let total = app.course.exercises.count
+        let solved = app.solvedCount
+        return SidebarProgress(
+            value: Double(solved), total: Double(max(total, 1)),
+            summary: app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")
+        )
     }
 
     private var list: some View {
@@ -268,45 +278,6 @@ private struct ExerciseRow: View {
         }
         .whiteWhenSelected()
         .help("\(language?.kindLabel(exercise.kind, in: lang) ?? ""): \(exercise.concept)")
-    }
-}
-
-private struct SidebarLabel: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol).whiteWhenSelected()
-        }
-        .whiteWhenSelected()
-    }
-}
-
-/// Quantos exercícios já passaram em todos os testes.
-private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let total = app.course.exercises.count
-        let solved = app.solvedCount
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(app.t("Progress", "Progresso"))
-                Spacer()
-                Text(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios")).monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: Double(solved), total: Double(max(total, 1)))
-                .accessibilityLabel(app.t("Progress", "Progresso"))
-                .accessibilityValue(app.t("\(solved) of \(total) exercises", "\(solved) de \(total) exercícios"))
-                .tint(Theme.pass)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
     }
 }
 

@@ -217,9 +217,19 @@ struct Sidebar: View {
                 }
                 .scrollEdgeEffectStyle(.hard, for: .top)
             Divider().padding(.horizontal, 12)
-            ProgressFooter()
+            progress
         }
         .navigationSplitViewColumnWidth(min: 270, ideal: 288, max: 340)
+    }
+
+    /// How many pieces, of the stack and of HTTP, have passed every test.
+    private var progress: some View {
+        let all = app.allCheckpoints
+        let solved = all.filter { app.progress.progress($0.id).solved }.count
+        return SidebarProgress(
+            value: Double(solved), total: Double(max(all.count, 1)),
+            summary: app.t("\(solved) of \(all.count) pieces", "\(solved) de \(all.count) peças")
+        )
     }
 
     private var list: some View {
@@ -324,47 +334,6 @@ private struct CheckpointRow: View {
         }
         .whiteWhenSelected()
         .help(checkpoint.concept)
-    }
-}
-
-private struct SidebarLabel: View {
-    let title: String
-    let symbol: String
-
-    var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol).whiteWhenSelected()
-        }
-        .whiteWhenSelected()
-    }
-}
-
-/// How many pieces, of the stack and of HTTP, have passed every test.
-private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let all = app.allCheckpoints
-        let total = all.count
-        let solved = all.filter { app.progress.progress($0.id).solved }.count
-        let progressText = app.t("\(solved) of \(total) pieces", "\(solved) de \(total) peças")
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(app.t("Progress", "Progresso"))
-                Spacer()
-                Text(progressText).monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: Double(solved), total: Double(max(total, 1)))
-                .accessibilityLabel(app.t("Progress", "Progresso"))
-                .accessibilityValue(progressText)
-                .tint(Theme.pass)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
     }
 }
 

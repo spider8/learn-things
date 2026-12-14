@@ -1,7 +1,4 @@
-import Observation
-import LearnCore
 import LearnUI
-import SwiftUI
 
 enum Route: Hashable {
     case welcome
@@ -45,40 +42,4 @@ extension Route {
     }
 }
 
-/// Histórico de navegação com voltar e avançar, como no Language Model Builder.
-@MainActor
-@Observable
-final class Navigator {
-    private(set) var route: Route
-    /// Seção (ou título) do capítulo aberto para onde rolar; quem rola limpa.
-    var anchor: String?
-    private var back: [Route] = []
-    private var forward: [Route] = []
-
-    init(start: Route = .welcome) {
-        route = start
-    }
-
-    var canGoBack: Bool { !back.isEmpty }
-    var canGoForward: Bool { !forward.isEmpty }
-
-    func go(_ next: Route, anchor: String? = nil) {
-        self.anchor = anchor
-        guard next != route else { return }
-        back.append(route)
-        forward.removeAll()
-        route = next
-    }
-
-    func goBack() {
-        guard let previous = back.popLast() else { return }
-        forward.append(route)
-        route = previous
-    }
-
-    func goForward() {
-        guard let next = forward.popLast() else { return }
-        back.append(route)
-        route = next
-    }
-}
+typealias Navigator = RouteHistory<Route>

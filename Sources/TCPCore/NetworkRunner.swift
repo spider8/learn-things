@@ -19,7 +19,7 @@ public struct StackSources: Sendable {
             try String(contentsOf: js.appendingPathComponent(name), encoding: .utf8)
         }
         return StackSources(
-            sucrase: try read("sucrase.js"),
+            sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
             stack: try read("stack.ts"),
             http: try read("http.ts"),
             net: try read("net.ts"),

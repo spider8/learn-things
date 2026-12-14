@@ -7,7 +7,7 @@ const root = new URL('../../Resources/tcp/', import.meta.url).pathname;
 const read = p => readFileSync(root + p, 'utf8');
 const compiler = vm.createContext({});
 vm.runInContext('var self = this;', compiler);
-vm.runInContext(read('js/sucrase.js'), compiler);
+vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = c => compiler.__tsStrip(c);
 const source = ['stack', 'http', 'net'].map(n => strip(read(`js/${n}.ts`))).join('\n');
 

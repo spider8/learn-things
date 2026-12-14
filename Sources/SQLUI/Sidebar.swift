@@ -15,12 +15,7 @@ struct Sidebar: View {
             DatabaseHeader()
             List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
                 NavigationLink(value: Route.welcome) {
-                    Label {
-                        Text(lang.t("Overview", "Visão geral"))
-                    } icon: {
-                        Image(systemName: "sparkles").whiteWhenSelected()
-                    }
-                    .whiteWhenSelected()
+                    SidebarLabel(title: lang.t("Overview", "Visão geral"), symbol: "sparkles")
                 }
 
                 ForEach(app.catalog.parts) { section in
@@ -46,12 +41,21 @@ struct Sidebar: View {
             .listStyle(.sidebar)
 
             Divider()
-            ProgressFooter(value: app.overallProgress)
+            progress
         }
         .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 340)
         .onChange(of: nav.route, initial: true) { _, route in
             if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
         }
+    }
+
+    /// Quanto do curso já foi feito: capítulos lidos e exercícios resolvidos.
+    private var progress: some View {
+        let lang = app.language
+        let value = app.overallProgress
+        let percent = Int((value * 100).rounded())
+        return SidebarProgress(value: value, summary: lang.t("\(percent)%", "\(percent) %"))
+            .help(lang.t("Read chapters and solved exercises", "Capítulos lidos e exercícios resolvidos"))
     }
 
     private func moduleBinding(_ m: Int) -> Binding<Bool> {
@@ -124,33 +128,6 @@ private struct ExerciseRow: View {
             }
         }
         .whiteWhenSelected()
-    }
-}
-
-/// Quanto do curso já foi feito: capítulos lidos e exercícios resolvidos.
-private struct ProgressFooter: View {
-    @Environment(AppModel.self) private var app
-    let value: Double
-
-    var body: some View {
-        let lang = app.language
-        let percent = lang.t("\(Int((value * 100).rounded()))%", "\(Int((value * 100).rounded())) %")
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text(lang.t("Progress", "Progresso"))
-                Spacer()
-                Text(percent).monospacedDigit()
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: value)
-                .tint(Theme.pass)
-                .accessibilityLabel(lang.t("Progress", "Progresso"))
-                .accessibilityValue(percent)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .help(lang.t("Read chapters and solved exercises", "Capítulos lidos e exercícios resolvidos"))
     }
 }
 
