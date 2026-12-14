@@ -123,6 +123,13 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **O rustc muda a redação das mensagens entre versões.** A 1.100 escreve *end byte index 2 is
   not a char boundary* e *borrow of moved value*; citações antigas no texto ficaram erradas. O
   texto cita a mensagem em inglês nos dois idiomas, porque é o que o aluno vê.
+- **Os projetos do Rascunho ficam em `Resources/rust/<idioma>/playground/<id>/`**, com os
+  arquivos de verdade e os mesmos ids nos dois idiomas; o `index.json` dá a ordem, e o primeiro
+  é o código com que o Rascunho abre. Só entram `.rs`, `Cargo.toml` e `stdin.txt`: qualquer
+  outro arquivo faz a lista inteira não carregar (`PlaygroundLibraryTests` pega). Todo
+  `Cargo.toml` é igual ao `PlaygroundWorkspace.defaultCargoToml`; se a edição do Rust mudar,
+  mude os 14 arquivos também.
+- **As explicações dos erros do rustc** ficam em `glossary.json`, com o código (`E0382`) como id.
 - **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
   sempre; `progress-en.json` em inglês, os dois em
   `~/Library/Application Support/LearnThings/rust/`). `ProgressStore.switchFile` (CodeUI) passa

@@ -13,7 +13,7 @@ extension CodeCourse {
         sameFileName: ["collatz", "fibonacci", "volume"],
         hasMemoryDiagrams: true,
         extraProse: { language in
-            PlaygroundExperiment.library(language).flatMap { exp in
+            try! PlaygroundExperiment.load(language).flatMap { exp in
                 let code = exp.workspace.files.filter { $0.name.hasSuffix(".rs") }
                     .map { codeProse($0.content, in: RustLanguage()) }.joined(separator: "\n")
                 return [("playground/\(exp.id)", exp.title + "\n" + exp.summary), ("playground/\(exp.id) (código)", code)]

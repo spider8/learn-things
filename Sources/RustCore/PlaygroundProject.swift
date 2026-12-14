@@ -230,12 +230,6 @@ extension PlaygroundExperiment {
         return try entries.map { try $0.experiment(in: folder.appendingPathComponent($0.id)) }
     }
 
-    /// Os experimentos, ou nenhum se o conteúdo não carrega. Só para quem não tem onde mostrar o
-    /// erro (os testes de sobras do `CodeCoursesTests`); o Rascunho usa `load`.
-    public static func library(_ language: AppLanguage) -> [PlaygroundExperiment] {
-        (try? load(language)) ?? []
-    }
-
     private struct Entry: Decodable {
         let id: String
         let category: Category

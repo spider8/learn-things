@@ -6,10 +6,17 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 
 ## O go e as mensagens
 
-- **O Go não tem código de erro.** O glossário (`Sources/GoCore/ErrorGlossary.swift`) casa por
-  trecho da mensagem, e a primeira entrada que casa vence. Uma entrada genérica (`cannot use`)
-  precisa vir depois das específicas (`does not implement`, `overflows`), senão engole as
-  outras. O teste `glossaryPrefersSpecificMessages` confere as três que já brigaram.
+- **O Go não tem código de erro.** O glossário casa por trecho da mensagem: os padrões e a ordem
+  ficam em Swift (`patterns`, em `Sources/GoCore/ErrorGlossary.swift`), o texto em
+  `Resources/go/<idioma>/glossary.json`, com os mesmos ids. Entrada nova precisa do padrão no
+  Swift e do id nos dois JSON (`GlossaryFilesTests` confere). A primeira entrada que casa
+  vence: uma genérica (`cannot use`) precisa vir depois das específicas (`does not implement`,
+  `overflows`), senão engole as outras. O teste `glossaryPrefersSpecificMessages` confere as
+  três que já brigaram.
+- **Os exemplos do Rascunho ficam em `Resources/go/<idioma>/playground`**, com os mesmos nomes
+  de arquivo nos dois idiomas. A ordem do `index.json` é a do painel, e o primeiro é o código
+  com que o Rascunho abre. Os títulos não podem se repetir (o painel os usa como identidade);
+  `PlaygroundSamplesTests` confere.
 - **O mesmo erro sai com e sem cabeçalho.** Dentro do `go test -c` e do `go build`, as mensagens
   vêm depois de `# exercicio` (compilação) ou `# [exercicio]` (vet), com `./` antes do arquivo.
   O `go vet .` rodado sozinho não escreve cabeçalho nem `./`. O `Diagnostic.parseGo` recebe

@@ -116,6 +116,20 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   `guideSolutionsPassTheirChecks` rodam em paralelo no mesmo servidor, e às vezes o xid
   anterior é o da outra transação, ainda aberta. Repetido, passa.
 
+- **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** Os
+  dois testes de prazo do `ExerciseRunnerTests` do Parsers estouram com a máquina carregada, e o
+  `everyExperimentRunsCleanly` do Rust às vezes falha porque a pasta de build do cargo em
+  `$TMPDIR/LearnThings/rust-cargo-target` é a mesma para todas as cópias. Só o SQL não pode
+  rodar em paralelo de jeito nenhum (porta fixa): quem trabalha em paralelo usa
+  `--skip SQLCoreTests`, e a suíte inteira roda uma vez, sozinha, depois de juntar.
+
+- **Conteúdo que sai do Swift para `Resources/` se prova igual antes de apagar o Swift.** Um
+  teste temporário guarda o código antigo com nomes `legacy…` (se o texto está numa tela, põe
+  o alvo `<X>UI` de dependência do teste do curso só durante a prova) e compara byte a byte
+  com o que carrega dos arquivos, nos dois idiomas. Mude um caractere num JSON para ver o teste
+  falhar, desfaça só esse arquivo (nunca `git checkout -- .`, que leva o trabalho junto), e
+  apague o teste e o `legacy…` antes do commit.
+
 ## Barra de ferramentas e barra lateral
 
 - **A barra mede cada item pela largura natural e manda para o menu de sobra (») o que não
