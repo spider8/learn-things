@@ -212,3 +212,18 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   permissão de Gravação de Tela. Ferramentas em Swift são compiladas no Mac e passam pela pasta
   compartilhada `Downloads` (`/Volumes/My Shared Files/Downloads`); o `vmpal_send_files` pede acesso
   à Mesa da VM.
+
+## Marcadores e anotações
+
+- **Um item de barra posto pelo app em volta de `host.makeRoot()` entra na barra do curso.** O
+  botão de marcador é um `.toolbar` no `RootView`, e não um em cada um dos quatro cursos: o
+  SwiftUI junta os itens. Na janela mínima ele vai para o `»` do excesso; o popover, aberto pelo
+  ⌥⌘N, aparece preso ao `»`.
+- **Os títulos das telas só existiam depois de Todos os cursos aparecer.** `places` era lido no
+  `refreshSummaries` da página; quem abria direto num curso via a rota crua no popover. O
+  `Library` agora chama `refreshSummaries()` ao iniciar.
+- **Na VM, `osascript` para o System Events e o `screencapture` pedem permissão.** Os pedidos
+  (Automação e Gravação de Tela para o VMPal Tools) ficam atrás da janela do app e passam
+  despercebidos. Conceder é decisão do Anderson: recuse e não use esses comandos.
+- **As coordenadas do `vmpal_act` seguem o último `vmpal_screenshot`.** Depois de uma captura com
+  `maxWidth` 1600, um clique calculado numa de 1280 cai em outro lugar.

@@ -73,8 +73,8 @@ pontuação, para uma anotação nova aparecer sem remontar o índice.
 
 ```json
 { "pages": {
-    "sql/chapter:c20": { "bookmarked": true, "note": "Reler SKIP LOCKED…",
-                         "created": "2026-12-15T19:40:00Z", "modified": "2026-12-15T19:41:10Z" }
+    "sql/chapter:c20": { "bookmarked": true, "text": "Reler SKIP LOCKED…",
+                         "created": 787520400, "modified": 787520470 }
 } }
 ```
 
@@ -88,16 +88,18 @@ Os títulos vêm do catálogo de lugares `CourseEntry.places(language)`, criado 
 sequência e histórico (`docs/sequencia-historico.md`): rota, título e lugar de cada tela, no
 idioma atual. O popover e a página usam o mesmo catálogo.
 
+As datas são segundos desde 2001, como o `JSONEncoder` grava um `Date`.
+
 ## Onde fica o código
 
 - `LearnCore/PageNotes.swift`: o arquivo, `PageNote` e `PageNotes` (`@Observable`: marcar,
   escrever, apagar, listar), com testes.
-- `LearnUI/PageNoteButton.swift`: o botão e o popover, iguais nos quatro cursos. O app entrega o
-  `PageNotes` pelo ambiente em volta de `host.makeRoot()`.
-- `CourseHost.location: String?`: a rota da tela aberta agora, que o menu Curso usa. Cada curso
-  põe o `PageNoteButton(course:route:)` na própria barra.
-- `LearnThings/NotesView.swift`: a página; os comandos no menu Curso; as anotações na
-  `GlobalSearch`.
+- `CourseHost.location: String?`: a rota da tela aberta agora; `nil` num curso que não abriu.
+- `LearnThings/NoteButton.swift`: o botão e o popover. O app o põe numa `.toolbar` em volta de
+  `host.makeRoot()`, e o SwiftUI o junta à barra do curso: um lugar só, em vez de um botão em
+  cada um dos quatro cursos (mudou na fase 2).
+- `LearnThings/NotesView.swift`: a página. Os comandos ficam no menu Curso
+  (`LearnThingsApp.swift`); as anotações entram na `GlobalSearch` por `SearchIndex.merge`.
 
 ## Fases
 

@@ -198,3 +198,8 @@ sem o PostgreSQL instalado.
     (`CoursePlacesTests`), e `CourseStudy.read`, que os cursos chamam ao chegar ao fim de um
     capítulo. O app tem a página Histórico (⌃⌘H, `-route history`) e a linha da sequência em
     Todos os cursos.
+16. Feito: marcadores e anotações (o spec está em `docs/anotacoes-marcadores.md`). `LearnCore`
+    tem `PageNotes`, em `notes.json`, com testes, e `SearchIndex.merge`, que junta as anotações
+    aos resultados dos cursos. O contrato ganhou `CourseHost.location`, a rota da tela aberta. O
+    app põe o botão de marcador na barra de cada curso, com o popover da anotação, os comandos ⌘D
+    e ⌥⌘N, e a página Marcadores e notas (⌃⌘B, `-route notes`).

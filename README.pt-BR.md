@@ -51,6 +51,16 @@ os dias estudados; depois, um calendário com tantas semanas quantas couberem, a
 num dia rola a lista até ele. Cada linha abre o item ou o capítulo no curso. Todos os cursos
 mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não apaga o histórico dele.
 
+## Marcadores e notas
+
+Qualquer tela de um curso (um capítulo, uma leitura, um exercício, um checkpoint) pode ter um
+marcador, para voltar a ela, e uma anotação, um texto simples seu. O botão de marcador na barra do
+curso abre os dois; **Marcar esta tela** (⌘D) e **Anotação…** (⌥⌘N) ficam no menu **Curso**. A
+anotação é gravada enquanto você digita, e a mesma tela a mostra nos dois idiomas. **Marcadores e
+notas** (⌃⌘B, na barra lateral de Todos os cursos) lista tudo por curso, o mais recente primeiro,
+com o filtro Tudo/Marcadores/Anotações; uma linha abre a tela, e o clique direito tira o marcador
+ou apaga a anotação. A busca também acha as anotações. Zerar um curso não as apaga.
+
 ## Busca
 
 ![Buscando "buffer": seções e um checkpoint de Go, SQL e TCP](docs/screenshots/pt-BR/search.png)
@@ -58,7 +68,7 @@ mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não ap
 **Buscar…** (⌘K, no menu **Curso**) procura nos seis cursos de uma vez: seções de capítulos e
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
 do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
-acentos, e o título conta mais que o texto. ↑ e ↓ andam pelos resultados, Return abre um deles na
+acentos, e o título conta mais que o texto. As suas anotações também entram. ↑ e ↓ andam pelos resultados, Return abre um deles na
 seção, Esc fecha. Começar com o nome de um curso e dois-pontos (`sql: skip locked`,
 `rust: borrow`) busca só naquele curso. Com o campo vazio, o painel mostra as cinco últimas buscas.
 Dicas e soluções ficam fora da busca.
@@ -115,6 +125,7 @@ tela sem clicar até ela:
 ```bash
 ./build.sh run -route library
 ./build.sh run -route history
+./build.sh run -route notes
 ./build.sh run -route review
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
@@ -122,7 +133,7 @@ tela sem clicar até ela:
 ./build.sh run -search "skip locked"
 ```
 
-`-route` recebe `library`, `review`, `weak` (pontos fracos), `history` ou um curso (`tcp`, `sql`,
+`-route` recebe `library`, `review`, `weak` (pontos fracos), `history`, `notes` ou um curso (`tcp`, `sql`,
 `parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
 inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
@@ -144,7 +155,8 @@ O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arq
 idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`. O que a revisão e os pontos fracos sabem
 (dicas, soluções, erros e o intervalo de cada item) fica em `LearnThings/study-log.json`, um nível acima; na
 primeira vez, ele é preenchido a partir do progresso que você já tinha. O histórico fica em
-`LearnThings/history.json`, um registro por dia, e começa com as datas que o diário já tinha.
+`LearnThings/history.json`, um registro por dia, e começa com as datas que o diário já tinha. Os
+marcadores e as anotações ficam em `LearnThings/notes.json`, um arquivo só para os dois idiomas.
 Na primeira vez que o Learn Things abre, ele copia o progresso dos apps avulsos antigos, se
 houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
@@ -152,9 +164,9 @@ houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
 ```
 Sources/
-  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, histórico, índice da busca
+  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, histórico, anotações, índice da busca
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
-  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, busca, menus, idioma
+  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, marcadores e notas, busca, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI)
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor

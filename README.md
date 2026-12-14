@@ -52,6 +52,16 @@ then a calendar of as many weeks as fit, up to a year; clicking a day scrolls to
 opens the item or the chapter in its course. All Courses shows the streak in one line, with what
 you did today. Resetting a course doesn't erase its history.
 
+## Bookmarks and notes
+
+Any course page (a chapter, a reading, an exercise, a checkpoint) can have a bookmark, to come back
+to it, and a note, plain text of your own. The bookmark button in the course toolbar opens both;
+**Bookmark This Page** (⌘D) and **Note…** (⌥⌘N) are in the **Course** menu. The note saves as you
+type, and the same page shows it in both languages. **Bookmarks and Notes** (⌃⌘B, in the sidebar
+of All Courses) lists them by course, newest first, with an All/Bookmarks/Notes filter; a row opens
+its page, and its context menu removes the bookmark or deletes the note. Search finds your notes
+too. Resetting a course keeps them.
+
 ## Search
 
 ![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
@@ -59,7 +69,7 @@ you did today. Resetting a course doesn't erase its history.
 **Search…** (⌘K, in the **Course** menu) searches the six courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
-counts more than the text. ↑ and ↓ move through the results, Return opens one at its section,
+counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
 Esc closes. Starting with a course name and a colon (`sql: skip locked`, `rust: borrow`) searches
 that course only. With the field empty, the panel shows your last five searches. Hints and
 solutions are not searched.
@@ -117,13 +127,14 @@ screen without clicking through:
 ./build.sh run -route library
 ./build.sh run -route review
 ./build.sh run -route history
+./build.sh run -route notes
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
 ./build.sh run -lang pt -window 1100x680
 ./build.sh run -search "skip locked"
 ```
 
-`-route` takes `library`, `review`, `weak` (weak spots), `history`, or a course (`tcp`, `sql`, `parsers`,
+`-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
 `rust`, `go`, `shell`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
 touching your progress. `-search` opens with the search panel showing those results.
@@ -144,7 +155,8 @@ Progress lives in `~/Library/Application Support/LearnThings/<course>/`, one fil
 languages, next to its PostgreSQL data in `sql/pgdata`. What review and weak spots know (hints,
 solutions, misses, and each item's interval) lives in `LearnThings/study-log.json`, one level up; the
 first time, it is filled from the progress you already had. The history is `LearnThings/history.json`,
-one record per day; it starts with the dates the study log already had.
+one record per day; it starts with the dates the study log already had. Bookmarks and notes are
+`LearnThings/notes.json`, one file for both languages.
 The first time Learn Things opens, it copies the progress of the old standalone apps, if there
 is any. It copies and never moves: the old apps keep working with what they had.
 
@@ -152,9 +164,9 @@ is any. It copies and never moves: the old apps keep working with what they had.
 
 ```
 Sources/
-  LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, the search index
+  LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, notes, the search index
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
-  LearnThings/  the app: window, All Courses, review, weak spots, history, search, menus, language
+  LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
   <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore)
   <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI)
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
