@@ -28,12 +28,13 @@ final class ParsersHost: CourseHost {
     let navigator: Navigator
 
     init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try CourseModel(language: language)
+        app = try CourseModel(language: language, launch: launch)
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         navigator = Navigator(start: route.flatMap(Route.init(key:)) ?? saved ?? .overview)
         // `-anchor demo-lr` (um diagrama) ou `-anchor conflitos` (uma seção) rola o capítulo ou a
         // biblioteca aberta por `-route` até lá.
         navigator.anchor = launch.anchor
+        if let test = launch.test { app.runAtLaunch(test, on: navigator.route) }
     }
 
     func makeRoot() -> AnyView { AnyView(ParsersRoot(app: app, navigator: navigator)) }

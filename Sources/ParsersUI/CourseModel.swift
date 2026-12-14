@@ -4,115 +4,11 @@ import LearnUI
 import Observation
 import ParsersCore
 
-/// O que fica salvo de cada exercício.
-struct ExerciseProgress: Codable, Equatable {
-    var code: String?
-    var solved = false
-    var passed = 0
-    var total = 0
-    var hintsShown = 0
-    var tryInput: String?
-    var sawSolution = false
-}
-
-struct SavedState: Codable {
-    var exercises: [String: ExerciseProgress] = [:]
-    var visitedChapters: Set<String> = []
-    var autoRun = true
-    var lastRoute: String?
-    /// O calc.gram editado na tela Gramática; nil é o original.
-    var grammar: String?
-    /// Telas abertas por último, a mais recente primeiro.
-    var recent: [Visit] = []
-
-    struct Visit: Codable, Equatable {
-        let route: String
-        let at: Date
-    }
-
-    init() {}
-
-    /// Campo que falta no arquivo fica com o valor padrão: um progresso salvo por uma versão
-    /// anterior do app continua valendo quando o estado ganha campos novos.
-    init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        exercises = try c.decodeIfPresent([String: ExerciseProgress].self, forKey: .exercises) ?? [:]
-        visitedChapters = try c.decodeIfPresent(Set<String>.self, forKey: .visitedChapters) ?? []
-        autoRun = try c.decodeIfPresent(Bool.self, forKey: .autoRun) ?? true
-        lastRoute = try c.decodeIfPresent(String.self, forKey: .lastRoute)
-        grammar = try c.decodeIfPresent(String.self, forKey: .grammar)
-        recent = try c.decodeIfPresent([Visit].self, forKey: .recent) ?? []
-    }
-}
-
-/// Progresso em ~/Library/Application Support/LearnThings/parsers/, um arquivo por idioma.
-@MainActor
-@Observable
-final class ProgressStore {
-    private(set) var state: SavedState
-    private(set) var language: AppLanguage
-    @ObservationIgnored private let file: ProgressFile<SavedState>
-
-    init(language: AppLanguage, url: URL? = nil) {
-        self.language = language
-        file = ProgressFile(url: url ?? ProgressFile<SavedState>.url(for: .parsers, language: language))
-        state = file.load() ?? SavedState()
-    }
-
-    /// Troca de arquivo na troca de idioma, gravando antes o que estava pendente no anterior.
-    func switchLanguage(to newLanguage: AppLanguage) {
-        guard newLanguage != language else { return }
-        language = newLanguage
-        file.move(to: ProgressFile<SavedState>.url(for: .parsers, language: newLanguage))
-        state = file.load() ?? SavedState()
-    }
-
-    func flush() { file.flush() }
-
-    func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
-
-    func update(_ id: String, _ change: (inout ExerciseProgress) -> Void) {
-        var p = progress(id)
-        change(&p)
-        guard p != state.exercises[id] else { return }
-        state.exercises[id] = p
-        scheduleSave()
-    }
-
-    var autoRun: Bool {
-        get { state.autoRun }
-        set { state.autoRun = newValue; scheduleSave() }
-    }
-
+extension ProgressStore {
     /// Saves the active screen to reopen there and feed the Overview recents list.
     func visit(_ route: Route, at date: Date = .now) {
-        state.lastRoute = route.key
-        if route != .overview {
-            state.recent.removeAll { $0.route == route.key }
-            state.recent.insert(SavedState.Visit(route: route.key, at: date), at: 0)
-            if state.recent.count > 6 { state.recent.removeLast(state.recent.count - 6) }
-        }
-        scheduleSave()
+        visit(route.key, recent: route != .overview, at: date)
     }
-
-    /// The calc.gram text; restoring the default stores nil.
-    var grammar: String {
-        get { state.grammar ?? CalcGrammar.source(for: language) }
-        set { state.grammar = newValue == CalcGrammar.source(for: language) ? nil : newValue; scheduleSave() }
-    }
-
-    func markVisited(_ chapter: String) {
-        guard !state.visitedChapters.contains(chapter) else { return }
-        state.visitedChapters.insert(chapter)
-        scheduleSave()
-    }
-
-    func resetAll() {
-        state = SavedState()
-        scheduleSave()
-    }
-
-    private func scheduleSave() { file.save(state) }
 }
 
 /// Shared course state: exercises, guide, JS runtime, runner, workbench, and active language.
@@ -134,7 +30,7 @@ final class CourseModel {
     var confirmingReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language: AppLanguage) throws {
+    init(language: AppLanguage, launch: LaunchOptions) throws {
         self.language = language
         let dir = ResourceLocator.directory(for: language)
         let loadedSources: RuntimeSources
@@ -151,7 +47,7 @@ final class CourseModel {
         }
         runner = ExerciseRunner(sources: loadedSources, language: language)
         librarySource = LibrarySource(text: loadedSources.scannerTypeScript, language: language)
-        progress = ProgressStore(language: language)
+        progress = ProgressStore(language: language, launch: launch)
         bench = BenchModel(language: language)
     }
 
@@ -191,6 +87,22 @@ final class CourseModel {
         let s = ExerciseSession(exercise: exercise, app: self)
         sessions[exercise.id] = s
         return s
+    }
+
+    /// `-test starter`, `-test solution` ou `-test <arquivo>`: o exercício aberto por `-route`
+    /// já aparece com aquele código e os testes rodando. Serve para conferir as telas de
+    /// resultado sem clicar; o progresso vai para a pasta temporária do `ProgressStore`.
+    func runAtLaunch(_ what: String, on route: Route) {
+        guard case .exercise(let id) = route, let exercise = book.exercise(id: id) else { return }
+        let session = session(for: exercise)
+        switch what {
+        case "starter": session.resetToStarter()
+        case "solution": session.loadSolution()
+        default:
+            guard let code = try? String(contentsOfFile: what, encoding: .utf8) else { return }
+            session.code = code
+        }
+        session.runTests()
     }
 
     /// Resets the current language's progress to first-launch state.

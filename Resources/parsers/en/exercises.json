@@ -3211,6 +3211,11 @@
      "pos": 0
     },
     {
+     "in": "_x + 1",
+     "reject": true,
+     "pos": 0
+    },
+    {
      "in": "x2",
      "reject": true,
      "pos": 0
@@ -3262,7 +3267,7 @@
    "grammar": "(* whitespace (\" \", \\t, \\n, \\r) may appear between any tokens *)\njson      = value ;\nvalue     = object | array | string | number | \"true\" | \"false\" | \"null\" ;\nobject    = \"{\" [ member { \",\" member } ] \"}\" ;\nmember    = string \":\" value ;\narray     = \"[\" [ value { \",\" value } ] \"]\" ;\nstring    = '\"' { character | escape } '\"' ;\nescape    = \"\\\" ( '\"' | \"\\\" | \"/\" | \"b\" | \"f\" | \"n\" | \"r\" | \"t\" | \"u\" hex hex hex hex ) ;\ncharacter = ? any character except double quote, backslash, and control characters ? ;\nnumber    = [ \"-\" ] ( \"0\" | \"1\"..\"9\" { digit } ) [ fraction ] [ exponent ] ;\nfraction  = \".\" digit { digit } ;\nexponent  = ( \"e\" | \"E\" ) [ \"+\" | \"-\" ] digit { digit } ;\nhex       = digit | \"a\"..\"f\" | \"A\"..\"F\" ;\ndigit     = \"0\"..\"9\" ;",
    "returns": "The equivalent JavaScript value, the same as <code>JSON.parse</code> would return. Objects are compared without regard to key order.",
    "fprelude": "const JSON=__noJSON;",
-   "theory": "<p>No new techniques here: just everything put together under an unforgiving specification. The edge cases that tend to slip through:</p><ul><li><b>Whitespace</b>: skip it before every token (or after every token), but always consistently.</li><li><b>Strings</b> are read character by character; <code>\\u00e9</code> becomes <code>String.fromCharCode(parseInt('00e9', 16))</code>, which is <code>é</code>. A literal newline or tab inside a string is invalid (control character).</li><li><b>Numbers</b>: <code>01</code>, <code>1.</code>, <code>.5</code>, and <code>+1</code> are invalid. Match according to the grammar and convert the slice with <code>Number()</code>.</li><li><b>Objects and arrays</b>: deciding between empty and the first item comes from lookahead, just like the lists in the previous module.</li></ul>",
+   "theory": "<p>No new techniques here: just everything put together under an unforgiving specification. The edge cases that tend to slip through:</p><ul><li><b>Whitespace</b>: skip it before every token (or after every token), but always consistently.</li><li><b>Strings</b> are read character by character; <code>\\u00e9</code> becomes <code>String.fromCharCode(parseInt('00e9', 16))</code>, which is <code>é</code>. A literal newline or tab inside a string is invalid (control character).</li><li><b>Numbers</b>: <code>01</code>, <code>1.</code>, <code>.5</code>, and <code>+1</code> are invalid. Match according to the grammar and convert the slice with <code>Number()</code>.</li><li><b>Objects and arrays</b>: deciding between empty and the first item comes from lookahead, just like the lists in the previous module.</li><li><b>Keys</b>: <code>obj[k] = v</code> breaks when <code>k</code> is <code>\"__proto__\"</code>, because the assignment replaces the object's prototype and the key disappears. <code>JSON.parse</code> creates an own property; do the same with <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>",
    "hints": [
     "Structure it into <code>value()</code>, <code>object()</code>, <code>array()</code>, <code>string()</code>, and <code>number()</code>, skipping whitespace at the start of <code>value()</code> and around each punctuation mark.",
     "A RegExp faithful to the grammar handles numbers: <code>/-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?/</code>. On <code>01</code> it matches only the <code>0</code>, and what comes next rejects it.",
@@ -3270,7 +3275,7 @@
    ],
    "sample": "{ \"name\": \"Ana\", \"tags\": [\"dev\", \"pg\"], \"score\": 9.5e0, \"ok\": true, \"note\": \"café\" }",
    "starter": "let s: Scanner;\n\n// any value that JSON can represent\ntype Json = null | boolean | number | string | Json[] | { [key: string]: Json };\n\nfunction parse(src: string): Json {\n  s = new Scanner(src);\n  const v = value();\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\nfunction value(): Json {\n  s.skipWs();\n  switch (s.peek()) {\n    case '{': return object();\n    case '[': return array();\n    case '\"': return string();\n    case 't': s.expect('true');  return true;\n    case 'f': s.expect('false'); return false;\n    case 'n': s.expect('null');  return null;\n    default:\n      if (s.check(/[-0-9]/)) return number();\n      s.error('expected a JSON value');\n  }\n}\n\nfunction object(): { [key: string]: Json } {\n  // TODO: \"{\" [ member { \",\" member } ] \"}\"\n}\n\nfunction array(): Json[] {\n  // TODO: \"[\" [ value { \",\" value } ] \"]\"\n}\n\nfunction string(): string {\n  // TODO: remember the escapes \\\" \\\\ \\/ \\b \\f \\n \\r \\t \\uXXXX\n}\n\nfunction number(): number {\n  // TODO\n}\n",
-   "solution": "let s: Scanner;\n\n// any value that JSON can represent\ntype Json = null | boolean | number | string | Json[] | { [key: string]: Json };\n\nfunction parse(src: string): Json {\n  s = new Scanner(src);\n  const v = value();\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\nfunction value(): Json {\n  s.skipWs();\n  switch (s.peek()) {\n    case '{': return object();\n    case '[': return array();\n    case '\"': return string();\n    case 't': s.expect('true');  return true;\n    case 'f': s.expect('false'); return false;\n    case 'n': s.expect('null');  return null;\n    default:\n      if (s.check(/[-0-9]/)) return number();\n      s.error('expected a JSON value');\n  }\n}\n\nfunction object(): { [key: string]: Json } {\n  s.expect('{');\n  const obj: { [key: string]: Json } = {};\n  s.skipWs();\n  if (!s.check('}')) {\n    do {\n      s.skipWs();\n      const k = string();\n      s.skipWs();\n      s.expect(':');\n      obj[k] = value();\n      s.skipWs();\n    } while (s.match(','));\n  }\n  s.expect('}');\n  return obj;\n}\n\nfunction array(): Json[] {\n  s.expect('[');\n  const arr: Json[] = [];\n  s.skipWs();\n  if (!s.check(']')) {\n    do {\n      arr.push(value());\n      s.skipWs();\n    } while (s.match(','));\n  }\n  s.expect(']');\n  return arr;\n}\n\nconst ESC = { '\"': '\"', '\\\\': '\\\\', '/': '/', b: '\\b', f: '\\f', n: '\\n', r: '\\r', t: '\\t' };\n\nfunction string(): string {\n  s.expect('\"');\n  let out = '';\n  for (;;) {\n    const c = s.peek();\n    if (c === '\"') break;\n    if (c === '') s.error('unterminated string');\n    if (c < ' ') s.error('control character inside string');\n    s.next();\n    if (c !== '\\\\') { out += c; continue; }\n    const e = s.next();\n    if (e === 'u') {\n      const h = s.expect(/[0-9a-fA-F]{4}/, '4 hexadecimal digits');\n      out += String.fromCharCode(parseInt(h, 16));\n    } else if (Object.hasOwn(ESC, e)) {\n      out += ESC[e];\n    } else {\n      s.error('invalid escape: \\\\' + e, s.pos - 1);\n    }\n  }\n  s.expect('\"');\n  return out;\n}\n\nfunction number(): number {\n  const m = s.expect(/-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?/, 'a number');\n  return Number(m);\n}\n",
+   "solution": "let s: Scanner;\n\n// any value that JSON can represent\ntype Json = null | boolean | number | string | Json[] | { [key: string]: Json };\n\nfunction parse(src: string): Json {\n  s = new Scanner(src);\n  const v = value();\n  s.skipWs();\n  s.expectEnd();\n  return v;\n}\n\nfunction value(): Json {\n  s.skipWs();\n  switch (s.peek()) {\n    case '{': return object();\n    case '[': return array();\n    case '\"': return string();\n    case 't': s.expect('true');  return true;\n    case 'f': s.expect('false'); return false;\n    case 'n': s.expect('null');  return null;\n    default:\n      if (s.check(/[-0-9]/)) return number();\n      s.error('expected a JSON value');\n  }\n}\n\nfunction object(): { [key: string]: Json } {\n  s.expect('{');\n  const obj: { [key: string]: Json } = {};\n  s.skipWs();\n  if (!s.check('}')) {\n    do {\n      s.skipWs();\n      const k = string();\n      s.skipWs();\n      s.expect(':');\n      // with obj[k] = ..., the key \"__proto__\" would replace the prototype instead\n      Object.defineProperty(obj, k, {\n        value: value(), enumerable: true, writable: true, configurable: true,\n      });\n      s.skipWs();\n    } while (s.match(','));\n  }\n  s.expect('}');\n  return obj;\n}\n\nfunction array(): Json[] {\n  s.expect('[');\n  const arr: Json[] = [];\n  s.skipWs();\n  if (!s.check(']')) {\n    do {\n      arr.push(value());\n      s.skipWs();\n    } while (s.match(','));\n  }\n  s.expect(']');\n  return arr;\n}\n\nconst ESC = { '\"': '\"', '\\\\': '\\\\', '/': '/', b: '\\b', f: '\\f', n: '\\n', r: '\\r', t: '\\t' };\n\nfunction string(): string {\n  s.expect('\"');\n  let out = '';\n  for (;;) {\n    const c = s.peek();\n    if (c === '\"') break;\n    if (c === '') s.error('unterminated string');\n    if (c < ' ') s.error('control character inside string');\n    s.next();\n    if (c !== '\\\\') { out += c; continue; }\n    const e = s.next();\n    if (e === 'u') {\n      const h = s.expect(/[0-9a-fA-F]{4}/, '4 hexadecimal digits');\n      out += String.fromCharCode(parseInt(h, 16));\n    } else if (Object.hasOwn(ESC, e)) {\n      out += ESC[e];\n    } else {\n      s.error('invalid escape: \\\\' + e, s.pos - 1);\n    }\n  }\n  s.expect('\"');\n  return out;\n}\n\nfunction number(): number {\n  const m = s.expect(/-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?/, 'a number');\n  return Number(m);\n}\n",
    "tests": [
     {
      "in": "{\"a\":1}",
@@ -3418,6 +3423,29 @@
      },
      "outShort": "{ \"\": 0, \" \": 1 }",
      "outPretty": "{ \"\": 0, \" \": 1 }"
+    },
+    {
+     "in": "{\"__proto__\":1}",
+     "out": {
+      "__proto__": 1
+     },
+     "outShort": "{ __proto__: 1 }",
+     "outPretty": "{ __proto__: 1 }"
+    },
+    {
+     "in": "{\"a\":{\"__proto__\":{\"b\":[2]}},\"__proto__\":null}",
+     "out": {
+      "a": {
+       "__proto__": {
+        "b": [
+         2
+        ]
+       }
+      },
+      "__proto__": null
+     },
+     "outShort": "{ a: { __proto__: { b: [2] } }, __proto__: null }",
+     "outPretty": "{ a: { __proto__: { b: [2] } }, __proto__: null }"
     },
     {
      "in": "\"\"",
@@ -5378,9 +5406,9 @@
     "interpreter"
    ],
    "summary": "The final boss: a small, complete language with block-scoped variables, <code>if/else</code>, <code>while</code>, <code>print</code>, and comments. This time the parser builds a tree and an interpreter executes it.",
-   "grammar": "(* comments start with # and run to the end of the line;\n   ident and number are as in the calculator, and reserved words are not ident *)\nprogram = { stmt } ;\nstmt    = \"let\" ident \"=\" expr \";\"\n        | ident \"=\" expr \";\"\n        | \"print\" expr { \",\" expr } \";\"\n        | if_stmt\n        | \"while\" \"(\" expr \")\" block\n        | block ;\nif_stmt = \"if\" \"(\" expr \")\" block [ \"else\" ( if_stmt | block ) ] ;\nblock   = \"{\" { stmt } \"}\" ;\nexpr    = or ;\nor      = and { \"||\" and } ;\nand     = eq { \"&&\" eq } ;\neq      = rel { ( \"==\" | \"!=\" ) rel } ;\nrel     = add [ ( \"<=\" | \">=\" | \"<\" | \">\" ) add ] ;\nadd     = mul { ( \"+\" | \"-\" ) mul } ;\nmul     = unary { ( \"*\" | \"/\" | \"%\" ) unary } ;\nunary   = ( \"-\" | \"!\" ) unary | primary ;\nprimary = number | string | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\nstring  = '\"' { ? any character except quotes ? } '\"' ;",
+   "grammar": "(* comments start with # and run to the end of the line;\n   number is as in the calculator; ident is not: here it may also\n   start with \"_\", and reserved words are not ident *)\nprogram = { stmt } ;\nstmt    = \"let\" ident \"=\" expr \";\"\n        | ident \"=\" expr \";\"\n        | \"print\" expr { \",\" expr } \";\"\n        | if_stmt\n        | \"while\" \"(\" expr \")\" block\n        | block ;\nif_stmt = \"if\" \"(\" expr \")\" block [ \"else\" ( if_stmt | block ) ] ;\nblock   = \"{\" { stmt } \"}\" ;\nexpr    = or ;\nor      = and { \"||\" and } ;\nand     = eq { \"&&\" eq } ;\neq      = rel { ( \"==\" | \"!=\" ) rel } ;\nrel     = add [ ( \"<=\" | \">=\" | \"<\" | \">\" ) add ] ;\nadd     = mul { ( \"+\" | \"-\" ) mul } ;\nmul     = unary { ( \"*\" | \"/\" | \"%\" ) unary } ;\nunary   = ( \"-\" | \"!\" ) unary | primary ;\nprimary = number | string | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\nstring  = '\"' { ? any character except quotes ? } '\"' ;\nident   = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nletter  = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit   = \"0\"..\"9\" ;",
    "returns": "An array of strings with the program’s output: each <code>print</code> produces one line with values converted via <code>String()</code> and separated by spaces. <code>print 1, \"a\";</code> → <code>[\"1 a\"]</code>. Operators follow JavaScript (<code>+</code> concatenates strings, <code>==</code> is <code>===</code>). Reading or assigning an undeclared variable throws <code>ParseError</code>, pointing at the name. The tests check the <b>position</b> of several errors: the start of the token that does not fit.",
-   "theory": "<p>So far every function returned a value during the parse. With <code>while</code> that does not work: the loop body has to run many times, while the source text is read only once. The way out is to split into two phases: the parser builds an <b>abstract syntax tree</b> (AST), and an <b>interpreter</b> walks the tree as many times as needed.</p><p>The AST shape is up to you; only the output is checked. One suggestion: <code>{ k: 'let', name, e }</code>, <code>{ k: 'while', cond, body }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Two grammar choices deserve attention. Braced blocks <code>{ }</code> are <b>required</b> on <code>if</code> and <code>while</code>, which eliminates the <i>dangling else</i> ambiguity. And a statement starting with a name can only be an assignment; that is why <code>x + 1;</code> is a syntax error.</p>",
+   "theory": "<p>So far every function returned a value during the parse. With <code>while</code> that does not work: the loop body has to run many times, while the source text is read only once. The way out is to split into two phases: the parser builds an <b>abstract syntax tree</b> (AST), and an <b>interpreter</b> walks the tree as many times as needed.</p><p>The AST shape is up to you; only the output is checked. One suggestion: <code>{ k: 'let', name, e }</code>, <code>{ k: 'while', cond, body }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Two grammar choices deserve attention. Braced blocks <code>{ }</code> are <b>required</b> on <code>if</code> and <code>while</code>, which eliminates the <i>dangling else</i> ambiguity. And a statement starting with a name can only be an assignment; that is why <code>x + 1;</code> is a syntax error.</p><p>Names have their own rule: unlike the calculator, an <code>ident</code> here may start with <code>_</code>, so <code>let _x = 1; print _x;</code> prints <code>1</code>. In the calculator, <code>_x</code> is an unexpected character.</p>",
    "hints": [
     "The starter code’s lexer already recognizes keywords, numbers, strings, identifiers, operators, and comments. Start with statements.",
     "Block scope: the interpreter takes an environment <code>{ vars: Map, parent }</code>. <code>let</code> defines in the current environment; assignment and lookup walk up the <code>parent</code> chain until they find the name.",
@@ -5566,6 +5594,14 @@
      ],
      "outShort": "[\"3\", \"1\"]",
      "outPretty": "[\"3\", \"1\"]"
+    },
+    {
+     "in": "let _x=1; print _x;",
+     "out": [
+      "1"
+     ],
+     "outShort": "[\"1\"]",
+     "outPretty": "[\"1\"]"
     },
     {
      "in": "if (false) { print 1; } else if (false) { print 2; } print \"end\";",

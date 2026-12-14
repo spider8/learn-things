@@ -27,13 +27,14 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (50 mutations across all 25 exercises)
+    // English (53 mutations across all 25 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
     wrong(.en, "literais", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "binario", "adds bits instead of shifting", "v = v * 2 + bit();", "v = v + bit();"),
     wrong(.en, "binario", "accepts empty input", "let v = bit();", "let v = 0;"),
+    wrong(.en, "binario", "returns Infinity", "  s.expectEnd();\n  return v;", "  s.expectEnd();\n  return Infinity;"),
     wrong(.en, "numero", "accepts dot without digits", "if (s.match('.')) digits();", "if (s.match('.')) while (s.check(/[0-9]/)) s.next();"),
     wrong(.en, "numero", "accepts leading zeros", "if (s.match('0')) return;", "s.match('0');"),
     wrong(.en, "parenteses", "sums sibling depths", "max = Math.max(max, group());", "max = max + group();"),
@@ -68,6 +69,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "calculadora", "unknown variable passes", "if (!Object.hasOwn(ENV.vars, t.value)) ts.error('unknown variable: ' + t.value, t);", ""),
     wrong(.en, "json", "accepts control character in string", "if (c < ' ') s.error('control character inside string');", ""),
     wrong(.en, "json", "accepts leading zeros", "-?(0|[1-9][0-9]*)", "-?[0-9]+"),
+    wrong(.en, "json", "assigns keys, losing __proto__", "Object.defineProperty(obj, k, {\n        value: value(), enumerable: true, writable: true, configurable: true,\n      });", "obj[k] = value();"),
     wrong(.en, "sql", "wrong default sort direction", "dir: d ? d.value : 'ASC'", "dir: d ? d.value : 'DESC'"),
     wrong(.en, "sql", "doubled quotes not unescaped", #"if (s.match("''")) { txt += "'"; continue; }"#, ""),
     wrong(.en, "regex", "accepts reversed range", "if (to < from) s.error('reversed range: ' + from + '-' + to, pos);", ""),
@@ -76,16 +78,18 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "setas", "arrow body rejects nested arrow", "return { params: ps, body: expr() };", "return { params: ps, body: sum() };"),
     wrong(.en, "mini", "block shares outer scope", "exec(i.body, { vars: new Map(), parent: env }, output);", "exec(i.body, env, output);"),
     wrong(.en, "mini", "every operator right-associative", "b: expr(BP[t.value] + 1) };", "b: expr(BP[t.value]) };"),
+    wrong(.en, "mini", "names cannot start with _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.en, "panico", "discards only one token", "      sync();", "      ts.next();"),
     wrong(.en, "panico", "does not stop at next statement", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
 
-    // Portuguese (50 mutations across all 25 exercises)
+    // Portuguese (53 mutations across all 25 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
     wrong(.pt, "literais", "aceita lixo depois do literal", "s.expectEnd();", ""),
     wrong(.pt, "binario", "soma os bits em vez de deslocar", "v = v * 2 + bit();", "v = v + bit();"),
     wrong(.pt, "binario", "aceita a entrada vazia", "let v = bit();", "let v = 0;"),
+    wrong(.pt, "binario", "devolve Infinity", "  s.expectEnd();\n  return v;", "  s.expectEnd();\n  return Infinity;"),
     wrong(.pt, "numero", "aceita ponto sem dígitos", "if (s.match('.')) digitos();", "if (s.match('.')) while (s.check(/[0-9]/)) s.next();"),
     wrong(.pt, "numero", "aceita zeros à esquerda", "if (s.match('0')) return;", "s.match('0');"),
     wrong(.pt, "parenteses", "soma as profundidades dos irmãos", "max = Math.max(max, grupo());", "max = max + grupo();"),
@@ -120,6 +124,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "calculadora", "variável desconhecida passa", "if (!Object.hasOwn(ENV.vars, t.value)) ts.error('variável desconhecida: ' + t.value, t);", ""),
     wrong(.pt, "json", "aceita caractere de controle na string", "if (c < ' ') s.error('caractere de controle dentro de string');", ""),
     wrong(.pt, "json", "aceita zeros à esquerda", "-?(0|[1-9][0-9]*)", "-?[0-9]+"),
+    wrong(.pt, "json", "atribui as chaves e perde __proto__", "Object.defineProperty(obj, k, {\n        value: valor(), enumerable: true, writable: true, configurable: true,\n      });", "obj[k] = valor();"),
     wrong(.pt, "sql", "ordem padrão errada", "dir: d ? d.value : 'ASC'", "dir: d ? d.value : 'DESC'"),
     wrong(.pt, "sql", "aspas dobradas não viram uma", #"if (s.match("''")) { txt += "'"; continue; }"#, ""),
     wrong(.pt, "regex", "aceita faixa invertida", "if (ate < de) s.error('faixa invertida: ' + de + '-' + ate, pos);", ""),
@@ -128,6 +133,7 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "setas", "corpo da seta não aceita outra seta", "return { params: ps, corpo: expr() };", "return { params: ps, corpo: soma() };"),
     wrong(.pt, "mini", "bloco sem escopo próprio", "executa(i.corpo, { vars: new Map(), pai: amb }, saida);", "executa(i.corpo, amb, saida);"),
     wrong(.pt, "mini", "todo operador associa à direita", "b: expr(BP[t.value] + 1) };", "b: expr(BP[t.value]) };"),
+    wrong(.pt, "mini", "nome não pode começar com _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.pt, "panico", "descarta só um token", "      sincroniza();", "      ts.next();"),
     wrong(.pt, "panico", "não para na próxima instrução", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
 ]

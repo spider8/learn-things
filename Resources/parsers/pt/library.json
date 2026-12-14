@@ -138,7 +138,7 @@
    "key": "Scanner.skipWs",
    "signature": "skipWs(): void",
    "kind": "consome",
-   "what": "Avança por espaços, tabs e quebras de linha.",
+   "what": "Avança por zero ou mais espaços, tabs e quebras de linha. Sem nenhum à frente, o cursor fica onde está.",
    "returns": "nada",
    "use": "Antes de cada símbolo, quando a gramática permite espaços entre eles. Melhor ainda num helper que pula espaços e então tenta casar.",
    "example": "function tok(p: string | RegExp) {\n  s.skipWs();\n  return s.match(p);\n}",

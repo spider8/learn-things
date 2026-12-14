@@ -1808,6 +1808,7 @@ function __eq(a, b) {
   if (typeof a === 'number' && typeof b === 'number') {
     if (Number.isNaN(a) || Number.isNaN(b)) return Number.isNaN(a) && Number.isNaN(b);
     if (a === b) return true;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
     return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
   }
   if (a === b) return true;
@@ -4238,7 +4239,7 @@ function primario(): number {
     A('abs(-x) ^ 2', 9), A('-x^2', -9), A('min(max(1, 2), 10 / 4)', 2), A('e ^ 0', 1), A('10 - 4 - 3', 3), A('2 ^ 3 ^ 2', 512), A('  3.5*  2 ', 7), A('max(sqrt(16), abs(-2) * 3)', 6),
     A('hypot() + 1', 1), A('2 ^ -1', 0.5), A('(x + y) * (x - y)', -7),
     N('1 + @', 4), N('2 3', 2), N('max(1 2)', 6), N('sqrt(1,)', 7), N('foo(', 4), N('3.x', 1), N('z + 1', 0), N('1 + nope(2)', 4), N('()', 1), N('', 0),
-    N('x_1 + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4),
+    N('x_1 + 1', 0), N('_x + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4),
   ],
 },
 /* ------------------------------------------------------------------ 20 */
@@ -4262,7 +4263,7 @@ hex       = digito | "a".."f" | "A".."F" ;
 digito    = "0".."9" ;`,
   returns: R`O valor JavaScript equivalente, o mesmo que <code>JSON.parse</code> devolveria. Objetos são comparados sem levar em conta a ordem das chaves.`,
   fprelude: 'const JSON=__noJSON;',
-  theory: R`<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li></ul>`,
+  theory: R`<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li><li><b>Chaves</b>: <code>obj[k] = v</code> falha quando <code>k</code> é <code>"__proto__"</code>, porque a atribuição troca o protótipo do objeto e a chave some. O <code>JSON.parse</code> cria uma propriedade própria; faça o mesmo com <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>`,
   hints: [
     R`Estruture em <code>valor()</code>, <code>objeto()</code>, <code>array()</code>, <code>string()</code> e <code>numero()</code>, pulando espaços no início de <code>valor()</code> e ao redor de cada pontuação.`,
     R`Uma RegExp fiel à gramática resolve o número: <code>/-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/</code>. Em <code>01</code> ela casa só o <code>0</code>, e quem rejeita é quem vem depois.`,
@@ -4351,7 +4352,10 @@ function objeto(): { [chave: string]: Json } {
       const k = string();
       s.skipWs();
       s.expect(':');
-      obj[k] = valor();
+      // com obj[k] = ..., a chave "__proto__" trocaria o protótipo em vez de virar chave
+      Object.defineProperty(obj, k, {
+        value: valor(), enumerable: true, writable: true, configurable: true,
+      });
       s.skipWs();
     } while (s.match(','));
   }
@@ -4407,7 +4411,7 @@ function numero(): number {
   tests: [
     J('{"a":1}'), J('[1,2,{"b":[true,false,null]}]'), J('"hello"'), J(R`"esc: \" \\ \/ \b \f \n \r \t"`), J(R`"\u00e9\u4e2d\u0041"`),
     J(R`{"emoji":"\ud83d\ude00"}`), J(R`"\u00E9 \u00e9"`), J('"caf\u00e9 \u4e2d\u6587"'), J('-0.5e+3'), J('1E2'), J('0'), J(' { "x" : [ ] , "y" : { } } '), J('{"nested":{"deep":{"deeper":[[[]]]}}}'),
-    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'),
+    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('{"__proto__":1}'), J('{"a":{"__proto__":{"b":[2]}},"__proto__":null}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'),
     J('{"a":1,}'), J('[1,2,]'), J("{'a':1}"), J("'abc'"), J('01'), J('1.'), J('.5'), J('+1'), J('"abc'), J('"tab\there"'), J('[1 2]'), J('{"a" 1}'),
     J('tru'), J('nul'), J('nulll'), J(R`"\x41"`), J(R`"\u12G4"`), J(R`"\u00e"`), J('"\\'), J('['), J('{"a":1}}'), J(''), J('-'), J('1e'), J('NaN'), J('[1,,2]'), J('{1:2}'), J('"line\nbreak"'), J('[] []'),
     J('{"a":}'), J('[01]'), J('\f[]'), J('\u00a0[]'), J('{"a":1 "b":2}'), J('[1,2'), J('-01'), J('2.e3'), J('{,}'),
@@ -5072,7 +5076,8 @@ function nome(): string {
   tags: ['AST', 'interpretador'],
   summary: R`O chefão: uma linguagem pequena e completa, com variáveis de escopo de bloco, <code>if/else</code>, <code>while</code>, <code>print</code> e comentários. Desta vez o parser constrói uma árvore e um interpretador a executa.`,
   grammar: R`(* comentários começam com # e vão até o fim da linha;
-   ident e numero são como na calculadora, e palavras reservadas não são ident *)
+   numero é como na calculadora; ident não: aqui ele também pode
+   começar com "_", e palavras reservadas não são ident *)
 programa  = { instrucao } ;
 instrucao = "let" ident "=" expr ";"
           | ident "=" expr ";"
@@ -5091,9 +5096,12 @@ soma      = mult { ( "+" | "-" ) mult } ;
 mult      = unario { ( "*" | "/" | "%" ) unario } ;
 unario    = ( "-" | "!" ) unario | primario ;
 primario  = numero | texto | "true" | "false" | ident | "(" expr ")" ;
-texto     = '"' { ? qualquer caractere exceto aspas ? } '"' ;`,
+texto     = '"' { ? qualquer caractere exceto aspas ? } '"' ;
+ident     = ( letra | "_" ) { letra | digito | "_" } ;
+letra     = "a".."z" | "A".."Z" ;
+digito    = "0".."9" ;`,
   returns: R`Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. <code>print 1, "a";</code> → <code>["1 a"]</code>. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.`,
-  theory: R`<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p>`,
+  theory: R`<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p><p>Os nomes têm regra própria: ao contrário da calculadora, aqui um <code>ident</code> pode começar com <code>_</code>, então <code>let _x = 1; print _x;</code> imprime <code>1</code>. Na calculadora, <code>_x</code> é um caractere inesperado.</p>`,
   hints: [
     R`O lexer do código inicial já reconhece palavras reservadas, números, textos, nomes, operadores e comentários. Comece pelas instruções.`,
     R`Escopo de bloco: o interpretador recebe um ambiente <code>{ vars: Map, pai }</code>. <code>let</code> define no ambiente atual; atribuição e leitura sobem pela cadeia de <code>pai</code> até achar o nome.`,
@@ -5446,6 +5454,7 @@ while (n < 10) {
     A('print 1 == true, "1" == 1, 0 != false;', ['false false true']),
     A('let i = 0; while (i < 3) { let i2 = i * i; print i2; i = i + 1; }', ['0', '1', '4']),
     A('let a = 1; if (a == 1) { let a = 2; a = a + 1; print a; } print a;', ['3', '1']),
+    A('let _x=1; print _x;', ['1']),
     A('if (false) { print 1; } else if (false) { print 2; } print "fim";', ['fim']),
     N('print 1', 7), N('let = 5;', 4), N('if x { }', 3), N('let x = true; if x { print 1; }', 17), N('while (true) print 1;', 13), N('let x = 1; x + 1;', 13), N('{ print 1;', 10),
     N('print "abc;'), N('let if = 3;', 4), N('print (1 + 2;', 12), N('else { }', 0), N('print 1 < 2 < 3;'), N('x = 1;', 0), N('print y;', 6), N('let x = 1 let y = 2;', 10),
@@ -6886,7 +6895,7 @@ const SC = [
   ['Scanner.check', 'check(p: string | RegExp): string | null', 'olha', 'Testa se <code>p</code> casa exatamente na posição atual, <b>sem consumir</b>.', 'o texto que casaria, ou <code>null</code>', 'Decidir um laço ou um ramo quando <b>outra função</b> vai consumir: a condição de <code>{ A }</code> e de <code>A | B</code>.', "while (s.check(/[0-9]/)) digito();\nif (s.check('[')) return lista();", 'Se depois do <code>check</code> ninguém consome, o cursor não anda.'],
   ['Scanner.match', 'match(p: string | RegExp): string | null', 'consome se casar', 'Se <code>p</code> casa, consome e devolve o texto. Se não casa, devolve <code>null</code> e não mexe em nada.', 'o texto consumido, ou <code>null</code>', 'Partes <b>opcionais</b> que você mesmo consome, como <code>[ "-" ]</code>, e separadores, como a vírgula de <code>{ "," A }</code>.', "const negativo = s.match('-') !== null;\nwhile (s.match(',')) itens.push(elemento());", 'Num símbolo obrigatório, a falta passa em silêncio. Aí é <code>expect</code>.'],
   ['Scanner.expect', 'expect(p: string | RegExp, what?: string): string', 'consome ou lança', 'Como <code>match</code>, mas <b>obrigatório</b>: se <code>p</code> não casa, lança <code>ParseError</code> na posição atual, com a mensagem “esperava …, encontrou …”.', 'o texto consumido (nunca <code>null</code>)', 'Todo símbolo obrigatório da gramática: o <code>:</code> da hora, o <code>)</code> que fecha, o <code>;</code> no fim da instrução. É o método que você mais vai usar.', "s.expect('(');\nconst v = expr();\ns.expect(')');\nconst n = Number(s.expect(/[0-9]+/, 'um número'));", 'O segundo argumento só melhora a mensagem: “esperava um número” em vez de “esperava /[0-9]+/”.'],
-  ['Scanner.skipWs', 'skipWs(): void', 'consome', 'Avança por espaços, tabs e quebras de linha.', 'nada', 'Antes de cada símbolo, quando a gramática permite espaços entre eles. Melhor ainda num helper que pula espaços e então tenta casar.', 'function tok(p: string | RegExp) {\n  s.skipWs();\n  return s.match(p);\n}', 'Sem um <code>skipWs()</code> antes do <code>expectEnd()</code>, espaço no fim da entrada é rejeitado.'],
+  ['Scanner.skipWs', 'skipWs(): void', 'consome', 'Avança por zero ou mais espaços, tabs e quebras de linha. Sem nenhum à frente, o cursor fica onde está.', 'nada', 'Antes de cada símbolo, quando a gramática permite espaços entre eles. Melhor ainda num helper que pula espaços e então tenta casar.', 'function tok(p: string | RegExp) {\n  s.skipWs();\n  return s.match(p);\n}', 'Sem um <code>skipWs()</code> antes do <code>expectEnd()</code>, espaço no fim da entrada é rejeitado.'],
   ['Scanner.expectEnd', 'expectEnd(): void', 'lança', 'Exige que o texto tenha acabado. Se sobrou algo, lança <code>ParseError</code> apontando o primeiro caractere que sobrou.', 'nada', 'Uma vez, no fim de <code>parse</code>, depois da regra inicial.', 's = new Scanner(src);\nconst v = expr();\ns.expectEnd();\nreturn v;', 'Sem ele, <code>12:300</code> passaria como hora.'],
   ['Scanner.error', 'error(msg: string, pos?: number): never', 'lança', 'Lança <code>ParseError</code> com a sua mensagem, por padrão na posição atual.', 'nunca retorna', 'Quando nenhuma alternativa serve e a mensagem pronta do <code>expect</code> não diz o bastante.', "if (s.check('[')) return lista();\nif (s.check(/[-0-9]/)) return inteiro();\ns.error('esperava um inteiro ou uma lista');", 'Passe <code>pos</code> para apontar outro lugar, como o início de um nome que se revelou inválido.'],
 ];
