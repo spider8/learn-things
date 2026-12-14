@@ -1,0 +1,80 @@
+import Foundation
+
+/// As duas sessões do laboratório de concorrência.
+public enum ConcurrencySide: String, CaseIterable, Hashable, Sendable, Decodable {
+    case a = "A", b = "B"
+
+    public var other: ConcurrencySide { self == .a ? .b : .a }
+}
+
+public enum IsolationLevel: String, CaseIterable, Hashable, Sendable, Decodable, CodingKeyRepresentable {
+    case readCommitted = "READ COMMITTED"
+    case repeatableRead = "REPEATABLE READ"
+    case serializable = "SERIALIZABLE"
+
+    public static func parse(_ sql: String) -> IsolationLevel? {
+        let s = sql.uppercased()
+        if s.contains("SERIALIZABLE") { return .serializable }
+        if s.contains("REPEATABLE READ") { return .repeatableRead }
+        if s.contains("READ COMMITTED") || s.contains("READ UNCOMMITTED") { return .readCommitted }
+        return nil
+    }
+}
+
+/// A linha (ou linhas) que o painel "Versões da linha" acompanha, e que o roteiro devolve ao
+/// valor original quando termina.
+public struct ConcurrencyWatch: Equatable, Sendable, Decodable {
+    public enum Kind: String, Sendable, Decodable { case integer, boolean }
+
+    public let table: String
+    public let ids: [Int]
+    public let column: String
+    public let kind: Kind
+
+    public init(table: String, ids: [Int], column: String, kind: Kind = .integer) {
+        self.table = table
+        self.ids = ids
+        self.column = column
+        self.kind = kind
+    }
+}
+
+/// Um roteiro do laboratório de concorrência (`concurrency.json`): passos em ordem, cada um
+/// numa das sessões. O SQL é o mesmo nos dois idiomas, porque roda no banco loja; só o texto muda.
+public struct ConcurrencyScenario: Decodable, Sendable, Hashable, Identifiable {
+    public struct Step: Decodable, Sendable, Hashable {
+        public let side: ConcurrencySide
+        /// `{iso}` vira o nível escolhido; `:lido` vira o valor que a própria sessão leu por último.
+        public let sql: String
+        public let note: String?
+    }
+
+    public let id: String
+    public let title: String
+    public let summary: String
+    public let watch: ConcurrencyWatch
+    public let steps: [Step]
+    /// HTML curto, no estilo do guia.
+    public let explanation: String
+    public let outcomes: [IsolationLevel: String]
+    /// O capítulo do guia que explica o roteiro.
+    public let chapter: String
+
+    /// A identidade é o id: o mesmo roteiro no outro idioma é o mesmo roteiro.
+    public static func == (l: Self, r: Self) -> Bool { l.id == r.id }
+    public func hash(into h: inout Hasher) { h.combine(id) }
+
+    struct Empty: Error, CustomStringConvertible {
+        var description: String { "concurrency.json has no scenarios" }
+    }
+
+    /// Os roteiros na ordem do arquivo. Um arquivo sem nenhum é conteúdo danificado, como um que falta.
+    public static func loadAll(from directory: URL) throws -> [ConcurrencyScenario] {
+        let all = try JSONDecoder().decode(
+            [ConcurrencyScenario].self,
+            from: Data(contentsOf: directory.appendingPathComponent("concurrency.json"))
+        )
+        guard !all.isEmpty else { throw Empty() }
+        return all
+    }
+}

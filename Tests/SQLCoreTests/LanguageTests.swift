@@ -61,6 +61,40 @@ import LearnCore
         #expect(differences.isEmpty, "\(differences.joined(separator: "\n"))")
     }
 
+    /// O laboratório troca o texto de um roteiro em andamento pelo do outro idioma passo a passo:
+    /// os dois arquivos precisam ter os mesmos roteiros, com os mesmos passos e o mesmo SQL.
+    @Test func concurrencyScenariosHaveTheSameShape() throws {
+        let pt = try ConcurrencyScenario.loadAll(from: ResourceLocator.content(.pt))
+        let en = try ConcurrencyScenario.loadAll(from: ResourceLocator.content(.en))
+        #expect(pt.map(\.id) == en.map(\.id))
+        for (a, b) in zip(pt, en) {
+            #expect(a.watch == b.watch, "\(a.id): linha observada")
+            #expect(a.chapter == b.chapter, "\(a.id): capítulo")
+            #expect(a.steps.map(\.side) == b.steps.map(\.side), "\(a.id): sessões")
+            #expect(a.steps.map(\.sql) == b.steps.map(\.sql), "\(a.id): SQL")
+            #expect(a.steps.map { $0.note == nil } == b.steps.map { $0.note == nil }, "\(a.id): notas")
+        }
+        for lang in AppLanguage.allCases {
+            let dir = ResourceLocator.content(lang)
+            let guide = try Guide.load(from: dir)
+            for s in try ConcurrencyScenario.loadAll(from: dir) {
+                #expect(Set(s.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang) \(s.id): um desfecho por nível")
+                #expect(guide.chapter(id: s.chapter) != nil, "\(lang) \(s.id): capítulo \(s.chapter) não existe")
+            }
+        }
+    }
+
+    /// Sem roteiros, o curso abre a tela de conteúdo danificado (CourseResourceError), não para
+    /// num `scenarios[0]`.
+    @Test func missingOrEmptyScenariosThrow() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        #expect(throws: (any Error).self) { try ConcurrencyScenario.loadAll(from: dir) }
+        try Data("[]".utf8).write(to: dir.appendingPathComponent("concurrency.json"))
+        #expect(throws: (any Error).self) { try ConcurrencyScenario.loadAll(from: dir) }
+    }
+
     // MARK: -
 
     /// Mesmo SQL a menos de comentários e de literais que são texto mostrado ao aluno.

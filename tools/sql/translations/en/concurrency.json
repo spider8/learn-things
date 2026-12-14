@@ -1,0 +1,207 @@
+{
+ "scenario/venda:title": {
+  "src": "ab0c84a8949a",
+  "en": "Selling the same product"
+ },
+ "scenario/venda:summary": {
+  "src": "dc013532e637",
+  "en": "Two UPDATEs contend for the same row: the second waits for the first to finish."
+ },
+ "scenario/venda/2:note": {
+  "src": "7bf0a4e9f258",
+  "en": "A sells one unit of the Notebook Pro 14."
+ },
+ "scenario/venda/3:note": {
+  "src": "22e7c165dab1",
+  "en": "B tries to sell another unit of the same product."
+ },
+ "scenario/venda/6:note": {
+  "src": "62b5844adbb4",
+  "en": "How many are left after both sales?"
+ },
+ "scenario/venda:explanation": {
+  "src": "168af3a8e62f",
+  "en": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>estoque</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
+  "allow": "code"
+ },
+ "scenario/venda:outcomes/READ COMMITTED": {
+  "src": "c105b4d89881",
+  "en": "B wakes up after A's COMMIT, re-reads the newly committed row and subtracts 1 from the new value: stock ends at 10 and no sale is lost."
+ },
+ "scenario/venda:outcomes/REPEATABLE READ": {
+  "src": "6cfef052f7b8",
+  "en": "B also waits, but once released it fails with error 40001: the row changed after its snapshot was taken. The application must retry the transaction, and stock ends at 11."
+ },
+ "scenario/venda:outcomes/SERIALIZABLE": {
+  "src": "3cef4e2d518b",
+  "en": "Same outcome as REPEATABLE READ: B waits and gets 40001 (could not serialize access due to concurrent update)."
+ },
+ "scenario/atualizacao-perdida:title": {
+  "src": "397a0935f8b9",
+  "en": "Lost update"
+ },
+ "scenario/atualizacao-perdida:summary": {
+  "src": "d20b52403ab8",
+  "en": "Read, compute in the application, write the computed number back: one of the sales vanishes."
+ },
+ "scenario/atualizacao-perdida/2:note": {
+  "src": "5ede47185c6a",
+  "en": "A reads the stock to do the math in the application."
+ },
+ "scenario/atualizacao-perdida/3:note": {
+  "src": "bad625021dd1",
+  "en": "B reads the same value."
+ },
+ "scenario/atualizacao-perdida/4:note": {
+  "src": "bce47c544182",
+  "en": ":lido is the value A read."
+ },
+ "scenario/atualizacao-perdida/5:note": {
+  "src": "225a7a3c0c45",
+  "en": ":lido is the value B read."
+ },
+ "scenario/atualizacao-perdida/8:note": {
+  "src": "c89696aa6347",
+  "en": "Two sales: stock should be 10."
+ },
+ "scenario/atualizacao-perdida:explanation": {
+  "src": "61f841259d64",
+  "en": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:lido</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>estoque = estoque - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>"
+ },
+ "scenario/atualizacao-perdida:outcomes/READ COMMITTED": {
+  "src": "f7f78f244095",
+  "en": "B waits for the lock, but once released it writes the 11 it computed: A's sale is lost. Stock ends at 11 after two sales."
+ },
+ "scenario/atualizacao-perdida:outcomes/REPEATABLE READ": {
+  "src": "a837c188a2f8",
+  "en": "B waits and fails with 40001, because the row it wants to change changed after its snapshot. No sale is lost, but the application must retry the transaction."
+ },
+ "scenario/atualizacao-perdida:outcomes/SERIALIZABLE": {
+  "src": "09c157531b87",
+  "en": "As in REPEATABLE READ: B gets 40001 and A's sale stays intact."
+ },
+ "scenario/leitura-nao-repetivel:title": {
+  "src": "b17089a3c555",
+  "en": "Non-repeatable read"
+ },
+ "scenario/leitura-nao-repetivel:summary": {
+  "src": "be4e8e4e5016",
+  "en": "The same query, in the same transaction, returns a different value."
+ },
+ "scenario/leitura-nao-repetivel/1:note": {
+  "src": "b122bfa43a46",
+  "en": "A's first read."
+ },
+ "scenario/leitura-nao-repetivel/2:note": {
+  "src": "8d2bce7c8209",
+  "en": "A restock arrives. Without BEGIN, B's UPDATE commits on its own."
+ },
+ "scenario/leitura-nao-repetivel/3:note": {
+  "src": "d1732c64e3a8",
+  "en": "Second read, in the same transaction."
+ },
+ "scenario/leitura-nao-repetivel/5:note": {
+  "src": "34dfbbd3b252",
+  "en": "Outside the transaction, A sees what is committed."
+ },
+ "scenario/leitura-nao-repetivel:explanation": {
+  "src": "017d55380c49",
+  "en": "<p>A reads the stock twice inside the same transaction. Between the two reads, B records a restock of 5 units and commits.</p>\n<p>What changes from one level to the next is when the snapshot is taken: at every statement in READ COMMITTED, or once, at the first statement of the transaction, in the other two levels.</p>"
+ },
+ "scenario/leitura-nao-repetivel:outcomes/READ COMMITTED": {
+  "src": "a7219d33cbba",
+  "en": "Each statement sees what was committed when it started: A's second read sees 17. The same query returns a different value inside the transaction."
+ },
+ "scenario/leitura-nao-repetivel:outcomes/REPEATABLE READ": {
+  "src": "488d04f06935",
+  "en": "A's snapshot is taken at the first read and holds until the end: the second read still sees 12, even with B's restock already committed."
+ },
+ "scenario/leitura-nao-repetivel:outcomes/SERIALIZABLE": {
+  "src": "4eb28e38252c",
+  "en": "As in REPEATABLE READ, A keeps seeing 12. Reads on one side alone do not form a serialization conflict."
+ },
+ "scenario/write-skew:title": {
+  "src": "01e5c0063d91",
+  "en": "Write skew"
+ },
+ "scenario/write-skew:summary": {
+  "src": "e05716efb8ad",
+  "en": "Each session checks the rule, changes a different row, and the rule breaks."
+ },
+ "scenario/write-skew/2:note": {
+  "src": "77e7c548fa29",
+  "en": "Rule: the Escritório (office) category needs an active product."
+ },
+ "scenario/write-skew/3:note": {
+  "src": "3e51dc36f22b",
+  "en": "B checks the same rule."
+ },
+ "scenario/write-skew/4:note": {
+  "src": "a76a28b1e587",
+  "en": "2 are active: A discontinues the chair."
+ },
+ "scenario/write-skew/5:note": {
+  "src": "15be53af898b",
+  "en": "2 are active: B discontinues the desk."
+ },
+ "scenario/write-skew/8:note": {
+  "src": "78bc71a8cdb9",
+  "en": "How many active products are left?"
+ },
+ "scenario/write-skew:explanation": {
+  "src": "f1f90c174776",
+  "en": "<p>The store has a rule no constraint enforces: every category needs at least one active product. Escritório (office) has two, the chair (<code>id = 19</code>) and the desk (<code>id = 20</code>).</p>\n<p>Each session counts the active ones, sees 2 and deactivates a different product. Since the changed rows are different, there is no lock to fight over: neither session waits.</p>"
+ },
+ "scenario/write-skew:outcomes/READ COMMITTED": {
+  "src": "3d8f159825a0",
+  "en": "Both count 2, each deactivates one product, and both commit: the category is left with no product for sale."
+ },
+ "scenario/write-skew:outcomes/REPEATABLE READ": {
+  "src": "c9b3d0ac7176",
+  "en": "Same result: each session sees its own snapshot, where the other has not deactivated anything yet. REPEATABLE READ does not prevent write skew."
+ },
+ "scenario/write-skew:outcomes/SERIALIZABLE": {
+  "src": "87d3c3fea34f",
+  "en": "PostgreSQL notices that each transaction read what the other wrote, a dependency cycle, and aborts the second with 40001 (at the UPDATE or at COMMIT). One active product remains."
+ },
+ "scenario/deadlock:title": {
+  "src": "d4368efccc99",
+  "en": "Deadlock"
+ },
+ "scenario/deadlock:summary": {
+  "src": "d357e532a97e",
+  "en": "Each session holds one row and asks for the other's."
+ },
+ "scenario/deadlock/2:note": {
+  "src": "45bb51bcef85",
+  "en": "A locks product 1."
+ },
+ "scenario/deadlock/3:note": {
+  "src": "b01c82496134",
+  "en": "B locks product 2."
+ },
+ "scenario/deadlock/4:note": {
+  "src": "9fd3b3df3447",
+  "en": "A asks for product 2 and waits for B."
+ },
+ "scenario/deadlock/5:note": {
+  "src": "1ff137e6a0d1",
+  "en": "B asks for product 1 and waits for A: neither can move."
+ },
+ "scenario/deadlock:explanation": {
+  "src": "7bb18cd45e4c",
+  "en": "<p>Each session locks one row and then asks for the row the other one holds. Neither can move forward: it is a wait cycle.</p>\n<p>The session that has been waiting for <code>deadlock_timeout</code> (1 s) runs the detector, finds the cycle and is aborted with error 40P01. The other one gets the lock and carries on.</p>\n<p>Prevention is ordering: if every transaction locks rows in the same sequence (by id, for example), the cycle cannot form.</p>"
+ },
+ "scenario/deadlock:outcomes/READ COMMITTED": {
+  "src": "c94d0113a6e4",
+  "en": "One of the sessions gets 40P01 (deadlock detected) and its transaction is rolled back; the other completes its UPDATE."
+ },
+ "scenario/deadlock:outcomes/REPEATABLE READ": {
+  "src": "a419fa1b3428",
+  "en": "Isolation changes nothing here: row locks are the same at every level. One of the two gets 40P01."
+ },
+ "scenario/deadlock:outcomes/SERIALIZABLE": {
+  "src": "0bb5cb6c02b1",
+  "en": "Also ends in 40P01. SERIALIZABLE prevents read anomalies, not lock cycles."
+ }
+}

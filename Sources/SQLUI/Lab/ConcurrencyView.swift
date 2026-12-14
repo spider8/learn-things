@@ -360,11 +360,13 @@ struct ConcurrencyInspector: View {
                     section(lang.t("What happens", "O que acontece")) {
                         GuideText(html: lab.scenario.explanation, size: 14)
                     }
-                    Button(lang.t("Read chapter: \(lab.scenario.chapter.title)", "Ler o capítulo \(lab.scenario.chapter.title)")) {
-                        nav.go(.chapter(lab.scenario.chapter.id))
+                    if let chapter = app.guide.chapter(id: lab.scenario.chapter) {
+                        Button(lang.t("Read chapter: \(chapter.title)", "Ler o capítulo \(chapter.title)")) {
+                            nav.go(.chapter(chapter.id))
+                        }
+                        .buttonStyle(.link)
+                        .font(.system(size: 13 * scale))
                     }
-                    .buttonStyle(.link)
-                    .font(.system(size: 13 * scale))
                     Text(lang.t(
                         "Each scenario runs in real transactions against the loja database. When it finishes or restarts, modified values are restored.",
                         "Cada roteiro roda em transações de verdade no banco loja. Ao terminar, ou ao recomeçar, os valores alterados voltam ao original."

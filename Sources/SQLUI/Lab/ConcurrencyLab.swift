@@ -11,11 +11,8 @@ import SQLCore
 @MainActor
 @Observable
 final class ConcurrencyLab {
-    enum Side: String, CaseIterable, Hashable, Sendable {
-        case a = "A", b = "B"
-
-        var other: Side { self == .a ? .b : .a }
-    }
+    typealias Side = ConcurrencySide
+    typealias Isolation = IsolationLevel
 
     enum Mode: String, CaseIterable, Hashable {
         case scenario
@@ -26,20 +23,6 @@ final class ConcurrencyLab {
             case .scenario: lang.t("Scenarios", "Roteiros")
             case .free: lang.t("Free", "Livre")
             }
-        }
-    }
-
-    enum Isolation: String, CaseIterable, Hashable, Sendable {
-        case readCommitted = "READ COMMITTED"
-        case repeatableRead = "REPEATABLE READ"
-        case serializable = "SERIALIZABLE"
-
-        static func parse(_ sql: String) -> Isolation? {
-            let s = sql.uppercased()
-            if s.contains("SERIALIZABLE") { return .serializable }
-            if s.contains("REPEATABLE READ") { return .repeatableRead }
-            if s.contains("READ COMMITTED") || s.contains("READ UNCOMMITTED") { return .readCommitted }
-            return nil
         }
     }
 
@@ -105,17 +88,15 @@ final class ConcurrencyLab {
     }
 
     private(set) var entries: [Entry]
+    /// Os roteiros no idioma atual; `ConcurrencyScenario.loadAll` nunca devolve a lista vazia.
+    private(set) var scenarios: [ConcurrencyScenario]
 
-    init(language: AppLanguage = .en) {
+    init(language: AppLanguage, scenarios: [ConcurrencyScenario]) {
         self.language = language
-        let initial = ConcurrencyScenario.all(for: language)[0]
-        self.scenario = initial
+        self.scenarios = scenarios
+        self.scenario = scenarios[0]
         self.freeSQL = Self.defaultFreeSQL
-        self.entries = initial.entries(.readCommitted)
-    }
-
-    var scenarios: [ConcurrencyScenario] {
-        ConcurrencyScenario.all(for: language)
+        self.entries = scenarios[0].entries(.readCommitted)
     }
 
     private static let defaultFreeSQL: [Side: String] = [
@@ -125,10 +106,11 @@ final class ConcurrencyLab {
 
     /// Troca o texto (títulos, notas, desfechos) sem mexer no que está rodando: o SQL de cada
     /// passo é o mesmo nos dois idiomas.
-    func setLanguage(_ newLanguage: AppLanguage) {
+    func setLanguage(_ newLanguage: AppLanguage, scenarios newScenarios: [ConcurrencyScenario]) {
         guard newLanguage != language else { return }
         language = newLanguage
-        guard let translated = ConcurrencyScenario.all(for: newLanguage).first(where: { $0.id == scenario.id }) else { return }
+        scenarios = newScenarios
+        guard let translated = newScenarios.first(where: { $0.id == scenario.id }) else { return }
         scenario = translated
         guard mode == .scenario else { return }
         let notes = translated.entries(isolation).map(\.note)
