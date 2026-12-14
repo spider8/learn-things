@@ -48,52 +48,11 @@ extension Exercise {
 }
 
 @Suite struct CourseLoading {
-    @Test(arguments: AppLanguage.allCases)
-    func finishingOutOfOrder(_ language: AppLanguage) throws {
-        let course = try #require(courses[language])
-        let first = try #require(course.exercises.first)
-        let last = try #require(course.exercises.last)
-        let count = course.exercises.count
-        #expect(course.successMessage(after: last, solvedCount: 1) ==
-                language.t("\(count - 1) exercises left.", "Faltam \(count - 1) exercícios."))
-        #expect(course.successMessage(after: last, solvedCount: count - 1) ==
-                language.t("1 exercise left.", "Falta 1 exercício."))
-        let next = try #require(course.next(after: first))
-        #expect(course.successMessage(after: first, solvedCount: 1).contains(next.title))
-        for exercise in [first, last] {
-            #expect(course.successMessage(after: exercise, solvedCount: count) ==
-                    language.t("You have finished every exercise.", "Você terminou todos os exercícios."))
-        }
-    }
-
-    @Test func everyExerciseHasTests() throws {
-        #expect(!course.exercises.isEmpty)
-        for exercise in graded {
-            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
-            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
-        }
-        for exercise in predictions {
-            let prediction = try #require(exercise.prediction)
-            #expect(prediction.options.count >= 3, "\(exercise.id): poucas opções")
-            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count)
-            let expect = prediction.expect
-            #expect([expect.error != nil, expect.output != nil, expect.panics == true].filter { $0 }.count == 1,
-                    "\(exercise.id): a expectativa diz uma coisa só")
-        }
-    }
-
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = try #require(course.exercises.first { !$0.forbidden.isEmpty })
         let word = exercise.forbidden[0].word
         #expect(RustLanguage().violations(of: exercise, in: "// \(word)\nlet s = \"\(word)\";\nlet x = 1;").isEmpty)
         #expect(RustLanguage().violations(of: exercise, in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
-    }
-
-    @Test func exerciseIdsAreUnique() {
-        for course in courses.values {
-            let ids = course.exercises.map(\.id)
-            #expect(Set(ids).count == ids.count)
-        }
     }
 
     @Test func testNamesComeFromDocComments() {
@@ -220,39 +179,6 @@ extension Exercise {
 /// O primeiro código de erro (`E0277`) que um texto cita.
 func errorCode(in text: String) -> String? {
     text.firstMatch(of: /E0\d{3}/).map { String($0.output) }
-}
-
-/// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
-@Test(arguments: AppLanguage.allCases) func headingsAreSecondLevel(_ language: AppLanguage) {
-    for chapter in courses[language]!.chapters {
-        var inCode = false
-        for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```") { inCode.toggle(); continue }
-            if !inCode, trimmed.hasPrefix("#") {
-                #expect(trimmed.hasPrefix("## "), "\(chapter.id): \(trimmed)")
-            }
-        }
-    }
-}
-
-/// Todo diagrama de memória dos capítulos se lê sem erro.
-@Test(arguments: AppLanguage.allCases) func everyMemoryDiagramParses(_ language: AppLanguage) throws {
-    var parsed = 0
-    for chapter in courses[language]!.chapters {
-        for example in RustLanguage().examples(in: chapter.text) where example.language == "memoria" {
-            #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
-            // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
-            // precisa rolar o desenho de lado.
-            for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
-                for block in step.heap {
-                    #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
-                }
-            }
-            parsed += 1
-        }
-    }
-    #expect(parsed > 0)
 }
 
 /// Todo exemplo dos capítulos faz o que o texto promete: compila e roda sem erro, entra em

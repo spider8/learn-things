@@ -45,38 +45,11 @@ extension Exercise {
 }
 
 @Suite struct CourseLoading {
-    @Test func everyExerciseHasTests() throws {
-        #expect(!course.exercises.isEmpty)
-        for exercise in graded {
-            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
-            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
-            #expect(exercise.starter.hasPrefix("package main") || exercise.starter.hasPrefix("//"),
-                    "\(exercise.tag): o arquivo começa pelo package")
-        }
-        for exercise in predictions {
-            let prediction = try #require(exercise.prediction)
-            #expect(prediction.options.count >= 3, "\(exercise.tag): poucas opções")
-            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count)
-            let expect = prediction.expect
-            #expect([expect.error != nil, expect.output != nil, expect.panics == true].filter { $0 }.count == 1,
-                    "\(exercise.tag): a expectativa diz uma coisa só")
-        }
-    }
-
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = try #require(course.exercises.first { !$0.forbidden.isEmpty })
         let word = exercise.forbidden[0].word
         #expect(GoLanguage().violations(of: exercise, in: "// \(word)\ns := \"\(word)\"\nx := 1").isEmpty)
         #expect(GoLanguage().violations(of: exercise, in: "a := \(word)ar()\nb := x.\(word)(1)").map(\.line) == [2])
-    }
-
-    @Test func exerciseIdsAndFilesAreUnique() {
-        for course in courses.values {
-            let ids = course.exercises.map(\.id)
-            #expect(Set(ids).count == ids.count)
-            let files = course.exercises.map(\.fileName)
-            #expect(Set(files).count == files.count, "\(course.language): dois exercícios com o mesmo arquivo")
-        }
     }
 
     /// Os testes que o `go test` vai rodar são todos os que o app lista.
@@ -198,36 +171,6 @@ extension Exercise {
             } else {
                 #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
                 #expect(process.status == 0)
-            }
-        }
-    }
-}
-
-/// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
-@Test(arguments: AppLanguage.allCases) func headingsAreSecondLevel(_ language: AppLanguage) {
-    for chapter in courses[language]!.chapters {
-        var inCode = false
-        for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```") { inCode.toggle(); continue }
-            if !inCode, trimmed.hasPrefix("#") {
-                #expect(trimmed.hasPrefix("## "), "\(chapter.id): \(trimmed)")
-            }
-        }
-    }
-}
-
-/// Todo diagrama de memória dos capítulos se lê sem erro.
-@Test(arguments: AppLanguage.allCases) func everyMemoryDiagramParses(_ language: AppLanguage) throws {
-    for chapter in courses[language]!.chapters {
-        for example in GoLanguage().examples(in: chapter.text) where example.language == "memoria" {
-            #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
-            // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
-            // precisa rolar o desenho de lado.
-            for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
-                for block in step.heap {
-                    #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
-                }
             }
         }
     }

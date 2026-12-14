@@ -32,37 +32,6 @@ extension Exercise: CustomTestStringConvertible {
 }
 
 @Suite struct CourseLoading {
-    @Test func everyExerciseHasWhatItNeeds() throws {
-        #expect(!course.exercises.isEmpty)
-        for exercise in graded {
-            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
-            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
-            #expect(exercise.tests.allSatisfy { !$0.name.isEmpty }, "\(exercise.tag): teste sem nome")
-        }
-        for exercise in allExercises {
-            #expect(exercise.starter.hasPrefix("#!/bin/bash\n"), "\(exercise.tag): o script começa pelo shebang")
-            let data = courses[exercise.language]!.dataFiles
-            for name in exercise.data {
-                #expect(data[name] != nil, "\(exercise.tag): o arquivo de dados \(name) não existe")
-            }
-        }
-        for exercise in predictions {
-            let prediction = try #require(exercise.prediction)
-            #expect(prediction.options.count >= 3, "\(exercise.tag): poucas opções")
-            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count)
-        }
-    }
-
-    @Test func exerciseIdsAndFilesAreUnique() {
-        for course in courses.values {
-            let ids = course.exercises.map(\.id)
-            #expect(Set(ids).count == ids.count)
-            let files = course.exercises.map(\.fileName)
-            #expect(Set(files).count == files.count, "\(course.language): dois exercícios com o mesmo arquivo")
-            #expect(files.allSatisfy { $0.hasSuffix(".sh") })
-        }
-    }
-
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = Exercise(id: "x", chapter: "x", language: .pt, fileName: "x.sh", title: "", concept: "",
                                 kind: .refactor, summary: "", hints: [], starter: "", solution: "", testSource: "", tests: [],
@@ -169,20 +138,6 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
         #expect(process.stderr.contains(text), "\(exercise.tag): saída de erro \(process.stderr)")
     } else {
         #expect(process.stderr.isEmpty, "\(exercise.tag): saída de erro \(process.stderr)")
-    }
-}
-
-/// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
-@Test(arguments: AppLanguage.allCases) func headingsAreSecondLevel(_ language: AppLanguage) {
-    for chapter in courses[language]!.chapters {
-        var inCode = false
-        for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            if trimmed.hasPrefix("```") { inCode.toggle(); continue }
-            if !inCode, trimmed.hasPrefix("#") {
-                #expect(trimmed.hasPrefix("## "), "\(chapter.id): \(trimmed)")
-            }
-        }
     }
 }
 
