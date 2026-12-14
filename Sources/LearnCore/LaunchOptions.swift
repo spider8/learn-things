@@ -1,0 +1,46 @@
+import Foundation
+
+/// O que a linha de comando pede a esta execução, lido uma vez pelo app na abertura e entregue a
+/// cada curso em `CourseEntry.open`. Serve para conferir telas sem clicar:
+/// `-route sql/exercise:estoque-baixo -test solution -lang pt -window 1160x680`.
+/// Os ajustes gravados (`-showInspector NO`) não passam por aqui: o `@AppStorage` já os lê da
+/// linha de comando.
+public struct LaunchOptions: Sendable, Equatable {
+    /// `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas.
+    public var route: String?
+    /// `-lang en|pt`, só nesta execução: a escolha gravada fica como está.
+    public var language: AppLanguage?
+    /// `-appearance light`, `dark`, `light-hc` ou `dark-hc`.
+    public var appearance: String?
+    /// `-window 1160x680`.
+    public var windowSize: CGSize?
+    /// `-test starter`, `solution`, `<arquivo>` ou `<n>`: a tela aberta por `-route` já aparece
+    /// em uso. Com ele, o curso grava o progresso à parte.
+    public var test: String?
+    /// `-anchor <seção>`: o capítulo aberto por `-route` já rolado até ali.
+    public var anchor: String?
+    /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do TCP.
+    public var scenario: String?
+    /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1.
+    public var step: Int?
+    /// `-toolchain missing` finge que a ferramenta do curso não existe; no Go, `old` a faz velha
+    /// demais.
+    public var toolchain: String?
+    /// `-shellcheck missing`: o Shell como fica sem o ShellCheck.
+    public var shellcheck: String?
+
+    public init(defaults: UserDefaults) {
+        route = defaults.string(forKey: "route")
+        language = defaults.string(forKey: "lang").flatMap { AppLanguage(rawValue: $0.lowercased()) }
+        appearance = defaults.string(forKey: "appearance")
+        let size = (defaults.string(forKey: "window") ?? "").split(separator: "x").compactMap { Double($0) }
+        windowSize = size.count == 2 ? CGSize(width: size[0], height: size[1]) : nil
+        test = defaults.string(forKey: "test")
+        anchor = defaults.string(forKey: "anchor")
+        scenario = defaults.string(forKey: "scenario")
+        // Como o laboratório do TCP sempre leu: um `-step` que não é número vale 0.
+        step = defaults.object(forKey: "step") != nil ? defaults.integer(forKey: "step") : nil
+        toolchain = defaults.string(forKey: "toolchain")
+        shellcheck = defaults.string(forKey: "shellcheck")
+    }
+}

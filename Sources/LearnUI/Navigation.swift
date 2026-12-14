@@ -2,17 +2,16 @@ import LearnCore
 import Observation
 import SwiftUI
 
-/// O que as telas de um curso pedem ao app: trocar de curso ou voltar às Boas-vindas.
+/// O que as telas de um curso pedem ao app: trocar de curso ou voltar às Boas-vindas. O idioma
+/// não vem aqui: é o `\.appLanguage`.
 public struct LibraryActions: Sendable {
-    public var language: AppLanguage
     public var open: @MainActor @Sendable (CourseID?) -> Void
 
-    public init(language: AppLanguage, open: @escaping @MainActor @Sendable (CourseID?) -> Void) {
-        self.language = language
+    public init(open: @escaping @MainActor @Sendable (CourseID?) -> Void) {
         self.open = open
     }
 
-    static let inert = LibraryActions(language: .en, open: { _ in })
+    static let inert = LibraryActions(open: { _ in })
 }
 
 public extension EnvironmentValues {

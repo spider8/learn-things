@@ -1,0 +1,49 @@
+import Foundation
+import Testing
+@testable import LearnCore
+
+struct LaunchOptionsTests {
+    /// Os argumentos `-chave valor` chegam ao app como strings no UserDefaults.
+    private func options(_ values: [String: String]) -> LaunchOptions {
+        let suite = "learn-things-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        for (key, value) in values { defaults.set(value, forKey: key) }
+        return LaunchOptions(defaults: defaults)
+    }
+
+    @Test func nothingOnTheCommandLine() {
+        let launch = options([:])
+        #expect(launch.route == nil)
+        #expect(launch.language == nil)
+        #expect(launch.windowSize == nil)
+        #expect(launch.test == nil)
+        #expect(launch.step == nil)
+    }
+
+    @Test func readsEveryOption() {
+        let launch = options([
+            "route": "sql/exercise:estoque-baixo", "lang": "PT", "appearance": "dark-hc", "window": "1160x680",
+            "test": "solution", "anchor": "c01-e3", "scenario": "roteamento", "step": "40",
+            "toolchain": "missing", "shellcheck": "missing",
+        ])
+        #expect(launch.route == "sql/exercise:estoque-baixo")
+        #expect(launch.language == .pt)
+        #expect(launch.appearance == "dark-hc")
+        #expect(launch.windowSize == CGSize(width: 1160, height: 680))
+        #expect(launch.test == "solution")
+        #expect(launch.anchor == "c01-e3")
+        #expect(launch.scenario == "roteamento")
+        #expect(launch.step == 40)
+        #expect(launch.toolchain == "missing")
+        #expect(launch.shellcheck == "missing")
+    }
+
+    @Test func ignoresWhatItCannotRead() {
+        #expect(options(["lang": "fr"]).language == nil)
+        #expect(options(["window": "1160"]).windowSize == nil)
+        #expect(options(["window": "widex680"]).windowSize == nil)
+        // Um `-step` que não é número vale 0, como o laboratório do TCP sempre leu.
+        #expect(options(["step": "x"]).step == 0)
+    }
+}

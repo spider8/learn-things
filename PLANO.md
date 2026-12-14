@@ -24,9 +24,10 @@ Decidido com o Anderson em 13 de dezembro de 2026:
 ## Módulos
 
 ```
-LearnCore        sem interface: idioma, cursos (CourseID), recursos e progresso em disco,
-                 JSONValue, watchdog, texto rico dos guias, desenho de memória, tipos de realce,
-                 o estilo de edição de cada linguagem e o realce de TypeScript (TCP e Parsers)
+LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de comando
+                 (LaunchOptions), recursos e progresso em disco, JSONValue, watchdog, texto rico
+                 dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
+                 linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
                  (TCPCore, SQLCore + CLibPQ, ParsersCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
@@ -36,10 +37,11 @@ RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemp
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
                  publica, o histórico de voltar e avançar (SQL e Parsers), cores adaptáveis,
-                 vidro do painel, escala do texto, linhas, rótulo e rodapé de progresso da barra,
-                 o tema base (cores, raios e tipos iguais em todos os cursos, as cores do
-                 código, cartão, rótulo, barra de ações, atalho), o editor de código (cada
-                 curso dá a linguagem e a paleta, feita do tema dele)
+                 vidro do painel, escala do texto, as chaves dos ajustes comuns (SettingsKey),
+                 linhas, rótulo e rodapé de progresso da barra, o tema base (cores, raios e
+                 tipos iguais em todos os cursos, as cores do código, cartão, rótulo, barra de
+                 ações, atalho), o editor de código (cada curso dá a linguagem e a paleta,
+                 feita do tema dele)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
                  tema do curso tem de seu
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
@@ -47,7 +49,8 @@ CodeUI           as telas comuns dos cursos de programação: capítulo, exercí
                  Rascunho de um arquivo
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
-LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas
+LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas,
+                 a linha de comando (lida uma vez) e o ambiente comum dos cursos
 ```
 
 **TCP, SQL e Parsers** mantêm as telas de capítulo, exercício e laboratório deles, e os menus
@@ -69,6 +72,20 @@ resumir o progresso dele para as Boas-vindas sem abri-lo. O `CourseHost` desenha
 do curso inteiro, troca o idioma, abre a confirmação de zerar o progresso, dá os itens do menu
 Ajuda e fecha o que precisa antes de o app sair (o PostgreSQL do SQL). As telas publicam o menu
 do exercício aberto e os menus próprios do curso como valores de foco; o app os põe na barra.
+
+O app lê a linha de comando uma vez, em `LaunchOptions`, e abre cada curso com
+`open(idioma, tela, launch)`: a tela é o que `-route` pediu para aquele curso, sem o prefixo, e
+`launch` traz o resto (`-test`, `-anchor`, `-scenario`, `-step`, `-toolchain`, `-shellcheck`).
+`-lang`, `-appearance` e `-window` ficam com o app. Nenhum curso lê argumentos do `UserDefaults`.
+
+O idioma tem uma fonte só, o `Library` do app. Ele o põe no ambiente (`\.appLanguage` e
+`\.locale`) na raiz da janela e o passa a cada curso aberto (`setLanguage`), que o guarda no seu
+modelo. A escala do texto também entra uma vez, na raiz do curso aberto, e fica 1 nos cursos que
+não a seguem (`scalesText`). `AppLanguage.current` espelha o idioma do app só para o SQLCore,
+que monta mensagens do PostgreSQL onde ninguém lhe passa o idioma. Os ajustes de todos os cursos
+gravados no `UserDefaults` (`textScale`, `showInspector`) têm a chave em `SettingsKey`, com os
+nomes dos apps avulsos; os de um curso só (`checkpointPanel` do TCP, `grammarView` do Parsers)
+ficam na tela dele.
 
 ## Progresso
 
@@ -110,4 +127,6 @@ sem o PostgreSQL instalado.
 10. Falta: as ferramentas de conteúdo de TCP e Parsers e os `docs/gotchas/*.md` herdados; o
     kit comum no LearnUI (tema base, editor, Markdown, navegação, rodapé da barra lateral), que
     hoje existe em até quatro cópias; e o acabamento (escala de texto no SQL e no Parsers,
-    resumos fora da thread principal, código morto, conteúdo que ainda está em Swift).
+    resumos fora da thread principal, código morto, conteúdo que ainda está em Swift). Já no
+    kit comum: a linha de comando lida uma vez pelo app e entregue aos cursos, o idioma e a
+    escala do texto postos uma vez no ambiente, e as chaves dos ajustes num lugar só.

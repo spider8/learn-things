@@ -2,10 +2,20 @@ import LearnCore
 import SwiftUI
 
 public extension EnvironmentValues {
-    /// Escala do texto escolhida em Visualizar ▸ Aumentar o texto (⌘+).
+    /// Escala do texto escolhida em Visualizar ▸ Aumentar o texto (⌘+). O app a põe uma vez, na
+    /// raiz do curso aberto; num curso que não escala o texto, fica 1.
     @Entry var textScale: CGFloat = 1
-    /// O idioma escolhido, para as views que não têm o modelo do curso à mão.
+    /// O idioma escolhido, posto uma vez pelo app na raiz da janela.
     @Entry var appLanguage: AppLanguage = .en
+}
+
+/// Chaves do UserDefaults dos ajustes que valem para todos os cursos, para `@AppStorage`. São os
+/// nomes dos apps avulsos: trocar um deles faz o aluno perder o que escolheu.
+public enum SettingsKey {
+    /// `Double`, um dos `TextScale.steps`.
+    public static let textScale = "textScale"
+    /// `Bool`, ligado de início: o painel à direita de cada curso.
+    public static let showInspector = "showInspector"
 }
 
 /// Os passos de Visualizar ▸ Aumentar/Diminuir o texto, até o dobro do tamanho.

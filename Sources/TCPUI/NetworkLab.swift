@@ -173,18 +173,15 @@ final class NetworkLab {
     var customRequest = HTTPLab.defaultCustomRequest
 
     /// `-scenario roteamento -step 40` opens the lab on that scenario and 1-based step.
-    init(runner: NetworkRunner, books: [CheckpointBook], progress: ProgressStore, language: AppLanguage = .en) {
+    init(runner: NetworkRunner, books: [CheckpointBook], progress: ProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.runner = runner
         self.books = books
         self.progress = progress
         self.language = language
-        let arguments = UserDefaults.standard
-        if let scenario = arguments.string(forKey: "scenario").flatMap(Scenario.init(rawValue:)) {
+        if let scenario = launch.scenario.flatMap(Scenario.init(rawValue:)) {
             self.scenario = scenario
         }
-        if arguments.object(forKey: "step") != nil {
-            launchStep = arguments.integer(forKey: "step") - 1
-        }
+        launchStep = launch.step.map { $0 - 1 }
     }
 
     /// Updates language and checkpoint definitions after a live language switch.

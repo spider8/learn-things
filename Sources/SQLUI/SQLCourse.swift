@@ -6,7 +6,7 @@ import SwiftUI
 
 /// O curso de SQL dentro do Learn Things.
 public enum SQLCourse {
-    public static let entry = CourseEntry(id: .sql, open: { SQLHost(language: $0, route: $1) }, summary: summary(_:))
+    public static let entry = CourseEntry(id: .sql, open: { SQLHost(language: $0, route: $1, launch: $2) }, summary: summary(_:))
 
     /// Exercícios resolvidos. O próximo é o primeiro ainda não resolvido.
     @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
@@ -27,15 +27,15 @@ final class SQLHost: CourseHost {
     let app: AppModel
     let navigator: Navigator
 
-    init(language: AppLanguage, route: String?) {
-        app = AppModel(language: language)
+    init(language: AppLanguage, route: String?, launch: LaunchOptions) {
+        app = AppModel(language: language, launchTest: launch.test)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.
         navigator = Navigator(start: [requested, saved].compactMap { $0 }.first(where: app.has) ?? .welcome, goReplacesAnchor: true)
         // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
         // aberto por `-route` até lá.
-        navigator.anchor = UserDefaults.standard.string(forKey: "anchor")
+        navigator.anchor = launch.anchor
     }
 
     func makeRoot() -> AnyView { AnyView(SQLRoot(app: app, navigator: navigator)) }
@@ -68,7 +68,6 @@ private struct SQLRoot: View {
         ContentView()
             .environment(navigator)
             .environment(app)
-            .environment(\.appLanguage, lang)
             // Barra lateral (260) + conteúdo (560) + painel (340). Com 1100 a conta não fechava e
             // a barra lateral ficava com 30 pt para fora da janela.
             .frame(minWidth: 1160)

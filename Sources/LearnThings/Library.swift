@@ -9,23 +9,28 @@ import SwiftUI
 @MainActor
 @Observable
 final class Library {
-    private(set) var language: AppLanguage
+    private(set) var language: AppLanguage {
+        didSet { AppLanguage.current = language }
+    }
     /// O curso na janela; `nil` são as Boas-vindas com todos os cursos.
     private(set) var current: CourseID?
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var pendingRoute: String?
+    @ObservationIgnored private let launch: LaunchOptions
 
     static let lastCourseKey = "lastCourse"
 
-    init(defaults: UserDefaults = .standard) {
-        language = AppLanguage.resolve(defaults: defaults)
+    init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
+        self.launch = launch
+        language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
+        AppLanguage.current = language
         for course in CourseID.allCases {
             LearnResources.importLegacyProgress(for: course)
         }
         // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas.
         // Sem ele, o último curso aberto.
-        if let route = defaults.string(forKey: "route") {
+        if let route = launch.route {
             let parts = route.split(separator: "/", maxSplits: 1).map(String.init)
             current = parts.first.flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
             // A tela só vale para o curso da rota; `-route foo/bar` não a deixa para o próximo.
@@ -41,7 +46,7 @@ final class Library {
         if let open = hosts[course] { return open }
         let route = pendingRoute
         pendingRoute = nil
-        let host = Courses.entry(course).open(language, route)
+        let host = Courses.entry(course).open(language, route, launch)
         hosts[course] = host
         return host
     }
@@ -69,7 +74,7 @@ final class Library {
     }
 
     var actions: LibraryActions {
-        LibraryActions(language: language, open: { [weak self] in self?.open($0) })
+        LibraryActions(open: { [weak self] in self?.open($0) })
     }
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }

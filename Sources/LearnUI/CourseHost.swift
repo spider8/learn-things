@@ -71,14 +71,18 @@ public struct CourseSummary: Sendable, Equatable {
 }
 
 /// O que cada módulo de curso entrega ao app: como abrir o curso e como resumir o progresso.
+///
+/// `open` recebe o idioma, a tela que `-route` pediu para este curso (`chapter:ownership`, sem o
+/// prefixo do curso) e o resto da linha de comando, lido uma vez pelo app. Um curso não lê o
+/// `UserDefaults` atrás de argumentos: o que ele precisa de lá entra em `LaunchOptions`.
 public struct CourseEntry: Sendable {
     public let id: CourseID
-    public let open: @MainActor (_ language: AppLanguage, _ route: String?) -> CourseHost
+    public let open: @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions) -> CourseHost
     public let summary: @MainActor (_ language: AppLanguage) -> CourseSummary
 
     public init(
         id: CourseID,
-        open: @escaping @MainActor (AppLanguage, String?) -> CourseHost,
+        open: @escaping @MainActor (AppLanguage, String?, LaunchOptions) -> CourseHost,
         summary: @escaping @MainActor (AppLanguage) -> CourseSummary
     ) {
         self.id = id

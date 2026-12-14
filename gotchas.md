@@ -31,6 +31,25 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **Testes que leem o código-fonte dependem do nome da pasta.** O teste de frases da interface do
   TCP procurava `Sources/BuildYourTCP`. Renomeou a pasta, procure o nome antigo nos testes.
 
+## Linha de comando, idioma e ajustes
+
+- **Um curso não lê argumentos do `UserDefaults`.** Os apps avulsos liam `-test`, `-anchor`,
+  `-scenario`… cada um por conta própria. Agora o app lê a linha de comando uma vez
+  (`LaunchOptions`, no LearnCore) e a passa a `CourseEntry.open`. Um argumento novo vira um campo
+  ali, com um caso em `LaunchOptionsTests`, e o curso o lê do `launch` que recebeu.
+- **O idioma, a escala do texto e o `locale` são postos no ambiente pelo app, uma vez.** Um curso
+  que os injeta de novo na raiz dele cria uma segunda fonte, que pode divergir da do app. O curso
+  guarda o idioma no modelo, que muda em `setLanguage`.
+- **Idioma não vai num `@State`.** O laboratório do cursor do Parsers guardava o idioma no
+  `@State` e escrevia as mensagens de erro já traduzidas: depois de trocar o idioma no menu, a
+  linha do registro ficava metade num idioma, metade no outro. O que já está na tela e depende
+  do idioma é guardado como dado (`CursorLab.Failure`) e traduzido ao desenhar.
+- **`AppLanguage.current` é só para quem não tem a quem perguntar** (o SQLCore, nas mensagens do
+  PostgreSQL). É o app que o escreve. Antes ele relia o `UserDefaults`, onde o `-lang` vence a
+  escolha gravada: com `-lang en`, trocar para português no menu não o mudava.
+- **As chaves dos ajustes gravados são as dos apps avulsos.** `textScale` e `showInspector`
+  estão em `SettingsKey`; trocar o nome faz o aluno perder o que escolheu.
+
 ## Menus
 
 - **A barra de menus não aceita uma lista de menus de tamanho variável.** `CommandMenu` dentro de

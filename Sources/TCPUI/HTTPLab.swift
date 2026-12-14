@@ -33,12 +33,12 @@ final class HTTPLab {
     private(set) var problem: String?
     private(set) var running = false
 
-    init(runner: NetworkRunner, lab: NetworkLab, language: AppLanguage) {
+    init(runner: NetworkRunner, lab: NetworkLab, language: AppLanguage, launch: LaunchOptions) {
         self.runner = runner
         self.lab = lab
         self.language = language
         // `-scenario http-chunked` opens the client on that request.
-        if let name = UserDefaults.standard.string(forKey: "scenario"),
+        if let name = launch.scenario,
            let scenario = NetworkLab.Scenario(rawValue: name), scenario.isHTTP {
             self.scenario = scenario
         }

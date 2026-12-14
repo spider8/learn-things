@@ -41,6 +41,7 @@ public struct CourseBadge: View {
 /// servidor ligado).
 public struct CourseSwitcher: View {
     @Environment(\.library) private var library
+    @Environment(\.appLanguage) private var lang
     let course: CourseID
     let subtitle: String?
     let subtitleWarns: Bool
@@ -52,7 +53,6 @@ public struct CourseSwitcher: View {
     }
 
     public var body: some View {
-        let lang = library.language
         Menu {
             Button {
                 library.open(nil)

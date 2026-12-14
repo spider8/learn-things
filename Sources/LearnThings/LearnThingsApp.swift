@@ -7,29 +7,29 @@ import SwiftUI
 struct LearnThingsApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var library: Library
-    @AppStorage("textScale") private var textScale = 1.0
-    @AppStorage("showInspector") private var showInspector = true
+    @AppStorage(SettingsKey.textScale) private var textScale = 1.0
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
 
     init() {
         // Sem a restauração de janelas do AppKit: o app já reabre no último curso e na última tela,
         // e um estado salvo por uma versão anterior "restaurava" uma janela que o SwiftUI não
         // reconhece, e o app abria sem janela nenhuma.
         UserDefaults.standard.register(defaults: ["ApplePersistenceIgnoreState": true])
+        let launch = LaunchOptions(defaults: .standard)
         // `-lang en|pt` vale também para os menus do sistema nesta execução, sem gravar nada.
-        AppLanguage.applyLaunchArgument()
+        launch.language?.applyToSystemMenus()
         // `-appearance light`, `dark`, `light-hc` ou `dark-hc` na linha de comando, para conferir
         // as telas em cada aparência sem mexer nos Ajustes do Sistema. Sem ele, segue o sistema.
         let names: [String: NSAppearance.Name] = [
             "light": .aqua, "dark": .darkAqua,
             "light-hc": .accessibilityHighContrastAqua, "dark-hc": .accessibilityHighContrastDarkAqua,
         ]
-        if let key = UserDefaults.standard.string(forKey: "appearance"), let name = names[key] {
+        if let key = launch.appearance, let name = names[key] {
             NSApplication.shared.appearance = NSAppearance(named: name)
         }
         // `-window 1160x680` abre a janela num tamanho, para conferir o mínimo sem arrastar a borda.
-        let size = (UserDefaults.standard.string(forKey: "window") ?? "").split(separator: "x").compactMap { Double($0) }
-        if size.count == 2 { LaunchWindow.open(at: NSSize(width: size[0], height: size[1])) }
-        _library = State(initialValue: Library())
+        if let size = launch.windowSize { LaunchWindow.open(at: size) }
+        _library = State(initialValue: Library(launch: launch))
     }
 
     var body: some Scene {
@@ -39,6 +39,7 @@ struct LearnThingsApp: App {
             RootView()
                 .environment(library)
                 .environment(\.library, library.actions)
+                .environment(\.appLanguage, library.language)
                 .environment(\.locale, library.language.locale)
                 .onAppear { delegate.library = library }
                 // Só a altura: a largura mínima sai das colunas de cada tela.
@@ -212,10 +213,14 @@ private enum LaunchWindow {
 /// A janela: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
 struct RootView: View {
     @Environment(Library.self) private var library
+    @AppStorage(SettingsKey.textScale) private var textScale = 1.0
 
     var body: some View {
         if let host = library.host {
             host.makeRoot()
+                // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em
+                // outro curso chegaria ao editor de código dele.
+                .environment(\.textScale, host.scalesText ? textScale : 1)
                 .id(host.course)
         } else {
             LibraryView()

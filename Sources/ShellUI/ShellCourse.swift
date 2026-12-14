@@ -47,9 +47,9 @@ extension CourseSpec {
         spec.toolTitle = Words("The shell", "O shell")
         spec.searching = Words("Looking at bash…", "Olhando o bash…")
         spec.toolchainExtra = { toolchain in AnyView(ShellCheckStatus(toolchain: toolchain as? ShellToolchain)) }
-        spec.pretend = { found in
+        spec.pretend = { found, launch in
             // `-shellcheck missing`: o Rascunho como fica sem o ShellCheck.
-            guard let shell = found as? ShellToolchain, UserDefaults.standard.string(forKey: "shellcheck") == "missing" else { return nil }
+            guard let shell = found as? ShellToolchain, launch.shellcheck == "missing" else { return nil }
             return .found(shell.withoutShellCheck)
         }
         spec.helpLinks = [

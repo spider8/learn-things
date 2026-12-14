@@ -178,7 +178,7 @@ final class AppModel {
         httpLab.forget()
     }
 
-    init(language initialLanguage: AppLanguage, route requested: String?, resources: URL = StackSources.resourceDirectory) {
+    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL = StackSources.resourceDirectory) {
         let sources: StackSources
         let book: CheckpointBook, httpBook: CheckpointBook
         let readings: [Reading], httpReadings: [Reading]
@@ -195,9 +195,8 @@ final class AppModel {
         self.sources = sources
         self.language = initialLanguage
 
-        let launchTest = UserDefaults.standard.string(forKey: "test")
-        self.isEphemeralProgress = launchTest != nil
-        let progress = launchTest == nil
+        self.isEphemeralProgress = launch.test != nil
+        let progress = launch.test == nil
             ? ProgressStore(url: ProgressStore.defaultURL(for: initialLanguage))
             : ProgressStore(url: LearnResources.testProgressURL(for: .tcp))
 
@@ -207,9 +206,9 @@ final class AppModel {
         self.readings = readings
         self.httpReadings = httpReadings
         self.progress = progress
-        lab = NetworkLab(runner: runner, books: [book, httpBook], progress: progress, language: initialLanguage)
+        lab = NetworkLab(runner: runner, books: [book, httpBook], progress: progress, language: initialLanguage, launch: launch)
         challenges = ChallengeBoard(runner: runner, lab: lab, progress: progress, language: initialLanguage)
-        httpLab = HTTPLab(runner: runner, lab: lab, language: initialLanguage)
+        httpLab = HTTPLab(runner: runner, lab: lab, language: initialLanguage, launch: launch)
 
         // `-route tcp/network` on the command line opens directly on a screen; otherwise the last visited one.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
@@ -218,7 +217,7 @@ final class AppModel {
         case .reading(let id) where !(readings + httpReadings).contains(where: { $0.id == id }): route = .welcome
         default: route = saved ?? .welcome
         }
-        if let launchTest { runAtLaunch(launchTest) }
+        if let test = launch.test { runAtLaunch(test) }
     }
 
     /// `-test starter`, `-test solution`, or `-test <file.ts>` on the command line.

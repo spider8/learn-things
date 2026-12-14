@@ -35,38 +35,38 @@ func everyMethodHasItsSourceExcerpt(_ language: AppLanguage) throws {
 }
 
 @Test func cursorLabLooksAndConsumes() {
-    var lab = CursorLab(source: "-42, x", language: .en)
+    var lab = CursorLab(source: "-42, x")
     lab.run(.check, pattern: "-")
     #expect(lab.pos == 0)
-    #expect(lab.log[0].result == "\"-\"")
+    #expect(lab.log[0].result(.en) == "\"-\"")
     #expect(lab.highlight?.kind == .look)
     lab.run(.match, pattern: "-")
     #expect(lab.pos == 1)
     lab.run(.expect, pattern: "/[0-9]+/")
     #expect(lab.pos == 3)
     #expect(lab.log[0].call == "s.expect(/[0-9]+/)")
-    #expect(lab.log[0].result == "\"42\"")
+    #expect(lab.log[0].result(.en) == "\"42\"")
     #expect(lab.highlight?.range == 1..<3)
     lab.run(.match, pattern: "x")
-    #expect(lab.log[0].result == "null")
+    #expect(lab.log[0].result(.en) == "null")
     #expect(lab.pos == 3)
 }
 
 @Test(arguments: AppLanguage.allCases)
 func cursorLabErrors(_ language: AppLanguage) {
-    var lab = CursorLab(source: "ab ", language: language)
+    var lab = CursorLab(source: "ab ")
     lab.run(.expect, pattern: "b")
     #expect(lab.log[0].isError)
-    #expect(lab.log[0].result == language.t(
+    #expect(lab.log[0].result(language) == language.t(
         "ParseError at position 0: expected \"b\", got \"a\"",
         "ParseError na posição 0: esperava \"b\", encontrou \"a\""
     ))
     lab.run(.check, pattern: "/[/")
-    #expect(lab.log[0].result == language.t("invalid pattern", "padrão inválido"))
+    #expect(lab.log[0].result(language) == language.t("invalid pattern", "padrão inválido"))
     lab.run(.next, pattern: "")
     lab.run(.next, pattern: "")
     lab.run(.expectEnd, pattern: "")
-    #expect(lab.log[0].result == language.t(
+    #expect(lab.log[0].result(language) == language.t(
         "ParseError at position 2: expected end of input, got \" \"",
         "ParseError na posição 2: esperava fim da entrada, encontrou \" \""
     ))
@@ -74,9 +74,18 @@ func cursorLabErrors(_ language: AppLanguage) {
     lab.run(.expectEnd, pattern: "")
     #expect(!lab.log[0].isError)
     lab.run(.next, pattern: "")
-    #expect(lab.log[0].result == language.t(
+    #expect(lab.log[0].result(language) == language.t(
         "ParseError: unexpected end of input",
         "ParseError: fim inesperado da entrada"
     ))
     #expect(lab.log.count == 8)
+}
+
+/// O registro é escrito no idioma de quem o lê: uma troca de idioma no menu traduz o que já estava
+/// lá, em vez de deixar a linha metade num idioma, metade no outro.
+@Test func cursorLabLogFollowsTheLanguage() {
+    var lab = CursorLab(source: "a")
+    lab.run(.expect, pattern: "b")
+    #expect(lab.log[0].result(.en) == "ParseError at position 0: expected \"b\", got \"a\"")
+    #expect(lab.log[0].result(.pt) == "ParseError na posição 0: esperava \"b\", encontrou \"a\"")
 }

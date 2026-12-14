@@ -5,7 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(Navigator.self) private var nav
     @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @State private var detailWidth: CGFloat = 0
 
     var body: some View {

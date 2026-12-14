@@ -16,8 +16,8 @@ final class AppModel {
     private(set) var catalog: Catalog
     let db: DatabaseService
     private(set) var progress: ProgressStore
-    /// `-test starter`, `-test solution` ou `-test <arquivo.sql>` na linha de comando.
-    private let launchTest = UserDefaults.standard.string(forKey: "test")
+    /// `-test starter`, `-test solution`, `-test <arquivo.sql>` ou `-test <n>` na linha de comando.
+    private let launchTest: String?
     /// Estado das telas do laboratório, dividido entre a tela e o painel lateral dela.
     let queryEditor: QueryEditorModel
     let planLab: PlanLab
@@ -29,8 +29,9 @@ final class AppModel {
     var confirmingProgressReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language lang: AppLanguage) {
+    init(language lang: AppLanguage, launchTest: String?) {
         language = lang
+        self.launchTest = launchTest
         let content = Self.loadContent(for: lang)
         guide = content.guide
         book = content.book

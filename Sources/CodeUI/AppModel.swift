@@ -80,11 +80,11 @@ package final class AppModel {
 
     /// Uma sessão por exercício, para o resultado dos testes sobreviver à troca de tela.
     @ObservationIgnored private var sessions: [String: ExerciseSession] = [:]
-    @ObservationIgnored private let launchTest: String?
+    @ObservationIgnored private let launch: LaunchOptions
 
     package var engine: any CodeLanguage { spec.language }
 
-    init(spec: CourseSpec, language: AppLanguage, route requested: String?, resources: URL? = nil) {
+    init(spec: CourseSpec, language: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL? = nil) {
         let course: Course
         do {
             course = try spec.language.loadCourse(language, from: resources)
@@ -95,8 +95,8 @@ package final class AppModel {
         self.course = course
         self.language = language
         self.resources = resources
-        launchTest = UserDefaults.standard.string(forKey: "test")
-        progress = launchTest == nil
+        self.launch = launch
+        progress = launch.test == nil
             ? ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
             : ProgressStore(url: LearnResources.testProgressURL(for: spec.id))
         playground = spec.makePlayground(progress, language)
@@ -108,7 +108,7 @@ package final class AppModel {
         default: route = saved ?? .welcome
         }
         // `-anchor <título>` abre o capítulo já rolado até essa seção.
-        readingJump = UserDefaults.standard.string(forKey: "anchor")
+        readingJump = launch.anchor
         playground.app = self
         Task { await findToolchain() }
     }
@@ -117,9 +117,9 @@ package final class AppModel {
     /// instalação sem desinstalar nada; cada curso pode fingir outros estados (`spec.pretend`).
     package func findToolchain() async {
         toolchainState = .searching
-        var search = UserDefaults.standard.string(forKey: "toolchain") == "missing"
+        var search = launch.toolchain == "missing"
             ? ToolchainSearch.missing(outdated: nil) : await engine.findToolchain()
-        if case .found(let found) = search, let pretended = spec.pretend(found) {
+        if case .found(let found) = search, let pretended = spec.pretend(found, launch) {
             search = pretended
         }
         switch search {
@@ -130,8 +130,8 @@ package final class AppModel {
             toolchainState = .missing(outdated: outdated)
             runner = nil
         }
-        if let launchTest {
-            runAtLaunch(launchTest)
+        if let test = launch.test {
+            runAtLaunch(test)
         }
     }
 
@@ -173,7 +173,7 @@ package final class AppModel {
         sessions.removeAll()
         language = next
         course = nextCourse
-        if launchTest == nil {
+        if launch.test == nil {
             progress.switchFile(to: ProgressStore.defaultURL(for: spec.id, language: next))
             progress.lastRoute = route.key
         }

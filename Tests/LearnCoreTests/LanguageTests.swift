@@ -22,8 +22,10 @@ struct LanguageTests {
 
     @Test func argumentBeatsSavedChoiceWhichBeatsSystem() {
         #expect(AppLanguage.resolve(defaults: defaults(["appLanguage": "en"]), preferred: ["pt-BR"]) == .en)
-        #expect(AppLanguage.resolve(defaults: defaults(["appLanguage": "en", "lang": "PT"]), preferred: ["en"]) == .pt)
-        #expect(AppLanguage.resolve(defaults: defaults(["lang": "fr"]), preferred: ["pt-BR"]) == .pt)
+        let saved = defaults(["appLanguage": "en", "lang": "PT"])
+        #expect(AppLanguage.resolve(launch: LaunchOptions(defaults: saved).language, defaults: saved, preferred: ["en"]) == .pt)
+        let unknown = defaults(["lang": "fr"])
+        #expect(AppLanguage.resolve(launch: LaunchOptions(defaults: unknown).language, defaults: unknown, preferred: ["pt-BR"]) == .pt)
     }
 
     @Test func legacyProgressIsCopiedOnceAndNeverMoved() throws {

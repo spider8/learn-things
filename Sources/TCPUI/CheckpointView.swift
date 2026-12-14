@@ -50,7 +50,6 @@ struct CheckpointView: View {
         }
         .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session)
-                .environment(\.appLanguage, lang)
         }
     }
 

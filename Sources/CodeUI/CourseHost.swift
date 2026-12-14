@@ -6,7 +6,7 @@ import CodeCore
 /// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
-        CourseEntry(id: id, open: { CodeHost(spec: spec(), language: $0, route: $1) }, summary: { summary(spec(), $0) })
+        CourseEntry(id: id, open: { CodeHost(spec: spec(), language: $0, route: $1, launch: $2) }, summary: { summary(spec(), $0) })
     }
 
     @MainActor static func summary(_ spec: CourseSpec, _ language: AppLanguage) -> CourseSummary {
@@ -26,9 +26,9 @@ final class CodeHost: CourseHost {
     let course: CourseID
     let app: AppModel
 
-    init(spec: CourseSpec, language: AppLanguage, route: String?) {
+    init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions) {
         course = spec.id
-        app = AppModel(spec: spec, language: language, route: route)
+        app = AppModel(spec: spec, language: language, route: route, launch: launch)
     }
 
     func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }
@@ -52,21 +52,17 @@ final class CodeHost: CourseHost {
 /// O curso com o que as telas dele leem do ambiente.
 private struct CodeRoot: View {
     let app: AppModel
-    @AppStorage("textScale") private var textScale = 1.0
 
     var body: some View {
         ContentView()
             .environment(app)
-            .environment(\.textScale, textScale)
-            .environment(\.appLanguage, app.language)
-            .environment(\.locale, app.language.locale)
             .environment(\.codeLanguage, app.engine)
     }
 }
 
 struct ContentView: View {
     @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @State private var detailWidth: CGFloat = 800
 
     var body: some View {

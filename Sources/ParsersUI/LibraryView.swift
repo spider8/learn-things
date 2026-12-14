@@ -396,7 +396,7 @@ private struct MethodCard: View {
 
 private struct CursorLabView: View {
     @Environment(AppModel.self) private var app
-    @State private var lab = CursorLab(language: AppLanguage.current)
+    @State private var lab = CursorLab()
     @State private var pattern = "-"
 
     var body: some View {
@@ -422,10 +422,7 @@ private struct CursorLabView: View {
             }
             FlowLayout(spacing: 6) {
                 ForEach(CursorLab.Operation.allCases, id: \.self) { op in
-                    Button(op.rawValue) {
-                        lab.language = app.language
-                        lab.run(op, pattern: pattern)
-                    }
+                    Button(op.rawValue) { lab.run(op, pattern: pattern) }
                         .font(.system(size: 12, design: .monospaced))
                 }
                 Button { lab.reset() } label: { Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise") }
@@ -435,9 +432,6 @@ private struct CursorLabView: View {
         }
         .padding(16)
         .card()
-        .onChange(of: app.language, initial: true) { _, lang in
-            lab.language = lang
-        }
     }
 
     private var tape: some View {
@@ -485,7 +479,7 @@ private struct CursorLabView: View {
                 HStack(spacing: 8) {
                     Text(entry.call).foregroundStyle(Theme.text)
                     Text("→").foregroundStyle(Theme.tertiary)
-                    Text(entry.result).foregroundStyle(entry.isError ? Theme.fail : TokenPalette.string)
+                    Text(entry.result(app.language)).foregroundStyle(entry.isError ? Theme.fail : TokenPalette.string)
                     Spacer(minLength: 8)
                     Text(entry.to != entry.from
                         ? "pos \(entry.from) → \(entry.to)"

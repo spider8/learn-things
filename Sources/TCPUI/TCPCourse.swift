@@ -5,7 +5,7 @@ import TCPCore
 
 /// The TCP course inside Learn Things.
 public enum TCPCourse {
-    public static let entry = CourseEntry(id: .tcp, open: { TCPHost(language: $0, route: $1) }, summary: summary(_:))
+    public static let entry = CourseEntry(id: .tcp, open: { TCPHost(language: $0, route: $1, launch: $2) }, summary: summary(_:))
 
     /// Pieces built: the checkpoints of both parts, TCP and HTTP.
     @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
@@ -29,8 +29,8 @@ final class TCPHost: CourseHost {
     let course = CourseID.tcp
     let app: AppModel
 
-    init(language: AppLanguage, route: String?) {
-        app = AppModel(language: language, route: route)
+    init(language: AppLanguage, route: String?, launch: LaunchOptions) {
+        app = AppModel(language: language, route: route, launch: launch)
     }
 
     func makeRoot() -> AnyView { AnyView(TCPRoot(app: app)) }
@@ -57,14 +57,11 @@ final class TCPHost: CourseHost {
 /// The course with what its screens read from the environment, and the Network menu while it is open.
 private struct TCPRoot: View {
     let app: AppModel
-    @AppStorage("textScale") private var textScale = 1.0
 
     var body: some View {
         ContentView()
             .environment(app)
             .environment(app.lab)
-            .environment(\.textScale, textScale)
-            .environment(\.appLanguage, app.language)
             .focusedSceneValue(\.courseMenus, [networkMenu])
     }
 
@@ -84,7 +81,7 @@ private struct TCPRoot: View {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     /// Below this, the breadcrumb drops its section so the checkpoint's Test button stays in the
     /// toolbar instead of moving to the overflow menu.
     @State private var narrowDetail = false

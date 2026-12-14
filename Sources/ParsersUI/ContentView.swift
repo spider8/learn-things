@@ -5,7 +5,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(Navigator.self) private var nav
     @Environment(AppModel.self) private var app
-    @AppStorage("showInspector") private var showInspector = true
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
 
     var body: some View {
         // As Boas-vindas ocupam a janela toda, como no app de referência: sem painel de leitura

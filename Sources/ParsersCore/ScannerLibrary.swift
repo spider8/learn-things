@@ -128,26 +128,65 @@ public struct CursorLab: Sendable {
 
     public enum Highlight: Sendable, Equatable { case look, eat }
 
+    /// Um erro que o Scanner lançaria. O laboratório guarda o erro e não a frase: o registro
+    /// segue o idioma do app, mesmo o que foi escrito antes de uma troca.
+    public enum Failure: Error, Equatable {
+        case invalidPattern
+        case unexpectedEnd
+        /// `expect` sem casar; `found` vazio é o fim da entrada.
+        case expected(String, found: String, at: Int)
+        case expectedEnd(found: String, at: Int)
+
+        public func message(_ language: AppLanguage) -> String {
+            func describe(_ c: String) -> String { c.isEmpty ? language.t("end of input", "fim da entrada") : CursorLab.quoted(c) }
+            return switch self {
+            case .invalidPattern:
+                language.t("invalid pattern", "padrão inválido")
+            case .unexpectedEnd:
+                language.t("ParseError: unexpected end of input", "ParseError: fim inesperado da entrada")
+            case .expected(let pattern, let found, let pos):
+                language.t(
+                    "ParseError at position \(pos): expected \(pattern), got \(describe(found))",
+                    "ParseError na posição \(pos): esperava \(pattern), encontrou \(describe(found))"
+                )
+            case .expectedEnd(let found, let pos):
+                language.t(
+                    "ParseError at position \(pos): expected end of input, got \(describe(found))",
+                    "ParseError na posição \(pos): esperava fim da entrada, encontrou \(describe(found))"
+                )
+            }
+        }
+    }
+
     public struct Entry: Sendable, Equatable, Identifiable {
         public let id: Int
         public let call: String
-        public let result: String
-        public let isError: Bool
+        /// O valor devolvido, escrito como no JavaScript (`"-"`, `null`, `undefined`), ou o erro.
+        let outcome: Result<String, Failure>
         public let from: Int
         public let to: Int
+
+        public var isError: Bool {
+            if case .failure = outcome { true } else { false }
+        }
+
+        public func result(_ language: AppLanguage) -> String {
+            switch outcome {
+            case .success(let value): value
+            case .failure(let failure): failure.message(language)
+            }
+        }
     }
 
     public var source: String { didSet { reset() } }
-    public var language: AppLanguage
     public private(set) var pos = 0
     /// Faixa em caracteres que o último check/match/expect casou.
     public private(set) var highlight: (range: Range<Int>, kind: Highlight)?
     public private(set) var log: [Entry] = []
     private var nextID = 0
 
-    public init(source: String = "-42, x", language: AppLanguage) {
+    public init(source: String = "-42, x") {
         self.source = source
-        self.language = language
     }
 
     public mutating func reset() {
@@ -161,30 +200,28 @@ public struct CursorLab: Sendable {
         let before = pos
         let pattern = Pattern(text)
         if op.needsPattern, pattern == nil || text.isEmpty {
-            record("s.\(op.rawValue)(…)", language.t("invalid pattern", "padrão inválido"), error: true, from: before)
+            record("s.\(op.rawValue)(…)", .failure(.invalidPattern), from: before)
             return
         }
         let call = "s.\(op.rawValue)(\(op.needsPattern ? pattern!.display : ""))"
         let current = pos < chars.count ? String(chars[pos]) : ""
-        var result = "undefined"
-        var error = false
+        var outcome = Result<String, Failure>.success("undefined")
         var mark: (Range<Int>, Highlight)?
 
         switch op {
         case .peek:
-            result = quoted(current)
+            outcome = .success(Self.quoted(current))
         case .next:
             if pos >= chars.count {
-                error = true
-                result = language.t("ParseError: unexpected end of input", "ParseError: fim inesperado da entrada")
+                outcome = .failure(.unexpectedEnd)
             } else {
-                result = quoted(current)
+                outcome = .success(Self.quoted(current))
                 pos += 1
             }
         case .check, .match, .expect:
             let found = pattern!.match(in: chars, at: pos)
             if let found {
-                result = quoted(found)
+                outcome = .success(Self.quoted(found))
                 let range = pos..<(pos + found.count)
                 if op == .check {
                     if !found.isEmpty { mark = (range, .look) }
@@ -193,40 +230,34 @@ public struct CursorLab: Sendable {
                     pos += found.count
                 }
             } else if op == .expect {
-                error = true
-                result = language.t(
-                    "ParseError at position \(pos): expected \(pattern!.display), got \(describe(current))",
-                    "ParseError na posição \(pos): esperava \(pattern!.display), encontrou \(describe(current))"
-                )
+                outcome = .failure(.expected(pattern!.display, found: current, at: pos))
             } else {
-                result = "null"
+                outcome = .success("null")
             }
         case .skipWs:
             while pos < chars.count, " \t\n\r".contains(chars[pos]) { pos += 1 }
         case .expectEnd:
             if pos < chars.count {
-                error = true
-                result = language.t(
-                    "ParseError at position \(pos): expected end of input, got \(describe(current))",
-                    "ParseError na posição \(pos): esperava fim da entrada, encontrou \(describe(current))"
-                )
+                outcome = .failure(.expectedEnd(found: current, at: pos))
             }
         }
-        highlight = error ? nil : mark.map { (range: $0.0, kind: $0.1) }
-        record(call, result, error: error, from: before)
+        if case .failure = outcome {
+            highlight = nil
+        } else {
+            highlight = mark.map { (range: $0.0, kind: $0.1) }
+        }
+        record(call, outcome, from: before)
     }
 
-    private mutating func record(_ call: String, _ result: String, error: Bool, from: Int) {
-        log.insert(Entry(id: nextID, call: call, result: result, isError: error, from: from, to: pos), at: 0)
+    private mutating func record(_ call: String, _ outcome: Result<String, Failure>, from: Int) {
+        log.insert(Entry(id: nextID, call: call, outcome: outcome, from: from, to: pos), at: 0)
         nextID += 1
         if log.count > 8 { log.removeLast(log.count - 8) }
     }
 
-    private func quoted(_ s: String) -> String {
+    static func quoted(_ s: String) -> String {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
-
-    private func describe(_ c: String) -> String { c.isEmpty ? language.t("end of input", "fim da entrada") : quoted(c) }
 
     /// Um texto literal ou um /RegExp/flags, como o campo Padrão do laboratório aceita.
     struct Pattern {

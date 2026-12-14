@@ -65,7 +65,7 @@ package struct CourseSpec {
     /// O que mais o painel das Boas-vindas mostra sobre a ferramenta (o ShellCheck do Shell).
     package var toolchainExtra: @MainActor (any CodeToolchain) -> AnyView = { _ in AnyView(EmptyView()) }
     /// Estados fingidos da ferramenta por argumento de lançamento, além do `-toolchain missing`.
-    package var pretend: @MainActor (any CodeToolchain) -> ToolchainSearch? = { _ in nil }
+    package var pretend: @MainActor (any CodeToolchain, LaunchOptions) -> ToolchainSearch? = { _, _ in nil }
     package var helpLinks: [(title: Words, url: String)] = []
     /// O que Zerar o progresso apaga: "the code" ou "the scripts".
     package var resetWhat = Words("the code", "o código")

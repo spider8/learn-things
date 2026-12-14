@@ -5,7 +5,7 @@ import SwiftUI
 
 /// O curso de Parsers dentro do Learn Things.
 public enum ParsersCourse {
-    public static let entry = CourseEntry(id: .parsers, open: { ParsersHost(language: $0, route: $1) }, summary: summary(_:))
+    public static let entry = CourseEntry(id: .parsers, open: { ParsersHost(language: $0, route: $1, launch: $2) }, summary: summary(_:))
 
     /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
     @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
@@ -26,13 +26,13 @@ final class ParsersHost: CourseHost {
     let app: AppModel
     let navigator: Navigator
 
-    init(language: AppLanguage, route: String?) {
+    init(language: AppLanguage, route: String?, launch: LaunchOptions) {
         app = AppModel(language: language)
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         navigator = Navigator(start: route.flatMap(Route.init(key:)) ?? saved ?? .welcome)
         // `-anchor demo-lr` (um diagrama) ou `-anchor conflitos` (uma seção) rola o capítulo ou a
         // biblioteca aberta por `-route` até lá.
-        navigator.anchor = UserDefaults.standard.string(forKey: "anchor")
+        navigator.anchor = launch.anchor
     }
 
     func makeRoot() -> AnyView { AnyView(ParsersRoot(app: app, navigator: navigator)) }
@@ -60,7 +60,6 @@ private struct ParsersRoot: View {
         ContentView()
             .environment(navigator)
             .environment(app)
-            .environment(\.locale, app.language.locale)
             .onChange(of: navigator.route, initial: true) { _, route in app.progress.visit(route) }
             .focusedSceneValue(\.courseMenus, [navigateMenu])
     }

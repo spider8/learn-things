@@ -58,9 +58,9 @@ extension CourseSpec {
             playground: { SingleFilePlayground(.go, progress: $0, language: $1) })
         spec.searching = Words("Looking for go…", "Procurando o go…")
         spec.notFound = Words("go not found", "go não encontrado")
-        spec.pretend = { found in
+        spec.pretend = { found, launch in
             // `-toolchain old`: o Go encontrado passa por velho demais, para ver o aviso.
-            guard let go = found as? GoToolchain, UserDefaults.standard.string(forKey: "toolchain") == "old" else { return nil }
+            guard let go = found as? GoToolchain, launch.toolchain == "old" else { return nil }
             return .missing(outdated: GoToolchain(go: go.go, version: "go version go1.21.6 darwin/arm64"))
         }
         spec.rejectedIntro = { errors in
