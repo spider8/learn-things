@@ -15,6 +15,8 @@ final class Library {
     /// O curso na janela; `nil` são as Boas-vindas com todos os cursos.
     private(set) var current: CourseID?
     private(set) var summaries: [CourseID: CourseSummary] = [:]
+    /// O diário de estudo dos seis cursos.
+    let study: StudyLog
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var pendingRoute: String?
     @ObservationIgnored private let launch: LaunchOptions
@@ -24,6 +26,9 @@ final class Library {
 
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
         self.launch = launch
+        // Com `-test` o curso grava o progresso num arquivo temporário, e o diário também.
+        let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
+        study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }))
         language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
         AppLanguage.current = language
         for course in CourseID.allCases {
@@ -39,6 +44,8 @@ final class Library {
         } else {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
         }
+        // Depois da importação do progresso dos apps avulsos, que o diário lê.
+        Task { [study] in await study.seedIfNeeded() }
     }
 
     var host: CourseHost? { current.map(host(for:)) }
@@ -47,7 +54,7 @@ final class Library {
         if let open = hosts[course] { return open }
         let route = pendingRoute
         pendingRoute = nil
-        let host = Courses.entry(course).open(language, route, launch)
+        let host = Courses.entry(course).open(language, route, launch, CourseStudy(course: course, recorder: study))
         hosts[course] = host
         return host
     }
@@ -71,6 +78,7 @@ final class Library {
     /// atraso: um exercício resolvido logo antes de voltar às Boas-vindas já entra no cartão.
     func refreshSummaries() {
         hosts.values.forEach { $0.saveProgress() }
+        study.flush()
         refreshing?.cancel()
         let language = language
         refreshing = Task {
@@ -103,5 +111,6 @@ final class Library {
             host.saveProgress()
             await host.prepareToQuit()
         }
+        study.flush()
     }
 }

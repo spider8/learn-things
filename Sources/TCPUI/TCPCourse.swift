@@ -5,9 +5,9 @@ import TCPCore
 
 /// The TCP course inside Learn Things.
 public enum TCPCourse {
-    public static let entry = CourseEntry(id: .tcp, open: { language, route, launch in
+    public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, _ in
         UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch) }
-    }, summary: summary(_:))
+    }, summary: summary(_:), seed: { StudySeed.read(.tcp, under: "checkpoints") })
 
     /// Pieces built: the checkpoints of both parts, TCP and HTTP.
     static func summary(_ language: AppLanguage) -> CourseSummary {

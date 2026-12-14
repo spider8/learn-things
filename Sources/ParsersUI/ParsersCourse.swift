@@ -5,9 +5,9 @@ import SwiftUI
 
 /// O curso de Parsers dentro do Learn Things.
 public enum ParsersCourse {
-    public static let entry = CourseEntry(id: .parsers, open: { language, route, launch in
+    public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, _ in
         UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch) }
-    }, summary: summary(_:))
+    }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") })
 
     /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
     static func summary(_ language: AppLanguage) -> CourseSummary {

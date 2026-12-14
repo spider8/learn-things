@@ -6,9 +6,32 @@ import SwiftUI
 
 /// O curso de SQL dentro do Learn Things.
 public enum SQLCourse {
-    public static let entry = CourseEntry(id: .sql, open: { language, route, launch in
+    public static let entry = CourseEntry(id: .sql, open: { language, route, launch, _ in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch) }
-    }, summary: summary(_:))
+    }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) })
+
+    /// Os exercícios com corretor e as perguntas do guia, do arquivo único dos dois idiomas. Um
+    /// exercício sem corretor (`check: none`) marcado como feito não entra: não há como errar.
+    /// Só os exercícios do guia marcam `sawSolution` apenas antes de resolver; nos da prática ele
+    /// conta como dicas.
+    static func seed(progressFile: URL) -> [StudySeed] {
+        guard let guide = try? Guide.load(from: ResourceLocator.content(.pt)) else { return [] }
+        let exercises = guide.chapters.flatMap(\.exercises)
+        let guideIDs = Set(exercises.map(\.id))
+        let ungraded = Set(exercises.filter { $0.check == .none }.map(\.id))
+        let solved = StudySeed.read(files: [progressFile], under: "exercises", solutionIsHelp: guideIDs.contains)
+            .filter { !ungraded.contains($0.id) }
+
+        let root = (try? Data(contentsOf: progressFile))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let answers = root["quizzes"] as? [String: String] ?? [:]
+        let quizzes = guide.chapters.flatMap(\.quizzes).compactMap { quiz -> StudySeed? in
+            guard let answer = answers[quiz.id] else { return nil }
+            let right = quiz.options.contains { $0.key == answer && $0.correct }
+            return StudySeed(id: quiz.id, solved: right, missed: right ? 0 : 1)
+        }
+        return solved + quizzes
+    }
 
     /// Exercícios da prática resolvidos e, numa segunda conta, os dos capítulos (resolvidos ou
     /// marcados como feitos), as mesmas duas da barra lateral do curso. O próximo é o primeiro da

@@ -6,9 +6,9 @@ import CodeCore
 /// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
-        CourseEntry(id: id, open: { language, route, launch in
+        CourseEntry(id: id, open: { language, route, launch, _ in
             UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch) }
-        }, summary: { summary(id, $0) })
+        }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") })
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.

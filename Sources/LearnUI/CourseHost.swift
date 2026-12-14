@@ -103,23 +103,31 @@ public struct CourseSummary: Sendable, Equatable {
 /// O que cada módulo de curso entrega ao app: como abrir o curso e como resumir o progresso.
 ///
 /// `open` recebe o idioma, a tela que `-route` pediu para este curso (`chapter:ownership`, sem o
-/// prefixo do curso) e o resto da linha de comando, lido uma vez pelo app. Um curso não lê o
-/// `UserDefaults` atrás de argumentos: o que ele precisa de lá entra em `LaunchOptions`.
+/// prefixo do curso), o resto da linha de comando, lido uma vez pelo app, e o diário de estudo
+/// visto do curso. Um curso não lê o `UserDefaults` atrás de argumentos: o que ele precisa de lá
+/// entra em `LaunchOptions`.
 ///
 /// O resumo roda fora da thread principal, com os seis cursos ao mesmo tempo: lê só o que o
 /// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
+/// `seed` também roda fora dela: o que o progresso dos dois idiomas tem para o diário
+/// (`StudySeed.read`).
 public struct CourseEntry: Sendable {
+    public typealias Open = @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions, _ study: CourseStudy) -> CourseHost
+
     public let id: CourseID
-    public let open: @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions) -> CourseHost
+    public let open: Open
     public let summary: @Sendable (_ language: AppLanguage) -> CourseSummary
+    public let seed: StudyLog.Seeder
 
     public init(
         id: CourseID,
-        open: @escaping @MainActor (AppLanguage, String?, LaunchOptions) -> CourseHost,
-        summary: @escaping @Sendable (AppLanguage) -> CourseSummary
+        open: @escaping Open,
+        summary: @escaping @Sendable (AppLanguage) -> CourseSummary,
+        seed: @escaping StudyLog.Seeder
     ) {
         self.id = id
         self.open = open
         self.summary = summary
+        self.seed = seed
     }
 }
