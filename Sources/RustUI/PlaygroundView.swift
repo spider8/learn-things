@@ -272,7 +272,9 @@ struct PlaygroundView: View {
     @State private var addingFile = false
     @State private var newFileName = ""
     @State private var newFileError: String?
-    @State private var exportStatus: String?
+    /// O aviso curto ao lado das abas: "Formatado", "Exportado em…" ou o erro de um dos dois.
+    @State private var status: (text: String, failed: Bool)?
+    @State private var statusTimer: Task<Void, Never>?
 
     var body: some View {
         @Bindable var playground = self.playground
@@ -420,22 +422,21 @@ struct PlaygroundView: View {
                 }
             }
             Spacer(minLength: 8)
-            if let exportStatus {
-                Text(exportStatus)
+            if let status {
+                Text(status.text)
                     .font(.caption)
-                    .foregroundStyle(Theme.pass)
+                    .foregroundStyle(status.failed ? Theme.fail : Theme.pass)
                     .lineLimit(1)
+                    .help(status.text)
             }
             if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
                 Button {
                     Task {
                         if let err = await playground.formatActiveFile() {
-                            exportStatus = err
+                            show(err, failed: true)
                         } else {
-                            exportStatus = app.t("Formatted", "Formatado")
+                            show(app.t("Formatted", "Formatado"))
                         }
-                        try? await Task.sleep(for: .seconds(3))
-                        exportStatus = nil
                     }
                 } label: {
                     Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
@@ -557,13 +558,20 @@ struct PlaygroundView: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try playground.exportCargoProject(to: url)
-            exportStatus = app.t("Exported to \(url.lastPathComponent)", "Exportado em \(url.lastPathComponent)")
-            Task {
-                try? await Task.sleep(for: .seconds(4))
-                exportStatus = nil
-            }
+            show(app.t("Exported to \(url.lastPathComponent)", "Exportado em \(url.lastPathComponent)"))
         } catch {
-            exportStatus = error.localizedDescription
+            show(error.localizedDescription, failed: true)
+        }
+    }
+
+    /// Um aviso novo substitui o anterior e some sozinho; um erro fica o dobro do tempo.
+    private func show(_ text: String, failed: Bool = false) {
+        status = (text, failed)
+        statusTimer?.cancel()
+        statusTimer = Task {
+            try? await Task.sleep(for: .seconds(failed ? 8 : 4))
+            guard !Task.isCancelled else { return }
+            status = nil
         }
     }
 

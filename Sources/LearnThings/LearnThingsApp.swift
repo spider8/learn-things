@@ -53,6 +53,9 @@ struct LearnThingsApp: App {
         let lang = library.language
         let scalesText = library.host?.scalesText ?? false
         SidebarCommands()
+        // Uma janela só: os cursos abertos e o PostgreSQL do SQL pertencem ao app, e uma segunda
+        // janela dividiria o mesmo estado sem saber da outra.
+        CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appInfo) {
             if let course = library.current {
                 Button(lang.t("Reset Progress in ", "Zerar o progresso de ") + course.title(lang) + "…") {

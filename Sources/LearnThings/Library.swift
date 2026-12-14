@@ -27,8 +27,9 @@ final class Library {
         // Sem ele, o último curso aberto.
         if let route = defaults.string(forKey: "route") {
             let parts = route.split(separator: "/", maxSplits: 1).map(String.init)
-            current = CourseID(rawValue: parts[0]).flatMap { Courses.ids.contains($0) ? $0 : nil }
-            pendingRoute = parts.count > 1 ? parts[1] : nil
+            current = parts.first.flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
+            // A tela só vale para o curso da rota; `-route foo/bar` não a deixa para o próximo.
+            pendingRoute = current != nil && parts.count > 1 ? parts[1] : nil
         } else {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
         }
