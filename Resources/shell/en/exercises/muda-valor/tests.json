@@ -56,5 +56,65 @@
     "filesAfter": {
       "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
     }
+  },
+  {
+    "name": "An & in the value",
+    "args": [
+      "app.conf",
+      "name",
+      "R&D"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Application\nname = R&D\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    }
+  },
+  {
+    "name": "A backslash in the value",
+    "args": [
+      "app.conf",
+      "log_dir",
+      "C:\\shop\\logs"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = C:\\shop\\logs\nlog = yes\n"
+    }
+  },
+  {
+    "name": "A | in the value",
+    "args": [
+      "app.conf",
+      "name",
+      "shop|tests"
+    ],
+    "files": {
+      "app.conf": "# Application\nname = shop\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Application\nname = shop|tests\nuser = admin\ndb_user = app\nlog_dir = /tmp\nlog = yes\n"
+    }
+  },
+  {
+    "name": "A dot in the key is just a dot",
+    "args": [
+      "app.conf",
+      "log.level",
+      "debug"
+    ],
+    "files": {
+      "app.conf": "logXlevel = info\nlog.level = info\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "logXlevel = info\nlog.level = debug\n"
+    }
   }
 ]

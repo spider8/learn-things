@@ -4,8 +4,10 @@
 file=$1
 key=$2
 value=$3
-if ! grep -q "^$key = " "$file"; then
+key_re=$(printf '%s\n' "$key" | sed 's/[][\.*^$]/\\&/g')
+value_sed=$(printf '%s\n' "$value" | sed 's/[\&|]/\\&/g')
+if ! grep -q "^$key_re = " "$file"; then
   echo "set-value.sh: key not found: $key" >&2
   exit 1
 fi
-sed -i '' "s|^$key = .*|$key = $value|" "$file"
+sed -i '' "s|^\($key_re = \).*|\1$value_sed|" "$file"
