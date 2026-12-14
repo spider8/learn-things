@@ -72,8 +72,10 @@ do TypeScript no TCP e no Parsers.
 Cada `<X>UI` entrega um `CourseEntry` ao app: como abrir o curso (um `CourseHost`) e como
 resumir o progresso dele para as Boas-vindas sem abri-lo. O `CourseHost` desenha o split view
 do curso inteiro, troca o idioma, abre a confirmação de zerar o progresso, dá os itens do menu
-Ajuda e fecha o que precisa antes de o app sair (o PostgreSQL do SQL). As telas publicam o menu
-do exercício aberto e os menus próprios do curso como valores de foco; o app os põe na barra.
+Ajuda, grava na hora o progresso que espera o atraso (`saveProgress`, que o app chama antes de
+contar os resumos e antes de sair) e fecha o que precisa antes de o app sair (`prepareToQuit`:
+o PostgreSQL do SQL; nos outros cursos, nada). As telas publicam o menu do exercício aberto e
+os menus próprios do curso como valores de foco; o app os põe na barra.
 
 O app lê a linha de comando uma vez, em `LaunchOptions`, e abre cada curso com
 `open(idioma, tela, launch)`: a tela é o que `-route` pediu para aquele curso, sem o prefixo, e
@@ -137,6 +139,5 @@ sem o PostgreSQL instalado.
     apontam a linha certa; as demos do Parsers guardam o resultado, têm limite de entrada e
     prazo; os testes de paridade, sobras e conteúdo de Rust, Go e Shell existem uma vez
     (`CodeCoursesTests`).
-11. Falta: escala de texto no SQL e no Parsers; o progresso gravado antes de contar os resumos
-    (a gravação tem 400 ms de atraso, e o cartão pode ler o arquivo antigo); renomear os tipos
-    que ainda têm nome de app avulso; conteúdo que ainda está em Swift.
+11. Falta: escala de texto no SQL e no Parsers; renomear os tipos que ainda têm nome de app
+    avulso; conteúdo que ainda está em Swift.

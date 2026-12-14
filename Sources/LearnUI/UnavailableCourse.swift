@@ -34,7 +34,7 @@ public final class UnavailableCourseHost: CourseHost {
     public func setLanguage(_ language: AppLanguage) { self.language = language }
     public func requestReset() {}
     public func helpItems() -> [HelpItem] { [] }
-    public func prepareToQuit() async {}
+    public func saveProgress() {}
     public var scalesText: Bool { false }
 }
 

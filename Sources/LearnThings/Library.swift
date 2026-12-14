@@ -67,7 +67,10 @@ final class Library {
 
     /// Conta o progresso dos cursos fora da thread principal. Até a contagem chegar, as
     /// Boas-vindas mostram a anterior; uma contagem feita no idioma de antes é descartada.
+    /// A contagem lê os arquivos, então os cursos abertos gravam antes o que ainda espera o
+    /// atraso: um exercício resolvido logo antes de voltar às Boas-vindas já entra no cartão.
     func refreshSummaries() {
+        hosts.values.forEach { $0.saveProgress() }
         refreshing?.cancel()
         let language = language
         refreshing = Task {
@@ -93,8 +96,12 @@ final class Library {
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
-    /// Antes de sair, cada curso aberto fecha o que precisa (o PostgreSQL do SQL).
+    /// Antes de sair, cada curso aberto grava o progresso e fecha o que precisa (o PostgreSQL
+    /// do SQL).
     func prepareToQuit() async {
-        for host in hosts.values { await host.prepareToQuit() }
+        for host in hosts.values {
+            host.saveProgress()
+            await host.prepareToQuit()
+        }
     }
 }

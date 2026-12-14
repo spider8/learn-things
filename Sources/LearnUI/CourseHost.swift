@@ -13,8 +13,11 @@ public protocol CourseHost: AnyObject {
     func requestReset()
     /// Links e atalhos do menu Ajuda enquanto o curso está aberto.
     func helpItems() -> [HelpItem]
-    /// O que gravar e fechar antes de o app sair: o progresso que ainda espera gravação e, no
-    /// SQL, o PostgreSQL.
+    /// Grava agora o progresso que ainda espera o atraso do `ProgressFile`. O app chama antes de
+    /// contar os resumos das Boas-vindas, que leem o arquivo, e antes de sair. Barato: sem nada
+    /// esperando, não escreve nada.
+    func saveProgress()
+    /// O que fechar antes de o app sair, depois de `saveProgress`: no SQL, o PostgreSQL.
     func prepareToQuit() async
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). SQL e Parsers nasceram
     /// sem isso e usam o tamanho de texto do sistema.
@@ -23,6 +26,7 @@ public protocol CourseHost: AnyObject {
 
 public extension CourseHost {
     var scalesText: Bool { true }
+    func prepareToQuit() async {}
 }
 
 public struct HelpItem: Identifiable {

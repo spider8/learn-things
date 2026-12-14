@@ -36,7 +36,7 @@ final class CodeHost: CourseHost {
 
     func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
-    func prepareToQuit() async { app.progress.flush() }
+    func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
 
     func helpItems() -> [HelpItem] {

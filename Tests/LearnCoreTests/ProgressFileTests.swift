@@ -28,6 +28,23 @@ struct ProgressFileTests {
         #expect(ProgressFile<State>(url: file.url).load() == State(done: ["a", "b"]))
     }
 
+    /// As Boas-vindas pedem a cada curso aberto que grave antes de contar; sem nada esperando,
+    /// isso não pode reescrever o arquivo.
+    @Test func flushWithNothingPendingWritesNothing() throws {
+        let root = try folder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = ProgressFile<State>(url: root.appendingPathComponent("progresso.json"))
+
+        file.flush()
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+
+        file.save(State(done: ["a"]))
+        file.flush()
+        try FileManager.default.removeItem(at: file.url)
+        file.flush()
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+    }
+
     @Test func movingFlushesToTheOldFile() throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }

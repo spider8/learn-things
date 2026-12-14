@@ -42,6 +42,7 @@ final class SQLHost: CourseHost {
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     var scalesText: Bool { false }
     func requestReset() { app.confirmingProgressReset = true }
+    func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {
         [HelpItem(app.language.t("Course Overview", "Visão geral do curso")) { [navigator] in navigator.go(.welcome) }]
@@ -51,7 +52,6 @@ final class SQLHost: CourseHost {
     /// O laboratório de concorrência desfaz o que as sessões A e B mudaram em loja, e o servidor
     /// para.
     func prepareToQuit() async {
-        app.progress.flush()
         await app.concurrencyLab.finish()
         await app.db.shutdown()
     }

@@ -96,10 +96,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   antes da primeira abertura impedia a importação. Para importar de novo, tire os `.json` da
   pasta nova; nunca apague a pasta antiga.
 - **Toda gravação de progresso passa por `ProgressFile`** (LearnCore): espera 400 ms entre
-  teclas, grava na hora com `flush` (troca de idioma e `prepareToQuit`, que todo curso tem de
-  implementar) e põe de lado como `progresso.unreadable-<data>.json` um arquivo que não
-  decodifica, em vez de o curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar
-  perdia a última edição em todos os cursos menos o SQL.
+  teclas, grava na hora com `flush` (troca de idioma e `saveProgress`, que todo curso tem de
+  implementar e o app chama antes de contar os resumos das Boas-vindas e antes de sair) e põe
+  de lado como `progresso.unreadable-<data>.json` um arquivo que não decodifica, em vez de o
+  curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar perdia a última edição
+  em todos os cursos menos o SQL, e o cartão das Boas-vindas podia ler o arquivo de antes do
+  último exercício resolvido.
 
 ## Testes
 
