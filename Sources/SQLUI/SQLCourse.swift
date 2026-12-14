@@ -9,7 +9,7 @@ public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) }, items: items(_:),
-       reviewDeck: { SQLReviewDeck(language: $0) })
+       reviewDeck: { SQLReviewDeck(language: $0) }, search: SQLSearch.documents(_:))
 
     /// Os exercícios da prática, e os exercícios e as perguntas do guia na ordem dos capítulos.
     static func items(_ language: AppLanguage) -> [StudyItem] {
@@ -118,6 +118,11 @@ final class SQLHost: CourseHost {
         app.beginGuideReview(exercise, run: run)
         navigator.go(.chapter(chapter), anchor: item)
     }
+    func open(route: String, anchor: String?) {
+        guard let next = Route(key: route), app.has(next) else { return }
+        navigator.go(next, anchor: anchor)
+    }
+
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {

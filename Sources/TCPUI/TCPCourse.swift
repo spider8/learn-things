@@ -7,7 +7,8 @@ import TCPCore
 public enum TCPCourse {
     public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, study in
         UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch, study: study) }
-    }, summary: summary(_:), seed: { StudySeed.read(.tcp, under: "checkpoints") }, items: items(_:))
+    }, summary: summary(_:), seed: { StudySeed.read(.tcp, under: "checkpoints") }, items: items(_:),
+       search: { TCPSearch.documents(from: StackSources.resourceDirectory, language: $0) })
 
     /// Os checkpoints não voltam na revisão: cada um leva horas.
     static func items(_ language: AppLanguage) -> [StudyItem] {
@@ -48,6 +49,19 @@ final class TCPHost: CourseHost {
     func reveal(item: String) {
         guard app.allCheckpoints.contains(where: { $0.id == item }) else { return }
         app.route = .checkpoint(item)
+    }
+
+    func open(route: String, anchor: String?) {
+        switch Route(key: route) {
+        case .checkpoint(let id)? where app.allCheckpoints.contains(where: { $0.id == id }):
+            app.route = .checkpoint(id)
+        case .reading(let id)? where (app.readings + app.httpReadings).contains(where: { $0.id == id }):
+            app.route = .reading(id)
+        case .checkpoint?, .reading?, nil:
+            break
+        case let next?:
+            app.route = next
+        }
     }
 
     /// Os checkpoints levam horas: não voltam na revisão.

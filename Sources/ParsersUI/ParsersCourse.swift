@@ -7,7 +7,8 @@ import SwiftUI
 public enum ParsersCourse {
     public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, study in
         UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch, study: study) }
-    }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") }, items: items(_:))
+    }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") }, items: items(_:),
+       search: ParsersSearch.documents(_:))
 
     static func items(_ language: AppLanguage) -> [StudyItem] {
         let items = (try? ExerciseBook.items(from: ResourceLocator.directory(for: language))) ?? []
@@ -50,6 +51,15 @@ final class ParsersHost: CourseHost {
     func reveal(item: String) {
         guard app.book.exercises.contains(where: { $0.id == item }) else { return }
         navigator.go(.exercise(item))
+    }
+
+    func open(route: String, anchor: String?) {
+        guard let next = Route(key: route) else { return }
+        switch next {
+        case .chapter(let id) where app.guide.chapter(id: id) == nil: return
+        case .exercise(let id) where app.book.exercise(id: id) == nil: return
+        default: navigator.go(next, anchor: anchor)
+        }
     }
 
     func review(item: String, run: ReviewRun) {

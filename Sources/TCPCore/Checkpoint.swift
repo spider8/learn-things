@@ -117,6 +117,33 @@ public struct CheckpointBook: Sendable {
         return headings.sorted { $0.number < $1.number }.map(\.item)
     }
 
+    /// O que a busca global procura num checkpoint: o título, o conceito, o enunciado e a leitura
+    /// do painel. As dicas, os testes e a peça de referência ficam fora.
+    public static func searchDocuments(from resources: URL, part: Part = .tcp, language: AppLanguage = .en) throws -> [SearchDocument] {
+        let folder = checkpointsFolder(in: resources, part: part, language: language)
+        let briefs = try ids(in: folder).map { id in
+            (id, try JSONDecoder().decode(Brief.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json"))))
+        }
+        return briefs.sorted { $0.1.number < $1.1.number }.map { id, brief in
+            let text = [brief.concept, brief.summary, brief.reading?.title, brief.reading?.text].compactMap { $0 }.joined(separator: "\n\n")
+            return SearchDocument(kind: .checkpoint, title: brief.title, place: nil, text: SearchText.plain(text),
+                                  target: SearchTarget(route: "checkpoint:" + id))
+        }
+    }
+
+    private struct Brief: Decodable {
+        struct Reading: Decodable {
+            let title: String
+            let text: String
+        }
+
+        let number: Int
+        let title: String
+        let concept: String
+        let summary: String
+        let reading: Reading?
+    }
+
     private static func checkpointsFolder(in resources: URL, part: Part, language: AppLanguage) -> URL {
         part.directory(in: resources.appendingPathComponent(language.rawValue)).appendingPathComponent("checkpoints")
     }

@@ -25,6 +25,9 @@ public protocol CourseHost: AnyObject {
     /// Abre um exercício para refazer do zero na revisão do dia (`ReviewRun`), sem mexer no
     /// código salvo. Um id que o curso não sabe refazer não muda nada.
     func review(item: String, run: ReviewRun)
+    /// Abre uma tela do curso como `-route` e `-anchor` a abririam na abertura: é para onde um
+    /// resultado da busca leva (`SearchTarget`). Uma rota que o curso não conhece não muda nada.
+    func open(route: String, anchor: String?)
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }
@@ -127,8 +130,9 @@ public struct CourseSummary: Sendable, Equatable {
 ///
 /// O resumo roda fora da thread principal, com os seis cursos ao mesmo tempo: lê só o que o
 /// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
-/// `seed` e `items` também rodam fora dela: o que o progresso dos dois idiomas tem para o diário
-/// (`StudySeed.read`) e os itens do curso no idioma, com o título e como voltam na revisão.
+/// `seed`, `items` e `search` também rodam fora dela: o que o progresso dos dois idiomas tem para
+/// o diário (`StudySeed.read`), os itens do curso no idioma, com o título e como voltam na
+/// revisão, e o que a busca global procura no curso.
 public struct CourseEntry: Sendable {
     public typealias Open = @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions, _ study: CourseStudy) -> CourseHost
 
@@ -139,6 +143,7 @@ public struct CourseEntry: Sendable {
     public let items: @Sendable (_ language: AppLanguage) -> [StudyItem]
     /// Os cartões da revisão, nos cursos que têm itens que se respondem nela.
     public let reviewDeck: @MainActor (_ language: AppLanguage) -> (any ReviewDeck)?
+    public let search: @Sendable (_ language: AppLanguage) -> [SearchDocument]
 
     public init(
         id: CourseID,
@@ -146,7 +151,8 @@ public struct CourseEntry: Sendable {
         summary: @escaping @Sendable (AppLanguage) -> CourseSummary,
         seed: @escaping StudyLog.Seeder,
         items: @escaping @Sendable (AppLanguage) -> [StudyItem],
-        reviewDeck: @escaping @MainActor (AppLanguage) -> (any ReviewDeck)? = { _ in nil }
+        reviewDeck: @escaping @MainActor (AppLanguage) -> (any ReviewDeck)? = { _ in nil },
+        search: @escaping @Sendable (AppLanguage) -> [SearchDocument]
     ) {
         self.id = id
         self.open = open
@@ -154,5 +160,6 @@ public struct CourseEntry: Sendable {
         self.seed = seed
         self.items = items
         self.reviewDeck = reviewDeck
+        self.search = search
     }
 }

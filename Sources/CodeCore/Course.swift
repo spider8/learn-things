@@ -369,6 +369,33 @@ public struct Course: Sendable {
         }
     }
 
+    /// O que a busca global procura no curso: cada seção `## ` dos capítulos, que abre o
+    /// capítulo rolado até ela, e o enunciado de cada exercício. Lê o índice, o Markdown e o
+    /// `exercise.json` de cada exercício; soluções, dicas e testes ficam fora.
+    public static func searchDocuments(from resources: URL, language: AppLanguage) throws -> [SearchDocument] {
+        let base = resources.appendingPathComponent(language.rawValue)
+        let chapters = base.appendingPathComponent("chapters")
+        let folder = base.appendingPathComponent("exercises")
+        return try chapterIndex(in: base).flatMap { chapter in
+            let route = "chapter:" + chapter.id
+            let markdown = try String(contentsOf: chapters.appendingPathComponent(chapter.id + ".md"), encoding: .utf8)
+            let sections = SearchText.sections(markdown).map { heading, text in
+                heading.map {
+                    SearchDocument(kind: .section, title: SearchText.plain($0), place: chapter.title, text: text,
+                                   target: SearchTarget(route: route, anchor: $0))
+                } ?? SearchDocument(kind: .section, title: chapter.title, text: [chapter.summary, text].filter { !$0.isEmpty }.joined(separator: "\n\n"),
+                                    target: SearchTarget(route: route))
+            }
+            let exercises = try chapter.exercises.map { id in
+                let url = folder.appendingPathComponent(id).appendingPathComponent("exercise.json")
+                let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: url))
+                return SearchDocument(kind: meta.kind == .predict ? .question : .exercise, title: meta.title, place: chapter.title,
+                                      text: SearchText.plain(meta.summary), target: SearchTarget(route: "exercise:" + id))
+            }
+            return sections + exercises
+        }
+    }
+
     private static func chapterIndex(in base: URL) throws -> [ChapterEntry] {
         let url = base.appendingPathComponent("chapters").appendingPathComponent("index.json")
         return try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: url))
@@ -435,6 +462,7 @@ public struct Course: Sendable {
     private struct Meta: Decodable {
         let title: String
         let kind: Exercise.Kind
+        let summary: String
     }
 
     private struct ExerciseMeta: Decodable {

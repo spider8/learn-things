@@ -10,7 +10,9 @@ package enum CodeCourse {
             UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch, study: study) }
         }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") }, items: { language in
             (try? Course.studyItems(from: LearnResources.directory(for: id), language: language)) ?? []
-        }, reviewDeck: { PredictionDeck(spec: spec(), language: $0) })
+        }, reviewDeck: { PredictionDeck(spec: spec(), language: $0) }, search: { language in
+            (try? Course.searchDocuments(from: LearnResources.directory(for: id), language: language)) ?? []
+        })
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.
@@ -47,6 +49,20 @@ final class CodeHost: CourseHost {
     }
 
     func review(item: String, run: ReviewRun) { app.review(item, run: run) }
+
+    func open(route: String, anchor: String?) {
+        switch Route(key: route) {
+        case .chapter(let id) where app.course.chapter(id: id) != nil:
+            app.route = .chapter(id)
+            app.readingJump = anchor
+        case .exercise(let id) where app.course.exercise(id: id) != nil:
+            app.route = .exercise(id)
+        case .overview, .playground:
+            app.route = Route(key: route)!
+        default:
+            break
+        }
+    }
 
     func helpItems() -> [HelpItem] {
         [
