@@ -38,8 +38,8 @@ extension CourseSpec {
             warnsNote: Words("ShellCheck complains about this example.", "O ShellCheck reclama deste exemplo."),
             examplesNote: { course in
                 let files = course.data.map { "`\($0.name)`" }.joined(separator: ", ")
-                return Words("Every shell block has **Run**: bash runs it right there, in a temporary folder with the course's sample files (\(files)). When the block ends in a pipeline, **Stages** shows what comes out after each command. To play with an example, open it in the Playground.",
-                             "Cada bloco de shell tem **Executar**: o bash roda ali mesmo, numa pasta temporária com os arquivos de exemplo do curso (\(files)). Quando o bloco termina num pipeline, **Etapas** mostra o que sai depois de cada comando. Para mexer num exemplo, abra-o no Rascunho.")
+                return Words("Most shell blocks have **Run**: bash runs them right there, in a temporary folder with the course's sample files (\(files)); a block without it is only there to read. When a block ends in a pipeline, **Stages** shows what comes out after each command. To play with an example, open it in the Playground. In prediction exercises, you pick an answer and press **Answer**.",
+                             "Quase todo bloco de shell tem **Executar**: o bash roda ali mesmo, numa pasta temporária com os arquivos de exemplo do curso (\(files)); um bloco sem ele é só para ler. Quando o bloco termina num pipeline, **Etapas** mostra o que sai depois de cada comando. Para mexer num exemplo, abra-o no Rascunho. Nos exercícios de previsão, você escolhe uma resposta e usa **Responder**.")
             },
             playground: { SingleFilePlayground(.shell, progress: $0, language: $1) })
         spec.guidesSubtitle = Words("One tool at a time, for searching, cutting, sorting and rewriting text: to read after the course, or to look things up.",
