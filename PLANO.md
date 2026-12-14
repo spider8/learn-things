@@ -126,9 +126,17 @@ sem o PostgreSQL instalado.
    capítulo 22 do SQL. Todo progresso é gravado por `ProgressFile`, que grava ao sair do app e
    guarda à parte um arquivo ilegível. Os testes do SQL usam um servidor só deles, e as
    ferramentas do SQL voltaram a rodar.
-10. Falta: as ferramentas de conteúdo de TCP e Parsers e os `docs/gotchas/*.md` herdados; o
-    kit comum no LearnUI (tema base, editor, Markdown, navegação, rodapé da barra lateral), que
-    hoje existe em até quatro cópias; e o acabamento (escala de texto no SQL e no Parsers,
-    resumos fora da thread principal, código morto, conteúdo que ainda está em Swift). Já no
-    kit comum: a linha de comando lida uma vez pelo app e entregue aos cursos, o idioma e a
-    escala do texto postos uma vez no ambiente, e as chaves dos ajustes num lugar só.
+10. Feito: o kit comum. As ferramentas de conteúdo de TCP e Parsers voltaram a rodar sobre
+    `Resources/`, e os `docs/gotchas/*.md` herdados viraram gotchas de cada curso. Um editor de
+    código, um tema base, o texto dos guias (Markdown e HTML), o histórico de navegação, o
+    rodapé da barra lateral, o realce de TypeScript e o `sucrase.js` existem uma vez só. A linha
+    de comando é lida uma vez pelo app e entregue aos cursos; idioma e escala do texto entram no
+    ambiente uma vez. Na mesma passada: os resumos das Boas-vindas saem da thread principal e
+    leem só o que o cartão mostra; um curso com conteúdo faltando abre uma tela de erro em vez
+    de derrubar o app; parar o PostgreSQL não trava mais a janela; os erros dos exemplos de Rust
+    apontam a linha certa; as demos do Parsers guardam o resultado, têm limite de entrada e
+    prazo; os testes de paridade, sobras e conteúdo de Rust, Go e Shell existem uma vez
+    (`CodeCoursesTests`).
+11. Falta: escala de texto no SQL e no Parsers; o progresso gravado antes de contar os resumos
+    (a gravação tem 400 ms de atraso, e o cartão pode ler o arquivo antigo); renomear os tipos
+    que ainda têm nome de app avulso; conteúdo que ainda está em Swift.
