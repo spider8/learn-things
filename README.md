@@ -16,10 +16,14 @@ reading with a lab where your code runs and gets graded by tests:
 | **Go** | Go with the compiler at your side | exercises, predictions, a playground |
 | **Shell** | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
 
-The app opens on **All Courses**, with each course's progress and where to continue. Inside a
+The first time, the app opens on **All Courses**, with each course's progress and the next item
+to solve. After that it reopens where you left off: the last course you had open, on the screen
+you were on, or All Courses if that is where you quit. Each card reads **Start**, **Continue**
+(reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
-All Courses (⌃⌘0, ⌃⌘1 to ⌃⌘6). Every course is in English and Brazilian Portuguese; the
-**Language** menu switches all of them at once.
+All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘6 open each
+course. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
+of them at once.
 
 ## Inside the courses
 
@@ -27,7 +31,9 @@ All Courses (⌃⌘0, ⌃⌘1 to ⌃⌘6). Every course is in English and Brazil
 
 ![TCP](docs/screenshots/tcp.png)
 
-**SQL.** Every example runs on the course's own PostgreSQL, rolled back at the end.
+**SQL.** Every example runs on the course's own PostgreSQL. Most are rolled back at the end;
+check the badge on each block to see whether its changes stay in the course database (*writes to
+DB* or *script manages tx*).
 
 ![SQL](docs/screenshots/sql.png)
 

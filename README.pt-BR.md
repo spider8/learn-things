@@ -16,10 +16,13 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 | **Go** | Go com o compilador ao lado | exercícios, previsões, um rascunho |
 | **Shell** | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
 
-O app abre em **Todos os cursos**, com o progresso de cada um e por onde continuar. Dentro de um
-curso, o seletor no topo da barra lateral troca de curso ou volta a Todos os cursos (⌃⌘0, ⌃⌘1 a
-⌃⌘6). Todos os cursos estão em inglês e português do Brasil; o menu **Idioma** troca todos de
-uma vez.
+Na primeira vez, o app abre em **Todos os cursos**, com o progresso de cada um e o próximo item a
+resolver. Depois, reabre onde você parou: no último curso aberto, na tela em que você estava, ou
+em Todos os cursos, se foi ali que você saiu. Cada cartão diz **Começar**, **Continuar** (reabre a
+última tela daquele curso) ou **Revisar**, quando o curso está concluído. Dentro de um curso, o
+seletor no topo da barra lateral troca de curso ou volta a Todos os cursos; no menu **Curso**,
+⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘6 abrem cada curso. Todos os cursos estão em inglês e
+português do Brasil; o menu **Idioma** troca todos de uma vez.
 
 ## Dentro dos cursos
 
@@ -27,7 +30,9 @@ uma vez.
 
 ![TCP](docs/screenshots/pt-BR/tcp.png)
 
-**SQL.** Cada exemplo roda no PostgreSQL do próprio curso e é desfeito ao final.
+**SQL.** Cada exemplo roda no PostgreSQL do próprio curso. A maioria é desfeita ao final; confira
+o aviso de cada bloco para saber se as alterações ficam no banco do curso (*grava no banco* ou *o
+script controla a transação*).
 
 ![SQL](docs/screenshots/pt-BR/sql.png)
 
