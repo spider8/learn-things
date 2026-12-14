@@ -1,0 +1,103 @@
+import Foundation
+import Testing
+import CodeCore
+import LearnCore
+
+/// O conteúdo de cada curso, nos dois idiomas, carrega e tem o que o app precisa para mostrá-lo.
+@Suite struct Content {
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func loads(_ course: CodeCourse, _ language: AppLanguage) {
+        #expect(course[language].language == language)
+        #expect(!course[language].chapters.isEmpty)
+        #expect(!course[language].exercises.isEmpty)
+    }
+
+    @Test(arguments: CodeCourse.all)
+    func everyExerciseHasWhatItNeeds(_ course: CodeCourse) throws {
+        for exercise in course.graded {
+            #expect(!exercise.tests.isEmpty, "\(exercise.tag) sem testes")
+            #expect(!exercise.hints.isEmpty, "\(exercise.tag) sem dicas")
+            #expect(exercise.tests.allSatisfy { !$0.title.isEmpty }, "\(exercise.tag): teste sem nome")
+        }
+        for exercise in course.exercises {
+            if !course.starterPrefixes.isEmpty {
+                #expect(course.starterPrefixes.contains { exercise.starter.hasPrefix($0) },
+                        "\(exercise.tag): o arquivo começa por \(course.starterPrefixes)")
+            }
+            let data = course[exercise.language].dataFiles
+            for name in exercise.data {
+                #expect(data[name] != nil, "\(exercise.tag): o arquivo de dados \(name) não existe")
+            }
+        }
+        for exercise in course.predictions {
+            let prediction = try #require(exercise.prediction)
+            #expect(prediction.options.count >= 3, "\(exercise.tag): poucas opções")
+            #expect(Set(prediction.options.map(\.id)).count == prediction.options.count, "\(exercise.tag): opções repetidas")
+            let expect = prediction.expect
+            #expect([expect.error != nil, expect.output != nil, expect.panics == true].filter { $0 }.count == 1,
+                    "\(exercise.tag): a expectativa diz uma coisa só")
+        }
+    }
+
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func exerciseIdsAndFilesAreUnique(_ course: CodeCourse, _ language: AppLanguage) {
+        let ids = course[language].exercises.map(\.id)
+        #expect(Set(ids).count == ids.count)
+        let files = course[language].exercises.map(\.fileName)
+        #expect(Set(files).count == files.count, "dois exercícios com o mesmo arquivo")
+        #expect(files.allSatisfy { $0.hasSuffix("." + course.engine.format.fileExtension) })
+    }
+
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func finishingOutOfOrder(_ course: CodeCourse, _ language: AppLanguage) throws {
+        let course = course[language]
+        let first = try #require(course.exercises.first)
+        let last = try #require(course.exercises.last)
+        let count = course.exercises.count
+        #expect(course.successMessage(after: last, solvedCount: 1) ==
+                language.t("\(count - 1) exercises left.", "Faltam \(count - 1) exercícios."))
+        #expect(course.successMessage(after: last, solvedCount: count - 1) ==
+                language.t("1 exercise left.", "Falta 1 exercício."))
+        let next = try #require(course.next(after: first))
+        #expect(course.successMessage(after: first, solvedCount: 1).contains(next.title))
+        for exercise in [first, last] {
+            #expect(course.successMessage(after: exercise, solvedCount: count) ==
+                    language.t("You have finished every exercise.", "Você terminou todos os exercícios."))
+        }
+    }
+
+    /// O leitor de capítulos só entende títulos `## `: um `###` ou `#` apareceria como texto.
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func headingsAreSecondLevel(_ course: CodeCourse, _ language: AppLanguage) {
+        for chapter in course[language].chapters {
+            var inCode = false
+            for line in chapter.text.split(separator: "\n", omittingEmptySubsequences: false) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("```") { inCode.toggle(); continue }
+                if !inCode, trimmed.hasPrefix("#") {
+                    #expect(trimmed.hasPrefix("## "), "\(chapter.id): \(trimmed)")
+                }
+            }
+        }
+    }
+
+    /// Todo diagrama de memória dos capítulos se lê sem erro.
+    @Test(arguments: CodeCourse.all, AppLanguage.allCases)
+    func everyMemoryDiagramParses(_ course: CodeCourse, _ language: AppLanguage) {
+        var parsed = 0
+        for chapter in course[language].chapters {
+            for example in course.engine.examples(in: chapter.text) where example.language == "memoria" {
+                #expect(throws: Never.self, "\(chapter.id)") { try MemoryDiagram(example.display) }
+                // Até aqui o bloco cabe ao lado da pilha na janela padrão; passou disso, o leitor
+                // precisa rolar o desenho de lado.
+                for step in (try? MemoryDiagram(example.display))?.steps ?? [] {
+                    for block in step.heap {
+                        #expect(block.cells.count <= 18, "\(chapter.id): o bloco \(block.id) tem \(block.cells.count) células")
+                    }
+                }
+                parsed += 1
+            }
+        }
+        #expect((parsed > 0) == course.hasMemoryDiagrams)
+    }
+}

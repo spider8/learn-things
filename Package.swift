@@ -45,5 +45,7 @@ let package = Package(
         .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
         .testTarget(name: "GoCoreTests", dependencies: ["GoCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
         .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
+        .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
     ]
 )
