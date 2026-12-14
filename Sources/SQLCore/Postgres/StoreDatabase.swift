@@ -30,7 +30,7 @@ public final class StoreDatabase: Sendable {
         let lang = language
         progress(lang.t("Starting PostgreSQL", "Iniciando o PostgreSQL"), 0)
         try server.start()
-        let admin = try server.connect(database: "postgres", applicationName: "\(CourseID.sql.title(lang)) · admin")
+        let admin = try server.connect(database: "postgres", applicationName: "Learn Things · admin")
         let marker = try admin.execNow("""
             SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = '\(Self.template)'
             """).result.rows.first?.first ?? nil
@@ -61,11 +61,11 @@ public final class StoreDatabase: Sendable {
     }
 
     public func connect(_ purpose: String, database: String? = nil) throws -> PGConnection {
-        try server.connect(database: database ?? Self.name, applicationName: "\(CourseID.sql.title(language)) · \(purpose)")
+        try server.connect(database: database ?? Self.name, applicationName: "Learn Things · \(purpose)")
     }
 
     private func copyTemplate(to database: String, _ admin: PGConnection? = nil) throws {
-        let admin = try admin ?? server.connect(database: "postgres", applicationName: "\(CourseID.sql.title(language)) · admin")
+        let admin = try admin ?? server.connect(database: "postgres", applicationName: "Learn Things · admin")
         try admin.execNow("DROP DATABASE IF EXISTS \(database) WITH (FORCE)")
         // FILE_COPY copia os arquivos sem passar os ~350 MB pelo WAL.
         try admin.execNow("CREATE DATABASE \(database) TEMPLATE \(Self.template) STRATEGY FILE_COPY")
@@ -138,7 +138,7 @@ public final class StoreDatabase: Sendable {
         var failures: [String: String] = [:]
         do {
             // Num bloco para a conexão fechar antes do COMMENT: um template não é copiado com gente conectada.
-            let db = try server.connect(database: Self.template, applicationName: "\(CourseID.sql.title(lang)) · setup")
+            let db = try server.connect(database: Self.template, applicationName: "Learn Things · setup")
             progress(lang.t("Installing extensions", "Instalando extensões"), 0.05)
             try check(ScriptRunner.run(db, info.bootstrap, mode: .raw), "bootstrap")
             progress(lang.t("Loading \(Self.name) data", "Carregando os dados da \(Self.name)"), 0.1)

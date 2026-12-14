@@ -7,15 +7,15 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
 
     public var id: String { rawValue }
 
-    /// O nome do curso, como o app avulso se chamava em cada idioma.
+    /// O nome do curso. Hoje é o mesmo nos dois idiomas.
     public func title(_ language: AppLanguage) -> String {
         switch self {
-        case .tcp: language.t("Build Your TCP", "TCP do zero")
-        case .sql: language.t("Learn SQL", "SQL a fundo")
+        case .tcp: "TCP"
+        case .sql: "SQL"
         case .parsers: "Parsers"
-        case .rust: "Learn Rust"
-        case .go: "Learn Go"
-        case .shell: "Learn Shell"
+        case .rust: "Rust"
+        case .go: "Go"
+        case .shell: "Shell"
         }
     }
 

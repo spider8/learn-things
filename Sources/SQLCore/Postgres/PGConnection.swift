@@ -69,7 +69,7 @@ public final class PGConnection: @unchecked Sendable {
     private let cancelHandle: OpaquePointer?
     public let backendPID: Int32
 
-    public init(socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn SQL") throws {
+    public init(socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things") throws {
         let keys = ["host", "port", "dbname", "user", "application_name", "options", "client_encoding"]
         let values = [socketDirectory, String(port), database, user, applicationName, "-c TimeZone=America/Sao_Paulo", "UTF8"]
         let c: OpaquePointer? = withCStrings(keys) { k in withCStrings(values) { v in PQconnectdbParams(k, v, 0) } }

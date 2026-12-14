@@ -89,7 +89,7 @@ public final class PostgresServer: Sendable {
     /// map só mudam quando um exemplo pede). Com o mesmo ambiente, os planos saem iguais aos do
     /// texto. wal_keep_size segura a faixa de WAL que o capítulo 22 lê.
     private func configure() throws {
-        let admin = try connect(database: "postgres", applicationName: "Learn SQL · admin")
+        let admin = try connect(database: "postgres", applicationName: "Learn Things · admin")
         let settings = [
             ("autovacuum", "off"),
             ("jit", "off"),
@@ -138,7 +138,7 @@ public final class PostgresServer: Sendable {
         try? FileManager.default.removeItem(at: dataDirectory)
     }
 
-    public func connect(database: String, applicationName: String = "Learn SQL") throws -> PGConnection {
+    public func connect(database: String, applicationName: String = "Learn Things") throws -> PGConnection {
         try PGConnection(socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName)
     }
 

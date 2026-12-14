@@ -170,7 +170,8 @@ struct InspectorView: View {
         case .grammar:
             GrammarInspector()
         case .welcome:
-            WelcomeInspector()
+            // A Visão geral não abre o painel (veja o `.inspector` acima).
+            EmptyView()
         }
     }
 }

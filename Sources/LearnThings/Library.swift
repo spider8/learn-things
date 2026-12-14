@@ -68,8 +68,7 @@ final class Library {
     }
 
     var actions: LibraryActions {
-        LibraryActions(current: current, language: language, open: { [weak self] in self?.open($0) },
-                       setLanguage: { [weak self] in self?.setLanguage($0) })
+        LibraryActions(language: language, open: { [weak self] in self?.open($0) })
     }
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }

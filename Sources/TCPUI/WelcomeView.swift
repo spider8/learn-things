@@ -6,20 +6,15 @@ import TCPCore
 /// Welcome screen: the stack map showing which pieces are yours, and shortcuts to continue.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.library) private var library
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                HStack(alignment: .top, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(app.t("Build Your TCP", "TCP do zero")).font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
-                        Text(app.t("from bytes to a router, in a pocket network", "do byte ao roteador, numa rede de bolso"))
-                            .font(.title3)
-                            .foregroundStyle(Theme.secondary)
-                    }
-                    Spacer(minLength: 12)
-                    languageSwitcher
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(CourseID.tcp.title(app.language)).font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
+                    Text(CourseID.tcp.tagline(app.language))
+                        .font(.title3)
+                        .foregroundStyle(Theme.secondary)
                 }
                 StackMap()
                 StatusLegend()
@@ -39,26 +34,6 @@ struct WelcomeView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .task { await app.lab.loadIfStale() }
-    }
-
-    private var languageSwitcher: some View {
-        Menu {
-            Picker(app.t("Language", "Idioma"), selection: Binding(
-                get: { app.language },
-                set: { library.setLanguage($0) }
-            )) {
-                ForEach(AppLanguage.allCases) { lang in
-                    Text(lang.displayName).tag(lang)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Label(app.language.displayName, systemImage: "globe")
-                .labelStyle(.titleAndIcon)
-        }
-        .menuStyle(.button)
-        .fixedSize()
-        .help(app.t("Switch language", "Trocar o idioma"))
     }
 
     /// A `Grid` rather than `LazyVGrid` so every card in a row matches height.
@@ -281,7 +256,7 @@ private struct AppLayer: View {
                 Text(lang.t("reads and writes bytes; on web, HTTP", "lê e escreve bytes; em web, o HTTP")).font(.subheadline).foregroundStyle(Stage.muted)
             }
             Spacer()
-            Text(lang.t("built-in", "do app")).font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)
+            Text(lang.t("built-in", "do curso")).font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -399,7 +374,7 @@ private struct StatusLegend: View {
         VStack(alignment: .leading, spacing: 6) {
             item(.mine, lang.t("passes every test", "passa em todos os testes"))
             item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
-            item(.reference, lang.t("the built-in piece, until you write your own", "a do app, até você escrever a sua"))
+            item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
         }
         .font(.callout)
         .foregroundStyle(Theme.secondary)

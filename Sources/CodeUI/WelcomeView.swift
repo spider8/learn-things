@@ -7,21 +7,16 @@ import CodeCore
 /// As Boas-vindas: por onde continuar, o mapa dos capítulos (e dos guias) e o estado da ferramenta.
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.library) private var library
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Learn \(app.spec.name)").font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
-                        Text(app.spec.tagline(app.language))
-                            .font(.title3)
-                            .foregroundStyle(Theme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 12)
-                    languageSwitcher
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(app.spec.id.title(app.language)).font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
+                    Text(app.spec.tagline(app.language))
+                        .font(.title3)
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if app.toolchainState.isMissing {
                     ToolchainMissing(compact: true)
@@ -45,24 +40,6 @@ struct WelcomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-    }
-
-    /// O mesmo menu Idioma da barra de menus, à mão na primeira tela.
-    private var languageSwitcher: some View {
-        Menu {
-            Picker(app.t("Language", "Idioma"), selection: Binding(get: { app.language }, set: { library.setLanguage($0) })) {
-                ForEach(AppLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
-                }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Label(app.language.displayName, systemImage: "globe")
-                .labelStyle(.titleAndIcon)
-        }
-        .menuStyle(.button)
-        .fixedSize()
-        .help(app.t("Switch language", "Trocar o idioma"))
     }
 
     /// Dois capítulos por linha, numa `Grid`: só ela dá a altura da linha aos dois cartões.

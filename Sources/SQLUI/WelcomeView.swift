@@ -8,7 +8,6 @@ struct WelcomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.library) private var library
 
     var body: some View {
         ScrollView {
@@ -86,33 +85,11 @@ struct WelcomeView: View {
                 Text(CourseID.sql.title(app.language))
                     .font(.system(size: 46, weight: .bold, design: .serif))
                     .foregroundStyle(Theme.text)
-                Text(app.language.t("from query to disk", "da consulta ao disco"))
+                Text(CourseID.sql.tagline(app.language))
                     .font(.system(size: 18, design: .serif).italic())
                     .foregroundStyle(Theme.prose)
             }
             .offset(y: 30)
-        }
-        .overlay(alignment: .topTrailing) {
-            Menu {
-                Picker(app.language.t("Language", "Idioma"), selection: Binding(
-                    get: { app.language },
-                    set: { library.setLanguage($0) }
-                )) {
-                    ForEach(AppLanguage.allCases) { option in
-                        Text(option.displayName).tag(option)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label(app.language.displayName, systemImage: "globe")
-                    .labelStyle(.titleAndIcon)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.glass)
-            .fixedSize()
-            .padding(.top, 16)
-            .padding(.trailing, 20)
-            .help(app.language.t("Switch language", "Trocar o idioma"))
         }
         .frame(height: 360)
         .clipped()

@@ -7,16 +7,11 @@ import SwiftUI
 struct WelcomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(Navigator.self) private var nav
-    @Environment(\.library) private var library
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                // Centrado sob o subtítulo: a imagem é mais larga que a janela (os glifos têm
-                // tamanho fixo), e um seletor no canto direito dela ficava fora da tela.
-                hero.overlay {
-                    languageSwitcher.offset(y: 118)
-                }
+                hero
                 HStack(alignment: .top, spacing: 12) {
                     readingCard
                     practiceCard
@@ -42,26 +37,6 @@ struct WelcomeView: View {
         .ignoresSafeArea(edges: .top)
     }
 
-    private var languageSwitcher: some View {
-        Menu {
-            Picker(app.t("Language", "Idioma"), selection: Binding(get: { app.language }, set: { library.setLanguage($0) })) {
-                ForEach(AppLanguage.allCases) { Text($0.displayName).tag($0) }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Label(app.language.displayName, systemImage: "globe")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.text)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-        }
-        .buttonStyle(.glass)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(app.t("Change language", "Trocar idioma"))
-        .accessibilityLabel(app.t("Language", "Idioma"))
-    }
-
     private var hero: some View {
         ZStack {
             Color.adaptive(dark: 0x20232C, light: 0xE6EAF4)
@@ -82,10 +57,10 @@ struct WelcomeView: View {
         .mask(LinearGradient(stops: [.init(color: .black, location: 0.4), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
         .overlay {
             VStack(spacing: 4) {
-                Text("Parsers")
+                Text(CourseID.parsers.title(app.language))
                     .font(.system(size: 46, weight: .bold, design: .serif))
                     .foregroundStyle(Theme.text)
-                Text(app.t("from text to tree", "do texto à árvore"))
+                Text(CourseID.parsers.tagline(app.language))
                     .font(.system(size: 18, design: .serif).italic())
                     .foregroundStyle(Theme.secondary)
             }
@@ -258,37 +233,5 @@ private struct RecentRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-    }
-}
-
-struct WelcomeInspector: View {
-    @Environment(AppModel.self) private var app
-    @Environment(Navigator.self) private var nav
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                RichTextView(html: app.t(
-                    """
-                    <p>A parser reads text and returns a tree. This app teaches you how to build one across four connected parts.</p>
-                    <p><b>Fundamentals</b> and <b>Techniques</b> form the guide: what a parser does, grammars, and the families of parsing algorithms—each chapter with interactive diagrams.</p>
-                    <p>The <b>exercises</b> ask you to write your own parser in TypeScript for increasingly rich formats, from a timestamp to a mini-language. Tests run as you type.</p>
-                    <p>In <b>Build your parser</b>, the grammar and bench bring it all together: edit <code>calc.gram</code> and compare recursive descent, Pratt, and LR(1) on the same expression.</p>
-                    """,
-                    """
-                    <p>Um parser lê texto e devolve uma árvore. Este app ensina a construir um, em quatro partes que se alimentam.</p>
-                    <p><b>Fundamentos</b> e <b>Técnicas</b> são o guia: o que um parser faz, gramáticas e as famílias de algoritmos, cada capítulo com diagramas para mexer.</p>
-                    <p>Os <b>exercícios</b> pedem um parser seu, em TypeScript, para formatos cada vez maiores: de um horário até uma mini-linguagem. Os testes rodam enquanto você digita.</p>
-                    <p>Em <b>Construa seu parser</b>, a gramática e a bancada juntam tudo: edite o <code>calc.gram</code> e compare descida recursiva, Pratt e LR(1) na mesma expressão.</p>
-                    """
-                ))
-                Button(app.t("Start with the first chapter", "Começar pelo primeiro capítulo")) {
-                    nav.go(Catalog.chapters(for: app.language)[0].route)
-                }
-                .buttonStyle(.link)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-        }
     }
 }

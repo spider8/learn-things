@@ -30,13 +30,11 @@ extension CourseSpec {
                 - Each exercise is a `.rs` file: fix what doesn't compile, or write what is missing, until the tests pass.
                 - The most common compiler errors come with a short plain-language explanation.
                 - Everything runs on the rustc on your machine, with no internet.
-                - English and Portuguese keep separate progress; switch in the Language menu.
                 """, """
                 - Os capítulos explicam com exemplos que rodam na hora.
                 - Cada exercício é um arquivo `.rs`: conserte o que não compila, ou escreva o que falta, até os testes passarem.
                 - Os erros do compilador vêm com uma explicação em português para os mais comuns.
                 - Tudo roda no rustc da sua máquina, sem internet.
-                - Português e inglês guardam progressos separados; troque no menu Idioma.
                 """),
             testsIntro: Words("Use Run Tests (⌘↩). rustc compiles your file together with the tests; if it doesn't compile, the errors show up down here.",
                               "Use Testar (⌘↩). O rustc compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo."),

@@ -45,7 +45,7 @@ package struct Install {
 /// todos.
 package struct CourseSpec {
     package let language: any CodeLanguage
-    /// "Rust", "Go", "Shell": no caminho da barra e nas Boas-vindas ("Learn Rust").
+    /// "Rust", "Go", "Shell", como a linguagem aparece nas frases ("O Rust não está instalado").
     package let name: String
     /// Quem roda o código, como aparece nas frases: "rustc", "Go", "bash".
     package let tool: String
