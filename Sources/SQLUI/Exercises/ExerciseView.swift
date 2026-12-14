@@ -30,7 +30,8 @@ struct ExerciseView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
+                CodeEditor(text: $session.code, language: .sql, palette: CodePalette.editor, marks: session.marks,
+                           revealLine: revealLine) { session.runTests() }
                     .frame(minHeight: 140, idealHeight: 300)
                 bottomPanel
                     .frame(minHeight: 200, idealHeight: 340)

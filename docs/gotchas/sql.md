@@ -35,8 +35,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   da barra, desfocado. Regra: nenhum `.clipped()` em `ScrollView` de página. O único que sobrou
   está no cabeçalho das Boas-vindas, onde recorta o brilho desfocado que passa da própria faixa.
 - **Desde o macOS 14, `NSView` não recorta o próprio desenho (`clipsToBounds = false`).** A
-  margem de números do editor desenhava uma linha até o topo da janela. Regra: o editor liga
-  `clipsToBounds` no scroll view e na régua.
+  margem de números do editor desenhava uma linha até o topo da janela. Regra: a margem não é
+  mais uma `NSRulerView` (veja `docs/gotchas/parsers.md`), e a view dela liga `clipsToBounds`.
 - **`ScrollView([.horizontal, .vertical])` centraliza conteúdo menor que ele.** A grade de
   resultado ficava no meio do painel. Regra: `.defaultScrollAnchor(.topLeading)`.
 - **Botão só com `Image(systemName:)` recebe do VoiceOver o nome do símbolo, às vezes errado**

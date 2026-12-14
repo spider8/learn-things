@@ -27,7 +27,8 @@ struct ExampleCard: View {
             header(mode: effectiveMode(statements))
         } content: {
             VStack(alignment: .leading, spacing: 12) {
-                CodeEditor(text: codeBinding, marks: marks(for: code), fontSize: Self.fontSize, onRun: { execute(explain: false) })
+                CodeEditor(text: codeBinding, language: .sql, palette: CodePalette.editor, marks: marks(for: code),
+                           fontSize: Self.fontSize, onRun: { execute(explain: false) })
                     .frame(height: Self.editorHeight(code))
                     .editorFrame()
                 actions(edited: code != example.sql, explainable: statements.contains { SQLText.isExplainable($0.text) })
@@ -197,7 +198,7 @@ struct ExampleCard: View {
     }
 
     private static let fontSize: CGFloat = 12.5
-    private static let lineHeight = NSLayoutManager().defaultLineHeight(for: CodePalette.font(fontSize))
+    private static let lineHeight = NSLayoutManager().defaultLineHeight(for: EditorPalette.font(fontSize))
 
     /// Altura do editor pelo número de linhas: de 3 a 18, depois disso ele rola.
     private static func editorHeight(_ code: String) -> CGFloat {

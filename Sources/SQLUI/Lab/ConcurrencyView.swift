@@ -254,7 +254,9 @@ private struct FreeSessionCard: View {
                     Spacer()
                     SessionStatePill(lab: lab, side: side)
                 }
-                CodeEditor(text: text, lineNumbers: false, fontSize: 12) { lab.run(side, text.wrappedValue) }
+                CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12) {
+                    lab.run(side, text.wrappedValue)
+                }
                     .frame(height: 92)
                     .editorFrame()
                 HStack {

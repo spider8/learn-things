@@ -284,7 +284,8 @@ struct PlaygroundView: View {
             fileTabBar
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $playground.code, marks: playground.marks, revealLine: revealLine) {
+                CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
+                           marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile) {
                     bottomTab = .output
                     playground.run()
                 }

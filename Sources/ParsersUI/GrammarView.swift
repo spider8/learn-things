@@ -27,7 +27,7 @@ struct GrammarView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    CodeEditor(text: $progress.grammar, language: .ebnf, marks: marks(analysis))
+                    CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
                         .frame(height: 210)
                         .background(Theme.panel)
                         .clipShape(.rect(cornerRadius: Theme.insetRadius))

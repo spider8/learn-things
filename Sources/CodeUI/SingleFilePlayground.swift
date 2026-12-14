@@ -184,7 +184,8 @@ private struct PlaygroundView: View {
             header
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $playground.code, marks: playground.marks, revealLine: revealLine) { playground.run() }
+                CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
+                           marks: playground.marks, revealLine: revealLine) { playground.run() }
                     .frame(minHeight: 160, idealHeight: 400)
                     .background(Theme.panel)
                 // Um contêiner fixo em volta da parte de baixo: quando o VSplitView via a segunda

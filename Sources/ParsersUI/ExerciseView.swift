@@ -7,7 +7,7 @@ struct ExerciseView: View {
     @Environment(AppModel.self) private var app
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
-    @State private var revealLine: Int?
+    @State private var revealLine: LineReveal?
 
     enum BottomTab: Hashable { case tests, tryIt, console }
 
@@ -20,7 +20,8 @@ struct ExerciseView: View {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $session.code, marks: session.marks, focusLine: focusLine, revealLine: revealLine)
+                CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
+                           focusLine: focusLine, revealLine: revealLine)
                     .frame(minHeight: 180)
                     .background(Theme.panel)
                 bottomPanel
@@ -98,7 +99,7 @@ struct ExerciseView: View {
             Divider().overlay(Theme.hairline)
             switch tab {
             case .tests:
-                TestResultsView(session: session) { line in revealLine = line } onTry: { input in
+                TestResultsView(session: session) { line in revealLine = LineReveal(line: line) } onTry: { input in
                     tab = .tryIt
                     session.runTrace(input: input)
                 }

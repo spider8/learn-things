@@ -96,9 +96,9 @@ struct CodeBlock: View {
     let spans: [HighlightSpan]
     var size: CGFloat = 12
 
-    init(code: String, language: CodeLanguage = .typeScript, size: CGFloat = 12) {
+    init(code: String, language: EditorLanguage = .typeScript, size: CGFloat = 12) {
         self.code = code
-        spans = language.spans(code)
+        spans = language.highlight(code)
         self.size = size
     }
 

@@ -94,7 +94,8 @@ struct GuideExerciseCard: View {
 
     private var editor: some View {
         let lines = code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        return CodeEditor(text: codeBinding, marks: marks, revealLine: revealLine, onRun: primaryAction)
+        return CodeEditor(text: codeBinding, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
+                          onRun: primaryAction)
             .frame(height: CGFloat(min(max(lines + 1, 4), 18)) * 16 + 20)
             .editorFrame()
     }

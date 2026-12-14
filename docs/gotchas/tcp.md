@@ -54,11 +54,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   registro mostra `has no restoredWindow, skipping ordering`). O Learn Things tem
   `WindowGroup("Learn Things", id: "main")` e ainda registra `ApplePersistenceIgnoreState`
   (`LearnThingsApp.swift`); não tire nenhum dos dois.
-- **A margem de números do editor precisa ser opaca.** Com rolagem horizontal, o texto do
-  `NSTextView` é desenhado também à esquerda da área visível, por baixo do `NSRulerView`. A
-  margem transparente deixava o código aparecer por cima dos números. Ela pinta `Theme.panel`
-  em `drawHashMarksAndLabels` (`Sources/TCPUI/CodeEditor.swift`), e o editor usa o mesmo fundo
-  opaco, para os dois terem a mesma cor nas duas aparências.
+- **A margem de números do editor fica fora da rolagem.** Como `NSRulerView`, com rolagem
+  horizontal, o texto do `NSTextView` era desenhado também por baixo dela, e uma margem
+  transparente deixava o código aparecer por cima dos números. Agora ela é uma view ao lado da
+  rolagem (`LineNumberGutter`, no `LearnUI`); o fundo `Theme.panel` e o fio à direita vêm da
+  paleta do curso (`Sources/TCPUI/CodePalette.swift`).
 - **Cores.** Toda cor de texto sai do `Theme`, com versão clara, escura e de alto contraste
   (`Color.adaptive`, no `LearnUI`). Os pares foram medidos contra os fundos reais da janela
   (#2E2E2E) e dos cartões (#3C3C3C) no escuro, e contra o branco no claro: 4,5:1 no mínimo.

@@ -26,6 +26,7 @@ Decidido com o Anderson em 13 de dezembro de 2026:
 ```
 LearnCore        sem interface: idioma, cursos (CourseID), recursos e progresso em disco,
                  JSONValue, watchdog, texto rico dos guias, desenho de memória, tipos de realce
+                 e o estilo de edição de cada linguagem
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
                  (TCPCore, SQLCore + CLibPQ, ParsersCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
@@ -34,10 +35,11 @@ CodeCore         o modelo dos cursos de programação (curso, capítulo, exercí
 RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
-                 publica, cores adaptáveis, vidro do painel, escala do texto, linhas da barra
+                 publica, cores adaptáveis, vidro do painel, escala do texto, linhas da barra,
+                 o editor de código (cada curso dá a linguagem e a paleta, feita do tema dele)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI)
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
-                 painel de testes, editor, tema, barra lateral, Boas-vindas, Rascunho de um
+                 painel de testes, tema, barra lateral, Boas-vindas, Rascunho de um
                  arquivo
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
@@ -49,8 +51,9 @@ próprios (Rede no TCP; Navegar no Parsers; Navegar e Banco no SQL).
 
 **Rust, Go e Shell** são uma família só desde a etapa 8: as telas estão no `CodeUI`, e cada
 curso declara um `CourseSpec` e o seu Rascunho. Onde as três versões divergiam, ficou a melhor
-de cada uma; os commits da etapa dizem qual e por quê. O tema e o editor de código ficaram no
-`CodeUI`, e não no `LearnUI`: só os cursos de programação os usam.
+de cada uma; os commits da etapa dizem qual e por quê. O tema ficou no `CodeUI`, e não no
+`LearnUI`: só os cursos de programação o usam. O editor de código é um só para os seis cursos,
+no `LearnUI`.
 
 ## O contrato de um curso
 

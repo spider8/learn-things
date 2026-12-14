@@ -19,7 +19,7 @@ struct QueryEditorView: View {
 
     var body: some View {
         VSplitView {
-            CodeEditor(text: text, marks: marks, revealLine: revealLine, onRun: execute)
+            CodeEditor(text: text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine, onRun: execute)
                 .frame(minHeight: 140, idealHeight: 280)
             VStack(spacing: 0) {
                 controls

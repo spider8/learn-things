@@ -1,0 +1,47 @@
+import AppKit
+import LearnCore
+import LearnUI
+import ParsersCore
+import SwiftUI
+
+@MainActor
+enum CodePalette {
+    static let editor = EditorPalette(
+        text: text, accent: NSColor(Theme.link), lineNumber: NSColor(Theme.tertiary),
+        error: NSColor(Theme.fail), warning: NSColor(Theme.warn),
+        errorWash: NSColor(Theme.failWash), focusWash: NSColor(Theme.linkWash),
+        token: color
+    )
+
+    static func color(_ kind: HighlightKind) -> NSColor {
+        switch kind {
+        case .keyword: NSColor(TokenPalette.keyword)
+        case .type: NSColor(TokenPalette.nonterminal)
+        case .function: NSColor(TokenPalette.identifier)
+        case .string, .terminal: NSColor(TokenPalette.string)
+        case .number: NSColor(TokenPalette.number)
+        case .comment: NSColor(Theme.tertiary)
+        case .regex, .op: NSColor(TokenPalette.op)
+        case .punctuation: NSColor(TokenPalette.punctuation)
+        case .ruleName: NSColor(TokenPalette.keyword)
+        case .nonterminal: NSColor(TokenPalette.nonterminal)
+        case .key: NSColor(TokenPalette.identifier)
+        // Papéis de outras linguagens: os realces de TypeScript e EBNF não os produzem.
+        default: text
+        }
+    }
+
+    static let text = NSColor(Theme.text)
+
+    /// Texto colorido para mostrar código fora do editor (soluções, valores).
+    static func attributed(_ code: String, spans: [HighlightSpan], size: CGFloat = 12) -> AttributedString {
+        editor.attributed(code, spans: spans, size: size)
+    }
+}
+
+extension EditorLanguage {
+    private static let style = EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
+
+    static let typeScript = EditorLanguage(editing: style, highlight: { Highlighter.typeScript($0) })
+    static let ebnf = EditorLanguage(editing: style, highlight: Highlighter.ebnf)
+}

@@ -20,8 +20,8 @@ struct ExerciseView: View {
                 // O programa não muda, então ocupa só a altura das suas linhas: o espaço que sobra
                 // vai para as respostas, a explicação e o que o programa fez.
                 VStack(spacing: 0) {
-                    CodeEditor(text: .constant(session.exercise.starter), marks: predictionMarks,
-                               revealLine: revealLine, editable: false) { session.runTests() }
+                    CodeEditor(text: .constant(session.exercise.starter), language: EditorLanguage(app.engine), palette: CodePalette.editor,
+                               marks: predictionMarks, revealLine: revealLine, editable: false) { session.runTests() }
                         .frame(height: programHeight)
                         .background(Theme.panel)
                     Divider()
@@ -30,7 +30,8 @@ struct ExerciseView: View {
                 }
             } else {
                 VSplitView {
-                    CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
+                    CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
+                               marks: session.marks, revealLine: revealLine) { session.runTests() }
                         .frame(minHeight: 160, idealHeight: 380)
                         .background(Theme.panel)
                     // Contêiner fixo: o VSplitView desloca o editor quando a segunda metade troca de tipo.

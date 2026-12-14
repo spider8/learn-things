@@ -70,29 +70,6 @@ public extension CodeLanguage {
     }
 }
 
-/// Como o editor trata a linguagem.
-public struct EditingStyle: Sendable {
-    /// O que o Tab insere e o que um nível de recuo vale: quatro espaços (rustfmt), uma
-    /// tabulação (gofmt), dois espaços (shell).
-    public let indent: String
-    /// O que ⌘/ põe no começo da linha: `//` ou `#`.
-    public let lineComment: String
-    /// Palavras no fim de uma linha que fazem a seguinte entrar um nível: `{`, `then`, `do`.
-    public let openers: [String]
-    /// Palavras que, sozinhas no começo da linha, voltam um nível: `fi`, `done`, `esac`.
-    public let closers: Set<String>
-    /// Entre um `{` e o `}` que já está logo depois, o Enter abre uma linha vazia no meio.
-    public let splitsPairs: Bool
-
-    public init(indent: String, lineComment: String, openers: [String], closers: Set<String> = [], splitsPairs: Bool) {
-        self.indent = indent
-        self.lineComment = lineComment
-        self.openers = openers
-        self.closers = closers
-        self.splitsPairs = splitsPairs
-    }
-}
-
 /// O resultado da procura pela ferramenta da linguagem.
 public enum ToolchainSearch: Sendable {
     case found(any CodeToolchain)

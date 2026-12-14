@@ -16,7 +16,8 @@ struct CheckpointView: View {
             CheckpointHeader(session: session)
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $session.code, marks: session.marks, revealLine: revealLine) { session.runTests() }
+                CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
+                           revealLine: revealLine) { session.runTests() }
                     .frame(minHeight: 160, idealHeight: 380)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }

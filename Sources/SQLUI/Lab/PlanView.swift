@@ -80,7 +80,7 @@ struct PlanView: View {
                     Spacer()
                     Pill(text: lang.t("rolled back", "desfeito ao final"), color: Theme.secondary, symbol: "arrow.uturn.backward")
                 }
-                CodeEditor(text: query, marks: marks, onRun: run)
+                CodeEditor(text: query, language: .sql, palette: CodePalette.editor, marks: marks, onRun: run)
                     .frame(height: 176)
                     .editorFrame()
             }
