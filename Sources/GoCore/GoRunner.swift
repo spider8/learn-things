@@ -222,9 +222,7 @@ public actor GoRunner: CodeRunner {
     }
 
     private func makeWorkDirectory() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LearnGo", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dir = LearnResources.temporary("go/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

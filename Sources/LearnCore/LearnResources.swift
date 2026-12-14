@@ -34,6 +34,17 @@ public enum LearnResources {
         applicationSupport.appendingPathComponent("LearnThings").appendingPathComponent(course.rawValue)
     }
 
+    /// `$TMPDIR/LearnThings/<nome>`: pastas de trabalho dos exercícios e arquivos que só duram
+    /// uma execução. O sistema limpa a pasta temporária sozinho.
+    public static func temporary(_ name: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("LearnThings").appendingPathComponent(name)
+    }
+
+    /// Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
+    public static func testProgressURL(for course: CourseID) -> URL {
+        temporary("\(course.rawValue)-progress-\(UUID().uuidString).json")
+    }
+
     static var applicationSupport: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }

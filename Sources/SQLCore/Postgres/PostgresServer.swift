@@ -53,8 +53,6 @@ public final class PostgresServer: Sendable {
     }
 
     public static var defaultRoot: URL {
-        // Uma pasta própria, e não a do SQL a fundo avulso: os dois apps abertos ao mesmo tempo
-        // teriam dois servidores no mesmo diretório de dados.
         LearnResources.supportDirectory(for: .sql)
     }
 

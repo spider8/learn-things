@@ -95,11 +95,10 @@ package final class AppModel {
         self.course = course
         self.language = language
         self.resources = resources
-        // Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
         launchTest = UserDefaults.standard.string(forKey: "test")
         progress = launchTest == nil
             ? ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
-            : ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("learn-\(spec.id.rawValue)-\(UUID().uuidString).json"))
+            : ProgressStore(url: LearnResources.testProgressURL(for: spec.id))
         playground = spec.makePlayground(progress, language)
         // `-route rust/playground` na linha de comando abre direto numa tela; senão, a última aberta.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))

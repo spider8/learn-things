@@ -4,7 +4,7 @@ import LearnUI
 import SwiftUI
 import TCPCore
 
-/// Cores e tipos do TCP do zero. Cada cor tem versão clara, escura e de alto contraste; os
+/// Cores e tipos do curso de TCP. Cada cor tem versão clara, escura e de alto contraste; os
 /// textos passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
 enum Theme {
     static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)

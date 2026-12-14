@@ -2,7 +2,7 @@ import AppKit
 import LearnCore
 import SwiftUI
 
-/// A cor de cada curso, a mesma do ícone do app avulso, nos selos e nas barras de progresso.
+/// A cor de cada curso, nos selos e nas barras de progresso.
 public extension CourseID {
     var color: Color {
         switch self {

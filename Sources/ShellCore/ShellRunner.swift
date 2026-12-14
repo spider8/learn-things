@@ -200,9 +200,7 @@ public actor ShellRunner: CodeRunner {
 
     /// Uma pasta nova com o script e os arquivos pedidos (nomes com `/` criam subpastas).
     static func makeWorkDirectory(code: String, fileName: String, files: [String: String]) throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LearnShell", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dir = LearnResources.temporary("shell/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         for (name, content) in files {
             let url = dir.appendingPathComponent(name)

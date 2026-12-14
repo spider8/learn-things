@@ -185,8 +185,7 @@ public actor RustRunner: CodeRunner {
             if !workspace.hasExternalDependencies { args.append("--offline") }
 
             var env = toolchain.environment
-            let targetDir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("LearnThings/rust-cargo-target", isDirectory: true)
+            let targetDir = LearnResources.temporary("rust-cargo-target")
             try? FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
             env["CARGO_TARGET_DIR"] = targetDir.path
 
@@ -287,8 +286,7 @@ public actor RustRunner: CodeRunner {
             var args = ["clippy", "--all-targets", "--message-format=json", "--color", "never"]
             if !workspace.hasExternalDependencies { args.append("--offline") }
             var env = toolchain.environment
-            let targetDir = FileManager.default.temporaryDirectory
-                .appendingPathComponent("LearnThings/rust-cargo-target", isDirectory: true)
+            let targetDir = LearnResources.temporary("rust-cargo-target")
             try? FileManager.default.createDirectory(at: targetDir, withIntermediateDirectories: true)
             env["CARGO_TARGET_DIR"] = targetDir.path
             let result = try await ProcessRunner.run(cargoURL, arguments: args, in: dir, environment: env,
@@ -326,9 +324,7 @@ public actor RustRunner: CodeRunner {
     }
 
     private func makeWorkDirectory() throws -> URL {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("LearnRust", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let dir = LearnResources.temporary("rust/\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }

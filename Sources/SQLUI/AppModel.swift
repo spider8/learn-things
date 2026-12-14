@@ -44,9 +44,8 @@ final class AppModel {
         self.info = info
         catalog = Catalog(guide: content.guide, language: lang)
         db = DatabaseService(info: info, language: lang)
-        // Com `-test`, o progresso vai para um arquivo temporário: a conferência não mexe no do aluno.
         progress = launchTest != nil
-            ? ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("learn-sql-\(UUID().uuidString).json"))
+            ? ProgressStore(url: LearnResources.testProgressURL(for: .sql))
             : ProgressStore()
         queryEditor = QueryEditorModel(language: lang)
         planLab = PlanLab()

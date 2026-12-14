@@ -195,12 +195,11 @@ final class AppModel {
         self.sources = sources
         self.language = initialLanguage
 
-        // With `-test`, progress goes to a temporary file so verification never touches student progress.
         let launchTest = UserDefaults.standard.string(forKey: "test")
         self.isEphemeralProgress = launchTest != nil
         let progress = launchTest == nil
             ? ProgressStore(url: ProgressStore.defaultURL(for: initialLanguage))
-            : ProgressStore(url: FileManager.default.temporaryDirectory.appendingPathComponent("build-your-tcp-\(UUID().uuidString).json"))
+            : ProgressStore(url: LearnResources.testProgressURL(for: .tcp))
 
         runner = NetworkRunner(sources: sources)
         self.book = book

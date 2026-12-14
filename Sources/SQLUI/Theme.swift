@@ -4,7 +4,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Cores e tipos do SQL a fundo. Cada cor tem versão clara, escura e de alto contraste; os textos
+/// Cores e tipos do curso de SQL. Cada cor tem versão clara, escura e de alto contraste; os textos
 /// passam de 4,5:1 sobre o fundo da janela e dos cartões nas duas aparências.
 enum Theme {
     static let text = Color.adaptive(dark: 0xECECEE, light: 0x1D1D1F, darkHC: 0xFFFFFF, lightHC: 0x000000)
