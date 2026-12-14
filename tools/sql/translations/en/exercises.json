@@ -1024,8 +1024,8 @@
   "en": "LATERAL"
  },
  "ex/ultimos-pedidos:summary": {
-  "src": "1e14a2a2069a",
-  "en": "<p>For each customer with orders, show the <b>2 most recent orders</b> (any status), with each one's item total (<code>0</code> if the order has no items). Columns: <code>cliente_id</code>, <code>pedido_id</code>, <code>criado_em</code> and <code>total</code>. Order by <code>cliente_id</code> and, within it, from most recent to oldest.</p>"
+  "src": "0e53be97b5ca",
+  "en": "<p>For each customer with orders, show the <b>2 most recent orders</b> (any status), with the total value of each order's items, adding up quantity × unit price, or zero if there are no items. Columns: <code>cliente_id</code>, <code>pedido_id</code>, <code>criado_em</code> and <code>total</code>. Order by <code>cliente_id</code> and, within it, from most recent to oldest.</p>"
  },
  "ex/ultimos-pedidos:hints/0": {
   "src": "7f78f4132ebd",

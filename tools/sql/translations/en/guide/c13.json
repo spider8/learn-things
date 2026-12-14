@@ -774,19 +774,19 @@
   "en": "<p>A single NULL in the subquery is enough for <code>NOT IN</code> to never be true. Indexes and plans don't change the result (the planner can only swap the plan for an equivalent one). That's why <code>NOT IN (subquery)</code> is dangerous even when the column is <code>NOT NULL</code> today: the query's correctness depends on a constraint that lives somewhere else.</p>",
   "allow": "code"
  },
- "c13-4/15:options/0": {
+ "c13-4/15:options/A": {
   "src": "b414c1907ae1",
   "en": "A new index on <code>itens_pedido(produto_id)</code>."
  },
- "c13-4/15:options/1": {
+ "c13-4/15:options/B": {
   "src": "b0cf45f27b50",
   "en": "An <code>ANALYZE</code> that changes the plan."
  },
- "c13-4/15:options/2": {
+ "c13-4/15:options/C": {
   "src": "8229e911f78c",
   "en": "A migration that makes <code>produto_id</code> nullable and a row with a NULL <code>produto_id</code>."
  },
- "c13-4/15:options/3": {
+ "c13-4/15:options/D": {
   "src": "f87ed1ec118a",
   "en": "More than 1000 rows in <code>itens_pedido</code>."
  },
@@ -1095,11 +1095,11 @@
   "src": "fc7b4b8f72ba",
   "en": "<p><code>SYSTEM</code> picks pages: if a burst of errors occupies a few pages, the sample gets the whole burst or nothing, and the variance of the estimate explodes. <code>BERNOULLI</code> reads everything but picks row by row. <code>ORDER BY random()</code> would give a good sample at the cost of sorting 2 billion rows. <code>id % 1000</code> is systematic and may coincide with some periodic pattern in the data (as happens in the <code>acessos</code> table itself, whose status is a function of <code>id</code>).</p>"
  },
- "c13-6/7:options/0": {
+ "c13-6/7:options/A": {
   "src": "7ea7bd9a339a",
   "en": "<code>TABLESAMPLE SYSTEM (0.1)</code>, because it's the fastest."
  },
- "c13-6/7:options/1": {
+ "c13-6/7:options/B": {
   "src": "df65d70c56ea",
   "en": "<code>TABLESAMPLE BERNOULLI (0.1)</code>: each row is picked independently, so bursts don't distort the sample."
  },

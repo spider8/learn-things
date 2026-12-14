@@ -27,11 +27,12 @@ struct QuizCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 GuideText(html: quiz.question, size: 15)
                 VStack(spacing: 6) {
-                    ForEach(quiz.options, id: \.key) { option in
+                    ForEach(Array(quiz.options.enumerated()), id: \.element.key) { index, option in
+                        let letter = GuideQuiz.letter(at: index)
                         if let answer {
-                            QuizOptionResult(option: option, picked: option.key == answer)
+                            QuizOptionResult(option: option, letter: letter, picked: option.key == answer)
                         } else {
-                            QuizOptionButton(option: option) { choose(option) }
+                            QuizOptionButton(option: option, letter: letter) { choose(option) }
                         }
                     }
                 }
@@ -61,13 +62,14 @@ struct QuizCard: View {
 private struct QuizOptionButton: View {
     @Environment(\.textScale) private var scale
     let option: GuideQuiz.Option
+    let letter: String
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(option.key)
+                Text(letter)
                     .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
                     .frame(width: 14 * min(scale, 1.4))
@@ -92,6 +94,7 @@ private struct QuizOptionResult: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let option: GuideQuiz.Option
+    let letter: String
     let picked: Bool
 
     var body: some View {
@@ -101,7 +104,7 @@ private struct QuizOptionResult: View {
                 if let color {
                     Image(systemName: option.correct ? "checkmark.circle.fill" : "xmark.circle.fill").foregroundStyle(color)
                 } else {
-                    Text(option.key).foregroundStyle(Theme.secondary)
+                    Text(letter).foregroundStyle(Theme.secondary)
                 }
             }
             .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))

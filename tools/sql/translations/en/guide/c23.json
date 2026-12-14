@@ -443,19 +443,19 @@
   "src": "ab86ad9c7fd9",
   "en": "<p>An index tuple has an 8-byte header; with <code>int</code> that makes 12 bytes, which <code>MAXALIGN</code> rounds up to 16. With <code>bigint</code> it is exactly 16. Same number of entries per page, same number of pages. (In the heap the story may differ, depending on the neighboring columns.)</p>"
  },
- "c23-3/19:options/0": {
+ "c23-3/19:options/A": {
   "src": "6e6ad759434b",
   "en": "It grows ~33%, because each key goes from 4 to 8 bytes."
  },
- "c23-3/19:options/1": {
+ "c23-3/19:options/B": {
   "src": "fb6fb4427c7d",
   "en": "It doubles in size."
  },
- "c23-3/19:options/2": {
+ "c23-3/19:options/C": {
   "src": "a5051c9e516b",
   "en": "It stays the same size: the index tuple was already aligned to 16 bytes."
  },
- "c23-3/19:options/3": {
+ "c23-3/19:options/D": {
   "src": "19aa65ebacad",
   "en": "It gets smaller, because bigint comparisons are faster."
  },
@@ -599,19 +599,19 @@
   "src": "37f45f20e801",
   "en": "<p>The rightmost split is precisely the optimization for this pattern. The 69% applies to uniformly random inserts. 100% only with <code>fillfactor = 100</code>. The downside of the sequential pattern is something else: every session competes for the same leaf (contention on the page lock), something databases such as SQL Server document as “last page insert contention”.</p>"
  },
- "c23-4/20:options/0": {
+ "c23-4/20:options/A": {
   "src": "9b299816397e",
   "en": "They are ~50% full, because every split divides the page in half."
  },
- "c23-4/20:options/1": {
+ "c23-4/20:options/B": {
   "src": "ddabc194cf5d",
   "en": "They are ~90% full: the splits happen on the rightmost leaf and leave the left page at the fillfactor."
  },
- "c23-4/20:options/2": {
+ "c23-4/20:options/C": {
   "src": "5b735d21b109",
   "en": "They are 100% full, because fillfactor only applies to CREATE INDEX."
  },
- "c23-4/20:options/3": {
+ "c23-4/20:options/D": {
   "src": "5b4f4526fec5",
   "en": "They are ~69% full, like any B-tree in steady state."
  },
@@ -796,19 +796,19 @@
   "src": "8dbe638b545d",
   "en": "<p>VACUUM removes the entries that point to dead rows (bulk delete), but only removes pages that became completely empty, and even those stay in the file for reuse. There is no merging of underfilled pages in nbtree. Only <code>REINDEX</code> (or <code>VACUUM FULL</code>/<code>CLUSTER</code>, which rebuild the table and all its indexes) compacts it.</p>"
  },
- "c23-5/23:options/0": {
+ "c23-5/23:options/A": {
   "src": "98ad66061741",
   "en": "The leaves are merged in pairs and the index shrinks by half."
  },
- "c23-5/23:options/1": {
+ "c23-5/23:options/B": {
   "src": "bcf78c15bf2e",
   "en": "Nothing: VACUUM does not touch indexes."
  },
- "c23-5/23:options/2": {
+ "c23-5/23:options/C": {
   "src": "a5e633959028",
   "en": "The dead entries are removed, but the leaves stay half empty and the number of pages does not change."
  },
- "c23-5/23:options/3": {
+ "c23-5/23:options/D": {
   "src": "c793276cdfa9",
   "en": "The pages are returned to the operating system and the file shrinks."
  },
@@ -1084,19 +1084,19 @@
   "src": "c00c36313220",
   "en": "<p>In InnoDB the secondary's “pointer” is the PK value. A wide PK = every index wide, and a random PK = a fragmented table. That is the reason for the classic advice to use <code>BIGINT AUTO_INCREMENT</code> (or an ordered UUID in <code>BINARY(16)</code>) in MySQL. In PostgreSQL, the TID is always 6 bytes, whatever the PK.</p>"
  },
- "c23-6/17:options/0": {
+ "c23-6/17:options/A": {
   "src": "71c425f0bf09",
   "en": "None: secondaries store a 6-byte physical pointer, as in PostgreSQL."
  },
- "c23-6/17:options/1": {
+ "c23-6/17:options/B": {
   "src": "74731d84d097",
   "en": "Every entry of every secondary carries the PK's 36 bytes, inflating all the indexes, and every lookup through a secondary ends in a descent through the PK."
  },
- "c23-6/17:options/2": {
+ "c23-6/17:options/C": {
   "src": "74d4e72a8c02",
   "en": "The secondaries get smaller, because a text PK compresses well."
  },
- "c23-6/17:options/3": {
+ "c23-6/17:options/D": {
   "src": "c87e94cc9421",
   "en": "Only the PK index is affected; secondaries store the page number."
  },
@@ -1620,19 +1620,19 @@
   "src": "c9577528aa48",
   "en": "<p>With writes dominating, leveled's write amplification (dozens of rewrites) eats disk bandwidth that should go to ingestion. Tiered rewrites each piece of data only a few times. For time series, window-based compaction (TWCS) also lets you drop whole windows when they expire, with no tombstones. With no compaction at all, space and the number of files to consult grow without bound.</p>"
  },
- "c23-8/39:options/0": {
+ "c23-8/39:options/A": {
   "src": "d5e12a744d77",
   "en": "Leveled, because it minimizes read amplification."
  },
- "c23-8/39:options/1": {
+ "c23-8/39:options/B": {
   "src": "dca8bfe21f1c",
   "en": "Tiered (or time-window), because it minimizes rewriting, and the few reads fall on recent data."
  },
- "c23-8/39:options/2": {
+ "c23-8/39:options/C": {
   "src": "e1a41f2fd8f1",
   "en": "None: without compaction the LSM becomes a pure log, which is ideal for writes."
  },
- "c23-8/39:options/3": {
+ "c23-8/39:options/D": {
   "src": "9f99a85f7217",
   "en": "Leveled with 16-bits-per-key bloom filters."
  },
@@ -1648,19 +1648,19 @@
   "src": "72daed31f636",
   "en": "<p>The tombstone is the only thing hiding older versions in lower levels. It can only disappear when compaction reaches the last level that can contain the key (or when the engine knows, from file metadata, that no level below has that range). In the toy, L1 is the last level, which is why <code>lsm_compactar</code> discards tombstones.</p>"
  },
- "c23-8/40:options/0": {
+ "c23-8/40:options/A": {
   "src": "740a639e20a1",
   "en": "Because tombstones are needed by the bloom filter."
  },
- "c23-8/40:options/1": {
+ "c23-8/40:options/B": {
   "src": "23cc3e4b4f1c",
   "en": "Because the WAL still references the tombstone."
  },
- "c23-8/40:options/2": {
+ "c23-8/40:options/C": {
   "src": "caf2e6fe64af",
   "en": "Because L3 may have an older version of the same key, which would show up again in reads."
  },
- "c23-8/40:options/3": {
+ "c23-8/40:options/D": {
   "src": "81ec1d4de74b",
   "en": "It can discard it: the tombstone is only needed in the memtable."
  },
@@ -1900,19 +1900,19 @@
   "src": "da114c605728",
   "en": "<p>Column stores optimize reading many rows and few columns. A one-row, all-columns operation is the opposite: N blocks to read and, for writing, immutable compressed blocks that have to be rewritten. That is why they usually accumulate changes in a row-based buffer (delta store) or in new parts, and merge them later, much like an LSM. ClickHouse, for example, implements UPDATE as an asynchronous <em>mutation</em> that rewrites parts.</p>"
  },
- "c23-9/23:options/0": {
+ "c23-9/23:options/A": {
   "src": "a5dddec336ea",
   "en": "Because column stores do not support UPDATE."
  },
- "c23-9/23:options/1": {
+ "c23-9/23:options/B": {
   "src": "d93820b32049",
   "en": "Because a row is spread over one compressed block per column; changing or rebuilding a row touches several blocks and requires decompressing and recompressing."
  },
- "c23-9/23:options/2": {
+ "c23-9/23:options/C": {
   "src": "8a04193a9a55",
   "en": "Because column stores have no indexes, so every UPDATE does a full scan."
  },
- "c23-9/23:options/3": {
+ "c23-9/23:options/D": {
   "src": "ce77bde0ec6b",
   "en": "Because RLE compression prevents duplicate values."
  },

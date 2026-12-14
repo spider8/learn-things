@@ -358,19 +358,19 @@
   "src": "36f4283c0dc7",
   "en": "<p>Data only refutes FDs. With 2 million rows the evidence is strong, but phone number is the classic false key: carriers recycle numbers, families share a landline, companies use the same PBX. If the business decides it is a rule, create the <code>UNIQUE</code> constraint, and from then on the database guarantees what used to be coincidence.</p>"
  },
- "c11-2/22:options/0": {
+ "c11-2/22:options/A": {
   "src": "6ccd056fc9d0",
   "en": "That <code>telefone → cliente_id</code> is a business rule and the phone number can become a key."
  },
- "c11-2/22:options/1": {
+ "c11-2/22:options/B": {
   "src": "d30c71c7a3b4",
   "en": "That today no phone number belongs to two customers. Whether that is a rule (and should become <code>UNIQUE</code>) is a domain decision."
  },
- "c11-2/22:options/2": {
+ "c11-2/22:options/C": {
   "src": "87f35356a0f2",
   "en": "Nothing: <code>count(DISTINCT)</code> can’t be used to test dependencies."
  },
- "c11-2/22:options/3": {
+ "c11-2/22:options/D": {
   "src": "ac7d842eaec2",
   "en": "That the table is in 3NF."
  },
@@ -1081,19 +1081,19 @@
   "src": "3bbd0e51f221",
   "en": "<p>2NF and 3NF only constrain <em>non-prime</em> attributes. Since <code>area</code> is part of the key <code>(cliente, area)</code>, the partial dependency <code>analista → area</code> violates neither 2NF nor 3NF. BCNF has no such exception: it requires every determinant of a non-trivial FD to be a superkey, and <code>analista</code> alone is not.</p>"
  },
- "c11-6/12:options/0": {
+ "c11-6/12:options/A": {
   "src": "d6b777a95978",
   "en": "Only 2NF: <code>area</code> depends on part of the key <code>(cliente, analista)</code>."
  },
- "c11-6/12:options/1": {
+ "c11-6/12:options/B": {
   "src": "d53e0d700896",
   "en": "3NF, but not BCNF: the determinant <code>analista</code> is not a superkey, but <code>area</code> is a prime attribute."
  },
- "c11-6/12:options/2": {
+ "c11-6/12:options/C": {
   "src": "3af8aa06fe54",
   "en": "BCNF: every attribute is part of some key."
  },
- "c11-6/12:options/3": {
+ "c11-6/12:options/D": {
   "src": "10d0ba12537f",
   "en": "4NF, because there are no multivalued dependencies."
  },
@@ -1365,19 +1365,19 @@
   "src": "f446d362ac65",
   "en": "<p><code>preco_unitario</code> doesn’t depend on <code>produto_id</code>; it depends on the item. The current table is already normalized. Removing the column loses information (the price actually charged) and creates a silent business bug: past revenue, commissions, and invoices start changing when the catalog changes.</p>"
  },
- "c11-8/7:options/0": {
+ "c11-8/7:options/A": {
   "src": "26e84648905d",
   "en": "None: the join is cheap and the schema is in 3NF."
  },
- "c11-8/7:options/1": {
+ "c11-8/7:options/B": {
   "src": "8150e2b11836",
   "en": "Only performance: the extra join makes the reports slower."
  },
- "c11-8/7:options/2": {
+ "c11-8/7:options/C": {
   "src": "75c94bce9c60",
   "en": "The schema starts answering a different question: the current price, not the sale price. Any price adjustment rewrites history."
  },
- "c11-8/7:options/3": {
+ "c11-8/7:options/D": {
   "src": "1fae17b34f59",
   "en": "The FK from <code>itens_pedido</code> to <code>produtos</code> stops working."
  },

@@ -269,19 +269,19 @@
   "src": "795e2d178f4d",
   "en": "<p>A relation has no order. The order you observe comes from the plan (here, a Seq Scan in physical order), and physical order changes with <code>UPDATE</code> (as the <code>ctid</code> example showed), with <code>VACUUM FULL</code>, with the reuse of space freed by <code>VACUUM</code>, and with <em>synchronized scans</em> on large tables, where a Seq Scan may start in the middle of the table to piggyback on another scan already in progress.</p>"
  },
- "c01-2/14:options/0": {
+ "c01-2/14:options/A": {
   "src": "3d45b88398f4",
   "en": "It always returns the 5 lowest ids, because the PK is an ordered index."
  },
- "c01-2/14:options/1": {
+ "c01-2/14:options/B": {
   "src": "2ac2ea7cdfa7",
   "en": "It returns the first 5 inserted, because the heap is written in insertion order."
  },
- "c01-2/14:options/2": {
+ "c01-2/14:options/C": {
   "src": "f0b1489f9c7c",
   "en": "Nothing about which 5: without ORDER BY, any subset of 5 rows is a correct result."
  },
- "c01-2/14:options/3": {
+ "c01-2/14:options/D": {
   "src": "8bf134290307",
   "en": "It returns the 5 rows with the lowest ctid, which is stable as long as there is no DELETE."
  },
@@ -1100,19 +1100,19 @@
   "src": "dcd2aac33385",
   "en": "<p>For known values, “x &lt; d OR x &gt;= d” is always true. For NULL, each side is UNKNOWN, and <code>OR</code> is only TRUE if some side is TRUE. <code>WHERE</code> discards UNKNOWN. PostgreSQL does not “simplify” the tautology precisely because, with NULL, it is not a tautology.</p>"
  },
- "c01-7/7:options/0": {
+ "c01-7/7:options/A": {
   "src": "02f945e5a0ac",
   "en": "It counts all of them: the condition is a tautology."
  },
- "c01-7/7:options/1": {
+ "c01-7/7:options/B": {
   "src": "192ac37b922b",
   "en": "It counts only the payments with pago_em filled in: for the NULLs, both comparisons yield UNKNOWN, and UNKNOWN OR UNKNOWN is UNKNOWN."
  },
- "c01-7/7:options/2": {
+ "c01-7/7:options/C": {
   "src": "124b802d5a4b",
   "en": "It raises an error, because you cannot compare NULL with a date."
  },
- "c01-7/7:options/3": {
+ "c01-7/7:options/D": {
   "src": "512c5dda1768",
   "en": "It counts the NULLs twice, once on each side of the OR."
  },
@@ -1301,19 +1301,19 @@
   "src": "a3368169b890",
   "en": "<p>There is a deliberate asymmetry: <code>WHERE</code> keeps only TRUE, <code>CHECK</code> rejects only FALSE. The idea is that “unknown” should not violate a rule. If NULL must not get in, the right constraint is <code>NOT NULL</code>; if it may get in but the CHECK should hold, you do not need to do anything.</p>"
  },
- "c01-8/33:options/0": {
+ "c01-8/33:options/A": {
   "src": "2d67f023393d",
   "en": "It fails: NULL &lt;= 50 is not true, and the CHECK requires true."
  },
- "c01-8/33:options/1": {
+ "c01-8/33:options/B": {
   "src": "7d6b3017738d",
   "en": "It passes: the CHECK only rejects when the expression is FALSE, and NULL &lt;= 50 is UNKNOWN."
  },
- "c01-8/33:options/2": {
+ "c01-8/33:options/C": {
   "src": "489a5ec86c36",
   "en": "It passes, but only because PostgreSQL converts NULL to 0 before evaluating the CHECK."
  },
- "c01-8/33:options/3": {
+ "c01-8/33:options/D": {
   "src": "ca1cbe320527",
   "en": "It depends on whether the column has a DEFAULT."
  },

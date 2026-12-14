@@ -80,8 +80,8 @@
   "en": "Which of these queries can return <strong>zero rows</strong>?"
  },
  "c06-1/13:why": {
-  "src": "2d56ee76803c",
-  "en": "<p>Aggregation without <code>GROUP BY</code> always produces exactly one row (with 0 or <code>NULL</code>, depending on the aggregate). With <code>GROUP BY</code>, each group becomes a row, and an empty set has no groups. In application code, the third form requires handling <code>rows.length === 0</code>.</p>"
+  "src": "62bb2f523d4c",
+  "en": "<p>Aggregation without <code>GROUP BY</code> always produces exactly one row (with 0 or <code>NULL</code>, depending on the aggregate). With <code>GROUP BY</code>, each group becomes a row, and an empty set has no groups. In application code, the <code>GROUP BY</code> form requires handling <code>rows.length === 0</code>.</p>"
  },
  "c06-1/14:num": {
   "src": "f5b9babc8778",
@@ -465,19 +465,19 @@
   "src": "adc039ec10c8",
   "en": "<p><code>GROUPING(uf) = 0</code> means that <code>uf</code> is part of that row's grouping set: the <code>NULL</code> came from the data. The grand total row has <code>GROUPING(uf) = 1</code>. Without looking at <code>GROUPING</code>, the two are indistinguishable.</p>"
  },
- "c06-4/15:options/0": {
-  "src": "ad1e35025921",
-  "en": "The grand total across all states."
- },
- "c06-4/15:options/1": {
+ "c06-4/15:options/B": {
   "src": "d79baf59d128",
   "en": "The group of customers whose state is unknown (null in the data)."
  },
- "c06-4/15:options/2": {
+ "c06-4/15:options/A": {
+  "src": "ad1e35025921",
+  "en": "The grand total across all states."
+ },
+ "c06-4/15:options/C": {
   "src": "62848db89d42",
   "en": "A partial subtotal, which PostgreSQL emits before the grand total."
  },
- "c06-4/15:options/3": {
+ "c06-4/15:options/D": {
   "src": "93641bbfadd1",
   "en": "A control row from <code>MixedAggregate</code>, which should be filtered out."
  },
@@ -1243,19 +1243,19 @@
   "src": "e8f19f3ce655",
   "en": "<p>Since PostgreSQL 13, <code>HashAggregate</code> spills to disk when it exceeds <code>work_mem × hash_mem_multiplier</code>, instead of growing without limit. The batches show how many times that happened. The fix is to give the query memory (<code>SET LOCAL work_mem</code> in the report's transaction), reduce the groups or the volume before aggregating, or have an index that allows <code>GroupAggregate</code> without sorting.</p>"
  },
- "c06-12/9:options/0": {
+ "c06-12/9:options/A": {
   "src": "abbfe2c6b7fa",
   "en": "The <code>HashAggregate</code> is corrupted; run <code>REINDEX</code>."
  },
- "c06-12/9:options/1": {
+ "c06-12/9:options/B": {
   "src": "42a6d278e772",
   "en": "The hash table of 2 million groups did not fit in <code>work_mem</code> and was partitioned to disk; raising <code>work_mem</code> for that session or pre-aggregating helps."
  },
- "c06-12/9:options/2": {
+ "c06-12/9:options/C": {
   "src": "55712615d198",
   "en": "PostgreSQL will abort the query for lack of memory when the batches go past 64."
  },
- "c06-12/9:options/3": {
+ "c06-12/9:options/D": {
   "src": "624f25a835e1",
   "en": "<code>HashAggregate</code> only works with fewer than 1 million groups; above that, the planner should have chosen <code>GroupAggregate</code>."
  },

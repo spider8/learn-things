@@ -123,19 +123,19 @@
   "src": "87658f89888b",
   "en": "<p>Table locks are released only at <code>COMMIT</code>/<code>ROLLBACK</code> (or at a <code>ROLLBACK TO SAVEPOINT</code> that undoes the subtransaction that took them), regardless of the isolation level. The <code>READ COMMITTED</code> snapshot dies with the statement; the lock doesn't. A plain <code>SELECT</code> takes no row lock at all.</p>"
  },
- "c20-1/9:options/0": {
+ "c20-1/9:options/A": {
   "src": "2ab54f1051f3",
   "en": "None: the read lock is released when the <code>SELECT</code> ends."
  },
- "c20-1/9:options/1": {
+ "c20-1/9:options/B": {
   "src": "a0a008c939e0",
   "en": "<code>AccessShareLock</code>, until the end of the transaction."
  },
- "c20-1/9:options/2": {
+ "c20-1/9:options/C": {
   "src": "58d9c5cbbfea",
   "en": "A shared row lock on the row that was read."
  },
- "c20-1/9:options/3": {
+ "c20-1/9:options/D": {
   "src": "7939394a2ed8",
   "en": "None in <code>READ COMMITTED</code>; <code>AccessShareLock</code> in <code>REPEATABLE READ</code>."
  },
@@ -368,19 +368,19 @@
   "src": "d6ca86f8f774",
   "en": "<p><code>SHARE</code> conflicts with <code>ROW EXCLUSIVE</code> (all writes) and with the stronger modes, and conflicts with neither <code>ACCESS SHARE</code> nor <code>ROW SHARE</code>. The one that builds from a snapshot, letting writes through, is <code>CREATE INDEX CONCURRENTLY</code>, which takes <code>SHARE UPDATE EXCLUSIVE</code> and pays for it with two scans of the table and waits for old transactions.</p>"
  },
- "c20-2/18:options/0": {
+ "c20-2/18:options/A": {
   "src": "682d8a0e189e",
   "en": "Nothing: <code>CREATE INDEX</code> takes <code>ACCESS EXCLUSIVE</code>."
  },
- "c20-2/18:options/1": {
+ "c20-2/18:options/B": {
   "src": "5fc6dff725fb",
   "en": "Read, including with <code>SELECT … FOR SHARE</code>; no writes."
  },
- "c20-2/18:options/2": {
+ "c20-2/18:options/C": {
   "src": "c4a389fe2a0e",
   "en": "Read and insert, but not update or delete."
  },
- "c20-2/18:options/3": {
+ "c20-2/18:options/D": {
   "src": "3fc5f9a2ad20",
   "en": "Everything, because the index is built from a snapshot."
  },
@@ -584,19 +584,19 @@
   "src": "f5ad632bbe95",
   "en": "<p>Since PostgreSQL 9.3 the FK locks the parent with <code>FOR KEY SHARE</code>, which conflicts only with <code>FOR UPDATE</code>. An <code>UPDATE</code> that doesn't change a unique key column takes <code>FOR NO KEY UPDATE</code>. If T1 changed the customer's <code>id</code> (or another column of a unique index), it would take <code>FOR UPDATE</code> and T2 would wait. In <code>READ COMMITTED</code>, the FK sees the latest version of the parent (it uses an up-to-date snapshot for this check), so there is no 40001.</p>"
  },
- "c20-4/17:options/0": {
+ "c20-4/17:options/A": {
   "src": "a24bdee432e3",
   "en": "It blocks until T1 finishes: the FK has to read the customer's row."
  },
- "c20-4/17:options/1": {
+ "c20-4/17:options/B": {
   "src": "4426f5cd769c",
   "en": "It doesn't block: <code>FOR KEY SHARE</code> (from the FK) doesn't conflict with <code>FOR NO KEY UPDATE</code> (from the <code>UPDATE</code>)."
  },
- "c20-4/17:options/2": {
+ "c20-4/17:options/C": {
   "src": "21421322ce59",
   "en": "It fails with 40001, because the row was changed by a concurrent transaction."
  },
- "c20-4/17:options/3": {
+ "c20-4/17:options/D": {
   "src": "440501fdfa66",
   "en": "It doesn't block, but the FK is checked only at T1's commit."
  },
@@ -824,19 +824,19 @@
   "src": "af3237e3ce71",
   "en": "<p>In transaction pooling, each transaction (or autocommit statement) may use a different physical connection. The session lock taken on one of them remains there after the client has “returned” the connection; the unlock may run on another, where it returns <code>false</code>; and any client that gets the first connection becomes, as far as the database is concerned, the lock's owner (which is why reentrancy lets it in). <code>pg_advisory_xact_lock</code> inside an explicit transaction solves it: lock and release stay in the same transaction, which runs entirely on the same connection.</p>"
  },
- "c20-6/11:options/0": {
+ "c20-6/11:options/A": {
   "src": "0cf9eefa920e",
   "en": "Advisory locks don't work through poolers."
  },
- "c20-6/11:options/1": {
+ "c20-6/11:options/B": {
   "src": "7e879f1391c2",
   "en": "The session lock stays on the physical connection; the lock and the unlock can go to different connections, and another request can inherit the connection that holds the lock."
  },
- "c20-6/11:options/2": {
+ "c20-6/11:options/C": {
   "src": "b99daac96df3",
   "en": "PgBouncer converts advisory locks into row locks."
  },
- "c20-6/11:options/3": {
+ "c20-6/11:options/D": {
   "src": "e2ab72917aa4",
   "en": "A <code>pg_advisory_unlock_all()</code> was missing at the end of each request."
  },
@@ -932,19 +932,19 @@
   "src": "7a5ff1223cef",
   "en": "<p><code>deadlock_timeout</code> only decides when to run the cycle detector. A wait without a cycle is legitimate from the database's point of view and lasts as long as it lasts. To limit waits, use <code>lock_timeout</code> (error <code>55P03</code>) and, for forgotten sessions, <code>idle_in_transaction_session_timeout</code>. PostgreSQL never promotes row locks to table locks (<em>lock escalation</em> is a SQL Server thing).</p>"
  },
- "c20-7/10:options/0": {
+ "c20-7/10:options/A": {
   "src": "899de147658b",
   "en": "It aborts T1 with <code>40P01</code> after 1 second."
  },
- "c20-7/10:options/1": {
+ "c20-7/10:options/B": {
   "src": "99a40aad72ea",
   "en": "It aborts T2, which is the oldest transaction."
  },
- "c20-7/10:options/2": {
+ "c20-7/10:options/C": {
   "src": "73167d1b8e4d",
   "en": "Nothing: there's no cycle, so T1 keeps waiting (until <code>lock_timeout</code>/<code>statement_timeout</code>, if set)."
  },
- "c20-7/10:options/3": {
+ "c20-7/10:options/D": {
   "src": "877596c97a48",
   "en": "It promotes T1's lock to a table lock after 1 second."
  },
@@ -1144,19 +1144,19 @@
   "src": "4b50f6bc9707",
   "en": "<p>Taking the <code>ALTER</code> out of the queue frees the 300 sessions at once; terminating the idle session would also work, letting the <code>ALTER</code> finish. But what prevents a repeat is that the migration can't sit in the queue (<code>lock_timeout</code>) and forgotten sessions don't survive (<code>idle_in_transaction_session_timeout</code>). There's no cycle here, so <code>deadlock_timeout</code> is irrelevant; more connections only make the queue longer.</p>"
  },
- "c20-8/25:options/0": {
+ "c20-8/25:options/A": {
   "src": "79efc67499e3",
   "en": "Kill the <code>ALTER TABLE</code> and run it again right away, the same way."
  },
- "c20-8/25:options/1": {
+ "c20-8/25:options/B": {
   "src": "589b2ac06cab",
   "en": "Cancel the <code>ALTER TABLE</code> (or terminate the idle session), and from then on run migrations with <code>lock_timeout</code> and retry, plus <code>idle_in_transaction_session_timeout</code> in the application."
  },
- "c20-8/25:options/2": {
+ "c20-8/25:options/C": {
   "src": "a3f16ff2a8bb",
   "en": "Raise <code>max_connections</code> to fit the blocked sessions."
  },
- "c20-8/25:options/3": {
+ "c20-8/25:options/D": {
   "src": "c3b72c3ab00a",
   "en": "Lower <code>deadlock_timeout</code> so the detector acts faster."
  },

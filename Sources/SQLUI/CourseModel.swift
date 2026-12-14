@@ -184,11 +184,17 @@ final class CourseModel {
         }
     }
 
-    /// Fração dos exercícios do playground resolvidos e capítulos lidos.
-    var overallProgress: Double {
-        let solved = book.exercises.filter { progress.progress($0.id).solved }.count
-        let chapters = progress.state.visitedChapters.intersection(guide.chapters.map(\.id)).count
-        let total = book.exercises.count + guide.chapters.count
-        return total == 0 ? 0 : Double(solved + chapters) / Double(total)
+    /// Exercícios da prática resolvidos.
+    var practiceTally: (done: Int, total: Int) {
+        tally(book.exercises.map(\.id))
+    }
+
+    /// Exercícios dentro dos capítulos resolvidos ou, nos de conferência manual, marcados como feitos.
+    var guideTally: (done: Int, total: Int) {
+        tally(guide.chapters.flatMap { $0.exercises.map(\.id) })
+    }
+
+    private func tally(_ ids: [String]) -> (done: Int, total: Int) {
+        (ids.filter { progress.progress($0).solved }.count, ids.count)
     }
 }

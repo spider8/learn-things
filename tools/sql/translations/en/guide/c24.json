@@ -95,11 +95,11 @@
   "src": "47a75d5c4a1c",
   "en": "<p><code>actual rows</code> is the average per loop; the total is <code>rows × loops</code>. The same goes for time: <code>actual time</code> is per loop. Plans with thousands of loops hide cost this way, and a “0.01 ms” node executed 100 thousand times costs a second.</p>"
  },
- "c24-1/12:options/2": {
+ "c24-1/12:options/C": {
   "src": "df1c0393fa02",
   "en": "About 30 thousand"
  },
- "c24-1/12:options/3": {
+ "c24-1/12:options/D": {
   "src": "dbd398a4039a",
   "en": "You can't tell without BUFFERS"
  },
@@ -215,7 +215,7 @@
   "src": "3a4513da23b2",
   "en": "<p>The Hash Join consumes the whole inner side (in the <code>Hash</code> node, which materializes) and then probes row by row from the outer side, as a pipeline: the first row comes out as soon as the first outer row finds a match. Sort, HashAggregate and Hash only produce something after seeing all of their input.</p>"
  },
- "c24-2/18:options/2": {
+ "c24-2/18:options/C": {
   "src": "bc6d491ce971",
   "en": "<code>Hash Join</code>, after building the hash table of the inner side"
  },
@@ -339,19 +339,19 @@
   "src": "922f736d62a1",
   "en": "<p>The amount of data read is the same (columnar layout is a separate matter). The gain is in CPU: instead of N virtual calls per row, one per vector, and the inner loop over contiguous arrays is predictable for the branch predictor and vectorizable. Parallelism is orthogonal: you can have parallel Volcano (PostgreSQL has it, with <code>Gather</code>) and single-threaded vectorized execution.</p>"
  },
- "c24-3/16:options/0": {
+ "c24-3/16:options/A": {
   "src": "d16b3fe6857a",
   "en": "Because it reads fewer pages from disk."
  },
- "c24-3/16:options/1": {
+ "c24-3/16:options/B": {
   "src": "2de97fac7339",
   "en": "Because it amortizes the cost of interpretation and per-node calls over thousands of values, with loops over typed arrays that the CPU runs with SIMD and good cache use."
  },
- "c24-3/16:options/2": {
+ "c24-3/16:options/C": {
   "src": "00e9f9e31979",
   "en": "Because it automatically parallelizes each operator across several threads."
  },
- "c24-3/16:options/3": {
+ "c24-3/16:options/D": {
   "src": "2c53a0fa2cc4",
   "en": "Because it eliminates the need for MVCC."
  },
@@ -737,19 +737,19 @@
   "src": "749eb8c36ac1",
   "en": "<p>Without an index, a nested loop would be <code>O(N × M)</code>: infeasible. A hash join with little memory becomes a hash join with many batches (each row written and read one extra time) and would still need to sort the result. Sorting both inputs (external merge sort) and merging delivers the requested order at the same cost. PostgreSQL's heap has no order, so there's no such thing as “merge without a Sort” without an index.</p>"
  },
- "c24-6/10:options/0": {
+ "c24-6/10:options/A": {
   "src": "6cb12720d18a",
   "en": "Nested Loop, because it needs no memory."
  },
- "c24-6/10:options/1": {
+ "c24-6/10:options/B": {
   "src": "3cffdbc80ad6",
   "en": "Hash Join with 1 batch, because it's always O(N + M)."
  },
- "c24-6/10:options/2": {
+ "c24-6/10:options/C": {
   "src": "f55783fb3057",
   "en": "Merge Join over two external Sorts, because the sort already delivers sorted output and the merge uses minimal memory; a hash join would need many batches and a Sort at the end."
  },
- "c24-6/10:options/3": {
+ "c24-6/10:options/D": {
   "src": "d197f018f2d2",
   "en": "Merge Join without a Sort, because PostgreSQL keeps tables sorted by the PK."
  },
@@ -842,19 +842,19 @@
   "src": "f5712b5eb8cb",
   "en": "<p>The semantics of <code>EXISTS</code> only need to know whether a match exists. For a customer with 50 orders, the ordinary join returns 50 rows (and you'd have to deduplicate); the semi join reads the first index entry and moves on to the next customer. Rows without a match still require the full lookup, which is the semi join's worst case and the anti join's “useful” case.</p>"
  },
- "c24-7/10:options/0": {
+ "c24-7/10:options/A": {
   "src": "2d88bbf285a1",
   "en": "Because it uses a hash internally."
  },
- "c24-7/10:options/1": {
+ "c24-7/10:options/B": {
   "src": "4a1d0bc7370a",
   "en": "Because it stops searching the inner side as soon as it finds the first match for each outer row."
  },
- "c24-7/10:options/2": {
+ "c24-7/10:options/C": {
   "src": "8ce4bd15db59",
   "en": "Because it reads the inner side only once."
  },
- "c24-7/10:options/3": {
+ "c24-7/10:options/D": {
   "src": "9f6edb88589b",
   "en": "Because it skips the outer rows without a match without having to search for them."
  },
@@ -1046,19 +1046,19 @@
   "src": "119aebc03bbd",
   "en": "<p>Estimated 12, actual 480 thousand: the planner chose an algorithm that is optimal for 12 rows. Turning off nested loops globally makes thousands of OLTP queries worse where it's the right choice. The fix is in the estimate: expression statistics, <code>CREATE STATISTICS</code> for correlated columns (dependencies, multicolumn MCV), raising the column's <code>default_statistics_target</code>, or rewriting the predicate into something the planner knows how to estimate.</p>"
  },
- "c24-8/11:options/0": {
+ "c24-8/11:options/A": {
   "src": "471b1ea64d4b",
   "en": "Not enough <code>work_mem</code>; increase it so the hash fits."
  },
- "c24-8/11:options/1": {
+ "c24-8/11:options/B": {
   "src": "2ccff3d9394f",
   "en": "Cardinality underestimation on the outer side; find the lowest node where estimated and actual <code>rows</code> diverge and fix the statistics for that condition."
  },
- "c24-8/11:options/2": {
+ "c24-8/11:options/C": {
   "src": "28bcfd3b1e8c",
   "en": "The inner side's index is bloated; run REINDEX."
  },
- "c24-8/11:options/3": {
+ "c24-8/11:options/D": {
   "src": "04dc42cf5b44",
   "en": "Nested loops are always bad; turn off <code>enable_nestloop</code> on the server."
  },
@@ -1226,19 +1226,19 @@
   "src": "958ddd947d5f",
   "en": "<p>HashAggregate's memory depends on the number of <em>groups</em>, not rows. With 5 groups, it reads 500 million rows and keeps 5 aggregation states. A GroupAggregate would require sorting 500 million rows, <code>O(N log N)</code> with external merge. The case where GroupAggregate wins is when the order comes for free (an index) or when there are too many groups for memory.</p>"
  },
- "c24-9/22:options/0": {
+ "c24-9/22:options/A": {
   "src": "198d3a2de5f5",
   "en": "GroupAggregate, because it's the only one that uses no memory."
  },
- "c24-9/22:options/1": {
+ "c24-9/22:options/B": {
   "src": "e057f44ac822",
   "en": "HashAggregate: 5 groups fit in a tiny hash table, and the input is read once without sorting."
  },
- "c24-9/22:options/2": {
+ "c24-9/22:options/C": {
   "src": "19b9c143e994",
   "en": "GroupAggregate over an external Sort, because the table is too big for memory."
  },
- "c24-9/22:options/3": {
+ "c24-9/22:options/D": {
   "src": "dd6149fb27ca",
   "en": "Unique over a Sort."
  },

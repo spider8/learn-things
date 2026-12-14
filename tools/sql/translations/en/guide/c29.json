@@ -143,19 +143,19 @@
   "src": "a48d55e9b7e3",
   "en": "<p>It's <code>full_page_writes</code>. An 8 kB page is written to disk in several smaller operations; a crash in the middle leaves a \"torn\" page that only the complete image in the WAL can rebuild. That's why very frequent checkpoints increase WAL volume. <code>wal_compression</code> (lz4/zstd) reduces the size of those images.</p>"
  },
- "c29-1/19:options/0": {
+ "c29-1/19:options/A": {
   "src": "b2ffb503ac37",
   "en": "The first run also wrote the table's statistics to the WAL."
  },
- "c29-1/19:options/1": {
+ "c29-1/19:options/B": {
   "src": "3a7ec9f27384",
   "en": "On the first modification of each page after a checkpoint, PostgreSQL writes the whole page (full page image) to protect against partial writes."
  },
- "c29-1/19:options/2": {
+ "c29-1/19:options/C": {
   "src": "9c123cb5bd47",
   "en": "The WAL is compressed from the second write on."
  },
- "c29-1/19:options/3": {
+ "c29-1/19:options/D": {
   "src": "896fcd0dadb3",
   "en": "The first run wrote the whole heap because the cache was cold."
  },
@@ -499,19 +499,19 @@
   "src": "dc308f3471f3",
   "en": "<p>The <code>synchronous_commit</code> levels are about durability (where the WAL is), except <code>remote_apply</code>, which waits for replay. Between flush and replay there is a window, usually milliseconds, larger when replay is behind because of conflicts with queries.</p>"
  },
- "c29-3/9:options/0": {
+ "c29-3/9:options/A": {
   "src": "b7e06b4bc706",
   "en": "No: synchronous means the replica already has the data."
  },
- "c29-3/9:options/1": {
+ "c29-3/9:options/B": {
   "src": "297316f3cc55",
   "en": "It can: <code>on</code> guarantees the WAL is on the replica's disk, not that it has been replayed and is visible. That's what <code>remote_apply</code> is for."
  },
- "c29-3/9:options/2": {
+ "c29-3/9:options/C": {
   "src": "7457617ed6e8",
   "en": "Only if the replica has <code>hot_standby = off</code>."
  },
- "c29-3/9:options/3": {
+ "c29-3/9:options/D": {
   "src": "70859ba6facd",
   "en": "Only if the order is larger than 8 kB."
  },
@@ -727,19 +727,19 @@
   "src": "0f9841264a65",
   "en": "<p><code>FULL</code> is the identity of last resort: bigger WAL (the complete old image of every changed row) and slow apply on the subscriber when it has no index to locate the row (PG 16+ can use B-tree indexes that exist on the subscriber, even if they aren't the identity). Giving the table a PK (for example, a <code>bigint</code> identity column, via expand/contract) is almost always better.</p>"
  },
- "c29-5/20:options/0": {
+ "c29-5/20:options/A": {
   "src": "11c027d8a6ba",
   "en": "None: FULL only changes a flag in the catalog."
  },
- "c29-5/20:options/1": {
+ "c29-5/20:options/B": {
   "src": "b8d039bc4f9f",
   "en": "The table is rewritten to include a hidden identity column."
  },
- "c29-5/20:options/2": {
+ "c29-5/20:options/C": {
   "src": "82260994c289",
   "en": "Every UPDATE and DELETE starts logging the whole old row to the WAL, and the subscriber, without a suitable index, looks up each row with a seq scan."
  },
- "c29-5/20:options/3": {
+ "c29-5/20:options/D": {
   "src": "0fed13c38c0e",
   "en": "The publisher starts running a <code>SELECT</code> on the whole table on every change."
  },
@@ -967,19 +967,19 @@
   "src": "397b8af4e491",
   "en": "<p>PITR restores the whole cluster, so doing it in production would undo everything that happened after 3:10 p.m. in every table. The way to go is a temporary server. <code>pg_restore</code> only understands logical dumps, and WAL isn't replayed \"backward\".</p>"
  },
- "c29-6/14:options/0": {
+ "c29-6/14:options/A": {
   "src": "d29a31d40ae2",
   "en": "Restore the physical backup over the production server, with <code>recovery_target_time = '15:09'</code>."
  },
- "c29-6/14:options/1": {
+ "c29-6/14:options/B": {
   "src": "e03ec674ba34",
   "en": "Restore the physical backup on a separate server with PITR up to 15:09, extract the table with <code>pg_dump -t</code> and restore it in production."
  },
- "c29-6/14:options/2": {
+ "c29-6/14:options/C": {
   "src": "fef4c604db9c",
   "en": "Use <code>pg_restore -t</code> directly on the physical backup."
  },
- "c29-6/14:options/3": {
+ "c29-6/14:options/D": {
   "src": "d4875ac842f4",
   "en": "Replay the production WAL backward down to 15:09."
  },
@@ -1259,19 +1259,19 @@
   "src": "55498b68fa73",
   "en": "<p>With 3 members, any side with 2 has a majority and can decide; the side with 1 knows it doesn't and demotes itself. With 2, neither side of a partition has a majority. The number of PostgreSQL replicas is independent of this (two replicas is common), but the DCS needs an odd quorum.</p>"
  },
- "c29-8/14:options/0": {
+ "c29-8/14:options/A": {
   "src": "d6f4d88a2f70",
   "en": "To have more read capacity for the leader key."
  },
- "c29-8/14:options/1": {
+ "c29-8/14:options/B": {
   "src": "3ba29446b125",
   "en": "Because decisions require a majority: with two members, losing one prevents any election, and there is no way to tell \"the other one died\" from \"I'm isolated\"."
  },
- "c29-8/14:options/2": {
+ "c29-8/14:options/C": {
   "src": "ec1b8a27825d",
   "en": "Because PostgreSQL requires an odd number of replicas."
  },
- "c29-8/14:options/3": {
+ "c29-8/14:options/D": {
   "src": "6db0ad354047",
   "en": "Because each DCS member keeps a copy of the WAL."
  },
@@ -1355,19 +1355,19 @@
   "src": "b57eb6bfed66",
   "en": "<p>Physical replication requires the same major version on both sides. Logical replication works with rows, so it crosses versions, but it doesn't carry DDL or sequence values. <code>--link</code> uses hard links and doesn't copy data: that's exactly why it's fast, and also why there is no going back after the new cluster starts.</p>"
  },
- "c29-9/11:options/0": {
+ "c29-9/11:options/A": {
   "src": "56e60d2a3f40",
   "en": "Just install the 18 binaries and restart, as with a minor version."
  },
- "c29-9/11:options/1": {
+ "c29-9/11:options/B": {
   "src": "5a782d168643",
   "en": "A physical replica on 18 can follow a primary on 16 during the transition."
  },
- "c29-9/11:options/2": {
+ "c29-9/11:options/C": {
   "src": "95f1f5d053b6",
   "en": "Logical replication from 16 to 18 lets you switch versions with a window of seconds, as long as DDL and sequences are handled separately."
  },
- "c29-9/11:options/3": {
+ "c29-9/11:options/D": {
   "src": "3411e91ee2e7",
   "en": "<code>pg_upgrade --link</code> copies all the data files, which is why it takes hours on large databases."
  },

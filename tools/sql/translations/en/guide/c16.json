@@ -525,8 +525,8 @@
   "en": "Which of these predicates lets PostgreSQL use an ordinary B-tree on <code>vendas (criado_em)</code> (a <code>timestamptz</code> column) to bound the search?"
  },
  "c16-3/27:why": {
-  "src": "3f891f11e583",
-  "en": "<p>Only the third one leaves the column alone on one side of the operator. The expressions on the right side (<code>current_date</code>, <code>current_date + 1</code>) are stable during the query, and the executor computes them once before descending the index. The other three apply a function to the column on every row. An expression index wouldn't rescue the first two either: <code>::date</code> and <code>date_trunc</code> on <code>timestamptz</code> depend on the time zone and are not <code>IMMUTABLE</code>.</p>"
+  "src": "03831a9608d5",
+  "en": "<p>Only the range between <code>current_date</code> and <code>current_date + 1</code> leaves the column alone on one side of the operator. The expressions on the right side (<code>current_date</code>, <code>current_date + 1</code>) are stable during the query, and the executor computes them once before descending the index. The other three apply a function to the column on every row. An expression index wouldn't rescue the <code>::date</code> and <code>date_trunc</code> versions either: on <code>timestamptz</code>, both depend on the time zone and are not <code>IMMUTABLE</code>.</p>"
  },
  "c16-3/28:num": {
   "src": "846513e669a2",
@@ -850,19 +850,19 @@
   "src": "5156ae3224d4",
   "en": "<p>With a strict <code>&gt;</code>, all rows with <code>criado_em = $ultimo</code> are discarded on the next page, including the ones that didn't fit on the previous page. With <code>&gt;=</code>, the opposite: repeats. The fix is to make the key unique with a tie-breaker and use a row comparison: <code>ORDER BY criado_em, id</code> and <code>WHERE (criado_em, id) &gt; ($ultimo_em, $ultimo_id)</code>.</p>"
  },
- "c16-5/20:options/0": {
+ "c16-5/20:options/A": {
   "src": "c683ecc7216a",
   "en": "Nothing goes wrong: the index on <code>criado_em</code> guarantees a stable order."
  },
- "c16-5/20:options/1": {
-  "src": "0274fcbefa2b",
-  "en": "Rows that tie with the last one on the page and were left off it are never returned."
- },
- "c16-5/20:options/2": {
+ "c16-5/20:options/C": {
   "src": "dc4e910f4631",
   "en": "The tied rows show up duplicated on the next page."
  },
- "c16-5/20:options/3": {
+ "c16-5/20:options/B": {
+  "src": "0274fcbefa2b",
+  "en": "Rows that tie with the last one on the page and were left off it are never returned."
+ },
+ "c16-5/20:options/D": {
   "src": "c3b4de28612f",
   "en": "PostgreSQL rejects the query because the cursor is not unique."
  },
@@ -1334,21 +1334,21 @@
   "src": "602eebf860a0",
   "en": "<p>Referential integrity checks run as system triggers (<code>RI_FKey_noaction_del</code>, <code>RI_FKey_cascade_del</code>…) after each row, and <code>EXPLAIN ANALYZE</code> reports their total time on a separate line, outside the plan tree. Without an index on the child column, each run is a <code>Seq Scan</code>. <code>DELETE</code> doesn't take a whole-table lock (it takes <code>ROW EXCLUSIVE</code>) and doesn't trigger a <code>VACUUM</code>.</p>"
  },
- "c16-8/18:options/0": {
+ "c16-8/18:options/A": {
   "src": "17b3e3679b7c",
   "en": "In the <code>VACUUM</code> that the <code>DELETE</code> triggers automatically."
  },
- "c16-8/18:options/1": {
+ "c16-8/18:options/B": {
   "src": "44d85121cfbe",
   "en": "In the WAL write, which <code>EXPLAIN</code> doesn't measure."
  },
- "c16-8/18:options/2": {
-  "src": "d7803cc8ece2",
-  "en": "In the FK trigger of some child table without an index on the referencing column, which shows up as <code>Trigger for constraint …</code> at the end of the plan."
- },
- "c16-8/18:options/3": {
+ "c16-8/18:options/D": {
   "src": "12dd9138cae6",
   "en": "In the exclusive lock the <code>DELETE</code> takes on the whole table."
+ },
+ "c16-8/18:options/C": {
+  "src": "d7803cc8ece2",
+  "en": "In the FK trigger of some child table without an index on the referencing column, which shows up as <code>Trigger for constraint …</code> at the end of the plan."
  },
  "c16-8/19:num": {
   "src": "2418af01c72c",

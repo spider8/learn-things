@@ -91,19 +91,19 @@
   "src": "591e6a573d3e",
   "en": "<p>When comparing a string with a number, MySQL converts the string to <code>DOUBLE</code> by reading its numeric prefix. <code>'k_8f2a'</code> becomes 0. Strict mode (<code>STRICT_TRANS_TABLES</code>) affects writes (INSERT/UPDATE), not comparisons. Besides the security hole, converting the column prevents the index from being used. In PostgreSQL the query doesn't even compile without an explicit cast.</p>"
  },
- "c31-1/13:options/0": {
+ "c31-1/13:options/A": {
   "src": "add7fbb0bf1c",
   "en": "A type error: strict MySQL doesn't compare VARCHAR with a number."
  },
- "c31-1/13:options/1": {
+ "c31-1/13:options/B": {
   "src": "2ee2ee2af889",
   "en": "No rows: no key equals the text <code>'0'</code>."
  },
- "c31-1/13:options/2": {
+ "c31-1/13:options/C": {
   "src": "53b21c14453f",
   "en": "It returns every key that doesn't start with a digit: each one is converted to a number, becomes 0, and matches."
  },
- "c31-1/13:options/3": {
+ "c31-1/13:options/D": {
   "src": "49f77597db2e",
   "en": "It only works if there is an index on <code>chave</code>."
  },
@@ -1039,19 +1039,19 @@
   "src": "e2bfe44c3586",
   "en": "<p><code>REPLACE</code> is a <code>DELETE</code> followed by an <code>INSERT</code>. The id wasn't supplied, so <code>AUTO_INCREMENT</code> generates another one; the phone wasn't supplied, so it becomes the default; and the <code>DELETE</code> fires the cascade. The intended operation is <code>INSERT … ON DUPLICATE KEY UPDATE nome = novo.nome</code>.</p>"
  },
- "c31-6/29:options/0": {
+ "c31-6/29:options/A": {
   "src": "c7ec8b785507",
   "en": "It updates Ana's name and keeps the rest."
  },
- "c31-6/29:options/1": {
+ "c31-6/29:options/B": {
   "src": "c2e22d99f630",
   "en": "It fails with a duplicate key error on the email."
  },
- "c31-6/29:options/2": {
+ "c31-6/29:options/C": {
   "src": "eb6b706e0341",
   "en": "It deletes the old row (and her orders, through the CASCADE) and inserts a new one, with a new id and a NULL phone."
  },
- "c31-6/29:options/3": {
+ "c31-6/29:options/D": {
   "src": "26e6dcd0ad4c",
   "en": "It inserts a second Ana, because the id is different."
  },
@@ -1532,19 +1532,19 @@
   "src": "6beb47e90f71",
   "en": "<p>DDL in MySQL implicitly commits the current transaction before it runs. The <code>UPDATE</code> was saved at that point, the <code>ALTER</code> ran in its own atomic transaction, and the <code>ROLLBACK</code> had nothing left to undo. In PostgreSQL, the same script would leave no trace.</p>"
  },
- "c31-9/14:options/0": {
+ "c31-9/14:options/A": {
   "src": "adde5e93c130",
   "en": "Nothing changed: the ROLLBACK undoes the UPDATE and the ALTER."
  },
- "c31-9/14:options/1": {
+ "c31-9/14:options/B": {
   "src": "47001298ec31",
   "en": "The column exists, but the balance went back to the original."
  },
- "c31-9/14:options/2": {
+ "c31-9/14:options/C": {
   "src": "6ab69d570e87",
   "en": "The balance is 0 and the column exists: the ALTER committed implicitly before running."
  },
- "c31-9/14:options/3": {
+ "c31-9/14:options/D": {
   "src": "1bb86ab79c34",
   "en": "Error: MySQL doesn't allow DDL inside an explicit transaction."
  },
@@ -1744,19 +1744,19 @@
   "src": "b266d41b42af",
   "en": "<p>WAL allows concurrent readers alongside a writer, but it is still one writer per database. With <code>busy_timeout</code>, the threads wait instead of failing; with <code>BEGIN IMMEDIATE</code>, they avoid the case where two transactions start by reading and both try to become writers (one of them gets BUSY with no chance to wait). For a lot of concurrent writing, the answer is to serialize writes in the application or to use a server.</p>"
  },
- "c31-10/20:options/0": {
+ "c31-10/20:options/A": {
   "src": "a0dbfd722bae",
   "en": "WAL mode disables locks and corrupts concurrent writes."
  },
- "c31-10/20:options/1": {
+ "c31-10/20:options/B": {
   "src": "bffdabe98fb4",
   "en": "SQLite allows only one writer at a time; without <code>busy_timeout</code>, whoever can't get the lock fails immediately."
  },
- "c31-10/20:options/2": {
+ "c31-10/20:options/C": {
   "src": "a83b40c5ac80",
   "en": "A missing index: slow writes block each other row by row."
  },
- "c31-10/20:options/3": {
+ "c31-10/20:options/D": {
   "src": "c24c4eaae139",
   "en": "The default isolation level is SERIALIZABLE and produces serialization conflicts."
  },
@@ -2396,19 +2396,19 @@
   "src": "4c1876902247",
   "en": "<p>NUMERIC affinity tries to convert text that looks like a number (<code>'10.00'</code> becomes 10). When it can't, the value stays as text, and <code>typeof(preco)</code> shows <code>text</code>. The <code>(10,2)</code> precision is ignored. Sums over this column treat the text as 0, without an error.</p>"
  },
- "c31-12/2:options/0": {
+ "c31-12/2:options/A": {
   "src": "7ac0d2d85ec4",
   "en": "A type error."
  },
- "c31-12/2:options/1": {
+ "c31-12/2:options/B": {
   "src": "98f7cd8c3e22",
   "en": "It stores 10.00, reading the number out of the text."
  },
- "c31-12/2:options/2": {
+ "c31-12/2:options/C": {
   "src": "1d03f0eca7b2",
   "en": "It stores the text <code>'R$ 10,00'</code> as is: the conversion to a number would fail, so NUMERIC affinity keeps the value as TEXT."
  },
- "c31-12/2:options/3": {
+ "c31-12/2:options/D": {
   "src": "286260deecdb",
   "en": "It stores NULL and issues a warning."
  },
@@ -2521,19 +2521,19 @@
   "src": "1766efa865b4",
   "en": "<p>SQL Server's <code>DATEDIFF</code> counts how many unit boundaries lie between the two dates. From January 31 to February 1 there is one month rollover. MySQL's <code>TIMESTAMPDIFF(MONTH, …)</code> would return 0 (complete months), and in PostgreSQL <code>age()</code> would return <code>1 day</code>. Text literals are implicitly converted to <code>datetime</code>.</p>"
  },
- "c31-13/5:options/0": {
+ "c31-13/5:options/A": {
   "src": "a5976bbb4763",
   "en": "0, because a full month hasn't passed."
  },
- "c31-13/5:options/1": {
+ "c31-13/5:options/B": {
   "src": "09ffd7f39e79",
   "en": "1, because a month boundary was crossed."
  },
- "c31-13/5:options/2": {
+ "c31-13/5:options/C": {
   "src": "70b7a97cb1a7",
   "en": "0.03, the fraction of a month elapsed."
  },
- "c31-13/5:options/3": {
+ "c31-13/5:options/D": {
   "src": "01bec7ad3d8a",
   "en": "Error: the arguments must be of type date, not text."
  },

@@ -177,7 +177,7 @@ function blockUnits(b, key, out) {
       break;
     case 'quiz':
       field(b, 'label', 'text'); field(b, 'question', 'html'); field(b, 'why', 'html');
-      b.options.forEach((o, i) => field(o, 'html', 'html', `${key}:options/${i}`));
+      b.options.forEach((o) => field(o, 'html', 'html', `${key}:options/${o.key}`));
       break;
     case 'lab': field(b, 'title', 'text'); break;
     default: throw new Error(`unknown block type ${b.type} at ${key}`);

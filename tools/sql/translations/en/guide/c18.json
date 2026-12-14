@@ -299,21 +299,21 @@
   "src": "783de0198267",
   "en": "<p>In PostgreSQL, the first error aborts the whole transaction. Everything after it is rejected with <code>25P02</code> until the end of the block, and a <code>COMMIT</code> in that state is answered with <code>ROLLBACK</code>, without an error. To carry on after an expected error, wrap the risky statement in a <code>SAVEPOINT</code> (or use <code>INSERT … ON CONFLICT</code>, which avoids the error).</p>"
  },
- "c18-2/22:options/0": {
+ "c18-2/22:options/A": {
   "src": "6c3582fcff4d",
   "en": "The <code>UPDATE</code>: the failed <code>INSERT</code> is discarded on its own, as in MySQL."
  },
- "c18-2/22:options/1": {
+ "c18-2/22:options/B": {
   "src": "8687f536140d",
   "en": "The <code>UPDATE</code> and the part of the <code>INSERT</code> that didn't violate the constraint."
  },
- "c18-2/22:options/2": {
-  "src": "c496edbcf766",
-  "en": "Nothing: the <code>UPDATE</code> fails with 25P02 and the <code>COMMIT</code> becomes <code>ROLLBACK</code>."
- },
- "c18-2/22:options/3": {
+ "c18-2/22:options/D": {
   "src": "79bc71c10006",
   "en": "The <code>COMMIT</code> throws an error and the connection is closed."
+ },
+ "c18-2/22:options/C": {
+  "src": "c496edbcf766",
+  "en": "Nothing: the <code>UPDATE</code> fails with 25P02 and the <code>COMMIT</code> becomes <code>ROLLBACK</code>."
  },
  "c18-3:title": {
   "src": "7404fa63ec91",
@@ -656,19 +656,19 @@
   "src": "f1144c2f7e4f",
   "en": "<p>Asynchronous commit keeps the WAL's ordering and atomicity; it only answers the client early. During recovery, either the commit record reached the disk (the transaction exists in full) or it didn't (it doesn't exist). Atomicity is never violated. What can corrupt is <code>fsync = off</code>, which lets the operating system reorder writes.</p>"
  },
- "c18-4/17:options/0": {
-  "src": "b94a5846bbc0",
-  "en": "The database needs <code>pg_resetwal</code> because the WAL became inconsistent."
- },
- "c18-4/17:options/1": {
-  "src": "14a85d4e596b",
-  "en": "The transaction shows up half-done: some rows written, others not."
- },
- "c18-4/17:options/2": {
+ "c18-4/17:options/C": {
   "src": "5f49408a4a5f",
   "en": "The whole transaction vanishes, but the database comes back consistent."
  },
- "c18-4/17:options/3": {
+ "c18-4/17:options/A": {
+  "src": "b94a5846bbc0",
+  "en": "The database needs <code>pg_resetwal</code> because the WAL became inconsistent."
+ },
+ "c18-4/17:options/B": {
+  "src": "14a85d4e596b",
+  "en": "The transaction shows up half-done: some rows written, others not."
+ },
+ "c18-4/17:options/D": {
   "src": "9f1bd1cf5ddb",
   "en": "Nothing is lost: <code>off</code> only affects replicas."
  },
@@ -936,19 +936,19 @@
   "src": "faad5cb0daf3",
   "en": "<p>The snapshot of a <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code> transaction is taken at the first statement that needs it, not at <code>BEGIN</code>. If you need several sessions to read exactly the same state, use <code>pg_export_snapshot()</code> in one of them and <code>SET TRANSACTION SNAPSHOT '…'</code> in the others (that is what <code>pg_dump --jobs</code> does).</p>"
  },
- "c18-5/16:options/0": {
+ "c18-5/16:options/A": {
   "src": "b25a992fe7c7",
   "en": "The state of the database at the moment of <code>BEGIN</code>."
  },
- "c18-5/16:options/1": {
+ "c18-5/16:options/B": {
   "src": "cce4042df047",
   "en": "The state of the database at the moment of the first <code>SELECT</code>."
  },
- "c18-5/16:options/2": {
+ "c18-5/16:options/C": {
   "src": "a255c50f08b0",
   "en": "The state at the moment of <code>BEGIN</code>, but with the rows inserted after it (phantoms)."
  },
- "c18-5/16:options/3": {
+ "c18-5/16:options/D": {
   "src": "981bf9bf1091",
   "en": "It depends on <code>default_transaction_isolation</code>."
  },
@@ -1193,24 +1193,24 @@
   "en": "An endpoint does, in <code>READ COMMITTED</code>: <code>SELECT estoque FROM produtos WHERE id = $1</code>; if <code>estoque &gt;= qtd</code>, it runs <code>UPDATE produtos SET estoque = $novo WHERE id = $1</code> with <code>$novo</code> computed in Node. Under load, the stock ends up wrong. Which change, <strong>on its own</strong>, does not fix it?"
  },
  "c18-6/27:why": {
-  "src": "50d522618495",
-  "en": "<p>The <code>CHECK</code> prevents negative stock, but it doesn't prevent the lost update: two sales of 1 unit against a stock of 5 write 4 and 4, and both pass the <code>CHECK</code>. The other three options eliminate the window between read and write: the first does the math in the database, the second locks the row on read, the third detects the conflict and forces a retry.</p>"
+  "src": "e84c0a9ad124",
+  "en": "<p>The <code>CHECK</code> prevents negative stock, but it doesn't prevent the lost update: two sales of 1 unit against a stock of 5 write 4 and 4, and both pass the <code>CHECK</code>. The other three options eliminate the window between read and write: the conditional <code>UPDATE</code> does the math in the database, <code>FOR UPDATE</code> locks the row on read, and <code>REPEATABLE READ</code> detects the conflict and forces a retry.</p>"
  },
- "c18-6/27:options/0": {
+ "c18-6/27:options/A": {
   "src": "89c9bada40d7",
   "en": "Replace the <code>UPDATE</code> with <code>SET estoque = estoque - $qtd WHERE id = $1 AND estoque &gt;= $qtd</code> and drop the <code>SELECT</code>."
  },
- "c18-6/27:options/1": {
+ "c18-6/27:options/B": {
   "src": "5919f1640e17",
   "en": "Add <code>FOR UPDATE</code> to the <code>SELECT</code>, inside an explicit transaction."
  },
- "c18-6/27:options/2": {
-  "src": "cdb37c68f846",
-  "en": "Run the transaction in <code>REPEATABLE READ</code> with retry on <code>40001</code>."
- },
- "c18-6/27:options/3": {
+ "c18-6/27:options/D": {
   "src": "59225dca27e8",
   "en": "Add a <code>CHECK (estoque &gt;= 0)</code> to the table."
+ },
+ "c18-6/27:options/C": {
+  "src": "cdb37c68f846",
+  "en": "Run the transaction in <code>REPEATABLE READ</code> with retry on <code>40001</code>."
  },
  "c18-7:title": {
   "src": "599aab4b354f",
@@ -1376,21 +1376,21 @@
   "src": "ee39f48f5dea",
   "en": "<p>Each transaction read a set, made a decision and wrote something that changes the result of the other's read, without the writes colliding (they are two distinct <code>INSERT</code>s). It isn't a lost update because no write overwrote another; it isn't a phantom because in <code>REPEATABLE READ</code> neither of them saw rows appear. Only <code>SERIALIZABLE</code> (or materializing the conflict on the employee's row with <code>FOR UPDATE</code>) prevents it.</p>"
  },
- "c18-7/25:options/0": {
+ "c18-7/25:options/A": {
   "src": "c053a17fa516",
   "en": "Lost update."
  },
- "c18-7/25:options/1": {
+ "c18-7/25:options/B": {
   "src": "6479644df9bb",
   "en": "Phantom read."
  },
- "c18-7/25:options/2": {
-  "src": "21f61a303957",
-  "en": "Write skew (serialization anomaly)."
- },
- "c18-7/25:options/3": {
+ "c18-7/25:options/D": {
   "src": "681aedf6d7d3",
   "en": "Read skew."
+ },
+ "c18-7/25:options/C": {
+  "src": "21f61a303957",
+  "en": "Write skew (serialization anomaly)."
  },
  "c18-7/26:label": {
   "src": "50c498779dda",
@@ -1404,19 +1404,19 @@
   "src": "41b6bfbb5a3a",
   "en": "<p>Each query is consistent with itself, but the two see different moments: an order paid between them goes into one sum and not the other. A single snapshot for the transaction solves it without blocking anyone, and a read-only transaction in <code>REPEATABLE READ</code> never gets <code>40001</code>. <code>FOR UPDATE</code> would lock entire tables for a report.</p>"
  },
- "c18-7/26:options/0": {
-  "src": "512c9c8f6a56",
-  "en": "Dirty read; switching to <code>READ UNCOMMITTED</code> doesn't help, you need <code>SERIALIZABLE</code>."
- },
- "c18-7/26:options/1": {
+ "c18-7/26:options/B": {
   "src": "61ef2f046f76",
   "en": "Read skew; run both queries in a <code>REPEATABLE READ</code> transaction."
  },
- "c18-7/26:options/2": {
+ "c18-7/26:options/A": {
+  "src": "512c9c8f6a56",
+  "en": "Dirty read; switching to <code>READ UNCOMMITTED</code> doesn't help, you need <code>SERIALIZABLE</code>."
+ },
+ "c18-7/26:options/C": {
   "src": "2c523b114070",
   "en": "Lost update; use <code>SELECT … FOR UPDATE</code> on both tables."
  },
- "c18-7/26:options/3": {
+ "c18-7/26:options/D": {
   "src": "ff5580b2e3e4",
   "en": "Write skew; add a constraint relating the tables."
  },
@@ -1780,19 +1780,19 @@
   "src": "638ba6bf6311",
   "en": "<p><code>40001</code> and <code>40P01</code> guarantee that the transaction was aborted: retrying is safe. A dropped connection during <code>COMMIT</code> tells you nothing; the server may have committed before the response was lost. Retrying a non-idempotent operation (debit, charge, send) in that case can duplicate it. Check with <code>pg_xact_status</code> or make the operation idempotent.</p>"
  },
- "c18-10/7:options/0": {
+ "c18-10/7:options/A": {
   "src": "955e7a933bca",
   "en": "The <code>COMMIT</code> failed with <code>40001</code>."
  },
- "c18-10/7:options/1": {
-  "src": "815fa05896ec",
-  "en": "An <code>UPDATE</code> in the middle of the transaction failed with <code>40P01</code>."
- },
- "c18-10/7:options/2": {
+ "c18-10/7:options/C": {
   "src": "496c37b67766",
   "en": "The connection dropped while the <code>COMMIT</code> was being sent, and the operation is not idempotent."
  },
- "c18-10/7:options/3": {
+ "c18-10/7:options/B": {
+  "src": "815fa05896ec",
+  "en": "An <code>UPDATE</code> in the middle of the transaction failed with <code>40P01</code>."
+ },
+ "c18-10/7:options/D": {
   "src": "0082efa2f3b0",
   "en": "The first <code>SELECT</code> of a <code>SERIALIZABLE</code> transaction failed with <code>40001</code>."
  },

@@ -623,19 +623,19 @@
   "src": "d5a20a02c3f4",
   "en": "<p><code>'01'</code> is an <code>unknown</code> literal, not <code>text</code>. Resolution picks <code>integer</code> (the only known type) and converts the literal to 1. With <code>UNION ALL</code> nothing is deduplicated, so two rows with the same value come out. With <code>UNION</code>, one would.</p>"
  },
- "c09-3/28:options/0": {
+ "c09-3/28:options/A": {
   "src": "42ac1dbfb481",
   "en": "Error 42804: integer and text cannot be matched."
  },
- "c09-3/28:options/1": {
+ "c09-3/28:options/B": {
   "src": "9e59ab59c3c8",
   "en": "Two text rows: <code>'1'</code> and <code>'01'</code>."
  },
- "c09-3/28:options/2": {
+ "c09-3/28:options/C": {
   "src": "fbb64ca8c00e",
   "en": "Two integer rows, both with value 1."
  },
- "c09-3/28:options/3": {
+ "c09-3/28:options/D": {
   "src": "42cfa207922d",
   "en": "A single row, because 1 and 01 are the same number."
  },
@@ -751,19 +751,19 @@
   "src": "aaa13fcc0e9b",
   "en": "<p><code>INTERSECT</code> binds first: <code>SELECT 2 INTERSECT SELECT 3</code> is empty. What is left is <code>(1 UNION 2) EXCEPT ∅</code>, which is <code>{1, 2}</code>. Someone reading from left to right expects <code>((1 ∪ 2) − 2) ∩ 3 = ∅</code>.</p>"
  },
- "c09-4/20:options/0": {
+ "c09-4/20:options/A": {
   "src": "68d1ab4fdfe6",
   "en": "None."
  },
- "c09-4/20:options/1": {
+ "c09-4/20:options/B": {
   "src": "75d30ab12adb",
   "en": "One: the 1."
  },
- "c09-4/20:options/2": {
+ "c09-4/20:options/C": {
   "src": "254f3922883d",
   "en": "Two: 1 and 2."
  },
- "c09-4/20:options/3": {
+ "c09-4/20:options/D": {
   "src": "71b7254a853f",
   "en": "Three: 1, 2 and 3."
  },

@@ -537,6 +537,19 @@ export const corrections = [
     find: "sem recalcular o hash de nenhuma chave.</p>\n\n<h3>Citus: sharding dentro do PostgreSQL",
     replace: "sem recalcular o hash de nenhuma chave. O Vitess segue outro caminho: os shards são faixas do espaço de chaves, e crescer é dividir uma faixa em duas, copiando os dados com o sistema no ar.</p>\n\n<h3>Citus: sharding dentro do PostgreSQL",
   },
+  // ---- c17-e16: o enunciado pede ordem, a solução não ordenava e a correção ignorava a ordem; MG e RS empatam ----
+  {
+    find: '<div class="x-ex" id="c17-e16" data-check="result" data-level="2">',
+    replace: '<div class="x-ex" id="c17-e16" data-check="result" data-ordered="1" data-level="2">',
+  },
+  {
+    find: "e a porcentagem do total (arredondada para 1 casa), da maior para a menor. Colunas: <code>uf</code>, <code>pedidos</code>, <code>pct</code>.",
+    replace: "e a porcentagem do total (arredondada para 1 casa), da maior para a menor; UFs empatadas, em ordem alfabética. Colunas: <code>uf</code>, <code>pedidos</code>, <code>pct</code>.",
+  },
+  {
+    find: "WHERE c.uf IS NOT NULL\nGROUP BY c.uf;</pre>",
+    replace: "WHERE c.uf IS NOT NULL\nGROUP BY c.uf\nORDER BY pct DESC, uf ASC;</pre>",
+  },
   // ---- c18: fsync religado não sincroniza o que passou, sobras de conexão única, READ ONLY no meio da transação ----
   {
     find: "volte para <code>on</code> e rode <code>CHECKPOINT</code> (ou reinicie) para garantir que tudo foi para o disco.",
@@ -738,6 +751,31 @@ export const corrections = [
   {
     find: "se recusa a removê-los, mesmo com <code>CASCADE</code>, mesmo para superusuário.",
     replace: "se recusa a removê-los, mesmo com <code>CASCADE</code>, mesmo para superusuário (há poucas exceções, como o schema <code>public</code>, de OID 2200, que pode ser removido).",
+  },
+  // ---- explicações que citavam alternativas pela posição: o extract.mjs muda a ordem delas ----
+  {
+    find: "Em código de aplicação, a terceira forma exige tratar <code>rows.length === 0</code>.",
+    replace: "Em código de aplicação, a forma com <code>GROUP BY</code> exige tratar <code>rows.length === 0</code>.",
+  },
+  {
+    find: "<p>A primeira é o caso ideal (duas igualdades no prefixo e ordenação pela terceira coluna). A segunda usa <code>cliente_id</code> para delimitar o intervalo e avalia <code>criado_em</code> dentro dele, pulando os <code>status</code>. A quarta faz duas descidas. A terceira omite as duas primeiras colunas;",
+    replace: "<p>A consulta com igualdade em <code>cliente_id</code> e <code>status</code> é o caso ideal (duas igualdades no prefixo e ordenação pela terceira coluna). A que filtra <code>cliente_id</code> e <code>criado_em</code> usa <code>cliente_id</code> para delimitar o intervalo e avalia <code>criado_em</code> dentro dele, pulando os <code>status</code>. A do <code>IN</code> faz duas descidas. A que só filtra <code>criado_em</code> omite as duas primeiras colunas do índice;",
+  },
+  {
+    find: "<p>Só a terceira deixa a coluna sozinha de um lado do operador.",
+    replace: "<p>Só o intervalo entre <code>current_date</code> e <code>current_date + 1</code> deixa a coluna sozinha de um lado do operador.",
+  },
+  {
+    find: "Um índice de expressão também não salvaria as duas primeiras: <code>::date</code> e <code>date_trunc</code> sobre <code>timestamptz</code> dependem do fuso",
+    replace: "Um índice de expressão também não salvaria as versões com <code>::date</code> e <code>date_trunc</code>: sobre <code>timestamptz</code>, os dois dependem do fuso",
+  },
+  {
+    find: "A primeira e a última vão a todos os shards. A terceira não informa o tenant:",
+    replace: "O <code>count(*)</code> e o <code>DISTINCT tenant_id</code> vão a todos os shards. A consulta por <code>p.id = 1000</code> não informa o tenant:",
+  },
+  {
+    find: "As outras três opções eliminam a janela entre leitura e escrita: a primeira faz a conta no banco, a segunda trava a linha na leitura, a terceira detecta o conflito e força a repetição.",
+    replace: "As outras três opções eliminam a janela entre leitura e escrita: o <code>UPDATE</code> condicional faz a conta no banco, o <code>FOR UPDATE</code> trava a linha na leitura e o <code>REPEATABLE READ</code> detecta o conflito e força a repetição.",
   },
 ];
 

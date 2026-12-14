@@ -391,19 +391,19 @@
   "src": "2f81abfdd7d2",
   "en": "<p>\"Good in a manual <code>EXPLAIN</code>, bad in the application\" with skewed data is the signature of the generic plan. An <code>EXPLAIN</code> with a literal always produces a custom plan. Confirm it with <code>EXPLAIN EXECUTE</code> (or <code>auto_explain</code> in the application), looking for <code>$1</code> in the plan. Fixes: <code>plan_cache_mode = force_custom_plan</code> for that query or role, or turning off named statements for it.</p>"
  },
- "c30-3/16:options/0": {
+ "c30-3/16:options/A": {
   "src": "3b73369c7e50",
   "en": "Autovacuum runs right after the deploy and locks the table."
  },
- "c30-3/16:options/1": {
+ "c30-3/16:options/B": {
   "src": "f954b40d98ca",
   "en": "The driver uses named statements; after five executions PostgreSQL adopted a generic plan, good for small tenants and bad for the large one."
  },
- "c30-3/16:options/2": {
+ "c30-3/16:options/C": {
   "src": "71dddad13333",
   "en": "The connection pool is too small."
  },
- "c30-3/16:options/3": {
+ "c30-3/16:options/D": {
   "src": "70a08f08c63e",
   "en": "The table's statistics are wiped on every deploy."
  },
@@ -548,19 +548,19 @@
   "src": "4e549818e3e4",
   "en": "<p>In transaction mode PgBouncer runs no reset between clients (<code>server_reset_query</code> only applies in session mode, by default). The <code>SET</code> stays on the server connection. The right way is <code>BEGIN; SET LOCAL statement_timeout = '10min'; …; COMMIT;</code>, or a dedicated role for reports with <code>ALTER ROLE relatorios SET statement_timeout = '10min'</code>.</p>"
  },
- "c30-4/17:options/0": {
+ "c30-4/17:options/A": {
   "src": "323829a5a73b",
   "en": "Nothing: PgBouncer discards settings at the end of each transaction."
  },
- "c30-4/17:options/1": {
+ "c30-4/17:options/B": {
   "src": "1045eb4c7cdd",
   "en": "The real connection goes back to the pool with <code>statement_timeout = 10min</code>, and requests from other clients that get it inherit the value."
  },
- "c30-4/17:options/2": {
+ "c30-4/17:options/C": {
   "src": "fd87e5bbd4ca",
   "en": "The <code>SET</code> fails, because PgBouncer in transaction mode blocks <code>SET</code>."
  },
- "c30-4/17:options/3": {
+ "c30-4/17:options/D": {
   "src": "3984e6664243",
   "en": "It applies only to the report, because PgBouncer keeps one connection per client."
  },
@@ -800,19 +800,19 @@
   "src": "a7b1c874c3c6",
   "en": "<p><code>ROLLBACK</code> only undoes what is in the database. External effects inside a retryable transaction happen once per attempt. The solution is to record the intent in the database (a row in <code>outbox</code>, in the same transaction) and let a consumer send the email after the commit: the next section.</p>"
  },
- "c30-5/20:options/0": {
+ "c30-5/20:options/A": {
   "src": "219541e1f161",
   "en": "Nothing: the retry only happens if the transaction fails, so the email only goes out once."
  },
- "c30-5/20:options/1": {
+ "c30-5/20:options/B": {
   "src": "15c46b15c0f2",
   "en": "The email may go out two or more times, once per attempt, and even go out for an order that in the end was not saved."
  },
- "c30-5/20:options/2": {
+ "c30-5/20:options/C": {
   "src": "8319ac674546",
   "en": "PostgreSQL undoes sending the email on ROLLBACK."
  },
- "c30-5/20:options/3": {
+ "c30-5/20:options/D": {
   "src": "d989b0dd8e67",
   "en": "<code>40001</code> never happens in transactions that call external APIs."
  },
@@ -1217,19 +1217,19 @@
   "src": "e816a0d76caf",
   "en": "<p>OID 20 (<code>int8</code>) has no numeric parser by default. Options: <code>count(*)::int</code> in the query (safe for small counts), <code>types.setTypeParser(20, BigInt)</code>, or converting in the application. <code>int4</code> (OID 23) already arrives as a <code>number</code>.</p>"
  },
- "c30-8/13:options/0": {
+ "c30-8/13:options/A": {
   "src": "60c3bad9f649",
   "en": "A driver bug: it should be a <code>number</code>."
  },
- "c30-8/13:options/1": {
+ "c30-8/13:options/B": {
   "src": "3f54164b92be",
   "en": "<code>count(*)</code> is <code>bigint</code>, and <code>pg</code> converts <code>int8</code> to a string so as not to lose precision above 2<sup>53</sup>."
  },
- "c30-8/13:options/2": {
+ "c30-8/13:options/C": {
   "src": "098ea2bc929d",
   "en": "Every <code>pg</code> result is a string."
  },
- "c30-8/13:options/3": {
+ "c30-8/13:options/D": {
   "src": "c410043d1123",
   "en": "Because the column has no declared type."
  },
@@ -1301,19 +1301,19 @@
   "src": "68af74de9f2d",
   "en": "<p>The lock prevents double execution, but it does not prevent coupling: the application deploy comes to depend on how long the migration takes, and a pod that restarts for some other reason tries to migrate again. In a separate job, the migration has its own timeout, logs and the decision of whether to proceed with the deploy, and it runs with a direct connection (no pooler) and a role with DDL privileges that the application does not need to have.</p>"
  },
- "c30-9/8:options/0": {
+ "c30-9/8:options/A": {
   "src": "4d959be1b4b7",
   "en": "Because the advisory lock does not work with more than one pod."
  },
- "c30-9/8:options/1": {
+ "c30-9/8:options/B": {
   "src": "4be3f7df9ef3",
   "en": "Because all the pods wait for the lock (and readiness) while one migrates, and a slow or stuck migration takes down the whole rollout, mixing schema failures with application failures."
  },
- "c30-9/8:options/2": {
+ "c30-9/8:options/C": {
   "src": "b9a3d8aba41a",
   "en": "Because migrations can only run when the database has no connections."
  },
- "c30-9/8:options/3": {
+ "c30-9/8:options/D": {
   "src": "e7dc179c71d8",
   "en": "Because Prisma refuses to run inside the application."
  },
