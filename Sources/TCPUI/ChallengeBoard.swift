@@ -37,9 +37,7 @@ final class ChallengeBoard {
         self.language = language
     }
 
-    var challenges: [Challenge] {
-        Challenge.all(language: language)
-    }
+    var challenges: [Challenge] { lab.challenges }
 
     /// Won with at least one student piece, in this session or a previous one.
     func won(_ challenge: Challenge) -> Bool {

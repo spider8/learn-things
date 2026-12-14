@@ -31,100 +31,11 @@ final class NetworkLab {
 
         var id: String { rawValue }
 
-        func challenge(language: AppLanguage = .en) -> Challenge? {
-            Challenge.all(language: language).first { $0.id == rawValue }
-        }
-
         var isHTTP: Bool { Self.http.contains(self) }
 
         /// Not in the picker's lessons: shown after them while selected.
         var isExtra: Bool {
             !Self.lessons.contains(self)
-        }
-
-        func title(language: AppLanguage = .en) -> String {
-            switch self {
-            case .handshake: "Handshake"
-            case .perda: language.t("Mid-stream loss", "Perda no meio")
-            case .janela: language.t("Full window", "Janela cheia")
-            case .roteamento: language.t("Routing", "Roteamento")
-            case .httpGet: "GET /"
-            case .httpPost: "POST /echo"
-            case .httpErrors: "GET /yourproblem"
-            case .httpChunked: "GET /stream/5"
-            case .httpBinary: "GET /globe.png"
-            case .httpLong: language.t("GET /book with loss", "GET /livro com perda")
-            case .httpBad: language.t("Malformed request", "Pedido malformado")
-            case .httpCustom: language.t("Your request", "Seu pedido")
-            default: challenge(language: language)?.title ?? rawValue
-            }
-        }
-
-        func summary(language: AppLanguage = .en) -> String {
-            switch self {
-            case .handshake:
-                language.t(
-                    "ana opens a connection to web, sends 24 bytes, and closes. ARP before SYN; the router in the middle.",
-                    "ana abre uma conexão com web, manda 24 bytes e fecha. Antes do SYN, ARP; no caminho, o roteador."
-                )
-            case .perda:
-                language.t(
-                    "ana sends 3,000 bytes and the link drops segment 1001. Watch the duplicate acks and the timer.",
-                    "ana manda 3.000 bytes e o enlace derruba o segmento 1001. Acompanhe os acks repetidos e o temporizador."
-                )
-            case .janela:
-                language.t(
-                    "web accepts only 2,000 bytes at a time and reads slowly. The window hits zero and ana starts probing.",
-                    "web só aceita 2.000 bytes de cada vez e lê devagar. A janela chega a zero e ana passa a sondar."
-                )
-            case .roteamento:
-                language.t(
-                    "bia talks to web while ana tries 8.8.8.8. r1's table decides who gets through and who is dropped.",
-                    "bia fala com web enquanto ana tenta 8.8.8.8. A tabela de r1 decide quem chega e quem se perde."
-                )
-            case .httpGet:
-                language.t(
-                    "ana asks web for its home page. The HTML page comes back with Content-Length and Connection: close.",
-                    "ana pede a página inicial a web. A página em HTML volta com Content-Length e Connection: close."
-                )
-            case .httpPost:
-                language.t(
-                    "ana posts a body with CRLFs inside; web echoes it. The body ends by Content-Length, not by lines.",
-                    "ana manda um corpo com CRLF dentro e web devolve o mesmo. O corpo acaba pelo Content-Length, não por linhas."
-                )
-            case .httpErrors:
-                language.t(
-                    "A valid request the app refuses: the handler answers 400 on purpose, like the course server.",
-                    "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, como o servidor do curso."
-                )
-            case .httpChunked:
-                language.t(
-                    "web streams five JSON lines in chunked encoding and ends with a trailer holding the total length.",
-                    "web manda cinco linhas JSON em chunked e termina com um trailer com o tamanho total."
-                )
-            case .httpBinary:
-                language.t(
-                    "A 150-byte PNG: zero bytes, 0x89 and CRLFs inside the body, framed only by Content-Length.",
-                    "Um PNG de 150 bytes: zeros, 0x89 e CRLF dentro do corpo, delimitado só pelo Content-Length."
-                )
-            case .httpLong:
-                language.t(
-                    "A 6 KB response in seven segments; the third is lost on the WAN. The parser only sees bytes in order.",
-                    "Uma resposta de 6 KB em sete segmentos; o terceiro se perde na WAN. O parser só vê bytes em ordem."
-                )
-            case .httpBad:
-                language.t(
-                    "A lowercase method and HTTP/1.0: the parser throws, and the connection answers 400 without calling the app.",
-                    "Método em minúsculas e HTTP/1.0: o parser lança um erro, e a conexão responde 400 sem chamar a aplicação."
-                )
-            case .httpCustom:
-                language.t(
-                    "The request you wrote in the HTTP Client, byte for byte.",
-                    "O pedido que você escreveu no Cliente HTTP, byte a byte."
-                )
-            default:
-                language.t("Challenge: ", "Desafio: ") + (challenge(language: language)?.summary ?? "")
-            }
         }
     }
 
@@ -145,6 +56,9 @@ final class NetworkLab {
     private var books: [CheckpointBook]
     private let progress: ProgressStore
     private(set) var language: AppLanguage
+    /// Title and summary of each scenario that is not a challenge, by id.
+    private var texts: [String: ScenarioText]
+    private(set) var challenges: [Challenge]
     private(set) var scenario: Scenario = .perda
     private(set) var playback: Playback?
     /// What prevented the simulation from running (infinite loop, compile error, engine failure).
@@ -173,9 +87,12 @@ final class NetworkLab {
     var customRequest = HTTPLab.defaultCustomRequest
 
     /// `-scenario roteamento -step 40` opens the lab on that scenario and 1-based step.
-    init(runner: NetworkRunner, books: [CheckpointBook], progress: ProgressStore, language: AppLanguage, launch: LaunchOptions) {
+    init(runner: NetworkRunner, books: [CheckpointBook], scenarios: [String: ScenarioText], challenges: [Challenge],
+         progress: ProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.runner = runner
         self.books = books
+        self.texts = scenarios
+        self.challenges = challenges
         self.progress = progress
         self.language = language
         if let scenario = launch.scenario.flatMap(Scenario.init(rawValue:)) {
@@ -184,11 +101,13 @@ final class NetworkLab {
         launchStep = launch.step.map { $0 - 1 }
     }
 
-    /// Updates language and checkpoint definitions after a live language switch.
-    func reload(books: [CheckpointBook], language: AppLanguage) {
+    /// Updates language, checkpoint definitions, and scenario texts after a live language switch.
+    func reload(books: [CheckpointBook], scenarios: [String: ScenarioText], challenges: [Challenge], language: AppLanguage) {
         let currentStep = step
         let hadSimulation = playback != nil || problem != nil
         self.books = books
+        self.texts = scenarios
+        self.challenges = challenges
         self.language = language
         loadedKey = nil
         pendingKey = nil
@@ -196,6 +115,21 @@ final class NetworkLab {
             launchStep = currentStep
             Task { await loadIfStale() }
         }
+    }
+
+    // MARK: Scenario texts
+
+    func challenge(_ scenario: Scenario) -> Challenge? {
+        challenges.first { $0.id == scenario.rawValue }
+    }
+
+    func title(of scenario: Scenario) -> String {
+        texts[scenario.rawValue]?.title ?? challenge(scenario)?.title ?? scenario.rawValue
+    }
+
+    func summary(of scenario: Scenario) -> String {
+        if let text = texts[scenario.rawValue] { return text.summary }
+        return language.t("Challenge: ", "Desafio: ") + (challenge(scenario)?.summary ?? "")
     }
 
     // MARK: Pieces

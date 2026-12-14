@@ -16,7 +16,7 @@ struct HTTPClientView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenHeader(
                     title: app.t("HTTP Client", "Cliente HTTP"),
-                    subtitle: http.scenario.summary(language: app.language),
+                    subtitle: app.lab.summary(of: http.scenario),
                     stacksBelow: 700
                 ) { PiecesSwitch() }
                 RequestBar()
@@ -108,7 +108,7 @@ private struct RequestBar: View {
         let http = app.httpLab
         HStack(spacing: 10) {
             Picker(app.t("Request", "Pedido"), selection: Binding(get: { http.scenario }, set: { http.choose($0) })) {
-                ForEach(NetworkLab.Scenario.http) { Text($0.title(language: app.language)).tag($0) }
+                ForEach(NetworkLab.Scenario.http) { Text(app.lab.title(of: $0)).tag($0) }
             }
             .fixedSize()
             Button { Task { await http.send() } } label: {
@@ -159,10 +159,7 @@ private struct RequestCard: View {
                     .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
                     .accessibilityLabel(app.t("Request text", "Texto do pedido"))
-                Text(app.t(
-                    "Each line break is sent as CRLF. End the headers with a blank line, or web keeps waiting.",
-                    "Cada quebra de linha sai como CRLF. Termine os cabeçalhos com uma linha vazia, ou web fica esperando."
-                ))
+                Text(app.texts.httpClient.requestHint)
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -458,10 +455,7 @@ struct HTTPClientInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("HTTP from scratch", "HTTP do zero"))
                 Text(app.t("HTTP Client", "Cliente HTTP")).font(Theme.panelTitle)
-                MarkdownText(text: app.t(
-                    "ana writes the request into her TCP connection to 192.168.7.10:80. On web, an `HTTPConnection` reads what the stack delivers, calls the app's handler, writes the response and closes. ana knows the response is over when web's FIN arrives.",
-                    "ana escreve o pedido na conexão TCP com 192.168.7.10:80. Em web, um `HTTPConnection` lê o que a pilha entrega, chama o handler da aplicação, escreve a resposta e fecha. ana sabe que a resposta acabou quando chega o FIN de web."
-                ), size: 13)
+                MarkdownText(text: app.texts.httpClient.guide, size: 13)
                 section(app.t("Who served it", "Quem atendeu")) {
                     ForEach(Self.pieces, id: \.self) { pieceRow($0) }
                     let tcp = app.lab.myPieces ? app.lab.started.filter { $0.part == .tcp }.count : 0

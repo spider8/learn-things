@@ -2,6 +2,8 @@
   "number": 6,
   "title": "Router",
   "concept": "longest-prefix match and TTL",
+  "role": "router",
+  "chapter": "enderecos",
   "pieces": ["Router"],
   "summary": "A router connects multiple networks, one per interface, and decides which interface each incoming datagram should leave through. Write `Router`: its constructor receives the list of interfaces (each a ready-to-use `NetworkInterface`) and maintains a routing table.\n\n`addRoute(prefix, prefixLength, nextHop, interfaceNum)` installs a route: destinations whose top `prefixLength` bits match `prefix` leave through interface `interfaceNum`. `nextHop` is the IP of the next router, or `null` when the network is directly attached to that interface — in that case the next hop is the datagram's own destination. `prefixLength` ranges from 0 (the default route, matching any destination) to 32 (a single host).\n\n`route()` drains `datagramsReceived()` on **every** interface and forwards each datagram using the matching route with the **longest prefix**, regardless of insertion order. If no route matches, the datagram is dropped.\n\nBefore forwarding, the router decrements `ttl` by 1. A datagram arriving with `ttl` 1 or 0 would die here: drop it, never forward with `ttl` 0. To send, call `sendDatagram(dgram, nextHop)` on the chosen interface; ARP is handled there.",
   "hints": [

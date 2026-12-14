@@ -250,31 +250,13 @@ struct ChallengesInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("Lab", "Laboratório"))
                 Text(app.t("Challenges", "Desafios")).font(Theme.panelTitle)
-                MarkdownText(text: app.t(
-                    """
-                    Checkpoint unit tests inspect one piece at a time. Here it's the entire stack in scenarios built to hurt: back-to-back drops, a reader that barely frees space, two connections competing for the same server.
-
-                    Each challenge runs with the pieces you've started and, for comparison, with the reference stack. You win by delivering every byte intact, closing the connections, and finishing **within the deadline** on the virtual clock.
-
-                    Passing unit tests yet missing a deadline almost always means the sender waits longer than needed: an RTO that fails to reset on a new ack, or a zero window treated as zero instead of 1.
-                    """,
-                    """
-                    Os testes de cada checkpoint olham uma peça de cada vez. Aqui é a pilha inteira, num cenário feito para doer: perdas em sequência, um leitor que quase nunca libera espaço, duas conexões disputando o mesmo servidor.
-
-                    Cada desafio roda com as peças que você começou e, para comparar, com a referência. Vence quem entrega todos os bytes íntegros, fecha as conexões e termina **dentro do prazo** do relógio virtual.
-
-                    Passar nos testes e perder o prazo quer dizer, quase sempre, que o emissor espera mais do que precisa: o RTO que não volta ao inicial com um ack novo, ou uma janela zero tratada como zero, e não como 1.
-                    """
-                ), size: 13)
+                MarkdownText(text: app.texts.challenges.guide, size: 13)
                 TipBox(
                     title: app.t(
                         "\(app.challenges.wonCount) of \(app.challenges.challenges.count) won",
                         "\(app.challenges.wonCount) de \(app.challenges.challenges.count) vencidos"
                     ),
-                    text: app.t(
-                        "A challenge only counts as won when run with at least one piece of yours. Open a challenge in the Pocket Network to see where time went.",
-                        "Só conta como vencido o desafio que rodou com ao menos uma peça sua. Abra um desafio na rede de bolso para ver onde o tempo foi."
-                    )
+                    text: app.texts.challenges.tip
                 )
             }
             .padding(16)

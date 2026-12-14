@@ -1,0 +1,30 @@
+[
+  {
+    "id": "desafio-rajada",
+    "title": "Rajada",
+    "summary": "ana manda 10.000 bytes e o enlace derruba cinco segmentos seguidos, só na primeira vez que passam.",
+    "stresses": "Reassembler e o temporizador do emissor",
+    "deadline": 8000
+  },
+  {
+    "id": "desafio-leitor",
+    "title": "Leitor lento",
+    "summary": "web aceita 800 bytes de cada vez e lê 100 a cada 100 ms. ana tem 12.000 bytes para mandar.",
+    "stresses": "a janela do receptor e a sondagem com janela zero",
+    "deadline": 20000
+  },
+  {
+    "id": "desafio-rush",
+    "title": "Hora do rush",
+    "summary": "ana e bia mandam 20.000 bytes cada uma para a mesma porta de web, ao mesmo tempo, com 15% de perda no caminho.",
+    "stresses": "ARP no hub, duas conexões e perdas nos dois sentidos",
+    "deadline": 4000
+  },
+  {
+    "id": "desafio-perdas",
+    "title": "Link ruim",
+    "summary": "64 KB por um enlace que perde um em cada cinco segmentos, dados e acks.",
+    "stresses": "o RTO dobrando e voltando ao inicial a cada ack novo",
+    "deadline": 100000
+  }
+]

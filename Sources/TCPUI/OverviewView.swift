@@ -18,10 +18,7 @@ struct OverviewView: View {
                 }
                 StackMap()
                 StatusLegend()
-                Label(app.t(
-                    "There is no Checkpoint 4. In CS 144 it measures the real Internet, while our network is simulated; numbering follows the course.",
-                    "Não tem checkpoint 4. No CS 144 ele mede a internet de verdade, e aqui a rede é simulada; a numeração segue a do curso."
-                ), systemImage: "info.circle")
+                Label(app.texts.overview.noCheckpoint4, systemImage: "info.circle")
                     .font(.callout)
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -38,7 +35,8 @@ struct OverviewView: View {
 
     /// A `Grid` rather than `LazyVGrid` so every card in a row matches height.
     private var shortcuts: some View {
-        Grid(horizontalSpacing: 12, verticalSpacing: 12) {
+        let text = app.texts.overview.shortcuts
+        return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
             GridRow {
                 continueCard.gridCellColumns(2)
             }
@@ -47,20 +45,14 @@ struct OverviewView: View {
                 ShortcutCard(
                     symbol: "point.3.connected.trianglepath.dotted",
                     title: app.t("Pocket Network", "Rede de bolso"),
-                    text: app.t(
-                        "Step through a scenario and inspect any frame in flight.",
-                        "Rode um cenário passo a passo e abra qualquer quadro em trânsito."
-                    )
+                    text: text.network
                 ) { app.route = .network }
             }
             GridRow {
                 ShortcutCard(
                     symbol: "chart.xyaxis.line",
                     title: app.t("Sender & Retransmission", "Emissor e retransmissão"),
-                    text: app.t(
-                        "Time-sequence diagram of the connection: losses and retransmissions stand out.",
-                        "O gráfico tempo × sequência da conexão: perdas e retransmissões saltam à vista."
-                    )
+                    text: text.sender
                 ) { app.route = .sender }
                 ShortcutCard(
                     symbol: "flag.checkered",
@@ -68,10 +60,7 @@ struct OverviewView: View {
                         "Challenges · \(app.challenges.wonCount) of \(app.challenges.challenges.count)",
                         "Desafios · \(app.challenges.wonCount) de \(app.challenges.challenges.count)"
                     ),
-                    text: app.t(
-                        "The whole stack on a deadline: 64 KB across a link that drops one in five segments, under 100 s.",
-                        "A pilha inteira com prazo: 64 KB por um link que perde um em cada cinco segmentos, em menos de 100 s."
-                    )
+                    text: text.challenges
                 ) { app.route = .challenges }
             }
             GridRow {
@@ -79,10 +68,7 @@ struct OverviewView: View {
                 ShortcutCard(
                     symbol: "paperplane",
                     title: app.t("HTTP Client", "Cliente HTTP"),
-                    text: app.t(
-                        "Send a request from ana to web through the pocket network and read every byte that comes back.",
-                        "Mande um pedido de ana para web pela rede de bolso e leia cada byte que volta."
-                    )
+                    text: text.httpClient
                 ) { app.route = .httpClient }
             }
         }
@@ -98,10 +84,7 @@ struct OverviewView: View {
                 "HTTP from Scratch · \(solved) of \(pieces.count) pieces",
                 "HTTP do zero · \(solved) de \(pieces.count) peças"
             ),
-            text: app.t(
-                "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, following the boot.dev course.",
-                "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, no roteiro do curso da boot.dev."
-            )
+            text: app.texts.overview.shortcuts.http
         ) {
             if let next {
                 app.route = .reading(next.id)
@@ -154,10 +137,7 @@ struct OverviewView: View {
                 "Fundamentals · \(read) of \(app.readings.count) read",
                 "Fundamentos · \(read) de \(app.readings.count) lidos"
             ),
-            text: app.t(
-                "Layers, addresses, a full connection from start to finish, and handling loss. Read before or between checkpoints.",
-                "Camadas, endereços, uma conexão do começo ao fim e o que fazer com a perda. Leia antes ou no meio dos checkpoints."
-            )
+            text: app.texts.overview.shortcuts.fundamentals
         ) {
             if let next { app.route = .reading(next.id) }
         }
@@ -203,7 +183,7 @@ private struct StackMap: View {
     private var ends: some View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(app.t("On ana and web", "Em ana e em web"), color: Stage.muted)
-            AppLayer()
+            AppLayer(role: app.texts.overview.application)
             layer("bytestream")
             layer("reassembler")
             ViewThatFits(in: .horizontal) {
@@ -227,10 +207,7 @@ private struct StackMap: View {
             RouteTableMini()
             Spacer(minLength: 8)
             LabelText(app.t("Links", "Fios"), color: Stage.muted)
-            Text(app.t(
-                "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ isp · 20 ms",
-                "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ provedor · 20 ms"
-            ))
+            Text(app.texts.overview.links)
                 .font(.subheadline.monospaced())
                 .foregroundStyle(Stage.address)
                 .lineSpacing(3)
@@ -248,12 +225,13 @@ private struct StackMap: View {
 
 private struct AppLayer: View {
     @Environment(\.appLanguage) private var lang
+    let role: String
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(lang.t("Application", "Aplicação")).font(.body.weight(.semibold)).foregroundStyle(Stage.text)
-                Text(lang.t("reads and writes bytes; on web, HTTP", "lê e escreve bytes; em web, o HTTP")).font(.subheadline).foregroundStyle(Stage.muted)
+                Text(role).font(.subheadline).foregroundStyle(Stage.muted)
             }
             Spacer()
             Text(lang.t("built-in", "do curso")).font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)
@@ -266,7 +244,6 @@ private struct AppLayer: View {
 }
 
 private struct LayerButton: View {
-    @Environment(\.appLanguage) private var lang
     let checkpoint: Checkpoint
     let status: CourseModel.PieceStatus
     let selected: Bool
@@ -277,7 +254,7 @@ private struct LayerButton: View {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(checkpoint.title).font(.body.weight(.semibold).monospaced()).foregroundStyle(Stage.text)
-                    Text("\(checkpoint.role(language: lang)) · checkpoint \(checkpoint.number)").font(.subheadline).foregroundStyle(Stage.muted)
+                    Text("\(checkpoint.role ?? checkpoint.concept) · checkpoint \(checkpoint.number)").font(.subheadline).foregroundStyle(Stage.muted)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 6)
@@ -296,31 +273,6 @@ private struct LayerButton: View {
         .buttonStyle(.plain)
         .help(checkpoint.concept)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// Role of each piece in plain language and the Fundamentals chapter that explains it.
-private extension Checkpoint {
-    func role(language: AppLanguage) -> String {
-        switch id {
-        case "bytestream": language.t("byte queue", "fila de bytes")
-        case "reassembler": language.t("reassembler", "remontador")
-        case "receiver": language.t("receiver", "receptor")
-        case "sender": language.t("sender", "emissor")
-        case "interface": language.t("network interface & ARP", "interface de rede e ARP")
-        case "router": language.t("router", "roteador")
-        default: concept
-        }
-    }
-
-    var chapter: String? {
-        switch id {
-        case "bytestream": "camadas"
-        case "reassembler", "receiver": "conexao"
-        case "sender": "perda"
-        case "interface", "router": "enderecos"
-        default: nil
-        }
     }
 }
 
@@ -437,7 +389,7 @@ struct OverviewInspector: View {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(checkpoint.title).font(Theme.panelTitle.monospaced()).foregroundStyle(Theme.text)
-                        Text("Checkpoint \(checkpoint.number) · \(checkpoint.role(language: app.language))")
+                        Text("Checkpoint \(checkpoint.number) · \(checkpoint.role ?? checkpoint.concept)")
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                         if checkpoint.pieces != [checkpoint.title] {

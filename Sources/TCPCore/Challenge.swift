@@ -3,7 +3,7 @@ import LearnCore
 
 /// A challenge: a tougher scenario than the Pocket Network lessons, which the stack must complete
 /// within a virtual-clock deadline.
-public struct Challenge: Hashable, Sendable, Identifiable {
+public struct Challenge: Hashable, Sendable, Identifiable, Decodable {
     /// Scenario ID in the JS engine.
     public let id: String
     public let title: String
@@ -13,63 +13,9 @@ public struct Challenge: Hashable, Sendable, Identifiable {
     /// Deadline in virtual-clock ms. The reference stack finishes with room to spare.
     public let deadline: Int
 
-    public static var all: [Challenge] { all(language: .en) }
-
-    public static func all(language: AppLanguage) -> [Challenge] {
-        [
-            Challenge(
-                id: "desafio-rajada",
-                title: language.t("Burst", "Rajada"),
-                summary: language.t(
-                    "ana sends 10,000 bytes and the link drops five segments in a row, only the first time they pass.",
-                    "ana manda 10.000 bytes e o enlace derruba cinco segmentos seguidos, só na primeira vez que passam."
-                ),
-                stresses: language.t(
-                    "Reassembler and the sender timer",
-                    "Reassembler e o temporizador do emissor"
-                ),
-                deadline: 8000
-            ),
-            Challenge(
-                id: "desafio-leitor",
-                title: language.t("Slow reader", "Leitor lento"),
-                summary: language.t(
-                    "web accepts 800 bytes at a time and reads 100 every 100 ms. ana has 12,000 bytes to send.",
-                    "web aceita 800 bytes de cada vez e lê 100 a cada 100 ms. ana tem 12.000 bytes para mandar."
-                ),
-                stresses: language.t(
-                    "the receiver window and zero-window probing",
-                    "a janela do receptor e a sondagem com janela zero"
-                ),
-                deadline: 20000
-            ),
-            Challenge(
-                id: "desafio-rush",
-                title: language.t("Rush hour", "Hora do rush"),
-                summary: language.t(
-                    "ana and bia each send 20,000 bytes to the same port on web at the same time, with 15% loss on the link.",
-                    "ana e bia mandam 20.000 bytes cada uma para a mesma porta de web, ao mesmo tempo, com 15% de perda no caminho."
-                ),
-                stresses: language.t(
-                    "ARP on the hub, two connections, and loss in both directions",
-                    "ARP no hub, duas conexões e perdas nos dois sentidos"
-                ),
-                deadline: 4000
-            ),
-            Challenge(
-                id: "desafio-perdas",
-                title: language.t("Lossy link", "Link ruim"),
-                summary: language.t(
-                    "64 KB over a link that drops one in five segments, both data and acks.",
-                    "64 KB por um enlace que perde um em cada cinco segmentos, dados e acks."
-                ),
-                stresses: language.t(
-                    "RTO doubling and resetting to initial on each new ack",
-                    "o RTO dobrando e voltando ao inicial a cada ack novo"
-                ),
-                deadline: 100_000
-            ),
-        ]
+    /// Reads `<lang>/challenges.json`, in screen order.
+    public static func loadAll(from resources: URL, language: AppLanguage) throws -> [Challenge] {
+        try decodeContent([Challenge].self, "challenges.json", from: resources, language: language)
     }
 
     public struct Verdict: Hashable, Sendable {

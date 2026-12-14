@@ -1,0 +1,23 @@
+{
+  "overview": {
+    "noCheckpoint4": "There is no Checkpoint 4. In CS 144 it measures the real Internet, while our network is simulated; numbering follows the course.",
+    "application": "reads and writes bytes; on web, HTTP",
+    "links": "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ isp · 20 ms",
+    "shortcuts": {
+      "fundamentals": "Layers, addresses, a full connection from start to finish, and handling loss. Read before or between checkpoints.",
+      "network": "Step through a scenario and inspect any frame in flight.",
+      "sender": "Time-sequence diagram of the connection: losses and retransmissions stand out.",
+      "challenges": "The whole stack on a deadline: 64 KB across a link that drops one in five segments, under 100 s.",
+      "http": "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, following the boot.dev course.",
+      "httpClient": "Send a request from ana to web through the pocket network and read every byte that comes back."
+    }
+  },
+  "challenges": {
+    "guide": "Checkpoint unit tests inspect one piece at a time. Here it's the entire stack in scenarios built to hurt: back-to-back drops, a reader that barely frees space, two connections competing for the same server.\n\nEach challenge runs with the pieces you've started and, for comparison, with the reference stack. You win by delivering every byte intact, closing the connections, and finishing **within the deadline** on the virtual clock.\n\nPassing unit tests yet missing a deadline almost always means the sender waits longer than needed: an RTO that fails to reset on a new ack, or a zero window treated as zero instead of 1.",
+    "tip": "A challenge only counts as won when run with at least one piece of yours. Open a challenge in the Pocket Network to see where time went."
+  },
+  "httpClient": {
+    "guide": "ana writes the request into her TCP connection to 192.168.7.10:80. On web, an `HTTPConnection` reads what the stack delivers, calls the app's handler, writes the response and closes. ana knows the response is over when web's FIN arrives.",
+    "requestHint": "Each line break is sent as CRLF. End the headers with a blank line, or web keeps waiting."
+  }
+}

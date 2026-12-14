@@ -1,0 +1,50 @@
+{
+  "handshake": {
+    "title": "Handshake",
+    "summary": "ana opens a connection to web, sends 24 bytes, and closes. ARP before SYN; the router in the middle."
+  },
+  "perda": {
+    "title": "Mid-stream loss",
+    "summary": "ana sends 3,000 bytes and the link drops segment 1001. Watch the duplicate acks and the timer."
+  },
+  "janela": {
+    "title": "Full window",
+    "summary": "web accepts only 2,000 bytes at a time and reads slowly. The window hits zero and ana starts probing."
+  },
+  "roteamento": {
+    "title": "Routing",
+    "summary": "bia talks to web while ana tries 8.8.8.8. r1's table decides who gets through and who is dropped."
+  },
+  "http-get": {
+    "title": "GET /",
+    "summary": "ana asks web for its home page. The HTML page comes back with Content-Length and Connection: close."
+  },
+  "http-post": {
+    "title": "POST /echo",
+    "summary": "ana posts a body with CRLFs inside; web echoes it. The body ends by Content-Length, not by lines."
+  },
+  "http-errors": {
+    "title": "GET /yourproblem",
+    "summary": "A valid request the app refuses: the handler answers 400 on purpose, like the course server."
+  },
+  "http-chunked": {
+    "title": "GET /stream/5",
+    "summary": "web streams five JSON lines in chunked encoding and ends with a trailer holding the total length."
+  },
+  "http-binary": {
+    "title": "GET /globe.png",
+    "summary": "A 150-byte PNG: zero bytes, 0x89 and CRLFs inside the body, framed only by Content-Length."
+  },
+  "http-long": {
+    "title": "GET /book with loss",
+    "summary": "A 6 KB response in seven segments; the third is lost on the WAN. The parser only sees bytes in order."
+  },
+  "http-bad": {
+    "title": "Malformed request",
+    "summary": "A lowercase method and HTTP/1.0: the parser throws, and the connection answers 400 without calling the app."
+  },
+  "http-custom": {
+    "title": "Your request",
+    "summary": "The request you wrote in the HTTP Client, byte for byte."
+  }
+}
