@@ -17,26 +17,46 @@ struct ProgressTallyTests {
         #expect(tally.next == nil)
     }
 
+    @Test func solvingCountsAsStarted() {
+        #expect(!ProgressTally(items: ["a", "b"], solved: []).started)
+        #expect(ProgressTally(items: ["a", "b"], solved: ["a"]).started)
+        #expect(ProgressTally(items: ["a", "b"], solved: [], touched: true).started)
+    }
+
     @Test func readsSolvedIdsUnderTheKey() throws {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-tally-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-        let json = #"""
+        let url = try progressFile(#"""
         {"lastRoute": "exercise:b",
          "exercises": {"a": {"solved": true, "code": "x"}, "b": {"solved": false}, "c": {"passed": 2}},
          "checkpoints": {"z": {"solved": true}}}
-        """#
-        try Data(json.utf8).write(to: url)
-        #expect(ProgressTally.solved(in: url, under: "exercises") == ["a"])
-        #expect(ProgressTally.solved(in: url, under: "checkpoints") == ["z"])
-        #expect(ProgressTally.solved(in: url, under: "missing").isEmpty)
+        """#)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(ProgressTally(items: ["a", "b", "z"], progressFile: url, under: "exercises").done == 1)
+        #expect(ProgressTally(items: ["a", "b", "z"], progressFile: url, under: "checkpoints").next == "a")
+        #expect(ProgressTally(items: ["a", "b", "z"], progressFile: url, under: "missing").done == 0)
+    }
+
+    @Test func anAttemptOrAScreenBeyondTheOverviewIsStarted() throws {
+        let attempted = try progressFile(#"{"lastRoute": "welcome", "exercises": {"a": {"code": "draft"}}}"#)
+        let reading = try progressFile(#"{"lastRoute": "chapter:intro", "exercises": {}}"#)
+        let overview = try progressFile(#"{"lastRoute": "welcome", "exercises": {}}"#)
+        defer { [attempted, reading, overview].forEach { try? FileManager.default.removeItem(at: $0) } }
+        #expect(ProgressTally(items: ["a"], progressFile: attempted, under: "exercises").started)
+        #expect(ProgressTally(items: ["a"], progressFile: reading, under: "exercises").started)
+        #expect(!ProgressTally(items: ["a"], progressFile: overview, under: "exercises").started)
     }
 
     @Test func aMissingOrBrokenFileIsNoProgressAndStaysPut() throws {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-tally-\(UUID().uuidString).json")
+        #expect(ProgressTally(items: ["a"], progressFile: missing, under: "exercises") == ProgressTally(items: ["a"], solved: []))
+        let broken = try progressFile("{not json")
+        defer { try? FileManager.default.removeItem(at: broken) }
+        #expect(ProgressTally(items: ["a"], progressFile: broken, under: "exercises") == ProgressTally(items: ["a"], solved: []))
+        #expect(FileManager.default.fileExists(atPath: broken.path))
+    }
+
+    private func progressFile(_ json: String) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-tally-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: url) }
-        #expect(ProgressTally.solved(in: url, under: "exercises").isEmpty)
-        try Data("{not json".utf8).write(to: url)
-        #expect(ProgressTally.solved(in: url, under: "exercises").isEmpty)
-        #expect(FileManager.default.fileExists(atPath: url.path))
+        try Data(json.utf8).write(to: url)
+        return url
     }
 }

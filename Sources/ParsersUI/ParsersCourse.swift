@@ -16,8 +16,8 @@ public enum ParsersCourse {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
         let progress = ProgressFile<SavedState>.url(for: .parsers, language: language)
-        let tally = ProgressTally(items: items.map(\.id), solved: ProgressTally.solved(in: progress, under: "exercises"))
-        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: items.first { $0.id == tally.next }?.title)
+        let tally = ProgressTally(items: items.map(\.id), progressFile: progress, under: "exercises")
+        return CourseSummary(tally, unit: unit, next: items.first { $0.id == tally.next }?.title)
     }
 }
 

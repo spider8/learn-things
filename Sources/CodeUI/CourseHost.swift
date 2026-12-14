@@ -18,9 +18,9 @@ package enum CodeCourse {
         guard let ids = try? Course.exerciseIDs(from: resources, language: language) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let tally = ProgressTally(items: ids, solved: ProgressTally.solved(in: ProgressStore.defaultURL(for: course, language: language), under: "exercises"))
+        let tally = ProgressTally(items: ids, progressFile: ProgressStore.defaultURL(for: course, language: language), under: "exercises")
         let next = tally.next.flatMap { try? Course.exerciseTitle($0, from: resources, language: language) }
-        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: next)
+        return CourseSummary(tally, unit: unit, next: next)
     }
 }
 

@@ -16,8 +16,8 @@ public enum SQLCourse {
         guard let items = try? ExerciseBook.items(from: ResourceLocator.content(language)) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let tally = ProgressTally(items: items.map(\.id), solved: ProgressTally.solved(in: ProgressStore.defaultURL, under: "exercises"))
-        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: items.first { $0.id == tally.next }?.title)
+        let tally = ProgressTally(items: items.map(\.id), progressFile: ProgressStore.defaultURL, under: "exercises")
+        return CourseSummary(tally, unit: unit, next: items.first { $0.id == tally.next }?.title)
     }
 }
 

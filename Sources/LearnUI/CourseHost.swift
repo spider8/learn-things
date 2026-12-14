@@ -60,18 +60,27 @@ public struct CourseSummary: Sendable, Equatable {
     public var total: Int
     /// "exercícios", "checkpoints"…, já no idioma.
     public var unit: String
-    /// Onde o aluno parou ou por onde começar, já no idioma.
+    /// O primeiro item ainda por resolver, já no idioma. Não é onde o curso reabre: abrir o
+    /// curso volta à última tela aberta nele.
     public var next: String?
+    /// Se o aluno já resolveu, tentou ou abriu algo além da Visão geral (`ProgressTally.started`).
+    public var started: Bool
 
     public init(done: Int, total: Int, unit: String, next: String? = nil) {
         self.done = done
         self.total = total
         self.unit = unit
         self.next = next
+        started = done > 0
+    }
+
+    public init(_ tally: ProgressTally, unit: String, next: String?) {
+        self.init(done: tally.done, total: tally.total, unit: unit, next: next)
+        started = tally.started
     }
 
     public var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
-    public var started: Bool { done > 0 }
+    public var finished: Bool { total > 0 && done == total }
 }
 
 /// O que cada módulo de curso entrega ao app: como abrir o curso e como resumir o progresso.

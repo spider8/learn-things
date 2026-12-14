@@ -18,8 +18,8 @@ public enum TCPCourse {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
         let all = tcp + http
-        let tally = ProgressTally(items: all.map(\.id), solved: ProgressTally.solved(in: ProgressStore.defaultURL(for: language), under: "checkpoints"))
-        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: all.first { $0.id == tally.next }?.title)
+        let tally = ProgressTally(items: all.map(\.id), progressFile: ProgressStore.defaultURL(for: language), under: "checkpoints")
+        return CourseSummary(tally, unit: unit, next: all.first { $0.id == tally.next }?.title)
     }
 }
 

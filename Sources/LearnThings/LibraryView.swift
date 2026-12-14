@@ -214,13 +214,13 @@ private struct CourseCard: View {
                                 .monospacedDigit()
                                 .foregroundStyle(Theme.secondary)
                             Spacer(minLength: 8)
-                            Text(summary.started ? lang.t("Continue", "Continuar") : lang.t("Start", "Começar"))
+                            Text(action(summary))
                                 .fontWeight(.semibold)
                                 .foregroundStyle(course.accessibleColor)
                         }
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                         if let next = summary.next {
-                            Text(lang.t("Next: ", "Próximo: ") + next)
+                            Text(lang.t("Next to solve: ", "Próximo a resolver: ") + next)
                                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
@@ -238,7 +238,22 @@ private struct CourseCard: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
+        .help(hint)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityHint(hint)
+    }
+
+    private func action(_ summary: CourseSummary) -> String {
+        let lang = library.language
+        if summary.finished { return lang.t("Review", "Revisar") }
+        return summary.started ? lang.t("Continue", "Continuar") : lang.t("Start", "Começar")
+    }
+
+    /// Abrir um curso volta à última tela aberta nele, que pode não ser o próximo a resolver.
+    private var hint: String {
+        summary?.started == true
+            ? library.t("Reopens the last screen you had open in this course", "Reabre a última tela que você abriu neste curso")
+            : library.t("Opens the course overview", "Abre a visão geral do curso")
     }
 }
