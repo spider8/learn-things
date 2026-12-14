@@ -18,7 +18,7 @@ In HTTP/1.1, both turns are text anyone can read. This is what `curl -v` shows w
 <html> ...
 ```
 
-Underneath, every line ends with two bytes, CR and LF (`\r\n`), and an empty line separates the headers from the body. Everything else in this part of the app grows out of that.
+Underneath, every line ends with two bytes, CR and LF (`\r\n`), and an empty line separates the headers from the body. Everything else in this part of the course grows out of that.
 
 ## Where HTTP lives
 

@@ -4,7 +4,7 @@ Rust is a systems language: it compiles to machine code, has no garbage collecto
 
 Version 1.0 came out in 2015, born at Mozilla. Today the language is maintained by an open community and by the Rust Foundation, and it shows up where memory bugs are expensive: browsers, the Linux kernel, Android, cloud services, and command-line tools you may already use.
 
-The price is a demanding compiler. It rejects programs that other languages would accept, and beginners spend a good deal of time reading error messages. This app was built around that: every example runs right here, every exercise is graded by the compiler and by tests, and the most common messages come with a plain-language explanation.
+The price is a demanding compiler. It rejects programs that other languages would accept, and beginners spend a good deal of time reading error messages. This course was built around that: every example runs right here, every exercise is graded by the compiler and by tests, and the most common messages come with a plain-language explanation.
 
 ## A program
 
@@ -46,7 +46,7 @@ Hello, world!
 
 `Cargo.toml` also states the project's **edition**. Editions are versions of the language that can change details of the syntax without breaking old code: each crate picks its own, and crates from different editions work together. The latest is 2024, and that is the edition the app compiles everything with.
 
-> The app does not use Cargo: each example and each exercise is a single file, compiled directly by `rustc` with `--edition 2024`. For your own projects, outside the app, always use Cargo.
+> The chapter examples and the exercises do not use Cargo: each one is a single file, compiled directly by `rustc` with `--edition 2024`. For your own projects, outside the course, always use Cargo.
 
 ## Formatting macros
 

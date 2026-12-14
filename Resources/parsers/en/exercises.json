@@ -908,7 +908,7 @@
     "If a test gives 9 instead of 5, your version is associating to the right."
    ],
    "sample": "10-3-2",
-   "starter": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// Literal translation of the grammar. Run the tests (Ctrl or ⌘ + Enter)\n// to see what happens, then rewrite expr().\nfunction expr(): number {\n  const left = expr();           // expr \"-\" num | expr \"+\" num\n  const op = s.expect(/[-+]/, 'an operator');\n  const right = num();\n  return op === '+' ? left + right : left - right;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'a number'));\n}\n",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// Literal translation of the grammar. Run the tests (⌘↩)\n// to see what happens, then rewrite expr().\nfunction expr(): number {\n  const left = expr();           // expr \"-\" num | expr \"+\" num\n  const op = s.expect(/[-+]/, 'an operator');\n  const right = num();\n  return op === '+' ? left + right : left - right;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'a number'));\n}\n",
    "solution": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// expr = num { (\"+\" | \"-\") num }\nfunction expr(): number {\n  let v = num();\n  while (s.check(/[-+]/)) {\n    const op = s.next();\n    const right = num();\n    v = op === '+' ? v + right : v - right;\n  }\n  return v;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'a number'));\n}\n",
    "tests": [
     {

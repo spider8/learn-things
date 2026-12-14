@@ -135,7 +135,7 @@ Next to `gofmt` there is `go vet`, which looks for mistakes that compile but are
 
 ## How the exercises work
 
-Each exercise is a Go file with a task: make it compile, implement a function, refactor without using a certain word, or predict what a program does before running it. When you click Test, the app runs `go test` with tests written for that exercise. A test is a function whose name starts with `Test`:
+Each exercise is a Go file with a task: make it compile, implement a function, refactor without using a certain word, or predict what a program does before running it. When you click Run Tests, the course runs `go test` with tests written for that exercise. A test is a function whose name starts with `Test`:
 
 ```go,ignore
 // Two becomes four

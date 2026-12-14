@@ -1,6 +1,6 @@
 ## Caracteres não são bytes
 
-Em todo o app, um caractere de uma string conta como um byte. Para a pilha TCP isso basta; para o HTTP, que carrega texto em qualquer língua, é preciso ver a diferença. O `Content-Length` conta **bytes**, e a codificação UTF-8 usa de um a quatro bytes por caractere:
+Em todo o curso, um caractere de uma string conta como um byte. Para a pilha TCP isso basta; para o HTTP, que carrega texto em qualquer língua, é preciso ver a diferença. O `Content-Length` conta **bytes**, e a codificação UTF-8 usa de um a quatro bytes por caractere:
 
 ```
 "a"   →  61              1 byte

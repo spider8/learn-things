@@ -1,6 +1,6 @@
 ## Characters are not bytes
 
-Throughout the app, one character of a string counts as one byte. For the TCP stack that is enough; for HTTP, which carries text in any language, the difference matters. `Content-Length` counts **bytes**, and the UTF-8 encoding uses one to four bytes per character:
+Throughout this course, one character of a string counts as one byte. For the TCP stack that is enough; for HTTP, which carries text in any language, the difference matters. `Content-Length` counts **bytes**, and the UTF-8 encoding uses one to four bytes per character:
 
 ```
 "a"   →  61              1 byte

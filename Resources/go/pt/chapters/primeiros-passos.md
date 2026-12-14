@@ -135,7 +135,7 @@ Ao lado do `gofmt` existe o `go vet`, que procura erros que compilam mas quase c
 
 ## Como funcionam os exercícios
 
-Cada exercício é um arquivo Go com uma tarefa: fazer compilar, implementar uma função, refatorar sem usar certa palavra, ou prever o que um programa faz antes de rodá-lo. Quando você clica em Testar, o app roda `go test` com testes escritos para aquele exercício. Um teste é uma função que começa com `Test`:
+Cada exercício é um arquivo Go com uma tarefa: fazer compilar, implementar uma função, refatorar sem usar certa palavra, ou prever o que um programa faz antes de rodá-lo. Quando você clica em Testar, o curso roda `go test` com testes escritos para aquele exercício. Um teste é uma função que começa com `Test`:
 
 ```go,ignore
 // Dois vira quatro

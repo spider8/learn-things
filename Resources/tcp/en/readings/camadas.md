@@ -44,11 +44,11 @@ Reassembler                                          Reassembler
 NetworkInterface ── lan ── 3 x NetworkInterface ── wan ── NetworkInterface
 ```
 
-The glue connecting the pieces belongs to the app and stays fixed: the connection pairing sender and receiver (CS 144's `TCPPeer`), hosts, links, and the virtual clock. Hosts have no router: they only check whether a destination is on their own subnet or goes to the gateway, and that glue is part of the app too.
+The glue connecting the pieces belongs to the course and stays fixed: the connection pairing sender and receiver (CS 144's `TCPPeer`), hosts, links, and the virtual clock. Hosts have no router: they only check whether a destination is on their own subnet or goes to the gateway, and that glue is part of the course too.
 
 ## Why so many layers
 
-Each layer stays oblivious to the others. `TCPSender` receives a `transmit` callback and never knows whether messages travel over Ethernet, radio, or carrier pigeon. `NetworkInterface` does not know there is a TCP segment inside the datagram. That isolation lets the app swap any single reference piece for yours while everything else keeps running: if the network breaks, you can see exactly which layer caused it.
+Each layer stays oblivious to the others. `TCPSender` receives a `transmit` callback and never knows whether messages travel over Ethernet, radio, or carrier pigeon. `NetworkInterface` does not know there is a TCP segment inside the datagram. That isolation lets the course swap any single reference piece for yours while everything else keeps running: if the network breaks, you can see exactly which layer caused it.
 
 The cost is overhead. On a real Ethernet link, a frame carries at most 1,500 bytes of datagram; subtracting 20 bytes for IP and 20 for TCP leaves 1,460 bytes for data. In the pocket network, headers are objects rather than raw bytes, and the per-segment payload limit is a round number: `MAX_PAYLOAD_SIZE`, 1,000 bytes. That is why the 3,000 bytes in Mid-stream loss travel as three segments.
 

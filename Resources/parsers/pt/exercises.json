@@ -908,7 +908,7 @@
     "Se algum teste dá 9 em vez de 5, sua versão está associando à direita."
    ],
    "sample": "10-3-2",
-   "starter": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// Tradução literal da gramática. Rode os testes (Ctrl ou ⌘ + Enter)\n// para ver o que acontece, depois reescreva expr().\nfunction expr(): number {\n  const esq = expr();          // expr \"-\" num | expr \"+\" num\n  const op = s.expect(/[-+]/, 'um operador');\n  const dir = num();\n  return op === '+' ? esq + dir : esq - dir;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'um número'));\n}\n",
+   "starter": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// Tradução literal da gramática. Rode os testes (⌘↩)\n// para ver o que acontece, depois reescreva expr().\nfunction expr(): number {\n  const esq = expr();          // expr \"-\" num | expr \"+\" num\n  const op = s.expect(/[-+]/, 'um operador');\n  const dir = num();\n  return op === '+' ? esq + dir : esq - dir;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'um número'));\n}\n",
    "solution": "let s: Scanner;\n\nfunction parse(src: string): number {\n  s = new Scanner(src);\n  const v = expr();\n  s.expectEnd();\n  return v;\n}\n\n// expr = num { (\"+\" | \"-\") num }\nfunction expr(): number {\n  let v = num();\n  while (s.check(/[-+]/)) {\n    const op = s.next();\n    const dir = num();\n    v = op === '+' ? v + dir : v - dir;\n  }\n  return v;\n}\n\nfunction num(): number {\n  return Number(s.expect(/[0-9]+/, 'um número'));\n}\n",
    "tests": [
     {

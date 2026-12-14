@@ -18,7 +18,7 @@ No HTTP/1.1, as duas falas são texto que qualquer um lê. É isto que o `curl -
 <html> ...
 ```
 
-Por baixo, cada linha termina com dois bytes, CR e LF (`\r\n`), e uma linha vazia separa os cabeçalhos do corpo. Todo o resto desta parte do app sai daí.
+Por baixo, cada linha termina com dois bytes, CR e LF (`\r\n`), e uma linha vazia separa os cabeçalhos do corpo. Todo o resto desta parte do curso sai daí.
 
 ## Onde o HTTP mora
 

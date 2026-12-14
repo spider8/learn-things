@@ -4,7 +4,7 @@ Rust é uma linguagem de sistemas: compila para código de máquina, não tem co
 
 A versão 1.0 saiu em 2015, nascida na Mozilla. Hoje a linguagem é mantida por uma comunidade aberta e pela Rust Foundation, e aparece em lugares onde erro de memória custa caro: navegadores, o núcleo do Linux, o Android, serviços de nuvem e ferramentas de linha de comando que você talvez já use.
 
-O preço é um compilador exigente. Ele recusa programas que outras linguagens aceitariam, e quem começa passa um bom tempo lendo mensagens de erro. Este app foi feito em volta disso: cada exemplo roda aqui mesmo, cada exercício é corrigido pelo compilador e por testes, e as mensagens mais comuns vêm explicadas em português.
+O preço é um compilador exigente. Ele recusa programas que outras linguagens aceitariam, e quem começa passa um bom tempo lendo mensagens de erro. Este curso foi feito em volta disso: cada exemplo roda aqui mesmo, cada exercício é corrigido pelo compilador e por testes, e as mensagens mais comuns vêm explicadas em português.
 
 ## Um programa
 
@@ -46,7 +46,7 @@ O `cargo new` gera um `Cargo.toml`, que descreve o projeto, e um `src/main.rs` c
 
 O `Cargo.toml` também diz a **edição** do projeto. Edições são versões da linguagem que podem mudar detalhes de sintaxe sem quebrar o código antigo: cada crate escolhe a sua, e crates de edições diferentes funcionam juntas. A mais recente é a 2024, e é com ela que o app compila tudo.
 
-> O app não usa o Cargo: cada exemplo e cada exercício é um arquivo só, compilado direto pelo `rustc` com `--edition 2024`. Para projetos seus, fora do app, use sempre o Cargo.
+> Os exemplos dos capítulos e os exercícios não usam o Cargo: cada um é um arquivo só, compilado direto pelo `rustc` com `--edition 2024`. Para projetos seus, fora do curso, use sempre o Cargo.
 
 ## Macros de formatação
 

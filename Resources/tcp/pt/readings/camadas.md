@@ -44,11 +44,11 @@ Reassembler                                          Reassembler
 NetworkInterface ── lan ── 3 x NetworkInterface ── wan ── NetworkInterface
 ```
 
-O que liga as peças é do app e não muda: a conexão que junta emissor e receptor (o `TCPPeer` do CS 144), os hosts, os enlaces e o relógio. Os hosts não têm roteador: eles só decidem se o destino está na própria rede ou se vai para o gateway, e isso também é cola do app.
+O que liga as peças é do curso e não muda: a conexão que junta emissor e receptor (o `TCPPeer` do CS 144), os hosts, os enlaces e o relógio. Os hosts não têm roteador: eles só decidem se o destino está na própria rede ou se vai para o gateway, e isso também é cola do curso.
 
 ## Por que tanta camada
 
-Cada camada ignora o que acontece nas outras. O `TCPSender` recebe uma função `transmit` e nunca sabe se a mensagem vai por Ethernet, por rádio ou por um pombo. A `NetworkInterface` não sabe que há um segmento TCP dentro do datagrama. É essa ignorância que permite ao app trocar uma peça de referência pela sua e deixar todo o resto funcionando: se a rede quebra, dá para ver em qual camada.
+Cada camada ignora o que acontece nas outras. O `TCPSender` recebe uma função `transmit` e nunca sabe se a mensagem vai por Ethernet, por rádio ou por um pombo. A `NetworkInterface` não sabe que há um segmento TCP dentro do datagrama. É essa ignorância que permite ao curso trocar uma peça de referência pela sua e deixar todo o resto funcionando: se a rede quebra, dá para ver em qual camada.
 
 O preço é que cada envelope ocupa espaço. Numa rede Ethernet de verdade, um quadro carrega no máximo 1.500 bytes de datagrama; tirando 20 bytes do cabeçalho IP e 20 do TCP, sobram 1.460 para dados. Na rede de bolso, os cabeçalhos são objetos e não bytes, e o limite de dados por segmento é redondo: `MAX_PAYLOAD_SIZE`, 1.000 bytes. É por isso que os 3.000 bytes do cenário Perda no meio saem em três segmentos.
 
