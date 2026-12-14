@@ -41,6 +41,16 @@ metade deles exercícios, e no máximo 5 itens que você resolveu antes de a rev
 que errou, os piores primeiro. Cada linha abre o item no curso. Um item sai da lista quando você
 acerta duas vezes seguidas na revisão.
 
+## Histórico
+
+O **Histórico** (⌃⌘H, na barra lateral de Todos os cursos) mostra cada dia em que você estudou:
+exercícios resolvidos, perguntas e previsões respondidas, capítulos lidos até o fim e revisões.
+Abrir uma dica ou a solução não conta, e um capítulo conta só na primeira vez em que você chega ao
+fim dele. No alto ficam a sequência (dias seguidos, terminando hoje ou ontem), a maior sequência e
+os dias estudados; depois, um calendário com tantas semanas quantas couberem, até um ano. Clicar
+num dia rola a lista até ele. Cada linha abre o item ou o capítulo no curso. Todos os cursos
+mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não apaga o histórico dele.
+
 ## Busca
 
 ![Buscando "buffer": seções e um checkpoint de Go, SQL e TCP](docs/screenshots/pt-BR/search.png)
@@ -104,6 +114,7 @@ tela sem clicar até ela:
 
 ```bash
 ./build.sh run -route library
+./build.sh run -route history
 ./build.sh run -route review
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
@@ -111,7 +122,7 @@ tela sem clicar até ela:
 ./build.sh run -search "skip locked"
 ```
 
-`-route` recebe `library`, `review`, `weak` (pontos fracos) ou um curso (`tcp`, `sql`,
+`-route` recebe `library`, `review`, `weak` (pontos fracos), `history` ou um curso (`tcp`, `sql`,
 `parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
 inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
@@ -132,7 +143,8 @@ O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arq
 (`progresso.json` e `progress-en.json`). O SQL guarda um `progresso.json` só, para os dois
 idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`. O que a revisão e os pontos fracos sabem
 (dicas, soluções, erros e o intervalo de cada item) fica em `LearnThings/study-log.json`, um nível acima; na
-primeira vez, ele é preenchido a partir do progresso que você já tinha.
+primeira vez, ele é preenchido a partir do progresso que você já tinha. O histórico fica em
+`LearnThings/history.json`, um registro por dia, e começa com as datas que o diário já tinha.
 Na primeira vez que o Learn Things abre, ele copia o progresso dos apps avulsos antigos, se
 houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
@@ -140,9 +152,9 @@ houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
 ```
 Sources/
-  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, índice da busca
+  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, histórico, índice da busca
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
-  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, busca, menus, idioma
+  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, busca, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI)
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor

@@ -190,3 +190,25 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   que o app escreve no stderr, abra com `open --stdout <arquivo> --stderr <arquivo> <app>`.
 - **O ⌘K com o app atrás vai para o Finder** ("Connect to Server"). Antes de mandar teclas na VM,
   confira que o Learn Things está na frente.
+
+## Sequência e histórico
+
+- **`Color.clear` sem largura ocupa a largura toda.** O espaço acima dos dias da semana, no
+  calendário, era `Color.clear.frame(height:)`: dentro de um `HStack` ele empurrava a grade para a
+  direita do cartão. Dê largura (`frame(width: 0, height:)`) a todo espaçador que só deve ter
+  altura.
+- **`scrollTo` não alcança uma linha de um `LazyVStack` aninhado num `VStack`.** O clique num dia
+  antigo do calendário rolava só alguns pontos. A pilha preguiçosa tem de ser a filha direta do
+  `ScrollView`, com o cabeçalho dentro dela, e o `.id` no elemento inteiro do `ForEach`.
+- **Quem decide "só a primeira leitura conta" é o histórico.** Os cursos avisam sempre que se
+  chega ao fim de um capítulo (`study.read`); o `StudyHistory` ignora uma rota que já está em
+  algum dia. Assim nenhum curso guarda estado novo, e o Parsers, que marca "visitado" ao abrir,
+  conta como os outros.
+- **`Date` vai para o JSON como número.** Um `history.json` de teste com data em texto não
+  decodifica, e o `ProgressFile` o põe de lado como `unreadable-…`. Nos arquivos de teste, grave
+  segundos desde 2001 (`787000000.0`).
+- **A VM nova (14 de dezembro, à noite) não tem as ferramentas de linha de comando.** `python3`
+  abre o pedido de instalação (feche com Cancelar), não há `swiftc`, e o `screencapture` não tem
+  permissão de Gravação de Tela. Ferramentas em Swift são compiladas no Mac e passam pela pasta
+  compartilhada `Downloads` (`/Volumes/My Shared Files/Downloads`); o `vmpal_send_files` pede acesso
+  à Mesa da VM.

@@ -85,7 +85,7 @@ Uma página do app na barra lateral, abaixo de Pontos fracos: **Histórico** (�
 ┌────────────────────────────────────────────────────────────────┐
 │  5 dias seguidos      maior: 12      31 dias estudados          │
 │                                                                │
-│  ▢▢▢▣▢▣▣  ... 26 semanas, uma coluna por semana, seg a dom ...   │
+│  ▢▢▢▣▢▣▣  ... uma coluna por semana, seg a dom, até um ano ...    │
 │  ▢▣▣▣▢▢▣                                                       │
 │                                                                │
 │  Hoje                                                          │
@@ -97,7 +97,8 @@ Uma página do app na barra lateral, abaixo de Pontos fracos: **Histórico** (�
 └────────────────────────────────────────────────────────────────┘
 ```
 
-- **Calendário:** as últimas 26 semanas, um quadrado por dia, mais forte quanto mais atividades.
+- **Calendário:** tantas semanas quantas couberem na largura (de 13 a 53; na janela padrão, um
+  ano), um quadrado por dia, mais forte quanto mais atividades.
   Clicar num dia rola a lista até ele. Cada quadrado tem rótulo de acessibilidade ("14 de
   dezembro: 3 exercícios, 1 capítulo").
 - **Lista:** os dias com estudo, do mais novo para o mais velho, cada um com as atividades

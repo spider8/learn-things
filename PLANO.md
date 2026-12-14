@@ -191,3 +191,10 @@ sem o PostgreSQL instalado.
     texto simples do Markdown (`SearchText`); cada núcleo de curso monta os próprios documentos,
     com testes de que as âncoras existem e de que dicas e soluções não vazam. O app tem o painel
     (⌘K, `-search`), com as cinco últimas buscas e o filtro `curso:`.
+15. Feito: a sequência e o histórico (o spec está em `docs/sequencia-historico.md`). `LearnCore`
+    tem o histórico (`StudyHistory`, em `history.json`, que o diário alimenta), as contas da
+    sequência (`StudyStreak`) e a montagem dos dias (`HistoryTimeline`), com testes. O contrato
+    ganhou `CourseEntry.places`, as telas de cada curso por rota, com teste de que toda rota abre
+    (`CoursePlacesTests`), e `CourseStudy.read`, que os cursos chamam ao chegar ao fim de um
+    capítulo. O app tem a página Histórico (⌃⌘H, `-route history`) e a linha da sequência em
+    Todos os cursos.
