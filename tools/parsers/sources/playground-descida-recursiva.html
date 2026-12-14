@@ -4263,7 +4263,7 @@ hex       = digito | "a".."f" | "A".."F" ;
 digito    = "0".."9" ;`,
   returns: R`O valor JavaScript equivalente, o mesmo que <code>JSON.parse</code> devolveria. Objetos são comparados sem levar em conta a ordem das chaves.`,
   fprelude: 'const JSON=__noJSON;',
-  theory: R`<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li></ul>`,
+  theory: R`<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li><li><b>Chaves</b>: <code>obj[k] = v</code> falha quando <code>k</code> é <code>"__proto__"</code>, porque a atribuição troca o protótipo do objeto e a chave some. O <code>JSON.parse</code> cria uma propriedade própria; faça o mesmo com <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>`,
   hints: [
     R`Estruture em <code>valor()</code>, <code>objeto()</code>, <code>array()</code>, <code>string()</code> e <code>numero()</code>, pulando espaços no início de <code>valor()</code> e ao redor de cada pontuação.`,
     R`Uma RegExp fiel à gramática resolve o número: <code>/-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?/</code>. Em <code>01</code> ela casa só o <code>0</code>, e quem rejeita é quem vem depois.`,
@@ -4352,7 +4352,10 @@ function objeto(): { [chave: string]: Json } {
       const k = string();
       s.skipWs();
       s.expect(':');
-      obj[k] = valor();
+      // com obj[k] = ..., a chave "__proto__" trocaria o protótipo em vez de virar chave
+      Object.defineProperty(obj, k, {
+        value: valor(), enumerable: true, writable: true, configurable: true,
+      });
       s.skipWs();
     } while (s.match(','));
   }
@@ -4408,7 +4411,7 @@ function numero(): number {
   tests: [
     J('{"a":1}'), J('[1,2,{"b":[true,false,null]}]'), J('"hello"'), J(R`"esc: \" \\ \/ \b \f \n \r \t"`), J(R`"\u00e9\u4e2d\u0041"`),
     J(R`{"emoji":"\ud83d\ude00"}`), J(R`"\u00E9 \u00e9"`), J('"caf\u00e9 \u4e2d\u6587"'), J('-0.5e+3'), J('1E2'), J('0'), J(' { "x" : [ ] , "y" : { } } '), J('{"nested":{"deep":{"deeper":[[[]]]}}}'),
-    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'),
+    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('{"__proto__":1}'), J('{"a":{"__proto__":{"b":[2]}},"__proto__":null}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'),
     J('{"a":1,}'), J('[1,2,]'), J("{'a':1}"), J("'abc'"), J('01'), J('1.'), J('.5'), J('+1'), J('"abc'), J('"tab\there"'), J('[1 2]'), J('{"a" 1}'),
     J('tru'), J('nul'), J('nulll'), J(R`"\x41"`), J(R`"\u12G4"`), J(R`"\u00e"`), J('"\\'), J('['), J('{"a":1}}'), J(''), J('-'), J('1e'), J('NaN'), J('[1,,2]'), J('{1:2}'), J('"line\nbreak"'), J('[] []'),
     J('{"a":}'), J('[01]'), J('\f[]'), J('\u00a0[]'), J('{"a":1 "b":2}'), J('[1,2'), J('-01'), J('2.e3'), J('{,}'),
