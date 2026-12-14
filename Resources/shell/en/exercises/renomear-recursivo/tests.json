@@ -62,5 +62,61 @@
     "filesAfter": {
       "photos/readme.txt": "K\n"
     }
+  },
+  {
+    "name": "An existing .jpg stays as it is",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/beach.jpeg": "new\n",
+      "photos/beach.jpg": "old\n",
+      "photos/2026/party.jpeg": "B\n"
+    },
+    "stderr": "photos/beach.jpg already exists",
+    "status": 1,
+    "filesAfter": {
+      "photos/beach.jpeg": "new\n",
+      "photos/beach.jpg": "old\n",
+      "photos/2026/party.jpg": "B\n"
+    },
+    "absent": [
+      "photos/2026/party.jpeg"
+    ]
+  },
+  {
+    "name": "A folder where the .jpg would go",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/cover.jpeg": "C\n",
+      "photos/cover.jpg/readme.txt": "K\n"
+    },
+    "stderr": "photos/cover.jpg already exists",
+    "status": 1,
+    "filesAfter": {
+      "photos/cover.jpeg": "C\n",
+      "photos/cover.jpg/readme.txt": "K\n"
+    },
+    "absent": [
+      "photos/cover.jpg/cover.jpeg"
+    ]
+  },
+  {
+    "name": "A folder ending in .jpeg doesn't change",
+    "args": [
+      "photos"
+    ],
+    "files": {
+      "photos/album.jpeg/dinner.jpeg": "D\n"
+    },
+    "filesAfter": {
+      "photos/album.jpeg/dinner.jpg": "D\n"
+    },
+    "absent": [
+      "photos/album.jpg",
+      "photos/album.jpeg/dinner.jpeg"
+    ]
   }
 ]

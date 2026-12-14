@@ -6,14 +6,22 @@ fi
 de=$1
 para=$2
 achou=0
+falhou=0
 for arquivo in *."$de"; do
-  [ -e "$arquivo" ] || continue
-  novo="${arquivo%.*}.$para"
-  mv "$arquivo" "$novo"
-  echo "$arquivo -> $novo"
+  [ -f "$arquivo" ] || continue
   achou=1
+  novo="${arquivo%.*}.$para"
+  if [ -e "$novo" ]; then
+    echo "$novo já existe" >&2
+    falhou=1
+  elif mv -- "$arquivo" "$novo"; then
+    echo "$arquivo -> $novo"
+  else
+    falhou=1
+  fi
 done
 if [ "$achou" -eq 0 ]; then
   echo "nenhum arquivo .$de" >&2
   exit 1
 fi
+exit "$falhou"

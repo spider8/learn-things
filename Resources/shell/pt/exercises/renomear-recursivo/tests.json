@@ -62,5 +62,61 @@
     "filesAfter": {
       "fotos/leia-me.txt": "K\n"
     }
+  },
+  {
+    "name": "Um .jpg que já existe fica como está",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/praia.jpeg": "nova\n",
+      "fotos/praia.jpg": "antiga\n",
+      "fotos/2026/festa.jpeg": "B\n"
+    },
+    "stderr": "fotos/praia.jpg já existe",
+    "status": 1,
+    "filesAfter": {
+      "fotos/praia.jpeg": "nova\n",
+      "fotos/praia.jpg": "antiga\n",
+      "fotos/2026/festa.jpg": "B\n"
+    },
+    "absent": [
+      "fotos/2026/festa.jpeg"
+    ]
+  },
+  {
+    "name": "Uma pasta no lugar do .jpg",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/capa.jpeg": "C\n",
+      "fotos/capa.jpg/leia-me.txt": "K\n"
+    },
+    "stderr": "fotos/capa.jpg já existe",
+    "status": 1,
+    "filesAfter": {
+      "fotos/capa.jpeg": "C\n",
+      "fotos/capa.jpg/leia-me.txt": "K\n"
+    },
+    "absent": [
+      "fotos/capa.jpg/capa.jpeg"
+    ]
+  },
+  {
+    "name": "Uma pasta terminada em .jpeg não muda",
+    "args": [
+      "fotos"
+    ],
+    "files": {
+      "fotos/album.jpeg/ceia.jpeg": "D\n"
+    },
+    "filesAfter": {
+      "fotos/album.jpeg/ceia.jpg": "D\n"
+    },
+    "absent": [
+      "fotos/album.jpg",
+      "fotos/album.jpeg/ceia.jpeg"
+    ]
   }
 ]

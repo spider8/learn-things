@@ -76,5 +76,68 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "Um destino que já existe fica como está",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "leia-me.txt": "novo\n",
+      "leia-me.md": "antigo\n",
+      "notas.txt": "b\n"
+    },
+    "stdout": "notas.txt -> notas.md\n",
+    "stderr": "leia-me.md já existe",
+    "status": 1,
+    "filesAfter": {
+      "leia-me.txt": "novo\n",
+      "leia-me.md": "antigo\n",
+      "notas.md": "b\n"
+    },
+    "absent": [
+      "notas.txt"
+    ]
+  },
+  {
+    "name": "Uma pasta com a extensão não muda",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "pasta.txt/dentro.txt": "p\n",
+      "leia-me.txt": "a\n"
+    },
+    "stdout": "leia-me.txt -> leia-me.md\n",
+    "filesAfter": {
+      "pasta.txt/dentro.txt": "p\n",
+      "leia-me.md": "a\n"
+    },
+    "absent": [
+      "pasta.md",
+      "leia-me.txt"
+    ]
+  },
+  {
+    "name": "O mv falha: o nome novo passa de 255 bytes",
+    "args": [
+      "txt",
+      "markdown"
+    ],
+    "files": {
+      "nome-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-fim.txt": "x\n",
+      "curto.txt": "c\n"
+    },
+    "stdout": "curto.txt -> curto.markdown\n",
+    "status": 1,
+    "filesAfter": {
+      "nome-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-comprido-fim.txt": "x\n",
+      "curto.markdown": "c\n"
+    },
+    "absent": [
+      "curto.txt"
+    ]
   }
 ]

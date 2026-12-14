@@ -2,10 +2,12 @@
   "title": "Trocar a extensão",
   "concept": "${nome%.*} e o glob que não casa",
   "kind": "write",
-  "summary": "Escreva um script que receba duas extensões, sem o ponto, e renomeie todos os arquivos da pasta atual que terminam com a primeira para terminarem com a segunda, imprimindo cada troca:\n\n```text\n$ bash troca-extensao.sh txt md\nleia-me.txt -> leia-me.md\nnotas de aula.txt -> notas de aula.md\n```\n\nSó a última extensão muda: `relatorio.2026.txt` vira `relatorio.2026.md`, e `txt-velho.txt` vira `txt-velho.md`. Se nenhum arquivo tiver a primeira extensão, escreva `nenhum arquivo .txt` (com a extensão pedida) na saída de erro e termine com o código 1. Sem as duas extensões, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
+  "summary": "Escreva um script que receba duas extensões, sem o ponto, e renomeie todos os arquivos da pasta atual que terminam com a primeira para terminarem com a segunda, imprimindo cada troca:\n\n```text\n$ bash troca-extensao.sh txt md\nleia-me.txt -> leia-me.md\nnotas de aula.txt -> notas de aula.md\n```\n\nSó a última extensão muda: `relatorio.2026.txt` vira `relatorio.2026.md`, e `txt-velho.txt` vira `txt-velho.md`.\n\nSó arquivos comuns mudam: uma pasta chamada `fotos.txt` fica como está. Nada se perde: se o nome novo já existir, deixe o arquivo como está, escreva `leia-me.md já existe` (com o nome em questão) na saída de erro e siga para o próximo. Imprima a troca só depois que o `mv` der certo. Se algum arquivo ficar sem renomear, porque o nome já existia ou porque o `mv` falhou, termine com o código 1 depois de tentar todos.\n\nSe nenhum arquivo tiver a primeira extensão, escreva `nenhum arquivo .txt` (com a extensão pedida) na saída de erro e termine com o código 1. Sem as duas extensões, escreva uma mensagem que começa com `uso:` na saída de erro e termine com 2.",
   "hints": [
-    "`for arquivo in *.\"$de\"; do` percorre os arquivos com a extensão pedida. O novo nome é `${arquivo%.*}.$para`: um `%` só corta só a última extensão.",
-    "Quando nada casa, o laço roda uma vez com o próprio padrão, `*.txt`. Pule esse caso com `[ -e \"$arquivo\" ] || continue`.",
-    "Conte as trocas numa variável e, depois do laço, se ela ficou em zero, escreva o erro e saia com 1."
+    "`for arquivo in *.\"$de\"; do` percorre os arquivos com a extensão pedida. O novo nome é `${arquivo%.*}.$para`: um `%` só corta a última extensão.",
+    "Quando nada casa, o laço roda uma vez com o próprio padrão, `*.txt`. `[ -f \"$arquivo\" ] || continue` pula esse caso e também as pastas.",
+    "Confira `[ -e \"$novo\" ]` antes de mover. Sem isso, o `mv` apaga o arquivo que já tinha esse nome; e, se for uma pasta, põe o arquivo dentro dela. O `mv -n` não ajuda: ele pula calado e termina com 0.",
+    "`if mv -- \"$arquivo\" \"$novo\"; then` imprime a troca só quando o `mv` deu certo. Quando ele falha, a mensagem dele já vai para a saída de erro.",
+    "Guarde numa variável se achou algum arquivo e em outra se algum ficou para trás. Depois do laço, nenhum arquivo é o erro do código 1; algum para trás, `exit 1`."
   ]
 }
