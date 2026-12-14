@@ -114,8 +114,8 @@ public struct GoToolchain: CodeToolchain, Equatable {
     public var location: String { go.path }
 
     public func note(in language: AppLanguage) -> String {
-        language.t("The app's modules declare go \(Self.languageVersion), with no cgo and no internet.",
-                   "Os módulos do app declaram go \(Self.languageVersion), sem cgo e sem internet.")
+        language.t("The course's modules declare go \(Self.languageVersion), with no cgo and no internet.",
+                   "Os módulos do curso declaram go \(Self.languageVersion), sem cgo e sem internet.")
     }
 
     public func runner(language: AppLanguage) -> any CodeRunner { GoRunner(toolchain: self, language: language) }

@@ -90,3 +90,14 @@ sem o PostgreSQL instalado.
    três: um `ProcessRunner`, o modelo comum com cada linguagem como motor, as telas comuns e um
    Rascunho de um arquivo para Go e Shell. A barra lateral rola até o item aberto e o Testar
    não vai mais para o menu de sobra numa janela estreita.
+9. Feito: a primeira limpeza depois da revisão de 13 de dezembro de 2026. Os cursos passaram a
+   se chamar só TCP, SQL, Parsers, Rust, Go e Shell. A Visão geral de cada curso lê título e
+   subtítulo do `CourseID` e não tem mais o seletor de idioma dos apps avulsos. Os textos que
+   falavam "do app" no lugar de "do curso" foram corrigidos, assim como o caminho dos dados no
+   capítulo 22 do SQL. Todo progresso é gravado por `ProgressFile`, que grava ao sair do app e
+   guarda à parte um arquivo ilegível. Os testes do SQL usam um servidor só deles, e as
+   ferramentas do SQL voltaram a rodar.
+10. Falta: as ferramentas de conteúdo de TCP e Parsers e os `docs/gotchas/*.md` herdados; o
+    kit comum no LearnUI (tema base, editor, Markdown, navegação, rodapé da barra lateral), que
+    hoje existe em até quatro cópias; e o acabamento (escala de texto no SQL e no Parsers,
+    resumos fora da thread principal, código morto, conteúdo que ainda está em Swift).
