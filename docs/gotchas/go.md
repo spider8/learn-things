@@ -1,17 +1,18 @@
-# Armadilhas do Learn Go
+# Gotchas do curso de Go
 
-O que já custou tempo neste repositório. Leia antes de mexer no corretor, nos exemplos ou no
-conteúdo.
+O que custou tempo no curso de Go (parte quando ele ainda era um app separado) e a regra que
+evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progresso são do
+`CodeUI` e do app.
 
 ## O go e as mensagens
 
-- **O Go não tem código de erro.** O glossário (`ErrorGlossary.swift`) casa por trecho da
-  mensagem, e a primeira entrada que casa vence. Uma entrada genérica (`cannot use`) precisa vir
-  depois das específicas (`does not implement`, `overflows`), senão engole as outras. O teste
-  `glossaryPrefersSpecificMessages` confere as três que já brigaram.
+- **O Go não tem código de erro.** O glossário (`Sources/GoCore/ErrorGlossary.swift`) casa por
+  trecho da mensagem, e a primeira entrada que casa vence. Uma entrada genérica (`cannot use`)
+  precisa vir depois das específicas (`does not implement`, `overflows`), senão engole as
+  outras. O teste `glossaryPrefersSpecificMessages` confere as três que já brigaram.
 - **O mesmo erro sai com e sem cabeçalho.** Dentro do `go test -c` e do `go build`, as mensagens
   vêm depois de `# exercicio` (compilação) ou `# [exercicio]` (vet), com `./` antes do arquivo.
-  O `go vet .` rodado sozinho não escreve cabeçalho nem `./`. O `Diagnostic.parse` recebe
+  O `go vet .` rodado sozinho não escreve cabeçalho nem `./`. O `Diagnostic.parseGo` recebe
   `vetIsWarning: true` quando a saída inteira é do vet; sem isso, os avisos do Rascunho viravam
   erros e sumiam do filtro.
 - **Índice fora do array (compilação) e índice fora do slice (pânico) se parecem.** O compilador
@@ -24,7 +25,8 @@ conteúdo.
 - **Mensagens com continuação.** `have (number)` / `want (int, int)` vêm em linhas recuadas com
   tab depois da mensagem; o parser junta à mensagem de cima.
 - **A coluna do Go conta bytes.** O `^` do trecho converte para caracteres (e tab = 4 espaços)
-  antes de desenhar, senão uma linha com acento desalinha a marca.
+  antes de desenhar, senão uma linha com acento desalinha a marca: é o
+  `Diagnostic.snippet(..., counting: .bytes)` do `CodeCore`.
 - **`int(7.9)` não compila.** Converter uma constante com casas para inteiro é erro
   (`truncated`); o exemplo do capítulo usa uma variável.
 
@@ -32,12 +34,14 @@ conteúdo.
 
 - **O cabeçalho vai na mesma linha do começo.** `package main; import (...); func main() { ` fica
   na linha 1, para os números de linha dos erros baterem com os do bloco. Mas aí o trecho do erro
-  e o Rascunho mostravam esse cabeçalho: `CodeExample.localize` tira o cabeçalho do trecho e
-  corrige a coluna da linha 1, e `editable` dá ao Rascunho o programa formatado.
-- **Declarações no meio de comandos soltos.** Um método não pode ficar dentro do `main`. Funções
-  e tipos declarados num bloco com comandos soltos vão para depois do `main` (só essas linhas
-  mudam de número). Um bloco só com `var`/`const`/`func`/`type` fica todo no nível do pacote,
-  com um `main` vazio; um `var` seguido de comandos vai para dentro do `main`.
+  e o Rascunho mostravam esse cabeçalho: `CodeExample.localize` (em `GoLanguage.swift`) tira o
+  cabeçalho do trecho e corrige a coluna da linha 1, e `editable` dá ao Rascunho o programa
+  formatado.
+- **Declarações no meio de comandos soltos.** Um método não pode ficar dentro do `main`. Funções,
+  tipos e constantes declarados num bloco com comandos soltos vão para depois do `main` (só essas
+  linhas mudam de número; as constantes vão junto porque as funções podem usá-las). Um bloco só
+  com `var`/`const`/`func`/`type` fica todo no nível do pacote, com um `main` vazio; um `var`
+  seguido de comandos fica dentro do `main`.
 - **Imports automáticos ignoram comentários e textos.** `// strings.ToUpper` não importa
   `strings`; senão o exemplo não compila por import sobrando.
 
@@ -47,22 +51,23 @@ conteúdo.
   como exemplo de conta que "dá a volta", mas é conta de constantes e o compilador recusa. O que
   o texto afirma sobre um trecho de código é conferido rodando o trecho, mesmo quando ele não
   está num bloco.
-- **O curso fala do Go de três versões.** Os módulos declaram `go 1.25`, o app aceita o 1.25 e o
-  instalado aqui é o 1.27. Novidade de linguagem (`new(valor)` do 1.26, métodos genéricos e
-  campos promovidos no literal do 1.27) só entra como texto, dizendo a versão; novidade de
-  biblioteca (`errors.AsType`, 1.26) também, porque o exemplo não rodaria num Go 1.25.
+- **O curso fala do Go de três versões.** Os módulos declaram `go 1.25`
+  (`GoToolchain.languageVersion`), o app aceita o 1.25 e o instalado aqui é o 1.27. Novidade de
+  linguagem (`new(valor)` do 1.26, métodos genéricos e campos promovidos no literal do 1.27) só
+  entra como texto, dizendo a versão; novidade de biblioteca (`errors.AsType`, 1.26) também,
+  porque o exemplo não rodaria num Go 1.25.
 - **Um teste de exercício precisa de uma resposta errada que ele pega.** Seis testes aceitavam
   respostas plausíveis: leitura sem trava (as leituras vinham depois do `Wait`), `Sleep` do prazo
   inteiro, filtro no lugar, `v == nil` no lugar de `len(v) == 0`, mensagem de erro com o texto já
-  normalizado, nome vazio agrupado. Cada uma virou arquivo em `WrongAnswers`.
+  normalizado, nome vazio agrupado. Cada uma virou arquivo em `Tests/GoCoreTests/WrongAnswers`.
 
 ## Corretor
 
 - **Pacote `main` sem `func main` compila no `go test`.** Os arquivos dos exercícios de escrever
   não precisam de `main`; os de prever precisam, porque rodam com `go build`.
-- **Cada teste roda num processo próprio** (`./testes.bin -test.run ^TestX$`), com 3 s. Um laço
-  infinito num teste não derruba os outros, e o `os.Exit` do aluno aparece como falha do teste
-  em que aconteceu.
+- **Cada teste roda num processo próprio** (`./testes.bin -test.run ^TestX$`), com 3 s
+  (`GoRunner.testTimeLimit`). Um laço infinito num teste não derruba os outros, e o `os.Exit` do
+  aluno aparece como falha do teste em que aconteceu.
 - **O primeiro `go test -c` de uma máquina leva uns 3 s** (compila a biblioteca padrão para o
   cache); os seguintes, menos de 0,2 s.
 - **O `go vet` do `go test` é só um pedaço do vet.** Ele roda `printf`, `errorsas`, `tests` e
@@ -70,28 +75,31 @@ conteúdo.
   desse aviso passaria direto: o mutex copiado só aparece nos exemplos (`go,aviso`), que rodam o
   `go vet` inteiro.
 - **`-race` precisa de clang.** Sem as Command Line Tools, o `/usr/bin/clang` é um atalho que
-  abre o instalador da Apple. `Toolchain.raceAvailable` olha o clang de verdade; sem ele, os
+  abre o instalador da Apple. `GoToolchain.raceAvailable` olha o clang de verdade; sem ele, os
   exercícios marcados com `race` rodam sem o detector. Por isso os testes de mutex disparam
   centenas de goroutines no mesmo dado, para a corrida aparecer no resultado mesmo assim. Uma
-  resposta só com a leitura sem trava (`WrongAnswers/contador-seguro/so-escrita.go`) passa sem
-  o detector: os testes do app rodam no Mac, que tem clang.
+  resposta só com a leitura sem trava
+  (`Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`) passa sem o
+  detector: os testes do pacote rodam no Mac, que tem clang.
 - **Deadlock é `fatal error`, não `panic`.** O corretor guarda os dois como pânico
-  (`Panic.fatal` diz qual), então `should_panic` e `"panics": true` cobrem o deadlock.
+  (`RunOutcome.Panic.fatal` diz qual), então `should_panic` e `"panics": true` cobrem o
+  deadlock.
 
 ## Interface
 
 - **`VSplitView` desloca a primeira metade quando a segunda troca de tipo.** No Rascunho, a
   saída alternava entre estado vazio, progresso e resultado direto como filho do split; depois
   de carregar um exemplo e rodar, o editor descia e deixava uma faixa vazia em cima. Cada metade
-  tem um `VStack` fixo em volta.
+  tem um contêiner fixo em volta; hoje isso está no `SingleFilePlayground` do `CodeUI`, que o
+  Rascunho do Go e o do Shell usam, e no `ExerciseView`.
 - **Texto com crases em `Text(String)` aparece com as crases.** Estados vazios e introduções que
   citam `go test` passam por `LocalizedStringKey`.
 
 ## Dois idiomas
 
-- **O curso existe duas vezes, com os mesmos ids** (`Resources/en` e `Resources/pt`). Um
+- **O curso existe duas vezes, com os mesmos ids** (`Resources/go/en` e `Resources/go/pt`). Um
   capítulo, bloco de código, título, teste, dica ou opção de previsão a mais num só dos lados
-  quebra o `LanguageTests`. Mudou um, mude o outro no mesmo commit.
+  quebra o `Tests/GoCoreTests/LanguageTests.swift`. Mudou um, mude o outro no mesmo commit.
 - **O inglês traduz também o código**: nomes de funções, tipos e testes, comentários e o que os
   programas imprimem. Por isso o trecho do `erro:` de um bloco e o `expect.error` de uma previsão
   podem mudar entre os idiomas (citam nomes), e a saída esperada de uma previsão que imprime
@@ -100,29 +108,28 @@ conteúdo.
   `want:`; no português continuam `confira` e `obtido:`/`esperado:`. O `GoRunner` escreve a
   função do idioma do exercício (`helper_test.go` ou `apoio_test.go`). Nenhum exercício pode
   declarar `check`, `show`, `confira` ou `mostra`.
-- **O arquivo do aluno tem nome inglês** (`"file"` no `exercise.json`: `divide` para `dividir`).
-  Nunca com sufixo `_test`, `_linux`, `_arm64` e afins: o Go lê esses sufixos como restrição de
-  plataforma e o arquivo some da compilação, com um erro que não aponta para o nome.
+- **O arquivo do aluno tem nome inglês** (`"file"` no `exercise.json`: `division_error` para
+  `dividir`). Nunca com sufixo `_test`, `_linux`, `_arm64` e afins: o Go lê esses sufixos como
+  restrição de plataforma e o arquivo some da compilação, com um erro que não aponta para o nome.
 - **As dicas que citam uma mensagem** seguem ``The compiler says `…` `` ou ``go vet says `…` ``
   no inglês, e o teste confere a citação contra o erro do código inicial, como no português.
-- **As respostas erradas ficam em `WrongAnswers/<idioma>/<id>/`, com os mesmos nomes de arquivo
-  nos dois lados**; o teste confere o espelho.
+- **As respostas erradas ficam em `Tests/GoCoreTests/WrongAnswers/<idioma>/<id>/`, com os mesmos
+  nomes de arquivo nos dois lados**; o teste confere o espelho.
 - **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
-  sempre; `progress-en.json` em inglês). `ProgressStore.switchFile` grava antes o que estava
-  pendente no arquivo antigo.
+  sempre; `progress-en.json` em inglês, em `~/Library/Application Support/LearnThings/go/`).
+  `ProgressStore.switchFile` (CodeUI) grava antes o que estava pendente no arquivo antigo.
 - **`-lang en|pt` vale só para aquela execução**; a escolha do menu fica em `appLanguage`.
 - **Exemplos que dependem de palavras portuguesas foram adaptados, não traduzidos ao pé da
   letra**: contagens de bytes e runas usam palavras inglesas com acento (`née`, `résumé`,
   `café au lait`), dinheiro é `Cents`/`Dollars` com ponto decimal, tamanhos são S/M/L/XL. Ao
   mexer num desses exemplos, refaça as contas que o texto cita no idioma em que mexeu.
 - **`git add <caminhos>` não isola o commit**: o que já estava no índice (um `git mv`, por
-  exemplo) entra junto. Antes de commitar um lote, confira `git diff --cached --stat`. As
-  renomeações dos READMEs e das capturas entraram assim no commit dos capítulos 1 a 6.
+  exemplo) entra junto. Antes de commitar um lote, confira `git diff --cached --stat`. No
+  repositório antigo do curso, renomeações de READMEs e capturas entraram assim no commit dos
+  capítulos 1 a 6.
 
 ## Testar na VM
 
-- A VM "macOS VM Go" não tem Homebrew nem senha de administrador à mão: o Go entra pelo tarball
-  oficial em `~/sdk/go1.27.5`, que está na lista de lugares onde o app procura.
-- A pasta `build/` fica compartilhada com a VM (somente leitura) como `learn-go-build`;
-  `~/polimento/relancar.sh <argumentos>` copia o app de lá, tira a quarentena e abre. Depois de
-  abrir, `osascript -e 'tell application "Learn Go" to activate'`, senão a janela fica atrás.
+- **Numa VM sem Homebrew nem senha de administrador à mão, o Go entra pelo tarball oficial** em
+  `~/sdk/go1.27.5`. `GoToolchain.candidates()` procura em `~/sdk/go1.*`, do mais novo para o
+  mais velho.

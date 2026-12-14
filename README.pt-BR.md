@@ -86,7 +86,9 @@ Go e Shell compilando cada solução de referência e cada resposta errada.
 
 ## Progresso
 
-O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arquivo por idioma.
+O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arquivo por idioma
+(`progresso.json` e `progress-en.json`). O SQL guarda um `progresso.json` só, para os dois
+idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`.
 Na primeira vez que o Learn Things abre, ele copia o progresso dos apps avulsos antigos, se
 houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
@@ -105,7 +107,7 @@ Sources/
   RustUI/, GoUI/, ShellUI/   os textos de cada curso (um CourseSpec) e o Rascunho dele
 Resources/<curso>/    conteúdo do curso, em en/ e pt/
 tools/<curso>/        ferramentas de conteúdo (conferência de tradução, geradores)
-docs/gotchas/         o que cada curso aprendeu quando era um app separado
+docs/gotchas/         o que custou tempo em cada curso e a regra que evita repetir
 ```
 
 ## Licença

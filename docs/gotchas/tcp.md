@@ -1,16 +1,18 @@
-# Gotchas
+# Gotchas do curso de TCP
 
-Coisas que custaram tempo neste projeto e a regra que evita repetir.
+O que custou tempo no curso de TCP (parte disso quando ele ainda era um app separado) e a regra
+que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 
 ## JavaScriptCore
 
 - **`const` e `let` no topo de um script não viram propriedade do objeto global.** O
   `context.objectForKeyedSubscript("__net")` devolvia `undefined` e toda simulação falhava com
   "undefined is not an object", embora o Node (`vm.runInContext`) achasse o nome. Regra: o que
-  o Swift lê pelo objeto global é declarado com `var`.
+  o Swift lê pelo objeto global é declarado com `var` (veja `Resources/tcp/js/net.ts`).
 - **O formato da pilha de exceção muda entre motores.** O JavaScriptCore escreve
   `route@user/router.ts:6:27`; o V8 escreve `at Router.route (user/router.ts:6:27)`. O
-  `describeCrash` aceita os dois, porque o motor também roda no Node para testes rápidos.
+  `describeCrash` aceita os dois, porque o motor também roda no Node para testes rápidos
+  (`node tools/tcp/check.mjs <checkpoint>`, `node tools/tcp/sim.mjs`).
 
 ## TCP e IP
 
@@ -30,51 +32,37 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   mínima passava da janela, e a janela inteira era centralizada: a barra lateral e o inspetor
   subiam para baixo da barra de ferramentas junto com a tela. Para achar a causa, troque a tela
   do meio por um `Color` e veja se as outras colunas voltam ao lugar. Texto em tela fixa leva
-  `lineLimit`, nunca `fixedSize` vertical.
-
-### Atalho repetido entre o menu e a barra de ferramentas
-O menu do app recebe o atalho antes da janela: um item de `CommandMenu` com ⌘↩ engole o ⌘↩ do botão Testar e do editor em qualquer tela. Para o mesmo atalho valer em telas diferentes, desligue os itens do menu (`.disabled(...)`) fora da tela deles. Item desligado deixa o atalho passar.
-
-### `scrollTo` não enxerga `.offset`
-O `ScrollViewReader.scrollTo` rola até a posição de layout da view com o id. `.offset` só desenha
-a view em outro lugar, sem mudar o layout: um marcador "agora" posicionado com `offset` deixava
-o diagrama de sequência sempre no topo. Para marcar um ponto dentro de um conteúdo rolável, use
-um espaçador de verdade (`Color.clear.frame(height:)`) antes do marcador.
-
-### Legendas com `fixedSize` alargam a tela inteira
-Quatro rótulos com `fixedSize()` numa `HStack` passaram da largura da coluna, e a tela do
-Emissor ficou mais larga que a janela, com o título cortado à esquerda. Legenda com mais de
-dois itens vai numa `Grid` de duas colunas.
-
-### `toolbarBackgroundVisibility(.hidden)` desliga o efeito de borda da rolagem
-No macOS 26 o "fundo" da barra de ferramentas é o próprio efeito de borda. Escondido, o texto
-de qualquer tela que rola passa por baixo do caminho na barra, sem desfoque nenhum. O painel
-da direita continua de altura total e translúcido sem esse modificador: basta o `.inspector`
-no `NavigationSplitView`. Nas telas de leitura, `.scrollEdgeEffectStyle(.hard, for: .top)`.
-
-### `WindowGroup` sem `id` abre o app sem janela depois de uma atualização
-Sem `id`, o identificador que o macOS guarda para restaurar a janela vem do tipo da view, com
-todos os modificadores da cena. Um modificador novo muda o tipo; no lançamento seguinte o macOS
-"restaura" uma janela com o nome velho, o SwiftUI não a reconhece, e nenhuma janela abre (o
-registro mostra `has no restoredWindow, skipping ordering`). Regra: `WindowGroup(..., id:)`
-sempre. O estado velho só some num Encerrar normal (⌘Q), não com `pkill`.
-
-### A margem de números do editor precisa ser opaca
-Com rolagem horizontal, o texto do `NSTextView` é desenhado também à esquerda da área visível,
-por baixo do `NSRulerView`. A margem transparente deixava o código aparecer por cima dos
-números. Ela pinta `Theme.panel` em `drawHashMarksAndLabels`, e o editor usa o mesmo fundo
-opaco, para os dois terem a mesma cor nas duas aparências.
-
-### Subtítulo sem limite de linhas empurra telas que não rolam
-A Rede de bolso e o Emissor ocupam a janela inteira sem rolagem. Um `fixedSize` vertical no
-subtítulo fez a tela crescer para cima da barra. O `ScreenHeader` usa `lineLimit(3)` e mostra o
-texto inteiro na dica.
-
-### Cores
-Toda cor de texto sai do `Theme`, com versão clara, escura e de alto contraste
-(`NSColor.adaptive`). Os pares foram medidos contra os fundos reais da janela (#2E2E2E) e dos
-cartões (#3C3C3C) no escuro, e contra o branco no claro: 4,5:1 no mínimo. `Theme.tertiary` não
-passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
+  `lineLimit`, nunca `fixedSize` vertical: o `ScreenHeader` limita o subtítulo (2 linhas ao lado
+  dos controles, 3 empilhado) e mostra o texto inteiro na dica.
+- **`scrollTo` não enxerga `.offset`.** O `ScrollViewReader.scrollTo` rola até a posição de
+  layout da view com o id. `.offset` só desenha a view em outro lugar, sem mudar o layout: um
+  marcador "agora" posicionado com `offset` deixava o diagrama de sequência sempre no topo. Para
+  marcar um ponto dentro de um conteúdo rolável, use um espaçador de verdade
+  (`Color.clear.frame(height:)`) antes do marcador.
+- **Legendas com `fixedSize` alargam a tela inteira.** Quatro rótulos com `fixedSize()` numa
+  `HStack` passaram da largura da coluna, e a tela do Emissor ficou mais larga que a janela, com
+  o título cortado à esquerda. Legenda com mais de dois itens vai numa `Grid` de duas colunas.
+- **`toolbarBackgroundVisibility(.hidden)` desliga o efeito de borda da rolagem.** No macOS 26 o
+  "fundo" da barra de ferramentas é o próprio efeito de borda. Escondido, o texto de qualquer
+  tela que rola passa por baixo do caminho na barra, sem desfoque nenhum. O painel da direita
+  continua de altura total e translúcido sem esse modificador: basta o `.inspector` no
+  `NavigationSplitView`. Nas telas de leitura, `.scrollEdgeEffectStyle(.hard, for: .top)`.
+- **`WindowGroup` sem `id` abre o app sem janela depois de uma atualização.** Sem `id`, o
+  identificador que o macOS guarda para restaurar a janela vem do tipo da view, com todos os
+  modificadores da cena. Um modificador novo muda o tipo; no lançamento seguinte o macOS
+  "restaura" uma janela com o nome velho, o SwiftUI não a reconhece, e nenhuma janela abre (o
+  registro mostra `has no restoredWindow, skipping ordering`). O Learn Things tem
+  `WindowGroup("Learn Things", id: "main")` e ainda registra `ApplePersistenceIgnoreState`
+  (`LearnThingsApp.swift`); não tire nenhum dos dois.
+- **A margem de números do editor precisa ser opaca.** Com rolagem horizontal, o texto do
+  `NSTextView` é desenhado também à esquerda da área visível, por baixo do `NSRulerView`. A
+  margem transparente deixava o código aparecer por cima dos números. Ela pinta `Theme.panel`
+  em `drawHashMarksAndLabels` (`Sources/TCPUI/CodeEditor.swift`), e o editor usa o mesmo fundo
+  opaco, para os dois terem a mesma cor nas duas aparências.
+- **Cores.** Toda cor de texto sai do `Theme`, com versão clara, escura e de alto contraste
+  (`Color.adaptive`, no `LearnUI`). Os pares foram medidos contra os fundos reais da janela
+  (#2E2E2E) e dos cartões (#3C3C3C) no escuro, e contra o branco no claro: 4,5:1 no mínimo.
+  `Theme.tertiary` não passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 
 ## Motor da rede
 
@@ -85,28 +73,28 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 - **A conexão desiste quando passa de `MAX_RETX`, ou seja, depois da 9ª retransmissão.** A
   mensagem dizia "8 retransmissões"; agora ela conta as que de fato saíram.
 - **Perda "aleatória" precisa ser a mesma em toda execução.** Os desafios sorteiam a perda por
-  um hash do número do quadro, nunca por `Math.random`: assim o resultado do aluno e o da
-  referência são comparáveis, e o teste de prazo não pisca.
+  um hash do número do quadro (`chance(v.id)` em `net.ts`), nunca por `Math.random`: assim o
+  resultado do aluno e o da referência são comparáveis, e o teste de prazo não pisca.
 
-## Testando o app por fora
+## Testando o curso por fora
 
 - **Clicar numa linha da barra lateral com o app em segundo plano não a seleciona** (o
   AXPress cai na célula, e o `List` ignora). Para abrir uma tela num teste, use
-  `./build.sh run -route sender` (ou `checkpoint:<id>`, `reading:<id>`, `challenges`).
+  `./build.sh run -route tcp/sender` (ou `tcp/network`, `tcp/challenges`, `tcp/http-client`,
+  `tcp/checkpoint:<id>`, `tcp/reading:<id>`). `-scenario <nome>` e `-step <n>` abrem a Rede e
+  o Emissor num cenário e num passo; no Cliente HTTP, `-scenario` escolhe o pedido.
 - Para conferir uma aparência sem mexer nos Ajustes do Sistema, some `-appearance light`
   (ou `dark`, `light-hc`, `dark-hc`) aos argumentos. `-AppleInterfaceStyle` não funciona.
-- O progresso fica em `~/Library/Application Support/TCPdoZero/`, um arquivo por idioma
-  (`progresso.json` em português, o de sempre; `progress-en.json` em inglês), e é de quem usa
-  o app: não apague nem escreva nele para testar. A pasta e o `CFBundleIdentifier`
-  (`local.learn.tcp-do-zero`) continuam com o nome antigo de propósito, mesmo com o app
-  chamado Build Your TCP: trocar qualquer um dos dois perde o progresso de quem já usa. `-test starter|solution|<arquivo.ts>` roda os
-  testes do checkpoint aberto (ou os desafios, ou "Minhas peças" na rede) com o progresso num
-  arquivo temporário. É o jeito de ver o painel de testes, a fita e os desafios vencidos sem
-  clicar em nada.
+- O progresso fica em `~/Library/Application Support/LearnThings/tcp/`, um arquivo por idioma
+  (`progresso.json` em português, `progress-en.json` em inglês), e é de quem usa o app: não
+  apague nem escreva nele para testar. `-test starter|solution|<arquivo.ts>` roda os testes do
+  checkpoint aberto (ou os desafios, ou "Minhas peças" na rede) com o progresso num arquivo
+  temporário em `$TMPDIR/LearnThings`. É o jeito de ver o painel de testes, a fita e os desafios
+  vencidos sem clicar em nada.
 - `-window LxA` abre a janela num tamanho, nunca abaixo do mínimo dela. Redimensionar por
   AppleScript pede permissão de acessibilidade, e `-"NSWindow Frame …"` não é lido. O tamanho
-  é aplicado em `NSWindow.didUpdateNotification`: com `open -g` (app em segundo plano) a janela
-  nunca vira a principal e `didBecomeMain` não chega.
+  é aplicado em `NSWindow.didUpdateNotification` (`LaunchWindow`): com `open -g` (app em segundo
+  plano) a janela nunca vira a principal e `didBecomeMain` não chega.
 - Uma captura feita enquanto o JavaScriptCore ainda roda (`-test` com espera curta) pode sair
   sem os ícones da barra lateral. Espere uns segundos a mais antes de fotografar.
 
@@ -116,7 +104,7 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   conteúdo fica do tamanho que precisa, centrado, e a janela corta os dois lados.** Era assim
   que o título da Rede de bolso ia para baixo da barra de ferramentas. Para descobrir o mínimo
   real, tire o `frame` e abra com `-window 100x100`: a janela para no mínimo que o SwiftUI
-  calculou. A largura mínima hoje sai das três colunas (270 + 560 + 330).
+  calculou. A largura mínima do curso sai das três colunas (270 + 560 + 330).
 - **A barra lateral abre na largura mínima dela, não na ideal.** Com mínimo de 230 pt, "O que
   um TCP real tem a mais" (182 pt de texto) saía cortado em português. O mínimo é 270 pt
   (ideal 288, a medida do app de referência): dá folga para o título mais longo dos dois
@@ -142,14 +130,14 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 - **`backgroundProminence` não chegava às linhas de um `List` com seleção, e no claro as cores
   das etiquetas ficavam ilegíveis sobre o azul do sistema.** A lista de eventos desenha a
   própria seleção com um véu (`Theme.selection`) em `listRowBackground`. Na barra lateral, os
-  contadores usam `.secondary`, que o sistema clareia na linha selecionada.
+  contadores levam `rowTint`, que fica branco na linha selecionada.
 
 ## Verificando os exercícios
 
 - **Solução que passa não prova que o teste presta.** `WrongAnswerTests` troca um trecho da
   solução por um erro plausível e exige que algum teste falhe. Ao mudar a solução, o teste
-  avisa que o trecho sumiu; ao criar um teste novo no app, acrescente a resposta errada que ele
-  pega.
+  avisa que o trecho sumiu; ao criar um teste novo no curso, acrescente a resposta errada que
+  ele pega.
 - **`navigationSplitViewColumnWidth` só vale na raiz da coluna.** Estava na `List`, dentro de
   uma `VStack` com o rodapé, e era ignorado: numa primeira abertura a barra lateral saía com
   144 pt e os nomes cortados. Em máquina com estado salvo o defeito não aparece; foi visto na
@@ -157,29 +145,23 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 - **Zerar o progresso também esquece o que está em memória.** As sessões abertas e os
   resultados dos Desafios com as peças do aluno (`ChallengeBoard.forgetMine`), senão a tela
   continua mostrando o veredito de um código que não existe mais.
-- As capturas do README são PNG de 1440 px de largura (`sips -Z 1440` sobre a foto Retina de
-  2880 px, que passava de 1 MB). JPEG não serve: não tem transparência, e os cantos
-  arredondados da janela saem com um fundo branco em volta. Elas saem da VM, com
-  `~/polimento/build-your-tcp/shoot.sh <en|pt-BR>/<nome> -lang <en|pt> -appearance dark
-  <argumentos>` (abre o app em 1440×900, fotografa a janela "Build Your TCP" e reduz com
-  `sips`). A do checkpoint usa `-route checkpoint:reassembler -test` com
-  `reassembler-partial.ts` (ou `reassembler-parcial.ts`), que falha em 5 de 16 testes; a do
-  emissor `-route sender -scenario perda -step 64`; a da rede `-route network -scenario perda
-  -step 30`; a dos desafios `-route challenges -test solution`; a do capítulo
-  `-route reading:conexao`. Tire a pasta de progresso da VM do caminho antes, senão o
-  português aparece com contadores que o inglês não tem.
-  O do Cliente HTTP é `-route http-client -scenario http-binary` (inglês) ou `http-chunked`
-  (português). Use `shoot2.sh` na mesma pasta: abre com `-ApplePersistenceIgnoreState YES`
-  (sem isso a VM restaura a janela em tela cheia, 1600×1000, e a foto sai com o texto menor),
-  reabre o app se a janela não estiver na tela e tenta a captura até seis vezes. Com a tela da
-  VM dormindo, a janela não aparece: mexa o mouse antes e deixe um `caffeinate -d` rodando.
-
+- **Capturas são PNG, não JPEG.** JPEG não tem transparência, e os cantos arredondados da
+  janela saem com um fundo branco em volta. As do README têm 1440 px de largura (`sips -Z
+  1440` sobre a foto Retina de 2880 px, que passava de 1 MB). Argumentos que já serviram para
+  fotografar o curso: `-route tcp/sender -scenario perda -step 64`, `-route tcp/network
+  -scenario perda -step 30`, `-route tcp/challenges -test solution`, `-route
+  tcp/reading:conexao`, `-route tcp/http-client -scenario http-binary` (ou `http-chunked`).
+  Tire a pasta de progresso da VM do caminho antes, senão o português aparece com contadores
+  que o inglês não tem. Com a tela da VM dormindo, a janela não aparece: mexa o mouse antes e
+  deixe um `caffeinate -d` rodando.
+- **Na VM, a captura em sequência falha a cada duas vezes** ("could not create image from
+  window"): o `winid` acha a janela do app que acabou de fechar. Tente de novo até umas seis
+  vezes, com um segundo de intervalo.
 - **Confira também com "Aumentar contraste" do sistema ligado**, não só com `-appearance
   light-hc`: o azul da seleção escurece e a borda suave de rolagem some. Ícones e selos com
-  cor do app na barra lateral usam `rowTint`, que fica branco na linha selecionada
+  cor na barra lateral usam `rowTint`, que fica branco na linha selecionada
   (`backgroundProminence == .increased`). Um cabeçalho fixo acima da lista é `safeAreaBar` com
   borda dura: como `safeAreaInset`, a lista rolava por baixo dele e os textos se sobrepunham.
-
 - **No escuro com "Aumentar contraste"**, o sistema deixa texto e ícone da linha selecionada num
   azul-claro apagado. Todo rótulo de linha da barra lateral leva `whiteWhenSelected()`, e o
   ícone também: ele não herda o estilo do `Label`, nem obedece a `.tint`. Fora da seleção o
@@ -188,12 +170,10 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 
 ## Dois idiomas
 
-- **O idioma padrão sai de `Locale.preferredLanguages`, e dá para testar sem mexer nos Ajustes:**
-  `-AppleLanguages '(pt-BR)'` nos argumentos muda os idiomas preferidos só daquele app. Sem
-  `appLanguage` gravado e sem `-lang`, o app tem que abrir em português.
-- **Os menus do sistema (File, Edit, View, Window, Help) seguem o idioma do macOS, não o do
-  app.** Só os itens que o app cria trocam ao vivo ("Network"/"Rede", "Language"/"Idioma",
-  Zerar o progresso). Não é defeito.
+- **O idioma inicial sai de `Locale.preferredLanguages` (`AppLanguage.resolve`), e dá para
+  testar sem mexer nos Ajustes:** `-AppleLanguages '(pt-BR)'` nos argumentos muda os idiomas
+  preferidos só daquela execução. Sem `appLanguage` gravado e sem `-lang`, com o português
+  primeiro na lista, o app tem que abrir em português.
 - **O mesmo texto em inglês é mais comprido e empurra a barra de ferramentas.** Na janela
   mínima, "Run Tests ⌘↩" ia para o menu de excesso (`»`); em português era o caminho
   "Construa sua pilha › …". Confira a janela mínima nos dois idiomas, e quando a coluna do
@@ -204,12 +184,12 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   verde.
 - **`\b` do Regex do Swift usa limites de palavra do Unicode, e `app.t(` não tem limite entre o
   ponto e o `t`** (como em "e.g"). O teste que lê os pares `t("inglês", "português")` do
-  código achava zero pares. Use uma classe explícita (`[.\s(]t\(`).
+  código achava zero pares. Use uma classe explícita (`[.\s(]t\(`, em `ContentParityTests`).
 - **`Regex` não é `Sendable`:** uma `let` global com regex não compila nos testes em Swift 6.
   Use uma propriedade computada.
-- **A solução vem de `stack.ts`, que é um só para os dois idiomas.** Os comentários dentro de
-  um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section` deixa só a linha
-  do idioma. Comentário sem etiqueta aparece igual nos dois.
+- **A solução vem de `Resources/tcp/js/stack.ts`, que é um só para os dois idiomas.** Os
+  comentários dentro de um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section`
+  deixa só a linha do idioma. Comentário sem etiqueta aparece igual nos dois.
 
 ## HTTP do zero
 
@@ -218,10 +198,10 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
   peça do aluno não basta: sem `__useHTTP(mine)`, que reatribui esses nomes em `http.ts` antes
   da execução, só a peça mais de fora seria dele e o resto continuaria a referência. Os testes
   nunca chamam `__useHTTP`: lá cada peça roda isolada, contra as de referência.
-- **O `MarkdownText` não desenha tabela nem lista numerada.** Só parágrafo, `## `, `- ` e
-  bloco de código. Uma tabela comparando TCP e UDP virou bloco de código alinhado à mão, e as
-  listas numeradas viraram tópicos. O renderizador de leitura é o mesmo nos capítulos e nas
-  leituras dos checkpoints.
+- **O `MarkdownText` do curso não desenha tabela nem lista numerada.** Só parágrafo, `## `,
+  `- ` e bloco de código. Uma tabela comparando TCP e UDP virou bloco de código alinhado à mão,
+  e as listas numeradas viraram tópicos. O renderizador de leitura é o mesmo nos capítulos e
+  nas leituras dos checkpoints.
 - **`Headers` guarda o nome em minúsculas**, então a resposta sai com `content-length:` e o
   trailer com `x-content-length:`. É válido (nome de campo não diferencia maiúsculas), mas
   um teste que compare o nome do trailer com `X-Content-Length` falha. Compare em minúsculas.
@@ -235,6 +215,3 @@ passa sobre cartões: texto que informa algo vai em `Theme.secondary`.
 - **"Partes de mais" na linha de pedido precisa de uma quarta parte depois da versão.**
   `GET /a /b HTTP/1.1` já falha pela versão (`/b`), então quem só olha as três primeiras partes
   passava. O teste ganhou `GET / HTTP/1.1 extra`.
-- **Na VM, a captura em sequência falha a cada duas vezes** ("could not create image from
-  window"): o `winid` acha a janela do app que acabou de fechar. O `shoot-http.sh` da VM tenta de
-  novo até seis vezes com um segundo de intervalo.

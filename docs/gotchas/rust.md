@@ -1,6 +1,8 @@
-# Gotchas
+# Gotchas do curso de Rust
 
-Coisas que custaram tempo neste projeto e a regra que evita repetir.
+O que custou tempo no curso de Rust (parte quando ele ainda era um app separado) e a regra que
+evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progresso são do
+`CodeUI` e do app.
 
 ## rustc
 
@@ -9,8 +11,8 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   sugere `: i32`, e as funções do exercício usam `u32`: virou uma dica. Regra: antes de
   escrever "o compilador sugere…" num capítulo, num enunciado ou numa dica, rode o exemplo no
   rustc e leia a mensagem.
-- **A saída em JSON do libtest só existe no nightly.** O corretor lê a saída em texto: cada
-  teste roda num processo próprio (`--exact testes::nome --test-threads 1`), e o app procura
+- **A saída em JSON do libtest só existe no nightly.** O `RustRunner` lê a saída em texto: cada
+  teste roda num processo próprio (`--exact testes::nome --test-threads 1`), e ele procura
   `---- testes::nome stdout ----`, `panicked at arquivo:linha:coluna` e as linhas `left:` e
   `right:`. Os testes são escritos como `assert_eq!(obtido, esperado)` para `left` ser sempre
   o valor do aluno.
@@ -18,55 +20,60 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
   `#[cfg(test)] #[path = "testes.rs"] mod testes;` vai depois do código dele, então as linhas
   dos erros e dos pânicos batem com as do editor.
 - **Notas que apontam para a biblioteca padrão trazem `/rustc/<hash do commit>/library/…`.**
-  O `Diagnostic.parse` tira o prefixo; sobra `library/alloc/src/macros.rs`.
+  O `Diagnostic.parseRustc` (RustCore) tira o prefixo; sobra `library/alloc/src/macros.rs`.
 - **Uma solução certa aparecia de vez em quando como "terminou de forma anormal (código 0)".**
   Os pipes eram lidos com `readabilityHandler` e, quando o processo acabava, o resto com
   `readDataToEndOfFile`. Um handler em curso já tinha tirado do pipe o último pedaço, o
   `test ... ok`, sem guardá-lo ainda. Só acontecia na VM, mais lenta: no Mac o teste de
-  regressão passa até com o código antigo. Regra: leia cada pipe até o EOF e só monte o
-  resultado depois das duas leituras; para confirmar, rode várias soluções na VM.
-- **Os exemplos sem `fn main` são embrulhados num `fn main() {` na linha de cima.** As linhas
-  do erro ficam uma à frente das do bloco. Como o bloco não mostra números de linha, ficou
-  assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do primeiro comando.
+  regressão passa até com o código antigo. Hoje o `ProcessRunner` (CodeCore) lê cada pipe até o
+  EOF e só monta o resultado depois das duas leituras; mexeu nele, rode várias soluções na VM.
+- **Os exemplos sem `fn main` são embrulhados num `fn main() {` na linha de cima**
+  (`RustLanguage`). As linhas do erro ficam uma à frente das do bloco. Como o bloco não mostra
+  números de linha, ficou assim; se um dia mostrar, ponha o `fn main() {` na mesma linha do
+  primeiro comando, como o Go faz.
 
 ## Testes do pacote
 
 - **`let x = await …` não pode ser global num arquivo de testes.** O Swift recusa ("'async'
-  call cannot occur in a global variable initializer"). A busca do rustc dos testes é síncrona,
-  com `Process`, sobre `Toolchain.candidates()`.
-- **As respostas erradas são arquivos `.rs` dentro de `Tests/`.** Sem
-  `exclude: ["WrongAnswers"]` no alvo de testes, o SwiftPM avisa de arquivos sem destino a
-  cada build.
-- **`swift test` compila também o alvo do app.** Uma mudança no `RustCore` que quebra a
-  interface (um parâmetro novo de idioma, por exemplo) impede de rodar qualquer teste até o
-  app compilar de novo.
-- **`swift test` leva uns 75 s** com os dois idiomas (eram metade): cada solução, código
-  inicial, resposta errada e previsão é compilada pelo rustc uma vez por idioma.
+  call cannot occur in a global variable initializer"). A busca do rustc em
+  `Tests/RustCoreTests/CourseTests.swift` é síncrona, com `Process`, sobre
+  `RustToolchain.candidates()`.
+- **As respostas erradas são arquivos `.rs` dentro de `Tests/RustCoreTests/WrongAnswers`.** Sem
+  `exclude: ["WrongAnswers"]` no alvo de testes do `Package.swift`, o SwiftPM avisa de arquivos
+  sem destino a cada build.
+- **`swift test` compila também o app.** Uma mudança no `RustCore` que quebra a interface (um
+  parâmetro novo de idioma, por exemplo) impede de rodar qualquer teste até o `RustUI`, o
+  `CodeUI` e o `LearnThings` compilarem de novo.
+- **Os testes do Rust levam uns 75 s** com os dois idiomas (eram metade): cada solução, código
+  inicial, resposta errada e previsão é compilada pelo rustc uma vez por idioma. Para rodar só
+  eles: `swift test --filter RustCoreTests`.
 
 ## Interface
 
 - **Na janela mínima, o caminho da barra disputa espaço com os botões.** Com o nome do capítulo
   inteiro no caminho do exercício ("3. Tipos, funções e expressões › Tempo de forno"), o
   Testar ia para o menu de sobra (») em 1160 pt. O caminho do exercício mostra só
-  "Capítulo 3". Regra: confira a barra na largura mínima, com a barra lateral e o painel
-  abertos.
+  "Capítulo 3" (`AppModel`, no `CodeUI`). Regra: confira a barra na largura mínima, com a barra
+  lateral e o painel abertos.
 - **Título e nome da função lado a lado espremiam o título em quatro linhas** no detalhe do
-  teste. `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()` nas peças da forma
-  lado a lado: sem ele, o `lineLimit(1)` da função trunca e a primeira forma sempre "cabe".
-
+  teste. O `TestPanel` usa `ViewThatFits(in: .horizontal)` com as duas formas, e `fixedSize()`
+  nas peças da forma lado a lado: sem ele, o `lineLimit(1)` da função trunca e a primeira forma
+  sempre "cabe".
 - **`anchorPreference` num pai apaga a dos filhos para a mesma chave**, em vez de somar. A linha
   do desenho de memória marcava o próprio retângulo e sumia com o do ponto de dentro: nenhuma
-  seta tinha começo, e nada avisava. Num pai, use `transformAnchorPreference`.
+  seta tinha começo, e nada avisava. Num pai, use `transformAnchorPreference`, como faz o
+  `MemoryDiagramView`.
 - **Numa previsão, o programa não pode ficar num `VSplitView`**: ele divide a altura ao meio, e
   nove linhas de código empurravam a explicação e a saída do rustc para baixo da dobra. O
-  programa não muda, então ganha a altura das suas linhas.
+  programa não muda, então ganha a altura das suas linhas (`PredictPanel`).
 - **Um `fixedSize()` largo demais alarga a coluna inteira**, e o capítulo aparece cortado pela
   esquerda na janela mínima, do título para baixo. Foi um texto de 31 células no heap do
   capítulo 14. O desenho agora tem `ViewThatFits` com uma forma que rola de lado. Regra:
   fotografe todos os capítulos na largura mínima depois de acrescentar desenhos; o teste dos
   desenhos limita os blocos a 18 células.
-- **`-test` grava o progresso num arquivo temporário**, por isso cada foto feita com ele começa
-  de zero exercícios resolvidos. Não é perda de progresso.
+- **`-test` grava o progresso num arquivo temporário** (`LearnResources.testProgressURL`), por
+  isso cada foto feita com ele começa de zero exercícios resolvidos, e a barra lateral mostra
+  "0 de …" mesmo com progresso salvo. Não é perda de progresso.
 
 ## Conteúdo
 
@@ -96,37 +103,41 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 
 ## Dois idiomas
 
-- **O curso existe duas vezes, com os mesmos ids** (`Resources/en` e `Resources/pt`). Um
-  capítulo, exemplo, teste, dica ou resposta de previsão a mais num só dos lados quebra o
-  `LanguageTests`. Mudou um, mude o outro no mesmo commit; as marcas dos blocos
-  (`rust,compile_fail,E0382`, `memoria`) são as mesmas nos dois.
+- **O curso existe duas vezes, com os mesmos ids** (`Resources/rust/en` e `Resources/rust/pt`).
+  Um capítulo, exemplo, teste, dica ou resposta de previsão a mais num só dos lados quebra o
+  `Tests/RustCoreTests/LanguageTests.swift`. Mudou um, mude o outro no mesmo commit; as marcas
+  dos blocos (`rust,compile_fail,E0382`, `memoria`) são as mesmas nos dois.
 - **O arquivo do aluno pode ter outro nome em inglês.** `exercise.json` aceita `"file"`
-  (`oven_time.rs` para o id `forno`), e o módulo de testes é `tests` em inglês e `testes` em
-  português (`Exercise.testModule`). Os nomes dos testes mudam com o idioma; o corretor lê o nome
-  de cada um do próprio arquivo, então nada no Swift pode citar um nome de teste fixo.
+  (`oven_time` para o id `forno`), e o módulo de testes é `tests` em inglês e `testes` em
+  português (`RustLanguage.testModule`). Os nomes dos testes mudam com o idioma; o corretor lê o
+  nome de cada um do próprio arquivo, então nada no Swift pode citar um nome de teste fixo.
 - **Uma previsão que imprime prosa tem saída esperada diferente em cada idioma**, e o teste
   `answerMatchesTheCompiler` roda o rustc nas duas versões. Traduzir o texto do `println!` sem
   traduzir o `expect` reprova o teste, que é o que se quer.
-- **As respostas erradas ficam em `WrongAnswers/<idioma>/<id>/`, com os mesmos nomes de arquivo
-  nos dois lados**; o teste confere o espelho.
+- **As respostas erradas ficam em `Tests/RustCoreTests/WrongAnswers/<idioma>/<id>/`, com os
+  mesmos nomes de arquivo nos dois lados**; o teste confere o espelho.
 - **O detector de sobras de idioma tem falsos positivos conhecidos**: `from` em português (é o
   nome da trait `From`) e palavras inglesas entre crases duplas ou em itálico de citação de
   mensagem do rustc. Ele ignora código e citações; se acusar uma palavra legítima, ajuste a lista
-  de exceções em vez de reescrever a frase.
+  de exceções (`Leftovers`, no `LanguageTests`) em vez de reescrever a frase.
 - **O rustc muda a redação das mensagens entre versões.** A 1.100 escreve *end byte index 2 is
   not a char boundary* e *borrow of moved value*; citações antigas no texto ficaram erradas. O
   texto cita a mensagem em inglês nos dois idiomas, porque é o que o aluno vê.
 - **Trocar de idioma troca o arquivo de progresso** (`progresso.json` em português, o nome de
-  sempre; `progress-en.json` em inglês). `ProgressStore.switchFile` grava na hora o que estava
-  pendente no arquivo antigo antes de ler o novo: sem isso, o salvamento adiado de meio segundo
-  escrevia o progresso de um idioma no arquivo do outro.
+  sempre; `progress-en.json` em inglês, os dois em
+  `~/Library/Application Support/LearnThings/rust/`). `ProgressStore.switchFile` (CodeUI) passa
+  por `ProgressFile.move`, que grava na hora o que estava pendente no arquivo antigo antes de
+  ler o novo: sem isso, o salvamento adiado escrevia o progresso de um idioma no arquivo do
+  outro.
 - **`-lang en|pt` vale só para aquela execução** (vem do domínio de argumentos do
-  `UserDefaults`); a escolha do menu fica em `appLanguage`. Com `-test`, nada é gravado.
-- **Os menus do sistema (Edit, Window, Help da Apple) seguem o idioma do macOS**, não o do app:
-  só os menus que o app declara trocam na hora.
+  `UserDefaults`, em `AppLanguage.resolve`); a escolha do menu fica em `appLanguage`. Com
+  `-test`, nada é gravado.
+- **Os menus do sistema (Editar, Janela) só trocam de idioma na abertura seguinte**: o AppKit lê
+  `AppleLanguages` uma vez, e `AppLanguage.save` grava o idioma lá. Os menus que o app declara
+  trocam na hora; `-lang` vale para os do sistema naquela execução.
 - **Na janela mínima, os títulos em inglês são mais longos**: o conceito ao lado do título do
-  exercício virava "c…". Agora ele some quando não cabe inteiro (`ViewThatFits`). Confira a
-  janela mínima em inglês depois de mexer em cabeçalhos.
+  exercício virava "c…". Agora ele some quando não cabe inteiro (`ViewThatFits`, no
+  `ExerciseView`). Confira a janela mínima em inglês depois de mexer em cabeçalhos.
 
 ## VM do VMPal
 
@@ -141,10 +152,5 @@ Coisas que custaram tempo neste projeto e a regra que evita repetir.
 - **O `vmpal_send_files` abre uma janela do Finder** na Mesa da VM, por cima do app. Feche com
   `osascript -e 'tell application "Finder" to close every window'` antes de fotografar.
 - **A VM tem as Command Line Tools**, que o rustc usa para ligar o executável. Instalar o Rust
-  nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "Rust não
+  nela é só o `rustup` com `-y`. Antes de instalar, dá para fotografar o estado "rustc não
   encontrado" de verdade, sem `-toolchain missing`.
-- **A VM é compartilhada entre sessões.** Use uma pasta própria (`~/polimento/learn-rust/`) e o
-  `~/polimento/winid` que já está lá. O progresso em português da VM tem um exercício resolvido
-  de sessões antigas; as fotos em português mostram "1 de 67".
-- **`-test` abre com progresso vazio**, então uma foto de exercício com `-test starter` mostra
-  "0 de 67" na barra lateral mesmo quando o progresso salvo tem exercícios resolvidos.

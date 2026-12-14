@@ -86,7 +86,9 @@ Shell courses compiling every reference solution and wrong answer.
 
 ## Progress
 
-Progress lives in `~/Library/Application Support/LearnThings/<course>/`, one file per language.
+Progress lives in `~/Library/Application Support/LearnThings/<course>/`, one file per language
+(`progress-en.json` and `progresso.json`). SQL keeps a single `progresso.json` for both
+languages, next to its PostgreSQL data in `sql/pgdata`.
 The first time Learn Things opens, it copies the progress of the old standalone apps, if there
 is any. It copies and never moves: the old apps keep working with what they had.
 
@@ -105,7 +107,7 @@ Sources/
   RustUI/, GoUI/, ShellUI/   each course's texts (a CourseSpec) and its Playground
 Resources/<course>/   course content, in en/ and pt/
 tools/<course>/       content tooling (translation checks, generators)
-docs/gotchas/         what each course learned when it was a separate app
+docs/gotchas/         per-course lessons: what cost time and the rule that avoids it
 ```
 
 ## License

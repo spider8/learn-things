@@ -1,7 +1,7 @@
 # Gotchas
 
-O que custou tempo na mescla e a regra que evita repetir. O que cada curso aprendeu quando era
-um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai mexer.
+O que custou tempo no app e a regra que evita repetir. O que é de um curso só está em
+`docs/gotchas/<curso>.md`: leia o do curso em que vai mexer.
 
 ## Módulos
 
