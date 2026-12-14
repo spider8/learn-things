@@ -364,19 +364,19 @@
   "src": "e444a187c175",
   "en": "<p>There is no dedicated mechanism: the catalog is heap, the new rows carry the transaction's <code>xmin</code>, and visibility follows the usual rules. Nor is the DDL deferred: the transaction itself already sees the table, and can insert into it and query it before the commit. Implicit commit is how MySQL and Oracle behave.</p>"
  },
- "c33-1/44:options/0": {
+ "c33-1/44:options/A": {
   "src": "1b9f36c718cb",
   "en": "Because the server writes a special DDL log and replays it in reverse on rollback."
  },
- "c33-1/44:options/1": {
+ "c33-1/44:options/B": {
   "src": "8ffb781efd4e",
   "en": "Because creating the table means inserting rows into catalog tables under MVCC; the rollback makes those rows invisible just as it would for any INSERT, and the new file is removed on abort."
  },
- "c33-1/44:options/2": {
+ "c33-1/44:options/C": {
   "src": "12069d26cff4",
   "en": "Because DDL is only applied at COMMIT; until then it waits in an in-memory queue."
  },
- "c33-1/44:options/3": {
+ "c33-1/44:options/D": {
   "src": "a4c3f13eec98",
   "en": "Because PostgreSQL commits implicitly before the DDL and creates a savepoint right after."
  },
@@ -1104,19 +1104,19 @@
   "src": "9fab908951ec",
   "en": "<p>The <code>_RETURN</code> rule has one row in <code>pg_depend</code> for each column it uses, with <code>deptype = n</code>. Only those columns are protected. PostgreSQL never lets a view become “invalid”: either the change is compatible with what is recorded, or it is refused with <code>2BP01</code>.</p>"
  },
- "c33-2/42:options/0": {
+ "c33-2/42:options/A": {
   "src": "de65e189f8c3",
   "en": "It fails: the view depends on the whole table in <code>pg_depend</code>."
  },
- "c33-2/42:options/1": {
+ "c33-2/42:options/B": {
   "src": "34285c8df73e",
   "en": "It works: <code>pg_depend</code> records the view rule's dependencies per column (<code>refobjsubid</code>), and <code>cidade</code> is not among them."
  },
- "c33-2/42:options/2": {
+ "c33-2/42:options/C": {
   "src": "a415895615ac",
   "en": "It works, but the view becomes invalid until it is recreated, as in Oracle."
  },
- "c33-2/42:options/3": {
+ "c33-2/42:options/D": {
   "src": "1cb3fe4489a5",
   "en": "It works because views do not record dependencies; the error only shows up when you query the view."
  },
@@ -1296,19 +1296,19 @@
   "src": "92d049ceadca",
   "en": "<p>Only the table gets a row type, and every row type gets an array type (so that <code>t[]</code> works in functions and columns). Indexes, sequences and TOAST tables have no row type. Views and materialized views do, like tables.</p>"
  },
- "c33-3/16:options/0": {
+ "c33-3/16:options/A": {
   "src": "509a9b485e83",
   "en": "None: tables are not types."
  },
- "c33-3/16:options/1": {
+ "c33-3/16:options/B": {
   "src": "1040d61ad199",
   "en": "One: the row type <code>t</code>."
  },
- "c33-3/16:options/2": {
+ "c33-3/16:options/C": {
   "src": "ad70be2d3b0f",
   "en": "Two: the row type <code>t</code> and the array type <code>_t</code>."
  },
- "c33-3/16:options/3": {
+ "c33-3/16:options/D": {
   "src": "5919731c580e",
   "en": "Four: types for the table, the PK index, the TOAST table and the TOAST index."
  },
@@ -1580,19 +1580,19 @@
   "src": "29a67c4032fa",
   "en": "<p>The view stores the parsed tree in <code>pg_rewrite</code>, with columns by <code>attnum</code>; renaming does not change the number. PL/pgSQL stores text in <code>prosrc</code> and records no dependency on the tables it uses, so as far as this goes the catalog does not even know the function exists. A function with a standard SQL body (<code>RETURN</code>/<code>BEGIN ATOMIC</code>) would behave like the view. <code>RENAME</code> is never blocked by dependencies, because it does not change the identity (the OID) of anything.</p>"
  },
- "c33-4/41:options/0": {
+ "c33-4/41:options/A": {
   "src": "1d478be654e4",
   "en": "Both keep working: PostgreSQL updates the text of both."
  },
- "c33-4/41:options/1": {
+ "c33-4/41:options/B": {
   "src": "bc20d63b8484",
   "en": "Both break: PostgreSQL stores the text of both."
  },
- "c33-4/41:options/2": {
+ "c33-4/41:options/C": {
   "src": "f1016f2b5896",
   "en": "The view keeps working (the tree references the column by number); the PL/pgSQL function breaks on its next run (the body is text with the old name)."
  },
- "c33-4/41:options/3": {
+ "c33-4/41:options/D": {
   "src": "ae8012f19582",
   "en": "The <code>RENAME</code> is refused with <code>2BP01</code> because of the two dependencies."
  },
@@ -2913,19 +2913,19 @@
   "src": "07d8bf822e9b",
   "en": "<p>There is no column with a table's text in PostgreSQL; <code>pg_dump</code> and <code>\\d</code> assemble the DDL from the catalog rows. Even for views and standard SQL functions, what is kept is the tree (<code>pg_rewrite.ev_action</code>, <code>pg_proc.prosqlbody</code>). Text is only stored for bodies in procedural languages (and SQL functions written with <code>AS '…'</code>), in <code>prosrc</code>.</p>"
  },
- "c33-9/21:options/0": {
+ "c33-9/21:options/A": {
   "src": "5c0d38dd61e5",
   "en": "Both store the text of the <code>CREATE TABLE</code>; PostgreSQL in <code>pg_class.relsql</code>."
  },
- "c33-9/21:options/1": {
+ "c33-9/21:options/B": {
   "src": "e2a813295ba9",
   "en": "SQLite stores the text of the <code>CREATE</code> and reparses it on open; PostgreSQL stores the parsed structure (rows in <code>pg_class</code>, <code>pg_attribute</code>, <code>pg_constraint</code>…) and generates text on demand."
  },
- "c33-9/21:options/2": {
+ "c33-9/21:options/C": {
   "src": "7d4567cdeac0",
   "en": "SQLite stores a binary tree of the statement; PostgreSQL, the text."
  },
- "c33-9/21:options/3": {
+ "c33-9/21:options/D": {
   "src": "1689dc2cad8d",
   "en": "Neither stores definitions: the columns are inferred from the data."
  },
@@ -2941,19 +2941,19 @@
   "src": "9e33f1d80d5f",
   "en": "<p>MySQL 8's atomicity is per statement: an <code>ALTER</code> that crashes midway does not leave the dictionary half done. But DDL still ends the current transaction. In PostgreSQL, the same sequence undoes both, because the <code>ALTER</code> is just one more set of MVCC writes in the transaction.</p>"
  },
- "c33-9/22:options/0": {
+ "c33-9/22:options/A": {
   "src": "eba15ebd44d0",
   "en": "Everything is undone: atomic means transactional."
  },
- "c33-9/22:options/1": {
+ "c33-9/22:options/B": {
   "src": "6e3b829fe0c3",
   "en": "Only the <code>ALTER</code> is undone; the <code>INSERT</code> stays."
  },
- "c33-9/22:options/2": {
+ "c33-9/22:options/C": {
   "src": "5689e21cbf9a",
   "en": "Nothing is undone: the <code>ALTER</code> commits implicitly before executing, taking the <code>INSERT</code> with it, and the <code>ROLLBACK</code> has nothing to undo."
  },
- "c33-9/22:options/3": {
+ "c33-9/22:options/D": {
   "src": "02b09c502b4b",
   "en": "The <code>ALTER</code> is refused inside a transaction."
  },

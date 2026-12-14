@@ -681,19 +681,19 @@
   "src": "dd2560049f8f",
   "en": "<p>Each new reply in nested sets shifts <code>lft</code>/<code>rgt</code> of every node to the right, and with constant concurrent inserts that turns into a queue of locks. The other three insert leaves at a small cost; ltree and the closure table also read the whole thread without recursion. Since replies are never moved, the weak point of the materialized path (moving subtrees) never even comes up.</p>"
  },
- "c12-3/21:options/0": {
+ "c12-3/21:options/A": {
   "src": "56dfa60eaf56",
   "en": "Adjacency list with a recursive CTE."
  },
- "c12-3/21:options/1": {
+ "c12-3/21:options/B": {
   "src": "ff0ad90d1c7e",
   "en": "Materialized path with <code>ltree</code>."
  },
- "c12-3/21:options/2": {
+ "c12-3/21:options/C": {
   "src": "e1d850e13cdf",
   "en": "Nested sets."
  },
- "c12-3/21:options/3": {
+ "c12-3/21:options/D": {
   "src": "5163235ec64b",
   "en": "Closure table."
  },
@@ -1400,19 +1400,19 @@
   "src": "f06238cd8554",
   "en": "<p><code>now()</code>, <code>current_timestamp</code> and <code>transaction_timestamp()</code> return the start of the transaction. <code>tstzrange(x, x)</code> with <code>[)</code> bounds is the empty range, valid and without error. <code>statement_timestamp()</code> changes with each statement and <code>clock_timestamp()</code> with each call.</p>"
  },
- "c12-7/21:options/0": {
+ "c12-7/21:options/A": {
   "src": "fdf144bddc88",
   "en": "Three versions with intervals of milliseconds between the <code>UPDATE</code>s."
  },
- "c12-7/21:options/1": {
+ "c12-7/21:options/B": {
   "src": "d72477568417",
   "en": "Versions with an empty interval: <code>now()</code> is the same throughout the transaction."
  },
- "c12-7/21:options/2": {
+ "c12-7/21:options/C": {
   "src": "3ad0f339f36c",
   "en": "An error: <code>tstzrange</code> rejects a start equal to the end."
  },
- "c12-7/21:options/3": {
+ "c12-7/21:options/D": {
   "src": "655baa4bd7cf",
   "en": "Only the last version, because PostgreSQL merges the UPDATEs."
  },
@@ -2140,19 +2140,19 @@
   "src": "8d39f04152ba",
   "en": "<p>Both are 16 bytes. The difference is the distribution of the keys: v7 increases over time, so the index's “hot spot” is small and stays in memory; v4 spreads inserts uniformly, and with an index larger than the cache almost every insert causes a random read, plus splits that leave pages half full and generate more WAL (full page writes after a checkpoint).</p>"
  },
- "c12-11/15:options/0": {
+ "c12-11/15:options/A": {
   "src": "cba2fea0fc78",
   "en": "Because v7 takes fewer bytes than v4."
  },
- "c12-11/15:options/1": {
+ "c12-11/15:options/B": {
   "src": "6a3e415e0cc0",
   "en": "Because inserts with v7 land on the rightmost pages of the index, which stay in the cache; with v4, each insert may need a cold index page."
  },
- "c12-11/15:options/2": {
+ "c12-11/15:options/C": {
   "src": "2d5691472005",
   "en": "Because PostgreSQL does not index uuid v4 with a B-tree."
  },
- "c12-11/15:options/3": {
+ "c12-11/15:options/D": {
   "src": "b6ad46db4625",
   "en": "Because v7 makes the PK index unnecessary."
  },

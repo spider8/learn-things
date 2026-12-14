@@ -495,19 +495,19 @@
   "en": "<p>With no offset in the literal, the conversion to UTC uses the session's <code>TimeZone</code>. In production, 10:00 UTC; in staging, 10:00 Brasília time, which is 13:00 UTC. The fix is for the application to send instants with an offset (ISO 8601 with <code>Z</code> or <code>-03:00</code>) or to pin the connection's <code>TimeZone</code>. Drivers such as Node's <code>pg</code> send <code>Date</code> objects with an offset, but strings go as you wrote them.</p>",
   "allow": "portuguese"
  },
- "c02-4/21:options/0": {
+ "c02-4/21:options/A": {
   "src": "21aae24261c3",
   "en": "Nothing: timestamptz stores the time zone alongside, and both environments show 10:00."
  },
- "c02-4/21:options/1": {
+ "c02-4/21:options/B": {
   "src": "d23495786366",
   "en": "The two environments store different instants (3 hours apart), because the literal without an offset is interpreted in the session's TimeZone."
  },
- "c02-4/21:options/2": {
+ "c02-4/21:options/C": {
   "src": "771220bd5586",
   "en": "Production stores 10:00 and staging stores 13:00, but both show 10:00 when read."
  },
- "c02-4/21:options/3": {
+ "c02-4/21:options/D": {
   "src": "8f59ceef6d74",
   "en": "PostgreSQL rejects the literal without an offset in a timestamptz column."
  },
@@ -1364,19 +1364,19 @@
   "src": "a3e74c619001",
   "en": "<p>The documented difference between <code>RESTRICT</code> and <code>NO ACTION</code> is exactly this: <code>NO ACTION</code> can be deferred; <code>RESTRICT</code> can't. <code>DEFERRABLE</code> is accepted in the declaration (it still applies to the check on the child side, on the child's INSERTs and UPDATEs), but the action on the parent is immediate.</p>"
  },
- "c02-9/18:options/0": {
+ "c02-9/18:options/A": {
   "src": "87c548747c9a",
   "en": "It works: the FK check was deferred to COMMIT, and at COMMIT the parent exists."
  },
- "c02-9/18:options/1": {
+ "c02-9/18:options/B": {
   "src": "7885ac0ef451",
   "en": "The DELETE fails right away: RESTRICT is checked immediately, even on a deferrable FK."
  },
- "c02-9/18:options/2": {
+ "c02-9/18:options/C": {
   "src": "84d014e8ed6f",
   "en": "The DELETE goes through, but the COMMIT fails with 23503."
  },
- "c02-9/18:options/3": {
+ "c02-9/18:options/D": {
   "src": "2235133991ab",
   "en": "PostgreSQL doesn't allow declaring RESTRICT with DEFERRABLE."
  },

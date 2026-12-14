@@ -172,18 +172,37 @@ function exercise(el, chapter) {
   };
 }
 
+// No original a certa é a B em 81 das 142 perguntas e a C em 59. A posição da certa sai do id
+// (capítulo + número da pergunta, módulo 4), estável por pergunta e quase uniforme no total; as
+// outras alternativas mantêm a ordem entre si. A `key` continua a letra do original: é ela que o
+// progresso guarda, e a letra na tela sai da posição.
+// Perguntas cujas alternativas seguem uma escala (50, 100, 150, 5.000) ficam como estão.
+const KEEP_OPTION_ORDER = new Set(['c05-q1']);
+
+function placeCorrectOption(id, options) {
+  if (KEEP_OPTION_ORDER.has(id)) return options;
+  const m = /^c(\d+)-q(\d+)$/.exec(id);
+  if (!m) throw new Error(`pergunta com id fora do padrão: ${id}`);
+  const correct = options.filter((o) => o.correct);
+  if (correct.length !== 1) throw new Error(`${id}: esperava uma alternativa certa, achei ${correct.length}`);
+  const others = options.filter((o) => !o.correct);
+  others.splice((Number(m[1]) + Number(m[2])) % options.length, 0, correct[0]);
+  return others;
+}
+
 function quiz(el) {
   const why = find(el, (n) => n.tag === 'template' && hasClass(n, 'x-why'));
+  const id = el.attrs.id;
   return {
     type: 'quiz',
-    id: el.attrs.id,
+    id,
     label: clean(textOf(byClass(el, 'x-quiz-label') ?? { tag: '#text', text: 'Pergunta rápida' })),
     question: prose(inner(byClass(el, 'x-q'))),
-    options: findAll(el, (n) => hasClass(n, 'x-opt')).map((o) => ({
+    options: placeCorrectOption(id, findAll(el, (n) => hasClass(n, 'x-opt')).map((o) => ({
       key: clean(textOf(byClass(o, 'x-opt-key'))),
       html: prose(inner(byClass(o, 'x-opt-text'))),
       correct: o.attrs['data-c'] === '1',
-    })),
+    }))),
     why: why ? prose(inner(why)) : '',
   };
 }

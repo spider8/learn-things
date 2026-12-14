@@ -377,19 +377,19 @@
   "src": "bb97b8db91b8",
   "en": "<p>The planner only uses immutable expressions for planning-time pruning. A <code>STABLE</code> function like <code>now()</code> has a fixed value during the statement, but a plan can be reused in another transaction, so the planner can’t “freeze” the value. The executor does the pruning, at startup. That is different from a <code>VOLATILE</code> function (like <code>clock_timestamp()</code>), which allows no pruning at all. Indexes have nothing to do with pruning.</p>"
  },
- "c17-3/16:options/0": {
+ "c17-3/16:options/A": {
   "src": "97f5007489d3",
   "en": "No pruning: <code>now()</code> is not a constant."
  },
- "c17-3/16:options/1": {
+ "c17-3/16:options/B": {
   "src": "954ff52e6d90",
   "en": "Pruning at planning time, because <code>now()</code> is computed once per transaction."
  },
- "c17-3/16:options/2": {
+ "c17-3/16:options/C": {
   "src": "559d516dafe0",
   "en": "Pruning at executor startup: <code>now()</code> is <code>STABLE</code>, so the value is evaluated when execution starts and the partitions outside the range show up in <code>Subplans Removed</code>."
  },
- "c17-3/16:options/3": {
+ "c17-3/16:options/D": {
   "src": "fd39662d321b",
   "en": "There will only be pruning if there is an index on <code>criado_em</code> in each partition."
  },
@@ -831,21 +831,21 @@
   "src": "c4ebbd585056",
   "en": "<p>Without <code>cliente_id</code> in the <code>WHERE</code>, PostgreSQL has no way of knowing which partition the order is in, and there is no global index. That is 64 lookups in 64 local indexes, plus planning 64 branches. The query works, but it is 64 times the work of a single table. Either the application starts sending <code>cliente_id</code> along (common in multi-tenant setups), or the partition key is wrong for this access pattern.</p>"
  },
- "c17-6/16:options/0": {
+ "c17-6/16:options/A": {
   "src": "02f03fac4b30",
   "en": "It reads only one partition, because the <code>id</code> determines the customer."
  },
- "c17-6/16:options/1": {
-  "src": "0f70f11af181",
-  "en": "It queries the <code>id</code> index on all 64 partitions (or on all that aren’t pruned, none here), each one a B-tree descent."
- },
- "c17-6/16:options/2": {
+ "c17-6/16:options/C": {
   "src": "95db53f62a86",
   "en": "It fails, because the PK must contain <code>cliente_id</code>."
  },
- "c17-6/16:options/3": {
+ "c17-6/16:options/D": {
   "src": "f158399b3db8",
   "en": "It uses a global index on <code>id</code>, created automatically by partitioning."
+ },
+ "c17-6/16:options/B": {
+  "src": "0f70f11af181",
+  "en": "It queries the <code>id</code> index on all 64 partitions (or on all that aren’t pruned, none here), each one a B-tree descent."
  },
  "c17-6/17:num": {
   "src": "644f4852b1bb",
@@ -1065,8 +1065,8 @@
   "allow": "portuguese"
  },
  "c17-7/18:task": {
-  "src": "15c3cd950b95",
-  "en": "<p>A colleague proposed sharding the loja database’s customers by <code>uf</code>, one shard per state (UF). Using <code>public.pedidos</code> joined with <code>public.clientes</code>, show how many orders each state would have and the percentage of the total (rounded to 1 decimal place), from largest to smallest. Columns: <code>uf</code>, <code>pedidos</code>, <code>pct</code>. Ignore customers with no state.</p>"
+  "src": "d52658075e3a",
+  "en": "<p>A colleague proposed sharding the loja database’s customers by <code>uf</code>, one shard per state (UF). Using <code>public.pedidos</code> joined with <code>public.clientes</code>, show how many orders each state would have and the percentage of the total (rounded to 1 decimal place), from largest to smallest, breaking ties alphabetically by state. Columns: <code>uf</code>, <code>pedidos</code>, <code>pct</code>. Ignore customers with no state.</p>"
  },
  "c17-7/18:hints/0": {
   "src": "42f65fc82272",
@@ -1193,8 +1193,8 @@
   "en": "In a Citus cluster, <code>pedidos</code> and <code>pagamentos</code> are distributed by <code>tenant_id</code> and co-located. <code>produtos</code> is a reference table. Which of these queries runs entirely on a single worker?"
  },
  "c17-8/20:why": {
-  "src": "ce49e54b30cf",
-  "en": "<p>With <code>tenant_id = 42</code>, the coordinator knows the shard; the join with <code>pagamentos</code> is co-located (the condition includes the shard key) and <code>produtos</code> exists on every worker. The first and the last go to every shard. The third doesn’t supply the tenant: the join on <code>pedido_id</code> without <code>tenant_id</code> isn’t even a co-located join, and Citus has to go to every shard (or refuses, depending on the repartition join settings).</p>"
+  "src": "1f9abfcedb54",
+  "en": "<p>With <code>tenant_id = 42</code>, the coordinator knows the shard; the join with <code>pagamentos</code> is co-located (the condition includes the shard key) and <code>produtos</code> exists on every worker. The <code>count(*)</code> and the <code>DISTINCT tenant_id</code> go to every shard. The query on <code>p.id = 1000</code> doesn’t supply the tenant: the join on <code>pedido_id</code> without <code>tenant_id</code> isn’t even a co-located join, and Citus has to go to every shard (or refuses, depending on the repartition join settings).</p>"
  },
  "c17-8/21:num": {
   "src": "7b2ad5d56360",

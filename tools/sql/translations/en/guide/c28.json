@@ -203,19 +203,19 @@
   "src": "f1a8f04957a9",
   "en": "<p>The queued <code>ACCESS EXCLUSIVE</code> request conflicts with the new <code>SELECT</code>'s <code>ACCESS SHARE</code>, and PostgreSQL's lock manager serves requests in order so the <code>ALTER</code> doesn't wait forever (<em>starvation</em>). The side effect is that the queue stops the entire table. Without <code>lock_timeout</code>, this lasts until the report finishes.</p>"
  },
- "c28-1/14:options/0": {
+ "c28-1/14:options/A": {
   "src": "2fe3bb965ebf",
   "en": "It runs normally: <code>SELECT</code> only conflicts with writes."
  },
- "c28-1/14:options/1": {
+ "c28-1/14:options/B": {
   "src": "6b278b840f2c",
   "en": "It runs normally: the <code>ADD COLUMN</code> hasn't received the lock yet, so it doesn't block anyone."
  },
- "c28-1/14:options/2": {
+ "c28-1/14:options/C": {
   "src": "cad18edab8b8",
   "en": "It waits: it joins the queue behind the <code>ALTER</code>'s <code>ACCESS EXCLUSIVE</code> request, which in turn is waiting for the report."
  },
- "c28-1/14:options/3": {
+ "c28-1/14:options/D": {
   "src": "5229231e0f61",
   "en": "It gets a lock error immediately."
  },
@@ -387,19 +387,19 @@
   "src": "f81aca8310e3",
   "en": "<p>Five failures in a row mean someone is always holding a conflicting lock: a recurring long transaction, a batch job, a connection pool that leaves transactions open. Raising the timeout recreates exactly the incident it prevents. <code>NOWAIT</code> is the extreme case of <code>lock_timeout = 0+</code> (fails immediately), useful but it doesn't fix the cause.</p>"
  },
- "c28-2/19:options/0": {
+ "c28-2/19:options/A": {
   "src": "94eae4b383f3",
   "en": "Raise <code>lock_timeout</code> to 10 minutes and run it again."
  },
- "c28-2/19:options/1": {
+ "c28-2/19:options/B": {
   "src": "2a48ee4bbd25",
   "en": "Remove the <code>lock_timeout</code>: the migration is instantaneous, so there's no risk."
  },
- "c28-2/19:options/2": {
+ "c28-2/19:options/C": {
   "src": "cb6418930e41",
   "en": "Find out which transaction holds the lock for so long (<code>pg_stat_activity</code>, <code>pg_blocking_pids</code>) and fix the cause, or schedule it for a lower-traffic window."
  },
- "c28-2/19:options/3": {
+ "c28-2/19:options/D": {
   "src": "6e78cd67ff53",
   "en": "Switch to <code>LOCK TABLE … NOWAIT</code>, which never enters the queue."
  },
@@ -684,11 +684,11 @@
   "src": "315628e7a9de",
   "en": "<p>A constant default is written once into the catalog (<code>attmissingval</code>). The other three rewrite: <code>int → bigint</code> changes the physical format, <code>gen_random_uuid()</code> is volatile and <code>text → varchar(500)</code> requires checking the length of every value. For \"text with a limit\" without a rewrite, the way out is a <code>CHECK (length(descricao) &lt;= 500) NOT VALID</code> followed by <code>VALIDATE</code> (section 4).</p>"
  },
- "c28-3/19:options/0": {
+ "c28-3/19:options/A": {
   "src": "b2fa3985f5a4",
   "en": "<code>ALTER COLUMN id TYPE bigint</code> (from <code>int</code>)"
  },
- "c28-3/19:options/3": {
+ "c28-3/19:options/D": {
   "src": "f85d93a91fce",
   "en": "<code>ALTER COLUMN descricao TYPE varchar(500)</code> (from <code>text</code>)"
  },
@@ -704,7 +704,7 @@
   "src": "d4f866254747",
   "en": "<p>Increasing the precision while keeping the scale is catalog only: every old value is valid in the new type and the on-disk format doesn't change. Changing the scale changes the representation of every value, and <code>double precision</code> is a different type, with a different format (and a loss of exactness, which would be a bug for money anyway).</p>"
  },
- "c28-3/20:options/3": {
+ "c28-3/20:options/D": {
   "src": "9f906f180409",
   "en": "None: any change to a <code>numeric</code> rewrites."
  },
@@ -1064,19 +1064,19 @@
   "src": "fb47f89d40ee",
   "en": "<p>Only a <em>validated</em> constraint counts as proof. Without the <code>VALIDATE</code> in between, <code>SET NOT NULL</code> does the scan itself, with the strongest lock, while still holding the <code>ADD</code>'s <code>ACCESS EXCLUSIVE</code> because it's in the same transaction. The right order is ADD NOT VALID, VALIDATE (separate transaction), SET NOT NULL.</p>"
  },
- "c28-5/16:options/0": {
+ "c28-5/16:options/A": {
   "src": "190d10e06297",
   "en": "<code>SET NOT NULL</code> uses the CHECK and is instantaneous."
  },
- "c28-5/16:options/1": {
+ "c28-5/16:options/B": {
   "src": "6dd8cedb3c62",
   "en": "<code>SET NOT NULL</code> scans the entire table under <code>ACCESS EXCLUSIVE</code>, because the CHECK hasn't been validated yet."
  },
- "c28-5/16:options/2": {
+ "c28-5/16:options/C": {
   "src": "ff746623ff46",
   "en": "An error: you can't have a CHECK and NOT NULL on the same column."
  },
- "c28-5/16:options/3": {
+ "c28-5/16:options/D": {
   "src": "b300a96faa0a",
   "en": "PostgreSQL validates the CHECK automatically with a weak lock."
  },
@@ -1224,19 +1224,19 @@
   "src": "ffbd6f8327ae",
   "en": "<p>CIC's phases wait for every transaction whose snapshot predates the phase, identified by its <em>virtual transaction id</em>. A single forgotten transaction left open with an old snapshot, even one that never touched the table, holds up the CIC. The table keeps working normally, but the index never becomes ready. <code>pg_blocking_pids()</code> on the CIC's pid points to the culprit.</p>"
  },
- "c28-6/21:options/0": {
+ "c28-6/21:options/A": {
   "src": "855841408076",
   "en": "The table is locked by a mass <code>UPDATE</code>."
  },
- "c28-6/21:options/1": {
+ "c28-6/21:options/B": {
   "src": "a32ee2f30485",
   "en": "There is an old open transaction (possibly <em>idle in transaction</em>, on any table) that the CIC has to wait for."
  },
- "c28-6/21:options/2": {
+ "c28-6/21:options/C": {
   "src": "ac9a1887e85a",
   "en": "The index is too big for <code>maintenance_work_mem</code>."
  },
- "c28-6/21:options/3": {
+ "c28-6/21:options/D": {
   "src": "08e5f59c4241",
   "en": "CIC always takes at least an hour."
  },

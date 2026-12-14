@@ -223,19 +223,19 @@
   "src": "1b4aade09a90",
   "en": "<p>Each <code>UPDATE</code> writes a new version and marks the previous one with <code>xmax</code>. The old ones only disappear through pruning or <code>VACUUM</code>, and only after no active snapshot could still need them. The isolation level changes who sees which version, not how many are written.</p>"
  },
- "c19-1/21:options/0": {
+ "c19-1/21:options/A": {
   "src": "2c4b74c37371",
   "en": "One: each <code>UPDATE</code> overwrites the previous one."
  },
- "c19-1/21:options/1": {
+ "c19-1/21:options/B": {
   "src": "9a078a75b327",
   "en": "Two: the current one and the one immediately before it, for rollback."
  },
- "c19-1/21:options/2": {
+ "c19-1/21:options/C": {
   "src": "626ffc3e8b2d",
   "en": "Four: the original and a new one per <code>UPDATE</code>."
  },
- "c19-1/21:options/3": {
+ "c19-1/21:options/D": {
   "src": "77d76f883d06",
   "en": "It depends on the transactions' isolation level."
  },
@@ -339,19 +339,19 @@
   "src": "82803e1dbff5",
   "en": "<p>520 is in the <code>xip</code> list: for this snapshot, transaction 520 hadn't finished, so its deletion doesn't exist. Even if 520 committed a second later, the snapshot doesn't change. The option “depends on whether it has committed by now” describes <code>READ COMMITTED</code> in a <em>new</em> statement, which would take a new snapshot.</p>"
  },
- "c19-2/17:options/0": {
+ "c19-2/17:options/A": {
   "src": "101ed9d92d5d",
   "en": "No: it has an <code>xmax</code>, so it was deleted."
  },
- "c19-2/17:options/1": {
+ "c19-2/17:options/B": {
   "src": "ee4bab368fb7",
   "en": "Yes: whoever deleted it (520) was in progress when the snapshot was taken."
  },
- "c19-2/17:options/2": {
+ "c19-2/17:options/C": {
   "src": "2517747278d0",
   "en": "No: 520 is lower than the snapshot's <code>xmax</code> (530), so the deletion is visible."
  },
- "c19-2/17:options/3": {
+ "c19-2/17:options/D": {
   "src": "d74cd2ce879e",
   "en": "It depends on whether 520 has committed by now."
  },
@@ -427,19 +427,19 @@
   "src": "a35ab3fb8741",
   "en": "<p>The first reader consults <code>pg_xact</code> to find out whether the <code>COPY</code>'s xid committed and writes <code>HEAP_XMIN_COMMITTED</code> on every tuple, marking the page dirty. Those pages go to disk later, via the background writer or at the checkpoint. A <code>VACUUM</code> right after the load concentrates that cost and also leaves the visibility map ready for index-only scans.</p>"
  },
- "c19-3/8:options/0": {
+ "c19-3/8:options/A": {
   "src": "7a092f51b422",
   "en": "<code>count(*)</code> updates the table's statistics in the catalog on every page."
  },
- "c19-3/8:options/1": {
+ "c19-3/8:options/B": {
   "src": "3f23d1f0e39e",
   "en": "It writes hint bits on every tuple, dirtying every page (and, with checksums, generating full page images in the WAL)."
  },
- "c19-3/8:options/2": {
+ "c19-3/8:options/C": {
   "src": "cf9e05c818c4",
   "en": "PostgreSQL rewrites the pages to compact the tuples that were read."
  },
- "c19-3/8:options/3": {
+ "c19-3/8:options/D": {
   "src": "78000671e612",
   "en": "Autovacuum kicks in along with the <code>SELECT</code> and writes on its behalf."
  },
@@ -587,19 +587,19 @@
   "src": "2be5f039c3ee",
   "en": "<p>HOT's condition 1 fails: the updated column is indexed. Each update writes a new tuple and an entry in <em>every</em> index, including those on columns that didn't change. If the index on <code>ultimo_acesso</code> isn't essential, dropping it (and lowering the fillfactor) usually turns almost every update into a HOT update.</p>"
  },
- "c19-4/20:options/0": {
+ "c19-4/20:options/A": {
   "src": "0ea45d0d2693",
   "en": "The default fillfactor of 100 prevents HOT on any table."
  },
- "c19-4/20:options/1": {
+ "c19-4/20:options/B": {
   "src": "4245471dbec5",
   "en": "The index on <code>ultimo_acesso</code> makes every update change an indexed column, so none is HOT and all three indexes get one entry per update."
  },
- "c19-4/20:options/2": {
+ "c19-4/20:options/C": {
   "src": "d186deb80abe",
   "en": "<code>now()</code> makes the update nondeterministic, which turns HOT off."
  },
- "c19-4/20:options/3": {
+ "c19-4/20:options/D": {
   "src": "78cb9e909ecc",
   "en": "The PK on <code>id</code> forces PostgreSQL to create a new index entry on every update."
  },
@@ -1079,19 +1079,19 @@
   "src": "2a398bad881d",
   "en": "<p>PostgreSQL never actually lets wraparound happen: before that, it stops assigning xids, and any write fails. To get out, you have to remove whatever is holding back the horizon and run <code>VACUUM</code> on the oldest tables (in recent versions, in normal multi-user mode; single-user mode is no longer necessary or recommended). The “start over from zero” option is exactly the disaster that freezing prevents.</p>"
  },
- "c19-8/12:options/0": {
+ "c19-8/12:options/A": {
   "src": "31ad2cd80a9f",
   "en": "The oldest data is deleted automatically to free up xids."
  },
- "c19-8/12:options/1": {
+ "c19-8/12:options/B": {
   "src": "343ff76d3464",
   "en": "The server restarts on its own in single-user mode."
  },
- "c19-8/12:options/2": {
+ "c19-8/12:options/C": {
   "src": "20ac8825dd9f",
   "en": "The server rejects statements that need a new xid; reads keep working."
  },
- "c19-8/12:options/3": {
+ "c19-8/12:options/D": {
   "src": "a6cbd0798898",
   "en": "The xids start over from zero and the old tuples become invisible."
  },
@@ -1207,19 +1207,19 @@
   "src": "8951fc018e13",
   "en": "<p>In <code>READ COMMITTED</code>, the snapshot ends with the statement, and a transaction with no writes has no xid: nothing to hold. The <code>REPEATABLE READ</code> one keeps its snapshot; the one that ran an <code>UPDATE</code> has an in-progress xid; the physical slot keeps the <code>xmin</code> the replica last reported (a stalled logical slot only has a <code>catalog_xmin</code>, which holds back the catalogs and the WAL, not ordinary tables). Even so, the “harmless” session holds locks (the <code>SELECT</code>'s <code>ACCESS SHARE</code>) and a connection: <code>idle_in_transaction_session_timeout</code> applies to all of them.</p>"
  },
- "c19-9/14:options/0": {
+ "c19-9/14:options/A": {
   "src": "95e132eb0ed1",
   "en": "A <code>REPEATABLE READ</code> transaction sitting idle for 1 hour after a <code>SELECT</code>."
  },
- "c19-9/14:options/1": {
+ "c19-9/14:options/B": {
   "src": "fe2745e893a4",
   "en": "A <code>READ COMMITTED</code> transaction sitting idle for 1 hour after a <code>SELECT</code>, with no writes."
  },
- "c19-9/14:options/2": {
+ "c19-9/14:options/C": {
   "src": "526995678928",
   "en": "A <code>READ COMMITTED</code> transaction sitting idle for 1 hour after an <code>UPDATE</code>."
  },
- "c19-9/14:options/3": {
+ "c19-9/14:options/D": {
   "src": "04beedc916e8",
   "en": "A physical replication slot whose <code>xmin</code> got stuck because the replica went down."
  },

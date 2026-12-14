@@ -207,19 +207,19 @@
   "src": "c7ec9c8314b2",
   "en": "<p>In a columnar layout, row 42 is spread across N files, in compressed blocks of thousands of values. Fetching one whole row costs N reads and N decompressions. ClickHouse's primary index and DuckDB's zonemaps are sparse (one entry or one min/max per block), built to skip blocks, not to find a row. It is the same argument as <code>avg(produto_id)</code> in PostgreSQL, in reverse.</p>"
  },
- "c32-1/8:options/0": {
+ "c32-1/8:options/A": {
   "src": "d3dc3c8eefcb",
   "en": "Because columnar databases do not support indexes."
  },
- "c32-1/8:options/1": {
+ "c32-1/8:options/B": {
   "src": "5275dc819d1f",
   "en": "Because rebuilding a row requires reading and decompressing one block from each column, and the blocks are large (thousands of rows)."
  },
- "c32-1/8:options/2": {
+ "c32-1/8:options/C": {
   "src": "f0e5500c4e71",
   "en": "Because columnar databases do not support the integer type."
  },
- "c32-1/8:options/3": {
+ "c32-1/8:options/D": {
   "src": "51ab34d11311",
   "en": "Because the result comes back transposed, one column per row."
  },
@@ -1362,19 +1362,19 @@
   "src": "7b052a1ee4ff",
   "en": "<p>The slices are fixed and the query is repeated: pre-aggregating turns 800 million rows into a few thousand, and the incremental refresh processes only the current day. A B-tree index does not avoid reading all 800 million entries to aggregate (at best it becomes an index-only scan, still huge). <code>count(1)</code> and <code>count(*)</code> are the same in PostgreSQL. <code>work_mem</code> can help one execution, but does not change the order of magnitude.</p>"
  },
- "c32-11/7:options/0": {
+ "c32-11/7:options/A": {
   "src": "81ee46f01f9a",
   "en": "Create a B-tree index on <code>(tipo, ts)</code> to speed up the <code>GROUP BY</code>."
  },
- "c32-11/7:options/1": {
+ "c32-11/7:options/B": {
   "src": "91d015d86695",
   "en": "Maintain an aggregate table by day and type, refreshed incrementally, and point the report at it."
  },
- "c32-11/7:options/2": {
+ "c32-11/7:options/C": {
   "src": "6fe1dfc7501f",
   "en": "Replace <code>count(*)</code> with <code>count(1)</code>."
  },
- "c32-11/7:options/3": {
+ "c32-11/7:options/D": {
   "src": "74615f7c5f2d",
   "en": "Raise <code>work_mem</code> so the hash aggregate fits in memory."
  },
@@ -1390,19 +1390,19 @@
   "src": "875a23980ab8",
   "en": "<p>The sampling unit of <code>SYSTEM</code> is the page. With strong physical correlation (exactly what makes BRIN efficient), the rows on a page are very similar to each other, and the effective sample size is the number of pages, not of rows. <code>BERNOULLI</code> samples rows, at the cost of reading the whole table.</p>"
  },
- "c32-11/8:options/0": {
+ "c32-11/8:options/A": {
   "src": "614a3fb44607",
   "en": "Because <code>SYSTEM</code> ignores rows with <code>NULL</code>."
  },
- "c32-11/8:options/1": {
+ "c32-11/8:options/B": {
   "src": "c59c4b2a1d91",
   "en": "Because the sample always starts at the first page."
  },
- "c32-11/8:options/2": {
+ "c32-11/8:options/C": {
   "src": "a9e87731a067",
   "en": "Because it samples whole pages, and each page holds events from a short, contiguous time interval: the sample is a handful of bursts, not independent rows."
  },
- "c32-11/8:options/3": {
+ "c32-11/8:options/D": {
   "src": "124d86c2cfc7",
   "en": "Because <code>SYSTEM</code> only works on tables with a BRIN index."
  },

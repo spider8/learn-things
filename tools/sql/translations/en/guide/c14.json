@@ -283,21 +283,21 @@
   "src": "d3cfed8ab31a",
   "en": "<p>The height grows with the log base fanout, and the fanout of an 8 kB page with an 8-byte key is over 200. Multiplying the table by 100 adds at most one level. That's why a point lookup through an index is practically constant in practice; what changes with size is whether the internal pages and the leaves are in memory.</p>"
  },
- "c14-1/28:options/0": {
+ "c14-1/28:options/A": {
   "src": "7a4601da5770",
   "en": "It grows 100 times, proportional to the table's size."
  },
- "c14-1/28:options/1": {
+ "c14-1/28:options/B": {
   "src": "42c7659273c2",
   "en": "It grows about 7 times (log₂ of 100)."
  },
- "c14-1/28:options/2": {
-  "src": "20bca866f6df",
-  "en": "It grows by one page, maybe two: the tree's height increases by one level."
- },
- "c14-1/28:options/3": {
+ "c14-1/28:options/D": {
   "src": "09e7daa2fa01",
   "en": "It never changes: a B-tree has a fixed height."
+ },
+ "c14-1/28:options/C": {
+  "src": "20bca866f6df",
+  "en": "It grows by one page, maybe two: the tree's height increases by one level."
  },
  "c14-2:title": {
   "src": "c0db44ee47c8",
@@ -629,10 +629,10 @@
   "en": "There is an index on <code>(cliente_id, status, criado_em)</code>. Which of these queries makes the <strong>worst</strong> use of the index (reads the largest fraction of it), even in PostgreSQL 18?"
  },
  "c14-3/19:why": {
-  "src": "dbeb51a8d8d5",
-  "en": "<p>The first is the ideal case (two equalities on the prefix and ordering by the third column). The second uses <code>cliente_id</code> to bound the range and evaluates <code>criado_em</code> within it, skipping over the <code>status</code> values. The fourth does two descents. The third omits the first two columns; a skip scan would need one descent per combination of customer and status, millions of them, so the planner will prefer another path or read everything.</p>"
+  "src": "03dc1607557f",
+  "en": "<p>The query with equalities on <code>cliente_id</code> and <code>status</code> is the ideal case (two equalities on the prefix and ordering by the third column). The one that filters <code>cliente_id</code> and <code>criado_em</code> uses <code>cliente_id</code> to bound the range and evaluates <code>criado_em</code> within it, skipping over the <code>status</code> values. The <code>IN</code> one does two descents. The one that only filters <code>criado_em</code> omits the first two columns of the index; a skip scan would need one descent per combination of customer and status, millions of them, so the planner will prefer another path or read everything.</p>"
  },
- "c14-3/19:options/2": {
+ "c14-3/19:options/C": {
   "src": "8db70364faeb",
   "en": "<code>WHERE criado_em &gt; '2025-06-01'</code>, on a table with millions of customers"
  },
@@ -1494,19 +1494,19 @@
   "src": "7088810c4600",
   "en": "<p>Indexes are selected by operator, not by semantics. <code>= ANY</code> applies the <code>=</code> of <code>text</code> element by element; GIN's <code>array_ops</code> opclass knows <code>@&gt;</code>, <code>&lt;@</code>, <code>&amp;&amp;</code> and <code>=</code> between arrays. A B-tree on <code>tags</code> would compare whole arrays, and <code>jsonb_path_ops</code> is for <code>jsonb</code>.</p>"
  },
- "c14-8/39:options/0": {
+ "c14-8/39:options/A": {
   "src": "9275ea92ec94",
   "en": "Run <code>ANALYZE</code>: the planner doesn't know the index exists."
  },
- "c14-8/39:options/1": {
-  "src": "2936c3f26857",
-  "en": "Replace the GIN with a B-tree on <code>tags</code>."
- },
- "c14-8/39:options/2": {
+ "c14-8/39:options/C": {
   "src": "080e2b445a2f",
   "en": "Rewrite it as <code>WHERE tags @&gt; ARRAY['premium']</code>, which is an operator of the GIN's opclass."
  },
- "c14-8/39:options/3": {
+ "c14-8/39:options/B": {
+  "src": "2936c3f26857",
+  "en": "Replace the GIN with a B-tree on <code>tags</code>."
+ },
+ "c14-8/39:options/D": {
   "src": "7be6a7ee58c5",
   "en": "Create the GIN with <code>jsonb_path_ops</code>."
  },
@@ -1771,19 +1771,19 @@
   "src": "3ff41749d974",
   "en": "<p>The current index is already used for <code>'pendente'</code> (the planner knows the frequency from the statistics), but 95% of it is <code>'entregue'</code> entries that will never be looked up. The partial index is a fraction of the size, fits in cache and is only written to when an order is pending. Raising <code>random_page_cost</code> would make the index <em>less</em> attractive, not more.</p>"
  },
- "c14-10/16:options/0": {
+ "c14-10/16:options/A": {
   "src": "40f9e3d33065",
   "en": "Replace the B-tree index with a hash, which is faster for equality."
  },
- "c14-10/16:options/1": {
+ "c14-10/16:options/B": {
   "src": "e54448c387b7",
   "en": "Add <code>status</code> as the first column of every composite index."
  },
- "c14-10/16:options/2": {
+ "c14-10/16:options/C": {
   "src": "b182ea0b844b",
   "en": "Replace it with the partial index <code>(criado_em) WHERE status = 'pendente'</code> (or another useful column), which contains only the pending ones."
  },
- "c14-10/16:options/3": {
+ "c14-10/16:options/D": {
   "src": "ed3cb01d351f",
   "en": "Raise <code>random_page_cost</code> so the planner prefers the index."
  },

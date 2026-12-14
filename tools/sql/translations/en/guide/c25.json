@@ -421,19 +421,19 @@
   "src": "f686d24eb0f3",
   "en": "<p><code>SET</code> clauses require the executor to switch the setting on entry and restore it on exit, which doesn't exist if the body is pasted into the outer query. <code>SECURITY DEFINER</code> blocks it for the same reason. Security and inlining compete; for heavily used set-returning functions, qualify the names in the body instead of using <code>SET</code>.</p>"
  },
- "c25-3/16:options/0": {
+ "c25-3/16:options/A": {
   "src": "9f2f80784e15",
   "en": "A scan of <code>t</code> with <code>x = 10</code> and <code>y = 3</code>, because single-query SQL functions are always expanded."
  },
- "c25-3/16:options/1": {
+ "c25-3/16:options/B": {
   "src": "80c2300e1516",
   "en": "A <code>Function Scan</code> with the <code>y = 3</code> filter applied afterward: the <code>SET</code> clause prevents expansion."
  },
- "c25-3/16:options/2": {
+ "c25-3/16:options/C": {
   "src": "ca1c4bc1405a",
   "en": "An error: functions with <code>SET</code> must be <code>VOLATILE</code>."
  },
- "c25-3/16:options/3": {
+ "c25-3/16:options/D": {
   "src": "696992c39ca4",
   "en": "It depends on whether the function is <code>STRICT</code>."
  },
@@ -1126,19 +1126,19 @@
   "src": "0aef98a832e1",
   "en": "<p>Triggers of the same kind run in alphabetical order of name, and each <code>BEFORE ROW</code> trigger receives the <code>NEW</code> returned by the previous one. Renaming <code>ajusta</code> to <code>zz_ajusta</code> flips the result. Depending on names for ordering is fragile; if two triggers need an order, they should probably be a single function.</p>"
  },
- "c25-9/19:options/0": {
+ "c25-9/19:options/A": {
   "src": "dcdc28308c87",
   "en": "It writes 5: PostgreSQL runs the triggers that modify the row first."
  },
- "c25-9/19:options/1": {
+ "c25-9/19:options/B": {
   "src": "9e42c963e8c9",
   "en": "It writes 5: <code>ajusta</code> runs before <code>valida</code> in alphabetical order, and <code>valida</code> already receives the positive value."
  },
- "c25-9/19:options/2": {
+ "c25-9/19:options/C": {
   "src": "726a9add31a4",
   "en": "It fails: triggers run in creation order, and <code>valida</code> was created first."
  },
- "c25-9/19:options/3": {
+ "c25-9/19:options/D": {
   "src": "f04c3b10e8f6",
   "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>valida</code> sees -5."
  },
@@ -1424,19 +1424,19 @@
   "src": "64b6e228727b",
   "en": "<p><code>AFTER</code> triggers run at the end of the <em>statement</em>, not of the transaction. Any effect outside the database happens even if the transaction is rolled back later (because of another error, a deadlock, a timeout). The <em>transactional outbox</em> pattern solves it: write the event to a table in the same transaction and publish from there after the commit (or use <code>NOTIFY</code>, which is only delivered on commit). And <code>COPY</code> fires triggers normally.</p>"
  },
- "c25-11/14:options/0": {
+ "c25-11/14:options/A": {
   "src": "100c0b8a72f2",
   "en": "<code>AFTER</code> triggers can't call extension functions."
  },
- "c25-11/14:options/1": {
+ "c25-11/14:options/B": {
   "src": "67471fdb91e8",
   "en": "The message goes out after the <code>COMMIT</code>, so it may be delayed."
  },
- "c25-11/14:options/2": {
+ "c25-11/14:options/C": {
   "src": "a11e3a872c4f",
   "en": "The message goes out before the <code>COMMIT</code>: if the transaction aborts afterward, the consumer receives an order that never existed."
  },
- "c25-11/14:options/3": {
+ "c25-11/14:options/D": {
   "src": "2ca68c0aa7e3",
   "en": "Row-level triggers are automatically disabled during <code>COPY</code> loads."
  },

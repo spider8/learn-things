@@ -89,6 +89,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Um corretor que só olha o estado final aceita "não fazer nada" quando o setup já deixa o estado
   certo.** Regra: `guideChecksRejectDoingNothing` tenta, em todo exercício, o editor como veio, um
   `SELECT 1` e a solução sem a primeira linha.
+- **Enunciado que pede ordem precisa de `data-ordered="1"` e de desempate.** O c17-e16 pedia "da
+  maior para a menor", mas a solução não tinha `ORDER BY` e a correção ignorava a ordem; MG e RS
+  empatam. Regra: o enunciado diz o desempate, a solução ordena por ele, e a resposta errada que
+  prova isso vai em `WrongAnswers.guide` (`plausibleWrongGuideAnswersAreRejected`).
 - **O laboratório de concorrência muda `loja` de verdade (COMMIT).** Ele devolve os valores no fim
   do roteiro e ao recomeçar; ao sair, o `applicationShouldTerminate` do Learn Things chama o
   `prepareToQuit` do curso, que espera esse restauro (`concurrencyLab.finish()`) antes de parar o
@@ -184,6 +188,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   modo livre abrem (`defaultFreeSQL`, igual nos dois idiomas).
   `concurrencyScenariosHaveTheSameShape` e `concurrencyFreeModeHasTheSameShape` (`LanguageTests`)
   conferem os dois idiomas.
+- **A ordem das alternativas das perguntas não é a do HTML de origem.** No original a certa era a
+  B em 81 de 142. `placeCorrectOption` (`extract.mjs`) põe a certa na posição
+  (capítulo + número da pergunta) % 4 e mantém as outras na ordem; a `key` continua a letra do
+  original, e é ela que o progresso guarda e que chaveia a tradução (`options/A`…). A letra na
+  tela sai da posição (`GuideQuiz.letter(at:)`). Regra: explicação de pergunta não cita
+  alternativa por letra nem por posição ("a terceira"); cite o conteúdo.
 - **A numeração exibida não é o id a partir do c33.** O c33 aparece como capítulo 25 e c25…c32
   aparecem como 26…33. Ao conferir "veja o capítulo N" no texto, use o número exibido.
 - **Menus do sistema seguem `AppleLanguages`, não o idioma do Learn Things.**

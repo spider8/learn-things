@@ -1090,19 +1090,19 @@
   "src": "ac88d2b9ae74",
   "en": "<p>Numbering the islands depends on the frame ending at the current row: each row adds up the start flags that came up to it. With the whole-partition frame, every row adds up every flag. That is why the default frame with <code>ORDER BY</code> (up to the current row) is the right one here, and why understanding frames is not optional.</p>"
  },
- "c08-7/15:options/0": {
+ "c08-7/15:options/A": {
   "src": "2f9709500e23",
   "en": "Nothing changes: the running sum is the same with any frame."
  },
- "c08-7/15:options/1": {
+ "c08-7/15:options/B": {
   "src": "83d28b05ea5d",
   "en": "Every row gets the same number (the total number of islands), and the grouping collapses everything into a single island."
  },
- "c08-7/15:options/2": {
+ "c08-7/15:options/C": {
   "src": "f85805c0a109",
   "en": "The query fails, because <code>UNBOUNDED FOLLOWING</code> is not allowed with <code>ORDER BY</code>."
  },
- "c08-7/15:options/3": {
+ "c08-7/15:options/D": {
   "src": "e13608f41c37",
   "en": "Each row gets the number of the next island, shifting the islands by one position."
  },
@@ -1306,19 +1306,19 @@
   "src": "a8213313261a",
   "en": "<p>Rows sorted by <code>(a, b)</code> are sorted by <code>a</code>, which is all the second window requires. The planner stacks both <code>WindowAgg</code>s on the same <code>Index Scan</code>. That is what you see in an analogous example on <code>leituras</code>: <code>PARTITION BY sensor_id ORDER BY lido_em</code> and <code>PARTITION BY sensor_id</code> over <code>leituras_pkey</code>, with no sort.</p>"
  },
- "c08-8/13:options/0": {
+ "c08-8/13:options/A": {
   "src": "167764997fd8",
   "en": "None: the index's <code>(a, b)</code> order also satisfies the window that only partitions by <code>a</code>."
  },
- "c08-8/13:options/1": {
+ "c08-8/13:options/B": {
   "src": "c885389d0614",
   "en": "One: each distinct window needs a sort, but one of them uses the index."
  },
- "c08-8/13:options/2": {
+ "c08-8/13:options/C": {
   "src": "92ab093c65ec",
   "en": "Two: one for each window."
  },
- "c08-8/13:options/3": {
+ "c08-8/13:options/D": {
   "src": "07762d69273f",
   "en": "One, always, between the two <code>WindowAgg</code>s, to regroup by <code>a</code>."
  },

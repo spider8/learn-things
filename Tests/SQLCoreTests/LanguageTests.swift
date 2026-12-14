@@ -19,6 +19,23 @@ import LearnCore
                 "Resources/sql/en/guide.json é de outra versão do português: rode node tools/sql/i18n.mjs build")
     }
 
+    /// No guia de origem a certa era a B em 81 das 142 perguntas. O extrator espalha a posição
+    /// dela; a `key`, que o progresso guarda, continua a letra do original.
+    @Test(arguments: AppLanguage.allCases) func quizAnswersAreSpreadAcrossPositions(_ lang: AppLanguage) throws {
+        let quizzes = try Guide.load(from: ResourceLocator.content(lang)).chapters.flatMap(\.quizzes)
+        var positions = [0, 0, 0, 0]
+        for quiz in quizzes {
+            #expect(quiz.options.map(\.key).sorted() == ["A", "B", "C", "D"], "\(quiz.id)")
+            let correct = quiz.options.indices.filter { quiz.options[$0].correct }
+            #expect(correct.count == 1, "\(quiz.id)")
+            if let i = correct.first { positions[i] += 1 }
+        }
+        #expect(positions.allSatisfy { (0.2...0.3).contains(Double($0) / Double(quizzes.count)) }, "\(positions)")
+        let moved = quizzes.first { $0.id == "c18-q4" }
+        #expect(moved?.options.firstIndex { $0.correct } == 2)
+        #expect(moved?.options.first { $0.correct }?.key == "D")
+    }
+
     @Test func guidesHaveTheSameShape() throws {
         let pt = try Guide.load(from: ResourceLocator.content(.pt))
         let en = try Guide.load(from: ResourceLocator.content(.en))

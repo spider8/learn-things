@@ -139,7 +139,7 @@
   "src": "2fb7cf75783e",
   "en": "<p>Only <code>ORDER BY</code> is evaluated after the <code>SELECT</code>. PostgreSQL also has an extension that accepts aliases and positions in <code>GROUP BY</code> (we will see it later), but in <code>WHERE</code> and <code>HAVING</code> the alias does not exist.</p>"
  },
- "c04-1/8:options/3": {
+ "c04-1/8:options/D": {
   "src": "72142eeea106",
   "en": "None: aliases only exist in the final result"
  },
@@ -790,19 +790,19 @@
   "src": "3d89adf4696e",
   "en": "<p><code>b.status = 'x'</code> is <em>strict</em>: with a null <code>b.status</code>, it yields <code>NULL</code>, and the <code>WHERE</code> discards it. So no “orphan” row from the <code>LEFT JOIN</code> survives, and the planner performs <em>outer join reduction</em>. If the intent was to keep the rows of <code>a</code>, the condition should be in the <code>ON</code>.</p>"
  },
- "c04-7/9:options/0": {
+ "c04-7/9:options/A": {
   "src": "2eb75c295bb5",
   "en": "The planner has a bug: it should respect the LEFT JOIN as written."
  },
- "c04-7/9:options/1": {
+ "c04-7/9:options/B": {
   "src": "8119ee53ff78",
   "en": "The filter in the WHERE discards the rows padded with NULL, so the result is the same as an inner join's, and the planner simplified it."
  },
- "c04-7/9:options/2": {
+ "c04-7/9:options/C": {
   "src": "48d1a3149e1f",
   "en": "A LEFT JOIN only shows up in the plan when the right-hand table has an index."
  },
- "c04-7/9:options/3": {
+ "c04-7/9:options/D": {
   "src": "b293074724cb",
   "en": "Statistics are missing: running ANALYZE would bring the Left Join back."
  },

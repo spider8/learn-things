@@ -89,6 +89,8 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
 
 public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {
     public struct Option: Decodable, Sendable, Hashable {
+        /// A letra da alternativa no guia de origem, que é o que o progresso guarda. O extrator
+        /// muda a ordem das alternativas, então a letra mostrada sai da posição (`letter(at:)`).
         public let key: String
         public let html: String
         public let correct: Bool
@@ -99,6 +101,10 @@ public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {
     public let question: String
     public let options: [Option]
     public let why: String
+
+    public static func letter(at index: Int) -> String {
+        String(UnicodeScalar(UInt8(ascii: "A") + UInt8(index)))
+    }
 }
 
 public struct GuideTable: Decodable, Sendable, Hashable {

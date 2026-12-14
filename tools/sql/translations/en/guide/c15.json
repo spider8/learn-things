@@ -171,19 +171,19 @@
   "src": "1832acc2440b",
   "en": "<p>A hash join builds a hash table from the entire inner side (the <code>Hash</code> node) and then reads the outer side as a stream, looking up each row in the table. That is why the startup of a <code>Hash Join</code> includes the total cost of the inner side, and why the planner prefers to put the smaller input on that side. The join that sorts both inputs is the merge join.</p>"
  },
- "c15-1/15:options/0": {
+ "c15-1/15:options/A": {
   "src": "130602cf7e61",
   "en": "The outer (probe) child, which is read in full first."
  },
- "c15-1/15:options/1": {
+ "c15-1/15:options/B": {
   "src": "a39fb7d2b413",
   "en": "The <code>Hash</code> node over the inner child: the hash table must be complete before the first probe."
  },
- "c15-1/15:options/2": {
+ "c15-1/15:options/C": {
   "src": "9d28df413993",
   "en": "None: hash joins are fully streaming."
  },
- "c15-1/15:options/3": {
+ "c15-1/15:options/D": {
   "src": "d430e975a871",
   "en": "Both children, because the hash join sorts both inputs."
  },
@@ -467,19 +467,19 @@
   "en": "<p>Times and rows are per-loop averages. The node's total time is approximately <code>end_time × loops</code> = 0.015 × 50000 = 750 ms, and it returned 150 thousand rows in total. This is the most common misreading: looking at a small <code>actual time</code> and concluding the node is cheap.</p>",
   "allow": "code"
  },
- "c15-3/15:options/0": {
+ "c15-3/15:options/A": {
   "src": "0f0a7efd4074",
   "en": "0.015 ms: that is the node's time."
  },
- "c15-3/15:options/1": {
+ "c15-3/15:options/B": {
   "src": "65e18b78561b",
   "en": "0.005 ms: the difference between the two times."
  },
- "c15-3/15:options/2": {
+ "c15-3/15:options/C": {
   "src": "7a412e891281",
   "en": "About 750 ms: 0.015 ms per execution times 50 thousand executions."
  },
- "c15-3/15:options/3": {
+ "c15-3/15:options/D": {
   "src": "c11af15c46aa",
   "en": "Impossible to tell without <code>BUFFERS</code>."
  },
@@ -1057,19 +1057,19 @@
   "src": "639248f8dcb5",
   "en": "<p>The outer side is a single row (PK), so the nested loop runs the inner side once, and that side is an index access. Any other algorithm would have to read at least one of the tables in full. Check it with <code>EXPLAIN</code>: the planner even propagates the condition to the other side (<code>p.cliente_id = 42</code>), because <code>c.id = 42</code> and <code>c.id = p.cliente_id</code> imply it (<em>equivalence classes</em>).</p>"
  },
- "c15-7/21:options/0": {
+ "c15-7/21:options/A": {
   "src": "7b22a8df5094",
   "en": "Hash Join, with <code>clientes_g</code> on the Hash side."
  },
- "c15-7/21:options/1": {
+ "c15-7/21:options/B": {
   "src": "76bfc8277b09",
   "en": "Merge Join, because both keys have an index."
  },
- "c15-7/21:options/2": {
+ "c15-7/21:options/C": {
   "src": "819eb720601c",
   "en": "Nested Loop: one row of <code>clientes_g</code> through the PK and its orders through the index on <code>cliente_id</code>."
  },
- "c15-7/21:options/3": {
+ "c15-7/21:options/D": {
   "src": "70c3914566fc",
   "en": "Seq Scan on both tables and a Hash Join, because <code>pedidos_g</code> is large."
  },
@@ -1245,19 +1245,19 @@
   "src": "c555ede627f4",
   "en": "<p>Top-N heapsort is O(n log N) with N = 50 and minimal memory, but it still has to see every row. An index on <code>criado_em</code> would allow an <code>Index Scan Backward</code> that stops after 50 rows: from 10 million rows read down to 50. The cheap sort hides the fact that the scan is the problem.</p>"
  },
- "c15-8/13:options/0": {
+ "c15-8/13:options/A": {
   "src": "1cfd0a0bda49",
   "en": "The whole table was sorted in memory, in 40 kB."
  },
- "c15-8/13:options/1": {
+ "c15-8/13:options/B": {
   "src": "81598b8ddc40",
   "en": "The whole table was read, but only a 50-row heap was kept; the dominant cost is the scan, not the sort."
  },
- "c15-8/13:options/2": {
+ "c15-8/13:options/C": {
   "src": "16fd952a827d",
   "en": "The sort went to disk, because 10 million rows don't fit in 40 kB."
  },
- "c15-8/13:options/3": {
+ "c15-8/13:options/D": {
   "src": "d6d2835f6cae",
   "en": "An index on <code>criado_em</code> would not help, because the sort is already efficient."
  },
@@ -1481,19 +1481,19 @@
   "src": "738b95c19c04",
   "en": "<p>The comparison is between estimated costs, and the average depends on which values came first. The generic plan uses indexes normally (we saw a <code>Bitmap Index Scan</code> with <code>status = $1</code>); what it does not do is adapt the plan to the value. It estimates with the column's average selectivity, and for skewed columns the average does not represent any real value.</p>"
  },
- "c15-10/12:options/0": {
+ "c15-10/12:options/A": {
   "src": "331d4421e224",
   "en": "Because the generic plan is always a <code>Seq Scan</code>."
  },
- "c15-10/12:options/1": {
+ "c15-10/12:options/B": {
   "src": "7727dd7aed7d",
   "en": "Because generic plans ignore indexes."
  },
- "c15-10/12:options/2": {
+ "c15-10/12:options/C": {
   "src": "ac5743c775c4",
   "en": "Because the decision compares the generic plan's cost with the average of the first 5 custom plans; if those were for common, expensive values, the generic plan looks cheap and gets used for every value."
  },
- "c15-10/12:options/3": {
+ "c15-10/12:options/D": {
   "src": "2d30d3577b96",
   "en": "Because after the 5th execution the statistics are no longer consulted."
  },

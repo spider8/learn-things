@@ -603,19 +603,19 @@
   "src": "08c2fc03ab92",
   "en": "<p>The executor updates the row with the first match it produces; the following ones find the row already updated by the statement itself and are ignored. The production order depends on the plan. <code>MERGE</code> and a scalar subquery in the <code>SET</code> raise error <code>21000</code> in this case; <code>UPDATE … FROM</code> doesn't.</p>"
  },
- "c03-5/14:options/0": {
+ "c03-5/14:options/A": {
   "src": "959585c73ba7",
   "en": "Error 21000: more than one row matched."
  },
- "c03-5/14:options/1": {
+ "c03-5/14:options/B": {
   "src": "820804d42d47",
   "en": "The row is updated three times, and the last value in origem.id order wins."
  },
- "c03-5/14:options/2": {
+ "c03-5/14:options/C": {
   "src": "b9c18b96737a",
   "en": "The row is updated once, with the value of one of the three, with no guarantee of which."
  },
- "c03-5/14:options/3": {
+ "c03-5/14:options/D": {
   "src": "bb88ef79286b",
   "en": "The row is not updated, because the match is ambiguous."
  },
@@ -1147,19 +1147,19 @@
   "src": "5595bd8bdf55",
   "en": "<p>As long as the report holds a lock on the table (any read takes <code>ACCESS SHARE</code> until the end of the transaction), the <code>TRUNCATE</code> waits, and everything that arrives afterward waits behind it. If the report hadn't touched the table yet, the <code>TRUNCATE</code> goes through, and the later read finds the new, empty file: <code>TRUNCATE</code> is not MVCC-safe, as the documentation warns.</p>"
  },
- "c03-9/10:options/0": {
+ "c03-9/10:options/A": {
   "src": "8ac7dea32bc1",
   "en": "The report keeps seeing the old data, as it would with DELETE."
  },
- "c03-9/10:options/1": {
+ "c03-9/10:options/B": {
   "src": "cced5d78e7a0",
   "en": "The TRUNCATE waits for the report to finish (it needs ACCESS EXCLUSIVE); if the report only touches the table after the TRUNCATE commits, it will see it empty, despite the old snapshot."
  },
- "c03-9/10:options/2": {
+ "c03-9/10:options/C": {
   "src": "11f9675da2dd",
   "en": "The report gets a serialization error immediately."
  },
- "c03-9/10:options/3": {
+ "c03-9/10:options/D": {
   "src": "2e3654284651",
   "en": "The TRUNCATE fails because there is an open transaction reading the table."
  },
@@ -1287,19 +1287,19 @@
   "src": "e10c18b28777",
   "en": "<p>All the sub-statements of a statement share the initial snapshot; the changes made by a CTE are not visible in the table to the others or to the main query. To find out how many rows are left, count in the next statement, or compute <code>(SELECT count(*) FROM t) - (SELECT count(*) FROM d)</code>.</p>"
  },
- "c03-10/16:options/0": {
+ "c03-10/16:options/A": {
   "src": "a6bd28131e8c",
   "en": "The number of rows left in t after the DELETE."
  },
- "c03-10/16:options/1": {
+ "c03-10/16:options/B": {
   "src": "98c95b17ce05",
   "en": "The number of rows in t before the DELETE: the main query uses the same snapshot from the start of the statement."
  },
- "c03-10/16:options/2": {
+ "c03-10/16:options/C": {
   "src": "1af82def86a6",
   "en": "Zero, because t is locked by the DELETE."
  },
- "c03-10/16:options/3": {
+ "c03-10/16:options/D": {
   "src": "d79029541124",
   "en": "It depends on the order in which the planner runs the CTE and the main query."
  },

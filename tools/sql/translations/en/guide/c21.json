@@ -315,19 +315,19 @@
   "src": "14b173f71a45",
   "en": "<p>Process-per-connection has a fixed cost per connection: private memory (catcache, relcache, plan cache), and a collective cost, because every new snapshot has to look at the state of all backends (<code>ProcArray</code>). PostgreSQL 14 greatly improved snapshot scalability, but the standard answer is still a pooler. Idle connections only hold locks if they are <code>idle in transaction</code>.</p>"
  },
- "c21-1/12:options/0": {
+ "c21-1/12:options/A": {
   "src": "d73ba3d724b9",
   "en": "None: idle connections consume no resources on the server."
  },
- "c21-1/12:options/1": {
+ "c21-1/12:options/B": {
   "src": "c2567a75bdd2",
   "en": "Each connection is a process with its own memory and caches; thousands of them put pressure on memory, the scheduler and shared structures such as the snapshot list."
  },
- "c21-1/12:options/2": {
+ "c21-1/12:options/C": {
   "src": "5942d0180e4b",
   "en": "PostgreSQL limits each process to one query per minute when there are more than 1,000 connections."
  },
- "c21-1/12:options/3": {
+ "c21-1/12:options/D": {
   "src": "e36b28f5389d",
   "en": "Idle connections hold table locks until they are closed."
  },
@@ -635,19 +635,19 @@
   "src": "72f53aa3d213",
   "en": "<p>The first stage is the parser, and it knows nothing about tables. When it finds <code>SELEC</code>, a token that does not start any valid statement, it stops. The query never reaches the analyzer, which is what would discover the nonexistent table. PostgreSQL reports only the first error.</p>"
  },
- "c21-3/21:options/0": {
+ "c21-3/21:options/A": {
   "src": "7d16193f4865",
   "en": "<code>42P01</code>: the table does not exist."
  },
- "c21-3/21:options/1": {
+ "c21-3/21:options/B": {
   "src": "199407e7daae",
   "en": "<code>42601</code>: syntax error near <code>SELEC</code>."
  },
- "c21-3/21:options/2": {
+ "c21-3/21:options/C": {
   "src": "71fb75066621",
   "en": "<code>42703</code>: the column <code>nome</code> does not exist."
  },
- "c21-3/21:options/3": {
+ "c21-3/21:options/D": {
   "src": "ce3779cc45f8",
   "en": "Both errors, <code>42601</code> and <code>42P01</code>, in a single message."
  },
@@ -811,19 +811,19 @@
   "src": "26c90293468a",
   "en": "<p><code>'abc'</code> is an <code>unknown</code> literal. To choose the operator, the analyzer decides it is <code>numeric</code> and converts it immediately, calling <code>numeric_in</code>. The conversion fails before the planner and the executor even come into play. It is not <code>42804</code> because the literal is not <code>text</code>; it is <code>unknown</code>, which can become any type.</p>"
  },
- "c21-4/22:options/0": {
+ "c21-4/22:options/A": {
   "src": "e569f3201488",
   "en": "It returns zero rows: with <code>WHERE false</code>, nothing is compared."
  },
- "c21-4/22:options/1": {
+ "c21-4/22:options/B": {
   "src": "78c0e3bb43be",
   "en": "It returns zero rows, because the table is empty and the filter never runs."
  },
- "c21-4/22:options/2": {
+ "c21-4/22:options/C": {
   "src": "c93cf6b0d343",
   "en": "It fails with <code>22P02</code> during analysis, when converting <code>'abc'</code> to <code>numeric</code>."
  },
- "c21-4/22:options/3": {
+ "c21-4/22:options/D": {
   "src": "60d5a262a056",
   "en": "It fails with <code>42804</code>, because <code>text</code> cannot be compared with <code>numeric</code>."
  },
@@ -1099,19 +1099,19 @@
   "src": "95f284cf5745",
   "en": "<p>The parser does not know that <code>v</code> is a view (it does not consult the catalog). The analyzer resolves <code>v</code> to an OID with <code>relkind = 'v'</code>. The rewriter applies the <code>_RETURN</code> rule and hands the planner a query with a subquery; the planner does the pull-up. The executor never sees the view.</p>"
  },
- "c21-6/18:options/0": {
+ "c21-6/18:options/A": {
   "src": "45897f8dbe6f",
   "en": "In the parser, which reads the view's definition along with the query."
  },
- "c21-6/18:options/1": {
+ "c21-6/18:options/B": {
   "src": "955cd7123863",
   "en": "In the rewriter, which replaces <code>v</code> with the subquery of the <code>_RETURN</code> rule; the planner then flattens it and pushes the filters down."
  },
- "c21-6/18:options/2": {
+ "c21-6/18:options/C": {
   "src": "f54de91bd567",
   "en": "In the executor, which reads the view as a temporary table."
  },
- "c21-6/18:options/3": {
+ "c21-6/18:options/D": {
   "src": "faab4d2c8f9c",
   "en": "In the planner, which is the only one that knows about <code>pg_rewrite</code>."
  },
@@ -1307,11 +1307,11 @@
   "src": "b3e462e6df84",
   "en": "<p><code>NOT NULL</code> proves that <code>IS NULL</code> is false. <code>CHECK</code> constraints are only used to exclude whole tables with <code>constraint_exclusion</code> (by default, only with inheritance and <code>UNION ALL</code>), not to simplify filters on an ordinary table. <code>now()</code> is stable: it becomes a <code>One-Time Filter</code> evaluated at execution, but the planner cannot claim it is false. Inequalities do not form equivalence classes: the planner does not intersect ranges for an ordinary table, so <code>estoque &gt; 10 AND estoque &lt; 5</code> becomes a <code>Seq Scan</code> with both filters (only contradictory equalities, such as <code>id = 3 AND id = 4</code>, are proven false; this holds even across types of the same family, such as <code>estoque = 1 AND estoque = 2::bigint</code>).</p>"
  },
- "c21-7/29:options/0": {
+ "c21-7/29:options/A": {
   "src": "62096bd47117",
   "en": "<code>WHERE estoque &lt; 0</code>, because there is a <code>CHECK (estoque &gt;= 0)</code>."
  },
- "c21-7/29:options/3": {
+ "c21-7/29:options/D": {
   "src": "4712ac066244",
   "en": "<code>WHERE estoque &gt; 10 AND estoque &lt; 5</code>, because the ranges do not overlap."
  },
@@ -1451,19 +1451,19 @@
   "src": "4547e3a36055",
   "en": "<p>With 10 items and <code>join_collapse_limit = 8</code>, the planner flattens at most 8 items into a reorderable list; the rest keeps the structure of the text. GEQO does not come in because, after the partial collapse, each list has fewer than 12 items. PostgreSQL does reorder explicit inner JOINs, up to the limit. Raising <code>join_collapse_limit</code> (for the session or for the query) fixes it, at the cost of more planning time.</p>"
  },
- "c21-8/23:options/0": {
+ "c21-8/23:options/A": {
   "src": "1c8b6498910b",
   "en": "<code>geqo_threshold</code> is 12, so it uses GEQO."
  },
- "c21-8/23:options/1": {
+ "c21-8/23:options/B": {
   "src": "ddd0a8f23caf",
   "en": "<code>join_collapse_limit</code> is 8: beyond that, the excess explicit JOINs are not flattened and reordering is limited."
  },
- "c21-8/23:options/2": {
+ "c21-8/23:options/C": {
   "src": "831fb5d0d761",
   "en": "PostgreSQL never reorders an explicit <code>JOIN</code>, only comma-separated lists."
  },
- "c21-8/23:options/3": {
+ "c21-8/23:options/D": {
   "src": "bb0e32c73c45",
   "en": "Indexes on the foreign keys are missing."
  },
@@ -1600,19 +1600,19 @@
   "src": "24b3e6afc356",
   "en": "<p>The model is still pull: the <code>Limit</code> asks the <code>Sort</code> for 10 tuples. But to return the first one, the <code>Sort</code> has to consume its whole input. With a small <code>LIMIT</code>, PostgreSQL uses a <em>top-N heapsort</em> (it shows up as <code>Sort Method: top-N heapsort</code>) that keeps only N tuples in memory, but still reads all of them. An index on <code>x</code> eliminates the <code>Sort</code> and brings back on-demand work.</p>"
  },
- "c21-9/18:options/0": {
+ "c21-9/18:options/A": {
   "src": "8b115872de1a",
   "en": "Because <code>ORDER BY</code> turns off the executor's pull model."
  },
- "c21-9/18:options/1": {
+ "c21-9/18:options/B": {
   "src": "063173df984e",
   "en": "Because the <code>Sort</code> node is blocking: it only knows which row is first after seeing all of them."
  },
- "c21-9/18:options/2": {
+ "c21-9/18:options/C": {
   "src": "bc42cccec5d7",
   "en": "Because the planner applies the <code>LIMIT</code> before the <code>ORDER BY</code> when there is no index."
  },
- "c21-9/18:options/3": {
+ "c21-9/18:options/D": {
   "src": "93988c80b2d3",
   "en": "Because <code>LIMIT</code> only works with an <code>Index Scan</code>."
  },
@@ -1913,19 +1913,19 @@
   "src": "c4ffeaad3e00",
   "en": "<p>The job's analyzer took an <code>AccessShareLock</code>, which lasts until the end of the transaction. <code>ALTER TABLE</code> requests an <code>AccessExclusiveLock</code>, which conflicts, and waits. Since the lock queue is fair, the <code>SELECT</code>s that arrive afterwards wait behind the <code>ALTER</code>: the table becomes unavailable. That is why migrations use a short <code>lock_timeout</code> and retry, and why transactions should not wait on external I/O. <code>deadlock_timeout</code> only triggers the deadlock check; there is no cycle here.</p>"
  },
- "c21-11/18:options/0": {
+ "c21-11/18:options/A": {
   "src": "b4a2ce5f9de3",
   "en": "Nothing: <code>SELECT</code> takes no lock."
  },
- "c21-11/18:options/1": {
+ "c21-11/18:options/B": {
   "src": "958251841cd0",
   "en": "The migration runs, and the job gets an error on its next query."
  },
- "c21-11/18:options/2": {
+ "c21-11/18:options/C": {
   "src": "15c4d4da20ae",
   "en": "The migration waits for the job's <code>AccessShareLock</code> to be released, and every new query on <code>pedidos</code> queues up behind it."
  },
- "c21-11/18:options/3": {
+ "c21-11/18:options/D": {
   "src": "a1ecf5b25262",
   "en": "PostgreSQL cancels the job automatically after <code>deadlock_timeout</code>."
  },
@@ -2081,19 +2081,19 @@
   "src": "e938b98e9e9e",
   "en": "<p>The backend has to parse the statement to know whether it is a <code>ROLLBACK</code>/<code>COMMIT</code> (which are accepted in an aborted transaction). Only after the parse does it reject the others with <code>25P02</code>. If the parse fails, the syntax error comes first. That is what the example in the parser section showed.</p>"
  },
- "c21-12/5:options/0": {
+ "c21-12/5:options/A": {
   "src": "26f87da8e092",
   "en": "<code>25P02</code>: any statement in an aborted transaction is refused."
  },
- "c21-12/5:options/1": {
+ "c21-12/5:options/B": {
   "src": "bac36cda5863",
   "en": "<code>42601</code>: the parse happens before the aborted-transaction check."
  },
- "c21-12/5:options/2": {
+ "c21-12/5:options/C": {
   "src": "e8e3278e1015",
   "en": "<code>42P01</code>: <code>FORM</code> is interpreted as a table name."
  },
- "c21-12/5:options/3": {
+ "c21-12/5:options/D": {
   "src": "666e07e4d55f",
   "en": "None: the statement is silently ignored until the <code>ROLLBACK</code>."
  },

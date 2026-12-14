@@ -323,6 +323,13 @@ enum WrongAnswers {
               FROM pedidos p) x
             WHERE n <= 2 ORDER BY cliente_id, criado_em DESC;
             """,
+            """
+            SELECT c.id AS cliente_id, p.id AS pedido_id, p.criado_em, t.total
+            FROM clientes c
+            CROSS JOIN LATERAL (SELECT id, criado_em FROM pedidos WHERE cliente_id = c.id ORDER BY criado_em DESC LIMIT 2) p
+            CROSS JOIN LATERAL (SELECT coalesce(sum(quantidade), 0) AS total FROM itens_pedido WHERE pedido_id = p.id) t
+            ORDER BY cliente_id, criado_em DESC;
+            """,
         ],
         "livros-longos": [
             """
@@ -594,6 +601,22 @@ enum WrongAnswers {
             """,
         ],
     ]
+
+    /// Exercícios do guia cuja correção já aceitou uma resposta errada.
+    static let guide: [String: [String]] = [
+        "c17-e16": [
+            """
+            SELECT c.uf, count(*) AS pedidos, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
+            FROM public.pedidos p JOIN public.clientes c ON c.id = p.cliente_id
+            WHERE c.uf IS NOT NULL GROUP BY c.uf ORDER BY pct, uf;
+            """,
+            """
+            SELECT c.uf, count(*) AS pedidos, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct
+            FROM public.pedidos p JOIN public.clientes c ON c.id = p.cliente_id
+            WHERE c.uf IS NOT NULL GROUP BY c.uf ORDER BY pct DESC, uf DESC;
+            """,
+        ],
+    ]
 }
 
 extension DatabaseTests {
@@ -617,6 +640,27 @@ extension DatabaseTests {
             }
         }
         #expect(accepted.isEmpty, "respostas erradas que passaram em todos os testes: \(accepted)")
+    }
+
+    @Test(arguments: AppLanguage.allCases) func plausibleWrongGuideAnswersAreRejected(_ lang: AppLanguage) async throws {
+        let guide = try Guide.load(from: ResourceLocator.content(lang))
+        var seen: Set<String> = []
+        var accepted: [String] = []
+        for ch in guide.chapters {
+            for ex in ch.exercises {
+                guard let wrongs = WrongAnswers.guide[ex.id] else { continue }
+                seen.insert(ex.id)
+                for (n, wrong) in wrongs.enumerated() {
+                    let c = try Self.grader(fresh: ex.check == .plan)
+                    let v = try await c.perform { c in
+                        try GuideGrader.check(c, ex, code: wrong, searchPath: Self.searchPath(forChapter: ch.id), language: lang)
+                    }
+                    if v.ok { accepted.append("\(ex.id) #\(n + 1)") }
+                }
+            }
+        }
+        #expect(seen == Set(WrongAnswers.guide.keys), "exercícios do guia que não existem: \(Set(WrongAnswers.guide.keys).subtracting(seen))")
+        #expect(accepted.isEmpty, "respostas erradas aceitas: \(accepted)")
     }
 
     /// Nos exercícios do guia a correção compara com a solução num cenário só. O mínimo que ela

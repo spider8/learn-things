@@ -1149,19 +1149,19 @@
   "src": "1700ab866f81",
   "en": "<p>For any <code>id</code>, the expression includes <code>id &lt;&gt; NULL</code>, which is <code>NULL</code>; the conjunction never reaches <code>TRUE</code>. PostgreSQL gives neither an error nor a warning. With <code>NOT EXISTS (SELECT 1 FROM funcionarios s WHERE s.gerente_id = f.id)</code>, you get the list of those who have no direct reports.</p>"
  },
- "c05-6/28:options/0": {
+ "c05-6/28:options/A": {
   "src": "89a32ee39155",
   "en": "The employees who manage no one."
  },
- "c05-6/28:options/1": {
+ "c05-6/28:options/B": {
   "src": "27c0531b4406",
   "en": "The employees who manage no one, plus the CEO."
  },
- "c05-6/28:options/2": {
+ "c05-6/28:options/C": {
   "src": "289bc3e7813e",
   "en": "No rows."
  },
- "c05-6/28:options/3": {
+ "c05-6/28:options/D": {
   "src": "28882ea08b0c",
   "en": "An error: a NOT IN subquery cannot contain NULL."
  },
@@ -1771,19 +1771,19 @@
   "src": "bef8ebaa48ef",
   "en": "<p>The Nested Loop was chosen because the planner expected 50 iterations. With 480,000, the real cost exploded. Wrong estimates (stale statistics, correlated columns, opaque functions) are the most common cause of bad plans with joins; chapter 24 shows how to diagnose them with <code>EXPLAIN ANALYZE</code> by comparing estimated and actual <code>rows</code>, and how extended statistics help.</p>"
  },
- "c05-10/21:options/0": {
+ "c05-10/21:options/A": {
   "src": "d9224eb0f035",
   "en": "The index is corrupted and needs a <code>REINDEX</code>."
  },
- "c05-10/21:options/1": {
+ "c05-10/21:options/B": {
   "src": "ead281255cd1",
   "en": "The row estimate for the outer side was way off; with 480,000 rows, a Hash Join would probably be better."
  },
- "c05-10/21:options/2": {
+ "c05-10/21:options/C": {
   "src": "b6f850e728be",
   "en": "A Nested Loop is always the right choice when there is an index on the inner side."
  },
- "c05-10/21:options/3": {
+ "c05-10/21:options/D": {
   "src": "ead16ef65fa4",
   "en": "<code>work_mem</code> is too small for the Nested Loop."
  },

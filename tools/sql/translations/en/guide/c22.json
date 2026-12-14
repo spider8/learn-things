@@ -527,19 +527,19 @@
   "src": "15598abd7ece",
   "en": "<p>The data starts at offset 24 (aligned to 8). <code>ativo</code> takes byte 24; <code>criado_em</code> has to start at 32 (7 of padding); <code>status</code> takes 40 and 41; <code>id</code> needs 48 (6 of padding). The order <code>(criado_em, id, status, ativo)</code> has no internal padding at all.</p>"
  },
- "c22-3/19:options/0": {
+ "c22-3/19:options/A": {
   "src": "966b3af0b3e6",
   "en": "None: PostgreSQL packs the columns."
  },
- "c22-3/19:options/1": {
+ "c22-3/19:options/B": {
   "src": "df5f96472d82",
   "en": "7 bytes."
  },
- "c22-3/19:options/2": {
+ "c22-3/19:options/C": {
   "src": "7402f6b6788f",
   "en": "13 bytes: 7 after the boolean and 6 after the smallint."
  },
- "c22-3/19:options/3": {
+ "c22-3/19:options/D": {
   "src": "b664415c88cf",
   "en": "It depends on the value of <code>criado_em</code>."
  },
@@ -832,19 +832,19 @@
   "src": "fce593396489",
   "en": "<p>MVCC copies the heap tuple, but the tuple only contains the 18-byte pointer. If the value didn't change, the pointer is reused and the chunks remain valid for both versions. That is why separating large, rarely changed columns from small, frequently changed ones has less impact in PostgreSQL than people imagine. An <code>UPDATE</code> that changes a field inside the <code>jsonb</code>, on the other hand, rewrites the whole value in TOAST.</p>"
  },
- "c22-5/19:options/0": {
+ "c22-5/19:options/A": {
   "src": "d0a38b29a203",
   "en": "It is copied in full to the row's new version, because PostgreSQL never updates in place."
  },
- "c22-5/19:options/1": {
+ "c22-5/19:options/B": {
   "src": "a87d5c6f026c",
   "en": "The new tuple version reuses the same TOAST pointer; the chunks are not copied."
  },
- "c22-5/19:options/2": {
+ "c22-5/19:options/C": {
   "src": "287c398550fa",
   "en": "It is decompressed and recompressed to recompute the checksum."
  },
- "c22-5/19:options/3": {
+ "c22-5/19:options/D": {
   "src": "0c222f65f0da",
   "en": "It is deleted and reinserted at the end of the TOAST table."
  },
@@ -968,19 +968,19 @@
   "src": "fe0d4a3a13a0",
   "en": "<p>Heap fetches happen when the tuple's page is not all-visible in the VM. Only <code>VACUUM</code> sets those bits. The index is fine; what is missing is the visibility guarantee. On tables with many <code>INSERT</code>s and few <code>UPDATE</code>s, autovacuum was slow to run until PostgreSQL 13, which added a threshold based on the number of inserts (<code>autovacuum_vacuum_insert_threshold</code>).</p>"
  },
- "c22-6/15:options/0": {
+ "c22-6/15:options/A": {
   "src": "88ccbd105469",
   "en": "Rebuild the index with <code>REINDEX</code>."
  },
- "c22-6/15:options/1": {
+ "c22-6/15:options/B": {
   "src": "f209010127c9",
   "en": "Run <code>VACUUM</code> on the table (or tune autovacuum for it) to set the all-visible bits again."
  },
- "c22-6/15:options/2": {
+ "c22-6/15:options/C": {
   "src": "11bf750cf6bf",
   "en": "Increase <code>shared_buffers</code>."
  },
- "c22-6/15:options/3": {
+ "c22-6/15:options/D": {
   "src": "b4971a483c52",
   "en": "Replace the index with an <code>INCLUDE</code> index with more columns."
  },
@@ -1100,19 +1100,19 @@
   "src": "fd02400cfd44",
   "en": "<p>Seq scans go through the pool, but tables larger than a quarter of it use the <code>BAS_BULKREAD</code> strategy: a ring of a few hundred KB reused in a circle. The OS page cache, on the other hand, has no such protection, and may well have been swept by the 200 GB, which makes the first reads in the morning slower.</p>"
  },
- "c22-7/18:options/0": {
+ "c22-7/18:options/A": {
   "src": "2d12537af9be",
   "en": "Empty: the seq scan brought in 200 GB and evicted everything."
  },
- "c22-7/18:options/1": {
+ "c22-7/18:options/B": {
   "src": "08fd1fa00621",
   "en": "Practically intact: the seq scan of a table larger than shared_buffers/4 uses a small ring buffer."
  },
- "c22-7/18:options/2": {
+ "c22-7/18:options/C": {
   "src": "c73c94cb4470",
   "en": "Intact, because seq scans never go through shared buffers."
  },
- "c22-7/18:options/3": {
+ "c22-7/18:options/D": {
   "src": "c5ab66364b3e",
   "en": "Full of <code>eventos_2024</code> pages with <code>usage_count = 5</code>."
  },
@@ -1302,19 +1302,19 @@
   "src": "4ed8828fffe8",
   "en": "<p>The WAL is still written in order and each commit record is atomic: during recovery, either the commit is in the flushed WAL (and everything in the transaction is redone) or it is not (and nothing is). What is lost is the <em>durability</em> of the last few hundred milliseconds. Corruption is what <code>fsync = off</code> can cause, not <code>synchronous_commit = off</code>.</p>"
  },
- "c22-8/29:options/0": {
+ "c22-8/29:options/A": {
   "src": "c361207a74a4",
   "en": "The transfer may show up half done: the debit without the credit."
  },
- "c22-8/29:options/1": {
+ "c22-8/29:options/B": {
   "src": "6c61fb51d32f",
   "en": "The database may be corrupted and need a restore from backup."
  },
- "c22-8/29:options/2": {
+ "c22-8/29:options/C": {
   "src": "dea4e0e7f7c5",
   "en": "The whole transfer may have vanished, even though the application got a success; the database stays consistent."
  },
- "c22-8/29:options/3": {
+ "c22-8/29:options/D": {
   "src": "70399549e4af",
   "en": "Nothing: PostgreSQL always does an <code>fsync</code> before replying."
  },
@@ -1471,19 +1471,19 @@
   "src": "83cd46c10555",
   "en": "<p>The checkpoint record is small, and dirty pages go to the data files, not to the WAL. The cost comes from full page writes: a hot page changed 1,000 times in 15 minutes produces one FPI with a checkpoint every 15 min, and up to 15 with a checkpoint every minute. In workloads with many hot pages, the WAL can grow several times over.</p>"
  },
- "c22-9/15:options/0": {
+ "c22-9/15:options/A": {
   "src": "88435204eb0c",
   "en": "Because each <code>CHECKPOINT</code> record is several megabytes."
  },
- "c22-9/15:options/1": {
+ "c22-9/15:options/B": {
   "src": "ec4507660330",
   "en": "Because the first change to each page after each checkpoint writes the whole page (FPI), and with frequent checkpoints almost every change is the first."
  },
- "c22-9/15:options/2": {
+ "c22-9/15:options/C": {
   "src": "cb536905d90c",
   "en": "Because the checkpointer copies dirty pages into the WAL before writing them."
  },
- "c22-9/15:options/3": {
+ "c22-9/15:options/D": {
   "src": "5eb2fdd0b8d0",
   "en": "It doesn't: the volume of WAL depends only on the transactions."
  },
@@ -1499,19 +1499,19 @@
   "src": "e02dc2b19631",
   "en": "<p>A checkpoint starts by marking the redo pointer and only then writes the dirty pages, which can take minutes. Changes made during that interval may or may not have reached disk, so redo has to start at the starting point, not at the record that marks the end. <code>pg_control</code> stores that LSN (<code>redo_lsn</code> in <code>pg_control_checkpoint()</code>).</p>"
  },
- "c22-9/16:options/0": {
+ "c22-9/16:options/A": {
   "src": "9baf9dd58622",
   "en": "At the first segment present in <code>pg_wal</code>."
  },
- "c22-9/16:options/1": {
+ "c22-9/16:options/B": {
   "src": "1c9f9c918a48",
   "en": "At the most recent <code>CHECKPOINT</code> record."
  },
- "c22-9/16:options/2": {
+ "c22-9/16:options/C": {
   "src": "643cf5214b6a",
   "en": "At the redo pointer of the last completed checkpoint, recorded in <code>pg_control</code>."
  },
- "c22-9/16:options/3": {
+ "c22-9/16:options/D": {
   "src": "d185bf00049f",
   "en": "At the last transaction committed before the crash."
  },

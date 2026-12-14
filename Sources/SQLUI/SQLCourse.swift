@@ -10,9 +10,10 @@ public enum SQLCourse {
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch) }
     }, summary: summary(_:))
 
-    /// Exercícios resolvidos. O próximo é o primeiro ainda não resolvido.
+    /// Exercícios da prática resolvidos; os do guia ficam na barra lateral do curso. O próximo é
+    /// o primeiro ainda não resolvido.
     static func summary(_ language: AppLanguage) -> CourseSummary {
-        let unit = language.t("exercises", "exercícios")
+        let unit = language.t("practice exercises", "exercícios de prática")
         guard let items = try? ExerciseBook.items(from: ResourceLocator.content(language)) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }

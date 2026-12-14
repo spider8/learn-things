@@ -60,17 +60,46 @@ struct Sidebar: View {
         }
     }
 
-    /// Quanto do curso já foi feito: capítulos lidos e exercícios resolvidos.
+    /// Os exercícios dos capítulos e os da prática em contas separadas: o guia tem umas vinte
+    /// vezes mais, e numa barra só a prática sumia.
     private var progress: some View {
         let lang = app.language
-        let value = app.overallProgress
-        let percent = Int((value * 100).rounded())
-        return SidebarProgress(value: value, summary: lang.t("\(percent)%", "\(percent) %"))
-            .help(lang.t("Read chapters and solved exercises", "Capítulos lidos e exercícios resolvidos"))
+        let guide = app.guideTally
+        let practice = app.practiceTally
+        return VStack(alignment: .leading, spacing: 12) {
+            ProgressLine(title: lang.t("Guide exercises", "Exercícios do guia"), done: guide.done, total: guide.total)
+                .help(lang.t("Exercises inside the chapters, solved or marked done", "Exercícios dentro dos capítulos, resolvidos ou marcados como feitos"))
+            ProgressLine(title: lang.t("Practice exercises", "Exercícios de prática"), done: practice.done, total: practice.total)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
     }
 
     private func moduleBinding(_ m: Int) -> Binding<Bool> {
         Binding(get: { openModules.contains(m) }, set: { if $0 { openModules.insert(m) } else { openModules.remove(m) } })
+    }
+}
+
+private struct ProgressLine: View {
+    @Environment(\.appLanguage) private var lang
+    let title: String
+    let done: Int
+    let total: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(title).lineLimit(1)
+                Spacer(minLength: 8)
+                Text("\(done)/\(total)").monospacedDigit()
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.secondary)
+            ZeroSafeProgressBar(value: Double(done), total: Double(total))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(lang.t("\(done) of \(total)", "\(done) de \(total)"))
     }
 }
 

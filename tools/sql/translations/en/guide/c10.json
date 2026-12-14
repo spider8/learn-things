@@ -1577,19 +1577,19 @@
   "src": "b0daccaf592a",
   "en": "<p>The trigger has a race condition: two transactions insert at the same time, neither sees the other (snapshot), and both get through. <code>UNIQUE</code> only prevents <em>equal</em> periods. <code>CHECK</code> only sees its own row. The exclusion constraint uses the GiST index to detect the conflict across transactions, as <code>UNIQUE</code> does with a B-tree: the second transaction waits for the first and fails with <code>23P01</code> if the first commits.</p>"
  },
- "c10-10/15:options/0": {
+ "c10-10/15:options/A": {
   "src": "7d87328b6d36",
   "en": "A <code>BEFORE INSERT</code> trigger that runs <code>SELECT … WHERE periodo &amp;&amp; NEW.periodo</code> and raises an error if it finds anything."
  },
- "c10-10/15:options/1": {
+ "c10-10/15:options/B": {
   "src": "d353e6cb3fab",
   "en": "A <code>UNIQUE (sala_id, periodo)</code> constraint."
  },
- "c10-10/15:options/2": {
+ "c10-10/15:options/C": {
   "src": "14b746d7a10c",
   "en": "An <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;)</code> constraint."
  },
- "c10-10/15:options/3": {
+ "c10-10/15:options/D": {
   "src": "a877407da077",
   "en": "A <code>CHECK (NOT (periodo &amp;&amp; periodo))</code> on the table."
  },

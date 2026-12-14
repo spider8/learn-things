@@ -451,19 +451,19 @@
   "src": "ef2c4b7c0cfa",
   "en": "<p><code>3 NOT IN (1, 2, NULL)</code> is <code>3 &lt;&gt; 1 AND 3 &lt;&gt; 2 AND 3 &lt;&gt; NULL</code> = <code>true AND true AND NULL</code> = <code>NULL</code>. The <code>WHERE</code> keeps only <code>TRUE</code>. With <code>NOT EXISTS (SELECT 1 FROM t WHERE t.x = g)</code>, the result would be 3, 4 and 5.</p>"
  },
- "c07-3/21:options/0": {
+ "c07-3/21:options/A": {
   "src": "2d9d18308e34",
   "en": "3: the values 3, 4 and 5."
  },
- "c07-3/21:options/1": {
+ "c07-3/21:options/B": {
   "src": "ccbf4eb5400b",
   "en": "5: the <code>NULL</code> is ignored and nothing is excluded."
  },
- "c07-3/21:options/2": {
+ "c07-3/21:options/C": {
   "src": "b5e425ff966b",
   "en": "0: for 3, 4 and 5 the condition gives <code>NULL</code>, and for 1 and 2 it gives <code>false</code>."
  },
- "c07-3/21:options/3": {
+ "c07-3/21:options/D": {
   "src": "bb43e842e645",
   "en": "Error: you cannot compare with <code>NULL</code> in <code>NOT IN</code>."
  },
@@ -839,19 +839,19 @@
   "src": "f27e7e56f52e",
   "en": "<p>The criteria are: non-recursive, no side effects, no volatile functions, a single reference. <code>GROUP BY</code> does not prevent inlining (the CTE becomes a subquery with aggregation, into which the planner can still push filters on the grouping columns). Two references, <code>random()</code> and <code>DELETE</code> force materialization.</p>"
  },
- "c07-5/23:options/0": {
+ "c07-5/23:options/A": {
   "src": "963f510360b0",
   "en": "A CTE referenced twice in the main query."
  },
- "c07-5/23:options/1": {
+ "c07-5/23:options/B": {
   "src": "ae25fb210818",
   "en": "A CTE that calls <code>random()</code>, referenced once."
  },
- "c07-5/23:options/2": {
+ "c07-5/23:options/C": {
   "src": "5c0b1ea7831f",
   "en": "A CTE with <code>GROUP BY</code>, referenced once."
  },
- "c07-5/23:options/3": {
+ "c07-5/23:options/D": {
   "src": "941b94711d36",
   "en": "A CTE with <code>DELETE … RETURNING</code>, referenced once."
  },
@@ -1367,19 +1367,19 @@
   "src": "06de0d924dbd",
   "en": "<p><code>UNION</code> compares whole rows. With a column that changes at each iteration, every row is new. The evaluation is iterative (it does not use the call stack), so there is no automatic depth limit. You need to remove the changing column, or detect the cycle with an array/<code>CYCLE</code>, or limit the depth in the <code>WHERE</code> of the recursive term.</p>"
  },
- "c07-7/23:options/0": {
+ "c07-7/23:options/A": {
   "src": "f4c1c49fb39f",
   "en": "It terminates: <code>UNION</code> discards the cycle's repeated rows."
  },
- "c07-7/23:options/1": {
+ "c07-7/23:options/B": {
   "src": "989b9bcd3c84",
   "en": "It does not terminate: the cycle's rows differ in <code>profundidade</code>, so they are never duplicates."
  },
- "c07-7/23:options/2": {
+ "c07-7/23:options/C": {
   "src": "fe971b6db3aa",
   "en": "It ends with error <code>42P19</code>, because <code>UNION</code> is not allowed in a recursive CTE."
  },
- "c07-7/23:options/3": {
+ "c07-7/23:options/D": {
   "src": "36f71f64ef71",
   "en": "It ends when the depth exceeds <code>max_stack_depth</code>."
  },

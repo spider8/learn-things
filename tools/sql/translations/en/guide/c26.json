@@ -525,19 +525,19 @@
   "src": "f239352db34b",
   "en": "<p>The barrier only lets through what is <code>LEAKPROOF</code>. Most integer, text and date comparisons are; <code>LIKE</code>, <code>ILIKE</code>, <code>numeric</code> comparisons, division and casts that can fail are not. The practical effect is that indexes that would depend on those conditions (a trigram index for <code>ILIKE</code>, for example) are not used through the barrier.</p>"
  },
- "c26-5/17:options/0": {
+ "c26-5/17:options/A": {
   "src": "4bccd09bcb46",
   "en": "Nothing changes: <code>ILIKE</code> is a built-in operator and can always be pushed down."
  },
- "c26-5/17:options/1": {
+ "c26-5/17:options/B": {
   "src": "0c5ae9d856b4",
   "en": "The <code>ILIKE</code> filter stays above the barrier, applied after the view's filter, because the function behind the operator is not <code>LEAKPROOF</code>."
  },
- "c26-5/17:options/2": {
+ "c26-5/17:options/C": {
   "src": "0b05844bb598",
   "en": "The query fails: views with a barrier do not accept filters with functions."
  },
- "c26-5/17:options/3": {
+ "c26-5/17:options/D": {
   "src": "dcc3fa35c786",
   "en": "The <code>ILIKE</code> is evaluated first, because it is more selective."
  },
@@ -1021,19 +1021,19 @@
   "src": "71fb98df75b8",
   "en": "<p>The concurrent refresh's <code>EXCLUSIVE</code> lock conflicts with itself, so refreshes of the same MV are serialized. Reads are not affected. A naive scheduler piles up jobs; use an advisory lock (<code>pg_try_advisory_lock</code>) to skip the round if the previous one is still running, and treat the refresh duration as a metric to monitor.</p>"
  },
- "c26-9/18:options/0": {
+ "c26-9/18:options/A": {
   "src": "8d1d1af642be",
   "en": "The refreshes run in parallel and the MV becomes inconsistent."
  },
- "c26-9/18:options/1": {
+ "c26-9/18:options/B": {
   "src": "50a5d975ad98",
   "en": "The dashboard's reads start blocking until each refresh finishes."
  },
- "c26-9/18:options/2": {
+ "c26-9/18:options/C": {
   "src": "ee18f1d8da91",
   "en": "The refreshes queue up (the second waits for the first one's lock), staleness grows without bound and the job's connections pile up."
  },
- "c26-9/18:options/3": {
+ "c26-9/18:options/D": {
   "src": "b31b19e4f900",
   "en": "PostgreSQL cancels the previous refresh when the next one starts."
  },

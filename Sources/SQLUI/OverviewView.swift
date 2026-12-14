@@ -131,13 +131,14 @@ struct OverviewView: View {
         let lang = app.language
         let exercises = app.book.exercises
         let next = exercises.first { !app.progress.progress($0.id).solved }
-        let solved = exercises.filter { app.progress.progress($0.id).solved }.count
+        let total = exercises.count
         return ShortcutCard(
             title: lang.t("Practice", "Praticar"),
-            detail: next.map { lang.t("Next exercise: \($0.title).", "Próximo exercício: \($0.title).") } ?? lang.t("All exercises solved.", "Todos os exercícios resolvidos."),
+            detail: next.map { lang.t("Next exercise: \($0.title).", "Próximo exercício: \($0.title).") }
+                ?? lang.t("You finished the \(total) practice exercises.", "Você concluiu os \(total) exercícios de prática."),
             symbol: "chevron.left.forwardslash.chevron.right",
             color: Catalog.exercises,
-            progress: (solved, exercises.count)
+            progress: app.practiceTally
         ) { nav.go(.exercise((next ?? exercises[0]).id)) }
     }
 

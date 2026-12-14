@@ -497,19 +497,19 @@
   "src": "9d7637106ef9",
   "en": "<p>When <code>pg_catalog</code> and <code>pg_temp</code> do not appear in the <code>search_path</code>, PostgreSQL searches <code>pg_temp</code> first (only for relations, not for functions and operators) and <code>pg_catalog</code> right after. Any user with the <code>TEMPORARY</code> privilege on the database (which <code>PUBLIC</code> has by default) can create a temporary table with the same name as an unqualified table in the function. Putting <code>pg_temp</code> explicitly at the end closes that door.</p>"
  },
- "c27-4/11:options/0": {
+ "c27-4/11:options/A": {
   "src": "85b952aca29d",
   "en": "No: without <code>pg_catalog</code> in the path, functions such as <code>lower</code> are no longer found."
  },
- "c27-4/11:options/1": {
+ "c27-4/11:options/B": {
   "src": "38d3b2536650",
   "en": "Almost: <code>pg_catalog</code> is searched implicitly before <code>app</code>, but <code>pg_temp</code> is searched implicitly <em>first</em> for tables and views, so a caller can create a temporary table with the name of an unqualified table the function uses."
  },
- "c27-4/11:options/2": {
+ "c27-4/11:options/C": {
   "src": "876c113f79bc",
   "en": "Yes, completely: any <code>SET search_path</code> solves it."
  },
- "c27-4/11:options/3": {
+ "c27-4/11:options/D": {
   "src": "1fc2160e5e6e",
   "en": "No: <code>SET search_path</code> only applies to the caller, not to the function."
  },
@@ -745,19 +745,19 @@
   "src": "e5a565416a7b",
   "en": "<p><code>ENABLE</code> turns RLS on for everyone except superusers, roles with <code>BYPASSRLS</code> and the owner. The recommended fix is to separate roles: an owner role (used by migrations) and another for the application, with no ownership. <code>FORCE</code> is the alternative when you cannot separate them, with the backup caveats the section showed.</p>"
  },
- "c27-5/33:options/0": {
+ "c27-5/33:options/A": {
   "src": "7304669664f5",
   "en": "The policies have to be <code>RESTRICTIVE</code> to take effect."
  },
- "c27-5/33:options/1": {
+ "c27-5/33:options/B": {
   "src": "98889d429fa2",
   "en": "The table's owner bypasses RLS, unless the table has <code>FORCE ROW LEVEL SECURITY</code>."
  },
- "c27-5/33:options/2": {
+ "c27-5/33:options/C": {
   "src": "312c4ddb744c",
   "en": "RLS only applies to SSL connections."
  },
- "c27-5/33:options/3": {
+ "c27-5/33:options/D": {
   "src": "c8e1d0f3d015",
   "en": "The application's role is missing a <code>GRANT SELECT</code>."
  },
@@ -989,19 +989,19 @@
   "src": "e14a5a6fce83",
   "en": "<p><code>require</code> demands TLS but accepts any certificate. <code>verify-ca</code> checks the certificate chain; <code>verify-full</code> also checks that the host name matches the certificate. Only <code>verify-full</code> prevents someone in the middle from impersonating the server and capturing the password (with SCRAM, the password itself does not travel, but the whole session does).</p>"
  },
- "c27-7/16:options/0": {
+ "c27-7/16:options/A": {
   "src": "e48b4d0bd07f",
   "en": "Against everything: the traffic is encrypted and the server is authenticated."
  },
- "c27-7/16:options/1": {
+ "c27-7/16:options/B": {
   "src": "41d26d80d329",
   "en": "Against someone who only listens to the network, but not against a fake server along the way, because the certificate is not verified."
  },
- "c27-7/16:options/2": {
+ "c27-7/16:options/C": {
   "src": "d4b589a2edff",
   "en": "Against nothing: <code>require</code> only turns TLS on if the server asks for it."
  },
- "c27-7/16:options/3": {
+ "c27-7/16:options/D": {
   "src": "1ec44ab203ae",
   "en": "Against SQL injection, because the encrypted protocol separates data from statements."
  },

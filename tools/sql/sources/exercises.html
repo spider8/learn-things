@@ -2767,7 +2767,7 @@ ORDER BY distancia;
 {
   id: 'ultimos-pedidos', mod: 1, title: 'Os 2 pedidos mais recentes', concept: 'LATERAL',
   manual: ['c05-8'],
-  summary: '<p>Para cada cliente com pedidos, mostre os <b>2 pedidos mais recentes</b> (qualquer status), com o total de itens de cada um (<code>0</code> se o pedido não tiver itens). Colunas: <code>cliente_id</code>, <code>pedido_id</code>, <code>criado_em</code> e <code>total</code>. Ordene por <code>cliente_id</code> e, dentro dele, do mais recente para o mais antigo.</p>',
+  summary: '<p>Para cada cliente com pedidos, mostre os <b>2 pedidos mais recentes</b> (qualquer status), com o valor total dos itens de cada pedido, somando quantidade × preço unitário, ou zero se não houver itens. Colunas: <code>cliente_id</code>, <code>pedido_id</code>, <code>criado_em</code> e <code>total</code>. Ordene por <code>cliente_id</code> e, dentro dele, do mais recente para o mais antigo.</p>',
   cols: ['cliente_id', 'pedido_id', 'criado_em', 'total'], ordered: true,
   hints: [
     '“Os N primeiros de cada grupo” é o caso clássico do <code>LATERAL</code>: para cada cliente, uma subconsulta com <code>ORDER BY criado_em DESC LIMIT 2</code> que enxerga <code>c.id</code>.',
