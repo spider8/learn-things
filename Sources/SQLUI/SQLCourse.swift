@@ -136,6 +136,8 @@ final class SQLHost: CourseHost {
         navigator.go(next, anchor: anchor)
     }
 
+    var location: String? { navigator.route.key }
+
     func saveProgress() { app.progress.flush() }
 
     func helpItems() -> [HelpItem] {

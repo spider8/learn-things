@@ -76,6 +76,17 @@ struct LearnThingsApp: App {
             Button(lang.t("Search…", "Buscar…")) { library.search.toggle(in: lang) }
                 .keyboardShortcut("k")
             Divider()
+            let page = library.openPage
+            Button(page.flatMap { library.notes.note($0.course, $0.route) }?.bookmarked == true
+                   ? lang.t("Remove Bookmark", "Tirar marcador") : lang.t("Bookmark This Page", "Marcar esta tela")) {
+                if let page { library.notes.toggleBookmark(page.course, page.route) }
+            }
+            .keyboardShortcut("d")
+            .disabled(page == nil)
+            Button(lang.t("Note…", "Anotação…")) { library.editingNote = true }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+                .disabled(page == nil)
+            Divider()
             ForEach(Array(Courses.ids.enumerated()), id: \.element) { index, course in
                 Toggle(course.title(lang), isOn: Binding(get: { library.current == course }, set: { _ in library.open(course) }))
                     .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
@@ -271,6 +282,13 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         if let host = library.host {
             host.makeRoot()
+                .toolbar {
+                    if let page = library.openPage {
+                        ToolbarItem(placement: .primaryAction) {
+                            NoteButton(course: page.course, route: page.route)
+                        }
+                    }
+                }
                 // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em
                 // outro curso chegaria ao editor de código dele.
                 .environment(\.textScale, host.scalesText ? textScale : 1)

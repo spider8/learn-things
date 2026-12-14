@@ -28,6 +28,9 @@ public protocol CourseHost: AnyObject {
     /// Abre uma tela do curso como `-route` e `-anchor` a abririam na abertura: é para onde um
     /// resultado da busca leva (`SearchTarget`). Uma rota que o curso não conhece não muda nada.
     func open(route: String, anchor: String?)
+    /// A rota da tela aberta agora, como em `-route`: onde ficam o marcador e a anotação. `nil`
+    /// num curso que não abriu.
+    var location: String? { get }
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). Todos os cursos seguem;
     /// só a tela de um curso que não abriu não tem texto para aumentar.
     var scalesText: Bool { get }

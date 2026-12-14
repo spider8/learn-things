@@ -1,0 +1,116 @@
+import LearnCore
+import LearnUI
+import SwiftUI
+
+/// O marcador e a anotação da tela aberta, na barra de ferramentas do curso. Clicar abre o
+/// popover; o símbolo cheio diz que a tela tem marcador, o ponto, que tem anotação.
+struct NoteButton: View {
+    @Environment(Library.self) private var library
+    let course: CourseID
+    let route: String
+
+    var body: some View {
+        @Bindable var library = library
+        let lang = library.language
+        let note = library.notes.note(course, route)
+        let bookmarked = note?.bookmarked == true
+        let written = note?.hasText == true
+        Button { library.editingNote.toggle() } label: {
+            Label(lang.t("Bookmark and Note", "Marcador e anotação"), systemImage: bookmarked ? "bookmark.fill" : "bookmark")
+                .overlay(alignment: .topTrailing) {
+                    if written {
+                        Circle()
+                            .fill(Color.accentColor)
+                            .frame(width: 6, height: 6)
+                            .offset(x: 4, y: -2)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+        .labelStyle(.iconOnly)
+        .help(lang.t("Bookmark and note for this page (⌥⌘N)", "Marcador e anotação desta tela (⌥⌘N)"))
+        .accessibilityValue([bookmarked ? lang.t("bookmarked", "marcada") : nil, written ? lang.t("has a note", "tem anotação") : nil]
+            .compactMap { $0 }.joined(separator: ", "))
+        .popover(isPresented: $library.editingNote, arrowEdge: .bottom) {
+            NoteEditor(course: course, route: route)
+                .environment(library)
+        }
+    }
+}
+
+/// O popover: o título da tela, o marcador e o texto, gravado enquanto se digita.
+private struct NoteEditor: View {
+    @Environment(Library.self) private var library
+    @State private var text = ""
+    @State private var confirmingDelete = false
+    @FocusState private var editing: Bool
+    let course: CourseID
+    let route: String
+
+    var body: some View {
+        let lang = library.language
+        let notes = library.notes
+        let note = notes.note(course, route)
+        let place = library.place(course, route)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(place?.title ?? route)
+                        .font(.headline)
+                        .lineLimit(2)
+                    if let where_ = place?.place {
+                        Text(where_)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                CourseBadge(course, size: 20)
+            }
+            Toggle(lang.t("Bookmark", "Marcador"), isOn: Binding(
+                get: { notes.note(course, route)?.bookmarked == true },
+                set: { notes.setBookmarked($0, course, route) }
+            ))
+            .toggleStyle(.checkbox)
+            TextEditor(text: $text)
+                .font(.body)
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 140)
+                .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text(lang.t("A note for yourself about this page", "Uma anotação sua sobre esta tela"))
+                            .foregroundStyle(Theme.tertiary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .focused($editing)
+                .accessibilityLabel(lang.t("Note", "Anotação"))
+                .onChange(of: text) { _, next in notes.setText(next, course, route) }
+            HStack {
+                if let note, note.hasText {
+                    Text(lang.t("Edited ", "Editada ") + note.modified.formatted(.relative(presentation: .named).locale(lang.locale)))
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                }
+                Spacer(minLength: 8)
+                Button(lang.t("Delete Note", "Apagar anotação"), role: .destructive) { confirmingDelete = true }
+                    .disabled(note?.hasText != true)
+            }
+        }
+        .padding(16)
+        .frame(width: 340)
+        .onAppear {
+            text = note?.text ?? ""
+            editing = true
+        }
+        .confirmationDialog(lang.t("Delete this note?", "Apagar esta anotação?"), isPresented: $confirmingDelete) {
+            Button(lang.t("Delete Note", "Apagar anotação"), role: .destructive) { text = "" }
+        } message: {
+            Text(lang.t("The text can't be recovered. The bookmark stays.", "O texto não volta. O marcador fica."))
+        }
+    }
+}

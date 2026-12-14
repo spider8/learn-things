@@ -69,6 +69,8 @@ final class ParsersHost: CourseHost {
         navigator.go(.exercise(item))
     }
 
+    var location: String? { navigator.route.key }
+
     func open(route: String, anchor: String?) {
         guard let next = Route(key: route) else { return }
         switch next {

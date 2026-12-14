@@ -25,6 +25,10 @@ final class Library {
     let study: StudyLog
     /// O que foi estudado em cada dia, para a sequência e a página Histórico.
     let history: StudyHistory
+    /// Os marcadores e as anotações das telas dos cursos.
+    let notes: PageNotes
+    /// O popover da anotação da tela aberta, que o botão da barra e o menu Curso abrem.
+    var editingNote = false
     /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
     private(set) var review: ReviewSession?
     /// A busca global (⌘K).
@@ -51,6 +55,7 @@ final class Library {
         let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
         let historyURL = launch.test == nil ? StudyHistory.defaultURL : LearnResources.temporary("history-\(UUID().uuidString).json")
         history = StudyHistory(url: historyURL)
+        notes = PageNotes(url: launch.test == nil ? PageNotes.defaultURL : LearnResources.temporary("notes-\(UUID().uuidString).json"))
         study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }), history: history)
         language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
         AppLanguage.current = language
@@ -80,6 +85,8 @@ final class Library {
         }
         // Depois da importação do progresso dos apps avulsos, que o diário lê.
         Task { [study] in await study.seedIfNeeded() }
+        // Os títulos das telas (anotações, histórico) servem também a quem abre direto num curso.
+        refreshSummaries()
     }
 
     var host: CourseHost? { current.map(host(for:)) }
@@ -94,6 +101,7 @@ final class Library {
     }
 
     func open(_ course: CourseID?) {
+        editingNote = false
         current = course
         if course == nil { page = .courses }
         UserDefaults.standard.set(course?.rawValue, forKey: Self.lastCourseKey)
@@ -109,6 +117,17 @@ final class Library {
     func reveal(_ course: CourseID, item: String) {
         open(course)
         host(for: course).reveal(item: item)
+    }
+
+    /// A tela de curso aberta agora, onde o marcador e a anotação ficam.
+    var openPage: (course: CourseID, route: String)? {
+        guard let host, let route = host.location else { return nil }
+        return (host.course, route)
+    }
+
+    /// O título de uma tela no idioma, do catálogo de lugares.
+    func place(_ course: CourseID, _ route: String) -> CoursePlace? {
+        places[course]?[route]
     }
 
     /// Abre uma tela do curso pela rota, como `-route` a abriria.
@@ -213,6 +232,7 @@ final class Library {
     func refreshSummaries() {
         hosts.values.forEach { $0.saveProgress() }
         study.flush()
+        notes.flush()
         refreshing?.cancel()
         let language = language
         refreshing = Task {
@@ -275,5 +295,6 @@ final class Library {
             await host.prepareToQuit()
         }
         study.flush()
+        notes.flush()
     }
 }

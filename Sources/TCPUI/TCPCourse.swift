@@ -72,6 +72,8 @@ final class TCPHost: CourseHost {
         app.route = .checkpoint(item)
     }
 
+    var location: String? { app.route.key }
+
     func open(route: String, anchor: String?) {
         switch Route(key: route) {
         case .checkpoint(let id)? where app.allCheckpoints.contains(where: { $0.id == id }):

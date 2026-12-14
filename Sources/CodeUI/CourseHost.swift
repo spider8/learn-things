@@ -58,6 +58,8 @@ final class CodeHost: CourseHost {
 
     func review(item: String, run: ReviewRun) { app.review(item, run: run) }
 
+    var location: String? { app.route.key }
+
     func open(route: String, anchor: String?) {
         switch Route(key: route) {
         case .chapter(let id) where app.course.chapter(id: id) != nil:
