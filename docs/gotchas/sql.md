@@ -173,13 +173,17 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   (`Sources/SQLCore` e `Sources/SQLUI`) nos dois sentidos. Nome próprio português citado de
   propósito leva `"allow": "portuguese"` na entrada (no Swift,
   `tools/sql/translations/en/allowed-portuguese.json`).
-- **Os roteiros do laboratório de concorrência são conteúdo, não Swift.** O português fica em
+- **O texto do laboratório de concorrência é conteúdo, não Swift.** Os roteiros (`scenarios`) e o
+  modo livre (`free`: título, resumo, desfecho por nível e a ajuda do painel) ficam em
   `Resources/sql/pt/concurrency.json`, escrito à mão (o `extract.mjs` não o toca); o inglês sai
   dele pelo `i18n.mjs build`, com o texto de `tools/sql/translations/en/concurrency.json` e o SQL
   dos passos copiado. Roteiro novo ou texto mudado: edite o português, `node tools/sql/i18n.mjs
   source concurrency <arquivo>`, traduza, `adopt concurrency <arquivo>` e `build`. O roteiro
-  guarda só o id do capítulo; o botão "Ler o capítulo" mostra o título do guia.
-  `concurrencyScenariosHaveTheSameShape` (`LanguageTests`) confere os dois idiomas.
+  guarda só o id do capítulo; o botão "Ler o capítulo" mostra o título do guia. Ficam em Swift
+  os rótulos da interface, o que é montado a partir do estado e o SQL com que os editores do
+  modo livre abrem (`defaultFreeSQL`, igual nos dois idiomas).
+  `concurrencyScenariosHaveTheSameShape` e `concurrencyFreeModeHasTheSameShape` (`LanguageTests`)
+  conferem os dois idiomas.
 - **A numeração exibida não é o id a partir do c33.** O c33 aparece como capítulo 25 e c25…c32
   aparecem como 26…33. Ao conferir "veja o capítulo N" no texto, use o número exibido.
 - **Menus do sistema seguem `AppleLanguages`, não o idioma do Learn Things.**

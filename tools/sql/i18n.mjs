@@ -1,7 +1,7 @@
 // O conteúdo em inglês é uma fonte própria, separada da do português.
 //
 // Resources/sql/pt/*.json sai do tools/sql/extract.mjs (HTML de origem + adaptações + correções), menos
-// o concurrency.json, os roteiros do laboratório de concorrência, que é escrito à mão. O texto
+// o concurrency.json, os roteiros e o modo livre do laboratório de concorrência, que é escrito à mão. O texto
 // em inglês fica em tools/sql/translations/en/, uma entrada por texto traduzível, com a chave do lugar
 // dele na estrutura em português (capítulo, seção, índice do bloco, campo) e o hash do texto em
 // português de onde veio. Resources/sql/en/*.json é montado a partir da estrutura do português com
@@ -240,7 +240,7 @@ function labUnits(labs) {
 }
 
 // O SQL dos passos não tem comentários e passa igual para o inglês.
-function concurrencyUnits(scenarios) {
+function concurrencyUnits({ scenarios, free }) {
   const out = [];
   const field = (obj, name, kind, key) => {
     if (prosey(obj[name])) out.push({ key, kind, get: () => obj[name], set: (s) => { obj[name] = s; } });
@@ -253,6 +253,10 @@ function concurrencyUnits(scenarios) {
     field(sc, 'explanation', 'html', `${k}:explanation`);
     for (const level of Object.keys(sc.outcomes)) field(sc.outcomes, level, 'text', `${k}:outcomes/${level}`);
   }
+  field(free, 'title', 'text', 'free:title');
+  field(free, 'summary', 'text', 'free:summary');
+  for (const level of Object.keys(free.outcomes)) field(free.outcomes, level, 'text', `free:outcomes/${level}`);
+  field(free, 'help', 'html', 'free:help');
   return out;
 }
 
@@ -262,9 +266,9 @@ function loadPortuguese() {
   const guide = readJSON(join(ptDir, 'guide.json'));
   const book = readJSON(join(ptDir, 'exercises.json'));
   const labs = readJSON(join(ptDir, 'labs.json'));
-  const scenarios = readJSON(join(ptDir, 'concurrency.json'));
-  const units = { ...guideUnits(guide), exercises: exerciseUnits(book), labs: labUnits(labs), concurrency: concurrencyUnits(scenarios) };
-  return { guide, book, labs, scenarios, units };
+  const concurrency = readJSON(join(ptDir, 'concurrency.json'));
+  const units = { ...guideUnits(guide), exercises: exerciseUnits(book), labs: labUnits(labs), concurrency: concurrencyUnits(concurrency) };
+  return { guide, book, labs, concurrency, units };
 }
 
 // O concurrency.json é lido e editado à mão: indentado, com as listas de ids numa linha só.
@@ -430,7 +434,7 @@ function build(pt) {
   writeFileSync(join(enDir, 'guide.json'), JSON.stringify({ source: hash(ptGuide.toString('utf8')), ...pt.guide }));
   writeFileSync(join(enDir, 'exercises.json'), JSON.stringify(pt.book));
   writeFileSync(join(enDir, 'labs.json'), JSON.stringify(pt.labs));
-  writeFileSync(join(enDir, 'concurrency.json'), readableJSON(pt.scenarios));
+  writeFileSync(join(enDir, 'concurrency.json'), readableJSON(pt.concurrency));
   const total = Object.values(pt.units).reduce((n, l) => n + l.length, 0);
   console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
 }

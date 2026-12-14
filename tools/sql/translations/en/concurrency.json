@@ -203,5 +203,29 @@
  "scenario/deadlock:outcomes/SERIALIZABLE": {
   "src": "0bb5cb6c02b1",
   "en": "Also ends in 40P01. SERIALIZABLE prevents read anomalies, not lock cycles."
+ },
+ "free:title": {
+  "src": "e36986b7b974",
+  "en": "Free sessions"
+ },
+ "free:summary": {
+  "src": "e88f1dbd439a",
+  "en": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the loja database."
+ },
+ "free:outcomes/READ COMMITTED": {
+  "src": "99e930888364",
+  "en": "Each statement sees what was committed when it started. PostgreSQL's default."
+ },
+ "free:outcomes/REPEATABLE READ": {
+  "src": "a541114c2936",
+  "en": "The transaction sees a single snapshot taken on its first statement. Updating a row changed since then raises 40001."
+ },
+ "free:outcomes/SERIALIZABLE": {
+  "src": "5f15f7db885d",
+  "en": "Like REPEATABLE READ, and PostgreSQL also aborts with 40001 schedules that have no serial equivalent."
+ },
+ "free:help": {
+  "src": "12b6f23fe6e6",
+  "en": "<p>Each editor is its own connection to the loja database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the loja Database, in the database status in the sidebar.</p>"
  }
 }

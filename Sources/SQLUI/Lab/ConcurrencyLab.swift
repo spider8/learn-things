@@ -88,15 +88,18 @@ final class ConcurrencyLab {
     }
 
     private(set) var entries: [Entry]
-    /// Os roteiros no idioma atual; `ConcurrencyScenario.loadAll` nunca devolve a lista vazia.
+    /// Os roteiros no idioma atual; `ConcurrencyContent.load` nunca devolve a lista vazia.
     private(set) var scenarios: [ConcurrencyScenario]
+    /// O texto do modo livre no idioma atual.
+    private(set) var free: ConcurrencyFreeMode
 
-    init(language: AppLanguage, scenarios: [ConcurrencyScenario]) {
+    init(language: AppLanguage, content: ConcurrencyContent) {
         self.language = language
-        self.scenarios = scenarios
-        self.scenario = scenarios[0]
+        self.scenarios = content.scenarios
+        self.free = content.free
+        self.scenario = content.scenarios[0]
         self.freeSQL = Self.defaultFreeSQL
-        self.entries = scenarios[0].entries(.readCommitted)
+        self.entries = content.scenarios[0].entries(.readCommitted)
     }
 
     private static let defaultFreeSQL: [Side: String] = [
@@ -106,11 +109,12 @@ final class ConcurrencyLab {
 
     /// Troca o texto (títulos, notas, desfechos) sem mexer no que está rodando: o SQL de cada
     /// passo é o mesmo nos dois idiomas.
-    func setLanguage(_ newLanguage: AppLanguage, scenarios newScenarios: [ConcurrencyScenario]) {
+    func setLanguage(_ newLanguage: AppLanguage, content: ConcurrencyContent) {
         guard newLanguage != language else { return }
         language = newLanguage
-        scenarios = newScenarios
-        guard let translated = newScenarios.first(where: { $0.id == scenario.id }) else { return }
+        scenarios = content.scenarios
+        free = content.free
+        guard let translated = content.scenarios.first(where: { $0.id == scenario.id }) else { return }
         scenario = translated
         guard mode == .scenario else { return }
         let notes = translated.entries(isolation).map(\.note)

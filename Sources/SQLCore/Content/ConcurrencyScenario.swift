@@ -63,18 +63,35 @@ public struct ConcurrencyScenario: Decodable, Sendable, Hashable, Identifiable {
     /// A identidade é o id: o mesmo roteiro no outro idioma é o mesmo roteiro.
     public static func == (l: Self, r: Self) -> Bool { l.id == r.id }
     public func hash(into h: inout Hasher) { h.combine(id) }
+}
+
+/// O modo livre, em que o aluno escreve nas duas sessões: o mesmo papel do título, do resumo,
+/// dos desfechos e da explicação de um roteiro.
+public struct ConcurrencyFreeMode: Decodable, Sendable, Equatable {
+    public let title: String
+    public let summary: String
+    public let outcomes: [IsolationLevel: String]
+    /// HTML curto, no estilo do guia: como usar as duas sessões.
+    public let help: String
+}
+
+/// O texto do laboratório de concorrência num idioma (`concurrency.json`).
+public struct ConcurrencyContent: Decodable, Sendable {
+    /// Na ordem do arquivo; `load` nunca a devolve vazia.
+    public let scenarios: [ConcurrencyScenario]
+    public let free: ConcurrencyFreeMode
 
     struct Empty: Error, CustomStringConvertible {
         var description: String { "concurrency.json has no scenarios" }
     }
 
-    /// Os roteiros na ordem do arquivo. Um arquivo sem nenhum é conteúdo danificado, como um que falta.
-    public static func loadAll(from directory: URL) throws -> [ConcurrencyScenario] {
-        let all = try JSONDecoder().decode(
-            [ConcurrencyScenario].self,
+    /// Um arquivo sem roteiros é conteúdo danificado, como um que falta.
+    public static func load(from directory: URL) throws -> ConcurrencyContent {
+        let content = try JSONDecoder().decode(
+            ConcurrencyContent.self,
             from: Data(contentsOf: directory.appendingPathComponent("concurrency.json"))
         )
-        guard !all.isEmpty else { throw Empty() }
-        return all
+        guard !content.scenarios.isEmpty else { throw Empty() }
+        return content
     }
 }

@@ -51,13 +51,8 @@ struct ConcurrencyView: View {
         @Bindable var lab = lab
         return VStack(alignment: .leading, spacing: 12) {
             ScreenHeader(
-                title: lab.mode == .scenario ? lab.scenario.title : lang.t("Free sessions", "Sessões livres"),
-                subtitle: lab.mode == .scenario
-                    ? lab.scenario.summary
-                    : lang.t(
-                        "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the loja database.",
-                        "Escreva nas duas sessões e veja quem espera quem. O que for confirmado com COMMIT fica no banco loja."
-                    )
+                title: lab.mode == .scenario ? lab.scenario.title : lab.free.title,
+                subtitle: lab.mode == .scenario ? lab.scenario.summary : lab.free.summary
             ) {
                 Picker(lang.t("Mode", "Modo"), selection: $lab.mode) {
                     ForEach(ConcurrencyLab.Mode.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
@@ -349,7 +344,7 @@ struct ConcurrencyInspector: View {
                         ForEach(ConcurrencyLab.Isolation.allCases, id: \.self) { level in
                             IsolationRow(
                                 level: level,
-                                outcome: lab.mode == .scenario ? lab.scenario.outcomes[level] : Self.freeOutcomes(for: lang)[level],
+                                outcome: (lab.mode == .scenario ? lab.scenario.outcomes : lab.free.outcomes)[level],
                                 selected: level == lab.isolation
                             ) { lab.isolation = level }
                         }
@@ -376,7 +371,7 @@ struct ConcurrencyInspector: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     section(lang.t("How to use", "Como usar")) {
-                        GuideText(html: Self.freeHelp(for: lang), size: 14)
+                        GuideText(html: lab.free.help, size: 14)
                     }
                 }
             }
@@ -398,40 +393,6 @@ struct ConcurrencyInspector: View {
         VStack(alignment: .leading, spacing: 10) {
             LabelText(title)
             content()
-        }
-    }
-
-    private static func freeOutcomes(for lang: AppLanguage) -> [ConcurrencyLab.Isolation: String] {
-        switch lang {
-        case .en:
-            [
-                .readCommitted: "Each statement sees what was committed when it started. PostgreSQL's default.",
-                .repeatableRead: "The transaction sees a single snapshot taken on its first statement. Updating a row changed since then raises 40001.",
-                .serializable: "Like REPEATABLE READ, and PostgreSQL also aborts with 40001 schedules that have no serial equivalent.",
-            ]
-        case .pt:
-            [
-                .readCommitted: "Cada comando vê o que estava confirmado quando começou. É o padrão do PostgreSQL.",
-                .repeatableRead: "A transação vê uma foto só, tirada no primeiro comando. Alterar uma linha que mudou depois da foto dá 40001.",
-                .serializable: "Como REPEATABLE READ, e o PostgreSQL ainda aborta com 40001 combinações que não teriam um resultado em série.",
-            ]
-        }
-    }
-
-    private static func freeHelp(for lang: AppLanguage) -> String {
-        switch lang {
-        case .en:
-            """
-            <p>Each editor is its own connection to the loja database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>
-            <p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>
-            <p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the loja Database, in the database status in the sidebar.</p>
-            """
-        case .pt:
-            """
-            <p>Cada editor é uma conexão própria ao banco loja. Use <b>BEGIN</b> para abrir uma transação no nível escolhido, rode comandos com <b>Executar</b> (⌘↩) e termine com <b>COMMIT</b> ou <b>ROLLBACK</b>.</p>
-            <p>Um comando que precisa de um lock que a outra sessão segura fica esperando, e a outra sessão continua livre. O painel de versões mostra as tuplas do produto escolhido direto da página, com <code>pageinspect</code>.</p>
-            <p><b>Recomeçar</b> desfaz as transações abertas e fecha as conexões. O que já foi confirmado fica: para voltar ao original, use Restaurar o banco, no estado do banco na barra.</p>
-            """
         }
     }
 }

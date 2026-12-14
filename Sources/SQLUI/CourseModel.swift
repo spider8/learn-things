@@ -50,17 +50,17 @@ final class CourseModel {
             : ProgressStore()
         queryEditor = QueryEditorModel(language: lang)
         planLab = PlanLab()
-        concurrencyLab = ConcurrencyLab(language: lang, scenarios: content.scenarios)
+        concurrencyLab = ConcurrencyLab(language: lang, content: content.concurrency)
         schemaBrowser = SchemaBrowser()
     }
 
-    /// O que muda com o idioma: guia, exercícios, gravações dos laboratórios e roteiros do
+    /// O que muda com o idioma: guia, exercícios, gravações dos laboratórios e o texto do
     /// laboratório de concorrência.
     private struct Content {
         let guide: Guide
         let book: ExerciseBook
         let labs: [String: LabRecording]
-        let scenarios: [ConcurrencyScenario]
+        let concurrency: ConcurrencyContent
 
         init(_ lang: AppLanguage) throws {
             let dir = ResourceLocator.content(lang)
@@ -68,7 +68,7 @@ final class CourseModel {
                 guide = try Guide.load(from: dir)
                 book = try ExerciseBook.load(from: dir)
                 labs = try LabRecording.loadAll(from: dir)
-                scenarios = try ConcurrencyScenario.loadAll(from: dir)
+                concurrency = try ConcurrencyContent.load(from: dir)
             } catch {
                 throw CourseResourceError(dir, error)
             }
@@ -92,7 +92,7 @@ final class CourseModel {
         }
         db.language = newLanguage
         queryEditor.setLanguage(newLanguage)
-        concurrencyLab.setLanguage(newLanguage, scenarios: content.scenarios)
+        concurrencyLab.setLanguage(newLanguage, content: content.concurrency)
     }
 
     /// Com `-test`, a tela aberta por `-route` já aparece em uso assim que o banco sobe, para

@@ -64,8 +64,8 @@ import LearnCore
     /// O laboratório troca o texto de um roteiro em andamento pelo do outro idioma passo a passo:
     /// os dois arquivos precisam ter os mesmos roteiros, com os mesmos passos e o mesmo SQL.
     @Test func concurrencyScenariosHaveTheSameShape() throws {
-        let pt = try ConcurrencyScenario.loadAll(from: ResourceLocator.content(.pt))
-        let en = try ConcurrencyScenario.loadAll(from: ResourceLocator.content(.en))
+        let pt = try ConcurrencyContent.load(from: ResourceLocator.content(.pt)).scenarios
+        let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).scenarios
         #expect(pt.map(\.id) == en.map(\.id))
         for (a, b) in zip(pt, en) {
             #expect(a.watch == b.watch, "\(a.id): linha observada")
@@ -77,22 +77,50 @@ import LearnCore
         for lang in AppLanguage.allCases {
             let dir = ResourceLocator.content(lang)
             let guide = try Guide.load(from: dir)
-            for s in try ConcurrencyScenario.loadAll(from: dir) {
+            for s in try ConcurrencyContent.load(from: dir).scenarios {
                 #expect(Set(s.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang) \(s.id): um desfecho por nível")
                 #expect(guide.chapter(id: s.chapter) != nil, "\(lang) \(s.id): capítulo \(s.chapter) não existe")
             }
         }
     }
 
-    /// Sem roteiros, o curso abre a tela de conteúdo danificado (CourseResourceError), não para
-    /// num `scenarios[0]`.
-    @Test func missingOrEmptyScenariosThrow() throws {
+    /// O painel do modo livre mostra um desfecho por nível e a ajuda, em HTML do guia, nos dois idiomas.
+    @Test func concurrencyFreeModeHasTheSameShape() throws {
+        let pt = try ConcurrencyContent.load(from: ResourceLocator.content(.pt)).free
+        let en = try ConcurrencyContent.load(from: ResourceLocator.content(.en)).free
+        for (lang, free) in [(AppLanguage.pt, pt), (.en, en)] {
+            #expect(!free.title.isEmpty && !free.summary.isEmpty, "\(lang): título e resumo")
+            #expect(Set(free.outcomes.keys) == Set(IsolationLevel.allCases), "\(lang): um desfecho por nível")
+            #expect(free.help.hasPrefix("<p>") && free.help.hasSuffix("</p>"), "\(lang): ajuda em parágrafos")
+        }
+        for tag in ["<p>", "<b>", "<code>"] {
+            #expect(pt.help.components(separatedBy: tag).count == en.help.components(separatedBy: tag).count, "ajuda: \(tag)")
+        }
+    }
+
+    /// Sem roteiros ou sem o modo livre, o curso abre a tela de conteúdo danificado
+    /// (CourseResourceError), não para num `scenarios[0]` nem mostra o painel vazio.
+    @Test func missingOrEmptyConcurrencyContentThrows() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        #expect(throws: (any Error).self) { try ConcurrencyScenario.loadAll(from: dir) }
-        try Data("[]".utf8).write(to: dir.appendingPathComponent("concurrency.json"))
-        #expect(throws: (any Error).self) { try ConcurrencyScenario.loadAll(from: dir) }
+        let file = dir.appendingPathComponent("concurrency.json")
+        #expect(throws: (any Error).self) { try ConcurrencyContent.load(from: dir) }
+
+        let real = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: ResourceLocator.content(.pt).appendingPathComponent("concurrency.json"))
+        ) as! [String: Any]
+        func write(_ object: [String: Any]) throws {
+            try JSONSerialization.data(withJSONObject: object).write(to: file)
+        }
+        try write(real)
+        #expect(throws: Never.self) { try ConcurrencyContent.load(from: dir) }
+        try write(real.merging(["scenarios": []]) { $1 })
+        #expect(throws: (any Error).self) { try ConcurrencyContent.load(from: dir) }
+        try write(real.filter { $0.key != "free" })
+        #expect(throws: (any Error).self) { try ConcurrencyContent.load(from: dir) }
+        try write(real.filter { $0.key != "scenarios" })
+        #expect(throws: (any Error).self) { try ConcurrencyContent.load(from: dir) }
     }
 
     // MARK: -

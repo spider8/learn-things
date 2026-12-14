@@ -1,279 +1,291 @@
-[
-  {
-    "id": "venda",
-    "title": "Selling the same product",
-    "summary": "Two UPDATEs contend for the same row: the second waits for the first to finish.",
-    "watch": {
-      "table": "produtos",
-      "ids": [1],
-      "column": "estoque",
-      "kind": "integer"
+{
+  "scenarios": [
+    {
+      "id": "venda",
+      "title": "Selling the same product",
+      "summary": "Two UPDATEs contend for the same row: the second waits for the first to finish.",
+      "watch": {
+        "table": "produtos",
+        "ids": [1],
+        "column": "estoque",
+        "kind": "integer"
+      },
+      "steps": [
+        {
+          "side": "A",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "B",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "A",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "note": "A sells one unit of the Notebook Pro 14."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "note": "B tries to sell another unit of the same product."
+        },
+        {
+          "side": "A",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "B",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "note": "How many are left after both sales?"
+        }
+      ],
+      "explanation": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>estoque</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
+      "outcomes": {
+        "READ COMMITTED": "B wakes up after A's COMMIT, re-reads the newly committed row and subtracts 1 from the new value: stock ends at 10 and no sale is lost.",
+        "REPEATABLE READ": "B also waits, but once released it fails with error 40001: the row changed after its snapshot was taken. The application must retry the transaction, and stock ends at 11.",
+        "SERIALIZABLE": "Same outcome as REPEATABLE READ: B waits and gets 40001 (could not serialize access due to concurrent update)."
+      },
+      "chapter": "c20"
     },
-    "steps": [
-      {
-        "side": "A",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
+    {
+      "id": "atualizacao-perdida",
+      "title": "Lost update",
+      "summary": "Read, compute in the application, write the computed number back: one of the sales vanishes.",
+      "watch": {
+        "table": "produtos",
+        "ids": [1],
+        "column": "estoque",
+        "kind": "integer"
       },
-      {
-        "side": "B",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
+      "steps": [
+        {
+          "side": "A",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "B",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "note": "A reads the stock to do the math in the application."
+        },
+        {
+          "side": "B",
+          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "note": "B reads the same value."
+        },
+        {
+          "side": "A",
+          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
+          "note": ":lido is the value A read."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
+          "note": ":lido is the value B read."
+        },
+        {
+          "side": "A",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "B",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
+          "note": "Two sales: stock should be 10."
+        }
+      ],
+      "explanation": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:lido</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>estoque = estoque - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>",
+      "outcomes": {
+        "READ COMMITTED": "B waits for the lock, but once released it writes the 11 it computed: A's sale is lost. Stock ends at 11 after two sales.",
+        "REPEATABLE READ": "B waits and fails with 40001, because the row it wants to change changed after its snapshot. No sale is lost, but the application must retry the transaction.",
+        "SERIALIZABLE": "As in REPEATABLE READ: B gets 40001 and A's sale stays intact."
       },
-      {
-        "side": "A",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
-        "note": "A sells one unit of the Notebook Pro 14."
+      "chapter": "c18"
+    },
+    {
+      "id": "leitura-nao-repetivel",
+      "title": "Non-repeatable read",
+      "summary": "The same query, in the same transaction, returns a different value.",
+      "watch": {
+        "table": "produtos",
+        "ids": [1],
+        "column": "estoque",
+        "kind": "integer"
       },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
-        "note": "B tries to sell another unit of the same product."
+      "steps": [
+        {
+          "side": "A",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "note": "A's first read."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET estoque = estoque + 5\nWHERE id = 1;",
+          "note": "A restock arrives. Without BEGIN, B's UPDATE commits on its own."
+        },
+        {
+          "side": "A",
+          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "note": "Second read, in the same transaction."
+        },
+        {
+          "side": "A",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT estoque FROM produtos WHERE id = 1;",
+          "note": "Outside the transaction, A sees what is committed."
+        }
+      ],
+      "explanation": "<p>A reads the stock twice inside the same transaction. Between the two reads, B records a restock of 5 units and commits.</p>\n<p>What changes from one level to the next is when the snapshot is taken: at every statement in READ COMMITTED, or once, at the first statement of the transaction, in the other two levels.</p>",
+      "outcomes": {
+        "READ COMMITTED": "Each statement sees what was committed when it started: A's second read sees 17. The same query returns a different value inside the transaction.",
+        "REPEATABLE READ": "A's snapshot is taken at the first read and holds until the end: the second read still sees 12, even with B's restock already committed.",
+        "SERIALIZABLE": "As in REPEATABLE READ, A keeps seeing 12. Reads on one side alone do not form a serialization conflict."
       },
-      {
-        "side": "A",
-        "sql": "COMMIT;"
+      "chapter": "c19"
+    },
+    {
+      "id": "write-skew",
+      "title": "Write skew",
+      "summary": "Each session checks the rule, changes a different row, and the rule breaks.",
+      "watch": {
+        "table": "produtos",
+        "ids": [19, 20],
+        "column": "ativo",
+        "kind": "boolean"
       },
-      {
-        "side": "B",
-        "sql": "COMMIT;"
+      "steps": [
+        {
+          "side": "A",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "B",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "note": "Rule: the Escritório (office) category needs an active product."
+        },
+        {
+          "side": "B",
+          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "note": "B checks the same rule."
+        },
+        {
+          "side": "A",
+          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 19;",
+          "note": "2 are active: A discontinues the chair."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET ativo = false\nWHERE id = 20;",
+          "note": "2 are active: B discontinues the desk."
+        },
+        {
+          "side": "A",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "B",
+          "sql": "COMMIT;"
+        },
+        {
+          "side": "A",
+          "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
+          "note": "How many active products are left?"
+        }
+      ],
+      "explanation": "<p>The store has a rule no constraint enforces: every category needs at least one active product. Escritório (office) has two, the chair (<code>id = 19</code>) and the desk (<code>id = 20</code>).</p>\n<p>Each session counts the active ones, sees 2 and deactivates a different product. Since the changed rows are different, there is no lock to fight over: neither session waits.</p>",
+      "outcomes": {
+        "READ COMMITTED": "Both count 2, each deactivates one product, and both commit: the category is left with no product for sale.",
+        "REPEATABLE READ": "Same result: each session sees its own snapshot, where the other has not deactivated anything yet. REPEATABLE READ does not prevent write skew.",
+        "SERIALIZABLE": "PostgreSQL notices that each transaction read what the other wrote, a dependency cycle, and aborts the second with 40001 (at the UPDATE or at COMMIT). One active product remains."
       },
-      {
-        "side": "A",
-        "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
-        "note": "How many are left after both sales?"
-      }
-    ],
-    "explanation": "<p>Two sessions sell one unit of the same product at the same time: the Notebook Pro 14 (<code>id = 1</code>), with 12 units in stock (<code>estoque</code>). When two <code>UPDATE</code>s compete for the same row, the second waits.</p>\n<p>A's <code>UPDATE</code> does not overwrite anything in place. It writes a new version of the tuple and stamps the old one with its xid in <code>xmax</code>. Until A finishes, B still sees the old version but cannot modify it: it waits for the row lock.</p>",
+      "chapter": "c18"
+    },
+    {
+      "id": "deadlock",
+      "title": "Deadlock",
+      "summary": "Each session holds one row and asks for the other's.",
+      "watch": {
+        "table": "produtos",
+        "ids": [1, 2],
+        "column": "estoque",
+        "kind": "integer"
+      },
+      "steps": [
+        {
+          "side": "A",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "B",
+          "sql": "BEGIN ISOLATION LEVEL {iso};"
+        },
+        {
+          "side": "A",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "note": "A locks product 1."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "note": "B locks product 2."
+        },
+        {
+          "side": "A",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
+          "note": "A asks for product 2 and waits for B."
+        },
+        {
+          "side": "B",
+          "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
+          "note": "B asks for product 1 and waits for A: neither can move."
+        },
+        {
+          "side": "A",
+          "sql": "ROLLBACK;"
+        },
+        {
+          "side": "B",
+          "sql": "ROLLBACK;"
+        }
+      ],
+      "explanation": "<p>Each session locks one row and then asks for the row the other one holds. Neither can move forward: it is a wait cycle.</p>\n<p>The session that has been waiting for <code>deadlock_timeout</code> (1 s) runs the detector, finds the cycle and is aborted with error 40P01. The other one gets the lock and carries on.</p>\n<p>Prevention is ordering: if every transaction locks rows in the same sequence (by id, for example), the cycle cannot form.</p>",
+      "outcomes": {
+        "READ COMMITTED": "One of the sessions gets 40P01 (deadlock detected) and its transaction is rolled back; the other completes its UPDATE.",
+        "REPEATABLE READ": "Isolation changes nothing here: row locks are the same at every level. One of the two gets 40P01.",
+        "SERIALIZABLE": "Also ends in 40P01. SERIALIZABLE prevents read anomalies, not lock cycles."
+      },
+      "chapter": "c20"
+    }
+  ],
+  "free": {
+    "title": "Free sessions",
+    "summary": "Write in both sessions and watch who waits on whom. Anything committed with COMMIT stays in the loja database.",
     "outcomes": {
-      "READ COMMITTED": "B wakes up after A's COMMIT, re-reads the newly committed row and subtracts 1 from the new value: stock ends at 10 and no sale is lost.",
-      "REPEATABLE READ": "B also waits, but once released it fails with error 40001: the row changed after its snapshot was taken. The application must retry the transaction, and stock ends at 11.",
-      "SERIALIZABLE": "Same outcome as REPEATABLE READ: B waits and gets 40001 (could not serialize access due to concurrent update)."
+      "READ COMMITTED": "Each statement sees what was committed when it started. PostgreSQL's default.",
+      "REPEATABLE READ": "The transaction sees a single snapshot taken on its first statement. Updating a row changed since then raises 40001.",
+      "SERIALIZABLE": "Like REPEATABLE READ, and PostgreSQL also aborts with 40001 schedules that have no serial equivalent."
     },
-    "chapter": "c20"
-  },
-  {
-    "id": "atualizacao-perdida",
-    "title": "Lost update",
-    "summary": "Read, compute in the application, write the computed number back: one of the sales vanishes.",
-    "watch": {
-      "table": "produtos",
-      "ids": [1],
-      "column": "estoque",
-      "kind": "integer"
-    },
-    "steps": [
-      {
-        "side": "A",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "B",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT estoque FROM produtos WHERE id = 1;",
-        "note": "A reads the stock to do the math in the application."
-      },
-      {
-        "side": "B",
-        "sql": "SELECT estoque FROM produtos WHERE id = 1;",
-        "note": "B reads the same value."
-      },
-      {
-        "side": "A",
-        "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
-        "note": ":lido is the value A read."
-      },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET estoque = :lido - 1\nWHERE id = 1;",
-        "note": ":lido is the value B read."
-      },
-      {
-        "side": "A",
-        "sql": "COMMIT;"
-      },
-      {
-        "side": "B",
-        "sql": "COMMIT;"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT id, nome, estoque FROM produtos\nWHERE id = 1;",
-        "note": "Two sales: stock should be 10."
-      }
-    ],
-    "explanation": "<p>Now the application reads the stock, does the math outside the database and writes the finished number back: the read-modify-write pattern. Both sessions read 12 and both want to write 11.</p>\n<p>The <code>:lido</code> (“read”) in the <code>UPDATE</code> is replaced with the value that same session read in the previous step, as an application would do with its variable.</p>\n<p>The fix does not depend on isolation: do the math in the database (<code>estoque = estoque - 1</code>) or read with <code>SELECT … FOR UPDATE</code>, which locks the row at read time.</p>",
-    "outcomes": {
-      "READ COMMITTED": "B waits for the lock, but once released it writes the 11 it computed: A's sale is lost. Stock ends at 11 after two sales.",
-      "REPEATABLE READ": "B waits and fails with 40001, because the row it wants to change changed after its snapshot. No sale is lost, but the application must retry the transaction.",
-      "SERIALIZABLE": "As in REPEATABLE READ: B gets 40001 and A's sale stays intact."
-    },
-    "chapter": "c18"
-  },
-  {
-    "id": "leitura-nao-repetivel",
-    "title": "Non-repeatable read",
-    "summary": "The same query, in the same transaction, returns a different value.",
-    "watch": {
-      "table": "produtos",
-      "ids": [1],
-      "column": "estoque",
-      "kind": "integer"
-    },
-    "steps": [
-      {
-        "side": "A",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT estoque FROM produtos WHERE id = 1;",
-        "note": "A's first read."
-      },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET estoque = estoque + 5\nWHERE id = 1;",
-        "note": "A restock arrives. Without BEGIN, B's UPDATE commits on its own."
-      },
-      {
-        "side": "A",
-        "sql": "SELECT estoque FROM produtos WHERE id = 1;",
-        "note": "Second read, in the same transaction."
-      },
-      {
-        "side": "A",
-        "sql": "COMMIT;"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT estoque FROM produtos WHERE id = 1;",
-        "note": "Outside the transaction, A sees what is committed."
-      }
-    ],
-    "explanation": "<p>A reads the stock twice inside the same transaction. Between the two reads, B records a restock of 5 units and commits.</p>\n<p>What changes from one level to the next is when the snapshot is taken: at every statement in READ COMMITTED, or once, at the first statement of the transaction, in the other two levels.</p>",
-    "outcomes": {
-      "READ COMMITTED": "Each statement sees what was committed when it started: A's second read sees 17. The same query returns a different value inside the transaction.",
-      "REPEATABLE READ": "A's snapshot is taken at the first read and holds until the end: the second read still sees 12, even with B's restock already committed.",
-      "SERIALIZABLE": "As in REPEATABLE READ, A keeps seeing 12. Reads on one side alone do not form a serialization conflict."
-    },
-    "chapter": "c19"
-  },
-  {
-    "id": "write-skew",
-    "title": "Write skew",
-    "summary": "Each session checks the rule, changes a different row, and the rule breaks.",
-    "watch": {
-      "table": "produtos",
-      "ids": [19, 20],
-      "column": "ativo",
-      "kind": "boolean"
-    },
-    "steps": [
-      {
-        "side": "A",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "B",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
-        "note": "Rule: the Escritório (office) category needs an active product."
-      },
-      {
-        "side": "B",
-        "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
-        "note": "B checks the same rule."
-      },
-      {
-        "side": "A",
-        "sql": "UPDATE produtos SET ativo = false\nWHERE id = 19;",
-        "note": "2 are active: A discontinues the chair."
-      },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET ativo = false\nWHERE id = 20;",
-        "note": "2 are active: B discontinues the desk."
-      },
-      {
-        "side": "A",
-        "sql": "COMMIT;"
-      },
-      {
-        "side": "B",
-        "sql": "COMMIT;"
-      },
-      {
-        "side": "A",
-        "sql": "SELECT count(*) FROM produtos\nWHERE categoria_id = 10 AND ativo;",
-        "note": "How many active products are left?"
-      }
-    ],
-    "explanation": "<p>The store has a rule no constraint enforces: every category needs at least one active product. Escritório (office) has two, the chair (<code>id = 19</code>) and the desk (<code>id = 20</code>).</p>\n<p>Each session counts the active ones, sees 2 and deactivates a different product. Since the changed rows are different, there is no lock to fight over: neither session waits.</p>",
-    "outcomes": {
-      "READ COMMITTED": "Both count 2, each deactivates one product, and both commit: the category is left with no product for sale.",
-      "REPEATABLE READ": "Same result: each session sees its own snapshot, where the other has not deactivated anything yet. REPEATABLE READ does not prevent write skew.",
-      "SERIALIZABLE": "PostgreSQL notices that each transaction read what the other wrote, a dependency cycle, and aborts the second with 40001 (at the UPDATE or at COMMIT). One active product remains."
-    },
-    "chapter": "c18"
-  },
-  {
-    "id": "deadlock",
-    "title": "Deadlock",
-    "summary": "Each session holds one row and asks for the other's.",
-    "watch": {
-      "table": "produtos",
-      "ids": [1, 2],
-      "column": "estoque",
-      "kind": "integer"
-    },
-    "steps": [
-      {
-        "side": "A",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "B",
-        "sql": "BEGIN ISOLATION LEVEL {iso};"
-      },
-      {
-        "side": "A",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
-        "note": "A locks product 1."
-      },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
-        "note": "B locks product 2."
-      },
-      {
-        "side": "A",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 2;",
-        "note": "A asks for product 2 and waits for B."
-      },
-      {
-        "side": "B",
-        "sql": "UPDATE produtos SET estoque = estoque - 1\nWHERE id = 1;",
-        "note": "B asks for product 1 and waits for A: neither can move."
-      },
-      {
-        "side": "A",
-        "sql": "ROLLBACK;"
-      },
-      {
-        "side": "B",
-        "sql": "ROLLBACK;"
-      }
-    ],
-    "explanation": "<p>Each session locks one row and then asks for the row the other one holds. Neither can move forward: it is a wait cycle.</p>\n<p>The session that has been waiting for <code>deadlock_timeout</code> (1 s) runs the detector, finds the cycle and is aborted with error 40P01. The other one gets the lock and carries on.</p>\n<p>Prevention is ordering: if every transaction locks rows in the same sequence (by id, for example), the cycle cannot form.</p>",
-    "outcomes": {
-      "READ COMMITTED": "One of the sessions gets 40P01 (deadlock detected) and its transaction is rolled back; the other completes its UPDATE.",
-      "REPEATABLE READ": "Isolation changes nothing here: row locks are the same at every level. One of the two gets 40P01.",
-      "SERIALIZABLE": "Also ends in 40P01. SERIALIZABLE prevents read anomalies, not lock cycles."
-    },
-    "chapter": "c20"
+    "help": "<p>Each editor is its own connection to the loja database. Use <b>BEGIN</b> to start a transaction at the chosen isolation level, run statements with <b>Run</b> (⌘↩), and finish with <b>COMMIT</b> or <b>ROLLBACK</b>.</p>\n<p>A statement waiting for a lock held by the other session blocks while the other session remains responsive. The row versions panel reads tuples for the chosen product straight from the table pages via <code>pageinspect</code>.</p>\n<p><b>Restart</b> rolls back open transactions and closes connections. What was already committed stays: to get the original back, use Reset the loja Database, in the database status in the sidebar.</p>"
   }
-]
+}
