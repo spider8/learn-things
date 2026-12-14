@@ -29,9 +29,9 @@ final class AppModel {
     var confirmingProgressReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language lang: AppLanguage) {
+    init(language lang: AppLanguage) throws {
         language = lang
-        let content = Self.loadContent(for: lang)
+        let content = try Self.loadContent(for: lang)
         guide = content.guide
         book = content.book
         labs = content.labs
@@ -39,7 +39,7 @@ final class AppModel {
         do {
             info = try DatabaseInfo.load(from: ResourceLocator.directory)
         } catch {
-            fatalError("Missing database.json in \(ResourceLocator.directory.path): \(error)")
+            throw CourseResourceError(ResourceLocator.directory, error)
         }
         self.info = info
         catalog = Catalog(guide: content.guide, language: lang)
@@ -53,20 +53,20 @@ final class AppModel {
         schemaBrowser = SchemaBrowser()
     }
 
-    private static func loadContent(for lang: AppLanguage) -> (guide: Guide, book: ExerciseBook, labs: [String: LabRecording]) {
+    private static func loadContent(for lang: AppLanguage) throws -> (guide: Guide, book: ExerciseBook, labs: [String: LabRecording]) {
         let dir = ResourceLocator.content(lang)
         do {
             return (try Guide.load(from: dir), try ExerciseBook.load(from: dir), try LabRecording.loadAll(from: dir))
         } catch {
-            fatalError("Missing app resources in \(dir.path): \(error)")
+            throw CourseResourceError(dir, error)
         }
     }
 
     /// Troca o idioma do app inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
     /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
     func setLanguage(_ newLanguage: AppLanguage) {
-        guard newLanguage != language else { return }
-        let content = Self.loadContent(for: newLanguage)
+        // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
+        guard newLanguage != language, let content = try? Self.loadContent(for: newLanguage) else { return }
         ReaderRow.clearCache()
         BlockCache.clear()
         language = newLanguage

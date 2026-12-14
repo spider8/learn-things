@@ -50,6 +50,20 @@ public struct CompileError: Error, Hashable, Sendable {
     public let line: Int?
 }
 
+/// O JavaScript do próprio app que não carregou: defeito do app, e não do aluno.
+enum EngineFailure: Error, CustomStringConvertible {
+    /// O JavaScriptCore não criou um contexto, o que só acontece sem memória.
+    case noContext
+    case message(String)
+
+    var description: String {
+        switch self {
+        case .noContext: "JavaScriptCore could not create a context"
+        case .message(let text): text
+        }
+    }
+}
+
 public enum SimulationOutcome: Hashable, Sendable {
     case finished(Simulation)
     case compileFailed(CompileError)
@@ -117,9 +131,9 @@ public final class NetworkRunner: @unchecked Sendable {
 
     // MARK: Compilação
 
-    private func compilerContext() -> JSContext {
+    private func compilerContext() -> JSContext? {
         if let compiler { return compiler }
-        let ctx = JSContext()!
+        guard let ctx = JSContext() else { return nil }
         ctx.evaluateScript("var self = this;")
         ctx.evaluateScript(sources.sucrase)
         compiler = ctx
@@ -127,7 +141,9 @@ public final class NetworkRunner: @unchecked Sendable {
     }
 
     func strip(_ file: SourceFile, language: AppLanguage = .en) -> Result<String, CompileError> {
-        let ctx = compilerContext()
+        guard let ctx = compilerContext() else {
+            return .failure(CompileError(file: file.name, message: EngineFailure.noContext.description, line: nil))
+        }
         ctx.exception = nil
         if let js = ctx.objectForKeyedSubscript("__tsStrip").call(withArguments: [file.code]),
            ctx.exception == nil, js.isString {
@@ -146,23 +162,24 @@ public final class NetworkRunner: @unchecked Sendable {
     }
 
     /// A referência e o motor só mudam com o app; tira os tipos uma vez.
-    func engineSources() -> Engine {
+    func engineSources() throws -> Engine {
         if let engine { return engine }
         let built = Engine(
-            stack: appSource("stack", sources.stack),
-            http: appSource("http", sources.http),
-            net: appSource("net", sources.net),
-            harness: appSource("harness", sources.harness)
+            stack: try appSource("stack", sources.stack),
+            http: try appSource("http", sources.http),
+            net: try appSource("net", sources.net),
+            harness: try appSource("harness", sources.harness)
         )
         engine = built
         return built
     }
 
-    /// Código do próprio app: se não compila, é defeito de quem o escreveu.
-    private func appSource(_ name: String, _ code: String) -> String {
+    /// Código do próprio app: se não compila, é defeito de quem o escreveu, e a rodada falha
+    /// com o erro em vez de derrubar o app.
+    private func appSource(_ name: String, _ code: String) throws -> String {
         switch strip(SourceFile(name: name, code: code)) {
         case .success(let js): return js
-        case .failure(let error): fatalError("\(name).ts failed to compile: \(error.message), line \(error.line ?? 0)")
+        case .failure(let error): throw EngineFailure.message("\(name).ts failed to compile: \(error.message), line \(error.line ?? 0)")
         }
     }
 
@@ -182,9 +199,15 @@ public final class NetworkRunner: @unchecked Sendable {
             case .failure(let error): return .compileFailed(error)
             }
         }
-        let engine = engineSources()
-
-        let context = JSContext(virtualMachine: JSVirtualMachine())!
+        let engine: Engine
+        do {
+            engine = try engineSources()
+        } catch {
+            return .failed(language.t("the engine failed to load: \(error)", "o motor não carregou: \(error)"))
+        }
+        guard let context = JSContext(virtualMachine: JSVirtualMachine()) else {
+            return .failed(language.t("the engine failed to load: \(EngineFailure.noContext)", "o motor não carregou: \(EngineFailure.noContext)"))
+        }
         let watchdog = Watchdog(context: context)
         watchdog.arm(seconds: Self.timeLimit)
         defer { watchdog.disarm() }
@@ -193,7 +216,7 @@ public final class NetworkRunner: @unchecked Sendable {
         context.evaluateScript(engine.http, withSourceURL: URL(string: "http.ts"))
         context.evaluateScript(engine.net, withSourceURL: URL(string: "net.ts"))
         if let e = context.exception {
-            fatalError("engine failed to load: \(e)")
+            return .failed(language.t("the engine failed to load: \(e)", "o motor não carregou: \(e)"))
         }
         context.evaluateScript("var __user = [];")
 

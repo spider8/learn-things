@@ -185,9 +185,9 @@ public final class ExerciseRunner: @unchecked Sendable {
         let userLines: Int
     }
 
-    private func compilerContext() -> JSContext {
+    private func compilerContext() -> JSContext? {
         if let compiler { return compiler }
-        let ctx = JSContext()!
+        guard let ctx = JSContext() else { return nil }
         ctx.evaluateScript("var self = this;")
         ctx.evaluateScript(sources.sucrase)
         ctx.evaluateScript(sources.shared)
@@ -196,7 +196,10 @@ public final class ExerciseRunner: @unchecked Sendable {
     }
 
     private func compile(code: String, exercise: Exercise) -> Result<Program, CompileError> {
-        let ctx = compilerContext()
+        // O JavaScriptCore só deixa de criar um contexto sem memória.
+        guard let ctx = compilerContext() else {
+            return .failure(CompileError(message: language.t("JavaScriptCore could not start", "O JavaScriptCore não abriu"), line: nil))
+        }
         ctx.exception = nil
         guard let strip = ctx.objectForKeyedSubscript("__tsStrip"),
               let stripped = strip.call(withArguments: [code]), ctx.exception == nil,
