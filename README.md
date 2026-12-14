@@ -45,7 +45,7 @@ DB* or *script manages tx*).
 
 ![Rust](docs/screenshots/rust.png)
 
-**Shell.** Every shell block runs in a temporary folder with the course's sample files.
+**Shell.** Runnable shell blocks run in a temporary folder with the course's sample files.
 
 ![Shell](docs/screenshots/shell.png)
 

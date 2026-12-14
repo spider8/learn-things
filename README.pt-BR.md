@@ -44,7 +44,7 @@ script controla a transação*).
 
 ![Rust](docs/screenshots/pt-BR/rust.png)
 
-**Shell.** Cada bloco de shell roda numa pasta temporária com os arquivos de exemplo do curso.
+**Shell.** Os blocos de shell executáveis rodam numa pasta temporária com os arquivos de exemplo do curso.
 
 ![Shell](docs/screenshots/pt-BR/shell.png)
 
