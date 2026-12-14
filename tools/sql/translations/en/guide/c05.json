@@ -119,6 +119,10 @@
   "src": "dab24d13d586",
   "en": "Table <code>a</code> has 100 rows and <code>b</code> has 50. <code>a.x</code> is not unique and <code>b.x</code> is the primary key of <code>b</code>. At most how many rows can <code>a JOIN b ON a.x = b.x</code> return?"
  },
+ "c05-1/18:options/D": {
+  "src": "abfb0a100ac1",
+  "en": "5,000"
+ },
  "c05-1/18:why": {
   "src": "62fbe31c73a1",
   "en": "<p>Since <code>b.x</code> is unique, each row of <code>a</code> matches at most one row of <code>b</code>. The result has at most 100 rows (and fewer if some values of <code>a.x</code> have no match). The 5,000 limit only applies when neither side is unique on the join column.</p>"

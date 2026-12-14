@@ -116,8 +116,12 @@ function sameSQL(pt, en, literals) {
 const LETTERS = /[A-Za-zÀ-ÿ]/;
 const ONLY_CODE = /^\s*(<code>[^<]*<\/code>[\s,;.]*)+$/;
 
-// Um texto que vale traduzir: tem letras e não é só código.
-const prosey = (s) => typeof s === 'string' && LETTERS.test(s) && !ONLY_CODE.test(s);
+// Um número com ponto de milhar ("5.000", "1 – 9.999") muda de idioma mesmo sem letras: o inglês
+// escreve "5,000". O primeiro dígito não é zero, para "0.005" (um decimal) passar igual.
+const THOUSANDS = /(?<![\d.,])[1-9]\d{0,2}(\.\d{3})+(?![\d.])/;
+
+// Um texto que vale traduzir: tem letras ou um número com milhar, e não é só código.
+const prosey = (s) => typeof s === 'string' && (LETTERS.test(s) || THOUSANDS.test(s)) && !ONLY_CODE.test(s);
 const hasComment = (s) => typeof s === 'string' && sqlTokens(s).some((t) => t.comment);
 // Código estático num dialeto de SQL tem a mesma conferência do SQL executável: só os comentários mudam.
 const SQL_LANG = /sql|postgres|mysql|sqlite|duckdb|clickhouse|oracle|cockroach|citus|psql/;
