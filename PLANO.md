@@ -41,7 +41,9 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
                  linhas, rótulo e rodapé de progresso da barra, o tema base (cores, raios e
                  tipos iguais em todos os cursos, as cores do código, cartão, rótulo, barra de
                  ações, atalho), o editor de código (cada curso dá a linguagem e a paleta,
-                 feita do tema dele)
+                 feita do tema dele), o texto dos guias (MarkdownText do TCP e dos de
+                 programação, RichTextView do HTML do SQL e do Parsers; cada curso dá o bloco
+                 de código e, no HTML, o RichTextStyle dele)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
                  tema do curso tem de seu
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,

@@ -35,6 +35,8 @@ extension Theme {
     /// cada 28 pt e parágrafos separados por pouco menos de uma linha.
     static let leading: CGFloat = 0.4
     static let paragraphGap: CGFloat = 1.1
+    /// O texto dos guias: `<b>` em seminegrito e o marcador da lista na fonte herdada.
+    static let richText = RichTextStyle(paragraphGap: paragraphGap, leading: leading, itemGap: leading, bold: .semibold, sizedBullet: false)
     /// Título das telas de trabalho (exercício, gramática).
     static let screenTitle = Font.system(size: 22, weight: .bold)
     /// Largura da página, onde cartões e figuras saem da coluna de leitura.
