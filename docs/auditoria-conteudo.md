@@ -16,7 +16,9 @@ Os 32 pontos foram corrigidos em PT e EN e integrados ao `main`. Cada erro repro
 | SQL | M1, M2, M20, M21, M23 | As alternativas são reordenadas na extração; a chave gravada continua a letra original, então respostas salvas não se perdem. |
 | App e README | M3, B1, B2 | O cartão mostra Começar, Continuar ou Revisar conforme leitura, tentativa e conclusão. |
 
-Ficou de fora: a captura de Go para o README (sem permissão de gravação de tela nesta sessão) e uma segunda linha com o progresso do guia de SQL no cartão da biblioteca, que pede um campo novo em `CourseSummary`. As telas alteradas passaram na compilação e nos testes, mas não foram vistas no app.
+Ficou de fora: uma segunda linha com o progresso do guia de SQL no cartão da biblioteca, que pede um campo novo em `CourseSummary`.
+
+Conferência visual na VM, 14 de dezembro de 2026: os cartões de Todos os cursos (Começar, Continuar e, com o TCP todo resolvido, Revisar), a barra lateral e a Visão geral do SQL no tamanho padrão e no mínimo, as letras de uma pergunta do SQL antes e depois de responder, e a resposta a HEAD no Cliente HTTP do TCP, em inglês e português. A captura do Go entrou no README. Achado novo: o inglês do guia de SQL ainda usa ponto como separador de milhar em quatro lugares (a alternativa "5.000" do capítulo 5 e a tabela de faixas de OID, "9.999", "10.000 – 11.999", "12.000 – 16.383").
 
 ## Parecer
 

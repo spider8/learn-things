@@ -44,6 +44,10 @@ script controla a transação*).
 
 ![Rust](docs/screenshots/pt-BR/rust.png)
 
+**Go.** O `go test` confere o seu arquivo, aqui com mil goroutines sacando do mesmo saldo.
+
+![Go](docs/screenshots/pt-BR/go.png)
+
 **Shell.** Os blocos de shell executáveis rodam numa pasta temporária com os arquivos de exemplo do curso.
 
 ![Shell](docs/screenshots/pt-BR/shell.png)

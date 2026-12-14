@@ -45,6 +45,10 @@ DB* or *script manages tx*).
 
 ![Rust](docs/screenshots/rust.png)
 
+**Go.** `go test` checks your file, here a thousand goroutines withdrawing from one balance.
+
+![Go](docs/screenshots/go.png)
+
 **Shell.** Runnable shell blocks run in a temporary folder with the course's sample files.
 
 ![Shell](docs/screenshots/shell.png)
