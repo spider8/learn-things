@@ -337,7 +337,7 @@ import LearnCore
     @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
     func everyExperimentRunsCleanly(_ language: AppLanguage) async throws {
         let runner = RustRunner(toolchain: toolchain!, language: language)
-        let experiments = PlaygroundExperiment.library(language)
+        let experiments = try PlaygroundExperiment.load(language)
         #expect(experiments.count >= 16)
         for exp in experiments {
             if exp.workspace.engine == .cargo, toolchain?.cargo == nil { continue }

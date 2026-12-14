@@ -1,0 +1,5 @@
+abrir Ana
+abrir Bia
+depositar Ana 15000
+transferir Ana Bia 4250
+transferir Ana Fantasma 100

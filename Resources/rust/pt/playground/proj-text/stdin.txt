@@ -1,0 +1,3 @@
+Rust garante segurança de memória sem coletor de lixo.
+Segurança e velocidade caminham juntas em Rust!
+Água limpa, código limpo, Rust limpo.

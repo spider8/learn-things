@@ -14,9 +14,10 @@ final class Playground: CoursePlayground {
     @ObservationIgnored weak var app: CourseModel?
     @ObservationIgnored private(set) var language: AppLanguage
 
-    static func starter(_ language: AppLanguage) -> String {
-        PlaygroundExperiment.starter(language)
-    }
+    /// Os experimentos do painel, no idioma atual. Se o conteúdo não carrega, o painel mostra o
+    /// erro e o Rascunho começa vazio.
+    private(set) var library: Result<[PlaygroundExperiment], any Error>
+    var experiments: [PlaygroundExperiment] { (try? library.get()) ?? [] }
 
     var workspace: PlaygroundWorkspace {
         didSet {
@@ -79,14 +80,26 @@ final class Playground: CoursePlayground {
     init(progress: ProgressStore, language: AppLanguage) {
         self.progress = progress
         self.language = language
-        workspace = Self.loadInitial(from: progress, language: language)
+        let library = Self.loadLibrary(language)
+        self.library = library
+        workspace = Self.loadInitial(from: progress, library: library)
     }
 
-    private static func loadInitial(from progress: ProgressStore, language: AppLanguage) -> PlaygroundWorkspace {
+    private static func loadLibrary(_ language: AppLanguage) -> Result<[PlaygroundExperiment], any Error> {
+        Result { try PlaygroundExperiment.load(language) }
+            .mapError { CourseResourceError(LearnResources.content(.rust, language).appendingPathComponent("playground"), $0) }
+    }
+
+    /// O primeiro experimento é o projeto com que o Rascunho começa e recomeça.
+    private static func starter(_ library: Result<[PlaygroundExperiment], any Error>) -> PlaygroundWorkspace {
+        (try? library.get())?.first?.workspace ?? .single("")
+    }
+
+    private static func loadInitial(from progress: ProgressStore, library: Result<[PlaygroundExperiment], any Error>) -> PlaygroundWorkspace {
         if let saved = progress.playgroundWorkspace.flatMap(decode), !saved.files.isEmpty {
             return saved
         }
-        return .single(progress.playground ?? starter(language))
+        return progress.playground.map { .single($0) } ?? starter(library)
     }
 
     // O progresso guarda o projeto como JSON genérico: o formato no disco é o de sempre, mas
@@ -115,7 +128,8 @@ final class Playground: CoursePlayground {
     func reload(language: AppLanguage) {
         task?.cancel()
         self.language = language
-        workspace = Self.loadInitial(from: progress, language: language)
+        library = Self.loadLibrary(language)
+        workspace = Self.loadInitial(from: progress, library: library)
         outcome = nil
         running = false
     }
@@ -185,7 +199,7 @@ final class Playground: CoursePlayground {
 
     func reset() {
         task?.cancel()
-        workspace = .single(Self.starter(language))
+        workspace = Self.starter(library)
         outcome = nil
         running = false
     }
@@ -689,7 +703,7 @@ struct PlaygroundInspector: View {
     @State private var pending: PlaygroundWorkspace?
 
     private var experiments: [PlaygroundExperiment] {
-        let all = PlaygroundExperiment.library(app.language)
+        let all = playground.experiments
         guard let selectedCategory else { return all }
         return all.filter { $0.category == selectedCategory }
     }
@@ -712,10 +726,18 @@ struct PlaygroundInspector: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText(app.t("Interactive experiments", "Experimentos interativos"))
-                    categoryBar
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(experiments) { exp in
-                            experimentRow(exp)
+                    if case .failure(let error) = playground.library {
+                        Text(app.t("The experiments couldn’t be loaded: \(error)", "Os experimentos não carregaram: \(error)"))
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        categoryBar
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(experiments) { exp in
+                                experimentRow(exp)
+                            }
                         }
                     }
                 }
@@ -857,7 +879,7 @@ struct PlaygroundInspector: View {
 
     private func load(_ next: PlaygroundWorkspace) {
         let current = playground.workspace
-        let isUnmodifiedTemplate = PlaygroundExperiment.library(app.language).contains { $0.workspace == current }
+        let isUnmodifiedTemplate = playground.experiments.contains { $0.workspace == current }
             || chapterSamples.contains { $0.workspace == current }
         if isUnmodifiedTemplate {
             playground.open(next)

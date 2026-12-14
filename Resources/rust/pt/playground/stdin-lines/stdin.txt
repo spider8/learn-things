@@ -1,0 +1,4 @@
+Ferris gosta de segurança
+
+Rust verifica empréstimos antes de rodar
+Teste editar esta entrada

@@ -1,0 +1,3 @@
+Rust delivers memory safety without a garbage collector.
+Safety and speed go together in Rust!
+Clean café, clean code, clean Rust.
