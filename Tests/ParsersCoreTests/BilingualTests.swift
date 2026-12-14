@@ -215,13 +215,13 @@ func runtimeFailuresSpeakTheSelectedLanguage(_ language: AppLanguage) async thro
 @Test(arguments: AppLanguage.allCases)
 func diagramStepsSpeakTheSelectedLanguage(_ language: AppLanguage) throws {
     let engine = try GuideEngine(language: language)
-    let accepted = engine.lrTrace("1 + 2")
+    let accepted = try engine.lrTrace("1 + 2")
     #expect(accepted.ok)
     #expect(accepted.steps.last?.msg.contains(language.t("The stack holds the complete tree", "A pilha guarda a árvore completa")) == true)
-    let rejected = engine.recursiveDescent("1 + * 2")
+    let rejected = try engine.recursiveDescent("1 + * 2")
     #expect(!rejected.ok)
     #expect(rejected.steps.last?.msg.hasPrefix(language.t("Syntax error: ", "Erro de sintaxe: ")) == true)
-    let english = engine.recursiveDescent("(1 + 2) * 3").steps.map(\.msg).joined(separator: " ")
+    let english = try engine.recursiveDescent("(1 + 2) * 3").steps.map(\.msg).joined(separator: " ")
     if language == .en {
         #expect(portuguese.firstMatch(in: english, range: NSRange(english.startIndex..., in: english)) == nil, "\(english.prefix(200))")
     }

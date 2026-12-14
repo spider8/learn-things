@@ -16,55 +16,64 @@ struct LRDemo: View {
         }
     }
 
+    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
     private func content(_ lr: SLRTables) -> some View {
-        let trace = app.engine.lrTrace(source)
-        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.lrTrace($0) }
         return VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: ["1 + 2 * 3", "(1 + 2) * 3", "1 + * 2"], label: app.t("LR parser input", "Entrada do parser LR"))
-            if let current {
-                StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-                HStack(alignment: .top, spacing: 14) {
-                    DemoPanel {
-                        PanelLabel(app.t("Input", "Entrada"))
-                        TokenStrip(tokens: trace.tokens, position: current.pos)
-                    }
-                    DemoPanel {
-                        PanelLabel(app.t("Stack", "Pilha"), note: app.t("state and symbol; top is on the right", "estado e símbolo; o topo fica à direita"))
-                        FlowLayout(spacing: 4) {
-                            ForEach(Array(current.stack.enumerated()), id: \.offset) { i, entry in
-                                StackSymbolChip(
-                                    symbol: entry.sym,
-                                    kind: entry.sym.map { GrammarSymbol.kind($0, nonterminal: lr.nonterminals.contains($0)) } ?? "eof",
-                                    state: entry.state,
-                                    isTop: i == current.stack.count - 1
-                                )
-                            }
-                        }
-                        .frame(minHeight: 40, alignment: .topLeading)
-                    }
-                }
-                DemoPanel {
-                    PanelLabel(app.t("Trees on stack", "Árvores na pilha"), note: app.t("one per stacked symbol", "uma por símbolo empilhado"))
-                    TreeView(
-                        roots: current.roots,
-                        fresh: Set([current.fresh?.id].compactMap { $0 }),
-                        empty: app.t("empty stack: no stacked symbols", "pilha vazia: nenhum símbolo empilhado"),
-                        minHeight: 190
-                    )
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        itemsPanel(lr, state: current.state)
-                        tablesPanel(lr, step: current, scrolls: false)
-                    }
-                    VStack(alignment: .leading, spacing: 14) {
-                        itemsPanel(lr, state: current.state)
-                        tablesPanel(lr, step: current, scrolls: true)
-                    }
-                }
+            switch outcome {
+            case .success(let trace): steps(lr, trace)
+            case .failure(let error): DemoFailure(message: error.message)
             }
         }
         .onChange(of: source) { step = 0 }
+    }
+
+    @ViewBuilder
+    private func steps(_ lr: SLRTables, _ trace: StepTrace<LRStep>) -> some View {
+        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        if let current {
+            StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
+            HStack(alignment: .top, spacing: 14) {
+                DemoPanel {
+                    PanelLabel(app.t("Input", "Entrada"))
+                    TokenStrip(tokens: trace.tokens, position: current.pos)
+                }
+                DemoPanel {
+                    PanelLabel(app.t("Stack", "Pilha"), note: app.t("state and symbol; top is on the right", "estado e símbolo; o topo fica à direita"))
+                    FlowLayout(spacing: 4) {
+                        ForEach(Array(current.stack.enumerated()), id: \.offset) { i, entry in
+                            StackSymbolChip(
+                                symbol: entry.sym,
+                                kind: entry.sym.map { GrammarSymbol.kind($0, nonterminal: lr.nonterminals.contains($0)) } ?? "eof",
+                                state: entry.state,
+                                isTop: i == current.stack.count - 1
+                            )
+                        }
+                    }
+                    .frame(minHeight: 40, alignment: .topLeading)
+                }
+            }
+            DemoPanel {
+                PanelLabel(app.t("Trees on stack", "Árvores na pilha"), note: app.t("one per stacked symbol", "uma por símbolo empilhado"))
+                TreeView(
+                    roots: current.roots,
+                    fresh: Set([current.fresh?.id].compactMap { $0 }),
+                    empty: app.t("empty stack: no stacked symbols", "pilha vazia: nenhum símbolo empilhado"),
+                    minHeight: 190
+                )
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    itemsPanel(lr, state: current.state)
+                    tablesPanel(lr, step: current, scrolls: false)
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    itemsPanel(lr, state: current.state)
+                    tablesPanel(lr, step: current, scrolls: true)
+                }
+            }
+        }
     }
 
     private func itemsPanel(_ lr: SLRTables, state: Int) -> some View {

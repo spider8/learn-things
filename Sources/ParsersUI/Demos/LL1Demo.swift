@@ -16,47 +16,56 @@ struct LL1Demo: View {
         }
     }
 
+    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
     private func content(_ ll: LL1Grammar) -> some View {
-        let trace = app.engine.ll1Trace(source)
-        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.ll1Trace($0) }
         return VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: ["1 + 2 * 3", "(1 + 2) * 3", "1 + )"], label: app.t("LL(1) parser input", "Entrada do parser LL(1)"))
-            if let current {
-                StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-                HStack(alignment: .top, spacing: 14) {
-                    DemoPanel {
-                        PanelLabel(app.t("Stack", "Pilha"), note: app.t("top is on the right", "o topo fica à direita"))
-                        FlowLayout(spacing: 4) {
-                            ForEach(Array(current.stack.enumerated()), id: \.offset) { i, symbol in
-                                StackSymbolChip(
-                                    symbol: symbol,
-                                    kind: GrammarSymbol.kind(symbol, nonterminal: ll.isNonterminal(symbol)),
-                                    isTop: i == current.stack.count - 1
-                                )
-                            }
-                        }
-                        .frame(minHeight: 40, alignment: .topLeading)
-                        PanelLabel(app.t("Input", "Entrada"))
-                        TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
-                    }
-                    DemoPanel {
-                        PanelLabel(app.t("Applied productions", "Produções aplicadas"), note: app.t("leftmost derivation", "derivação mais à esquerda"))
-                        AppliedRules(rules: current.out.map { ll.rules[$0].text })
-                    }
-                }
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 14) {
-                        tablePanel(ll, cell: current.cell, scrolls: false)
-                        firstFollowPanel(ll)
-                    }
-                    VStack(alignment: .leading, spacing: 14) {
-                        tablePanel(ll, cell: current.cell, scrolls: true)
-                        firstFollowPanel(ll)
-                    }
-                }
+            switch outcome {
+            case .success(let trace): steps(ll, trace)
+            case .failure(let error): DemoFailure(message: error.message)
             }
         }
         .onChange(of: source) { step = 0 }
+    }
+
+    @ViewBuilder
+    private func steps(_ ll: LL1Grammar, _ trace: StepTrace<LL1Step>) -> some View {
+        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        if let current {
+            StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
+            HStack(alignment: .top, spacing: 14) {
+                DemoPanel {
+                    PanelLabel(app.t("Stack", "Pilha"), note: app.t("top is on the right", "o topo fica à direita"))
+                    FlowLayout(spacing: 4) {
+                        ForEach(Array(current.stack.enumerated()), id: \.offset) { i, symbol in
+                            StackSymbolChip(
+                                symbol: symbol,
+                                kind: GrammarSymbol.kind(symbol, nonterminal: ll.isNonterminal(symbol)),
+                                isTop: i == current.stack.count - 1
+                            )
+                        }
+                    }
+                    .frame(minHeight: 40, alignment: .topLeading)
+                    PanelLabel(app.t("Input", "Entrada"))
+                    TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
+                }
+                DemoPanel {
+                    PanelLabel(app.t("Applied productions", "Produções aplicadas"), note: app.t("leftmost derivation", "derivação mais à esquerda"))
+                    AppliedRules(rules: current.out.map { ll.rules[$0].text })
+                }
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    tablePanel(ll, cell: current.cell, scrolls: false)
+                    firstFollowPanel(ll)
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    tablePanel(ll, cell: current.cell, scrolls: true)
+                    firstFollowPanel(ll)
+                }
+            }
+        }
     }
 
     @ViewBuilder

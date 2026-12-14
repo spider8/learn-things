@@ -8,10 +8,9 @@ extension GuideEngine {
         return try? evaluate("__ll1Grammar()")
     }
 
-    public func ll1Trace(_ source: String) -> StepTrace<LL1Step> {
+    public func ll1Trace(_ source: String) throws -> StepTrace<LL1Step> {
         define(Self.ll1Bridge)
-        return (try? evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.ll1Trace(t, __ll1))"))
-            ?? StepTrace(tokens: [], steps: [], ok: false)
+        return try evaluate("__trace(Engine.lex(\(Self.literal(source))), (t) => Engine.ll1Trace(t, __ll1))")
     }
 
     // buildLL1 devolve funções e Sets; a ponte entrega só os dados, já na ordem do guia.

@@ -10,43 +10,52 @@ struct RecursiveDescentDemo: View {
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
 
+    // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
     var body: some View {
-        let trace = app.engine.recursiveDescent(source)
-        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        let outcome = InputLimit.stepByStep.run(source, language: app.language) { try app.engine.recursiveDescent($0) }
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: ["1 + 2 * 3", "(1 + 2) * 3", "8 - 3 - 2", "1 + * 2"], label: app.t("Recursive descent parser input", "Entrada do parser de descida recursiva"))
-            if let current {
-                StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-                HStack(alignment: .top, spacing: 14) {
-                    DemoPanel {
-                        PanelLabel(app.t("The three functions", "As três funções"))
-                        ForEach(["expr", "term", "factor"], id: \.self) { fn in
-                            let on = current.stack.last == fn
-                            CodeBlock(snippet: CodeSnippet(segments: app.guide.rdCode[fn] ?? []), size: 10.5)
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? Theme.link : .clear, lineWidth: 1.5))
-                                .opacity(on ? 1 : 0.5)
-                        }
-                    }
-                    .frame(width: 440)
-
-                    DemoPanel {
-                        PanelLabel("Tokens", note: app.t("the ring marks the next one", "o anel marca o próximo"))
-                        TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
-                        PanelLabel(app.t("Call stack", "Pilha de chamadas"), note: app.t("top at the top", "topo em cima"))
-                        CallStackView(frames: current.stack)
-                        PanelLabel(app.t("Trees built so far", "Árvores já montadas"))
-                        TreeView(
-                            roots: current.roots,
-                            fresh: Set([current.fresh?.id].compactMap { $0 }),
-                            empty: app.t("no nodes yet: the tree only grows as calls return", "nenhum nó ainda: a árvore só nasce na volta das chamadas"),
-                            minHeight: 152
-                        )
-                    }
-                }
-                .animation(.easeOut(duration: 0.15), value: step)
+            switch outcome {
+            case .success(let trace): steps(trace)
+            case .failure(let error): DemoFailure(message: error.message)
             }
         }
         .onChange(of: source) { step = 0 }
+    }
+
+    @ViewBuilder
+    private func steps(_ trace: StepTrace<RecursiveDescentStep>) -> some View {
+        let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
+        if let current {
+            StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
+            HStack(alignment: .top, spacing: 14) {
+                DemoPanel {
+                    PanelLabel(app.t("The three functions", "As três funções"))
+                    ForEach(["expr", "term", "factor"], id: \.self) { fn in
+                        let on = current.stack.last == fn
+                        CodeBlock(snippet: CodeSnippet(segments: app.guide.rdCode[fn] ?? []), size: 10.5)
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? Theme.link : .clear, lineWidth: 1.5))
+                            .opacity(on ? 1 : 0.5)
+                    }
+                }
+                .frame(width: 440)
+
+                DemoPanel {
+                    PanelLabel("Tokens", note: app.t("the ring marks the next one", "o anel marca o próximo"))
+                    TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
+                    PanelLabel(app.t("Call stack", "Pilha de chamadas"), note: app.t("top at the top", "topo em cima"))
+                    CallStackView(frames: current.stack)
+                    PanelLabel(app.t("Trees built so far", "Árvores já montadas"))
+                    TreeView(
+                        roots: current.roots,
+                        fresh: Set([current.fresh?.id].compactMap { $0 }),
+                        empty: app.t("no nodes yet: the tree only grows as calls return", "nenhum nó ainda: a árvore só nasce na volta das chamadas"),
+                        minHeight: 152
+                    )
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: step)
+        }
     }
 }
 

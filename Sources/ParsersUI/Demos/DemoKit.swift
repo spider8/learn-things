@@ -428,6 +428,24 @@ struct ErrorCaret: View {
 
 extension ErrorCaret {
     func styled() -> some View {
+        self.failureBox()
+    }
+}
+
+/// Um diagrama que não rodou: entrada longa demais ou motor que estourou o prazo. Fica no
+/// lugar do resultado, no mesmo estilo do erro de sintaxe.
+struct DemoFailure: View {
+    let message: String
+
+    var body: some View {
+        Text(message)
+            .foregroundStyle(Theme.fail)
+            .failureBox()
+    }
+}
+
+private extension View {
+    func failureBox() -> some View {
         self
             .font(.system(size: 13, design: .monospaced))
             .textSelection(.enabled)

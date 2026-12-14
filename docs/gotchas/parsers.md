@@ -99,6 +99,18 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **Legenda vazia no `guide.json` é `""`, não `null`.** `DemoView` trata as duas como ausência,
   para o cartão não ganhar uma faixa vazia.
 
+## Motor do guia
+
+- **Duas pontes declaravam a mesma global `__slr` no mesmo `JSContext`.** O motor do guia é um
+  só para todos os capítulos, e a ponte instalada por último falhava inteira: depois da Jornada
+  ou das derivações, a demo de LR saía vazia, e na ordem inversa quebravam as outras. Regra: o
+  autômato SLR mora numa ponte só (`slrBridge`), montada uma vez por motor, e um teste instala as
+  pontes nas duas ordens.
+- **O `JSContext` só roda na thread principal, então calcular a demo num `onChange` congela do
+  mesmo jeito.** O que tira o trabalho do `body` é o cache do motor (`BoundedCache`, chaveado
+  por tipo, idioma e expressão): redesenho só consulta. Cada avaliação roda sob o `Watchdog`
+  com 1 s, e a entrada das demos passo a passo tem limite (`InputLimit`).
+
 ## Atalhos de teclado
 
 - **Atalho sem modificador (setas) num `.keyboardShortcut` rouba as teclas dos campos de

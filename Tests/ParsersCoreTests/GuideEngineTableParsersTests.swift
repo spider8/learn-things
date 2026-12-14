@@ -27,7 +27,7 @@ import LearnCore
 @MainActor
 @Test func ll1TraceMarksTheCellOfEachPrediction() throws {
     let engine = try GuideEngine(language: .en)
-    let trace = engine.ll1Trace("1 + 2 * 3")
+    let trace = try engine.ll1Trace("1 + 2 * 3")
     #expect(trace.ok)
     #expect(trace.steps.count == 17)
     #expect(trace.tokens.map(\.display) == ["1", "+", "2", "*", "3", "$"])
@@ -46,7 +46,7 @@ import LearnCore
 @Test(arguments: AppLanguage.allCases)
 func ll1TraceStopsAtAnEmptyCell(_ language: AppLanguage) throws {
     let engine = try GuideEngine(language: language)
-    let trace = engine.ll1Trace("1 + )")
+    let trace = try engine.ll1Trace("1 + )")
     #expect(!trace.ok)
     let error = try #require(trace.steps.last)
     #expect(error.type == .error)
@@ -76,7 +76,7 @@ func ll1TraceStopsAtAnEmptyCell(_ language: AppLanguage) throws {
 @MainActor
 @Test func lrTraceGrowsTheTreeFromTheLeaves() throws {
     let engine = try GuideEngine(language: .en)
-    let trace = engine.lrTrace("1 + 2 * 3")
+    let trace = try engine.lrTrace("1 + 2 * 3")
     #expect(trace.ok)
     #expect(trace.steps.map(\.type) == [
         .shift, .reduce, .reduce, .reduce, .shift, .shift, .reduce,
@@ -102,7 +102,7 @@ func ll1TraceStopsAtAnEmptyCell(_ language: AppLanguage) throws {
 @Test(arguments: AppLanguage.allCases)
 func lrTraceReportsWhatFitsInTheState(_ language: AppLanguage) throws {
     let engine = try GuideEngine(language: language)
-    let trace = engine.lrTrace("1 + * 2")
+    let trace = try engine.lrTrace("1 + * 2")
     #expect(!trace.ok)
     let error = try #require(trace.steps.last)
     #expect(error.type == .error)
