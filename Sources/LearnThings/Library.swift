@@ -47,6 +47,7 @@ final class Library {
         case review
         case weakSpots
         case history
+        case notes
     }
 
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
@@ -64,11 +65,13 @@ final class Library {
         }
         // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
         // `-route review`, a revisão do dia; `-route weak`, os pontos fracos; `-route history`, o
-        // histórico. Sem ele, o último curso aberto.
+        // histórico; `-route notes`, os marcadores e as anotações. Sem ele, o último curso aberto.
         if launch.route == "weak" {
             page = .weakSpots
         } else if launch.route == "history" {
             page = .history
+        } else if launch.route == "notes" {
+            page = .notes
         } else if launch.route == "review" {
             page = .review
         } else if let route = launch.route {
@@ -87,6 +90,7 @@ final class Library {
         Task { [study] in await study.seedIfNeeded() }
         // Os títulos das telas (anotações, histórico) servem também a quem abre direto num curso.
         refreshSummaries()
+        search.notes = { [weak self] in self?.noteDocuments() ?? [] }
     }
 
     var host: CourseHost? { current.map(host(for:)) }
@@ -128,6 +132,18 @@ final class Library {
     /// O título de uma tela no idioma, do catálogo de lugares.
     func place(_ course: CourseID, _ route: String) -> CoursePlace? {
         places[course]?[route]
+    }
+
+    /// As anotações com texto, para a busca: o título e o lugar são os da tela.
+    private func noteDocuments() -> [(CourseID, [SearchDocument])] {
+        let written = notes.all.filter(\.note.hasText)
+        return Courses.ids.map { course in
+            (course, written.filter { $0.course == course }.map { page in
+                let place = place(course, page.route)
+                return SearchDocument(kind: .note, title: place?.title ?? page.route, place: place?.place,
+                                      text: page.note.text, target: SearchTarget(route: page.route))
+            })
+        }
     }
 
     /// Abre uma tela do curso pela rota, como `-route` a abriria.

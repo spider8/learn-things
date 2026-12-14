@@ -16,6 +16,8 @@ public struct SearchTarget: Sendable, Hashable {
 public struct SearchDocument: Sendable, Equatable {
     public enum Kind: Sendable, Hashable {
         case section, exercise, question, glossary, reading, checkpoint
+        /// Uma anotação sua, buscada à parte do índice dos cursos.
+        case note
     }
 
     public let kind: Kind
@@ -124,6 +126,23 @@ public struct SearchIndex: Sendable {
     }
 
     public var count: Int { entries.count }
+
+    /// Os resultados de dois índices, cada um já em ordem, pela pontuação e até `limit`; no
+    /// empate, o do primeiro. A busca junta assim as anotações aos cursos.
+    public static func merge(_ first: [SearchHit], _ second: [SearchHit], limit: Int = Self.limit) -> [SearchHit] {
+        var merged: [SearchHit] = []
+        var a = first[...], b = second[...]
+        while merged.count < limit, let next = a.first ?? b.first {
+            if let other = b.first, a.first.map({ $0.score < other.score }) ?? true {
+                merged.append(other)
+                b = b.dropFirst()
+            } else {
+                merged.append(next)
+                a = a.dropFirst()
+            }
+        }
+        return merged
+    }
 
     public func search(_ query: SearchQuery, limit: Int = Self.limit) -> [SearchHit] {
         guard !query.isEmpty else { return [] }

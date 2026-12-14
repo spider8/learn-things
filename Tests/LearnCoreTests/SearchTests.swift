@@ -111,4 +111,17 @@ struct SearchTests {
         let hit = try #require(index.search(SearchQuery("channel")).first)
         #expect(hit.snippet == "Use a channel to send values.")
     }
+
+    @Test func notesMixWithTheCoursesByScore() {
+        let courses = SearchIndex([(.sql, [doc("Locks"), doc("Indexes", text: "locks on pages")])])
+        let notes = SearchIndex([(.sql, [SearchDocument(kind: .note, title: "Transactions", text: "Reread locks",
+                                                        target: SearchTarget(route: "chapter:c18"))])])
+        let query = SearchQuery("locks")
+        let merged = SearchIndex.merge(notes.search(query), courses.search(query))
+        // O título vale mais que o texto; no empate de texto com texto, a anotação vem antes.
+        #expect(titles(merged) == ["Locks", "Transactions", "Indexes"])
+        #expect(merged[1].document.kind == .note)
+        #expect(SearchIndex.merge(notes.search(query), courses.search(query), limit: 2).count == 2)
+        #expect(titles(SearchIndex.merge([], courses.search(query))) == ["Locks", "Indexes"])
+    }
 }

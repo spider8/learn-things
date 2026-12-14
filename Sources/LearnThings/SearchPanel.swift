@@ -256,6 +256,7 @@ extension SearchDocument.Kind {
         case .glossary: "character.book.closed"
         case .reading: "book"
         case .checkpoint: "flag.checkered"
+        case .note: "note.text"
         }
     }
 
@@ -267,6 +268,7 @@ extension SearchDocument.Kind {
         case .glossary: lang.t("Glossary", "Glossário")
         case .reading: lang.t("Reading", "Leitura")
         case .checkpoint: lang.t("Checkpoint", "Checkpoint")
+        case .note: lang.t("Note", "Anotação")
         }
     }
 }

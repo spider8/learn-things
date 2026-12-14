@@ -5,7 +5,8 @@ import Observation
 /// A busca global (⌘K): o índice dos seis cursos num idioma, o que está digitado, os resultados e
 /// as últimas buscas. O índice é montado fora da thread principal na primeira vez que o painel
 /// abre em cada idioma, e fica guardado até o app sair; cada busca também roda fora dela, e a
-/// tecla seguinte cancela a anterior.
+/// tecla seguinte cancela a anterior. As anotações, poucas e mudando a toda hora, ficam fora do
+/// índice: a cada tecla são buscadas à parte e misturadas aos resultados pela mesma pontuação.
 @MainActor
 @Observable
 final class GlobalSearch {
@@ -25,6 +26,8 @@ final class GlobalSearch {
     @ObservationIgnored private var builder: Task<Void, Never>?
     @ObservationIgnored private var searching: Task<Void, Never>?
     @ObservationIgnored private let defaults: UserDefaults
+    /// O texto das anotações, como documentos de busca.
+    @ObservationIgnored var notes: () -> [(CourseID, [SearchDocument])] = { [] }
 
     static let recentsKey = "recentSearches"
     static let recentLimit = 5
@@ -99,12 +102,17 @@ final class GlobalSearch {
             selection = 0
             return
         }
-        guard let index = indexes[language] else { return }
+        let noted = SearchIndex(notes()).search(parsed)
+        guard let index = indexes[language] else {
+            hits = noted
+            selection = 0
+            return
+        }
         let language = language
         searching = Task {
             let found = await Self.search(index, parsed)
             guard !Task.isCancelled, language == self.language else { return }
-            hits = found
+            hits = SearchIndex.merge(noted, found)
             selection = 0
         }
     }

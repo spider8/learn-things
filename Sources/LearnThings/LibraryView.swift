@@ -33,6 +33,7 @@ struct LibraryView: View {
         case .review: library.t("Review", "Revisão")
         case .weakSpots: library.t("Weak Spots", "Pontos fracos")
         case .history: library.t("History", "Histórico")
+        case .notes: library.t("Bookmarks and Notes", "Marcadores e notas")
         }
     }
 
@@ -42,6 +43,7 @@ struct LibraryView: View {
         case .review: ReviewPage()
         case .weakSpots: WeakSpotsPage()
         case .history: HistoryPage()
+        case .notes: NotesPage()
         }
     }
 
@@ -177,6 +179,11 @@ private struct LibrarySidebar: View {
             }
             PageRow(title: library.t("History", "Histórico"), symbol: "calendar", count: library.history.currentStreak)
                 .tag(LibrarySidebarSelection.page(.history))
+            let noted = library.notes.pages.count
+            if noted > 0 || library.page == .notes {
+                PageRow(title: library.t("Bookmarks and Notes", "Marcadores e notas"), symbol: "bookmark", count: noted)
+                    .tag(LibrarySidebarSelection.page(.notes))
+            }
 
             Section(library.t("Courses", "Cursos")) {
                 ForEach(Courses.ids) { course in
