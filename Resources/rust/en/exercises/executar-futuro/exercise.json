@@ -2,10 +2,11 @@
   "title": "Implement a Future",
   "concept": "Future, Pin and Poll",
   "kind": "write",
-  "summary": "Implement `Future` for `Delay { remaining: usize, value: i32 }`. While `remaining > 0`, decrement it by 1, notify the waker via `cx.waker().wake_by_ref()` and return `Poll::Pending`. Once it reaches 0, return `Poll::Ready(self.value)`. Also implement `run_counting<F: Future>(fut: F) -> (F::Output, usize)` which polls `fut` to completion and returns its output along with the total poll count.",
+  "summary": "Implement `Future` for `Delay { remaining: usize, value: i32 }`. While `remaining > 0`, decrement it by 1, notify the waker via `cx.waker().wake_by_ref()` and return `Poll::Pending`: that notification is what tells the executor it is worth polling again, and the tests count how many times it arrives. Once it reaches 0, return `Poll::Ready(self.value)`.\n\nAlso implement `run_counting<F: Future>(fut: F) -> (F::Output, usize)`, which polls `fut` to completion and returns its output along with the total poll count. It may poll again right away, like the chapter's executor; a real executor sleeps until the waker says so.",
   "hints": [
     "In `poll`, take `mut self: Pin<&mut Self>` — since `usize` and `i32` are `Unpin`, you can mutate `self.remaining` directly.",
-    "In `run_counting`, pin the future on the stack with `let mut fut = pin!(fut);` and use `Context::from_waker(Waker::noop())`."
+    "In `run_counting`, pin the future on the stack with `let mut fut = pin!(fut);` and use `Context::from_waker(Waker::noop())`.",
+    "In the tests, the waker belongs to a counter that adds 1 on every `wake_by_ref`. Without the notification, `run_counting` still finishes, because it polls nonstop, but an executor that waits for it would stall forever."
   ],
   "file": "poll_future"
 }

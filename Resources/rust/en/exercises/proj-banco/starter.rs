@@ -6,6 +6,7 @@ enum BankError {
     AccountNotFound,
     InsufficientFunds,
     SameAccount,
+    Overflow,
 }
 
 struct Bank {

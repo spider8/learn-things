@@ -16,13 +16,13 @@ impl TaskBoard {
         Self { items: Vec::new(), next_id: 1 }
     }
 
-    fn add(&mut self, titulo: &str) -> Option<u32> {
-        let limpo = titulo.replace('|', " ");
-        let limpo = limpo.trim();
-        if limpo.is_empty() { return None; }
+    fn add(&mut self, title: &str) -> Option<u32> {
+        let clean = title.replace(['|', '\n', '\r'], " ");
+        let clean = clean.trim();
+        if clean.is_empty() { return None; }
         let id = self.next_id;
         self.next_id += 1;
-        self.items.push(Task { id, done: false, title: limpo.to_string() });
+        self.items.push(Task { id, done: false, title: clean.to_string() });
         Some(id)
     }
 
@@ -52,10 +52,10 @@ impl TaskBoard {
             .join("\n")
     }
 
-    fn import(texto: &str) -> Result<Self, usize> {
+    fn import(text: &str) -> Result<Self, usize> {
         let mut items = Vec::new();
         let mut max_id = 0u32;
-        for (idx, line) in texto.lines().enumerate() {
+        for (idx, line) in text.lines().enumerate() {
             let line_no = idx + 1;
             if line.trim().is_empty() { continue; }
             let parts: Vec<&str> = line.splitn(3, '|').collect();
@@ -71,10 +71,10 @@ impl TaskBoard {
             };
             let title = parts[2].trim();
             if title.is_empty() { return Err(line_no); }
-            if id > max_id { max_id = id; }
-            items.push(Task { id, done: done, title: title.to_string() });
+            max_id = max_id.max(id);
+            items.push(Task { id, done, title: title.to_string() });
         }
-        Ok(Self { items: items, next_id: max_id + 1 })
+        Ok(Self { items, next_id: max_id + 1 })
     }
 }
 

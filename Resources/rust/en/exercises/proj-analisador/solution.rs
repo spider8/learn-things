@@ -8,10 +8,10 @@ struct TextReport {
     top_words: Vec<(String, usize)>,
 }
 
-fn analyze(texto: &str, top: usize) -> TextReport {
+fn analyze(text: &str, top: usize) -> TextReport {
     let mut freq: HashMap<String, usize> = HashMap::new();
     let mut total = 0usize;
-    for raw in texto.split_whitespace() {
+    for raw in text.split_whitespace() {
         let word = raw.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
         if !word.is_empty() {
             total += 1;
@@ -22,9 +22,9 @@ fn analyze(texto: &str, top: usize) -> TextReport {
     ranking.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     ranking.truncate(top);
     TextReport {
-        lines: texto.lines().count(),
+        lines: text.lines().count(),
         words: total,
-        chars: texto.chars().count(),
+        chars: text.chars().count(),
         top_words: ranking,
     }
 }

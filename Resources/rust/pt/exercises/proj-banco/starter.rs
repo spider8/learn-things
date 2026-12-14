@@ -6,6 +6,7 @@ enum ErroBanco {
     ContaInexistente,
     SaldoInsuficiente,
     MesmaConta,
+    Estouro,
 }
 
 struct Banco {

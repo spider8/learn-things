@@ -2,9 +2,10 @@
   "title": "Serializar para JSON",
   "concept": "escape de strings e formato JSON",
   "kind": "write",
-  "summary": "Implemente `escapar_string(s: &str) -> String` (envolvendo o texto em aspas duplas e escapando `\"`, `\\`, `\\n` e `\\t`) e `para_json(r: &Registro) -> String`, produzindo `{\"nome\":...,\"ativo\":...,\"pontos\":...}` sem espaços extras.",
+  "summary": "Implemente `escapar_string(s: &str) -> String`, que envolve o texto em aspas duplas e escapa o que o JSON não aceita cru: `\"` vira `\\\"`, `\\` vira `\\\\`, a quebra de linha vira `\\n`, o retorno de carro `\\r` e a tabulação `\\t`. Os demais caracteres de controle, de U+0000 a U+001F, viram `\\u` com quatro dígitos hexadecimais minúsculos (U+0001 vira `\\u0001`). Todo o resto, acentos inclusive, passa como está.\n\nDepois implemente `para_json(r: &Registro) -> String`, produzindo `{\"nome\":...,\"ativo\":...,\"pontos\":...}` sem espaços extras.",
   "hints": [
-    "Percorra `s.chars()` e faça `match` em `'\"'`, `'\\\\'`, `'\\n'` e `'\\t'`.",
+    "Percorra `s.chars()` e faça `match` em `'\"'`, `'\\\\'`, `'\\n'`, `'\\r'` e `'\\t'`.",
+    "Para os outros controles, um braço com guarda pega todos de uma vez: `c if c < ' ' => out.push_str(&format!(\"\\\\u{:04x}\", c as u32))`. O `{:04x}` escreve o número em hexadecimal com quatro dígitos.",
     "Use `format!(\"{{\\\"nome\\\":{},\\\"ativo\\\":{},\\\"pontos\\\":{}}}\", ...)` reutilizando `escapar_string`."
   ]
 }

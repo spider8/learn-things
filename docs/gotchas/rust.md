@@ -100,6 +100,23 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Diga o código do erro na abertura do bloco** (`rust,compile_fail,E0382`) sempre que o texto
   citar o código: o teste confere com o rustc, e um exemplo que passou a dar outro erro não
   passa despercebido.
+- **Um efeito que o enunciado exige precisa de um teste que o observe.** Em `executar-futuro`,
+  tirar o `wake_by_ref()` passava nos dois testes, porque o executor com `Waker::noop()` consulta
+  de novo sem esperar o aviso. O teste agora chama `poll` com um waker que conta os avisos. Para
+  cada exigência do enunciado, escreva a resposta errada que só deixa ela de fora.
+- **Teste o maior valor que o tipo aceita, e não um valor perto dele.** O Fibonacci calculava
+  um termo a mais e estourava no 93º, o maior que cabe em `u64`; o teste parava no 90º. O
+  banco debitava a origem e estourava no crédito com o destino em `i64::MAX`. Toda conta que
+  pode estourar entra na validação (`checked_add`) antes de mudar qualquer estado.
+- **`f64` com `.round()` erra metades exatas.** `29.0 / 200.0 * 100.0` é `14.499999999999998`.
+  Quando o enunciado fala de arredondar, diga o que acontece na metade e teste um empate.
+- **O que um `exportar` escreve tem de voltar pelo `importar`, para toda entrada aceita.** Um
+  título com `\n` partia a tarefa em duas linhas. O teste de ida e volta usa as entradas
+  estranhas (quebras, `|`, acentos), não só as comuns.
+- **Uma dica com código usa os nomes do arquivo inicial daquele idioma.** As dicas em inglês
+  citavam `files` e `amount`, e o arquivo inicial ainda tinha `arquivos` e `valor`; copiar dava
+  E0425. Faça a solução usar a expressão da dica, como ela está, para o `solutionPasses`
+  compilá-la no lugar certo.
 
 ## Dois idiomas
 

@@ -91,6 +91,8 @@ fn main() {
 }
 ```
 
+This example is a teaching subset, not a complete escape: it handles only the three most common cases. For the output to always be valid JSON, [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html#section-7) also requires escaping every control character from U+0000 to U+001F, such as carriage return (`\r`) and tab (`\t`). The *Serialize to JSON* exercise completes the list.
+
 ## Clippy and Rustfmt
 
 Writing idiomatic Rust gets much faster when you let two official tools review your code:

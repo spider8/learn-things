@@ -1,15 +1,15 @@
 fn resumo<'a>(totais: &[(&'a str, i64)], min: i64, max: i64) -> (Vec<String>, Option<&'a str>) {
-    let mut lines = Vec::new();
-    let mut best: Option<(&'a str, i64)> = None;
-    for &(name, total) in totais {
-        if total >= min && total <= max {
-            lines.push(format!("{name}: {total}"));
-            if best.map_or(true, |(_, b)| total > b) {
-                best = Some((name, total));
+    let mut linhas = Vec::new();
+    let mut melhor: Option<(&'a str, i64)> = None;
+    for &(nome, soma) in totais {
+        if soma >= min && soma <= max {
+            linhas.push(format!("{nome}: {soma}"));
+            if melhor.is_none_or(|(_, m)| soma > m) {
+                melhor = Some((nome, soma));
             }
         }
     }
-    (lines, best.map(|(n, _)| n))
+    (linhas, melhor.map(|(n, _)| n))
 }
 
 fn main() {

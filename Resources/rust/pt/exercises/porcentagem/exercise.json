@@ -2,10 +2,11 @@
   "title": "Porcentagem arredondada",
   "concept": "as, divisão inteira e arredondamento",
   "kind": "write",
-  "summary": "Implemente `porcentagem(parte, total)`, que diz quanto `parte` representa de `total`, em porcentagem **arredondada para o inteiro mais próximo**: 1 de 3 é 33, e 2 de 3 é **67**, não 66.\n\nSe `total` for zero, devolva 0.\n\nCuidado: entre inteiros, `2 / 3` é `0`, e `2 * 100 / 3` é `66`.",
+  "summary": "Implemente `porcentagem(parte, total)`, que diz quanto `parte` representa de `total` (com `parte` entre 0 e `total`), em porcentagem **arredondada para o inteiro mais próximo**: 1 de 3 é 33, e 2 de 3 é **67**, não 66. Na metade exata, arredonde **para cima**: 29 de 200 é 14,5% e vira **15**.\n\nSe `total` for zero, devolva 0.\n\nCuidado: entre inteiros, `2 / 3` é `0`, e `2 * 100 / 3` é `66`. E `parte * 100` não cabe num `u32` quando `parte` passa de uns 43 milhões.",
   "hints": [
-    "Converta para `f64` antes de dividir: `parte as f64 / total as f64`.",
-    "Multiplique por 100, chame `.round()` e só então converta de volta com `as u32`.",
-    "O caso do zero vem primeiro: `if total == 0 { return 0; }`."
+    "Faça a conta em `u64`: `u64::from(parte) * 100` cabe mesmo com `parte` perto de 4 bilhões. O resultado não passa de 100 e volta com `as u32`.",
+    "Arredondar para o mais próximo é somar meio total antes da divisão inteira: `(parte * 100 + total / 2) / total`. Uma metade exata só acontece com `total` par, e aí `total / 2` é exato.",
+    "O caso do zero vem primeiro: `if total == 0 { return 0; }`.",
+    "Por que não `f64` e `.round()`? `29.0 / 200.0 * 100.0` dá `14.499999999999998`, porque 0,145 não tem representação exata em binário, e o `.round()` devolve 14. Nos inteiros, a conta é exata."
   ]
 }

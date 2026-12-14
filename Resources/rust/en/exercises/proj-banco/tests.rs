@@ -60,3 +60,18 @@ fn case_5() {
     assert_eq!(b.balance("Bia"), Some(0));
     assert_eq!(b.history().len(), 1);
 }
+
+/// A credit past i64::MAX returns an error and changes nothing
+#[test]
+fn case_6() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.open("Bia");
+    b.deposit("Ana", 1).unwrap();
+    b.deposit("Bia", i64::MAX).unwrap();
+    assert_eq!(b.transfer("Ana", "Bia", 1), Err(BankError::Overflow));
+    assert_eq!(b.deposit("Bia", 1), Err(BankError::Overflow));
+    assert_eq!(b.balance("Ana"), Some(1));
+    assert_eq!(b.balance("Bia"), Some(i64::MAX));
+    assert_eq!(b.history().len(), 2);
+}

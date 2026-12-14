@@ -11,8 +11,8 @@ impl Describable for Tag {
     fn clone_it(&self) -> Self { self.clone() }
 }
 
-fn join_labels(itens: &[&dyn Describable]) -> String {
-    itens.iter().map(|i| i.label()).collect::<Vec<_>>().join(", ")
+fn join_labels(items: &[&dyn Describable]) -> String {
+    items.iter().map(|i| i.label()).collect::<Vec<_>>().join(", ")
 }
 
 fn main() {

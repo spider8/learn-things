@@ -91,6 +91,8 @@ fn main() {
 }
 ```
 
+Esse exemplo é um recorte didático, e não um escape completo: ele trata só os três casos mais comuns. Para o resultado ser sempre JSON válido, a [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html#section-7) exige escapar também todos os caracteres de controle, de U+0000 a U+001F, como o retorno de carro (`\r`) e a tabulação (`\t`). O exercício *Serializar para JSON* completa a lista.
+
 ## Clippy e Rustfmt
 
 Escrever Rust idiomático fica muito mais rápido quando você deixa duas ferramentas oficiais revisarem seu código:

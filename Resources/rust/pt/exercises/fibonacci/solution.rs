@@ -1,12 +1,15 @@
 fn fibonacci(n: u32) -> u64 {
+    if n == 0 {
+        return 0;
+    }
     let mut anterior = 0;
     let mut atual = 1;
-    for _ in 0..n {
+    for _ in 1..n {
         let proximo = anterior + atual;
         anterior = atual;
         atual = proximo;
     }
-    anterior
+    atual
 }
 
 fn main() {

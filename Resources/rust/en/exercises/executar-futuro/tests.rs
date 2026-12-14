@@ -1,4 +1,8 @@
 use super::*;
+use std::pin::pin;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::task::{Context, Poll, Wake, Waker};
 
 /// Returns Pending N times before Ready
 #[test]
@@ -16,4 +20,30 @@ fn case_2() {
         a + b
     }
     assert_eq!(run_counting(calc()), (42, 4));
+}
+
+struct Counter(AtomicUsize);
+
+impl Wake for Counter {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+
+    fn wake_by_ref(self: &Arc<Self>) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+}
+
+/// Wakes the waker once on every Pending
+#[test]
+fn case_3() {
+    let counter = Arc::new(Counter(AtomicUsize::new(0)));
+    let waker = Waker::from(counter.clone());
+    let mut cx = Context::from_waker(&waker);
+    let mut delay = pin!(Delay { remaining: 2, value: 5 });
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Pending);
+    assert_eq!(counter.0.load(Ordering::SeqCst), 1);
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Pending);
+    assert_eq!(counter.0.load(Ordering::SeqCst), 2);
+    assert_eq!(delay.as_mut().poll(&mut cx), Poll::Ready(5));
 }

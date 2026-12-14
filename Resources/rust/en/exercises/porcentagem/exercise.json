@@ -2,11 +2,12 @@
   "title": "Rounded percentage",
   "concept": "as, integer division and rounding",
   "kind": "write",
-  "summary": "Implement `percentage(part, total)`, which says how much `part` is of `total`, as a percentage **rounded to the nearest integer**: 1 out of 3 is 33, and 2 out of 3 is **67**, not 66.\n\nIf `total` is zero, return 0.\n\nCareful: with integers, `2 / 3` is `0`, and `2 * 100 / 3` is `66`.",
+  "summary": "Implement `percentage(part, total)`, which says how much `part` is of `total` (with `part` between 0 and `total`), as a percentage **rounded to the nearest integer**: 1 out of 3 is 33, and 2 out of 3 is **67**, not 66. On an exact half, round **up**: 29 out of 200 is 14.5% and becomes **15**.\n\nIf `total` is zero, return 0.\n\nCareful: with integers, `2 / 3` is `0`, and `2 * 100 / 3` is `66`. And `part * 100` doesn't fit in a `u32` once `part` goes past about 43 million.",
   "hints": [
-    "Convert to `f64` before dividing: `part as f64 / total as f64`.",
-    "Multiply by 100, call `.round()`, and only then convert back with `as u32`.",
-    "The zero case comes first: `if total == 0 { return 0; }`."
+    "Do the math in `u64`: `u64::from(part) * 100` fits even with `part` close to 4 billion. The result is at most 100 and goes back with `as u32`.",
+    "Rounding to the nearest is adding half the total before the integer division: `(part * 100 + total / 2) / total`. An exact half only happens with an even `total`, and then `total / 2` is exact.",
+    "The zero case comes first: `if total == 0 { return 0; }`.",
+    "Why not `f64` and `.round()`? `29.0 / 200.0 * 100.0` gives `14.499999999999998`, because 0.145 has no exact binary representation, and `.round()` returns 14. With integers, the math is exact."
   ],
   "file": "percentage"
 }

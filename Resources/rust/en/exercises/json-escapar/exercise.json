@@ -2,9 +2,10 @@
   "title": "Serialize to JSON",
   "concept": "string escaping and JSON formatting",
   "kind": "write",
-  "summary": "Implement `escape_string(s: &str) -> String` (wrapping the text in double quotes and escaping `\"`, `\\`, `\\n` and `\\t`) and `to_json(r: &Record) -> String`, returning `{\"name\":...,\"active\":...,\"score\":...}` with no extra spaces.",
+  "summary": "Implement `escape_string(s: &str) -> String`, which wraps the text in double quotes and escapes what JSON doesn't accept raw: `\"` becomes `\\\"`, `\\` becomes `\\\\`, newline becomes `\\n`, carriage return `\\r` and tab `\\t`. The remaining control characters, from U+0000 to U+001F, become `\\u` followed by four lowercase hex digits (U+0001 becomes `\\u0001`). Everything else, accents included, passes through as it is.\n\nThen implement `to_json(r: &Record) -> String`, returning `{\"name\":...,\"active\":...,\"score\":...}` with no extra spaces.",
   "hints": [
-    "Iterate over `s.chars()` and `match` on `'\"'`, `'\\\\'`, `'\\n'` and `'\\t'`.",
+    "Iterate over `s.chars()` and `match` on `'\"'`, `'\\\\'`, `'\\n'`, `'\\r'` and `'\\t'`.",
+    "For the other control characters, one arm with a guard catches them all: `c if c < ' ' => out.push_str(&format!(\"\\\\u{:04x}\", c as u32))`. `{:04x}` writes the number in hex with four digits.",
     "Use `format!(\"{{\\\"name\\\":{},\\\"active\\\":{},\\\"score\\\":{}}}\", ...)` reusing `escape_string`."
   ],
   "file": "json_format"

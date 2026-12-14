@@ -29,19 +29,19 @@ extension CourseSpec {
                 - The chapters explain with examples that run on the spot.
                 - Each exercise is a `.rs` file: fix what doesn't compile, or write what is missing, until the tests pass.
                 - The most common compiler errors come with a short plain-language explanation.
-                - Everything runs on the rustc on your machine, with no internet.
+                - Exercises and examples run on the rustc on your machine, offline once Rust is installed. Cargo projects in the Playground may need a connection to download dependencies, like Serde.
                 """, """
                 - Os capítulos explicam com exemplos que rodam na hora.
                 - Cada exercício é um arquivo `.rs`: conserte o que não compila, ou escreva o que falta, até os testes passarem.
                 - Os erros do compilador vêm com uma explicação em português para os mais comuns.
-                - Tudo roda no rustc da sua máquina, sem internet.
+                - Exercícios e exemplos rodam no rustc da sua máquina, sem internet depois que o Rust está instalado. Projetos Cargo no Rascunho podem precisar de conexão para baixar dependências, como o Serde.
                 """),
             testsIntro: Words("Use Run Tests (⌘↩). rustc compiles your file together with the tests; if it doesn't compile, the errors show up down here.",
                               "Use Testar (⌘↩). O rustc compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo."),
             warnsNote: Words("This example compiles with a warning.", "Este exemplo compila com um aviso."),
             examplesNote: { _ in
-                Words("Every Rust block has **Run**: the rustc on your machine compiles and runs it right there. The ones that fail to compile on purpose show the error, which is the point. To play with an example, open it in the Playground.",
-                      "Cada bloco de Rust tem **Executar**: o rustc da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho.")
+                Words("Most Rust blocks have **Run**: the rustc on your machine compiles and runs them right there. The ones that fail to compile on purpose have **Compile** and show the error, which is the point. A few are illustrative snippets, just for reading. In prediction exercises, pick an answer and use **Answer**. To play with an example, open it in the Playground.",
+                      "A maioria dos blocos de Rust tem **Executar**: o rustc da sua máquina compila e roda ali mesmo. Os que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto. Alguns são trechos ilustrativos, só para leitura. Nos exercícios de previsão, escolha uma resposta e use **Responder**. Para mexer num exemplo, abra-o no Rascunho.")
             },
             playground: { Playground(progress: $0, language: $1) })
         spec.notFound = Words("rustc not found", "rustc não encontrado")
