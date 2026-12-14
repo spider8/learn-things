@@ -1,0 +1,272 @@
+import AppKit
+import LearnCore
+import LearnUI
+import SwiftUI
+
+/// O painel da busca global, flutuando no alto da janela: o campo, e embaixo os resultados ou,
+/// com o campo vazio, as últimas buscas. ↑ e ↓ andam pela lista, Return abre, Esc fecha.
+struct SearchPanel: View {
+    @Environment(Library.self) private var library
+    @FocusState private var focused: Bool
+    @State private var arrows: Any?
+
+    private var search: GlobalSearch { library.search }
+    private var lang: AppLanguage { library.language }
+    private var isEmpty: Bool { search.query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var parsed: SearchQuery { SearchQuery(search.query) }
+
+    var body: some View {
+        @Bindable var search = search
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                TextField(lang.t("Search all courses", "Buscar em todos os cursos"), text: $search.query)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 20))
+                    .focused($focused)
+                    .onSubmit(openSelection)
+                    .onExitCommand { search.dismiss() }
+                if search.isBuilding, !isEmpty {
+                    ProgressView().controlSize(.small)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+
+            if showsList {
+                Divider()
+                list
+            }
+            footer
+        }
+        .frame(width: 640)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
+        .onAppear {
+            focused = true
+            // O editor do campo de texto gasta ↑ e ↓ antes do `onKeyPress` chegar a vê-los.
+            arrows = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                switch event.keyCode {
+                case 126: search.move(-1); return nil
+                case 125: search.move(1); return nil
+                default: return event
+                }
+            }
+        }
+        .onDisappear {
+            if let arrows { NSEvent.removeMonitor(arrows) }
+        }
+    }
+
+    private var showsList: Bool { !isEmpty || !search.recents.isEmpty }
+
+    @ViewBuilder
+    private var list: some View {
+        if isEmpty {
+            SearchRows(header: lang.t("Recent Searches", "Buscas recentes"), recents: search.recents, hits: [],
+                       selection: search.selection, choose: { search.query = $0 }, open: open)
+        } else if let course = parsed.course, parsed.isEmpty {
+            message(lang.t("Type to search \(course.title(lang)) only.", "Digite para buscar só em \(course.title(lang))."))
+        } else if search.isBuilding, search.hits.isEmpty {
+            message(lang.t("Building the index…", "Montando o índice…"))
+        } else if search.hits.isEmpty {
+            message(lang.t("Nothing found for “\(search.query.trimmingCharacters(in: .whitespaces))”.",
+                           "Nada encontrado para “\(search.query.trimmingCharacters(in: .whitespaces))”."))
+        } else {
+            SearchRows(header: nil, recents: [], hits: search.hits, selection: search.selection,
+                       choose: { search.query = $0 }, open: open)
+        }
+    }
+
+    private func message(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(Theme.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+    }
+
+    private var footer: some View {
+        Text(lang.t("↑↓ to move · Return to open · Esc to close · start with sql: to search one course",
+                    "↑↓ para andar · Return para abrir · Esc para fechar · comece com sql: para buscar num curso só"))
+            .font(.caption)
+            .foregroundStyle(Theme.tertiary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .overlay(alignment: .top) { Divider() }
+    }
+
+    private func openSelection() {
+        if isEmpty {
+            if search.recents.indices.contains(search.selection) { search.query = search.recents[search.selection] }
+        } else if search.hits.indices.contains(search.selection) {
+            open(search.hits[search.selection])
+        }
+    }
+
+    private func open(_ hit: SearchHit) {
+        search.remember(search.query)
+        library.open(hit)
+    }
+}
+
+/// As linhas do painel: as buscas recentes ou os resultados. Recebe tudo por valor, para que cada
+/// tecla que muda os resultados ou a seleção chegue às linhas.
+private struct SearchRows: View {
+    let header: String?
+    let recents: [String]
+    let hits: [SearchHit]
+    let selection: Int
+    let choose: (String) -> Void
+    let open: (SearchHit) -> Void
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    if let header {
+                        Text(header)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.secondary)
+                            .padding(.horizontal, 10)
+                            .padding(.top, 4)
+                            .padding(.bottom, 2)
+                    }
+                    ForEach(Array(recents.enumerated()), id: \.offset) { i, recent in
+                        RecentRow(text: recent, selected: i == selection) { choose(recent) }
+                            .id(i)
+                    }
+                    ForEach(Array(hits.enumerated()), id: \.offset) { i, hit in
+                        SearchHitRow(hit: hit, selected: i == selection) { open(hit) }
+                            .id(i)
+                    }
+                }
+                .padding(6)
+            }
+            .frame(maxHeight: 440)
+            .fixedSize(horizontal: false, vertical: true)
+            .onChange(of: selection) { _, row in
+                proxy.scrollTo(row)
+            }
+        }
+    }
+}
+
+private struct SearchHitRow: View {
+    @Environment(\.appLanguage) private var lang
+    let hit: SearchHit
+    let selected: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(alignment: .top, spacing: 12) {
+                CourseBadge(hit.course, size: 22)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Image(systemName: hit.document.kind.symbol)
+                            .font(.caption)
+                            .foregroundStyle(Theme.secondary)
+                            .accessibilityLabel(hit.document.kind.label(lang))
+                        Text(hit.document.title)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(1)
+                    }
+                    Text(place)
+                        .font(.caption)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                    if !hit.snippet.isEmpty {
+                        Text(snippet)
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .lineLimit(2)
+                            .padding(.top, 2)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var place: String {
+        ([hit.course.title(lang)] + [hit.document.place].compactMap { $0 }).joined(separator: " · ")
+    }
+
+    /// O trecho com as palavras da busca em negrito.
+    private var snippet: AttributedString {
+        var text = AttributedString(hit.snippet)
+        for mark in hit.marks {
+            guard let lower = AttributedString.Index(mark.lowerBound, within: text),
+                  let upper = AttributedString.Index(mark.upperBound, within: text) else { continue }
+            text[lower..<upper].font = .callout.weight(.semibold)
+            text[lower..<upper].foregroundColor = Theme.text
+        }
+        return text
+    }
+}
+
+private struct RecentRow: View {
+    let text: String
+    let selected: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            HStack(spacing: 10) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                Text(text)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 14))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .background(selected ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+extension SearchDocument.Kind {
+    var symbol: String {
+        switch self {
+        case .section: "text.alignleft"
+        case .exercise: "chevron.left.forwardslash.chevron.right"
+        case .question: "questionmark.circle"
+        case .glossary: "character.book.closed"
+        case .reading: "book"
+        case .checkpoint: "flag.checkered"
+        }
+    }
+
+    func label(_ lang: AppLanguage) -> String {
+        switch self {
+        case .section: lang.t("Section", "Seção")
+        case .exercise: lang.t("Exercise", "Exercício")
+        case .question: lang.t("Question", "Pergunta")
+        case .glossary: lang.t("Glossary", "Glossário")
+        case .reading: lang.t("Reading", "Leitura")
+        case .checkpoint: lang.t("Checkpoint", "Checkpoint")
+        }
+    }
+}

@@ -34,13 +34,22 @@ struct ChapterView: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollEdgeEffectStyle(.hard, for: .top)
-            .onChange(of: nav.anchor, initial: true) { _, anchor in
+            .onChange(of: nav.anchor) { _, anchor in
                 guard let anchor else { return }
                 if reduceMotion {
                     proxy.scrollTo(anchor, anchor: .top)
                 } else {
                     withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
                 }
+                nav.anchor = nil
+            }
+            .task {
+                // Um pedido feito antes de a página existir (`-anchor`, a busca global vinda de
+                // outro curso): o ScrollView recém-criado ainda não tem layout, e o `scrollTo`
+                // imediato se perde. Espera o texto montar e rola.
+                guard let anchor = nav.anchor else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                proxy.scrollTo(anchor, anchor: .top)
                 nav.anchor = nil
             }
         }

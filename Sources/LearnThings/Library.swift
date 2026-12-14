@@ -23,6 +23,8 @@ final class Library {
     let study: StudyLog
     /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
     private(set) var review: ReviewSession?
+    /// A busca global (⌘K).
+    let search = GlobalSearch()
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
     @ObservationIgnored private var pendingRoute: String?
@@ -63,6 +65,10 @@ final class Library {
         } else {
             current = defaults.string(forKey: Self.lastCourseKey).flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
         }
+        if let query = launch.search {
+            search.present(in: language)
+            search.query = query
+        }
         // Depois da importação do progresso dos apps avulsos, que o diário lê.
         Task { [study] in await study.seedIfNeeded() }
     }
@@ -94,6 +100,13 @@ final class Library {
     func reveal(_ course: CourseID, item: String) {
         open(course)
         host(for: course).reveal(item: item)
+    }
+
+    /// Abre o curso no lugar de um resultado da busca e fecha o painel.
+    func open(_ hit: SearchHit) {
+        search.dismiss()
+        open(hit.course)
+        host(for: hit.course).open(route: hit.document.target.route, anchor: hit.document.target.anchor)
     }
 
     /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.
@@ -172,6 +185,7 @@ final class Library {
         guard next != language else { return }
         language = next
         decks = [:]
+        search.setLanguage(next)
         next.save()
         hosts.values.forEach { $0.setLanguage(next) }
         refreshSummaries()

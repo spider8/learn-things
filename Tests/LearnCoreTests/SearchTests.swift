@@ -62,9 +62,14 @@ struct SearchTests {
             doc("NOWAIT, SKIP LOCKED and job queues", text: ""),
         ])])
         #expect(titles(index.search(SearchQuery("locks"))) == ["Locks"])
-        // Só prefixo em todos os títulos: empatam, e o texto vem depois.
-        #expect(titles(index.search(SearchQuery("lock"))) == ["Lockers", "Locks", "NOWAIT, SKIP LOCKED and job queues", "Pitfalls", "Summary"])
+        // Só prefixo em todos os títulos: empatam, o mais curto primeiro, e o texto vem depois.
+        #expect(titles(index.search(SearchQuery("lock"))) == ["Locks", "Lockers", "NOWAIT, SKIP LOCKED and job queues", "Summary", "Pitfalls"])
         #expect(titles(index.search(SearchQuery("skip locked"))) == ["NOWAIT, SKIP LOCKED and job queues", "Summary", "Pitfalls"])
+    }
+
+    @Test func tiesPreferTheShorterTitle() {
+        let index = SearchIndex([(.go, [doc("Maps and goroutines"), doc("Goroutines")])])
+        #expect(titles(index.search(SearchQuery("goroutine"))) == ["Goroutines", "Maps and goroutines"])
     }
 
     @Test func tiesKeepTheCourseOrder() {

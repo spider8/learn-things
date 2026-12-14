@@ -69,13 +69,15 @@ public struct SearchHit: Sendable, Identifiable {
     public var id: String { "\(course.rawValue)/\(document.target.route)#\(document.target.anchor ?? "")#\(document.title)" }
 }
 
-/// O índice dos seis cursos num idioma. Dobra maiúsculas e acentos uma vez, na montagem; cada
-/// busca só percorre as cópias dobradas.
+/// O índice dos seis cursos num idioma: o vocabulário de todos os documentos, em ordem, e em
+/// quais documentos e campos cada palavra aparece. Montado uma vez, com maiúsculas e acentos
+/// dobrados; cada palavra da busca é um intervalo do vocabulário, achado por busca binária, em vez
+/// de uma varredura do texto de todos os documentos a cada tecla.
 ///
 /// Cada palavra da busca precisa casar com o começo de uma palavra do documento, no título, no
 /// lugar ou no texto. Casar no título vale mais que no lugar, e este mais que no texto; a palavra
 /// inteira vale o dobro do prefixo, e a frase inteira, como foi digitada, ganha um bônus. Com
-/// pontos iguais vale a ordem dos cursos e de cada curso.
+/// pontos iguais vem antes o título mais curto, e depois a ordem dos cursos e de cada curso.
 public struct SearchIndex: Sendable {
     public static let limit = 50
 
@@ -83,17 +85,41 @@ public struct SearchIndex: Sendable {
         let course: CourseID
         let document: SearchDocument
         let title: String
-        let place: String
         let text: String
     }
 
+    /// Um documento em que uma palavra aparece, e em quais campos.
+    private struct Posting: Sendable {
+        let document: Int32
+        let fields: UInt8
+    }
+
+    private static let title: UInt8 = 1, place: UInt8 = 2, text: UInt8 = 4
+
     private let entries: [Entry]
+    private let words: [String]
+    private let postings: [[Posting]]
 
     public init(_ courses: [(CourseID, [SearchDocument])]) {
-        entries = courses.flatMap { course, documents in
-            documents.map {
-                Entry(course: course, document: $0, title: Self.fold($0.title), place: Self.fold($0.place ?? ""), text: Self.fold($0.text))
+        var entries: [Entry] = []
+        var fieldsByWord: [String: [Int32: UInt8]] = [:]
+        for (course, documents) in courses {
+            for document in documents {
+                let index = Int32(entries.count)
+                let title = Self.fold(document.title)
+                let text = Self.fold(document.text)
+                for (field, value) in [(Self.title, title), (Self.place, Self.fold(document.place ?? "")), (Self.text, text)] {
+                    for word in Set(Self.words(value)) {
+                        fieldsByWord[word, default: [:]][index, default: 0] |= field
+                    }
+                }
+                entries.append(Entry(course: course, document: document, title: title, text: text))
             }
+        }
+        self.entries = entries
+        words = fieldsByWord.keys.sorted()
+        postings = words.map { word in
+            fieldsByWord[word]!.map { Posting(document: $0.key, fields: $0.value) }
         }
     }
 
@@ -101,14 +127,31 @@ public struct SearchIndex: Sendable {
 
     public func search(_ query: SearchQuery, limit: Int = Self.limit) -> [SearchHit] {
         guard !query.isEmpty else { return [] }
-        let phrase = query.terms.joined(separator: " ")
-        var scored: [(index: Int, score: Int)] = []
-        for (index, entry) in entries.enumerated() {
-            if let course = query.course, entry.course != course { continue }
-            guard let score = Self.score(entry, terms: query.terms, phrase: phrase) else { continue }
-            scored.append((index, score))
+        // Os documentos que têm todas as palavras, com a soma dos pontos de cada uma.
+        var scores = matches(query.terms[0], course: query.course)
+        for term in query.terms.dropFirst() where !scores.isEmpty {
+            let found = matches(term, course: query.course)
+            scores = scores.reduce(into: [:]) { next, pair in
+                if let more = found[pair.key] { next[pair.key] = pair.value + more }
+            }
         }
-        scored.sort { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }
+        let phrase = query.terms.joined(separator: " ")
+        var scored = scores.map { document, score -> (index: Int, score: Int) in
+            var score = score
+            if query.terms.count > 1 {
+                let entry = entries[Int(document)]
+                if entry.title.contains(phrase) { score += 20 * query.terms.count }
+                else if entry.text.contains(phrase) { score += 2 * query.terms.count }
+            }
+            return (Int(document), score)
+        }
+        // Com pontos iguais, o título mais curto: nele a palavra buscada pesa mais ("Goroutines"
+        // antes de "Maps and goroutines", uma seção antes de uma pergunta de quiz inteira).
+        scored.sort {
+            if $0.score != $1.score { return $0.score > $1.score }
+            let lengths = (entries[$0.index].title.count, entries[$1.index].title.count)
+            return lengths.0 != lengths.1 ? lengths.0 < lengths.1 : $0.index < $1.index
+        }
         return scored.prefix(limit).map { index, score in
             let entry = entries[index]
             let (snippet, marks) = Self.snippet(entry.document.text, terms: query.terms)
@@ -116,36 +159,30 @@ public struct SearchIndex: Sendable {
         }
     }
 
-    private static func score(_ entry: Entry, terms: [String], phrase: String) -> Int? {
-        var total = 0
-        for term in terms {
-            let best = [(entry.title, 10), (entry.place, 3), (entry.text, 1)]
-                .compactMap { field, weight in match(term, in: field).map { $0 * weight } }
-                .max()
-            guard let best else { return nil }
-            total += best
+    /// Os documentos com uma palavra que começa com `term`, e o melhor ponto de cada um: o peso do
+    /// campo (título 10, lugar 3, texto 1), em dobro quando a palavra é `term` inteira.
+    private func matches(_ term: String, course: CourseID?) -> [Int32: Int] {
+        var low = 0, high = words.count
+        while low < high {
+            let mid = (low + high) / 2
+            if words[mid] < term { low = mid + 1 } else { high = mid }
         }
-        if terms.count > 1 {
-            if entry.title.contains(phrase) { total += 20 * terms.count }
-            else if entry.text.contains(phrase) { total += 2 * terms.count }
-        }
-        return total
-    }
-
-    /// 2 se `term` aparece como palavra inteira em `field`, 1 se só como começo de uma palavra.
-    private static func match(_ term: String, in field: String) -> Int? {
-        var best: Int?
-        var from = field.startIndex
-        while let range = field.range(of: term, options: .literal, range: from..<field.endIndex) {
-            let startsWord = range.lowerBound == field.startIndex || !isWordCharacter(field[field.index(before: range.lowerBound)])
-            if startsWord {
-                let endsWord = range.upperBound == field.endIndex || !isWordCharacter(field[range.upperBound])
-                if endsWord { return 2 }
-                best = 1
+        var best: [Int32: Int] = [:]
+        var i = low
+        while i < words.count, words[i].hasPrefix(term) {
+            let whole = words[i].count == term.count ? 2 : 1
+            for posting in postings[i] {
+                if let course, entries[Int(posting.document)].course != course { continue }
+                let weight = posting.fields & Self.title != 0 ? 10 : posting.fields & Self.place != 0 ? 3 : 1
+                best[posting.document] = max(best[posting.document] ?? 0, weight * whole)
             }
-            from = field.index(after: range.lowerBound)
+            i += 1
         }
         return best
+    }
+
+    private static func words(_ folded: String) -> [String] {
+        folded.split(whereSeparator: { !isWordCharacter($0) }).map(String.init)
     }
 
     /// Uma linha em volta do primeiro acerto no texto, cortada em palavras inteiras.

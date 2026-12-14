@@ -71,6 +71,8 @@ struct LearnThingsApp: App {
                 .keyboardShortcut("0", modifiers: [.command, .control])
             Button(lang.t("Review", "Revisão")) { library.show(.review) }
                 .keyboardShortcut("r", modifiers: [.command, .control])
+            Button(lang.t("Search…", "Buscar…")) { library.search.toggle(in: lang) }
+                .keyboardShortcut("k")
             Divider()
             ForEach(Array(Courses.ids.enumerated()), id: \.element) { index, course in
                 Toggle(course.title(lang), isOn: Binding(get: { library.current == course }, set: { _ in library.open(course) }))
@@ -248,6 +250,23 @@ struct RootView: View {
     @AppStorage(SettingsKey.textScale) private var textScale = 1.0
 
     var body: some View {
+        content
+            .overlay(alignment: .top) {
+                if library.search.isPresented {
+                    ZStack(alignment: .top) {
+                        // Um clique fora do painel o fecha, como no Abrir rapidamente do Xcode.
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture { library.search.dismiss() }
+                        SearchPanel()
+                            .padding(.top, 12)
+                            .padding(.horizontal, 20)
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
         if let host = library.host {
             host.makeRoot()
                 // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em

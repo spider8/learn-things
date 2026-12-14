@@ -28,6 +28,8 @@ public struct LaunchOptions: Sendable, Equatable {
     public var toolchain: String?
     /// `-shellcheck missing`: o Shell como fica sem o ShellCheck.
     public var shellcheck: String?
+    /// `-search "skip locked"`: a janela já abre com o painel da busca global e esse texto.
+    public var search: String?
 
     public init(defaults: UserDefaults) {
         route = defaults.string(forKey: "route")
@@ -42,5 +44,6 @@ public struct LaunchOptions: Sendable, Equatable {
         step = defaults.object(forKey: "step") != nil ? defaults.integer(forKey: "step") : nil
         toolchain = defaults.string(forKey: "toolchain")
         shellcheck = defaults.string(forKey: "shellcheck")
+        search = defaults.string(forKey: "search")
     }
 }
