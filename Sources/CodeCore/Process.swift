@@ -71,11 +71,7 @@ public enum ProcessRunner {
         // Escrever num pipe que o filho já fechou daria SIGPIPE no app inteiro.
         signal(SIGPIPE, SIG_IGN)
 
-        var input: [Int32] = [-1, -1]
-        var output: [Int32] = [-1, -1]
-        var errors: [Int32] = [-1, -1]
-        guard pipe(&output) == 0, pipe(&errors) == 0 else { throw SpawnError.failed(errno) }
-        if stdin != nil, pipe(&input) != 0 { throw SpawnError.failed(errno) }
+        let (input, output, errors) = try openPipes(withInput: stdin != nil)
 
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
@@ -189,6 +185,24 @@ public enum ProcessRunner {
         let (stdout, stderr, timedOut, truncated) = buffer.snapshot()
         return ProcessResult(status: exitCode(status), stdout: stdout, stderr: stderr, timedOut: timedOut,
                              truncated: truncated, duration: duration)
+    }
+
+    /// Os pipes da saída, dos erros e, com `withInput`, da entrada (sem ela, `[-1, -1]`). Se um
+    /// falha (o app sem descritores livres), os que já abriram são fechados antes do erro: cada
+    /// rodada que falhasse assim deixaria dois ou quatro descritores abertos até o app sair.
+    static func openPipes(
+        withInput: Bool,
+        pipe makePipe: (inout [Int32]) -> Int32 = { Darwin.pipe(&$0) },
+        close closeDescriptor: (Int32) -> Int32 = { Darwin.close($0) }
+    ) throws -> (input: [Int32], output: [Int32], errors: [Int32]) {
+        var pairs = [[Int32]](repeating: [-1, -1], count: withInput ? 3 : 2)
+        for i in pairs.indices {
+            guard makePipe(&pairs[i]) != 0 else { continue }
+            let code = errno
+            for fd in pairs.joined() where fd >= 0 { _ = closeDescriptor(fd) }
+            throw SpawnError.failed(code)
+        }
+        return (withInput ? pairs[2] : [-1, -1], pairs[0], pairs[1])
     }
 
     /// O código que o shell mostraria em `$?`: o de saída, ou 128 + o sinal que matou.
