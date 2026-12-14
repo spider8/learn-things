@@ -71,6 +71,8 @@ struct LearnThingsApp: App {
                 .keyboardShortcut("0", modifiers: [.command, .control])
             Button(lang.t("Review", "Revisão")) { library.show(.review) }
                 .keyboardShortcut("r", modifiers: [.command, .control])
+            Button(lang.t("History", "Histórico")) { library.show(.history) }
+                .keyboardShortcut("h", modifiers: [.command, .control])
             Button(lang.t("Search…", "Buscar…")) { library.search.toggle(in: lang) }
                 .keyboardShortcut("k")
             Divider()

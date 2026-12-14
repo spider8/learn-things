@@ -32,6 +32,7 @@ struct LibraryView: View {
         case .courses: library.t("All Courses", "Todos os cursos")
         case .review: library.t("Review", "Revisão")
         case .weakSpots: library.t("Weak Spots", "Pontos fracos")
+        case .history: library.t("History", "Histórico")
         }
     }
 
@@ -40,21 +41,24 @@ struct LibraryView: View {
         case .courses: courses
         case .review: ReviewPage()
         case .weakSpots: WeakSpotsPage()
+        case .history: HistoryPage()
         }
     }
 
     private var courses: some View {
         let weak = library.weakSpots
         let due = library.reviewQueue.count
+        let streak = library.history.currentStreak > 0
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 heroHeader
                 VStack(alignment: .leading, spacing: 20) {
+                    if streak { StreakLine() }
                     if due > 0 { ReviewTodaySection(count: due) }
                     if !weak.isEmpty { WeakSpotsSection(spots: weak) }
                 }
                 .padding(.horizontal, 28)
-                .padding(.top, due > 0 || !weak.isEmpty ? 12 : 0)
+                .padding(.top, due > 0 || !weak.isEmpty || streak ? 12 : 0)
                 .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
                 LazyVGrid(
@@ -171,6 +175,8 @@ private struct LibrarySidebar: View {
                 PageRow(title: library.t("Weak Spots", "Pontos fracos"), symbol: "exclamationmark.triangle", count: weak)
                     .tag(LibrarySidebarSelection.page(.weakSpots))
             }
+            PageRow(title: library.t("History", "Histórico"), symbol: "calendar", count: library.history.currentStreak)
+                .tag(LibrarySidebarSelection.page(.history))
 
             Section(library.t("Courses", "Cursos")) {
                 ForEach(Courses.ids) { course in

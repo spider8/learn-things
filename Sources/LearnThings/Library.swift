@@ -19,8 +19,12 @@ final class Library {
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
+    /// As telas de cada curso no idioma, pela rota: os títulos dos capítulos lidos no histórico.
+    private(set) var places: [CourseID: [String: CoursePlace]] = [:]
     /// O diário de estudo dos seis cursos.
     let study: StudyLog
+    /// O que foi estudado em cada dia, para a sequência e a página Histórico.
+    let history: StudyHistory
     /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
     private(set) var review: ReviewSession?
     /// A busca global (⌘K).
@@ -38,6 +42,7 @@ final class Library {
         case courses
         case review
         case weakSpots
+        case history
     }
 
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
@@ -45,18 +50,20 @@ final class Library {
         // Com `-test` o curso grava o progresso num arquivo temporário, e o diário também.
         let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
         let historyURL = launch.test == nil ? StudyHistory.defaultURL : LearnResources.temporary("history-\(UUID().uuidString).json")
-        study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }),
-                         history: StudyHistory(url: historyURL))
+        history = StudyHistory(url: historyURL)
+        study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }), history: history)
         language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
         AppLanguage.current = language
         for course in CourseID.allCases {
             LearnResources.importLegacyProgress(for: course)
         }
         // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
-        // `-route review`, a revisão do dia; `-route weak`, os pontos fracos. Sem ele, o último
-        // curso aberto.
+        // `-route review`, a revisão do dia; `-route weak`, os pontos fracos; `-route history`, o
+        // histórico. Sem ele, o último curso aberto.
         if launch.route == "weak" {
             page = .weakSpots
+        } else if launch.route == "history" {
+            page = .history
         } else if launch.route == "review" {
             page = .review
         } else if let route = launch.route {
@@ -102,6 +109,12 @@ final class Library {
     func reveal(_ course: CourseID, item: String) {
         open(course)
         host(for: course).reveal(item: item)
+    }
+
+    /// Abre uma tela do curso pela rota, como `-route` a abriria.
+    func open(_ course: CourseID, route: String) {
+        open(course)
+        host(for: course).open(route: route, anchor: nil)
     }
 
     /// Abre o curso no lugar de um resultado da busca e fecha o painel.
@@ -205,10 +218,12 @@ final class Library {
         refreshing = Task {
             async let next = Self.summaries(in: language)
             async let items = Self.catalogs(in: language)
-            let (counted, listed) = await (next, items)
+            async let screens = Self.places(in: language)
+            let (counted, listed, opened) = await (next, items, screens)
             guard !Task.isCancelled, language == self.language else { return }
             summaries = counted
             catalogs = listed
+            places = opened
             // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
             if page == .review, current == nil, review?.items.isEmpty != false { restartReview() }
         }
@@ -221,6 +236,18 @@ final class Library {
                 group.addTask { (entry.id, entry.items(language)) }
             }
             return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
+    }
+
+    @concurrent
+    nonisolated private static func places(in language: AppLanguage) async -> [CourseID: [String: CoursePlace]] {
+        await withTaskGroup { group in
+            for entry in Courses.all {
+                group.addTask { (entry.id, entry.places(language)) }
+            }
+            return await group.reduce(into: [:]) { result, next in
+                result[next.0] = Dictionary(next.1.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first })
+            }
         }
     }
 

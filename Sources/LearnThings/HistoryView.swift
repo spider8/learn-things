@@ -1,0 +1,354 @@
+import LearnCore
+import LearnUI
+import SwiftUI
+
+/// O histórico: a sequência, o calendário dos últimos meses e o que foi estudado em cada dia.
+struct HistoryPage: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        let lang = library.language
+        let history = library.history
+        let days = HistoryTimeline.days(history.days, catalogs: library.catalogs, places: library.places, order: Courses.ids)
+        ScrollViewReader { proxy in
+            ScrollView {
+                // Preguiçosa e filha direta da rolagem: um dia de meses atrás, ainda não montado,
+                // precisa ser alcançável pelo `scrollTo` do calendário.
+                LazyVStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(lang.t("History", "Histórico"))
+                            .font(Theme.pageTitle(scale))
+                            .foregroundStyle(Theme.text)
+                        Text(lang.t(
+                            "Every day you studied: exercises solved, questions answered, chapters read to the end and reviews. Opening a hint or the solution doesn't count.",
+                            "Cada dia em que você estudou: exercícios resolvidos, perguntas respondidas, capítulos lidos até o fim e revisões. Abrir uma dica ou a solução não conta."))
+                            .font(Theme.scaled(15, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if days.isEmpty {
+                        ContentUnavailableView(
+                            lang.t("Nothing studied yet", "Nada estudado ainda"),
+                            systemImage: "calendar",
+                            description: Text(lang.t(
+                                "Solve an exercise, answer a question or read a chapter to the end, and the day shows up here.",
+                                "Resolva um exercício, responda uma pergunta ou leia um capítulo até o fim, e o dia aparece aqui."))
+                        )
+                        .padding(.top, 40)
+                    } else {
+                        StreakStats(history: history)
+                        StudyCalendar(history: history) { day in
+                            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(day, anchor: .top) }
+                        }
+                        ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                            let quiet = index == 0 ? 0 : day.day.days(until: days[index - 1].day) - 1
+                            VStack(alignment: .leading, spacing: 24) {
+                                if quiet > 0 { QuietDays(count: quiet) }
+                                HistoryDaySection(day: day, today: history.today)
+                            }
+                            .id(day.day)
+                        }
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, 28)
+                .padding(.bottom, 32)
+                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+/// A sequência atual, a maior e os dias estudados.
+private struct StreakStats: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    let history: StudyHistory
+
+    var body: some View {
+        let lang = library.language
+        let current = history.currentStreak
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        HStack(spacing: 0) {
+            stat(current, lang.t(current == 1 ? "day in a row" : "days in a row", current == 1 ? "dia seguido" : "dias seguidos"),
+                 symbol: "flame.fill", tint: current > 0 ? Theme.warn : Theme.tertiary)
+            Divider().padding(.vertical, 12)
+            stat(history.longestStreak, lang.t("longest streak", "maior sequência"), symbol: "trophy", tint: Theme.secondary)
+            Divider().padding(.vertical, 12)
+            stat(history.studiedDays.count, lang.t("days studied", "dias estudados"), symbol: "calendar", tint: Theme.secondary)
+        }
+        .background(Theme.fill, in: shape)
+        .overlay(shape.strokeBorder(Theme.hairline))
+    }
+
+    private func stat(_ value: Int, _ label: String, symbol: String, tint: Color) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 18 * min(scale, 1.4), weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(value)")
+                    .font(Theme.scaled(22, scale: scale, maxFactor: 1.4, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text)
+                Text(label)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// As últimas semanas, tantas quantas cabem (de 3 meses a um ano), um quadrado por dia, mais
+/// forte quanto mais se estudou. Clicar num dia com estudo rola a lista até ele.
+private struct StudyCalendar: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @State private var width: CGFloat = 0
+    let history: StudyHistory
+    let select: (StudyDay) -> Void
+
+    var body: some View {
+        let lang = library.language
+        let today = history.today
+        let cell = 13 * min(scale, 1.4)
+        let gap = 3 * min(scale, 1.4)
+        let labels = 22 * min(scale, 1.4)
+        let fits = Int((width - labels - gap) / (cell + gap))
+        let weeks = HistoryTimeline.weeks(endingWith: today, count: min(max(fits, 13), 53))
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: gap) {
+                VStack(alignment: .trailing, spacing: gap) {
+                    Color.clear.frame(width: 0, height: cell)
+                    ForEach(0..<7, id: \.self) { row in
+                        Text(row % 2 == 0 ? weekdayName(row) : "")
+                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                            .frame(height: cell)
+                    }
+                }
+                .frame(width: labels, alignment: .trailing)
+                ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
+                    VStack(spacing: gap) {
+                        Text(monthLabel(week, isFirst: index == 0))
+                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize()
+                            .frame(width: cell, height: cell, alignment: .leading)
+                        ForEach(week, id: \.self) { day in
+                            square(day, today: today, size: cell)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: gap) {
+                Spacer(minLength: 0)
+                Text(lang.t("Less", "Menos"))
+                    .padding(.trailing, 4)
+                ForEach(0..<5, id: \.self) { level in
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(color(level))
+                        .frame(width: cell, height: cell)
+                }
+                Text(lang.t("More", "Mais"))
+                    .padding(.leading, 4)
+            }
+            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4))
+            .foregroundStyle(Theme.secondary)
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .padding(16)
+        .background(Theme.fill, in: shape)
+        .overlay(shape.strokeBorder(Theme.hairline))
+    }
+
+    @ViewBuilder private func square(_ day: StudyDay, today: StudyDay, size: CGFloat) -> some View {
+        let record = history.days[day]
+        let count = record?.activityCount ?? 0
+        let shape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+        if day > today {
+            Color.clear.frame(width: size, height: size)
+        } else {
+            Button { select(day) } label: {
+                shape.fill(color(Self.level(count)))
+                    .overlay(day == today ? shape.strokeBorder(Theme.secondary, lineWidth: 1) : nil)
+                    .frame(width: size, height: size)
+            }
+            .buttonStyle(.plain)
+            .disabled(count == 0)
+            .help(label(day, record))
+            .accessibilityLabel(label(day, record))
+        }
+    }
+
+    static func level(_ count: Int) -> Int {
+        switch count {
+        case 0: 0
+        case 1...2: 1
+        case 3...5: 2
+        case 6...9: 3
+        default: 4
+        }
+    }
+
+    private func color(_ level: Int) -> Color {
+        level == 0 ? Theme.selection : Theme.pass.opacity([0, 0.35, 0.55, 0.78, 1][level])
+    }
+
+    private func label(_ day: StudyDay, _ record: StudyDayRecord?) -> String {
+        let date = day.date().formatted(.dateTime.day().month(.wide).locale(library.language.locale))
+        let summary = record?.summary(library.language) ?? ""
+        return summary.isEmpty ? date + ": " + library.t("nothing studied", "nada estudado") : date + ": " + summary
+    }
+
+    private func weekdayName(_ row: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = library.language.locale
+        // `shortWeekdaySymbols` começa no domingo; a linha 0 é a segunda.
+        return calendar.veryShortWeekdaySymbols[(row + 1) % 7]
+    }
+
+    /// O nome do mês na semana do dia 1. A primeira coluna leva o mês dela se ainda houver espaço
+    /// antes do próximo, para os nomes não se encostarem.
+    private func monthLabel(_ week: [StudyDay], isFirst: Bool) -> String {
+        let start = week.first { $0.day == 1 } ?? (isFirst && week[0].day <= 14 ? week[0] : nil)
+        return start?.date().formatted(.dateTime.month(.abbreviated).locale(library.language.locale)) ?? ""
+    }
+}
+
+/// "3 dias sem estudo", entre dois dias da lista.
+private struct QuietDays: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Rectangle().fill(Theme.hairline).frame(width: 18, height: 1)
+            Text(library.t(count == 1 ? "1 day without study" : "\(count) days without study",
+                           count == 1 ? "1 dia sem estudo" : "\(count) dias sem estudo"))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.tertiary)
+            Rectangle().fill(Theme.hairline).frame(height: 1)
+        }
+    }
+}
+
+/// Um dia da lista: a data, o resumo, o que foi feito em cada curso e as revisões.
+private struct HistoryDaySection: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    let day: HistoryDay
+    let today: StudyDay
+
+    var body: some View {
+        let lang = library.language
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title)
+                    .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                Text(library.history.days[day.day]?.summary(lang) ?? "")
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+            if !day.entries.isEmpty {
+                StudyItemList(rows: day.entries.map(row))
+            }
+            if day.reviewed > 0 {
+                HStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.trianglehead.counterclockwise.rotate.90")
+                        .foregroundStyle(Theme.secondary)
+                        .accessibilityHidden(true)
+                    Text(lang.t(day.reviewed == 1 ? "Reviewed 1 item, \(day.reviewedRight) right" : "Reviewed \(day.reviewed) items, \(day.reviewedRight) right",
+                                day.reviewed == 1 ? "Revisou 1 item, \(day.reviewedRight) certo" : "Revisou \(day.reviewed) itens, \(day.reviewedRight) certos"))
+                        .foregroundStyle(Theme.secondary)
+                    if day.day == today, !library.reviewQueue.isEmpty {
+                        Button(lang.t("Continue Review", "Continuar revisão")) { library.show(.review) }
+                            .buttonStyle(.link)
+                    }
+                }
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
+                .padding(.leading, 4)
+            }
+        }
+    }
+
+    private var title: String {
+        let lang = library.language
+        if day.day == today { return lang.t("Today", "Hoje") }
+        if day.day == today.adding(days: -1) { return lang.t("Yesterday", "Ontem") }
+        let year = day.day.year == today.year ? "" : " \(day.day.year)"
+        return day.day.date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(lang.locale)) + year
+    }
+
+    private func row(_ entry: HistoryEntry) -> StudyItemRow {
+        let lang = library.language
+        let note = switch entry.kind {
+        case .read: lang.t("read", "leu")
+        case .solved: lang.t("solved", "resolveu")
+        case .right: lang.t("right", "acertou")
+        case .missed: lang.t("wrong", "errou")
+        }
+        let target: StudyItemRow.Target = entry.title == nil ? .none : entry.kind == .read ? .route(entry.target) : .item(entry.target)
+        return StudyItemRow(id: entry.id, course: entry.course, title: entry.title ?? entry.target, place: entry.place,
+                            note: note, warns: entry.kind == .missed, showsCourse: true, target: target)
+    }
+}
+
+/// A sequência em Todos os cursos, numa linha que abre o Histórico.
+struct StreakLine: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @State private var hovered = false
+
+    var body: some View {
+        let lang = library.language
+        let history = library.history
+        let streak = history.currentStreak
+        let done = history.days[history.today]?.summary(lang) ?? ""
+        Button { library.show(.history) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "flame.fill")
+                    .foregroundStyle(Theme.warn)
+                    .accessibilityHidden(true)
+                Text(lang.t(streak == 1 ? "1 day in a row" : "\(streak) days in a row", streak == 1 ? "1 dia seguido" : "\(streak) dias seguidos"))
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Theme.text)
+                Text("·").foregroundStyle(Theme.tertiary)
+                Text(done.isEmpty
+                     ? lang.t("study today to keep it", "estude hoje para manter")
+                     : lang.t("today: ", "hoje: ") + done)
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.tertiary)
+                    .opacity(hovered ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
+            .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.4))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .help(lang.t("History (⌃⌘H)", "Histórico (⌃⌘H)"))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
