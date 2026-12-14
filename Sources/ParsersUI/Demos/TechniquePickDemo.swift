@@ -11,7 +11,8 @@ struct TechniquePickDemo: View {
     @State private var selected: String?
 
     var body: some View {
-        let pick = selected.flatMap { TechniquePick.all(for: app.language)[$0] }
+        let picks = app.demos.techniquePicks
+        let pick = selected.flatMap { picks.picks[$0] }
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
                 LabelText(app.t("my situation", "minha situação"), tracking: 1)
@@ -25,7 +26,7 @@ struct TechniquePickDemo: View {
                 }
             }
 
-            Text(pick?.note ?? TechniquePick.unfiltered(for: app.language))
+            Text(pick?.note ?? picks.unfiltered)
                 .font(.system(size: 14))
                 .foregroundStyle(Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)

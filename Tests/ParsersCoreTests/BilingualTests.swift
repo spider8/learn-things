@@ -67,7 +67,50 @@ private func skeleton(_ chapter: [String: Any]) -> [String] {
     }
 }
 
+@Test func libraryPageHasTheSameShapeInBothLanguages() throws {
+    let en = try ScannerLibrary.load(from: ResourceLocator.directory(for: .en)).page
+    let pt = try ScannerLibrary.load(from: ResourceLocator.directory(for: .pt)).page
+    #expect(en.summaryTable.head.count == pt.summaryTable.head.count)
+    #expect(en.summaryTable.rows.map(\.count) == pt.summaryTable.rows.map(\.count))
+    #expect(en.summaryTable.rows.allSatisfy { $0.count == en.summaryTable.head.count })
+    // A primeira coluna é o nome dos métodos, igual nos dois idiomas.
+    #expect(en.summaryTable.rows.map(\.first) == pt.summaryTable.rows.map(\.first))
+    #expect(en.tokenStreamHead.count == 3 && pt.tokenStreamHead.count == 3)
+    #expect(en.tokenStreamHead.prefix(2) == pt.tokenStreamHead.prefix(2))
+    #expect(en.editorNotes.count == pt.editorNotes.count)
+}
+
+private func shape(_ t: GuideTree?) -> [String] {
+    guard let t else { return [] }
+    return ["\(t.id) \(t.kind) \(t.cls ?? "-")"] + t.children.flatMap(shape)
+}
+
+@Test func demosHaveTheSameShapeInBothLanguages() throws {
+    let en = try DemoContent.load(from: ResourceLocator.directory(for: .en))
+    let pt = try DemoContent.load(from: ResourceLocator.directory(for: .pt))
+    // Os ids são os das regiões do mapa em GrammarClassesDemo, da de fora para a de dentro.
+    let classIDs = ["cfg", "unamb", "lr1", "lalr", "slr", "lr0", "ll1"]
+    #expect(en.grammarClasses.classes.map(\.id) == classIDs)
+    #expect(pt.grammarClasses.classes.map(\.id) == classIDs)
+    #expect(en.grammarClasses.classes.map(\.grammar) == pt.grammarClasses.classes.map(\.grammar))
+
+    #expect(en.techniquePicks.picks.mapValues(\.rows) == pt.techniquePicks.picks.mapValues(\.rows))
+
+    #expect(en.errorRecovery.map(\.id) == pt.errorRecovery.map(\.id))
+    for (a, b) in zip(en.errorRecovery, pt.errorRecovery) {
+        #expect(a.source == b.source, "\(a.id)")
+        #expect(a.diagnostics.count == b.diagnostics.count, "\(a.id)")
+        #expect(shape(a.tree) == shape(b.tree), "\(a.id)")
+    }
+
+    #expect(shape(en.incrementalEdit.tree) == shape(pt.incrementalEdit.tree))
+    #expect(en.incrementalEdit.rebuiltIDs == pt.incrementalEdit.rebuiltIDs)
+}
+
 // MARK: Texto esquecido no outro idioma
+
+/// Tudo o que o curso lê de `Resources/parsers/<idioma>/` em JSON.
+private let contentFiles = ["guide.json", "exercises.json", "library.json", "library-page.json", "demos.json"]
 
 /// Palavras que só existem em português (ou acentos que o inglês não usa).
 private let portuguese = try! NSRegularExpression(
@@ -102,7 +145,7 @@ private func prose(_ value: Any, path: String = "", into out: inout [(String, St
 
 private func leftovers(_ language: AppLanguage, matching pattern: NSRegularExpression, allowed: Set<String> = []) throws -> [String] {
     var found: [String] = []
-    for file in ["guide.json", "exercises.json", "library.json"] {
+    for file in contentFiles {
         var texts: [(String, String)] = []
         prose(try json(language, file), into: &texts)
         // Títulos das fontes citadas ficam no idioma original.
@@ -153,7 +196,7 @@ private func allStrings(_ value: Any, path: String = "", into out: inout [(Strin
         options: [.caseInsensitive]
     )
     var found: [String] = []
-    for file in ["guide.json", "exercises.json", "library.json"] {
+    for file in contentFiles {
         var texts: [(String, String)] = []
         allStrings(try json(.en, file), into: &texts)
         for (path, text) in texts where names.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {

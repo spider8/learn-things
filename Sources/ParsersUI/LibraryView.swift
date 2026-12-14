@@ -17,91 +17,32 @@ struct LibraryView: View {
         var id: String { key }
     }
 
-    enum Section: String, CaseIterable, Identifiable {
-        case ebnf, summary, pick, lab, mistakes, scanner, tokenStream, editor
-        var id: String { rawValue }
-        func title(for language: AppLanguage) -> String {
-            switch self {
-            case .ebnf: language.t("From EBNF to code", "Do EBNF ao código")
-            case .summary: language.t("The methods, at a glance", "Os métodos, em uma tabela")
-            case .pick: language.t("Which one to use?", "Qual usar?")
-            case .lab: language.t("Cursor lab", "Laboratório do cursor")
-            case .mistakes: language.t("Common mistakes", "Erros comuns")
-            case .scanner: language.t("Scanner, method by method", "Scanner, método a método")
-            case .tokenStream: language.t("TokenStream and ParseError", "TokenStream e ParseError")
-            case .editor: language.t("The editor and the ground rules", "O editor e as regras do jogo")
-            }
-        }
-    }
-
     var body: some View {
         let lib = app.library
+        let page = lib.page
         ScrollViewReader { proxy in
             ScrollView {
                 // Como num capítulo, a coluna e a página crescem com o texto (⌘+).
                 VStack(spacing: 20 * scale) {
-                    header.id("top")
+                    header(page).id("top")
 
                     heading(.ebnf)
-                    prose(app.t(
-                        "Where <code>A</code> appears, A is a <b>rule</b>: the function <code>A()</code> consumes on its own, so you only peek (<code>check</code>). Where <code>\"x\"</code> appears, it's a <b>terminal</b> you consume yourself: <code>expect</code> if required, <code>match</code> if optional.",
-                        "Onde aparece <code>A</code>, A é uma <b>regra</b>: a função <code>A()</code> consome sozinha, então você só olha (<code>check</code>). Onde aparece <code>\"x\"</code>, é um <b>terminal</b> que você mesmo consome: <code>expect</code> se for obrigatório, <code>match</code> se for opcional."
-                    ))
+                    prose(page.ebnf)
                     VStack(spacing: 10) {
                         ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0) }
                     }
-                    prose(app.t(
-                        "FIRST of A is the set of symbols that can begin A. When it doesn't collide across alternatives, a single character of lookahead decides everything.",
-                        "FIRST de A é o conjunto de símbolos que podem iniciar A. Quando ele não colide entre as alternativas, um caractere de lookahead decide tudo."
-                    ), note: true)
+                    prose(page.ebnfNote, note: true)
 
                     heading(.summary)
-                    prose(app.t(
-                        "All parsing comes down to <b>peeking</b> at what's next without moving the cursor, or <b>consuming</b> by advancing the cursor. The methods differ in that and in what they do when a pattern doesn't match.",
-                        "Toda a análise se resume a <b>olhar</b> o que vem a seguir sem mexer no cursor, ou <b>consumir</b>, avançando o cursor. Os métodos se diferenciam por isso e pelo que fazem quando não casa."
-                    ))
-                    LibraryTable(
-                        head: [
-                            app.t("Method", "Método"),
-                            app.t("Moves cursor?", "Mexe no cursor?"),
-                            app.t("On mismatch", "Se não casar"),
-                        ],
-                        rows: [
-                            [
-                                "<code>peek()</code>, <code>check(p)</code>, <code>eof()</code>",
-                                app.t("no, just peeks", "não, só olha"),
-                                app.t("<code>''</code>, <code>null</code>, or <code>false</code>", "<code>''</code>, <code>null</code> ou <code>false</code>"),
-                            ],
-                            [
-                                "<code>match(p)</code>",
-                                app.t("only if matched", "só se casar"),
-                                app.t("returns <code>null</code>, nothing changes", "devolve <code>null</code>, nada muda"),
-                            ],
-                            [
-                                "<code>expect(p)</code>",
-                                app.t("yes", "sim"),
-                                app.t("throws <code>ParseError</code>", "lança <code>ParseError</code>"),
-                            ],
-                            [
-                                "<code>next()</code>, <code>skipWs()</code>",
-                                app.t("yes, without checking", "sim, sem conferir"),
-                                app.t("(always consumes)", "(sempre consome)"),
-                            ],
-                        ]
-                    )
+                    prose(page.summary)
+                    LibraryTable(head: page.summaryTable.head, rows: page.summaryTable.rows)
 
                     heading(.pick)
-                    prose(app.t(
-                        "After peeking, <b>who consumes?</b> If the next step is calling another rule, use <code>check</code>: that rule consumes. If you consume it yourself, use <code>match</code> when optional and <code>expect</code> when required.",
-                        "Depois de olhar, <b>quem consome?</b> Se o próximo passo é chamar outra regra, use <code>check</code>: ela consome. Se é você que consome, use <code>match</code> quando for opcional e <code>expect</code> quando for obrigatório."
-                    ))
+                    prose(page.pick)
                     PickTable(rows: lib.pick)
 
                     heading(.lab)
-                    prose(app.t(
-                        "Run methods on a piece of text and watch what each one returns and whether the cursor moves. Try <code>check</code> twice in a row, then <code>match</code>; then <code>expect</code> with a pattern that doesn't match.",
-                        "Aplique os métodos num texto e veja o que cada um devolve e se o cursor anda. Experimente <code>check</code> duas vezes seguidas, depois <code>match</code>; depois <code>expect</code> com um padrão que não casa."
-                    ))
+                    prose(page.lab)
                     CursorLabView()
 
                     heading(.mistakes)
@@ -117,42 +58,19 @@ struct LibraryView: View {
                     }
 
                     heading(.tokenStream)
-                    prose(app.t(
-                        "The same idea, with tokens <code>{ type, value, start, end }</code> instead of characters, and the same rule for choosing between <code>check</code>, <code>match</code>, and <code>expect</code>. <code>ts.pos</code> is the index of the next token.",
-                        "A mesma ideia, com tokens <code>{ type, value, start, end }</code> no lugar de caracteres, e a mesma regra para escolher entre <code>check</code>, <code>match</code> e <code>expect</code>. <code>ts.pos</code> é o índice do próximo token."
-                    ))
+                    prose(page.tokenStream)
                     LibraryTable(
-                        head: ["Scanner", "TokenStream", app.t("Difference", "Diferença")],
+                        head: page.tokenStreamHead,
                         rows: lib.tokenStream.map { row in
                             ["<code>\(escape(row.scanner))</code>" + (row.scannerReturns.isEmpty ? "" : "<br>" + row.scannerReturns), "<code>\(escape(row.tokenStream))</code>", row.difference]
                         }
                     )
-                    CodeBlock(code: app.t(
-                        """
-                        let t;
-                        while ((t = ts.match('op', '+') || ts.match('op', '-'))) {
-                          // t.value is '+' or '-'
-                        }
-                        if (ts.check('kw', 'if')) return ifStmt();   // ifStmt() consumes 'if'
-                        const name = ts.expect('ident').value;
-                        """,
-                        """
-                        let t;
-                        while ((t = ts.match('op', '+') || ts.match('op', '-'))) {
-                          // t.value é '+' ou '-'
-                        }
-                        if (ts.check('kw', 'if')) return se();   // se() consome o 'if'
-                        const nome = ts.expect('ident').value;
-                        """
-                    ), language: .typeScript)
+                    CodeBlock(code: page.tokenStreamExample, language: .typeScript)
                     Text("ParseError")
                         .font(.system(size: 16 * scale, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-                    prose(app.t(
-                        "This is the only error that counts as “rejecting the input”; any other error (TypeError, RangeError) shows up as a bug in the parser. Usually you don't construct it by hand: <code>expect</code>, <code>expectEnd</code>, and <code>error</code> already throw it at the right position. Throw <code>new ParseError(msg, pos)</code> directly only outside a cursor, such as in the mini-language interpreter.",
-                        "É o único erro que conta como “rejeitar a entrada”; qualquer outro (TypeError, RangeError) aparece como bug do parser. Normalmente você não o cria à mão: <code>expect</code>, <code>expectEnd</code> e <code>error</code> já lançam com a posição certa. Crie direto com <code>throw new ParseError(msg, pos)</code> só fora de um cursor, como no interpretador da mini-linguagem."
-                    ))
+                    prose(page.parseError)
                     HStack(spacing: 14) {
                         Button(app.t("TokenStream source", "Código do TokenStream")) { sourceKey = SourceKey(key: "TokenStream") }
                         Button(app.t("ParseError source", "Código do ParseError")) { sourceKey = SourceKey(key: "ParseError") }
@@ -161,7 +79,7 @@ struct LibraryView: View {
                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
 
                     heading(.editor)
-                    EditorNotes()
+                    EditorNotes(notes: page.editorNotes)
                 }
                 .frame(maxWidth: Theme.pageWidth * scale)
                 .padding(.horizontal, 44)
@@ -180,16 +98,13 @@ struct LibraryView: View {
         }
     }
 
-    private var header: some View {
+    private func header(_ page: LibraryPage) -> some View {
         VStack(alignment: .leading, spacing: 10 * scale) {
             Eyebrow(app.t("Reference", "Referência"), color: Catalog.item(for: .library, language: app.language)?.section.color ?? Theme.link)
             Text(app.t("Scanner library", "Biblioteca do Scanner"))
                 .font(Theme.display(scale))
                 .foregroundStyle(Theme.text)
-            prose(app.t(
-                "Shared across every exercise: how grammar constructs translate to code, plus the methods of <code>Scanner</code>, <code>TokenStream</code>, and <code>ParseError</code>.",
-                "A mesma em todos os exercícios: a tradução da gramática para código e os métodos de <code>Scanner</code>, <code>TokenStream</code> e <code>ParseError</code>."
-            ))
+            prose(page.intro)
             Button(app.t("View library source code", "Ver o código-fonte da biblioteca")) { sourceKey = SourceKey(key: "Scanner") }
                 .buttonStyle(.link)
         }
@@ -197,8 +112,8 @@ struct LibraryView: View {
         .padding(.bottom, 8 * scale)
     }
 
-    private func heading(_ section: Section) -> some View {
-        Text(section.title(for: app.language))
+    private func heading(_ section: LibraryPage.Section) -> some View {
+        Text(app.library.page.titles[section])
             .font(.system(size: 21 * scale, weight: .bold))
             .foregroundStyle(Theme.text)
             .frame(maxWidth: Theme.measure * scale, alignment: .leading)
@@ -505,57 +420,21 @@ private struct CursorLabView: View {
 }
 
 private struct EditorNotes: View {
-    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    let notes: [LibraryPage.Note]
 
     var body: some View {
         Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 14) {
-            note(
-                "TypeScript",
-                app.t(
-                    "The type after the parentheses says what each function returns: <code>function number(): number</code> returns a numeric value, <code>function integer(): void</code> returns nothing and only consumes. Types are optional and stripped before running.",
-                    "O tipo depois dos parênteses diz o que cada função devolve: <code>function numero(): number</code> devolve o valor numérico, <code>function inteiro(): void</code> não devolve nada, só consome. Os tipos são opcionais e são apagados antes de rodar."
-                )
-            )
-            note(
-                app.t("Uninitialized variables", "Variáveis sem valor"),
-                app.t(
-                    "Annotate their type so it's clear what they hold: <code>let s: Scanner;</code> or <code>let ts: TokenStream;</code>.",
-                    "Anote o tipo para deixar claro o que são: <code>let s: Scanner;</code> ou <code>let ts: TokenStream;</code>."
-                )
-            )
-            note(
-                app.t("Ground rules", "Regras do jogo"),
-                app.t(
-                    "Declare <code>function parse(src)</code>. Each test runs in a fresh scope. Functions declared at the start of a line (<code>function name() {}</code>) appear in the call tree and are watched for left recursion. Limits: 2.5 s per test, 2,500 recursion levels, and 500k calls. <code>console.log</code> goes to the Console tab.",
-                    "Declare <code>function parse(src)</code>. Cada teste roda num escopo novo. Funções declaradas no início da linha (<code>function nome() {}</code>) aparecem na árvore de chamadas e são vigiadas contra recursão à esquerda. Limites: 2,5 s por teste, 2.500 níveis de recursão e 500 mil chamadas. <code>console.log</code> vai para a aba Console."
-                )
-            )
-            note(
-                app.t("Call tree", "Árvore de chamadas"),
-                app.t(
-                    "In the Try it tab, each bar is a function call drawn over the slice of input it consumed. Step through to watch the call stack, with the matching line highlighted in the editor.",
-                    "Na aba Experimentar, cada barra é uma chamada de função, desenhada sobre o trecho da entrada que ela consumiu. Avance passo a passo para acompanhar a pilha, com a linha correspondente destacada no editor."
-                )
-            )
-            note(
-                app.t("Shortcuts", "Atalhos"),
-                app.t(
-                    "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens.",
-                    "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
-                )
-            )
-        }
-    }
-
-    private func note(_ title: String, _ html: String) -> some View {
-        GridRow {
-            Text(title)
-                .font(.system(size: 13 * scale, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: 150 * scale, alignment: .leading)
-            GuideText(html: html, size: 14, color: Theme.prose)
-                .frame(maxWidth: 560 * scale, alignment: .leading)
+            ForEach(notes, id: \.title) { note in
+                GridRow {
+                    Text(note.title)
+                        .font(.system(size: 13 * scale, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 150 * scale, alignment: .leading)
+                    GuideText(html: note.text, size: 14, color: Theme.prose)
+                        .frame(maxWidth: 560 * scale, alignment: .leading)
+                }
+            }
         }
     }
 }
@@ -628,7 +507,7 @@ struct LibraryInspector: View {
         ScrollView {
             PageOutline(
                 title: app.t("Scanner library", "Biblioteca do Scanner"),
-                entries: LibraryView.Section.allCases.map { ($0.title(for: app.language), $0.rawValue) }
+                entries: LibraryPage.Section.allCases.map { (app.library.page.titles[$0], $0.rawValue) }
             ) { nav.anchor = $0 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)

@@ -1,0 +1,356 @@
+{
+ "grammarClasses": {
+  "label": "Nested grammar classes: LR(0) inside SLR(1), inside LALR(1), inside LR(1), inside unambiguous grammars, inside all context-free grammars. LL(1) cuts across the smaller LR classes and fits inside LR(1).",
+  "classes": [
+   {
+    "id": "cfg",
+    "title": "All context-free",
+    "text": "Any set of productions A → α. This includes ambiguous grammars, like the example. Only generalized algorithms accept the entire class.",
+    "grammar": "E → E \"+\" E | E \"*\" E | num"
+   },
+   {
+    "id": "unamb",
+    "title": "Unambiguous",
+    "text": "Every string has a single tree, yet you cannot always decide by looking at a fixed number of tokens. Palindromes are the classic case: you only know where the middle is after reading the whole input.",
+    "grammar": "S → \"a\" S \"a\" | \"b\" S \"b\" | ε"
+   },
+   {
+    "id": "lr1",
+    "title": "LR(1)",
+    "text": "Decides after seeing the entire right-hand side plus 1 token of lookahead. It is the largest deterministic class with a single token. The example is LR(1), but breaks when LALR merges states: A → c and B → c end up competing for the same reduction.",
+    "grammar": "S → \"a\" A \"d\" | \"b\" B \"d\" | \"a\" B \"e\" | \"b\" A \"e\"\nA → \"c\"\nB → \"c\""
+   },
+   {
+    "id": "lalr",
+    "title": "LALR(1)",
+    "text": "LR(1) with same-core states merged, keeping the table the size of LR(0). This is what yacc and Bison generate. The example, from the Dragon Book, is LALR(1) but not SLR(1).",
+    "grammar": "S → L \"=\" R | R\nL → \"*\" R | id\nR → L"
+   },
+   {
+    "id": "slr",
+    "title": "SLR(1)",
+    "text": "Reduces by A → α whenever the next token is in FOLLOW(A). This guide’s expression grammar is SLR(1) but not LR(0): in the state containing E → T • you need to look at the next token to see whether a * follows.",
+    "grammar": "E → E \"+\" T | T\nT → T \"*\" F | F\nF → \"(\" E \")\" | num"
+   },
+   {
+    "id": "lr0",
+    "title": "LR(0)",
+    "text": "Reduces without consulting the next token: the state alone must be enough. Few practical grammars fit here.",
+    "grammar": "S → \"(\" S \")\" | \"x\""
+   },
+   {
+    "id": "ll1",
+    "title": "LL(1)",
+    "text": "Chooses the production before seeing the right-hand side, looking 1 token ahead. Does not allow left recursion. The example is LL(1) but not LALR(1): when merging states, LALR creates a conflict between reducing by C → E and by D → E.",
+    "grammar": "S → \"a\" A | \"b\" B\nA → C \"a\" | D \"b\"\nB → C \"b\" | D \"a\"\nC → E\nD → E\nE → ε"
+   }
+  ]
+ },
+ "techniquePicks": {
+  "unfiltered": "No filter: all techniques visible.",
+  "picks": {
+   "lang": {
+    "rows": [
+     "rd",
+     "pratt"
+    ],
+    "note": "Recursive descent for declarations and statements, with Pratt for expressions. That is the combination used by GCC, Clang, V8, Go, and rustc, and the one that gives the most control over error messages and recovery."
+   },
+   "dsl": {
+    "rows": [
+     "comb",
+     "peg",
+     "rd"
+    ],
+    "note": "Combinators or a PEG generator solve it in very little code and skip a separate lexer. For something truly small, a hundred-line recursive descent parser works just as well."
+   },
+   "expr": {
+    "rows": [
+     "pratt"
+    ],
+    "note": "Calculators, filters, and formulas are Pratt territory: one function and one table."
+   },
+   "spec": {
+    "rows": [
+     "lr",
+     "ll"
+    ],
+    "note": "LR generators (Bison, Menhir, Lemon) and LL generators check the grammar and catch ambiguity before the parser even runs. The grammar file doubles as documentation."
+   },
+   "editor": {
+    "rows": [
+     "glr",
+     "rd"
+    ],
+    "note": "Tree-sitter (incremental GLR) covers many languages for highlighting and navigation. For a single language needing deep analysis, a resilient recursive descent parser yields better trees on incomplete code."
+   },
+   "amb": {
+    "rows": [
+     "earley",
+     "glr"
+    ],
+    "note": "Only generalized parsers accept the grammar as written and return every derivation. Earley needs no table generation; GLR is faster when ambiguity is local."
+   }
+  }
+ },
+ "errorRecovery": [
+  {
+   "id": 0,
+   "name": "Stop",
+   "source": [
+    {
+     "text": "let a = 1 + "
+    },
+    {
+     "text": ";",
+     "mark": "bad"
+    },
+    {
+     "text": "\n"
+    },
+    {
+     "text": "let b = 2;\nlet c = * 3;",
+     "mark": "unread"
+    }
+   ],
+   "diagnostics": [
+    "1:13 expected an expression after \"+\""
+   ],
+   "note": "The parser throws an exception and stops. The error on line 3 only shows up after line 1 is fixed. Fine for a batch compiler; in an editor, the entire file would lose syntax highlighting."
+  },
+  {
+   "id": 1,
+   "name": "Panic mode",
+   "source": [
+    {
+     "text": "let a = 1 + "
+    },
+    {
+     "text": ";",
+     "mark": "bad"
+    },
+    {
+     "text": "\nlet b = 2;\nlet c = "
+    },
+    {
+     "text": "*",
+     "mark": "bad"
+    },
+    {
+     "text": " 3",
+     "mark": "skipped"
+    },
+    {
+     "text": ";"
+    }
+   ],
+   "diagnostics": [
+    "1:13 expected an expression after \"+\"",
+    "3:9 expected an expression, got \"*\""
+   ],
+   "tree": {
+    "label": "Program",
+    "kind": "nt",
+    "children": [
+     {
+      "label": "Error",
+      "kind": "err",
+      "tag": "line 1"
+     },
+     {
+      "label": "let b",
+      "kind": "kw",
+      "tag": "VarDecl",
+      "children": [
+       {
+        "label": "2",
+        "kind": "num"
+       }
+      ]
+     },
+     {
+      "label": "Error",
+      "kind": "err",
+      "tag": "line 3"
+     }
+    ]
+   },
+   "note": "When it hits an error, the parser discards tokens until a synchronization point (here, the semicolon) and resumes at the next statement. Both errors are reported at once, but the broken declarations collapse into generic error nodes: the name “a” and “1 +” are lost."
+  },
+  {
+   "id": 2,
+   "name": "Resilient",
+   "source": [
+    {
+     "text": "let a = 1 + "
+    },
+    {
+     "text": ";",
+     "mark": "bad"
+    },
+    {
+     "text": "\nlet b = 2;\nlet c = "
+    },
+    {
+     "text": "*",
+     "mark": "bad"
+    },
+    {
+     "text": " 3;"
+    }
+   ],
+   "diagnostics": [
+    "1:13 expected an expression after \"+\"",
+    "3:9 expected an expression, got \"*\""
+   ],
+   "tree": {
+    "label": "Program",
+    "kind": "nt",
+    "children": [
+     {
+      "label": "let a",
+      "kind": "kw",
+      "tag": "VarDecl",
+      "children": [
+       {
+        "label": "+",
+        "kind": "op",
+        "children": [
+         {
+          "label": "1",
+          "kind": "num"
+         },
+         {
+          "label": "expr",
+          "kind": "err",
+          "tag": "MISSING",
+          "cls": "is-ghost"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "let b",
+      "kind": "kw",
+      "tag": "VarDecl",
+      "children": [
+       {
+        "label": "2",
+        "kind": "num"
+       }
+      ]
+     },
+     {
+      "label": "let c",
+      "kind": "kw",
+      "tag": "VarDecl",
+      "children": [
+       {
+        "label": "*",
+        "kind": "err",
+        "tag": "ERROR"
+       },
+       {
+        "label": "3",
+        "kind": "num"
+       }
+      ]
+     }
+    ]
+   },
+   "note": "The parser never gives up. What is missing becomes a MISSING node, what is unexpected becomes an ERROR node, and the tree covers the whole file. The editor still knows that “a”, “b”, and “c” exist and can autocomplete, highlight, and navigate even with two broken lines."
+  }
+ ],
+ "incrementalEdit": {
+  "label": "Tree after the edit: the path from leaf 30 up to the root was recreated; the subtrees of f and h were reused",
+  "tree": {
+   "label": "program",
+   "kind": "nt",
+   "cls": "is-fresh",
+   "children": [
+    {
+     "label": "fn f",
+     "kind": "kw",
+     "cls": "is-dim",
+     "children": [
+      {
+       "label": "return",
+       "kind": "kw",
+       "cls": "is-dim",
+       "children": [
+        {
+         "label": "1",
+         "kind": "num",
+         "cls": "is-dim"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "fn g",
+     "kind": "kw",
+     "cls": "is-fresh",
+     "children": [
+      {
+       "label": "return",
+       "kind": "kw",
+       "cls": "is-fresh",
+       "children": [
+        {
+         "label": "*",
+         "kind": "op",
+         "cls": "is-fresh",
+         "children": [
+          {
+           "label": "x",
+           "kind": "id",
+           "cls": "is-dim"
+          },
+          {
+           "label": "30",
+           "kind": "num",
+           "cls": "is-fresh"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "label": "fn h",
+     "kind": "kw",
+     "cls": "is-dim",
+     "children": [
+      {
+       "label": "return",
+       "kind": "kw",
+       "cls": "is-dim",
+       "children": [
+        {
+         "label": "+",
+         "kind": "op",
+         "cls": "is-dim",
+         "children": [
+          {
+           "label": "y",
+           "kind": "id",
+           "cls": "is-dim"
+          },
+          {
+           "label": "2",
+           "kind": "num",
+           "cls": "is-dim"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

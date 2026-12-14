@@ -125,6 +125,7 @@ final class CourseModel {
     let engine: GuideEngine
     private(set) var sources: RuntimeSources
     private(set) var library: ScannerLibrary
+    private(set) var demos: DemoContent
     private(set) var librarySource: LibrarySource
     private(set) var runner: ExerciseRunner
     let progress: ProgressStore
@@ -144,6 +145,7 @@ final class CourseModel {
             loadedSources = try RuntimeSources.load(for: language)
             sources = loadedSources
             library = try ScannerLibrary.load(from: dir)
+            demos = try DemoContent.load(from: dir)
         } catch {
             throw CourseResourceError(dir, error)
         }
@@ -167,6 +169,7 @@ final class CourseModel {
             let newGuide = try Guide.load(from: dir)
             let newSources = try RuntimeSources.load(for: newLanguage)
             let newLibrary = try ScannerLibrary.load(from: dir)
+            let newDemos = try DemoContent.load(from: dir)
             progress.switchLanguage(to: newLanguage)
             engine.setLanguage(newLanguage)
             bench.setLanguage(newLanguage)
@@ -174,6 +177,7 @@ final class CourseModel {
             guide = newGuide
             sources = newSources
             library = newLibrary
+            demos = newDemos
             runner = ExerciseRunner(sources: newSources, language: newLanguage)
             librarySource = LibrarySource(text: newSources.scannerTypeScript, language: newLanguage)
             language = newLanguage

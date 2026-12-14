@@ -10,8 +10,13 @@ struct ErrorRecoveryDemo: View {
     @State private var selection = 2
 
     var body: some View {
-        let strategies = ErrorRecoveryStrategy.all(for: app.language)
-        let strategy = strategies[selection]
+        let strategies = app.demos.errorRecovery
+        if let strategy = strategies.first(where: { $0.id == selection }) ?? strategies.last {
+            content(strategies, strategy)
+        }
+    }
+
+    private func content(_ strategies: [ErrorRecoveryStrategy], _ strategy: ErrorRecoveryStrategy) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Picker(app.t("Strategy", "Estratégia"), selection: $selection) {
                 ForEach(strategies) { Text($0.name).tag($0.id) }

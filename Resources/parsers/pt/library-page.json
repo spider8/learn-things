@@ -1,0 +1,77 @@
+{
+ "intro": "A mesma em todos os exercícios: a tradução da gramática para código e os métodos de <code>Scanner</code>, <code>TokenStream</code> e <code>ParseError</code>.",
+ "titles": {
+  "ebnf": "Do EBNF ao código",
+  "summary": "Os métodos, em uma tabela",
+  "pick": "Qual usar?",
+  "lab": "Laboratório do cursor",
+  "mistakes": "Erros comuns",
+  "scanner": "Scanner, método a método",
+  "tokenStream": "TokenStream e ParseError",
+  "editor": "O editor e as regras do jogo"
+ },
+ "ebnf": "Onde aparece <code>A</code>, A é uma <b>regra</b>: a função <code>A()</code> consome sozinha, então você só olha (<code>check</code>). Onde aparece <code>\"x\"</code>, é um <b>terminal</b> que você mesmo consome: <code>expect</code> se for obrigatório, <code>match</code> se for opcional.",
+ "ebnfNote": "FIRST de A é o conjunto de símbolos que podem iniciar A. Quando ele não colide entre as alternativas, um caractere de lookahead decide tudo.",
+ "summary": "Toda a análise se resume a <b>olhar</b> o que vem a seguir sem mexer no cursor, ou <b>consumir</b>, avançando o cursor. Os métodos se diferenciam por isso e pelo que fazem quando não casa.",
+ "summaryTable": {
+  "head": [
+   "Método",
+   "Mexe no cursor?",
+   "Se não casar"
+  ],
+  "rows": [
+   [
+    "<code>peek()</code>, <code>check(p)</code>, <code>eof()</code>",
+    "não, só olha",
+    "<code>''</code>, <code>null</code> ou <code>false</code>"
+   ],
+   [
+    "<code>match(p)</code>",
+    "só se casar",
+    "devolve <code>null</code>, nada muda"
+   ],
+   [
+    "<code>expect(p)</code>",
+    "sim",
+    "lança <code>ParseError</code>"
+   ],
+   [
+    "<code>next()</code>, <code>skipWs()</code>",
+    "sim, sem conferir",
+    "(sempre consome)"
+   ]
+  ]
+ },
+ "pick": "Depois de olhar, <b>quem consome?</b> Se o próximo passo é chamar outra regra, use <code>check</code>: ela consome. Se é você que consome, use <code>match</code> quando for opcional e <code>expect</code> quando for obrigatório.",
+ "lab": "Aplique os métodos num texto e veja o que cada um devolve e se o cursor anda. Experimente <code>check</code> duas vezes seguidas, depois <code>match</code>; depois <code>expect</code> com um padrão que não casa.",
+ "tokenStream": "A mesma ideia, com tokens <code>{ type, value, start, end }</code> no lugar de caracteres, e a mesma regra para escolher entre <code>check</code>, <code>match</code> e <code>expect</code>. <code>ts.pos</code> é o índice do próximo token.",
+ "tokenStreamHead": [
+  "Scanner",
+  "TokenStream",
+  "Diferença"
+ ],
+ "tokenStreamExample": "let t;\nwhile ((t = ts.match('op', '+') || ts.match('op', '-'))) {\n  // t.value é '+' ou '-'\n}\nif (ts.check('kw', 'if')) return se();   // se() consome o 'if'\nconst nome = ts.expect('ident').value;",
+ "parseError": "É o único erro que conta como “rejeitar a entrada”; qualquer outro (TypeError, RangeError) aparece como bug do parser. Normalmente você não o cria à mão: <code>expect</code>, <code>expectEnd</code> e <code>error</code> já lançam com a posição certa. Crie direto com <code>throw new ParseError(msg, pos)</code> só fora de um cursor, como no interpretador da mini-linguagem.",
+ "editorNotes": [
+  {
+   "title": "TypeScript",
+   "text": "O tipo depois dos parênteses diz o que cada função devolve: <code>function numero(): number</code> devolve o valor numérico, <code>function inteiro(): void</code> não devolve nada, só consome. Os tipos são opcionais e são apagados antes de rodar."
+  },
+  {
+   "title": "Variáveis sem valor",
+   "text": "Anote o tipo para deixar claro o que são: <code>let s: Scanner;</code> ou <code>let ts: TokenStream;</code>."
+  },
+  {
+   "title": "Regras do jogo",
+   "text": "Declare <code>function parse(src)</code>. Cada teste roda num escopo novo. Funções declaradas no início da linha (<code>function nome() {}</code>) aparecem na árvore de chamadas e são vigiadas contra recursão à esquerda. Limites: 2,5 s por teste, 2.500 níveis de recursão e 500 mil chamadas. <code>console.log</code> vai para a aba Console."
+  },
+  {
+   "title": "Árvore de chamadas",
+   "text": "Na aba Experimentar, cada barra é uma chamada de função, desenhada sobre o trecho da entrada que ela consumiu. Avance passo a passo para acompanhar a pilha, com a linha correspondente destacada no editor."
+  },
+  {
+   "title": "Atalhos",
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
+  }
+ ]
+}
