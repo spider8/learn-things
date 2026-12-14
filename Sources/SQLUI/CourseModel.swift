@@ -32,7 +32,7 @@ final class CourseModel {
     init(language lang: AppLanguage, launchTest: String?) throws {
         language = lang
         self.launchTest = launchTest
-        let content = try Self.loadContent(for: lang)
+        let content = try Content(lang)
         guide = content.guide
         book = content.book
         labs = content.labs
@@ -50,16 +50,28 @@ final class CourseModel {
             : ProgressStore()
         queryEditor = QueryEditorModel(language: lang)
         planLab = PlanLab()
-        concurrencyLab = ConcurrencyLab(language: lang)
+        concurrencyLab = ConcurrencyLab(language: lang, scenarios: content.scenarios)
         schemaBrowser = SchemaBrowser()
     }
 
-    private static func loadContent(for lang: AppLanguage) throws -> (guide: Guide, book: ExerciseBook, labs: [String: LabRecording]) {
-        let dir = ResourceLocator.content(lang)
-        do {
-            return (try Guide.load(from: dir), try ExerciseBook.load(from: dir), try LabRecording.loadAll(from: dir))
-        } catch {
-            throw CourseResourceError(dir, error)
+    /// O que muda com o idioma: guia, exercícios, gravações dos laboratórios e roteiros do
+    /// laboratório de concorrência.
+    private struct Content {
+        let guide: Guide
+        let book: ExerciseBook
+        let labs: [String: LabRecording]
+        let scenarios: [ConcurrencyScenario]
+
+        init(_ lang: AppLanguage) throws {
+            let dir = ResourceLocator.content(lang)
+            do {
+                guide = try Guide.load(from: dir)
+                book = try ExerciseBook.load(from: dir)
+                labs = try LabRecording.loadAll(from: dir)
+                scenarios = try ConcurrencyScenario.loadAll(from: dir)
+            } catch {
+                throw CourseResourceError(dir, error)
+            }
         }
     }
 
@@ -67,7 +79,7 @@ final class CourseModel {
     /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
     func setLanguage(_ newLanguage: AppLanguage) {
         // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
-        guard newLanguage != language, let content = try? Self.loadContent(for: newLanguage) else { return }
+        guard newLanguage != language, let content = try? Content(newLanguage) else { return }
         ReaderRow.clearCache()
         BlockCache.clear()
         language = newLanguage
@@ -80,7 +92,7 @@ final class CourseModel {
         }
         db.language = newLanguage
         queryEditor.setLanguage(newLanguage)
-        concurrencyLab.setLanguage(newLanguage)
+        concurrencyLab.setLanguage(newLanguage, scenarios: content.scenarios)
     }
 
     /// Com `-test`, a tela aberta por `-route` já aparece em uso assim que o banco sobe, para
