@@ -2,17 +2,18 @@
 // stack.ts) e contra o código inicial. A solução precisa passar em tudo; o código inicial,
 // falhar em quase tudo.
 //
-//   node tools/check.mjs reassembler            resumo
-//   node tools/check.mjs reassembler -v         passos de cada teste
-//   node tools/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
-//   node tools/check.mjs http/headers           um checkpoint da parte HTTP (solução em http.ts)
+//   node tools/tcp/check.mjs reassembler            resumo
+//   node tools/tcp/check.mjs reassembler -v         passos de cada teste
+//   node tools/tcp/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
+//   node tools/tcp/check.mjs http/headers           um checkpoint da parte HTTP (solução em http.ts)
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// O conteúdo do curso, em Resources/tcp.
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../Resources/tcp');
 const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 
 const args = process.argv.slice(2);
@@ -22,21 +23,21 @@ const lang = langIdx >= 0 && args[langIdx + 1] ? args[langIdx + 1] : 'en';
 const positional = args.filter((a, i) => a !== '-v' && i !== langIdx && (langIdx < 0 || i !== langIdx + 1));
 const [id, custom] = positional;
 if (!id) {
-  console.error('usage: node tools/check.mjs <checkpoint> [-v] [--lang en|pt] [file.ts]');
+  console.error('usage: node tools/tcp/check.mjs <checkpoint> [-v] [--lang en|pt] [file.ts]');
   process.exit(2);
 }
 
 const compiler = vm.createContext({});
 vm.runInContext('var self = this;', compiler);
-vm.runInContext(read('Resources/js/sucrase.js'), compiler);
+vm.runInContext(read('js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
-/* "http/headers" mora em Resources/<lang>/http/checkpoints/headers, com a solução em http.ts. */
+/* "http/headers" mora em Resources/tcp/<lang>/http/checkpoints/headers, com a solução em http.ts. */
 const isHTTP = id.startsWith('http/');
 const folder = isHTTP ? ['http', 'checkpoints', id.slice(5)] : ['checkpoints', id];
-const meta = JSON.parse(read('Resources', lang, ...folder, 'checkpoint.json'));
-const stack = read('Resources/js/stack.ts');
-const http = read('Resources/js/http.ts');
+const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
+const stack = read('js/stack.ts');
+const http = read('js/http.ts');
 const reference = isHTTP ? http : stack;
 
 /* O mesmo recorte que o app mostra como solução. */
@@ -63,8 +64,8 @@ function suite(label, code) {
   const ctx = vm.createContext({});
   vm.runInContext(strip(stack), ctx, { filename: 'stack.ts' });
   vm.runInContext(strip(http), ctx, { filename: 'http.ts' });
-  vm.runInContext(strip(read('Resources/js/harness.ts')), ctx, { filename: 'harness.ts' });
-  vm.runInContext('(function(){' + strip(read('Resources', lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
+  vm.runInContext(strip(read('js/harness.ts')), ctx, { filename: 'harness.ts' });
+  vm.runInContext('(function(){' + strip(read(lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
   vm.runInContext('var __user = [];', ctx);
   try {
     vm.runInContext(wrapUser(strip(code)), ctx, { filename: `user/${folder.at(-1)}.ts`, timeout: 2000 });
@@ -99,7 +100,7 @@ if (custom) {
   suite('arquivo', readFileSync(custom, 'utf8'));
 } else {
   const ref = suite('solução', solution(meta.number));
-  const starter = suite('código inicial', read('Resources', lang, ...folder, 'starter.ts'));
+  const starter = suite('código inicial', read(lang, ...folder, 'starter.ts'));
   const bad = ref.filter(r => !r.passed).length;
   if (bad) {
     console.log(`\nERRO: a solução falha em ${bad} teste(s).`);

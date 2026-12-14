@@ -1,7 +1,7 @@
 // Extrai do artefato "Guia de Parsers" o texto de cada capítulo em blocos que o app desenha
 // de forma nativa.
-//   node tools/extract-guide.mjs
-// Lê tools/sources/guia-de-parsers.html e grava Resources/pt/guide.json. O Resources/en/guide.json
+//   node tools/parsers/extract-guide.mjs
+// Lê tools/parsers/sources/guia-de-parsers.html e grava Resources/parsers/pt/guide.json. O en/guide.json
 // é a tradução desse arquivo, mantida à mão: o que mudar aqui muda lá também.
 //
 // Texto corrido continua como HTML simples (o app já lê esse subconjunto com RichText). Código
@@ -14,8 +14,10 @@ import { dirname, join } from 'node:path';
 import { writeJs } from './write-js.mjs';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(join(root, 'tools/sources/guia-de-parsers.html'), 'utf8');
+// As ferramentas ficam em tools/parsers; o conteúdo do curso, em Resources/parsers.
+const tools = dirname(fileURLToPath(import.meta.url));
+const course = join(tools, '../../Resources/parsers');
+const source = readFileSync(join(tools, 'sources/guia-de-parsers.html'), 'utf8');
 
 // O original é uma página web; no app não há navegador, página nem rolagem que avance etapas.
 const WEB_WORDING = [
@@ -407,7 +409,7 @@ const chapters = findAll(doc, (n) => n.tag === 'section' && n.attrs.id).map(chap
 const template = find(doc, (n) => n.tag === 'template' && n.attrs.id === 'tpl-rd-code');
 const rdCode = Object.fromEntries(findAll(template, (n) => n.tag === 'pre').map((pre) => [pre.attrs['data-fn'], codeSegments(find(pre, (n) => n.tag === 'code'))]));
 
-writeFileSync(join(root, 'Resources/pt/guide.json'), JSON.stringify({ chapters, rdCode }, null, 1));
+writeFileSync(join(course, 'pt/guide.json'), JSON.stringify({ chapters, rdCode }, null, 1));
 
 // O motor dos diagramas (lexer, parsers e rastros) não toca no DOM: roda como está no
 // JavaScriptCore.

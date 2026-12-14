@@ -1,16 +1,18 @@
 // Extrai do artefato "Playground de descida recursiva" os exercícios e o runtime JS
 // que o app roda no JavaScriptCore.
-//   node tools/extract-playground.mjs
-// Lê tools/sources/playground-descida-recursiva.html e grava o conteúdo em Resources/pt/ e o
-// runtime em Resources/js/. Os arquivos de Resources/en/ são a tradução, mantida à mão.
+//   node tools/parsers/extract-playground.mjs
+// Lê tools/parsers/sources/playground-descida-recursiva.html e grava o conteúdo em Resources/parsers/pt/ e
+// o runtime em Resources/parsers/js/. Os arquivos de en/ são a tradução, mantida à mão.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { writeJs } from './write-js.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(join(root, 'tools/sources/playground-descida-recursiva.html'), 'utf8');
+// As ferramentas ficam em tools/parsers; o conteúdo do curso, em Resources/parsers.
+const tools = dirname(fileURLToPath(import.meta.url));
+const course = join(tools, '../../Resources/parsers');
+const source = readFileSync(join(tools, 'sources/playground-descida-recursiva.html'), 'utf8');
 
 // O original é um playground web, com editor que confere tipos e sugere métodos. O editor do
 // app não faz nenhum dos dois, e a biblioteca fica numa tela própria.
@@ -22,7 +24,7 @@ const WEB_WORDING = [
   ['O playground oferece', 'A biblioteca oferece'],
   ['<code>JSON.parse</code> do seu navegador', '<code>JSON.parse</code> do JavaScriptCore, o motor que roda o seu código'],
   ['O serviço de linguagem do TypeScript, que roda dentro do editor deste playground, analisa',
-    'O serviço de linguagem do TypeScript, que roda dentro de editores como o VS Code, analisa'],
+    'O serviço de linguagem do TypeScript, que roda dentro de editores como o VS Code, analisa'],  ['Rode os testes (Ctrl ou ⌘ + Enter)', 'Rode os testes (⌘↩)'],
 ];
 const html = WEB_WORDING.reduce((text, [web, native]) => {
   if (!text.includes(web)) throw new Error(`trecho não encontrado no original: ${web}`);
@@ -36,7 +38,7 @@ function script(id) {
   return m[1];
 }
 
-const out = join(root, 'Resources');
+const out = course;
 mkdirSync(join(out, 'js'), { recursive: true });
 mkdirSync(join(out, 'pt'), { recursive: true });
 
@@ -52,7 +54,7 @@ for (const [id, file] of [
 for (const [id, file] of [['src-scanner-ts', 'scanner.ts'], ['src-dts', 'scanner.d.ts']]) {
   writeFileSync(join(out, 'pt', file), script(id).replace(/^\n/, ''));
 }
-copyFileSync(join(root, 'tools/sources/sucrase.js'), join(out, 'js/sucrase.js'));
+copyFileSync(join(tools, 'sources/sucrase.js'), join(out, 'js/sucrase.js'));
 
 const ctx = { module: { exports: {} } };
 vm.createContext(ctx);

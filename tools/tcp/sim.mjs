@@ -1,15 +1,15 @@
 // Roda cenários da rede de bolso no Node, com a pilha de referência, e resume cada execução.
-// Uso: node tools/sim.mjs perda desafio-perdas   (sem argumentos, roda todos)
+// Uso: node tools/tcp/sim.mjs perda desafio-perdas   (sem argumentos, roda todos)
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = new URL('../../Resources/tcp/', import.meta.url).pathname;
 const read = p => readFileSync(root + p, 'utf8');
 const compiler = vm.createContext({});
 vm.runInContext('var self = this;', compiler);
-vm.runInContext(read('Resources/js/sucrase.js'), compiler);
+vm.runInContext(read('js/sucrase.js'), compiler);
 const strip = c => compiler.__tsStrip(c);
-const source = ['stack', 'http', 'net'].map(n => strip(read(`Resources/js/${n}.ts`))).join('\n');
+const source = ['stack', 'http', 'net'].map(n => strip(read(`js/${n}.ts`))).join('\n');
 
 const fresh = () => {
   const ctx = vm.createContext({});
