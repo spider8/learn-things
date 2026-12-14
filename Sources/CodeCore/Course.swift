@@ -369,6 +369,17 @@ public struct Course: Sendable {
         }
     }
 
+    /// Os capítulos e os exercícios na ordem do curso, como telas que se abrem por rota. Lê o
+    /// índice e o `exercise.json` de cada exercício.
+    public static func places(from resources: URL, language: AppLanguage) throws -> [CoursePlace] {
+        let base = resources.appendingPathComponent(language.rawValue)
+        let chapters = try chapterIndex(in: base).map { CoursePlace(route: "chapter:" + $0.id, title: $0.title) }
+        let exercises = try studyItems(from: resources, language: language).map {
+            CoursePlace(route: "exercise:" + $0.id, title: $0.title, place: $0.place)
+        }
+        return chapters + exercises
+    }
+
     /// O que a busca global procura no curso: cada seção `## ` dos capítulos, que abre o
     /// capítulo rolado até ela, e o enunciado de cada exercício. Lê o índice, o Markdown e o
     /// `exercise.json` de cada exercício; soluções, dicas e testes ficam fora.

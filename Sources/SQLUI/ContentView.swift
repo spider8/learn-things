@@ -122,7 +122,7 @@ private struct ReadToggle: View {
     var body: some View {
         let lang = app.language
         let read = app.progress.state.visitedChapters.contains(chapter)
-        Button { app.progress.setRead(chapter, !read) } label: {
+        Button { app.setChapterRead(chapter, !read) } label: {
             Label(read ? lang.t("Mark as unread", "Marcar como não lido") : lang.t("Mark as read", "Marcar como lido"), systemImage: "checkmark.circle")
                 .symbolVariant(read ? .fill : .none)
                 .foregroundStyle(read ? Theme.pass : .primary)

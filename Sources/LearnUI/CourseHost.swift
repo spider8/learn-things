@@ -130,9 +130,9 @@ public struct CourseSummary: Sendable, Equatable {
 ///
 /// O resumo roda fora da thread principal, com os seis cursos ao mesmo tempo: lê só o que o
 /// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
-/// `seed`, `items` e `search` também rodam fora dela: o que o progresso dos dois idiomas tem para
-/// o diário (`StudySeed.read`), os itens do curso no idioma, com o título e como voltam na
-/// revisão, e o que a busca global procura no curso.
+/// `seed`, `items`, `search` e `places` também rodam fora dela: o que o progresso dos dois idiomas
+/// tem para o diário (`StudySeed.read`), os itens do curso no idioma, com o título e como voltam
+/// na revisão, o que a busca global procura no curso, e as telas que ele abre por rota.
 public struct CourseEntry: Sendable {
     public typealias Open = @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions, _ study: CourseStudy) -> CourseHost
 
@@ -144,6 +144,8 @@ public struct CourseEntry: Sendable {
     /// Os cartões da revisão, nos cursos que têm itens que se respondem nela.
     public let reviewDeck: @MainActor (_ language: AppLanguage) -> (any ReviewDeck)?
     public let search: @Sendable (_ language: AppLanguage) -> [SearchDocument]
+    /// Todas as telas que o curso abre por rota, com o título no idioma.
+    public let places: @Sendable (_ language: AppLanguage) -> [CoursePlace]
 
     public init(
         id: CourseID,
@@ -152,7 +154,8 @@ public struct CourseEntry: Sendable {
         seed: @escaping StudyLog.Seeder,
         items: @escaping @Sendable (AppLanguage) -> [StudyItem],
         reviewDeck: @escaping @MainActor (AppLanguage) -> (any ReviewDeck)? = { _ in nil },
-        search: @escaping @Sendable (AppLanguage) -> [SearchDocument]
+        search: @escaping @Sendable (AppLanguage) -> [SearchDocument],
+        places: @escaping @Sendable (AppLanguage) -> [CoursePlace]
     ) {
         self.id = id
         self.open = open
@@ -161,5 +164,6 @@ public struct CourseEntry: Sendable {
         self.items = items
         self.reviewDeck = reviewDeck
         self.search = search
+        self.places = places
     }
 }

@@ -124,9 +124,12 @@ A linha inteira abre o Histórico.
 - `LearnCore/StudyHistory.swift`: `StudyDayRecord`, `StudyHistory` (o arquivo, `record`, o
   preenchimento inicial) e as contas puras (`streak(today:)`, `longest`, `days`), com testes.
 - `StudyLog` repassa ao histórico o que recebe (`record`, `review`); o protocolo `StudyRecorder`
-  ganha `recordRead(chapter:course:)`, e `CourseStudy` ganha `read(_ chapter:)`.
-- Cada curso chama `study.read(id)` onde já marca o capítulo como lido (quatro lugares).
-- `CourseEntry.places` em cada curso, com teste de que toda rota do catálogo abre (`Route(key:)`).
+  ganha `recordRead(route:course:)`, e `CourseStudy` ganha `read(_ route:)`.
+- Cada curso chama `study.read(rota)` sempre que se chega ao fim de um capítulo ou se marca o ✓.
+  Quem decide que só a primeira leitura conta é o histórico: ele ignora uma rota que já foi lida
+  em algum dia. Assim nenhum curso precisa guardar estado novo.
+- `CourseEntry.places` em cada curso, com teste (`CoursePlacesTests`) de que toda rota do catálogo
+  abre (`Route(key:)`) nos dois idiomas.
 - `LearnThings/HistoryView.swift`: a página e o calendário; a linha de Todos os cursos em
   `LibraryView`.
 

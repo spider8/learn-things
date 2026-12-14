@@ -8,7 +8,28 @@ public enum TCPCourse {
     public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, study in
         UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { StudySeed.read(.tcp, under: "checkpoints") }, items: items(_:),
-       search: { TCPSearch.documents(from: StackSources.resourceDirectory, language: $0) })
+       search: { TCPSearch.documents(from: StackSources.resourceDirectory, language: $0) }, places: places(_:))
+
+    static func places(_ language: AppLanguage) -> [CoursePlace] {
+        let resources = StackSources.resourceDirectory
+        let parts = Part.allCases.flatMap { part in
+            let name = part == .tcp ? "TCP" : "HTTP"
+            let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
+                CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name)
+            }
+            let checkpoints = ((try? CheckpointBook.items(from: resources, part: part, language: language)) ?? []).map {
+                CoursePlace(route: Route.checkpoint($0.id).key, title: $0.title, place: name)
+            }
+            return readings + checkpoints
+        }
+        let tools = [
+            CoursePlace(route: Route.network.key, title: language.t("Pocket Network", "Rede de bolso")),
+            CoursePlace(route: Route.sender.key, title: language.t("Sender & Retransmission", "Emissor e retransmissão")),
+            CoursePlace(route: Route.challenges.key, title: language.t("Challenges", "Desafios")),
+            CoursePlace(route: Route.httpClient.key, title: language.t("HTTP Client", "Cliente HTTP")),
+        ]
+        return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts + tools
+    }
 
     /// Os checkpoints não voltam na revisão: cada um leva horas.
     static func items(_ language: AppLanguage) -> [StudyItem] {

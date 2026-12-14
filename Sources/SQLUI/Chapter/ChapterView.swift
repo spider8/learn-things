@@ -37,7 +37,7 @@ struct ChapterView: View {
                     ChapterFooter(chapter: chapter)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .padding(.top, 32)
-                        .onAppear { app.progress.markVisited(chapter.id) }
+                        .onAppear { app.setChapterRead(chapter.id, true) }
                 }
                 .scrollTargetLayout()
                 .frame(maxWidth: Theme.pageWidth * scale)

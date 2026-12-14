@@ -26,6 +26,22 @@ public struct StudyItem: Sendable, Equatable, Identifiable {
     }
 }
 
+/// Uma tela de um curso que dá para abrir: capítulo, leitura, exercício, checkpoint ou
+/// ferramenta. O histórico e as anotações guardam só a rota e buscam aqui o título no idioma.
+public struct CoursePlace: Sendable, Equatable {
+    /// Como em `-route`: "chapter:c20", "exercise:variaveis1", "welcome".
+    public let route: String
+    public let title: String
+    /// A parte do curso em que a tela fica, já no idioma; `nil` onde o título basta.
+    public let place: String?
+
+    public init(route: String, title: String, place: String? = nil) {
+        self.route = route
+        self.title = title
+        self.place = place
+    }
+}
+
 /// Um ponto fraco: um item do catálogo de um curso com o que o diário sabe dele.
 public struct WeakSpot: Sendable, Equatable, Identifiable {
     public let course: CourseID

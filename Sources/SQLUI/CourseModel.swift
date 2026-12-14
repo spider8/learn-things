@@ -80,6 +80,12 @@ final class CourseModel {
 
     /// Troca o idioma do curso inteiro, na hora. Só o texto muda: o banco, o progresso e a tela
     /// aberta ficam como estão, porque ids e SQL são os mesmos nos dois idiomas.
+    /// O capítulo lido: ao chegar ao fim dele ou pelo ✓. Também conta ao histórico de estudo.
+    func setChapterRead(_ id: String, _ read: Bool) {
+        progress.setRead(id, read)
+        if read { study.read(Route.chapter(id).key) }
+    }
+
     func setLanguage(_ newLanguage: AppLanguage) {
         // Sem o conteúdo do outro idioma, o curso fica no atual, como os outros cursos.
         guard newLanguage != language, let content = try? Content(newLanguage) else { return }

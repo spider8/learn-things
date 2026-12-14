@@ -1,0 +1,38 @@
+import LearnCore
+import LearnUI
+import Testing
+@testable import CodeUI
+@testable import GoUI
+@testable import ParsersUI
+@testable import RustUI
+@testable import SQLUI
+@testable import ShellUI
+@testable import TCPUI
+
+/// O catálogo de telas de cada curso: o histórico e as anotações guardam só a rota e abrem a tela
+/// por ela, então toda rota do catálogo precisa abrir no curso, nos dois idiomas.
+struct CoursePlacesTests {
+    static let courses: [(entry: CourseEntry, opens: @Sendable (String) -> Bool)] = [
+        (TCPCourse.entry, { TCPUI.Route(key: $0) != nil }),
+        (SQLCourse.entry, { SQLUI.Route(key: $0) != nil }),
+        (ParsersCourse.entry, { ParsersUI.Route(key: $0) != nil }),
+        (RustCourse.entry, { CodeUI.Route(key: $0) != nil }),
+        (GoCourse.entry, { CodeUI.Route(key: $0) != nil }),
+        (ShellCourse.entry, { CodeUI.Route(key: $0) != nil }),
+    ]
+
+    @Test(arguments: 0..<courses.count)
+    func everyPlaceOpensInBothLanguages(_ index: Int) {
+        let (entry, opens) = Self.courses[index]
+        let english = entry.places(.en)
+        let portuguese = entry.places(.pt)
+        #expect(english.count > 5, "\(entry.id): \(english.count) places")
+        #expect(english.map(\.route) == portuguese.map(\.route), "\(entry.id): the languages list different screens")
+        #expect(Set(english.map(\.route)).count == english.count, "\(entry.id): repeated routes")
+        for place in english + portuguese {
+            #expect(opens(place.route), "\(entry.id): \(place.route) does not open")
+            #expect(!place.title.isEmpty, "\(entry.id): \(place.route) has no title")
+        }
+        #expect(english.contains { $0.route.hasPrefix("chapter:") || $0.route.hasPrefix("reading:") })
+    }
+}

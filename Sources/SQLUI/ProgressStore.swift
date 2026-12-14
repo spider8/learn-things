@@ -128,12 +128,6 @@ final class ProgressStore {
         scheduleSave()
     }
 
-    func markVisited(_ chapter: String) {
-        guard !state.visitedChapters.contains(chapter) else { return }
-        state.visitedChapters.insert(chapter)
-        scheduleSave()
-    }
-
     /// O ✓ da barra: marcar ou desmarcar um capítulo como lido à mão.
     func setRead(_ chapter: String, _ read: Bool) {
         guard state.visitedChapters.contains(chapter) != read else { return }

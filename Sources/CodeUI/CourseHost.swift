@@ -12,7 +12,15 @@ package enum CodeCourse {
             (try? Course.studyItems(from: LearnResources.directory(for: id), language: language)) ?? []
         }, reviewDeck: { PredictionDeck(spec: spec(), language: $0) }, search: { language in
             (try? Course.searchDocuments(from: LearnResources.directory(for: id), language: language)) ?? []
-        })
+        }, places: { places(id, $0) })
+    }
+
+    static func places(_ course: CourseID, _ language: AppLanguage) -> [CoursePlace] {
+        let fixed = [
+            CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral")),
+            CoursePlace(route: Route.playground.key, title: language.t("Playground", "Rascunho")),
+        ]
+        return fixed + ((try? Course.places(from: LearnResources.directory(for: course), language: language)) ?? [])
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.

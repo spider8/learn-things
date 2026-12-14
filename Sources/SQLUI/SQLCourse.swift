@@ -9,7 +9,20 @@ public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) }, items: items(_:),
-       reviewDeck: { SQLReviewDeck(language: $0) }, search: SQLSearch.documents(_:))
+       reviewDeck: { SQLReviewDeck(language: $0) }, search: SQLSearch.documents(_:), places: places(_:))
+
+    static func places(_ language: AppLanguage) -> [CoursePlace] {
+        let content = ResourceLocator.content(language)
+        let overview = CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))
+        let practice = ((try? ExerciseBook.items(from: content)) ?? []).map {
+            CoursePlace(route: Route.exercise($0.id).key, title: $0.title, place: language.t("Practice", "Prática"))
+        }
+        guard let guide = try? Guide.load(from: content) else { return [overview] + practice }
+        let catalog = Catalog(guide: guide, language: language)
+        let chapters = guide.ordered.map { CoursePlace(route: Route.chapter($0.id).key, title: "\($0.num). \($0.title)") }
+        let tools = catalog.tools.items.map { CoursePlace(route: $0.route.key, title: $0.title, place: catalog.tools.title) }
+        return [overview] + chapters + practice + tools
+    }
 
     /// Os exercícios da prática, e os exercícios e as perguntas do guia na ordem dos capítulos.
     static func items(_ language: AppLanguage) -> [StudyItem] {
@@ -174,7 +187,7 @@ private struct SQLRoot: View {
                                ? lang.t("Mark Chapter as Unread", "Marcar o capítulo como não lido")
                                : lang.t("Mark Chapter as Read", "Marcar o capítulo como lido"),
                                shortcut: KeyboardShortcut("l", modifiers: [.command, .shift]), startsGroup: true) {
-                app.progress.setRead(id, !read)
+                app.setChapterRead(id, !read)
             })
         }
         return MenuContent(title: lang.t("Navigate", "Navegar"), items: items)

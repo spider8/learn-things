@@ -26,6 +26,12 @@ struct ChapterView: View {
                     NextChapterButton(current: chapter.id)
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         .padding(.top, 24 * scale)
+                    // O VStack não é preguiçoso: para o histórico, lido é quem chegou ao fim. Uma
+                    // linha vazia, porque o último capítulo não tem botão de próximo.
+                    Color.clear.frame(height: 1)
+                        .onScrollVisibilityChange { visible in
+                            if visible { app.study.read(Route.chapter(chapter.id).key) }
+                        }
                 }
                 .frame(maxWidth: Theme.pageWidth * scale)
                 .padding(.horizontal, scale >= 1.5 ? 24 : 44)

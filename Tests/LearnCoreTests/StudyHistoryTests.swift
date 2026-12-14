@@ -68,6 +68,9 @@ struct StudyHistoryTests {
 
         clock.advance(days: 1)
         history.record(.read, key: "tcp/reading:camadas")
+        // Ler de novo um capítulo já lido não conta outra vez, nem no dia seguinte.
+        history.record(.read, key: "sql/chapter:c20")
+        #expect(history.days[day("2026-12-15")]?.read == ["tcp/reading:camadas"])
         #expect(history.studiedDays == [day("2026-12-14"), day("2026-12-15")])
         #expect(history.currentStreak == 2)
     }
@@ -82,8 +85,13 @@ struct StudyHistoryTests {
         let text = try String(contentsOf: root.appendingPathComponent("history.json"), encoding: .utf8)
         #expect(text.contains(#""2026-12-14":{"solved":["rust\/a","rust\/b"]}"#))
         #expect(!text.contains("missed"))
+        first.record(.read, key: "go/chapter:canais")
+        first.flush()
         let second = history(root, clock: clock)
         #expect(second.days[day("2026-12-14")]?.solved == ["rust/a", "rust/b"])
+        clock.advance(days: 3)
+        second.record(.read, key: "go/chapter:canais")
+        #expect(second.days.count == 1)
     }
 
     @Test func fillsOnceFromTheDatesTheLogHas() throws {

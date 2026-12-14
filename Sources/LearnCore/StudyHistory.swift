@@ -102,6 +102,8 @@ public final class StudyHistory {
     }
 
     public private(set) var days: [StudyDay: StudyDayRecord]
+    /// Os capítulos lidos em qualquer dia: ler de novo não conta outra vez.
+    @ObservationIgnored private var everRead: Set<String>
     @ObservationIgnored private var filledAt: Date?
     @ObservationIgnored private let file: ProgressFile<State>
     @ObservationIgnored private let now: () -> Date
@@ -115,6 +117,7 @@ public final class StudyHistory {
             if let day = StudyDay(text) { days[day] = record }
         }
         self.days = days
+        everRead = days.values.reduce(into: []) { $0.formUnion($1.read) }
         filledAt = state.filledAt
         self.now = now
         self.calendar = calendar
@@ -126,7 +129,11 @@ public final class StudyHistory {
 
     public var today: StudyDay { StudyDay(now(), calendar: calendar) }
 
+    /// Um capítulo conta na primeira vez em que é lido até o fim; os cursos podem avisar sempre.
     public func record(_ activity: StudyActivity, key: String) {
+        if case .read = activity {
+            guard everRead.insert(key).inserted else { return }
+        }
         let day = today
         var record = days[day] ?? StudyDayRecord()
         switch activity {

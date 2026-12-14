@@ -8,7 +8,23 @@ public enum ParsersCourse {
     public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, study in
         UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") }, items: items(_:),
-       search: ParsersSearch.documents(_:))
+       search: ParsersSearch.documents(_:), places: places(_:))
+
+    static func places(_ language: AppLanguage) -> [CoursePlace] {
+        let dir = ResourceLocator.directory(for: language)
+        let chapters = ((try? Guide.load(from: dir))?.chapters ?? []).map {
+            CoursePlace(route: Route.chapter($0.id).key, title: $0.title)
+        }
+        let exercises = ((try? ExerciseBook.items(from: dir)) ?? []).map {
+            CoursePlace(route: Route.exercise($0.id).key, title: $0.title, place: language.t("Exercises", "Exercícios"))
+        }
+        let tools = [
+            CoursePlace(route: Route.grammar.key, title: language.t("Grammar", "Gramática")),
+            CoursePlace(route: Route.bench.key, title: language.t("Parsing Bench", "Bancada de parsing")),
+            CoursePlace(route: Route.library.key, title: language.t("Scanner Library", "Biblioteca do Scanner")),
+        ]
+        return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + chapters + exercises + tools
+    }
 
     static func items(_ language: AppLanguage) -> [StudyItem] {
         let items = (try? ExerciseBook.items(from: ResourceLocator.directory(for: language))) ?? []

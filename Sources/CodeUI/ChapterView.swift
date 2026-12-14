@@ -53,7 +53,10 @@ struct ChapterView: View {
                 ToolbarSpacer(.flexible, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) {
                     let read = app.progress.isRead(chapter.id)
-                    Button { app.progress.toggleRead(chapter.id) } label: {
+                    Button {
+                        app.progress.toggleRead(chapter.id)
+                        if app.progress.isRead(chapter.id) { app.study.read(Route.chapter(chapter.id).key) }
+                    } label: {
                         Label(
                             read ? app.t("Marked as Read", "Marcado como lido") : app.t("Mark as Read", "Marcar como lido"),
                             systemImage: read ? "checkmark.circle.fill" : "checkmark.circle"
@@ -159,7 +162,10 @@ struct ChapterView: View {
         }
         // O VStack não é preguiçoso: onAppear dispararia ao abrir. Lido é quem chegou ao fim.
         .onScrollVisibilityChange(threshold: 0.3) { visible in
-            if visible { app.progress.markRead(chapter.id) }
+            if visible {
+                app.progress.markRead(chapter.id)
+                app.study.read(Route.chapter(chapter.id).key)
+            }
         }
     }
 }

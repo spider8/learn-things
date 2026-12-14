@@ -76,7 +76,10 @@ struct ReadingView: View {
             : app.t("Mark as read", "Marcar como lido")
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button { app.progress.toggleRead(reading.id) } label: {
+            Button {
+                app.progress.toggleRead(reading.id)
+                if app.progress.isRead(reading.id) { app.study.read(Route.reading(reading.id).key) }
+            } label: {
                 Label(label, systemImage: read ? "checkmark.circle.fill" : "checkmark.circle")
                     .foregroundStyle(read ? AnyShapeStyle(Theme.pass) : AnyShapeStyle(.primary))
             }
@@ -228,7 +231,10 @@ struct ReadingView: View {
         }
         // VStack is not lazy, so onAppear would fire immediately; mark read when scrolled into view.
         .onScrollVisibilityChange(threshold: 0.6) { visible in
-            if visible { app.progress.markRead(reading.id) }
+            if visible {
+                app.progress.markRead(reading.id)
+                app.study.read(Route.reading(reading.id).key)
+            }
         }
     }
 }
