@@ -110,6 +110,25 @@ func referenceServerAnswersEveryScenario(scenario: String) async throws {
     #expect(HTTPMessage.parse(http.response).statusCode == 500)
 }
 
+/// HEAD recebe o status e os campos que GET receberia, Content-Length inclusive, e nenhum byte de
+/// corpo (RFC 9110, 9.3.2): na página inicial, num recurso que não existe e na rota de streaming.
+@Test(arguments: AppLanguage.allCases)
+func headGetsTheFieldsOfGetWithoutTheBody(language: AppLanguage) async throws {
+    for path in ["/", "/nothing-here", "/stream/5"] {
+        let get = try await exchange("http-custom", language: language, request: "GET \(path) HTTP/1.1\r\nHost: web\r\n\r\n")
+        let head = try await exchange("http-custom", language: language, request: "HEAD \(path) HTTP/1.1\r\nHost: web\r\n\r\n")
+        let blank = try #require(head.response.range(of: "\r\n\r\n"))
+        #expect(head.response[blank.upperBound...].isEmpty, "\(path) [\(language.rawValue)]")
+
+        let fromGet = HTTPMessage.parse(get.response)
+        let fromHead = HTTPMessage.parse(head.response, answering: "HEAD")
+        #expect(fromHead.problem == nil, "\(path) [\(language.rawValue)]: \(String(describing: fromHead.problem))")
+        #expect(fromHead.statusCode == fromGet.statusCode)
+        #expect(fromHead.fields == fromGet.fields)
+        #expect(fromHead.body.isEmpty && fromHead.chunks == nil && fromHead.trailers.isEmpty)
+    }
+}
+
 /// "Minhas peças": as soluções entram como arquivos do aluno, nos dois idiomas.
 @Test(arguments: scenarios)
 func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async throws {
@@ -167,6 +186,17 @@ func networkRunsWithEveryHTTPSolutionAsStudentFiles(scenario: String) async thro
     #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nabc").problem == .longBody(expected: 2, got: 3))
     #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n").problem == .unfinishedChunks)
     #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\nabc\r\n0\r\n\r\n").problem == .badChunk)
+}
+
+@Test func responseToHeadEndsAtTheBlankLine() {
+    let head = "HTTP/1.1 200 OK\r\nContent-Length: 231\r\n\r\n"
+    #expect(HTTPMessage.parse(head).problem == .shortBody(expected: 231, got: 0))
+    #expect(HTTPMessage.parse(head, answering: "HEAD").problem == nil)
+    #expect(HTTPMessage.parse("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n", answering: "HEAD").problem == nil)
+    #expect(HTTPMessage.parse(head + "abc", answering: "HEAD").problem == .bodyAfterHead(got: 3))
+    #expect(HTTPMessage.parse(head, answering: "GET").problem == .shortBody(expected: 231, got: 0))
+    #expect(HTTPMessage.parse("HEAD / HTTP/1.1\r\nHost: web\r\n\r\n").method == "HEAD")
+    #expect(HTTPMessage.parse(head).method == nil)
 }
 
 @Test func messageParserJoinsChunks() throws {

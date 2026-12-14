@@ -216,41 +216,42 @@ var __net = (() => {
       '</h1>\n    <p>' + text + '</p>\n  </body>\n</html>\n');
   }
 
-  function respond(w: ResponseWriter, code: number, type: string, body: string): void {
-    const headers = defaultHeaders(body.length);
-    headers.replace('Content-Type', type);
-    w.writeStatusLine(code);
-    w.writeHeaders(headers);
-    w.writeBody(body);
-  }
-
   function webApp(req: HTTPRequest, w: ResponseWriter): void {
     const target = req.target;
+    /* HEAD gets the status and headers GET would get, Content-Length included, and no body (RFC 9110, 9.3.2). */
+    const head = req.method === 'HEAD';
+    const respond = (code: number, type: string, body: string): void => {
+      const headers = defaultHeaders(body.length);
+      headers.replace('Content-Type', type);
+      w.writeStatusLine(code);
+      w.writeHeaders(headers);
+      if (!head) w.writeBody(body);
+    };
     if (target === '/yourproblem') {
-      return respond(w, 400, 'text/html', page('400 Bad Request', t('Your request honestly kinda sucked.', 'Seu pedido, sinceramente, deixou a desejar.')));
+      return respond(400, 'text/html', page('400 Bad Request', t('Your request honestly kinda sucked.', 'Seu pedido, sinceramente, deixou a desejar.')));
     }
     if (target === '/myproblem') {
-      return respond(w, 500, 'text/html', page('500 Internal Server Error', t('Okay, you know what? This one is on me.', 'Tá bom, sabe de uma coisa? Essa foi culpa minha.')));
+      return respond(500, 'text/html', page('500 Internal Server Error', t('Okay, you know what? This one is on me.', 'Tá bom, sabe de uma coisa? Essa foi culpa minha.')));
     }
     if (target === '/') {
-      return respond(w, 200, 'text/html; charset=utf-8', page(t('Hello from web', 'Olá de web'), t(
+      return respond(200, 'text/html; charset=utf-8', page(t('Hello from web', 'Olá de web'), t(
         'This page crossed your TCP stack in segments and was put back together, byte by byte, by an HTTP parser.',
         'Esta página atravessou a sua pilha TCP em segmentos e foi remontada, byte a byte, por um parser de HTTP.',
       )));
     }
     if (target === '/echo' && req.method === 'POST') {
-      return respond(w, 200, req.headers.get('content-type') ?? 'application/octet-stream', req.body);
+      return respond(200, req.headers.get('content-type') ?? 'application/octet-stream', req.body);
     }
     if (target === '/globe.png') {
       let png = '';
       for (let i = 0; i < GLOBE_PNG.length; i += 2) png += String.fromCharCode(parseInt(GLOBE_PNG.slice(i, i + 2), 16));
-      return respond(w, 200, 'image/png', png);
+      return respond(200, 'image/png', png);
     }
     if (target === t('/book', '/livro')) {
       const line = t(TEXT_EN, TEXT_PT);
       let text = '';
       for (let i = 1; text.length < 6000; i++) text += String(i).padStart(3, '0') + ' ' + line + '\n';
-      return respond(w, 200, 'text/plain; charset=utf-8', utf8(text));
+      return respond(200, 'text/plain; charset=utf-8', utf8(text));
     }
     const stream = /^\/stream\/(\d+)$/.exec(target);
     if (stream) {
@@ -261,6 +262,7 @@ var __net = (() => {
       headers.set('Trailer', 'X-Content-Length');
       w.writeStatusLine(200);
       w.writeHeaders(headers);
+      if (head) return;
       const body = new ChunkedBody(w);
       let total = 0;
       for (let i = 0; i < Math.min(Number(stream[1]), 50); i++) {
@@ -272,7 +274,7 @@ var __net = (() => {
       trailers.set('X-Content-Length', String(total));
       return body.end(trailers);
     }
-    respond(w, 404, 'text/html', page('404 Not Found', t('Nothing lives at ', 'Nada mora em ') + target + '.'));
+    respond(404, 'text/html', page('404 Not Found', t('Nothing lives at ', 'Nada mora em ') + target + '.'));
   }
 
   /* Um sorteio que não muda entre execuções: o mesmo quadro tem sempre o mesmo destino. */

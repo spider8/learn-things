@@ -301,7 +301,17 @@ private struct ResponseCard: View {
                 }
             }
             if !response.fields.isEmpty { fields(response.fields) }
-            if let problem = response.problem { problemLine(problem) }
+            if let problem = response.problem {
+                problemLine(problem)
+            } else if exchange.request.method == "HEAD" {
+                Text(app.t(
+                    "No body: a response to HEAD carries the fields GET would get, Content-Length included, and ends at the blank line.",
+                    "Sem corpo: a resposta a HEAD traz os campos que GET receberia, Content-Length inclusive, e termina na linha vazia."
+                ))
+                .font(.callout)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
             bodyView(response)
             if !response.trailers.isEmpty {
                 LabelText(app.t("Trailers", "Trailers"))
@@ -344,6 +354,8 @@ private struct ResponseCard: View {
             app.t("\(got) bytes after the headers, but Content-Length says \(expected).", "\(got) bytes depois dos cabeçalhos, mas o Content-Length diz \(expected).")
         case .badChunk: app.t("A chunk size is not a hexadecimal number.", "O tamanho de um pedaço não é um número hexadecimal.")
         case .unfinishedChunks: app.t("The chunked body stopped before the zero-size chunk.", "O corpo chunked parou antes do pedaço de tamanho zero.")
+        case .bodyAfterHead(let got):
+            app.t("A response to HEAD has no body, but \(got) bytes came after the headers.", "Resposta a HEAD não tem corpo, mas vieram \(got) bytes depois dos cabeçalhos.")
         }
         return Label(text, systemImage: "exclamationmark.triangle.fill")
             .font(.callout)
