@@ -71,6 +71,7 @@ struct RailroadView: View {
 struct GrammarPanel: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let grammar: String
     @AppStorage("grammarView") private var mode = "diagram"
     @State private var highlighted: String?
@@ -83,7 +84,8 @@ struct GrammarPanel: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 200)
+            .controlSize(.small)
+            .fixedSize()
 
             if mode == "ebnf" {
                 CodeBlock(code: grammar, language: .ebnf)
@@ -101,17 +103,22 @@ struct GrammarPanel: View {
                     ForEach(rules, id: \.name) { rule in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rule.name)
-                                .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                                .font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(highlighted == rule.name ? Theme.text : TokenPalette.keyword)
-                            ScrollView(.horizontal, showsIndicators: false) {
+                            ScrollView(.horizontal) {
                                 RailroadView(diagram: Railroad.diagram(for: rule.expr, maxWidth: 300)) { target in
                                     highlighted = target
-                                    withAnimation { proxy.scrollTo(target, anchor: .top) }
+                                    if reduceMotion {
+                                        proxy.scrollTo(target, anchor: .top)
+                                    } else {
+                                        withAnimation { proxy.scrollTo(target, anchor: .top) }
+                                    }
                                 }
                             }
+                            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                         }
                         .padding(6)
-                        .background(highlighted == rule.name ? Theme.link.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .background(highlighted == rule.name ? Theme.link.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
                         .id(rule.name)
                     }
                 }

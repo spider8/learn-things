@@ -234,6 +234,17 @@ final class CourseModel {
         }
     }
 
+    /// Breadcrumb path segments preceding the screen title, so every level shares the same separator.
+    func sectionParts(of route: Route) -> [String] {
+        switch route {
+        case .overview: []
+        case .exercise(let id):
+            book.exercise(id: id).map { [t("Exercises", "Exercícios"), book.modules[$0.module]] } ?? []
+        default:
+            Catalog.item(for: route, language: language).map { [$0.section.title] } ?? []
+        }
+    }
+
     /// Fraction of solved exercises and visited chapters.
     var overallProgress: Double {
         let solved = book.exercises.filter { progress.progress($0.id).solved }.count

@@ -42,7 +42,7 @@ struct OrderedChoiceDemo: View {
             }
             .font(.system(size: 13, design: .monospaced))
             .frame(minHeight: 70, alignment: .topLeading)
-            .animation(.easeOut(duration: 0.15), value: run)
+            .motionSafeAnimation(.easeOut(duration: 0.15), value: run)
         }
     }
 

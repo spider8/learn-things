@@ -131,7 +131,7 @@ private struct LL1TableGrid: View {
             }
         }
         .fixedSize()
-        .animation(.easeOut(duration: 0.15), value: cell)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: cell)
     }
 }
 

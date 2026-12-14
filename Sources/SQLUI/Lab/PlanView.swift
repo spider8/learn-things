@@ -40,13 +40,13 @@ struct PlanView: View {
                 }
             }
             .padding(.horizontal, 28)
-            .padding(.top, 22)
-            .padding(.bottom, 80)
-            .frame(maxWidth: 920, alignment: .leading)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom) { actions }
-        .animation(.smooth, value: lab.run)
+        .safeAreaInset(edge: .bottom, spacing: 0) { actions }
+        .motionSafeAnimation(.smooth, value: lab.run)
         .task(id: Trigger(controls: lab.controls, ready: app.db.isReady, generation: app.db.generation, language: app.language)) {
             guard app.db.isReady else { return }
             await lab.loadDefaults(db: app.db)
@@ -98,12 +98,9 @@ struct PlanView: View {
                     if lab.running { ProgressView().controlSize(.small) }
                     LabelText(StoreDatabase.name)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    LabelText(lang.t("Reading order", "Leitura"))
-                    Text(lang.t("Inside out: each node passes rows up to the node above it.", "De dentro para fora: cada nó entrega linhas ao nó acima dele."))
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.secondary)
-                }
+                Text(lang.t("Read inside out: each node passes rows up to the node above it.", "Leia de dentro para fora: cada nó entrega linhas ao nó acima dele."))
+                    .font(Theme.scaled(12, scale: scale))
+                    .foregroundStyle(Theme.secondary)
                 planContent
             }
         }
@@ -125,18 +122,18 @@ struct PlanView: View {
                 note(lang.t("A plan appears when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE (with or without RETURNING).", "O plano aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE (com ou sem RETURNING)."))
             }
         } else if !app.db.isReady {
-            note(lang.t("The plan will appear here as soon as PostgreSQL is ready.", "O plano aparece aqui assim que o PostgreSQL estiver pronto."))
+            DatabaseWaitingState(statusText: app.db.statusText)
         } else {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(lang.t("Measuring query…", "Medindo a consulta…")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+                Text(lang.t("Measuring query…", "Medindo a consulta…")).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
             }
         }
     }
 
     private func note(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12))
+            .font(Theme.scaled(12, scale: scale))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -149,7 +146,13 @@ struct PlanView: View {
                     .padding(.top, 8)
             } label: {
                 let count = Numbers.integer(total, language: lang)
-                LabelText(total == 1 ? lang.t("Result · 1 row", "Resultado · 1 linha") : lang.t("Result · \(count) rows", "Resultado · \(count) linhas"))
+                HStack(spacing: 8) {
+                    LabelText(total == 1 ? lang.t("Result · 1 row", "Resultado · 1 linha") : lang.t("Result · \(count) rows", "Resultado · \(count) linhas"))
+                    Spacer()
+                    Text(lang.t("Click to expand", "Clique para abrir"))
+                        .font(Theme.scaled(11, scale: scale))
+                        .foregroundStyle(Theme.secondary)
+                }
             }
         }
     }
@@ -157,7 +160,7 @@ struct PlanView: View {
     private func reading(_ plan: Plan) -> some View {
         let lang = app.language
         return VStack(alignment: .leading, spacing: 12) {
-            LabelText(lang.t("Reading the plan", "Leitura"))
+            LabelText(lang.t("What the plan says", "O que o plano diz"))
             GuideText(html: PlanReading.html(plan, language: lang), size: 15)
                 .textSelection(.enabled)
         }
@@ -167,19 +170,20 @@ struct PlanView: View {
 
     private var actions: some View {
         let lang = app.language
-        return HStack {
-            Spacer()
-            ActionBar {
+        return VStack(spacing: 0) {
+            Divider().overlay(Theme.hairline)
+            HStack(spacing: 8) {
+                Spacer()
                 if query.wrappedValue != PlanLab.defaultQuery {
                     Button { app.progress.planQuery = nil } label: {
                         Label(lang.t("Original query", "Consulta original"), systemImage: "arrow.counterclockwise")
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                     .help(lang.t("Restore the sample query", "Volta à consulta de exemplo"))
                 }
                 if lab.running {
                     Button { app.db.cancelRunning() } label: { Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill") }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                 }
                 Button(action: run) {
                     HStack(spacing: 8) {
@@ -187,13 +191,17 @@ struct PlanView: View {
                         KeyHint(keys: "⌘↩")
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
                 .disabled(!app.db.isReady)
             }
+            .controlSize(.small)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 10)
+            .frame(maxWidth: Theme.labMaxWidth)
+            .frame(maxWidth: .infinity)
+            .background(.bar)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 14)
     }
 
     private func run() {
@@ -211,6 +219,12 @@ struct PlanInspector: View {
         @Bindable var lab = app.planLab
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
+                    Text(lang.t("Execution plan", "Plano de execução"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 section(lang.t("Indexes", "Índices")) {
                     indexList(lab)
                     explanation(lang.t(
@@ -257,12 +271,13 @@ struct PlanInspector: View {
                     ))
                 }
                 Button { lab.restoreDefaults() } label: { Label(lang.t("Restore defaults", "Restaurar padrões"), systemImage: "arrow.counterclockwise") }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(lab.isDefault)
                 if !lab.prep.isEmpty {
                     section(lang.t("Before the query", "Antes da consulta")) {
                         Text(lab.prep)
-                            .font(.system(size: 11 * scale, design: .monospaced))
+                            .font(Theme.scaled(11, scale: scale, design: .monospaced))
                             .foregroundStyle(Theme.text)
                             .textSelection(.enabled)
                             .padding(10)
@@ -272,10 +287,10 @@ struct PlanInspector: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .padding(20)
         }
-        .animation(.smooth, value: lab.indexes)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .motionSafeAnimation(.smooth, value: lab.indexes)
     }
 
     @ViewBuilder private func indexList(_ lab: PlanLab) -> some View {
@@ -292,7 +307,7 @@ struct PlanInspector: View {
                 ForEach(tables, id: \.key) { table, indexes in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(table)
-                            .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
+                            .font(Theme.scaled(11, scale: scale, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                         ForEach(indexes) { index in
                             indexRow(index, lab: lab)
@@ -317,13 +332,13 @@ struct PlanInspector: View {
                         .truncationMode(.middle)
                     if used {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 10 * scale))
+                            .font(Theme.scaled(10, scale: scale))
                             .foregroundStyle(Theme.pass)
                             .help(app.language.t("The current plan uses this index", "O plano atual usa este índice"))
                     }
                 }
                 Text((index.primary ? "PK · " : index.constraint != nil ? "UNIQUE · " : "") + index.definition)
-                    .font(.system(size: 11 * scale))
+                    .font(Theme.scaled(11, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -344,7 +359,7 @@ struct PlanInspector: View {
                     .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.text)
                 Text(detail)
-                    .font(.system(size: 11 * scale))
+                    .font(Theme.scaled(11, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

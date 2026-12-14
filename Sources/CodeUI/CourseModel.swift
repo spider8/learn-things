@@ -70,7 +70,35 @@ package final class CourseModel {
     package private(set) var runner: (any CodeRunner)?
 
     package var route: Route {
-        didSet { progress.lastRoute = route.key }
+        didSet {
+            progress.lastRoute = route.key
+            guard !navigatingHistory, route != oldValue else { return }
+            backStack.append(oldValue)
+            forwardStack.removeAll()
+        }
+    }
+
+    private(set) var backStack: [Route] = []
+    private(set) var forwardStack: [Route] = []
+    @ObservationIgnored private var navigatingHistory = false
+
+    var canGoBack: Bool { !backStack.isEmpty }
+    var canGoForward: Bool { !forwardStack.isEmpty }
+
+    func goBack() {
+        guard let previous = backStack.popLast() else { return }
+        navigatingHistory = true
+        forwardStack.append(route)
+        route = previous
+        navigatingHistory = false
+    }
+
+    func goForward() {
+        guard let next = forwardStack.popLast() else { return }
+        navigatingHistory = true
+        backStack.append(route)
+        route = next
+        navigatingHistory = false
     }
 
     /// O título escolhido no painel de um capítulo; a leitura rola até ele.
@@ -188,7 +216,11 @@ package final class CourseModel {
     func resetProgress() {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
+        backStack.removeAll()
+        forwardStack.removeAll()
+        navigatingHistory = true
         route = .overview
+        navigatingHistory = false
         progress.resetAll()
         playground.reset()
     }
@@ -232,6 +264,26 @@ package final class CourseModel {
         case .course: t("Chapter \(chapter.number)", "Capítulo \(chapter.number)")
         case .guide: t("Guide \(chapter.number)", "Guia \(chapter.number)")
         }
+    }
+
+    /// "3 de 11" ou "2 de 8", para o contador discreto na barra de leitura.
+    func chapterPosition(_ chapter: Chapter) -> String {
+        switch chapter.part {
+        case .course: t("\(chapter.number) of \(course.lessons.count)", "\(chapter.number) de \(course.lessons.count)")
+        case .guide: t("\(chapter.number) of \(course.guides.count)", "\(chapter.number) de \(course.guides.count)")
+        }
+    }
+
+    func previousChapter(before chapter: Chapter) -> Chapter? {
+        let all = course.chapters
+        guard let i = all.firstIndex(of: chapter), i > 0 else { return nil }
+        return all[i - 1]
+    }
+
+    func nextChapter(after chapter: Chapter) -> Chapter? {
+        let all = course.chapters
+        guard let i = all.firstIndex(of: chapter), i + 1 < all.count else { return nil }
+        return all[i + 1]
     }
 
     var solvedCount: Int {

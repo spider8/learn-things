@@ -73,21 +73,23 @@ struct ContentView: View {
             Sidebar()
         } detail: {
             detail
-                .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
-        // vidro, com a sua parte da barra de ferramentas por cima.
+        // Liquid Glass nativo, sem material legado por trás.
         .inspector(isPresented: $showInspector) {
             inspector
-                .inspectorColumnWidth(min: 280, ideal: 330, max: 440)
-                .background { BehindWindowMaterial().ignoresSafeArea() }
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
                     ToolbarSpacer(.flexible)
                     ToolbarItem(placement: .primaryAction) { inspectorToggle }
                 }
         }
+        .responsiveInspector(isPresented: $showInspector)
+        .focusedSceneValue(\.hasInspector, true)
         .toolbar {
+            navigationButtons
             ToolbarItem(placement: .navigation) { breadcrumb }
                 .sharedBackgroundVisibility(.hidden)
         }
@@ -110,7 +112,7 @@ struct ContentView: View {
             if let chapter = app.currentChapter { ChapterView(chapter: chapter).id(chapter.id + app.language.rawValue) }
         case .exercise:
             if let exercise = app.currentExercise {
-                ExerciseView(session: app.session(exercise)).id(exercise.id + app.language.rawValue)
+                ExerciseView(session: app.session(exercise), showInspector: $showInspector).id(exercise.id + app.language.rawValue)
             }
         }
     }
@@ -128,35 +130,93 @@ struct ContentView: View {
         }
     }
 
+    @ToolbarContentBuilder
+    private var navigationButtons: some ToolbarContent {
+        if case .chapter = app.route {
+            ToolbarItemGroup(placement: .navigation) {
+                Button { app.goBack() } label: {
+                    Label(app.t("Back", "Voltar"), systemImage: "chevron.left")
+                }
+                .disabled(!app.canGoBack)
+                .help(app.t("Back", "Voltar"))
+                Button { app.goForward() } label: {
+                    Label(app.t("Forward", "Avançar"), systemImage: "chevron.right")
+                }
+                .disabled(!app.canGoForward)
+                .help(app.t("Forward", "Avançar"))
+            }
+        } else if case .exercise = app.route, let exercise = app.currentExercise {
+            let prev = app.course.previous(before: exercise)
+            let next = app.course.next(after: exercise)
+            ToolbarItemGroup(placement: .navigation) {
+                Button { if let prev { app.route = .exercise(prev.id) } } label: {
+                    Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.left")
+                }
+                .disabled(prev == nil)
+                .help(prev.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
+                      ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
+                Button { if let next { app.route = .exercise(next.id) } } label: {
+                    Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.right")
+                }
+                .disabled(next == nil)
+                .help(next.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
+                      ?? app.t("This is the last exercise", "Este é o último exercício"))
+            }
+        }
+    }
+
     private var breadcrumb: some View {
-        let (section, title): (String, String) = switch app.route {
-        case .overview: (app.spec.name, app.t("Overview", "Visão geral"))
-        case .playground: (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"))
-        case .chapter: (app.currentChapter.map(app.shortName) ?? "", app.currentChapter?.title ?? "")
-        // Só o número: com o nome do capítulo, numa janela estreita o caminho empurrava o
-        // Testar para o menu de sobra da barra.
-        case .exercise: (app.currentChapter.map(app.shortName) ?? app.t("Exercises", "Exercícios"),
-                         app.currentExercise?.title ?? "")
+        let compactExercise: Bool = if case .exercise = app.route { detailWidth < 740 } else { false }
+        let (section, title, counter): (String, String, String?) = switch app.route {
+        case .overview:
+            (app.spec.name, app.t("Overview", "Visão geral"), nil)
+        case .playground:
+            (app.t("Lab", "Laboratório"), app.t("Playground", "Rascunho"), nil)
+        case .chapter:
+            (app.currentChapter.map(app.shortName) ?? "",
+             app.currentChapter?.title ?? "",
+             app.currentChapter.map(app.chapterPosition))
+        case .exercise:
+            (app.currentChapter.map(app.shortName) ?? app.t("Exercises", "Exercícios"),
+             app.currentExercise?.title ?? "",
+             nil)
         }
         return HStack(spacing: 6) {
-            Text(section).foregroundStyle(Theme.secondary).fixedSize()
-            Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
-            Text(title).fontWeight(.semibold).truncationMode(.tail)
+            if compactExercise {
+                // O título completo já aparece em destaque logo abaixo no cabeçalho do exercício;
+                // em janelas menores, mostrar só o capítulo evita reticências e libera espaço para Testar.
+                Text(section).fontWeight(.medium).foregroundStyle(Theme.secondary).fixedSize()
+            } else {
+                Text(section).foregroundStyle(Theme.secondary).fixedSize()
+                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
+                Text(title).fontWeight(.semibold).truncationMode(.tail)
+                if let counter {
+                    Text(counter)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                        .monospacedDigit()
+                        .fixedSize()
+                        .padding(.leading, 4)
+                }
+            }
         }
         .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
-        // A barra mede o item pela largura natural e manda para o menu de sobra (») o que não
-        // cabe. Numa janela estreita o caminho tinha mais de 200 pt e empurrava o Testar para
-        // lá; com o teto do que sobra dos botões, quem cede é o título, com reticências.
         .modifier(WidthCap(limit: breadcrumbLimit))
         .id(breadcrumbLimit)
     }
 
-    /// O teto do caminho, em degraus de 20 pt: a barra só mede o item de novo quando ele vira
-    /// outra view (`.id`), e não quando muda só o layout por dentro.
+    /// O teto do caminho varia conforme a rota e a largura útil, em degraus de 20 pt: na leitura
+    /// quase não há botões à direita, então o título corre livre sem cortes.
     private var breadcrumbLimit: CGFloat {
-        (min(340, max(120, detailWidth - 380)) / 20).rounded(.down) * 20
+        let raw: CGFloat = switch app.route {
+        case .overview: min(460, max(180, detailWidth - 160))
+        case .chapter: min(560, max(220, detailWidth - 220))
+        case .playground: min(340, max(160, detailWidth - 320))
+        case .exercise: detailWidth < 740 ? 180 : min(420, max(180, detailWidth - 440))
+        }
+        return (raw / 20).rounded(.down) * 20
     }
 
     private var inspectorToggle: some View {
@@ -165,6 +225,7 @@ struct ContentView: View {
                   systemImage: "sidebar.right")
         }
         .labelStyle(.iconOnly)
+        .tint(showInspector ? Theme.accent : Color?.none)
         .help(showInspector ? app.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : app.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
     }
 }
@@ -184,7 +245,7 @@ struct Sidebar: View {
         }
         // Na raiz da coluna: aplicada só à lista, de dentro da pilha, a largura era ignorada e
         // numa primeira abertura a barra lateral saía estreita, com os nomes cortados.
-        .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 
     /// Quantos exercícios já passaram em todos os testes.
@@ -200,13 +261,7 @@ struct Sidebar: View {
     private var list: some View {
         ScrollViewReader { proxy in
             rows
-                // Aberto direto num capítulo adiantado (pela última tela salva ou por `-route`), o
-                // item escolhido ficava fora da vista, abaixo da dobra. A lista ainda está se
-                // montando no primeiro instante, por isso a espera.
-                .task {
-                    try? await Task.sleep(for: .milliseconds(300))
-                    proxy.scrollTo(app.route, anchor: .center)
-                }
+                .sidebarAutoScroll(proxy: proxy, route: app.route)
         }
     }
 
@@ -215,11 +270,13 @@ struct Sidebar: View {
             NavigationLink(value: Route.overview) {
                 SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
             }
+            .id(Route.overview)
             NavigationLink(value: Route.playground) {
                 SidebarLabel(title: app.t("Playground", "Rascunho"), symbol: "square.and.pencil")
             }
+            .id(Route.playground)
             ForEach(app.course.chapters) { chapter in
-                Section(chapter.part == .course ? "\(chapter.number). \(chapter.title)" : app.t("Guide \(chapter.number) · ", "Guia \(chapter.number) · ") + chapter.title) {
+                Section {
                     NavigationLink(value: Route.chapter(chapter.id)) {
                         Label {
                             HStack(spacing: 6) {
@@ -243,6 +300,9 @@ struct Sidebar: View {
                         }
                         .id(Route.exercise(exercise.id))
                     }
+                } header: {
+                    Text(chapter.part == .course ? "\(chapter.number). \(chapter.title)" : app.t("Guide \(chapter.number) · ", "Guia \(chapter.number) · ") + chapter.title)
+                        .foregroundStyle(Theme.secondary)
                 }
             }
         }

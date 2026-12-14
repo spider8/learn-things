@@ -17,9 +17,12 @@ struct ExerciseInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 section(lang.t("Concept", "Conceito")) {
-                    Text(ex.concept).font(.system(size: 15 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text(ex.concept)
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(lang.t("Module \(ex.module + 1) · \(app.book.modules[ex.module])", "Módulo \(ex.module + 1) · \(app.book.modules[ex.module])"))
-                        .font(.system(size: 12 * scale))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                 }
 
@@ -49,7 +52,7 @@ struct ExerciseInspector: View {
 
                 section(lang.t("Shortcuts", "Atalhos")) {
                     VStack(alignment: .leading, spacing: 6) {
-                        shortcut("⌘↩", lang.t("Run tests", "Rodar os testes"))
+                        shortcut("⌘↩", lang.t("Test", "Testar"))
                         shortcut("⌘/", lang.t("Comment or uncomment line", "Comentar ou descomentar a linha"))
                         shortcut("⌘F", lang.t("Find in editor", "Buscar no editor"))
                         shortcut("⌘Z", lang.t("Undo in editor", "Desfazer no editor"))
@@ -58,8 +61,7 @@ struct ExerciseInspector: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .padding(20)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
@@ -74,10 +76,10 @@ struct ExerciseInspector: View {
             } else if saved.total > 0 {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(lang.t("\(saved.passed) of \(saved.total) tests passed on last run", "\(saved.passed) de \(saved.total) testes na última correção"))
-                        .font(.system(size: 13 * scale))
+                        .font(Theme.scaled(13, scale: scale))
+                        .monospacedDigit()
                         .foregroundStyle(Theme.prose)
-                    ProgressView(value: Double(saved.passed), total: Double(max(saved.total, 1)))
-                        .tint(Theme.warn)
+                    ZeroSafeProgressBar(value: Double(saved.passed), total: Double(max(saved.total, 1)), tint: Theme.warn)
                 }
             } else {
                 fact("circle", lang.t("Not tested yet", "Ainda não testado"))
@@ -151,18 +153,18 @@ struct ExerciseInspector: View {
 
     private func fact(_ symbol: String, _ text: String, color: Color = Theme.secondary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 11 * scale)).foregroundStyle(color).frame(width: 16 * scale)
-            Text(text).font(.system(size: 13 * scale)).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: symbol).font(Theme.scaled(11, scale: scale)).foregroundStyle(color).frame(width: 16 * min(scale, 1.4))
+            Text(text).font(Theme.scaled(13, scale: scale)).monospacedDigit().foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func shortcut(_ keys: String, _ text: String) -> some View {
         HStack(spacing: 10) {
             Text(keys)
-                .font(.system(size: 12 * scale, weight: .medium, design: .monospaced))
+                .font(Theme.scaled(12, scale: scale, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.text)
-                .frame(width: 44 * scale, alignment: .leading)
-            Text(text).font(.system(size: 13 * scale)).foregroundStyle(Theme.secondary)
+                .frame(width: 44 * min(scale, 1.4), alignment: .leading)
+            Text(text).font(Theme.scaled(13, scale: scale)).foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -171,6 +173,7 @@ struct ExerciseInspector: View {
 private struct ManualSection: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chapter: Chapter
     let section: SQLCore.Section
     let onOpen: () -> Void
@@ -179,10 +182,10 @@ private struct ManualSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("§\(chapter.num).\(number)")
-                .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
+                .font(Theme.scaled(11, scale: scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
             Text(plain(section.title))
-                .font(.system(size: 14 * scale, weight: .semibold))
+                .font(Theme.scaled(14, scale: scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
             if open {
@@ -190,10 +193,12 @@ private struct ManualSection: View {
                     .padding(.top, 4)
             }
             HStack(spacing: 8) {
-                Button(open ? lang.t("Collapse", "Recolher") : lang.t("Read here", "Ler aqui")) { withAnimation(.smooth) { open.toggle() } }
+                Button(open ? lang.t("Collapse", "Recolher") : lang.t("Read here", "Ler aqui")) {
+                    if reduceMotion { open.toggle() } else { withAnimation(.smooth) { open.toggle() } }
+                }
                 Button { onOpen() } label: { Label(lang.t("Open in guide", "Abrir no guia"), systemImage: "book") }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
             .controlSize(.small)
         }
     }

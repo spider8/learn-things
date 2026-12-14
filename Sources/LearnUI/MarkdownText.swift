@@ -26,10 +26,12 @@ public struct MarkdownText: View {
         self.code = { AnyView(code($0, $1, $2)) }
     }
 
-    public enum Block: Hashable {
+    public enum Block: Hashable, Sendable {
         case paragraph(String)
         case heading(String)
         case list([String])
+        case orderedList([String])
+        case table(headers: [String], rows: [[String]])
         /// Um bloco de código, como veio, com o que segue as crases de abertura.
         case code(info: String, body: String)
         /// Uma nota destacada, escrita com `> ` no começo das linhas.
@@ -53,7 +55,7 @@ public struct MarkdownText: View {
     private func gap(before index: Int) -> CGFloat {
         guard index > 0 else { return 0 }
         if case .heading = blocks[index] { return size * 1.9 }
-        if case .heading = blocks[index - 1] { return size * 0.55 }
+        if case .heading = blocks[index - 1] { return size * 0.65 }
         return size * (leading + 0.7)
     }
 
@@ -62,8 +64,7 @@ public struct MarkdownText: View {
         case .paragraph(let text):
             prose(text)
         case .heading(let text):
-            Text(text)
-                .font(.system(size: size * 1.2, weight: .bold))
+            Text(Self.attributedHeading(text, size: size * 1.2))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -72,6 +73,50 @@ public struct MarkdownText: View {
             BulletList(items: items, spacing: size * (leading + 0.2), bulletFont: .system(size: size, design: design)) {
                 prose($0)
             }
+        case .orderedList(let items):
+            VStack(alignment: .leading, spacing: size * (leading + 0.2)) {
+                ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("\(idx + 1).")
+                            .font(.system(size: size, weight: .semibold, design: design).monospacedDigit())
+                            .foregroundStyle(Theme.secondary)
+                            .frame(minWidth: size * 1.35, alignment: .trailing)
+                        prose(item)
+                    }
+                }
+            }
+        case .table(let headers, let rows):
+            ScrollView(.horizontal, showsIndicators: true) {
+                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
+                    GridRow {
+                        ForEach(Array(headers.enumerated()), id: \.offset) { _, cell in
+                            Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: .default))
+                                .fontWeight(.semibold)
+                                .foregroundStyle(Theme.text)
+                                .padding(.vertical, 8)
+                        }
+                    }
+                    Divider().gridCellUnsizedAxes(.horizontal)
+                    ForEach(Array(rows.enumerated()), id: \.offset) { rIdx, row in
+                        GridRow {
+                            ForEach(0..<headers.count, id: \.self) { cIdx in
+                                let cell = cIdx < row.count ? row[cIdx] : ""
+                                Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: design))
+                                    .foregroundStyle(color)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.vertical, 7)
+                            }
+                        }
+                        .background(rIdx.isMultiple(of: 2) ? Color.clear : Theme.fill)
+                        if rIdx + 1 < rows.count {
+                            Divider().opacity(0.45).gridCellUnsizedAxes(.horizontal)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+            }
+            .card(radius: Theme.innerRadius)
         case .code(let info, let body):
             code(info, body, size)
         case .note(let text):
@@ -93,21 +138,71 @@ public struct MarkdownText: View {
         ProseText(text: Self.attributed(text, size: size, design: design), color: color, lineSpacing: size * leading)
     }
 
+    private nonisolated static func orderedPrefix(_ line: String) -> String? {
+        var idx = line.startIndex
+        var digits = 0
+        while idx < line.endIndex, line[idx].isNumber {
+            idx = line.index(after: idx)
+            digits += 1
+        }
+        guard digits > 0, idx < line.endIndex, line[idx] == "." else { return nil }
+        let afterDot = line.index(after: idx)
+        guard afterDot < line.endIndex, line[afterDot] == " " else { return nil }
+        return String(line[line.index(after: afterDot)...])
+    }
+
+    private nonisolated static func isTableRow(_ line: String) -> Bool {
+        line.hasPrefix("|") && line.filter({ $0 == "|" }).count >= 2
+    }
+
+    private nonisolated static func isTableSeparator(_ line: String) -> Bool {
+        guard isTableRow(line) else { return false }
+        let stripped = line.replacingOccurrences(of: "|", with: "")
+            .replacingOccurrences(of: "-", with: "")
+            .replacingOccurrences(of: ":", with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return stripped.isEmpty && line.contains("-")
+    }
+
+    private nonisolated static func parseTableCells(_ line: String) -> [String] {
+        var trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("|") { trimmed.removeFirst() }
+        if trimmed.hasSuffix("|") { trimmed.removeLast() }
+        return trimmed.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
     /// Divide o texto em blocos: linhas em branco separam parágrafos, e dentro de um bloco de
     /// código nada é interpretado.
-    public static func blocks(_ text: String) -> [Block] {
+    public nonisolated static func blocks(_ text: String) -> [Block] {
         var blocks: [Block] = []
         var paragraph: [String] = []
         var items: [String] = []
+        var ordered: [String] = []
+        var tableLines: [String] = []
         var note: [String] = []
         var code: (info: String, lines: [String])?
+
+        func flushTable() {
+            guard !tableLines.isEmpty else { return }
+            if tableLines.count >= 2, isTableSeparator(tableLines[1]) {
+                let headers = parseTableCells(tableLines[0])
+                let rows = tableLines.dropFirst(2).map(parseTableCells)
+                blocks.append(.table(headers: headers, rows: rows))
+            } else {
+                blocks.append(.paragraph(tableLines.joined(separator: " ")))
+            }
+            tableLines = []
+        }
 
         func flush() {
             if !paragraph.isEmpty { blocks.append(.paragraph(paragraph.joined(separator: " "))) }
             if !items.isEmpty { blocks.append(.list(items)) }
+            if !ordered.isEmpty { blocks.append(.orderedList(ordered)) }
+            flushTable()
             if !note.isEmpty { blocks.append(.note(note.joined(separator: " "))) }
             paragraph = []
             items = []
+            ordered = []
             note = []
         }
 
@@ -130,22 +225,47 @@ public struct MarkdownText: View {
             } else if trimmed.hasPrefix("## ") {
                 flush()
                 blocks.append(.heading(String(trimmed.dropFirst(3))))
+            } else if isTableRow(trimmed) {
+                if !paragraph.isEmpty || !items.isEmpty || !ordered.isEmpty || !note.isEmpty { flush() }
+                tableLines.append(trimmed)
             } else if trimmed.hasPrefix(">") {
-                if !paragraph.isEmpty || !items.isEmpty { flush() }
+                if !paragraph.isEmpty || !items.isEmpty || !ordered.isEmpty || !tableLines.isEmpty { flush() }
                 note.append(trimmed.dropFirst().trimmingCharacters(in: .whitespaces))
             } else if trimmed.hasPrefix("- ") {
-                if !paragraph.isEmpty || !note.isEmpty { flush() }
+                if !paragraph.isEmpty || !ordered.isEmpty || !note.isEmpty || !tableLines.isEmpty { flush() }
                 items.append(String(trimmed.dropFirst(2)))
+            } else if let item = orderedPrefix(trimmed) {
+                if !paragraph.isEmpty || !items.isEmpty || !note.isEmpty || !tableLines.isEmpty { flush() }
+                ordered.append(item)
             } else if !items.isEmpty, line.hasPrefix("  ") {
                 items[items.count - 1] += " " + trimmed
+            } else if !ordered.isEmpty, line.hasPrefix("  ") {
+                ordered[ordered.count - 1] += " " + trimmed
             } else {
-                if !items.isEmpty || !note.isEmpty { flush() }
+                if !items.isEmpty || !ordered.isEmpty || !note.isEmpty || !tableLines.isEmpty { flush() }
                 paragraph.append(trimmed)
             }
         }
         if let code { blocks.append(.code(info: code.info, body: code.lines.joined(separator: "\n"))) }
         flush()
         return blocks
+    }
+
+    public static func attributedHeading(_ markdown: String, size: CGFloat) -> AttributedString {
+        var out = (try? AttributedString(markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(markdown)
+        out.font = .system(size: size, weight: .bold)
+        for run in out.runs {
+            guard let intent = run.inlinePresentationIntent else { continue }
+            if intent.contains(.code) {
+                var span = AttributeContainer()
+                span.font = .system(size: size * 0.88, weight: .semibold, design: .monospaced)
+                span.backgroundColor = Theme.inlineCode
+                span.foregroundColor = Theme.text
+                out[run.range].mergeAttributes(span)
+            }
+        }
+        return out
     }
 
     public static func attributed(_ markdown: String, size: CGFloat, design: Font.Design = .default) -> AttributedString {

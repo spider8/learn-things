@@ -68,7 +68,7 @@ struct EarleyDemo: View {
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .animation(.easeOut(duration: 0.15), value: position)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: position)
     }
 
     private func verdict(_ run: EarleyRun, position: Int) -> AttributedString {
@@ -108,8 +108,8 @@ private struct EarleyItemRow: View {
                     .foregroundStyle(Theme.text)
                 if final {
                     Text(app.t("ACCEPTED", "ACEITA"))
-                        .font(.system(size: 8.5, weight: .semibold, design: .monospaced))
-                        .tracking(0.8)
+                        .font(Theme.label(10))
+                        .tracking(Theme.columnTracking)
                         .foregroundStyle(Theme.pass)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
@@ -122,13 +122,13 @@ private struct EarleyItemRow: View {
                 ? app.t("\(item.ways) paths · ", "\(item.ways) caminhos · ")
                 : ""
             Text(ways + app.t("origin \(item.origin)", "origem \(item.origin)"))
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
             Text(item.why.label(for: app.language).uppercased())
-                .font(.system(size: 9, weight: .semibold, design: .monospaced))
-                .tracking(0.6)
+                .font(Theme.label(10))
+                .tracking(Theme.columnTracking)
                 .foregroundStyle(reasonColor)
-                .frame(minWidth: 64, alignment: .trailing)
+                .frame(minWidth: 68, alignment: .trailing)
         }
         .font(.system(size: 12.5, design: .monospaced))
         .lineLimit(1)

@@ -8,20 +8,26 @@ import TCPCore
 /// The reading, specification, and hints live in the right inspector.
 struct CheckpointView: View {
     @Environment(\.appLanguage) private var lang
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: CheckpointSession
     @State private var revealLine: LineReveal?
 
     var body: some View {
         VStack(spacing: 0) {
             CheckpointHeader(session: session)
+            if !showInspector {
+                Divider().overlay(Theme.hairline)
+                InlineSpecBanner(checkpoint: session.checkpoint) { showInspector = true }
+            }
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
                            revealLine: revealLine) { session.runTests() }
-                    .frame(minHeight: 160, idealHeight: 380)
+                    .frame(minHeight: 220, idealHeight: 420)
+                    .layoutPriority(1)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
-                    .frame(minHeight: 220, idealHeight: 320)
+                    .frame(minHeight: 160, idealHeight: 260)
             }
         }
         .toolbar { actions }
@@ -54,39 +60,27 @@ struct CheckpointView: View {
     }
 
     // Keyboard shortcuts live in CheckpointCommands, which invokes the same actions.
+    // Previous/next navigation sits in ContentView's leading navigation group, keeping the right
+    // toolbar within the 3-group Liquid Glass limit.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { session.showPreviousCheckpoint() } label: {
-                Label(lang.t("Previous checkpoint", "Checkpoint anterior"), systemImage: "chevron.left")
-            }
-            .disabled(session.previousCheckpoint == nil)
-            .help(session.previousCheckpoint.map {
-                lang.t("Previous checkpoint: \($0.title) (⌘[)", "Checkpoint anterior: \($0.title) (⌘[)")
-            } ?? lang.t("This is the first checkpoint", "Este é o primeiro checkpoint"))
-            Button { session.showNextCheckpoint() } label: {
-                Label(lang.t("Next checkpoint", "Próximo checkpoint"), systemImage: "chevron.right")
-            }
-            .disabled(session.nextCheckpoint == nil)
-            .help(session.nextCheckpoint.map {
-                lang.t("Next checkpoint: \($0.title) (⌘])", "Próximo checkpoint: \($0.title) (⌘])")
-            } ?? lang.t("This is the last checkpoint", "Este é o último checkpoint"))
-        }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
             Button { session.requestReset() } label: {
                 Label(lang.t("Reset starter code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
             }
             .disabled(!session.canReset)
+            .accessibilityLabel(lang.t("Reset starter code", "Restaurar o código inicial"))
             .help(lang.t("Reset starter code", "Restaurar o código inicial"))
             Button { session.requestSolution() } label: {
                 Label(lang.t("Show solution", "Mostrar a solução"), systemImage: "eye")
             }
+            .accessibilityLabel(lang.t("Show solution", "Mostrar a solução"))
             .help(lang.t("Show reference implementation", "Mostrar a peça de referência"))
             Button { session.openInNetwork() } label: {
                 Label(lang.t("View in network", "Ver na rede"), systemImage: "point.3.connected.trianglepath.dotted")
             }
+            .accessibilityLabel(lang.t("View in network", "Ver na rede"))
             .help(lang.t("Run the Pocket Network with your pieces", "Rodar a Rede de bolso com as suas peças"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -105,8 +99,45 @@ struct CheckpointView: View {
     }
 }
 
+/// Compact specification banner shown above the editor whenever the right inspector is closed,
+/// so no checkpoint is ever left without instructions.
+private struct InlineSpecBanner: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let checkpoint: Checkpoint
+    let onOpenInspector: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                LabelText(lang.t("Specification", "Enunciado"), color: Theme.link)
+                Spacer()
+                Button(action: onOpenInspector) {
+                    Label(lang.t("Reading & hints", "Leitura e dicas"), systemImage: "sidebar.right")
+                }
+                .buttonStyle(.link)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                .help(lang.t(
+                    "Open the right inspector for full reading and hints",
+                    "Abrir o painel da direita para ver a leitura completa e as dicas"
+                ))
+            }
+            ScrollView {
+                MarkdownText(text: checkpoint.summary, size: 13)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: 112)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(Theme.fill)
+    }
+}
+
 private struct CheckpointHeader: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: CheckpointSession
 
     var body: some View {
@@ -115,11 +146,14 @@ private struct CheckpointHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 LabelText(eyebrow, color: Theme.link)
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(checkpoint.title).font(Theme.screenTitle).foregroundStyle(Theme.text)
+                    Text(checkpoint.title)
+                        .font(Theme.screenTitle(scale))
+                        .foregroundStyle(Theme.text)
                     Text(checkpoint.concept)
-                        .font(.body)
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                         .help(checkpoint.concept)
                 }
             }

@@ -54,7 +54,7 @@ struct RecursiveDescentDemo: View {
                     )
                 }
             }
-            .animation(.easeOut(duration: 0.15), value: step)
+            .motionSafeAnimation(.easeOut(duration: 0.15), value: step)
         }
     }
 }

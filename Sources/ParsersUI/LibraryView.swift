@@ -9,6 +9,7 @@ struct LibraryView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sourceKey: SourceKey?
 
     /// O trecho do scanner.ts que a folha de código abre.
@@ -82,14 +83,18 @@ struct LibraryView: View {
                     EditorNotes(notes: page.editorNotes)
                 }
                 .frame(maxWidth: Theme.pageWidth * scale)
-                .padding(.horizontal, 44)
+                .padding(.horizontal, scale >= 1.5 ? 24 : 44)
                 .padding(.top, 30)
                 .padding(.bottom, 60)
                 .frame(maxWidth: .infinity)
             }
             .onChange(of: nav.anchor, initial: true) { _, anchor in
                 guard let anchor else { return }
-                withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
+                if reduceMotion {
+                    proxy.scrollTo(anchor, anchor: .top)
+                } else {
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
+                }
                 nav.anchor = nil
             }
         }
@@ -103,6 +108,7 @@ struct LibraryView: View {
             Eyebrow(app.t("Reference", "Referência"), color: Catalog.item(for: .library, language: app.language)?.section.color ?? Theme.link)
             Text(app.t("Scanner library", "Biblioteca do Scanner"))
                 .font(Theme.display(scale))
+                .tracking(-0.4)
                 .foregroundStyle(Theme.text)
             prose(page.intro)
             Button(app.t("View library source code", "Ver o código-fonte da biblioteca")) { sourceKey = SourceKey(key: "Scanner") }
@@ -334,8 +340,8 @@ private struct CursorLabView: View {
             tape
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 1) {
-                    LabelText(app.t("Pattern", "Padrão"), tracking: 1)
-                    Text(app.t("text or /RegExp/", "texto ou /RegExp/")).font(.system(size: 10)).foregroundStyle(Theme.tertiary)
+                    LabelText(app.t("Pattern", "Padrão"))
+                    Text(app.t("text or /RegExp/", "texto ou /RegExp/")).font(.system(size: 10)).foregroundStyle(Theme.secondary)
                 }
                 .frame(width: 68, alignment: .leading)
                 TextField(app.t("Pattern", "Padrão"), text: $pattern)
@@ -373,7 +379,7 @@ private struct CursorLabView: View {
                             RoundedRectangle(cornerRadius: 5)
                                 .strokeBorder(i == lab.pos ? Theme.link : Theme.hairline, lineWidth: i == lab.pos ? 2 : 1)
                         }
-                    Text("\(i)").font(.system(size: 9, design: .monospaced)).foregroundStyle(Theme.tertiary)
+                    Text("\(i)").font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.secondary)
                 }
             }
             Text("pos = \(lab.pos)")
@@ -382,7 +388,7 @@ private struct CursorLabView: View {
                 .padding(.leading, 10)
                 .padding(.bottom, 16)
         }
-        .animation(.easeOut(duration: 0.15), value: lab.pos)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: lab.pos)
     }
 
     private func fill(_ mark: CursorLab.Highlight?) -> Color {
@@ -396,7 +402,7 @@ private struct CursorLabView: View {
     private var log: some View {
         VStack(alignment: .leading, spacing: 5) {
             if lab.log.isEmpty {
-                Text(app.t("Results appear here.", "Os resultados aparecem aqui.")).font(.system(size: 12)).foregroundStyle(Theme.tertiary)
+                Text(app.t("Results appear here.", "Os resultados aparecem aqui.")).font(.system(size: 12)).foregroundStyle(Theme.secondary)
             }
             ForEach(lab.log) { entry in
                 HStack(spacing: 8) {
@@ -407,7 +413,7 @@ private struct CursorLabView: View {
                     Text(entry.to != entry.from
                         ? "pos \(entry.from) → \(entry.to)"
                         : app.t("pos stays \(entry.from)", "pos continua \(entry.from)"))
-                        .foregroundStyle(entry.to != entry.from ? Theme.warn : Theme.tertiary)
+                        .foregroundStyle(entry.to != entry.from ? Theme.warn : Theme.secondary)
                 }
                 .font(.system(size: 12, design: .monospaced))
                 .lineLimit(1)
@@ -502,15 +508,25 @@ private struct LibrarySourceSheet: View {
 struct LibraryInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
-            PageOutline(
-                title: app.t("Scanner library", "Biblioteca do Scanner"),
-                entries: LibraryPage.Section.allCases.map { (app.library.page.titles[$0], $0.rawValue) }
-            ) { nav.anchor = $0 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(app.t("Reference", "Referência"))
+                    Text(app.t("Scanner library", "Biblioteca do Scanner"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
+                PageOutline(
+                    title: app.t("Scanner library", "Biblioteca do Scanner"),
+                    entries: LibraryPage.Section.allCases.map { (app.library.page.titles[$0], $0.rawValue) }
+                ) { nav.anchor = $0 }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 }

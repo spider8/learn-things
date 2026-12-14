@@ -147,6 +147,15 @@ package final class ProgressStore {
         scheduleSave()
     }
 
+    func toggleRead(_ chapter: String) {
+        if state.chapters.contains(chapter) {
+            state.chapters.remove(chapter)
+        } else {
+            state.chapters.insert(chapter)
+        }
+        scheduleSave()
+    }
+
     func resetAll() {
         state = SavedState()
         scheduleSave()

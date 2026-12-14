@@ -56,11 +56,14 @@ public struct CodeEditor: NSViewRepresentable {
     var fontSize: CGFloat
     /// Falso para mostrar um programa que só se lê, como nos exercícios de previsão.
     var editable: Bool
+    /// Quebra linhas longas na largura visível para evitar cortes em janelas estreitas.
+    var wrapsLines: Bool
     var onRun: (() -> Void)?
 
     public init(text: Binding<String>, language: EditorLanguage, palette: EditorPalette, marks: [LineMark] = [],
                 focusLine: Int? = nil, revealLine: LineReveal? = nil, document: AnyHashable? = nil,
-                lineNumbers: Bool = true, fontSize: CGFloat = 13, editable: Bool = true, onRun: (() -> Void)? = nil) {
+                lineNumbers: Bool = true, fontSize: CGFloat = 13, editable: Bool = true, wrapsLines: Bool = true,
+                onRun: (() -> Void)? = nil) {
         _text = text
         self.language = language
         self.palette = palette
@@ -71,6 +74,7 @@ public struct CodeEditor: NSViewRepresentable {
         self.lineNumbers = lineNumbers
         self.fontSize = fontSize
         self.editable = editable
+        self.wrapsLines = wrapsLines
         self.onRun = onRun
     }
 
@@ -82,7 +86,7 @@ public struct CodeEditor: NSViewRepresentable {
         scroll.drawsBackground = palette.background != nil
         if let background = palette.background { scroll.backgroundColor = background }
         scroll.hasVerticalScroller = true
-        scroll.hasHorizontalScroller = true
+        scroll.hasHorizontalScroller = !wrapsLines
         scroll.autohidesScrollers = true
 
         // TextKit 1 montado à mão: a margem e as marcas de linha usam o NSLayoutManager, e pedir
@@ -91,8 +95,8 @@ public struct CodeEditor: NSViewRepresentable {
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         let unlimited = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
-        let container = NSTextContainer(size: unlimited)
-        container.widthTracksTextView = false
+        let container = NSTextContainer(size: wrapsLines ? NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude) : unlimited)
+        container.widthTracksTextView = wrapsLines
         layout.addTextContainer(container)
 
         let editor = EditorTextView(frame: .zero, textContainer: container)
@@ -100,7 +104,7 @@ public struct CodeEditor: NSViewRepresentable {
         editor.minSize = .zero
         editor.maxSize = unlimited
         editor.isVerticallyResizable = true
-        editor.isHorizontallyResizable = true
+        editor.isHorizontallyResizable = !wrapsLines
         editor.backgroundColor = .clear
         editor.drawsBackground = false
         editor.insertionPointColor = palette.accent
@@ -250,12 +254,16 @@ public struct CodeEditor: NSViewRepresentable {
             let palette = parent.palette
             let full = NSRange(location: 0, length: storage.length)
             let font = EditorPalette.font(pointSize)
+            let keywordFont = EditorPalette.font(pointSize, weight: .semibold)
+            let commentFont = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
             storage.beginEditing()
             storage.setAttributes([.font: font, .foregroundColor: palette.text, .paragraphStyle: EditorPalette.paragraph(font)], range: full)
             for span in parent.language.highlight(tv.string) where NSMaxRange(span.range) <= storage.length {
                 storage.addAttribute(.foregroundColor, value: palette.token(span.kind), range: span.range)
-                if span.kind == .comment {
-                    storage.addAttribute(.font, value: NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask), range: span.range)
+                if span.kind == .keyword {
+                    storage.addAttribute(.font, value: keywordFont, range: span.range)
+                } else if span.kind == .comment {
+                    storage.addAttribute(.font, value: commentFont, range: span.range)
                 }
             }
             storage.endEditing()

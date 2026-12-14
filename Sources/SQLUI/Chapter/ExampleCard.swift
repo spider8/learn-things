@@ -39,7 +39,7 @@ struct ExampleCard: View {
                 }
             }
         }
-        .animation(.smooth(duration: 0.2), value: running)
+        .motionSafeAnimation(.smooth(duration: 0.2), value: running)
         .task(id: app.db.isReady) {
             if example.autorun, app.db.isReady, output == nil { execute(explain: false) }
         }
@@ -57,7 +57,7 @@ struct ExampleCard: View {
         let lang = app.language
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(example.title)
-                .font(Theme.cardTitle)
+                .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 10)
@@ -88,7 +88,7 @@ struct ExampleCard: View {
     private func actions(edited: Bool, explainable: Bool) -> some View {
         let lang = app.language
         return HStack(spacing: 10) {
-            ActionBar {
+            HStack(spacing: 8) {
                 Button { execute(explain: false) } label: {
                     HStack(spacing: 6) {
                         Label(lang.t("Run", "Executar"), systemImage: "play.fill")
@@ -96,13 +96,13 @@ struct ExampleCard: View {
                     }
                     .fixedSize()
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
                 if explainable {
                     Button { execute(explain: true) } label: {
                         Label(lang.t("Explain plan", "Explicar plano"), systemImage: "point.3.connected.trianglepath.dotted")
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                     .help(lang.t("Runs the example rolled back at the end and shows EXPLAIN ANALYZE for the last query.", "Roda o exemplo desfeito ao final e mostra o EXPLAIN ANALYZE da última consulta."))
                 }
             }
@@ -117,7 +117,7 @@ struct ExampleCard: View {
                 Button { app.progress.setExampleCode(example.id, example.sql, original: example.sql) } label: {
                     Label(lang.t("Reset", "Restaurar"), systemImage: "arrow.counterclockwise")
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .help(lang.t("Restores the original example code.", "Volta ao código original do exemplo."))
                 .disabled(running)
             }
@@ -141,7 +141,7 @@ struct ExampleCard: View {
                 RunOutputView(run: run, expectError: example.expectError)
             } else {
                 Text(run.planError ?? lang.t("There is no query to explain in this example.", "Não há consulta para explicar neste exemplo."))
-                    .font(.system(size: 12 * scale))
+                    .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
             }
         case .failure(let error):

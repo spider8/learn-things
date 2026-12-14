@@ -9,7 +9,7 @@ enum CodePalette {
     static let editor = EditorPalette(
         text: text, accent: NSColor(Theme.link), lineNumber: NSColor(Theme.tertiary),
         error: NSColor(Theme.fail), warning: NSColor(Theme.warn),
-        background: NSColor(Theme.well), gutter: NSColor(Theme.well),
+        background: NSColor(Theme.panel), gutter: NSColor(Theme.panel), gutterEdge: NSColor(Theme.hairline),
         token: color
     )
 
@@ -20,7 +20,7 @@ enum CodePalette {
         case .function: NSColor(TokenPalette.identifier)
         case .string: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
-        case .comment: NSColor(Theme.secondary)
+        case .comment: NSColor(TokenPalette.comment)
         case .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
         case .identifier: NSColor(Theme.text)
@@ -34,7 +34,7 @@ enum CodePalette {
 
     /// SQL colorido para mostrar fora do editor (soluções, exemplos só de leitura).
     static func attributed(_ code: String, size: CGFloat = 12) -> AttributedString {
-        editor.attributed(code, spans: Highlighter.sql(code), size: size)
+        editor.attributed(code, spans: Highlighter.sql(code), size: max(size, Theme.minimumSize))
     }
 }
 

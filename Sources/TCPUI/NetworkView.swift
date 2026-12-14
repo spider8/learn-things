@@ -21,16 +21,24 @@ struct NetworkView: View {
                     ProblemBox(message: problem)
                 } else {
                     Narration()
-                    TopologyView()
-                        .frame(height: min(max(geo.size.height - 420, 200), 360))
-                        .overlay(alignment: .bottom) { PlayerBar().padding(.bottom, 12).environment(\.colorScheme, .dark) }
+                    VStack(spacing: 0) {
+                        TopologyView()
+                            .frame(height: min(max(geo.size.height - 460, 185), 320))
+                        Divider().overlay(Stage.border)
+                        PlayerBar()
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .stage()
                     EventList()
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 16)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: Theme.labMaxWidth, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .task(id: lab.scenario) { await lab.loadIfStale() }
     }
@@ -43,9 +51,24 @@ struct LabControls: View {
     @Environment(\.headerIsStacked) private var stacked
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 8) {
-            scenarioPicker
-            piecesPicker
+        Group {
+            if stacked {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        scenarioPicker
+                        piecesPicker
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        scenarioPicker
+                        piecesPicker
+                    }
+                }
+            } else {
+                VStack(alignment: .trailing, spacing: 8) {
+                    scenarioPicker
+                    piecesPicker
+                }
+            }
         }
         .controlSize(stacked ? .small : .regular)
     }
@@ -113,9 +136,11 @@ struct PiecesNote: View {
 struct Narration: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         let text = lab.loading ? nil : lab.eventText
+        let detail = text?.detail.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         HStack(alignment: .center, spacing: 12) {
             Circle()
                 .strokeBorder(color, lineWidth: 1.5)
@@ -123,21 +148,27 @@ struct Narration: View {
                 .frame(width: 22, height: 22)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(lab.loading ? lang.t("Running simulation…", "Rodando a simulação…") : text?.title ?? " ")
-                    .font(.headline)
-                Text(text?.detail ?? " ")
-                    .font(.callout)
-                    .foregroundStyle(Theme.secondary)
+                Text(lab.loading ? lang.t("Running simulation…", "Rodando a simulação…") : text?.title ?? "")
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(2)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(2)
+                }
             }
             Spacer(minLength: 8)
             Text("t = " + Numbers.ms(lab.clock, language: lang))
-                .font(.callout.weight(.semibold).monospaced())
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                 .monospacedDigit()
+                .foregroundStyle(Theme.text)
                 .accessibilityLabel(lang.t("time ", "tempo ") + Numbers.ms(lab.clock, language: lang))
         }
         .padding(.horizontal, 14)
-        .frame(height: 58)
+        .padding(.vertical, 8)
+        .frame(minHeight: 54)
         .card()
         .accessibilityElement(children: .combine)
     }
@@ -148,53 +179,71 @@ struct Narration: View {
     }
 }
 
-/// Transport controls in Liquid Glass floating over the stage.
+/// Transport controls in Liquid Glass in the stage footer.
 struct PlayerBar: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
         @Bindable var lab = lab
-        ActionBar(spacing: 6) {
-            Button { lab.go(0) } label: { Label(lang.t("Jump to start", "Voltar ao início"), systemImage: "backward.end.fill") }
-                .help(lang.t("Jump to start (⌥⌘←)", "Voltar ao início (⌥⌘←)"))
-                .disabled(lab.step == 0)
-            Button { lab.go(lab.step - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill") }
-                .help(lang.t("Previous step (⌘←)", "Passo anterior (⌘←)"))
-                .disabled(lab.step == 0)
-            Button { lab.togglePlay() } label: {
-                Label(
-                    lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"),
-                    systemImage: lab.playing ? "pause.fill" : "play.fill"
-                )
-            }
-            .buttonStyle(.glassProminent)
-            .tint(Theme.accent)
-            .help(lab.playing ? lang.t("Pause (⌘↩)", "Pausar (⌘↩)") : lang.t("Play (⌘↩)", "Reproduzir (⌘↩)"))
-            Button { lab.go(lab.step + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill") }
-                .help(lang.t("Next step (⌘→)", "Próximo passo (⌘→)"))
-                .disabled(lab.atEnd)
-            HStack(spacing: 10) {
-                Picker(lang.t("Speed", "Velocidade"), selection: $lab.speed) {
-                    ForEach(NetworkLab.Speed.allCases) { Text($0.label(language: lang)).tag($0) }
+        HStack(spacing: 12) {
+            ActionBar(spacing: 6) {
+                Button { lab.go(0) } label: { Label(lang.t("Jump to start", "Voltar ao início"), systemImage: "backward.end.fill") }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .help(lang.t("Jump to start (⌥⌘←)", "Voltar ao início (⌥⌘←)"))
+                    .accessibilityLabel(lang.t("Jump to start", "Voltar ao início"))
+                    .disabled(lab.step == 0)
+                Button { lab.go(lab.step - 1) } label: { Label(lang.t("Previous step", "Passo anterior"), systemImage: "backward.frame.fill") }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .help(lang.t("Previous step (⌘←)", "Passo anterior (⌘←)"))
+                    .accessibilityLabel(lang.t("Previous step", "Passo anterior"))
+                    .disabled(lab.step == 0)
+                Button { lab.togglePlay() } label: {
+                    Label(
+                        lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"),
+                        systemImage: lab.playing ? "pause.fill" : "play.fill"
+                    )
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glassProminent)
+                .tint(Theme.accent)
+                .help(lab.playing ? lang.t("Pause (⌘↩)", "Pausar (⌘↩)") : lang.t("Play (⌘↩)", "Reproduzir (⌘↩)"))
+                .accessibilityLabel(lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"))
+                Button { lab.go(lab.step + 1) } label: { Label(lang.t("Next step", "Próximo passo"), systemImage: "forward.frame.fill") }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.glass)
+                    .help(lang.t("Next step (⌘→)", "Próximo passo (⌘→)"))
+                    .accessibilityLabel(lang.t("Next step", "Próximo passo"))
+                    .disabled(lab.atEnd)
+                Menu {
+                    Picker(lang.t("Speed", "Velocidade"), selection: $lab.speed) {
+                        ForEach(NetworkLab.Speed.allCases) { Text($0.label(language: lang)).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(lab.speed.label(language: lang))
+                            .font(.callout.weight(.medium).monospacedDigit())
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2.weight(.semibold))
+                    }
+                }
+                .menuStyle(.button)
+                .buttonStyle(.glass)
+                .menuIndicator(.hidden)
                 .fixedSize()
                 .help(lang.t("Playback speed", "Velocidade da reprodução"))
-                Text(lab.ready
-                     ? lang.t("step \(lab.step + 1) of \(lab.stepCount)", "passo \(lab.step + 1) de \(lab.stepCount)")
-                     : lang.t("loading…", "carregando…"))
-                    .font(.callout)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondary)
+                .accessibilityLabel(lang.t("Playback speed", "Velocidade da reprodução"))
             }
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .glassEffect(.regular, in: .capsule)
+            Text(lab.ready
+                 ? lang.t("step \(lab.step + 1) of \(lab.stepCount)", "passo \(lab.step + 1) de \(lab.stepCount)")
+                 : lang.t("loading…", "carregando…"))
+                .font(.callout.monospacedDigit())
+                .foregroundStyle(Stage.address)
+                .fixedSize()
         }
-        .buttonStyle(.glass)
-        .labelStyle(.iconOnly)
         .controlSize(.large)
         .disabled(!lab.ready)
     }
@@ -287,31 +336,34 @@ private struct EventList: View {
 
 private struct EventRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let event: NetEvent
     let simulation: Simulation
 
     var body: some View {
         let text = simulation.text(for: event, language: lang)
         let tag = EventTag(event: event, simulation: simulation, language: lang)
-        HStack(spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(Numbers.ms(event.t, language: lang))
-                .font(.subheadline.monospaced())
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 72, alignment: .trailing)
+                .frame(width: 54, alignment: .trailing)
             Text(text.route)
-                .font(.callout)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(1)
-                .frame(width: 150, alignment: .leading)
+                .frame(width: 108, alignment: .leading)
             Text(tag.text)
-                .font(.caption.bold().monospaced())
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
                 .foregroundStyle(tag.color)
                 .lineLimit(1)
-                .frame(width: 84, alignment: .leading)
+                .frame(width: 66, alignment: .leading)
             Text(text.title)
-                .font(.callout)
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                 .foregroundStyle(event.ignored == true ? Theme.secondary : Theme.text)
-                .lineLimit(1)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .help(text.title)
             Spacer(minLength: 0)
         }

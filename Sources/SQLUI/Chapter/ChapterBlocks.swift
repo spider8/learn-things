@@ -37,7 +37,7 @@ struct BlockView: View {
             GuideText(blocks: BlockCache.rich(html), size: textSize)
         case .heading(let level, let text, _):
             Text(text)
-                .font(level <= 3 ? .system(size: 18 * scale, weight: .bold) : Theme.subheading(scale))
+                .font(level <= 3 ? Theme.scaled(18, scale: scale, weight: .bold) : Theme.subheading(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, level <= 3 ? 12 : 6)
@@ -137,13 +137,13 @@ private struct DefinitionList: View {
     }
 }
 
-/// Tabela do guia. Até quatro colunas ela ocupa a largura do texto; mais que isso, as colunas
-/// ganham largura fixa e a tabela rola de lado.
+/// Tabela do guia. Rola de lado quando tem muitas colunas ou quando o texto ampliado pede
+/// mais espaço; colunas curtas mantêm largura natural em vez de dividir igualmente com blocos longos.
 struct GuideTableView: View {
     @Environment(\.textScale) private var scale
     let table: GuideTable
 
-    private var wide: Bool { table.head.count > 4 }
+    private var wide: Bool { table.head.count > 4 || (table.head.count >= 4 && scale > 1.25) }
     /// Cabeçalho vazio na primeira coluna: ela traz o nome de cada linha.
     private var rowHeaders: Bool { table.head.first?.isEmpty == true }
 
@@ -152,6 +152,7 @@ struct GuideTableView: View {
             if wide {
                 ScrollView(.horizontal) { grid }
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .horizontalScrollCue()
             } else {
                 grid
             }
@@ -161,12 +162,12 @@ struct GuideTableView: View {
     private var grid: some View {
         Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
             GridRow {
-                ForEach(Array(table.head.enumerated()), id: \.offset) { _, html in
+                ForEach(Array(table.head.enumerated()), id: \.offset) { col, html in
                     Text(RichText.plain(html).uppercased())
-                        .font(Theme.label())
-                        .tracking(0.8)
+                        .font(Theme.label(10, scale: scale))
+                        .tracking(Theme.columnTracking)
                         .foregroundStyle(Theme.secondary)
-                        .modifier(ColumnWidth(wide: wide))
+                        .modifier(ColumnWidth(wide: wide, compactColumn: isCompactColumn(col)))
                 }
             }
             ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
@@ -176,14 +177,14 @@ struct GuideTableView: View {
                         Group {
                             if column == 0 && rowHeaders {
                                 Text(RichText.plain(html))
-                                    .font(.system(size: 13 * scale, weight: .semibold))
+                                    .font(Theme.scaled(13, scale: scale, weight: .semibold))
                                     .foregroundStyle(Theme.text)
                             } else {
                                 GuideText(blocks: BlockCache.rich(html), size: 13)
                             }
                         }
                         .fixedSize(horizontal: false, vertical: true)
-                        .modifier(ColumnWidth(wide: wide))
+                        .modifier(ColumnWidth(wide: wide, compactColumn: isCompactColumn(column)))
                     }
                 }
             }
@@ -191,13 +192,25 @@ struct GuideTableView: View {
         .padding(14)
     }
 
+    private func isCompactColumn(_ col: Int) -> Bool {
+        let headerLen = col < table.head.count ? RichText.plain(table.head[col]).count : 0
+        let maxCellLen = table.rows.reduce(headerLen) { best, row in
+            guard col < row.count else { return best }
+            return max(best, RichText.plain(row[col]).count)
+        }
+        return maxCellLen <= 18
+    }
+
     private struct ColumnWidth: ViewModifier {
         @Environment(\.textScale) private var scale
         let wide: Bool
+        let compactColumn: Bool
 
         func body(content: Content) -> some View {
             if wide {
-                content.frame(width: 170 * scale, alignment: .leading)
+                content.frame(width: (compactColumn ? 120 : 190) * min(scale, 1.4), alignment: .leading)
+            } else if compactColumn {
+                content.frame(minWidth: 72, alignment: .leading)
             } else {
                 content.frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -219,7 +232,7 @@ private struct CalloutView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 7) {
                 Image(systemName: symbol)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: .semibold))
                     .foregroundStyle(color)
                 LabelText(label, color: color)
             }
@@ -233,8 +246,8 @@ private struct CalloutView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(color.opacity(0.22)))
+        .background(color.opacity(0.07), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(color.opacity(0.22)))
     }
 
     private var style: (String, Color) {

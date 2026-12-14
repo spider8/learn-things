@@ -7,6 +7,7 @@ import SwiftUI
 extension Theme {
     /// O azul do calc.gram no topo da barra lateral e do ícone do app.
     static let brand = CourseID.parsers.color
+    static let accent = Color.accentColor
     static let fillHover = selection
     /// Traço de diagramas: arestas de árvore, grades de tabela, contorno de ficha apagada.
     static let edge = Color.adaptive(dark: 0x445068, light: 0xA3ABBB, darkHC: 0x8590A8, lightHC: 0x5B6478)
@@ -26,23 +27,22 @@ extension Theme {
 
     /// Blocos dentro do texto ou de um cartão: código, editor, avisos, subpainéis.
     static let insetRadius = innerRadius
-    /// Fichas pequenas: tokens, nós de árvore, células de pilha.
-    static let chipRadius: CGFloat = 5
 
     /// Corpo do texto corrido dos capítulos, em serifa.
     static let bodySize: CGFloat = 17
     /// Entrelinha extra e espaço entre parágrafos, em frações do corpo: a 17 pt dão linhas a
     /// cada 28 pt e parágrafos separados por pouco menos de uma linha.
-    static let leading: CGFloat = 0.4
+    static let leading: CGFloat = 0.42
     static let paragraphGap: CGFloat = 1.1
     /// O texto dos guias: `<b>` em seminegrito e o marcador da lista na fonte herdada.
     static let richText = RichTextStyle(paragraphGap: paragraphGap, leading: leading, itemGap: leading, bold: .semibold, sizedBullet: false)
-    /// Título das telas de trabalho (exercício, gramática).
+    /// Título das telas de trabalho (exercício, gramática, bancada).
     static let screenTitle = Font.system(size: 22, weight: .bold)
+    static func screenTitle(_ scale: CGFloat) -> Font { scaled(22, scale: scale, maxFactor: 1.5, weight: .bold) }
     /// Largura da página, onde cartões e figuras saem da coluna de leitura.
     static let pageWidth: CGFloat = 800
     /// Saída de código: testes, console, o rastro do Experimentar.
-    static func mono(_ scale: CGFloat = 1) -> Font { .system(size: 12 * scale, design: .monospaced) }
+    static func mono(_ scale: CGFloat = 1) -> Font { .system(size: max(12 * scale, minimumSize), design: .monospaced) }
 }
 
 extension TokenPalette {
@@ -65,6 +65,7 @@ extension View {
 
 /// A linha pequena acima do título da página, na cor da seção.
 struct Eyebrow: View {
+    @Environment(\.textScale) private var scale
     let text: String
     var color: Color = Theme.link
 
@@ -76,15 +77,17 @@ struct Eyebrow: View {
     var body: some View {
         Text(text)
             .textCase(.uppercase)
-            .font(Theme.label(11))
-            .tracking(1.4)
+            .font(Theme.label(11, scale: scale))
+            .tracking(Theme.sectionTracking)
             .foregroundStyle(color)
     }
 }
 
 /// Pílula de estado ("● PRONTO", "● RESOLVIDO"). Fica no conteúdo, então leva um preenchimento
-/// tingido, e não vidro.
+/// tingido, e não vidro. O texto fica em `Theme.text` com o ponto colorido à esquerda para manter
+/// contraste pleno (>= 4,5:1) sobre página, cartão e painel.
 struct StatusPill: View {
+    @Environment(\.textScale) private var scale
     let text: String
     var color: Color = Theme.secondary
 
@@ -93,20 +96,23 @@ struct StatusPill: View {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(text)
                 .textCase(.uppercase)
-                .font(Theme.label())
-                .tracking(1)
+                .font(Theme.label(10, scale: min(scale, 1.3)))
+                .tracking(Theme.columnTracking)
                 .monospacedDigit()
-                .foregroundStyle(color)
+                .foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 10)
-        .frame(height: 22)
-        .background(color.opacity(0.14), in: .capsule)
+        .padding(.vertical, 3)
+        .frame(minHeight: 22)
+        .background(color.opacity(0.12), in: .capsule)
+        .overlay(Capsule().strokeBorder(color.opacity(0.28)))
         .accessibilityElement(children: .combine)
     }
 }
 
 /// Estado vazio no padrão do sistema: símbolo, título, uma frase curta.
 struct EmptyState: View {
+    @Environment(\.textScale) private var scale
     let symbol: String
     let title: String
     let detail: String
@@ -114,17 +120,17 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 22))
-                .foregroundStyle(Theme.tertiary)
+                .font(Theme.scaled(22, scale: scale, maxFactor: 1.3))
+                .foregroundStyle(Theme.secondary)
                 .padding(.bottom, 2)
                 .accessibilityHidden(true)
-            Text(title).font(Theme.cardTitle).foregroundStyle(Theme.text)
+            Text(title).font(Theme.cardTitle(scale)).foregroundStyle(Theme.text)
             Text(detail)
-                .font(.system(size: 12))
+                .font(Theme.scaled(12, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
-                .frame(maxWidth: 340)
+                .frame(maxWidth: 320 * min(scale, 1.3))
         }
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -140,8 +146,8 @@ struct PageOutline: View {
     let go: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9 * scale) {
-            LabelText(app.t("On this page", "Nesta página"), tracking: 1)
+        VStack(alignment: .leading, spacing: 9 * min(scale, 1.4)) {
+            LabelText(app.t("On this page", "Nesta página"))
             entry(title, anchor: "top").fontWeight(.semibold).foregroundStyle(Theme.text)
             ForEach(entries, id: \.anchor) { entry($0.title, anchor: $0.anchor) }
         }
@@ -152,7 +158,7 @@ struct PageOutline: View {
             Text(text).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 13 * scale))
+        .font(Theme.scaled(13, scale: scale))
         .foregroundStyle(Theme.prose)
     }
 }

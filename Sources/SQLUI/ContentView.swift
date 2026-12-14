@@ -17,19 +17,18 @@ struct ContentView: View {
             Sidebar()
         } detail: {
             DetailView(route: nav.route)
-                .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
-                .overlay(alignment: .bottom) { DatabaseBanner() }
+                .safeAreaInset(edge: .bottom, spacing: 0) { DatabaseBanner() }
         }
-        // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total em
-        // vidro, com a sua parte da barra de ferramentas por cima, como no app de referência.
+        // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total
+        // nativa, com a sua parte da barra de ferramentas por cima.
         // Na Visão geral o painel some sem que a preferência mude: o SwiftUI devolve `false` ao
         // binding nessa hora, e gravá-lo deixava o painel fechado em todas as outras telas. A
         // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
         .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
             InspectorView(route: nav.route)
-                .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
-                .background { BehindWindowMaterial().ignoresSafeArea() }
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
                     if !overview {
                         ToolbarSpacer(.flexible)
@@ -40,6 +39,8 @@ struct ContentView: View {
                     }
                 }
         }
+        .responsiveInspector(isPresented: $showInspector)
+        .focusedSceneValue(\.hasInspector, !overview)
         .toolbar {
             if !overview {
                 ToolbarItemGroup(placement: .navigation) {
@@ -50,20 +51,20 @@ struct ContentView: View {
                         .disabled(!nav.canGoForward)
                         .help(lang.t("Forward (⌘])", "Avançar (⌘])"))
                 }
-                // Um item para cada forma, e não um só que muda de texto: a barra media o item
-                // quando ele entrava e cortava o caminho inteiro que chegava depois.
-                if detailWidth < 720 {
-                    ToolbarItem(placement: .navigation) { Breadcrumb(route: nav.route, compact: true) }
-                        .sharedBackgroundVisibility(.hidden)
-                } else {
-                    ToolbarItem(placement: .navigation) { Breadcrumb(route: nav.route, compact: false) }
-                        .sharedBackgroundVisibility(.hidden)
+                let limit = breadcrumbLimit
+                let compact = isCompactBreadcrumb
+                ToolbarItem(placement: .navigation) {
+                    CappedWidthLayout(limit: limit) {
+                        Breadcrumb(route: nav.route, compact: compact)
+                    }
+                    .id(Int(limit) * 2 + (compact ? 1 : 0))
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
-        // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
-        // rolagem, e o texto passava nítido por baixo do caminho na barra. O painel segue de
-        // altura total.
+        // Na Visão geral a barra fica invisível para o hero ir até o topo sem a faixa fosca;
+        // nas outras telas o sistema mantém o fundo e o efeito de borda da rolagem.
+        .toolbarBackgroundVisibility(overview ? .hidden : .automatic, for: .windowToolbar)
         .confirmationDialog(lang.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingProgressReset) {
             Button(lang.t("Reset", "Zerar"), role: .destructive) {
                 nav.go(.overview)
@@ -85,12 +86,28 @@ struct ContentView: View {
         }
     }
 
+    /// Teto de largura do caminho em degraus de 20 pt, reservando espaço para os botões de
+    /// ação dos exercícios para que "Testar" nunca vá para o menu de sobra (»).
+    private var breadcrumbLimit: CGFloat {
+        let width = detailWidth > 0 ? detailWidth : 560
+        let raw: CGFloat = if case .exercise = nav.route {
+            min(360, max(120, width - 360))
+        } else {
+            min(520, max(200, width - 200))
+        }
+        return (raw / 20).rounded(.down) * 20
+    }
+
+    private var isCompactBreadcrumb: Bool {
+        if case .exercise = nav.route { return detailWidth < 760 }
+        return detailWidth < 540
+    }
+
     private var inspectorToggle: some View {
         let lang = app.language
         return Button { showInspector.toggle() } label: {
-            Label(showInspector ? lang.t("Hide Inspector", "Esconder o painel") : lang.t("Show Inspector", "Mostrar o painel"), systemImage: "book.pages")
-                .symbolVariant(showInspector ? .fill : .none)
-                .foregroundStyle(showInspector ? Theme.link : .primary)
+            Label(showInspector ? lang.t("Hide Inspector", "Esconder o painel") : lang.t("Show Inspector", "Mostrar o painel"), systemImage: "sidebar.right")
+                .foregroundStyle(showInspector ? Color.accentColor : .primary)
         }
         .labelStyle(.iconOnly)
         .help(showInspector ? lang.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : lang.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
@@ -115,8 +132,7 @@ private struct ReadToggle: View {
     }
 }
 
-/// Na largura mínima o caminho inteiro empurrava o botão Testar para o menu » da barra; ali só
-/// o título da tela fica.
+/// Na largura mínima o caminho cede espaço com reticências para nunca empurrar "Testar" ao menu ».
 private struct Breadcrumb: View {
     @Environment(CourseModel.self) private var app
     let route: Route
@@ -124,27 +140,36 @@ private struct Breadcrumb: View {
 
     var body: some View {
         let lang = app.language
+        let parts = compact ? [] : app.sectionParts(of: route)
         HStack(spacing: 6) {
-            if !compact, let parent = app.section(of: route) {
-                Text(parent).foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                Text(part)
+                    .foregroundStyle(Theme.secondary)
+                    .truncationMode(.tail)
+                Image(systemName: "chevron.compact.right")
+                    .foregroundStyle(Theme.tertiary)
+                    .accessibilityHidden(true)
             }
-            Text(app.title(of: route)).fontWeight(.semibold)
+            Text(app.title(of: route))
+                .fontWeight(.semibold)
+                .truncationMode(.tail)
+                .layoutPriority(1)
             if let position = app.catalog.position(of: route) {
                 Text(lang.t("\(position.index) of \(position.count)", "\(position.index) de \(position.count)"))
                     .foregroundStyle(Theme.secondary)
                     .monospacedDigit()
+                    .fixedSize()
                     .padding(.leading, 4)
             }
         }
-        .font(.system(size: 13))
+        .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
     }
 }
 
-/// Aviso flutuante enquanto o banco sobe pela primeira vez, ou quando ele falhou. Fica embaixo,
-/// fora do caminho do título da tela.
+/// Faixa encaixada no rodapé enquanto o banco sobe pela primeira vez ou quando falha, reservando
+/// espaço sem cobrir botões nem texto do conteúdo.
 private struct DatabaseBanner: View {
     @Environment(CourseModel.self) private var app
 
@@ -154,27 +179,46 @@ private struct DatabaseBanner: View {
         case .ready:
             EmptyView()
         case .starting(let step, let fraction):
-            HStack(spacing: 12) {
-                ProgressView(value: fraction).frame(width: 120)
-                Text(step).font(.callout).foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                Divider().overlay(Theme.hairline)
+                HStack(spacing: 12) {
+                    ZeroSafeProgressBar(value: fraction, total: 1, tint: Theme.link)
+                        .frame(width: 120)
+                    Text(step)
+                        .font(.callout)
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 8)
+                .background(.bar)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .glassEffect(.regular, in: .capsule)
-            .padding(.bottom, 16)
             .accessibilityElement(children: .combine)
         case .failed(let message):
-            VStack(alignment: .leading, spacing: 10) {
-                Label(lang.t("PostgreSQL failed to start", "O PostgreSQL não subiu"), systemImage: "exclamationmark.triangle.fill")
-                    .font(.headline)
-                    .foregroundStyle(Theme.fail)
-                Text(message).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-                Button(lang.t("Try Again", "Tentar de novo")) { Task { await app.db.start() } }.buttonStyle(.glass)
+            VStack(spacing: 0) {
+                Divider().overlay(Theme.hairline)
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(lang.t("PostgreSQL failed to start", "O PostgreSQL não subiu"), systemImage: "exclamationmark.triangle.fill")
+                            .font(.headline)
+                            .foregroundStyle(Theme.fail)
+                        Text(message)
+                            .font(.callout)
+                            .foregroundStyle(Theme.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 12)
+                    Button(lang.t("Try Again", "Tentar de novo")) { Task { await app.db.start() } }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .background(Theme.fail.opacity(0.08))
+                .background(.bar)
             }
-            .padding(16)
-            .frame(maxWidth: 560, alignment: .leading)
-            .glassEffect(.regular.tint(Theme.fail.opacity(0.12)), in: .rect(cornerRadius: Theme.cardRadius))
-            .padding(.bottom, 16)
         }
     }
 }

@@ -7,6 +7,7 @@ import SwiftUI
 /// entrada, com um passo a passo.
 struct TryItView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     @Binding var focusLine: Int?
     @State private var step = 0
@@ -25,7 +26,7 @@ struct TryItView: View {
                     "Type an input and press Return to see every rule your parser calls.",
                     "Escreva uma entrada e aperte Enter para ver cada regra que o seu parser chama."
                 ))
-                    .font(.system(size: 12))
+                    .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -130,7 +131,10 @@ private struct ResultLine: View {
             if trace.truncated {
                 Text(app.t("trace truncated (too many calls)", "rastro cortado (muitas chamadas)")).font(.system(size: 11 * scale)).foregroundStyle(Theme.warn)
             }
-            Text(String(format: "%.2f ms", trace.milliseconds)).font(Theme.mono(scale)).foregroundStyle(Theme.tertiary)
+            Text(String(format: "%.2f ms", trace.milliseconds))
+                .font(Theme.mono(scale))
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
         }
         .textSelection(.enabled)
     }
@@ -145,15 +149,45 @@ private struct StepControls: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Button { step = 0 } label: { Image(systemName: "backward.end.fill") }.help(app.t("Start", "Início"))
-            Button { step = max(0, step - 1) } label: { Image(systemName: "chevron.left") }
-                .keyboardShortcut(.leftArrow, modifiers: [.command, .option]).help(app.t("Previous step (⌥⌘←)", "Passo anterior (⌥⌘←)"))
-            Button { playing.toggle() } label: { Image(systemName: playing ? "pause.fill" : "play.fill") }
-            Button { step = min(count, step + 1) } label: { Image(systemName: "chevron.right") }
-                .keyboardShortcut(.rightArrow, modifiers: [.command, .option]).help(app.t("Next step (⌥⌘→)", "Próximo passo (⌥⌘→)"))
-            Button { step = count } label: { Image(systemName: "forward.end.fill") }.help(app.t("End", "Fim"))
+            Button { step = 0 } label: {
+                Label(app.t("Start", "Início"), systemImage: "backward.end.fill").labelStyle(.iconOnly)
+            }
+            .accessibilityLabel(app.t("Start", "Início"))
+            .help(app.t("Start", "Início"))
+
+            Button { step = max(0, step - 1) } label: {
+                Label(app.t("Previous step", "Passo anterior"), systemImage: "chevron.left").labelStyle(.iconOnly)
+            }
+            .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+            .accessibilityLabel(app.t("Previous step", "Passo anterior"))
+            .help(app.t("Previous step (⌥⌘←)", "Passo anterior (⌥⌘←)"))
+
+            Button { playing.toggle() } label: {
+                Label(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"), systemImage: playing ? "pause.fill" : "play.fill")
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityLabel(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"))
+            .help(playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"))
+
+            Button { step = min(count, step + 1) } label: {
+                Label(app.t("Next step", "Próximo passo"), systemImage: "chevron.right").labelStyle(.iconOnly)
+            }
+            .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+            .accessibilityLabel(app.t("Next step", "Próximo passo"))
+            .help(app.t("Next step (⌥⌘→)", "Próximo passo (⌥⌘→)"))
+
+            Button { step = count } label: {
+                Label(app.t("End", "Fim"), systemImage: "forward.end.fill").labelStyle(.iconOnly)
+            }
+            .accessibilityLabel(app.t("End", "Fim"))
+            .help(app.t("End", "Fim"))
+
             Slider(value: Binding(get: { Double(step) }, set: { step = Int($0.rounded()) }), in: 0...Double(max(count, 1)))
-            Text("\(step)/\(count)").font(Theme.mono()).foregroundStyle(Theme.secondary).frame(width: 70, alignment: .trailing)
+            Text("\(step)/\(count)")
+                .font(Theme.mono())
+                .monospacedDigit()
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 70, alignment: .trailing)
             Toggle(app.t("Empty", "Vazias"), isOn: $showEmpty).toggleStyle(.checkbox).font(.system(size: 11))
                 .help(app.t("Show calls that consumed nothing", "Mostrar chamadas que não consumiram nada"))
         }
@@ -286,7 +320,9 @@ private struct CallInfo: View {
                         let n = tree.nodes[id]
                         Text("\(n.rule)(\(n.args))").font(Theme.mono(scale)).foregroundStyle(Theme.text).lineLimit(1)
                     }
-                    Text(app.t("Click a box to inspect the call.", "Clique numa caixa para ver a chamada.")).font(.system(size: 11 * scale)).foregroundStyle(Theme.tertiary)
+                    Text(app.t("Click a box to inspect the call.", "Clique numa caixa para ver a chamada."))
+                        .font(Theme.scaled(11, scale: scale))
+                        .foregroundStyle(Theme.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -297,7 +333,7 @@ private struct CallInfo: View {
 
     private func info(_ title: String, _ value: String, color: Color = Theme.text) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabelText(title, color: Theme.tertiary, tracking: 1)
+            LabelText(title, color: Theme.secondary)
             Text(value).font(Theme.mono(scale)).foregroundStyle(color).textSelection(.enabled)
         }
     }

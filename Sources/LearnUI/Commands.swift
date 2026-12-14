@@ -38,6 +38,8 @@ public struct MenuContent {
 public extension FocusedValues {
     @Entry var exerciseMenu: MenuContent?
     @Entry var courseMenus: [MenuContent]?
+    /// `false` nas telas que não exibem o painel da direita (ex.: Visão geral de SQL/Parsers).
+    @Entry var hasInspector: Bool?
 }
 
 public extension KeyboardShortcut {

@@ -9,6 +9,7 @@ import CodeCore
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Bindable var session: ExerciseSession
+    @Binding var showInspector: Bool
     @State private var revealLine: LineReveal?
     @Environment(\.textScale) private var scale
 
@@ -16,25 +17,29 @@ struct ExerciseView: View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
+            if !showInspector {
+                PromptBanner(summary: session.exercise.summary) {
+                    showInspector = true
+                }
+                Divider().overlay(Theme.hairline)
+            }
             if session.exercise.kind == .predict {
-                // O programa não muda, então ocupa só a altura das suas linhas: o espaço que sobra
-                // vai para as respostas, a explicação e o que o programa fez.
-                VStack(spacing: 0) {
+                // O programa cresce conforme suas linhas e a altura da janela, sem teto fixo de
+                // 320 pt, e o divisor continua arrastável caso o aluno queira ajustar.
+                VerticalSplit(idealTopHeight: naturalProgramHeight, maxTopFraction: 0.64, minTop: 150, minBottom: 210) {
                     CodeEditor(text: .constant(session.exercise.starter), language: EditorLanguage(app.engine), palette: CodePalette.editor,
                                marks: predictionMarks, revealLine: revealLine, editable: false) { session.runTests() }
-                        .frame(height: programHeight)
                         .background(Theme.panel)
-                    Divider()
+                } bottom: {
                     PredictPanel(session: session) { revealLine = LineReveal(line: $0) }
-                        .frame(maxHeight: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                VSplitView {
+                VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 190) {
                     CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                                marks: session.marks, revealLine: revealLine) { session.runTests() }
-                        .frame(minHeight: 160, idealHeight: 380)
                         .background(Theme.panel)
-                    // Contêiner fixo: o VSplitView desloca o editor quando a segunda metade troca de tipo.
+                } bottom: {
                     VStack(spacing: 0) {
                         if app.toolchainState.isMissing {
                             ToolchainMissing()
@@ -43,7 +48,6 @@ struct ExerciseView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .frame(minHeight: 220, idealHeight: 320)
                 }
             }
         }
@@ -70,9 +74,9 @@ struct ExerciseView: View {
         }
     }
 
-    private var programHeight: CGFloat {
+    private var naturalProgramHeight: CGFloat {
         let lines = session.exercise.starter.split(separator: "\n", omittingEmptySubsequences: false).count
-        return min(CGFloat(lines) * 13 * scale * 1.25 + 24, 320)
+        return CGFloat(lines) * 13 * scale * 1.28 + 28
     }
 
     /// Depois da resposta, os erros e o pânico marcados no programa.
@@ -86,39 +90,27 @@ struct ExerciseView: View {
         return marks
     }
 
-    // Os atalhos ficam no menu Exercício (ExerciseSession.menu), que chama as mesmas ações.
+    // As setas anterior/próximo ficam na área `.navigation` do CourseHost para manter no máximo
+    // 3 grupos de controles na barra (navegação, ações secundárias + ação principal, painel).
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { session.showPrevious() } label: {
-                Label(app.t("Previous Exercise", "Exercício anterior"), systemImage: "chevron.left")
-            }
-            .disabled(session.previousExercise == nil)
-            .help(session.previousExercise.map { app.t("Previous exercise: ", "Exercício anterior: ") + "\($0.title) (⌘[)" }
-                  ?? app.t("This is the first exercise", "Este é o primeiro exercício"))
-            Button { session.showNext() } label: {
-                Label(app.t("Next Exercise", "Próximo exercício"), systemImage: "chevron.right")
-            }
-            .disabled(session.nextExercise == nil)
-            .help(session.nextExercise.map { app.t("Next exercise: ", "Próximo exercício: ") + "\($0.title) (⌘])" }
-                  ?? app.t("This is the last exercise", "Este é o último exercício"))
-        }
         if session.exercise.kind != .predict {
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItemGroup(placement: .primaryAction) {
-            Button { session.requestReset() } label: {
-                Label(app.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { session.requestReset() } label: {
+                    Label(app.t("Restore Starter Code", "Restaurar o código inicial"), systemImage: "arrow.counterclockwise")
+                }
+                .disabled(!session.canReset)
+                .accessibilityLabel(app.t("Restore Starter Code", "Restaurar o código inicial"))
+                .help(app.t("Restore the starter code", "Restaurar o código inicial"))
+                Button { session.requestSolution() } label: {
+                    Label(app.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
+                }
+                .accessibilityLabel(app.t("Show Solution", "Mostrar a solução"))
+                .help(app.t("Show the reference solution", "Mostrar a solução de referência"))
             }
-            .disabled(!session.canReset)
-            .help(app.t("Restore the starter code", "Restaurar o código inicial"))
-            Button { session.requestSolution() } label: {
-                Label(app.t("Show Solution", "Mostrar a solução"), systemImage: "eye")
-            }
-            .help(app.t("Show the reference solution", "Mostrar a solução de referência"))
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
-        }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             if session.exercise.kind == .predict {
                 Button { session.answer() } label: {
@@ -149,22 +141,81 @@ struct ExerciseView: View {
     }
 }
 
+/// Faixa discreta no topo do exercício quando o painel da direita está fechado, para o aluno
+/// nunca ficar sem o enunciado nem o atalho de reabrir o painel.
+private struct PromptBanner: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @State private var expanded = false
+    let summary: String
+    let onShowInspector: () -> Void
+
+    private var previewText: String {
+        summary
+            .components(separatedBy: "\n\n")
+            .first?
+            .replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? summary
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                LabelText(app.t("Prompt", "Enunciado"), color: app.spec.id.accessibleColor)
+                Spacer(minLength: 8)
+                Button {
+                    expanded.toggle()
+                } label: {
+                    Text(expanded ? app.t("Less", "Recolher") : app.t("Read all", "Ler tudo"))
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .medium))
+                }
+                .buttonStyle(.link)
+                Button(action: onShowInspector) {
+                    Label(app.t("Show Inspector", "Mostrar enunciado"), systemImage: "sidebar.right")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(app.t("Open the right panel with the full prompt and hints (⌥⌘0)",
+                            "Abrir o painel da direita com o enunciado completo e as dicas (⌥⌘0)"))
+            }
+            if expanded {
+                ScrollView {
+                    MarkdownText(text: summary, size: 13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .frame(maxHeight: 160)
+            } else {
+                Text(MarkdownText.attributed(previewText, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
+                    .foregroundStyle(Theme.prose)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill)
+        .motionSafeAnimation(.easeInOut(duration: 0.18), value: expanded)
+    }
+}
+
 private struct ExerciseHeader: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
         let exercise = session.exercise
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                LabelText(eyebrow, color: Theme.link)
+                LabelText(eyebrow, color: app.spec.id.accessibleColor)
                 // Sem largura para o conceito inteiro, ele some em vez de virar uma letra e reticências:
                 // os títulos em inglês são mais longos e chegavam a isso na janela mínima.
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         title
                         Text(exercise.concept)
-                            .font(.body)
+                            .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize()
                     }
@@ -179,7 +230,7 @@ private struct ExerciseHeader: View {
     }
 
     private var title: some View {
-        Text(session.exercise.title).font(Theme.screenTitle).foregroundStyle(Theme.text).lineLimit(1)
+        Text(session.exercise.title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
     }
 
     private var eyebrow: String {
@@ -227,10 +278,10 @@ private struct SolutionSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 LabelText(app.t("Reference Solution", "Solução de referência"))
-                Text(session.exercise.title).font(.title2.weight(.semibold)).foregroundStyle(Theme.text)
+                Text(session.exercise.title).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .semibold)).foregroundStyle(Theme.text)
             }
             ScrollView {
-                Text(CodePalette.attributed(session.exercise.solution, size: 12.5 * scale, language: app.engine))
+                Text(CodePalette.attributed(session.exercise.solution, size: max(12.5 * scale, Theme.minimumSize), language: app.engine))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)

@@ -94,7 +94,7 @@ extension PlaygroundSpec {
         PlaygroundSpec(
             fileName: { _ in "main.go" },
             samples: goSamples,
-            eyebrow: { _, file in "\(file) · go \(GoToolchain.languageVersion)" },
+            eyebrow: { _, file in "\(file) · go.mod \(GoToolchain.languageVersion)" },
             runHelp: { file in Words("Compile and run \(file)", "Compilar e rodar \(file)") },
             emptyText: Words("Use Run (⌘↩). go compiles main.go and the output shows up here. Meanwhile, go vet looks for likely bugs.",
                              "Use Executar (⌘↩). O go compila main.go e a saída aparece aqui. Em paralelo, o go vet procura defeitos prováveis."),

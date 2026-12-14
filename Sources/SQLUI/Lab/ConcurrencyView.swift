@@ -28,22 +28,28 @@ struct ConcurrencyView: View {
             .padding(.horizontal, 28)
             .padding(.top, 20)
             .padding(.bottom, 24)
-            .frame(maxWidth: 1040, alignment: .leading)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .safeAreaInset(edge: .bottom) {
-            HStack {
-                Spacer()
-                ConcurrencyControls(lab: lab)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider().overlay(Theme.hairline)
+                HStack {
+                    Spacer()
+                    ConcurrencyControls(lab: lab)
+                }
+                .padding(.horizontal, 28)
+                .padding(.vertical, 10)
+                .frame(maxWidth: Theme.labMaxWidth)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
             .disabled(!app.db.isReady)
         }
         .onAppear { lab.bind(app.db) }
         .onDisappear { lab.reset() }
         .onChange(of: app.db.generation) { lab.reset(restore: false) }
-        .animation(.smooth, value: lab.mode)
+        .motionSafeAnimation(.smooth, value: lab.mode)
     }
 
     private func header(_ lab: ConcurrencyLab) -> some View {
@@ -58,6 +64,7 @@ struct ConcurrencyView: View {
                     ForEach(ConcurrencyLab.Mode.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                .controlSize(.small)
                 .labelsHidden()
                 .fixedSize()
             }
@@ -83,7 +90,7 @@ struct ConcurrencyView: View {
             .fixedSize()
         }
         Picker(lang.t("Isolation", "Isolamento"), selection: $lab.isolation) {
-            ForEach(ConcurrencyLab.Isolation.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            ForEach(ConcurrencyLab.Isolation.allCases, id: \.self) { Text($0.displayName).tag($0) }
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -94,17 +101,17 @@ struct ConcurrencyView: View {
     }
 }
 
-/// Passo, Reproduzir e Recomeçar, na barra flutuante da tela.
+/// Passo, Reproduzir e Recomeçar, na barra inferior da tela.
 struct ConcurrencyControls: View {
     @Environment(\.appLanguage) private var lang
     let lab: ConcurrencyLab
 
     var body: some View {
-        ActionBar {
+        HStack(spacing: 8) {
             Button { lab.reset() } label: {
                 Label(lang.t("Restart", "Recomeçar"), systemImage: "arrow.counterclockwise")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
             .help(lang.t("Rolls back both transactions, restores original values, and closes connections", "Desfaz as duas transações, devolve os valores originais e fecha as conexões"))
             if lab.mode == .scenario {
                 Button { lab.step() } label: {
@@ -117,17 +124,18 @@ struct ConcurrencyControls: View {
                         Image(systemName: "forward.frame.fill")
                     }
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 .disabled(!lab.canStep || lab.playing)
                 .keyboardShortcut(.return, modifiers: .command)
                 Button { lab.togglePlay() } label: {
                     Label(lab.playing ? lang.t("Pause", "Pausar") : lang.t("Play", "Reproduzir"), systemImage: lab.playing ? "pause.fill" : "play.fill")
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
                 .disabled(!lab.playing && lab.cursor >= lab.entries.count)
             }
         }
+        .controlSize(.small)
     }
 }
 
@@ -183,22 +191,32 @@ private struct ConcurrencyBanner: View {
 /// "Ver pg_locks": abre os locks das duas sessões num popover, lidos na hora.
 struct ConcurrencyLocksButton: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let lab: ConcurrencyLab
     @State private var open = false
     @State private var result: Result<PGResult, PGError>?
 
     var body: some View {
-        Button {
-            result = nil
-            open = true
-        } label: {
-            Label(lang.t("View pg_locks", "Ver pg_locks"), systemImage: "arrow.up.right")
-                .labelStyle(TrailingIconLabel())
-                .font(.system(size: 11, weight: .semibold))
+        Group {
+            if lab.pids.isEmpty {
+                Label(lang.t("pg_locks", "pg_locks"), systemImage: "lock.doc")
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .help(lang.t("Available after the first step", "Disponível depois do primeiro passo"))
+            } else {
+                Button {
+                    result = nil
+                    open = true
+                } label: {
+                    Label(lang.t("View pg_locks", "Ver pg_locks"), systemImage: "arrow.up.right")
+                        .labelStyle(TrailingIconLabel())
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .help(lang.t("Locks currently requested or held by sessions A and B", "Os locks que as sessões A e B pediram ou seguram agora"))
+            }
         }
-        .buttonStyle(.link)
-        .disabled(lab.pids.isEmpty)
-        .help(lang.t("Locks currently requested or held by sessions A and B", "Os locks que as sessões A e B pediram ou seguram agora"))
         .popover(isPresented: $open, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 LabelText(lang.t("pg_locks · sessions A and B", "pg_locks · sessões A e B"))
@@ -256,13 +274,13 @@ private struct FreeSessionCard: View {
                     .frame(height: 92 * scale)
                     .editorFrame()
                 HStack {
-                    ActionBar(spacing: 6) {
+                    HStack(spacing: 6) {
                         Button("BEGIN") { lab.begin(side) }
                             .help("BEGIN ISOLATION LEVEL \(lab.isolation.rawValue)")
                         Button("COMMIT") { lab.run(side, "COMMIT;") }
                         Button("ROLLBACK") { lab.run(side, "ROLLBACK;") }
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                     Spacer()
                     Button { lab.run(side, text.wrappedValue) } label: {
                         Label {
@@ -274,7 +292,7 @@ private struct FreeSessionCard: View {
                             Image(systemName: "play.fill")
                         }
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                 }
                 .controlSize(.small)
@@ -315,6 +333,17 @@ extension ConcurrencyLab.Side {
     var tint: Color { self == .a ? TokenPalette.identifier : TokenPalette.keyword }
 }
 
+extension ConcurrencyLab.Isolation {
+    /// Rótulo legível na interface (o SQL continua usando `rawValue`).
+    var displayName: String {
+        switch self {
+        case .readCommitted: "Read committed"
+        case .repeatableRead: "Repeatable read"
+        case .serializable: "Serializable"
+        }
+    }
+}
+
 /// O painel da direita: roteiro, isolamento com o que esperar de cada nível e a explicação.
 struct ConcurrencyInspector: View {
     @Environment(CourseModel.self) private var app
@@ -326,6 +355,12 @@ struct ConcurrencyInspector: View {
         @Bindable var lab = app.concurrencyLab
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
+                    Text(lang.t("Concurrency lab", "Lab de concorrência"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 if lab.mode == .scenario {
                     section(lang.t("Scenario", "Roteiro")) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -335,7 +370,7 @@ struct ConcurrencyInspector: View {
                         }
                     }
                     Text(progress(lab))
-                        .font(.system(size: 12 * scale))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                 }
 
@@ -360,13 +395,13 @@ struct ConcurrencyInspector: View {
                             nav.go(.chapter(chapter.id))
                         }
                         .buttonStyle(.link)
-                        .font(.system(size: 13 * scale))
+                        .font(Theme.scaled(13, scale: scale))
                     }
                     Text(lang.t(
                         "Each scenario runs in real transactions against the loja database. When it finishes or restarts, modified values are restored.",
                         "Cada roteiro roda em transações de verdade no banco loja. Ao terminar, ou ao recomeçar, os valores alterados voltam ao original."
                     ))
-                        .font(.system(size: 12 * scale))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -376,9 +411,9 @@ struct ConcurrencyInspector: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 20)
+            .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .onAppear { lab.bind(app.db) }
     }
 
@@ -439,12 +474,12 @@ private struct IsolationRow: View {
                     .font(.system(size: 12 * scale))
                     .foregroundStyle(selected ? Theme.link : Theme.secondary)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(level.rawValue)
-                        .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
+                    Text(level.displayName)
+                        .font(Theme.scaled(12, scale: scale, weight: .semibold))
                         .foregroundStyle(selected ? Theme.text : Theme.secondary)
                     if let outcome {
                         Text(outcome)
-                            .font(.system(size: 13 * scale))
+                            .font(Theme.scaled(13, scale: scale))
                             .foregroundStyle(selected ? Theme.prose : Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }

@@ -116,6 +116,15 @@ final class ProgressStore {
         scheduleSave()
     }
 
+    func toggleRead(_ reading: String) {
+        if state.readings.contains(reading) {
+            state.readings.remove(reading)
+        } else {
+            state.readings.insert(reading)
+        }
+        scheduleSave()
+    }
+
     func resetAll() {
         state = SavedState()
         scheduleSave()

@@ -8,9 +8,11 @@ import TCPCore
 struct SenderView: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @State private var stageWidth: CGFloat = 700
 
     var body: some View {
-        GeometryReader { geo in
+        ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(
                     title: lang.t("Sender & Retransmission", "Emissor e retransmissão"),
@@ -22,21 +24,28 @@ struct SenderView: View {
                     ProblemBox(message: problem)
                 } else if let trace = lab.trace {
                     Narration()
-                    stage(trace)
-                        .frame(height: min(max(geo.size.height - 400, 225), 420))
-                        .stage()
-                        .overlay(alignment: .bottom) { PlayerBar().padding(.bottom, 12).environment(\.colorScheme, .dark) }
-                    ScrollView { SenderState(trace: trace) }
-                        .scrollBounceBehavior(.basedOnSize)
+                    VStack(spacing: 0) {
+                        stage(trace)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
+                        Divider().overlay(Stage.border)
+                        PlayerBar()
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .stage()
+                    SenderState(trace: trace)
                 } else {
                     Narration()
                 }
             }
             .padding(.horizontal, 24)
             .padding(.top, 12)
-            .padding(.bottom, 16)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.bottom, 20)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .task(id: lab.scenario) { await lab.loadIfStale() }
     }
 
@@ -48,30 +57,44 @@ struct SenderView: View {
         )
     }
 
+    /// Below 640 pt, stacks the two diagrams vertically at full width instead of shrinking fonts.
     private func stage(_ trace: SenderTrace) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        let stacked = stageWidth < 640
+        return VStack(alignment: .leading, spacing: 10) {
+            if stacked {
+                if lab.traceClients.count > 1 {
+                    HStack { Spacer(); clientPicker; Spacer() }
+                }
                 LabelText(lang.t("Sequence diagram", "Diagrama de sequência"), color: Stage.muted)
-                Spacer()
-                if lab.traceClients.count > 1 { clientPicker }
-                Spacer()
+                SequenceDiagram(trace: trace, step: lab.step)
+                    .frame(height: 175)
+                Divider().overlay(Stage.border)
                 LabelText(lang.t("Time × sequence · tcptrace style", "Tempo × sequência · estilo tcptrace"), color: Stage.muted)
-            }
-            ShrinkToFit(minWidth: 640) {
+                TimeSequenceChart(trace: trace, step: lab.step, clock: lab.clock)
+                    .frame(height: 160)
+                legend
+            } else {
+                HStack {
+                    LabelText(lang.t("Sequence diagram", "Diagrama de sequência"), color: Stage.muted)
+                    Spacer()
+                    if lab.traceClients.count > 1 { clientPicker }
+                    Spacer()
+                    LabelText(lang.t("Time × sequence · tcptrace style", "Tempo × sequência · estilo tcptrace"), color: Stage.muted)
+                }
                 HStack(alignment: .top, spacing: 24) {
                     SequenceDiagram(trace: trace, step: lab.step)
-                        .frame(maxWidth: .infinity)
+                        .frame(maxWidth: .infinity, minHeight: 240, maxHeight: 290)
                     VStack(alignment: .leading, spacing: 8) {
                         TimeSequenceChart(trace: trace, step: lab.step, clock: lab.clock)
+                            .frame(minHeight: 195, maxHeight: 245)
                         legend
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
-            .padding(.bottom, 58)
         }
         .padding(.horizontal, 18)
-        .padding(.top, 14)
+        .padding(.vertical, 14)
     }
 
     private var clientPicker: some View {
@@ -94,12 +117,12 @@ struct SenderView: View {
             }
             GridRow {
                 swatch(SegmentPalette.color(.ack), lang.t("ack received", "ack recebido"), bar: false)
-                swatch(SegmentPalette.color(.ack).opacity(0.45), lang.t("window edge", "limite da janela"), bar: false, dashed: true)
+                swatch(SegmentPalette.color(.ack).opacity(0.75), lang.t("window edge", "limite da janela"), bar: false, dashed: true)
             }
         }
-        .font(.subheadline)
+        .font(Theme.scaled(11, scale: scale, maxFactor: 1.25))
         .foregroundStyle(Stage.address)
-        .padding(.leading, 48)
+        .padding(.leading, 50)
     }
 
     private func swatch(_ color: Color, _ text: String, bar: Bool, dashed: Bool = false) -> some View {
@@ -120,6 +143,7 @@ struct SenderView: View {
 private struct SenderState: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let trace: SenderTrace
 
     var body: some View {
@@ -172,12 +196,15 @@ private struct SenderState: View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(title)
             Text(value)
-                .font(mono ? .title3.bold().monospaced() : .headline)
+                .font(mono
+                      ? Theme.scaled(15, scale: scale, maxFactor: 1.35, weight: .bold, design: .monospaced)
+                      : Theme.scaled(13.5, scale: scale, maxFactor: 1.35, weight: .semibold))
+                .monospacedDigit()
                 .foregroundStyle(color)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .contentTransition(.numericText())
-                .frame(height: 22)
+                .frame(minHeight: 22)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -190,6 +217,7 @@ private struct SenderState: View {
 
 private struct WindowCard: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let trace: SenderTrace
     let moment: SenderTrace.Moment
     let step: Int
@@ -222,7 +250,7 @@ private struct WindowCard: View {
                     }
                 }
             }
-            .font(.callout)
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
             .foregroundStyle(Theme.prose)
             Divider().overlay(Theme.hairline)
             queue
@@ -356,6 +384,7 @@ private struct WindowCard: View {
 struct SenderInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
@@ -363,11 +392,11 @@ struct SenderInspector: View {
                 if let checkpoint = app.book.checkpoint(id: "sender") {
                     LabelText("Checkpoint \(checkpoint.number)")
                     if let reading = checkpoint.reading {
-                        Text(reading.title).font(Theme.panelTitle)
+                        Text(reading.title).font(Theme.panelTitle(scale))
                         MarkdownText(text: reading.text, size: 13.5)
                         RulesBox(rules: reading.rules)
                     } else {
-                        Text(checkpoint.title).font(Theme.panelTitle)
+                        Text(checkpoint.title).font(Theme.panelTitle(scale))
                         MarkdownText(text: checkpoint.summary, size: 13.5)
                     }
                     if let tip { TipBox(title: tip.title, text: tip.text) }
@@ -376,7 +405,7 @@ struct SenderInspector: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)

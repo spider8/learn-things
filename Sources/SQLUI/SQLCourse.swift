@@ -67,9 +67,6 @@ private struct SQLRoot: View {
         ContentView()
             .environment(navigator)
             .environment(app)
-            // Barra lateral (260) + conteúdo (560) + painel (340). Com 1100 a conta não fechava e
-            // a barra lateral ficava com 30 pt para fora da janela.
-            .frame(minWidth: 1160)
             .task {
                 await app.db.start()
                 await app.runLaunchTest(on: navigator.route)

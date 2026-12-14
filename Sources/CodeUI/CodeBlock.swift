@@ -26,7 +26,7 @@ struct CodeBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
+            OverflowHorizontalScroll {
                 Text(highlighted)
                     .lineSpacing(3)
                     .fixedSize()
@@ -183,23 +183,25 @@ struct StagesView: View {
             let lines = Self.lines(process.stdout)
             VStack(alignment: .leading, spacing: 4) {
                 if lines.isEmpty {
-                    Text(lang.t("(nothing comes out)", "(não sai nada)")).font(.callout).foregroundStyle(Theme.secondary)
+                    Text(lang.t("(nothing comes out)", "(não sai nada)"))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                        .foregroundStyle(Theme.secondary)
                 } else {
                     Text(lines.prefix(Self.preview).joined(separator: "\n"))
-                        .font(.system(size: 12 * scale, design: .monospaced))
+                        .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                     if lines.count > Self.preview {
                         Text(lang.t("… and \(lines.count - Self.preview) more lines (\(lines.count) in all)",
                                     "… e mais \(lines.count - Self.preview) linhas (\(lines.count) ao todo)"))
-                            .font(.callout)
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
                 if !process.stderr.isEmpty {
                     Text(process.stderr.trimmingCharacters(in: .newlines))
-                        .font(.system(size: 12 * scale, design: .monospaced))
+                        .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
                         .foregroundStyle(Theme.fail)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -208,7 +210,9 @@ struct StagesView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
         } else {
-            Text(lang.t("This stage did not run.", "Esta etapa não rodou.")).font(.callout).foregroundStyle(Theme.fail)
+            Text(lang.t("This stage did not run.", "Esta etapa não rodou."))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                .foregroundStyle(Theme.fail)
         }
     }
 
@@ -254,7 +258,7 @@ package struct RunOutput: View {
                 }
                 if process.stdout.isEmpty, process.stderr.isEmpty {
                     Text(lang.t("The \(app.spec.program(.en)) printed nothing.", "O \(app.spec.program(.pt)) não imprimiu nada."))
-                        .font(.callout)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                 }
                 if !outcome.warnings.isEmpty {
@@ -290,7 +294,7 @@ package struct RunOutput: View {
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
         }
-        .font(.callout)
+        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
         .lineLimit(1)
     }
 
@@ -305,7 +309,7 @@ package struct RunOutput: View {
 
     private func stream(_ text: String, color: Color) -> some View {
         Text(text.hasSuffix("\n") ? String(text.dropLast()) : text)
-            .font(.system(size: 12.5 * scale, design: .monospaced))
+            .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
             .foregroundStyle(color)
             .textSelection(.enabled)
             .fixedSize(horizontal: false, vertical: true)
@@ -327,6 +331,7 @@ package struct RunOutput: View {
 struct PanicBox: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
+    @Environment(\.textScale) private var scale
     let panic: RunOutcome.Panic
     let fileName: String
     var files: [String] = []
@@ -339,7 +344,7 @@ struct PanicBox: View {
                 LabelText(panic.fatal ? "fatal error" : "panic", color: Theme.fail)
                 if let location = panic.location {
                     Text("\(location.file):\(location.line)" + (location.column.map { ":\($0)" } ?? ""))
-                        .font(.callout.monospaced())
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)
@@ -350,15 +355,15 @@ struct PanicBox: View {
                         : lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")
                     Button(label) { onRevealFile(matched, location.line) }
                         .buttonStyle(.link)
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 } else if let location = panic.location, Diagnostic.matches(location.file, file: fileName), let onReveal {
                     Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
                         .buttonStyle(.link)
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 }
             }
             Text(panic.message)
-                .font(.callout.monospaced())
+                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -377,6 +382,7 @@ struct PanicBox: View {
 struct ErrorOutput: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
+    @Environment(\.textScale) private var scale
     let stderr: String
     let diagnostics: [Diagnostic]
     var onReveal: ((Int) -> Void)?
@@ -388,7 +394,7 @@ struct ErrorOutput: View {
                 if let line = d.line, let onReveal {
                     Button(lang.t("Go to Line \(line): ", "Ir para a linha \(line): ") + d.message) { onReveal(line) }
                         .buttonStyle(.link)
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .lineLimit(1)
                 }
             }
@@ -410,7 +416,7 @@ struct Block: View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(label)
             Text(text.hasSuffix("\n") ? String(text.dropLast()) : text)
-                .font(.system(size: 12.5 * scale, design: .monospaced))
+                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .foregroundStyle(color)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
@@ -429,7 +435,7 @@ struct GlossaryNote: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(entry.title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(entry.title).font(.system(size: max(13 * scale, Theme.minimumSize), weight: .semibold)).foregroundStyle(Theme.text)
             MarkdownText(text: entry.text, size: 13)
         }
     }

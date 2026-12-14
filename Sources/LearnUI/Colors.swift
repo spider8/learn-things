@@ -55,24 +55,3 @@ public extension Color {
         Color(nsColor: .adaptive(dark: dark, light: light, darkHC: darkHC, lightHC: lightHC))
     }
 }
-
-/// O vidro do painel da direita: deixa a área de trabalho aparecer por trás da janela.
-public struct BehindWindowMaterial: NSViewRepresentable {
-    public var material: NSVisualEffectView.Material = .sidebar
-
-    public init(material: NSVisualEffectView.Material = .sidebar) {
-        self.material = material
-    }
-
-    public func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.blendingMode = .behindWindow
-        view.state = .followsWindowActiveState
-        view.material = material
-        return view
-    }
-
-    public func updateNSView(_ view: NSVisualEffectView, context: Context) {
-        view.material = material
-    }
-}

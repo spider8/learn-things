@@ -92,7 +92,8 @@ public struct RichTextView: View {
                 a.font = font
                 out += a
             case .code(let s):
-                out += AttributedString(s.replacingOccurrences(of: " ", with: "\u{00A0}"), attributes: .codeSpan(size: size * 0.84))
+                let display = s.count <= 18 ? s.replacingOccurrences(of: " ", with: "\u{00A0}") : s
+                out += AttributedString(display, attributes: .codeSpan(size: size * 0.84))
             case .link(let s, let url):
                 var a = AttributedString(s)
                 a.font = allItalic ? .system(size: size, design: design).italic() : .system(size: size, design: design)

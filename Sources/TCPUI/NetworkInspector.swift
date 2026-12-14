@@ -8,6 +8,7 @@ import TCPCore
 struct NetworkInspector: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
@@ -18,7 +19,7 @@ struct NetworkInspector: View {
                     VStack(alignment: .leading, spacing: 6) {
                         LabelText(lang.t("Frame", "Quadro"))
                         Text(lang.t("This step puts nothing on the wire.", "Este passo não põe nada no fio."))
-                            .font(.callout)
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
@@ -27,7 +28,7 @@ struct NetworkInspector: View {
                 }
                 ConnectionsSection()
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -193,15 +194,20 @@ private struct FieldGroup: View {
 }
 
 private struct FieldRows: View {
+    @Environment(\.textScale) private var scale
     let rows: [(String, String)]
 
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 5) {
             ForEach(rows, id: \.0) { name, value in
                 GridRow {
-                    Text(name).font(.callout).foregroundStyle(Theme.secondary)
+                    Text(name)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                        .foregroundStyle(Theme.secondary)
                         .frame(minWidth: 62, alignment: .leading)
-                    Text(value).font(.subheadline.monospaced()).textSelection(.enabled)
+                    Text(value)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, design: .monospaced))
+                        .textSelection(.enabled)
                 }
             }
         }
@@ -270,6 +276,7 @@ private struct ConnectionsSection: View {
 
 private struct ConnectionCard: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let conn: ConnectionState
     let clock: Int
     let senderMine: Bool
@@ -278,15 +285,15 @@ private struct ConnectionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Text(conn.node).font(.headline)
+                Text(conn.node).font(Theme.scaled(13.5, scale: scale, maxFactor: 1.35, weight: .semibold))
                 Text(conn.role == "client" ? lang.t("client", "cliente") : lang.t("server", "servidor"))
-                    .font(.subheadline)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.secondary)
                 Spacer()
                 Pill(text: conn.state, color: stateColor)
             }
             Text("\(conn.local) ↔ \(conn.remote)")
-                .font(.caption.monospaced())
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
             HStack(alignment: .top, spacing: 16) {
                 column(lang.t("Sender", "Emissor"), mine: senderMine, [
@@ -312,7 +319,7 @@ private struct ConnectionCard: View {
             HStack(spacing: 6) {
                 LabelText(title)
                 Text(mine ? lang.t("yours", "sua") : lang.t("reference", "referência"))
-                    .font(.caption.weight(.semibold))
+                    .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: .semibold))
                     .foregroundStyle(mine ? Theme.link : Theme.secondary)
                     .help(mine ? lang.t("Running your piece", "Roda a sua peça") : lang.t("Running reference piece", "Roda a peça de referência"))
             }
@@ -320,9 +327,12 @@ private struct ConnectionCard: View {
                 HStack(spacing: 6) {
                     Text(name).foregroundStyle(Theme.secondary)
                     Spacer(minLength: 4)
-                    Text(value).font(.subheadline.monospaced()).lineLimit(1).fixedSize()
+                    Text(value)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3, design: .monospaced))
+                        .lineLimit(1)
+                        .fixedSize()
                 }
-                .font(.subheadline)
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -7,8 +7,14 @@ import CodeCore
 /// teste escolhido à direita. Quando o arquivo não compila, o lugar todo é dos erros.
 struct TestPanel: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @State private var panelWidth: CGFloat = 600
     let session: ExerciseSession
     let onReveal: (Int) -> Void
+
+    private var listWidth: CGFloat {
+        min(360, max(240, panelWidth * 0.30))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,7 +26,7 @@ struct TestPanel: View {
                         Text(session.app.spec.notEvenRun(lang) + lang.t(
                             ": this exercise asks you to reach the same result without what is listed below. Comments and quoted strings don't count.",
                             ": este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam."))
-                            .font(.callout)
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(violations, id: \.self) { violation in
@@ -29,48 +35,59 @@ struct TestPanel: View {
                                     MarkdownText(text: violation.reason, size: 13)
                                     Button(lang.t("Go to Line \(violation.line)", "Ir para a linha \(violation.line)")) { onReveal(violation.line) }
                                         .buttonStyle(.link)
-                                        .font(.callout)
+                                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                                 }
                             }
                         }
                     }
-                    .padding(14)
+                    .padding(20)
+                    .frame(maxWidth: 860, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else if let errors = session.compileErrors {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(LocalizedStringKey(session.app.spec.rejectedIntro(errors)(lang)))
-                            .font(.callout)
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         DiagnosticList(diagnostics: errors, file: session.exercise.fileName, onReveal: onReveal)
                     }
-                    .padding(14)
+                    .padding(20)
+                    .frame(maxWidth: 860, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
                 HStack(spacing: 0) {
                     TestList(session: session)
-                        .frame(width: 270)
+                        .frame(width: listWidth)
                     Divider().overlay(Theme.hairline)
                     detail
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { panelWidth = $0 }
     }
 
     @ViewBuilder private var detail: some View {
         if let failure = session.failure {
             Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: lang.t("The app could not run the tests.", "O app não conseguiu rodar os testes.")) {
-                Text(failure).font(.callout.monospaced()).textSelection(.enabled)
+                Text(failure)
+                    .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
+                    .textSelection(.enabled)
             }
-            .padding(14)
+            .padding(20)
+            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else {
             switch session.selection {
             case .warnings:
                 ScrollView {
                     DiagnosticList(diagnostics: session.warnings, file: session.exercise.fileName, onReveal: onReveal)
-                        .padding(14)
+                        .padding(20)
+                        .frame(maxWidth: 860, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .test(let index):
                 if let run = session.result(index) {
@@ -79,7 +96,7 @@ struct TestPanel: View {
                     TestPreview(session: session, test: session.exercise.tests[index]).id(index)
                 }
             case nil:
-                EmptyState(symbol: "play.circle", title: lang.t("Run the tests", "Rode os testes"),
+                EmptyState(symbol: "play.circle", title: lang.t("Run Tests", "Testar"),
                            text: session.app.spec.testsIntro(lang))
             }
         }
@@ -90,8 +107,8 @@ struct TestPanel: View {
 /// para nunca cobrir os últimos testes.
 private struct RunSummary: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -110,11 +127,12 @@ private struct RunSummary: View {
                 .transition(.opacity)
             }
         }
-        .font(.body)
-        .padding(.horizontal, 14)
+        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
         .frame(minHeight: 46)
         .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: session.allPassed)
+        .motionSafeAnimation(.smooth(duration: 0.25), value: session.allPassed)
     }
 
     @ViewBuilder private var status: some View {
@@ -126,13 +144,13 @@ private struct RunSummary: View {
         } else if session.allPassed, let text = session.resultText {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.seal.fill")
-                    .font(.title3)
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.pass)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
                     Text(session.app.course.successMessage(after: session.exercise, solvedCount: session.app.solvedCount))
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -142,23 +160,24 @@ private struct RunSummary: View {
                 if !session.compiles || session.violations != nil || session.failure != nil {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 } else {
-                    ProgressView(value: Double(session.passedCount), total: Double(max(session.total, 1)))
-                        .tint(Theme.warn)
+                    ZeroSafeProgressBar(value: Double(session.passedCount), total: Double(max(session.total, 1)), tint: Theme.warn)
                         .frame(width: 80)
                         .accessibilityHidden(true)
                 }
-                Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
+                Text(text).foregroundStyle(Theme.text).monospacedDigit().contentTransition(.numericText())
             }
         } else {
             Text(session.total == 1 ? lang.t("1 test, not run yet.", "1 teste, ainda sem rodar.")
                  : lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
                 .foregroundStyle(Theme.secondary)
+                .monospacedDigit()
         }
     }
 }
 
 private struct TestList: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     @Bindable var session: ExerciseSession
 
     var body: some View {
@@ -171,9 +190,11 @@ private struct TestList: View {
                 Label {
                     Text(session.warnings.count == 1 ? lang.t("1 warning", "1 aviso")
                          : lang.t("\(session.warnings.count) warnings", "\(session.warnings.count) avisos"))
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warn)
                 }
+                .padding(.leading, 6)
                 .tag(ExerciseSession.TestSelection.warnings)
             }
         }
@@ -185,18 +206,23 @@ private struct TestList: View {
 
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let name: String
     let outcome: TestResult.Outcome?
     let dimmed: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            symbol.frame(width: 14)
-            Text(name).font(.body).lineLimit(2)
+            symbol.frame(width: 15)
+            Text(name)
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .opacity(dimmed ? 0.55 : 1)
-        .padding(.vertical, 2)
+        .padding(.leading, 6)
+        .padding(.vertical, 3)
         .help(name)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(name), \(state)")
@@ -216,7 +242,7 @@ private struct TestRow: View {
         case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
         case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
         case .timedOut: Image(systemName: "hourglass.circle.fill").foregroundStyle(Theme.warn)
-        case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.tertiary)
+        case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -229,7 +255,7 @@ private struct TestDetail: View {
     let onReveal: (Int) -> Void
     @Environment(\.textScale) private var scale
 
-    private var size: CGFloat { 12.5 * scale }
+    private var size: CGFloat { max(12.5 * scale, Theme.minimumSize) }
     private var spec: CourseSpec { session.app.spec }
 
     var body: some View {
@@ -238,7 +264,9 @@ private struct TestDetail: View {
                 TestHeading(test: run.test, file: session.exercise.fileName, spec: spec)
                 switch run.outcome {
                 case .passed:
-                    Label(lang.t("Passed.", "Passou."), systemImage: "checkmark.circle.fill").foregroundStyle(Theme.pass)
+                    Label(lang.t("Passed.", "Passou."), systemImage: "checkmark.circle.fill")
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                        .foregroundStyle(Theme.pass)
                 case .timedOut:
                     Notice(symbol: "hourglass", color: Theme.warn,
                            title: lang.t("Took longer than \(limit) s and was stopped.", "Passou de \(limit) s e foi interrompido.")) {
@@ -259,7 +287,8 @@ private struct TestDetail: View {
                     printed
                 }
             }
-            .padding(14)
+            .padding(20)
+            .frame(maxWidth: 860, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -269,7 +298,9 @@ private struct TestDetail: View {
     @ViewBuilder private var failure: some View {
         if let failure = run.failure {
             Notice(symbol: "bolt.horizontal.circle", color: Theme.fail, title: lang.t("The app could not run this test.", "O app não conseguiu rodar este teste.")) {
-                Text(failure).font(.callout.monospaced()).textSelection(.enabled)
+                Text(failure)
+                    .font(.system(size: size, design: .monospaced))
+                    .textSelection(.enabled)
             }
         }
         ForEach(Array(run.mismatches.enumerated()), id: \.offset) { _, mismatch in
@@ -296,14 +327,14 @@ private struct TestDetail: View {
                     LabelText(run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
                     if let location = run.location {
                         Text("\(location.file):\(location.line)")
-                            .font(.callout.monospaced())
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                     }
                     Spacer(minLength: 0)
                     if let location = run.location, location.file == session.exercise.fileName {
                         Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
                             .buttonStyle(.link)
-                            .font(.callout)
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                     }
                 }
                 Text(message)
@@ -317,7 +348,7 @@ private struct TestDetail: View {
                 if let location = run.location, location.file == session.app.engine.testFile(for: session.exercise) {
                     Text(lang.t("The failing test is in \(location.file), line \(location.line); the defect is in your code.",
                                 "O teste que falhou está em \(location.file), linha \(location.line); o defeito está no seu código."))
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -353,6 +384,7 @@ private struct TestDetail: View {
 /// Um teste que ainda não rodou: o que ele vai mandar para o programa e o que espera de volta.
 private struct TestPreview: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let test: TestCase
 
@@ -361,14 +393,15 @@ private struct TestPreview: View {
             VStack(alignment: .leading, spacing: 12) {
                 TestHeading(test: test, file: session.exercise.fileName, spec: session.app.spec)
                 Text(lang.t("This test hasn't run yet. Use Run Tests (⌘↩).", "Este teste ainda não rodou. Use Testar (⌘↩)."))
-                    .font(.callout)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                 TestInputs(test: test)
                 if let stdout = test.program?.stdout {
                     Block(label: lang.t("expected output", "saída esperada"), text: stdout, color: Theme.pass)
                 }
             }
-            .padding(14)
+            .padding(20)
+            .frame(maxWidth: 860, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -377,12 +410,15 @@ private struct TestPreview: View {
 /// O nome do teste e, embaixo ou ao lado, a função que ele chama ou a linha de comando com que
 /// ele roda o script.
 private struct TestHeading: View {
+    @Environment(\.textScale) private var scale
     let test: TestCase
     let file: String
     let spec: CourseSpec
 
     private var title: some View {
-        Text(test.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+        Text(test.title)
+            .font(Theme.scaled(15, scale: scale, maxFactor: 1.45, weight: .semibold))
+            .foregroundStyle(Theme.text)
     }
 
     var body: some View {
@@ -390,7 +426,7 @@ private struct TestHeading: View {
             VStack(alignment: .leading, spacing: 4) {
                 title.fixedSize(horizontal: false, vertical: true)
                 Text("$ " + program.commandLine(runner: spec.scriptRunner, file: file))
-                    .font(.callout.monospaced())
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -414,7 +450,7 @@ private struct TestHeading: View {
 
     private var function: some View {
         Text("\(spec.functionKeyword) \(test.function ?? "")")
-            .font(.callout.monospaced())
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
             .foregroundStyle(Theme.secondary)
             .lineLimit(1)
             .truncationMode(.middle)
@@ -441,6 +477,7 @@ private struct TestInputs: View {
 /// O que não bateu, com o esperado e o obtido lado a lado quando cabe.
 private struct MismatchView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let mismatch: Mismatch
 
     var body: some View {
@@ -453,7 +490,10 @@ private struct MismatchView: View {
             }
         case .stderr(let expected, _):
             Notice(symbol: "text.badge.xmark", color: Theme.fail, title: lang.t("Standard error should mention this", "A saída de erro devia citar isto")) {
-                Text(expected).font(.callout.monospaced()).foregroundStyle(Theme.text).textSelection(.enabled)
+                Text(expected)
+                    .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                    .textSelection(.enabled)
                 MarkdownText(text: lang.t("Error messages go to standard error: `echo \"...\" >&2`.",
                                           "Mensagens de erro vão para a saída de erro: `echo \"...\" >&2`."), size: 13)
             }
@@ -468,7 +508,8 @@ private struct MismatchView: View {
         case .leftover(let name):
             Notice(symbol: "trash", color: Theme.fail, title: lang.t("\(name) is still there", "\(name) continua lá")) {
                 Text(lang.t("The script should have removed it before finishing.", "O script devia apagá-lo antes de terminar."))
-                    .font(.callout).foregroundStyle(Theme.secondary)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
             }
         }
     }
@@ -498,7 +539,9 @@ private struct Comparison: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+                Text(title)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.text)
             }
             Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
@@ -508,14 +551,19 @@ private struct Comparison: View {
                 GridRow {
                     LabelText(lang.t("got", "obtido"))
                     if got.isEmpty {
-                        Text(lang.t("(nothing)", "(nada)")).font(.callout).foregroundStyle(Theme.secondary)
+                        Text(lang.t("(nothing)", "(nada)"))
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                            .foregroundStyle(Theme.secondary)
                     } else {
                         lines(got, against: expected)
                     }
                 }
             }
             if let hint {
-                Text(hint).font(.callout).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(hint)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(12)
@@ -548,7 +596,7 @@ private struct Comparison: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, line in
                 let differs = other.map { i >= $0.count || $0[i] != line } ?? false
                 Text(Self.visible(line))
-                    .font(.system(size: 12.5 * scale, design: .monospaced))
+                    .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                     .foregroundStyle(differs ? Theme.fail : Theme.text)
                     .padding(.horizontal, 3)
                     .background(differs ? Theme.fail.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
@@ -569,6 +617,7 @@ private struct Comparison: View {
 
 /// Um aviso com ícone e título, para quando não há resultado de teste para mostrar.
 struct Notice<Content: View>: View {
+    @Environment(\.textScale) private var scale
     let symbol: String
     let color: Color
     let title: String
@@ -578,7 +627,9 @@ struct Notice<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+                Text(title)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                 content
             }
             Spacer(minLength: 0)

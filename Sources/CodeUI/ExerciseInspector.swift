@@ -7,6 +7,7 @@ import CodeCore
 /// capítulo de onde ele vem.
 struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openFile: String?
@@ -16,10 +17,11 @@ struct ExerciseInspector: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        LabelText(app.engine.kindLabel(exercise.kind, in: app.language))
-                        Text(exercise.title).font(Theme.panelTitle)
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabelText(app.engine.kindLabel(exercise.kind, in: app.language), color: app.spec.id.accessibleColor)
+                        Text(exercise.title).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text)
                         MarkdownText(text: exercise.summary, size: 13.5)
+                            .padding(.top, 2)
                     }
                     if !exercise.forbidden.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
@@ -27,20 +29,8 @@ struct ExerciseInspector: View {
                             ForEach(exercise.forbidden, id: \.word) { rule in
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Image(systemName: "nosign").foregroundStyle(Theme.fail).accessibilityHidden(true)
-                                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: 13))
+                                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: max(13 * min(scale, 1.5), Theme.minimumSize)))
                                         .foregroundStyle(Theme.prose)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                    }
-                    if !exercise.tests.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            LabelText(app.t("The tests check", "Os testes conferem"))
-                            ForEach(Array(exercise.tests.enumerated()), id: \.offset) { _, test in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Text("•").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
-                                    Text(test.title).font(.callout).foregroundStyle(Theme.prose)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -67,17 +57,23 @@ struct ExerciseInspector: View {
                                     Label(chapter.title, systemImage: "text.magnifyingglass")
                                 }
                             }
+                            .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                             .buttonStyle(.link)
                         }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
             .onChange(of: session.progress.hintsShown) { _, shown in
                 guard shown > 0 else { return }
-                withAnimation(motion) { proxy.scrollTo(hintID(shown - 1), anchor: .bottom) }
+                if reduceMotion {
+                    proxy.scrollTo(hintID(shown - 1), anchor: .bottom)
+                } else {
+                    withAnimation(.smooth) { proxy.scrollTo(hintID(shown - 1), anchor: .bottom) }
+                }
             }
         }
     }
@@ -86,7 +82,14 @@ struct ExerciseInspector: View {
         let hints = session.exercise.hints
         let shown = min(session.progress.hintsShown, hints.count)
         return VStack(alignment: .leading, spacing: 8) {
-            LabelText(app.t("Hints", "Dicas"))
+            HStack(alignment: .firstTextBaseline) {
+                LabelText(app.t("Hints", "Dicas"))
+                Spacer(minLength: 6)
+                Text(app.t("\(shown) of \(hints.count)", "\(shown) de \(hints.count)"))
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .monospacedDigit()
+            }
             ForEach(0..<shown, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 4) {
                     LabelText(app.t("Hint \(i + 1)", "Dica \(i + 1)"), color: Theme.warn)
@@ -103,7 +106,6 @@ struct ExerciseInspector: View {
                     Button { withAnimation(motion) { session.showNextHint() } } label: {
                         Label(shown == 0 ? app.t("Show a Hint", "Mostrar uma dica") : app.t("Another Hint", "Mais uma dica"), systemImage: "lightbulb")
                     }
-                    Text(app.t("\(shown + 1) of \(hints.count)", "\(shown + 1) de \(hints.count)")).font(.subheadline).foregroundStyle(Theme.secondary)
                 } else if session.exercise.kind != .predict {
                     Button { session.requestSolution() } label: { Label(app.t("See the Solution", "Ver a solução"), systemImage: "eye") }
                 }
@@ -111,7 +113,7 @@ struct ExerciseInspector: View {
                 if shown > 0 {
                     Button(app.t("Hide Hints", "Esconder as dicas")) { withAnimation(motion) { session.hideHints() } }
                         .buttonStyle(.link)
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 }
             }
             .controlSize(.small)
@@ -127,6 +129,7 @@ struct ExerciseInspector: View {
 struct DataFileRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @State private var hovering = false
     let file: DataFile
     let open: Bool
     let toggle: () -> Void
@@ -136,25 +139,32 @@ struct DataFileRow: View {
             Button(action: toggle) {
                 HStack(spacing: 6) {
                     Image(systemName: open ? "chevron.down" : "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.tertiary)
+                        .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
                         .frame(width: 12)
-                    Text(file.name).font(.callout.monospaced()).foregroundStyle(Theme.prose)
+                    Text(file.name)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45, design: .monospaced))
+                        .foregroundStyle(Theme.prose)
                     Spacer()
                     Text(lang.t("\(file.lineCount) lines", "\(file.lineCount) linhas"))
-                        .font(.subheadline.monospacedDigit())
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
+                        .monospacedDigit()
                         .foregroundStyle(Theme.secondary)
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 6)
+                .padding(.vertical, 5)
+                .padding(.horizontal, 8)
+                .background(hovering ? Theme.selection : Color.clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.horizontal, -8)
+            .onHover { hovering = $0 }
+            .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
             .accessibilityValue(open ? lang.t("open", "aberto") : lang.t("closed", "fechado"))
             if open {
-                ScrollView(.horizontal, showsIndicators: false) {
+                OverflowHorizontalScroll {
                     Text(preview)
-                        .font(.system(size: 11 * scale, design: .monospaced))
+                        .font(.system(size: max(11 * scale, Theme.minimumSize), design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .fixedSize()
                         .textSelection(.enabled)

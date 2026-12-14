@@ -6,6 +6,7 @@ import TCPCore
 /// Challenges: the entire stack, with the student's pieces, under harsher conditions than unit tests.
 struct ChallengesView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var width: CGFloat = 0
 
     private static let cardWidth: CGFloat = 340
@@ -35,6 +36,8 @@ struct ChallengesView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 20)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
@@ -67,7 +70,7 @@ struct ChallengesView: View {
                 "Entram as peças que você começou: \(started.map(\.title).joined(separator: ", ")). O resto é a referência."
             )
         return Label(text, systemImage: started.isEmpty ? "info.circle" : "person.crop.circle.badge.checkmark")
-            .font(.callout)
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -83,16 +86,16 @@ private struct ChallengeCard: View {
         let outcome = board.mine[challenge.id]
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(challenge.title).font(.title3.bold())
+                Text(challenge.title).font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .bold))
                 Spacer()
                 if board.won(challenge) {
                     Label(app.t("won", "vencido"), systemImage: "checkmark.seal.fill")
-                        .font(.subheadline.bold())
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .bold))
                         .foregroundStyle(Theme.pass)
                 }
             }
             Text(challenge.summary)
-                .font(.system(size: 13 * scale))
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .top, spacing: 14) {
@@ -139,29 +142,33 @@ private struct ChallengeCard: View {
     private func fact(_ name: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             LabelText(name)
-            Text(value).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(value)
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     @ViewBuilder private func result(_ outcome: ChallengeBoard.Outcome?) -> some View {
         switch outcome {
         case nil:
-            Text(app.t("Not run yet.", "Ainda não rodou.")).font(.callout).foregroundStyle(Theme.secondary)
+            Text(app.t("Not run yet.", "Ainda não rodou."))
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                .foregroundStyle(Theme.secondary)
         case .problem(let message):
             Label(message, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.fail)
                 .fixedSize(horizontal: false, vertical: true)
         case .verdict(let verdict):
             VStack(alignment: .leading, spacing: 4) {
                 Label(verdict.reason, systemImage: verdict.passed ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.callout.weight(.medium))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4, weight: .medium))
                     .foregroundStyle(verdict.passed ? Theme.pass : Theme.fail)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verdict.retransmissions == 1
                      ? app.t("1 retransmission along the way.", "1 retransmissão no caminho.")
                      : app.t("\(verdict.retransmissions) retransmissions along the way.", "\(verdict.retransmissions) retransmissões no caminho."))
-                    .font(.callout)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
             }
         }
@@ -171,6 +178,7 @@ private struct ChallengeCard: View {
 /// Your stack's elapsed time against the deadline, with the reference time marked.
 private struct TimeBar: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var textScale
     let challenge: Challenge
     let reference: Challenge.Verdict?
     let outcome: ChallengeBoard.Outcome?
@@ -182,29 +190,30 @@ private struct TimeBar: View {
     }
 
     var body: some View {
-        let scale = Double(challenge.deadline) * 1.25
-        VStack(alignment: .leading, spacing: 4) {
+        let total = Double(challenge.deadline) * 1.25
+        let elapsed: Double = if case .verdict(let v) = outcome { Double(v.endedAt) } else { 0 }
+        let barTint: Color = if case .verdict(let v) = outcome { v.passed ? Theme.pass : Theme.fail } else { Theme.pass }
+        VStack(alignment: .leading, spacing: 5) {
             GeometryReader { geo in
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.track)
-                    if case .verdict(let v) = outcome {
-                        Capsule()
-                            .fill(v.passed ? Theme.pass : Theme.fail)
-                            .frame(width: max(6, w * min(1, Double(v.endedAt) / scale)))
-                    }
+                    ZeroSafeProgressBar(value: elapsed, total: total, tint: barTint, height: 10)
+                        .overlay(Capsule().strokeBorder(Theme.hairline))
                     Rectangle().fill(Theme.text).frame(width: 2, height: 16)
-                        .offset(x: w * Double(challenge.deadline) / scale - 1)
+                        .offset(x: w * Double(challenge.deadline) / total - 1)
                     if let reference {
                         Rectangle().fill(SegmentPalette.color(.ack)).frame(width: 2, height: 16)
-                            .offset(x: w * min(1, Double(reference.endedAt) / scale) - 1)
+                            .offset(x: w * min(1, Double(reference.endedAt) / total) - 1)
                     }
                 }
                 .frame(height: 16)
             }
             .frame(height: 16)
             HStack(spacing: 12) {
-                key(Theme.text, lang.t("deadline", "prazo"))
+                Text("0 s")
+                    .font(Theme.scaled(10.5, scale: textScale, maxFactor: 1.3, design: .monospaced))
+                    .foregroundStyle(Theme.tertiary)
+                key(Theme.text, lang.t("deadline, ", "prazo, ") + Challenge.seconds(challenge.deadline, language: lang))
                 if let reference {
                     key(SegmentPalette.color(.ack), lang.t("reference, ", "referência, ") + Challenge.seconds(reference.endedAt, language: lang))
                 }
@@ -212,7 +221,7 @@ private struct TimeBar: View {
                     key(v.passed ? Theme.pass : Theme.fail, "\(who), \(Challenge.seconds(v.endedAt, language: lang))")
                 }
             }
-            .font(.subheadline)
+            .font(Theme.scaled(11.5, scale: textScale, maxFactor: 1.35).monospacedDigit())
             .foregroundStyle(Theme.secondary)
         }
         .accessibilityElement(children: .ignore)
@@ -244,12 +253,13 @@ private struct TimeBar: View {
 /// Challenges inspector: how to read results.
 struct ChallengesInspector: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("Lab", "Laboratório"))
-                Text(app.t("Challenges", "Desafios")).font(Theme.panelTitle)
+                Text(app.t("Challenges", "Desafios")).font(Theme.panelTitle(scale))
                 MarkdownText(text: app.texts.challenges.guide, size: 13)
                 TipBox(
                     title: app.t(
@@ -259,7 +269,7 @@ struct ChallengesInspector: View {
                     text: app.texts.challenges.tip
                 )
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)

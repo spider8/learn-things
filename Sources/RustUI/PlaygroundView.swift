@@ -281,6 +281,7 @@ struct PlaygroundView: View {
 
     @Environment(CourseModel.self) private var app
     @Environment(Playground.self) private var playground
+    @Environment(\.textScale) private var scale
     @State private var revealLine: LineReveal?
     @State private var bottomTab: BottomTab = .output
     @State private var addingFile = false
@@ -297,16 +298,16 @@ struct PlaygroundView: View {
             Divider().overlay(Theme.hairline)
             fileTabBar
             Divider().overlay(Theme.hairline)
-            VSplitView {
+            VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 180) {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile) {
                     bottomTab = .output
                     playground.run()
                 }
-                .frame(minHeight: 160, idealHeight: 410)
                 .background(Theme.panel)
+            } bottom: {
                 bottomPane
-                    .frame(minHeight: 160, idealHeight: 270)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar {
@@ -322,11 +323,12 @@ struct PlaygroundView: View {
                     }
                 }
                 .disabled(app.runner == nil || (playground.engine == .cargo && app.rustToolchain?.cargo == nil))
-                .accessibilityLabel(app.t("Run Tests", "Rodar testes"))
+                .accessibilityLabel(app.t("Run Tests", "Testar"))
                 .help(playground.engine == .cargo
                       ? app.t("Run cargo test (⇧⌘↩)", "Executar cargo test (⇧⌘↩)")
                       : app.t("Compile and run tests with rustc --test (⇧⌘↩)", "Compilar e rodar testes com rustc --test (⇧⌘↩)"))
             }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     bottomTab = .output
@@ -357,41 +359,46 @@ struct PlaygroundView: View {
 
     private var header: some View {
         @Bindable var playground = self.playground
-        return HStack(alignment: .center, spacing: 12) {
+        let engineTag = playground.engine.label(app.language)
+        let profileTag = playground.profile.label(app.language)
+        return HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                let engineTag = playground.engine.label(app.language)
                 LabelText(app.t(
                     "\(playground.workspace.activeFile) · \(engineTag) · edition \(RustToolchain.edition)",
-                    "\(playground.workspace.activeFile) · \(engineTag) · edição \(RustToolchain.edition)"), color: Theme.link)
-                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle).foregroundStyle(Theme.text)
+                    "\(playground.workspace.activeFile) · \(engineTag) · edição \(RustToolchain.edition)"),
+                          color: CourseID.rust.accessibleColor)
+                Text(app.t("Playground", "Rascunho"))
+                    .font(Theme.screenTitle(scale))
+                    .foregroundStyle(Theme.text)
             }
+            .layoutPriority(1)
             Spacer(minLength: 8)
-            Picker(app.t("Engine", "Motor"), selection: $playground.engine) {
-                ForEach(PlaygroundEngine.allCases, id: \.self) { engine in
-                    Text(engine.label(app.language)).tag(engine)
+            Menu {
+                Picker(app.t("Engine", "Motor"), selection: $playground.engine) {
+                    ForEach(PlaygroundEngine.allCases, id: \.self) { engine in
+                        Text(engine.label(app.language)).tag(engine)
+                    }
                 }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 126)
-            .help(app.t("Choose rustc for quick runs or Cargo for packages with Cargo.toml and lib.rs",
-                        "Escolha rustc para execuções rápidas ou Cargo para projetos com Cargo.toml e lib.rs"))
-
-            Picker(app.t("Profile", "Perfil"), selection: $playground.profile) {
-                ForEach(BuildProfile.allCases, id: \.self) { profile in
-                    Text(profile.label(app.language)).tag(profile)
+                .pickerStyle(.inline)
+                Divider()
+                Picker(app.t("Profile", "Perfil"), selection: $playground.profile) {
+                    ForEach(BuildProfile.allCases, id: \.self) { profile in
+                        Text(profile.label(app.language)).tag(profile)
+                    }
                 }
+                .pickerStyle(.inline)
+            } label: {
+                Text("\(engineTag) · \(profileTag)")
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .frame(width: 148)
-            .help(app.t("Debug checks integer overflow; Release turns on optimizations for comparisons",
-                        "Depuração verifica estouros de inteiro; Release ativa otimizações para comparações"))
-
+            .menuStyle(.button)
+            .controlSize(.small)
+            .fixedSize()
+            .help(app.t("Choose rustc or Cargo, and Debug (overflow checks) or Release (optimizations)",
+                        "Escolha rustc ou Cargo, e Depuração (verifica estouros) ou Release (otimizações)"))
             statusPill
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.vertical, 14)
     }
 
     @ViewBuilder private var statusPill: some View {
@@ -412,7 +419,7 @@ struct PlaygroundView: View {
     }
 
     private var fileTabBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 4) {
                     ForEach(playground.workspace.files) { file in
@@ -430,6 +437,7 @@ struct PlaygroundView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(app.t("Add a Rust module file", "Adicionar um módulo Rust"))
                     .help(app.t("Add a Rust module file (e.g. stats.rs)", "Adicionar um módulo Rust (ex.: estatisticas.rs)"))
                     .popover(isPresented: $addingFile, arrowEdge: .bottom) {
                         addFilePopover
@@ -439,53 +447,50 @@ struct PlaygroundView: View {
             Spacer(minLength: 8)
             if let status {
                 Text(status.text)
-                    .font(.caption)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
                     .foregroundStyle(status.failed ? Theme.fail : Theme.pass)
                     .lineLimit(1)
                     .help(status.text)
             }
-            if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
-                Button {
-                    Task {
-                        if let err = await playground.formatActiveFile() {
-                            show(err, failed: true)
-                        } else {
-                            show(app.t("Formatted", "Formatado"))
+            HStack(spacing: 14) {
+                if playground.workspace.activeFile.hasSuffix(".rs"), app.rustToolchain?.rustfmt != nil {
+                    Button {
+                        Task {
+                            if let err = await playground.formatActiveFile() {
+                                show(err, failed: true)
+                            } else {
+                                show(app.t("Formatted", "Formatado"))
+                            }
                         }
+                    } label: {
+                        Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
                     }
-                } label: {
-                    Label(app.t("Format", "Formatar"), systemImage: "text.alignleft")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Theme.secondary)
+                    .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
                 }
-                .buttonStyle(.plain)
-                .help(app.t("Format the active file with rustfmt", "Formatar o arquivo atual com rustfmt"))
-            }
-            if app.rustToolchain?.hasClippy == true, app.rustToolchain?.cargo != nil {
+                if app.rustToolchain?.hasClippy == true, app.rustToolchain?.cargo != nil {
+                    Button {
+                        bottomTab = .output
+                        playground.runClippy()
+                    } label: {
+                        Label("Clippy", systemImage: "wand.and.stars")
+                    }
+                    .disabled(playground.running)
+                    .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
+                }
                 Button {
-                    bottomTab = .output
-                    playground.runClippy()
+                    exportCargoProject()
                 } label: {
-                    Label("Clippy", systemImage: "wand.and.stars")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(Theme.secondary)
+                    Label(app.t("Export Cargo…", "Exportar Cargo…"), systemImage: "square.and.arrow.up")
                 }
-                .buttonStyle(.plain)
-                .disabled(playground.running)
-                .help(app.t("Lint the project with cargo clippy", "Analisar o projeto com cargo clippy"))
+                .help(app.t("Save this Playground as a standalone Cargo project folder",
+                            "Salvar este Rascunho como uma pasta de projeto Cargo independente"))
             }
-            Button {
-                exportCargoProject()
-            } label: {
-                Label(app.t("Export Cargo…", "Exportar Cargo…"), systemImage: "square.and.arrow.up")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(Theme.secondary)
-            }
-            .buttonStyle(.plain)
-            .help(app.t("Save this Playground as a standalone Cargo project folder",
-                        "Salvar este Rascunho como uma pasta de projeto Cargo independente"))
+            .buttonStyle(.borderless)
+            .controlSize(.small)
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
+            .foregroundStyle(Theme.secondary)
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 20)
         .padding(.vertical, 6)
         .background(Theme.panel.opacity(0.45))
     }
@@ -499,10 +504,10 @@ struct PlaygroundView: View {
             } label: {
                 HStack(spacing: 5) {
                     Image(systemName: file.name == "Cargo.toml" ? "shippingbox" : "doc.text")
-                        .font(.system(size: 10.5))
+                        .font(.system(size: max(10.5 * min(scale, 1.3), Theme.minimumSize)))
                         .foregroundStyle(active ? Theme.accent : Theme.secondary)
                     Text(file.name)
-                        .font(.system(size: 12, weight: active ? .semibold : .regular, design: .monospaced))
+                        .font(.system(size: max(12 * min(scale, 1.35), Theme.minimumSize), weight: active ? .semibold : .regular, design: .monospaced))
                         .foregroundStyle(active ? Theme.text : Theme.secondary)
                 }
             }
@@ -512,10 +517,13 @@ struct PlaygroundView: View {
                     playground.removeFile(file.name)
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Theme.tertiary)
+                        .font(.system(size: Theme.minimumSize, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
+                        .frame(width: 18, height: 18)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(app.t("Remove \(file.name)", "Remover \(file.name)"))
                 .help(app.t("Remove \(file.name)", "Remover \(file.name)"))
             }
         }
@@ -614,7 +622,7 @@ struct PlaygroundView: View {
                         .font(.caption)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 20)
             .padding(.vertical, 7)
             .background(Theme.panel.opacity(0.45))
             Divider().overlay(Theme.hairline)
@@ -629,8 +637,8 @@ struct PlaygroundView: View {
     private func bottomTabButton(title: String, symbol: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 5) {
-                Image(systemName: symbol).font(.system(size: 11))
-                Text(title).font(.system(size: 12, weight: active ? .semibold : .regular))
+                Image(systemName: symbol).font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                Text(title).font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: active ? .semibold : .regular))
             }
             .foregroundStyle(active ? Theme.text : Theme.secondary)
             .padding(.horizontal, 9)
@@ -646,17 +654,19 @@ struct PlaygroundView: View {
     private var stdinEditor: some View {
         @Bindable var playground = self.playground
         return VStack(alignment: .leading, spacing: 6) {
-            Text(app.t("Text typed here is sent to standard input (`std::io::stdin()`) when you run the program.",
-                       "O texto digitado aqui é enviado à entrada padrão (`std::io::stdin()`) ao executar o programa."))
-                .font(.caption)
-                .foregroundStyle(Theme.secondary)
-                .padding(.horizontal, 14)
-                .padding(.top, 8)
+            Text(MarkdownText.attributed(
+                app.t("Text typed here is sent to standard input (`std::io::stdin()`) when you run the program.",
+                      "O texto digitado aqui é enviado à entrada padrão (`std::io::stdin()`) ao executar o programa."),
+                size: max(12 * min(scale, 1.4), Theme.minimumSize)
+            ))
+            .foregroundStyle(Theme.secondary)
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
             TextEditor(text: $playground.stdin)
-                .font(.system(size: 12.5, design: .monospaced))
+                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .scrollContentBackground(.hidden)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -676,7 +686,7 @@ struct PlaygroundView: View {
                         revealLine = LineReveal(line: line)
                     }
                 )
-                .padding(14)
+                .padding(20)
             }
             .opacity(playground.running ? 0.55 : 1)
         } else if playground.running {
@@ -698,6 +708,7 @@ struct PlaygroundView: View {
 struct PlaygroundInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(Playground.self) private var playground
+    @Environment(\.textScale) private var scale
     @State private var selectedCategory: PlaygroundExperiment.Category? = nil
     @State private var showChapterSamples = false
     @State private var pending: PlaygroundWorkspace?
@@ -716,27 +727,31 @@ struct PlaygroundInspector: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle)
+                    Text(app.t("Playground", "Rascunho"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
                     MarkdownText(text: app.t(
                         "Explore interactive experiments, pass `stdin`, add module files, switch Debug/Release or build with **Cargo**. Your project is saved between launches.",
-                        "Explore experimentos interativos, envie dados pelo `stdin`, adicione módulos, alterne Depuração/Release ou compile com **Cargo**. O projeto fica salvo entre sessões."), size: 13)
+                        "Explore experimentos interativos, envie dados pelo `stdin`, adicione módulos, alterne Depuração/Release ou compile com **Cargo**. O projeto fica salvo entre sessões."), size: 13.5)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     LabelText(app.t("Interactive experiments", "Experimentos interativos"))
                     if case .failure(let error) = playground.library {
                         Text(app.t("The experiments couldn’t be loaded: \(error)", "Os experimentos não carregaram: \(error)"))
-                            .font(.callout)
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
                         categoryBar
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 8) {
                             ForEach(experiments) { exp in
-                                experimentRow(exp)
+                                ExperimentCard(exp: exp, tags: experimentTags(exp)) {
+                                    load(exp.workspace)
+                                }
                             }
                         }
                     }
@@ -745,17 +760,9 @@ struct PlaygroundInspector: View {
                 DisclosureGroup(isExpanded: $showChapterSamples) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(chapterSamples, id: \.title) { sample in
-                            Button { load(sample.workspace) } label: {
-                                HStack(spacing: 6) {
-                                    Image(systemName: "book").font(.caption).foregroundStyle(Theme.secondary)
-                                    Text(sample.title).font(.callout).foregroundStyle(Theme.prose).lineLimit(1)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 4)
-                                .padding(.horizontal, 6)
-                                .contentShape(Rectangle())
+                            ChapterSampleRow(title: sample.title) {
+                                load(sample.workspace)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                     .padding(.top, 4)
@@ -777,10 +784,10 @@ struct PlaygroundInspector: View {
                     - **Vários arquivos:** crie módulos `.rs` na barra de abas e importe com `mod nome;`.
                     - **Cargo:** edita `Cargo.toml`, suporta `lib.rs` + `main.rs` e executa `cargo build` / `cargo test` localmente.
                     - A execução é interrompida depois de \(RustRunner.runTimeLimit.components.seconds) s.
-                    """), size: 12.5)
+                    """), size: 13)
                 }
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -797,71 +804,31 @@ struct PlaygroundInspector: View {
     }
 
     private var categoryBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 5) {
-                categoryChip(title: app.t("All", "Todos"), active: selectedCategory == nil) {
-                    selectedCategory = nil
-                }
-                ForEach(PlaygroundExperiment.Category.allCases) { category in
-                    categoryChip(title: category.title(app.language), active: selectedCategory == category) {
-                        selectedCategory = category
-                    }
+        ChipFlowLayout(spacing: 6) {
+            categoryChip(title: app.t("All", "Todos"), active: selectedCategory == nil) {
+                selectedCategory = nil
+            }
+            ForEach(PlaygroundExperiment.Category.allCases) { category in
+                categoryChip(title: category.title(app.language), active: selectedCategory == category) {
+                    selectedCategory = category
                 }
             }
-            .padding(.vertical, 2)
         }
     }
 
     private func categoryChip(title: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.caption.weight(active ? .semibold : .regular))
-                .foregroundStyle(active ? .white : Theme.prose)
-                .padding(.horizontal, 9)
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: active ? .semibold : .regular))
+                .foregroundStyle(active ? Color.white : Theme.prose)
+                .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .background(
-                    Capsule().fill(active ? Theme.accent : Theme.panel.opacity(0.8))
+                    Capsule().fill(active ? Theme.accent : Theme.fill)
                 )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func experimentRow(_ exp: PlaygroundExperiment) -> some View {
-        Button { load(exp.workspace) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Image(systemName: exp.category.symbol)
-                        .font(.caption)
-                        .foregroundStyle(Theme.accent)
-                    Text(exp.title)
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                }
-                Text(exp.summary)
-                    .font(.caption)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                let tags = experimentTags(exp)
-                if !tags.isEmpty {
-                    HStack(spacing: 4) {
-                        ForEach(tags, id: \.self) { tag in
-                            Text(tag)
-                                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                                .foregroundStyle(Theme.secondary)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                        }
-                    }
-                    .padding(.top, 1)
-                }
-            }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.panel.opacity(0.55), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
-            .contentShape(Rectangle())
+                .overlay(
+                    Capsule().strokeBorder(active ? Color.clear : Theme.hairline, lineWidth: 1)
+                )
         }
         .buttonStyle(.plain)
     }
@@ -889,11 +856,135 @@ struct PlaygroundInspector: View {
     }
 }
 
+private struct ExperimentCard: View {
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
+    let exp: PlaygroundExperiment
+    let tags: [String]
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Image(systemName: exp.category.symbol)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                        .foregroundStyle(CourseID.rust.accessibleColor)
+                        .accessibilityHidden(true)
+                    Text(exp.title)
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                }
+                Text(MarkdownText.attributed(exp.summary, size: max(12 * min(scale, 1.45), Theme.minimumSize)))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if !tags.isEmpty {
+                    HStack(spacing: 5) {
+                        ForEach(tags, id: \.self) { tag in
+                            Text(tag)
+                                .font(Theme.scaled(10, scale: scale, maxFactor: 1.3, weight: .medium, design: .monospaced))
+                                .foregroundStyle(Theme.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(Theme.hairline))
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(radius: Theme.innerRadius, fill: hovering ? Theme.selection : Theme.fill)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
+    }
+}
+
+private struct ChapterSampleRow: View {
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "book")
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.prose)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .background(hovering ? Theme.selection : Color.clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, -8)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
+    }
+}
+
+/// Quebra fichas de filtro em múltiplas linhas para que nenhum rótulo seja cortado ao meio.
+private struct ChipFlowLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var maxLineWidth: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            let right = x + size.width
+            maxLineWidth = max(maxLineWidth, right)
+            x = right + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: maxWidth.isFinite ? maxWidth : maxLineWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
 extension Playground {
     var menu: MenuContent {
         MenuContent(title: language.t("Playground", "Rascunho"), items: [
             .init(language.t("Run", "Executar"), shortcut: .run) { self.run() },
-            .init(language.t("Run Tests", "Rodar testes"), shortcut: KeyboardShortcut(.return, modifiers: [.command, .shift])) { self.runTests() },
+            .init(language.t("Run Tests", "Testar"), shortcut: KeyboardShortcut(.return, modifiers: [.command, .shift])) { self.runTests() },
         ])
     }
 }

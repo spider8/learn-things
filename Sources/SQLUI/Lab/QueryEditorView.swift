@@ -8,6 +8,7 @@ import SwiftUI
 /// mostra resultado e plano lado a lado.
 struct QueryEditorView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var revealLine: LineReveal?
 
     private var model: QueryEditorModel { app.queryEditor }
@@ -38,7 +39,18 @@ struct QueryEditorView: View {
     private var controls: some View {
         let lang = app.language
         @Bindable var editor = model
-        return HStack(spacing: 12) {
+        return ViewThatFits(in: .horizontal) {
+            controlsRow(editor: editor, compactPicker: false, lang: lang)
+            controlsRow(editor: editor, compactPicker: true, lang: lang)
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+    }
+
+    private func controlsRow(editor: QueryEditorModel, compactPicker: Bool, lang: AppLanguage) -> some View {
+        @Bindable var editor = editor
+        return HStack(spacing: 10) {
             if editor.run?.plan != nil || editor.run?.planError != nil {
                 Picker(lang.t("Output", "Saída"), selection: $editor.output) {
                     Text(lang.t("Result", "Resultado")).tag(QueryEditorModel.Output.result)
@@ -48,45 +60,63 @@ struct QueryEditorView: View {
                 .labelsHidden()
                 .fixedSize()
             } else {
-                LabelText(lang.t("Result", "Resultado"))
+                LabelText(lang.t("Result", "Resultado")).fixedSize()
             }
             if editor.running { ProgressView().controlSize(.small) }
             Spacer(minLength: 8)
-            Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
-                Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
-                Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
+            if compactPicker {
+                Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
+                    Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
+                    Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .fixedSize()
+                .help(transactionHelp(editor.mode, lang: lang))
+            } else {
+                Picker(lang.t("Transaction", "Transação"), selection: $editor.mode) {
+                    Text(lang.t("Roll back", "Desfazer ao final")).tag(RunMode.rollback)
+                    Text(lang.t("Commit (COMMIT)", "Gravar (COMMIT)")).tag(RunMode.commit)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .help(transactionHelp(editor.mode, lang: lang))
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .help(editor.mode == .commit
-                ? lang.t("Changes are committed to the loja database (you can reset it from the Database menu)", "O que o script mudar fica gravado no banco loja (dá para restaurar o banco pelo menu do PostgreSQL)")
-                : lang.t("The script runs inside BEGIN … ROLLBACK: nothing is persisted", "O script roda dentro de BEGIN … ROLLBACK: nada fica gravado"))
-            ActionBar {
-                Button(action: explain) { Label(lang.t("Explain", "Explicar"), systemImage: "chart.bar.doc.horizontal") }
-                    .buttonStyle(.glass)
-                    .disabled(!app.db.isReady || editor.running)
-                    .help(lang.t("Runs without saving and measures the last query's plan (EXPLAIN ANALYZE)", "Roda sem gravar e mede o plano da última consulta (EXPLAIN ANALYZE)"))
+            HStack(spacing: 8) {
+                Button(action: explain) {
+                    Label(lang.t("Explain", "Explicar"), systemImage: "chart.bar.doc.horizontal")
+                        .fixedSize()
+                }
+                .buttonStyle(.bordered)
+                .disabled(!app.db.isReady || editor.running)
+                .help(lang.t("Runs without saving and measures the last query's plan (EXPLAIN ANALYZE)", "Roda sem gravar e mede o plano da última consulta (EXPLAIN ANALYZE)"))
                 if editor.running {
-                    Button { app.db.cancelRunning() } label: { Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill") }
-                        .buttonStyle(.glass)
+                    Button { app.db.cancelRunning() } label: {
+                        Label(lang.t("Stop", "Interromper"), systemImage: "stop.fill")
+                            .fixedSize()
+                    }
+                    .buttonStyle(.bordered)
                 } else {
                     Button(action: execute) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: 6) {
                             Label(lang.t("Run", "Executar"), systemImage: "play.fill")
                             KeyHint(keys: "⌘↩")
                         }
                         .fixedSize()
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                     .disabled(!app.db.isReady)
                 }
             }
         }
-        .controlSize(.small)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+    }
+
+    private func transactionHelp(_ mode: RunMode, lang: AppLanguage) -> String {
+        mode == .commit
+            ? lang.t("Changes are committed to the loja database (you can reset it from the Database menu)", "O que o script mudar fica gravado no banco loja (dá para restaurar o banco pelo menu do PostgreSQL)")
+            : lang.t("The script runs inside BEGIN … ROLLBACK: nothing is persisted", "O script roda dentro de BEGIN … ROLLBACK: nada fica gravado")
     }
 
     @ViewBuilder private var output: some View {
@@ -105,10 +135,12 @@ struct QueryEditorView: View {
                                 "A plan is only shown when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE.",
                                 "O plano só aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE."
                             ))
-                                .font(.system(size: 12))
+                                .font(Theme.scaled(12, scale: scale))
                                 .foregroundStyle(Theme.secondary)
                         }
                     }
+                } else if !app.db.isReady {
+                    DatabaseWaitingState(statusText: app.db.statusText)
                 } else {
                     placeholder
                 }
@@ -117,7 +149,7 @@ struct QueryEditorView: View {
             .padding(14)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
-        .animation(.smooth, value: model.output)
+        .motionSafeAnimation(.smooth, value: model.output)
     }
 
     @ViewBuilder private func planOutput(_ run: ScriptRun) -> some View {
@@ -185,6 +217,12 @@ struct QueryEditorInspector: View {
         let lang = app.language
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
+                    Text(lang.t("Query editor", "Editor de consultas"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 section(lang.t("Tables in loja", "Tabelas da loja")) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(app.info.storeTables) { table in
@@ -192,7 +230,7 @@ struct QueryEditorInspector: View {
                         }
                     }
                     Text(lang.t("Click a name to append it to the editor; right-click to copy.", "Clique num nome para colocá-lo no fim do editor; o menu de contexto copia."))
-                        .font(.system(size: 12 * scale))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -201,9 +239,9 @@ struct QueryEditorInspector: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
+            .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     private func tableRow(_ table: DatabaseInfo.Table) -> some View {
@@ -211,23 +249,28 @@ struct QueryEditorInspector: View {
             get: { openTables.contains(table.key) },
             set: { if $0 { openTables.insert(table.key) } else { openTables.remove(table.key) } }
         )
+        let count = Numbers.integer(table.rows, language: app.language)
+        let rowsLabel = table.rows == 1 ? app.language.t("1 row", "1 linha") : app.language.t("\(count) rows", "\(count) linhas")
         return DisclosureGroup(isExpanded: open) {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(table.columns, id: \.name) { column in
                     NameButton(name: column.name, insert: insert) {
                         HStack(spacing: 6) {
                             Text(column.name)
-                                .font(.system(size: 12 * scale, design: .monospaced))
+                                .font(Theme.scaled(12, scale: scale, design: .monospaced))
                                 .foregroundStyle(Theme.text)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
                             if !column.key.isEmpty {
                                 Text(column.key)
-                                    .font(.system(size: 10 * scale, weight: .semibold, design: .monospaced))
+                                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(column.key.hasPrefix("PK") ? Theme.warn : Theme.link)
                                     .lineLimit(1)
+                                    .fixedSize()
                             }
                             Spacer(minLength: 6)
                             Text(column.type)
-                                .font(.system(size: 11 * scale, design: .monospaced))
+                                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
                         }
@@ -237,18 +280,40 @@ struct QueryEditorInspector: View {
             .padding(.leading, 4)
         } label: {
             NameButton(name: table.name, insert: insert) {
-                HStack(spacing: 6) {
-                    Image(systemName: "tablecells")
-                        .font(.system(size: 11 * scale))
-                        .foregroundStyle(Theme.secondary)
-                    Text(table.name)
-                        .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Theme.text)
-                    Spacer(minLength: 6)
-                    let count = Numbers.integer(table.rows, language: app.language)
-                    Text(table.rows == 1 ? app.language.t("1 row", "1 linha") : app.language.t("\(count) rows", "\(count) linhas"))
-                        .font(.system(size: 11 * scale))
-                        .foregroundStyle(Theme.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "tablecells")
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                        Text(table.name)
+                            .font(Theme.scaled(13, scale: scale, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 6)
+                        Text(rowsLabel)
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "tablecells")
+                                .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                                .foregroundStyle(Theme.secondary)
+                            Text(table.name)
+                                .font(Theme.scaled(13, scale: scale, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(Theme.text)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Text(rowsLabel)
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.4))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
@@ -262,7 +327,7 @@ struct QueryEditorInspector: View {
                 "Your last \(QueryEditorModel.historyLimit) runs appear here. Click one to restore it to the editor.",
                 "As últimas \(QueryEditorModel.historyLimit) execuções aparecem aqui. Clique numa para trazer o texto de volta ao editor."
             ))
-                .font(.system(size: 12 * scale))
+                .font(Theme.scaled(12, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -273,7 +338,7 @@ struct QueryEditorInspector: View {
             }
             Button(lang.t("Clear history", "Limpar histórico")) { app.queryEditor.clearHistory() }
                 .buttonStyle(.borderless)
-                .font(.system(size: 12 * scale))
+                .font(Theme.scaled(12, scale: scale))
         }
     }
 
@@ -332,11 +397,11 @@ private struct HistoryRow: View {
         Button(action: restore) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: entry.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                    .font(.system(size: 10 * scale))
+                    .font(Theme.scaled(10, scale: scale))
                     .foregroundStyle(entry.ok ? Theme.pass : Theme.fail)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.firstLine)
-                        .font(.system(size: 12 * scale, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -345,7 +410,7 @@ private struct HistoryRow: View {
                         Text(entry.summary).lineLimit(1)
                         if entry.explained { Text(lang.t("· plan", "· plano")) }
                     }
-                    .font(.system(size: 11 * scale))
+                    .font(Theme.scaled(11, scale: scale))
                     .foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 0)

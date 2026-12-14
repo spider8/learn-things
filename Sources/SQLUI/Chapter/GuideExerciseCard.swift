@@ -43,9 +43,9 @@ struct GuideExerciseCard: View {
                 if showSolution || verdict?.ok == true { reveal }
             }
         }
-        .animation(.smooth, value: hintsShown)
-        .animation(.smooth, value: showSolution)
-        .animation(.smooth, value: attempt)
+        .motionSafeAnimation(.smooth, value: hintsShown)
+        .motionSafeAnimation(.smooth, value: showSolution)
+        .motionSafeAnimation(.smooth, value: attempt)
         .confirmationDialog(app.language.t("View solution before solving?", "Ver a solução antes de resolver?"), isPresented: $confirmSolution) {
             Button(app.language.t("Show solution", "Ver a solução")) { openSolution() }
             Button(app.language.t("Keep trying", "Continuar tentando"), role: .cancel) {}
@@ -75,7 +75,7 @@ struct GuideExerciseCard: View {
         return HStack(alignment: .firstTextBaseline, spacing: 10) {
             LabelText(exercise.num, color: Catalog.color(ofPart: chapter.part))
             Text(exercise.title)
-                .font(Theme.cardTitle)
+                .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 10)
@@ -104,19 +104,19 @@ struct GuideExerciseCard: View {
     private var actions: some View {
         let lang = app.language
         return HStack(spacing: 10) {
-            ActionBar {
+            HStack(spacing: 8) {
                 if busy == .running {
                     Button { app.db.cancelRunning() } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                 } else {
                     Button(action: execute) { Label(lang.t("Run", "Executar"), systemImage: "play.fill") }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                         .help(lang.t("Runs only, without grading; rolled back at the end", "Só executa, sem corrigir; tudo é desfeito ao final"))
                         .disabled(busy != nil || !app.db.isReady)
                 }
                 if exercise.check == .none {
                     Button(action: markDone) { Label(lang.t("Mark as done", "Marcar como feito"), systemImage: "checkmark") }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.borderedProminent)
                         .tint(Theme.accent)
                         .disabled(progress.solved)
                 } else {
@@ -126,7 +126,7 @@ struct GuideExerciseCard: View {
                             KeyHint(keys: "⌘↩")
                         }
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     .tint(Theme.accent)
                     .help(lang.t("Grade your answer (⌘↩ in editor)", "Corrigir a resposta (⌘↩ no editor)"))
                     .disabled(busy != nil || !app.db.isReady)
@@ -134,7 +134,7 @@ struct GuideExerciseCard: View {
             }
             if busy != nil { ProgressView().controlSize(.small) }
             Spacer(minLength: 8)
-            ActionBar {
+            HStack(spacing: 8) {
                 Button(action: showNextHint) {
                     Label(exercise.hints.isEmpty ? lang.t("No hints", "Sem dicas") : lang.t("Hint \(hintsShown)/\(exercise.hints.count)", "Dica \(hintsShown)/\(exercise.hints.count)"), systemImage: "lightbulb")
                         .monospacedDigit()
@@ -156,7 +156,7 @@ struct GuideExerciseCard: View {
                     .help(lang.t("Reset to starter code", "Voltar ao código inicial"))
                     .disabled(code == exercise.starter && output == nil && verdict == nil)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
         }
         .controlSize(.small)
     }
@@ -311,7 +311,11 @@ private struct LevelDots: View {
     var body: some View {
         HStack(spacing: 3) {
             ForEach(1...3, id: \.self) { k in
-                Circle().fill(k <= level ? color : Theme.track).frame(width: 6, height: 6)
+                if k <= level {
+                    Circle().fill(color).frame(width: 6, height: 6)
+                } else {
+                    Circle().strokeBorder(Theme.tertiary, lineWidth: 1).frame(width: 6, height: 6)
+                }
             }
         }
         .help(lang.t("Difficulty \(level) of 3", "Dificuldade \(level) de 3"))

@@ -46,17 +46,18 @@ struct TryItView: View {
             Toggle(lang.t("Plan", "Plano"), isOn: $session.tryPlan)
                 .toggleStyle(.switch)
                 .controlSize(.mini)
-                .font(.system(size: 12))
+                .font(Theme.scaled(12, scale: scale))
                 .help(lang.t("Shows EXPLAIN (ANALYZE, BUFFERS) for the last query", "Mostra o EXPLAIN (ANALYZE, BUFFERS) da última consulta"))
             Spacer()
-            ActionBar {
+            HStack(spacing: 8) {
                 if session.trying {
                     ProgressView().controlSize(.small)
                     Button { session.stopTry() } label: { Label(lang.t("Stop", "Parar"), systemImage: "stop.fill") }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                 }
                 Button { session.runTry() } label: { Label(lang.t("Try it", "Experimentar"), systemImage: "play") }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
                     .disabled(!app.db.isReady || session.trying)
             }
             .controlSize(.small)
@@ -93,7 +94,7 @@ struct TryItView: View {
                             LabelText(lang.t("Last query plan", "Plano da última consulta"))
                             Spacer()
                             if let t = plan.executionTime {
-                                Text(lang.t("execution \(Numbers.ms(t, language: lang))", "execução \(Numbers.ms(t, language: lang))")).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
+                                Text(lang.t("execution \(Numbers.ms(t, language: lang))", "execução \(Numbers.ms(t, language: lang))")).font(Theme.scaled(11, scale: scale, design: .monospaced)).foregroundStyle(Theme.secondary)
                             }
                         }
                         PlanTreeView(plan: plan)

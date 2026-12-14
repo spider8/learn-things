@@ -168,11 +168,19 @@ final class CourseModel {
     }
 
     func section(of route: Route) -> String? {
+        let parts = sectionParts(of: route)
+        return parts.isEmpty ? nil : parts.joined(separator: " › ")
+    }
+
+    /// Partes do caminho até a tela, sem separador embutido, para a barra desenhar um chevron
+    /// igual entre todos os níveis.
+    func sectionParts(of route: Route) -> [String] {
         switch route {
-        case .overview: nil
+        case .overview: []
         case .exercise(let id):
-            book.exercise(id: id).map { language.t("Exercises › ", "Exercícios › ") + book.modules[$0.module] }
-        default: catalog.item(for: route)?.section.title
+            book.exercise(id: id).map { [language.t("Exercises", "Exercícios"), book.modules[$0.module]] } ?? []
+        default:
+            catalog.item(for: route).map { [$0.section.title] } ?? []
         }
     }
 

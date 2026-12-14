@@ -132,23 +132,24 @@ extension PlaygroundSpec {
 private struct ShellCheckStatus: View {
     let toolchain: ShellToolchain?
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let version = toolchain?.shellcheckVersion, let path = toolchain?.shellcheck {
                 Label("ShellCheck \(version)", systemImage: "checkmark.circle.fill")
-                    .font(.body.weight(.semibold))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.pass)
                 Text(path.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                    .font(.callout.monospaced())
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
             } else {
                 Label(lang.t("ShellCheck not found", "ShellCheck não encontrado"), systemImage: "minus.circle")
-                    .font(.body.weight(.semibold))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.secondary)
                 Text(LocalizedStringKey(lang.t("Optional. It points out likely bugs in the Playground. Install it with `\(ShellToolchain.shellcheckInstallCommand)`.",
                                                "Opcional. Ele aponta defeitos prováveis no Rascunho. Instale com `\(ShellToolchain.shellcheckInstallCommand)`.")))
-                    .font(.callout)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

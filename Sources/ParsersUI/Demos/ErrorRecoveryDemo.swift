@@ -85,7 +85,7 @@ struct ErrorRecoveryDemo: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .inset()
         }
-        .animation(.easeOut(duration: 0.15), value: selection)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: selection)
     }
 
     /// Erro sublinhado, descartado riscado, não analisado apagado, como as classes bad, skip e

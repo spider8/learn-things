@@ -11,6 +11,8 @@ struct LearnThingsApp: App {
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
 
     init() {
+        // Sem abas automáticas: o app tem uma janela única.
+        NSWindow.allowsAutomaticWindowTabbing = false
         // Sem a restauração de janelas do AppKit: o app já reabre no último curso e na última tela,
         // e um estado salvo por uma versão anterior "restaurava" uma janela que o SwiftUI não
         // reconhece, e o app abria sem janela nenhuma.
@@ -52,7 +54,7 @@ struct LearnThingsApp: App {
 
     @CommandsBuilder private var commands: some Commands {
         let lang = library.language
-        let scalesText = library.host?.scalesText ?? false
+        let scalesText = library.host?.scalesText ?? true
         SidebarCommands()
         // Uma janela só: os cursos abertos e o PostgreSQL do SQL pertencem ao app, e uma segunda
         // janela dividiria o mesmo estado sem saber da outra.
@@ -84,23 +86,13 @@ struct LearnThingsApp: App {
             .pickerStyle(.inline)
             .labelsHidden()
         }
-        CommandGroup(after: .sidebar) {
-            Button(showInspector ? lang.t("Hide Inspector", "Esconder o painel") : lang.t("Show Inspector", "Mostrar o painel")) {
-                showInspector.toggle()
-            }
-            .keyboardShortcut("0", modifiers: [.command, .option])
-            .disabled(library.current == nil)
-            Divider()
-            Button(lang.t("Larger Text", "Aumentar o texto")) { textScale = TextScale.step(textScale, by: 1) }
-                .keyboardShortcut("+", modifiers: .command)
-                .disabled(!scalesText || textScale >= TextScale.steps.last!)
-            Button(lang.t("Smaller Text", "Diminuir o texto")) { textScale = TextScale.step(textScale, by: -1) }
-                .keyboardShortcut("-", modifiers: .command)
-                .disabled(!scalesText || textScale <= TextScale.steps.first!)
-            Button(lang.t("Actual Text Size", "Tamanho original do texto")) { textScale = 1 }
-                .keyboardShortcut("0", modifiers: .command)
-                .disabled(!scalesText || textScale == 1)
-        }
+        InspectorAndTextCommands(
+            language: lang,
+            hasCourse: library.current != nil,
+            scalesText: scalesText,
+            showInspector: $showInspector,
+            textScale: $textScale
+        )
         CommandGroup(replacing: .help) {
             Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
             if let items = library.host?.helpItems() {
@@ -214,6 +206,40 @@ private enum LaunchWindow {
     }
 }
 
+/// Comandos de Visualizar: painel da direita e escala de texto.
+private struct InspectorAndTextCommands: Commands {
+    @FocusedValue(\.hasInspector) private var focusedHasInspector
+    let language: AppLanguage
+    let hasCourse: Bool
+    let scalesText: Bool
+    @Binding var showInspector: Bool
+    @Binding var textScale: Double
+
+    private var inspectorAvailable: Bool {
+        hasCourse && (focusedHasInspector ?? true)
+    }
+
+    var body: some Commands {
+        CommandGroup(after: .sidebar) {
+            Button(showInspector ? language.t("Hide Inspector", "Ocultar o Painel") : language.t("Show Inspector", "Mostrar o Painel")) {
+                showInspector.toggle()
+            }
+            .keyboardShortcut("0", modifiers: [.command, .option])
+            .disabled(!inspectorAvailable)
+            Divider()
+            Button(language.t("Larger Text", "Aumentar o texto")) { textScale = TextScale.step(textScale, by: 1) }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(!scalesText || textScale >= TextScale.steps.last!)
+            Button(language.t("Smaller Text", "Diminuir o texto")) { textScale = TextScale.step(textScale, by: -1) }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(!scalesText || textScale <= TextScale.steps.first!)
+            Button(language.t("Actual Text Size", "Tamanho original do texto")) { textScale = 1 }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(!scalesText || textScale == 1)
+        }
+    }
+}
+
 /// A janela: as Boas-vindas com todos os cursos, ou o curso aberto inteiro.
 struct RootView: View {
     @Environment(Library.self) private var library
@@ -228,6 +254,7 @@ struct RootView: View {
                 .id(host.course)
         } else {
             LibraryView()
+                .environment(\.textScale, textScale)
         }
     }
 }

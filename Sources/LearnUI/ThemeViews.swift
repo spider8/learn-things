@@ -6,16 +6,101 @@ public extension View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         return background(fill, in: shape).overlay(shape.strokeBorder(Theme.hairline))
     }
+
+    /// Animação que respeita "Reduzir Movimento" nos Ajustes do Sistema.
+    func motionSafeAnimation<V: Equatable>(_ animation: Animation?, value: V) -> some View {
+        modifier(MotionSafeAnimation(animation: animation, value: value))
+    }
+
+    /// Pista visual discreta na borda direita indicando rolagem horizontal.
+    func horizontalScrollCue(width: CGFloat = 18) -> some View {
+        overlay(alignment: .trailing) {
+            LinearGradient(
+                colors: [.clear, Color.primary.opacity(0.08)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: width)
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// Fecha o painel da direita automaticamente quando a janela encolhe abaixo de `threshold`,
+    /// permitindo usar o app em Split View (metade da tela de MacBooks) sem travar em 1160 pt.
+    func responsiveInspector(isPresented: Binding<Bool>, threshold: CGFloat = 1040) -> some View {
+        modifier(ResponsiveInspector(isPresented: isPresented, threshold: threshold))
+    }
 }
 
-/// Rótulo em caixa alta e monoespaçado. O Parsers espaça as letras um pouco menos.
+private struct ResponsiveInspector: ViewModifier {
+    @Binding var isPresented: Bool
+    let threshold: CGFloat
+
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: Bool.self) { $0.size.width > 0 && $0.size.width < threshold } action: { isNarrow in
+            if isNarrow && isPresented {
+                isPresented = false
+            }
+        }
+    }
+}
+
+private struct MotionSafeAnimation<V: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let animation: Animation?
+    let value: V
+
+    func body(content: Content) -> some View {
+        content.animation(reduceMotion ? nil : animation, value: value)
+    }
+}
+
+/// Barra de progresso que não desenha ponta colorida em 0% e tem trilho legível nos dois temas.
+public struct ZeroSafeProgressBar: View {
+    let value: Double
+    let total: Double
+    let tint: Color
+    let height: CGFloat
+
+    public init(value: Double, total: Double = 1, tint: Color = Theme.pass, height: CGFloat = 5) {
+        self.value = value
+        self.total = total
+        self.tint = tint
+        self.height = height
+    }
+
+    private var fraction: Double {
+        guard total > 0 else { return 0 }
+        return min(max(value / total, 0), 1)
+    }
+
+    public var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Theme.progressTrack)
+                if fraction > 0 {
+                    Capsule()
+                        .fill(tint)
+                        .frame(width: max(height, geo.size.width * fraction))
+                }
+            }
+        }
+        .frame(height: height)
+        .accessibilityElement(children: .ignore)
+        .accessibilityValue("\(Int((fraction * 100).rounded()))%")
+    }
+}
+
+/// Rótulo em caixa alta e monoespaçado com suporte a `textScale`.
 public struct LabelText: View {
+    @Environment(\.textScale) private var scale
     let text: String
     let color: Color
     let lines: Int
     let tracking: CGFloat
 
-    public init(_ text: String, color: Color = Theme.secondary, lines: Int = 1, tracking: CGFloat = 1.2) {
+    public init(_ text: String, color: Color = Theme.secondary, lines: Int = 1, tracking: CGFloat = Theme.sectionTracking) {
         self.text = text
         self.color = color
         self.lines = lines
@@ -25,7 +110,7 @@ public struct LabelText: View {
     public var body: some View {
         Text(text)
             .textCase(.uppercase)
-            .font(Theme.label())
+            .font(Theme.label(10, scale: scale))
             .tracking(tracking)
             .foregroundStyle(color)
             .lineLimit(lines)

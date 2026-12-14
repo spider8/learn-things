@@ -11,39 +11,50 @@ struct Sidebar: View {
     var body: some View {
         let lang = app.language
         VStack(spacing: 0) {
-            CourseSwitcher(.sql)
-            DatabaseHeader()
-            List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
-                NavigationLink(value: Route.overview) {
-                    SidebarLabel(title: lang.t("Overview", "Visão geral"), symbol: "sparkles")
-                }
+            ScrollViewReader { proxy in
+                List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
+                    NavigationLink(value: Route.overview) {
+                        SidebarLabel(title: lang.t("Overview", "Visão geral"), symbol: "house")
+                    }
+                    .id(Route.overview)
 
-                ForEach(app.catalog.parts) { section in
-                    SidebarSection(section: section)
-                }
+                    ForEach(app.catalog.parts) { section in
+                        SidebarSection(section: section)
+                    }
 
-                Section(lang.t("Exercises", "Exercícios")) {
-                    ForEach(app.book.modules.indices, id: \.self) { m in
-                        DisclosureGroup(isExpanded: moduleBinding(m)) {
-                            ForEach(app.book.exercises(inModule: m)) { ex in
-                                NavigationLink(value: Route.exercise(ex.id)) {
-                                    ExerciseRow(exercise: ex, progress: app.progress.progress(ex.id))
+                    Section(lang.t("Exercises", "Exercícios")) {
+                        ForEach(app.book.modules.indices, id: \.self) { m in
+                            DisclosureGroup(isExpanded: moduleBinding(m)) {
+                                ForEach(app.book.exercises(inModule: m)) { ex in
+                                    NavigationLink(value: Route.exercise(ex.id)) {
+                                        ExerciseRow(exercise: ex, progress: app.progress.progress(ex.id))
+                                    }
+                                    .id(Route.exercise(ex.id))
                                 }
+                            } label: {
+                                ModuleLabel(title: app.book.modules[m], exercises: app.book.exercises(inModule: m))
                             }
-                        } label: {
-                            ModuleLabel(title: app.book.modules[m], exercises: app.book.exercises(inModule: m))
                         }
                     }
+
+                    SidebarSection(section: app.catalog.tools)
                 }
-
-                SidebarSection(section: app.catalog.tools)
+                .listStyle(.sidebar)
+                .safeAreaBar(edge: .top, spacing: 4) {
+                    VStack(spacing: 0) {
+                        CourseSwitcher(.sql)
+                        Divider().padding(.horizontal, 12)
+                        DatabaseHeader()
+                    }
+                }
+                .scrollEdgeEffectStyle(.hard, for: .top)
+                .sidebarAutoScroll(proxy: proxy, route: nav.route)
             }
-            .listStyle(.sidebar)
 
-            Divider()
+            Divider().padding(.horizontal, 12)
             progress
         }
-        .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 340)
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
         .onChange(of: nav.route, initial: true) { _, route in
             if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
         }
@@ -72,12 +83,14 @@ private struct SidebarSection: View {
             ForEach(section.items) { item in
                 NavigationLink(value: item.route) {
                     Label {
-                        HStack {
-                            Text(item.title).lineLimit(1)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(item.title)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 4)
                             if case .chapter(let id) = item.route, app.progress.state.visitedChapters.contains(id) {
                                 Image(systemName: "checkmark.seal.fill")
-                                    .font(.system(size: 11))
+                                    .font(.caption)
                                     .rowTint(Theme.pass)
                                     .help(app.language.t("Read", "Lido"))
                                     .accessibilityLabel(app.language.t("read", "lido"))
@@ -88,6 +101,7 @@ private struct SidebarSection: View {
                     }
                     .whiteWhenSelected()
                 }
+                .id(item.route)
             }
         }
     }
@@ -141,37 +155,44 @@ private struct DatabaseHeader: View {
     var body: some View {
         let lang = app.language
         Button { open.toggle() } label: {
-            HStack(spacing: 10) {
-                // O banco, e não o selo do curso logo acima.
-                Image(systemName: "cylinder.split.1x2.fill")
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 28, height: 28)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(StoreDatabase.name).font(.system(size: 13, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.text)
-                    HStack(spacing: 5) {
-                        Circle().fill(dotColor).frame(width: 6, height: 6)
-                        Text(app.db.statusText)
-                            .font(.subheadline)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    // O banco, e não o selo do curso logo acima.
+                    Image(systemName: "cylinder.split.1x2.fill")
+                        .font(.body)
+                        .foregroundStyle(CourseID.sql.accessibleColor)
+                        .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(StoreDatabase.name)
+                            .font(.callout.weight(.semibold).monospaced())
+                            .foregroundStyle(Theme.text)
+                        HStack(spacing: 5) {
+                            Circle().fill(dotColor).frame(width: 6, height: 6)
+                            Text(app.db.statusText)
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.secondary)
+                                .monospacedDigit()
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if app.db.busy > 0 {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(Theme.secondary)
-                            .monospacedDigit()
-                            .lineLimit(1)
+                            .accessibilityHidden(true)
                     }
                 }
-                Spacer(minLength: 0)
-                if app.db.busy > 0 {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.secondary)
-                        .accessibilityHidden(true)
+                if case .starting(_, let fraction) = app.db.status {
+                    ZeroSafeProgressBar(value: fraction, total: 1, tint: Theme.warn, height: 3)
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background(hovering || open ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(hovering || open ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

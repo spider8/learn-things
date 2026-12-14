@@ -7,56 +7,111 @@ import CodeCore
 /// A Visão geral: por onde continuar, o mapa dos capítulos (e dos guias) e o estado da ferramenta.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
+    @State private var contentWidth: CGFloat = 800
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(app.spec.id.title(app.language)).font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
-                    Text(app.spec.tagline(app.language))
-                        .font(.title3)
+            VStack(alignment: .leading, spacing: 0) {
+                heroHeader
+                VStack(alignment: .leading, spacing: 24) {
+                    if app.toolchainState.isMissing {
+                        ToolchainMissing(compact: true)
+                            .card()
+                    }
+                    continueCard
+                    section(app.t("The course", "O curso"), chapters: app.course.lessons)
+                    if !app.course.guides.isEmpty {
+                        section(app.t("Deep guides", "Guias a fundo"),
+                                subtitle: app.spec.guidesSubtitle?(app.language),
+                                chapters: app.course.guides)
+                    }
+                    ShortcutCard(symbol: "square.and.pencil", title: app.t("Playground", "Rascunho"),
+                                 text: app.spec.playgroundBlurb(app.language)) {
+                        app.route = .playground
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .padding(.bottom, 32)
+                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+    }
+
+    /// Faixa de abertura na cor do curso com `backgroundExtensionEffect()`, dando profundidade
+    /// sob o Liquid Glass da barra lateral nos dois temas.
+    private var heroHeader: some View {
+        let washOpacity = scheme == .dark ? 0.18 : 0.11
+        return ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                stops: [
+                    .init(color: app.spec.brand.opacity(washOpacity), location: 0),
+                    .init(color: app.spec.brand.opacity(washOpacity * 0.55), location: 0.55),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .backgroundExtensionEffect()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(app.spec.id.title(app.language))
+                    .font(Theme.display(min(scale, 1.45)))
+                    .tracking(-0.4)
+                    .foregroundStyle(Theme.text)
+                Text(app.spec.tagline(app.language))
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 74)
+            .padding(.bottom, 22)
+            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var singleColumn: Bool {
+        contentWidth < 620 || scale >= 1.5
+    }
+
+    /// Um ou dois capítulos por linha conforme a largura útil e a escala do texto: abaixo de
+    /// 620 pt ou em escala grande, passa para uma coluna para os resumos não cortarem.
+    private func section(_ title: String, subtitle: String? = nil, chapters: [Chapter]) -> some View {
+        let columns = singleColumn ? 1 : 2
+        let rows = stride(from: 0, to: chapters.count, by: columns).map { Array(chapters[$0..<min($0 + columns, chapters.count)]) }
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(Theme.sectionTitle(min(scale, 1.45)))
+                    .foregroundStyle(Theme.text)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if app.toolchainState.isMissing {
-                    ToolchainMissing(compact: true)
-                        .card()
-                }
-                continueCard
-                section(app.t("The course", "O curso"), chapters: app.course.lessons)
-                if !app.course.guides.isEmpty {
-                    section(app.t("Deep guides", "Guias a fundo"),
-                            subtitle: app.spec.guidesSubtitle?(app.language),
-                            chapters: app.course.guides)
-                }
-                ShortcutCard(symbol: "square.and.pencil", title: app.t("Playground", "Rascunho"),
-                             text: app.spec.playgroundBlurb(app.language)) {
-                    app.route = .playground
-                }
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 20)
-            .frame(maxWidth: 1000, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-    }
-
-    /// Dois capítulos por linha, numa `Grid`: só ela dá a altura da linha aos dois cartões.
-    private func section(_ title: String, subtitle: String? = nil, chapters: [Chapter]) -> some View {
-        let rows = stride(from: 0, to: chapters.count, by: 2).map { Array(chapters[$0..<min($0 + 2, chapters.count)]) }
-        return VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.title3.bold()).foregroundStyle(Theme.text)
-                if let subtitle {
-                    Text(subtitle).font(.callout).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+            if columns == 1 {
+                VStack(spacing: 12) {
+                    ForEach(chapters) { chapter in
+                        ChapterCard(chapter: chapter, fullSummary: true)
+                    }
                 }
-            }
-            Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-                ForEach(rows, id: \.first?.id) { row in
-                    GridRow {
-                        ForEach(row) { chapter in ChapterCard(chapter: chapter) }
-                        if row.count == 1 { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+            } else {
+                Grid(horizontalSpacing: 14, verticalSpacing: 14) {
+                    ForEach(rows, id: \.first?.id) { row in
+                        GridRow {
+                            ForEach(row) { chapter in ChapterCard(chapter: chapter, fullSummary: false) }
+                            if row.count == 1 { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                        }
                     }
                 }
             }
@@ -99,37 +154,49 @@ struct OverviewView: View {
 /// Um capítulo no mapa: número, título, se foi lido e um ponto por exercício.
 private struct ChapterCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
     let chapter: Chapter
+    let fullSummary: Bool
 
     var body: some View {
         Button { app.route = .chapter(chapter.id) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 // O selo de lido fica por cima, sem empurrar a linha: os cartões lado a lado
                 // começam na mesma altura, lidos ou não.
-                LabelText(app.shortName(chapter), color: Theme.link)
+                LabelText(app.shortName(chapter), color: app.spec.id.accessibleColor)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .overlay(alignment: .trailing) {
                         if app.progress.isRead(chapter.id) {
                             Image(systemName: "book.closed.fill").foregroundStyle(Theme.pass).accessibilityLabel(app.t("read", "lido"))
                         }
                     }
-                Text(chapter.title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
-                Text(chapter.summary)
-                    .font(.callout)
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(3)
+                Text(chapter.title)
+                    .font(Theme.scaled(15, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                Text(chapter.summary)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(fullSummary ? nil : 4)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
                 HStack(spacing: 5) {
                     ForEach(chapter.exercises) { exercise in
-                        Circle()
-                            .fill(app.progress.progress(exercise.id).solved ? Theme.pass : Theme.hairline)
-                            .frame(width: 8, height: 8)
-                            .help(exercise.title)
+                        let solved = app.progress.progress(exercise.id).solved
+                        Group {
+                            if solved {
+                                Circle().fill(Theme.pass)
+                            } else {
+                                Circle().strokeBorder(Theme.tertiary, lineWidth: 1.25)
+                            }
+                        }
+                        .frame(width: 8, height: 8)
+                        .help(exercise.title)
                     }
                     Text(app.t("\(app.solvedCount(in: chapter)) of \(chapter.exercises.count) exercises",
                                "\(app.solvedCount(in: chapter)) de \(chapter.exercises.count) exercícios"))
-                        .font(.subheadline)
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                         .monospacedDigit()
                         .padding(.leading, 4)
@@ -137,10 +204,12 @@ private struct ChapterCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .card()
-            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .card(fill: hovering ? Theme.selection : Theme.fill)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
         .accessibilityElement(children: .combine)
     }
 }
@@ -148,6 +217,8 @@ private struct ChapterCard: View {
 /// Um cartão que leva a uma tela.
 struct ShortcutCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
     let symbol: String
     let title: String
     let text: String
@@ -156,28 +227,35 @@ struct ShortcutCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .top, spacing: 14) {
+            HStack(alignment: .center, spacing: 14) {
                 Image(systemName: symbol)
-                    .font(.title2)
-                    .foregroundStyle(prominent ? app.spec.brand : Theme.link)
+                    .font(.system(size: max(20 * min(scale, 1.35), 18)))
+                    .foregroundStyle(prominent ? app.spec.id.accessibleColor : Theme.link)
                     .frame(width: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.title3.weight(.semibold)).foregroundStyle(Theme.text)
+                    Text(title)
+                        .font(Theme.scaled(15, scale: scale, maxFactor: 1.45, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(text)
-                        .font(.callout)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.callout.weight(.semibold)).foregroundStyle(Theme.tertiary)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold))
+                    .foregroundStyle(Theme.tertiary)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .card(fill: prominent ? app.spec.brand.opacity(0.1) : Theme.fill)
-            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .card(fill: prominent ? app.spec.brand.opacity(hovering ? 0.15 : 0.1) : (hovering ? Theme.selection : Theme.fill))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -186,13 +264,14 @@ struct ShortcutCard: View {
 /// O painel da Visão geral: a ferramenta, o progresso e como o curso funciona.
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(app.spec.toolTitle(app.language)).font(Theme.panelTitle)
+                Text(app.spec.toolTitle(app.language)).font(Theme.panelTitle(scale))
                 ToolchainStatus()
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     LabelText(app.t("Your progress", "Seu progresso"))
                     progressRow(app.t("Chapters read", "Capítulos lidos"), app.course.chapters.filter { app.progress.isRead($0.id) }.count, app.course.chapters.count)
                     progressRow(app.t("Exercises solved", "Exercícios resolvidos"), app.solvedCount, app.course.exercises.count)
@@ -202,22 +281,21 @@ struct OverviewInspector: View {
                     MarkdownText(text: app.spec.howItWorks(app.language), size: 13)
                 }
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     private func progressRow(_ title: String, _ done: Int, _ total: Int) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title).foregroundStyle(Theme.prose)
                 Spacer()
                 Text(app.t("\(done) of \(total)", "\(done) de \(total)")).foregroundStyle(Theme.secondary).monospacedDigit()
             }
-            .font(.callout)
-            ProgressView(value: Double(done), total: Double(max(total, 1)))
-                .tint(Theme.pass)
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+            ZeroSafeProgressBar(value: Double(done), total: Double(max(total, 1)), tint: Theme.pass)
                 .accessibilityLabel(title)
                 .accessibilityValue(app.t("\(done) of \(total)", "\(done) de \(total)"))
         }
@@ -227,26 +305,29 @@ struct OverviewInspector: View {
 /// A ferramenta encontrada, ou a procura por ela.
 struct ToolchainStatus: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         switch app.toolchainState {
         case .searching:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(app.spec.searching(app.language)).foregroundStyle(Theme.secondary)
+                Text(app.spec.searching(app.language))
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.secondary)
             }
         case .found(let toolchain):
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Label(toolchain.title, systemImage: "checkmark.circle.fill")
-                        .font(.body.weight(.semibold))
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                         .foregroundStyle(Theme.pass)
                     Text(Self.home(toolchain.location))
-                        .font(.callout.monospaced())
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .textSelection(.enabled)
                     Text(toolchain.note(in: app.language))
-                        .font(.callout)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -256,11 +337,11 @@ struct ToolchainStatus: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label(outdated.map { app.t("\($0.title) is too old", "\($0.title) é velho demais") } ?? app.spec.notFound(app.language),
                       systemImage: "exclamationmark.triangle.fill")
-                    .font(.body.weight(.semibold))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.warn)
                 Text(outdated.map { app.spec.install.tooOld($0)(app.language) }
                      ?? app.t("Looked in ", "Procurei em ") + app.spec.install.lookedIn().map(Self.home).joined(separator: ", ") + ".")
-                    .font(.callout)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -273,6 +354,7 @@ struct ToolchainStatus: View {
 /// Sem a ferramenta não há o que rodar: como instalar, e um botão para procurar de novo.
 package struct ToolchainMissing: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     var compact = false
 
     package init(compact: Bool = false) { self.compact = compact }
@@ -282,15 +364,15 @@ package struct ToolchainMissing: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(outdated == nil ? app.spec.missing(app.language) : app.t("The installed \(app.spec.name) is too old", "O \(app.spec.name) instalado é velho demais"),
                   systemImage: "exclamationmark.triangle.fill")
-                .font(.body.weight(.semibold))
+                .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.45, weight: .semibold))
                 .foregroundStyle(Theme.warn)
             Text(install.explanation(outdated)(app.language))
-                .font(.callout)
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let command = install.command {
                 Text(command)
-                    .font(.callout.monospaced())
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                     .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
                     .padding(8)
@@ -315,7 +397,7 @@ package struct ToolchainMissing: View {
             }
             .controlSize(compact ? .small : .regular)
         }
-        .padding(compact ? 12 : 20)
+        .padding(compact ? 14 : 20)
         .frame(maxWidth: compact ? .infinity : 560, alignment: .leading)
         .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
     }

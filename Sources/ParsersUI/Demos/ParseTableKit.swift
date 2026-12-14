@@ -72,7 +72,7 @@ struct ParseTableCellView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: tone == .group ? 9.5 : 11.5, weight: weight, design: .monospaced))
+            .font(.system(size: tone == .group ? 10 : 11.5, weight: weight, design: .monospaced))
             .tracking(tone == .group ? 1 : 0)
             .monospacedDigit()
             .foregroundStyle(foreground)

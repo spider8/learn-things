@@ -28,8 +28,8 @@ final class QueryEditorModel {
     /// O SQL é o mesmo nos dois idiomas; só o comentário muda.
     static func defaultText(for language: AppLanguage) -> String {
         language.t(
-            "-- This editor runs against the loja database. ⌘↩ runs; \"Explain\" measures the plan of the last query.\n",
-            "-- O editor roda no banco loja. ⌘↩ executa; \"Explicar\" mede o plano da última consulta.\n"
+            "-- This editor runs against the loja database.\n-- Press ⌘↩ to run; \"Explain\" measures the query plan.\n",
+            "-- O editor roda no banco loja.\n-- ⌘↩ executa; \"Explicar\" mede o plano da última consulta.\n"
         ) + """
             SELECT p.nome, p.preco, c.nome AS categoria
             FROM produtos p

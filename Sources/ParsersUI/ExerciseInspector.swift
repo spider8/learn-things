@@ -11,54 +11,70 @@ struct ExerciseInspector: View {
 
     var body: some View {
         let ex = session.exercise
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                GuideText(html: ex.summary, size: 15)
-
-                section(app.t("Grammar", "Gramática")) {
-                    GrammarPanel(grammar: ex.grammar)
-                }
-
-                section(app.t("What parse returns", "O que parse devolve")) {
-                    GuideText(html: ex.returns, size: 14)
-                }
-
-                section(app.t("Hints", "Dicas")) {
-                    HintsView(session: session)
-                }
-
-                section(app.t("The idea", "A ideia")) {
-                    GuideText(html: ex.theory, size: 15)
-                }
-
-                if let world = ex.world {
-                    section(app.t("In the real world", "No mundo real")) {
-                        GuideText(html: world, size: 14, color: Theme.secondary)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        LabelText(app.t("Exercise", "Exercício"))
+                        Text(ex.title)
+                            .font(Theme.panelTitle(scale))
+                            .foregroundStyle(Theme.text)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                }
 
-                if !ex.links.isEmpty {
-                    section(app.t("Further reading", "Para ler mais")) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ForEach(ex.links, id: \.url) { link in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Link(link.title, destination: link.url).font(.system(size: 13 * scale, weight: .medium))
-                                    Text(link.note).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
+                    GuideText(html: ex.summary, size: 13.5, color: Theme.prose, design: .default)
+
+                    section(app.t("Grammar", "Gramática")) {
+                        GrammarPanel(grammar: ex.grammar)
+                    }
+
+                    section(app.t("What parse returns", "O que parse devolve")) {
+                        GuideText(html: ex.returns, size: 13.5, color: Theme.prose, design: .default)
+                    }
+
+                    section(app.t("The idea", "A ideia")) {
+                        GuideText(html: ex.theory, size: 13.5, color: Theme.prose, design: .default)
+                    }
+
+                    if let world = ex.world {
+                        section(app.t("In the real world", "No mundo real")) {
+                            GuideText(html: world, size: 13, color: Theme.secondary, design: .default)
+                        }
+                    }
+
+                    if !ex.links.isEmpty {
+                        section(app.t("Further reading", "Para ler mais")) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ForEach(ex.links, id: \.url) { link in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Link(link.title, destination: link.url)
+                                            .font(Theme.scaled(13, scale: scale, weight: .medium))
+                                        Text(link.note)
+                                            .font(Theme.scaled(12, scale: scale))
+                                            .foregroundStyle(Theme.secondary)
+                                    }
                                 }
                             }
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(20)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 20)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+
+            if !ex.hints.isEmpty {
+                Divider().overlay(Theme.hairline)
+                HintsView(session: session)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 14)
+            }
         }
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            LabelText(title, tracking: 1)
+        VStack(alignment: .leading, spacing: 8) {
+            LabelText(title)
             content()
         }
     }
@@ -66,20 +82,40 @@ struct ExerciseInspector: View {
 
 private struct HintsView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
         let hints = session.exercise.hints
         let shown = session.hintsShown
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(0..<shown, id: \.self) { i in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("\(i + 1)").font(Theme.label()).foregroundStyle(Theme.warn)
-                    GuideText(html: hints[i], size: 14)
+            HStack(alignment: .firstTextBaseline) {
+                LabelText(app.t("Hints", "Dicas"))
+                Spacer()
+                Text(app.t("\(shown) of \(hints.count)", "\(shown) de \(hints.count)"))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.3))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+            }
+            if shown > 0 {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(0..<shown, id: \.self) { i in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text("\(i + 1)")
+                                    .font(Theme.label(10, scale: scale))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Theme.warn)
+                                GuideText(html: hints[i], size: 13, color: Theme.prose, design: .default)
+                            }
+                            .padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Theme.warn.opacity(0.1), in: .rect(cornerRadius: Theme.insetRadius))
+                        }
+                    }
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.warn.opacity(0.1), in: .rect(cornerRadius: Theme.insetRadius))
+                .frame(maxHeight: 190)
+                .scrollBounceBehavior(.basedOnSize)
             }
             HStack {
                 if shown < hints.count {
@@ -91,7 +127,6 @@ private struct HintsView: View {
                             systemImage: "lightbulb"
                         )
                     }
-                    Text(app.t("\(shown) of \(hints.count)", "\(shown) de \(hints.count)")).font(.system(size: 11)).foregroundStyle(Theme.tertiary)
                 }
                 Spacer()
                 if shown > 0 {

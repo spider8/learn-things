@@ -20,7 +20,7 @@ enum CodePalette {
         case .function: NSColor(TokenPalette.identifier)
         case .string, .terminal: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
-        case .comment: NSColor(Theme.tertiary)
+        case .comment: NSColor(TokenPalette.comment)
         case .regex, .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
         case .ruleName: NSColor(TokenPalette.keyword)

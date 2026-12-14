@@ -22,7 +22,7 @@ struct ResultGrid: View {
     var body: some View {
         if result.fields.isEmpty {
             Text(result.command.isEmpty ? lang.t("No result", "Sem resultado") : result.command)
-                .font(.system(size: 12 * scale, design: .monospaced))
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -31,7 +31,7 @@ struct ResultGrid: View {
                         GridRow {
                             ForEach(Array(result.fields.enumerated()), id: \.offset) { i, f in
                                 Text(f.name)
-                                    .font(.system(size: 11 * scale, weight: .semibold))
+                                    .font(Theme.scaled(11, scale: scale, weight: .semibold))
                                     .foregroundStyle(Theme.secondary)
                                     .gridColumnAlignment(isNumeric(i) ? .trailing : .leading)
                                     .padding(.horizontal, 10)
@@ -61,7 +61,7 @@ struct ResultGrid: View {
                         "\(Numbers.integer(hidden, language: lang)) more row\(hidden == 1 ? "" : "s") not shown",
                         "mais \(Numbers.integer(hidden, language: lang)) linha\(hidden == 1 ? "" : "s") não mostrada\(hidden == 1 ? "" : "s")"
                     ))
-                        .font(.system(size: 11 * scale))
+                        .font(Theme.scaled(11, scale: scale))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -79,12 +79,12 @@ struct ResultGrid: View {
     @ViewBuilder private func cell(_ value: String?) -> some View {
         if let value {
             Text(value.count > 300 ? String(value.prefix(300)) + "…" : value)
-                .font(.system(size: 12 * scale, design: .monospaced))
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .lineLimit(value.contains("\n") ? 6 : 1)
         } else {
             Text("NULL")
-                .font(.system(size: 11 * scale, design: .monospaced))
+                .font(Theme.scaled(11, scale: scale, design: .monospaced))
                 .italic()
                 .foregroundStyle(Theme.secondary)
         }
@@ -212,15 +212,15 @@ struct ErrorBox: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Image(systemName: expected ? "checkmark.circle" : "xmark.octagon.fill").foregroundStyle(color)
-                Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(.system(size: 12 * scale, weight: .semibold)).foregroundStyle(color)
-                if let code { Text(code).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary) }
-                if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
+                Text(title ?? (expected ? lang.t("Expected error", "Erro esperado") : lang.t("Error", "Erro"))).font(Theme.scaled(12, scale: scale, weight: .semibold)).foregroundStyle(color)
+                if let code { Text(code).font(Theme.scaled(11, scale: scale, design: .monospaced)).foregroundStyle(Theme.secondary) }
+                if let statement { Text(lang.t("in \(statement)", "em \(statement)")).font(Theme.scaled(11, scale: scale)).foregroundStyle(Theme.secondary).lineLimit(1) }
             }
-            Text(message).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.text)
-            if let detail { Text(detail).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary) }
-            if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary) }
+            Text(message).font(Theme.scaled(12, scale: scale, design: .monospaced)).foregroundStyle(Theme.text)
+            if let detail { Text(detail).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
+            if let hint { Text(lang.t("Hint: ", "Dica: ") + hint).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary) }
             if expected {
-                Text(lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
+                Text(lang.t("This example exists to demonstrate this exact failure.", "Este exemplo existe para mostrar exatamente esta falha.")).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
             }
         }
         .textSelection(.enabled)

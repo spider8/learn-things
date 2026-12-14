@@ -14,6 +14,45 @@ public extension CourseID {
         case .shell: Color(hex: 0x237A4B)
         }
     }
+
+    /// Versão adaptável com contraste >= 5,1:1 para rótulos sobre cartões claros e escuros.
+    var accessibleColor: Color {
+        switch self {
+        case .tcp: .adaptive(dark: 0x45D0BB, light: 0x0E7364)
+        case .sql: .adaptive(dark: 0x7DA8FF, light: 0x2252C8)
+        case .parsers: .adaptive(dark: 0x7AB2FF, light: 0x1D5ED6)
+        case .rust: .adaptive(dark: 0xFF8F66, light: 0xB3401B)
+        case .go: .adaptive(dark: 0x5CC8E6, light: 0x006A85)
+        case .shell: .adaptive(dark: 0x5CD08C, light: 0x1B6D41)
+        }
+    }
+
+    /// Selo colorido de 16×16 pt para itens de menu nativos (seletor de curso).
+    @MainActor var menuBadgeImage: NSImage {
+        let size: CGFloat = 16
+        let bgHex: UInt32 = switch self {
+        case .tcp: 0x17907E
+        case .sql: 0x3567E0
+        case .parsers: 0x4A8CF7
+        case .rust: 0xC4522A
+        case .go: 0x007D9C
+        case .shell: 0x237A4B
+        }
+        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+            let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)
+            NSColor(hex: bgHex).setFill()
+            path.fill()
+            let text = self.monogram as NSString
+            let isThree = self.monogram.count > 2
+            let font = NSFont.monospacedSystemFont(ofSize: isThree ? 5.8 : 8.2, weight: .bold)
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+            let s = text.size(withAttributes: attrs)
+            text.draw(at: NSPoint(x: (rect.width - s.width) / 2, y: (rect.height - s.height) / 2), withAttributes: attrs)
+            return true
+        }
+        img.isTemplate = false
+        return img
+    }
 }
 
 /// O selo do curso: o monograma em branco sobre a cor dele.
@@ -27,9 +66,16 @@ public struct CourseBadge: View {
     }
 
     public var body: some View {
+        let isThree = course.monogram.count > 2
+        let fontSize: CGFloat = size <= 20
+            ? (isThree ? 7.5 : 10.5)
+            : size * (isThree ? 0.36 : 0.5)
         Text(course.monogram)
-            .font(.system(size: size * (course.monogram.count > 2 ? 0.36 : 0.5), weight: .heavy, design: .monospaced))
+            .font(.system(size: fontSize, weight: size <= 20 ? .bold : .heavy, design: isThree ? .rounded : .monospaced))
+            .tracking(isThree && size <= 20 ? -0.4 : 0)
             .foregroundStyle(.white)
+            .minimumScaleFactor(0.8)
+            .lineLimit(1)
             .frame(width: size, height: size)
             .background(course.color.gradient, in: RoundedRectangle(cornerRadius: size * 0.25, style: .continuous))
             .accessibilityHidden(true)
@@ -60,17 +106,21 @@ public struct CourseSwitcher: View {
                 Label(lang.t("All Courses", "Todos os cursos"), systemImage: "square.grid.2x2")
             }
             Divider()
-            ForEach(CourseID.allCases) { other in
-                Button {
-                    library.open(other)
-                } label: {
-                    if other == course {
-                        Label(other.title(lang), systemImage: "checkmark")
-                    } else {
+            Picker(lang.t("Course", "Curso"), selection: Binding(
+                get: { course },
+                set: { if $0 != course { library.open($0) } }
+            )) {
+                ForEach(CourseID.allCases) { other in
+                    Label {
                         Text(other.title(lang))
+                    } icon: {
+                        Image(nsImage: other.menuBadgeImage)
                     }
+                    .tag(other)
                 }
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
         } label: {
             HStack(spacing: 10) {
                 CourseBadge(course)
@@ -79,14 +129,14 @@ public struct CourseSwitcher: View {
                     if let subtitle {
                         Text(subtitle)
                             .font(.subheadline)
-                            .foregroundStyle(subtitleWarns ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(subtitleWarns ? AnyShapeStyle(Theme.warn) : AnyShapeStyle(Theme.secondary))
                     }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondary)
             }
             .contentShape(Rectangle())
         }

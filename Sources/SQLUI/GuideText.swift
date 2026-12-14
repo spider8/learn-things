@@ -10,21 +10,23 @@ struct GuideText: View {
     let blocks: [RichBlock]
     var size: CGFloat = 15
     var color: Color = Theme.prose
+    var design: Font.Design = .serif
     var italic = false
 
-    init(html: String, size: CGFloat = 15, color: Color = Theme.prose) {
-        self.init(blocks: RichText.parse(html), size: size, color: color)
+    init(html: String, size: CGFloat = 15, color: Color = Theme.prose, design: Font.Design = .serif) {
+        self.init(blocks: RichText.parse(html), size: size, color: color, design: design)
     }
 
-    init(blocks: [RichBlock], size: CGFloat = 15, color: Color = Theme.prose, italic: Bool = false) {
+    init(blocks: [RichBlock], size: CGFloat = 15, color: Color = Theme.prose, design: Font.Design = .serif, italic: Bool = false) {
         self.blocks = blocks
         self.size = size
         self.color = color
+        self.design = design
         self.italic = italic
     }
 
     var body: some View {
-        RichTextView(blocks: blocks, size: size * scale, color: color, italic: italic, style: Theme.richText) { CodeBlock(code: $0) }
+        RichTextView(blocks: blocks, size: max(size * scale, Theme.minimumSize), color: color, design: design, italic: italic, style: Theme.richText) { CodeBlock(code: $0) }
     }
 }
 
@@ -44,19 +46,22 @@ struct CodeBlock: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Text(highlight ? CodePalette.attributed(code, size: size * scale) : plain)
+        let fontSize = max(size * scale, Theme.minimumSize)
+        ScrollView(.horizontal) {
+            Text(highlight ? CodePalette.attributed(code, size: fontSize) : plain(fontSize))
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(12)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .horizontalScrollCue()
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
 
-    private var plain: AttributedString {
+    private func plain(_ fontSize: CGFloat) -> AttributedString {
         var a = AttributedString(code)
-        a.font = .system(size: size * scale, design: .monospaced)
+        a.font = .system(size: fontSize, design: .monospaced)
         a.foregroundColor = Theme.text
         return a
     }

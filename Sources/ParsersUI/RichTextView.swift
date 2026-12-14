@@ -13,7 +13,7 @@ struct GuideText: View {
     var design: Font.Design = .serif
 
     var body: some View {
-        RichTextView(blocks: RichText.parse(html), size: size * scale, color: color, design: design, style: Theme.richText) {
+        RichTextView(blocks: RichText.parse(html), size: max(size * scale, Theme.minimumSize), color: color, design: design, style: Theme.richText) {
             CodeBlock(code: $0)
         }
     }
@@ -38,13 +38,26 @@ struct CodeBlock: View {
         self.size = size
     }
 
+    @State private var containerWidth: CGFloat = 0
+    @State private var contentWidth: CGFloat = 0
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Text(CodePalette.attributed(code, spans: spans, size: size * scale))
+        let overflows = containerWidth > 0 && contentWidth > containerWidth + 1
+        ScrollView(.horizontal) {
+            Text(CodePalette.attributed(code, spans: spans, size: max(size * scale, Theme.minimumSize)))
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(12)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+        .overlay {
+            if overflows {
+                Color.clear.horizontalScrollCue().allowsHitTesting(false)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Theme.insetRadius, style: .continuous))
         .card(radius: Theme.insetRadius)
     }
 }

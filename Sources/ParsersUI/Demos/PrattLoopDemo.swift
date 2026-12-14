@@ -169,7 +169,7 @@ private struct FrameCard: View {
                     .foregroundStyle(running ? Theme.link : Theme.text)
                 Text(app.t("called by the \(frame.caller)", "chamada pelo \(frame.caller)"))
                     .font(.system(size: 11))
-                    .foregroundStyle(Theme.tertiary)
+                    .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
             }
             Text("left = \(frame.left ?? "—")")

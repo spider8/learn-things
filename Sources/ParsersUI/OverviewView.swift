@@ -7,65 +7,86 @@ import SwiftUI
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
+
+    private static let canvas = Color(nsColor: .windowBackgroundColor)
 
     var body: some View {
+        let contentWidth = min(Theme.overviewMaxWidth, 680 * min(scale, 1.35))
         ScrollView {
             VStack(spacing: 0) {
                 hero
-                HStack(alignment: .top, spacing: 12) {
-                    readingCard
-                    practiceCard
-                    ShortcutCard(
-                        title: app.t("Build a parser", "Construir um parser"),
-                        detail: app.t(
-                            "Write an expression and watch the tree grow, token by token.",
-                            "Escreva uma expressão e veja a árvore nascer, token por token."
-                        ),
-                        symbol: "hammer",
-                        color: Theme.brand
-                    ) { nav.go(.bench) }
+                VStack(alignment: .leading, spacing: 32) {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 196 * min(scale, 1.25)), spacing: 12, alignment: .top)],
+                        alignment: .leading,
+                        spacing: 12
+                    ) {
+                        readingCard
+                        practiceCard
+                        ShortcutCard(
+                            title: app.t("Build a parser", "Construir um parser"),
+                            detail: app.t(
+                                "Write an expression and watch the tree grow, token by token.",
+                                "Escreva uma expressão e veja a árvore nascer, token por token."
+                            ),
+                            symbol: "hammer",
+                            color: Theme.brand
+                        ) { nav.go(.bench) }
+                    }
+                    recents
                 }
+                .frame(maxWidth: contentWidth, alignment: .leading)
+                .padding(.horizontal, 24)
                 .padding(.top, 20)
-                recents
-                    .frame(width: 660)
-                    .padding(.top, 34)
-                    .padding(.bottom, 48)
+                .padding(.bottom, 48)
             }
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollEdgeEffectHidden(true, for: .top)
         .ignoresSafeArea(edges: .top)
+        .background(Self.canvas)
     }
 
     private var hero: some View {
         ZStack {
             Color.adaptive(dark: 0x20232C, light: 0xE6EAF4)
-            HStack(spacing: 64) {
-                ForEach(Array(Self.glyphs.enumerated()), id: \.offset) { _, glyph in
-                    Text(glyph.0).foregroundStyle(glyph.1)
+                .overlay {
+                    HStack(spacing: 64) {
+                        ForEach(Array(Self.glyphs.enumerated()), id: \.offset) { _, glyph in
+                            Text(glyph.0).foregroundStyle(glyph.1)
+                        }
+                    }
+                    .font(.system(size: 300, weight: .bold, design: .monospaced))
+                    .fixedSize()
+                    .blur(radius: 34)
+                    .opacity(scheme == .dark ? 0.6 : 0.4)
+                    .offset(y: 10)
+                    .allowsHitTesting(false)
                 }
-            }
-            .font(.system(size: 300, weight: .bold, design: .monospaced))
-            .fixedSize()
-            .blur(radius: 34)
-            .opacity(0.6)
-            .offset(y: 10)
-        }
-        .frame(height: 400)
-        .clipped()
-        // The image fades into the window background in either appearance.
-        .mask(LinearGradient(stops: [.init(color: .black, location: 0.4), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-        .overlay {
-            VStack(spacing: 4) {
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0.4), .init(color: Self.canvas, location: 1)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VStack(spacing: 6) {
                 Text(CourseID.parsers.title(app.language))
-                    .font(.system(size: 46, weight: .bold, design: .serif))
+                    .font(Theme.display(min(scale, 1.5)))
+                    .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(CourseID.parsers.tagline(app.language))
-                    .font(.system(size: 18, design: .serif).italic())
-                    .foregroundStyle(Theme.secondary)
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.prose)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
             }
-            .offset(y: 40)
+            .offset(y: 30)
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: 360)
+        .clipped()
         // Continues mirrored and blurred underneath the glass sidebar.
         .backgroundExtensionEffect()
         .accessibilityElement(children: .combine)
@@ -108,7 +129,7 @@ struct OverviewView: View {
 
     private var recents: some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabelText(app.t("Recent", "Recentes"), tracking: 1)
+            LabelText(app.t("Recent", "Recentes"))
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -116,7 +137,7 @@ struct OverviewView: View {
             let visits = app.progress.state.recent.compactMap { v in Route(key: v.route).map { ($0, v.at) } }
             if visits.isEmpty {
                 Text(app.t("Items you open will appear here.", "O que você abrir aparece aqui."))
-                    .font(.system(size: 12))
+                    .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .padding(10)
             }
@@ -139,6 +160,7 @@ struct OverviewView: View {
 
 private struct ShortcutCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let title: String
     let detail: String
     let symbol: String
@@ -152,42 +174,49 @@ private struct ShortcutCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .top) {
                     Image(systemName: symbol)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(Theme.scaled(15, scale: scale, maxFactor: 1.3, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 32, height: 32)
-                        .background(color, in: RoundedRectangle(cornerRadius: 9))
+                        .background(color, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
                     Spacer()
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(Theme.scaled(10, scale: scale, maxFactor: 1.2, weight: .bold))
                         .foregroundStyle(Theme.secondary)
-                        .frame(width: 18, height: 18)
+                        .frame(width: 20, height: 20)
                         .background(Theme.fillHover, in: Circle())
                 }
-                .padding(.bottom, 16)
-                Text(title).font(.system(size: 13.5, weight: .bold)).foregroundStyle(Theme.text)
+                .padding(.bottom, 12)
+                Text(title)
+                    .font(Theme.cardTitle(scale))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
-                    .font(.system(size: 11.5))
+                    .font(Theme.scaled(12, scale: scale))
                     .foregroundStyle(Theme.secondary)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 if let progress {
                     HStack(spacing: 8) {
-                        ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
-                            .tint(color)
-                            .controlSize(.small)
+                        ZeroSafeProgressBar(
+                            value: Double(progress.done),
+                            total: Double(max(progress.total, 1)),
+                            tint: color,
+                            height: 4
+                        )
                         Text(app.t("\(progress.done) of \(progress.total)", "\(progress.done) de \(progress.total)"))
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, weight: .semibold))
                             .foregroundStyle(Theme.secondary)
                             .monospacedDigit()
+                            .fixedSize()
                     }
-                    .padding(.top, 8)
+                    .padding(.top, 4)
                 }
             }
             .padding(16)
-            .frame(width: 212, height: 172, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 168 * min(scale, 1.3), alignment: .topLeading)
             .card(fill: hovering ? Theme.fillHover : Theme.fill)
-            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
@@ -198,6 +227,7 @@ private struct ShortcutCard: View {
 
 private struct RecentRow: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let title: String
     let section: String
     let symbol: String
@@ -209,26 +239,30 @@ private struct RecentRow: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 Image(systemName: symbol)
-                    .font(.system(size: 12))
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
                     .foregroundStyle(Theme.secondary)
                     .frame(width: 18)
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(Theme.scaled(13, scale: scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
-                    .frame(width: 210, alignment: .leading)
                     .lineLimit(1)
-                Text(section)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
-                Spacer()
+                    .layoutPriority(1)
+                if !section.isEmpty {
+                    Text(section)
+                        .font(Theme.scaled(12, scale: scale))
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 8)
                 Text(when.formatted(.relative(presentation: .named).locale(app.language.locale)))
-                    .font(.system(size: 11))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.3))
                     .foregroundStyle(Theme.secondary)
+                    .fixedSize()
             }
             .padding(.horizontal, 10)
-            .frame(height: 34)
-            .background(hovering ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.vertical, 6)
+            .frame(minHeight: 34)
+            .background(hovering ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

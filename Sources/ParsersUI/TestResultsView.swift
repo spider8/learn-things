@@ -5,11 +5,13 @@ import SwiftUI
 
 struct TestResultsView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
     let onReveal: (Int) -> Void
     let onTry: (String) -> Void
     @State private var onlyFailures = false
     @State private var expanded: Set<Int> = []
+    @State private var availableWidth: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,6 +28,7 @@ struct TestResultsView: View {
                             outcome: session.results[i],
                             running: session.running,
                             expanded: expanded.contains(i),
+                            compact: availableWidth > 0 && (availableWidth < 700 || scale >= 1.35),
                             ruleLine: session.ruleLine,
                             onToggle: { toggle(i) },
                             onReveal: onReveal,
@@ -34,24 +37,38 @@ struct TestResultsView: View {
                         Divider().overlay(Theme.hairline)
                     }
                     if onlyFailures, visibleIndices.isEmpty, !session.running {
-                        Text(app.t("No failures.", "Nenhuma falha.")).foregroundStyle(Theme.secondary).padding(20)
+                        Text(app.t("No failures.", "Nenhuma falha."))
+                            .font(Theme.scaled(12, scale: scale))
+                            .foregroundStyle(Theme.secondary)
+                            .padding(20)
                     }
                 }
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
     }
 
     private var summary: some View {
         let total = session.exercise.tests.count
+        let neutral = !session.finishedOnce && !session.running && session.compileError == nil
         return HStack(spacing: 12) {
-            ProgressView(value: Double(session.passedCount), total: Double(total))
-                .tint(session.allPassed ? Theme.pass : Theme.warn)
-                .frame(width: 160)
-            Text(app.t("\(session.passedCount) of \(total) passed", "\(session.passedCount) de \(total) passaram"))
-                .font(.system(size: 12, design: .monospaced))
+            ZeroSafeProgressBar(
+                value: Double(session.passedCount),
+                total: Double(max(total, 1)),
+                tint: session.allPassed ? Theme.pass : Theme.warn
+            )
+            .frame(width: 140)
+            Text(neutral
+                ? app.t("\(total) tests · ready to test", "\(total) testes · pronto para testar")
+                : app.t("\(session.passedCount) of \(total) passed", "\(session.passedCount) de \(total) passaram"))
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(Theme.secondary)
+                .lineLimit(1)
             Spacer()
-            Toggle(app.t("Failures only", "Só as falhas"), isOn: $onlyFailures).toggleStyle(.checkbox).font(.system(size: 12))
+            Toggle(app.t("Failures only", "Só as falhas"), isOn: $onlyFailures)
+                .toggleStyle(.checkbox)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -119,8 +136,9 @@ func whyText(_ test: ExerciseTest, _ r: TestOutcome, language: AppLanguage) -> S
     }
 }
 
-/// A linha fica no tamanho de sempre, com as colunas alinhadas; o que abre embaixo dela cresce
-/// com o texto (⌘+).
+/// Em larguras estreitas ou com texto ampliado, mostra a entrada inteira na primeira linha e
+/// Esperado/Obtido logo abaixo para que a entrada nunca vire reticências. Em janelas largas,
+/// limita a linha a 900 pt para manter as colunas próximas.
 private struct TestRow: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -129,6 +147,7 @@ private struct TestRow: View {
     let outcome: TestOutcome?
     let running: Bool
     let expanded: Bool
+    let compact: Bool
     let ruleLine: (String?) -> Int?
     let onToggle: () -> Void
     let onReveal: (Int) -> Void
@@ -137,64 +156,123 @@ private struct TestRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                HStack(spacing: 10) {
-                    statusIcon.frame(width: 16)
-                    Text(visibleInput(test.input, language: app.language))
-                        .font(Theme.mono())
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(app.t("EXPECTED", "ESPERADO")).font(Theme.label(8)).foregroundStyle(Theme.tertiary)
-                        expected.lineLimit(1)
+                Group {
+                    if compact {
+                        compactRow
+                    } else {
+                        wideRow
                     }
-                    .frame(width: 220, alignment: .leading)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(app.t("GOT", "OBTIDO")).font(Theme.label(8)).foregroundStyle(Theme.tertiary)
-                        Text(gotText).font(Theme.mono()).foregroundStyle(gotColor).lineLimit(1)
-                    }
-                    .frame(width: 240, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.tertiary)
-                        .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
+                .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 7)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if expanded { detail.padding(.horizontal, 40).padding(.bottom, 12) }
+            if expanded {
+                detail
+                    .frame(maxWidth: 860, alignment: .leading)
+                    .padding(.horizontal, 40)
+                    .padding(.bottom, 12)
+            }
         }
         .background(outcome.map { $0.passed ? Color.clear : Theme.fail.opacity(0.05) } ?? .clear)
     }
 
+    private var compactRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                statusIcon.frame(width: 16)
+                Text(visibleInput(test.input, language: app.language))
+                    .font(Theme.mono(scale))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                disclosureChevron
+            }
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    LabelText(app.t("Expected", "Esperado"), color: Theme.secondary, tracking: Theme.columnTracking)
+                    expected
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if outcome != nil || running {
+                    VStack(alignment: .leading, spacing: 2) {
+                        LabelText(app.t("Got", "Obtido"), color: Theme.secondary, tracking: Theme.columnTracking)
+                        Text(gotText)
+                            .font(Theme.mono(scale))
+                            .foregroundStyle(gotColor)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.leading, 26)
+        }
+    }
+
+    private var wideRow: some View {
+        HStack(spacing: 12) {
+            statusIcon.frame(width: 16)
+            Text(visibleInput(test.input, language: app.language))
+                .font(Theme.mono(scale))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+            VStack(alignment: .leading, spacing: 2) {
+                LabelText(app.t("Expected", "Esperado"), color: Theme.secondary, tracking: Theme.columnTracking)
+                expected.lineLimit(1)
+            }
+            .frame(width: 190, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                LabelText(app.t("Got", "Obtido"), color: Theme.secondary, tracking: Theme.columnTracking)
+                Text(gotText).font(Theme.mono(scale)).foregroundStyle(gotColor).lineLimit(1)
+            }
+            .frame(width: 210, alignment: .leading)
+            disclosureChevron
+        }
+    }
+
+    private var disclosureChevron: some View {
+        Image(systemName: "chevron.right")
+            .font(Theme.scaled(10, scale: scale, maxFactor: 1.3, weight: .semibold))
+            .foregroundStyle(Theme.secondary)
+            .rotationEffect(.degrees(expanded ? 90 : 0))
+    }
+
     @ViewBuilder private var statusIcon: some View {
         if let r = outcome {
-            if r.passed { Image(systemName: "checkmark").foregroundStyle(Theme.pass) }
-            else if r.error?.fatal == "timeout" { Image(systemName: "clock").foregroundStyle(Theme.fail) }
-            else { Image(systemName: "xmark").foregroundStyle(Theme.fail) }
+            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass) }
+            else if r.error?.fatal == "timeout" { Image(systemName: "clock.fill").foregroundStyle(Theme.fail) }
+            else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail) }
         } else if running {
-            Image(systemName: "circle.dotted").foregroundStyle(Theme.tertiary)
+            Image(systemName: "circle.dotted").foregroundStyle(Theme.secondary)
         } else {
-            Image(systemName: "circle").foregroundStyle(Theme.tertiary)
+            Image(systemName: "circle").foregroundStyle(Theme.secondary)
         }
     }
 
     @ViewBuilder private var expected: some View {
         switch test.kind {
         case .reject:
-            Text(app.t("rejects", "rejeita") + (test.pos.map { " · pos. \($0)" } ?? "")).font(Theme.mono()).foregroundStyle(TokenPalette.op)
+            Text(app.t("rejects", "rejeita") + (test.pos.map { " · pos. \($0)" } ?? "")).font(Theme.mono(scale)).foregroundStyle(TokenPalette.op)
         case .accept:
-            Text(app.t("accepts", "aceita")).font(Theme.mono()).foregroundStyle(TokenPalette.string)
+            Text(app.t("accepts", "aceita")).font(Theme.mono(scale)).foregroundStyle(TokenPalette.string)
         case .value:
             let short = test.expectedShort ?? ""
-            Text(CodePalette.attributed(short, spans: Highlighter.value(short)))
+            Text(CodePalette.attributed(short, spans: Highlighter.value(short), size: max(12 * scale, Theme.minimumSize)))
         }
     }
 
     private var gotText: String {
-        guard let r = outcome else { return running ? "…" : "" }
+        guard let r = outcome else { return running ? "…" : "—" }
         if r.passed {
             if test.reject {
                 return app.t("rejected", "rejeitou") + (r.error?.pos.map { app.t(" at pos. \($0)", " na pos. \($0)") } ?? "")
@@ -266,7 +344,7 @@ private struct DetailField<Content: View>: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            LabelText(title, color: Theme.tertiary, tracking: 1).frame(width: 80, alignment: .leading)
+            LabelText(title, color: Theme.secondary).frame(width: 84, alignment: .leading)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -315,12 +393,12 @@ struct ValueText: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(text.split(separator: "\n", omittingEmptySubsequences: false).enumerated()), id: \.offset) { _, line in
                     let s = String(line)
-                    Text(CodePalette.attributed(s, spans: Highlighter.value(s), size: 12 * scale))
+                    Text(CodePalette.attributed(s, spans: Highlighter.value(s), size: max(12 * scale, Theme.minimumSize)))
                         .background(expected.contains(s.trimmingCharacters(in: CharacterSet(charactersIn: ", "))) ? Color.clear : Theme.fail.opacity(0.18))
                 }
             }
         } else {
-            Text(CodePalette.attributed(text, spans: Highlighter.value(text), size: 12 * scale))
+            Text(CodePalette.attributed(text, spans: Highlighter.value(text), size: max(12 * scale, Theme.minimumSize)))
         }
     }
 }

@@ -7,6 +7,7 @@ import SwiftUI
 /// árvore se reorganizar sem mudar o parser.
 struct PrattLab: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var table = OperatorTable.standard
     @State private var source = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     @State private var showTrace = false
@@ -83,7 +84,9 @@ struct PrattLab: View {
                 Text(app.t("Show parseExpr() call trace", "Ver o rastro das chamadas de parseExpr()"))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .onTapGesture { withAnimation { showTrace.toggle() } }
+                    .onTapGesture {
+                        if reduceMotion { showTrace.toggle() } else { withAnimation { showTrace.toggle() } }
+                    }
                     .accessibilityAddTraits(.isButton)
             }
             .font(.system(size: 12))
@@ -121,7 +124,7 @@ struct OperatorTableEditor: View {
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
             GridRow {
                 ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
-                    Text(header.uppercased()).font(Theme.label(9)).foregroundStyle(Theme.tertiary)
+                    LabelText(header, color: Theme.secondary, tracking: Theme.columnTracking)
                 }
             }
             ForEach(OperatorTable.operators, id: \.self) { op in

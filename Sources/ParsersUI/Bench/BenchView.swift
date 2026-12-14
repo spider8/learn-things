@@ -9,36 +9,70 @@ import SwiftUI
 struct BenchView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
+    @State private var contentWidth: CGFloat = 0
 
     var body: some View {
         @Bindable var bench = app.bench
         let leftRecursive = (try? app.grammarAnalysis.get())?.leftRecursive ?? []
+        let sideBySide = contentWidth >= 640
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                status(leftRecursive: leftRecursive)
+                header(leftRecursive: leftRecursive)
                 Blueprint(bench: bench)
-                HStack(alignment: .top, spacing: 44) {
-                    StepPanel(bench: bench)
-                    RecipePanel(options: $bench.options)
+                if sideBySide {
+                    HStack(alignment: .top, spacing: 16) {
+                        StepPanel(bench: bench)
+                        RecipePanel(options: $bench.options)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 16) {
+                        StepPanel(bench: bench)
+                        RecipePanel(options: $bench.options)
+                    }
                 }
-                .padding(.horizontal, 4)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
             .padding(24)
-            .frame(maxWidth: 900)
+            .frame(maxWidth: Theme.overviewMaxWidth)
             .frame(maxWidth: .infinity)
         }
         .fixedTextScale()
+        .toolbar {
+            ToolbarSpacer(.flexible, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Button { bench.rerun() } label: {
+                    HStack(spacing: 6) {
+                        Label(app.t("Parse", "Analisar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                        KeyHint(keys: "⌘↩")
+                    }
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Theme.accent)
+                .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityLabel(app.t("Parse", "Analisar"))
+                .help(app.t("Parse the expression (⌘↩)", "Analisar a expressão (⌘↩)"))
+            }
+        }
         .onChange(of: leftRecursive, initial: true) { _, names in
             bench.grammarChanged(leftRecursive: names.contains("expr"))
         }
     }
 
     @ViewBuilder
-    private func status(leftRecursive: [String]) -> some View {
-        if app.bench.run.error != nil {
-            StatusPill(text: app.t("Error", "Erro"), color: Theme.fail)
-        } else {
-            StatusPill(text: app.t("Ready", "Pronto"), color: Theme.pass)
+    private func header(leftRecursive: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Eyebrow(app.t("Build your parser", "Construa seu parser"), color: Catalog.item(for: .bench, language: app.language)?.section.color ?? Theme.link)
+            HStack(alignment: .center, spacing: 12) {
+                Text(app.t("Parsing bench", "Bancada de parsing"))
+                    .font(Theme.screenTitle)
+                    .foregroundStyle(Theme.text)
+                Spacer()
+                if app.bench.run.error != nil {
+                    StatusPill(text: app.t("Error", "Erro"), color: Theme.fail)
+                } else {
+                    StatusPill(text: app.t("Ready", "Pronto"), color: Theme.pass)
+                }
+            }
         }
 
         if let rule = leftRecursive.first {
@@ -68,13 +102,7 @@ struct BenchView: View {
     }
 }
 
-private enum Blue {
-    static let background = Color(hex: 0x131A36)
-    static let border = Color(hex: 0x27356A)
-    static let label = Color(hex: 0x93A3D6)
-    static let wire = Color(hex: 0x5D74B8)
-    static let ink = Color(hex: 0xEEF1FB)
-}
+private let stageInk = Color(hex: 0xEEF1FB)
 
 private struct Blueprint: View {
     @Environment(CourseModel.self) private var app
@@ -85,24 +113,22 @@ private struct Blueprint: View {
         let event = bench.current
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text(app.t("Parsing bench", "Bancada de parsing")).font(.system(size: 18, weight: .semibold))
-                Text(CalcGrammar.fileName)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Blue.label)
+                LabelText(CalcGrammar.fileName, color: Theme.stageMuted)
+                Spacer()
+                Text(app.t("Edit the expression and the tree rebuilds live.", "Edite a expressão e a árvore se refaz."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.stageMuted)
             }
             VStack(alignment: .leading, spacing: 6) {
-                LabelText(app.t("Source", "Fonte"), color: Blue.label, tracking: 1)
+                LabelText(app.t("Source", "Fonte"), color: Theme.stageMuted)
                 TextField(app.t("Expression", "Expressão"), text: $bench.source)
                     .textFieldStyle(.plain)
                     .font(.system(size: 22, weight: .medium, design: .monospaced))
                     .autocorrectionDisabled()
-                Text(app.t("Edit the expression and the tree rebuilds live.", "Edite a expressão e a árvore se refaz."))
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(Blue.label)
             }
 
             HStack(alignment: .center, spacing: 12) {
-                LabelText("Tokens", color: Blue.label, tracking: 1)
+                LabelText("Tokens", color: Theme.stageMuted)
                 FlowLayout(spacing: 6) {
                     ForEach(Array(run.tokens.dropLast().enumerated()), id: \.offset) { i, token in
                         TokenChip(text: token.text, caption: token.label(for: app.language), color: color(token), state: state(i, event: event))
@@ -112,10 +138,10 @@ private struct Blueprint: View {
 
             if let event, !event.stack.isEmpty, !run.roots(at: event).isEmpty {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    LabelText(app.t("Stack", "Pilha"), color: Blue.label, tracking: 1)
+                    LabelText(app.t("Stack", "Pilha"), color: Theme.stageMuted)
                     Text(event.stack.joined(separator: run.options.technique.isTopDown ? " › " : "  "))
-                        .font(.system(size: 12.5, design: .monospaced))
-                        .foregroundStyle(Blue.ink.opacity(0.85))
+                        .font(.system(size: 13, design: .monospaced))
+                        .foregroundStyle(stageInk.opacity(0.9))
                         .lineLimit(1)
                         .truncationMode(.head)
                 }
@@ -130,7 +156,7 @@ private struct Blueprint: View {
                     .frame(maxWidth: .infinity, minHeight: 200)
             }
 
-            Rectangle().fill(Blue.border).frame(height: 1)
+            Rectangle().fill(Theme.stageBorder).frame(height: 1)
             HStack(spacing: 0) {
                 stat("Tokens", "\(run.tokens.count - 1)")
                 divider
@@ -142,27 +168,24 @@ private struct Blueprint: View {
                 divider
                 stat(app.t("Value", "Valor"), run.value.map { format($0, language: app.language) } ?? "—")
                 Spacer()
-                Button(app.t("Parse", "Analisar")) { bench.rerun() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.return, modifiers: .command)
             }
         }
         .padding(20)
-        .foregroundStyle(Blue.ink)
+        .foregroundStyle(stageInk)
         // A prancheta fica azul-noite nas duas aparências; o que está dentro resolve as cores
         // do tema como no modo escuro.
         .environment(\.colorScheme, .dark)
         .background {
             Canvas { ctx, size in
-                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Blue.background))
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.stageBackground))
                 var grid = Path()
                 for x in stride(from: 0, through: size.width, by: 24) { grid.move(to: CGPoint(x: x, y: 0)); grid.addLine(to: CGPoint(x: x, y: size.height)) }
                 for y in stride(from: 0, through: size.height, by: 24) { grid.move(to: CGPoint(x: 0, y: y)); grid.addLine(to: CGPoint(x: size.width, y: y)) }
                 ctx.stroke(grid, with: .color(.white.opacity(0.035)), lineWidth: 1)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Blue.border))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.stageBorder))
     }
 
     private var previousCreated: Int {
@@ -171,13 +194,15 @@ private struct Blueprint: View {
     }
 
     private var divider: some View {
-        Rectangle().fill(Blue.border).frame(width: 1, height: 30).padding(.horizontal, 16)
+        Rectangle().fill(Theme.stageBorder).frame(width: 1, height: 30).padding(.horizontal, 16)
     }
 
     private func stat(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            LabelText(title, color: Blue.label, tracking: 1)
-            Text(value).font(.system(size: 16, weight: .semibold, design: .monospaced))
+            LabelText(title, color: Theme.stageMuted)
+            Text(value)
+                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .monospacedDigit()
         }
     }
 
@@ -226,12 +251,12 @@ struct BenchTree: View {
                         ? app.t("the tree hasn't started yet", "a árvore ainda não começou")
                         : app.t("no leaves shifted yet", "nenhuma folha empilhada ainda"))
                         .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Blue.label)
+                        .foregroundStyle(Theme.stageMuted)
                 } else {
                     CallStackView(frames: event.stack, minHeight: 120).frame(width: 260)
                 }
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     ZStack(alignment: .topLeading) {
                         Canvas { ctx, _ in
                             for edge in layout.edges {
@@ -242,7 +267,7 @@ struct BenchTree: View {
                                 path.addLine(to: CGPoint(x: edge.to.x, y: mid))
                                 path.addLine(to: edge.to)
                                 ctx.stroke(
-                                    path, with: .color(Blue.wire),
+                                    path, with: .color(Theme.stageWire),
                                     style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: edge.dashed ? [3, 3] : [])
                                 )
                             }
@@ -253,7 +278,7 @@ struct BenchTree: View {
                             if node.id >= 0, run.nodes[node.id].isOperator, isComplete(node.id), let v = run.value(of: node.id) {
                                 Text("= " + format(v, language: app.language))
                                     .font(.system(size: 11, design: .monospaced))
-                                    .foregroundStyle(Blue.label)
+                                    .foregroundStyle(Theme.stageMuted)
                                     .fixedSize()
                                     .offset(x: node.frame.maxX + 6, y: node.frame.minY + 8)
                             }
@@ -263,10 +288,11 @@ struct BenchTree: View {
                     .padding(.vertical, 6)
                     .frame(maxWidth: .infinity)
                 }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .defaultScrollAnchor(.center)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: event.created)
+        .motionSafeAnimation(.easeOut(duration: 0.2), value: event.created)
     }
 
     private func isComplete(_ id: Int) -> Bool {
@@ -293,17 +319,17 @@ private struct BenchNodeBox: View {
     var body: some View {
         let t = node.tree
         let ghost = t.cls == "is-ghost"
-        let color = ghost ? Blue.label : KindColor.of(t.kind)
+        let color = ghost ? Theme.stageMuted : KindColor.of(t.kind)
         let fill = t.kind == "op" ? Color(hex: 0x3A2440) : Color(hex: 0x3B3026)
         Text(t.label)
             .font(.system(size: 14, weight: .bold, design: .monospaced))
             .foregroundStyle(color)
             .frame(width: node.width, height: node.height)
-            .background(ghost ? Color.clear : fill, in: RoundedRectangle(cornerRadius: 8))
+            .background(ghost ? Color.clear : fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous)
                     .strokeBorder(
-                        ghost ? Blue.wire : color.opacity(fresh ? 1 : 0.35),
+                        ghost ? Theme.stageWire : color.opacity(fresh ? 1 : 0.35),
                         style: StrokeStyle(lineWidth: fresh ? 2 : 1, dash: ghost ? [3, 3] : [])
                     )
             }
@@ -319,24 +345,26 @@ private struct StepPanel: View {
         let steps = bench.steps
         let total = steps.count
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                LabelText(app.t("Step by step", "Passo a passo"), tracking: 1)
-                Spacer()
-                Picker(app.t("Mode", "Modo"), selection: $bench.byToken) {
-                    Text(app.t("By token", "Por token")).tag(true)
-                    Text(app.t("By reduction", "Por redução")).tag(false)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    LabelText(app.t("Step by step", "Passo a passo")).fixedSize()
+                    Spacer(minLength: 8)
+                    modePicker
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .controlSize(.small)
+                VStack(alignment: .leading, spacing: 8) {
+                    LabelText(app.t("Step by step", "Passo a passo")).fixedSize()
+                    modePicker
+                }
             }
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(app.t("Step \(bench.step + 1)", "Passo \(bench.step + 1)")).font(.system(size: 22, weight: .bold))
+                Text(app.t("Step \(bench.step + 1)", "Passo \(bench.step + 1)"))
+                    .font(.system(size: 22, weight: .bold))
+                    .monospacedDigit()
                 Text(app.t("of \(total)", "de \(total)") + (bench.isAtEnd
                     ? (bench.run.error == nil ? app.t(" · complete tree", " · árvore completa") : app.t(" · stopped on error", " · parou no erro"))
                     : ""))
-                    .font(.system(size: 11.5))
+                    .font(.system(size: 12))
+                    .monospacedDigit()
                     .foregroundStyle(Theme.secondary)
             }
             Slider(
@@ -347,24 +375,37 @@ private struct StepPanel: View {
             .disabled(total < 2)
             HStack {
                 ForEach(ticks(total), id: \.self) { n in
-                    Text("\(n)")
+                    Text("\(n)").monospacedDigit()
                     if n != total { Spacer() }
                 }
             }
-            .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+            .font(.system(size: 11, weight: .medium, design: .monospaced))
             .foregroundStyle(Theme.secondary)
             if let event = bench.current {
-                GuideText(html: event.message, size: 13, color: event.isError ? Theme.fail : Theme.prose)
+                GuideText(html: event.message, size: 13, color: event.isError ? Theme.fail : Theme.prose, design: .default)
                     .frame(minHeight: 36, alignment: .topLeading)
             }
             Text(app.t(
                 "Drag to rewind: the tree is rebuilt only up to the chosen step.",
                 "Arraste para voltar no tempo: a árvore é remontada só até o passo escolhido."
             ))
-                .font(.system(size: 11.5))
+                .font(.system(size: 12))
                 .foregroundStyle(Theme.secondary)
         }
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+    }
+
+    private var modePicker: some View {
+        Picker(app.t("Mode", "Modo"), selection: $bench.byToken) {
+            Text(app.t("By token", "Por token")).tag(true)
+            Text(app.t("By reduction", "Por redução")).tag(false)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .controlSize(.small)
     }
 
     private func ticks(_ total: Int) -> [Int] {
@@ -380,7 +421,8 @@ private struct RecipePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            LabelText(app.t("Recipe", "Receita"), tracking: 1)
+            LabelText(app.t("Recipe", "Receita"))
+                .padding(.bottom, 4)
             row(app.t("Technique", "Técnica"), app.t("Algorithm that builds the tree", "Algoritmo que monta a árvore")) {
                 Picker(app.t("Technique", "Técnica"), selection: $options.technique) {
                     ForEach(Workbench.Technique.allCases, id: \.self) { Text($0.title(for: app.language)).tag($0) }
@@ -400,25 +442,28 @@ private struct RecipePanel: View {
                 HStack(spacing: 8) {
                     Text("\(options.lookahead)")
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .monospacedDigit()
                     Stepper("Lookahead", value: $options.lookahead, in: 1...3)
                         .accessibilityValue("\(options.lookahead) tokens")
                 }
             }
         }
         .controlSize(.small)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
     }
 
     private func row(_ title: String, _ detail: String, @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(title).font(.system(size: 13, weight: .semibold))
                 Text(detail).font(.system(size: 11)).foregroundStyle(Theme.secondary)
             }
             Spacer(minLength: 8)
             control().labelsHidden().fixedSize()
         }
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
     }
 }
 
@@ -431,6 +476,12 @@ struct BenchInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(app.t("Workbench", "Bancada"))
+                    Text(app.t("Parsing bench", "Bancada de parsing"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 GuideText(html: app.t(
                     """
                     <p>The bench is where the grammar from earlier chapters becomes a real parser. Type an expression, pick a technique, and follow every decision: the lexer slices text into tokens and the parser hangs them on the tree.</p>
@@ -442,20 +493,19 @@ struct BenchInspector: View {
                     <p>Repare que os parênteses somem. Eles existem na fila de tokens, mas na árvore a hierarquia já diz o que eles diziam: o que fica mais embaixo é calculado antes.</p>
                     <p>A receita muda o caminho sem mudar o destino. Troque a técnica e a árvore final é a mesma; o que muda é a ordem em que os nós nascem. <a href="parsers://chapter/pratt">Pratt</a> e a descida recursiva constroem de cima para baixo; LR(1) monta as folhas primeiro.</p>
                     """
-                ))
-                Text(app.t("Reading the tree", "Lendo a árvore"))
-                    .font(.system(size: 17 * scale, weight: .bold))
-                    .foregroundStyle(Theme.text)
+                ), size: 13.5, color: Theme.prose, design: .default)
+                LabelText(app.t("Reading the tree", "Lendo a árvore"))
                     .padding(.top, 4)
                 Text(reading)
-                    .font(.system(size: 15 * scale, design: .serif))
+                    .font(Theme.scaled(13.5, scale: scale))
                     .foregroundStyle(Theme.prose)
-                    .lineSpacing(4 * scale)
+                    .lineSpacing(4 * min(scale, 1.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .environment(\.openURL, OpenURLAction { url in
             if url.scheme == "parsers", url.host == "chapter" {
                 nav.go(.chapter(url.lastPathComponent))

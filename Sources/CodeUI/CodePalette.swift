@@ -7,7 +7,8 @@ import SwiftUI
 @MainActor
 package enum CodePalette {
     package static let editor = EditorPalette(
-        text: text, accent: NSColor(Theme.link), lineNumber: NSColor(Theme.tertiary),
+        text: text, accent: NSColor(Theme.link),
+        lineNumber: NSColor.adaptive(dark: 0x98989D, light: 0x6E6E73, darkHC: 0xB0B0B5, lightHC: 0x545458),
         error: NSColor(Theme.fail), warning: NSColor(Theme.warn),
         gutter: NSColor(Theme.panel), gutterEdge: NSColor(Theme.hairline),
         token: color
@@ -22,7 +23,7 @@ package enum CodePalette {
         case .builtin: NSColor(TokenPalette.builtin)
         case .string: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
-        case .comment: NSColor(Theme.tertiary)
+        case .comment: NSColor(TokenPalette.comment)
         case .lifetime: NSColor(TokenPalette.lifetime)
         case .attribute: NSColor(TokenPalette.attribute)
         case .op: NSColor(TokenPalette.op)

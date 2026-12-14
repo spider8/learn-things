@@ -166,13 +166,11 @@ private struct PlaygroundView: View {
         VStack(spacing: 0) {
             header
             Divider().overlay(Theme.hairline)
-            VSplitView {
+            VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 180) {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine) { playground.run() }
-                    .frame(minHeight: 160, idealHeight: 400)
                     .background(Theme.panel)
-                // Um contêiner fixo em volta da parte de baixo: quando o VSplitView via a segunda
-                // metade trocar de tipo, o editor descia e deixava uma faixa vazia em cima.
+            } bottom: {
                 Group {
                     if playground.spec.takesInput {
                         HSplitView {
@@ -186,7 +184,7 @@ private struct PlaygroundView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
-                .frame(minHeight: 180, idealHeight: 300)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar {
@@ -217,8 +215,8 @@ private struct PlaygroundView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                LabelText(playground.spec.eyebrow(app, playground.fileName), color: Theme.link)
-                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle).foregroundStyle(Theme.text)
+                LabelText(playground.spec.eyebrow(app, playground.fileName), color: app.spec.id.accessibleColor)
+                Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 12)
             if playground.running {
@@ -247,13 +245,13 @@ private struct PlaygroundView: View {
         return VStack(alignment: .leading, spacing: 8) {
             LabelText(app.t("Arguments", "Argumentos"))
             TextField(app.t("none", "nenhum"), text: $playground.arguments)
-                .font(.system(size: 12.5 * scale, design: .monospaced))
+                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .textFieldStyle(.roundedBorder)
                 .help(app.t("What goes after the \(app.spec.program(.en))'s name, as in the terminal: $1, $2… Quotes group words.",
                             "O que vai depois do nome do \(app.spec.program(.pt)), como no terminal: $1, $2… Aspas juntam palavras."))
             LabelText(app.t("Input (stdin)", "Entrada (stdin)")).padding(.top, 4)
             TextEditor(text: $playground.input)
-                .font(.system(size: 12.5 * scale, design: .monospaced))
+                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
                 .scrollContentBackground(.hidden)
                 .padding(6)
                 .background(Theme.panel, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
@@ -262,11 +260,11 @@ private struct PlaygroundView: View {
             Text(playground.input.isEmpty
                  ? app.t("Empty: reading stdin gets end of file right away.", "Vazia: quem lê o stdin recebe o fim na hora.")
                  : app.t("Reaches the \(app.spec.program(.en)) through stdin.", "Chega ao \(app.spec.program(.pt)) pela entrada padrão."))
-                .font(.subheadline)
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(2)
         }
-        .padding(12)
+        .padding(14)
     }
 
     @ViewBuilder private var output: some View {
@@ -275,7 +273,7 @@ private struct PlaygroundView: View {
         } else if let outcome = playground.outcome {
             ScrollView {
                 RunOutput(outcome: outcome, fileName: playground.fileName) { revealLine = LineReveal(line: $0) }
-                    .padding(14)
+                    .padding(20)
             }
             .opacity(playground.running ? 0.55 : 1)
         } else if playground.running {
@@ -290,6 +288,7 @@ private struct PlaygroundView: View {
 private struct PlaygroundInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(SingleFilePlayground.self) private var playground
+    @Environment(\.textScale) private var scale
     @State private var pending: PlaygroundSample?
     @State private var opened: String?
 
@@ -297,23 +296,13 @@ private struct PlaygroundInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle)
+                    Text(app.t("Playground", "Rascunho")).font(Theme.panelTitle(scale)).foregroundStyle(Theme.text)
                     MarkdownText(text: playground.spec.intro(app.language), size: 13.5)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     LabelText(app.t("Examples", "Exemplos")).padding(.bottom, 6)
                     ForEach(playground.spec.samples.all(in: app.language), id: \.title) { sample in
-                        Button { load(sample) } label: {
-                            HStack {
-                                Image(systemName: "doc.text").foregroundStyle(Theme.secondary)
-                                Text(sample.title).foregroundStyle(Theme.prose)
-                                Spacer()
-                            }
-                            .padding(.vertical, 5)
-                            .padding(.horizontal, 6)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+                        SampleLinkRow(title: sample.title) { load(sample) }
                     }
                 }
                 if playground.spec.includesData, !app.course.data.isEmpty {
@@ -331,7 +320,7 @@ private struct PlaygroundInspector: View {
                     MarkdownText(text: playground.spec.howItRuns(app)(app.language), size: 13)
                 }
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -352,5 +341,36 @@ private struct PlaygroundInspector: View {
         } else {
             pending = sample
         }
+    }
+}
+
+private struct SampleLinkRow: View {
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "doc.text")
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
+                    .foregroundStyle(Theme.prose)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+            }
+            .padding(.vertical, 5)
+            .padding(.horizontal, 8)
+            .background(hovering ? Theme.selection : Color.clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, -8)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
     }
 }

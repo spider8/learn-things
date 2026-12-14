@@ -6,6 +6,7 @@ struct ContentView: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
+    @State private var detailWidth: CGFloat = 800
 
     var body: some View {
         // A Visão geral ocupa a janela toda, como no app de referência: sem painel de leitura
@@ -15,8 +16,8 @@ struct ContentView: View {
             Sidebar()
         } detail: {
             DetailView(route: nav.route)
-                // A Visão geral tem três cartões e a lista de recentes em 660 pt fixos.
-                .frame(minWidth: overview ? 720 : 560, maxWidth: .infinity, maxHeight: .infinity)
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total, com a
         // sua parte da barra de ferramentas por cima, como no app de referência.
@@ -25,8 +26,7 @@ struct ContentView: View {
         // rota é lida na hora: quem recebe o `false` é o binding criado antes da troca de tela.
         .inspector(isPresented: Binding(get: { showInspector && !overview }, set: { if nav.route != .overview { showInspector = $0 } })) {
             InspectorView(route: nav.route)
-                .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
-                .background { BehindWindowMaterial().ignoresSafeArea() }
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
                     if !overview {
                         ToolbarSpacer(.flexible)
@@ -34,6 +34,9 @@ struct ContentView: View {
                     }
                 }
         }
+        .responsiveInspector(isPresented: $showInspector)
+        .focusedSceneValue(\.hasInspector, !overview)
+        .toolbarBackgroundVisibility(overview ? .hidden : .automatic, for: .windowToolbar)
         .toolbar {
             if !overview {
                 ToolbarItemGroup(placement: .navigation) {
@@ -45,7 +48,7 @@ struct ContentView: View {
                         .help(app.t("Forward (⌘])", "Avançar (⌘])"))
                 }
                 ToolbarItem(placement: .navigation) {
-                    Breadcrumb(route: nav.route)
+                    Breadcrumb(route: nav.route, detailWidth: detailWidth)
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -61,9 +64,6 @@ struct ContentView: View {
                 "Apaga o progresso em português: o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos, as telas recentes e o calc.gram editado. O progresso em inglês fica. Não dá para desfazer."
             ))
         }
-        // Sem `.toolbarBackgroundVisibility(.hidden)`: ele também desliga o efeito de borda da
-        // rolagem, e o texto passava nítido por baixo do caminho na barra. O painel segue de
-        // altura total só por estar no split view.
     }
 
     private var inspectorToggle: some View {
@@ -88,21 +88,42 @@ struct ContentView: View {
 private struct Breadcrumb: View {
     @Environment(CourseModel.self) private var app
     let route: Route
+    let detailWidth: CGFloat
+
+    private var isExercise: Bool {
+        if case .exercise = route { return true }
+        return false
+    }
+
+    private var isBench: Bool { route == .bench }
+
+    private var compact: Bool { isExercise && detailWidth < 720 }
+
+    /// Teto em degraus de 20 pt para a barra reavaliar a largura e nunca expulsar "Testar" para ».
+    private var limit: CGFloat {
+        let reserved: CGFloat = isExercise ? 390 : isBench ? 310 : 180
+        return (min(460, max(110, detailWidth - reserved)) / 20).rounded(.down) * 20
+    }
 
     var body: some View {
-        HStack(spacing: 6) {
-            if let parent {
-                Text(parent).foregroundStyle(Theme.secondary)
-                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
+        HStack(spacing: 5) {
+            if !compact {
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    Text(part).foregroundStyle(Theme.secondary).fixedSize()
+                    Text("›").foregroundStyle(Theme.tertiary).accessibilityHidden(true)
+                }
             }
-            Text(title).fontWeight(.semibold)
-            if let position {
-                Text(position).foregroundStyle(Theme.secondary).monospacedDigit()
+            Text(title).fontWeight(.semibold).truncationMode(.tail)
+            if !compact, let position {
+                Text(position).foregroundStyle(Theme.secondary).monospacedDigit().fixedSize()
             }
         }
-        .font(.system(size: 13))
+        .font(.body)
         .lineLimit(1)
         .padding(.horizontal, 6)
+        .layoutPriority(-1)
+        .modifier(BreadcrumbWidthCap(limit: limit))
+        .id(limit)
     }
 
     /// "7 of 15": where the page sits in the chapter or exercise track.
@@ -123,8 +144,38 @@ private struct Breadcrumb: View {
         }
     }
 
-    private var parent: String? { app.section(of: route) }
+    private var parts: [String] { app.sectionParts(of: route) }
     private var title: String { app.title(of: route) }
+}
+
+private struct BreadcrumbWidthCap: ViewModifier {
+    let limit: CGFloat
+
+    func body(content: Content) -> some View {
+        BreadcrumbCappedLayout(limit: limit) { content }
+    }
+}
+
+private struct BreadcrumbCappedLayout: Layout {
+    let limit: CGFloat
+
+    private func width(_ subviews: Subviews) -> CGFloat {
+        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = width(subviews)
+        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(width: width(subviews), height: bounds.height)
+        )
+    }
 }
 
 struct DetailView: View {

@@ -20,7 +20,7 @@ struct MemoryDiagramView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: Theme.innerRadius, fill: Theme.panel)
+        .card(radius: Theme.innerRadius)
     }
 }
 
@@ -39,12 +39,12 @@ private struct StepView: View {
     let size: CGFloat
     let showsHeap: Bool
 
-    private var mono: CGFloat { size * 0.76 }
+    private var mono: CGFloat { max(size * 0.76, Theme.minimumSize) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let title = step.title {
-                Text(MarkdownText.attributed(title, size: size * 0.82))
+                Text(MarkdownText.attributed(title, size: max(size * 0.82, Theme.minimumSize)))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -52,7 +52,7 @@ private struct StepView: View {
             // a coluna inteira e cortar o capítulo pela esquerda.
             ViewThatFits(in: .horizontal) {
                 columns
-                ScrollView(.horizontal) { columns.padding(.bottom, 12) }
+                OverflowHorizontalScroll { columns.padding(.bottom, 12) }
             }
         }
         .accessibilityElement(children: .ignore)
@@ -70,7 +70,7 @@ private struct StepView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     LabelText("Heap")
                     if step.heap.isEmpty {
-                        Text(lang.t("empty", "vazio")).font(.system(size: mono)).foregroundStyle(Theme.tertiary)
+                        Text(lang.t("empty", "vazio")).font(.system(size: mono)).foregroundStyle(Theme.secondary)
                     }
                     ForEach(step.heap, id: \.id) { block($0) }
                 }
@@ -88,7 +88,7 @@ private struct StepView: View {
     private func frame(_ frame: MemoryDiagram.Frame) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(frame.name)
-                .font(.system(size: mono * 0.9, weight: .semibold, design: .monospaced))
+                .font(.system(size: max(mono * 0.9, Theme.minimumSize), weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -106,18 +106,18 @@ private struct StepView: View {
         let moved = slot.value == .moved
         return HStack(spacing: 12) {
             Text(slot.name)
-                .foregroundStyle(moved ? Theme.tertiary : Theme.text)
-                .strikethrough(moved, color: Theme.tertiary)
+                .foregroundStyle(moved ? Theme.secondary : Theme.text)
+                .strikethrough(moved, color: Theme.secondary)
             Spacer(minLength: 0)
             switch slot.value {
             case .text(let value):
                 Text(value).foregroundStyle(Theme.text)
             case .moved:
-                Text(lang.t("moved", "movido")).italic().foregroundStyle(Theme.tertiary)
+                Text(lang.t("moved", "movido")).italic().foregroundStyle(Theme.secondary)
             case .pointer:
                 HStack(spacing: 6) {
                     if let note = slot.note {
-                        Text(note).font(.system(size: mono * 0.8, design: .monospaced)).foregroundStyle(Theme.tertiary)
+                        Text(note).font(.system(size: max(mono * 0.8, Theme.minimumSize), design: .monospaced)).foregroundStyle(Theme.secondary)
                     }
                     Circle()
                         .fill(Theme.link)
@@ -141,7 +141,7 @@ private struct StepView: View {
         return Group {
             if block.freed {
                 Text(lang.t("⦻ freed", "⦻ liberado"))
-                    .font(.system(size: mono * 0.9))
+                    .font(.system(size: max(mono * 0.9, Theme.minimumSize)))
                     .foregroundStyle(Theme.fail)
                     .padding(.horizontal, 10)
                     .frame(height: cell)

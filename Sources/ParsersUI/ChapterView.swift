@@ -9,6 +9,7 @@ struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chapter: Chapter
 
     var body: some View {
@@ -27,7 +28,7 @@ struct ChapterView: View {
                         .padding(.top, 24 * scale)
                 }
                 .frame(maxWidth: Theme.pageWidth * scale)
-                .padding(.horizontal, 44)
+                .padding(.horizontal, scale >= 1.5 ? 24 : 44)
                 .padding(.top, 34)
                 .padding(.bottom, 60)
                 .frame(maxWidth: .infinity)
@@ -35,7 +36,11 @@ struct ChapterView: View {
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: nav.anchor, initial: true) { _, anchor in
                 guard let anchor else { return }
-                withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
+                if reduceMotion {
+                    proxy.scrollTo(anchor, anchor: .top)
+                } else {
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(anchor, anchor: .top) }
+                }
                 nav.anchor = nil
             }
         }
@@ -54,11 +59,13 @@ struct ChapterView: View {
             Eyebrow(chapter.eyebrow, color: Catalog.item(for: .chapter(chapter.id), language: app.language)?.section.color ?? Theme.link)
             Text(chapter.title)
                 .font(Theme.display(scale))
+                .tracking(-0.4)
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
+            Divider().overlay(Theme.hairline).padding(.top, 10 * scale)
         }
         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
-        .padding(.bottom, 8 * scale)
+        .padding(.bottom, 6 * scale)
     }
 
     private func anchor(of block: ChapterBlock) -> String? {
@@ -93,17 +100,17 @@ struct ChapterBlockView: View {
         case .heading(let level, let text, _):
             if level <= 3 {
                 Text(text)
-                    .font(.system(size: 21 * scale, weight: .bold))
+                    .font(Theme.sectionTitle(scale))
                     .foregroundStyle(Theme.text)
-                    .padding(.top, 18 * scale)
+                    .padding(.top, 20 * scale)
             } else {
-                LabelText(text, color: Theme.text, tracking: 1).padding(.top, 8 * scale)
+                LabelText(text, color: Theme.text).padding(.top, 8 * scale)
             }
         case .uses(let label, let html):
             HStack(alignment: .top, spacing: 14) {
                 Rectangle().fill(Theme.tertiary).frame(width: 2)
                 VStack(alignment: .leading, spacing: 6) {
-                    LabelText(label, tracking: 1)
+                    LabelText(label)
                     GuideText(html: html, size: 14, color: Theme.secondary)
                 }
             }
@@ -147,7 +154,7 @@ struct FigureCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             if let title {
                 Text(title)
-                    .font(.system(size: 12.5 * scale, weight: .semibold))
+                    .font(Theme.scaled(13, scale: scale, weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
@@ -159,6 +166,7 @@ struct FigureCard<Content: View>: View {
             if let caption {
                 Divider().overlay(Theme.hairline)
                 GuideText(html: caption, size: 12, color: Theme.secondary, design: .default)
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
             }
@@ -168,24 +176,47 @@ struct FigureCard<Content: View>: View {
 }
 
 /// As figuras estáticas do guia. O SVG traz nomes no lugar das cores; aqui eles viram as cores
-/// do tema na aparência atual, e o NSImage desenha. Crescem com o texto, até onde a página deixa.
+/// do tema na aparência atual, e o NSImage desenha. Nunca encolhe abaixo do tamanho natural para
+/// que o texto de 10–13 pt do SVG permaneça legível na janela mínima (rolando na horizontal com
+/// pista visual quando a coluna for mais estreita).
 struct SVGFigure: View {
     @Environment(\.appearanceName) private var appearance
     @Environment(\.textScale) private var scale
     let svg: String
     var label: String?
+    @State private var availableWidth: CGFloat = 0
 
     var body: some View {
         if let image = SVGCache.image(svg, appearance: appearance) {
-            Image(nsImage: image)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: image.size.width * scale)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel(label ?? "")
+            let displayWidth = max(image.size.width, image.size.width * min(scale, 1.5))
+            let needsScroll = availableWidth > 0 && availableWidth < displayWidth - 1
+            VStack(spacing: 0) {
+                Color.clear.frame(height: 0)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+                if needsScroll {
+                    ScrollView(.horizontal, showsIndicators: true) {
+                        Image(nsImage: image)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: displayWidth)
+                            .padding(.bottom, 4)
+                    }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .overlay {
+                        Color.clear.horizontalScrollCue().allowsHitTesting(false)
+                    }
+                    .accessibilityLabel(label ?? "")
+                } else {
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: displayWidth)
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(label ?? "")
+                }
+            }
         }
     }
-
 }
 
 extension EnvironmentValues {
@@ -243,28 +274,51 @@ enum SVGCache {
 private struct FactsGrid: View {
     @Environment(\.textScale) private var scale
     let items: [Definition]
+    @State private var availableWidth: CGFloat = 0
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, item in
-                VStack(alignment: .leading, spacing: 6) {
-                    // Duas linhas: na janela mínima a coluna fica estreita para
-                    // "How it’s built" e "Como se obtém".
-                    LabelText(item.term, lines: 2, tracking: 1)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(RichText.plain(item.html))
-                        .font(.system(size: 13 * scale, weight: .medium))
-                        .foregroundStyle(Theme.text)
-                        .fixedSize(horizontal: false, vertical: true)
+        let singleRow = scale < 1.35 && (availableWidth == 0 || availableWidth >= 145 * CGFloat(items.count))
+        VStack(spacing: 0) {
+            Color.clear.frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+            if singleRow {
+                HStack(alignment: .top, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, item in
+                        cell(item)
+                        if i < items.count - 1 { Divider().overlay(Theme.hairline) }
+                    }
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                if i < items.count - 1 { Divider().overlay(Theme.hairline) }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: max(150, 150 * min(scale, 1.35))), spacing: 0, alignment: .top)],
+                    alignment: .leading,
+                    spacing: 0
+                ) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                        cell(item)
+                            .overlay(alignment: .bottom) { Divider().overlay(Theme.hairline) }
+                    }
+                }
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
         .card()
+    }
+
+    private func cell(_ item: Definition) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            // Duas linhas: na janela mínima a coluna fica estreita para
+            // "How it’s built" e "Como se obtém".
+            LabelText(item.term, lines: 2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(RichText.plain(item.html))
+                .font(Theme.scaled(13, scale: scale, weight: .medium))
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 
@@ -295,7 +349,8 @@ private struct ProsConsView: View {
     let value: ProsCons
 
     var body: some View {
-        HStack(alignment: .top, spacing: 28) {
+        let layout = scale >= 1.5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+        layout {
             side(app.t("Pros", "Vantagens"), items: value.pros, color: Theme.pass, symbol: "plus")
             side(app.t("Cons", "Desvantagens"), items: value.cons, color: Theme.fail, symbol: "minus")
         }
@@ -304,12 +359,12 @@ private struct ProsConsView: View {
 
     private func side(_ title: String, items: [String], color: Color, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabelText(title, color: color, tracking: 1)
+            LabelText(title, color: color)
             Divider().overlay(Theme.hairline)
             ForEach(items, id: \.self) { html in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: symbol)
-                        .font(.system(size: 9 * scale, weight: .bold))
+                        .font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
                         .foregroundStyle(color)
                     GuideText(html: html, size: 14)
                 }
@@ -324,39 +379,62 @@ struct GuideTableView: View {
     let table: GuideTable
     /// Linhas em destaque (pelas chaves); as demais ficam apagadas. Vazio destaca todas.
     var highlighted: Set<String> = []
+    @State private var availableWidth: CGFloat = 0
+
+    /// Tabelas com 5+ colunas pedem largura mínima por coluna e rolam com pista visual quando a
+    /// página é mais estreita; tabelas de 2–4 colunas ocupam a largura da página e quebram texto.
+    private var minScrollWidth: CGFloat {
+        guard table.head.count >= 5 else { return 0 }
+        return CGFloat(table.head.count) * 124 * min(scale, 1.35)
+    }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .topLeading, horizontalSpacing: 18, verticalSpacing: 10) {
-                GridRow {
-                    ForEach(Array(table.head.enumerated()), id: \.offset) { _, html in
-                        Text(RichText.plain(html).uppercased())
-                            .font(Theme.label(9.5 * scale))
-                            .tracking(0.8)
-                            .foregroundStyle(Theme.secondary)
-                            .frame(minWidth: 90 * scale, alignment: .leading)
-                    }
+        let needsScroll = minScrollWidth > 0 && availableWidth > 0 && availableWidth < minScrollWidth - 1
+        VStack(spacing: 0) {
+            Color.clear.frame(height: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+            if needsScroll {
+                ScrollView(.horizontal, showsIndicators: true) {
+                    tableGrid
+                        .frame(width: minScrollWidth, alignment: .leading)
                 }
-                Divider().overlay(Theme.hairline)
-                ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                    GridRow {
-                        ForEach(Array(row.cells.enumerated()), id: \.offset) { _, cell in
-                            TableCell(cell: cell)
-                        }
-                    }
-                    .opacity(dimmed(row) ? 0.3 : 1)
-                    Divider().overlay(Theme.hairline)
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .overlay {
+                    Color.clear.horizontalScrollCue().allowsHitTesting(false)
                 }
+            } else {
+                tableGrid
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // A rolagem lateral mede a altura pelo tamanho ideal da grade; sem isto a grade se
-            // redistribui nos 760 pt, as células quebram em outro lugar e a tabela sai cortada
-            // em cima e embaixo.
-            .fixedSize()
-            .padding(16)
-            .frame(minWidth: 760, alignment: .leading)
         }
         .card()
-        .animation(.easeOut(duration: 0.2), value: highlighted)
+        .motionSafeAnimation(.easeOut(duration: 0.2), value: highlighted)
+    }
+
+    private var tableGrid: some View {
+        Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
+            GridRow {
+                ForEach(Array(table.head.enumerated()), id: \.offset) { _, html in
+                    Text(RichText.plain(html).uppercased())
+                        .font(Theme.label(10, scale: scale))
+                        .tracking(Theme.columnTracking)
+                        .foregroundStyle(Theme.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Divider().overlay(Theme.hairline)
+            ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
+                GridRow {
+                    ForEach(Array(row.cells.enumerated()), id: \.offset) { _, cell in
+                        TableCell(cell: cell)
+                    }
+                }
+                .opacity(dimmed(row) ? 0.3 : 1)
+                Divider().overlay(Theme.hairline)
+            }
+        }
+        .padding(16)
     }
 
     private func dimmed(_ row: GuideTable.Row) -> Bool {
@@ -370,20 +448,20 @@ private struct TableCell: View {
     let cell: GuideTable.Cell
 
     var body: some View {
-        CappedWidth(max: 220 * scale) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                if let tone = cell.tone {
-                    Circle().fill(color(tone)).frame(width: 6, height: 6).offset(y: -1)
-                }
-                if cell.header {
-                    Text(RichText.plain(cell.html))
-                        .font(.system(size: 13 * scale, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                } else {
-                    GuideText(html: cell.html, size: 13)
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let tone = cell.tone {
+                Circle().fill(color(tone)).frame(width: 6, height: 6).offset(y: -1)
+            }
+            if cell.header {
+                Text(RichText.plain(cell.html))
+                    .font(Theme.scaled(13, scale: scale, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                GuideText(html: cell.html, size: 13, design: .default)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func color(_ tone: GuideTable.Cell.Tone) -> Color {
@@ -392,22 +470,6 @@ private struct TableCell: View {
         case .fair: Theme.warn
         case .bad: Theme.fail
         }
-    }
-}
-
-/// Como `.frame(maxWidth:)`, mas propõe a largura máxima também quando a proposta é livre. A
-/// grade mede as células pelo tamanho ideal; com `.frame(maxWidth:)` o texto era medido numa
-/// linha só e desenhado em três, por cima da linha de baixo.
-private struct CappedWidth: Layout {
-    let max: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = min(proposal.width ?? max, max)
-        return subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)) ?? .zero
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
 
@@ -482,7 +544,7 @@ private struct ReferencesView: View {
                         Link(destination: url) {
                             HStack(spacing: 4) {
                                 Text(ref.title)
-                                Image(systemName: "arrow.up.right").font(.system(size: 9 * scale, weight: .semibold))
+                                Image(systemName: "arrow.up.right").font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .semibold))
                             }
                         }
                         .font(.system(size: 15 * scale, weight: .medium, design: .serif))
@@ -538,13 +600,21 @@ struct ChapterInspector: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(app.t("Chapter", "Capítulo"))
+                    Text(chapter.title)
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 PageOutline(title: chapter.title, entries: chapter.headings.map { ($0.text, $0.anchor) }) { nav.anchor = $0 }
 
                 let demos = chapter.blocks.compactMap { if case .demo(let d) = $0 { d } else { nil } }
                 if !demos.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(app.t("Interactive", "Para mexer"), tracking: 1)
+                        LabelText(app.t("Interactive", "Para mexer"))
                         ForEach(demos, id: \.id) { demo in
                             Button { nav.anchor = demo.id } label: {
                                 Label(DemoView.name(of: demo, language: app.language), systemImage: "hand.tap")
@@ -552,7 +622,7 @@ struct ChapterInspector: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 13 * scale))
+                            .font(Theme.scaled(13, scale: scale))
                             .foregroundStyle(Theme.prose)
                         }
                     }
@@ -561,17 +631,19 @@ struct ChapterInspector: View {
                 let practice = (Catalog.practice[chapter.id] ?? []).compactMap(app.book.exercise(id:))
                 if !practice.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        LabelText(app.t("Practice", "Pratique"), tracking: 1)
+                        LabelText(app.t("Practice", "Pratique"))
                         ForEach(practice) { ex in
                             Button { nav.go(.exercise(ex.id)) } label: {
-                                HStack {
+                                HStack(spacing: 8) {
                                     Image(systemName: app.progress.progress(ex.id).solved ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(app.progress.progress(ex.id).solved ? Theme.pass : Theme.tertiary)
-                                    Text(ex.title).foregroundStyle(Theme.link)
+                                        .foregroundStyle(app.progress.progress(ex.id).solved ? Theme.pass : Theme.secondary)
+                                    Text(ex.title).foregroundStyle(Theme.prose)
                                 }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .font(.system(size: 13 * scale))
+                            .font(Theme.scaled(13, scale: scale))
                         }
                     }
                 }
@@ -579,5 +651,6 @@ struct ChapterInspector: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 }

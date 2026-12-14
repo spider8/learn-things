@@ -6,40 +6,83 @@ import TCPCore
 /// Overview: the stack map showing which pieces are yours, and shortcuts to continue.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(CourseID.tcp.title(app.language)).font(Theme.display()).tracking(-0.4).foregroundStyle(Theme.text)
-                    Text(CourseID.tcp.tagline(app.language))
-                        .font(.title3)
+            VStack(alignment: .leading, spacing: 0) {
+                heroHeader
+                VStack(alignment: .leading, spacing: 20) {
+                    continueCard
+                    StackMap()
+                    StatusLegend()
+                    Label(app.texts.overview.noCheckpoint4, systemImage: "info.circle")
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    shortcuts
                 }
-                StackMap()
-                StatusLegend()
-                Label(app.texts.overview.noCheckpoint4, systemImage: "info.circle")
-                    .font(.callout)
+                .padding(.horizontal, 28)
+                .padding(.top, 20)
+                .padding(.bottom, 32)
+                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .task { await app.lab.loadIfStale() }
+    }
+
+    /// Top hero banner tinted with TCP's course color and `.backgroundExtensionEffect()`,
+    /// giving color depth under the Liquid Glass sidebar in both appearances.
+    private var heroHeader: some View {
+        let washOpacity = scheme == .dark ? 0.22 : 0.14
+        let all = app.allCheckpoints
+        let solved = all.filter { app.progress.progress($0.id).solved }.count
+        return ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                stops: [
+                    .init(color: CourseID.tcp.color.opacity(washOpacity), location: 0),
+                    .init(color: CourseID.tcp.color.opacity(washOpacity * 0.45), location: 0.55),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .backgroundExtensionEffect()
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(CourseID.tcp.title(app.language))
+                    .font(Theme.display(min(scale, 1.45)))
+                    .tracking(-0.4)
+                    .foregroundStyle(Theme.text)
+                Text(CourseID.tcp.tagline(app.language))
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                shortcuts
+                HStack(spacing: 12) {
+                    ZeroSafeProgressBar(value: Double(solved), total: Double(max(all.count, 1)), tint: CourseID.tcp.color, height: 6)
+                        .frame(maxWidth: 220)
+                    Text(app.t("\(solved) of \(all.count) pieces built", "\(solved) de \(all.count) peças construídas"))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                }
+                .padding(.top, 2)
             }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 20)
-            .frame(maxWidth: 1000, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.top, 74)
+            .padding(.bottom, 20)
+            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .task { await app.lab.loadIfStale() }
     }
 
     /// A `Grid` rather than `LazyVGrid` so every card in a row matches height.
     private var shortcuts: some View {
         let text = app.texts.overview.shortcuts
         return Grid(horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                continueCard.gridCellColumns(2)
-            }
             GridRow {
                 fundamentals
                 ShortcutCard(
@@ -148,20 +191,23 @@ struct OverviewView: View {
 private struct StackMap: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.textScale) private var scale
     @State private var width = CGFloat.infinity
 
     var body: some View {
         let mine = app.book.checkpoints.filter { app.status($0) == .mine }.count
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text(app.t("Your stack map", "Mapa da sua pilha")).font(.title3.bold()).foregroundStyle(Stage.text)
+                Text(app.t("Your stack map", "Mapa da sua pilha"))
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4, weight: .bold))
+                    .foregroundStyle(Stage.text)
                 Spacer()
                 Text(app.t(
                     "\(mine) of \(app.book.checkpoints.count) pieces are yours",
                     "\(mine) de \(app.book.checkpoints.count) peças são suas"
                 ))
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(mine > 0 ? Theme.pass : Theme.secondary)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(mine > 0 ? Theme.pass : Stage.muted)
             }
             if width >= 640 {
                 HStack(alignment: .top, spacing: 16) {
@@ -225,25 +271,33 @@ private struct StackMap: View {
 
 private struct AppLayer: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let role: String
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(lang.t("Application", "Aplicação")).font(.body.weight(.semibold)).foregroundStyle(Stage.text)
-                Text(role).font(.subheadline).foregroundStyle(Stage.muted)
+                Text(lang.t("Application", "Aplicação"))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold))
+                    .foregroundStyle(Stage.text)
+                Text(role)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Stage.muted)
             }
             Spacer()
-            Text(lang.t("built-in", "do curso")).font(.caption.weight(.semibold)).foregroundStyle(Stage.muted)
+            Text(lang.t("built-in", "do curso"))
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: .semibold))
+                .foregroundStyle(Stage.muted)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(Stage.node.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Stage.nodeBorder.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .background(Stage.node.opacity(0.65), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Stage.nodeBorder.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }
 
 private struct LayerButton: View {
+    @Environment(\.textScale) private var scale
     let checkpoint: Checkpoint
     let status: CourseModel.PieceStatus
     let selected: Bool
@@ -253,8 +307,12 @@ private struct LayerButton: View {
         Button(action: action) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(checkpoint.title).font(.body.weight(.semibold).monospaced()).foregroundStyle(Stage.text)
-                    Text("\(checkpoint.role ?? checkpoint.concept) · checkpoint \(checkpoint.number)").font(.subheadline).foregroundStyle(Stage.muted)
+                    Text(checkpoint.title)
+                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Stage.text)
+                    Text("\(checkpoint.role ?? checkpoint.concept) · checkpoint \(checkpoint.number)")
+                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                        .foregroundStyle(Stage.muted)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 6)
@@ -278,6 +336,7 @@ private struct LayerButton: View {
 
 struct StatusBadge: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let status: CourseModel.PieceStatus
 
     var body: some View {
@@ -287,10 +346,11 @@ struct StatusBadge: View {
         case .reference: (lang.t("reference", "referência"), Theme.secondary)
         }
         Text(text)
-            .font(.caption.bold())
+            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: .bold))
             .foregroundStyle(color)
             .padding(.horizontal, 8)
-            .frame(height: 18)
+            .padding(.vertical, 2)
+            .frame(minHeight: 18)
             .background(color.opacity(0.14), in: Capsule())
             .fixedSize()
     }
@@ -321,6 +381,7 @@ private struct RouteTableMini: View {
 
 private struct StatusLegend: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -328,7 +389,7 @@ private struct StatusLegend: View {
             item(.building, lang.t("started; some tests still fail", "começada; algum teste ainda falha"))
             item(.reference, lang.t("the built-in piece, until you write your own", "a do curso, até você escrever a sua"))
         }
-        .font(.callout)
+        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
         .foregroundStyle(Theme.secondary)
     }
 
@@ -341,6 +402,8 @@ private struct StatusLegend: View {
 }
 
 private struct ShortcutCard: View {
+    @Environment(\.textScale) private var scale
+    @State private var hovering = false
     let symbol: String
     let title: String
     let text: String
@@ -348,30 +411,43 @@ private struct ShortcutCard: View {
     let action: () -> Void
 
     var body: some View {
+        let accent = prominent ? CourseID.tcp.accessibleColor : Theme.link
+        let baseFill = prominent ? CourseID.tcp.color.opacity(hovering ? 0.14 : 0.09) : (hovering ? Theme.selection : Theme.fill)
+        let border = prominent ? CourseID.tcp.color.opacity(hovering ? 0.48 : 0.30) : (hovering ? Theme.tertiary.opacity(0.35) : Theme.hairline)
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(prominent ? Theme.pass : Theme.link)
+                    .font(Theme.scaled(18, scale: scale, maxFactor: 1.3, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 24, alignment: .center)
+                    .padding(.top, 1)
                     .accessibilityHidden(true)
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
-                Text(text)
-                    .font(.callout)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 104, maxHeight: .infinity, alignment: .topLeading)
-            .card(fill: prominent ? Theme.pass.opacity(0.08) : Theme.fill)
-            .overlay {
-                if prominent {
-                    RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.pass.opacity(0.3))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(title)
+                        .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(Theme.text)
+                    Text(text)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
+                        .foregroundStyle(Theme.secondary)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(hovering ? accent : Theme.tertiary)
+                    .padding(.top, 4)
+                    .accessibilityHidden(true)
             }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: prominent ? 76 : 96, maxHeight: .infinity, alignment: .topLeading)
+            .background(baseFill, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(border))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
     }
 }
 
@@ -379,6 +455,7 @@ private struct ShortcutCard: View {
 struct OverviewInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(NetworkLab.self) private var lab
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         ScrollView {
@@ -388,18 +465,22 @@ struct OverviewInspector: View {
                 VStack(alignment: .leading, spacing: 14) {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(checkpoint.title).font(Theme.panelTitle.monospaced()).foregroundStyle(Theme.text)
+                        Text(checkpoint.title)
+                            .font(Theme.panelTitle(scale).monospaced())
+                            .foregroundStyle(Theme.text)
                         Text("Checkpoint \(checkpoint.number) · \(checkpoint.role ?? checkpoint.concept)")
-                            .font(.callout)
+                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
                         if checkpoint.pieces != [checkpoint.title] {
                             Text(app.t("You write ", "Você escreve ") + checkpoint.pieces.joined(separator: ", "))
-                                .font(.subheadline.monospaced())
+                                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
                                 .foregroundStyle(Theme.secondary)
                         }
                     }
                     if let title = checkpoint.reading?.title {
-                        Text(title).font(.headline).foregroundStyle(Theme.text)
+                        Text(title)
+                            .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold))
+                            .foregroundStyle(Theme.text)
                     }
                     MarkdownText(text: firstParagraph(checkpoint), size: 13)
                     if let chapter = app.readings.first(where: { $0.id == checkpoint.chapter }) {
@@ -407,7 +488,7 @@ struct OverviewInspector: View {
                             Label(app.t("Fundamentals: \(chapter.title)", "Fundamentos: \(chapter.title)"), systemImage: "book")
                         }
                         .buttonStyle(.link)
-                        .font(.callout)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                         .help(app.t(
                             "Open the Fundamentals chapter that explains this piece",
                             "Abrir o capítulo dos Fundamentos que explica esta peça"
@@ -435,7 +516,7 @@ struct OverviewInspector: View {
                             StatusBadge(status: status)
                         }
                     }
-                    .font(.callout)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
                     VStack(alignment: .leading, spacing: 8) {
                         Button { app.route = .checkpoint(checkpoint.id) } label: {
                             Label(
@@ -457,7 +538,7 @@ struct OverviewInspector: View {
                     }
                     .controlSize(.large)
                 }
-                .padding(16)
+                .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

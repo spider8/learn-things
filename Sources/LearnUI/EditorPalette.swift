@@ -49,8 +49,8 @@ public struct EditorPalette {
         severity == .error ? errorWash : warningWash
     }
 
-    public static func font(_ size: CGFloat) -> NSFont {
-        NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+    public static func font(_ size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        NSFont.monospacedSystemFont(ofSize: size, weight: weight)
     }
 
     /// Uma tabulação ocupa quatro colunas, como a maioria dos editores mostra.
@@ -63,9 +63,17 @@ public struct EditorPalette {
 
     /// Código colorido para mostrar fora do editor: soluções, exemplos, valores.
     public func attributed(_ code: String, spans: [HighlightSpan], size: CGFloat) -> AttributedString {
-        let ns = NSMutableAttributedString(string: code, attributes: [.foregroundColor: text, .font: Self.font(size)])
+        let regular = Self.font(size)
+        let semibold = Self.font(size, weight: .semibold)
+        let italic = NSFontManager.shared.convert(regular, toHaveTrait: .italicFontMask)
+        let ns = NSMutableAttributedString(string: code, attributes: [.foregroundColor: text, .font: regular])
         for span in spans where NSMaxRange(span.range) <= ns.length {
             ns.addAttribute(.foregroundColor, value: token(span.kind), range: span.range)
+            if span.kind == .keyword {
+                ns.addAttribute(.font, value: semibold, range: span.range)
+            } else if span.kind == .comment {
+                ns.addAttribute(.font, value: italic, range: span.range)
+            }
         }
         return (try? AttributedString(ns, including: \.appKit)) ?? AttributedString(code)
     }

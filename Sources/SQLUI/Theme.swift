@@ -6,30 +6,31 @@ import SwiftUI
 
 /// O que o tema do SQL tem de seu; o comum está no `Theme` do LearnUI.
 extension Theme {
-    /// Tinta dos botões principais (`.buttonStyle(.glassProminent).tint(Theme.accent)`): o azul
-    /// do ícone, escuro o bastante para o rótulo branco nas duas aparências.
-    static let accent = Color(hex: 0x3567E0)
-    /// Caixas dentro de um cartão (editor, resultado, plano): mais fundas que ele no escuro,
-    /// papel branco no claro.
-    static let well = Color.adaptive(dark: 0x1C1C1E, light: 0xFFFFFF, darkHC: 0x000000)
+    /// Tinta dos botões principais: acompanha a cor de destaque do sistema.
+    static let accent = Color.accentColor
+    /// Caixas dentro de um cartão (editor, resultado, plano): mesmo fundo do editor do app.
+    static let well = Theme.panel
     /// Trilho opaco de barras e marcadores, por baixo da parte preenchida.
-    static let track = Color.adaptive(dark: 0x38383B, light: 0xDCDCE1, darkHC: 0x4A4A4E, lightHC: 0xAEAEB2)
+    static let track = Theme.progressTrack
     static let hover = Color(nsColor: .veil(0.06, highContrast: 0.12))
     /// Linhas alternadas das tabelas de resultado.
     static let stripe = Color(nsColor: .veil(0.03, highContrast: 0.06))
 
-    static func subheading(_ scale: CGFloat) -> Font { .system(size: 16 * scale, weight: .semibold) }
+    static func subheading(_ scale: CGFloat) -> Font { Theme.scaled(16, scale: scale, weight: .semibold) }
     /// Título das telas de trabalho (exercício, laboratórios), mais denso que o de página.
     static let screenTitle = Font.system(size: 22, weight: .bold)
+    static func screenTitle(_ scale: CGFloat) -> Font { Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold) }
 
     /// Corpo do texto corrido dos capítulos, em serifa, e a entrelinha em fração do corpo.
     static let readingSize: CGFloat = 17
-    static let readingLeading: CGFloat = 0.38
-    /// O texto dos guias: blocos a 0,9 do corpo, `<b>` em negrito, o marcador na serifa do texto.
-    static let richText = RichTextStyle(paragraphGap: 0.9, leading: readingLeading, itemGap: 0.4, bold: .bold, sizedBullet: true)
+    static let readingLeading: CGFloat = 0.42
+    /// O texto dos guias: blocos a 1,0 do corpo, `<b>` em semibold, o marcador na serifa do texto.
+    static let richText = RichTextStyle(paragraphGap: 1.0, leading: readingLeading, itemGap: 0.4, bold: .semibold, sizedBullet: true)
     /// Largura da página, onde cartões, figuras e tabelas saem da coluna de leitura para os
     /// dois lados.
     static let pageWidth: CGFloat = 780
+    /// Largura máxima unificada das telas de laboratório.
+    static let labMaxWidth: CGFloat = 1040
 }
 
 extension View {
@@ -91,26 +92,32 @@ struct TitledCard<Header: View, Content: View>: View {
 /// Pílula de estado ("desfeito ao final", "Resolvido"). Fica no conteúdo, então leva um
 /// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
 struct Pill: View {
+    @Environment(\.textScale) private var scale
     let text: String
     var color: Color = Theme.secondary
     var symbol: String?
 
     var body: some View {
         HStack(spacing: 5) {
-            if let symbol { Image(systemName: symbol).font(.system(size: 10, weight: .bold)) }
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
+            }
             Text(text)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
         .monospacedDigit()
         .foregroundStyle(color)
         .padding(.horizontal, 9)
-        .frame(height: 20)
-        .background(color.opacity(0.16), in: .capsule)
+        .padding(.vertical, 3)
+        .frame(minHeight: 20)
+        .background(color.opacity(0.12), in: .capsule)
     }
 }
 
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
 struct ScreenHeader<Trailing: View>: View {
+    @Environment(\.textScale) private var scale
     let title: String
     let subtitle: String
     @ViewBuilder var trailing: Trailing
@@ -118,9 +125,12 @@ struct ScreenHeader<Trailing: View>: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(Theme.screenTitle).foregroundStyle(Theme.text)
+                Text(title)
+                    .font(Theme.screenTitle(scale))
+                    .foregroundStyle(Theme.text)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(subtitle)
-                    .font(.system(size: 13))
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(3)
                     .help(subtitle)
@@ -139,6 +149,7 @@ extension ScreenHeader where Trailing == EmptyView {
 
 /// Estado vazio de um painel: símbolo, título, uma frase e, se houver, um botão pequeno.
 struct EmptyState<Action: View>: View {
+    @Environment(\.textScale) private var scale
     let symbol: String
     let title: String
     let message: String
@@ -147,17 +158,19 @@ struct EmptyState<Action: View>: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 20))
+                .font(Theme.scaled(22, scale: scale, maxFactor: 1.3))
                 .foregroundStyle(Theme.secondary)
                 .padding(.bottom, 4)
                 .accessibilityHidden(true)
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(title)
+                .font(Theme.scaled(13, scale: scale, weight: .semibold))
+                .foregroundStyle(Theme.text)
             Text(message)
-                .font(.system(size: 12))
+                .font(Theme.scaled(12, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
-                .frame(maxWidth: 320)
+                .frame(maxWidth: 320 * min(scale, 1.4))
             action.controlSize(.small).padding(.top, 6)
         }
         .padding(24)
@@ -168,6 +181,99 @@ struct EmptyState<Action: View>: View {
 extension EmptyState where Action == EmptyView {
     init(symbol: String, title: String, message: String) {
         self.init(symbol: symbol, title: title, message: message) { EmptyView() }
+    }
+}
+
+/// Estado de espera unificado dos laboratórios enquanto o PostgreSQL inicia.
+struct DatabaseWaitingState: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let statusText: String
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "cylinder.split.1x2")
+                .font(Theme.scaled(22, scale: scale, maxFactor: 1.3))
+                .foregroundStyle(Theme.secondary)
+                .accessibilityHidden(true)
+            Text(lang.t("Preparing the database", "Preparando o banco"))
+                .font(Theme.scaled(13, scale: scale, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            Text(statusText)
+                .font(Theme.scaled(12, scale: scale))
+                .foregroundStyle(Theme.secondary)
+                .monospacedDigit()
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, minHeight: 120)
+    }
+}
+
+/// Dispõe itens em linhas, quebrando quando a largura disponível acaba.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in arrange(subviews, width: bounds.width) {
+            var x = bounds.minX
+            for i in row.indices {
+                let size = subviews[i].sizeThatFits(.unspecified)
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private struct Row {
+        var indices: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
+        var rows: [Row] = [Row()]
+        for i in subviews.indices {
+            let size = subviews[i].sizeThatFits(.unspecified)
+            let extra = rows[rows.count - 1].indices.isEmpty ? size.width : size.width + spacing
+            if rows[rows.count - 1].width + extra > width, !rows[rows.count - 1].indices.isEmpty {
+                rows.append(Row())
+            }
+            let gap: CGFloat = rows[rows.count - 1].indices.isEmpty ? 0 : spacing
+            rows[rows.count - 1].indices.append(i)
+            rows[rows.count - 1].width += size.width + gap
+            rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+        }
+        return rows
+    }
+}
+
+/// Mede o conteúdo pela largura natural até `limit`, para o caminho na barra nunca empurrar
+/// os botões de ação para o menu de sobra (»).
+struct CappedWidthLayout: Layout {
+    let limit: CGFloat
+
+    private func width(_ subviews: Subviews) -> CGFloat {
+        min(subviews.first?.sizeThatFits(.unspecified).width ?? 0, limit)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = width(subviews)
+        let h = subviews.first?.sizeThatFits(ProposedViewSize(width: w, height: proposal.height)).height ?? 0
+        return CGSize(width: w, height: h)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading,
+                              proposal: ProposedViewSize(width: width(subviews), height: bounds.height))
     }
 }
 

@@ -38,7 +38,7 @@ struct ConcurrencyTimeline: View {
                         .opacity(entry.isPending ? 0.7 : 1)
                     }
                 }
-                .animation(.smooth, value: lab.entries.count)
+                .motionSafeAnimation(.smooth, value: lab.entries.count)
                 Divider()
                 ConcurrencyVersions(lab: lab)
                 Divider()
@@ -83,7 +83,7 @@ struct ConcurrencyTimeline: View {
     }
 
     private var footer: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .bottom, spacing: 16) {
             stat(lang.t("Step", "Passo"), stepText)
             separator
             stat("xid A", lab.currentXID(.a) ?? "—")
@@ -156,7 +156,7 @@ private struct StepCell: View {
             RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
                 .strokeBorder(entry.isWaiting ? Theme.warn : Theme.hairline, lineWidth: entry.isWaiting ? 1.2 : 1)
         )
-        .animation(.smooth, value: entry.isWaiting)
+        .motionSafeAnimation(.smooth, value: entry.isWaiting)
     }
 
     private static let expectedCodes: Set<String> = ["40001", "40P01"]
@@ -219,7 +219,7 @@ private struct ConcurrencyVersions: View {
                         VersionBox(version: version, lab: lab)
                     }
                 }
-                .animation(.smooth, value: lab.versions)
+                .motionSafeAnimation(.smooth, value: lab.versions)
             }
             if let note = lab.restoredNote {
                 Label(note, systemImage: "arrow.uturn.backward")

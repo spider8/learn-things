@@ -82,7 +82,7 @@ extension ExerciseSession {
     /// Analisar da bancada.
     func menu(_ app: CourseModel) -> MenuContent {
         MenuContent(title: app.t("Exercise", "Exercício"), items: [
-            .init(app.t("Run Tests", "Rodar os testes"), shortcut: .run) { self.runTests() },
+            .init(app.t("Test", "Testar"), shortcut: .run) { self.runTests() },
             .init(app.t("Show a Hint", "Mostrar uma dica"), enabled: hintsShown < exercise.hints.count, startsGroup: true) { self.showNextHint() },
             .init(app.t("View Solution…", "Ver a solução…")) { self.requestSolution() },
             .init(app.t("Reset to Starter Code", "Recomeçar do código inicial"), enabled: code != exercise.starter, startsGroup: true) { self.resetToStarter() },

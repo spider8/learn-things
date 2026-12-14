@@ -22,11 +22,11 @@ struct DiagnosticCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
                 Text(codeLanguage?.heading(for: diagnostic, in: lang) ?? "")
-                    .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                    .font(.system(size: max(12 * scale, Theme.minimumSize), weight: .semibold, design: .monospaced))
                     .foregroundStyle(color)
                     .fixedSize()
                 Text(diagnostic.message)
-                    .font(.system(size: 13 * scale, weight: .semibold))
+                    .font(.system(size: max(13 * scale, Theme.minimumSize), weight: .semibold))
                     .foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
@@ -51,7 +51,7 @@ struct DiagnosticCard: View {
                 }
             }
             .buttonStyle(.link)
-            .font(.callout)
+            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -87,9 +87,9 @@ struct RenderedText: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        OverflowHorizontalScroll {
             Text(text)
-                .font(.system(size: 11.5 * scale, design: .monospaced))
+                .font(.system(size: max(11.5 * scale, Theme.minimumSize), design: .monospaced))
                 .foregroundStyle(Theme.prose)
                 .lineSpacing(2)
                 .fixedSize()

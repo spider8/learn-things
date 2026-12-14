@@ -185,6 +185,7 @@ struct SchemaView: View {
                         ForEach(SchemaBrowser.Tab.allCases, id: \.self) { Text($0.label(for: lang)).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .controlSize(.small)
                     .labelsHidden()
                     .fixedSize()
                 }
@@ -234,7 +235,7 @@ struct SchemaView: View {
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 20)
-            .frame(maxWidth: 1100, alignment: .leading)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .task(id: "\(app.language.rawValue)-\(app.db.generation)-\(app.db.isReady)") {
@@ -243,7 +244,7 @@ struct SchemaView: View {
         .task(id: browser.selection) {
             if let selection = browser.selection { await browser.loadDetail(selection, app.db) }
         }
-        .animation(.smooth, value: browser.tab)
+        .motionSafeAnimation(.smooth, value: browser.tab)
     }
 }
 
@@ -331,6 +332,7 @@ private struct SchemaTableList: View {
 
 private struct SchemaTableDetail: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let browser: SchemaBrowser
     let table: DatabaseInfo.Table
 
@@ -340,11 +342,11 @@ private struct SchemaTableDetail: View {
         let stats = browser.stats[table.name]
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(table.name).font(.system(size: 18, weight: .bold, design: .monospaced))
+                Text(table.name).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .bold, design: .monospaced))
                 if let stats {
                     let rows = Numbers.integer(stats.rows, language: lang)
                     Text(lang.t("\(rows) rows · \(SchemaBrowser.size(stats.bytes, language: lang)) with indexes and TOAST", "\(rows) linhas · \(SchemaBrowser.size(stats.bytes, language: lang)) com índices e TOAST"))
-                        .font(.system(size: 12))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .monospacedDigit()
                 }
@@ -355,7 +357,7 @@ private struct SchemaTableDetail: View {
                     } label: {
                         Label(lang.t("View data", "Ver dados"), systemImage: "eye")
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                     .controlSize(.small)
                     .disabled(browser.loadingSample || !app.db.isReady)
                 }
@@ -369,7 +371,7 @@ private struct SchemaTableDetail: View {
                             Spacer()
                             Button(lang.t("Hide", "Esconder")) { browser.hideSample(table.name) }
                                 .buttonStyle(.link)
-                                .font(.system(size: 12))
+                                .font(Theme.scaled(12, scale: scale))
                         }
                         ResultGrid(result: sample, total: sample.rows.count, maxRows: 100, maxHeight: 340)
                     }
@@ -392,14 +394,15 @@ private struct SchemaTableDetail: View {
                         ForEach(detail.indexes, id: \.name) { index in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text(index.name).font(.system(size: 12, weight: .semibold, design: .monospaced))
+                                    Text(index.name).font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
                                     Spacer()
                                     Text(SchemaBrowser.size(index.bytes, language: lang))
-                                        .font(.system(size: 11))
+                                        .font(Theme.scaled(11, scale: scale))
                                         .foregroundStyle(Theme.secondary)
                                         .monospacedDigit()
+                                        .frame(minWidth: 56, alignment: .trailing)
                                 }
-                                Text(CodePalette.attributed(index.definition, size: 11))
+                                Text(CodePalette.attributed(index.definition, size: max(11 * scale, Theme.minimumSize)))
                                     .textSelection(.enabled)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -421,6 +424,8 @@ private struct SchemaTableDetail: View {
                         }
                     }
                 }
+            } else if !app.db.isReady {
+                Card { DatabaseWaitingState(statusText: app.db.statusText) }
             } else {
                 ProgressView()
                     .controlSize(.small)
@@ -430,47 +435,83 @@ private struct SchemaTableDetail: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Tabela de colunas com faixa inteira por linha (evita a zebra retalhada do GridRow).
     private func columns(_ columns: [SchemaBrowser.Column]) -> some View {
         let lang = app.language
         let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
-        let headers = lang == .en ? ["column", "type", "nullable", "key", "default"] : ["coluna", "tipo", "nulo", "chave", "padrão"]
-        return Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 0) {
-            GridRow {
-                ForEach(headers, id: \.self) { title in
-                    Text(title)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.secondary)
-                        .padding(.vertical, 5)
-                }
+        let factor = min(scale, 1.35)
+        let colW = 112 * factor
+        let typeW = 116 * factor
+        let nullW = 54 * factor
+        let keyW = 46 * factor
+
+        let tableContent = VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Text(lang.t("column", "coluna")).frame(width: colW, alignment: .leading)
+                Text(lang.t("type", "tipo")).frame(width: typeW, alignment: .leading)
+                Text(lang.t("nullable", "nulo")).frame(width: nullW, alignment: .leading)
+                Text(lang.t("key", "chave")).frame(width: keyW, alignment: .leading)
+                Text(lang.t("default", "padrão")).frame(minWidth: 90 * factor, maxWidth: .infinity, alignment: .leading)
             }
-            Divider().gridCellColumns(5)
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
+            .foregroundStyle(Theme.secondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+
+            Divider().overlay(Theme.hairline)
+
             ForEach(Array(columns.enumerated()), id: \.offset) { i, column in
-                GridRow {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Text(column.name)
-                        .font(.system(size: 12, weight: keys[column.name]?.contains("PK") == true ? .bold : .regular, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: keys[column.name]?.contains("PK") == true ? .bold : .regular, design: .monospaced))
                         .foregroundStyle(Theme.text)
-                        .fixedSize()
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(width: colW, alignment: .leading)
                     Text(column.type)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
                         .foregroundStyle(TokenPalette.type)
-                        .fixedSize()
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: typeW, alignment: .leading)
                     Text(column.notNull ? lang.t("no", "não") : lang.t("yes", "sim"))
-                        .font(.system(size: 12))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(column.notNull ? Theme.secondary : Theme.warn)
+                        .frame(width: nullW, alignment: .leading)
                     Text(keys[column.name].flatMap { $0.isEmpty ? nil : $0 } ?? "")
-                        .font(.system(size: 12))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.link)
+                        .lineLimit(1)
+                        .frame(width: keyW, alignment: .leading)
                     Text(column.defaultValue ?? "")
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .frame(minWidth: 90 * factor, maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(.vertical, 4)
-                .background(i.isMultiple(of: 2) ? Color.clear : Theme.stripe)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    i.isMultiple(of: 2) ? Color.clear : Theme.stripe,
+                    in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
+                )
             }
         }
         .textSelection(.enabled)
+
+        return Group {
+            if scale > 1.2 {
+                ScrollView(.horizontal) {
+                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + 180)
+                }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .horizontalScrollCue()
+            } else {
+                tableContent
+            }
+        }
     }
 
     private func constraint(_ c: SchemaBrowser.Constraint) -> some View {
@@ -531,6 +572,12 @@ struct SchemaInspector: View {
         let tables = app.info.storeTables
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
+                    Text(lang.t("Store schema", "Esquema da loja"))
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 section(lang.t("Database", "Banco")) {
                     VStack(alignment: .leading, spacing: 8) {
                         fact(lang.t("Name", "Nome"), StoreDatabase.name)
@@ -553,7 +600,7 @@ struct SchemaInspector: View {
                         } label: {
                             Label(copied ? lang.t("Copied", "Copiado") : lang.t("Copy SELECT", "Copiar SELECT"), systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.bordered)
                         .controlSize(.small)
                         .task(id: copied) {
                             guard copied else { return }
@@ -565,7 +612,7 @@ struct SchemaInspector: View {
 
                 section(lang.t("Extensions", "Extensões")) {
                     Text(app.info.extensions.joined(separator: ", "))
-                        .font(.system(size: 12 * scale, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, design: .monospaced))
                         .foregroundStyle(Theme.prose)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -576,7 +623,7 @@ struct SchemaInspector: View {
                         "Chapters with their own tables run in their own schema, with loja (public) right behind in search_path.",
                         "Capítulos com tabelas próprias rodam no schema deles, com a loja (public) atrás no search_path."
                     ))
-                        .font(.system(size: 12 * scale))
+                        .font(Theme.scaled(12, scale: scale))
                         .foregroundStyle(Theme.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: 4) {
@@ -586,10 +633,10 @@ struct SchemaInspector: View {
                             } label: {
                                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                                     Text(id)
-                                        .font(.system(size: 12 * scale, weight: .semibold, design: .monospaced))
+                                        .font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
                                         .foregroundStyle(Theme.link)
                                     Text(app.guide.chapter(id: id)?.title ?? "")
-                                        .font(.system(size: 12 * scale))
+                                        .font(Theme.scaled(12, scale: scale))
                                         .foregroundStyle(Theme.prose)
                                         .lineLimit(1)
                                 }
@@ -600,9 +647,9 @@ struct SchemaInspector: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.vertical, 20)
+            .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     private var chapterSchemas: [String] {
@@ -611,9 +658,9 @@ struct SchemaInspector: View {
 
     private func fact(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(label).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
+            Text(label).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
             Spacer(minLength: 12)
-            Text(value).font(.system(size: 12 * scale, weight: .medium)).foregroundStyle(Theme.text).monospacedDigit()
+            Text(value).font(Theme.scaled(12, scale: scale, weight: .medium)).foregroundStyle(Theme.text).monospacedDigit()
         }
     }
 

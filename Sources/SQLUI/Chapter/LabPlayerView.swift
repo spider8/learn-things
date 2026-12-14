@@ -33,7 +33,7 @@ struct LabPlayerView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             LabelText(lang.t("Lab", "Laboratório"), color: Catalog.lab)
             Text(title)
-                .font(Theme.cardTitle)
+                .font(Theme.cardTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 10)
@@ -93,7 +93,7 @@ struct LabPlayerView: View {
                     LabStepRow(index: i, step: step, recording: rec, current: current)
                 }
             }
-            .animation(.smooth, value: position)
+            .motionSafeAnimation(.smooth, value: position)
         }
         .task(id: playing) {
             guard playing else { return }

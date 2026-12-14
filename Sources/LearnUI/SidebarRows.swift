@@ -75,12 +75,45 @@ public struct SidebarProgress: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.secondary)
-            ProgressView(value: value, total: total)
+            ZeroSafeProgressBar(value: value, total: total, tint: Theme.pass)
                 .accessibilityLabel(language.t("Progress", "Progresso"))
                 .accessibilityValue(summary)
-                .tint(Theme.pass)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 12)
+    }
+}
+
+/// Rola a `List` da barra lateral até o item da rota ativa na abertura e em toda mudança de rota,
+/// respeitando "Reduzir Movimento".
+public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let proxy: ScrollViewProxy
+    let route: Route
+
+    public init(proxy: ScrollViewProxy, route: Route) {
+        self.proxy = proxy
+        self.route = route
+    }
+
+    public func body(content: Content) -> some View {
+        content
+            .task(id: route) {
+                try? await Task.sleep(for: .milliseconds(80))
+                guard !Task.isCancelled else { return }
+                if reduceMotion {
+                    proxy.scrollTo(route, anchor: .center)
+                } else {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        proxy.scrollTo(route, anchor: .center)
+                    }
+                }
+            }
+    }
+}
+
+public extension View {
+    func sidebarAutoScroll<Route: Hashable>(proxy: ScrollViewProxy, route: Route) -> some View {
+        modifier(SidebarAutoScroll(proxy: proxy, route: route))
     }
 }

@@ -165,7 +165,7 @@ private struct LRTableGrid: View {
             }
         }
         .fixedSize()
-        .animation(.easeOut(duration: 0.15), value: cell)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: cell)
     }
 
     private func actionCell(_ s: Int, _ t: String) -> ParseTableCellView {

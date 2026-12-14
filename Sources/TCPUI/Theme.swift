@@ -12,20 +12,25 @@ extension Theme {
     static let brand = CourseID.tcp.color
     static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
     /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
-    static let track = Color.adaptive(dark: 0x232325, light: 0xE3E3E8, darkHC: 0x101012, lightHC: 0xC7C7CC)
+    static let track = Theme.progressTrack
+    /// Teto horizontal para as telas de laboratório em janelas largas.
+    static let labMaxWidth: CGFloat = 1040
     static let screenTitle = Font.title.bold()
+    static func screenTitle(_ scale: CGFloat) -> Font {
+        Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold)
+    }
 }
 
-/// O palco da rede: azul-noite com grade, como no protótipo.
+/// O palco da rede: azul-noite compartilhado com grade.
 enum Stage {
-    static let background = Color(hex: 0x131A36)
-    static let border = Color(hex: 0x27356A)
-    static let grid = Color.white.opacity(0.035)
-    static let node = Color(hex: 0x0E1430)
-    static let nodeBorder = Color(hex: 0x3B4A86)
-    static let wire = Color(hex: 0x3B4A86)
+    static let background = Theme.stageBackground
+    static let border = Theme.stageBorder
+    static let grid = Color.white.opacity(0.04)
+    static let node = Color(hex: 0x18233E)
+    static let nodeBorder = Color(hex: 0x5D74B8)
+    static let wire = Theme.stageWire
     static let text = Color(hex: 0xEEF1FB)
-    static let muted = Color(hex: 0x93A3D6)
+    static let muted = Theme.stageMuted
     static let address = Color(hex: 0xC3CBE6)
 }
 
@@ -48,6 +53,7 @@ enum SegmentPalette {
 
 /// Título e subtítulo das telas de trabalho, com um controle opcional à direita.
 struct ScreenHeader<Trailing: View>: View {
+    @Environment(\.textScale) private var scale
     let title: String
     let subtitle: String
     /// Abaixo desta largura o título e os controles não cabem lado a lado.
@@ -67,7 +73,7 @@ struct ScreenHeader<Trailing: View>: View {
         let stacked = width < max(stacksBelow, titleWidth + 16 + trailingWidth)
         Group {
             if stacked {
-                VStack(alignment: .trailing, spacing: 8) {
+                VStack(alignment: .leading, spacing: 8) {
                     titles(lines: 2).frame(maxWidth: .infinity, alignment: .leading)
                     trailing.environment(\.headerIsStacked, true)
                 }
@@ -83,16 +89,16 @@ struct ScreenHeader<Trailing: View>: View {
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .background(alignment: .leading) {
-            Text(title).font(Theme.screenTitle).fixedSize().hidden()
+            Text(title).font(Theme.screenTitle(scale)).fixedSize().hidden()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidth = $0 }
         }
     }
 
     private func titles(lines: Int) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(Theme.screenTitle).foregroundStyle(Theme.text).lineLimit(1)
+            Text(title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
             Text(subtitle)
-                .font(.body)
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
                 .foregroundStyle(Theme.secondary)
                 .lineLimit(lines)
                 .help(subtitle)
@@ -104,23 +110,6 @@ extension EnvironmentValues {
     /// Os controles do cabeçalho estão embaixo do título, numa coluna estreita, e ficam pequenos
     /// para a tela caber na altura mínima da janela.
     @Entry var headerIsStacked = false
-}
-
-/// Um desenho com medidas fixas (o palco da rede, os gráficos do Emissor) numa coluna mais
-/// estreita que `minWidth`: é desenhado nessa largura e encolhido por inteiro, em vez de cortado.
-struct ShrinkToFit<Content: View>: View {
-    let minWidth: CGFloat
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        GeometryReader { geo in
-            let scale = min(1, geo.size.width / minWidth)
-            content
-                .frame(width: geo.size.width / scale, height: geo.size.height / scale)
-                .scaleEffect(scale, anchor: .topLeading)
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-        }
-    }
 }
 
 extension View {
@@ -178,25 +167,32 @@ enum Numbers {
 /// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
 /// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
 struct Pill: View {
+    @Environment(\.textScale) private var scale
     let text: String
     var color: Color = Theme.secondary
     var symbol: String?
 
     var body: some View {
         HStack(spacing: 5) {
-            if let symbol { Image(systemName: symbol).font(.caption.bold()) }
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
+            }
             Text(text)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
         .foregroundStyle(color)
         .padding(.horizontal, 9)
-        .frame(height: 20)
-        .background(color.opacity(0.16), in: .capsule)
+        .padding(.vertical, 3)
+        .frame(minHeight: 20)
+        .background(color.opacity(0.12), in: .capsule)
+        .overlay(Capsule().strokeBorder(color.opacity(0.22), lineWidth: 0.75))
     }
 }
 
 /// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
 struct EmptyState: View {
+    @Environment(\.textScale) private var scale
     let symbol: String
     let title: String
     let text: String
@@ -204,17 +200,20 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 28))
+                .font(.system(size: 24))
                 .foregroundStyle(Theme.tertiary)
-                .padding(.bottom, 6)
+                .padding(.bottom, 4)
                 .accessibilityHidden(true)
-            Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+            Text(title)
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
             Text(text)
-                .font(.callout)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
                 .lineSpacing(2)
-                .frame(maxWidth: 300)
+                .frame(maxWidth: 320)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -222,11 +221,12 @@ struct EmptyState: View {
     }
 }
 
-/// O Markdown do TCP: o código das leituras sai sem realce, numa caixa da largura do texto.
+/// O Markdown do TCP: o código das leituras sai sem realce, numa caixa com rolagem horizontal clara.
 extension MarkdownText {
     init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { _, body, size in
-            ScrollView(.horizontal, showsIndicators: false) {
+            let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+            ScrollView(.horizontal, showsIndicators: true) {
                 Text(body)
                     .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
                     .foregroundStyle(Theme.text)
@@ -234,9 +234,11 @@ extension MarkdownText {
                     .fixedSize()
                     .padding(12)
             }
+            .horizontalScrollCue()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
+            .background(Theme.fill, in: shape)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Theme.hairline))
         }
     }
 }

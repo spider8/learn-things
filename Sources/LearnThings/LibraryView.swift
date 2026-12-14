@@ -5,27 +5,34 @@ import SwiftUI
 /// As Boas-vindas do app: todos os cursos, com o progresso de cada um e por onde continuar.
 struct LibraryView: View {
     @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationSplitView {
             LibrarySidebar()
         } detail: {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 14, alignment: .top)], spacing: 14) {
+                VStack(alignment: .leading, spacing: 0) {
+                    heroHeader
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 270, maximum: 460), spacing: 16, alignment: .top)],
+                        spacing: 16
+                    ) {
                         ForEach(Courses.ids) { course in
                             CourseCard(course: course, summary: library.summaries[course])
                         }
                     }
+                    .padding(.horizontal, 28)
+                    .padding(.top, 20)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 22)
-                .frame(maxWidth: 1040, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea(edges: .top)
+            .scrollEdgeEffectHidden(true, for: .top)
+            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {
@@ -35,121 +42,202 @@ struct LibraryView: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
+        .focusedSceneValue(\.hasInspector, false)
         .onAppear { library.refreshSummaries() }
     }
 
-    private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Learn Things")
-                    .font(.system(size: 34, weight: .bold, design: .serif))
-                    .tracking(-0.4)
+    /// Faixa de abertura com degradê sutil das cores dos cursos e `backgroundExtensionEffect()`,
+    /// dando profundidade sob o Liquid Glass da barra lateral tanto no claro quanto no escuro.
+    private var heroHeader: some View {
+        let washOpacity = scheme == .dark ? 0.16 : 0.11
+        return ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                stops: [
+                    .init(color: CourseID.sql.color.opacity(washOpacity), location: 0),
+                    .init(color: CourseID.tcp.color.opacity(washOpacity * 0.75), location: 0.45),
+                    .init(color: CourseID.rust.color.opacity(washOpacity * 0.55), location: 0.8),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .backgroundExtensionEffect()
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 12) {
+                    Text("Learn Things")
+                        .font(Theme.display(min(scale, 1.45)))
+                        .tracking(-0.5)
+                        .foregroundStyle(Theme.text)
+                    Spacer(minLength: 12)
+                    Menu {
+                        Picker(library.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
+                            ForEach(AppLanguage.allCases) { language in
+                                Text(language.displayName).tag(language)
+                            }
+                        }
+                        .pickerStyle(.inline)
+                    } label: {
+                        Label(library.language.displayName, systemImage: "globe")
+                    }
+                    .menuStyle(.button)
+                    .fixedSize()
+                    .help(library.t("Language of the courses and the app", "Idioma dos cursos e do app"))
+                }
                 Text(library.t("Six courses, each with its own lab: read, run, get graded by tests.",
                                "Seis cursos, cada um com o seu laboratório: leia, rode, seja corrigido por testes."))
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 12)
-            Menu {
-                Picker(library.t("Language", "Idioma"), selection: Binding(get: { library.language }, set: { library.setLanguage($0) })) {
-                    ForEach(AppLanguage.allCases) { language in
-                        Text(language.displayName).tag(language)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label(library.language.displayName, systemImage: "globe")
-            }
-            .menuStyle(.button)
-            .fixedSize()
-            .help(library.t("Language of the courses and the app", "Idioma dos cursos e do app"))
+            .padding(.horizontal, 28)
+            .padding(.top, 74)
+            .padding(.bottom, 22)
+            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
+}
+
+private enum LibrarySidebarSelection: Hashable {
+    case all
+    case course(CourseID)
 }
 
 private struct LibrarySidebar: View {
     @Environment(Library.self) private var library
 
+    private var selection: Binding<LibrarySidebarSelection?> {
+        Binding(
+            get: { .all },
+            set: { next in
+                if case .course(let course) = next {
+                    library.open(course)
+                }
+            }
+        )
+    }
+
     var body: some View {
-        List(selection: Binding<CourseID?>(get: { nil }, set: { if let course = $0 { library.open(course) } })) {
-            Label(library.t("All Courses", "Todos os cursos"), systemImage: "square.grid.2x2")
-                .listRowBackground(Color.primary.opacity(0.08).clipShape(.rect(cornerRadius: 8)))
+        List(selection: selection) {
+            Label {
+                Text(library.t("All Courses", "Todos os cursos"))
+                    .fontWeight(.semibold)
+            } icon: {
+                Image(systemName: "square.grid.2x2").whiteWhenSelected()
+            }
+            .whiteWhenSelected()
+            .tag(LibrarySidebarSelection.all)
+
             Section(library.t("Courses", "Cursos")) {
                 ForEach(Courses.ids) { course in
-                    NavigationLink(value: course) {
-                        HStack(spacing: 8) {
-                            CourseBadge(course, size: 20)
-                            Text(course.title(library.language)).lineLimit(1)
-                            Spacer(minLength: 4)
-                            if let summary = library.summaries[course], summary.total > 0 {
-                                Text("\(summary.done)/\(summary.total)")
-                                    .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(.secondary)
-                            }
+                    HStack(spacing: 8) {
+                        CourseBadge(course, size: 20)
+                        Text(course.title(library.language))
+                            .lineLimit(1)
+                            .whiteWhenSelected()
+                        Spacer(minLength: 4)
+                        if let summary = library.summaries[course], summary.total > 0 {
+                            Text("\(summary.done)/\(summary.total)")
+                                .font(.subheadline.monospacedDigit())
+                                .rowTint(Theme.secondary)
                         }
                     }
+                    .tag(LibrarySidebarSelection.course(course))
                 }
             }
         }
         .listStyle(.sidebar)
-        .navigationSplitViewColumnWidth(min: 230, ideal: 270, max: 340)
+        .safeAreaBar(edge: .top, spacing: 4) {
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "books.vertical.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 28, height: 28)
+                        .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Learn Things")
+                            .font(.body.weight(.semibold))
+                        Text(library.t("6 courses", "6 cursos"))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.secondary)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
+                Divider().padding(.horizontal, 12)
+            }
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
     }
 }
 
 /// Um curso nas Boas-vindas: o que ele ensina, quanto já foi feito e o próximo passo.
 private struct CourseCard: View {
     @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @State private var hovered = false
     let course: CourseID
     let summary: CourseSummary?
 
     var body: some View {
         let lang = library.language
+        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         Button { library.open(course) } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    CourseBadge(course, size: 38)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(course.title(lang)).font(.title3.weight(.semibold))
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    CourseBadge(course, size: 40)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(course.title(lang))
+                            .font(Theme.scaled(17, scale: scale, maxFactor: 1.4, weight: .semibold))
+                            .foregroundStyle(Theme.text)
                         Text(course.tagline(lang))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
                 }
+                Spacer(minLength: 0)
                 if let summary {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ProgressView(value: summary.fraction)
-                            .tint(course.color)
+                    VStack(alignment: .leading, spacing: 8) {
+                        ZeroSafeProgressBar(value: Double(summary.done), total: Double(max(summary.total, 1)), tint: course.color)
                             .accessibilityLabel(lang.t("Progress", "Progresso"))
-                        HStack {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(lang.t("\(summary.done) of \(summary.total) ", "\(summary.done) de \(summary.total) ") + summary.unit)
                                 .monospacedDigit()
-                            Spacer()
+                                .foregroundStyle(Theme.secondary)
+                            Spacer(minLength: 8)
                             Text(summary.started ? lang.t("Continue", "Continuar") : lang.t("Start", "Começar"))
                                 .fontWeight(.semibold)
-                                .foregroundStyle(course.color)
+                                .foregroundStyle(course.accessibleColor)
                         }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                         if let next = summary.next {
                             Text(lang.t("Next: ", "Próximo: ") + next)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
+                                .foregroundStyle(Theme.secondary)
                                 .lineLimit(1)
+                                .truncationMode(.tail)
                         }
                     }
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.08)))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .padding(18)
+            .frame(maxWidth: .infinity, minHeight: 164, alignment: .topLeading)
+            .background(hovered ? Theme.selection : Theme.fill, in: shape)
+            .overlay(shape.strokeBorder(hovered ? course.color.opacity(0.45) : Theme.hairline, lineWidth: hovered ? 1.25 : 1))
+            .contentShape(shape)
+            .motionSafeAnimation(.easeOut(duration: 0.14), value: hovered)
         }
         .buttonStyle(.plain)
+        .onHover { hovered = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

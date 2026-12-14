@@ -6,52 +6,76 @@ import SwiftUI
 struct Sidebar: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openModules: Set<Int> = [0]
 
     var body: some View {
-        List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
-            NavigationLink(value: Route.overview) {
-                SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "sparkles")
-            }
+        VStack(spacing: 0) {
+            ScrollViewReader { proxy in
+                List(selection: Binding(get: { nav.route }, set: { if let r = $0 { nav.go(r) } })) {
+                    NavigationLink(value: Route.overview) {
+                        SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
+                    }
+                    .id(Route.overview)
 
-            ForEach(Catalog.readingSections(for: app.language)) { section in
-                SidebarSection(section: section)
-            }
+                    ForEach(Catalog.readingSections(for: app.language)) { section in
+                        SidebarSection(section: section)
+                    }
 
-            Section(app.t("Exercises", "Exercícios")) {
-                ForEach(app.book.modules.indices, id: \.self) { m in
-                    DisclosureGroup(isExpanded: moduleBinding(m)) {
-                        ForEach(app.book.exercises(inModule: m)) { ex in
-                            NavigationLink(value: Route.exercise(ex.id)) {
-                                ExerciseRow(exercise: ex, progress: app.progress.progress(ex.id))
+                    Section(app.t("Exercises", "Exercícios")) {
+                        ForEach(app.book.modules.indices, id: \.self) { m in
+                            DisclosureGroup(isExpanded: moduleBinding(m)) {
+                                ForEach(app.book.exercises(inModule: m)) { ex in
+                                    NavigationLink(value: Route.exercise(ex.id)) {
+                                        ExerciseRow(exercise: ex, progress: app.progress.progress(ex.id))
+                                    }
+                                    .id(Route.exercise(ex.id))
+                                }
+                            } label: {
+                                // O DisclosureGroup só responde na setinha; o título inteiro também abre e fecha.
+                                ModuleLabel(index: m, title: app.book.modules[m], exercises: app.book.exercises(inModule: m))
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        if reduceMotion {
+                                            moduleBinding(m).wrappedValue.toggle()
+                                        } else {
+                                            withAnimation { moduleBinding(m).wrappedValue.toggle() }
+                                        }
+                                    }
+                                    .accessibilityAddTraits(.isButton)
                             }
                         }
-                    } label: {
-                        // O DisclosureGroup só responde na setinha; o título inteiro também abre e fecha.
-                        ModuleLabel(index: m, title: app.book.modules[m], exercises: app.book.exercises(inModule: m))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                            .onTapGesture { withAnimation { moduleBinding(m).wrappedValue.toggle() } }
-                            .accessibilityAddTraits(.isButton)
+                    }
+
+                    ForEach(Catalog.toolSections(for: app.language)) { section in
+                        SidebarSection(section: section)
                     }
                 }
+                .listStyle(.sidebar)
+                .safeAreaBar(edge: .top, spacing: 4) {
+                    VStack(spacing: 2) {
+                        CourseSwitcher(.parsers)
+                        GrammarHeader()
+                    }
+                }
+                .scrollEdgeEffectStyle(.hard, for: .top)
+                .sidebarAutoScroll(proxy: proxy, route: nav.route)
             }
 
-            ForEach(Catalog.toolSections(for: app.language)) { section in
-                SidebarSection(section: section)
+            Divider().padding(.horizontal, 12)
+            SidebarProgress(
+                value: app.overallProgress,
+                summary: "\(Int((app.overallProgress * 100).rounded()))%"
+            )
+            .contentShape(Rectangle())
+            .contextMenu {
+                Button(app.t("Reset Progress…", "Zerar o progresso…"), systemImage: "arrow.counterclockwise", role: .destructive) {
+                    app.confirmingReset = true
+                }
             }
         }
-        .listStyle(.sidebar)
-        .scrollIndicators(.never)
-        .safeAreaBar(edge: .top, spacing: 4) {
-            VStack(spacing: 2) {
-                CourseSwitcher(.parsers)
-                GrammarHeader()
-            }
-        }
-        .safeAreaBar(edge: .bottom, spacing: 0) { ProgressFooter(value: app.overallProgress) }
-        .scrollEdgeEffectStyle(.hard, for: .vertical)
-        .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 340)
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
         .onChange(of: nav.route, initial: true) { _, route in
             if case .exercise(let id) = route, let ex = app.book.exercise(id: id) { openModules.insert(ex.module) }
         }
@@ -76,7 +100,7 @@ private struct SidebarSection: View {
                             Spacer(minLength: 4)
                             if case .chapter(let id) = item.route, app.progress.state.visitedChapters.contains(id) {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 11))
+                                    .font(.caption)
                                     .foregroundStyle(.white, Theme.readMark)
                                     .help(app.t("Read", "Lido"))
                             }
@@ -86,6 +110,7 @@ private struct SidebarSection: View {
                     }
                     .whiteWhenSelected()
                 }
+                .id(item.route)
             }
         }
     }
@@ -103,7 +128,8 @@ private struct ModuleLabel: View {
             Text(title)
             Spacer()
             Text("\(solved)/\(exercises.count)")
-                .font(.system(size: 10, design: .monospaced))
+                .font(.subheadline)
+                .monospacedDigit()
                 .foregroundStyle(solved == exercises.count ? Theme.pass : Theme.secondary)
         }
     }
@@ -139,67 +165,24 @@ private struct GrammarHeader: View {
             HStack(spacing: 10) {
                 // Um arquivo, e não o selo do curso logo acima.
                 Image(systemName: "doc.plaintext")
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundStyle(Theme.brand)
+                    .font(.body)
+                    .foregroundStyle(Catalog.build(for: app.language).color)
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(CalcGrammar.fileName).font(.system(size: 13, weight: .semibold))
-                    Text(app.grammarSummary).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                    Text(CalcGrammar.fileName).font(.body.weight(.semibold))
+                    Text(app.grammarSummary).font(.caption).foregroundStyle(Theme.secondary)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .foregroundStyle(Theme.tertiary)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.innerRadius))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 10)
         .help(app.t("Open the workbench grammar", "Abrir a gramática da bancada"))
-    }
-}
-
-private struct ProgressFooter: View {
-    @Environment(CourseModel.self) private var app
-    let value: Double
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 6) {
-                Text(app.t("Progress", "Progresso"))
-                Spacer()
-                Text("\(Int((value * 100).rounded()))%").monospacedDigit()
-                Menu {
-                    resetButton
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .frame(width: 18, height: 14)
-                        .contentShape(Rectangle())
-                }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help(app.t("Progress options", "Opções do progresso"))
-                .accessibilityLabel(app.t("Progress options", "Opções do progresso"))
-            }
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Theme.secondary)
-            ProgressView(value: value)
-                .progressViewStyle(.linear)
-                .tint(Theme.readMark)
-        }
-        .contentShape(Rectangle())
-        .contextMenu { resetButton }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 14)
-    }
-
-    private var resetButton: some View {
-        Button(app.t("Reset Progress…", "Zerar o progresso…"), systemImage: "arrow.counterclockwise", role: .destructive) {
-            app.confirmingReset = true
-        }
     }
 }

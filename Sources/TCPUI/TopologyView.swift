@@ -8,13 +8,13 @@ struct TopologyView: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
-        ShrinkToFit(minWidth: StageLayout.minWidth) { stage }
-        .overlay {
-            if lab.loading { ProgressView(lang.t("Running simulation…", "Rodando a simulação…")) }
-        }
-        .stage()
+        stage
+            .overlay {
+                if lab.loading { ProgressView(lang.t("Running simulation…", "Rodando a simulação…")) }
+            }
     }
 
     private var stage: some View {
@@ -28,8 +28,14 @@ struct TopologyView: View {
                     .position(layout.internet)
                 ForEach(StageLayout.nodeNames, id: \.self) { name in
                     let node = topology?.node(name)
-                    NodeCard(name: name, node: node, status: status(of: name, node: node), active: lab.event?.node == name)
-                        .position(layout.point(name))
+                    NodeCard(
+                        name: name,
+                        node: node,
+                        status: status(of: name, node: node),
+                        active: lab.event?.node == name,
+                        cardSize: layout.cardSize
+                    )
+                    .position(layout.point(name))
                 }
                 ForEach(placed(layout, labels: labels)) { item in
                     PacketChip(packet: item.packet, frame: item.frame, picked: lab.pickedFrame == item.packet.flight.frame) {
@@ -63,6 +69,7 @@ struct TopologyView: View {
     private func placed(_ layout: StageLayout, labels: [StageLayout.WireLabel]) -> [Placed] {
         var taken = layout.obstacles(labels: labels)
         var copies: [(frame: Int, at: CGPoint)] = []
+        let chipFont = max(10.5 * min(scale, 1.2), 10.5)
         return lab.packets.compactMap { packet in
             let id = packet.flight.frame
             let origin = layout.position(of: packet.flight, at: packet.progress)
@@ -71,7 +78,7 @@ struct TopologyView: View {
             }
             copies.append((id, origin))
             let frame = lab.simulation?.frames[id]
-            let size = FrameChip.size(text: frame?.label ?? "?", lost: packet.vanishing)
+            let size = FrameChip.size(text: frame?.label ?? "?", lost: packet.vanishing, fontSize: chipFont)
             let spot = layout.freeSpot(for: size, near: origin, avoiding: taken)
             taken.append(spot)
             return Placed(packet: packet, frame: frame, point: CGPoint(x: spot.midX, y: spot.midY))
@@ -79,14 +86,11 @@ struct TopologyView: View {
     }
 }
 
-/// Layout coordinates on the stage, in fractions of stage size, and frame flight paths.
+/// Layout coordinates on the stage, adapting geometry to available width while keeping all labels readable.
 struct StageLayout {
     static let nodeNames = ["ana", "bia", "r1", "web"]
-    static let cardSize = CGSize(width: 164, height: 66)
-    static let minWidth: CGFloat = 660
-    static let internetSize = CGSize(width: 180, height: 52)
-    static let wireLabelSize: CGFloat = 10
-    static let playerBarHeight: CGFloat = 60
+    static let internetSize = CGSize(width: 170, height: 50)
+    static let wireLabelSize: CGFloat = 10.5
 
     struct WireLabel: Identifiable {
         let link: String
@@ -97,32 +101,49 @@ struct StageLayout {
 
     let size: CGSize
 
+    /// Adaptive node card size: full width when room allows, compact on narrow windows without shrinking fonts.
+    var cardSize: CGSize {
+        let width = min(164, max(116, floor((size.width - 72) / 3)))
+        let height: CGFloat = size.height < 210 ? 58 : 66
+        return CGSize(width: width, height: height)
+    }
+
     private func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
         CGPoint(x: x * size.width, y: y * size.height)
     }
 
     func point(_ node: String) -> CGPoint {
         switch node {
-        case "ana": CGPoint(x: leftColumn, y: 0.2 * size.height)
-        case "bia": CGPoint(x: leftColumn, y: 0.66 * size.height)
-        case "r1": at(0.5, 0.43)
-        case "web": CGPoint(x: min(0.87 * size.width, size.width - Self.cardSize.width / 2 - Self.edge), y: 0.43 * size.height)
+        case "ana": CGPoint(x: leftColumn, y: 0.22 * size.height)
+        case "bia": CGPoint(x: leftColumn, y: 0.74 * size.height)
+        case "r1": CGPoint(x: 0.50 * size.width, y: 0.48 * size.height)
+        case "web": CGPoint(x: min(0.87 * size.width, size.width - cardSize.width / 2 - Self.edge), y: 0.42 * size.height)
         default: internet
         }
     }
 
     private static let edge: CGFloat = 12
-    private var leftColumn: CGFloat { max(0.12 * size.width, Self.cardSize.width / 2 + Self.edge) }
+    private var leftColumn: CGFloat { max(0.12 * size.width, cardSize.width / 2 + Self.edge) }
 
-    var hub: CGPoint { at(0.31, 0.43) }
-    var internet: CGPoint { at(0.7, 0.72) }
+    var hub: CGPoint {
+        let leftEdge = leftColumn + cardSize.width / 2
+        let midEdge = point("r1").x - cardSize.width / 2
+        return CGPoint(x: (leftEdge + midEdge) / 2, y: 0.48 * size.height)
+    }
+
+    var internet: CGPoint {
+        CGPoint(
+            x: min(0.74 * size.width, size.width - Self.internetSize.width / 2 - Self.edge),
+            y: min(0.80 * size.height, size.height - Self.internetSize.height / 2 - 8)
+        )
+    }
 
     func wireLabels(_ topology: Topology?) -> [WireLabel] {
         let r1 = point("r1"), web = point("web")
         let spots = [
             ("lan", CGPoint(x: hub.x, y: hub.y + 18)),
-            ("wan", CGPoint(x: (r1.x + web.x) / 2, y: web.y - 14)),
-            ("isp", CGPoint(x: (r1.x + internet.x) / 2 + 34, y: (r1.y + internet.y) / 2)),
+            ("wan", CGPoint(x: (r1.x + web.x) / 2, y: (r1.y + web.y) / 2 - 14)),
+            ("isp", CGPoint(x: (r1.x + internet.x) / 2 + 24, y: (r1.y + internet.y) / 2)),
         ]
         return spots.map { link, point in
             let latency = topology?.links.first { $0.name == link }?.latency
@@ -131,7 +152,7 @@ struct StageLayout {
     }
 
     func obstacles(labels: [WireLabel]) -> [CGRect] {
-        let cards = Self.nodeNames.map { CGRect(center: point($0), size: Self.cardSize) }
+        let cards = Self.nodeNames.map { CGRect(center: point($0), size: cardSize) }
         let texts = labels.map { label in
             CGRect(center: label.point, size: CGSize(width: Self.textWidth(label.text, size: Self.wireLabelSize) + 4, height: 14))
         }
@@ -139,9 +160,7 @@ struct StageLayout {
     }
 
     func freeSpot(for chip: CGSize, near origin: CGPoint, avoiding taken: [CGRect]) -> CGRect {
-        let bounds = CGRect(origin: .zero, size: size)
-            .insetBy(dx: 4, dy: 4)
-            .divided(atDistance: Self.playerBarHeight, from: .maxYEdge).remainder
+        let bounds = CGRect(origin: .zero, size: size).insetBy(dx: 4, dy: 4)
         let start = CGRect(center: origin, size: chip)
         for nudge in Self.nudges {
             let spot = start.offsetBy(dx: nudge.dx, dy: nudge.dy)
@@ -177,7 +196,7 @@ struct StageLayout {
 
     private func edge(from center: CGPoint, toward target: CGPoint, margin: CGFloat) -> CGPoint {
         let dx = target.x - center.x, dy = target.y - center.y
-        let hw = Self.cardSize.width / 2 + margin, hh = Self.cardSize.height / 2 + margin
+        let hw = cardSize.width / 2 + margin, hh = cardSize.height / 2 + margin
         let t = min(dx == 0 ? .infinity : hw / abs(dx), dy == 0 ? .infinity : hh / abs(dy), 1)
         return CGPoint(x: center.x + dx * t, y: center.y + dy * t)
     }
@@ -246,6 +265,7 @@ struct FrameChip: View {
 }
 
 private struct Wires: View {
+    @Environment(\.textScale) private var scale
     let layout: StageLayout
     let labels: [StageLayout.WireLabel]
 
@@ -268,12 +288,12 @@ private struct Wires: View {
             }
             .stroke(Stage.wire, style: StrokeStyle(lineWidth: 2, dash: [5, 5]))
 
-            Circle().fill(Stage.wire).frame(width: 9, height: 9).position(layout.hub)
+            Circle().fill(Stage.nodeBorder).frame(width: 9, height: 9).position(layout.hub)
 
             ForEach(labels) { label in
                 Text(label.text)
-                    .font(.system(size: StageLayout.wireLabelSize, weight: .medium, design: .monospaced))
-                    .foregroundStyle(Stage.muted)
+                    .font(Theme.scaled(StageLayout.wireLabelSize, scale: scale, maxFactor: 1.2, weight: .medium, design: .monospaced))
+                    .foregroundStyle(Stage.address)
                     .fixedSize()
                     .position(label.point)
             }
@@ -283,31 +303,38 @@ private struct Wires: View {
 
 private struct NodeCard: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let name: String
     let node: Topology.Node?
     let status: String?
     let active: Bool
+    let cardSize: CGSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(tint)
-                Text(name).font(.system(size: 13, weight: .bold))
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.2, weight: .semibold))
+                    .foregroundStyle(tint)
+                Text(name)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.25, weight: .bold))
             }
             Text(address)
-                .font(.system(size: 10.5, design: .monospaced))
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.15, design: .monospaced))
                 .foregroundStyle(Stage.address)
                 .lineLimit(1)
-                .minimumScaleFactor(Theme.minimumSize / 10.5)
-            Text(status ?? "—").font(.system(size: 10.5, weight: .medium)).foregroundStyle(Stage.muted).lineLimit(1)
+            Text(status ?? "—")
+                .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.15, weight: .medium))
+                .foregroundStyle(Stage.muted)
+                .lineLimit(1)
         }
         .foregroundStyle(Stage.text)
-        .padding(.horizontal, 11)
-        .frame(width: StageLayout.cardSize.width, height: StageLayout.cardSize.height, alignment: .leading)
-        .background(Stage.node, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 10)
+        .frame(width: cardSize.width, height: cardSize.height, alignment: .leading)
+        .background(Stage.node, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(active ? Theme.link : Stage.nodeBorder, lineWidth: active ? 2.5 : 1)
+            RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+                .strokeBorder(active ? Theme.link : Stage.nodeBorder, lineWidth: active ? 2.5 : 1.25)
         )
         .shadow(color: active ? Theme.link.opacity(0.35) : .clear, radius: 10)
         .accessibilityElement(children: .ignore)
@@ -346,15 +373,18 @@ private struct NodeCard: View {
 
 private struct Internet: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let address: String?
 
     var body: some View {
         VStack(spacing: 3) {
-            Image(systemName: "cloud").font(.system(size: 18)).foregroundStyle(Stage.muted)
-            Text(lang.t("isp", "provedor")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Stage.text)
+            Image(systemName: "cloud").font(.system(size: 17)).foregroundStyle(Stage.address)
+            Text(lang.t("isp", "provedor"))
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.2, weight: .semibold))
+                .foregroundStyle(Stage.text)
             Text([address, lang.t("no one answers", "ninguém responde")].compactMap { $0 }.joined(separator: " · "))
-                .font(.system(size: 10, design: .monospaced))
-                .foregroundStyle(Stage.muted)
+                .font(Theme.scaled(10, scale: scale, maxFactor: 1.15, design: .monospaced))
+                .foregroundStyle(Stage.address)
         }
         .fixedSize()
         .accessibilityElement(children: .combine)
@@ -363,14 +393,16 @@ private struct Internet: View {
 
 private struct PacketChip: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let packet: Playback.Packet
     let frame: Frame?
     let picked: Bool
     let pick: () -> Void
 
     var body: some View {
+        let chipFont = max(10.5 * min(scale, 1.2), 10.5)
         Button(action: pick) {
-            FrameChip(text: frame?.label ?? "?", color: color, lost: packet.vanishing)
+            FrameChip(text: frame?.label ?? "?", color: color, lost: packet.vanishing, fontSize: chipFont)
                 .overlay(Capsule().strokeBorder(.white.opacity(picked ? 0.9 : 0), lineWidth: 2))
                 .fixedSize()
         }

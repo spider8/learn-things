@@ -8,6 +8,7 @@ import SwiftUI
 struct TestResultsView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: ExerciseSession
     let onReveal: (Int) -> Void
     let onTry: (Int) -> Void
@@ -18,11 +19,15 @@ struct TestResultsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 summary
+                    .frame(maxWidth: 900, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                 let notices = TestNotices(session: session, onReveal: onReveal)
                 if notices.hasContent {
-                    notices.padding(.horizontal, 16).padding(.bottom, 12)
+                    notices
+                        .frame(maxWidth: 900, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                 }
                 Divider().overlay(Theme.hairline)
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -42,7 +47,7 @@ struct TestResultsView: View {
                     }
                     if onlyFailures, visible.isEmpty, !session.running {
                         Text(app.language.t("No failures.", "Nenhuma falha."))
-                            .font(.system(size: 12 * scale))
+                            .font(Theme.scaled(12, scale: scale))
                             .foregroundStyle(Theme.secondary)
                             .padding(20)
                     }
@@ -60,20 +65,20 @@ struct TestResultsView: View {
         let lang = app.language
         let total = session.total
         return HStack(spacing: 12) {
-            ProgressView(value: Double(session.passedCount), total: Double(max(total, 1)))
-                .tint(session.allPassed ? Theme.pass : Theme.warn)
+            ZeroSafeProgressBar(value: Double(session.passedCount), total: Double(max(total, 1)), tint: session.allPassed ? Theme.pass : Theme.warn)
                 .frame(width: 140)
             Text(session.finishedOnce || session.running
                  ? lang.t("\(session.passedCount) of \(total) tests passed", "\(session.passedCount) de \(total) testes passaram")
                  : lang.t("\(total) tests", "\(total) testes"))
-                .font(.system(size: 12 * scale, design: .monospaced))
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                .monospacedDigit()
                 .foregroundStyle(Theme.secondary)
                 .contentTransition(.numericText())
             if session.running { ProgressView().controlSize(.small) }
             Spacer()
             Toggle(lang.t("Failures only", "Só as falhas"), isOn: $onlyFailures)
                 .toggleStyle(.checkbox)
-                .font(.system(size: 12))
+                .font(Theme.scaled(12, scale: scale))
                 .disabled(!session.finishedOnce)
         }
     }
@@ -85,9 +90,10 @@ struct TestResultsView: View {
     }
 
     private func toggle(_ i: Int) {
-        withAnimation(.smooth(duration: 0.2)) {
+        let update = {
             if expanded.contains(i) { expanded.remove(i) } else { expanded.insert(i) }
         }
+        if reduceMotion { update() } else { withAnimation(.smooth(duration: 0.2), update) }
     }
 }
 
@@ -223,25 +229,39 @@ private struct TestRow: View {
     let onReveal: (Int) -> Void
     let onTry: () -> Void
 
+    private var hasRun: Bool { outcome != nil || running }
+    private var colFactor: CGFloat { min(scale, 1.35) }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
-                // Na janela estreita a coluna "Esperado" sai (está no detalhe da linha) e o nome do
-                // teste continua inteiro; com o texto grande, o obtido desce para baixo do nome. A
-                // largura ideal fixa faz todas as linhas escolherem igual.
-                ViewThatFits(in: .horizontal) {
-                    summary(expected: true)
-                    summary(expected: false)
-                    stacked
+                // Antes de rodar, mostra só Esperado (sem o rótulo "OBTIDO" vazio). Depois de
+                // rodar, adapta conforme a largura para o nome do teste nunca virar reticências.
+                Group {
+                    if hasRun {
+                        ViewThatFits(in: .horizontal) {
+                            summary(expected: true)
+                            summary(expected: false)
+                            stacked
+                        }
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            summary(expected: true)
+                            stacked
+                        }
+                    }
                 }
+                .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(test.name): \(statusWord)")
             if expanded {
                 TestDetail(index: index, test: test, outcome: outcome, testedCode: testedCode, onReveal: onReveal, onTry: onTry)
+                    .frame(maxWidth: 900, alignment: .leading)
                     .padding(.leading, 42)
                     .padding(.trailing, 16)
                     .padding(.bottom, 14)
@@ -254,20 +274,24 @@ private struct TestRow: View {
         HStack(spacing: 10) {
             statusIcon.frame(width: 16)
             Text(test.name)
-                .font(.system(size: 13 * scale))
+                .font(Theme.scaled(13, scale: scale))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
-                .frame(minWidth: 150 * scale, idealWidth: 150 * scale, maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 160 * colFactor, idealWidth: 180 * colFactor, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
             if expected {
                 column(lang.t("Expected", "Esperado"), TestText.expected(test, outcome, language: lang), color: Theme.secondary)
-                    .frame(width: 150 * scale, alignment: .leading)
+                    .frame(width: (hasRun ? 140 : 180) * colFactor, alignment: .leading)
             }
-            column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
-                .frame(width: 190 * scale, alignment: .leading)
-            Text(outcome.map { Numbers.ms($0.ms, language: lang) } ?? "")
-                .font(.system(size: 11 * scale, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 58 * scale, alignment: .trailing)
+            if hasRun {
+                column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
+                    .frame(width: 175 * colFactor, alignment: .leading)
+                Text(outcome.map { Numbers.ms($0.ms, language: lang) } ?? "")
+                    .font(Theme.scaled(11, scale: scale, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 54 * colFactor, alignment: .trailing)
+            }
             chevron
         }
     }
@@ -275,12 +299,27 @@ private struct TestRow: View {
     private var stacked: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             statusIcon.frame(width: 16)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(test.name)
-                    .font(.system(size: 13 * scale))
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(test.name)
+                        .font(Theme.scaled(13, scale: scale))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    if let r = outcome {
+                        Text(Numbers.ms(r.ms, language: lang))
+                            .font(Theme.scaled(11, scale: scale, design: .monospaced))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
+                if hasRun {
+                    column(lang.t("Actual", "Obtido"), gotText, color: gotColor, lines: 2)
+                } else {
+                    column(lang.t("Expected", "Esperado"), TestText.expected(test, outcome, language: lang), color: Theme.secondary, lines: 2)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             chevron
@@ -294,19 +333,27 @@ private struct TestRow: View {
             .rotationEffect(.degrees(expanded ? 90 : 0))
     }
 
-    private func column(_ title: String, _ value: String, color: Color) -> some View {
+    private func column(_ title: String, _ value: String, color: Color, lines: Int = 1) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title.uppercased()).font(Theme.label()).tracking(0.8).foregroundStyle(Theme.secondary)
-            Text(value).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(color).lineLimit(1).truncationMode(.tail)
+            Text(title.uppercased())
+                .font(Theme.label(10, scale: scale))
+                .tracking(Theme.columnTracking)
+                .foregroundStyle(Theme.secondary)
+            Text(value)
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                .foregroundStyle(color)
+                .lineLimit(lines)
+                .truncationMode(.tail)
+                .fixedSize(horizontal: false, vertical: lines > 1)
         }
         .help(value)
     }
 
     @ViewBuilder private var statusIcon: some View {
         if let r = outcome {
-            if r.passed { Image(systemName: "checkmark").foregroundStyle(Theme.pass) }
-            else if r.why == .timeout { Image(systemName: "clock").foregroundStyle(Theme.fail) }
-            else { Image(systemName: "xmark").foregroundStyle(Theme.fail) }
+            if r.passed { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass) }
+            else if r.why == .timeout { Image(systemName: "clock.fill").foregroundStyle(Theme.fail) }
+            else { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail) }
         } else if running {
             Image(systemName: "circle.dotted").foregroundStyle(Theme.secondary)
         } else {
@@ -320,7 +367,7 @@ private struct TestRow: View {
     }
 
     private var gotText: String {
-        guard let r = outcome else { return running ? "…" : "" }
+        guard let r = outcome else { return running ? "…" : "—" }
         return TestText.got(test, r, language: lang)
     }
 
@@ -455,7 +502,7 @@ private struct TestDetail: View {
                     Button { onReveal(line) } label: { Label(lang.t("Go to line \(line)", "Ir para a linha \(line)"), systemImage: "arrow.right.to.line") }
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.bordered)
             .controlSize(.small)
         }
         .textSelection(.enabled)
@@ -578,7 +625,7 @@ private struct TestDetail: View {
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 5) {
             RoundedRectangle(cornerRadius: 2).fill(color.opacity(0.5)).frame(width: 10, height: 10)
-            Text(text).font(.system(size: 11 * scale)).foregroundStyle(Theme.secondary)
+            Text(text).font(Theme.scaled(11, scale: scale)).foregroundStyle(Theme.secondary)
         }
     }
 }
@@ -601,22 +648,22 @@ private struct PlanLines: View {
                 let good = !bad && has.contains { line.range(of: $0, options: .regularExpression) != nil }
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: bad ? "xmark" : good ? "checkmark" : "arrow.turn.down.right")
-                        .font(.system(size: 10 * scale, weight: .bold))
+                        .font(Theme.scaled(10, scale: scale, weight: .bold))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.secondary)
-                        .frame(width: 12 * scale)
+                        .frame(width: 12 * min(scale, 1.4))
                     Text(item.node.displayName)
-                        .font(.system(size: 12 * scale, weight: .medium, design: .monospaced))
+                        .font(Theme.scaled(12, scale: scale, weight: .medium, design: .monospaced))
                         .foregroundStyle(bad ? Theme.fail : good ? Theme.pass : Theme.text)
                     if !item.node.subtitle.isEmpty, item.node.relation != nil || item.node.indexName != nil {
-                        Text(item.node.subtitle).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
+                        Text(item.node.subtitle).font(Theme.scaled(12, scale: scale, design: .monospaced)).foregroundStyle(Theme.secondary)
                     }
                     ForEach(conditions(item.node), id: \.self) { tag in
                         Text(tag)
-                            .font(.system(size: 10 * scale, weight: .medium, design: .monospaced))
+                            .font(Theme.scaled(10, scale: scale, weight: .medium, design: .monospaced))
                             .foregroundStyle(Theme.secondary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 1)
-                            .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                            .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
                     }
                 }
                 .padding(.leading, CGFloat(item.depth) * 16 * scale)

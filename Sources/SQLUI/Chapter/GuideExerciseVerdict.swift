@@ -62,7 +62,7 @@ struct GuideVerdictBanner: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth, value: showExpected)
+        .motionSafeAnimation(.smooth, value: showExpected)
     }
 
     private var canShowExpected: Bool {

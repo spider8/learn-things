@@ -34,6 +34,8 @@ struct HTTPClientView: View {
             .padding(.horizontal, 24)
             .padding(.top, 12)
             .padding(.bottom, 20)
+            .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -42,7 +44,7 @@ struct HTTPClientView: View {
         }
     }
 
-    /// Request and response bytes side by side, or stacked in a narrow column.
+    /// Request and response bytes side by side with equalized height, or stacked in a narrow column.
     @ViewBuilder private var wire: some View {
         let http = app.httpLab
         let request = RequestCard()
@@ -52,7 +54,11 @@ struct HTTPClientView: View {
             empty: http.running ? app.t("Waiting for web…", "Esperando web…") : emptyResponse
         )
         if width >= 820 {
-            HStack(alignment: .top, spacing: 14) { request; response }
+            HStack(alignment: .top, spacing: 14) {
+                request.frame(maxHeight: .infinity, alignment: .top)
+                response.frame(maxHeight: .infinity, alignment: .top)
+            }
+            .fixedSize(horizontal: false, vertical: true)
         } else {
             VStack(alignment: .leading, spacing: 14) { request; response }
         }
@@ -160,12 +166,12 @@ private struct RequestCard: View {
                     .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
                     .accessibilityLabel(app.t("Request text", "Texto do pedido"))
                 Text(app.texts.httpClient.requestHint)
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .card()
         } else {
             RawCard(
@@ -223,13 +229,13 @@ private struct RawCard: View {
                 }
             } else {
                 Text(empty)
-                    .font(.callout)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 
@@ -394,6 +400,7 @@ private struct ResponseCard: View {
 /// What the exchange cost the network underneath.
 private struct NetworkFacts: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let exchange: HTTPLab.Exchange
 
     var body: some View {
@@ -412,7 +419,7 @@ private struct NetworkFacts: View {
         } icon: {
             Image(systemName: "point.3.connected.trianglepath.dotted")
         }
-        .font(.callout)
+        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
         .foregroundStyle(Theme.secondary)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -421,20 +428,21 @@ private struct NetworkFacts: View {
 /// A piece of the student's threw: where, and what.
 private struct CrashBox: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let crash: Crash
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label(lang.t("A piece threw an exception", "Uma peça lançou uma exceção"), systemImage: "exclamationmark.triangle.fill")
-                .font(.body.weight(.semibold))
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold))
                 .foregroundStyle(Theme.fail)
             Text("\(crash.name): \(crash.message)")
-                .font(.callout.monospaced())
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .textSelection(.enabled)
             if let at = crash.at {
                 Text(lang.t("\(at.file).ts, line \(at.line)", "\(at.file).ts, linha \(at.line)") + (at.function.map { " · \($0)" } ?? ""))
-                    .font(.callout)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
             }
         }
@@ -447,6 +455,7 @@ private struct CrashBox: View {
 /// HTTP Client inspector: whose pieces served the request, and the application events.
 struct HTTPClientInspector: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     private static let pieces = ["parseRequestLine", "Headers", "RequestParser", "ResponseWriter", "ChunkedBody", "HTTPConnection"]
 
@@ -454,7 +463,7 @@ struct HTTPClientInspector: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 LabelText(app.t("HTTP from scratch", "HTTP do zero"))
-                Text(app.t("HTTP Client", "Cliente HTTP")).font(Theme.panelTitle)
+                Text(app.t("HTTP Client", "Cliente HTTP")).font(Theme.panelTitle(scale))
                 MarkdownText(text: app.texts.httpClient.guide, size: 13)
                 section(app.t("Who served it", "Quem atendeu")) {
                     ForEach(Self.pieces, id: \.self) { pieceRow($0) }
@@ -463,7 +472,7 @@ struct HTTPClientInspector: View {
                         "TCP stack underneath: \(tcp) of \(app.book.checkpoints.count) pieces yours.",
                         "Pilha TCP por baixo: \(tcp) de \(app.book.checkpoints.count) peças suas."
                     ))
-                    .font(.subheadline)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
                     .padding(.top, 2)
                 }
@@ -472,18 +481,18 @@ struct HTTPClientInspector: View {
                         ForEach(Array(exchange.simulation.events.filter { $0.kind == .app }.enumerated()), id: \.offset) { _, event in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text(Numbers.ms(event.t, language: app.language))
-                                    .font(.subheadline.monospacedDigit())
+                                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                                     .foregroundStyle(Theme.secondary)
                                     .frame(width: 52, alignment: .trailing)
                                 Text("\(event.node ?? "") \(event.text ?? "")")
-                                    .font(.subheadline)
+                                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
                 }
             }
-            .padding(16)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -504,10 +513,10 @@ struct HTTPClientInspector: View {
                 .foregroundStyle(mine ? Theme.link : Theme.tertiary)
                 .frame(width: 18)
                 .accessibilityHidden(true)
-            Text(piece).font(.callout.monospaced())
+            Text(piece).font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
             Spacer()
             Text(mine ? app.t("yours", "sua") : app.t("reference", "referência"))
-                .font(.subheadline)
+                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                 .foregroundStyle(mine ? Theme.link : Theme.secondary)
         }
         .accessibilityElement(children: .combine)

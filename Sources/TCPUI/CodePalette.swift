@@ -20,7 +20,7 @@ enum CodePalette {
         case .function, .key: NSColor(TokenPalette.identifier)
         case .string: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
-        case .comment: NSColor(Theme.tertiary)
+        case .comment: NSColor(TokenPalette.comment)
         case .regex, .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
         // Other languages' roles: the TypeScript highlighter never produces them.

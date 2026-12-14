@@ -31,9 +31,7 @@ struct QuizCard: View {
                         if let answer {
                             QuizOptionResult(option: option, picked: option.key == answer)
                         } else {
-                            Button { choose(option) } label: { QuizOptionLabel(option: option) }
-                                .buttonStyle(.glass)
-                                .buttonBorderShape(.roundedRectangle(radius: Theme.innerRadius))
+                            QuizOptionButton(option: option) { choose(option) }
                         }
                     }
                 }
@@ -44,14 +42,14 @@ struct QuizCard: View {
                             GuideText(html: quiz.why, size: 15)
                         }
                         Button { retrying = true } label: { Label(lang.t("Answer again", "Responder de novo"), systemImage: "arrow.counterclockwise") }
-                            .buttonStyle(.glass)
+                            .buttonStyle(.bordered)
                             .controlSize(.small)
                     }
                     .transition(.opacity)
                 }
             }
         }
-        .animation(.smooth, value: answer)
+        .motionSafeAnimation(.smooth, value: answer)
     }
 
     private func choose(_ option: GuideQuiz.Option) {
@@ -60,25 +58,32 @@ struct QuizCard: View {
     }
 }
 
-private struct QuizOptionLabel: View {
+private struct QuizOptionButton: View {
     @Environment(\.textScale) private var scale
     let option: GuideQuiz.Option
+    let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(option.key)
-                .font(.system(size: 12 * scale, weight: .bold, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .frame(width: 14 * scale)
-            Text(quizInline(option.html, size: 14 * scale))
-                .foregroundStyle(Theme.prose)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+        Button(action: action) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(option.key)
+                    .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                    .frame(width: 14 * min(scale, 1.4))
+                Text(quizInline(option.html, size: max(14 * scale, Theme.minimumSize)))
+                    .foregroundStyle(Theme.prose)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(radius: Theme.innerRadius, fill: hovering ? Theme.selection : Theme.fill)
+            .contentShape(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 4)
-        .padding(.horizontal, 2)
-        .contentShape(.rect)
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
     }
 }
 
@@ -99,14 +104,16 @@ private struct QuizOptionResult: View {
                     Text(option.key).foregroundStyle(Theme.secondary)
                 }
             }
-            .font(.system(size: 12 * scale, weight: .bold, design: .monospaced))
-            .frame(width: 14 * scale)
-            Text(quizInline(option.html, size: 14 * scale))
+            .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))
+            .frame(width: 14 * min(scale, 1.4))
+            Text(quizInline(option.html, size: max(14 * scale, Theme.minimumSize)))
                 .foregroundStyle(color == nil ? Theme.secondary : Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if picked {
-                Text(lang.t("your answer", "sua resposta")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                Text(lang.t("your answer", "sua resposta"))
+                    .font(Theme.scaled(11, scale: scale))
+                    .foregroundStyle(Theme.secondary)
             }
         }
         .padding(.horizontal, 12)

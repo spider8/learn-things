@@ -5,9 +5,12 @@ import SwiftUI
 
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
     @State private var revealLine: LineReveal?
+    @State private var promptExpanded = true
 
     enum BottomTab: Hashable { case tests, tryIt, console }
 
@@ -18,21 +21,25 @@ struct ExerciseView: View {
     private var content: some View {
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
+            if !showInspector {
+                Divider().overlay(Theme.hairline)
+                collapsedPromptBanner
+            }
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
                            focusLine: focusLine, revealLine: revealLine)
-                    .frame(minHeight: 180)
+                    .frame(minHeight: 200, idealHeight: 420)
                     .background(Theme.panel)
                 bottomPanel
-                    .frame(minHeight: 200)
+                    .frame(minHeight: 180, idealHeight: 220)
             }
         }
         .toolbar { actions }
         .overlay(alignment: .top) {
             if session.justSolved { SolvedBanner().padding(.top, 70).transition(.move(edge: .top).combined(with: .opacity)) }
         }
-        .animation(.easeOut(duration: 0.25), value: session.justSolved)
+        .motionSafeAnimation(.easeOut(duration: 0.25), value: session.justSolved)
         .task(id: session.justSolved) {
             guard session.justSolved else { return }
             try? await Task.sleep(for: .seconds(3))
@@ -47,9 +54,38 @@ struct ExerciseView: View {
         .sheet(isPresented: $session.showingSolution) {
             SolutionSheet(session: session)
         }
-        .task(id: session.exercise.id) {
-            if !session.finishedOnce { session.runTests() }
+    }
+
+    /// Mantém o enunciado visível no topo quando o painel da direita está fechado.
+    private var collapsedPromptBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                Button { promptExpanded.toggle() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: promptExpanded ? "chevron.down" : "chevron.right")
+                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.3, weight: .semibold))
+                            .foregroundStyle(Theme.secondary)
+                        LabelText(app.t("Instructions", "Enunciado"))
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Button { showInspector = true } label: {
+                    Label(app.t("Open panel", "Abrir painel"), systemImage: "book.pages")
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
+                }
+                .buttonStyle(.link)
+                .help(app.t("Show grammar, return format, and hints (⌥⌘0)", "Mostrar gramática, formato de retorno e dicas (⌥⌘0)"))
+            }
+            if promptExpanded {
+                GuideText(html: session.exercise.summary, size: 13.5, color: Theme.prose, design: .default)
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
+            }
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(Theme.fill)
     }
 
     private var focusLine: Int? { tab == .tryIt ? traceFocusLine : nil }
@@ -59,18 +95,31 @@ struct ExerciseView: View {
     private var actions: some ToolbarContent {
         ToolbarSpacer(.flexible, placement: .primaryAction)
         ToolbarItemGroup(placement: .primaryAction) {
-            Button { session.resetToStarter() } label: { Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise") }
-                .disabled(session.code == session.exercise.starter)
-                .help(app.t("Restore starter code (⌘Z in the editor undoes)", "Voltar ao código inicial (⌘Z no editor desfaz)"))
-            Button { session.requestSolution() } label: { Label(app.t("Solution", "Solução"), systemImage: "eye") }
-                .help(app.t("View solution", "Ver a solução"))
+            Button { session.resetToStarter() } label: {
+                Label(app.t("Reset", "Recomeçar"), systemImage: "arrow.counterclockwise")
+            }
+            .labelStyle(.iconOnly)
+            .disabled(session.code == session.exercise.starter)
+            .accessibilityLabel(app.t("Reset", "Recomeçar"))
+            .help(app.t("Restore starter code (⌘Z in the editor undoes)", "Voltar ao código inicial (⌘Z no editor desfaz)"))
+            Button { session.requestSolution() } label: {
+                Label(app.t("Solution", "Solução"), systemImage: "eye")
+            }
+            .labelStyle(.iconOnly)
+            .accessibilityLabel(app.t("Solution", "Solução"))
+            .help(app.t("View solution", "Ver a solução"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button { session.runTests() } label: {
-                Label(app.t("Run tests", "Rodar testes"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                HStack(spacing: 6) {
+                    Label(app.t("Test", "Testar"), systemImage: "play.fill").labelStyle(.titleAndIcon)
+                    KeyHint(keys: "⌘↩")
+                }
             }
             .buttonStyle(.glassProminent)
+            .tint(Theme.accent)
+            .accessibilityLabel(app.t("Test", "Testar"))
             .help(app.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)"))
         }
     }
@@ -113,6 +162,7 @@ struct ExerciseView: View {
 
     private var testsBadge: String {
         if session.compileError != nil { return "!" }
+        if !session.finishedOnce && !session.running { return "\(session.exercise.tests.count)" }
         return "\(session.passedCount)/\(session.exercise.tests.count)"
     }
 
@@ -123,36 +173,61 @@ struct ExerciseView: View {
 
 struct ExerciseHeader: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let session: ExerciseSession
 
     var body: some View {
         let ex = session.exercise
-        HStack(alignment: .center, spacing: 16) {
+        HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Eyebrow(app.t("Module \(ex.module + 1) · \(app.book.modules[ex.module])", "Módulo \(ex.module + 1) · \(app.book.modules[ex.module])"), color: Catalog.exercisesColor)
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(ex.title).font(Theme.screenTitle).foregroundStyle(Theme.text)
-                    Text(ex.concept).font(.system(size: 13)).foregroundStyle(Theme.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(ex.title)
+                            .font(Theme.screenTitle(scale))
+                            .foregroundStyle(Theme.text)
+                            .fixedSize(horizontal: true, vertical: false)
+                        Text(ex.concept)
+                            .font(Theme.scaled(13, scale: scale))
+                            .foregroundStyle(Theme.secondary)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(ex.title)
+                            .font(Theme.screenTitle(scale))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(ex.concept)
+                            .font(Theme.scaled(13, scale: scale))
+                            .foregroundStyle(Theme.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .lineLimit(1)
+                .layoutPriority(1)
             }
             Spacer(minLength: 8)
-            LevelDots(level: ex.level)
-            status
+            HStack(spacing: 10) {
+                LevelDots(level: ex.level)
+                status
+            }
+            .fixedSize()
         }
         .padding(.horizontal, 20)
-        .padding(.top, 10)
-        .padding(.bottom, 14)
+        .padding(.vertical, 14)
     }
 
     private var status: StatusPill {
         if session.running { return StatusPill(text: app.t("Running", "Rodando")) }
         if session.compileError != nil { return StatusPill(text: app.t("Won't compile", "Não compila"), color: Theme.fail) }
-        if session.allPassed { return StatusPill(text: app.t("Solved", "Resolvido"), color: Theme.pass) }
+        if session.allPassed || (!session.finishedOnce && session.progress.solved) {
+            return StatusPill(text: app.t("Solved", "Resolvido"), color: Theme.pass)
+        }
         if session.finishedOnce {
             return StatusPill(text: app.t("\(session.passedCount) of \(session.exercise.tests.count)", "\(session.passedCount) de \(session.exercise.tests.count)"), color: Theme.warn)
         }
-        return StatusPill(text: app.t("Ready", "Pronto"))
+        return StatusPill(text: app.t("\(session.exercise.tests.count) tests", "\(session.exercise.tests.count) testes"))
     }
 }
 

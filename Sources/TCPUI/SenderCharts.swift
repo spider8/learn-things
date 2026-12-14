@@ -53,12 +53,12 @@ enum MessageStyle {
 }
 
 enum StageChart {
-    static let grid = Color(hex: 0x222D5A)
-    static let axisLabel = Color(hex: 0x8494C9)
-    static let lostLine = Color(hex: 0x8E8E93)
-    static let lostLabel = Color(hex: 0xA1A1A6)
+    static let grid = Color.white.opacity(0.10)
+    static let axisLabel = Stage.address
+    static let lostLine = Color(hex: 0x9E9EA6)
+    static let lostLabel = Color(hex: 0xC4C4CC)
     static let lostMark = Color(hex: 0x3A1D1D)
-    static let now = Color.white.opacity(0.4)
+    static let now = Color.white.opacity(0.45)
 }
 
 struct TimeScale {
@@ -112,10 +112,18 @@ struct SequenceDiagram: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     private static let top: CGFloat = 14
-    private static let lanes: (left: CGFloat, right: CGFloat) = (0.28, 0.72)
-    private static let mono = Font.system(size: 10.5, weight: .semibold, design: .monospaced)
+
+    private var labelSize: CGFloat { max(10.5 * min(scale, 1.3), 10.5) }
+    private var mono: Font { .system(size: labelSize, weight: .semibold, design: .monospaced) }
+
+    /// Scales only the diagram's horizontal lane positions while keeping labels at full readable size.
+    private func lanes(for width: CGFloat) -> (left: CGFloat, right: CGFloat) {
+        let margin = min(width * 0.34, max(82, labelSize * 7.8))
+        return (margin, max(margin + 60, width - margin))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -131,25 +139,26 @@ struct SequenceDiagram: View {
 
     private var hosts: some View {
         GeometryReader { geo in
-            Text(trace.sender).position(x: geo.size.width * Self.lanes.left, y: geo.size.height / 2)
-            Text(trace.receiver).position(x: geo.size.width * Self.lanes.right, y: geo.size.height / 2)
+            let lane = lanes(for: geo.size.width)
+            Text(trace.sender).position(x: lane.left, y: geo.size.height / 2)
+            Text(trace.receiver).position(x: lane.right, y: geo.size.height / 2)
         }
-        .font(Self.mono)
+        .font(mono)
         .foregroundStyle(Stage.text)
-        .frame(height: 22)
+        .frame(height: max(22, labelSize * 2.1))
         .accessibilityHidden(true)
     }
 
     private var diagram: some View {
-        let scale = TimeScale(events: trace.messages.flatMap { [($0.sentStep, $0.sentAt), ($0.endStep, $0.endAt)] }, top: Self.top)
+        let timeScale = TimeScale(events: trace.messages.flatMap { [($0.sentStep, $0.sentAt), ($0.endStep, $0.endAt)] }, top: Self.top)
         let sent = trace.messages.filter { $0.sentStep <= step }
         return ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                Canvas { ctx, size in draw(&ctx, size: size, scale: scale) }
-                    .frame(height: scale.height + 24)
+                Canvas { ctx, size in draw(&ctx, size: size, scale: timeScale) }
+                    .frame(height: timeScale.height + 24)
                     .overlay(alignment: .topLeading) {
                         VStack(spacing: 0) {
-                            Color.clear.frame(width: 1, height: max(0, scale.y(step) - 120))
+                            Color.clear.frame(width: 1, height: max(0, timeScale.y(step) - 120))
                             Color.clear.frame(width: 1, height: 1).id("now")
                         }
                     }
@@ -167,8 +176,9 @@ struct SequenceDiagram: View {
     }
 
     private func draw(_ ctx: inout GraphicsContext, size: CGSize, scale: TimeScale) {
-        let left = size.width * Self.lanes.left
-        let right = size.width * Self.lanes.right
+        let lane = lanes(for: size.width)
+        let left = lane.left
+        let right = lane.right
 
         for x in [left, right] {
             var life = Path()
@@ -182,15 +192,15 @@ struct SequenceDiagram: View {
                 mark.addLine(to: CGPoint(x: x + 6, y: gap.y - 6))
                 mark.move(to: CGPoint(x: x - 6, y: gap.y + 6))
                 mark.addLine(to: CGPoint(x: x + 6, y: gap.y + 2))
-                ctx.stroke(mark, with: .color(Stage.muted.opacity(0.7)), lineWidth: 1.5)
+                ctx.stroke(mark, with: .color(Stage.address.opacity(0.75)), lineWidth: 1.5)
             }
             life.move(to: CGPoint(x: x, y: y))
             life.addLine(to: CGPoint(x: x, y: size.height))
-            ctx.stroke(life, with: .color(Stage.wire), lineWidth: 1.5)
+            ctx.stroke(life, with: .color(Stage.nodeBorder), lineWidth: 1.75)
         }
         for gap in scale.gaps {
             let text = (gap.ms >= 1000 ? "≈ " : "") + Numbers.duration(gap.ms, language: lang) + lang.t(" quiet", " sem novidade")
-            ctx.draw(Text(text).font(.system(size: 10.5, weight: .medium)).foregroundStyle(Stage.muted),
+            ctx.draw(Text(text).font(.system(size: labelSize, weight: .medium)).foregroundStyle(Stage.address),
                      at: CGPoint(x: (left + right) / 2, y: gap.y))
         }
 
@@ -227,7 +237,7 @@ struct SequenceDiagram: View {
                 arrowHead(&ctx, from: start, to: end, color: color)
             }
 
-            let label = Text(MessageStyle.label(m)).font(Self.mono).foregroundStyle(lost ? StageChart.lostLabel : color)
+            let label = Text(MessageStyle.label(m)).font(mono).foregroundStyle(lost ? StageChart.lostLabel : color)
             if m.outbound {
                 ctx.draw(label, at: CGPoint(x: left - 8, y: start.y + 3), anchor: .trailing)
             } else {
@@ -262,11 +272,20 @@ struct SequenceDiagram: View {
 /// tcptrace-style time-sequence plot.
 struct TimeSequenceChart: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let trace: SenderTrace
     let step: Int
     let clock: Int
 
-    private let insets = EdgeInsets(top: 14, leading: 48, bottom: 22, trailing: 10)
+    private var labelSize: CGFloat { max(10.5 * min(scale, 1.3), 10.5) }
+    private var insets: EdgeInsets {
+        EdgeInsets(
+            top: 14,
+            leading: max(50, labelSize * 4.8),
+            bottom: max(24, labelSize * 2.3),
+            trailing: 12
+        )
+    }
 
     var body: some View {
         let data = TimeSequenceData(trace: trace, step: step, language: lang)
@@ -280,14 +299,14 @@ struct TimeSequenceChart: View {
     private func draw(_ ctx: inout GraphicsContext, size: CGSize, data: TimeSequenceData) {
         let plot = CGRect(
             x: insets.leading, y: insets.top,
-            width: size.width - insets.leading - insets.trailing,
-            height: size.height - insets.top - insets.bottom
+            width: max(40, size.width - insets.leading - insets.trailing),
+            height: max(40, size.height - insets.top - insets.bottom)
         )
         let maxT = max(trace.lastAt, 1)
         let maxSeq = max(trace.span, 1)
         func x(_ t: Int) -> CGFloat { plot.minX + plot.width * CGFloat(t) / CGFloat(maxT) }
         func y(_ s: Int) -> CGFloat { plot.maxY - plot.height * CGFloat(s) / CGFloat(maxSeq) }
-        let axisFont = Font.system(size: Theme.minimumSize, weight: .medium, design: .monospaced)
+        let axisFont = Font.system(size: labelSize, weight: .medium, design: .monospaced)
 
         for s in Self.ticks(upTo: maxSeq) {
             var grid = Path()
@@ -299,13 +318,13 @@ struct TimeSequenceChart: View {
         }
         for t in Self.ticks(upTo: maxT) {
             ctx.draw(Text(Numbers.duration(t, language: lang)).font(axisFont).foregroundStyle(StageChart.axisLabel),
-                     at: CGPoint(x: x(t), y: plot.maxY + 12))
+                     at: CGPoint(x: x(t), y: plot.maxY + labelSize * 1.15))
         }
         var axes = Path()
         axes.move(to: CGPoint(x: plot.minX, y: plot.minY))
         axes.addLine(to: CGPoint(x: plot.minX, y: plot.maxY))
         axes.addLine(to: CGPoint(x: plot.maxX, y: plot.maxY))
-        ctx.stroke(axes, with: .color(Stage.wire), lineWidth: 1.5)
+        ctx.stroke(axes, with: .color(Stage.nodeBorder), lineWidth: 1.75)
 
         var clipped = ctx
         clipped.clip(to: Path(plot.insetBy(dx: -4, dy: -4)))
@@ -331,7 +350,7 @@ struct TimeSequenceChart: View {
         }
         ackLine.addLine(to: CGPoint(x: x(clock), y: y(acked)))
         if let limitY { windowLine.addLine(to: CGPoint(x: x(clock), y: limitY)) }
-        clipped.stroke(windowLine, with: .color(SegmentPalette.color(.ack).opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        clipped.stroke(windowLine, with: .color(SegmentPalette.color(.ack).opacity(0.75)), style: StrokeStyle(lineWidth: 1.25, dash: [4, 3]))
         clipped.stroke(ackLine, with: .color(SegmentPalette.color(.ack)), lineWidth: 2)
 
         for m in data.sent {
@@ -348,7 +367,7 @@ struct TimeSequenceChart: View {
             bar.addLine(to: CGPoint(x: px + 3, y: top))
             clipped.stroke(bar, with: .color(color), lineWidth: 2)
             if m.retransmit {
-                ctx.draw(Text(MessageStyle.retransmitMark).font(.system(size: 11, weight: .bold)).foregroundStyle(color),
+                ctx.draw(Text(MessageStyle.retransmitMark).font(.system(size: max(11, labelSize), weight: .bold)).foregroundStyle(color),
                          at: CGPoint(x: px, y: top - 8))
             }
             if m.fate == .lost, m.endStep <= step {

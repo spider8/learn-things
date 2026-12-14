@@ -7,19 +7,30 @@ import TCPCore
 /// for the selected test on the right.
 struct TestPanel: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let session: CheckpointSession
     let onReveal: (Int) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
+            Capsule()
+                .fill(Theme.tertiary.opacity(0.45))
+                .frame(width: 36, height: 4)
+                .padding(.top, 5)
+                .padding(.bottom, 1)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             RunSummary(session: session)
             Divider().overlay(Theme.hairline)
-            HStack(spacing: 0) {
-                TestList(session: session)
-                    .frame(width: 270)
-                Divider().overlay(Theme.hairline)
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            GeometryReader { geo in
+                let listWidth = min(max(geo.size.width * 0.34, 210), 340)
+                HStack(spacing: 0) {
+                    TestList(session: session)
+                        .frame(width: listWidth)
+                    Divider().overlay(Theme.hairline)
+                    detail
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
     }
@@ -31,9 +42,13 @@ struct TestPanel: View {
                 color: Theme.fail,
                 title: lang.t("The file does not compile; tests did not run.", "O arquivo não compila; os testes não rodaram.")
             ) {
-                Text(error.message).font(.callout.monospaced()).textSelection(.enabled)
+                Text(error.message)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.5, design: .monospaced))
+                    .textSelection(.enabled)
                 if let line = error.line {
-                    Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }.buttonStyle(.link).font(.callout)
+                    Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                        .buttonStyle(.link)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                 }
             }
         } else if let failure = session.failure {
@@ -42,7 +57,9 @@ struct TestPanel: View {
                 color: Theme.fail,
                 title: lang.t("The app could not run the tests.", "O app não conseguiu rodar os testes.")
             ) {
-                Text(failure).font(.callout).textSelection(.enabled)
+                Text(failure)
+                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                    .textSelection(.enabled)
             }
         } else if let index = session.selectedTest, let run = session.result(index) {
             TestDetail(session: session, run: run, onReveal: onReveal)
@@ -71,6 +88,7 @@ private struct RunSummary: View {
     let session: CheckpointSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         HStack(spacing: 12) {
@@ -89,11 +107,12 @@ private struct RunSummary: View {
                 .transition(.opacity)
             }
         }
-        .font(.body)
+        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4).monospacedDigit())
         .padding(.horizontal, 14)
-        .frame(minHeight: 46)
+        .padding(.vertical, 6)
+        .frame(minHeight: 40)
         .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: session.allPassed)
+        .motionSafeAnimation(.smooth(duration: 0.25), value: session.allPassed)
     }
 
     @ViewBuilder private var status: some View {
@@ -115,7 +134,7 @@ private struct RunSummary: View {
                     } ?? (session.checkpoint.part == .tcp
                         ? lang.t("Your stack is complete.", "A pilha está completa.")
                         : lang.t("Your HTTP server is complete. Try it in the HTTP Client.", "O servidor HTTP está completo. Experimente no Cliente HTTP.")))
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
             }
@@ -125,9 +144,8 @@ private struct RunSummary: View {
                 if session.compileError != nil || session.failure != nil {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 } else {
-                    ProgressView(value: Double(session.passedCount), total: Double(max(session.total, 1)))
-                        .tint(Theme.warn)
-                        .frame(width: 80)
+                    ZeroSafeProgressBar(value: Double(session.passedCount), total: Double(max(session.total, 1)), tint: Theme.warn, height: 6)
+                        .frame(width: 84)
                         .accessibilityHidden(true)
                 }
                 Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
@@ -166,6 +184,7 @@ private struct TestList: View {
 
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let name: String
     let outcome: TestResult.Outcome?
     let dimmed: Bool
@@ -174,7 +193,7 @@ private struct TestRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             symbol.frame(width: 14)
             Text(name)
-                .font(.body)
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
                 .lineLimit(2)
             Spacer(minLength: 0)
         }
@@ -211,6 +230,7 @@ private struct TestDetail: View {
     let onReveal: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     @FocusState private var stepsFocused: Bool
 
     var body: some View {
@@ -296,7 +316,10 @@ private struct TestDetail: View {
         VStack(alignment: .leading, spacing: 4) {
             LabelText("console.log")
             ForEach(Array(run.logs.enumerated()), id: \.offset) { _, line in
-                Text(line).font(.subheadline.monospaced()).foregroundStyle(Theme.secondary).textSelection(.enabled)
+                Text(line)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.5, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
             }
         }
         .padding(10)
@@ -405,6 +428,7 @@ private struct StepRow: View {
 
 /// Banner with symbol and title when there is no step list to display.
 private struct Notice<Content: View>: View {
+    @Environment(\.textScale) private var scale
     let symbol: String
     let color: Color
     let title: String
@@ -414,7 +438,9 @@ private struct Notice<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(Theme.text)
+                Text(title)
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.text)
                 content
             }
             Spacer(minLength: 0)

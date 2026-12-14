@@ -45,12 +45,12 @@ struct PanelLabel: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             // Numa coluna estreita quem encolhe é a nota, nunca o nome do painel.
-            LabelText(title, tracking: 1)
+            LabelText(title)
                 .fixedSize()
             if let note {
                 Text(note)
                     .font(.system(size: 11))
-                    .foregroundStyle(Theme.tertiary)
+                    .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
                     .help(note)
             }
@@ -62,6 +62,7 @@ struct TokenChip: View {
     enum State { case normal, done, current }
 
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let text: String
     let token: GuideToken?
     let customCaption: String?
@@ -91,19 +92,18 @@ struct TokenChip: View {
     var body: some View {
         VStack(spacing: 1) {
             Text(text)
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .font(Theme.scaled(14, scale: scale, maxFactor: 1.3, weight: .semibold, design: .monospaced))
             Text(resolvedCaption)
-                .font(.system(size: 8.5, weight: .medium, design: .monospaced))
-                .opacity(0.85)
+                .font(Theme.scaled(10, scale: scale, maxFactor: 1.3, weight: .medium, design: .monospaced))
         }
         .foregroundStyle(color)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: 5))
-        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(color.opacity(0.55)))
+        .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous).strokeBorder(color.opacity(0.55)))
         .overlay {
             if state == .current {
-                RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.link, lineWidth: 2).padding(-3)
+                RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(Theme.link, lineWidth: 2).padding(-3)
             }
         }
         .opacity(state == .done ? 0.38 : 1)
@@ -124,7 +124,7 @@ struct TokenStrip: View {
             }
         }
         .frame(minHeight: 40, alignment: .topLeading)
-        .animation(.easeOut(duration: 0.15), value: position)
+        .motionSafeAnimation(.easeOut(duration: 0.15), value: position)
     }
 
     private func state(_ i: Int) -> TokenChip.State {
@@ -198,10 +198,10 @@ struct TreeView: View {
             if roots.isEmpty {
                 Text(empty ?? app.t("no nodes yet", "nenhum nó ainda"))
                     .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(Theme.tertiary)
+                    .foregroundStyle(Theme.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
+                ScrollView(.horizontal) {
                     ZStack(alignment: .topLeading) {
                         let hidden = Set(layout.nodes.filter { $0.tree.cls == "is-hidden" }.map(\.id))
                         Canvas { ctx, _ in
@@ -231,7 +231,7 @@ struct TreeView: View {
             }
         }
         .frame(minHeight: minHeight)
-        .animation(.easeOut(duration: 0.2), value: roots)
+        .motionSafeAnimation(.easeOut(duration: 0.2), value: roots)
     }
 }
 
@@ -481,6 +481,11 @@ private struct SidewaysScroll: ViewModifier {
                 content.frame(width: max(available, minWidth), alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .overlay {
+                if available > 0 && available < minWidth - 1 {
+                    Color.clear.horizontalScrollCue().allowsHitTesting(false)
+                }
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import SwiftUI
 /// só com `maxHeight` ganha uma área de rolagem, para caber dentro de cartões.
 struct PlanTreeView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let plan: Plan
     var maxHeight: CGFloat?
     var showsFooter = true
@@ -32,6 +33,8 @@ struct PlanTreeView: View {
                 Divider().overlay(Theme.hairline)
                 PlanStats(plan: plan)
                     .padding(.top, 12)
+                PlanColorLegend()
+                    .padding(.top, 10)
             }
         }
         .onChange(of: plan.nodeNames) { expanded = [] }
@@ -70,9 +73,10 @@ struct PlanTreeView: View {
                                    ? lang.t("Collapses node details", "Fecha os detalhes do nó")
                                    : lang.t("Expands node details", "Abre os detalhes do nó"))
                 .onTapGesture {
-                    withAnimation(.smooth(duration: 0.2)) {
+                    let toggle = {
                         if expanded.contains(item.node.id) { expanded.remove(item.node.id) } else { expanded.insert(item.node.id) }
                     }
+                    if reduceMotion { toggle() } else { withAnimation(.smooth(duration: 0.2), toggle) }
                 }
                 .onHover { inside in
                     if inside { hovered = item.node.id } else if hovered == item.node.id { hovered = nil }
@@ -92,6 +96,7 @@ private enum PlanColumns {
 
 private struct PlanRow: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let node: PlanNode
     let depth: Int
     let longest: Double
@@ -102,7 +107,7 @@ private struct PlanRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Divider().overlay(Theme.hairline)
-            HStack(spacing: PlanColumns.spacing) {
+            HStack(alignment: .firstTextBaseline, spacing: PlanColumns.spacing) {
                 name
                     .frame(maxWidth: .infinity, alignment: .leading)
                 rowCounts
@@ -113,13 +118,14 @@ private struct PlanRow: View {
                             .frame(width: PlanColumns.bar, height: 5)
                     }
                     Text(node.actualTime.map { Numbers.ms($0, language: lang) } ?? "—")
-                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .frame(width: PlanColumns.time, alignment: .trailing)
                 }
             }
-            .frame(height: 27)
+            .frame(minHeight: 27)
             .padding(.horizontal, 6)
+            .padding(.vertical, 3)
             .background(hovered ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             .help(helpText)
             if expanded {
@@ -135,7 +141,7 @@ private struct PlanRow: View {
     private var indent: CGFloat { CGFloat(depth) * PlanColumns.indent }
 
     private var name: some View {
-        HStack(spacing: 7) {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: "chevron.right")
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(Theme.secondary)
@@ -144,23 +150,31 @@ private struct PlanRow: View {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(color)
                 .frame(width: 8, height: 8)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
             Text(node.displayName)
-                .font(.system(size: 13, weight: .bold))
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
-                .layoutPriority(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(2)
             if let loops = node.loops, loops > 1 {
                 let count = Numbers.integer(Int(loops), language: lang)
                 Text("×\(count)")
-                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
+                    .fixedSize()
                     .help(lang.t("This node ran \(count) times; rows and time sum across all loops", "O nó rodou \(count) vezes; linhas e tempo somam todas elas"))
             }
-            Text(node.subtitle)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
+            if !node.subtitle.isEmpty {
+                Text(node.subtitle)
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(expanded ? 2 : 1)
+                    .truncationMode(.tail)
+                    .fixedSize(horizontal: false, vertical: expanded)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
+            }
         }
         .padding(.leading, indent)
     }
@@ -304,6 +318,32 @@ struct PlanStats: View {
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
+        }
+    }
+}
+
+/// Legenda de cores dos tipos de nó do plano.
+private struct PlanColorLegend: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+
+    var body: some View {
+        FlowLayout(spacing: 12) {
+            swatch(TokenPalette.type, lang.t("scan", "leitura (scan)"))
+            swatch(TokenPalette.keyword, "join")
+            swatch(TokenPalette.number, lang.t("sort / aggregate", "ordena / agrupa"))
+            swatch(TokenPalette.identifier, lang.t("other", "outros"))
+        }
+    }
+
+    private func swatch(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(color)
+                .frame(width: 8, height: 8)
+            Text(text)
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                .foregroundStyle(Theme.secondary)
         }
     }
 }

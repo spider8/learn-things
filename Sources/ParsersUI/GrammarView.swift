@@ -15,14 +15,14 @@ struct GrammarView: View {
         let defaultGrammar = CalcGrammar.source(for: app.language)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     Eyebrow(app.t("Build your parser", "Construa seu parser"), color: Catalog.item(for: .grammar, language: app.language)?.section.color ?? Theme.link)
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(CalcGrammar.fileName)
-                            .font(Theme.display(scale))
+                            .font(Theme.screenTitle(scale))
                             .foregroundStyle(Theme.text)
                         Text(app.grammarSummary)
-                            .font(.system(size: 12.5 * scale))
+                            .font(Theme.scaled(13, scale: scale))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
@@ -48,21 +48,21 @@ struct GrammarView: View {
                 case .success(let result):
                     AnalysisPanel(analysis: result)
                     VStack(alignment: .leading, spacing: 10) {
-                        LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"), tracking: 1)
+                        LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"))
                         GrammarPanel(grammar: progress.grammar)
                     }
                 case .failure(let error):
                     Label(message(error), systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 13 * scale))
+                        .font(Theme.scaled(13, scale: scale))
                         .foregroundStyle(Theme.fail)
-                        .padding(12)
+                        .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tinted(Theme.fail)
                 }
             }
-            .frame(maxWidth: 820 * scale, alignment: .leading)
-            .padding(.horizontal, 44)
-            .padding(.top, 30)
+            .frame(maxWidth: min(Theme.overviewMaxWidth, 860 * min(scale, 1.3)), alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.top, 24)
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
         }
@@ -89,7 +89,7 @@ private struct AnalysisPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LabelText(app.t("Analysis", "Análise"), tracking: 1)
+            LabelText(app.t("Analysis", "Análise"))
             finding(
                 ok: analysis.leftRecursive.isEmpty,
                 title: analysis.leftRecursive.isEmpty
@@ -136,16 +136,16 @@ private struct AnalysisPanel: View {
     private func names(_ list: [String]) -> String { list.joined(separator: ", ") }
 
     private func finding(ok: Bool, title: String, detail: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                 .foregroundStyle(ok ? Theme.pass : Theme.warn)
-                .font(.system(size: 14 * scale))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
-                GuideText(html: detail, size: 12.5, color: Theme.secondary)
+                .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(Theme.scaled(13, scale: scale, weight: .semibold)).foregroundStyle(Theme.text)
+                GuideText(html: detail, size: 13, color: Theme.secondary, design: .default)
             }
         }
-        .padding(12)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
@@ -159,6 +159,12 @@ struct GrammarInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    LabelText(app.t("Grammar", "Gramática"))
+                    Text(CalcGrammar.fileName)
+                        .font(Theme.panelTitle(scale))
+                        .foregroundStyle(Theme.text)
+                }
                 GuideText(html: app.t(
                     """
                     <p>This is the workbench grammar, in EBNF. Each rule defines a name in terms of other names and quoted terminals.</p>
@@ -168,8 +174,8 @@ struct GrammarInspector: View {
                     <p>Esta é a gramática da bancada, em EBNF. Cada regra diz como um nome se escreve em termos de outros nomes e de terminais entre aspas.</p>
                     <p>A versão original é recursiva à esquerda de propósito: é o jeito mais direto de dizer que <code>8 - 3 - 2</code> agrupa pela esquerda, e é exatamente o que derruba a descida recursiva. Reescreva com repetição e volte à bancada para ver a descida funcionar.</p>
                     """
-                ))
-                LabelText(app.t("Notation", "Notação"), tracking: 1).padding(.top, 4)
+                ), size: 13.5, color: Theme.prose, design: .default)
+                LabelText(app.t("Notation", "Notação")).padding(.top, 4)
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 7) {
                     row("a = … ;", app.t("defines rule a", "define a regra a"))
                     row("a b", app.t("a followed by b", "a seguido de b"))
@@ -181,19 +187,24 @@ struct GrammarInspector: View {
                     row("\"0\"..\"9\"", app.t("a character in the range", "um caractere da faixa"))
                     row("(* … *)", app.t("comment", "comentário"))
                 }
-                LabelText(app.t("Further reading", "Para ler mais"), tracking: 1).padding(.top, 4)
+                LabelText(app.t("Further reading", "Para ler mais")).padding(.top, 4)
                 Button(app.t("Grammars", "Gramáticas")) { nav.go(.chapter("gramaticas")) }.buttonStyle(.link)
                 Button(app.t("Recursive descent", "Descida recursiva")) { nav.go(.chapter("descida-recursiva")) }.buttonStyle(.link)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     private func row(_ notation: String, _ meaning: String) -> some View {
         GridRow {
-            Text(notation).font(.system(size: 12 * scale, design: .monospaced)).foregroundStyle(TokenPalette.keyword)
-            Text(meaning).font(.system(size: 13 * scale, design: .serif)).foregroundStyle(Theme.prose)
+            Text(notation)
+                .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                .foregroundStyle(TokenPalette.keyword)
+            Text(meaning)
+                .font(Theme.scaled(13, scale: scale))
+                .foregroundStyle(Theme.prose)
         }
     }
 }
