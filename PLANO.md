@@ -156,8 +156,8 @@ sem o PostgreSQL instalado.
     Rust (`playground/`, uma pasta por projeto com os arquivos de verdade; o primeiro é o código
     com que o Rascunho abre), os glossários de erros de Rust, Go e Shell (`glossary.json`; os
     padrões e a ordem continuam em Swift), os exemplos do Rascunho de Go e Shell
-    (`playground/`), os roteiros do laboratório de concorrência do SQL (`concurrency.json`, o
-    inglês gerado por `tools/sql/i18n.mjs`), os desafios e os textos dos cenários, do mapa da
+    (`playground/`), os roteiros e o modo livre do laboratório de concorrência do SQL
+    (`concurrency.json`, o inglês gerado por `tools/sql/i18n.mjs`), os desafios e os textos dos cenários, do mapa da
     pilha e dos painéis do TCP (`challenges.json`, `scenarios.json`, `screens.json`, e `role` e
     `chapter` em cada `checkpoint.json`), e a página da Biblioteca do Scanner, as classes de
     gramática, a escolha de técnica e as estratégias de recuperação do Parsers
@@ -169,5 +169,3 @@ sem o PostgreSQL instalado.
     (`GlossaryEntry.load`; `MessageGlossary` escolhe a explicação pelo texto da mensagem no Go e
     no Shell, com os trechos que cada curso dá) e os exemplos do Rascunho de Go e Shell
     (`PlaygroundSamples`).
-    Sobrou, pequeno: o texto do modo livre do laboratório de concorrência do SQL
-    (`freeOutcomes`/`freeHelp` em `ConcurrencyView.swift`).

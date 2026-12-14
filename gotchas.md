@@ -124,7 +124,8 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   `--skip SQLCoreTests`, e a suíte inteira roda uma vez, sozinha, depois de juntar.
 
 - **Conteúdo que sai do Swift para `Resources/` se prova igual antes de apagar o Swift.** Um
-  teste temporário guarda o código antigo com nomes `legacy…` (se o texto está numa tela, põe
+  teste temporário guarda o código antigo com nomes `legacy…`, tirado com `sed` de
+  `git show HEAD:<arquivo>` em vez de copiado à mão (se o texto está numa tela, põe
   o alvo `<X>UI` de dependência do teste do curso só durante a prova) e compara byte a byte
   com o que carrega dos arquivos, nos dois idiomas. Mude um caractere num JSON para ver o teste
   falhar, desfaça só esse arquivo (nunca `git checkout -- .`, que leva o trabalho junto), e
