@@ -1,0 +1,50 @@
+{
+  "handshake": {
+    "title": "Handshake",
+    "summary": "ana abre uma conexão com web, manda 24 bytes e fecha. Antes do SYN, ARP; no caminho, o roteador."
+  },
+  "perda": {
+    "title": "Perda no meio",
+    "summary": "ana manda 3.000 bytes e o enlace derruba o segmento 1001. Acompanhe os acks repetidos e o temporizador."
+  },
+  "janela": {
+    "title": "Janela cheia",
+    "summary": "web só aceita 2.000 bytes de cada vez e lê devagar. A janela chega a zero e ana passa a sondar."
+  },
+  "roteamento": {
+    "title": "Roteamento",
+    "summary": "bia fala com web enquanto ana tenta 8.8.8.8. A tabela de r1 decide quem chega e quem se perde."
+  },
+  "http-get": {
+    "title": "GET /",
+    "summary": "ana pede a página inicial a web. A página em HTML volta com Content-Length e Connection: close."
+  },
+  "http-post": {
+    "title": "POST /echo",
+    "summary": "ana manda um corpo com CRLF dentro e web devolve o mesmo. O corpo acaba pelo Content-Length, não por linhas."
+  },
+  "http-errors": {
+    "title": "GET /yourproblem",
+    "summary": "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, como o servidor do curso."
+  },
+  "http-chunked": {
+    "title": "GET /stream/5",
+    "summary": "web manda cinco linhas JSON em chunked e termina com um trailer com o tamanho total."
+  },
+  "http-binary": {
+    "title": "GET /globe.png",
+    "summary": "Um PNG de 150 bytes: zeros, 0x89 e CRLF dentro do corpo, delimitado só pelo Content-Length."
+  },
+  "http-long": {
+    "title": "GET /livro com perda",
+    "summary": "Uma resposta de 6 KB em sete segmentos; o terceiro se perde na WAN. O parser só vê bytes em ordem."
+  },
+  "http-bad": {
+    "title": "Pedido malformado",
+    "summary": "Método em minúsculas e HTTP/1.0: o parser lança um erro, e a conexão responde 400 sem chamar a aplicação."
+  },
+  "http-custom": {
+    "title": "Seu pedido",
+    "summary": "O pedido que você escreveu no Cliente HTTP, byte a byte."
+  }
+}

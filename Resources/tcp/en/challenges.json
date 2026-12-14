@@ -1,0 +1,30 @@
+[
+  {
+    "id": "desafio-rajada",
+    "title": "Burst",
+    "summary": "ana sends 10,000 bytes and the link drops five segments in a row, only the first time they pass.",
+    "stresses": "Reassembler and the sender timer",
+    "deadline": 8000
+  },
+  {
+    "id": "desafio-leitor",
+    "title": "Slow reader",
+    "summary": "web accepts 800 bytes at a time and reads 100 every 100 ms. ana has 12,000 bytes to send.",
+    "stresses": "the receiver window and zero-window probing",
+    "deadline": 20000
+  },
+  {
+    "id": "desafio-rush",
+    "title": "Rush hour",
+    "summary": "ana and bia each send 20,000 bytes to the same port on web at the same time, with 15% loss on the link.",
+    "stresses": "ARP on the hub, two connections, and loss in both directions",
+    "deadline": 4000
+  },
+  {
+    "id": "desafio-perdas",
+    "title": "Lossy link",
+    "summary": "64 KB over a link that drops one in five segments, both data and acks.",
+    "stresses": "RTO doubling and resetting to initial on each new ack",
+    "deadline": 100000
+  }
+]

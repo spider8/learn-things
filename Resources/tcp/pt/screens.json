@@ -1,0 +1,23 @@
+{
+  "overview": {
+    "noCheckpoint4": "Não tem checkpoint 4. No CS 144 ele mede a internet de verdade, e aqui a rede é simulada; a numeração segue a do curso.",
+    "application": "lê e escreve bytes; em web, o HTTP",
+    "links": "LAN 10.0.0.0/24 · hub · 1 ms\nr1 ↔ web · 20 ms\nr1 ↔ provedor · 20 ms",
+    "shortcuts": {
+      "fundamentals": "Camadas, endereços, uma conexão do começo ao fim e o que fazer com a perda. Leia antes ou no meio dos checkpoints.",
+      "network": "Rode um cenário passo a passo e abra qualquer quadro em trânsito.",
+      "sender": "O gráfico tempo × sequência da conexão: perdas e retransmissões saltam à vista.",
+      "challenges": "A pilha inteira com prazo: 64 KB por um link que perde um em cada cinco segmentos, em menos de 100 s.",
+      "http": "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, no roteiro do curso da boot.dev.",
+      "httpClient": "Mande um pedido de ana para web pela rede de bolso e leia cada byte que volta."
+    }
+  },
+  "challenges": {
+    "guide": "Os testes de cada checkpoint olham uma peça de cada vez. Aqui é a pilha inteira, num cenário feito para doer: perdas em sequência, um leitor que quase nunca libera espaço, duas conexões disputando o mesmo servidor.\n\nCada desafio roda com as peças que você começou e, para comparar, com a referência. Vence quem entrega todos os bytes íntegros, fecha as conexões e termina **dentro do prazo** do relógio virtual.\n\nPassar nos testes e perder o prazo quer dizer, quase sempre, que o emissor espera mais do que precisa: o RTO que não volta ao inicial com um ack novo, ou uma janela zero tratada como zero, e não como 1.",
+    "tip": "Só conta como vencido o desafio que rodou com ao menos uma peça sua. Abra um desafio na rede de bolso para ver onde o tempo foi."
+  },
+  "httpClient": {
+    "guide": "ana escreve o pedido na conexão TCP com 192.168.7.10:80. Em web, um `HTTPConnection` lê o que a pilha entrega, chama o handler da aplicação, escreve a resposta e fecha. ana sabe que a resposta acabou quando chega o FIN de web.",
+    "requestHint": "Cada quebra de linha sai como CRLF. Termine os cabeçalhos com uma linha vazia, ou web fica esperando."
+  }
+}

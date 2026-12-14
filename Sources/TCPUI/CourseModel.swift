@@ -60,6 +60,8 @@ final class CourseModel {
     /// The HTTP from scratch part: its checkpoints and chapters.
     private(set) var httpBook: CheckpointBook
     private(set) var httpReadings: [Reading]
+    /// The fixed paragraphs of the Overview, Challenges, and HTTP Client.
+    private(set) var texts: ScreenTexts
     let progress: ProgressStore
     let lab: NetworkLab
     let challenges: ChallengeBoard
@@ -138,33 +140,24 @@ final class CourseModel {
 
     /// Switches display language live, reloading checkpoints, readings, progress file, lab, and challenges.
     func setLanguage(_ next: AppLanguage) {
-        guard next != language else { return }
-        let newBook: CheckpointBook, newHTTPBook: CheckpointBook
-        let newReadings: [Reading], newHTTPReadings: [Reading]
-        do {
-            newBook = try CheckpointBook.load(from: resources, sources: sources, language: next)
-            newHTTPBook = try CheckpointBook.load(from: resources, sources: sources, part: .http, language: next)
-            newReadings = try Reading.loadAll(from: resources, language: next)
-            newHTTPReadings = try Reading.loadAll(from: resources, part: .http, language: next)
-        } catch {
-            return
-        }
+        guard next != language, let content = try? Content(resources: resources, sources: sources, language: next) else { return }
 
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
 
         language = next
-        book = newBook
-        httpBook = newHTTPBook
-        readings = newReadings
-        httpReadings = newHTTPReadings
+        book = content.book
+        httpBook = content.httpBook
+        readings = content.readings
+        httpReadings = content.httpReadings
+        texts = content.texts
 
         if !isEphemeralProgress {
             progress.switchFile(to: ProgressStore.defaultURL(for: next))
             progress.lastRoute = route.key
         }
 
-        lab.reload(books: [newBook, newHTTPBook], language: next)
+        lab.reload(books: [content.book, content.httpBook], scenarios: content.scenarios, challenges: content.challenges, language: next)
         challenges.reload(language: next)
         httpLab.reload(language: next)
     }
@@ -181,14 +174,10 @@ final class CourseModel {
 
     init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL = StackSources.resourceDirectory) throws {
         let sources: StackSources
-        let book: CheckpointBook, httpBook: CheckpointBook
-        let readings: [Reading], httpReadings: [Reading]
+        let content: Content
         do {
             sources = try StackSources.load(from: resources)
-            book = try CheckpointBook.load(from: resources, sources: sources, language: initialLanguage)
-            httpBook = try CheckpointBook.load(from: resources, sources: sources, part: .http, language: initialLanguage)
-            readings = try Reading.loadAll(from: resources, language: initialLanguage)
-            httpReadings = try Reading.loadAll(from: resources, part: .http, language: initialLanguage)
+            content = try Content(resources: resources, sources: sources, language: initialLanguage)
         } catch {
             throw CourseResourceError(resources, error)
         }
@@ -202,23 +191,46 @@ final class CourseModel {
             : ProgressStore(url: LearnResources.testProgressURL(for: .tcp))
 
         runner = NetworkRunner(sources: sources)
-        self.book = book
-        self.httpBook = httpBook
-        self.readings = readings
-        self.httpReadings = httpReadings
+        book = content.book
+        httpBook = content.httpBook
+        readings = content.readings
+        httpReadings = content.httpReadings
+        texts = content.texts
         self.progress = progress
-        lab = NetworkLab(runner: runner, books: [book, httpBook], progress: progress, language: initialLanguage, launch: launch)
+        lab = NetworkLab(runner: runner, books: [content.book, content.httpBook], scenarios: content.scenarios,
+                         challenges: content.challenges, progress: progress, language: initialLanguage, launch: launch)
         challenges = ChallengeBoard(runner: runner, lab: lab, progress: progress, language: initialLanguage)
         httpLab = HTTPLab(runner: runner, lab: lab, language: initialLanguage, launch: launch)
 
         // `-route tcp/network` on the command line opens directly on a screen; otherwise the last visited one.
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
-        case .checkpoint(let id) where book.checkpoint(id: id) == nil && httpBook.checkpoint(id: id) == nil: route = .overview
-        case .reading(let id) where !(readings + httpReadings).contains(where: { $0.id == id }): route = .overview
+        case .checkpoint(let id) where content.book.checkpoint(id: id) == nil && content.httpBook.checkpoint(id: id) == nil: route = .overview
+        case .reading(let id) where !(content.readings + content.httpReadings).contains(where: { $0.id == id }): route = .overview
         default: route = saved ?? .overview
         }
         if let test = launch.test { runAtLaunch(test) }
+    }
+
+    /// Everything the course shows that depends on the language, read from `<lang>/`.
+    private struct Content {
+        let book: CheckpointBook
+        let httpBook: CheckpointBook
+        let readings: [Reading]
+        let httpReadings: [Reading]
+        let scenarios: [String: ScenarioText]
+        let challenges: [Challenge]
+        let texts: ScreenTexts
+
+        init(resources: URL, sources: StackSources, language: AppLanguage) throws {
+            book = try CheckpointBook.load(from: resources, sources: sources, language: language)
+            httpBook = try CheckpointBook.load(from: resources, sources: sources, part: .http, language: language)
+            readings = try Reading.loadAll(from: resources, language: language)
+            httpReadings = try Reading.loadAll(from: resources, part: .http, language: language)
+            scenarios = try ScenarioText.loadAll(from: resources, language: language)
+            challenges = try Challenge.loadAll(from: resources, language: language)
+            texts = try ScreenTexts.load(from: resources, language: language)
+        }
     }
 
     /// `-test starter`, `-test solution`, or `-test <file.ts>` on the command line.

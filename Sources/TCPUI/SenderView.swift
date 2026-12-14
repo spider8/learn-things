@@ -41,7 +41,7 @@ struct SenderView: View {
     }
 
     private var subtitle: String {
-        guard let trace = lab.trace else { return lab.scenario.summary(language: lang) }
+        guard let trace = lab.trace else { return lab.summary(of: lab.scenario) }
         return lang.t(
             "\(trace.sender)'s connection to \(trace.receiver), seen from the sender's side.",
             "A conexão de \(trace.sender) com \(trace.receiver), vista por quem manda os dados."

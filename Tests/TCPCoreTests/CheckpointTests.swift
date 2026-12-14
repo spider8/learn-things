@@ -9,11 +9,17 @@ private let bookEN = try! CheckpointBook.load(from: StackSources.resourceDirecto
 private let bookPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, language: .pt)
 private let httpEN = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .en)
 private let httpPT = try! CheckpointBook.load(from: StackSources.resourceDirectory, sources: sources, part: .http, language: .pt)
+private let challengesEN = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .en)
+private let challengesPT = try! Challenge.loadAll(from: StackSources.resourceDirectory, language: .pt)
 /// As peças das duas partes: a pilha TCP e o servidor HTTP.
 private let allIDs = (bookEN.checkpoints + httpEN.checkpoints).map(\.id)
 
 private func book(for language: AppLanguage) -> CheckpointBook {
     language == .pt ? bookPT : bookEN
+}
+
+private func challenges(for language: AppLanguage) -> [Challenge] {
+    language == .pt ? challengesPT : challengesEN
 }
 
 private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
@@ -148,7 +154,7 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
 }
 
 /// "My pieces" in Pocket Network: every solution enters as a student file in both languages.
-@Test(arguments: ["handshake", "perda", "janela", "roteamento"] + Challenge.all.map(\.id))
+@Test(arguments: ["handshake", "perda", "janela", "roteamento"] + challengesEN.map(\.id))
 func networkRunsWithEverySolutionAsStudentFiles(scenario: String) async throws {
     for language in AppLanguage.allCases {
         let files = book(for: language).checkpoints.map { SourceFile(name: $0.id, code: $0.solution) }
@@ -176,10 +182,10 @@ func everyCheckpointAndChapterHasItsReading(language: AppLanguage) throws {
     }
 }
 
-@Test(arguments: Challenge.all.map(\.id))
+@Test(arguments: challengesEN.map(\.id))
 func referencePassesEveryChallengeInBothLanguages(id: String) async throws {
     for language in AppLanguage.allCases {
-        let challenge = try #require(Challenge.all(language: language).first { $0.id == id })
+        let challenge = try #require(challenges(for: language).first { $0.id == id })
         guard case .finished(let sim) = await runner.run(scenario: challenge.id, language: language) else {
             Issue.record("\(challenge.id) [\(language.rawValue)] did not finish")
             return
@@ -196,7 +202,7 @@ func referencePassesEveryChallengeInBothLanguages(id: String) async throws {
     let lazy = sender.solution.replacingOccurrences(of: "this.rto = this.initialRTO;", with: "")
     try #require(lazy != sender.solution, "solution changed: update the test")
     let files = [SourceFile(name: "sender", code: lazy)]
-    let challenge = try #require(Challenge.all(language: .en).first { $0.id == "desafio-perdas" })
+    let challenge = try #require(challengesEN.first { $0.id == "desafio-perdas" })
     guard case .finished(let sim) = await runner.run(scenario: challenge.id, files: files, language: .en) else {
         Issue.record("did not finish")
         return

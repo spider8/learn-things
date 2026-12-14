@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 @testable import TCPCore
 import LearnCore
@@ -16,6 +17,9 @@ private let httpPT = try! CheckpointBook.load(from: resources, sources: sources,
 /// As duas partes juntas, na mesma ordem nos dois idiomas.
 private let allEN = en.checkpoints + httpEN.checkpoints
 private let allPT = pt.checkpoints + httpPT.checkpoints
+
+/// Os textos das telas que não são checkpoint nem capítulo.
+private let screenFiles = ["challenges.json", "scenarios.json", "screens.json"]
 
 private func chapters(_ language: AppLanguage) throws -> [Reading] {
     try Part.allCases.flatMap { try Reading.loadAll(from: resources, part: $0, language: language) }
@@ -76,6 +80,48 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     #expect(Set(namesEN).count == namesEN.count, "nomes de teste repetidos em inglês")
 }
 
+@Test func screenTextsMatchAcrossLanguages() throws {
+    let challengesEN = try Challenge.loadAll(from: resources, language: .en)
+    let challengesPT = try Challenge.loadAll(from: resources, language: .pt)
+    #expect(challengesEN.map(\.id) == challengesPT.map(\.id))
+    #expect(challengesEN.map(\.deadline) == challengesPT.map(\.deadline), "o prazo é do motor, não do idioma")
+    #expect(try Set(ScenarioText.loadAll(from: resources, language: .en).keys) == Set(ScenarioText.loadAll(from: resources, language: .pt).keys))
+    for language in AppLanguage.allCases {
+        let texts = try ScreenTexts.load(from: resources, language: language)
+        #expect(texts.challenges.guide.components(separatedBy: "\n\n").count == 3, "\(language.rawValue): parágrafos do guia dos desafios")
+    }
+    let chapterIDs = try Reading.loadAll(from: resources, language: .en).map(\.id)
+    for (a, b) in zip(en.checkpoints, pt.checkpoints) {
+        #expect(a.role != nil && b.role != nil, "\(a.id): papel no mapa da pilha")
+        #expect(a.chapter == b.chapter, "\(a.id): capítulo")
+        #expect(a.chapter.map(chapterIDs.contains) == true, "\(a.id): capítulo \(a.chapter ?? "nenhum")")
+    }
+}
+
+/// Todo cenário do motor tem nome e resumo, como cenário ou como desafio, e nenhum texto sobra.
+@Test func everyEngineScenarioHasItsText() throws {
+    let engine = try runner.engineSources()
+    let context = try #require(JSContext())
+    for js in [engine.stack, engine.http, engine.net] { context.evaluateScript(js) }
+    let listed = try #require(context.evaluateScript("JSON.stringify(__net.scenarios().map(s => s.id))")?.toString())
+    let engineIDs = try Set(JSONDecoder().decode([String].self, from: Data(listed.utf8)))
+    #expect(engineIDs.count > 10)
+    for language in AppLanguage.allCases {
+        let scenarios = Set(try ScenarioText.loadAll(from: resources, language: language).keys)
+        let challenges = Set(try Challenge.loadAll(from: resources, language: language).map(\.id))
+        #expect(scenarios.isDisjoint(with: challenges), "\(language.rawValue)")
+        #expect(scenarios.union(challenges) == engineIDs, "\(language.rawValue)")
+    }
+}
+
+/// Sem os arquivos, a carga lança um erro, que o curso mostra como conteúdo faltando.
+@Test func missingScreenTextsThrow() throws {
+    let empty = FileManager.default.temporaryDirectory.appendingPathComponent("tcp-no-content-\(UUID().uuidString)")
+    #expect(throws: (any Error).self) { try Challenge.loadAll(from: empty, language: .en) }
+    #expect(throws: (any Error).self) { try ScenarioText.loadAll(from: empty, language: .en) }
+    #expect(throws: (any Error).self) { try ScreenTexts.load(from: empty, language: .pt) }
+}
+
 @Test func chaptersMatchAcrossLanguages() throws {
     let a = try chapters(.en)
     let b = try chapters(.pt)
@@ -113,6 +159,9 @@ func everyTestExistsInBothLanguages(id: String) async throws {
             texts.append((part + "readings/" + name, try file(.en, part + "readings/" + name)))
         }
     }
+    for name in screenFiles {
+        texts.append((name, try file(.en, name)))
+    }
     for (path, text) in texts {
         for (n, line) in text.split(separator: "\n").enumerated() {
             if let hit = line.firstMatch(of: portuguese) {
@@ -135,6 +184,20 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     for chapter in try chapters(.pt) {
         texts.append((chapter.id, chapter.title + "\n" + chapter.summary + "\n" + chapter.text))
     }
+    texts += pt.checkpoints.compactMap { checkpoint in checkpoint.role.map { (checkpoint.id + " (papel)", $0) } }
+    for challenge in try Challenge.loadAll(from: resources, language: .pt) {
+        texts.append((challenge.id, [challenge.title, challenge.summary, challenge.stresses].joined(separator: "\n")))
+    }
+    for (id, scenario) in try ScenarioText.loadAll(from: resources, language: .pt) {
+        texts.append((id, scenario.title + "\n" + scenario.summary))
+    }
+    let screens = try ScreenTexts.load(from: resources, language: .pt)
+    let overview = screens.overview, shortcuts = overview.shortcuts
+    texts.append(("screens.json", [
+        overview.noCheckpoint4, overview.application, overview.links,
+        shortcuts.fundamentals, shortcuts.network, shortcuts.sender, shortcuts.challenges, shortcuts.http, shortcuts.httpClient,
+        screens.challenges.guide, screens.challenges.tip, screens.httpClient.guide, screens.httpClient.requestHint,
+    ].joined(separator: "\n")))
     for (place, text) in texts {
         for line in prose(text).split(separator: "\n") {
             if let hit = line.firstMatch(of: english) {

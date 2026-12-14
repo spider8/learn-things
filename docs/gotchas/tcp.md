@@ -187,6 +187,15 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   código achava zero pares. Use uma classe explícita (`[.\s(]t\(`, em `ContentParityTests`).
 - **`Regex` não é `Sendable`:** uma `let` global com regex não compila nos testes em Swift 6.
   Use uma propriedade computada.
+- **O texto fixo das telas não está no Swift.** Desafios em `<lang>/challenges.json`, nome e
+  resumo dos cenários da Rede e do Cliente HTTP em `<lang>/scenarios.json`, os parágrafos da
+  Visão geral, dos Desafios e do Cliente HTTP em `<lang>/screens.json`, e o papel de cada peça no
+  mapa da pilha (`role`) e o capítulo que a explica (`chapter`) no `checkpoint.json`. O prazo de
+  cada desafio está nos dois `challenges.json` e o `Challenge.verdict` o usa:
+  `screenTextsMatchAcrossLanguages` exige o mesmo número nos dois. Cenário novo no `net.ts` pede
+  texto num dos dois arquivos, senão `everyEngineScenarioHasItsText` falha. No Swift fica o que
+  depende do estado (contadores, vereditos, o "Desafio: " antes do resumo) e os rótulos da
+  interface.
 - **A solução vem de `Resources/tcp/js/stack.ts`, que é um só para os dois idiomas.** Os
   comentários dentro de um checkpoint vão em pares `// en:` e `// pt:`; `CheckpointBook.section`
   deixa só a linha do idioma. Comentário sem etiqueta aparece igual nos dois.

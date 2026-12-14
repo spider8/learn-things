@@ -2,6 +2,8 @@
   "number": 1,
   "title": "Reassembler",
   "concept": "out-of-order substrings become a stream",
+  "role": "reassembler",
+  "chapter": "conexao",
   "pieces": ["Reassembler"],
   "view": "tape",
   "summary": "The network delivers a stream in pieces, and any piece may arrive out of order, duplicated, or overlapping another. `Reassembler` receives those pieces and writes bytes into the output `ByteStream` in the right order, as soon as possible.\n\nIn `insert(firstIndex, data, isLastSubstring)`, the character `data[k]` is the byte at stream index `firstIndex + k`, starting from zero. When the next unwritten byte arrives, it is pushed to the output **together with everything buffered immediately after it**. A byte arriving early is stored; a byte already written is ignored; each index is stored only once, no matter how many times it arrives. `bytesPending()` counts stored bytes not yet written to the output.\n\nMemory is bounded by the output stream. Only indices from `bytesPushed()` (the first unwritten byte) up to, but excluding, `bytesPushed() + availableCapacity()` fit. Anything past that limit is silently discarded: the sender will retransmit it later. When the application reads from the output, `availableCapacity()` grows and the acceptable window slides forward: indices that previously did not fit now fit.\n\n`isLastSubstring` signals that the stream ends right after this piece. The output is only closed with `close` once **every** byte up to that end has been written, not one sooner. The last piece can arrive before earlier ones, and it can be empty.",

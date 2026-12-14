@@ -13,7 +13,7 @@ struct NetworkView: View {
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(
                     title: lang.t("Pocket Network", "Rede de bolso"),
-                    subtitle: lab.scenario.summary(language: lang),
+                    subtitle: lab.summary(of: lab.scenario),
                     stacksBelow: 700
                 ) { LabControls() }
                 if lab.myPieces { PiecesNote() }
@@ -52,9 +52,9 @@ struct LabControls: View {
 
     private var scenarioPicker: some View {
         Picker(lang.t("Scenario", "Cenário"), selection: Binding(get: { lab.scenario }, set: { lab.choose($0) })) {
-            ForEach(NetworkLab.Scenario.lessons) { Text($0.title(language: lang)).tag($0) }
+            ForEach(NetworkLab.Scenario.lessons) { Text(lab.title(of: $0)).tag($0) }
             if lab.scenario.isExtra {
-                Text(lab.scenario.title(language: lang)).tag(lab.scenario)
+                Text(lab.title(of: lab.scenario)).tag(lab.scenario)
             }
         }
         .pickerStyle(.segmented)

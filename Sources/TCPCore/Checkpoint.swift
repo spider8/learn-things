@@ -27,6 +27,10 @@ public struct Checkpoint: Identifiable, Hashable, Sendable {
     public let number: Int
     public let title: String
     public let concept: String
+    /// O papel da peça em poucas palavras, no mapa da pilha da Visão geral. Só a parte TCP tem.
+    public let role: String?
+    /// O capítulo dos Fundamentos que explica a peça.
+    public let chapter: String?
     /// Os nomes que o arquivo do aluno define e que trocam a referência.
     public let pieces: [String]
     /// O enunciado em Markdown: parágrafos separados por linha em branco, só código e negrito.
@@ -87,6 +91,8 @@ public struct CheckpointBook: Sendable {
                 number: meta.number,
                 title: meta.title,
                 concept: meta.concept,
+                role: meta.role,
+                chapter: meta.chapter,
                 pieces: meta.pieces,
                 summary: meta.summary,
                 hints: meta.hints,
@@ -151,6 +157,8 @@ public struct CheckpointBook: Sendable {
         let number: Int
         let title: String
         let concept: String
+        let role: String?
+        let chapter: String?
         let pieces: [String]
         let summary: String
         let hints: [String]

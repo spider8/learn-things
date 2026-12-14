@@ -2,6 +2,8 @@
   "number": 0,
   "title": "ByteStream",
   "concept": "a bounded byte queue",
+  "role": "byte queue",
+  "chapter": "camadas",
   "pieces": ["ByteStream"],
   "summary": "Everything TCP delivers to an application passes through a byte queue: one side writes into it, the other reads out of it, in the same order. Write `ByteStream`, the queue the rest of the stack uses in both directions of every connection.\n\nThe queue has a **capacity**: the maximum number of bytes buffered at once. `push` accepts only what fits and discards the rest, without error. `peek` shows what is currently buffered without removing anything, and `pop(n)` removes up to `n` bytes from the front, never more than are present.\n\nThe writer signals it is done with `close`. After that, `push` accepts nothing more. The stream is only finished (`isFinished`) when it has been closed **and** drained. The counters `bytesPushed` and `bytesPopped` accumulate totals since the beginning, not just what is currently buffered.\n\nHere bytes are characters of a string: one character counts as one byte.",
   "hints": [
