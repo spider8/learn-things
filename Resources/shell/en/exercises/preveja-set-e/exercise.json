@@ -15,16 +15,16 @@
         "label": "`a`, `b` and `c`, ending with 0"
       },
       {
-        "id": "ab",
-        "label": "`a` and `b`, ending with 1"
-      },
-      {
         "id": "nada",
         "label": "Nothing, ending with 1"
       },
       {
         "id": "abac",
         "label": "`a`, `b`, `a` and `c`, ending with 0"
+      },
+      {
+        "id": "ab",
+        "label": "`a` and `b`, ending with 1"
       }
     ],
     "answer": "ab",

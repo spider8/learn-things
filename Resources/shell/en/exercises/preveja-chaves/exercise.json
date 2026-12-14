@@ -11,16 +11,16 @@
   "prediction": {
     "options": [
       {
-        "id": "vazia",
-        "label": "An empty line, then `banana_2` and `$fruit`"
-      },
-      {
         "id": "iguais",
         "label": "`banana_2`, `banana_2` and `banana`"
       },
       {
         "id": "sufixo",
         "label": "`_2`, `banana_2` and `$fruit`"
+      },
+      {
+        "id": "vazia",
+        "label": "An empty line, then `banana_2` and `$fruit`"
       },
       {
         "id": "erro",

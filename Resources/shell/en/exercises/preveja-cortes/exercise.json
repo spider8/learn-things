@@ -11,10 +11,6 @@
   "prediction": {
     "options": [
       {
-        "id": "certa",
-        "label": "`backup.2026.tar backup 2026.tar.gz`"
-      },
-      {
         "id": "trocou-um-e-dois",
         "label": "`backup backup.2026.tar 2026.tar.gz`"
       },
@@ -25,6 +21,10 @@
       {
         "id": "cortou-pouco",
         "label": "`backup.2026.tar backup.2026 tar.gz`"
+      },
+      {
+        "id": "certa",
+        "label": "`backup.2026.tar backup 2026.tar.gz`"
       }
     ],
     "answer": "certa",

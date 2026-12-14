@@ -146,6 +146,20 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
     }
 }
 
+/// A resposta certa muda de lugar: toda posição é a certa em alguma pergunta, e nenhuma em mais
+/// de um terço delas. Quem chuta sempre a mesma opção não vai longe.
+@Test(arguments: AppLanguage.allCases)
+func answerPositionsVary(_ language: AppLanguage) {
+    let questions = courses[language]!.exercises.compactMap(\.prediction)
+    let positions = questions.compactMap { question in question.options.firstIndex { $0.id == question.answer } }
+    #expect(positions.count == questions.count)
+    for slot in 0..<(questions.map(\.options.count).min() ?? 0) {
+        let count = positions.filter { $0 == slot }.count
+        #expect(count > 0, "\(language.rawValue): a opção \(slot + 1) nunca é a certa")
+        #expect(count * 3 <= positions.count, "\(language.rawValue): a opção \(slot + 1) é a certa em \(count) de \(positions.count)")
+    }
+}
+
 /// Todo exemplo dos capítulos faz o que o texto promete: termina com 0 e sem nada na saída de
 /// erro, a menos que seja `falha` (termina com outro código) ou `erro:` (a saída de erro tem o
 /// trecho). Quando há pipeline, a última etapa dá a mesma saída que o exemplo inteiro.

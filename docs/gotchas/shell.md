@@ -37,6 +37,23 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   cursos de programação, usa `posix_spawn` com `POSIX_SPAWN_SETPGROUP` e mata o grupo inteiro no
   prazo, no limite de saída e ao terminar: um `sleep 100 &` do aluno não fica vivo.
   `posix_spawn_file_actions_addchdir_np` é obsoleto no macOS 26; use o sem `_np`.
+- **O corretor só procura um trecho na saída de erro; não exige que ela fique vazia.** Um gabarito
+  que imprime `08: value too great for base` e acerta a saída passava. O `solutionPasses` agora
+  cobra saída de erro vazia da solução nos testes que terminam com 0 sem esperar erro. Para o
+  aluno, o teste precisa de uma entrada em que o erro muda a saída ou o código (`070`, `0101`).
+- **Gabarito que mexe em arquivos não pode perder dados.** Renomear checa `[ -f ]` na origem e
+  `[ -e ]` no destino (um `mv` para uma pasta põe o arquivo dentro dela; `mv -n` pula calado e
+  sai com 0) e só anuncia a troca no `if mv ...; then`. Para fazer o `mv` falhar num teste, que
+  só cria arquivos com conteúdo, use um nome de 251 bytes e uma extensão nova mais longa: passa
+  dos 255 do APFS e dá `File name too long`.
+- **Número digitado pelo aluno com zero à esquerda é octal no `(( ))`.** Valide os dígitos e leia
+  com `10#$n`.
+- **Texto do aluno dentro de um `s` do `sed` precisa de escape.** Na troca, `\`, `&` e o
+  delimitador; no padrão, `[ ] \ . * ^ $`. Para não repetir a chave na troca, devolva-a com
+  `\(...\)` e `\1`. Não escape `|` no padrão para o `grep`: no do macOS, `\|` é alternância.
+- **A posição da resposta certa nas previsões varia** (`answerPositionsVary`). Para reordenar,
+  mude a ordem das opções nos dois idiomas e mantenha os `id`: o progresso guarda o `id`, e a
+  paridade compara a ordem.
 - **Etapas do pipeline** saem do último comando de nível de topo do bloco (`PipelineTrace`, em
   `Pipeline.swift`). O teste confere que a última etapa dá a mesma saída que o bloco inteiro; o
   botão só aparece quando as etapas do código que roda batem com as do que aparece.
