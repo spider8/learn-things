@@ -8,8 +8,8 @@ struct TextReport {
     top_words: Vec<(String, usize)>,
 }
 
-fn analyze(texto: &str, top: usize) -> TextReport {
-    let _ = (texto, top, HashMap::<String, usize>::new());
+fn analyze(text: &str, top: usize) -> TextReport {
+    let _ = (text, top, HashMap::<String, usize>::new());
     TextReport {
         lines: 0,
         words: 0,

@@ -46,3 +46,27 @@ fn caso_4() {
     assert_eq!(QuadroTarefas::importar("1| |ok\n\n2|?|ruim"), Err(3));
     assert_eq!(QuadroTarefas::importar("1| |a\n1|x|b"), Err(2));
 }
+
+/// Quebras de linha no título viram espaço, e a tarefa volta igual da exportação
+#[test]
+fn caso_5() {
+    let casos = [
+        ("A\nB", "A B"),
+        ("linha 1\r\nlinha 2", "linha 1  linha 2"),
+        ("A\rB", "A B"),
+        ("\nfim\n", "fim"),
+        ("a|b\tc", "a b\tc"),
+        ("ação", "ação"),
+    ];
+    let mut q = QuadroTarefas::new();
+    for (titulo, esperado) in casos {
+        let id = q.adicionar(titulo).unwrap();
+        let tarefa = q.itens.iter().find(|t| t.id == id).unwrap();
+        assert_eq!(tarefa.titulo, esperado);
+    }
+    assert_eq!(q.adicionar("\n\r\n"), None);
+    q.concluir(2);
+    q.remover(4);
+    let lido = QuadroTarefas::importar(&q.exportar());
+    assert_eq!(lido, Ok(q));
+}

@@ -31,3 +31,10 @@ fn cinquenta() {
 fn noventa() {
     assert_eq!(fibonacci(90), 2_880_067_194_370_816_120);
 }
+
+/// O 92º e o 93º, o último que cabe num u64
+#[test]
+fn ultimos() {
+    assert_eq!(fibonacci(92), 7_540_113_804_746_346_429);
+    assert_eq!(fibonacci(93), 12_200_160_415_121_876_738);
+}

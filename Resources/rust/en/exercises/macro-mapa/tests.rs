@@ -3,12 +3,12 @@ use super::*;
 /// Builds empty and multi-entry maps
 #[test]
 fn case_1() {
-    let vazio: std::collections::HashMap<&str, i32> = map!();
-    assert!(vazio.is_empty());
-    let notas: std::collections::HashMap<&str, i32> = map! { "Ana" => 9, "Bia" => 10 };
-    assert_eq!(notas.len(), 2);
-    assert_eq!(notas["Ana"], 9);
-    assert_eq!(notas["Bia"], 10);
+    let empty: std::collections::HashMap<&str, i32> = map!();
+    assert!(empty.is_empty());
+    let grades: std::collections::HashMap<&str, i32> = map! { "Ana" => 9, "Bia" => 10 };
+    assert_eq!(grades.len(), 2);
+    assert_eq!(grades["Ana"], 9);
+    assert_eq!(grades["Bia"], 10);
 }
 
 /// Allows trailing comma and expressions

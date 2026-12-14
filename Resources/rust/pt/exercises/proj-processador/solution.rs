@@ -12,22 +12,19 @@ fn iniciar_lotes(
     arquivos: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<JoinHandle<(ThreadId, Vec<ResumoArquivo>)>> {
-    if arquivos.is_empty() { return Vec::new(); }
-    let n = workers.max(1).min(arquivos.len());
-    let chunk_size = arquivos.len().div_ceil(n);
-    let mut iter = arquivos.into_iter();
+    let tamanho = arquivos.len().div_ceil(workers.max(1));
+    let mut iter = arquivos.into_iter().peekable();
     let mut handles = Vec::new();
-    while handles.len() < n {
-        let batch: Vec<_> = iter.by_ref().take(chunk_size).collect();
-        if batch.is_empty() { break; }
+    while iter.peek().is_some() {
+        let lote: Vec<_> = iter.by_ref().take(tamanho).collect();
         handles.push(thread::spawn(move || {
-            let stats = batch.into_iter().map(|(nome, texto)| ResumoArquivo {
-                nome: nome,
+            let resumos = lote.into_iter().map(|(nome, texto)| ResumoArquivo {
+                nome,
                 linhas: texto.lines().count(),
                 palavras: texto.split_whitespace().count(),
                 bytes: texto.len(),
             }).collect();
-            (thread::current().id(), stats)
+            (thread::current().id(), resumos)
         }));
     }
     handles

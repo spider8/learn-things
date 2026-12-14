@@ -3,10 +3,11 @@
   "concept": "for over a range with two variables",
   "kind": "write",
   "file": "fibonacci",
-  "summary": "In the Fibonacci sequence, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Implement `fibonacci(n)`, which returns the number at position `n`, counting from zero: `fibonacci(0)` is 0, `fibonacci(1)` is 1 and `fibonacci(10)` is 55.\n\nUse a loop. The recursive version, `fibonacci(n - 1) + fibonacci(n - 2)`, is elegant but recomputes the same numbers an exponential number of times: for `n = 50` it doesn't finish within the 3 seconds each test gets.",
+  "summary": "In the Fibonacci sequence, each number is the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, … Implement `fibonacci(n)`, which returns the number at position `n`, counting from zero: `fibonacci(0)` is 0, `fibonacci(1)` is 1 and `fibonacci(10)` is 55.\n\n`n` goes from 0 to 93: `fibonacci(93)`, 12,200,160,415,121,876,738, is the largest that fits in a `u64`. For it to come out, the loop must not compute any term past the one asked for, because the 94th already overflows.\n\nUse a loop. The recursive version, `fibonacci(n - 1) + fibonacci(n - 2)`, is elegant but recomputes the same numbers an exponential number of times: for `n = 50` it doesn't finish within the 3 seconds each test gets.",
   "hints": [
     "Keep only the last two numbers, `previous` and `current`, and move both forward on each iteration.",
-    "A `for _ in 0..n` runs exactly `n` times. The `_` says the iteration number doesn't matter.",
-    "Starting with `previous = 0` and `current = 1`, after `n` iterations the answer is in `previous`."
+    "Start with `previous = 0` and `current = 1`, positions 0 and 1. Each iteration moves one position forward, so `for _ in 1..n` runs the `n - 1` iterations that leave the number at position `n` in `current`. The `_` says the iteration number doesn't matter.",
+    "0 is the only one that doesn't go through the loop: return it first, with `if n == 0 { return 0; }`.",
+    "Running `n` iterations and returning `previous` is also right up to the 92nd, but the last iteration computes the next term, and at the 93rd that term overflows `u64`."
   ]
 }

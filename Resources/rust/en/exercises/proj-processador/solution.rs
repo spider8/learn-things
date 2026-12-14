@@ -9,23 +9,20 @@ struct FileStats {
 }
 
 fn spawn_batches(
-    arquivos: Vec<(String, String)>,
+    files: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<JoinHandle<(ThreadId, Vec<FileStats>)>> {
-    if arquivos.is_empty() { return Vec::new(); }
-    let n = workers.max(1).min(arquivos.len());
-    let chunk_size = arquivos.len().div_ceil(n);
-    let mut iter = arquivos.into_iter();
+    let chunk_size = files.len().div_ceil(workers.max(1));
+    let mut iter = files.into_iter().peekable();
     let mut handles = Vec::new();
-    while handles.len() < n {
+    while iter.peek().is_some() {
         let batch: Vec<_> = iter.by_ref().take(chunk_size).collect();
-        if batch.is_empty() { break; }
         handles.push(thread::spawn(move || {
-            let stats = batch.into_iter().map(|(nome, texto)| FileStats {
-                name: nome,
-                lines: texto.lines().count(),
-                words: texto.split_whitespace().count(),
-                bytes: texto.len(),
+            let stats = batch.into_iter().map(|(name, text)| FileStats {
+                name,
+                lines: text.lines().count(),
+                words: text.split_whitespace().count(),
+                bytes: text.len(),
             }).collect();
             (thread::current().id(), stats)
         }));
@@ -34,10 +31,10 @@ fn spawn_batches(
 }
 
 fn process_parallel(
-    arquivos: Vec<(String, String)>,
+    files: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<FileStats> {
-    let mut all: Vec<FileStats> = spawn_batches(arquivos, workers)
+    let mut all: Vec<FileStats> = spawn_batches(files, workers)
         .into_iter()
         .flat_map(|h| h.join().unwrap().1)
         .collect();
@@ -46,6 +43,6 @@ fn process_parallel(
 }
 
 fn main() {
-    let entrada = vec![("b.txt".into(), "one two".into()), ("a.txt".into(), "three".into())];
-    println!("{:?}", process_parallel(entrada, 2));
+    let input = vec![("b.txt".into(), "one two".into()), ("a.txt".into(), "three".into())];
+    println!("{:?}", process_parallel(input, 2));
 }

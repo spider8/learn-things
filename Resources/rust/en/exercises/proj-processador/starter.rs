@@ -9,22 +9,22 @@ struct FileStats {
 }
 
 fn spawn_batches(
-    arquivos: Vec<(String, String)>,
+    files: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<JoinHandle<(ThreadId, Vec<FileStats>)>> {
-    let _ = (arquivos, workers, thread::current().id());
+    let _ = (files, workers, thread::current().id());
     Vec::new()
 }
 
 fn process_parallel(
-    arquivos: Vec<(String, String)>,
+    files: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<FileStats> {
-    let _ = (arquivos, workers);
+    let _ = (files, workers);
     Vec::new()
 }
 
 fn main() {
-    let entrada = vec![("b.txt".into(), "one two".into()), ("a.txt".into(), "three".into())];
-    println!("{:?}", process_parallel(entrada, 2));
+    let input = vec![("b.txt".into(), "one two".into()), ("a.txt".into(), "three".into())];
+    println!("{:?}", process_parallel(input, 2));
 }

@@ -31,3 +31,10 @@ fn fiftieth() {
 fn ninetieth() {
     assert_eq!(fibonacci(90), 2_880_067_194_370_816_120);
 }
+
+/// The 92nd and the 93rd, the last one that fits in a u64
+#[test]
+fn last_ones() {
+    assert_eq!(fibonacci(92), 7_540_113_804_746_346_429);
+    assert_eq!(fibonacci(93), 12_200_160_415_121_876_738);
+}

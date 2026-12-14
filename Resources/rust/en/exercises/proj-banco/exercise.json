@@ -2,10 +2,10 @@
   "title": "Project · Banking system",
   "concept": "invariants, integer cents and atomic transfers",
   "kind": "write",
-  "summary": "Implement struct `Bank` managing named accounts in integer cents (`i64`) with a transaction log. Methods: `new()`, `open(&mut self, account: &str) -> bool` (false if blank or duplicate), `balance(&self, account: &str) -> Option<i64>`, `deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `withdraw(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError>` (atomic: validates everything before mutating any balance; rejects self-transfer) and `history(&self) -> &[String]`.",
+  "summary": "Implement struct `Bank` managing named accounts in integer cents (`i64`) with a transaction log. Methods: `new()`, `open(&mut self, account: &str) -> bool` (false if blank or duplicate), `balance(&self, account: &str) -> Option<i64>`, `deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `withdraw(&mut self, account: &str, cents: i64) -> Result<i64, BankError>`, `transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError>` (atomic: validates everything before mutating any balance; rejects self-transfer) and `history(&self) -> &[String]`.\n\nA credit that would push a balance past `i64::MAX`, in a deposit or a transfer, returns `Err(BankError::Overflow)` and changes neither balance nor the history.",
   "hints": [
     "Use a `HashMap<String, i64>` for balances and a `Vec<String>` to record every successful operation.",
-    "In transfer, validate positive amount, `from != to`, existence of both accounts and sufficient funds before debiting or crediting."
+    "In transfer, validate positive amount, `from != to`, existence of both accounts, sufficient funds and the credit with `checked_add` before debiting or crediting: if the debit comes first, an overflow on the credit leaves the source without the money."
   ],
   "file": "bank_ledger"
 }

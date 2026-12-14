@@ -6,6 +6,7 @@ enum ErroBanco {
     ContaInexistente,
     SaldoInsuficiente,
     MesmaConta,
+    Estouro,
 }
 
 struct Banco {
@@ -34,7 +35,7 @@ impl Banco {
     fn depositar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco> {
         if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
         let s = self.contas.get_mut(conta).ok_or(ErroBanco::ContaInexistente)?;
-        *s += centavos;
+        *s = s.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
         let novo = *s;
         self.registros.push(format!("+{centavos} {conta}"));
         Ok(novo)
@@ -54,14 +55,13 @@ impl Banco {
         if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
         if de == para { return Err(ErroBanco::MesmaConta); }
         let saldo_origem = self.contas.get(de).copied().ok_or(ErroBanco::ContaInexistente)?;
-        if !self.contas.contains_key(para) {
-            return Err(ErroBanco::ContaInexistente);
-        }
+        let saldo_destino = self.contas.get(para).copied().ok_or(ErroBanco::ContaInexistente)?;
         if saldo_origem < centavos {
             return Err(ErroBanco::SaldoInsuficiente);
         }
-        *self.contas.get_mut(de).unwrap() -= centavos;
-        *self.contas.get_mut(para).unwrap() += centavos;
+        let novo_destino = saldo_destino.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
+        self.contas.insert(de.to_string(), saldo_origem - centavos);
+        self.contas.insert(para.to_string(), novo_destino);
         self.registros.push(format!("{de}->{para} {centavos}"));
         Ok(())
     }

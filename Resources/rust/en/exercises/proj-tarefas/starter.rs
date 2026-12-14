@@ -16,12 +16,12 @@ impl TaskBoard {
         Self { items: Vec::new(), next_id: 1 }
     }
 
-    fn add(&mut self, _titulo: &str) -> Option<u32> { None }
+    fn add(&mut self, _title: &str) -> Option<u32> { None }
     fn complete(&mut self, _id: u32) -> bool { false }
     fn remove(&mut self, _id: u32) -> bool { false }
     fn pending(&self) -> Vec<&Task> { Vec::new() }
     fn export(&self) -> String { String::new() }
-    fn import(_texto: &str) -> Result<Self, usize> { Ok(Self::new()) }
+    fn import(_text: &str) -> Result<Self, usize> { Ok(Self::new()) }
 }
 
 fn main() {

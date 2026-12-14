@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 #[derive(Debug, PartialEq, Eq)]
-enum ErroBanco { ValorInvalido, ContaInexistente, SaldoInsuficiente, MesmaConta }
+enum ErroBanco { ValorInvalido, ContaInexistente, SaldoInsuficiente, MesmaConta, Estouro }
 struct Banco { contas: HashMap<String, i64>, registros: Vec<String> }
 impl Banco {
     fn new() -> Self { Self { contas: HashMap::new(), registros: Vec::new() } }

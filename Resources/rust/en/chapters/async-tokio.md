@@ -45,6 +45,8 @@ fn main() {
 }
 ```
 
+This executor is a busy-polling demonstration: it calls `poll` nonstop until the future is ready, keeping the CPU busy while it waits. `Waker::noop()` notifies no one, so the loop has nothing to wait for either. A real executor parks the task after a `Poll::Pending` and polls it again only once its `Waker` is woken; that is why the [`Future::poll` documentation](https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll) requires a pending future to arrange for the waker to be woken when it can make progress.
+
 ## Inside `Poll::Pending` and `Poll::Ready`
 
 Each call to `poll` returns one of two answers:

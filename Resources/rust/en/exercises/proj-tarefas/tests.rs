@@ -46,3 +46,27 @@ fn case_4() {
     assert_eq!(TaskBoard::import("1| |ok\n\n2|?|bad"), Err(3));
     assert_eq!(TaskBoard::import("1| |a\n1|x|b"), Err(2));
 }
+
+/// Line breaks in a title become spaces, and the task comes back unchanged from export
+#[test]
+fn case_5() {
+    let cases = [
+        ("A\nB", "A B"),
+        ("line 1\r\nline 2", "line 1  line 2"),
+        ("A\rB", "A B"),
+        ("\nend\n", "end"),
+        ("a|b\tc", "a b\tc"),
+        ("café", "café"),
+    ];
+    let mut q = TaskBoard::new();
+    for (title, expected) in cases {
+        let id = q.add(title).unwrap();
+        let task = q.items.iter().find(|t| t.id == id).unwrap();
+        assert_eq!(task.title, expected);
+    }
+    assert_eq!(q.add("\n\r\n"), None);
+    q.complete(2);
+    q.remove(4);
+    let loaded = TaskBoard::import(&q.export());
+    assert_eq!(loaded, Ok(q));
+}

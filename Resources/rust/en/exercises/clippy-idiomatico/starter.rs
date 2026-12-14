@@ -3,8 +3,8 @@ fn first_non_empty<'a>(items: &'a [String]) -> Option<&'a str> {
         return None;
     }
     for s in items {
-        let copia = s.clone();
-        if copia.trim().len() != 0 {
+        let copy = s.clone();
+        if copy.trim().len() != 0 {
             return Some(s.trim());
         }
     }

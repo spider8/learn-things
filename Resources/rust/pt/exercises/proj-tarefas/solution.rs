@@ -17,7 +17,7 @@ impl QuadroTarefas {
     }
 
     fn adicionar(&mut self, titulo: &str) -> Option<u32> {
-        let limpo = titulo.replace('|', " ");
+        let limpo = titulo.replace(['|', '\n', '\r'], " ");
         let limpo = limpo.trim();
         if limpo.is_empty() { return None; }
         let id = self.proximo_id;
@@ -36,9 +36,9 @@ impl QuadroTarefas {
     }
 
     fn remover(&mut self, id: u32) -> bool {
-        let before = self.itens.len();
+        let antes = self.itens.len();
         self.itens.retain(|t| t.id != id);
-        self.itens.len() != before
+        self.itens.len() != antes
     }
 
     fn pendentes(&self) -> Vec<&Tarefa> {
@@ -53,28 +53,28 @@ impl QuadroTarefas {
     }
 
     fn importar(texto: &str) -> Result<Self, usize> {
-        let mut items = Vec::new();
+        let mut itens = Vec::new();
         let mut max_id = 0u32;
-        for (idx, line) in texto.lines().enumerate() {
-            let line_no = idx + 1;
-            if line.trim().is_empty() { continue; }
-            let parts: Vec<&str> = line.splitn(3, '|').collect();
-            if parts.len() != 3 { return Err(line_no); }
-            let id: u32 = parts[0].trim().parse().map_err(|_| line_no)?;
-            if id == 0 || items.iter().any(|t: &Tarefa| t.id == id) {
-                return Err(line_no);
+        for (i, linha) in texto.lines().enumerate() {
+            let numero = i + 1;
+            if linha.trim().is_empty() { continue; }
+            let partes: Vec<&str> = linha.splitn(3, '|').collect();
+            if partes.len() != 3 { return Err(numero); }
+            let id: u32 = partes[0].trim().parse().map_err(|_| numero)?;
+            if id == 0 || itens.iter().any(|t: &Tarefa| t.id == id) {
+                return Err(numero);
             }
-            let done = match parts[1] {
+            let feita = match partes[1] {
                 "x" => true,
                 " " => false,
-                _ => return Err(line_no),
+                _ => return Err(numero),
             };
-            let title = parts[2].trim();
-            if title.is_empty() { return Err(line_no); }
-            if id > max_id { max_id = id; }
-            items.push(Tarefa { id, feita: done, titulo: title.to_string() });
+            let titulo = partes[2].trim();
+            if titulo.is_empty() { return Err(numero); }
+            max_id = max_id.max(id);
+            itens.push(Tarefa { id, feita, titulo: titulo.to_string() });
         }
-        Ok(Self { itens: items, proximo_id: max_id + 1 })
+        Ok(Self { itens, proximo_id: max_id + 1 })
     }
 }
 

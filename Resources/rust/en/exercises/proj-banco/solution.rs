@@ -6,6 +6,7 @@ enum BankError {
     AccountNotFound,
     InsufficientFunds,
     SameAccount,
+    Overflow,
 }
 
 struct Bank {
@@ -19,11 +20,11 @@ impl Bank {
     }
 
     fn open(&mut self, account: &str) -> bool {
-        let nome = account.trim();
-        if nome.is_empty() || self.accounts.contains_key(nome) {
+        let name = account.trim();
+        if name.is_empty() || self.accounts.contains_key(name) {
             return false;
         }
-        self.accounts.insert(nome.to_string(), 0);
+        self.accounts.insert(name.to_string(), 0);
         true
     }
 
@@ -34,10 +35,10 @@ impl Bank {
     fn deposit(&mut self, account: &str, cents: i64) -> Result<i64, BankError> {
         if cents <= 0 { return Err(BankError::InvalidAmount); }
         let s = self.accounts.get_mut(account).ok_or(BankError::AccountNotFound)?;
-        *s += cents;
-        let novo = *s;
+        *s = s.checked_add(cents).ok_or(BankError::Overflow)?;
+        let new_balance = *s;
         self.log.push(format!("+{cents} {account}"));
-        Ok(novo)
+        Ok(new_balance)
     }
 
     fn withdraw(&mut self, account: &str, cents: i64) -> Result<i64, BankError> {
@@ -45,23 +46,22 @@ impl Bank {
         let s = self.accounts.get_mut(account).ok_or(BankError::AccountNotFound)?;
         if *s < cents { return Err(BankError::InsufficientFunds); }
         *s -= cents;
-        let novo = *s;
+        let new_balance = *s;
         self.log.push(format!("-{cents} {account}"));
-        Ok(novo)
+        Ok(new_balance)
     }
 
     fn transfer(&mut self, from: &str, to: &str, cents: i64) -> Result<(), BankError> {
         if cents <= 0 { return Err(BankError::InvalidAmount); }
         if from == to { return Err(BankError::SameAccount); }
-        let saldo_origem = self.accounts.get(from).copied().ok_or(BankError::AccountNotFound)?;
-        if !self.accounts.contains_key(to) {
-            return Err(BankError::AccountNotFound);
-        }
-        if saldo_origem < cents {
+        let from_balance = self.accounts.get(from).copied().ok_or(BankError::AccountNotFound)?;
+        let to_balance = self.accounts.get(to).copied().ok_or(BankError::AccountNotFound)?;
+        if from_balance < cents {
             return Err(BankError::InsufficientFunds);
         }
-        *self.accounts.get_mut(from).unwrap() -= cents;
-        *self.accounts.get_mut(to).unwrap() += cents;
+        let new_to = to_balance.checked_add(cents).ok_or(BankError::Overflow)?;
+        self.accounts.insert(from.to_string(), from_balance - cents);
+        self.accounts.insert(to.to_string(), new_to);
         self.log.push(format!("{from}->{to} {cents}"));
         Ok(())
     }

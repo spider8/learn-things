@@ -1,4 +1,4 @@
-fn first_non_empty<'a>(items: &'a [String]) -> Option<&'a str> {
+fn first_non_empty(items: &[String]) -> Option<&str> {
     items.iter().map(|s| s.trim()).find(|s| !s.is_empty())
 }
 

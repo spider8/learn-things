@@ -4,7 +4,7 @@ fn summary<'a>(totals: &[(&'a str, i64)], min: i64, max: i64) -> (Vec<String>, O
     for &(name, total) in totals {
         if total >= min && total <= max {
             lines.push(format!("{name}: {total}"));
-            if best.map_or(true, |(_, b)| total > b) {
+            if best.is_none_or(|(_, b)| total > b) {
                 best = Some((name, total));
             }
         }

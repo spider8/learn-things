@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 #[derive(Debug, PartialEq, Eq)]
-enum BankError { InvalidAmount, AccountNotFound, InsufficientFunds, SameAccount }
+enum BankError { InvalidAmount, AccountNotFound, InsufficientFunds, SameAccount, Overflow }
 struct Bank { accounts: HashMap<String, i64>, log: Vec<String> }
 impl Bank {
     fn new() -> Self { Self { accounts: HashMap::new(), log: Vec::new() } }

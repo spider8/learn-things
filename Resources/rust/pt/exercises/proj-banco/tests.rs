@@ -60,3 +60,18 @@ fn caso_5() {
     assert_eq!(b.saldo("Bia"), Some(0));
     assert_eq!(b.historico().len(), 1);
 }
+
+/// Crédito que passaria de i64::MAX devolve erro e não muda nada
+#[test]
+fn caso_6() {
+    let mut b = Banco::new();
+    b.abrir("Ana");
+    b.abrir("Bia");
+    b.depositar("Ana", 1).unwrap();
+    b.depositar("Bia", i64::MAX).unwrap();
+    assert_eq!(b.transferir("Ana", "Bia", 1), Err(ErroBanco::Estouro));
+    assert_eq!(b.depositar("Bia", 1), Err(ErroBanco::Estouro));
+    assert_eq!(b.saldo("Ana"), Some(1));
+    assert_eq!(b.saldo("Bia"), Some(i64::MAX));
+    assert_eq!(b.historico().len(), 2);
+}

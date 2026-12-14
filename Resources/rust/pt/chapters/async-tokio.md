@@ -45,6 +45,8 @@ fn main() {
 }
 ```
 
+Esse executor é uma demonstração de consulta repetida: ele chama `poll` sem parar até o futuro ficar pronto, ocupando a CPU enquanto espera. O `Waker::noop()` não avisa ninguém, então o laço também não tem o que esperar. Um executor de verdade guarda a tarefa depois de um `Poll::Pending` e só a consulta de novo quando o `Waker` dela for acordado; é por isso que a [documentação de `Future::poll`](https://doc.rust-lang.org/std/future/trait.Future.html#tymethod.poll) exige que um futuro pendente garanta que o waker será acordado quando ele puder avançar.
+
 ## Por dentro de `Poll::Pending` e `Poll::Ready`
 
 Cada chamada a `poll` devolve uma de duas respostas:

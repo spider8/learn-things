@@ -35,3 +35,11 @@ fn total_zero() {
 fn numeros_grandes() {
     assert_eq!(porcentagem(3_000_000_000, 4_000_000_000), 75);
 }
+
+/// Na metade exata, arredonda para cima
+#[test]
+fn metade_arredonda_para_cima() {
+    assert_eq!(porcentagem(29, 200), 15);
+    assert_eq!(porcentagem(57, 200), 29);
+    assert_eq!(porcentagem(1, 8), 13);
+}

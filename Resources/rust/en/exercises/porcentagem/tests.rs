@@ -35,3 +35,11 @@ fn zero_total() {
 fn large_numbers() {
     assert_eq!(percentage(3_000_000_000, 4_000_000_000), 75);
 }
+
+/// An exact half rounds up
+#[test]
+fn half_rounds_up() {
+    assert_eq!(percentage(29, 200), 15);
+    assert_eq!(percentage(57, 200), 29);
+    assert_eq!(percentage(1, 8), 13);
+}
