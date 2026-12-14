@@ -85,15 +85,28 @@ struct WeakSpotsPage: View {
 
 /// Pontos fracos num cartão, um por linha. Cada linha abre o item no curso.
 private struct WeakSpotList: View {
+    @Environment(Library.self) private var library
     let spots: [WeakSpot]
     let showsCourse: Bool
 
     var body: some View {
+        StudyItemList(rows: spots.map { spot in
+            StudyItemRow(course: spot.course, item: spot.item, note: spot.reason(library.language),
+                         warns: spot.entry.missed > 0 || spot.entry.help == .solution, showsCourse: showsCourse)
+        })
+    }
+}
+
+/// Itens de curso num cartão, um por linha.
+struct StudyItemList: View {
+    let rows: [StudyItemRow]
+
+    var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         VStack(spacing: 0) {
-            ForEach(Array(spots.enumerated()), id: \.element.id) { index, spot in
-                if index > 0 { Divider().padding(.leading, showsCourse ? 46 : 16) }
-                WeakSpotRow(spot: spot, showsCourse: showsCourse)
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                if index > 0 { Divider().padding(.leading, row.showsCourse ? 46 : 16) }
+                row
             }
         }
         .padding(.vertical, 4)
@@ -102,25 +115,32 @@ private struct WeakSpotList: View {
     }
 }
 
-private struct WeakSpotRow: View {
+/// Um item de curso numa lista: o título, onde fica e uma nota. Abre o item no curso.
+struct StudyItemRow: View, @MainActor Identifiable {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
     @State private var hovered = false
-    let spot: WeakSpot
+    let course: CourseID
+    let item: StudyItem
+    let note: String
+    /// A nota em laranja: errou ou viu a solução.
+    let warns: Bool
     let showsCourse: Bool
+
+    var id: String { StudyLog.key(course, item.id) }
 
     var body: some View {
         let lang = library.language
-        Button { library.reveal(spot.course, item: spot.item.id) } label: {
+        Button { library.reveal(course, item: item.id) } label: {
             HStack(spacing: 12) {
-                if showsCourse { CourseBadge(spot.course, size: 22) }
+                if showsCourse { CourseBadge(course, size: 22) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(spot.item.title)
+                    Text(item.title)
                         .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .medium))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if let place = spot.item.place {
+                    if let place = item.place {
                         Text(place)
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
@@ -128,9 +148,9 @@ private struct WeakSpotRow: View {
                     }
                 }
                 Spacer(minLength: 12)
-                Text(spot.reason(lang))
+                Text(note)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-                    .foregroundStyle(spot.entry.missed > 0 || spot.entry.help == .solution ? Theme.warn : Theme.secondary)
+                    .foregroundStyle(warns ? Theme.warn : Theme.secondary)
                     .fixedSize()
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
@@ -145,7 +165,7 @@ private struct WeakSpotRow: View {
         }
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
-        .help(lang.t("Opens it in the \(spot.course.title(lang)) course", "Abre no curso de \(spot.course.title(lang))"))
+        .help(lang.t("Opens it in the \(course.title(lang)) course", "Abre no curso de \(course.title(lang))"))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }

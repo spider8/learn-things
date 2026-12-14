@@ -28,6 +28,7 @@ import LearnCore
             #expect(quiz.options.map(\.key).sorted() == ["A", "B", "C", "D"], "\(quiz.id)")
             let correct = quiz.options.indices.filter { quiz.options[$0].correct }
             #expect(correct.count == 1, "\(quiz.id)")
+            #expect(quiz.options.filter { quiz.isRight($0.key) }.map(\.key) == correct.map { quiz.options[$0].key }, "\(quiz.id)")
             if let i = correct.first { positions[i] += 1 }
         }
         #expect(positions.allSatisfy { (0.2...0.3).contains(Double($0) / Double(quizzes.count)) }, "\(positions)")

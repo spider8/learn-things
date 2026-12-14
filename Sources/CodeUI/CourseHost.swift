@@ -10,7 +10,7 @@ package enum CodeCourse {
             UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch, study: study) }
         }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") }, items: { language in
             (try? Course.studyItems(from: LearnResources.directory(for: id), language: language)) ?? []
-        })
+        }, reviewDeck: { PredictionDeck(spec: spec(), language: $0) })
     }
 
     /// Lê o índice dos capítulos e, do exercício seguinte, só o título.

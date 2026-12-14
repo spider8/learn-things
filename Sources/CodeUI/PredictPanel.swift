@@ -121,8 +121,8 @@ struct PredictPanel: View {
 }
 
 /// Uma resposta possível. Antes de responder, marca a escolha; depois, a certa em verde e a
-/// errada escolhida em vermelho.
-private struct OptionRow: View {
+/// errada escolhida em vermelho. A revisão do dia usa a mesma.
+struct OptionRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @State private var hovering = false

@@ -8,7 +8,8 @@ import SwiftUI
 public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
-    }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) }, items: items(_:))
+    }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) }, items: items(_:),
+       reviewDeck: { SQLReviewDeck(language: $0) })
 
     /// Os exercícios da prática, e os exercícios e as perguntas do guia na ordem dos capítulos.
     static func items(_ language: AppLanguage) -> [StudyItem] {
@@ -47,7 +48,7 @@ public enum SQLCourse {
         let answers = root["quizzes"] as? [String: String] ?? [:]
         let quizzes = guide.chapters.flatMap(\.quizzes).compactMap { quiz -> StudySeed? in
             guard let answer = answers[quiz.id] else { return nil }
-            let right = quiz.options.contains { $0.key == answer && $0.correct }
+            let right = quiz.isRight(answer)
             return StudySeed(id: quiz.id, solved: right, missed: right ? 0 : 1)
         }
         return solved + quizzes

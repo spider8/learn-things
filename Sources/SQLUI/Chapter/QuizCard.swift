@@ -14,7 +14,7 @@ struct QuizCard: View {
     var body: some View {
         let lang = app.language
         let answer = retrying ? nil : app.progress.quizAnswer(quiz.id)
-        let right = answer.map { key in quiz.options.contains { $0.key == key && $0.correct } }
+        let right = answer.map { quiz.isRight($0) }
         TitledCard {
             HStack(spacing: 10) {
                 LabelText(quiz.label.isEmpty ? lang.t("Question", "Pergunta") : quiz.label, color: Theme.link)
@@ -24,39 +24,55 @@ struct QuizCard: View {
                 }
             }
         } content: {
-            VStack(alignment: .leading, spacing: 14) {
-                GuideText(html: quiz.question, size: 15)
-                VStack(spacing: 6) {
-                    ForEach(Array(quiz.options.enumerated()), id: \.element.key) { index, option in
-                        let letter = GuideQuiz.letter(at: index)
-                        if let answer {
-                            QuizOptionResult(option: option, letter: letter, picked: option.key == answer)
-                        } else {
-                            QuizOptionButton(option: option, letter: letter) { choose(option) }
-                        }
+            QuizBody(quiz: quiz, answer: answer, choose: choose) {
+                Button { retrying = true } label: { Label(lang.t("Answer again", "Responder de novo"), systemImage: "arrow.counterclockwise") }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    private func choose(_ key: String) {
+        app.progress.answerQuiz(quiz.id, key)
+        app.study.record(quiz.isRight(key) ? .solved : .missed, quiz.id)
+        retrying = false
+    }
+}
+
+/// O enunciado, as alternativas e, depois da resposta, o porquê. A resposta vem de fora: do
+/// progresso no capítulo, da revisão do dia fora do curso.
+struct QuizBody<Footer: View>: View {
+    @Environment(\.appLanguage) private var lang
+    let quiz: GuideQuiz
+    let answer: String?
+    let choose: (String) -> Void
+    @ViewBuilder let footer: Footer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            GuideText(html: quiz.question, size: 15)
+            VStack(spacing: 6) {
+                ForEach(Array(quiz.options.enumerated()), id: \.element.key) { index, option in
+                    let letter = GuideQuiz.letter(at: index)
+                    if let answer {
+                        QuizOptionResult(option: option, letter: letter, picked: option.key == answer)
+                    } else {
+                        QuizOptionButton(option: option, letter: letter) { choose(option.key) }
                     }
                 }
-                if answer != nil {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if !quiz.why.isEmpty {
-                            LabelText(lang.t("Why", "Por quê"))
-                            GuideText(html: quiz.why, size: 15)
-                        }
-                        Button { retrying = true } label: { Label(lang.t("Answer again", "Responder de novo"), systemImage: "arrow.counterclockwise") }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+            }
+            if answer != nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    if !quiz.why.isEmpty {
+                        LabelText(lang.t("Why", "Por quê"))
+                        GuideText(html: quiz.why, size: 15)
                     }
-                    .transition(.opacity)
+                    footer
                 }
+                .transition(.opacity)
             }
         }
         .motionSafeAnimation(.smooth, value: answer)
-    }
-
-    private func choose(_ option: GuideQuiz.Option) {
-        app.progress.answerQuiz(quiz.id, option.key)
-        app.study.record(option.correct ? .solved : .missed, quiz.id)
-        retrying = false
     }
 }
 

@@ -57,6 +57,18 @@ public struct HelpItem: Identifiable {
     }
 }
 
+/// Os itens de um curso que se respondem na tela de revisão (`StudyItem.Review.inline`), num
+/// idioma, sem abrir o curso. A escolha é guardada pela revisão, e não pelo cartão: trocar de
+/// idioma no meio desenha o mesmo cartão no outro idioma, com a resposta já dada.
+@MainActor
+public protocol ReviewDeck: AnyObject {
+    /// As alternativas do item, na ordem em que o cartão as mostra: as teclas 1 a 4 as escolhem.
+    func options(item: String) -> [String]
+    func isRight(item: String, choice: String) -> Bool
+    /// O enunciado e as alternativas; com `choice`, a resposta certa e a explicação.
+    func card(item: String, choice: String?, choose: @escaping (String) -> Void) -> AnyView?
+}
+
 /// O progresso de um curso como as Boas-vindas do app mostram, lido do disco sem abrir o curso.
 public struct CourseSummary: Sendable, Equatable {
     public var done: Int
@@ -122,18 +134,22 @@ public struct CourseEntry: Sendable {
     public let summary: @Sendable (_ language: AppLanguage) -> CourseSummary
     public let seed: StudyLog.Seeder
     public let items: @Sendable (_ language: AppLanguage) -> [StudyItem]
+    /// Os cartões da revisão, nos cursos que têm itens que se respondem nela.
+    public let reviewDeck: @MainActor (_ language: AppLanguage) -> (any ReviewDeck)?
 
     public init(
         id: CourseID,
         open: @escaping Open,
         summary: @escaping @Sendable (AppLanguage) -> CourseSummary,
         seed: @escaping StudyLog.Seeder,
-        items: @escaping @Sendable (AppLanguage) -> [StudyItem]
+        items: @escaping @Sendable (AppLanguage) -> [StudyItem],
+        reviewDeck: @escaping @MainActor (AppLanguage) -> (any ReviewDeck)? = { _ in nil }
     ) {
         self.id = id
         self.open = open
         self.summary = summary
         self.seed = seed
         self.items = items
+        self.reviewDeck = reviewDeck
     }
 }

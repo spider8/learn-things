@@ -144,7 +144,7 @@ curso já estava aberto. O `-route` com `pendingRoute` continua como está.
 
 ## Fase 3: a revisão do dia
 
-**O que entra (a decidir, ver 1).** Nesta fase entram só as perguntas do SQL e as previsões de
+**O que entra (decidido, ver 1).** Nesta fase entram só as perguntas do SQL e as previsões de
 Rust, Go e Shell: 209 itens que se respondem na própria tela de revisão, sem abrir o curso e sem
 depender da ferramenta instalada. Os exercícios com corretor ficam para a fase 4.
 
@@ -154,33 +154,39 @@ depender da ferramenta instalada. Os exercícios com corretor ficam para a fase 
 - **acertou**: `step + 1`, e `due` passa a ser hoje mais o intervalo daquele degrau;
 - **errou**: `step = 0`, `due = amanhã`, `missed + 1` (e o item vira ponto fraco).
 
-Depois do último degrau, o item continua voltando a cada 120 dias (a decidir, ver 3). A escada é uma
-função pura `(StudyEntry, Outcome, Day) -> StudyEntry`, testada sem relógio.
+Depois do último degrau, o item continua voltando a cada 120 dias (decidido, ver 3). A escada é uma
+função pura (`StudySchedule.apply`), testada sem relógio. Um item importado começa do degrau 0, e
+o dia em que ele entrou na revisão fica em `introduced`.
 
 **A fila do dia.**
 
 1. Itens com `due <= hoje`, do mais atrasado ao mais recente.
 2. Itens importados (`seeded`) que ainda não estão na fila, com os pontos fracos primeiro, entram
    no máximo 5 por dia. Sem isso, o primeiro dia teria 200 itens.
-3. O total do dia tem um limite (15, a decidir, ver 2). O que passar do limite fica para amanhã,
+3. O total do dia tem um limite de 15 (decidido, ver 2). O que passar do limite fica para amanhã,
    sem penalidade.
 4. Os cursos se intercalam: dois itens do mesmo curso só ficam seguidos quando não sobra outro.
 
-A fila é montada quando a tela abre e não muda enquanto o aluno revisa.
+Os limites descontam o que já foi revisado hoje (`lastReviewed`, `introduced`): sem isso, a contagem
+da barra lateral se refaria cheia a cada resposta. A fila da sessão é tirada quando a tela abre e
+não muda enquanto o aluno revisa; sair para o curso ("Abrir no curso") e voltar continua de onde
+parou.
 
 **A tela.** "Para revisar hoje: N" é a primeira seção de Todos os cursos, com o botão "Começar". A
-revisão também ganha um item na barra lateral com o número do dia, e o atalho `⌃⌘R` (a decidir,
+revisão também ganha um item na barra lateral com o número do dia, e o atalho `⌃⌘R` (decidido,
 ver 4). Na revisão aparece um cartão por vez, com o selo do curso e "3 de 12" no alto:
 
 - **Pergunta do SQL**: o enunciado e as alternativas; depois da escolha, certo ou errado e o
   "Por quê". O texto é HTML, desenhado pelo `RichTextView` do `LearnUI` com o estilo do SQL.
-- **Previsão**: o código (o editor do `LearnUI`, só leitura, na linguagem do curso), as opções e,
+- **Previsão**: o código (com o realce do curso, só leitura), as opções e,
   depois da escolha, a resposta e a `explanation`. O programa não roda aqui: a resposta certa já foi
   conferida nos testes do pacote contra a ferramenta de verdade.
 
 `1` a `4` escolhem a alternativa e `Return` passa para o próximo cartão. No fim aparece um resumo:
-quantos certos e quantos voltam amanhã. Cada curso entrega o seu cartão
-(`CourseEntry.reviewCard(item:)`), reaproveitando as peças dele, e o app só monta a sequência.
+quantos certos, os que voltam amanhã e quando é a próxima revisão. Cada curso entrega um baralho
+(`CourseEntry.reviewDeck`, protocolo `ReviewDeck`: alternativas, se a escolha está certa, o cartão),
+reaproveitando as peças dele (`QuizBody` no SQL, `OptionRow` nos cursos de programação), e o app
+só monta a sequência e guarda a escolha.
 
 **Idioma.** A revisão aparece no idioma do app. Trocar o idioma no meio redesenha o cartão atual no
 outro idioma, e a resposta já dada continua valendo.

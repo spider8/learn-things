@@ -69,6 +69,8 @@ struct LearnThingsApp: App {
         CommandMenu(lang.t("Course", "Curso")) {
             Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
                 .keyboardShortcut("0", modifiers: [.command, .control])
+            Button(lang.t("Review", "Revisão")) { library.show(.review) }
+                .keyboardShortcut("r", modifiers: [.command, .control])
             Divider()
             ForEach(Array(Courses.ids.enumerated()), id: \.element) { index, course in
                 Toggle(course.title(lang), isOn: Binding(get: { library.current == course }, set: { _ in library.open(course) }))

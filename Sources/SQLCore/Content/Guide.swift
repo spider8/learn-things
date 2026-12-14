@@ -130,6 +130,11 @@ public struct GuideQuiz: Decodable, Sendable, Hashable, Identifiable {
     public let options: [Option]
     public let why: String
 
+    /// Se a alternativa de chave `key` é a certa.
+    public func isRight(_ key: String) -> Bool {
+        options.contains { $0.key == key && $0.correct }
+    }
+
     public static func letter(at index: Int) -> String {
         String(UnicodeScalar(UInt8(ascii: "A") + UInt8(index)))
     }

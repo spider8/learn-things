@@ -3,7 +3,7 @@ import Foundation
 /// Um item de um curso como o diário o mostra fora do curso: o título, onde fica e como ele volta
 /// na revisão. Cada curso entrega os seus (`CourseEntry.items`), fora da thread principal.
 public struct StudyItem: Sendable, Equatable, Identifiable {
-    public enum Review: Sendable, Equatable {
+    public enum Review: Sendable, Hashable {
         /// Responde-se na própria tela de revisão: as perguntas do SQL e as previsões.
         case inline
         /// Refaz-se no curso, a partir do código inicial.

@@ -30,6 +30,7 @@ struct LibraryView: View {
     private var title: String {
         switch library.page {
         case .courses: library.t("All Courses", "Todos os cursos")
+        case .review: library.t("Review", "Revisão")
         case .weakSpots: library.t("Weak Spots", "Pontos fracos")
         }
     }
@@ -37,22 +38,25 @@ struct LibraryView: View {
     @ViewBuilder private var detail: some View {
         switch library.page {
         case .courses: courses
+        case .review: ReviewPage()
         case .weakSpots: WeakSpotsPage()
         }
     }
 
     private var courses: some View {
         let weak = library.weakSpots
+        let due = library.reviewQueue.count
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 heroHeader
-                if !weak.isEmpty {
-                    WeakSpotsSection(spots: weak)
-                        .padding(.horizontal, 28)
-                        .padding(.top, 12)
-                        .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
-                        .frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 20) {
+                    if due > 0 { ReviewTodaySection(count: due) }
+                    if !weak.isEmpty { WeakSpotsSection(spots: weak) }
                 }
+                .padding(.horizontal, 28)
+                .padding(.top, due > 0 || !weak.isEmpty ? 12 : 0)
+                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 270, maximum: 460), spacing: 16, alignment: .top)],
                     spacing: 16
@@ -157,23 +161,15 @@ private struct LibrarySidebar: View {
             .whiteWhenSelected()
             .tag(LibrarySidebarSelection.page(.courses))
 
+            let due = library.reviewQueue.count
+            if due > 0 || library.page == .review {
+                PageRow(title: library.t("Review", "Revisão"), symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", count: due)
+                    .tag(LibrarySidebarSelection.page(.review))
+            }
             let weak = library.weakSpots.count
             if weak > 0 || library.page == .weakSpots {
-                Label {
-                    HStack(spacing: 6) {
-                        Text(library.t("Weak Spots", "Pontos fracos")).lineLimit(1)
-                        Spacer(minLength: 4)
-                        if weak > 0 {
-                            Text("\(weak)")
-                                .font(.subheadline.monospacedDigit())
-                                .rowTint(Theme.secondary)
-                        }
-                    }
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle").whiteWhenSelected()
-                }
-                .whiteWhenSelected()
-                .tag(LibrarySidebarSelection.page(.weakSpots))
+                PageRow(title: library.t("Weak Spots", "Pontos fracos"), symbol: "exclamationmark.triangle", count: weak)
+                    .tag(LibrarySidebarSelection.page(.weakSpots))
             }
 
             Section(library.t("Courses", "Cursos")) {
@@ -221,6 +217,30 @@ private struct LibrarySidebar: View {
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
         .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
+    }
+}
+
+/// Uma página do app na barra lateral, com quantos itens ela tem.
+private struct PageRow: View {
+    let title: String
+    let symbol: String
+    let count: Int
+
+    var body: some View {
+        Label {
+            HStack(spacing: 6) {
+                Text(title).lineLimit(1)
+                Spacer(minLength: 4)
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.subheadline.monospacedDigit())
+                        .rowTint(Theme.secondary)
+                }
+            }
+        } icon: {
+            Image(systemName: symbol).whiteWhenSelected()
+        }
+        .whiteWhenSelected()
     }
 }
 

@@ -95,6 +95,9 @@ public struct StudyEntry: Codable, Equatable, Sendable {
     public var step: Int?
     public var due: StudyDay?
     public var lastReviewed: StudyDay?
+    /// O dia em que um item do progresso de antes do diário entrou na revisão: a fila só
+    /// admite uns poucos desses por dia.
+    public var introduced: StudyDay?
 
     public init() {}
 
@@ -115,6 +118,7 @@ public struct StudyEntry: Codable, Equatable, Sendable {
         step = try c.decodeIfPresent(Int.self, forKey: .step)
         due = try c.decodeIfPresent(StudyDay.self, forKey: .due)
         lastReviewed = try c.decodeIfPresent(StudyDay.self, forKey: .lastReviewed)
+        introduced = try c.decodeIfPresent(StudyDay.self, forKey: .introduced)
     }
 }
 
@@ -235,6 +239,14 @@ public final class StudyLog: StudyRecorder {
             enqueue(&entry)
         }
         guard entry != entries[key] else { return }
+        entries[key] = entry
+        save()
+    }
+
+    /// Uma revisão feita hoje: o item sobe ou volta na escada (`StudySchedule.apply`).
+    public func review(_ ref: ReviewRef, _ outcome: ReviewOutcome) {
+        let key = Self.key(ref.course, ref.id)
+        let entry = StudySchedule.apply(outcome, to: entries[key] ?? StudyEntry(), on: today)
         entries[key] = entry
         save()
     }

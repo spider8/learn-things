@@ -21,7 +21,10 @@ final class Library {
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
     /// O diário de estudo dos seis cursos.
     let study: StudyLog
+    /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
+    private(set) var review: ReviewSession?
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
+    @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
     @ObservationIgnored private var pendingRoute: String?
     @ObservationIgnored private let launch: LaunchOptions
     @ObservationIgnored private var refreshing: Task<Void, Never>?
@@ -31,6 +34,7 @@ final class Library {
     enum Page: Hashable {
         /// As Boas-vindas, com todos os cursos.
         case courses
+        case review
         case weakSpots
     }
 
@@ -45,9 +49,12 @@ final class Library {
             LearnResources.importLegacyProgress(for: course)
         }
         // `-route rust/chapter:ownership` abre um curso numa tela; `-route library`, as Boas-vindas;
-        // `-route weak`, os pontos fracos. Sem ele, o último curso aberto.
+        // `-route review`, a revisão do dia; `-route weak`, os pontos fracos. Sem ele, o último
+        // curso aberto.
         if launch.route == "weak" {
             page = .weakSpots
+        } else if launch.route == "review" {
+            page = .review
         } else if let route = launch.route {
             let parts = route.split(separator: "/", maxSplits: 1).map(String.init)
             current = parts.first.flatMap(CourseID.init(rawValue:)).flatMap { Courses.ids.contains($0) ? $0 : nil }
@@ -80,6 +87,7 @@ final class Library {
     func show(_ page: Page) {
         open(nil)
         self.page = page
+        if page == .review { startReview() }
     }
 
     /// Abre o curso no item, esteja o curso aberto ou não.
@@ -93,9 +101,49 @@ final class Library {
         WeakSpot.list(entries: study.entries, catalogs: Courses.ids.compactMap { id in catalogs[id].map { (id, $0) } })
     }
 
+    /// O que falta revisar hoje, contado ao vivo do diário.
+    var reviewQueue: [ReviewRef] {
+        StudySchedule.queue(entries: study.entries, catalogs: loadedCatalogs, today: study.today)
+    }
+
+    var nextReview: (day: StudyDay, count: Int)? {
+        StudySchedule.nextDue(entries: study.entries, catalogs: loadedCatalogs, after: study.today)
+    }
+
+    private var loadedCatalogs: [(CourseID, [StudyItem])] {
+        Courses.ids.compactMap { id in catalogs[id].map { (id, $0) } }
+    }
+
+    func item(_ ref: ReviewRef) -> StudyItem? {
+        catalogs[ref.course]?.first { $0.id == ref.id }
+    }
+
+    func deck(_ course: CourseID) -> (any ReviewDeck)? {
+        if let deck = decks[course] { return deck }
+        let deck = Courses.entry(course).reviewDeck(language)
+        decks[course] = deck
+        return deck
+    }
+
+    /// Começa a revisão do dia, a não ser que uma de hoje ainda esteja pela metade. Itens que o
+    /// curso não sabe mais mostrar (um conteúdo que mudou) ficam de fora.
+    func startReview() {
+        if let review, !review.finished, review.day == study.today { return }
+        let refs = reviewQueue.filter { deck($0.course)?.options(item: $0.id).isEmpty == false }
+        review = ReviewSession(day: study.today, items: refs)
+    }
+
+    func answerReview(_ choice: String) {
+        guard let review, let ref = review.current, review.choice == nil, let deck = deck(ref.course) else { return }
+        let outcome: ReviewOutcome = deck.isRight(item: ref.id, choice: choice) ? .right : .wrong
+        review.answer(choice, outcome)
+        study.review(ref, outcome)
+    }
+
     func setLanguage(_ next: AppLanguage) {
         guard next != language else { return }
         language = next
+        decks = [:]
         next.save()
         hosts.values.forEach { $0.setLanguage(next) }
         refreshSummaries()
@@ -117,6 +165,8 @@ final class Library {
             guard !Task.isCancelled, language == self.language else { return }
             summaries = counted
             catalogs = listed
+            // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
+            if page == .review, current == nil, review?.items.isEmpty != false { review = nil; startReview() }
         }
     }
 
