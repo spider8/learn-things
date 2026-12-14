@@ -1,43 +1,31 @@
-import Foundation
+import CodeCore
 import LearnCore
-import os
 
 /// As mensagens do bash e das ferramentas do macOS que mais aparecem para quem começa,
 /// explicadas em inglês e em português. A explicação é escolhida pelo texto da mensagem, que
 /// sai sempre em inglês (o app roda tudo com `LANG=en_US.UTF-8`). Os trechos e a ordem ficam
 /// aqui; o título e o texto de cada explicação, em `Resources/shell/<idioma>/glossary.json`.
 public enum ErrorGlossary {
-    public struct Entry: Sendable, Hashable, Identifiable {
-        /// Um nome curto e estável, usado nos testes.
-        public let id: String
-        public let title: String
-        /// Markdown curto: o que aconteceu e o conserto mais comum.
-        public let text: String
-        /// Trechos que identificam a mensagem; basta um aparecer.
-        let patterns: [String]
-    }
-
     /// A primeira explicação cujo trecho aparece na mensagem.
-    public static func match(_ message: String, in language: AppLanguage) -> Entry? {
-        table(language).first { entry in entry.patterns.contains { message.contains($0) } }
+    public static func match(_ message: String, in language: AppLanguage) -> GlossaryEntry? {
+        glossary(language).match(message)
     }
 
     /// As explicações das linhas de uma saída de erro, sem repetir.
-    public static func matches(in stderr: String, language: AppLanguage) -> [Entry] {
-        var seen: Set<String> = []
-        return stderr.components(separatedBy: "\n").compactMap { match($0, in: language) }.filter { seen.insert($0.id).inserted }
+    public static func matches(in stderr: String, language: AppLanguage) -> [GlossaryEntry] {
+        glossary(language).matches(inOutput: stderr)
     }
 
-    public static func entry(id: String, in language: AppLanguage) -> Entry? {
-        table(language).first { $0.id == id }
+    public static func entry(id: String, in language: AppLanguage) -> GlossaryEntry? {
+        glossary(language).entry(id: id)
     }
 
-    public static func all(in language: AppLanguage) -> [Entry] { table(language) }
+    public static func all(in language: AppLanguage) -> [GlossaryEntry] { glossary(language).all }
 
-    static func table(_ language: AppLanguage) -> [Entry] { language == .pt ? portuguese : english }
+    static func glossary(_ language: AppLanguage) -> MessageGlossary { language == .pt ? portuguese : english }
 
-    static let portuguese = entries(.pt)
-    static let english = entries(.en)
+    static let portuguese = MessageGlossary(.shell, .pt, patterns: patterns)
+    static let english = MessageGlossary(.shell, .en, patterns: patterns)
 
     /// Os trechos de cada explicação, pelo id. Em ordem: as mensagens mais específicas antes das
     /// mais gerais.
@@ -68,34 +56,4 @@ public enum ErrorGlossary {
         "permissao": ["Permission denied"],
         "e-pasta": ["Is a directory"],
     ]
-
-    static func entries(_ language: AppLanguage) -> [Entry] {
-        let texts = load(from: file(language))
-        return patterns.compactMap { id, patterns in
-            texts[id].map { Entry(id: id, title: $0.title, text: $0.text, patterns: patterns) }
-        }
-    }
-
-    static func file(_ language: AppLanguage) -> URL {
-        LearnResources.content(.shell, language).appendingPathComponent("glossary.json")
-    }
-
-    struct Text: Decodable {
-        let id: String
-        let title: String
-        let text: String
-    }
-
-    /// Sem o arquivo, o curso abre do mesmo jeito: as mensagens só não ganham explicação.
-    static func load(from url: URL) -> [String: Text] {
-        do {
-            let texts = try JSONDecoder().decode([Text].self, from: Data(contentsOf: url))
-            return Dictionary(texts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        } catch {
-            glossaryLog.error("glossário ilegível em \(url.path, privacy: .public): \(error, privacy: .public)")
-            return [:]
-        }
-    }
 }
-
-private let glossaryLog = Logger(subsystem: "local.learn.learn-things", category: "glossary")

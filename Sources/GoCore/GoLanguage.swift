@@ -45,7 +45,7 @@ public struct GoLanguage: CodeLanguage {
     }
 
     public func glossary(forPanic message: String, in language: AppLanguage) -> GlossaryEntry? {
-        ErrorGlossary.match(message, in: language).map { GlossaryEntry(id: $0.id, title: $0.title, text: $0.text) }
+        ErrorGlossary.match(message, in: language)
     }
 
     public func testFile(for exercise: Exercise) -> String? { Self.testFileName(exercise) }

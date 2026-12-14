@@ -44,7 +44,7 @@ public struct RustLanguage: CodeLanguage {
     }
 
     public func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry? {
-        ErrorGlossary.entry(diagnostic.code, in: language).map { GlossaryEntry(id: $0.code, title: $0.title, text: $0.text) }
+        ErrorGlossary.entry(diagnostic.code, in: language)
     }
 
     public func findToolchain() async -> ToolchainSearch {

@@ -165,7 +165,9 @@ sem o PostgreSQL instalado.
     Cada mudança foi provada igual byte a byte ao Swift antigo por um teste temporário. O que é
     montado a partir de um estado (leitura do plano, correção, rastros do Pratt, eventos da
     rede), o `CourseSpec` e as legendas dos diagramas interativos do Parsers ficam em Swift.
+    A leitura desses arquivos nos cursos de programação é uma só, no `CodeCore`: o glossário
+    (`GlossaryEntry.load`; `MessageGlossary` escolhe a explicação pelo texto da mensagem no Go e
+    no Shell, com os trechos que cada curso dá) e os exemplos do Rascunho de Go e Shell
+    (`PlaygroundSamples`).
     Sobrou, pequeno: o texto do modo livre do laboratório de concorrência do SQL
-    (`freeOutcomes`/`freeHelp` em `ConcurrencyView.swift`). Duas leituras repetidas que podem ir para o
-    `CodeCore`: a leitura do glossário (Rust, Go e Shell) e a dos
-    exemplos do Rascunho (Go e Shell).
+    (`freeOutcomes`/`freeHelp` em `ConcurrencyView.swift`).

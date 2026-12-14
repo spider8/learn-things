@@ -42,11 +42,11 @@ public struct ShellLanguage: CodeLanguage {
     }
 
     public func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry? {
-        ErrorGlossary.match(diagnostic.message, in: language).map(Self.entry)
+        ErrorGlossary.match(diagnostic.message, in: language)
     }
 
     public func glossary(inOutput stderr: String, in language: AppLanguage) -> [GlossaryEntry] {
-        ErrorGlossary.matches(in: stderr, language: language).map(Self.entry)
+        ErrorGlossary.matches(in: stderr, language: language)
     }
 
     public func documentation(for diagnostic: Diagnostic) -> URL? {
@@ -55,10 +55,6 @@ public struct ShellLanguage: CodeLanguage {
 
     /// O bash vem com o macOS: sempre existe. A procura só lê a versão dele e acha o ShellCheck.
     public func findToolchain() async -> ToolchainSearch { .found(await ShellToolchain.detect()) }
-
-    static func entry(_ entry: ErrorGlossary.Entry) -> GlossaryEntry {
-        GlossaryEntry(id: entry.id, title: entry.title, text: entry.text)
-    }
 
     // MARK: Testes
 

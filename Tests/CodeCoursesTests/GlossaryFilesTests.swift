@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CodeCore
 import LearnCore
 @testable import GoCore
 @testable import RustCore
@@ -11,35 +12,23 @@ import LearnCore
 @Suite struct GlossaryFiles {
     struct Glossary: Sendable, CustomTestStringConvertible {
         let course: CourseID
-        let file: @Sendable (AppLanguage) -> URL
         /// Os ids que o Swift casa, na ordem. Nil no Rust, que não tem lista no Swift.
         let known: [String]?
         let loaded: @Sendable (AppLanguage) -> Int
-        let loadedFrom: @Sendable (URL) -> Int
 
         var testDescription: String { course.title(.en) }
+        func file(_ language: AppLanguage) -> URL { GlossaryEntry.file(course, language) }
     }
 
     static let all: [Glossary] = [
-        Glossary(course: .rust, file: { RustCore.ErrorGlossary.file($0) }, known: nil,
-                 loaded: { RustCore.ErrorGlossary.all(in: $0).count },
-                 loadedFrom: { RustCore.ErrorGlossary.load(from: $0).count }),
-        Glossary(course: .go, file: { GoCore.ErrorGlossary.file($0) }, known: GoCore.ErrorGlossary.patterns.map(\.key),
-                 loaded: { GoCore.ErrorGlossary.all(in: $0).count },
-                 loadedFrom: { GoCore.ErrorGlossary.load(from: $0).count }),
-        Glossary(course: .shell, file: { ShellCore.ErrorGlossary.file($0) }, known: ShellCore.ErrorGlossary.patterns.map(\.key),
-                 loaded: { ShellCore.ErrorGlossary.all(in: $0).count },
-                 loadedFrom: { ShellCore.ErrorGlossary.load(from: $0).count }),
+        Glossary(course: .rust, known: nil, loaded: { RustCore.ErrorGlossary.all(in: $0).count }),
+        Glossary(course: .go, known: GoCore.ErrorGlossary.patterns.map(\.key), loaded: { GoCore.ErrorGlossary.all(in: $0).count }),
+        Glossary(course: .shell, known: ShellCore.ErrorGlossary.patterns.map(\.key), loaded: { ShellCore.ErrorGlossary.all(in: $0).count }),
     ]
 
-    struct Item: Decodable {
-        let id: String
-        let title: String
-        let text: String
-    }
-
-    static func items(_ glossary: Glossary, _ language: AppLanguage) throws -> [Item] {
-        try JSONDecoder().decode([Item].self, from: Data(contentsOf: glossary.file(language)))
+    /// Lido aqui de novo, para o teste falhar alto onde o app só deixaria o erro sem explicação.
+    static func items(_ glossary: Glossary, _ language: AppLanguage) throws -> [GlossaryEntry] {
+        try JSONDecoder().decode([GlossaryEntry].self, from: Data(contentsOf: glossary.file(language)))
     }
 
     @Test(arguments: all)
@@ -64,10 +53,24 @@ import LearnCore
         }
     }
 
-    @Test(arguments: all)
-    func missingFileLeavesNoExplanation(_ glossary: Glossary) {
+    @Test func missingFileLeavesNoExplanation() {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("glossary.json")
-        #expect(glossary.loadedFrom(missing) == 0)
+        #expect(GlossaryEntry.load(from: missing).isEmpty)
+        #expect(MessageGlossary(file: missing, patterns: GoCore.ErrorGlossary.patterns).all.isEmpty)
+    }
+
+    /// A ordem dos trechos decide: a primeira explicação que casa vence, e uma saída de erro dá
+    /// cada explicação uma vez só.
+    @Test func messageGlossaryMatchesInOrder() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("glossary-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"[{"id":"geral","title":"G","text":"g"},{"id":"especifica","title":"E","text":"e"},{"id":"sobra","title":"S","text":"s"}]"#.utf8).write(to: file)
+        let glossary = MessageGlossary(file: file, patterns: ["especifica": ["cannot use x"], "geral": ["cannot use"], "sem-texto": ["nada"]])
+        #expect(glossary.all.map(\.id) == ["especifica", "geral"])
+        #expect(glossary.match("error: cannot use x here")?.id == "especifica")
+        #expect(glossary.match("error: cannot use y")?.id == "geral")
+        #expect(glossary.match("nada") == nil)
+        #expect(glossary.matches(inOutput: "cannot use y\ncannot use x\ncannot use z").map(\.id) == ["geral", "especifica"])
     }
 
     @Test(arguments: all)

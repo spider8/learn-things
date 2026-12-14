@@ -6,24 +6,22 @@ import LearnCore
 import ShellCore
 
 /// Os exemplos do Rascunho do Go e do Shell, em `Resources/<curso>/<idioma>/playground`.
-@Suite struct PlaygroundSamples {
-    struct Sample {
-        let title: String
-        let code: String
-        var input = ""
-        var arguments = ""
-    }
-
+@Suite struct PlaygroundSampleFiles {
     struct Playground: Sendable, CustomTestStringConvertible {
         let engine: any CodeLanguage
-        let starter: @Sendable (AppLanguage) -> String
-        let load: @Sendable (AppLanguage, URL?) -> [Sample]
+        var course: CourseID { engine.course }
 
-        var testDescription: String { engine.course.title(.en) }
+        var testDescription: String { course.title(.en) }
 
         func folder(_ language: AppLanguage) -> URL {
-            LearnResources.content(engine.course, language).appendingPathComponent("playground")
+            LearnResources.content(course, language).appendingPathComponent("playground")
         }
+
+        func load(_ language: AppLanguage, _ content: URL?) -> [PlaygroundSample] {
+            PlaygroundSamples.load(course, language, from: content)
+        }
+
+        func starter(_ language: AppLanguage) -> String { PlaygroundSamples(course).starter(language) }
 
         /// Os arquivos que o `index.json` lista, na ordem.
         func files(_ language: AppLanguage) throws -> [String] {
@@ -33,16 +31,7 @@ import ShellCore
         }
     }
 
-    static let all = [
-        Playground(engine: GoLanguage(), starter: GoPlayground.starter) { language, content in
-            GoPlayground.load(language, from: content).map { Sample(title: $0.title, code: $0.code) }
-        },
-        Playground(engine: ShellLanguage(), starter: ShellPlayground.starter) { language, content in
-            ShellPlayground.load(language, from: content).map {
-                Sample(title: $0.title, code: $0.code, input: $0.input, arguments: $0.arguments)
-            }
-        },
-    ]
+    static let all = [Playground(engine: GoLanguage()), Playground(engine: ShellLanguage())]
 
     /// Todo arquivo do índice existe e carrega; os títulos não se repetem, porque o painel os usa
     /// como identidade de cada linha. O primeiro exemplo é o código com que o Rascunho abre.

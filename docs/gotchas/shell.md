@@ -59,6 +59,6 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Os exemplos do Rascunho ficam em `Resources/shell/<idioma>/playground`**, com os mesmos
   nomes de arquivo nos dois idiomas. A ordem do `index.json` é a do painel, e o primeiro é o
   código com que o Rascunho abre. Os títulos não podem se repetir (o painel os usa como
-  identidade); `PlaygroundSamplesTests` confere.
+  identidade); `PlaygroundSampleFiles` (em `PlaygroundSamplesTests.swift`) confere.
 - **O glossário de erros do bash** tem o texto em `glossary.json` e os padrões, na ordem, em
   `Sources/ShellCore/ErrorGlossary.swift`. Entrada nova: padrão no Swift e id nos dois JSON.

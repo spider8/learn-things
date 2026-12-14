@@ -3,27 +3,12 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um exemplo curto para começar, no painel do Rascunho.
-package struct PlaygroundSample: Sendable {
-    let title: String
-    let code: String
-    var input = ""
-    var arguments = ""
-
-    package init(title: String, code: String, input: String = "", arguments: String = "") {
-        self.title = title
-        self.code = code
-        self.input = input
-        self.arguments = arguments
-    }
-}
-
 /// O que muda de um curso para outro no Rascunho de arquivo único.
 package struct PlaygroundSpec {
     /// O nome do arquivo na pasta e nas mensagens: `main.go`, `rascunho.sh`.
     package var fileName: (AppLanguage) -> String
-    package var starter: (AppLanguage) -> String
-    package var samples: (AppLanguage) -> [PlaygroundSample]
+    /// Os exemplos do painel; o primeiro é o código com que o Rascunho abre.
+    package var samples: PlaygroundSamples
     /// Argumentos e entrada padrão, num painel ao lado da saída.
     package var takesInput = false
     /// Os arquivos de exemplo do curso vão para a pasta da rodada e aparecem no painel.
@@ -38,12 +23,10 @@ package struct PlaygroundSpec {
     /// "Como roda", no painel.
     package var howItRuns: @MainActor (CourseModel) -> Words
 
-    package init(fileName: @escaping (AppLanguage) -> String, starter: @escaping (AppLanguage) -> String,
-                 samples: @escaping (AppLanguage) -> [PlaygroundSample],
+    package init(fileName: @escaping (AppLanguage) -> String, samples: PlaygroundSamples,
                  eyebrow: @escaping @MainActor (CourseModel, String) -> String, runHelp: @escaping (String) -> Words,
                  emptyText: Words, intro: Words, howItRuns: @escaping @MainActor (CourseModel) -> Words) {
         self.fileName = fileName
-        self.starter = starter
         self.samples = samples
         self.eyebrow = eyebrow
         self.runHelp = runHelp
@@ -88,7 +71,7 @@ package final class SingleFilePlayground: CoursePlayground {
         self.spec = spec
         self.progress = progress
         self.language = language
-        code = progress.playground ?? spec.starter(language)
+        code = progress.playground ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
     }
@@ -99,7 +82,7 @@ package final class SingleFilePlayground: CoursePlayground {
     package func reload(language: AppLanguage) {
         task?.cancel()
         self.language = language
-        code = progress.playground ?? spec.starter(language)
+        code = progress.playground ?? spec.samples.starter(language)
         input = progress.playgroundInput ?? ""
         arguments = progress.playgroundArguments ?? ""
         outcome = nil
@@ -140,7 +123,7 @@ package final class SingleFilePlayground: CoursePlayground {
 
     package func reset() {
         task?.cancel()
-        code = spec.starter(language)
+        code = spec.samples.starter(language)
         input = ""
         arguments = ""
         outcome = nil
@@ -161,7 +144,7 @@ package final class SingleFilePlayground: CoursePlayground {
     /// Um exemplo, ou o código inicial, de qualquer um dos idiomas: trocar não perde nada.
     var holdsOnlyASample: Bool {
         AppLanguage.allCases.contains { language in
-            code == spec.starter(language) || spec.samples(language).contains { $0.code == code }
+            code == spec.samples.starter(language) || spec.samples.all(in: language).contains { $0.code == code }
         }
     }
 
@@ -319,7 +302,7 @@ private struct PlaygroundInspector: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     LabelText(app.t("Examples", "Exemplos")).padding(.bottom, 6)
-                    ForEach(playground.spec.samples(app.language), id: \.title) { sample in
+                    ForEach(playground.spec.samples.all(in: app.language), id: \.title) { sample in
                         Button { load(sample) } label: {
                             HStack {
                                 Image(systemName: "doc.text").foregroundStyle(Theme.secondary)

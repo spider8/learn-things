@@ -16,7 +16,7 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Os exemplos do Rascunho ficam em `Resources/go/<idioma>/playground`**, com os mesmos nomes
   de arquivo nos dois idiomas. A ordem do `index.json` é a do painel, e o primeiro é o código
   com que o Rascunho abre. Os títulos não podem se repetir (o painel os usa como identidade);
-  `PlaygroundSamplesTests` confere.
+  `PlaygroundSampleFiles` (em `PlaygroundSamplesTests.swift`) confere.
 - **O mesmo erro sai com e sem cabeçalho.** Dentro do `go test -c` e do `go build`, as mensagens
   vêm depois de `# exercicio` (compilação) ou `# [exercicio]` (vet), com `./` antes do arquivo.
   O `go vet .` rodado sozinho não escreve cabeçalho nem `./`. O `Diagnostic.parseGo` recebe

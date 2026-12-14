@@ -84,18 +84,3 @@ public struct CodeExample: Sendable, Hashable {
         return shown
     }
 }
-
-/// Uma explicação curta de um erro ou pânico conhecido, no idioma do app.
-public struct GlossaryEntry: Sendable, Hashable, Identifiable {
-    /// O código do erro (`E0382`) ou um nome que identifica a mensagem.
-    public let id: String
-    public let title: String
-    /// Markdown curto: o que aconteceu e o conserto mais comum.
-    public let text: String
-
-    public init(id: String, title: String, text: String) {
-        self.id = id
-        self.title = title
-        self.text = text
-    }
-}
