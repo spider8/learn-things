@@ -32,8 +32,8 @@
   "en": "Where each table lives"
  },
  "c22-1/4:html": {
-  "src": "0dd033758e80",
-  "en": "<p>The app's data directory is <code>~/Library/Application Support/SQLaFundo/pgdata</code> (check it with <code>SHOW data_directory</code>), and the admin functions can list it:</p>"
+  "src": "024a0b1f7cda",
+  "en": "<p>The course's data directory is <code>~/Library/Application Support/LearnThings/sql/pgdata</code> (check it with <code>SHOW data_directory</code>), and the admin functions can list it:</p>"
  },
  "c22-1/5:title": {
   "src": "85cec994865f",

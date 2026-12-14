@@ -61,7 +61,7 @@ enum FigureImage {
     private static var images: [Key: NSImage?] = [:]
 
     /// Fundo, texto, linhas e os quatro pares de destaque (azul, laranja, verde, vermelho) do
-    /// `tools/extract.mjs`, na ordem escuro → claro.
+    /// `tools/sql/extract.mjs`, na ordem escuro → claro.
     private static let lightPalette: [(dark: String, light: String)] = [
         ("#1B1E22", "#FFFFFF"), ("#E2E8EE", "#1D1D1F"), ("#C3CCD5", "#3C4654"), ("#8E9AA7", "#5B6675"),
         ("#3A4652", "#B4BEC9"), ("#6DB3E4", "#1F6FB5"), ("#163044", "#DCEBF8"), ("#E2A65A", "#9A5800"),

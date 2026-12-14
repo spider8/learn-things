@@ -1,7 +1,7 @@
 import Foundation
 import LearnCore
 
-/// O guia "SQL a fundo", já dividido em blocos por tools/extract.mjs.
+/// O guia do curso, já dividido em blocos por tools/sql/extract.mjs.
 public struct Guide: Decodable, Sendable {
     public struct Part: Decodable, Sendable, Hashable {
         public let roman: String

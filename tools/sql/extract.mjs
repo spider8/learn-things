@@ -21,10 +21,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapt } from './native.mjs';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 // O guia foi escrito para o PGlite; `adapt` troca o que é falso no PostgreSQL que o app sobe.
-const guideHTML = adapt(readFileSync(join(root, 'tools/sources/sql-a-fundo.html'), 'utf8'));
-const playHTML = readFileSync(join(root, 'tools/sources/playground-de-sql.html'), 'utf8');
+const guideHTML = adapt(readFileSync(join(root, 'tools/sql/sources/guide.html'), 'utf8'));
+const playHTML = readFileSync(join(root, 'tools/sql/sources/exercises.html'), 'utf8');
 
 // ---------- árvore HTML mínima ----------
 
@@ -396,8 +396,8 @@ const chapters = GUIDE.chapters.map((c) => ({
 }));
 
 const parts = GUIDE.parts.map((p) => ({ roman: p.roman, title: p.title, chapters: p.chapters }));
-writeFileSync(join(root, 'Resources/pt/guide.json'), JSON.stringify({ parts, chapters }));
-writeFileSync(join(root, 'Resources/pt/labs.json'), JSON.stringify(GUIDE.labs));
+writeFileSync(join(root, 'Resources/sql/pt/guide.json'), JSON.stringify({ parts, chapters }));
+writeFileSync(join(root, 'Resources/sql/pt/labs.json'), JSON.stringify(GUIDE.labs));
 
 // ---------- playground ----------
 
@@ -445,7 +445,7 @@ const exercises = EXERCISES.map((e) => ({
   })),
 }));
 
-writeFileSync(join(root, 'Resources/pt/exercises.json'), JSON.stringify({ modules: MODULES, exercises }));
+writeFileSync(join(root, 'Resources/sql/pt/exercises.json'), JSON.stringify({ modules: MODULES, exercises }));
 
 // ---------- banco ----------
 
@@ -459,7 +459,7 @@ const schema = Object.entries(PLAY.schema).map(([key, t]) => ({
 }));
 const erNode = find(parseHTML(GUIDE.erSvg), (n) => n.tag === 'svg');
 
-writeFileSync(join(root, 'Resources/database.json'), JSON.stringify({
+writeFileSync(join(root, 'Resources/sql/database.json'), JSON.stringify({
   bootstrap: GUIDE.bootstrap,
   seed: GUIDE.seed,
   extensions: GUIDE.extensions,
@@ -475,5 +475,5 @@ console.log(`${chapters.length} capítulos, ${chapters.reduce((n, c) => n + c.se
 console.log(`${exercises.length} exercícios em ${MODULES.length} módulos; ${Object.keys(GUIDE.labs).length} labs; ${Object.keys(setups).length} setups de capítulo`);
 
 // O inglês sai das traduções guardadas, por cima da estrutura que acabou de ser gravada.
-const english = spawnSync(process.execPath, [join(root, 'tools/i18n.mjs'), 'build'], { stdio: 'inherit' });
+const english = spawnSync(process.execPath, [join(root, 'tools/sql/i18n.mjs'), 'build'], { stdio: 'inherit' });
 if (english.status !== 0) process.exit(english.status ?? 1);

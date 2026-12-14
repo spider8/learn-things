@@ -1,9 +1,9 @@
 // O conteúdo em inglês é uma fonte própria, separada da do português.
 //
-// Resources/pt/*.json sai do tools/extract.mjs (HTML de origem + adaptações + correções). O texto
-// em inglês fica em tools/translations/en/, uma entrada por texto traduzível, com a chave do lugar
+// Resources/sql/pt/*.json sai do tools/sql/extract.mjs (HTML de origem + adaptações + correções). O texto
+// em inglês fica em tools/sql/translations/en/, uma entrada por texto traduzível, com a chave do lugar
 // dele na estrutura em português (capítulo, seção, índice do bloco, campo) e o hash do texto em
-// português de onde veio. Resources/en/*.json é montado a partir da estrutura do português com
+// português de onde veio. Resources/sql/en/*.json é montado a partir da estrutura do português com
 // esses textos no lugar: ids, SQL, resultados esperados e todo campo que não é prosa são copiados,
 // nunca traduzidos à mão.
 //
@@ -12,11 +12,11 @@
 // como entradas faltando e órfãs. Nada é sobrescrito: o build do inglês se recusa a rodar até as
 // traduções concordarem de novo com o português.
 //
-//   node tools/i18n.mjs check                  confere todas as traduções com Resources/pt
-//   node tools/i18n.mjs build                  confere e grava Resources/en/*.json
-//   node tools/i18n.mjs source <unit> <out>    os textos em português de uma unidade, para traduzir
-//   node tools/i18n.mjs adopt <unit> <file>    confere o arquivo de um tradutor e o guarda
-//   node tools/i18n.mjs stale                  entradas velhas, com o texto atual em português
+//   node tools/sql/i18n.mjs check                  confere todas as traduções com Resources/sql/pt
+//   node tools/sql/i18n.mjs build                  confere e grava Resources/sql/en/*.json
+//   node tools/sql/i18n.mjs source <unit> <out>    os textos em português de uma unidade, para traduzir
+//   node tools/sql/i18n.mjs adopt <unit> <file>    confere o arquivo de um tradutor e o guarda
+//   node tools/sql/i18n.mjs stale                  entradas velhas, com o texto atual em português
 //
 // Uma unidade é o id de um capítulo (c01…c33), `parts`, `exercises` ou `labs`.
 import { createHash } from 'node:crypto';
@@ -24,10 +24,10 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ptDir = join(root, 'Resources/pt');
-const enDir = join(root, 'Resources/en');
-const trDir = join(root, 'tools/translations/en');
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const ptDir = join(root, 'Resources/sql/pt');
+const enDir = join(root, 'Resources/sql/en');
+const trDir = join(root, 'tools/sql/translations/en');
 
 const readJSON = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const hash = (s) => createHash('sha1').update(s).digest('hex').slice(0, 12);
@@ -353,7 +353,8 @@ function swiftPairs() {
     const p = join(d, e.name);
     if (e.isDirectory()) walk(p); else if (e.name.endsWith('.swift')) files.push(p);
   });
-  walk(join(root, 'Sources'));
+  walk(join(root, 'Sources/SQLCore'));
+  walk(join(root, 'Sources/SQLUI'));
   const str = String.raw`"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"`;
   const re = new RegExp(String.raw`\bt\(\s*(${str})\s*,\s*(${str})\s*\)`, 'g');
   const unquote = (q) => (q.startsWith('"""') ? q.slice(3, -3) : q.slice(1, -1)).replace(/\\\(([^()]|\([^()]*\))*\)/g, ' ');
@@ -389,7 +390,7 @@ function build(pt) {
   const problems = check(pt);
   if (problems.length) {
     report(problems);
-    console.error('Resources/en was left as it was. Fix the translations (node tools/i18n.mjs stale) and build again.');
+    console.error('Resources/en was left as it was. Fix the translations (node tools/sql/i18n.mjs stale) and build again.');
     process.exit(1);
   }
   for (const [unit, list] of Object.entries(pt.units)) {
@@ -473,5 +474,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (cmd === 'adopt') adopt(pt, args[0], args[1]);
   else if (cmd === 'stale') stale(pt);
   else if (cmd === 'units') console.log(Object.entries(pt.units).map(([u, l]) => `${u} ${l.length}`).join('\n'));
-  else { console.error('usage: node tools/i18n.mjs check|build|source|adopt|stale|units'); process.exit(2); }
+  else { console.error('usage: node tools/sql/i18n.mjs check|build|source|adopt|stale|units'); process.exit(2); }
 }

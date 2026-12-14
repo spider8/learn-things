@@ -122,7 +122,7 @@ export const adaptations = [
   // ---- c22: arquivos, lz4, I/O, WAL ----
   {
     find: 'O PGlite guarda os arquivos num sistema de arquivos virtual, mas o layout é idêntico, e as funções de administração conseguem listá-lo:',
-    replace: 'O diretório de dados do app fica em <code>~/Library/Application Support/SQLaFundo/pgdata</code> (confira com <code>SHOW data_directory</code>), e as funções de administração conseguem listá-lo:',
+    replace: 'O diretório de dados do curso fica em <code>~/Library/Application Support/LearnThings/sql/pgdata</code> (confira com <code>SHOW data_directory</code>), e as funções de administração conseguem listá-lo:',
   },
   {
     find: '<div class="x-example" id="c22-x20" data-mode="rollback" data-expect-error="0A000"><div class="x-title">Este PGlite só tem pglz</div><pre class="x-src">ALTER TABLE docs ALTER COLUMN corpo SET COMPRESSION lz4;</pre></div>',

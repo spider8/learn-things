@@ -4,9 +4,9 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// O inglês é montado por `tools/i18n.mjs` a partir da estrutura do português: mesmos capítulos,
+/// O inglês é montado por `tools/sql/i18n.mjs` a partir da estrutura do português: mesmos capítulos,
 /// seções, blocos, ids e SQL. Estes testes conferem o resultado que o app carrega; a validação
-/// das traduções (texto velho, português que sobrou, tags) é `node tools/i18n.mjs check`.
+/// das traduções (texto velho, português que sobrou, tags) é `node tools/sql/i18n.mjs check`.
 @Suite struct LanguageTests {
     /// Regerar o português sem refazer o inglês deixa este teste vermelho, em vez de deixar o
     /// inglês descrever um texto que mudou.
@@ -16,7 +16,7 @@ import LearnCore
         struct Stamp: Decodable { let source: String }
         let digest = Insecure.SHA1.hash(data: pt).map { String(format: "%02x", $0) }.joined().prefix(12)
         #expect(try JSONDecoder().decode(Stamp.self, from: en).source == String(digest),
-                "Resources/en/guide.json é de outra versão do português: rode node tools/i18n.mjs build")
+                "Resources/sql/en/guide.json é de outra versão do português: rode node tools/sql/i18n.mjs build")
     }
 
     @Test func guidesHaveTheSameShape() throws {
