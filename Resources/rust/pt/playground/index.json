@@ -1,0 +1,152 @@
+[
+  {
+    "id": "hello",
+    "category": "basics",
+    "title": "Olá, mundo",
+    "summary": "Ponto de partida simples com variáveis e formatação."
+  },
+  {
+    "id": "stdin-lines",
+    "category": "basics",
+    "title": "Ler linhas do stdin",
+    "summary": "Lê linhas da aba Entrada (stdin), numera e resume o texto."
+  },
+  {
+    "id": "stdin-calc",
+    "category": "basics",
+    "title": "Calculadora via stdin",
+    "summary": "Interpreta operações linha a linha direto da entrada padrão."
+  },
+  {
+    "id": "loop-value",
+    "category": "basics",
+    "title": "Laço com valor",
+    "summary": "Usa `break` para devolver o resultado de um `loop`."
+  },
+  {
+    "id": "move-borrow",
+    "category": "basics",
+    "title": "Mover e emprestar",
+    "summary": "Descomente a última linha para provocar o erro E0382."
+  },
+  {
+    "id": "panic-runtime",
+    "category": "basics",
+    "title": "Pânico em tempo de execução",
+    "summary": "Mostra o diagnóstico de pânico ao acessar fora do vetor.",
+    "expectPanic": true
+  },
+  {
+    "id": "type-sizes",
+    "category": "memory",
+    "title": "Tamanhos, alinhamento e nicho",
+    "summary": "Inspeciona `size_of`, `align_of` e otimização de nicho em `Option`."
+  },
+  {
+    "id": "struct-layout",
+    "category": "memory",
+    "title": "Ordem dos campos e padding",
+    "summary": "Compara o layout padrão do Rust com `#[repr(C)]`."
+  },
+  {
+    "id": "vec-realloc",
+    "category": "memory",
+    "title": "Crescimento e realocações do Vec",
+    "summary": "Observa quando o endereço do heap muda ao inserir elementos."
+  },
+  {
+    "id": "cow-borrow",
+    "category": "memory",
+    "title": "String, &str e Cow<str>",
+    "summary": "Evita alocar na heap quando o texto já está normalizado."
+  },
+  {
+    "id": "smart-ptrs",
+    "category": "memory",
+    "title": "Box, Rc e Arc na memória",
+    "summary": "Compara tamanhos na pilha, ponteiros no heap e contagens."
+  },
+  {
+    "id": "cmp-capacity",
+    "category": "compare",
+    "title": "Vec::new vs capacidade inicial",
+    "summary": "Mede tempo e realocações ao inserir 200 mil números (alterne Depuração/Release).",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-lookup",
+    "category": "compare",
+    "title": "Busca: Vec vs HashSet vs BTreeSet",
+    "summary": "Compara 2.000 buscas em 10.000 itens entre estruturas da std.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-iter-collect",
+    "category": "compare",
+    "title": "Iterador preguiçoso vs collect",
+    "summary": "Compara encadeamento sem alocar contra vetores intermediários.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-string-build",
+    "category": "compare",
+    "title": "Montar texto: format! vs push_str",
+    "summary": "Compara custo de alocar em cada passo versus reutilizar um buffer.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-clone-borrow",
+    "category": "compare",
+    "title": "Clonar vs emprestar &str",
+    "summary": "Mostra o impacto de clonar textos em comparação a trabalhar com fatias.",
+    "profile": "release"
+  },
+  {
+    "id": "multi-mod",
+    "category": "cargo",
+    "title": "Módulos em vários arquivos",
+    "summary": "Separa funções em `estatisticas.rs` e importa com `mod` direto no `rustc`."
+  },
+  {
+    "id": "cargo-lib-tests",
+    "category": "cargo",
+    "title": "Biblioteca e testes com Cargo",
+    "summary": "Projeto Cargo com `lib.rs`, `main.rs` e testes unitários (use Executar ou Testar)."
+  },
+  {
+    "id": "cargo-stdin-csv",
+    "category": "cargo",
+    "title": "Relatório via stdin com Cargo",
+    "summary": "Combina Cargo, módulo separado (`parser.rs`) e leitura da entrada padrão."
+  },
+  {
+    "id": "proj-calc",
+    "category": "projects",
+    "title": "Projeto: Calculadora de terminal",
+    "summary": "Parser com precedência, parênteses, unário e REPL via `stdin`."
+  },
+  {
+    "id": "proj-bank",
+    "category": "projects",
+    "title": "Projeto: Sistema bancário",
+    "summary": "Contas em centavos (`i64`), transferências atômicas e extrato via `stdin`."
+  },
+  {
+    "id": "proj-text",
+    "category": "projects",
+    "title": "Projeto: Analisador de texto",
+    "summary": "Conta linhas, palavras Unicode e ranking de frequência a partir do `stdin`."
+  },
+  {
+    "id": "proj-tasks",
+    "category": "projects",
+    "title": "Projeto: Gerenciador de tarefas",
+    "summary": "Comandos CRUD via `stdin` e persistência em arquivo temporário."
+  },
+  {
+    "id": "proj-parallel",
+    "category": "projects",
+    "title": "Projeto: Processador paralelo",
+    "summary": "Cria arquivos temporários, processa em lotes paralelos e consolida o relatório."
+  }
+]

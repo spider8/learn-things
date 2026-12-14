@@ -1,0 +1,6 @@
+add Estudar ownership
+add Criar projetos Cargo
+add Revisar testes
+done 1
+rm 2
+add Explorar macros

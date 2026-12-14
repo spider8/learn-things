@@ -1,0 +1,152 @@
+[
+  {
+    "id": "hello",
+    "category": "basics",
+    "title": "Hello, world",
+    "summary": "Simple starting point with variables and formatting."
+  },
+  {
+    "id": "stdin-lines",
+    "category": "basics",
+    "title": "Reading lines from stdin",
+    "summary": "Reads lines from the Input (stdin) tab, numbers them and summarizes."
+  },
+  {
+    "id": "stdin-calc",
+    "category": "basics",
+    "title": "Calculator via stdin",
+    "summary": "Evaluates line-by-line expressions directly from standard input."
+  },
+  {
+    "id": "loop-value",
+    "category": "basics",
+    "title": "A loop with a value",
+    "summary": "Uses `break` to return a value out of a `loop`."
+  },
+  {
+    "id": "move-borrow",
+    "category": "basics",
+    "title": "Move and borrow",
+    "summary": "Uncomment the last line to trigger error E0382."
+  },
+  {
+    "id": "panic-runtime",
+    "category": "basics",
+    "title": "A panic at run time",
+    "summary": "Shows the panic panel when indexing past a vector's length.",
+    "expectPanic": true
+  },
+  {
+    "id": "type-sizes",
+    "category": "memory",
+    "title": "Sizes, alignment & niche",
+    "summary": "Inspects `size_of`, `align_of` and `Option` niche optimization."
+  },
+  {
+    "id": "struct-layout",
+    "category": "memory",
+    "title": "Field order and padding",
+    "summary": "Compares default Rust field reordering against `#[repr(C)]`."
+  },
+  {
+    "id": "vec-realloc",
+    "category": "memory",
+    "title": "Vec growth & reallocations",
+    "summary": "Watches the heap pointer move as capacity grows."
+  },
+  {
+    "id": "cow-borrow",
+    "category": "memory",
+    "title": "String, &str and Cow<str>",
+    "summary": "Skips heap allocation when the input already needs no changes."
+  },
+  {
+    "id": "smart-ptrs",
+    "category": "memory",
+    "title": "Box, Rc and Arc in memory",
+    "summary": "Compares stack footprints, heap pointers and reference counts."
+  },
+  {
+    "id": "cmp-capacity",
+    "category": "compare",
+    "title": "Vec::new vs with_capacity",
+    "summary": "Compares elapsed time for 200k pushes (try switching Debug/Release).",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-lookup",
+    "category": "compare",
+    "title": "Lookup: Vec vs HashSet vs BTreeSet",
+    "summary": "Compares 2,000 lookups across 10,000 items in standard collections.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-iter-collect",
+    "category": "compare",
+    "title": "Lazy iterator vs collect",
+    "summary": "Compares zero-allocation chaining against intermediate vectors.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-string-build",
+    "category": "compare",
+    "title": "Building text: format! vs push_str",
+    "summary": "Compares allocating every step against reusing a pre-sized buffer.",
+    "profile": "release"
+  },
+  {
+    "id": "cmp-clone-borrow",
+    "category": "compare",
+    "title": "Cloning vs borrowing &str",
+    "summary": "Shows the cost of cloning strings compared to slicing in place.",
+    "profile": "release"
+  },
+  {
+    "id": "multi-mod",
+    "category": "cargo",
+    "title": "Multi-file modules",
+    "summary": "Splits helpers into `stats.rs` and loads them with `mod` via `rustc`."
+  },
+  {
+    "id": "cargo-lib-tests",
+    "category": "cargo",
+    "title": "Library & tests with Cargo",
+    "summary": "Cargo project with `lib.rs`, `main.rs` and unit tests (try Run or Test)."
+  },
+  {
+    "id": "cargo-stdin-csv",
+    "category": "cargo",
+    "title": "Stdin report with Cargo",
+    "summary": "Combines Cargo, a separate `parser.rs` module and standard input."
+  },
+  {
+    "id": "proj-calc",
+    "category": "projects",
+    "title": "Project: Terminal calculator",
+    "summary": "Precedence parser with parentheses, unary minus and `stdin` REPL."
+  },
+  {
+    "id": "proj-bank",
+    "category": "projects",
+    "title": "Project: Banking system",
+    "summary": "Integer-cent accounts (`i64`), atomic transfers and ledger via `stdin`."
+  },
+  {
+    "id": "proj-text",
+    "category": "projects",
+    "title": "Project: Text analyzer",
+    "summary": "Counts lines, Unicode words and top frequencies from `stdin`."
+  },
+  {
+    "id": "proj-tasks",
+    "category": "projects",
+    "title": "Project: Task manager",
+    "summary": "CRUD commands over `stdin` with round-trip text persistence."
+  },
+  {
+    "id": "proj-parallel",
+    "category": "projects",
+    "title": "Project: Parallel file processor",
+    "summary": "Writes temp files, processes batches on worker threads and merges stats."
+  }
+]

@@ -1,0 +1,4 @@
+Ferris loves memory safety
+
+Rust checks borrows before running
+Try editing this input

@@ -1,0 +1,6 @@
+add Study ownership
+add Build Cargo projects
+add Review tests
+done 1
+rm 2
+add Explore macros

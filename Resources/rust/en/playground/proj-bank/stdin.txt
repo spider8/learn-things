@@ -1,0 +1,5 @@
+open Ana
+open Bea
+deposit Ana 15000
+transfer Ana Bea 4250
+transfer Ana Ghost 100
