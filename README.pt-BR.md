@@ -24,6 +24,23 @@ seletor no topo da barra lateral troca de curso ou volta a Todos os cursos; no m
 ⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘6 abrem cada curso. Todos os cursos estão em inglês e
 português do Brasil; o menu **Idioma** troca todos de uma vez.
 
+## Revisão e pontos fracos
+
+![A revisão do dia: uma previsão de Rust, respondida com as teclas de 1 a 4](docs/screenshots/pt-BR/review.png)
+
+O que você responde e resolve volta na **Revisão** (⌃⌘R, ou a barra lateral de Todos os cursos)
+no dia seguinte, depois de 3, 7, 21 e 60 dias, e então a cada 120 dias. Uma resposta errada traz o
+item de volta no dia seguinte. As perguntas do SQL e as previsões de Rust, Go e Shell se respondem
+na própria tela de revisão (teclas de 1 a 4, Return para o próximo). Os exercícios com corretor
+abrem no curso em modo revisão: começam do código inicial num rascunho à parte, e o código que
+você salvou continua como estava. Resolver com dicas deixa o exercício no mesmo intervalo; ver a
+solução ou desistir traz ele de volta no dia seguinte. Um dia tem no máximo 15 itens, no máximo
+metade deles exercícios, e no máximo 5 itens que você resolveu antes de a revisão existir.
+
+**Pontos fracos** lista o que você resolveu depois de abrir a solução ou as dicas e as respostas
+que errou, os piores primeiro. Cada linha abre o item no curso. Um item sai da lista quando você
+acerta duas vezes seguidas na revisão.
+
 ## Dentro dos cursos
 
 **TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
@@ -75,13 +92,14 @@ tela sem clicar até ela:
 
 ```bash
 ./build.sh run -route library
+./build.sh run -route review
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
 ./build.sh run -lang pt -window 1100x680
 ```
 
-`-route` recebe um curso (`tcp`, `sql`, `parsers`, `rust`, `go`, `shell`) e, depois de uma
-barra, a rota daquele curso. `-test` roda um exercício com a solução ou o código inicial sem
+`-route` recebe `library`, `review`, `weak` (pontos fracos) ou um curso (`tcp`, `sql`,
+`parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-test` roda um exercício com a solução ou o código inicial sem
 mexer no seu progresso.
 
 ## Testes
@@ -97,7 +115,9 @@ Go e Shell compilando cada solução de referência e cada resposta errada.
 
 O progresso fica em `~/Library/Application Support/LearnThings/<curso>/`, um arquivo por idioma
 (`progresso.json` e `progress-en.json`). O SQL guarda um `progresso.json` só, para os dois
-idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`.
+idiomas, ao lado dos dados do PostgreSQL em `sql/pgdata`. O que a revisão e os pontos fracos sabem
+(dicas, soluções, erros e o intervalo de cada item) fica em `LearnThings/study-log.json`, um nível acima; na
+primeira vez, ele é preenchido a partir do progresso que você já tinha.
 Na primeira vez que o Learn Things abre, ele copia o progresso dos apps avulsos antigos, se
 houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
@@ -105,9 +125,9 @@ houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
 ```
 Sources/
-  LearnCore/    idiomas, cursos, recursos, importação do progresso, tipos de conteúdo comuns
+  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
-  LearnThings/  o app: janela, Todos os cursos, menus, idioma
+  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI)
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor

@@ -147,3 +147,26 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   lista espera 300 ms e chama `proxy.scrollTo(app.route)`; a rota é o valor de cada
   `NavigationLink`, e é por ele que o `ScrollViewReader` acha a linha. Veio do Learn Shell
   avulso.
+
+## Diário de estudo e revisão
+
+- **Uma contagem "para hoje" desconta o que já foi feito hoje.** A primeira fila da revisão
+  pegava os 15 primeiros itens vencidos e os 5 primeiros novos; ao responder um, o seguinte da
+  lista entrava no lugar e a contagem da barra lateral nunca descia. Por isso o diário guarda
+  `lastReviewed` e `introduced`, e `StudySchedule.queue` tira os de hoje dos limites. A fila da
+  sessão é tirada uma vez, quando a página abre.
+- **No modo revisão, nada do exercício vai para o progresso.** Nas sessões, o `didSet` de `code`
+  grava no progresso: o modo revisão tem de pular essa gravação, e voltar ao código salvo usa uma
+  bandeira (`restoring`) para não regravar o que já estava lá. Dicas e solução também ficam na
+  `ReviewRun`. Conferido na VM pelo conteúdo dos arquivos, não só pelo hash: abrir um exercício
+  muda `lastRoute`, e o hash muda mesmo sem vazamento.
+- **O cartão de exercício do guia do SQL guarda o estado na própria view.** O rascunho da
+  revisão dele fica no `CourseModel` (`GuideReview`), e o cartão começa de novo quando entra ou
+  sai da revisão (`onChange(of: review == nil)`).
+- **Previsões e perguntas podem ser respondidas de novo.** "Responder de novo" apaga a resposta
+  gravada: depois de um acerto, o progresso não mostra mais que o aluno errou. Só o diário guarda
+  o erro, então os pontos fracos não podem ser calculados do progresso.
+- **`StudyLog.key` é `nonisolated`.** O `StudyLog` é `@MainActor`, mas a chave é usada pelos
+  catálogos e pela fila fora da thread principal.
+- **O app do Anderson pode estar aberto.** Compile com `./build.sh` (sem `run`) e confira na VM;
+  nunca feche a instância dele.

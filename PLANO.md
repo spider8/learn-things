@@ -91,6 +91,13 @@ gravados no `UserDefaults` (`textScale`, `showInspector`) têm a chave em `Setti
 nomes dos apps avulsos; os de um curso só (`checkpointPanel` do TCP, `grammarView` do Parsers)
 ficam na tela dele.
 
+Para a revisão e os pontos fracos (`docs/revisao-espacada.md`), o `CourseEntry` também entrega,
+sem abrir o curso, o que o progresso antigo já sabia (`seed`), o catálogo de itens com título,
+lugar e forma de revisão (`items`) e, nos cursos com perguntas ou previsões, um `ReviewDeck` que
+desenha o cartão. O curso conta ao diário (`CourseStudy`) quando um item é resolvido, errado, ou
+resolvido com dicas ou solução. O `CourseHost` mostra um item pelo id (`reveal(item:)`) e abre um
+exercício para refazer em modo revisão (`review(item:run:)`), sem tocar no progresso.
+
 ## Progresso
 
 Cada curso continua com o formato de progresso dele, agora em
@@ -169,3 +176,8 @@ sem o PostgreSQL instalado.
     (`GlossaryEntry.load`; `MessageGlossary` escolhe a explicação pelo texto da mensagem no Go e
     no Shell, com os trechos que cada curso dá) e os exemplos do Rascunho de Go e Shell
     (`PlaygroundSamples`).
+13. Feito: o diário de estudo, os pontos fracos e a revisão do dia (o spec está em
+    `docs/revisao-espacada.md`). `LearnCore` tem o diário (`StudyLog`, em `study-log.json`), a
+    escada e a fila (`StudySchedule`, funções puras com testes) e os pontos fracos; o app tem as
+    páginas Revisão (⌃⌘R, `-route review`) e Pontos fracos (`-route weak`) e as seções delas em
+    Todos os cursos.

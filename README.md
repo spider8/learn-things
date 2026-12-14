@@ -25,6 +25,23 @@ All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘
 course. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
 of them at once.
 
+## Review and weak spots
+
+![The daily review: a Rust prediction, answered with keys 1 to 4](docs/screenshots/review.png)
+
+What you answer and solve comes back in **Review** (⌃⌘R, or the sidebar of All Courses) the next
+day, then after 3, 7, 21 and 60 days, then every 120 days. A wrong answer brings an item back the
+next day. SQL questions and the predictions of Rust, Go and Shell are answered right on the
+review page (keys 1 to 4, Return for the next one). Exercises with a grader open in their course
+in review mode: they start from the starter code in a separate draft, and your saved code stays
+as it was. Solving one with hints keeps it at the same interval; seeing the solution or giving up
+brings it back the next day. A day has at most 15 items, half of them exercises at most, and at
+most 5 items you solved before the review existed.
+
+**Weak spots** lists what you solved after opening the solution or hints and the answers you got
+wrong, with the worst first. Each row opens the item in its course. An item leaves the list once
+you get it right twice in a row in review.
+
 ## Inside the courses
 
 **TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
@@ -76,13 +93,14 @@ screen without clicking through:
 
 ```bash
 ./build.sh run -route library
+./build.sh run -route review
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
 ./build.sh run -lang pt -window 1100x680
 ```
 
-`-route` takes a course (`tcp`, `sql`, `parsers`, `rust`, `go`, `shell`) and, after a slash,
-that course's own route. `-test` runs an exercise with its solution or starter code without
+`-route` takes `library`, `review`, `weak` (weak spots), or a course (`tcp`, `sql`, `parsers`,
+`rust`, `go`, `shell`) and, after a slash, that course's own route. `-test` runs an exercise with its solution or starter code without
 touching your progress.
 
 ## Tests
@@ -98,7 +116,9 @@ Shell courses compiling every reference solution and wrong answer.
 
 Progress lives in `~/Library/Application Support/LearnThings/<course>/`, one file per language
 (`progress-en.json` and `progresso.json`). SQL keeps a single `progresso.json` for both
-languages, next to its PostgreSQL data in `sql/pgdata`.
+languages, next to its PostgreSQL data in `sql/pgdata`. What review and weak spots know (hints,
+solutions, misses, and each item's interval) lives in `LearnThings/study-log.json`, one level up; the
+first time, it is filled from the progress you already had.
 The first time Learn Things opens, it copies the progress of the old standalone apps, if there
 is any. It copies and never moves: the old apps keep working with what they had.
 
@@ -106,9 +126,9 @@ is any. It copies and never moves: the old apps keep working with what they had.
 
 ```
 Sources/
-  LearnCore/    languages, courses, resources, progress import, shared content types
+  LearnCore/    languages, courses, resources, progress import, the study log and review schedule
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
-  LearnThings/  the app: window, All Courses, menus, language
+  LearnThings/  the app: window, All Courses, review, weak spots, menus, language
   <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore)
   <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI)
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
