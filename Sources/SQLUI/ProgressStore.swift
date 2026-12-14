@@ -76,7 +76,7 @@ final class ProgressStore {
         state = file.load() ?? SavedState()
     }
 
-    static var defaultURL: URL {
+    nonisolated static var defaultURL: URL {
         LearnResources.supportDirectory(for: .sql).appendingPathComponent("progresso.json")
     }
 

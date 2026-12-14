@@ -8,19 +8,16 @@ public enum TCPCourse {
     public static let entry = CourseEntry(id: .tcp, open: { TCPHost(language: $0, route: $1) }, summary: summary(_:))
 
     /// Pieces built: the checkpoints of both parts, TCP and HTTP.
-    @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
+    static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("pieces", "peças")
         let resources = StackSources.resourceDirectory
-        guard let sources = try? StackSources.load(from: resources),
-              let tcp = try? CheckpointBook.load(from: resources, sources: sources, language: language),
-              let http = try? CheckpointBook.load(from: resources, sources: sources, part: .http, language: language) else {
+        guard let tcp = try? CheckpointBook.items(from: resources, language: language),
+              let http = try? CheckpointBook.items(from: resources, part: .http, language: language) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let all = tcp.checkpoints + http.checkpoints
-        let progress = ProgressStore(url: ProgressStore.defaultURL(for: language))
-        let solved = all.filter { progress.progress($0.id).solved }
-        let next = all.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: all.count, unit: unit, next: next?.title)
+        let all = tcp + http
+        let tally = ProgressTally(items: all.map(\.id), solved: ProgressTally.solved(in: ProgressStore.defaultURL(for: language), under: "checkpoints"))
+        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: all.first { $0.id == tally.next }?.title)
     }
 }
 

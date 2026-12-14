@@ -15,6 +15,7 @@ final class Library {
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var pendingRoute: String?
+    @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     static let lastCourseKey = "lastCourse"
 
@@ -49,7 +50,6 @@ final class Library {
     func open(_ course: CourseID?) {
         current = course
         UserDefaults.standard.set(course?.rawValue, forKey: Self.lastCourseKey)
-        if course == nil { refreshSummaries() }
     }
 
     func setLanguage(_ next: AppLanguage) {
@@ -60,12 +60,26 @@ final class Library {
         refreshSummaries()
     }
 
+    /// Conta o progresso dos cursos fora da thread principal. Até a contagem chegar, as
+    /// Boas-vindas mostram a anterior; uma contagem feita no idioma de antes é descartada.
     func refreshSummaries() {
-        var all: [CourseID: CourseSummary] = [:]
-        for course in Courses.ids {
-            all[course] = Courses.entry(course).summary(language)
+        refreshing?.cancel()
+        let language = language
+        refreshing = Task {
+            let next = await Self.summaries(in: language)
+            guard !Task.isCancelled, language == self.language else { return }
+            summaries = next
         }
-        summaries = all
+    }
+
+    @concurrent
+    nonisolated private static func summaries(in language: AppLanguage) async -> [CourseID: CourseSummary] {
+        await withTaskGroup { group in
+            for entry in Courses.all {
+                group.addTask { (entry.id, entry.summary(language)) }
+            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        }
     }
 
     var actions: LibraryActions {

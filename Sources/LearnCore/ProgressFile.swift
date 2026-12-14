@@ -15,7 +15,7 @@ public final class ProgressFile<State: Codable> {
 
     /// O arquivo de um curso num idioma. O português ficou com o nome de sempre,
     /// `progresso.json`, e o inglês é `progress-en.json`.
-    public static func url(for course: CourseID, language: AppLanguage) -> URL {
+    nonisolated public static func url(for course: CourseID, language: AppLanguage) -> URL {
         LearnResources.supportDirectory(for: course).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
     }
 

@@ -9,15 +9,13 @@ public enum SQLCourse {
     public static let entry = CourseEntry(id: .sql, open: { SQLHost(language: $0, route: $1) }, summary: summary(_:))
 
     /// Exercícios resolvidos. O próximo é o primeiro ainda não resolvido.
-    @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
+    static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("exercises", "exercícios")
-        guard let book = try? ExerciseBook.load(from: ResourceLocator.content(language)) else {
+        guard let items = try? ExerciseBook.items(from: ResourceLocator.content(language)) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let progress = ProgressStore()
-        let solved = book.exercises.filter { progress.progress($0.id).solved }
-        let next = book.exercises.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: book.exercises.count, unit: unit, next: next?.title)
+        let tally = ProgressTally(items: items.map(\.id), solved: ProgressTally.solved(in: ProgressStore.defaultURL, under: "exercises"))
+        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: items.first { $0.id == tally.next }?.title)
     }
 }
 

@@ -63,7 +63,7 @@ final class ProgressStore {
         state = file.load() ?? SavedState()
     }
 
-    static func defaultURL(for language: AppLanguage) -> URL {
+    nonisolated static func defaultURL(for language: AppLanguage) -> URL {
         ProgressFile<SavedState>.url(for: .tcp, language: language)
     }
 
