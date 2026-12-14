@@ -91,10 +91,13 @@ final class DatabaseService {
     }
 
     /// Para o servidor ao fechar o app; o próximo início o sobe de novo em cerca de um segundo.
-    func shutdown() {
+    /// O `pg_ctl stop -w` espera o servidor terminar: roda fora da thread principal, para a
+    /// janela não congelar enquanto isso, e quem chama espera o fim antes de o app sair.
+    func shutdown() async {
         sandbox = nil
         grader = nil
-        store?.server.stop()
+        guard let server = store?.server else { return }
+        await Task.detached { server.stop() }.value
     }
 
     /// Roda no banco loja, na conexão compartilhada pelas telas de leitura e pelo editor.

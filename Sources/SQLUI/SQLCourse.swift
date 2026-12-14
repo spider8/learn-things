@@ -53,7 +53,7 @@ final class SQLHost: CourseHost {
     func prepareToQuit() async {
         app.progress.flush()
         await app.concurrencyLab.finish()
-        app.db.shutdown()
+        await app.db.shutdown()
     }
 }
 
