@@ -2,10 +2,10 @@
   "title": "Reuniões que se cruzam",
   "concept": "métodos com receptor por valor",
   "kind": "write",
-  "summary": "Um `Intervalo` é um trecho do dia, medido em minutos desde a meia-noite: começa em `Inicio` e vai até `Fim`, sem incluir o `Fim`. Uma reunião das 9h às 10h é `Intervalo{Inicio: 540, Fim: 600}`.\n\nImplemente dois métodos:\n\n- `Duracao`, que devolve quantos minutos o intervalo tem;\n- `Sobrepoe`, que diz se dois intervalos têm algum minuto em comum. Uma reunião que termina às 10h e outra que começa às 10h **não** se sobrepõem.",
+  "summary": "Um `Intervalo` é um trecho do dia, medido em minutos desde a meia-noite: começa em `Inicio` e vai até `Fim`, sem incluir o `Fim`. Uma reunião das 9h às 10h é `Intervalo{Inicio: 540, Fim: 600}`.\n\nImplemente dois métodos:\n\n- `Duracao`, que devolve quantos minutos o intervalo tem;\n- `Sobrepoe`, que diz se dois intervalos têm algum minuto em comum. Uma reunião que termina às 10h e outra que começa às 10h **não** se sobrepõem. Um intervalo com `Inicio` igual ao `Fim` não tem minuto algum, então não se sobrepõe a nada.",
   "hints": [
     "A duração é só a diferença entre o fim e o começo: `i.Fim - i.Inicio`.",
-    "Pense no contrário: dois intervalos **não** se cruzam quando um termina antes de o outro começar, ou seja, `i.Fim <= outro.Inicio` ou `outro.Fim <= i.Inicio`.",
-    "Negando as duas condições: `return i.Inicio < outro.Fim && outro.Inicio < i.Fim`. Isso cobre também o caso de um intervalo inteiro dentro do outro."
+    "Os minutos em comum, se existirem, vão do maior dos dois inícios até o menor dos dois fins. Os intervalos se cruzam quando esse trecho tem pelo menos um minuto.",
+    "O Go tem `max` e `min` embutidos: `return max(i.Inicio, outro.Inicio) < min(i.Fim, outro.Fim)`. Isso cobre um intervalo inteiro dentro do outro e também o intervalo sem minuto algum."
   ]
 }

@@ -2,7 +2,7 @@
   "title": "Somar em duas metades",
   "concept": "goroutines devolvendo resultado por um canal",
   "kind": "write",
-  "summary": "Implemente `SomaParalela`, que soma os números de `v` dividindo o trabalho em duas goroutines: uma soma a primeira metade e a outra, a segunda. Cada uma manda sua soma parcial por um canal, e a função devolve o total.\n\nA função auxiliar `somar` já está pronta. Use-a nas goroutines.",
+  "summary": "Implemente `SomaParalela`, que soma os números de `v` dividindo o trabalho em duas goroutines: uma soma a primeira metade e a outra, a segunda. Cada uma manda sua soma parcial por um canal, e a função devolve o total.\n\nA função auxiliar `somar` já está pronta. Use-a nas goroutines, chamando-a como qualquer função. Ela é uma variável do pacote para que um dos testes a troque por uma versão que só termina depois que as duas metades começaram: somar uma metade depois da outra não passa.",
   "hints": [
     "Com `meio := len(v) / 2`, as metades são `v[:meio]` e `v[meio:]`, e a slice vazia e a de um elemento funcionam sem caso especial.",
     "Crie o canal com `parciais := make(chan int)` e escreva um `go func() { parciais <- somar(v[:meio]) }()` para cada metade.",

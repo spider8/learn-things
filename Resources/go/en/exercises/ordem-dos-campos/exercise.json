@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "soma", "label": "`6 6`" },
       { "id": "doze-oito", "label": "`12 8`" },
+      { "id": "soma", "label": "`6 6`" },
       { "id": "doze-seis", "label": "`12 6`" },
       { "id": "oito", "label": "`8 8`" }
     ],

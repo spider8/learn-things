@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "codigo", "label": "`1: café`, `2: almoço` e `3: jantar`, uma em cada linha" },
       { "id": "pilha", "label": "`3: jantar`, `2: almoço` e `1: café`, uma em cada linha" },
+      { "id": "codigo", "label": "`1: café`, `2: almoço` e `3: jantar`, uma em cada linha" },
       { "id": "fila", "label": "`3: jantar`, `1: café` e `2: almoço`, uma em cada linha" },
       { "id": "fim", "label": "`3: jantar`, `2: jantar` e `1: jantar`, uma em cada linha" }
     ],

@@ -52,8 +52,8 @@ extension CourseSpec {
                               "Use Testar (⌘↩). O `go test` compila o seu arquivo junto com os testes; se não compilar, os erros aparecem aqui embaixo."),
             warnsNote: Words("This example runs, but go vet complains.", "Este exemplo roda, mas o go vet reclama."),
             examplesNote: { _ in
-                Words("Every Go block has **Run**: the go on your machine compiles and runs it right there. The ones that fail to compile on purpose show the error, which is the point. To play with an example, open it in the Playground.",
-                      "Cada bloco de Go tem **Executar**: o go da sua máquina compila e roda ali mesmo. Os que não compilam de propósito mostram o erro, que é o assunto. Para mexer num exemplo, abra-o no Rascunho.")
+                Words("Most Go blocks have **Run**: the go on your machine compiles and runs them right there. The ones that fail to compile on purpose have **Compile** and show the error, which is the point; snippets without a bar are just for reading. Prediction activities use **Answer**. To play with an example, open it in the Playground.",
+                      "A maioria dos blocos de Go tem **Executar**: o go da sua máquina compila e roda ali mesmo. Os que não compilam de propósito têm **Compilar** e mostram o erro, que é o assunto; trechos sem barra são só para ler. As atividades de previsão usam **Responder**. Para mexer num exemplo, abra-o no Rascunho.")
             },
             playground: { SingleFilePlayground(.go, progress: $0, language: $1) })
         spec.searching = Words("Looking for go…", "Procurando o go…")

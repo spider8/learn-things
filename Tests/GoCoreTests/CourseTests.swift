@@ -76,6 +76,18 @@ extension Exercise {
         #expect(cases == [TestCase(title: "Soma dois números", function: "TestSoma"),
                           TestCase(title: "SemTitulo", function: "TestSemTitulo")])
     }
+
+    /// A resposta certa das previsões muda de lugar: toda posição é a certa em alguma, e
+    /// nenhuma em mais de um terço, senão marcar sempre a mesma rende acertos.
+    @Test(arguments: AppLanguage.allCases)
+    func answerPositionsVary(_ language: AppLanguage) {
+        let prediction = courses[language]!.exercises.compactMap(\.prediction)
+        let positions = prediction.compactMap { p in p.options.firstIndex { $0.id == p.answer } }
+        let counts = Dictionary(grouping: positions, by: \.self).mapValues(\.count)
+        let fewest = prediction.map(\.options.count).min() ?? 0
+        #expect(Set(counts.keys).isSuperset(of: 0..<fewest), "\(language): posições certas \(counts)")
+        #expect(counts.values.allSatisfy { $0 * 3 <= positions.count }, "\(language): posições certas \(counts)")
+    }
 }
 
 @Suite(.serialized) struct Grading {

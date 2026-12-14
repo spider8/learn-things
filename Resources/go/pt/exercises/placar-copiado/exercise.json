@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "juntos", "label": "`{1 2} {1 2} true`" },
       { "id": "copia", "label": "`{1 0} {1 2} false`" },
+      { "id": "juntos", "label": "`{1 2} {1 2} true`" },
       { "id": "copia-igual", "label": "`{1 0} {1 2} true`" },
       { "id": "erro", "label": "Não compila: structs não podem ser comparadas com `==`" }
     ],

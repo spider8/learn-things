@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "so", "label": "`write`" },
       { "id": "dois", "label": "`write` and `admin`, each on its own line" },
+      { "id": "so", "label": "`write`" },
       { "id": "tres", "label": "`write`, `admin` and `none`, each on its own line" },
       { "id": "erro", "label": "Doesn't compile: `fallthrough` can't jump to a case with a different value" }
     ],

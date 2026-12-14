@@ -67,6 +67,16 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   respostas plausíveis: leitura sem trava (as leituras vinham depois do `Wait`), `Sleep` do prazo
   inteiro, filtro no lugar, `v == nil` no lugar de `len(v) == 0`, mensagem de erro com o texto já
   normalizado, nome vazio agrupado. Cada uma virou arquivo em `Tests/GoCoreTests/WrongAnswers`.
+- **Conferir o total não prova que houve goroutines.** `return somar(v)` passava em "Somar em
+  duas metades". Quando o enunciado pede concorrência, a função que o aluno chama é uma variável
+  do pacote (`var somar = func…`), e um teste a troca por uma que avisa que começou e espera ser
+  liberada: as duas metades precisam começar antes do prazo de 1 s. Nesse teste, uma goroutine
+  que sobrou de outro teste chamaria a versão trocada; no app não acontece, porque cada teste
+  roda num processo próprio.
+- **A resposta certa das previsões muda de posição.** Nenhuma era a primeira opção, e marcar a
+  segunda acertava 11 de 20. `answerPositionsVary` exige toda posição usada e nenhuma em mais de
+  um terço. O progresso guarda o `id` da opção, então reordenar não perde respostas; mude a
+  ordem igual nos dois idiomas (a paridade confere).
 
 ## Corretor
 

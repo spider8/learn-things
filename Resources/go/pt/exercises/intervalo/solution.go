@@ -13,5 +13,5 @@ func (i Intervalo) Duracao() int {
 
 // Sobrepoe diz se os dois intervalos têm algum minuto em comum.
 func (i Intervalo) Sobrepoe(outro Intervalo) bool {
-	return i.Inicio < outro.Fim && outro.Inicio < i.Fim
+	return max(i.Inicio, outro.Inicio) < min(i.Fim, outro.Fim)
 }
