@@ -25,6 +25,8 @@ extension Theme {
     /// Corpo do texto corrido dos capítulos, em serifa, e a entrelinha em fração do corpo.
     static let readingSize: CGFloat = 17
     static let readingLeading: CGFloat = 0.38
+    /// O texto dos guias: blocos a 0,9 do corpo, `<b>` em negrito, o marcador na serifa do texto.
+    static let richText = RichTextStyle(paragraphGap: 0.9, leading: readingLeading, itemGap: 0.4, bold: .bold, sizedBullet: true)
     /// Largura da página, onde cartões, figuras e tabelas saem da coluna de leitura para os
     /// dois lados.
     static let pageWidth: CGFloat = 780

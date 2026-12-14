@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// O que o `MarkdownText` e o `RichTextView` desenham do mesmo jeito: o `código` no meio do
+/// texto, o parágrafo e a lista com marcadores.
+extension AttributeContainer {
+    static func codeSpan(size: CGFloat) -> AttributeContainer {
+        var span = AttributeContainer()
+        span.font = .system(size: size, design: .monospaced)
+        span.backgroundColor = Theme.inlineCode
+        span.foregroundColor = Theme.text
+        return span
+    }
+}
+
+struct ProseText: View {
+    let text: AttributedString
+    let color: Color
+    let lineSpacing: CGFloat
+
+    var body: some View {
+        Text(text)
+            .foregroundStyle(color)
+            .lineSpacing(lineSpacing)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+struct BulletList<Item, Content: View>: View {
+    let items: [Item]
+    let spacing: CGFloat
+    /// Sem fonte, o marcador fica na fonte herdada, como sempre foi no Parsers.
+    let bulletFont: Font?
+    @ViewBuilder let content: (Item) -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    bullet.foregroundStyle(Theme.secondary).accessibilityHidden(true)
+                    content(item)
+                }
+            }
+        }
+    }
+
+    // `.font(nil)` voltaria à fonte padrão, e não à herdada.
+    @ViewBuilder private var bullet: some View {
+        if let bulletFont { Text("•").font(bulletFont) } else { Text("•") }
+    }
+}

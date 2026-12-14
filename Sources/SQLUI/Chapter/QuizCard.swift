@@ -126,7 +126,7 @@ private struct QuizOptionResult: View {
     for block in RichText.parse(html) {
         guard case .paragraph(let runs) = block else { continue }
         if !out.characters.isEmpty { out += AttributedString("\n") }
-        out += RichTextView.attributed(runs, size: size)
+        out += RichTextView.attributed(runs, size: size, bold: Theme.richText.bold)
     }
     return out.characters.isEmpty ? AttributedString(RichText.plain(html)) : out
 }
