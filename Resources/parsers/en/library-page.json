@@ -1,0 +1,77 @@
+{
+ "intro": "Shared across every exercise: how grammar constructs translate to code, plus the methods of <code>Scanner</code>, <code>TokenStream</code>, and <code>ParseError</code>.",
+ "titles": {
+  "ebnf": "From EBNF to code",
+  "summary": "The methods, at a glance",
+  "pick": "Which one to use?",
+  "lab": "Cursor lab",
+  "mistakes": "Common mistakes",
+  "scanner": "Scanner, method by method",
+  "tokenStream": "TokenStream and ParseError",
+  "editor": "The editor and the ground rules"
+ },
+ "ebnf": "Where <code>A</code> appears, A is a <b>rule</b>: the function <code>A()</code> consumes on its own, so you only peek (<code>check</code>). Where <code>\"x\"</code> appears, it's a <b>terminal</b> you consume yourself: <code>expect</code> if required, <code>match</code> if optional.",
+ "ebnfNote": "FIRST of A is the set of symbols that can begin A. When it doesn't collide across alternatives, a single character of lookahead decides everything.",
+ "summary": "All parsing comes down to <b>peeking</b> at what's next without moving the cursor, or <b>consuming</b> by advancing the cursor. The methods differ in that and in what they do when a pattern doesn't match.",
+ "summaryTable": {
+  "head": [
+   "Method",
+   "Moves cursor?",
+   "On mismatch"
+  ],
+  "rows": [
+   [
+    "<code>peek()</code>, <code>check(p)</code>, <code>eof()</code>",
+    "no, just peeks",
+    "<code>''</code>, <code>null</code>, or <code>false</code>"
+   ],
+   [
+    "<code>match(p)</code>",
+    "only if matched",
+    "returns <code>null</code>, nothing changes"
+   ],
+   [
+    "<code>expect(p)</code>",
+    "yes",
+    "throws <code>ParseError</code>"
+   ],
+   [
+    "<code>next()</code>, <code>skipWs()</code>",
+    "yes, without checking",
+    "(always consumes)"
+   ]
+  ]
+ },
+ "pick": "After peeking, <b>who consumes?</b> If the next step is calling another rule, use <code>check</code>: that rule consumes. If you consume it yourself, use <code>match</code> when optional and <code>expect</code> when required.",
+ "lab": "Run methods on a piece of text and watch what each one returns and whether the cursor moves. Try <code>check</code> twice in a row, then <code>match</code>; then <code>expect</code> with a pattern that doesn't match.",
+ "tokenStream": "The same idea, with tokens <code>{ type, value, start, end }</code> instead of characters, and the same rule for choosing between <code>check</code>, <code>match</code>, and <code>expect</code>. <code>ts.pos</code> is the index of the next token.",
+ "tokenStreamHead": [
+  "Scanner",
+  "TokenStream",
+  "Difference"
+ ],
+ "tokenStreamExample": "let t;\nwhile ((t = ts.match('op', '+') || ts.match('op', '-'))) {\n  // t.value is '+' or '-'\n}\nif (ts.check('kw', 'if')) return ifStmt();   // ifStmt() consumes 'if'\nconst name = ts.expect('ident').value;",
+ "parseError": "This is the only error that counts as “rejecting the input”; any other error (TypeError, RangeError) shows up as a bug in the parser. Usually you don't construct it by hand: <code>expect</code>, <code>expectEnd</code>, and <code>error</code> already throw it at the right position. Throw <code>new ParseError(msg, pos)</code> directly only outside a cursor, such as in the mini-language interpreter.",
+ "editorNotes": [
+  {
+   "title": "TypeScript",
+   "text": "The type after the parentheses says what each function returns: <code>function number(): number</code> returns a numeric value, <code>function integer(): void</code> returns nothing and only consumes. Types are optional and stripped before running."
+  },
+  {
+   "title": "Uninitialized variables",
+   "text": "Annotate their type so it's clear what they hold: <code>let s: Scanner;</code> or <code>let ts: TokenStream;</code>."
+  },
+  {
+   "title": "Ground rules",
+   "text": "Declare <code>function parse(src)</code>. Each test runs in a fresh scope. Functions declared at the start of a line (<code>function name() {}</code>) appear in the call tree and are watched for left recursion. Limits: 2.5 s per test, 2,500 recursion levels, and 500k calls. <code>console.log</code> goes to the Console tab."
+  },
+  {
+   "title": "Call tree",
+   "text": "In the Try it tab, each bar is a function call drawn over the slice of input it consumed. Step through to watch the call stack, with the matching line highlighted in the editor."
+  },
+  {
+   "title": "Shortcuts",
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens."
+  }
+ ]
+}

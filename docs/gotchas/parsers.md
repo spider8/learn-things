@@ -180,6 +180,15 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   tradução. Mudou o conteúdo em português, leve a mudança para o inglês: os testes de
   `BilingualTests.swift` falham se os dois perderem a mesma forma (capítulos, blocos,
   exercícios, ids, quantidade de testes e dicas).
+- **`library-page.json` e `demos.json` são mantidos à mão nos dois idiomas**, inclusive o
+  português: nenhum extrator os escreve. O primeiro é o texto da página da Biblioteca em volta
+  das tabelas do `library.json` (títulos das seções, parágrafos, a tabela de resumo, as notas
+  do editor); o segundo, o texto fixo das demos que não sai do motor (classes de gramática,
+  "minha situação" do comparativo, as três estratégias de recuperação e a árvore da edição
+  incremental). O `library.json` continua gerado: não ponha texto novo nele, porque o
+  `extract-playground.mjs` o reescreve inteiro. Os ids das classes de gramática são os das
+  regiões do mapa em `GrammarClassesDemo.swift`; trocou um, troque o outro. Faltar um dos dois
+  arquivos ou um título de seção é erro de leitura: o curso abre a tela de conteúdo faltando.
 - **O JavaScript bilíngue é um patch sobre o extraído.** Os extratores escrevem
   `Resources/parsers/js` por `tools/parsers/write-js.mjs`, que aplica
   `tools/parsers/bilingual/<arquivo>.patch` depois. Editou `runtime.js` (ou outro) à mão, rode

@@ -17,6 +17,38 @@ func libraryTablesLoad(_ language: AppLanguage) throws {
 }
 
 @Test(arguments: AppLanguage.allCases)
+func libraryPageLoadsWithEverySection(_ language: AppLanguage) throws {
+    let page = try ScannerLibrary.load(from: ResourceLocator.directory(for: language)).page
+    for section in LibraryPage.Section.allCases {
+        #expect(page.titles[section] != section.rawValue && !page.titles[section].isEmpty, "\(language):\(section)")
+    }
+    #expect(page.summaryTable.rows.count == 4)
+    #expect(page.tokenStreamExample.hasPrefix("let t;"))
+    #expect(page.editorNotes.first?.title == "TypeScript")
+}
+
+@Test func libraryWithoutItsPageTextFailsToLoad() throws {
+    // Só o library.json, sem o library-page.json ao lado: o curso abre a tela de erro.
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    try FileManager.default.copyItem(
+        at: ResourceLocator.directory(for: .en).appendingPathComponent("library.json"),
+        to: dir.appendingPathComponent("library.json")
+    )
+    #expect(throws: (any Error).self) { try ScannerLibrary.load(from: dir) }
+
+    // Um título de seção faltando também não passa.
+    let page = try Data(contentsOf: ResourceLocator.directory(for: .en).appendingPathComponent("library-page.json"))
+    var json = try #require(JSONSerialization.jsonObject(with: page) as? [String: Any])
+    var titles = try #require(json["titles"] as? [String: String])
+    titles["lab"] = nil
+    json["titles"] = titles
+    try JSONSerialization.data(withJSONObject: json).write(to: dir.appendingPathComponent("library-page.json"))
+    #expect(throws: DecodingError.self) { try ScannerLibrary.load(from: dir) }
+}
+
+@Test(arguments: AppLanguage.allCases)
 func everyMethodHasItsSourceExcerpt(_ language: AppLanguage) throws {
     let dir = ResourceLocator.directory(for: language)
     let lib = try ScannerLibrary.load(from: dir)

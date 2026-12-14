@@ -1,8 +1,12 @@
+import Foundation
 import Testing
 @testable import ParsersCore
 import LearnCore
 
 private func ids(_ t: GuideTree) -> [Int] { [t.id] + t.children.flatMap(ids) }
+private func demos(_ language: AppLanguage) throws -> DemoContent {
+    try DemoContent.load(from: ResourceLocator.directory(for: language))
+}
 private func labels(_ t: GuideTree) -> [String] { [t.label] + t.children.flatMap(labels) }
 
 @Test func treeSketchNumbersInPreorder() {
@@ -14,7 +18,7 @@ private func labels(_ t: GuideTree) -> [String] { [t.label] + t.children.flatMap
 
 @Test(arguments: AppLanguage.allCases)
 func errorRecoveryStrategiesMatchTheGuide(_ language: AppLanguage) throws {
-    let all = ErrorRecoveryStrategy.all(for: language)
+    let all = try demos(language).errorRecovery
     #expect(all.map(\.name) == (language == .en ? ["Stop", "Panic mode", "Resilient"] : ["Parar", "Modo pânico", "Resiliente"]))
     #expect(all.map(\.id) == [0, 1, 2])
 
@@ -48,16 +52,17 @@ func errorRecoveryStrategiesMatchTheGuide(_ language: AppLanguage) throws {
 }
 
 @Test(arguments: AppLanguage.allCases)
-func incrementalEditRebuildsOnlyThePathToTheEditedLeaf(_ language: AppLanguage) {
-    let tree = IncrementalEdit.tree(for: language)
+func incrementalEditRebuildsOnlyThePathToTheEditedLeaf(_ language: AppLanguage) throws {
+    let edit = try demos(language).incrementalEdit
+    let tree = edit.tree
     #expect(tree.nodeCount == 14)
     #expect(Set(ids(tree)).count == tree.nodeCount)
 
     func path(_ t: GuideTree) -> [String] {
-        IncrementalEdit.rebuiltIDs.contains(t.id) ? [t.label] + t.children.flatMap(path) : []
+        edit.rebuiltIDs.contains(t.id) ? [t.label] + t.children.flatMap(path) : []
     }
     #expect(path(tree) == [language.t("program", "programa"), "fn g", "return", "*", "30"])
-    #expect(IncrementalEdit.rebuiltIDs.count == 5)
+    #expect(edit.rebuiltIDs.count == 5)
 
     func reused(_ t: GuideTree) -> [String] { (t.cls == "is-dim" ? [t.label] : []) + t.children.flatMap(reused) }
     #expect(reused(tree) == ["fn f", "return", "1", "x", "fn h", "return", "+", "y", "2"])
@@ -71,7 +76,7 @@ func techniquePicksPointAtRowsOfTheComparisonTable(_ language: AppLanguage) thro
     let keys = Set(try #require(demo.table).rows.compactMap(\.key))
     let chips = Set(try #require(demo.options).map { $0[0] })
 
-    let picks = TechniquePick.all(for: language)
+    let picks = try demos(language).techniquePicks.picks
     #expect(Set(picks.keys) == chips)
     for (chip, pick) in picks {
         #expect(!pick.rows.isEmpty && pick.rows.isSubset(of: keys), "\(language):\(chip)")
@@ -79,4 +84,11 @@ func techniquePicksPointAtRowsOfTheComparisonTable(_ language: AppLanguage) thro
     }
     #expect(picks["lang"]?.rows == ["rd", "pratt"])
     #expect(picks["expr"]?.note.contains("Pratt") == true)
+}
+
+@Test func missingDemoTextsFailToLoad() throws {
+    let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: empty) }
+    #expect(throws: (any Error).self) { try DemoContent.load(from: empty) }
 }

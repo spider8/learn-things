@@ -1,9 +1,10 @@
 import Foundation
 import LearnCore
 
-/// O guia da biblioteca do playground (Scanner, TokenStream, ParseError), extraído para
-/// Resources/library.json por tools/extract-playground.mjs.
-public struct ScannerLibrary: Decodable, Sendable {
+/// O guia da biblioteca do playground (Scanner, TokenStream, ParseError). As tabelas vêm de
+/// library.json, extraído por tools/parsers/extract-playground.mjs; o texto da página em volta
+/// delas, de library-page.json, mantido à mão nos dois idiomas.
+public struct ScannerLibrary: Sendable {
     public struct Pick: Decodable, Sendable {
         public let grammar: String
         public let situation: String
@@ -37,15 +38,73 @@ public struct ScannerLibrary: Decodable, Sendable {
         public let difference: String
     }
 
+    private struct Tables: Decodable {
+        let pick: [Pick]
+        let mistakes: [Mistake]
+        let methods: [Method]
+        let tokenStream: [Counterpart]
+    }
+
     public let pick: [Pick]
     public let mistakes: [Mistake]
     public let methods: [Method]
     public let tokenStream: [Counterpart]
+    public let page: LibraryPage
 
     public static func load(from resources: URL) throws -> ScannerLibrary {
-        let data = try Data(contentsOf: resources.appendingPathComponent("library.json"))
-        return try JSONDecoder().decode(ScannerLibrary.self, from: data)
+        let decoder = JSONDecoder()
+        let tables = try decoder.decode(Tables.self, from: Data(contentsOf: resources.appendingPathComponent("library.json")))
+        let page = try decoder.decode(LibraryPage.self, from: Data(contentsOf: resources.appendingPathComponent("library-page.json")))
+        return ScannerLibrary(pick: tables.pick, mistakes: tables.mistakes, methods: tables.methods, tokenStream: tables.tokenStream, page: page)
     }
+}
+
+/// O texto da página da Biblioteca: títulos das seções, parágrafos, a tabela de resumo e as
+/// notas sobre o editor. Tudo em HTML curto, como o resto do guia.
+public struct LibraryPage: Decodable, Sendable {
+    /// As seções na ordem da página; o valor bruto é a âncora de `-anchor` e do índice.
+    public enum Section: String, CaseIterable, Identifiable, Sendable, Decodable, CodingKeyRepresentable {
+        case ebnf, summary, pick, lab, mistakes, scanner, tokenStream, editor
+        public var id: String { rawValue }
+    }
+
+    public struct Table: Decodable, Sendable {
+        public let head: [String]
+        public let rows: [[String]]
+    }
+
+    /// Um título por seção; faltar um é erro de leitura, e não uma seção sem título.
+    public struct Titles: Decodable, Sendable {
+        private let byID: [Section: String]
+
+        public init(from decoder: Decoder) throws {
+            byID = try decoder.singleValueContainer().decode([Section: String].self)
+            if let missing = Section.allCases.first(where: { byID[$0] == nil }) {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no title for section \(missing.rawValue)"))
+            }
+        }
+
+        public subscript(section: Section) -> String { byID[section] ?? section.rawValue }
+    }
+
+    public struct Note: Decodable, Sendable {
+        public let title: String
+        public let text: String
+    }
+
+    public let intro: String
+    public let titles: Titles
+    public let ebnf: String
+    public let ebnfNote: String
+    public let summary: String
+    public let summaryTable: Table
+    public let pick: String
+    public let lab: String
+    public let tokenStream: String
+    public let tokenStreamHead: [String]
+    public let tokenStreamExample: String
+    public let parseError: String
+    public let editorNotes: [Note]
 }
 
 /// Índice do scanner.ts: cada classe, método, tipo e função auxiliar com as linhas que ocupa,

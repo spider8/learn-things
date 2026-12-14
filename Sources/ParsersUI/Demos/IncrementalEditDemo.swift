@@ -9,11 +9,9 @@ struct IncrementalEditDemo: View {
     @Environment(CourseModel.self) private var app
 
     var body: some View {
-        TreeView(roots: [IncrementalEdit.tree(for: app.language)], fresh: IncrementalEdit.rebuiltIDs)
+        let edit = app.demos.incrementalEdit
+        TreeView(roots: [edit.tree], fresh: edit.rebuiltIDs)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(app.t(
-                "Tree after the edit: the path from leaf 30 up to the root was recreated; the subtrees of f and h were reused",
-                "Árvore depois da edição: o caminho da folha 30 até a raiz foi recriado; as subárvores de f e h foram reaproveitadas"
-            ))
+            .accessibilityLabel(edit.label)
     }
 }
