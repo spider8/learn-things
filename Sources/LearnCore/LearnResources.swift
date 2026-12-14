@@ -38,15 +38,17 @@ public enum LearnResources {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
 
-    /// Na primeira vez que um curso abre aqui, copia o progresso do app avulso, se houver. Copia,
-    /// e não move: o app antigo continua com o que tinha. Só arquivos `.json` do topo da pasta:
-    /// bancos e registros (o `pgdata` do SQL) ficam onde estão.
+    /// Enquanto um curso não tem progresso aqui, copia o que houver na pasta antiga dele. Copia,
+    /// e não move: a pasta antiga fica como estava. Só arquivos `.json` do topo da pasta: bancos
+    /// e registros (o `pgdata` do SQL) ficam onde estão. Basta um `.json` no destino para não
+    /// copiar mais nada; outras coisas na pasta (o servidor do SQL) não contam.
     @discardableResult
     public static func importLegacyProgress(for course: CourseID, from legacyRoot: URL? = nil, to target: URL? = nil) -> [String] {
         let fm = FileManager.default
         let source = (legacyRoot ?? applicationSupport).appendingPathComponent(course.legacySupportFolder)
         let destination = target ?? supportDirectory(for: course)
-        guard !fm.fileExists(atPath: destination.path),
+        let present = (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
+        guard !present.contains(where: { $0.hasSuffix(".json") }),
               let names = try? fm.contentsOfDirectory(atPath: source.path) else { return [] }
         let files = names.filter { $0.hasSuffix(".json") }.sorted()
         try? fm.createDirectory(at: destination, withIntermediateDirectories: true)

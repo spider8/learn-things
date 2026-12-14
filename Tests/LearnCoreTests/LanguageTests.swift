@@ -42,4 +42,17 @@ struct LanguageTests {
         // Uma segunda vez não sobrescreve o que o curso já gravou aqui.
         #expect(LearnResources.importLegacyProgress(for: .rust, from: legacy, to: target).isEmpty)
     }
+
+    @Test func legacyProgressIgnoresAFolderWithoutProgress() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let old = root.appendingPathComponent("legacy").appendingPathComponent(CourseID.sql.legacySupportFolder)
+        try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: old.appendingPathComponent("progresso.json"))
+        // O servidor do SQL pode ter criado a pasta antes da primeira abertura do curso.
+        let target = root.appendingPathComponent("new/sql")
+        try FileManager.default.createDirectory(at: target.appendingPathComponent("run"), withIntermediateDirectories: true)
+
+        #expect(LearnResources.importLegacyProgress(for: .sql, from: root.appendingPathComponent("legacy"), to: target) == ["progresso.json"])
+    }
 }

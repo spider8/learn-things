@@ -60,43 +60,30 @@ struct SavedState: Codable {
 }
 
 /// Progresso em ~/Library/Application Support/LearnThings/<curso>/, um arquivo por idioma: o
-/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele. O
-/// português ficou com o nome de sempre, `progresso.json`, e o inglês é `progress-en.json`.
+/// código do aluno é escrito sobre o arquivo inicial daquele idioma, com os nomes dele.
 @MainActor
 @Observable
 package final class ProgressStore {
     private(set) var state: SavedState
-    private var url: URL
-    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let file: ProgressFile<SavedState>
 
     init(url: URL) {
-        self.url = url
-        state = Self.read(url)
+        file = ProgressFile(url: url)
+        state = file.load() ?? SavedState()
     }
 
     static func defaultURL(for course: CourseID, language: AppLanguage) -> URL {
-        LearnResources.supportDirectory(for: course).appendingPathComponent(language.t("progress-en.json", "progresso.json"))
+        ProgressFile<SavedState>.url(for: course, language: language)
     }
 
-    private static func read(_ url: URL) -> SavedState {
-        guard let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) else {
-            return SavedState()
-        }
-        return saved
-    }
-
-    /// Troca de arquivo na troca de idioma. O que estava para ser gravado no arquivo anterior é
-    /// gravado agora: a gravação adiada seria cancelada pela primeira do arquivo novo.
+    /// Troca de arquivo na troca de idioma, gravando antes o que estava pendente no anterior.
     func switchFile(to next: URL) {
-        guard next != url else { return }
-        if saveTask != nil {
-            saveTask?.cancel()
-            saveTask = nil
-            Self.write(state, to: url)
-        }
-        url = next
-        state = Self.read(next)
+        guard next != file.url else { return }
+        file.move(to: next)
+        state = file.load() ?? SavedState()
     }
+
+    func flush() { file.flush() }
 
     func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
 
@@ -167,18 +154,5 @@ package final class ProgressStore {
         scheduleSave()
     }
 
-    private func scheduleSave() {
-        saveTask?.cancel()
-        saveTask = Task { [state, url] in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            Self.write(state, to: url)
-            self.saveTask = nil
-        }
-    }
-
-    private static func write(_ state: SavedState, to url: URL) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
-    }
+    private func scheduleSave() { file.save(state) }
 }

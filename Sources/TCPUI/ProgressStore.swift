@@ -56,36 +56,24 @@ struct SavedState: Codable {
 @Observable
 final class ProgressStore {
     private(set) var state: SavedState
-    private var url: URL
-    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let file: ProgressFile<SavedState>
 
     init(url: URL = ProgressStore.defaultURL(for: .en)) {
-        self.url = url
-        state = Self.load(from: url)
+        file = ProgressFile(url: url)
+        state = file.load() ?? SavedState()
     }
 
     static func defaultURL(for language: AppLanguage) -> URL {
-        let file = language == .pt ? "progresso.json" : "progress-en.json"
-        return LearnResources.supportDirectory(for: .tcp).appendingPathComponent(file)
+        ProgressFile<SavedState>.url(for: .tcp, language: language)
     }
 
-    private static func load(from url: URL) -> SavedState {
-        if let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) {
-            return saved
-        }
-        return SavedState()
-    }
-
-    /// Flushes any pending save to the current file, then switches to another progress file.
+    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso.
     func switchFile(to nextURL: URL) {
-        if saveTask != nil {
-            saveTask?.cancel()
-            saveTask = nil
-            writeNow(state, to: url)
-        }
-        url = nextURL
-        state = Self.load(from: nextURL)
+        file.move(to: nextURL)
+        state = file.load() ?? SavedState()
     }
+
+    func flush() { file.flush() }
 
     func progress(_ id: String) -> CheckpointProgress { state.checkpoints[id] ?? CheckpointProgress() }
 
@@ -133,20 +121,5 @@ final class ProgressStore {
         scheduleSave()
     }
 
-    private func writeNow(_ snapshot: SavedState, to target: URL) {
-        try? FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: target, options: .atomic) }
-    }
-
-    private func scheduleSave() {
-        saveTask?.cancel()
-        let snapshot = state
-        let target = url
-        saveTask = Task {
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            self.writeNow(snapshot, to: target)
-            self.saveTask = nil
-        }
-    }
+    private func scheduleSave() { file.save(state) }
 }

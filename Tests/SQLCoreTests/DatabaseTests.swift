@@ -3,15 +3,22 @@ import Testing
 @testable import SQLCore
 import LearnCore
 
-/// Sobe o PostgreSQL do app (o mesmo diretório de dados) e roda as soluções de referência de
-/// todos os exercícios, nos dois idiomas: cada uma precisa passar no próprio corretor. Lento na
-/// primeira vez, quando o banco modelo é criado.
+/// Sobe um PostgreSQL só dos testes e roda as soluções de referência de todos os exercícios, nos
+/// dois idiomas: cada uma precisa passar no próprio corretor. Lento na primeira vez, quando o
+/// banco modelo é criado. O servidor fica em Caches, longe da pasta do curso: os testes não
+/// mexem no banco de quem estuda nem criam a pasta do SQL antes da primeira abertura do app.
 @Suite(.serialized) struct DatabaseTests {
+    static let root = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("LearnThings/sql-tests")
+
     static let shared: StoreDatabase = {
         let info = try! DatabaseInfo.load(from: ResourceLocator.directory)
-        let db = StoreDatabase(server: try! PostgresServer(), info: info)
+        let db = StoreDatabase(server: try! PostgresServer(root: root, port: 54319), info: info)
         let failures = try! db.prepare()
         precondition(failures.isEmpty, "setups que falharam: \(failures)")
+        // O servidor dos testes não fica ligado depois deles. Os dados ficam, para a próxima
+        // rodada não recriar o banco modelo.
+        atexit { try? PostgresServer(root: DatabaseTests.root, port: 54319).stop() }
         return db
     }()
 

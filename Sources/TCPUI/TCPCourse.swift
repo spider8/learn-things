@@ -35,6 +35,7 @@ final class TCPHost: CourseHost {
 
     func makeRoot() -> AnyView { AnyView(TCPRoot(app: app)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
+    func prepareToQuit() async { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
 
     func helpItems() -> [HelpItem] {

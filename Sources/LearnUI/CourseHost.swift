@@ -13,7 +13,8 @@ public protocol CourseHost: AnyObject {
     func requestReset()
     /// Links e atalhos do menu Ajuda enquanto o curso está aberto.
     func helpItems() -> [HelpItem]
-    /// O que fechar antes de o app sair (o PostgreSQL do SQL).
+    /// O que gravar e fechar antes de o app sair: o progresso que ainda espera gravação e, no
+    /// SQL, o PostgreSQL.
     func prepareToQuit() async
     /// Se as telas do curso seguem Visualizar ▸ Aumentar o texto (⌘+). SQL e Parsers nasceram
     /// sem isso e usam o tamanho de texto do sistema.
@@ -21,7 +22,6 @@ public protocol CourseHost: AnyObject {
 }
 
 public extension CourseHost {
-    func prepareToQuit() async {}
     var scalesText: Bool { true }
 }
 

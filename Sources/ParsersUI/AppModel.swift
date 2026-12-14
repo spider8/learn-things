@@ -45,42 +45,29 @@ struct SavedState: Codable {
     }
 }
 
-/// Progress stored per language in ~/Library/Application Support/LearnThings/parsers/
-/// (`progress-en.json` for English, `progresso.json` for Portuguese so existing PT progress is preserved).
+/// Progresso em ~/Library/Application Support/LearnThings/parsers/, um arquivo por idioma.
 @MainActor
 @Observable
 final class ProgressStore {
     private(set) var state: SavedState
     private(set) var language: AppLanguage
-    private var url: URL
-    private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let file: ProgressFile<SavedState>
 
     init(language: AppLanguage, url: URL? = nil) {
         self.language = language
-        let resolved = url ?? Self.url(for: language)
-        self.url = resolved
-        state = Self.load(from: resolved)
+        file = ProgressFile(url: url ?? ProgressFile<SavedState>.url(for: .parsers, language: language))
+        state = file.load() ?? SavedState()
     }
 
-    static func url(for language: AppLanguage) -> URL {
-        let fileName = language == .pt ? "progresso.json" : "progress-en.json"
-        return LearnResources.supportDirectory(for: .parsers).appendingPathComponent(fileName)
-    }
-
-    private static func load(from url: URL) -> SavedState {
-        if let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) {
-            return saved
-        }
-        return SavedState()
-    }
-
+    /// Troca de arquivo na troca de idioma, gravando antes o que estava pendente no anterior.
     func switchLanguage(to newLanguage: AppLanguage) {
         guard newLanguage != language else { return }
-        flushSave()
         language = newLanguage
-        url = Self.url(for: newLanguage)
-        state = Self.load(from: url)
+        file.move(to: ProgressFile<SavedState>.url(for: .parsers, language: newLanguage))
+        state = file.load() ?? SavedState()
     }
+
+    func flush() { file.flush() }
 
     func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
 
@@ -125,23 +112,7 @@ final class ProgressStore {
         scheduleSave()
     }
 
-    private func flushSave() {
-        guard saveTask != nil else { return }
-        saveTask?.cancel()
-        saveTask = nil
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
-    }
-
-    private func scheduleSave() {
-        saveTask?.cancel()
-        saveTask = Task { [state, url] in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
-        }
-    }
+    private func scheduleSave() { file.save(state) }
 }
 
 /// Shared app state: exercises, guide, JS runtime, runner, workbench, and active language.

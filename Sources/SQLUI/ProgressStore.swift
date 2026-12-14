@@ -64,24 +64,20 @@ struct SavedState: Codable {
 }
 
 /// Progresso em ~/Library/Application Support/LearnThings/sql/progresso.json, ao lado do banco.
+/// Um arquivo só, para os dois idiomas.
 @MainActor
 @Observable
 final class ProgressStore {
     private(set) var state: SavedState
-    private let url: URL
-    private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private let file: ProgressFile<SavedState>
 
     init(url: URL = ProgressStore.defaultURL) {
-        self.url = url
-        if let data = try? Data(contentsOf: url), let saved = try? JSONDecoder().decode(SavedState.self, from: data) {
-            state = saved
-        } else {
-            state = SavedState()
-        }
+        file = ProgressFile(url: url)
+        state = file.load() ?? SavedState()
     }
 
     static var defaultURL: URL {
-        PostgresServer.defaultRoot.appendingPathComponent("progresso.json")
+        LearnResources.supportDirectory(for: .sql).appendingPathComponent("progresso.json")
     }
 
     func progress(_ id: String) -> ExerciseProgress { state.exercises[id] ?? ExerciseProgress() }
@@ -150,21 +146,7 @@ final class ProgressStore {
         scheduleSave()
     }
 
-    func flush() {
-        guard saveTask != nil else { return }
-        saveTask?.cancel()
-        saveTask = nil
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
-    }
+    func flush() { file.flush() }
 
-    private func scheduleSave() {
-        saveTask?.cancel()
-        saveTask = Task { [state, url] in
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            if let data = try? JSONEncoder().encode(state) { try? data.write(to: url, options: .atomic) }
-        }
-    }
+    private func scheduleSave() { file.save(state) }
 }

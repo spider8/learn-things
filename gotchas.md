@@ -66,11 +66,22 @@ um app separado está em `docs/gotchas/<curso>.md`: leia o do curso em que vai m
 
 ## Progresso
 
-- **A importação do progresso antigo roda uma vez por curso**, na abertura do app, só se a pasta
-  `LearnThings/<curso>` ainda não existe, e copia só os `.json` do topo. Para importar de novo,
-  a pasta nova tem de sumir; nunca apague a pasta do app antigo.
+- **A importação do progresso antigo roda enquanto o curso não tem progresso aqui**: na
+  abertura do app, só se `LearnThings/<curso>` não tem nenhum `.json`, e copia só os `.json` do
+  topo. Era "só se a pasta não existe", e o servidor do SQL criava a pasta antes: um `swift test`
+  antes da primeira abertura impedia a importação. Para importar de novo, tire os `.json` da
+  pasta nova; nunca apague a pasta antiga.
+- **Toda gravação de progresso passa por `ProgressFile`** (LearnCore): espera 400 ms entre
+  teclas, grava na hora com `flush` (troca de idioma e `prepareToQuit`, que todo curso tem de
+  implementar) e põe de lado como `progresso.unreadable-<data>.json` um arquivo que não
+  decodifica, em vez de o curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar
+  perdia a última edição em todos os cursos menos o SQL.
 
 ## Testes
+
+- **Os testes do SQL têm o servidor deles**, em `~/Library/Caches/LearnThings/sql-tests`, na
+  porta 54319, desligado no fim (`atexit`). Antes subiam o PostgreSQL na pasta do curso e
+  recriavam `loja_correcao` com o app aberto. O banco modelo fica lá entre uma rodada e outra.
 
 - **O `c18-e19` do SQL (guia, "Visível para quem?") falha de vez em quando.** A solução supõe
   que o xid anterior ao da transação já terminou; os casos `en` e `pt` de
