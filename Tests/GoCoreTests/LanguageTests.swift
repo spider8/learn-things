@@ -12,7 +12,8 @@ import LearnCore
 /// entrada nos dois idiomas.
 @Suite struct LanguageChoice {
     @Test func glossaryHasBothLanguages() {
-        #expect(Set(ErrorGlossary.english.keys) == Set(ErrorGlossary.all(in: .pt).map(\.id)))
+        #expect(ErrorGlossary.all(in: .en).map(\.id) == ErrorGlossary.patterns.map(\.key))
+        #expect(ErrorGlossary.all(in: .pt).map(\.id) == ErrorGlossary.patterns.map(\.key))
         let message = "declared and not used: x"
         #expect(ErrorGlossary.match(message, in: .en)?.title == "Variable declared and never used")
         #expect(ErrorGlossary.match(message, in: .pt)?.title == "Variável declarada e nunca usada")

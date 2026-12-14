@@ -1,0 +1,142 @@
+[
+  {
+    "id": "E0004",
+    "title": "match sem cobrir todos os casos",
+    "text": "Um `match` precisa tratar todo valor possível. A mensagem lista o que ficou de fora: acrescente um braço para cada variante que falta, ou um `_ => …` se os casos restantes não importam. Prefira listar as variantes de um enum: quando surgir uma nova, o compilador avisa onde falta tratar."
+  },
+  {
+    "id": "E0038",
+    "title": "Trait incompatível com dyn",
+    "text": "Nem toda trait pode virar um trait object (`dyn Trait`). Métodos genéricos, funções associadas sem `self` ou métodos que devolvem `Self` por valor impedem montar a vtable. Remova o requisito de `Self`/`Sized`, acrescente `where Self: Sized` no método específico ou devolva `Box<dyn Trait>`."
+  },
+  {
+    "id": "E0046",
+    "title": "Falta um método da trait",
+    "text": "Um `impl Trait for Tipo` precisa escrever todos os métodos da trait que não têm corpo padrão. A mensagem diz quais faltam; copie a assinatura deles da declaração da trait."
+  },
+  {
+    "id": "E0061",
+    "title": "Número errado de argumentos",
+    "text": "A função foi chamada com mais ou menos argumentos do que a assinatura pede. Rust não tem argumentos opcionais nem valores padrão: confira a declaração com `fn` e passe exatamente o que ela lista."
+  },
+  {
+    "id": "E0063",
+    "title": "Falta um campo da struct",
+    "text": "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..outra` no fim para copiar os campos que faltam de outra instância."
+  },
+  {
+    "id": "E0072",
+    "title": "Tipo recursivo de tamanho infinito",
+    "text": "Um tipo que contém a si mesmo direto teria tamanho infinito. Guarde a parte recursiva atrás de um ponteiro, que tem tamanho fixo: `Box<T>`, ou `Option<Box<T>>` quando ela pode faltar."
+  },
+  {
+    "id": "E0106",
+    "title": "Falta o tempo de vida",
+    "text": "Uma função devolve (ou uma struct guarda) uma referência, e o compilador não tem como saber de qual entrada ela vem. Anote com um tempo de vida (`fn f<'a>(x: &'a str) -> &'a str`) ou devolva um valor com dono, como `String`."
+  },
+  {
+    "id": "E0133",
+    "title": "Operação exige bloco unsafe",
+    "text": "Desreferenciar um ponteiro cru (`*const T` ou `*mut T`) ou chamar uma `unsafe fn` envolve invariantes que o compilador não consegue provar sozinho. Garanta as pré-condições (ponteiro válido, alinhado e sem aliasing ilegal), documente num comentário `// SAFETY:` e envolva apenas o trecho mínimo em `unsafe { … }`."
+  },
+  {
+    "id": "E0277",
+    "title": "O tipo não implementa a trait pedida",
+    "text": "Algum código exige uma capacidade (somar, imprimir com `{}`, comparar, converter um erro) que o tipo não tem. Para imprimir uma struct, use `{:?}` com `#[derive(Debug)]` ou implemente `fmt::Display`; para somar tipos diferentes, converta um deles com `as`. Com o `?`, a função precisa devolver `Result` ou `Option`, e o erro precisa ter um `From` para o tipo de erro dela."
+  },
+  {
+    "id": "E0282",
+    "title": "O compilador não conseguiu deduzir o tipo",
+    "text": "Não há informação suficiente para inferir o tipo, como num `let v = Vec::new();` que nunca recebe nada, ou num `parse()` sem destino. Anote o tipo: `let v: Vec<i32> = Vec::new();` ou `\"42\".parse::<i32>()`."
+  },
+  {
+    "id": "E0308",
+    "title": "Tipos incompatíveis",
+    "text": "O valor tem um tipo e o lugar espera outro. Causas comuns: um `;` no fim da última expressão de uma função (ela passa a devolver `()`), um `if` sem `else` usado como valor, ou `i32` onde se espera `u32`. Rust não converte números sozinho: use `as`."
+  },
+  {
+    "id": "E0369",
+    "title": "Operador sem implementação para o tipo",
+    "text": "Um operador como `+` ou `==` foi usado com tipos que não o definem. Duas `String` não se somam direto: `s1 + &s2` (a primeira é consumida) ou `format!(\"{s1}{s2}\")`."
+  },
+  {
+    "id": "E0373",
+    "title": "A closure pode viver mais que a função",
+    "text": "A closure pega emprestado algo da função, mas pode continuar existindo depois que ela termina, como numa thread. Escreva `move` antes das barras para a closure tomar a posse do que usa."
+  },
+  {
+    "id": "E0381",
+    "title": "Variável usada sem valor",
+    "text": "Uma variável foi declarada e lida antes de receber valor em todos os caminhos. Rust não tem valor padrão implícito: inicialize na declaração ou garanta que todo `if` e todo `match` atribua algo."
+  },
+  {
+    "id": "E0382",
+    "title": "Uso depois de mover",
+    "text": "O valor foi **movido** para outra variável ou para uma função, e o nome antigo deixou de valer. Tipos como `String` e `Vec` têm um dono só. Empreste com `&` se quem recebe só precisa ler, ou faça uma cópia explícita com `.clone()`."
+  },
+  {
+    "id": "E0384",
+    "title": "Atribuição dupla a uma variável imutável",
+    "text": "Variáveis em Rust são imutáveis por padrão. Para mudar o valor, declare com `let mut`. Se a ideia era um valor novo com o mesmo nome, use outro `let` (sombreamento)."
+  },
+  {
+    "id": "E0425",
+    "title": "Nome não encontrado",
+    "text": "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou, ou função de outro módulo sem `use`."
+  },
+  {
+    "id": "E0499",
+    "title": "Dois empréstimos mutáveis ao mesmo tempo",
+    "text": "Só pode existir **uma** referência `&mut` a um valor por vez. Termine de usar a primeira antes de criar a segunda; o empréstimo acaba no último uso, não no fim do bloco."
+  },
+  {
+    "id": "E0502",
+    "title": "Empréstimo mutável e compartilhado misturados",
+    "text": "Enquanto existe uma referência `&` em uso, não dá para criar uma `&mut` (e vice-versa). Exemplo clássico: guardar `&v[0]` e depois dar `v.push(...)`, que pode realocar o vetor e deixar a referência apontando para memória liberada."
+  },
+  {
+    "id": "E0505",
+    "title": "Mover um valor emprestado",
+    "text": "Há uma referência ao valor ainda em uso, e o código tenta movê-lo. O dono não pode entregar o valor enquanto alguém está com ele emprestado. Use a referência antes de mover, ou clone."
+  },
+  {
+    "id": "E0507",
+    "title": "Mover de dentro de uma referência",
+    "text": "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.campo`)."
+  },
+  {
+    "id": "E0596",
+    "title": "Empréstimo mutável de algo imutável",
+    "text": "Para emprestar com `&mut`, a variável dona precisa ser `let mut`, e um parâmetro precisa ser declarado como `&mut T`."
+  },
+  {
+    "id": "E0597",
+    "title": "O valor não vive o bastante",
+    "text": "Uma referência aponta para um valor que é destruído no fim do escopo dele, antes de a referência deixar de ser usada. Faça o valor viver mais (declare fora do bloco) ou guarde uma cópia com dono."
+  },
+  {
+    "id": "E0599",
+    "title": "Método não encontrado",
+    "text": "O tipo não tem esse método: erro de digitação, método de outro tipo (`len()` existe em `String` e `Vec`, não em números), ou trait que define o método fora de escopo sem `use`."
+  },
+  {
+    "id": "E0603",
+    "title": "Item privado",
+    "text": "O item existe, mas é privado no módulo dele: só o próprio módulo e os de dentro o enxergam. Se ele deve ser usado de fora, declare-o com `pub`; se não, use a função pública que o módulo oferece."
+  },
+  {
+    "id": "E0616",
+    "title": "Campo privado",
+    "text": "O campo da struct é privado, mesmo que a struct seja `pub`: de fora do módulo, ele não pode ser lido nem escrito. Use um método do tipo (muitas vezes com o mesmo nome, como `saldo()`), ou marque o campo com `pub` se ele pode mesmo ser mexido de fora."
+  },
+  {
+    "id": "E0624",
+    "title": "Método privado",
+    "text": "O método existe, mas foi declarado sem `pub` dentro do `impl`, e só o módulo do tipo pode chamá-lo. Ponha `pub` antes do `fn` se ele faz parte do que o tipo oferece."
+  },
+  {
+    "id": "E0716",
+    "title": "Valor temporário destruído enquanto emprestado",
+    "text": "Uma referência foi tirada de um valor temporário (o resultado de uma chamada, por exemplo) que morre no fim da instrução. Guarde o valor numa variável com `let` antes de emprestar."
+  }
+]

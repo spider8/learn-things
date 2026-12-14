@@ -1,0 +1,122 @@
+[
+  {
+    "id": "crlf",
+    "title": "Windows line endings",
+    "text": "The `$'\\r'` is a hidden carriage return at the end of each line: the file was saved with Windows line endings (CRLF), and bash reads the `\\r` as part of the command. Convert it with `tr -d '\\r' < old.sh > new.sh`."
+  },
+  {
+    "id": "bash4",
+    "title": "A bash 4 (or newer) feature",
+    "text": "The bash on macOS is 3.2, from 2007. `declare -A` (associative arrays), `mapfile`/`readarray` and `${var^^}`/`${var,,}` (upper and lower case) only exist from bash 4 on. Here, use `tr '[:lower:]' '[:upper:]'`, a `while read` loop, or `awk`."
+  },
+  {
+    "id": "nao-encontrado",
+    "title": "Command not found",
+    "text": "Bash found no program with that name in `PATH`. Check the spelling. If the name is a variable's, the `$` is missing. And if the line is `x = 1`, the spaces around `=` made bash run a command called `x`: assignment is `x=1`, with no spaces."
+  },
+  {
+    "id": "token-inesperado",
+    "title": "Syntax error near a token",
+    "text": "Bash found a keyword where it didn't expect one. Most often the `then` after `if` (or the `do` after `for`/`while`) is missing, or the `;` before it when both are on one line: `if [ \"$x\" = a ]; then`. A `fi`, `done` or `esac` without its opening partner gives the same error."
+  },
+  {
+    "id": "fim-inesperado",
+    "title": "The file ended too soon",
+    "text": "Something was opened and never closed: an `if` without `fi`, a `for` or `while` without `done`, a `case` without `esac`, a `{` without `}`, an unpaired quote, or a here-document without its delimiter line. The error points at the last line; the problem is earlier."
+  },
+  {
+    "id": "nao-definida",
+    "title": "Unbound variable",
+    "text": "With `set -u`, reading a variable that was never given a value is an error, and the script stops. Give it a value first, or use a default: `${name:-}` (empty) or `${1:-default}`."
+  },
+  {
+    "id": "substituicao",
+    "title": "Bad substitution",
+    "text": "Bash didn't understand what's inside `${...}`. Check the braces and the name: `${name}`, `${#name}`, `${name%.txt}`. No spaces in there."
+  },
+  {
+    "id": "inteiro-esperado",
+    "title": "A number was expected",
+    "text": "`-eq`, `-lt`, `-gt` and friends compare integers, and one side isn't one. Check the value (an `echo` first helps), and use `=` or `!=` to compare text."
+  },
+  {
+    "id": "muitos-argumentos",
+    "title": "Too many arguments to the test",
+    "text": "It's almost always an unquoted variable inside `[ ]`: with spaces in its value, it turns into several words. Write `[ \"$name\" = x ]`, with quotes, or use `[[ ]]`."
+  },
+  {
+    "id": "operador-unario",
+    "title": "One side of the comparison is missing",
+    "text": "An empty, unquoted variable vanishes from inside `[ ]`: `[ $x = a ]` becomes `[ = a ]`. With quotes it stays there, empty: `[ \"$x\" = a ]`."
+  },
+  {
+    "id": "colchete",
+    "title": "The `]` is missing",
+    "text": "`[` is a command, and `]` is its last argument: both need spaces around them. `[\"$a\"=b]` doesn't work; `[ \"$a\" = b ]` does."
+  },
+  {
+    "id": "base",
+    "title": "A number with a leading zero",
+    "text": "In bash arithmetic, a number starting with `0` is read in base 8, and `08` and `09` don't exist in base 8. Force base 10 with `$((10#$n))`."
+  },
+  {
+    "id": "divisao-zero",
+    "title": "Division by zero",
+    "text": "Bash arithmetic is integer-only and has no infinity: dividing (or taking the remainder) by zero stops the command. Check the divisor first."
+  },
+  {
+    "id": "operando",
+    "title": "Incomplete arithmetic",
+    "text": "The expression inside `$(( ))` is missing a number, usually because a variable was empty: `$(( $x + 1 ))` with an empty `x` becomes `$((  + 1 ))`. Inside `$(( ))`, use the bare name: `$(( x + 1 ))` treats empty as zero."
+  },
+  {
+    "id": "redirecionamento",
+    "title": "Ambiguous redirect",
+    "text": "The file name after `>` or `<` turned into nothing, or into several words: the variable is empty or has spaces. Quote it: `> \"$out\"`."
+  },
+  {
+    "id": "somente-leitura",
+    "title": "Read-only variable",
+    "text": "The variable was marked `readonly` (or it's one of bash's own, like `UID`), and can't take another value."
+  },
+  {
+    "id": "identificador",
+    "title": "Not a valid variable name",
+    "text": "Variable names have letters, digits and `_`, and don't start with a digit. `my-var` and `1x` aren't valid; `my_var` and `x1` are. It also happens with a `$` where there shouldn't be one: `read $name` instead of `read name`."
+  },
+  {
+    "id": "indice",
+    "title": "Bad array subscript",
+    "text": "The index in brackets isn't a valid number (or it's negative, which bash 3.2 doesn't accept). For the last element, use `${arr[${#arr[@]}-1]}`."
+  },
+  {
+    "id": "opcao-invalida",
+    "title": "An option this version doesn't have",
+    "text": "The tools on macOS are the BSD versions, and some GNU (Linux) options don't exist in them: `grep -P`, `sed -i` without an argument, `date -d`, `readlink -f` on older versions. The usage message just below lists what exists here."
+  },
+  {
+    "id": "sed-s",
+    "title": "Incomplete sed s command",
+    "text": "sed's `s` takes three separators: `s/old/new/`. The last one is missing, or the text contains the separator. Switch to another character: `s|/usr|/opt|`."
+  },
+  {
+    "id": "awk-sintaxe",
+    "title": "awk syntax error",
+    "text": "The awk program goes in single quotes, and the braces must close: `awk '{ print $1 }'`. With double quotes, the shell replaces `$1` before awk sees it."
+  },
+  {
+    "id": "sem-arquivo",
+    "title": "No such file or directory",
+    "text": "The path doesn't exist from the current folder. Check the spelling (case matters) and whether the name has spaces: without quotes, `my file.txt` turns into two names."
+  },
+  {
+    "id": "permissao",
+    "title": "Permission denied",
+    "text": "To run a script as `./script.sh`, it needs the execute bit: `chmod +x script.sh`. Or run it with `bash script.sh`. It also shows up when writing to a protected file."
+  },
+  {
+    "id": "e-pasta",
+    "title": "Is a directory",
+    "text": "The command expected a file and got a folder. To go through what's inside, use `find` or a glob like `folder/*`."
+  }
+]

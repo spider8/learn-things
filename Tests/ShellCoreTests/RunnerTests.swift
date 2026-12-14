@@ -114,6 +114,6 @@ import LearnCore
 
     @Test func glossaryHasTheSameIdsInBothLanguages() {
         #expect(ErrorGlossary.all(in: .en).map(\.id) == ErrorGlossary.all(in: .pt).map(\.id))
-        #expect(ErrorGlossary.english.map(\.patterns) == ErrorGlossary.portuguese.map(\.patterns))
+        #expect(ErrorGlossary.all(in: .pt).map(\.id) == ErrorGlossary.patterns.map(\.key))
     }
 }

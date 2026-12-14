@@ -1,0 +1,122 @@
+[
+  {
+    "id": "crlf",
+    "title": "Fim de linha do Windows",
+    "text": "O `$'\\r'` é um retorno de carro escondido no fim das linhas: o arquivo foi salvo com fim de linha do Windows (CRLF), e o bash lê o `\\r` como parte do comando. Converta com `tr -d '\\r' < velho.sh > novo.sh`."
+  },
+  {
+    "id": "bash4",
+    "title": "Recurso do bash 4 ou mais novo",
+    "text": "O bash do macOS é o 3.2, de 2007. `declare -A` (arrays associativos), `mapfile`/`readarray` e `${var^^}`/`${var,,}` (maiúsculas e minúsculas) só existem do bash 4 em diante. Aqui, use `tr '[:lower:]' '[:upper:]'`, um laço `while read` ou o `awk`."
+  },
+  {
+    "id": "nao-encontrado",
+    "title": "Comando não encontrado",
+    "text": "O bash não achou um programa com esse nome no `PATH`. Confira a grafia. Se o nome é o de uma variável, faltou o `$`. E se a linha é `x = 1`, os espaços em volta do `=` fizeram o bash rodar um comando chamado `x`: atribuição é `x=1`, colado."
+  },
+  {
+    "id": "token-inesperado",
+    "title": "Erro de sintaxe perto de um token",
+    "text": "O bash achou uma palavra-chave onde não esperava. O mais comum: falta o `then` depois do `if` (ou o `do` depois do `for`/`while`), ou falta o `;` antes dele quando estão na mesma linha: `if [ \"$x\" = a ]; then`. Um `fi`, `done` ou `esac` sem o par de abertura dá o mesmo erro."
+  },
+  {
+    "id": "fim-inesperado",
+    "title": "O arquivo acabou antes da hora",
+    "text": "Algo foi aberto e não foi fechado: um `if` sem `fi`, um `for` ou `while` sem `done`, um `case` sem `esac`, uma `{` sem `}`, uma aspa sem par ou um here-document sem a linha do delimitador. A linha do erro é a última do arquivo; o problema está antes."
+  },
+  {
+    "id": "nao-definida",
+    "title": "Variável não definida",
+    "text": "Com `set -u`, ler uma variável que nunca recebeu valor é erro, e o script para. Dê um valor antes, ou use um padrão: `${nome:-}` (vazio) ou `${1:-padrao}`."
+  },
+  {
+    "id": "substituicao",
+    "title": "Substituição inválida",
+    "text": "O bash não entendeu o que está dentro de `${...}`. Confira as chaves e o nome: `${nome}`, `${#nome}`, `${nome%.txt}`. Espaços ali dentro não valem."
+  },
+  {
+    "id": "inteiro-esperado",
+    "title": "Número esperado",
+    "text": "`-eq`, `-lt`, `-gt` e companhia comparam números inteiros, e um dos lados não é um. Confira o valor (um `echo` antes ajuda), e use `=` ou `!=` para comparar texto."
+  },
+  {
+    "id": "muitos-argumentos",
+    "title": "Argumentos demais no teste",
+    "text": "Quase sempre é uma variável sem aspas dentro de `[ ]`: com espaços no valor, ela vira várias palavras. Escreva `[ \"$nome\" = x ]`, com aspas, ou use `[[ ]]`."
+  },
+  {
+    "id": "operador-unario",
+    "title": "Faltou um lado da comparação",
+    "text": "Uma variável vazia e sem aspas some de dentro do `[ ]`: `[ $x = a ]` vira `[ = a ]`. Com aspas, ela continua lá, vazia: `[ \"$x\" = a ]`."
+  },
+  {
+    "id": "colchete",
+    "title": "Faltou o `]`",
+    "text": "O `[` é um comando, e o `]` é o último argumento dele: os dois precisam de espaço em volta. `[\"$a\"=b]` não funciona; `[ \"$a\" = b ]` funciona."
+  },
+  {
+    "id": "base",
+    "title": "Número com zero na frente",
+    "text": "Na aritmética do bash, um número que começa com `0` é lido em base 8, e `08` e `09` não existem em base 8. Force a base 10 com `$((10#$n))`."
+  },
+  {
+    "id": "divisao-zero",
+    "title": "Divisão por zero",
+    "text": "A aritmética do bash é de inteiros e não tem infinito: dividir (ou tirar o resto) por zero interrompe o comando. Teste o divisor antes."
+  },
+  {
+    "id": "operando",
+    "title": "Conta incompleta",
+    "text": "A expressão dentro de `$(( ))` está faltando um número, quase sempre porque uma variável estava vazia: `$(( $x + 1 ))` com `x` vazio vira `$((  + 1 ))`. Dentro de `$(( ))`, use o nome sem `$`: `$(( x + 1 ))` trata vazio como zero."
+  },
+  {
+    "id": "redirecionamento",
+    "title": "Redirecionamento ambíguo",
+    "text": "O nome do arquivo depois de `>` ou `<` virou nada ou várias palavras: a variável está vazia ou tem espaços. Use aspas: `> \"$saida\"`."
+  },
+  {
+    "id": "somente-leitura",
+    "title": "Variável somente leitura",
+    "text": "A variável foi marcada com `readonly` (ou é uma do próprio bash, como `UID`), e não pode receber outro valor."
+  },
+  {
+    "id": "identificador",
+    "title": "Nome de variável inválido",
+    "text": "Nomes de variável têm letras, números e `_`, e não começam com número. `minha-var` e `1x` não valem; `minha_var` e `x1` valem. Também acontece com `$` onde não devia: `read $nome` em vez de `read nome`."
+  },
+  {
+    "id": "indice",
+    "title": "Índice de array inválido",
+    "text": "O índice entre colchetes não é um número válido (ou é negativo, o que o bash 3.2 não aceita). Para o último elemento, use `${arr[${#arr[@]}-1]}`."
+  },
+  {
+    "id": "opcao-invalida",
+    "title": "Opção que esta versão não tem",
+    "text": "As ferramentas do macOS são as versões BSD, e algumas opções do GNU (do Linux) não existem nelas: `grep -P`, `sed -i` sem argumento, `date -d`, `readlink -f` em versões antigas. A mensagem de uso logo abaixo lista o que existe aqui."
+  },
+  {
+    "id": "sed-s",
+    "title": "Comando s do sed incompleto",
+    "text": "O `s` do sed tem três separadores: `s/velho/novo/`. Faltou o último, ou o texto contém o separador. Troque o separador por outro caractere: `s|/usr|/opt|`."
+  },
+  {
+    "id": "awk-sintaxe",
+    "title": "Erro de sintaxe no awk",
+    "text": "O programa do awk vai entre aspas simples, e as chaves precisam fechar: `awk '{ print $1 }'`. Com aspas duplas, o shell troca `$1` antes de o awk ver."
+  },
+  {
+    "id": "sem-arquivo",
+    "title": "Arquivo ou pasta não existe",
+    "text": "O caminho não existe a partir da pasta atual. Confira a grafia (maiúsculas contam) e se o nome tem espaços: sem aspas, `meu arquivo.txt` vira dois nomes."
+  },
+  {
+    "id": "permissao",
+    "title": "Permissão negada",
+    "text": "Para rodar um script como `./script.sh`, ele precisa do bit de execução: `chmod +x script.sh`. Ou rode com `bash script.sh`. Também aparece ao tentar escrever num arquivo protegido."
+  },
+  {
+    "id": "e-pasta",
+    "title": "É uma pasta",
+    "text": "O comando esperava um arquivo e recebeu uma pasta. Para percorrer o que tem dentro, use `find` ou um glob como `pasta/*`."
+  }
+]
