@@ -316,7 +316,7 @@ public struct Course: Sendable {
     public static func load(_ format: CourseFormat, from resources: URL, language: AppLanguage) throws -> Course {
         let base = resources.appendingPathComponent(language.rawValue)
         let chapters = base.appendingPathComponent("chapters")
-        let index = try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: chapters.appendingPathComponent("index.json")))
+        let index = try chapterIndex(in: base)
         let exercises = base.appendingPathComponent("exercises")
         var counters: [Chapter.Part: Int] = [:]
         let loaded = try index.map { entry in
@@ -339,6 +339,24 @@ public struct Course: Sendable {
             .filter { !$0.hasPrefix(".") }.sorted()
         let data = try names.map { DataFile(name: $0, content: try String(contentsOf: dataDir.appendingPathComponent($0), encoding: .utf8)) }
         return Course(id: format.course, language: language, chapters: loaded, data: data)
+    }
+
+    /// Os ids dos exercícios na ordem do curso, lidos só do índice dos capítulos: as Boas-vindas
+    /// contam o progresso com eles sem carregar o curso.
+    public static func exerciseIDs(from resources: URL, language: AppLanguage) throws -> [String] {
+        try chapterIndex(in: resources.appendingPathComponent(language.rawValue)).flatMap(\.exercises)
+    }
+
+    /// O título de um exercício, lido só do `exercise.json` dele.
+    public static func exerciseTitle(_ id: String, from resources: URL, language: AppLanguage) throws -> String {
+        let meta = resources.appendingPathComponent(language.rawValue).appendingPathComponent("exercises")
+            .appendingPathComponent(id).appendingPathComponent("exercise.json")
+        return try JSONDecoder().decode(Title.self, from: Data(contentsOf: meta)).title
+    }
+
+    private static func chapterIndex(in base: URL) throws -> [ChapterEntry] {
+        let url = base.appendingPathComponent("chapters").appendingPathComponent("index.json")
+        return try JSONDecoder().decode([ChapterEntry].self, from: Data(contentsOf: url))
     }
 
     static func loadExercise(_ id: String, chapter: String, language: AppLanguage, format: CourseFormat, from folder: URL) throws -> Exercise {
@@ -393,6 +411,10 @@ public struct Course: Sendable {
         let title: String
         let summary: String
         let exercises: [String]
+    }
+
+    private struct Title: Decodable {
+        let title: String
     }
 
     private struct ExerciseMeta: Decodable {

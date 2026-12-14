@@ -8,15 +8,14 @@ public enum ParsersCourse {
     public static let entry = CourseEntry(id: .parsers, open: { ParsersHost(language: $0, route: $1, launch: $2) }, summary: summary(_:))
 
     /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
-    @MainActor static func summary(_ language: AppLanguage) -> CourseSummary {
+    static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("exercises", "exercícios")
-        guard let book = try? ExerciseBook.load(from: ResourceLocator.directory(for: language)) else {
+        guard let items = try? ExerciseBook.items(from: ResourceLocator.directory(for: language)) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let progress = ProgressStore(language: language)
-        let solved = book.exercises.filter { progress.progress($0.id).solved }
-        let next = book.exercises.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: book.exercises.count, unit: unit, next: next?.title)
+        let progress = ProgressFile<SavedState>.url(for: .parsers, language: language)
+        let tally = ProgressTally(items: items.map(\.id), solved: ProgressTally.solved(in: progress, under: "exercises"))
+        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: items.first { $0.id == tally.next }?.title)
     }
 }
 

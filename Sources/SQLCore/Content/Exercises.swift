@@ -10,6 +10,15 @@ public struct ExerciseBook: Decodable, Sendable {
         try JSONDecoder().decode(ExerciseBook.self, from: Data(contentsOf: directory.appendingPathComponent("exercises.json")))
     }
 
+    /// Os exercícios na ordem, só com o id e o título, sem decodificar o resto do arquivo.
+    public static func items(from directory: URL) throws -> [CourseItem] {
+        try JSONDecoder().decode(Items.self, from: Data(contentsOf: directory.appendingPathComponent("exercises.json"))).exercises
+    }
+
+    private struct Items: Decodable {
+        let exercises: [CourseItem]
+    }
+
     public func exercise(id: String) -> Exercise? { exercises.first { $0.id == id } }
     public func exercises(inModule m: Int) -> [Exercise] { exercises.filter { $0.module == m } }
 }

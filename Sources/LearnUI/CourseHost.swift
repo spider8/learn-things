@@ -75,15 +75,18 @@ public struct CourseSummary: Sendable, Equatable {
 /// `open` recebe o idioma, a tela que `-route` pediu para este curso (`chapter:ownership`, sem o
 /// prefixo do curso) e o resto da linha de comando, lido uma vez pelo app. Um curso não lê o
 /// `UserDefaults` atrás de argumentos: o que ele precisa de lá entra em `LaunchOptions`.
+///
+/// O resumo roda fora da thread principal, com os seis cursos ao mesmo tempo: lê só o que o
+/// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
 public struct CourseEntry: Sendable {
     public let id: CourseID
     public let open: @MainActor (_ language: AppLanguage, _ route: String?, _ launch: LaunchOptions) -> CourseHost
-    public let summary: @MainActor (_ language: AppLanguage) -> CourseSummary
+    public let summary: @Sendable (_ language: AppLanguage) -> CourseSummary
 
     public init(
         id: CourseID,
         open: @escaping @MainActor (AppLanguage, String?, LaunchOptions) -> CourseHost,
-        summary: @escaping @MainActor (AppLanguage) -> CourseSummary
+        summary: @escaping @Sendable (AppLanguage) -> CourseSummary
     ) {
         self.id = id
         self.open = open

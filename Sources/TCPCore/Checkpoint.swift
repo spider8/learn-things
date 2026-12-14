@@ -76,11 +76,9 @@ public struct CheckpointBook: Sendable {
     }
 
     public static func load(from resources: URL, sources: StackSources, part: Part = .tcp, language: AppLanguage = .en) throws -> CheckpointBook {
-        let folder = part.directory(in: resources.appendingPathComponent(language.rawValue)).appendingPathComponent("checkpoints")
+        let folder = checkpointsFolder(in: resources, part: part, language: language)
         let reference = part.reference(in: sources)
-        let ids = try FileManager.default.contentsOfDirectory(atPath: folder.path)
-            .filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).appendingPathComponent("checkpoint.json").path) }
-        let checkpoints = try ids.map { id in
+        let checkpoints = try ids(in: folder).map { id in
             let dir = folder.appendingPathComponent(id)
             let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: dir.appendingPathComponent("checkpoint.json")))
             return Checkpoint(
@@ -102,6 +100,27 @@ public struct CheckpointBook: Sendable {
         return CheckpointBook(checkpoints: checkpoints.sorted { $0.number < $1.number })
     }
 
+    /// Os checkpoints de uma parte na ordem, só com o id e o título: lê o `checkpoint.json` de
+    /// cada um e nada mais, sem as fontes da pilha nem o sucrase.
+    public static func items(from resources: URL, part: Part = .tcp, language: AppLanguage = .en) throws -> [CourseItem] {
+        let folder = checkpointsFolder(in: resources, part: part, language: language)
+        let headings = try ids(in: folder).map { id in
+            let heading = try JSONDecoder().decode(Heading.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json")))
+            return (number: heading.number, item: CourseItem(id: id, title: heading.title))
+        }
+        return headings.sorted { $0.number < $1.number }.map(\.item)
+    }
+
+    private static func checkpointsFolder(in resources: URL, part: Part, language: AppLanguage) -> URL {
+        part.directory(in: resources.appendingPathComponent(language.rawValue)).appendingPathComponent("checkpoints")
+    }
+
+    /// As pastas com um `checkpoint.json`; o nome da pasta é o id.
+    private static func ids(in folder: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path)
+            .filter { FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).appendingPathComponent("checkpoint.json").path) }
+    }
+
     /// O trecho entre `/* ---------- Checkpoint N ---------- */` e o próximo marcador, com os
     /// comentários no idioma pedido: fica a linha `// en:` ou `// pt:`, sem a etiqueta.
     static func section(of reference: String, checkpoint number: Int, language: AppLanguage) throws -> String {
@@ -121,6 +140,11 @@ public struct CheckpointBook: Sendable {
 
     public enum LoadError: Error {
         case missingSection(Int)
+    }
+
+    private struct Heading: Decodable {
+        let number: Int
+        let title: String
     }
 
     private struct Meta: Decodable {

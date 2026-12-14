@@ -142,6 +142,15 @@ public struct ExerciseBook: Sendable {
         return ExerciseBook(modules: raw.modules, reference: rows, exercises: raw.exercises)
     }
 
+    /// Os exercícios na ordem, só com o id e o título, sem decodificar o resto do arquivo.
+    public static func items(from resources: URL) throws -> [CourseItem] {
+        try JSONDecoder().decode(Items.self, from: Data(contentsOf: resources.appendingPathComponent("exercises.json"))).exercises
+    }
+
+    private struct Items: Decodable {
+        let exercises: [CourseItem]
+    }
+
     private struct Raw: Decodable {
         let modules: [String]
         let reference: [[String]]

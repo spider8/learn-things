@@ -6,18 +6,19 @@ import CodeCore
 /// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
-        CourseEntry(id: id, open: { CodeHost(spec: spec(), language: $0, route: $1, launch: $2) }, summary: { summary(spec(), $0) })
+        CourseEntry(id: id, open: { CodeHost(spec: spec(), language: $0, route: $1, launch: $2) }, summary: { summary(id, $0) })
     }
 
-    @MainActor static func summary(_ spec: CourseSpec, _ language: AppLanguage) -> CourseSummary {
+    /// Lê o índice dos capítulos e, do exercício seguinte, só o título.
+    static func summary(_ course: CourseID, _ language: AppLanguage) -> CourseSummary {
         let unit = language.t("exercises", "exercícios")
-        guard let course = try? spec.language.loadCourse(language) else {
+        let resources = LearnResources.directory(for: course)
+        guard let ids = try? Course.exerciseIDs(from: resources, language: language) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
-        let progress = ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
-        let solved = course.exercises.filter { progress.progress($0.id).solved }
-        let next = course.exercises.first { !progress.progress($0.id).solved }
-        return CourseSummary(done: solved.count, total: course.exercises.count, unit: unit, next: next?.title)
+        let tally = ProgressTally(items: ids, solved: ProgressTally.solved(in: ProgressStore.defaultURL(for: course, language: language), under: "exercises"))
+        let next = tally.next.flatMap { try? Course.exerciseTitle($0, from: resources, language: language) }
+        return CourseSummary(done: tally.done, total: tally.total, unit: unit, next: next)
     }
 }
 
