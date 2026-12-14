@@ -66,6 +66,7 @@ final class ExerciseSession {
 
     func showNextHint() {
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
+        app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
@@ -79,6 +80,7 @@ final class ExerciseSession {
 
     func openSolution() {
         app.progress.update(exercise.id) { $0.sawSolution = true }
+        app.study.record(.solution, exercise.id)
         showingSolution = true
     }
 
@@ -131,6 +133,7 @@ final class ExerciseSession {
             $0.passed = compileError == nil ? passedCount : 0
             $0.total = exercise.tests.count
         }
+        if all { app.study.record(.solved, exercise.id) }
         justSolved = all && !was
     }
 

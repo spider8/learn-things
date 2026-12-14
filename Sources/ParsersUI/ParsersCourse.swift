@@ -5,8 +5,8 @@ import SwiftUI
 
 /// O curso de Parsers dentro do Learn Things.
 public enum ParsersCourse {
-    public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, _ in
-        UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch) }
+    public static let entry = CourseEntry(id: .parsers, open: { language, route, launch, study in
+        UnavailableCourseHost.open(.parsers, language: language) { try ParsersHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { StudySeed.read(.parsers, under: "exercises") })
 
     /// Exercícios resolvidos; o progresso da barra lateral também conta os capítulos lidos.
@@ -27,8 +27,8 @@ final class ParsersHost: CourseHost {
     let app: CourseModel
     let navigator: Navigator
 
-    init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try CourseModel(language: language, launch: launch)
+    init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        app = try CourseModel(language: language, launch: launch, study: study)
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         navigator = Navigator(start: route.flatMap(Route.init(key:)) ?? saved ?? .overview)
         // `-anchor demo-lr` (um diagrama) ou `-anchor conflitos` (uma seção) rola o capítulo ou a

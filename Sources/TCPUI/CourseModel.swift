@@ -63,6 +63,8 @@ final class CourseModel {
     /// The fixed paragraphs of the Overview, Challenges, and HTTP Client.
     private(set) var texts: ScreenTexts
     let progress: ProgressStore
+    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    let study: CourseStudy
     let lab: NetworkLab
     let challenges: ChallengeBoard
     let httpLab: HTTPLab
@@ -170,9 +172,11 @@ final class CourseModel {
         progress.resetAll()
         challenges.forgetMine()
         httpLab.forget()
+        progress.flush()
+        study.progressWasReset()
     }
 
-    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL = StackSources.resourceDirectory) throws {
+    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy, resources: URL = StackSources.resourceDirectory) throws {
         let sources: StackSources
         let content: Content
         do {
@@ -184,6 +188,7 @@ final class CourseModel {
         self.resources = resources
         self.sources = sources
         self.language = initialLanguage
+        self.study = study
 
         self.isEphemeralProgress = launch.test != nil
         let progress = launch.test == nil

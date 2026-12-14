@@ -55,6 +55,7 @@ struct QuizCard: View {
 
     private func choose(_ option: GuideQuiz.Option) {
         app.progress.answerQuiz(quiz.id, option.key)
+        app.study.record(option.correct ? .solved : .missed, quiz.id)
         retrying = false
     }
 }

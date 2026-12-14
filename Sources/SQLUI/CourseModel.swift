@@ -16,6 +16,8 @@ final class CourseModel {
     private(set) var catalog: Catalog
     let db: DatabaseService
     private(set) var progress: ProgressStore
+    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    let study: CourseStudy
     /// `-test starter`, `-test solution`, `-test <arquivo.sql>` ou `-test <n>` na linha de comando.
     private let launchTest: String?
     /// Estado das telas do laboratório, dividido entre a tela e o painel lateral dela.
@@ -29,9 +31,10 @@ final class CourseModel {
     var confirmingProgressReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language lang: AppLanguage, launchTest: String?) throws {
+    init(language lang: AppLanguage, launchTest: String?, study: CourseStudy) throws {
         language = lang
         self.launchTest = launchTest
+        self.study = study
         let content = try Content(lang)
         guide = content.guide
         book = content.book
@@ -135,6 +138,8 @@ final class CourseModel {
         sessions.removeAll()
         queryEditor.clearHistory()
         progress.resetAll()
+        progress.flush()
+        study.progressWasReset()
     }
 
     func session(for exercise: Exercise) -> ExerciseSession {

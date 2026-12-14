@@ -6,8 +6,8 @@ import SwiftUI
 
 /// O curso de SQL dentro do Learn Things.
 public enum SQLCourse {
-    public static let entry = CourseEntry(id: .sql, open: { language, route, launch, _ in
-        UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch) }
+    public static let entry = CourseEntry(id: .sql, open: { language, route, launch, study in
+        UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { seed(progressFile: ProgressStore.defaultURL) })
 
     /// Os exercícios com corretor e as perguntas do guia, do arquivo único dos dois idiomas. Um
@@ -58,8 +58,8 @@ final class SQLHost: CourseHost {
     let app: CourseModel
     let navigator: Navigator
 
-    init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try CourseModel(language: language, launchTest: launch.test)
+    init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        app = try CourseModel(language: language, launchTest: launch.test, study: study)
         let requested = route.flatMap(Route.init(key:))
         let saved = app.progress.state.lastRoute.flatMap(Route.init(key:))
         // Uma rota para um capítulo ou exercício que não existe mais abriria uma tela em branco.

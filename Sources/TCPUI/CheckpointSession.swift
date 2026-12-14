@@ -103,6 +103,7 @@ final class CheckpointSession {
 
     func showNextHint() {
         app.progress.update(checkpoint.id) { $0.hintsShown = min(checkpoint.hints.count, $0.hintsShown + 1) }
+        app.study.record(.hint, checkpoint.id)
     }
 
     func hideHints() {
@@ -120,6 +121,7 @@ final class CheckpointSession {
 
     func openSolution() {
         app.progress.update(checkpoint.id) { $0.sawSolution = true }
+        app.study.record(.solution, checkpoint.id)
         showingSolution = true
     }
 
@@ -193,6 +195,7 @@ final class CheckpointSession {
             $0.passed = passedCount
             $0.total = total
         }
+        if solved { app.study.record(.solved, checkpoint.id) }
     }
 
     /// Default step when opening a test: the first failing step, or the last step.

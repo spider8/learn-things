@@ -250,7 +250,10 @@ struct GuideExerciseCard: View {
                 verdict = v
                 attempt += 1
                 if let user = v.user { show(user, sql: graded, source: source) } else { output = nil; failure = nil }
-                if v.ok { app.progress.update(ex.id) { $0.solved = true } }
+                if v.ok {
+                    app.progress.update(ex.id) { $0.solved = true }
+                    app.study.record(.solved, ex.id)
+                }
             } catch {
                 verdict = nil
                 fail(error)
@@ -281,10 +284,12 @@ struct GuideExerciseCard: View {
     private func showNextHint() {
         let next = hintsShown + 1
         app.progress.update(exercise.id) { $0.hintsShown = max($0.hintsShown, next) }
+        app.study.record(.hint, exercise.id)
     }
 
     private func openSolution() {
         if !progress.solved { app.progress.update(exercise.id) { $0.sawSolution = true } }
+        app.study.record(.solution, exercise.id)
         showSolution = true
     }
 

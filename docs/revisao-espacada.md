@@ -15,7 +15,8 @@ Conferido no código e nos `Resources` desta data:
   `CheckpointProgress` (`TCPUI`) guardam `solved`, `passed`, `total`, `hintsShown` e
   `sawSolution`. Não registram quando nada aconteceu.
 - **O progresso é um arquivo por idioma** (`progresso.json` e `progress-en.json`), porque o
-  código do aluno é escrito sobre o arquivo inicial de cada idioma. **Os ids são os mesmos nos dois
+  código do aluno é escrito sobre o arquivo inicial de cada idioma. O SQL é a exceção: um
+  `progresso.json` só, para os dois. **Os ids são os mesmos nos dois
   idiomas** (conferido no guia e nos exercícios do SQL, nos exercícios do Parsers, nos checkpoints do
   TCP e nas pastas dos exercícios de Rust, Go e Shell).
 - **`sawSolution` não significa a mesma coisa em todos os cursos.** Nos exercícios do guia do SQL
@@ -123,8 +124,9 @@ ligar os cursos.
 
 ## Fase 2: pontos fracos
 
-**Definição.** Um item é ponto fraco se `help != .none` ou `missed > 0`. Deixa de ser quando é
-acertado sem ajuda duas vezes seguidas na revisão (fase 3) ou refeito sem ajuda no curso.
+**Definição.** Um item é ponto fraco se foi resolvido com `help != .none` ou se `missed > 0`.
+Deixa de ser quando é acertado duas vezes seguidas na revisão (fase 3). Refazer no curso não conta:
+o curso não distingue um exercício refeito de um que só rodou os testes de novo.
 
 **Onde aparece.** Em Todos os cursos, numa seção abaixo do cabeçalho e acima dos cartões: o total e
 os primeiros itens, agrupados por curso, com o motivo ("viu a solução", "usou 2 dicas", "errou a

@@ -6,8 +6,8 @@ import CodeCore
 /// Um curso de programação dentro do Learn Things: as telas comuns com o que o curso declara.
 package enum CodeCourse {
     package static func entry(_ id: CourseID, spec: @escaping @MainActor @Sendable () -> CourseSpec) -> CourseEntry {
-        CourseEntry(id: id, open: { language, route, launch, _ in
-            UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch) }
+        CourseEntry(id: id, open: { language, route, launch, study in
+            UnavailableCourseHost.open(id, language: language) { try CodeHost(spec: spec(), language: language, route: route, launch: launch, study: study) }
         }, summary: { summary(id, $0) }, seed: { StudySeed.read(id, under: "exercises") })
     }
 
@@ -29,9 +29,9 @@ final class CodeHost: CourseHost {
     let course: CourseID
     let app: CourseModel
 
-    init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions) throws {
+    init(spec: CourseSpec, language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
         course = spec.id
-        app = try CourseModel(spec: spec, language: language, route: route, launch: launch)
+        app = try CourseModel(spec: spec, language: language, route: route, launch: launch, study: study)
     }
 
     func makeRoot() -> AnyView { AnyView(CodeRoot(app: app)) }

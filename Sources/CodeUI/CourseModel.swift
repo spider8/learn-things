@@ -62,6 +62,8 @@ package final class CourseModel {
     package private(set) var language: AppLanguage
     package private(set) var course: Course
     package let progress: ProgressStore
+    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    let study: CourseStudy
     package let playground: any CoursePlayground
     @ObservationIgnored private let resources: URL?
 
@@ -113,7 +115,7 @@ package final class CourseModel {
 
     package var engine: any CodeLanguage { spec.language }
 
-    init(spec: CourseSpec, language: AppLanguage, route requested: String?, launch: LaunchOptions, resources: URL? = nil) throws {
+    init(spec: CourseSpec, language: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy, resources: URL? = nil) throws {
         let course: Course
         do {
             course = try spec.language.loadCourse(language, from: resources)
@@ -125,6 +127,7 @@ package final class CourseModel {
         self.language = language
         self.resources = resources
         self.launch = launch
+        self.study = study
         progress = launch.test == nil
             ? ProgressStore(url: ProgressStore.defaultURL(for: spec.id, language: language))
             : ProgressStore(url: LearnResources.testProgressURL(for: spec.id))
@@ -223,6 +226,8 @@ package final class CourseModel {
         navigatingHistory = false
         progress.resetAll()
         playground.reset()
+        progress.flush()
+        study.progressWasReset()
     }
 
     func session(_ exercise: Exercise) -> ExerciseSession {

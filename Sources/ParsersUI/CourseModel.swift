@@ -25,13 +25,16 @@ final class CourseModel {
     private(set) var librarySource: LibrarySource
     private(set) var runner: ExerciseRunner
     let progress: ProgressStore
+    /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
+    let study: CourseStudy
     let bench: BenchModel
     /// Confirmation prompt to reset progress, triggered from the app menu or sidebar footer.
     var confirmingReset = false
     private var sessions: [String: ExerciseSession] = [:]
 
-    init(language: AppLanguage, launch: LaunchOptions) throws {
+    init(language: AppLanguage, launch: LaunchOptions, study: CourseStudy) throws {
         self.language = language
+        self.study = study
         let dir = ResourceLocator.directory(for: language)
         let loadedSources: RuntimeSources
         do {
@@ -110,6 +113,8 @@ final class CourseModel {
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
         progress.resetAll()
+        progress.flush()
+        study.progressWasReset()
     }
 
     /// Analysis of the current calc.gram, or its syntax error.

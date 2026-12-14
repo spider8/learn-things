@@ -111,6 +111,7 @@ final class ExerciseSession {
 
     func showNextHint() {
         app.progress.update(exercise.id) { $0.hintsShown = min(exercise.hints.count, $0.hintsShown + 1) }
+        app.study.record(.hint, exercise.id)
     }
 
     func hideHints() {
@@ -127,6 +128,7 @@ final class ExerciseSession {
 
     func openSolution() {
         app.progress.update(exercise.id) { $0.sawSolution = true }
+        app.study.record(.solution, exercise.id)
         showingSolution = true
     }
 
@@ -207,6 +209,7 @@ final class ExerciseSession {
             $0.passed = passedCount
             $0.total = total
         }
+        if solved { app.study.record(.solved, exercise.id) }
     }
 
     private var selectionStillFails: Bool {
@@ -258,6 +261,7 @@ final class ExerciseSession {
             $0.prediction = choice
             $0.solved = $0.solved || choice == prediction.answer
         }
+        app.study.record(choice == prediction.answer ? .solved : .missed, exercise.id)
         reveal()
     }
 

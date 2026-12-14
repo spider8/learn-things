@@ -223,16 +223,11 @@ struct PlayerBar: View {
                     }
                     .pickerStyle(.inline)
                 } label: {
-                    HStack(spacing: 4) {
-                        Text(lab.speed.label(language: lang))
-                            .font(.callout.weight(.medium).monospacedDigit())
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption2.weight(.semibold))
-                    }
+                    Text(lab.speed.label(language: lang))
+                        .font(.callout.weight(.medium).monospacedDigit())
                 }
                 .menuStyle(.button)
                 .buttonStyle(.glass)
-                .menuIndicator(.hidden)
                 .fixedSize()
                 .help(lang.t("Playback speed", "Velocidade da reprodução"))
                 .accessibilityLabel(lang.t("Playback speed", "Velocidade da reprodução"))

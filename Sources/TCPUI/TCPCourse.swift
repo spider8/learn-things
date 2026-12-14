@@ -5,8 +5,8 @@ import TCPCore
 
 /// The TCP course inside Learn Things.
 public enum TCPCourse {
-    public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, _ in
-        UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch) }
+    public static let entry = CourseEntry(id: .tcp, open: { language, route, launch, study in
+        UnavailableCourseHost.open(.tcp, language: language) { try TCPHost(language: language, route: route, launch: launch, study: study) }
     }, summary: summary(_:), seed: { StudySeed.read(.tcp, under: "checkpoints") })
 
     /// Pieces built: the checkpoints of both parts, TCP and HTTP.
@@ -28,8 +28,8 @@ final class TCPHost: CourseHost {
     let course = CourseID.tcp
     let app: CourseModel
 
-    init(language: AppLanguage, route: String?, launch: LaunchOptions) throws {
-        app = try CourseModel(language: language, route: route, launch: launch)
+    init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        app = try CourseModel(language: language, route: route, launch: launch, study: study)
     }
 
     func makeRoot() -> AnyView { AnyView(TCPRoot(app: app)) }
