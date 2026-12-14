@@ -14,12 +14,12 @@
         "label": "Três linhas: `a`, `b` e `x-y-`"
       },
       {
-        "id": "colado",
-        "label": "Duas linhas: `ab` e `x-y-`"
-      },
-      {
         "id": "quebrado",
         "label": "Três linhas: `ab`, `x-` e `y-`"
+      },
+      {
+        "id": "colado",
+        "label": "Duas linhas: `ab` e `x-y-`"
       },
       {
         "id": "espaco",

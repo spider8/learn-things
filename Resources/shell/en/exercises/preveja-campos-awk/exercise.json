@@ -15,16 +15,16 @@
         "label": "`ann   10    7.0` and `3`"
       },
       {
-        "id": "um-espaco",
-        "label": "`ann 10 7.0` and `3`"
-      },
-      {
         "id": "igual",
         "label": "`ann   8.5    7.0` and `3`"
       },
       {
         "id": "conta-espacos",
         "label": "`ann 10 7.0` and `9`"
+      },
+      {
+        "id": "um-espaco",
+        "label": "`ann 10 7.0` and `3`"
       }
     ],
     "answer": "um-espaco",

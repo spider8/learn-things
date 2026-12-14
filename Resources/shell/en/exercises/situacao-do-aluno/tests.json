@@ -36,6 +36,29 @@
   },
   {
     "args": [
+      "070"
+    ],
+    "stdout": "passed\n",
+    "name": "070 is 70, passed"
+  },
+  {
+    "args": [
+      "0101"
+    ],
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "0101 is 101, above 100"
+  },
+  {
+    "args": [
+      "08"
+    ],
+    "stdout": "failed\n",
+    "name": "08 is 8, failed"
+  },
+  {
+    "args": [
       "abc"
     ],
     "stdout": "",

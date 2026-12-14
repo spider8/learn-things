@@ -10,16 +10,16 @@
   "prediction": {
     "options": [
       {
-        "id": "vazia",
-        "label": "Uma linha vazia, depois `banana_2` e `$fruta`"
-      },
-      {
         "id": "iguais",
         "label": "`banana_2`, `banana_2` e `banana`"
       },
       {
         "id": "sufixo",
         "label": "`_2`, `banana_2` e `$fruta`"
+      },
+      {
+        "id": "vazia",
+        "label": "Uma linha vazia, depois `banana_2` e `$fruta`"
       },
       {
         "id": "erro",

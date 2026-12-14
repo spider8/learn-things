@@ -76,5 +76,68 @@
     "stdout": "",
     "stderr": "usage:",
     "status": 2
+  },
+  {
+    "name": "An existing destination stays as it is",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "read-me.txt": "new\n",
+      "read-me.md": "old\n",
+      "notes.txt": "b\n"
+    },
+    "stdout": "notes.txt -> notes.md\n",
+    "stderr": "read-me.md already exists",
+    "status": 1,
+    "filesAfter": {
+      "read-me.txt": "new\n",
+      "read-me.md": "old\n",
+      "notes.md": "b\n"
+    },
+    "absent": [
+      "notes.txt"
+    ]
+  },
+  {
+    "name": "A folder with the extension doesn't change",
+    "args": [
+      "txt",
+      "md"
+    ],
+    "files": {
+      "folder.txt/inside.txt": "p\n",
+      "read-me.txt": "a\n"
+    },
+    "stdout": "read-me.txt -> read-me.md\n",
+    "filesAfter": {
+      "folder.txt/inside.txt": "p\n",
+      "read-me.md": "a\n"
+    },
+    "absent": [
+      "folder.md",
+      "read-me.txt"
+    ]
+  },
+  {
+    "name": "mv fails: the new name is over 255 bytes",
+    "args": [
+      "txt",
+      "markdown"
+    ],
+    "files": {
+      "name-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-end.txt": "x\n",
+      "short.txt": "c\n"
+    },
+    "stdout": "short.txt -> short.markdown\n",
+    "status": 1,
+    "filesAfter": {
+      "name-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-too-long-end.txt": "x\n",
+      "short.markdown": "c\n"
+    },
+    "absent": [
+      "short.txt"
+    ]
   }
 ]

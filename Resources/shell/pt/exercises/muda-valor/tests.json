@@ -53,5 +53,65 @@
     "filesAfter": {
       "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
     }
+  },
+  {
+    "name": "Um & no valor",
+    "args": [
+      "app.conf",
+      "nome",
+      "P&D"
+    ],
+    "files": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Aplicativo\nnome = P&D\ndiretorio_log = /tmp\nlog = sim\n"
+    }
+  },
+  {
+    "name": "Uma barra invertida no valor",
+    "args": [
+      "app.conf",
+      "diretorio_log",
+      "C:\\loja\\logs"
+    ],
+    "files": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = C:\\loja\\logs\nlog = sim\n"
+    }
+  },
+  {
+    "name": "Um | no valor",
+    "args": [
+      "app.conf",
+      "nome",
+      "loja|testes"
+    ],
+    "files": {
+      "app.conf": "# Aplicativo\nnome = loja\ndiretorio_log = /tmp\nlog = sim\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "# Aplicativo\nnome = loja|testes\ndiretorio_log = /tmp\nlog = sim\n"
+    }
+  },
+  {
+    "name": "Um ponto na chave é só um ponto",
+    "args": [
+      "app.conf",
+      "log.nivel",
+      "debug"
+    ],
+    "files": {
+      "app.conf": "logXnivel = info\nlog.nivel = info\n"
+    },
+    "stdout": "",
+    "filesAfter": {
+      "app.conf": "logXnivel = info\nlog.nivel = debug\n"
+    }
   }
 ]

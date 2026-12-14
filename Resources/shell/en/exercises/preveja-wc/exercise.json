@@ -11,12 +11,12 @@
   "prediction": {
     "options": [
       {
-        "id": "tres",
-        "label": "`lines: 3`"
-      },
-      {
         "id": "duas",
         "label": "`lines: 2`"
+      },
+      {
+        "id": "tres",
+        "label": "`lines: 3`"
       },
       {
         "id": "espacos",

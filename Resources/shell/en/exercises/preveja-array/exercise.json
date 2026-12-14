@@ -11,10 +11,6 @@
   "prediction": {
     "options": [
       {
-        "id": "certa",
-        "label": "`3 4 1 9`"
-      },
-      {
         "id": "sem-divisao",
         "label": "`3 3 1 3`"
       },
@@ -25,6 +21,10 @@
       {
         "id": "conta-itens",
         "label": "`3 4 1 3`"
+      },
+      {
+        "id": "certa",
+        "label": "`3 4 1 9`"
       }
     ],
     "answer": "certa",

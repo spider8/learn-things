@@ -50,7 +50,9 @@ extension Exercise: CustomTestStringConvertible {
 }
 
 @Suite struct Grading {
-    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa.
+    /// A solução de referência passa em todos os testes, pelo mesmo caminho que o app usa. Num
+    /// teste que termina com 0 sem esperar nada na saída de erro, ela não escreve nada lá: o
+    /// corretor só procura um trecho, e um `08: value too great for base` passaria calado.
     @Test(arguments: graded)
     func solutionPasses(_ exercise: Exercise) async {
         let runner = ShellRunner(language: exercise.language)
@@ -61,6 +63,9 @@ extension Exercise: CustomTestStringConvertible {
         }
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.name): \(result.outcome) \(result.mismatches) \(result.process?.stderr ?? "")")
+        }
+        for result in results where result.test.stderr == nil && result.test.status == 0 {
+            #expect(result.process?.stderr.isEmpty ?? true, "\(exercise.tag) · \(result.test.name): saída de erro \(result.process?.stderr ?? "")")
         }
     }
 
@@ -138,6 +143,20 @@ func predictionMatchesBash(_ exercise: Exercise) async throws {
         #expect(process.stderr.contains(text), "\(exercise.tag): saída de erro \(process.stderr)")
     } else {
         #expect(process.stderr.isEmpty, "\(exercise.tag): saída de erro \(process.stderr)")
+    }
+}
+
+/// A resposta certa muda de lugar: toda posição é a certa em alguma pergunta, e nenhuma em mais
+/// de um terço delas. Quem chuta sempre a mesma opção não vai longe.
+@Test(arguments: AppLanguage.allCases)
+func answerPositionsVary(_ language: AppLanguage) {
+    let questions = courses[language]!.exercises.compactMap(\.prediction)
+    let positions = questions.compactMap { question in question.options.firstIndex { $0.id == question.answer } }
+    #expect(positions.count == questions.count)
+    for slot in 0..<(questions.map(\.options.count).min() ?? 0) {
+        let count = positions.filter { $0 == slot }.count
+        #expect(count > 0, "\(language.rawValue): a opção \(slot + 1) nunca é a certa")
+        #expect(count * 3 <= positions.count, "\(language.rawValue): a opção \(slot + 1) é a certa em \(count) de \(positions.count)")
     }
 }
 

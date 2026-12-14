@@ -6,14 +6,22 @@ fi
 from=$1
 to=$2
 found=0
+failed=0
 for file in *."$from"; do
-  [ -e "$file" ] || continue
-  new="${file%.*}.$to"
-  mv "$file" "$new"
-  echo "$file -> $new"
+  [ -f "$file" ] || continue
   found=1
+  new="${file%.*}.$to"
+  if [ -e "$new" ]; then
+    echo "$new already exists" >&2
+    failed=1
+  elif mv -- "$file" "$new"; then
+    echo "$file -> $new"
+  else
+    failed=1
+  fi
 done
 if [ "$found" -eq 0 ]; then
   echo "no .$from files" >&2
   exit 1
 fi
+exit "$failed"

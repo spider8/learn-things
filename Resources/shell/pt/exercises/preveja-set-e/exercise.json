@@ -14,16 +14,16 @@
         "label": "`a`, `b` e `c`, e termina com 0"
       },
       {
-        "id": "ab",
-        "label": "`a` e `b`, e termina com 1"
-      },
-      {
         "id": "nada",
         "label": "Nada, e termina com 1"
       },
       {
         "id": "abac",
         "label": "`a`, `b`, `a` e `c`, e termina com 0"
+      },
+      {
+        "id": "ab",
+        "label": "`a` e `b`, e termina com 1"
       }
     ],
     "answer": "ab",

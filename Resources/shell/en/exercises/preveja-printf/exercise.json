@@ -15,12 +15,12 @@
         "label": "Three lines: `a`, `b` and `x-y-`"
       },
       {
-        "id": "colado",
-        "label": "Two lines: `ab` and `x-y-`"
-      },
-      {
         "id": "quebrado",
         "label": "Three lines: `ab`, `x-` and `y-`"
+      },
+      {
+        "id": "colado",
+        "label": "Two lines: `ab` and `x-y-`"
       },
       {
         "id": "espaco",
