@@ -12,7 +12,7 @@
  },
  "ebnf": "Where <code>A</code> appears, A is a <b>rule</b>: the function <code>A()</code> consumes on its own, so you only peek (<code>check</code>). Where <code>\"x\"</code> appears, it's a <b>terminal</b> you consume yourself: <code>expect</code> if required, <code>match</code> if optional.",
  "ebnfNote": "FIRST of A is the set of symbols that can begin A. When it doesn't collide across alternatives, a single character of lookahead decides everything.",
- "summary": "All parsing comes down to <b>peeking</b> at what's next without moving the cursor, or <b>consuming</b> by advancing the cursor. The methods differ in that and in what they do when a pattern doesn't match.",
+ "summary": "All parsing comes down to <b>peeking</b> at what's next without moving the cursor, or <b>consuming</b> by advancing the cursor. The methods differ in that and in what they do when a pattern doesn't match. Careful with <code>skipWs()</code>: with no whitespace ahead it consumes nothing, so on its own it can't make a loop progress.",
  "summaryTable": {
   "head": [
    "Method",
@@ -36,9 +36,14 @@
     "throws <code>ParseError</code>"
    ],
    [
-    "<code>next()</code>, <code>skipWs()</code>",
-    "yes, without checking",
-    "(always consumes)"
+    "<code>next()</code>",
+    "yes, one character, without checking",
+    "no pattern; at end of input, throws <code>ParseError</code>"
+   ],
+   [
+    "<code>skipWs()</code>",
+    "only over whitespace: skips zero or more",
+    "the cursor stays put: on <code>\"abc\"</code>, <code>pos</code> 0 → 0; on <code>\"  abc\"</code>, 0 → 2"
    ]
   ]
  },

@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 @testable import ParsersCore
 import LearnCore
 import Testing
@@ -22,9 +23,27 @@ func libraryPageLoadsWithEverySection(_ language: AppLanguage) throws {
     for section in LibraryPage.Section.allCases {
         #expect(page.titles[section] != section.rawValue && !page.titles[section].isEmpty, "\(language):\(section)")
     }
-    #expect(page.summaryTable.rows.count == 4)
+    #expect(page.summaryTable.rows.count == 5)
     #expect(page.tokenStreamExample.hasPrefix("let t;"))
     #expect(page.editorNotes.first?.title == "TypeScript")
+}
+
+/// The summary table keeps `skipWs()` apart from `next()`: it may consume nothing, and the
+/// positions it quotes are the ones the real Scanner reaches.
+@Test(arguments: AppLanguage.allCases)
+func summaryTableShowsThatSkipWsMayNotMove(_ language: AppLanguage) throws {
+    let page = try ScannerLibrary.load(from: ResourceLocator.directory(for: language)).page
+    let row = try #require(page.summaryTable.rows.first { $0[0] == "<code>skipWs()</code>" })
+    #expect(page.summaryTable.rows.contains { $0[0] == "<code>next()</code>" })
+    #expect(row[2].contains("<code>\"abc\"</code>, <code>pos</code> 0 → 0"))
+    #expect(row[2].contains("<code>\"  abc\"</code>, 0 → 2"))
+
+    let sources = try RuntimeSources.load(for: language)
+    let ctx = JSContext()!
+    for script in [sources.shared, sources.runtime, sources.scanner] { ctx.evaluateScript(script) }
+    let moves = ctx.evaluateScript(#"["abc", "  abc"].map(t => { const s = new Scanner(t); s.skipWs(); return s.pos; })"#)
+    #expect(ctx.exception == nil)
+    #expect(moves?.toArray() as? [Int] == [0, 2])
 }
 
 @Test func libraryWithoutItsPageTextFailsToLoad() throws {

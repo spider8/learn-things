@@ -138,7 +138,7 @@
    "key": "Scanner.skipWs",
    "signature": "skipWs(): void",
    "kind": "consumes",
-   "what": "Skips spaces, tabs, and line breaks.",
+   "what": "Skips zero or more spaces, tabs, and line breaks. With none ahead, the cursor stays put.",
    "returns": "nothing",
    "use": "Before each symbol when the grammar allows whitespace between them. Even better, wrap it in a helper that skips whitespace and then matches.",
    "example": "function tok(p: string | RegExp) {\n  s.skipWs();\n  return s.match(p);\n}",

@@ -12,7 +12,7 @@
  },
  "ebnf": "Onde aparece <code>A</code>, A é uma <b>regra</b>: a função <code>A()</code> consome sozinha, então você só olha (<code>check</code>). Onde aparece <code>\"x\"</code>, é um <b>terminal</b> que você mesmo consome: <code>expect</code> se for obrigatório, <code>match</code> se for opcional.",
  "ebnfNote": "FIRST de A é o conjunto de símbolos que podem iniciar A. Quando ele não colide entre as alternativas, um caractere de lookahead decide tudo.",
- "summary": "Toda a análise se resume a <b>olhar</b> o que vem a seguir sem mexer no cursor, ou <b>consumir</b>, avançando o cursor. Os métodos se diferenciam por isso e pelo que fazem quando não casa.",
+ "summary": "Toda a análise se resume a <b>olhar</b> o que vem a seguir sem mexer no cursor, ou <b>consumir</b>, avançando o cursor. Os métodos se diferenciam por isso e pelo que fazem quando não casa. Cuidado com <code>skipWs()</code>: sem espaço à frente, ele não consome nada, então sozinho não faz um laço andar.",
  "summaryTable": {
   "head": [
    "Método",
@@ -36,9 +36,14 @@
     "lança <code>ParseError</code>"
    ],
    [
-    "<code>next()</code>, <code>skipWs()</code>",
-    "sim, sem conferir",
-    "(sempre consome)"
+    "<code>next()</code>",
+    "sim, um caractere, sem conferir qual",
+    "não tem padrão; no fim do texto, lança <code>ParseError</code>"
+   ],
+   [
+    "<code>skipWs()</code>",
+    "só se houver espaço: pula zero ou mais",
+    "o cursor fica onde está: em <code>\"abc\"</code>, <code>pos</code> 0 → 0; em <code>\"  abc\"</code>, 0 → 2"
    ]
   ]
  },
