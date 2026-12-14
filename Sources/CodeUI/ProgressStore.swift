@@ -131,12 +131,10 @@ package final class ProgressStore {
         }
     }
 
-    /// O projeto do Rascunho do Rust e, junto, o código do `main.rs` dele em `playground`, que é
-    /// o que as versões antigas liam.
-    package func setPlaygroundWorkspace(_ workspace: JSONValue?, mainCode: String?) {
+    /// O projeto do Rascunho do Rust.
+    package func setPlaygroundWorkspace(_ workspace: JSONValue?) {
         guard workspace != state.playgroundWorkspace else { return }
         state.playgroundWorkspace = workspace
-        state.playground = mainCode
         scheduleSave()
     }
 

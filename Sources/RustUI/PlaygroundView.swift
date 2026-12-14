@@ -21,7 +21,7 @@ final class Playground: CoursePlayground {
     var workspace: PlaygroundWorkspace {
         didSet {
             if workspace != oldValue {
-                progress.setPlaygroundWorkspace(Self.encode(workspace), mainCode: workspace.mainCode)
+                progress.setPlaygroundWorkspace(Self.encode(workspace))
             }
         }
     }
