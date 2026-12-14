@@ -232,7 +232,9 @@ Widget e notificação de "N para revisar", sequência de dias seguidos, sincron
 algoritmos adaptativos (SM-2, FSRS). A escada fixa resolve o primeiro problema, e o diário já guarda
 o que um algoritmo melhor precisaria depois.
 
-## Decisões em aberto
+## Decisões
+
+Aprovadas como recomendadas, em 14 de dezembro de 2026.
 
 1. **A fase 3 só com perguntas e previsões?** Recomendo que sim. São 209 itens rápidos, que não
    dependem de ferramenta instalada, e dá para validar a escada e a tela antes de mexer nas quatro
