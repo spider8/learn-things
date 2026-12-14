@@ -107,7 +107,7 @@ public actor RustRunner: CodeRunner {
     }
 
     public func run(example: CodeExample, course: Course) async -> RunOutcome {
-        await run(Program(code: example.source, fileName: "main.rs"))
+        RustLanguage.localize(await run(Program(code: example.source, fileName: "main.rs")), of: example)
     }
 
     public func reveal(_ exercise: Exercise, course: Course) async -> RunOutcome {
