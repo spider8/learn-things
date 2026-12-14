@@ -12,7 +12,7 @@ O índice é montado no idioma do app, a partir do mesmo conteúdo que os cursos
 
 | Curso | Documentos | Quantos (en) |
 |---|---|---|
-| Rust, Go, Shell | uma seção de capítulo (`##`/`###`); um exercício ou previsão (título e enunciado); um verbete do glossário de erros | 443 seções, 273 exercícios, 87 verbetes |
+| Rust, Go, Shell | uma seção de capítulo (`##`); um exercício ou previsão (título e enunciado) | ~440 seções, 273 exercícios |
 | SQL | uma seção do guia; um exercício ou pergunta do guia; um exercício da prática | 356 seções, 34 da prática, mais os itens do guia |
 | Parsers | uma seção de capítulo (o glossário do curso é um capítulo, então entra junto); um exercício; uma seção da Biblioteca do Scanner | 64 seções, 25 exercícios |
 | TCP | uma leitura, dividida em seções; um checkpoint (título e resumo) | 5 + 5 leituras, 6 + 6 checkpoints (TCP e HTTP) |
@@ -20,6 +20,8 @@ O índice é montado no idioma do app, a partir do mesmo conteúdo que os cursos
 Ficam de fora:
 - **Soluções, dicas e testes.** A busca não pode virar um atalho para a resposta.
 - **O código dos exemplos do Rascunho.**
+- **Os glossários de erros de Rust, Go e Shell.** Um verbete só aparece junto do erro que ele
+  explica e não tem tela própria: um resultado não teria onde abrir.
 - **Os textos de interface.**
 
 A busca encontra o enunciado de um exercício, mas nunca a solução dele.
@@ -37,7 +39,9 @@ A busca encontra o enunciado de um exercício, mas nunca a solução dele.
   - a frase inteira aparecer como foi digitada;
   - a palavra casar inteira (e não só como prefixo).
 
-  Com pontos iguais, vale a ordem do curso: um capítulo do começo vem antes de um do fim.
+  Com pontos iguais, vem antes o título mais curto ("Goroutines" antes de "Maps and goroutines";
+  uma seção antes de uma pergunta de quiz, cujo título é a pergunta inteira), e depois a ordem do
+  curso: um capítulo do começo vem antes de um do fim.
 - **No máximo 50 resultados.** Cada um traz um trecho de uma linha em volta do primeiro acerto
   no texto, com as palavras em negrito.
 - **Filtro por curso**, opcional: começar com `sql:`, `rust:`, `go:`, `shell:`, `tcp:` ou
@@ -97,7 +101,10 @@ O app abre o curso (`Library.show(.course)`) e chama `open`. As âncoras que exi
 
 - **`LearnCore/Search.swift`:**
   - `SearchDocument` (curso, tipo, título, lugar, texto e alvo);
-  - `SearchIndex`, que dobra o texto uma vez e busca, ordena e recorta o trecho.
+  - `SearchIndex`, que dobra o texto uma vez e guarda o vocabulário em ordem, com os documentos
+    e campos de cada palavra; cada palavra da busca é um intervalo desse vocabulário, achado por
+    busca binária, em vez de varrer o texto de todos os documentos a cada tecla. Medido na VM,
+    em release: de 4 a 12 ms por busca, "b" incluído.
 
   São funções puras, com testes.
 - **Cada `<X>UI` (ou o `<X>Core`, onde o carregador está):** os documentos do curso e

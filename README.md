@@ -42,6 +42,18 @@ most 5 items you solved before the review existed.
 wrong, with the worst first. Each row opens the item in its course. An item leaves the list once
 you get it right twice in a row in review.
 
+## Search
+
+![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
+
+**Search…** (⌘K, in the **Course** menu) searches the six courses at once: chapter and reading
+sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
+library. Each word you type matches the start of a word, ignoring case and accents, and a title
+counts more than the text. ↑ and ↓ move through the results, Return opens one at its section,
+Esc closes. Starting with a course name and a colon (`sql: skip locked`, `rust: borrow`) searches
+that course only. With the field empty, the panel shows your last five searches. Hints and
+solutions are not searched.
+
 ## Inside the courses
 
 **TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
@@ -97,11 +109,13 @@ screen without clicking through:
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
 ./build.sh run -lang pt -window 1100x680
+./build.sh run -search "skip locked"
 ```
 
 `-route` takes `library`, `review`, `weak` (weak spots), or a course (`tcp`, `sql`, `parsers`,
-`rust`, `go`, `shell`) and, after a slash, that course's own route. `-test` runs an exercise with its solution or starter code without
-touching your progress.
+`rust`, `go`, `shell`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
+opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
+touching your progress. `-search` opens with the search panel showing those results.
 
 ## Tests
 
@@ -126,9 +140,9 @@ is any. It copies and never moves: the old apps keep working with what they had.
 
 ```
 Sources/
-  LearnCore/    languages, courses, resources, progress import, the study log and review schedule
+  LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the search index
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
-  LearnThings/  the app: window, All Courses, review, weak spots, menus, language
+  LearnThings/  the app: window, All Courses, review, weak spots, search, menus, language
   <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore)
   <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI)
   CodeCore/     the programming courses' shared model and process runner; each language is an engine

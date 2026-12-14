@@ -41,6 +41,18 @@ metade deles exercícios, e no máximo 5 itens que você resolveu antes de a rev
 que errou, os piores primeiro. Cada linha abre o item no curso. Um item sai da lista quando você
 acerta duas vezes seguidas na revisão.
 
+## Busca
+
+![Buscando "buffer": seções e um checkpoint de Go, SQL e TCP](docs/screenshots/pt-BR/search.png)
+
+**Buscar…** (⌘K, no menu **Curso**) procura nos seis cursos de uma vez: seções de capítulos e
+leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
+do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
+acentos, e o título conta mais que o texto. ↑ e ↓ andam pelos resultados, Return abre um deles na
+seção, Esc fecha. Começar com o nome de um curso e dois-pontos (`sql: skip locked`,
+`rust: borrow`) busca só naquele curso. Com o campo vazio, o painel mostra as cinco últimas buscas.
+Dicas e soluções ficam fora da busca.
+
 ## Dentro dos cursos
 
 **TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
@@ -96,11 +108,14 @@ tela sem clicar até ela:
 ./build.sh run -route rust/chapter:ownership -appearance light
 ./build.sh run -route sql/exercise:estoque-baixo -test solution
 ./build.sh run -lang pt -window 1100x680
+./build.sh run -search "skip locked"
 ```
 
 `-route` recebe `library`, `review`, `weak` (pontos fracos) ou um curso (`tcp`, `sql`,
-`parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-test` roda um exercício com a solução ou o código inicial sem
-mexer no seu progresso.
+`parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
+capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
+inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
+resultados.
 
 ## Testes
 
@@ -125,9 +140,9 @@ houver. Copia e nunca move: os apps antigos continuam com o que tinham.
 
 ```
 Sources/
-  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão
+  LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, índice da busca
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
-  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, menus, idioma
+  LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, busca, menus, idioma
   <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore)
   <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI)
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor

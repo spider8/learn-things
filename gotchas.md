@@ -170,3 +170,23 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   catálogos e pela fila fora da thread principal.
 - **O app do Anderson pode estar aberto.** Compile com `./build.sh` (sem `run`) e confira na VM;
   nunca feche a instância dele.
+
+## Busca global
+
+- **`onKeyPress` não vê ↑ e ↓ num `TextField`.** O editor de campo do AppKit gasta as setas
+  (leva o cursor ao começo ou ao fim) antes de o SwiftUI as receber. O painel da busca usa um
+  `NSEvent.addLocalMonitorForEvents` enquanto está aberto, e o remove no `onDisappear`.
+- **A lista do painel parou de acompanhar as teclas.** A primeira versão montava as linhas numa
+  função `rows(header:content:)` que entregava o conteúdo ao closure do `ScrollViewReader`: o
+  modelo tinha os resultados certos (conferido com `NSLog` na VM), mas a tela ficava com os da
+  primeira letra, e a seleção não andava. Uma view própria (`SearchRows`) que recebe resultados,
+  recentes e seleção por valor resolveu. Ao ver uma tela parada, confira o modelo com um log
+  antes de mexer na busca.
+- **`scrollTo` num ScrollView recém-criado se perde.** No Parsers, o `onChange(of: nav.anchor,
+  initial: true)` rolava antes de o capítulo ter layout: vindo de outro curso, a busca abria o
+  capítulo no topo. O primeiro pedido espera 250 ms numa `.task`, como o `ChapterView` do Code já
+  fazia; os seguintes rolam no `onChange`.
+- **Um app aberto por `nohup` dentro do `vmpal_exec` morre quando o comando termina.** Para ler o
+  que o app escreve no stderr, abra com `open --stdout <arquivo> --stderr <arquivo> <app>`.
+- **O ⌘K com o app atrás vai para o Finder** ("Connect to Server"). Antes de mandar teclas na VM,
+  confira que o Learn Things está na frente.

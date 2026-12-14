@@ -98,6 +98,11 @@ desenha o cartão. O curso conta ao diário (`CourseStudy`) quando um item é re
 resolvido com dicas ou solução. O `CourseHost` mostra um item pelo id (`reveal(item:)`) e abre um
 exercício para refazer em modo revisão (`review(item:run:)`), sem tocar no progresso.
 
+Para a busca global (`docs/busca-global.md`), o `CourseEntry` entrega os documentos do curso num
+idioma (`search`), lidos dos recursos sem abrir o curso: seções, enunciados e perguntas, nunca
+dicas ou soluções. O `CourseHost` abre um resultado na rota e na seção dele
+(`open(route:anchor:)`).
+
 ## Progresso
 
 Cada curso continua com o formato de progresso dele, agora em
@@ -181,3 +186,8 @@ sem o PostgreSQL instalado.
     escada e a fila (`StudySchedule`, funções puras com testes) e os pontos fracos; o app tem as
     páginas Revisão (⌃⌘R, `-route review`) e Pontos fracos (`-route weak`) e as seções delas em
     Todos os cursos.
+14. Feito: a busca global (o spec está em `docs/busca-global.md`). `LearnCore` tem o índice
+    (`SearchIndex`, com o vocabulário em ordem e testes de casamento, ordem, filtro e trecho) e o
+    texto simples do Markdown (`SearchText`); cada núcleo de curso monta os próprios documentos,
+    com testes de que as âncoras existem e de que dicas e soluções não vazam. O app tem o painel
+    (⌘K, `-search`), com as cinco últimas buscas e o filtro `curso:`.
