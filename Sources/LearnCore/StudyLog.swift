@@ -137,6 +137,9 @@ public enum StudyEvent: Sendable {
 @MainActor
 public protocol StudyRecorder: AnyObject {
     func record(_ event: StudyEvent, item: String, course: CourseID)
+    /// Um capítulo ou uma leitura foi lido até o fim: conta como estudo no histórico. `route` é a
+    /// rota da tela, como em `-route` ("chapter:c20").
+    func recordRead(route: String, course: CourseID)
     /// O progresso do curso foi zerado e já está gravado no disco.
     func courseWasReset(_ course: CourseID)
 }
@@ -160,6 +163,11 @@ public struct CourseStudy {
 
     public func record(_ event: StudyEvent, _ item: String) {
         recorder?.record(event, item: item, course: course)
+    }
+
+    /// Chame quando o curso marca um capítulo ou uma leitura como lido, com a rota da tela.
+    public func read(_ route: String) {
+        recorder?.recordRead(route: route, course: course)
     }
 
     /// Chame depois de gravar no disco o progresso zerado.
@@ -197,15 +205,19 @@ public final class StudyLog: StudyRecorder {
     @ObservationIgnored private let seeders: [CourseID: Seeder]
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let calendar: Calendar
+    /// O que acontece em cada dia, para a sequência e a página Histórico.
+    public let history: StudyHistory?
 
-    public init(url: URL, seeders: [CourseID: Seeder] = [:], now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
+    public init(url: URL, seeders: [CourseID: Seeder] = [:], history: StudyHistory? = nil, now: @escaping () -> Date = Date.init, calendar: Calendar = .current) {
         file = ProgressFile(url: url)
         let state = file.load() ?? State()
         entries = state.entries
         seededAt = state.seededAt
         self.seeders = seeders
+        self.history = history
         self.now = now
         self.calendar = calendar
+        history?.fillIfNeeded(from: entries)
     }
 
     nonisolated public static var defaultURL: URL {
@@ -231,12 +243,14 @@ public final class StudyLog: StudyRecorder {
             entry.solved = true
             entry.firstSolved = now()
             if entry.step == nil { enqueue(&entry) }
+            history?.record(.solved, key: key)
         case .missed:
             // Uma previsão ou uma pergunta errada entra na fila mesmo sem estar resolvida: é
             // justamente o que precisa voltar.
             entry.missed += 1
             entry.streak = 0
             enqueue(&entry)
+            history?.record(.missed, key: key)
         }
         guard entry != entries[key] else { return }
         entries[key] = entry
@@ -249,6 +263,11 @@ public final class StudyLog: StudyRecorder {
         let entry = StudySchedule.apply(outcome, to: entries[key] ?? StudyEntry(), on: today)
         entries[key] = entry
         save()
+        history?.record(.reviewed(outcome), key: key)
+    }
+
+    public func recordRead(route: String, course: CourseID) {
+        history?.record(.read, key: Self.key(course, route))
     }
 
     public func courseWasReset(_ course: CourseID) {
@@ -292,7 +311,10 @@ public final class StudyLog: StudyRecorder {
         if changed { save() }
     }
 
-    public func flush() { file.flush() }
+    public func flush() {
+        file.flush()
+        history?.flush()
+    }
 
     /// Um item entra (ou volta) no primeiro degrau: amanhã.
     private func enqueue(_ entry: inout StudyEntry) {

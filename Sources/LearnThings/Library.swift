@@ -44,7 +44,9 @@ final class Library {
         self.launch = launch
         // Com `-test` o curso grava o progresso num arquivo temporário, e o diário também.
         let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
-        study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }))
+        let historyURL = launch.test == nil ? StudyHistory.defaultURL : LearnResources.temporary("history-\(UUID().uuidString).json")
+        study = StudyLog(url: studyURL, seeders: Dictionary(uniqueKeysWithValues: Courses.all.map { ($0.id, $0.seed) }),
+                         history: StudyHistory(url: historyURL))
         language = AppLanguage.resolve(launch: launch.language, defaults: defaults)
         AppLanguage.current = language
         for course in CourseID.allCases {

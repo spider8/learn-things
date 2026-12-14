@@ -46,7 +46,8 @@ só para os dois idiomas (os ids são os mesmos). Cada dia guarda conjuntos de c
 struct StudyDayRecord: Codable {
     var solved: Set<String>     // "rust/variaveis1": exercícios, checkpoints, perguntas acertadas
     var missed: Set<String>     // perguntas e previsões erradas
-    var reviewed: [String: ReviewOutcome]   // o último resultado do dia de cada item revisado
+    var reviewed: Set<String>   // revisados no dia
+    var reviewMissed: Set<String>   // os revisados cuja última resposta do dia foi errada
     var read: Set<String>       // "sql/chapter:c20", "tcp/reading:camadas"
 }
 // history.json: { "days": { "2026-12-14": StudyDayRecord, ... } }
