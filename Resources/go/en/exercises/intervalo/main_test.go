@@ -8,6 +8,7 @@ var (
 	next     = Interval{Start: 600, End: 660} // 10:00 to 11:00
 	lunch    = Interval{Start: 720, End: 780} // 12:00 to 13:00
 	crossing = Interval{Start: 580, End: 620} // 9:40 to 10:20
+	empty    = Interval{Start: 570, End: 570} // 9:30 to 9:30, no minutes
 )
 
 // From 9:00 to 10:00 is 60 minutes
@@ -38,4 +39,10 @@ func TestTouching(t *testing.T) {
 func TestApart(t *testing.T) {
 	check(t, "morning.Overlaps(lunch)", morning.Overlaps(lunch), false)
 	check(t, "lunch.Overlaps(morning)", lunch.Overlaps(morning), false)
+}
+
+// An interval with no minutes overlaps nothing
+func TestEmpty(t *testing.T) {
+	check(t, "morning.Overlaps(empty)", morning.Overlaps(empty), false)
+	check(t, "empty.Overlaps(morning)", empty.Overlaps(morning), false)
 }

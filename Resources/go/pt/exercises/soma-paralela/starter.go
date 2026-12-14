@@ -1,6 +1,6 @@
 package main
 
-func somar(v []int) int {
+var somar = func(v []int) int {
 	total := 0
 	for _, n := range v {
 		total += n

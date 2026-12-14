@@ -2,9 +2,9 @@
   "title": "Frete sem else",
   "concept": "sair cedo em vez de aninhar",
   "kind": "refactor",
-  "summary": "`Frete` funciona, mas as regras estão enterradas em `if`s aninhados. Reescreva saindo cedo, com um `if` e um `return` por regra, sem nenhum `else`.\n\nAs regras: peso zero ou negativo não tem frete; para Recife o frete é 10, e para outras cidades é 25; acima de 20 kg, somam-se 15.",
+  "summary": "`Frete` funciona, mas as regras estão enterradas em `if`s aninhados. Reescreva sem nenhum `else`: retorne zero imediatamente se o peso não for positivo e depois calcule a tarifa e o adicional com `if`s que só ajustam o valor.\n\nAs regras: peso zero ou negativo não tem frete; para Recife o frete é 10, e para outras cidades é 25; acima de 20 kg, somam-se 15.",
   "forbidden": [
-    { "word": "else", "reason": "cada regra deve sair cedo com return, sem else." }
+    { "word": "else", "reason": "o peso inválido sai cedo com return, e as outras regras só ajustam o valor, sem else." }
   ],
   "hints": [
     "Comece pela regra que encerra tudo: `if peso <= 0 { return 0 }`.",

@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "32", "label": "`32`" },
       { "id": "30", "label": "`30`" },
+      { "id": "32", "label": "`32`" },
       { "id": "31", "label": "`31`" },
       { "id": "erro", "label": "Não compila: um método por valor não pode alterar campos" }
     ],

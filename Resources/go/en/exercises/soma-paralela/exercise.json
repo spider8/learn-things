@@ -2,7 +2,7 @@
   "title": "Adding up in two halves",
   "concept": "goroutines returning a result through a channel",
   "kind": "write",
-  "summary": "Implement `ParallelSum`, which adds up the numbers in `v` by splitting the work between two goroutines: one adds the first half and the other, the second. Each one sends its partial sum through a channel, and the function returns the total.\n\nThe helper function `sum` is already done. Use it in the goroutines.",
+  "summary": "Implement `ParallelSum`, which adds up the numbers in `v` by splitting the work between two goroutines: one adds the first half and the other, the second. Each one sends its partial sum through a channel, and the function returns the total.\n\nThe helper function `sum` is already done. Use it in the goroutines, calling it like any function. It is a package variable so that one of the tests can swap it for a version that only finishes once both halves have started: adding one half after the other doesn't pass.",
   "hints": [
     "With `mid := len(v) / 2`, the halves are `v[:mid]` and `v[mid:]`, and the empty slice and the one-element slice work without a special case.",
     "Create the channel with `partials := make(chan int)` and write a `go func() { partials <- sum(v[:mid]) }()` for each half.",

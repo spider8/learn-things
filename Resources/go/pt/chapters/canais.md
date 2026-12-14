@@ -61,7 +61,7 @@ fmt.Println(<-fila)
 fmt.Println(<-fila)
 ```
 
-O buffer serve para absorver rajadas: quem produz não precisa parar a cada valor enquanto quem consome está ocupado. Mas ele não resolve um deadlock, só o adia até encher. Na dúvida, comece sem buffer.
+O buffer serve para absorver rajadas: quem produz não precisa parar a cada valor enquanto quem consome está ocupado. Mas ele não elimina o deadlock, só o adia até encher. No exemplo da seção anterior, `make(chan int, 1)` bastaria para o programa terminar: o único envio cabe no buffer, e a `main` chega à leitura. Com um segundo envio antes da leitura, o deadlock volta. Na dúvida, comece sem buffer.
 
 ## Fechar e percorrer
 
@@ -83,7 +83,7 @@ for n := range c {
 fmt.Println("fim")
 ```
 
-Receber de um canal fechado não espera: devolve o valor zero na hora. A forma com `ok` diz se o valor veio de um envio de verdade:
+Depois de fechar o canal, ainda é possível receber os valores que ficaram no buffer. Quando ele esvazia, cada leitura devolve o valor zero do tipo e `ok == false`, sem esperar. A forma com `ok` diz se o valor veio de um envio de verdade. Antes de executar, preveja as duas linhas:
 
 ```go
 c := make(chan int, 1)

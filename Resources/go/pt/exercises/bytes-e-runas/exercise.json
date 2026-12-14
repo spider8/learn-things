@@ -9,8 +9,8 @@
   "prediction": {
     "options": [
       { "id": "44", "label": "`4 4`" },
-      { "id": "54", "label": "`5 4`" },
       { "id": "45", "label": "`4 5`" },
+      { "id": "54", "label": "`5 4`" },
       { "id": "55", "label": "`5 5`" }
     ],
     "answer": "54",

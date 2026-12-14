@@ -13,5 +13,5 @@ func (i Interval) Duration() int {
 
 // Overlaps says whether the two intervals have any minute in common.
 func (i Interval) Overlaps(other Interval) bool {
-	return i.Start < other.End && other.Start < i.End
+	return max(i.Start, other.Start) < min(i.End, other.End)
 }

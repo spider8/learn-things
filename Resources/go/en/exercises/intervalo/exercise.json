@@ -2,11 +2,11 @@
   "title": "Meetings that overlap",
   "concept": "methods with value receivers",
   "kind": "write",
-  "summary": "An `Interval` is a stretch of the day, measured in minutes since midnight: it starts at `Start` and runs until `End`, not including `End`. A meeting from 9:00 to 10:00 is `Interval{Start: 540, End: 600}`.\n\nImplement two methods:\n\n- `Duration`, which returns how many minutes the interval has;\n- `Overlaps`, which says whether two intervals have any minute in common. A meeting that ends at 10:00 and another that starts at 10:00 do **not** overlap.",
+  "summary": "An `Interval` is a stretch of the day, measured in minutes since midnight: it starts at `Start` and runs until `End`, not including `End`. A meeting from 9:00 to 10:00 is `Interval{Start: 540, End: 600}`.\n\nImplement two methods:\n\n- `Duration`, which returns how many minutes the interval has;\n- `Overlaps`, which says whether two intervals have any minute in common. A meeting that ends at 10:00 and another that starts at 10:00 do **not** overlap. An interval whose `Start` equals its `End` has no minutes at all, so it overlaps nothing.",
   "hints": [
     "The duration is just the difference between the end and the start: `i.End - i.Start`.",
-    "Think of the opposite: two intervals do **not** overlap when one ends before the other starts, that is, `i.End <= other.Start` or `other.End <= i.Start`.",
-    "Negating both conditions: `return i.Start < other.End && other.Start < i.End`. That also covers the case of one interval entirely inside the other."
+    "The minutes in common, if any, run from the later of the two starts to the earlier of the two ends. The intervals overlap when that stretch has at least one minute.",
+    "Go has built-in `max` and `min`: `return max(i.Start, other.Start) < min(i.End, other.End)`. That covers one interval entirely inside the other and also the interval with no minutes."
   ],
   "file": "meeting_overlap"
 }

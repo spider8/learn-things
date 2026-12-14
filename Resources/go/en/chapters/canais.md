@@ -61,7 +61,7 @@ fmt.Println(<-queue)
 fmt.Println(<-queue)
 ```
 
-The buffer is there to absorb bursts: the producer doesn't need to stop at every value while the consumer is busy. But it doesn't fix a deadlock, it only postpones it until the buffer fills up. When in doubt, start without a buffer.
+The buffer is there to absorb bursts: the producer doesn't need to stop at every value while the consumer is busy. But it doesn't eliminate deadlocks, it only postpones them until the buffer fills up. In the example from the previous section, `make(chan int, 1)` would be enough for the program to finish: the single send fits in the buffer, and `main` reaches the receive. With a second send before the receive, the deadlock comes back. When in doubt, start without a buffer.
 
 ## Closing and ranging
 
@@ -83,7 +83,7 @@ for n := range c {
 fmt.Println("done")
 ```
 
-Receiving from a closed channel doesn't wait: it returns the zero value right away. The form with `ok` tells you whether the value came from a real send:
+After the channel is closed, you can still receive the values left in the buffer. Once it is empty, every receive returns the type's zero value and `ok == false`, without waiting. The form with `ok` tells you whether the value came from a real send. Before running it, predict both lines:
 
 ```go
 c := make(chan int, 1)

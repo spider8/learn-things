@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "so", "label": "`escrita`" },
       { "id": "dois", "label": "`escrita` e `admin`, uma em cada linha" },
+      { "id": "so", "label": "`escrita`" },
       { "id": "tres", "label": "`escrita`, `admin` e `nenhum`, uma em cada linha" },
       { "id": "erro", "label": "Não compila: `fallthrough` não pode pular para um caso com outro valor" }
     ],

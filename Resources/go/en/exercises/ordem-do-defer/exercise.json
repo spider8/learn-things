@@ -8,8 +8,8 @@
   ],
   "prediction": {
     "options": [
-      { "id": "codigo", "label": "`1: breakfast`, `2: lunch` and `3: dinner`, each on its own line" },
       { "id": "pilha", "label": "`3: dinner`, `2: lunch` and `1: breakfast`, each on its own line" },
+      { "id": "codigo", "label": "`1: breakfast`, `2: lunch` and `3: dinner`, each on its own line" },
       { "id": "fila", "label": "`3: dinner`, `1: breakfast` and `2: lunch`, each on its own line" },
       { "id": "fim", "label": "`3: dinner`, `2: dinner` and `1: dinner`, each on its own line" }
     ],
