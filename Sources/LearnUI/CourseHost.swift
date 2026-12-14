@@ -65,6 +65,21 @@ public struct CourseSummary: Sendable, Equatable {
     public var next: String?
     /// Se o aluno já resolveu, tentou ou abriu algo além da Visão geral (`ProgressTally.started`).
     public var started: Bool
+    /// Uma segunda conta, no curso que tem duas: no SQL, os exercícios dos capítulos ao lado dos
+    /// da prática. O cartão a mostra embaixo da primeira; o curso só termina com as duas completas.
+    public var secondary: Count?
+
+    public struct Count: Sendable, Equatable {
+        public var done: Int
+        public var total: Int
+        public var unit: String
+
+        public init(done: Int, total: Int, unit: String) {
+            self.done = done
+            self.total = total
+            self.unit = unit
+        }
+    }
 
     public init(done: Int, total: Int, unit: String, next: String? = nil) {
         self.done = done
@@ -80,7 +95,9 @@ public struct CourseSummary: Sendable, Equatable {
     }
 
     public var fraction: Double { total == 0 ? 0 : Double(done) / Double(total) }
-    public var finished: Bool { total > 0 && done == total }
+    public var finished: Bool {
+        total > 0 && done == total && (secondary.map { $0.done == $0.total } ?? true)
+    }
 }
 
 /// O que cada módulo de curso entrega ao app: como abrir o curso e como resumir o progresso.

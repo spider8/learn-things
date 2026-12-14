@@ -210,15 +210,17 @@ private struct CourseCard: View {
                         ZeroSafeProgressBar(value: Double(summary.done), total: Double(max(summary.total, 1)), tint: course.color)
                             .accessibilityLabel(lang.t("Progress", "Progresso"))
                         HStack(alignment: .firstTextBaseline) {
-                            Text(lang.t("\(summary.done) of \(summary.total) ", "\(summary.done) de \(summary.total) ") + summary.unit)
-                                .monospacedDigit()
-                                .foregroundStyle(Theme.secondary)
+                            count(summary.done, of: summary.total, summary.unit)
                             Spacer(minLength: 8)
                             Text(action(summary))
                                 .fontWeight(.semibold)
                                 .foregroundStyle(course.accessibleColor)
                         }
                         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
+                        if let secondary = summary.secondary {
+                            count(secondary.done, of: secondary.total, secondary.unit)
+                                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
+                        }
                         if let next = summary.next {
                             Text(lang.t("Next to solve: ", "Próximo a resolver: ") + next)
                                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
@@ -242,6 +244,12 @@ private struct CourseCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(hint)
+    }
+
+    private func count(_ done: Int, of total: Int, _ unit: String) -> some View {
+        Text(library.t("\(done) of \(total) ", "\(done) de \(total) ") + unit)
+            .monospacedDigit()
+            .foregroundStyle(Theme.secondary)
     }
 
     private func action(_ summary: CourseSummary) -> String {

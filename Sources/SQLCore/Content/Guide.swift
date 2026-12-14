@@ -16,6 +16,34 @@ public struct Guide: Decodable, Sendable {
         try JSONDecoder().decode(Guide.self, from: Data(contentsOf: directory.appendingPathComponent("guide.json")))
     }
 
+    /// Os ids dos exercícios dos capítulos, na ordem de `chapters`, sem decodificar o texto do
+    /// guia: as Boas-vindas contam o progresso do guia sem abrir o curso.
+    public static func exerciseIDs(from directory: URL) throws -> [String] {
+        try JSONDecoder().decode(Outline.self, from: Data(contentsOf: directory.appendingPathComponent("guide.json")))
+            .chapters.flatMap { $0.sections.flatMap { $0.blocks.flatMap(\.exerciseIDs) } }
+    }
+
+    private struct Outline: Decodable {
+        struct Chapter: Decodable { let sections: [Section] }
+        struct Section: Decodable { let blocks: [Block] }
+        /// Só o que leva a um exercício: o tipo, o id e os blocos de dentro de um destaque.
+        struct Block: Decodable {
+            let type: String
+            let id: String?
+            let blocks: [Block]?
+
+            var exerciseIDs: [String] {
+                switch type {
+                case "exercise": id.map { [$0] } ?? []
+                case "callout": blocks?.flatMap(\.exerciseIDs) ?? []
+                default: []
+                }
+            }
+        }
+
+        let chapters: [Chapter]
+    }
+
     public func chapter(id: String) -> Chapter? { chapters.first { $0.id == id } }
 
     public func chapters(inPart index: Int) -> [Chapter] {

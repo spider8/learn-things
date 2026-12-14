@@ -10,15 +10,22 @@ public enum SQLCourse {
         UnavailableCourseHost.open(.sql, language: language) { try SQLHost(language: language, route: route, launch: launch) }
     }, summary: summary(_:))
 
-    /// Exercícios da prática resolvidos; os do guia ficam na barra lateral do curso. O próximo é
-    /// o primeiro ainda não resolvido.
+    /// Exercícios da prática resolvidos e, numa segunda conta, os dos capítulos (resolvidos ou
+    /// marcados como feitos), as mesmas duas da barra lateral do curso. O próximo é o primeiro da
+    /// prática ainda não resolvido.
     static func summary(_ language: AppLanguage) -> CourseSummary {
         let unit = language.t("practice exercises", "exercícios de prática")
-        guard let items = try? ExerciseBook.items(from: ResourceLocator.content(language)) else {
+        let content = ResourceLocator.content(language)
+        guard let items = try? ExerciseBook.items(from: content) else {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
         let tally = ProgressTally(items: items.map(\.id), progressFile: ProgressStore.defaultURL, under: "exercises")
-        return CourseSummary(tally, unit: unit, next: items.first { $0.id == tally.next }?.title)
+        var summary = CourseSummary(tally, unit: unit, next: items.first { $0.id == tally.next }?.title)
+        if let guideIDs = try? Guide.exerciseIDs(from: content) {
+            let guide = ProgressTally(items: guideIDs, progressFile: ProgressStore.defaultURL, under: "exercises")
+            summary.secondary = .init(done: guide.done, total: guide.total, unit: language.t("guide exercises", "exercícios do guia"))
+        }
+        return summary
     }
 }
 
