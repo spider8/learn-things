@@ -1897,8 +1897,8 @@
   "en": "Why is a column store usually bad for an OLTP workload of “update the status of order 123”?"
  },
  "c23-9/23:why": {
-  "src": "da114c605728",
-  "en": "<p>Column stores optimize reading many rows and few columns. A one-row, all-columns operation is the opposite: N blocks to read and, for writing, immutable compressed blocks that have to be rewritten. That is why they usually accumulate changes in a row-based buffer (delta store) or in new parts, and merge them later, much like an LSM. ClickHouse, for example, implements UPDATE as an asynchronous <em>mutation</em> that rewrites parts.</p>"
+  "src": "72dfe8d75f9c",
+  "en": "<p>Column stores optimize reading many rows and few columns. A one-row, all-columns operation is the opposite: N blocks to read and, for writing, immutable compressed blocks that have to be rewritten. That is why they usually accumulate changes in a row-based buffer (delta store) or in new parts, and merge them later, much like an LSM. In ClickHouse, for example, <code>ALTER TABLE … UPDATE</code> is an asynchronous <em>mutation</em> that rewrites parts; the plain <code>UPDATE</code> (since 25.7, still in beta) writes a patch part holding only the changed rows, which merges fold in later.</p>"
  },
  "c23-9/23:options/A": {
   "src": "a5dddec336ea",

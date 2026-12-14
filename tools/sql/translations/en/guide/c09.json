@@ -176,8 +176,8 @@
   "en": "INTERSECT, EXCEPT and the ALL variants"
  },
  "c09-2/0:html": {
-  "src": "ca9345219565",
-  "en": "<p><code>INTERSECT</code> returns the rows that appear on both sides. <code>EXCEPT</code> returns the rows from the left side that do not appear on the right (some databases, such as Oracle, call this operation <code>MINUS</code>, which is not standard SQL; PostgreSQL only accepts <code>EXCEPT</code>). The <code>ALL</code> versions are where bag semantics gets interesting. For a row that appears <em>m</em> times on the left and <em>n</em> times on the right:</p>"
+  "src": "690786b6b62d",
+  "en": "<p><code>INTERSECT</code> returns the rows that appear on both sides. <code>EXCEPT</code> returns the rows from the left side that do not appear on the right (Oracle called it <code>MINUS</code> for decades, a name outside standard SQL, and only started accepting <code>EXCEPT</code> as well in 21c; PostgreSQL only accepts <code>EXCEPT</code>). The <code>ALL</code> versions are where bag semantics gets interesting. For a row that appears <em>m</em> times on the left and <em>n</em> times on the right:</p>"
  },
  "c09-2/1:head/0": {
   "src": "05b440409738",

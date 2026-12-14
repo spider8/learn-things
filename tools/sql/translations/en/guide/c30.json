@@ -428,8 +428,8 @@
   "en": "Pools: in the application and in between"
  },
  "c30-4/4:html": {
-  "src": "6b2830dcf7d6",
-  "en": "<p>The application's pool (<code>new Pool({ max: 10 })</code> in <code>pg</code>, <code>max</code> in <code>postgres.js</code>, <code>connection_limit</code> in Prisma) reuses connections within one Node process. The problem is multiplication: 30 pods × 10 connections = 300 connections, most of them idle. An external pooler, such as <strong>PgBouncer</strong>, sits between the applications and the database and multiplexes thousands of client connections onto a few dozen real connections. It has three modes:</p>"
+  "src": "c23b3832be3e",
+  "en": "<p>The application's pool (<code>new Pool({ max: 10 })</code> in <code>pg</code>, <code>max</code> in <code>postgres.js</code>, <code>max</code> in the Prisma 7 adapter, <code>connection_limit</code> in the Prisma 6 URL) reuses connections within one Node process. The problem is multiplication: 30 pods × 10 connections = 300 connections, most of them idle. An external pooler, such as <strong>PgBouncer</strong>, sits between the applications and the database and multiplexes thousands of client connections onto a few dozen real connections. It has three modes:</p>"
  },
  "c30-4/5:head/0": {
   "src": "0efb19cb80a5",

@@ -805,6 +805,57 @@ export const corrections = [
     find: "a mesma coisa acontece em escala: uma transação de 3 horas numa réplica com <code>hot_standby_feedback</code>, e uma tabela de filas no primário com milhares de updates por segundo acumula milhões de versões",
     replace: "a mesma coisa acontece em escala: basta uma transação de 3 horas numa réplica com <code>hot_standby_feedback</code> para que uma tabela de filas no primário, com milhares de updates por segundo, acumule milhões de versões",
   },
+
+  // ---- Afirmações sobre outros bancos, conferidas nas documentações em 14 de dezembro de 2026 ----
+  // c09: o Oracle aceita EXCEPT desde o 21c.
+  {
+    find: "(alguns bancos, como o Oracle, chamam essa operação de <code>MINUS</code>, que não é do padrão SQL; o PostgreSQL só aceita <code>EXCEPT</code>)",
+    replace: "(o Oracle a chamou de <code>MINUS</code> por décadas, um nome fora do padrão SQL, e só no 21c passou a aceitar <code>EXCEPT</code> também; o PostgreSQL só aceita <code>EXCEPT</code>)",
+  },
+  // c23 e c32: o ClickHouse 25.7 trouxe o UPDATE comum, que grava uma part de correção (em beta).
+  {
+    find: "ClickHouse, por exemplo, implementa UPDATE como uma <em>mutation</em> assíncrona que reescreve parts.",
+    replace: "No ClickHouse, por exemplo, <code>ALTER TABLE … UPDATE</code> é uma <em>mutation</em> assíncrona que reescreve parts; o <code>UPDATE</code> comum (desde a 25.7, ainda em beta) grava uma part de correção só com as linhas alteradas, que o merge incorpora depois.",
+  },
+  {
+    find: "consultas que precisam de exatidão usam <code>FINAL</code> (mais caro). Não há UPDATE barato.",
+    replace: "consultas que precisam de exatidão usam <code>FINAL</code> (mais caro). <code>UPDATE</code> existe, mas é exceção: <code>ALTER TABLE … UPDATE</code> reescreve parts, e o <code>UPDATE</code> leve (25.7 em diante, em beta) grava correções que o merge aplica depois.",
+  },
+  // c30: no Prisma 7 o pool é do driver adapter, com `max`; `connection_limit` é do Prisma 6.
+  {
+    find: "<code>connection_limit</code> no Prisma)",
+    replace: "<code>max</code> no adapter do Prisma 7, <code>connection_limit</code> na URL do Prisma 6)",
+  },
+  // c31: em tabela não transacional, o modo estrito para no erro mas deixa gravadas as linhas anteriores.
+  {
+    find: "<code>STRICT_ALL_TABLES</code> fecha esse buraco.",
+    replace: "<code>STRICT_ALL_TABLES</code> troca a conversão por erro, mas as linhas anteriores ao erro continuam gravadas (o manual chama de atualização parcial); só uma tabela transacional desfaz o comando inteiro.",
+  },
+  // c31: a MariaDB 13.0 (GA em setembro de 2026) tem UPDATE … RETURNING de uma tabela só.
+  {
+    find: "A MariaDB tem <code>RETURNING</code> em <code>INSERT</code> e <code>DELETE</code>.",
+    replace: "A MariaDB tem <code>RETURNING</code> em <code>INSERT</code> e <code>DELETE</code> e, desde a 13.0, em <code>UPDATE</code> de uma tabela só.",
+  },
+  // c31: com Accelerated Database Recovery (sempre ligado no Azure SQL) as versões ficam no próprio banco.
+  {
+    find: "(padrão no Azure SQL), leituras usam versões guardadas no tempdb, como no PostgreSQL.",
+    replace: "(padrão no Azure SQL Database), leituras usam versões antigas das linhas, como no PostgreSQL: no tempdb, por padrão, no SQL Server instalado, ou no próprio banco quando o Accelerated Database Recovery está ligado, como sempre está no Azure SQL.",
+  },
+  // c31: o MySQL não tem JSON_QUERY nem JSON_EXISTS.
+  {
+    find: "com a mesma sintaxe do Oracle e do MySQL (que tem <code>JSON_TABLE</code> desde o 8.0).",
+    replace: "com a mesma sintaxe do Oracle; o MySQL tem só <code>JSON_TABLE</code> (desde o 8.0) e <code>JSON_VALUE</code> (desde o 8.0.21).",
+  },
+  // c32: o DuckDB guarda o banco num arquivo só, e o ClickHouse junta as colunas das parts pequenas.
+  {
+    find: "Por coluna (DuckDB, ClickHouse): um arquivo por coluna",
+    replace: "Por coluna (DuckDB, ClickHouse): colunas separadas",
+  },
+  // c32: o Redshift separa armazenamento e computação nos nós RA3 (2019) e no Serverless.
+  {
+    find: "execução massivamente paralela e, nos dois primeiros, separação total entre armazenamento (barato, em object storage) e computação (cobrada por uso).",
+    replace: "execução massivamente paralela e separação entre armazenamento (barato, em object storage) e computação (cobrada por uso), que no Redshift vale para os nós RA3 e o Redshift Serverless.",
+  },
 ];
 
 export function adapt(html) {

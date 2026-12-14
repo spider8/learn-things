@@ -140,8 +140,8 @@
   "en": "avg(produto) reads all six columns of every row"
  },
  "c32-1/3:svg/5": {
-  "src": "d34836769b16",
-  "en": "By column (DuckDB, ClickHouse): one file per column"
+  "src": "9bd51b988a9d",
+  "en": "By column (DuckDB, ClickHouse): columns stored apart"
  },
  "c32-1/3:svg/6": {
   "src": "87ea5dfc8b8e",
@@ -1123,8 +1123,8 @@
   "en": "<p>Three ClickHouse concepts that change the way you think:</p>"
  },
  "c32-9/13:html": {
-  "src": "a49e9fb2ebd6",
-  "en": "<ul>\n  <li><strong><code>ORDER BY</code> as the sort key.</strong> Queries that filter on a prefix of the key (<code>tipo = 'compra' AND ts &gt;= …</code>) read only the relevant granules. Choosing the key is the equivalent of choosing the clustered index, and there is only one.</li>\n  <li><strong>Incremental materialized views.</strong> Unlike PostgreSQL, where <code>REFRESH MATERIALIZED VIEW</code> recomputes everything, a ClickHouse MV processes only the newly inserted block and writes partial aggregation states (<code>-State</code>), which the <code>AggregatingMergeTree</code> engine combines in the background. The result is always up to date.</li>\n  <li><strong>Eventual deduplication.</strong> <code>ReplacingMergeTree</code> removes duplicates by sort key only when it merges parts, which may never happen for some parts; queries that need exactness use <code>FINAL</code> (more expensive). There is no cheap UPDATE.</li>\n</ul>"
+  "src": "ef31862c9e02",
+  "en": "<ul>\n  <li><strong><code>ORDER BY</code> as the sort key.</strong> Queries that filter on a prefix of the key (<code>tipo = 'compra' AND ts &gt;= …</code>) read only the relevant granules. Choosing the key is the equivalent of choosing the clustered index, and there is only one.</li>\n  <li><strong>Incremental materialized views.</strong> Unlike PostgreSQL, where <code>REFRESH MATERIALIZED VIEW</code> recomputes everything, a ClickHouse MV processes only the newly inserted block and writes partial aggregation states (<code>-State</code>), which the <code>AggregatingMergeTree</code> engine combines in the background. The result is always up to date.</li>\n  <li><strong>Eventual deduplication.</strong> <code>ReplacingMergeTree</code> removes duplicates by sort key only when it merges parts, which may never happen for some parts; queries that need exactness use <code>FINAL</code> (more expensive). <code>UPDATE</code> exists but is the exception: <code>ALTER TABLE … UPDATE</code> rewrites parts, and the lightweight <code>UPDATE</code> (25.7 onward, in beta) writes patches that merges apply later.</li>\n</ul>"
  },
  "c32-9/14:html": {
   "src": "95f3a738773f",
@@ -1207,8 +1207,8 @@
   "en": "Cloud data warehouses"
  },
  "c32-10/1:html": {
-  "src": "2efe61a8e79c",
-  "en": "<p>BigQuery, Snowflake and Redshift deliver OLAP as a service: columnar storage, massively parallel execution and, in the first two, full separation between storage (cheap, in object storage) and compute (billed by usage).</p>"
+  "src": "09199408031a",
+  "en": "<p>BigQuery, Snowflake and Redshift deliver OLAP as a service: columnar storage, massively parallel execution and separation between storage (cheap, in object storage) and compute (billed by usage), which in Redshift holds for RA3 nodes and Redshift Serverless.</p>"
  },
  "c32-10/2:html": {
   "src": "c04f0d1ee3ac",
