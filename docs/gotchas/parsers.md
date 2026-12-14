@@ -56,6 +56,12 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   em `SavedState` faria o progresso antigo falhar ao decodificar, e o curso começaria do zero
   (hoje o `ProgressFile` ao menos põe o arquivo de lado). Regra: `SavedState` tem `init(from:)`
   com `decodeIfPresent` em tudo, e todo campo novo entra lá.
+- **O `-test` abria o curso com o progresso de verdade** e gravava nele a rota e o que o teste
+  fizesse, embora o README prometesse o contrário. O `ProgressStore` (com `SavedState`) mora no
+  `ParsersCore`, para o `ParsersCoreTests` alcançá-lo sem depender do `ParsersUI`; com `-test`,
+  os dois idiomas gravam numa pasta temporária da execução. `ProgressTests` confere que os
+  arquivos do aluno ficam idênticos byte a byte. O teste recebe uma pasta própria no lugar da
+  `LearnThings/parsers`: nunca aponte um teste para o progresso real.
 
 ## Swift 6
 
@@ -64,6 +70,23 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   estáticas, não de `self.source`.
 - **`@retroactive Identifiable` em `String` só para `.sheet(item:)` vaza para o módulo
   inteiro.** Regra: um tipo pequeno com `id`, privado à tela.
+
+## Correção
+
+- **A tolerância de arredondamento do `__eq` aprovava infinito.** `|Infinity - x| <= 1e-9 *
+  Infinity` vale para qualquer `x`, e o "Binário" passava devolvendo `Infinity`. Depois da
+  igualdade exata e do `NaN`, os dois números precisam ser finitos. A correção vai no HTML do
+  playground (`src-shared`) e o `shared.js` é regenerado; `ComparatorTests` cobre os casos.
+- **Teste novo também ganha uma resposta errada.** Os 686 casos passavam com a solução, mas
+  nenhum reprovava um resultado infinito ou uma chave `__proto__` perdida. Para cada lacuna, um
+  `wrong(...)` em `WrongAnswerTests.swift` nos dois idiomas, que precisa falhar antes da correção.
+- **`obj[k] = v` não cria a chave `"__proto__"`: troca o protótipo.** O gabarito de JSON usa
+  `Object.defineProperty`, como o `JSON.parse`. No HTML, um teste com essa chave sai de
+  `J('...')` (que passa por `JSON.parse`); num literal `{ "__proto__": 1 }` ela também sumiria.
+- **Texto que remete a outro exercício envelhece.** A gramática da mini-linguagem dizia que
+  `ident` era "como na calculadora", mas o lexer dela aceita `_` no início. Cada gramática
+  escreve a própria regra, e um teste de cada lado (`_x` recusado na calculadora, `let _x=1;`
+  aceito na mini-linguagem) mostra a diferença.
 
 ## Conteúdo extraído
 
@@ -124,6 +147,8 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   diagrama (`-route parsers/chapter:lr -anchor demo-lr`), e `-appearance
   light|dark|light-hc|dark-hc` troca a aparência só daquela execução.
 - `-window LxA` abre a janela num tamanho; `-window 100x100` dá o mínimo real.
+- `-test solution`, `-test starter` ou `-test <arquivo>` com `-route parsers/exercise:<id>` abre o
+  exercício com aquele código e os testes rodando, sem tocar no progresso.
 - **`screencapture -l` da janela às vezes traz um retângulo cinza abaixo dela.** O app não tem
   janela a mais (confira com `CGWindowListCopyWindowInfo`); é a captura. Repita a foto.
 - Com o app em segundo plano, `TextField` do SwiftUI nem sempre aceita texto por
