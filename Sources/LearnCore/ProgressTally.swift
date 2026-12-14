@@ -19,23 +19,33 @@ public struct ProgressTally: Sendable, Equatable {
     public let total: Int
     /// O id do primeiro item não resolvido, na ordem do curso.
     public let next: String?
+    /// Se o aluno já fez algo no curso, mesmo sem resolver nada: tentou um item ou saiu dele numa
+    /// tela que não é a Visão geral (um capítulo lido, um exercício aberto).
+    public let started: Bool
 
-    public init(items: [String], solved: Set<String>) {
+    /// A chave da Visão geral nas rotas de todos os cursos, a que o progresso grava.
+    private static let overviewRoute = "welcome"
+
+    public init(items: [String], solved: Set<String>, touched: Bool = false) {
         total = items.count
         done = items.count { solved.contains($0) }
         next = items.first { !solved.contains($0) }
+        started = done > 0 || touched
     }
 
-    /// Os ids marcados `"solved": true` no arquivo de progresso de um curso, dentro de `key`
-    /// (`exercises`, ou `checkpoints` no TCP). Um arquivo que falta ou não decodifica conta como
-    /// nenhum progresso e fica onde está: quem o põe de lado é o `ProgressFile`, quando o curso
-    /// abre.
-    public static func solved(in url: URL, under key: String) -> Set<String> {
-        guard let data = try? Data(contentsOf: url),
-              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let entries = root[key] as? [String: Any] else { return [] }
-        return Set(entries.compactMap { id, entry in
+    /// Lê o arquivo de progresso de um curso: os ids marcados `"solved": true` dentro de `key`
+    /// (`exercises`, ou `checkpoints` no TCP), se há alguma entrada ali e a `lastRoute`, a tela
+    /// em que o curso reabre. Um arquivo que falta ou não decodifica conta como nenhum progresso
+    /// e fica onde está: quem o põe de lado é o `ProgressFile`, quando o curso abre.
+    public init(items: [String], progressFile url: URL, under key: String) {
+        let root = (try? Data(contentsOf: url))
+            .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
+        let entries = root[key] as? [String: Any] ?? [:]
+        let solved = Set(entries.compactMap { id, entry in
             (entry as? [String: Any])?["solved"] as? Bool == true ? id : nil
         })
+        let lastRoute = root["lastRoute"] as? String
+        let leftOverview = lastRoute.map { $0 != Self.overviewRoute } ?? false
+        self.init(items: items, solved: solved, touched: !entries.isEmpty || leftOverview)
     }
 }
