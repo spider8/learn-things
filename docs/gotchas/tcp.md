@@ -75,6 +75,12 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **Perda "aleatória" precisa ser a mesma em toda execução.** Os desafios sorteiam a perda por
   um hash do número do quadro (`chance(v.id)` em `net.ts`), nunca por `Math.random`: assim o
   resultado do aluno e o da referência são comparáveis, e o teste de prazo não pisca.
+- **Resposta a HEAD não tem corpo, mas tem o Content-Length do GET.** O `webApp` escrevia o
+  corpo para qualquer método, e ninguém notou porque o leitor do cliente só olha a resposta. Agora
+  o `webApp` para depois dos cabeçalhos em HEAD (inclusive na rota chunked), e o
+  `HTTPMessage.parse(_:answering:)` precisa saber o método do pedido: sem ele, um
+  `Content-Length: 231` sem nenhum byte depois vira "corpo incompleto". Rota nova no `webApp`
+  passa pelo `respond` ou confere `head` antes de escrever o corpo.
 
 ## Testando o curso por fora
 

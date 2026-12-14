@@ -78,9 +78,10 @@ final class HTTPLab {
                 exchange = nil
                 return
             }
+            let request = HTTPMessage.parse(raw.request)
             exchange = Exchange(
                 scenario: scenario, simulation: simulation,
-                request: HTTPMessage.parse(raw.request), response: HTTPMessage.parse(raw.response),
+                request: request, response: HTTPMessage.parse(raw.response, answering: request.method),
                 raw: raw, mine: !files.isEmpty
             )
             problem = nil

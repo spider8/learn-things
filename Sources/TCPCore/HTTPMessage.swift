@@ -36,6 +36,14 @@ public struct HTTPMessage: Hashable, Sendable {
         case longBody(expected: Int, got: Int)
         case badChunk
         case unfinishedChunks
+        /// Bytes after the headers of a response to HEAD, which never has a body.
+        case bodyAfterHead(got: Int)
+    }
+
+    /// The method of a request, if the start line is a request line.
+    public var method: String? {
+        guard let first = startLine.split(separator: " ").first, statusCode == nil else { return nil }
+        return String(first)
     }
 
     /// The status code of a response, if the start line is a status line.
@@ -70,7 +78,10 @@ public struct HTTPMessage: Hashable, Sendable {
         Data(raw.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
     }
 
-    public static func parse(_ raw: String) -> HTTPMessage {
+    /// Reads a request, or a response when `method` names the request it answers. A response to
+    /// HEAD ends at the blank line: its Content-Length and Transfer-Encoding describe the body GET
+    /// would get, not bytes that follow (RFC 9112, section 6.3).
+    public static func parse(_ raw: String, answering method: String? = nil) -> HTTPMessage {
         guard !raw.isEmpty else {
             return HTTPMessage(startLine: "", fields: [], body: "", chunks: nil, trailers: [], problem: .empty)
         }
@@ -115,6 +126,11 @@ public struct HTTPMessage: Hashable, Sendable {
             return HTTPMessage(startLine: start, fields: fields, body: "", chunks: nil, trailers: [], problem: .noEndOfHeaders)
         }
         let head = HTTPMessage(startLine: start, fields: fields, body: "", chunks: nil, trailers: [], problem: nil)
+
+        if method == "HEAD" {
+            let extra = rest()
+            return extra.isEmpty ? head : head.with(body: extra, problem: .bodyAfterHead(got: extra.unicodeScalars.count))
+        }
 
         if head.isChunked {
             var chunks: [Chunk] = []
