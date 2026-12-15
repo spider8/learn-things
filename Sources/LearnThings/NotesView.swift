@@ -1,6 +1,36 @@
+import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import UniformTypeIdentifiers
+
+/// Arquivo ▸ Exportar marcadores e notas…: o Markdown de `NotesExport`, salvo onde o aluno
+/// escolher.
+@MainActor
+enum NotesExporter {
+    static func run(_ library: Library) {
+        let panel = NSSavePanel()
+        let now = Date.now
+        panel.nameFieldStringValue = NotesExport.fileName(language: library.language, date: now)
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.canCreateDirectories = true
+        let save: (NSApplication.ModalResponse) -> Void = { response in
+            guard response == .OK, let url = panel.url else { return }
+            let text = NotesExport.markdown(library.notes.all, places: library.placeLists, courses: Courses.ids,
+                                            language: library.language, date: now)
+            do {
+                try text.write(to: url, atomically: true, encoding: .utf8)
+            } catch {
+                NSAlert(error: error).runModal()
+            }
+        }
+        if let window = NSApp.keyWindow {
+            panel.beginSheetModal(for: window, completionHandler: save)
+        } else {
+            save(panel.runModal())
+        }
+    }
+}
 
 /// Os marcadores e as anotações dos seis cursos, por curso, a editada mais recentemente primeiro.
 /// As seções marcadas de uma tela vêm logo abaixo dela.
@@ -106,6 +136,15 @@ struct NotesPage: View {
             .padding(.bottom, 32)
             .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { NotesExporter.run(library) } label: {
+                    Label(lang.t("Export…", "Exportar…"), systemImage: "square.and.arrow.up")
+                }
+                .help(lang.t("Export bookmarks and notes to a Markdown file (⇧⌘E)", "Exportar marcadores e notas num arquivo Markdown (⇧⌘E)"))
+                .disabled(library.notes.pages.isEmpty)
+            }
         }
     }
 }

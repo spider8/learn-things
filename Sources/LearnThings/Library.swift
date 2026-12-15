@@ -19,7 +19,13 @@ final class Library {
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
-    /// As telas de cada curso no idioma, pela rota: os títulos dos capítulos lidos no histórico.
+    /// As telas de cada curso no idioma, na ordem do curso, como a exportação as lista.
+    private(set) var placeLists: [CourseID: [CoursePlace]] = [:] {
+        didSet {
+            places = placeLists.mapValues { list in Dictionary(list.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first }) }
+        }
+    }
+    /// As mesmas telas pela rota: os títulos dos capítulos lidos no histórico e das anotações.
     private(set) var places: [CourseID: [String: CoursePlace]] = [:]
     /// O diário de estudo dos seis cursos.
     let study: StudyLog
@@ -304,7 +310,7 @@ final class Library {
             guard !Task.isCancelled, language == self.language else { return }
             summaries = counted
             catalogs = listed
-            places = opened
+            placeLists = opened
             // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
             if page == .review, current == nil, review?.items.isEmpty != false { restartReview() }
         }
@@ -321,14 +327,12 @@ final class Library {
     }
 
     @concurrent
-    nonisolated private static func places(in language: AppLanguage) async -> [CourseID: [String: CoursePlace]] {
+    nonisolated private static func places(in language: AppLanguage) async -> [CourseID: [CoursePlace]] {
         await withTaskGroup { group in
             for entry in Courses.all {
                 group.addTask { (entry.id, entry.places(language)) }
             }
-            return await group.reduce(into: [:]) { result, next in
-                result[next.0] = Dictionary(next.1.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first })
-            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
     }
 
