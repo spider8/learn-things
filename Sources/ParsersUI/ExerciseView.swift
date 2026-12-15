@@ -40,6 +40,7 @@ struct ExerciseView: View {
             }
         }
         .toolbar { actions }
+        .explainScope(session.explainScope)
         .overlay(alignment: .top) {
             if session.justSolved { SolvedBanner().padding(.top, 70).transition(.move(edge: .top).combined(with: .opacity)) }
         }

@@ -34,6 +34,8 @@ final class ExerciseSession {
     private(set) var finishedOnce = false
     /// Código da última correção, para apontar linhas e decidir se vale testar de novo.
     private(set) var testedCode: String?
+    /// Quantas rodadas começaram: a explicação de um erro vale só para a rodada que o mostrou.
+    private(set) var runs = 0
     /// Resolvido nesta correção (para a comemoração).
     private(set) var justSolved = false
 
@@ -91,6 +93,7 @@ final class ExerciseSession {
         finishedOnce = false
         testedCode = nil
         justSolved = false
+        runs += 1
     }
 
     /// O que vale para as telas: o salvo, ou o da revisão em andamento.
@@ -161,11 +164,13 @@ final class ExerciseSession {
         autoRun = Task {
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
-            runTests()
+            runTests(automatic: true)
         }
     }
 
-    func runTests() {
+    /// `automatic` é a rodada que a edição dispara sozinha: ela não fecha a explicação que o
+    /// aluno está lendo enquanto conserta.
+    func runTests(automatic: Bool = false) {
         autoRun?.cancel()
         let code = self.code
         if running, code == testedCode { return }
@@ -180,6 +185,7 @@ final class ExerciseSession {
         failure = nil
         justSolved = false
         testedCode = code
+        if !automatic { runs += 1 }
 
         let plain = SQLText.stripComments(code)
         if let rule = exercise.forbid.first(where: { Self.matches(plain, $0.pattern) }) {
@@ -220,6 +226,17 @@ final class ExerciseSession {
             running = false
             finish()
         }
+    }
+
+    /// O prefixo das chaves das explicações desta rodada.
+    var explainScope: String { "sql/\(exercise.id)#\(runs)" }
+
+    func errorReport(_ error: PGError, line: Int) -> ErrorReport {
+        .sql(error, line: line, exercise: exercise, code: testedCode ?? code)
+    }
+
+    func testReport(_ outcome: TestOutcome) -> ErrorReport {
+        .sql(outcome, test: exercise.tests[outcome.index], exercise: exercise, code: testedCode ?? code, language: app.language)
     }
 
     private func finish() {

@@ -41,7 +41,9 @@ struct TestResultsView: View {
                             expanded: expanded.contains(i),
                             onToggle: { toggle(i) },
                             onReveal: onReveal,
-                            onTry: { onTry(i) }
+                            onTry: { onTry(i) },
+                            explainKey: session.explainScope + "/test\(i)",
+                            report: { session.results[i].map(session.testReport) }
                         )
                         Divider().overlay(Theme.hairline)
                     }
@@ -152,11 +154,16 @@ private struct TestNotices: View {
                                 .textSelection(.enabled)
                         }
                         Spacer()
-                        Button(lang.t("Go to line", "Ir para a linha")) { onReveal(notice.line) }
-                            .buttonStyle(.link)
-                            .font(.system(size: 12 * scale))
+                        HStack(spacing: 14) {
+                            ExplainButton(key: errorKey) { session.errorReport(notice.error, line: notice.line) }
+                            Button(lang.t("Go to line", "Ir para a linha")) { onReveal(notice.line) }
+                        }
+                        .buttonStyle(.link)
+                        .font(.system(size: 12 * scale))
+                        .fixedSize()
                     }
                 }
+                ExplanationCard(key: errorKey)
             }
             ForEach(Array(session.trapsHit.enumerated()), id: \.offset) { _, trap in
                 Notice(symbol: trap.on == "timeout" ? "clock" : "exclamationmark.bubble", color: Theme.warn) {
@@ -195,6 +202,8 @@ private struct TestNotices: View {
         return (syntax, e, hit.line)
     }
 
+    private var errorKey: String { session.explainScope + "/error" }
+
     private var timedOut: Bool { session.results.contains { $0?.why == .timeout } }
     private var droppedTx: Bool { session.results.contains { ($0?.droppedTx ?? 0) > 0 } }
 }
@@ -228,6 +237,8 @@ private struct TestRow: View {
     let onToggle: () -> Void
     let onReveal: (Int) -> Void
     let onTry: () -> Void
+    let explainKey: String
+    let report: () -> ErrorReport?
 
     private var hasRun: Bool { outcome != nil || running }
     private var colFactor: CGFloat { min(scale, 1.35) }
@@ -260,7 +271,8 @@ private struct TestRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(test.name): \(statusWord)")
             if expanded {
-                TestDetail(index: index, test: test, outcome: outcome, testedCode: testedCode, onReveal: onReveal, onTry: onTry)
+                TestDetail(index: index, test: test, outcome: outcome, testedCode: testedCode, onReveal: onReveal, onTry: onTry,
+                           explainKey: explainKey, report: report)
                     .frame(maxWidth: 900, alignment: .leading)
                     .padding(.leading, 42)
                     .padding(.trailing, 16)
@@ -460,6 +472,8 @@ private struct TestDetail: View {
     let testedCode: String
     let onReveal: (Int) -> Void
     let onTry: () -> Void
+    let explainKey: String
+    let report: () -> ErrorReport?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -501,9 +515,16 @@ private struct TestDetail: View {
                 if let line = errorLine {
                     Button { onReveal(line) } label: { Label(lang.t("Go to line \(line)", "Ir para a linha \(line)"), systemImage: "arrow.right.to.line") }
                 }
+                if let outcome, !outcome.passed, let report = report() {
+                    ExplainButton(key: explainKey) { report }
+                }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            // Uma rodada automática pode ter consertado o teste: a explicação do erro sai junto.
+            if outcome?.passed == false {
+                ExplanationCard(key: explainKey)
+            }
         }
         .textSelection(.enabled)
     }

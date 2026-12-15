@@ -31,6 +31,10 @@ final class ExerciseSession {
     private(set) var finishedOnce = false
     /// Exercício recém-resolvido nesta execução (para a comemoração).
     private(set) var justSolved = false
+    /// O código da última rodada e quantas rodadas começaram: a explicação de um erro vale só
+    /// para a rodada que o mostrou.
+    private(set) var testedCode: String?
+    private(set) var runs = 0
 
     var tryInput: String {
         didSet { if reviewing == nil { app.progress.update(exercise.id) { $0.tryInput = tryInput } } }
@@ -92,6 +96,8 @@ final class ExerciseSession {
         justSolved = false
         trace = nil
         tracing = false
+        testedCode = nil
+        runs += 1
     }
 
     /// O que vale para as telas: o salvo, ou o da revisão em andamento.
@@ -147,11 +153,13 @@ final class ExerciseSession {
         debounce = Task {
             try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled else { return }
-            runTests()
+            runTests(automatic: true)
         }
     }
 
-    func runTests() {
+    /// `automatic` é a rodada que a edição dispara sozinha: ela não fecha a explicação que o
+    /// aluno está lendo enquanto conserta.
+    func runTests(automatic: Bool = false) {
         debounce?.cancel()
         suiteTask?.cancel()
         let code = self.code
@@ -160,6 +168,8 @@ final class ExerciseSession {
         compileError = nil
         running = true
         justSolved = false
+        testedCode = code
+        if !automatic { runs += 1 }
         // O Experimentar na tela é de um código que não existe mais: refaz com a mesma entrada.
         if trace != nil { startTrace(traceInput) }
         suiteTask = Task {
@@ -190,6 +200,18 @@ final class ExerciseSession {
         }
         if all { app.study.record(.solved, exercise.id) }
         justSolved = all && !was
+    }
+
+    /// O prefixo das chaves das explicações desta rodada.
+    var explainScope: String { "parsers/\(exercise.id)#\(runs)" }
+
+    func compileReport(_ error: CompileError) -> ErrorReport {
+        .parsers(error, exercise: exercise, code: testedCode ?? code, language: app.language)
+    }
+
+    func testReport(_ outcome: TestOutcome) -> ErrorReport {
+        .parsers(outcome, test: exercise.tests[outcome.index], exercise: exercise, code: testedCode ?? code,
+                 ruleLine: ruleLine(outcome.error?.rule), language: app.language)
     }
 
     /// Marcas no editor: o erro de compilação ou a primeira exceção que aponta uma linha.

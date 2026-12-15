@@ -136,7 +136,7 @@ public enum ExplainPrompt {
         var tail: String
         switch report.failure {
         case .compile(let problems):
-            tail = "## " + t("The code does not compile", "O código não compila") + "\n"
+            tail = "## " + compileHeading(report.course, in: lang) + "\n"
             var budget = renderedLimit
             for problem in problems.prefix(problemLimit) {
                 var line = "- "
@@ -199,10 +199,27 @@ public enum ExplainPrompt {
         }
     }
 
-    /// O texto do Markdown sem a marcação que não ajuda o modelo: títulos, negrito, links e
-    /// imagens. As crases ficam: dizem o que é código.
+    /// Como cada linguagem diz que recusou o código antes de qualquer teste.
+    static func compileHeading(_ course: CourseID, in lang: AppLanguage) -> String {
+        switch course {
+        case .sql: lang.t("PostgreSQL raised an error running the code", "O PostgreSQL deu erro ao rodar o código")
+        case .shell: lang.t("bash rejected the script before running it", "O bash recusou o script antes de rodar")
+        default: lang.t("The code does not compile", "O código não compila")
+        }
+    }
+
+    /// O texto do Markdown (ou do HTML dos guias) sem a marcação que não ajuda o modelo: tags,
+    /// títulos, negrito, links e imagens. As crases ficam: dizem o que é código.
     static func plain(_ markdown: String) -> String {
         var text = markdown
+        text = text.replacingOccurrences(of: #"<code>([^<]*)</code>"#, with: "`$1`", options: .regularExpression)
+        text = text.replacingOccurrences(of: #"</?(p|br|li|ul|ol|div|pre|h[1-6])\b[^>]*>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
+        // Só as tags de HTML: `Vec<String>` num enunciado de Rust é código, e fica.
+        text = text.replacingOccurrences(of: #"</?(code|em|strong|b|i|a|span|kbd|sup|sub|small|blockquote|table|thead|tbody|tr|td|th)\b[^>]*>"#,
+                                         with: "", options: [.regularExpression, .caseInsensitive])
+        for (entity, char) in [("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&nbsp;", " "), ("&amp;", "&")] {
+            text = text.replacingOccurrences(of: entity, with: char)
+        }
         text = text.replacingOccurrences(of: #"!\[[^\]]*\]\([^)]*\)"#, with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
         text = text.replacingOccurrences(of: #"(?m)^#{1,6}\s*"#, with: "", options: .regularExpression)

@@ -10,6 +10,8 @@ struct GuideVerdictBanner: View {
     @Environment(\.textScale) private var scale
     let verdict: GuideVerdict
     let exercise: GuideExercise
+    let explainKey: String
+    let report: () -> ErrorReport
     @State private var showExpected = false
 
     var body: some View {
@@ -37,9 +39,16 @@ struct GuideVerdictBanner: View {
                                 .textSelection(.enabled)
                         }
                     }
-                    if canShowExpected {
-                        Button(showExpected ? lang.t("Hide expected result", "Ocultar resultado esperado") : lang.t("Show expected result", "Ver resultado esperado")) {
-                            showExpected.toggle()
+                    if canShowExpected || canExplain {
+                        HStack(spacing: 14) {
+                            if canShowExpected {
+                                Button(showExpected ? lang.t("Hide expected result", "Ocultar resultado esperado") : lang.t("Show expected result", "Ver resultado esperado")) {
+                                    showExpected.toggle()
+                                }
+                            }
+                            if canExplain {
+                                ExplainButton(key: explainKey, report: report)
+                            }
                         }
                         .buttonStyle(.link)
                         .font(.system(size: 13 * scale))
@@ -49,6 +58,8 @@ struct GuideVerdictBanner: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tinted(color)
+
+            ExplanationCard(key: explainKey)
 
             if showExpected, canShowExpected, let expected = verdict.expected {
                 VStack(alignment: .leading, spacing: 6) {
@@ -64,6 +75,9 @@ struct GuideVerdictBanner: View {
         }
         .motionSafeAnimation(.smooth, value: showExpected)
     }
+
+    /// Só uma resposta errada do aluno: "escreva sua resposta antes" não tem erro a explicar.
+    private var canExplain: Bool { !verdict.ok && verdict.user != nil }
 
     private var canShowExpected: Bool {
         !verdict.ok && exercise.check != .plan && verdict.expected != nil

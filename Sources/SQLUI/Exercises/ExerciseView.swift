@@ -54,6 +54,7 @@ struct ExerciseView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { availableHeight = $0 }
         .toolbar { actions }
+        .explainScope(session.explainScope)
         // Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam
         // desligados, e item desligado deixa o ⌘↩ passar para o editor do capítulo.
         .focusedSceneValue(\.exerciseMenu, MenuContent(title: lang.t("Exercise", "Exercício"), items: [

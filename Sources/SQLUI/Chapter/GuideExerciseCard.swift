@@ -14,6 +14,8 @@ struct GuideExerciseCard: View {
     @State private var output: ScriptRun?
     @State private var verdict: GuideVerdict?
     @State private var attempt = 0
+    /// O código da última verificação, que é o que o Explicar manda ao modelo.
+    @State private var checkedCode: String?
     @State private var failure: PGError?
     @State private var busy: Busy?
     @State private var marks: [LineMark] = []
@@ -42,7 +44,10 @@ struct GuideExerciseCard: View {
                     RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil, maxHeight: 260)
                 }
                 if let verdict {
-                    GuideVerdictBanner(verdict: verdict, exercise: exercise).id(attempt)
+                    GuideVerdictBanner(verdict: verdict, exercise: exercise, explainKey: "sql/guide:\(exercise.id)#\(attempt)/check") {
+                        .sql(verdict, exercise: exercise, code: checkedCode ?? code, line: marks.first?.line, language: app.language)
+                    }
+                    .id(attempt)
                 }
                 if showSolution || verdict?.ok == true { reveal }
             }
@@ -270,6 +275,7 @@ struct GuideExerciseCard: View {
                 let lang = app.language
                 let v = try await app.db.grade { c in try GuideGrader.check(c, ex, code: source, searchPath: path, language: lang) }
                 verdict = v
+                checkedCode = source
                 attempt += 1
                 if let user = v.user { show(user, sql: graded, source: source) } else { output = nil; failure = nil }
                 if v.ok, let review {

@@ -16,7 +16,7 @@ struct TestResultsView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let e = session.compileError {
-                CompileErrorRow(error: e, onReveal: onReveal)
+                CompileErrorRow(error: e, onReveal: onReveal, explainKey: session.explainScope + "/compile") { session.compileReport(e) }
             }
             summary
             ScrollView {
@@ -32,7 +32,9 @@ struct TestResultsView: View {
                             ruleLine: session.ruleLine,
                             onToggle: { toggle(i) },
                             onReveal: onReveal,
-                            onTry: onTry
+                            onTry: onTry,
+                            explainKey: session.explainScope + "/test\(i)",
+                            report: { session.results[i].map(session.testReport) }
                         )
                         Divider().overlay(Theme.hairline)
                     }
@@ -90,18 +92,25 @@ private struct CompileErrorRow: View {
     @Environment(\.textScale) private var scale
     let error: CompileError
     let onReveal: (Int) -> Void
+    let explainKey: String
+    let report: () -> ErrorReport
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(app.t("Code doesn't compile", "O código não compila")).fontWeight(.semibold)
-                Text(error.message).font(Theme.mono(scale)).foregroundStyle(Theme.prose).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.fail)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(app.t("Code doesn't compile", "O código não compila")).fontWeight(.semibold)
+                    Text(error.message).font(Theme.mono(scale)).foregroundStyle(Theme.prose).textSelection(.enabled)
+                }
+                Spacer()
+                ExplainButton(key: explainKey, report: report)
+                if let line = error.line {
+                    Button(app.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                }
             }
-            Spacer()
-            if let line = error.line {
-                Button(app.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
-            }
+            ExplanationCard(key: explainKey)
+                .padding(.leading, 26)
         }
         .padding(14)
         .background(Theme.fail.opacity(0.1))
@@ -152,6 +161,8 @@ private struct TestRow: View {
     let onToggle: () -> Void
     let onReveal: (Int) -> Void
     let onTry: (String) -> Void
+    let explainKey: String
+    let report: () -> ErrorReport?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -331,8 +342,15 @@ private struct TestRow: View {
                 if let e = outcome?.error, e.kind != "parse", let line = e.line ?? (e.fatal == "leftrec" ? ruleLine(e.rule) : nil) {
                     Button(app.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                 }
+                if let outcome, !outcome.passed, outcome.error?.fatal != "skipped", let report = report() {
+                    ExplainButton(key: explainKey) { report }
+                }
             }
             .controlSize(.small)
+            // Uma rodada automática pode ter consertado o teste: a explicação do erro sai junto.
+            if outcome?.passed == false {
+                ExplanationCard(key: explainKey)
+            }
         }
         .textSelection(.enabled)
     }

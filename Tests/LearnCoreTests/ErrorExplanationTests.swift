@@ -91,6 +91,11 @@ struct ExplainPromptTests {
         #expect(shown.contains("100 │ 100 "))
     }
 
+    @Test func htmlStatementsLoseTheirTagsButNotTheirCode() {
+        let plain = ExplainPrompt.plain("<p>Liste os <b>ativos</b> de <code>public.produtos</code> com estoque &lt; 20.</p><p>Use `Vec<String>`.</p>")
+        #expect(plain == "Liste os ativos de `public.produtos` com estoque < 20.\n\nUse `Vec<String>`.")
+    }
+
     @Test func shortCodeGoesWhole() {
         let shown = ExplainPrompt.numbered("a\nb\n", focus: 1, budget: 1_000)
         #expect(shown == "1 │ a\n2 │ b")
