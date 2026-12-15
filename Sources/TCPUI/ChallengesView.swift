@@ -45,7 +45,9 @@ struct ChallengesView: View {
     /// A `Grid` rather than `LazyVGrid` so every card in a row shares height.
     private var cards: some View {
         let all = app.challenges.challenges
-        let columns = max(1, Int((width + Self.spacing) / (Self.cardWidth + Self.spacing)))
+        let fitting = max(1, Int((width + Self.spacing) / (Self.cardWidth + Self.spacing)))
+        // A last row with a single card would leave the rest of it empty.
+        let columns = fitting > 2 && all.count % fitting == 1 ? fitting - 1 : fitting
         let rows = stride(from: 0, to: all.count, by: columns).map {
             Array(all[$0..<min($0 + columns, all.count)])
         }
@@ -209,16 +211,11 @@ private struct TimeBar: View {
                 .frame(height: 16)
             }
             .frame(height: 16)
-            HStack(spacing: 12) {
-                Text("0 s")
-                    .font(Theme.scaled(10.5, scale: textScale, maxFactor: 1.3, design: .monospaced))
-                    .foregroundStyle(Theme.tertiary)
-                key(Theme.text, lang.t("deadline, ", "prazo, ") + Challenge.seconds(challenge.deadline, language: lang))
-                if let reference {
-                    key(SegmentPalette.color(.ack), lang.t("reference, ", "referência, ") + Challenge.seconds(reference.endedAt, language: lang))
-                }
-                if case .verdict(let v) = outcome {
-                    key(v.passed ? Theme.pass : Theme.fail, "\(who), \(Challenge.seconds(v.endedAt, language: lang))")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { deadlineKeys; resultKeys }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 12) { deadlineKeys }
+                    HStack(spacing: 12) { resultKeys }
                 }
             }
             .font(Theme.scaled(11.5, scale: textScale, maxFactor: 1.35).monospacedDigit())
@@ -240,6 +237,22 @@ private struct TimeBar: View {
                                 "\(who) em \(Challenge.seconds(v.endedAt, language: lang)), \(status)"))
         }
         return parts.joined(separator: "; ")
+    }
+
+    @ViewBuilder private var deadlineKeys: some View {
+        Text("0 s")
+            .font(Theme.scaled(10.5, scale: textScale, maxFactor: 1.3, design: .monospaced))
+            .foregroundStyle(Theme.tertiary)
+        key(Theme.text, lang.t("deadline, ", "prazo, ") + Challenge.seconds(challenge.deadline, language: lang))
+    }
+
+    @ViewBuilder private var resultKeys: some View {
+        if let reference {
+            key(SegmentPalette.color(.ack), lang.t("reference, ", "referência, ") + Challenge.seconds(reference.endedAt, language: lang))
+        }
+        if case .verdict(let v) = outcome {
+            key(v.passed ? Theme.pass : Theme.fail, "\(who), \(Challenge.seconds(v.endedAt, language: lang))")
+        }
     }
 
     private func key(_ color: Color, _ text: String) -> some View {
