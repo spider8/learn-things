@@ -79,16 +79,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 
 ## Build
 
-- **Aviso do ld sobre a `libpq` "built for newer version 27.2".** O PostgreSQL do Homebrew foi
-  compilado neste macOS; o app pede 26. É inofensivo, e o app avulso do SQL tinha o mesmo aviso.
-- **A `libpq` é ligada de forma fraca** (`-weak-lpq`). Confira com
-  `otool -l .build/debug/LearnThings | grep -B2 libpq`: tem de aparecer `LC_LOAD_WEAK_DYLIB`.
-  Sem isso, o app inteiro não abre num Mac sem o PostgreSQL, e não só o curso de SQL.
-- **Ligação fraca não basta: a biblioteca ausente vira ponteiro nulo.** Na VM, com a `libpq`
-  fora do caminho e o `postgres` instalado, abrir o SQL dava SIGSEGV em `PGConnection.init`.
-  `PostgresServer.init` confere `PostgresServer.isLibpqLoaded` (um `dlsym` de `PQconnectdb`)
-  antes de qualquer chamada `PQ*`. Para testar: copie o `.app`, troque o caminho da `libpq` com
-  `install_name_tool -change`, assine de novo com `codesign -f -s -` e abra a cópia.
+- **A `libpq` é aberta com `dlopen` pelo SQLCore (`LibPQ.swift`), e não ligada.** O app compila
+  e abre sem o PostgreSQL, e o `otool -L` do executável não mostra a `libpq`. Cada função `PQ*`
+  que o `PGConnection` usa é um ponteiro `@convention(c)` com a assinatura do `libpq-fe.h`,
+  escrita à mão: uma função nova pede a declaração e o `dlsym` dela, e um tipo errado (um `int`
+  declarado como `Int` de 64 bits) compila e corrompe em silêncio. As constantes (`CONNECTION_OK`,
+  `PGRES_TUPLES_OK`) também são do header, copiadas em `LibPQ`. Antes, a ligação fraca obrigava a
+  reabrir o app depois de instalar o PostgreSQL e dava SIGSEGV com a biblioteca ausente.
 
 ## Progresso
 
@@ -154,6 +151,10 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   com o que carrega dos arquivos, nos dois idiomas. Mude um caractere num JSON para ver o teste
   falhar, desfaça só esse arquivo (nunca `git checkout -- .`, que leva o trabalho junto), e
   apague o teste e o `legacy…` antes do commit.
+
+- **Duas sessões rodando `SQLCoreTests` ao mesmo tempo brigam pela porta 54319.** Antes de rodar,
+  pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,
+  como a trava da VM. Se a pasta existe, rode `--skip SQLCoreTests` e deixe o SQL para depois.
 
 ## Barra de ferramentas e barra lateral
 
@@ -245,6 +246,18 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   que o app escreve no stderr, abra com `open --stdout <arquivo> --stderr <arquivo> <app>`.
 - **O ⌘K com o app atrás vai para o Finder** ("Connect to Server"). Antes de mandar teclas na VM,
   confira que o Learn Things está na frente.
+- **O grifo e a marca de seção chegam pelo ambiente, não por parâmetro.** O `RootView` põe
+  `searchHighlight`, `sectionMarks` e `bookmarkedRoutes` em volta de `host.makeRoot()`, e cada
+  leitor lê só o que desenha. Texto que não passa por `highlighting(_:)` não grifa: um bloco de
+  código novo num curso precisa chamá-lo. O grifo usa o atributo `foregroundColor` do
+  `AttributedString` (preto), que vence o `foregroundStyle` da view só nos trechos grifados.
+- **O grifo vale até a tela mudar.** `Library.pageChanged()` o descarta quando a rota aberta deixa
+  de ser a do resultado; voltar à tela pelo ← não o traz de volta. Uma anotação aberta pela busca
+  não grifa: o texto procurado é do aluno, não da tela.
+- **Na VM, o botão que aparece ao passar o mouse às vezes não aparece.** Depois de o app abrir ou
+  rolar sozinho (a busca leva à seção), o `onHover` do título só dispara quando o ponteiro sai da
+  área de leitura e volta (passe pela barra de cima antes). Um clique onde o botão está
+  invisível não faz nada: com opacidade 0, a view não recebe o clique.
 
 ## Sequência e histórico
 
@@ -283,6 +296,14 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   até estourar o prazo. Para trazer o app para a frente, `open -a "<caminho do .app>"` basta. Conceder é decisão do Anderson: recuse e não use esses comandos.
 - **As coordenadas do `vmpal_act` seguem o último `vmpal_screenshot`.** Depois de uma captura com
   `maxWidth` 1600, um clique calculado numa de 1280 cai em outro lugar.
+- **As seções marcadas usam a âncora que já existia em cada curso.** SQL, o id da seção
+  (`c20-5`); Parsers, o `anchor` do título de nível 3 (igual nos dois idiomas, e 5 dos 15
+  capítulos não têm nenhum); TCP e cursos de código, `s1`, `s2`… pela posição do `##`
+  (`CourseSection.markdown`). Trocar um título de lugar num Markdown muda a âncora das seções
+  seguintes: confira os dois idiomas juntos.
+- **Na VM, o `vmpal_exec` não lê `~/Documents`.** O macOS pede ao VMPal Tools acesso à pasta, o
+  comando fica parado até o prazo e o pedido aparece na tela. Recuse, e salve o que o app
+  exporta em `~/sessoes/<sessão>` (no painel de salvar, ⇧⌘G).
 
 ## Dependências num Mac limpo
 
@@ -300,12 +321,12 @@ baixar o app. Teste nele qualquer mudança em como o app procura ou pede ferrame
   instalador do Homebrew mais `/opt/homebrew/bin/brew install postgresql@18`, numa linha só. Uma
   segunda linha colada no Terminal fica no buffer e o instalador do Homebrew a lê como a senha
   ou o Return que pede.
-- **A libpq é ligada fraca e só carrega na abertura.** Instalado o PostgreSQL com o app aberto,
-  "Tentar de novo" dizia "não encontrado". Agora o `PostgresServer` distingue sem Homebrew, sem
-  PostgreSQL e instalado depois da abertura, e o banner do último oferece "Reabrir o app"
-  (`AppRelaunch`). Carregar a libpq com `dlopen` evitaria a reabertura, mas são 29 funções `PQ*`.
-- **Abrir pelo `-route` não grava o `lastCourse`.** Depois de "Reabrir o app" num teste aberto
-  por rota, o app volta em Todos os cursos; quem entrou no curso pela barra lateral volta nele.
+- **O PostgreSQL instalado com o app aberto entra no "Tentar de novo".** A `libpq` só é aberta
+  quando o servidor sobe, do lado do `postgres` achado (`<prefixo>/opt/postgresql@18/lib/
+  postgresql/libpq.5.dylib`), e uma tentativa que falhou não fica guardada. Antes ela carregava
+  na abertura do app e o banner pedia "Reabrir o app".
+- **Abrir pelo `-route` não grava o `lastCourse`.** Num teste aberto por rota, a abertura
+  seguinte volta em Todos os cursos; quem entrou no curso pela barra lateral volta nele.
 - **O instalador do Homebrew exige `sudo` de um usuário comum.** Na VM, um arquivo temporário em
   `/etc/sudoers.d/` com NOPASSWD, posto e tirado pelo `vmpal_exec_admin`, dispensa digitar a
   senha. As CLT entram como root com `softwareupdate -i` depois de criar

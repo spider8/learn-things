@@ -116,8 +116,8 @@ seu na primeira abertura, como o app antigo fazia.
 
 O app abre sempre. Cada curso confere o que precisa quando é aberto e mostra o que falta com o
 comando de instalação: Rust (`rustc`), Go (`go` 1.25+), SQL (PostgreSQL 18 do Homebrew); TCP,
-Parsers e Shell usam o que vem no macOS. A `libpq` é ligada de forma fraca, para o app abrir
-sem o PostgreSQL instalado.
+Parsers e Shell usam o que vem no macOS. A `libpq` é aberta com `dlopen` quando o servidor do
+SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele aberto já serve.
 
 ## Etapas
 

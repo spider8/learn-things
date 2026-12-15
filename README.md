@@ -66,6 +66,13 @@ of All Courses) lists them by course, newest first, with an All/Bookmarks/Notes 
 its page, and its context menu removes the bookmark or deletes the note. Search finds your notes
 too. Resetting a course keeps them.
 
+A section of a chapter or reading can be bookmarked on its own: hover over its title and click the
+bookmark that appears next to it. Bookmarked sections are listed under their page, in the note
+popover and on Bookmarks and Notes, and open scrolled to the section. A page with a bookmark, on
+the page or on one of its sections, shows one in the course sidebar. **File ▸ Export Bookmarks and
+Notes…** (⇧⌘E, also a button on the page) saves everything to a Markdown file, course by course in
+course order.
+
 ## Search
 
 ![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
@@ -74,7 +81,8 @@ too. Resetting a course keeps them.
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
-Esc closes. Starting with a course name and a colon (`sql: skip locked`, `rust: borrow`) searches
+Esc closes. The page it opens highlights the words you searched for, in the text and in the code,
+until you leave it. Starting with a course name and a colon (`sql: skip locked`, `rust: borrow`) searches
 that course only. With the field empty, the panel shows your last five searches. Hints and
 solutions are not searched.
 
