@@ -575,6 +575,26 @@ export const corrections = [
     find: "o mesmo vale para <code>READ ONLY</code> e <code>DEFERRABLE</code>.",
     replace: "o mesmo vale para <code>DEFERRABLE</code> e para voltar a <code>READ WRITE</code> (ligar <code>READ ONLY</code> pode ser feito a qualquer momento).",
   },
+  // c18-e19: no PGlite só havia uma conexão, e o xid atual menos 1 sempre tinha terminado. Aqui ele
+  // pode ser de outra conexão ainda aberta, e o próprio xid, atribuído antes da consulta, fica
+  // visível se uma transação mais nova já terminou (o snapshot não lista o próprio xid entre os
+  // ativos). Com o xid nascido na própria consulta e o xmin menos 1, a resposta não muda.
+  {
+    find: "<p>Depois de fazer uma escrita qualquer em <code>contas</code> (para que a transação receba um xid), devolva numa linha duas colunas booleanas: <code>proprio</code>, se o xid da transação atual é visível no snapshot atual segundo <code>pg_visible_in_snapshot</code>; e <code>anterior</code>, se o xid imediatamente anterior ao seu (xid atual menos 1) é visível.</p>",
+    replace: "<p>Numa consulta só, sem escrever nada antes, devolva numa linha duas colunas booleanas: <code>proprio</code>, se o xid da transação atual (que <code>pg_current_xact_id()</code> atribui ali mesmo) é visível no snapshot da consulta segundo <code>pg_visible_in_snapshot</code>; e <code>anterior</code>, se o xid imediatamente anterior ao <code>xmin</code> desse snapshot (<code>xmin</code> menos 1) é visível.</p>",
+  },
+  {
+    find: "Converta para fazer a conta: <code>(pg_current_xact_id()::text::bigint - 1)::text::xid8</code>.",
+    replace: "O <code>xmin</code> sai de <code>pg_snapshot_xmin(pg_current_snapshot())</code>; converta para fazer a conta: <code>(… ::text::bigint - 1)::text::xid8</code>.",
+  },
+  {
+    find: "UPDATE contas SET saldo = saldo WHERE id = 2;\nSELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,\n       pg_visible_in_snapshot((pg_current_xact_id()::text::bigint - 1)::text::xid8, pg_current_snapshot()) AS anterior;",
+    replace: "SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,\n       pg_visible_in_snapshot((pg_snapshot_xmin(pg_current_snapshot())::text::bigint - 1)::text::xid8, pg_current_snapshot()) AS anterior;",
+  },
+  {
+    find: "<p><code>proprio</code> é falso e <code>anterior</code> é verdadeiro: o xid anterior terminou antes do snapshot (aqui ele está abaixo de <code>xmin</code>), enquanto o seu é o próprio <code>xmax</code> ou está acima.",
+    replace: "<p><code>proprio</code> é falso e <code>anterior</code> é verdadeiro. O snapshot é tirado antes de a consulta rodar e o seu xid nasce durante ela, então fica no <code>xmax</code> ou acima. Tudo abaixo de <code>xmin</code> terminou antes do snapshot e é visível, aconteça o que acontecer nas outras conexões; o xid atual menos 1, não: pode ser de outra transação ainda aberta. Escrever antes também tiraria a certeza de <code>proprio</code>: o snapshot nunca lista o próprio xid entre os ativos, e se uma transação mais nova que a sua já terminou, o seu xid, ainda aberto, aparece como visível.",
+  },
   // ---- c19: catalog_xmin só segura os catálogos; o HOT é decidido por UPDATE; sobra de sessão única ----
   {
     find: "Um replication slot lógico cujo consumidor está desligado.",

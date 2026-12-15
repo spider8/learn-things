@@ -602,8 +602,20 @@ enum WrongAnswers {
         ],
     ]
 
-    /// Exercícios do guia cuja correção já aceitou uma resposta errada.
+    /// Exercícios do guia cuja correção já aceitou uma resposta errada, ou que foram reescritos e
+    /// precisam provar que ainda recusam o erro provável.
     static let guide: [String: [String]] = [
+        // O próprio xmin (que nunca é visível) e o xmax no lugar de xmin − 1.
+        "c18-e19": [
+            """
+            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,
+                   pg_visible_in_snapshot(pg_snapshot_xmin(pg_current_snapshot()), pg_current_snapshot()) AS anterior;
+            """,
+            """
+            SELECT pg_visible_in_snapshot(pg_current_xact_id(), pg_current_snapshot()) AS proprio,
+                   pg_visible_in_snapshot(pg_snapshot_xmax(pg_current_snapshot()), pg_current_snapshot()) AS anterior;
+            """,
+        ],
         "c17-e16": [
             """
             SELECT c.uf, count(*) AS pedidos, round(100.0 * count(*) / sum(count(*)) OVER (), 1) AS pct

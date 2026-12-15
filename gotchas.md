@@ -111,10 +111,17 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   porta 54319, desligado no fim (`atexit`). Antes subiam o PostgreSQL na pasta do curso e
   recriavam `loja_correcao` com o app aberto. O banco modelo fica lá entre uma rodada e outra.
 
-- **O `c18-e19` do SQL (guia, "Visível para quem?") falha de vez em quando.** A solução supõe
-  que o xid anterior ao da transação já terminou; os casos `en` e `pt` de
-  `guideSolutionsPassTheirChecks` rodam em paralelo no mesmo servidor, e às vezes o xid
-  anterior é o da outra transação, ainda aberta. Repetido, passa.
+- **Exercício do SQL não pode depender de xid vizinho nem do que as outras conexões estão
+  fazendo.** O guia foi escrito para o PGlite, com uma conexão só; o `guideSolutionsPassTheirChecks`
+  corrige com quatro conexões ao mesmo tempo, e o corretor de resultado roda a sua resposta e a de
+  referência em transações separadas. O `c18-e19` perguntava sobre o "xid atual menos 1", que
+  pode ser de outra transação ainda aberta, e sobre o próprio xid atribuído antes da consulta, que
+  `pg_visible_in_snapshot` dá como visível se uma transação mais nova já terminou (o snapshot nunca
+  lista o próprio xid entre os ativos). Imitando o corretor (as duas execuções em seguida, na mesma
+  conexão) com outras conexões escrevendo, de 1% a 14% dos pares discordavam; raro no teste porque
+  o xid anterior costuma ser o da execução de antes, já desfeita. Pergunte por limites do snapshot
+  (`xmin − 1` é sempre visível, `xmax` nunca) ou por um xid que nasce na própria consulta, depois
+  do snapshot.
 
 - **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** Os
   dois testes de prazo do `ExerciseRunnerTests` do Parsers estouram com a máquina carregada, e o

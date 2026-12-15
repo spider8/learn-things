@@ -1649,16 +1649,16 @@
   "en": "Visible to whom?"
  },
  "c18-9/23:task": {
-  "src": "79b9536c4a5d",
-  "en": "<p>After making any write to <code>contas</code> (so the transaction gets an xid), return in one row two boolean columns: <code>proprio</code>, whether the current transaction's xid is visible in the current snapshot according to <code>pg_visible_in_snapshot</code>; and <code>anterior</code>, whether the xid immediately before yours (current xid minus 1) is visible.</p>"
+  "src": "a221b72f3be7",
+  "en": "<p>In a single query, without writing anything first, return in one row two boolean columns: <code>proprio</code>, whether the current transaction's xid (which <code>pg_current_xact_id()</code> assigns right there) is visible in the query's snapshot according to <code>pg_visible_in_snapshot</code>; and <code>anterior</code>, whether the xid immediately before that snapshot's <code>xmin</code> (<code>xmin</code> minus 1) is visible.</p>"
  },
  "c18-9/23:hints/0": {
-  "src": "fd462e8fbdbc",
-  "en": "Convert to do the arithmetic: <code>(pg_current_xact_id()::text::bigint - 1)::text::xid8</code>."
+  "src": "0f713a33d5bb",
+  "en": "The <code>xmin</code> comes from <code>pg_snapshot_xmin(pg_current_snapshot())</code>; convert to do the arithmetic: <code>(… ::text::bigint - 1)::text::xid8</code>."
  },
  "c18-9/23/x0:html": {
-  "src": "5ba51cf5cba2",
-  "en": "<p><code>proprio</code> is false and <code>anterior</code> is true: the previous xid finished before the snapshot (here it is below <code>xmin</code>), while yours is <code>xmax</code> itself or above it. The visibility of your own writes doesn't go through the snapshot, but through the check “is this xid the current transaction's?” plus the <em>command id</em>. In diagnostic code, never use <code>pg_visible_in_snapshot</code> to ask about your own transaction.</p>"
+  "src": "a8cfc2594d01",
+  "en": "<p><code>proprio</code> is false and <code>anterior</code> is true. The snapshot is taken before the query runs and your xid is born during it, so it sits at <code>xmax</code> or above. Everything below <code>xmin</code> finished before the snapshot and is visible, whatever happens on other connections; the current xid minus 1 isn't: it may belong to another transaction that is still open. Writing first would also take away the certainty about <code>proprio</code>: the snapshot never lists your own xid among the active ones, and if a transaction newer than yours has already finished, your xid, still open, shows up as visible. The visibility of your own writes doesn't go through the snapshot, but through the check “is this xid the current transaction's?” plus the <em>command id</em>. In diagnostic code, never use <code>pg_visible_in_snapshot</code> to ask about your own transaction.</p>"
  },
  "c18-10:title": {
   "src": "ebd476d48fcf",
