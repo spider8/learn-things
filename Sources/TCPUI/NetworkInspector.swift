@@ -217,25 +217,29 @@ private struct FieldRows: View {
 /// r1's routing table, highlighting the longest matching route for the destination.
 private struct RouteTable: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let topology: Topology
     let chosen: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(lang.t("r1 routing table", "Tabela de r1"))
+            let size = 11 * min(max(scale, 1), 1.15)
+            let longest = topology.routes.map { "\($0.prefix)/\($0.length)".count }.max() ?? 0
             VStack(spacing: 2) {
                 ForEach(topology.routes, id: \.self) { route in
                     let name = "\(route.prefix)/\(route.length)"
                     let iface = topology.iface(route.iface, of: "r1")?.name ?? "?"
                     HStack {
-                        Text(name).frame(width: 118, alignment: .leading)
-                        Text(iface).frame(width: 40, alignment: .leading)
+                        Text(name).frame(width: CGFloat(longest) * size * 0.63, alignment: .leading)
+                        Text(iface).frame(width: 4.5 * size * 0.63, alignment: .leading)
                         Text(route.nextHop ?? lang.t("direct", "direto")).foregroundStyle(Theme.secondary)
                         Spacer(minLength: 0)
                     }
-                    .font(.subheadline.monospaced())
+                    .font(.system(size: size, design: .monospaced))
+                    .lineLimit(1)
                     .padding(.horizontal, 8)
-                    .frame(height: 22)
+                    .frame(height: size * 2)
                     .background(name == chosen ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
                     .overlay(alignment: .leading) {
                         if name == chosen { Capsule().fill(Theme.link).frame(width: 3, height: 12).offset(x: -1) }
