@@ -8,6 +8,7 @@ import SwiftUI
 struct PlanView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
 
     private var lab: PlanLab { app.planLab }
 
@@ -30,13 +31,17 @@ struct PlanView: View {
                         "O EXPLAIN ANALYZE da consulta, nó a nó. Desligue índices e mude o planner no painel: tudo roda numa transação desfeita ao final."
                     )
                 )
-                queryCard
-                planCard
-                if let result = lab.run?.last, let st = lab.run?.statements.last(where: { $0.result?.hasRows == true }) {
-                    resultCard(result, total: st.total)
-                }
-                if let plan = lab.run?.plan {
-                    reading(plan)
+                // Na janela larga a consulta e a leitura ficam ao lado da árvore, e não acima e
+                // abaixo: dá para mexer no SQL olhando o plano.
+                LabColumns(leading: 0.36, splitsAt: 1180) {
+                    queryCard
+                    planCard.inTrailingColumn()
+                    if let result = lab.run?.last, let st = lab.run?.statements.last(where: { $0.result?.hasRows == true }) {
+                        resultCard(result, total: st.total)
+                    }
+                    if let plan = lab.run?.plan {
+                        reading(plan)
+                    }
                 }
             }
             .padding(.horizontal, 28)
@@ -82,7 +87,7 @@ struct PlanView: View {
                     Pill(text: lang.t("rolled back", "desfeito ao final"), color: Theme.secondary, symbol: "arrow.uturn.backward")
                 }
                 CodeEditor(text: query, language: .sql, palette: CodePalette.editor, marks: marks, onRun: run)
-                    .frame(height: 176 * scale)
+                    .frame(height: pane.height(0.26, atLeast: 176 * scale, upTo: 360 * scale))
                     .editorFrame()
             }
         }
@@ -142,7 +147,7 @@ struct PlanView: View {
         let lang = app.language
         return Card(padding: 14) {
             DisclosureGroup {
-                ResultGrid(result: result, total: total, maxHeight: 240)
+                ResultGrid(result: result, total: total, maxHeight: pane.height(0.4, atLeast: 240))
                     .padding(.top, 8)
             } label: {
                 let count = Numbers.integer(total, language: lang)
@@ -164,6 +169,7 @@ struct PlanView: View {
             GuideText(html: PlanReading.html(plan, language: lang), size: 15)
                 .textSelection(.enabled)
         }
+        .frame(maxWidth: Theme.measure * scale, alignment: .leading)
         .padding(.horizontal, 4)
         .padding(.top, 6)
     }
@@ -190,6 +196,7 @@ struct PlanView: View {
                         Label(lang.t("Run", "Executar"), systemImage: "play.fill")
                         KeyHint(keys: "⌘↩")
                     }
+                    .fixedSize()
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
