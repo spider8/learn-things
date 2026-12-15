@@ -127,7 +127,9 @@ ligar os cursos.
 
 **Definição.** Um item é ponto fraco se foi resolvido com `help != .none` ou se `missed > 0`.
 Deixa de ser quando é acertado duas vezes seguidas na revisão (fase 3). Refazer no curso não conta:
-o curso não distingue um exercício refeito de um que só rodou os testes de novo.
+o curso não distingue um exercício refeito de um que só rodou os testes de novo. Por isso só entram
+os itens que voltam na revisão: um checkpoint do TCP ou um exercício do guia sem corretor (`.never`)
+nunca seria acertado nela e ficaria na lista para sempre.
 
 **Onde aparece.** Em Todos os cursos, numa seção abaixo do cabeçalho e acima dos cartões: o total e
 os primeiros itens, agrupados por curso, com o motivo ("viu a solução", "usou 2 dicas", "errou a

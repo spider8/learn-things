@@ -33,6 +33,17 @@ struct WeakSpotTests {
         #expect(spots.first?.id == "go/solution")
     }
 
+    /// Um item que não volta na revisão nunca seria acertado nela, e a lista promete que ele sai.
+    @Test func leavesOutItemsThatNeverComeBackInReview() {
+        let items = [
+            StudyItem(id: "bytestream", title: "ByteStream", review: .never),
+            StudyItem(id: "quiz", title: "Quiz", review: .inline),
+        ]
+        let entries = ["tcp/bytestream": entry(help: .solution), "tcp/quiz": entry(solved: false, missed: 1)]
+        let spots = WeakSpot.list(entries: entries, catalogs: [(.tcp, items)])
+        #expect(spots.map(\.item.id) == ["quiz"])
+    }
+
     @Test func coursesKeepTheirOrder() {
         let one = [StudyItem(id: "a", title: "A", review: .redo)]
         let entries = ["sql/a": entry(help: .hints), "tcp/a": entry(help: .hints)]

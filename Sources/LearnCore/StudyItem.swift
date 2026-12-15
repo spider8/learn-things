@@ -69,11 +69,13 @@ public struct WeakSpot: Sendable, Equatable, Identifiable {
     }
 
     /// Os pontos fracos dos cursos, na ordem dos cursos e de cada catálogo: primeiro os que viram
-    /// a solução ou erraram, depois os que só usaram dicas.
+    /// a solução ou erraram, depois os que só usaram dicas. Só entram os itens que voltam na
+    /// revisão: um item sai da lista ao ser acertado nela, e um checkpoint do TCP ficaria para sempre.
     public static func list(entries: [String: StudyEntry], catalogs: [(CourseID, [StudyItem])]) -> [WeakSpot] {
         let all = catalogs.flatMap { course, items in
             items.compactMap { item -> WeakSpot? in
-                guard let entry = entries[StudyLog.key(course, item.id)], entry.isWeak else { return nil }
+                guard item.review != .never,
+                      let entry = entries[StudyLog.key(course, item.id)], entry.isWeak else { return nil }
                 return WeakSpot(course: course, item: item, entry: entry)
             }
         }
