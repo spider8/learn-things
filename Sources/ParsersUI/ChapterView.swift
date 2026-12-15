@@ -9,6 +9,7 @@ struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chapter: Chapter
 
@@ -33,8 +34,8 @@ struct ChapterView: View {
                             if visible { app.study.read(Route.chapter(chapter.id).key) }
                         }
                 }
-                .frame(maxWidth: Theme.pageWidth * scale)
-                .padding(.horizontal, scale >= 1.5 ? 24 : 44)
+                .frame(maxWidth: Theme.wideMaxWidth * scale)
+                .padding(.horizontal, Theme.pageMargin(scale, pane))
                 .padding(.top, 34)
                 .padding(.bottom, 60)
                 .frame(maxWidth: .infinity)
@@ -97,15 +98,18 @@ struct ChapterBlockView: View {
     @Environment(\.searchHighlight) private var highlight
     let block: ChapterBlock
 
+    /// Figuras, tabelas, código e diagramas saem da coluna de leitura; os diagramas interativos
+    /// recebem a página toda.
     var body: some View {
-        content.frame(maxWidth: isWide ? .infinity : Theme.measure * scale, alignment: .leading)
-    }
-
-    /// Blocos que saem da coluna de leitura, como as figuras no app de referência.
-    private var isWide: Bool {
         switch block {
-        case .code, .facts, .prosCons, .table, .columns, .grammarPair, .figure, .demo: true
-        case .prose, .heading, .uses, .glossary, .refs: false
+        case .prose, .heading, .uses, .refs:
+            content.frame(maxWidth: Theme.measure * scale, alignment: .leading)
+        case .glossary, .prosCons, .columns, .facts:
+            content.frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
+        case .code, .table, .grammarPair:
+            content.wideBlock(minimum: Theme.wideWidth * scale)
+        case .figure, .demo:
+            content
         }
     }
 
@@ -150,9 +154,7 @@ struct ChapterBlockView: View {
         case .refs(let refs):
             ReferencesView(refs: refs)
         case .figure(let figure):
-            FigureCard(title: figure.title, caption: figure.caption) {
-                SVGFigure(svg: figure.svg, label: figure.label)
-            }
+            StaticFigure(figure: figure)
         case .demo(let demo):
             DemoView(demo: demo)
         }
@@ -193,46 +195,67 @@ struct FigureCard<Content: View>: View {
     }
 }
 
+/// Uma figura do guia no cartão, que para de crescer junto com o desenho.
+private struct StaticFigure: View {
+    @Environment(\.appearanceName) private var appearance
+    @Environment(\.textScale) private var scale
+    let figure: GuideFigure
+
+    var body: some View {
+        FigureCard(title: figure.title, caption: figure.caption) {
+            SVGFigure(svg: figure.svg, label: figure.label)
+        }
+        .frame(maxWidth: max((SVGCache.image(figure.svg, appearance: appearance)?.size.width ?? 0) * SVGFigure.limit(scale) + 32, Theme.wideWidth * scale))
+    }
+}
+
 /// As figuras estáticas do guia. O SVG traz nomes no lugar das cores; aqui eles viram as cores
-/// do tema na aparência atual, e o NSImage desenha. Nunca encolhe abaixo do tamanho natural para
-/// que o texto de 10–13 pt do SVG permaneça legível na janela mínima (rolando na horizontal com
-/// pista visual quando a coluna for mais estreita).
+/// do tema na aparência atual, e o NSImage desenha. A figura acompanha a largura da página; numa
+/// janela estreita encolhe até o menor texto dela ter 10 pt, depois se dobra em duas linhas, se
+/// tiver onde, e só então rola de lado.
 struct SVGFigure: View {
     @Environment(\.appearanceName) private var appearance
     @Environment(\.textScale) private var scale
     let svg: String
     var label: String?
-    @State private var availableWidth: CGFloat = 0
+    @State private var width: CGFloat = 0
+
+    /// Onde as duas figuras compridas se dobram, pela largura delas: o caminho do texto à saída
+    /// depois da AST, que se repete na linha de baixo, e a linha do tempo no vão dos anos 1990.
+    private static let folds: [CGFloat: [ClosedRange<CGFloat>]] = [900: [0...491, 410...900], 1000: [18...506, 506...994]]
+
+    /// A ampliação em que o texto de 11 a 13 pt das figuras ainda fica abaixo do corpo do capítulo.
+    static func limit(_ scale: CGFloat) -> CGFloat { 1.35 * min(scale, 1.5) }
 
     var body: some View {
         if let image = SVGCache.image(svg, appearance: appearance) {
-            let displayWidth = max(image.size.width, image.size.width * min(scale, 1.5))
-            let needsScroll = availableWidth > 0 && availableWidth < displayWidth - 1
+            // 2% de folga: as dobras ficam a um fio de caber no detalhe da janela de 1160 pt.
+            let readable = 0.98 * Theme.minimumSize / SVGCache.smallestText(svg) * min(scale, 1.5)
+            let whole = [0...image.size.width]
+            let parts = width > 0 && width < image.size.width * readable ? Self.folds[image.size.width] ?? whole : whole
+            let gap: CGFloat = parts.count > 1 ? 14 : 0
+            let natural = CGSize(
+                width: parts.map { $0.upperBound - $0.lowerBound }.max() ?? 0,
+                height: (image.size.height + gap) * CGFloat(parts.count) - gap
+            )
             VStack(spacing: 0) {
-                Color.clear.frame(height: 0)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
-                if needsScroll {
-                    ScrollView(.horizontal, showsIndicators: true) {
-                        Image(nsImage: image)
-                            .resizable()
-                            .aspectRatio(contentMode: .fit)
-                            .frame(width: displayWidth)
-                            .padding(.bottom, 4)
+                Color.clear.frame(maxWidth: .infinity, minHeight: 0, maxHeight: 0)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                FitDiagram(natural: natural, readable: readable, upTo: Self.limit(scale)) { zoom in
+                    VStack(alignment: .leading, spacing: gap * zoom) {
+                        ForEach(parts, id: \.self) { part in
+                            Image(nsImage: image).resizable()
+                                .frame(width: image.size.width * zoom, height: image.size.height * zoom)
+                                .offset(x: -part.lowerBound * zoom)
+                                .frame(width: (part.upperBound - part.lowerBound) * zoom, alignment: .leading)
+                                .clipped()
+                        }
                     }
-                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                    .overlay {
-                        Color.clear.horizontalScrollCue().allowsHitTesting(false)
-                    }
-                    .accessibilityLabel(label ?? "")
-                } else {
-                    Image(nsImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: displayWidth)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityLabel(label ?? "")
                 }
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isImage)
+            .accessibilityLabel(label ?? "")
         }
     }
 }
@@ -265,6 +288,16 @@ enum SVGCache {
         let image = NSImage(data: Data(FigureColor.resolve(svg) { colors[$0] ?? "#808080" }.utf8))
         images[key] = image
         return image
+    }
+
+    private static var smallest: [String: CGFloat] = [:]
+
+    /// O menor corpo de texto do desenho, no tamanho natural.
+    static func smallestText(_ svg: String) -> CGFloat {
+        if let hit = smallest[svg] { return hit }
+        let size = svg.matches(of: /font-size="([0-9.]+)/).compactMap { Double($0.1) }.min().map { CGFloat($0) } ?? Theme.minimumSize
+        smallest[svg] = size
+        return size
     }
 
     /// Cada cor das figuras sai do tema, resolvida na aparência pedida.
@@ -342,32 +375,37 @@ private struct FactsGrid: View {
 
 private struct GlossaryList: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let items: [Definition]
 
     var body: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 14 * scale) {
+        // Na coluna estreita o termo vai para cima da definição, que fica com a linha inteira.
+        let layout = pane.size.width < 640 * scale
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 24))
+        VStack(alignment: .leading, spacing: 14 * scale) {
             ForEach(items, id: \.self) { item in
-                GridRow {
+                layout {
                     Text(item.term)
                         .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                         .foregroundStyle(TokenPalette.nonterminal)
                         .frame(width: 170 * scale, alignment: .leading)
                     GuideText(html: item.html, size: 15)
                 }
-                Divider().overlay(Theme.hairline).gridCellColumns(2)
+                Divider().overlay(Theme.hairline)
             }
         }
-        .frame(maxWidth: (Theme.measure + 120) * scale, alignment: .leading)
     }
 }
 
 private struct ProsConsView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let value: ProsCons
 
     var body: some View {
-        let layout = scale >= 1.5 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
+        let layout = pane.size.width < 560 * scale ? AnyLayout(VStackLayout(alignment: .leading, spacing: 20)) : AnyLayout(HStackLayout(alignment: .top, spacing: 28))
         layout {
             side(app.t("Pros", "Vantagens"), items: value.pros, color: Theme.pass, symbol: "plus")
             side(app.t("Cons", "Desvantagens"), items: value.cons, color: Theme.fail, symbol: "minus")
@@ -397,62 +435,90 @@ struct GuideTableView: View {
     let table: GuideTable
     /// Linhas em destaque (pelas chaves); as demais ficam apagadas. Vazio destaca todas.
     var highlighted: Set<String> = []
-    @State private var availableWidth: CGFloat = 0
-
-    /// Tabelas com 5+ colunas pedem largura mínima por coluna e rolam com pista visual quando a
-    /// página é mais estreita; tabelas de 2–4 colunas ocupam a largura da página e quebram texto.
-    private var minScrollWidth: CGFloat {
-        guard table.head.count >= 5 else { return 0 }
-        return CGFloat(table.head.count) * 124 * min(scale, 1.35)
-    }
+    @State private var width: CGFloat = 0
 
     var body: some View {
-        let needsScroll = minScrollWidth > 0 && availableWidth > 0 && availableWidth < minScrollWidth - 1
+        let needed = neededWidth
         VStack(spacing: 0) {
-            Color.clear.frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
-            if needsScroll {
-                ScrollView(.horizontal, showsIndicators: true) {
-                    tableGrid
-                        .frame(width: minScrollWidth, alignment: .leading)
-                }
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .overlay {
-                    Color.clear.horizontalScrollCue().allowsHitTesting(false)
-                }
+            // A largura ideal é a da tabela, para o bloco voltar a ela quando a janela cresce.
+            Color.clear.frame(minWidth: 0, idealWidth: needed, maxWidth: .infinity, minHeight: 0, maxHeight: 0)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            if width > 0, needed > width + 1 {
+                stacked
             } else {
-                tableGrid
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                FlexTable(
+                    header: table.head.map(header),
+                    rows: table.rows.map { row in row.cells.map { cell($0, dimmed: dimmed(row)) } },
+                    maxColumn: 420 * scale,
+                    insets: insets
+                )
+                .padding(Self.margin)
             }
         }
         .card()
         .motionSafeAnimation(.easeOut(duration: 0.2), value: highlighted)
     }
 
-    private var tableGrid: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
-            GridRow {
-                ForEach(Array(table.head.enumerated()), id: \.offset) { _, html in
-                    Text(RichText.plain(html).uppercased())
-                        .font(Theme.label(10, scale: scale))
-                        .tracking(Theme.columnTracking)
-                        .foregroundStyle(Theme.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Divider().overlay(Theme.hairline)
-            ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                GridRow {
-                    ForEach(Array(row.cells.enumerated()), id: \.offset) { _, cell in
-                        TableCell(cell: cell)
+    private static let margin: CGFloat = 5
+
+    /// Com muitas colunas, menos respiro em cada uma antes de desmontar a tabela.
+    private var insets: EdgeInsets {
+        let side: CGFloat = table.head.count > 5 ? 7 : 12
+        return EdgeInsets(top: 8, leading: side, bottom: 8, trailing: side)
+    }
+
+    private var neededWidth: CGFloat {
+        let columns = table.head.indices.map { column in
+            let cells = table.rows.compactMap { column < $0.cells.count ? minimum($0.cells[column]) : nil }
+            return max(minimum(title: table.head[column]), cells.max() ?? 0) + insets.leading + insets.trailing
+        }
+        return columns.reduce(0, +) + 2 * Self.margin
+    }
+
+    /// Onde nem as maiores palavras cabem lado a lado, cada linha vira um bloco com os títulos das
+    /// colunas junto dos valores, em vez de uma tabela que rola de lado.
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(table.rows.enumerated()), id: \.offset) { i, row in
+                if i > 0 { Divider().overlay(Theme.hairline) }
+                VStack(alignment: .leading, spacing: 8) {
+                    if let first = row.cells.first { TableCell(cell: first) }
+                    CardGrid(minimum: 170 * scale) {
+                        ForEach(Array(zip(table.head, row.cells).dropFirst().enumerated()), id: \.offset) { _, pair in
+                            VStack(alignment: .leading, spacing: 3) {
+                                LabelText(RichText.plain(pair.0), lines: 2, tracking: Theme.columnTracking)
+                                TableCell(cell: pair.1)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
                     }
                 }
+                .padding(14)
                 .opacity(dimmed(row) ? 0.3 : 1)
-                Divider().overlay(Theme.hairline)
             }
         }
-        .padding(16)
+    }
+
+    private func minimum(title html: String) -> CGFloat {
+        let title = RichText.plain(html).uppercased()
+        let longest = title.split(whereSeparator: \.isWhitespace).map(\.count).max() ?? 0
+        let font = NSFont.monospacedSystemFont(ofSize: max(10 * min(scale, 1.4), Theme.minimumSize), weight: .semibold)
+        return FlexColumns.longestWord(title, font: font) + Theme.columnTracking * CGFloat(longest)
+    }
+
+    private func minimum(_ cell: GuideTable.Cell) -> CGFloat {
+        GuideText.minimumWidth(cell.html, size: 13 * scale, bold: cell.header) + (cell.tone == nil ? 0 : 12)
+    }
+
+    private func header(_ html: String) -> FlexCell {
+        FlexCell(minWidth: minimum(title: html)) {
+            LabelText(RichText.plain(html), lines: 3, tracking: Theme.columnTracking)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func cell(_ cell: GuideTable.Cell, dimmed: Bool) -> FlexCell {
+        FlexCell(minWidth: minimum(cell)) { TableCell(cell: cell).opacity(dimmed ? 0.3 : 1) }
     }
 
     private func dimmed(_ row: GuideTable.Row) -> Bool {
@@ -479,7 +545,6 @@ private struct TableCell: View {
                 GuideText(html: cell.html, size: 13, design: .default)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func color(_ tone: GuideTable.Cell.Tone) -> Color {
@@ -531,15 +596,24 @@ private struct GrammarPairView: View {
     let pair: GrammarPair
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            side(pair.before)
-            Text(pair.arrow)
-                .font(.system(size: 11 * scale, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .multilineTextAlignment(.center)
-                .frame(width: 90 * scale)
-            side(pair.after)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) {
+                side(pair.before)
+                arrow.multilineTextAlignment(.center).frame(width: 90 * scale)
+                side(pair.after)
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                side(pair.before)
+                arrow
+                side(pair.after)
+            }
         }
+    }
+
+    private var arrow: some View {
+        Text(pair.arrow)
+            .font(.system(size: 11 * scale, design: .monospaced))
+            .foregroundStyle(Theme.secondary)
     }
 
     private func side(_ side: GrammarPair.Side) -> some View {

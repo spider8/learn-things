@@ -32,7 +32,7 @@ struct TestResultsView: View {
                                 outcome: session.results[i],
                                 running: session.running,
                                 expanded: expanded.contains(i),
-                                compact: availableWidth > 0 && (availableWidth < 700 || scale >= 1.35),
+                                columns: columns,
                                 ruleLine: session.ruleLine,
                                 onToggle: { toggle(i) },
                                 onReveal: onReveal,
@@ -56,6 +56,27 @@ struct TestResultsView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { availableWidth = $0 }
+    }
+
+    /// A entrada e o esperado com a largura que os testes deste exercício pedem, e não uma fixa que
+    /// corta o texto com a linha vazia ao lado. Nulo quando três colunas não cabem.
+    private var columns: TestColumns? {
+        let width = availableWidth == 0 ? 840 : availableWidth
+        guard width >= 700 * scale else { return nil }
+        let tests = session.exercise.tests
+        func text(_ longest: Int?, upTo limit: CGFloat) -> CGFloat {
+            min(CGFloat(longest ?? 0) * 7.3 + 8, limit) * scale
+        }
+        let naturals = [
+            text(tests.map(\.input.count).max(), upTo: 460),
+            text(tests.compactMap { $0.expectedShort?.count }.max(), upTo: 420),
+            560 * scale,
+        ]
+        let widths = FlexColumns.widths(
+            minimums: [160 * scale, 130 * scale, 190 * scale], naturals: naturals,
+            available: min(width - 110, naturals.reduce(0, +))
+        )
+        return TestColumns(input: widths[0], expected: widths[1], got: widths[2])
     }
 
     private var summary: some View {
@@ -153,9 +174,13 @@ func whyText(_ test: ExerciseTest, _ r: TestOutcome, language: AppLanguage) -> S
     }
 }
 
+private struct TestColumns: Equatable {
+    let input: CGFloat, expected: CGFloat, got: CGFloat
+}
+
 /// Em larguras estreitas ou com texto ampliado, mostra a entrada inteira na primeira linha e
-/// Esperado/Obtido logo abaixo para que a entrada nunca vire reticências. Em janelas largas,
-/// limita a linha a 900 pt para manter as colunas próximas.
+/// Esperado/Obtido logo abaixo para que a entrada nunca vire reticências. Em janelas largas, três
+/// colunas próximas, e o esperado e o obtido do detalhe lado a lado.
 private struct TestRow: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -164,7 +189,7 @@ private struct TestRow: View {
     let outcome: TestOutcome?
     let running: Bool
     let expanded: Bool
-    let compact: Bool
+    let columns: TestColumns?
     let ruleLine: (String?) -> Int?
     let onToggle: () -> Void
     let onReveal: (Int) -> Void
@@ -176,13 +201,12 @@ private struct TestRow: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onToggle) {
                 Group {
-                    if compact {
-                        compactRow
+                    if let columns {
+                        wideRow(columns)
                     } else {
-                        wideRow
+                        compactRow
                     }
                 }
-                .frame(maxWidth: 900, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,7 +215,7 @@ private struct TestRow: View {
             .buttonStyle(.plain)
             if expanded {
                 detail
-                    .frame(maxWidth: 860, alignment: .leading)
+                    .frame(maxWidth: 1200 * scale, alignment: .leading)
                     .padding(.horizontal, 40)
                     .padding(.bottom, 12)
             }
@@ -236,25 +260,24 @@ private struct TestRow: View {
         }
     }
 
-    private var wideRow: some View {
+    private func wideRow(_ columns: TestColumns) -> some View {
         HStack(spacing: 12) {
             statusIcon.frame(width: 16)
             Text(visibleInput(test.input, language: app.language))
                 .font(Theme.mono(scale))
                 .foregroundStyle(Theme.text)
-                .lineLimit(1)
-                .frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
+                .lineLimit(2)
+                .frame(width: columns.input, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 LabelText(app.t("Expected", "Esperado"), color: Theme.secondary, tracking: Theme.columnTracking)
-                expected.lineLimit(1)
+                expected.lineLimit(2)
             }
-            .frame(width: 190, alignment: .leading)
+            .frame(width: columns.expected, alignment: .leading)
             VStack(alignment: .leading, spacing: 2) {
                 LabelText(app.t("Got", "Obtido"), color: Theme.secondary, tracking: Theme.columnTracking)
-                Text(gotText).font(Theme.mono(scale)).foregroundStyle(gotColor).lineLimit(1)
+                Text(gotText).font(Theme.mono(scale)).foregroundStyle(gotColor).lineLimit(2)
             }
-            .frame(width: 210, alignment: .leading)
+            .frame(width: columns.got, alignment: .leading)
             disclosureChevron
         }
     }
@@ -312,33 +335,16 @@ private struct TestRow: View {
                 CaretInput(input: test.input, errorPos: outcome?.error?.kind == "parse" ? outcome?.error?.pos : nil,
                            expectedPos: outcome?.why == "pos" ? test.pos : nil)
             }
-            DetailField(title: app.t("Expected", "Esperado")) {
-                switch test.kind {
-                case .reject:
-                    Text(app.t("reject with ParseError", "rejeitar com ParseError") + (test.pos.map { app.t(" at position \($0)", " na posição \($0)") } ?? "")).font(.system(size: 12 * scale))
-                case .accept:
-                    Text(app.t("accept (any value)", "aceitar (qualquer valor)")).font(.system(size: 12 * scale))
-                case .value:
-                    ValueText(text: test.expectedPretty ?? "")
+            if let outcome, let columns, columns.input + columns.expected + columns.got > 700 * scale {
+                HStack(alignment: .top, spacing: 24) {
+                    DetailField(title: app.t("Expected", "Esperado"), stacked: true) { expectedDetail }
+                    DetailField(title: app.t("Got", "Obtido"), stacked: true) { gotDetail(outcome) }
                 }
+            } else {
+                DetailField(title: app.t("Expected", "Esperado")) { expectedDetail }
+                if let outcome { DetailField(title: app.t("Got", "Obtido")) { gotDetail(outcome) } }
             }
             if let r = outcome {
-                DetailField(title: app.t("Got", "Obtido")) {
-                    if let e = r.error {
-                        switch e.kind {
-                        case "parse":
-                            let pos = e.pos.map(String.init) ?? "?"
-                            Text(app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")).font(.system(size: 12 * scale))
-                        case "runtime":
-                            let errName = e.name ?? app.t("Error", "Erro")
-                            Text("\(errName): \(e.message)" + (e.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? ""))
-                                .font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
-                        default: Text(e.message).font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
-                        }
-                    } else if let got = r.got {
-                        ValueText(text: got, highlightAgainst: test.expectedPretty)
-                    }
-                }
                 if !r.logs.isEmpty {
                     DetailField(title: "Console") {
                         Text(r.logs.joined(separator: "\n")).font(Theme.mono(scale)).foregroundStyle(Theme.secondary)
@@ -362,15 +368,49 @@ private struct TestRow: View {
         }
         .textSelection(.enabled)
     }
+
+    @ViewBuilder private var expectedDetail: some View {
+        switch test.kind {
+        case .reject:
+            Text(app.t("reject with ParseError", "rejeitar com ParseError") + (test.pos.map { app.t(" at position \($0)", " na posição \($0)") } ?? "")).font(.system(size: 12 * scale))
+        case .accept:
+            Text(app.t("accept (any value)", "aceitar (qualquer valor)")).font(.system(size: 12 * scale))
+        case .value:
+            ValueText(text: test.expectedPretty ?? "")
+        }
+    }
+
+    @ViewBuilder private func gotDetail(_ r: TestOutcome) -> some View {
+        if let e = r.error {
+            switch e.kind {
+            case "parse":
+                let pos = e.pos.map(String.init) ?? "?"
+                Text(app.t("ParseError at position \(pos): \(e.message)", "ParseError na posição \(pos): \(e.message)")).font(.system(size: 12 * scale))
+            case "runtime":
+                let errName = e.name ?? app.t("Error", "Erro")
+                Text("\(errName): \(e.message)" + (e.line.map { app.t(" (line \($0))", " (linha \($0))") } ?? ""))
+                    .font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
+            default: Text(e.message).font(.system(size: 12 * scale)).foregroundStyle(Theme.fail)
+            }
+        } else if let got = r.got {
+            ValueText(text: got, highlightAgainst: test.expectedPretty)
+        }
+    }
 }
 
 private struct DetailField<Content: View>: View {
+    @Environment(\.textScale) private var scale
     let title: String
+    /// O título em cima, para dois campos lado a lado.
+    var stacked = false
     @ViewBuilder let content: Content
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            LabelText(title, color: Theme.secondary).frame(width: 84, alignment: .leading)
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
+            LabelText(title, color: Theme.secondary).frame(width: 84 * min(scale, 1.4), alignment: .leading)
             content.frame(maxWidth: .infinity, alignment: .leading)
         }
     }

@@ -8,6 +8,7 @@ struct ExerciseInspector: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
+    @State private var height: CGFloat = 0
 
     var body: some View {
         let ex = session.exercise
@@ -65,11 +66,12 @@ struct ExerciseInspector: View {
 
             if !ex.hints.isEmpty {
                 Divider().overlay(Theme.hairline)
-                HintsView(session: session)
+                HintsView(session: session, limit: max(190, height * 0.4))
                     .padding(.horizontal, 20)
                     .padding(.vertical, 14)
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
@@ -84,6 +86,9 @@ private struct HintsView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
+    /// A altura que as dicas abertas podem ter antes de rolar.
+    let limit: CGFloat
+    @State private var contentHeight: CGFloat = 0
 
     var body: some View {
         let hints = session.exercise.hints
@@ -113,8 +118,9 @@ private struct HintsView: View {
                             .background(Theme.warn.opacity(0.1), in: .rect(cornerRadius: Theme.insetRadius))
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
                 }
-                .frame(maxHeight: 190)
+                .frame(maxHeight: min(contentHeight, limit))
                 .scrollBounceBehavior(.basedOnSize)
             }
             HStack {

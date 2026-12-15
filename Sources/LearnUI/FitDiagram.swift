@@ -50,7 +50,10 @@ public struct FitDiagram<Content: View>: View {
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                     .horizontalScrollCue()
             } else if width > 0 {
+                // Sem o mínimo zero, o desenho da largura anterior segura a coluna aberta quando a
+                // janela encolhe, e a medida nunca desce.
                 content(zoom).frame(width: drawn.width, height: drawn.height)
+                    .frame(minWidth: 0, idealWidth: natural.width, maxWidth: .infinity)
             }
         }
         .frame(maxWidth: .infinity)
