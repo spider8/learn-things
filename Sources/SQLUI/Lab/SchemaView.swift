@@ -440,15 +440,16 @@ private struct SchemaTableDetail: View {
         let lang = app.language
         let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
         let factor = min(scale, 1.35)
-        // A chave ganhou largura para "FK" e o destino em duas linhas; tipo e nulo cederam o espaço.
-        let colW = 112 * factor
+        // A chave ganhou largura para "FK" e o destino em duas linhas. Na janela mínima o padrão
+        // fica com o que sobra: "preco_unitario", "numeric(10,2)" e '{}'::text[] cabem inteiros.
+        let colW = 104 * factor
         let typeW = 100 * factor
         let nullW = 48 * factor
-        let keyW = 80 * factor
+        let keyW = 74 * factor
         let defaultW = 86 * factor
 
         let tableContent = VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Text(lang.t("column", "coluna")).frame(width: colW, alignment: .leading)
                 Text(lang.t("type", "tipo")).frame(width: typeW, alignment: .leading)
                 Text(lang.t("nullable", "nulo")).frame(width: nullW, alignment: .leading)
@@ -463,7 +464,7 @@ private struct SchemaTableDetail: View {
             Divider().overlay(Theme.hairline)
 
             ForEach(Array(columns.enumerated()), id: \.offset) { i, column in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(column.name)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: keys[column.name]?.contains("PK") == true ? .bold : .regular, design: .monospaced))
                         .foregroundStyle(Theme.text)
@@ -503,7 +504,7 @@ private struct SchemaTableDetail: View {
         return Group {
             if scale > 1.2 {
                 ScrollView(.horizontal) {
-                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + defaultW + 56)
+                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + defaultW + 48)
                 }
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .horizontalScrollCue()
