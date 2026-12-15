@@ -8,6 +8,8 @@ import SwiftUI
 /// lado, a comparação lbp ≥ minBp que decide se o laço continua.
 struct PrattLoopDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3 - 4"
     @State private var step = 0
     /// O rastro de cada entrada, para um passo do reprodutor não refazer a análise inteira.
@@ -55,46 +57,42 @@ struct PrattLoopDemo: View {
 
         StepperBar(index: $step, count: run.steps.count, message: current.message, kind: stepKind(current.kind))
 
-        HStack(alignment: .top, spacing: 12) {
+        Columns(split: .trailing(270 * scale), stacked: room < 560) {
             DemoPanel {
                 PanelLabel(app.t("Live calls", "Chamadas vivas"), note: app.t("the last one is running", "a última é a que está rodando"))
                 if current.frames.isEmpty {
                     Text(current.kind == .error ? app.t("the parse stopped", "a análise parou") : app.t("every call has returned", "todas as chamadas voltaram"))
-                        .font(.system(size: 12))
+                        .font(.system(size: 12 * scale))
                         .foregroundStyle(Theme.secondary)
                 }
                 ForEach(Array(current.frames.enumerated()), id: \.offset) { depth, frame in
                     FrameCard(frame: frame, running: depth == current.frames.count - 1)
-                        .padding(.leading, CGFloat(depth) * 14)
+                        .padding(.leading, CGFloat(depth) * 14 * scale)
                 }
             }
-            .frame(maxWidth: .infinity)
-
             DemoPanel {
                 PanelLabel(app.t("The loop decides", "O laço decide"))
                 decision(current)
                 PanelLabel(app.t("Tree so far", "Árvore até aqui"))
                 Text(current.tree)
-                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 14 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(current.kind == .error ? Theme.fail : Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
-            .frame(width: 250)
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private func decision(_ step: PrattTrace.Step) -> some View {
         if let comparison = step.comparison {
             Text(comparison.text(for: app.language))
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                .font(.system(size: 14 * scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(comparison.continues ? Theme.pass : Theme.warn)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
             Text(idle(step.kind))
-                .font(.system(size: 12))
+                .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -158,6 +156,7 @@ struct PrattLoopDemo: View {
 /// Uma chamada viva de parseExpr: o minBp, quem chamou, o left e o que ela está fazendo.
 private struct FrameCard: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let frame: PrattTrace.Frame
     let running: Bool
 
@@ -165,19 +164,19 @@ private struct FrameCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("parseExpr(\(frame.minBp))")
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(running ? Theme.link : Theme.text)
                 Text(app.t("called by the \(frame.caller)", "chamada pelo \(frame.caller)"))
-                    .font(.system(size: 11))
+                    .font(.system(size: 11 * scale))
                     .foregroundStyle(Theme.secondary)
                     .lineLimit(1)
             }
             Text("left = \(frame.left ?? "—")")
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(size: 12 * scale, design: .monospaced))
                 .foregroundStyle(Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
             Text(frame.status)
-                .font(.system(size: 11.5))
+                .font(.system(size: 11.5 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

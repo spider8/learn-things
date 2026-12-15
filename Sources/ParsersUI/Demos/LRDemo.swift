@@ -7,8 +7,12 @@ import SwiftUI
 /// para a raiz, os itens do estado no topo e as tabelas ACTION e GOTO.
 struct LRDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
+    /// O tamanho da maior floresta do rastro de cada entrada, medido uma vez.
+    @State private var forests = BoundedCache<String, CGSize>(capacity: 8)
 
     var body: some View {
         if let lr = app.engine.slrTables() {
@@ -22,7 +26,7 @@ struct LRDemo: View {
         return VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: ["1 + 2 * 3", "(1 + 2) * 3", "1 + * 2"], label: app.t("LR parser input", "Entrada do parser LR"))
             switch outcome {
-            case .success(let trace): steps(lr, trace)
+            case .success(let trace): steps(lr, trace, forest: forests.value(for: source) { TreeView.size(of: trace.steps.map(\.roots)) })
             case .failure(let error): DemoFailure(message: error.message)
             }
         }
@@ -30,11 +34,11 @@ struct LRDemo: View {
     }
 
     @ViewBuilder
-    private func steps(_ lr: SLRTables, _ trace: StepTrace<LRStep>) -> some View {
+    private func steps(_ lr: SLRTables, _ trace: StepTrace<LRStep>, forest: CGSize) -> some View {
         let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
         if let current {
             StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-            HStack(alignment: .top, spacing: 14) {
+            Columns(stacked: room < 520) {
                 DemoPanel {
                     PanelLabel(app.t("Input", "Entrada"))
                     TokenStrip(tokens: trace.tokens, position: current.pos)
@@ -51,28 +55,50 @@ struct LRDemo: View {
                             )
                         }
                     }
-                    .frame(minHeight: 40, alignment: .topLeading)
+                    .frame(minHeight: 40 * scale, alignment: .topLeading)
                 }
             }
-            DemoPanel {
-                PanelLabel(app.t("Trees on stack", "Árvores na pilha"), note: app.t("one per stacked symbol", "uma por símbolo empilhado"))
-                TreeView(
-                    roots: current.roots,
-                    fresh: Set([current.fresh?.id].compactMap { $0 }),
-                    empty: app.t("empty stack: no stacked symbols", "pilha vazia: nenhum símbolo empilhado"),
-                    minHeight: 190
-                )
-            }
-            ViewThatFits(in: .horizontal) {
+            let trees = treesPanel(current, forest: forest)
+            let items = itemsPanel(lr, state: current.state)
+            let tables = tablesPanel(lr, step: current)
+            // Com largura, a árvore, os itens e as tabelas ficam à vista ao mesmo tempo. A árvore
+            // de uma entrada longa prefere a linha inteira.
+            if room >= 880, forest.width <= room - Self.tablesWidth - Self.itemsWidth - 52 {
                 HStack(alignment: .top, spacing: 14) {
-                    itemsPanel(lr, state: current.state)
-                    tablesPanel(lr, step: current, scrolls: false)
+                    trees
+                    items.frame(width: Self.itemsWidth * scale)
+                    tables.fixedSize(horizontal: true, vertical: false)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    itemsPanel(lr, state: current.state)
-                    tablesPanel(lr, step: current, scrolls: true)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                trees
+                if room >= Self.tablesWidth + Self.itemsWidth + 14 {
+                    HStack(alignment: .top, spacing: 14) {
+                        items
+                        tables.fixedSize(horizontal: true, vertical: false)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    tables
+                    items
                 }
             }
+        }
+    }
+
+    /// A largura do painel das tabelas e a menor do painel dos itens, no tamanho de sempre.
+    private static let tablesWidth: CGFloat = 410
+    private static let itemsWidth: CGFloat = 170
+
+    private func treesPanel(_ current: LRStep, forest: CGSize) -> some View {
+        DemoPanel {
+            PanelLabel(app.t("Trees on stack", "Árvores na pilha"), note: app.t("one per stacked symbol", "uma por símbolo empilhado"))
+            TreeView(
+                roots: current.roots,
+                fresh: Set([current.fresh?.id].compactMap { $0 }),
+                empty: app.t("empty stack: no stacked symbols", "pilha vazia: nenhum símbolo empilhado"),
+                reserving: forest
+            )
         }
     }
 
@@ -84,17 +110,17 @@ struct LRDemo: View {
                     Text(itemText(lr, item))
                 }
             }
-            .frame(minHeight: 140, alignment: .topLeading)
+            // O lugar do maior estado, para as regras não subirem e descerem a cada passo.
+            .frame(minHeight: CGFloat(lr.states.map(\.count).max() ?? 0) * 19 * scale, alignment: .topLeading)
             PanelLabel(app.t("Rules", "Regras"))
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(1..<lr.rules.count, id: \.self) { i in
                     Text("\(i). \(lr.rules[i].text)")
                 }
             }
-            .font(.system(size: 12, design: .monospaced))
+            .font(.system(size: 12 * scale, design: .monospaced))
             .foregroundStyle(Theme.prose)
         }
-        .frame(minWidth: 190)
     }
 
     /// "A → α • β", com o ponto destacado e o item completo na cor do reduce.
@@ -105,22 +131,19 @@ struct LRDemo: View {
         let complete = lr.isComplete(item)
         var text = AttributedString("\(rule.lhs) → \(rhs.joined(separator: " "))")
         text.foregroundColor = complete ? TokenPalette.op : Theme.text
-        text.font = .system(size: 12, weight: complete ? .semibold : .regular, design: .monospaced)
+        text.font = .system(size: 12 * scale, weight: complete ? .semibold : .regular, design: .monospaced)
         if let dot = text.range(of: "•") {
             text[dot].foregroundColor = Theme.link
-            text[dot].font = .system(size: 12, weight: .heavy, design: .monospaced)
+            text[dot].font = .system(size: 12 * scale, weight: .heavy, design: .monospaced)
         }
         return text
     }
 
-    @ViewBuilder
-    private func tablesPanel(_ lr: SLRTables, step: LRStep, scrolls: Bool) -> some View {
-        let table = LRTableGrid(tables: lr, cell: step.cell, gotoCell: step.gotoCell)
+    private func tablesPanel(_ lr: SLRTables, step: LRStep) -> some View {
         DemoPanel {
             PanelLabel(app.t("Tables", "Tabelas"), note: app.t("row: top state · column: next token", "linha: estado no topo · coluna: próximo token"))
-            if scrolls { table.scrollingTable() } else { table.padding(1) }
+            LRTableGrid(tables: lr, cell: step.cell, gotoCell: step.gotoCell).scrollingTable()
         }
-        .fixedSize(horizontal: !scrolls, vertical: false)
     }
 }
 

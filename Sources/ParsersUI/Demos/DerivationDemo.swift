@@ -9,7 +9,7 @@ struct DerivationDemo: View {
 
     var body: some View {
         let derivations = try? app.engine.derivations(of: "1 + 2 * 3")
-        DuoPanels {
+        DuoPanels(stackBelow: 360) {
             PanelLabel(app.t("Leftmost", "Mais à esquerda"), note: app.t("order of an LL parser", "ordem de um parser LL"))
             DerivationList(lines: derivations?.left ?? [])
         } trailing: {
@@ -21,6 +21,7 @@ struct DerivationDemo: View {
 
 /// Uma forma sentencial por linha, com o símbolo que vai ser trocado em destaque.
 private struct DerivationList: View {
+    @Environment(\.textScale) private var scale
     let lines: [Derivations.Line]
 
     var body: some View {
@@ -29,7 +30,7 @@ private struct DerivationList: View {
                 HStack(spacing: 4) {
                     Text(i > 0 ? "⇒" : "")
                         .foregroundStyle(Theme.secondary)
-                        .frame(width: 18, alignment: .leading)
+                        .frame(width: 18 * scale, alignment: .leading)
                     ForEach(Array(line.enumerated()), id: \.offset) { _, symbol in
                         SymbolText(symbol: symbol)
                     }
@@ -37,7 +38,7 @@ private struct DerivationList: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+        .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
     }
 }
 

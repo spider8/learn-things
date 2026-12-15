@@ -8,6 +8,8 @@ import SwiftUI
 /// o cache do packrat, em escala logarítmica.
 struct PackratDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var points: [PackratPoint] = []
     @State private var depth = 8
 
@@ -16,15 +18,20 @@ struct PackratDemo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                LabelText(app.t("nested parentheses", "parênteses aninhados"), tracking: 1)
-                Slider(value: Binding(get: { Double(depth) }, set: { depth = Int($0.rounded()) }), in: 1...12, step: 1)
-                    .frame(minWidth: 160, maxWidth: 320)
-                    .accessibilityLabel(app.t("Nested parentheses", "Parênteses aninhados"))
-                    .accessibilityValue("\(depth)")
+            let controls = room < 560
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 12))
+            controls {
+                HStack(spacing: 12) {
+                    LabelText(app.t("nested parentheses", "parênteses aninhados"), tracking: 1).fixedSize()
+                    Slider(value: Binding(get: { Double(depth) }, set: { depth = Int($0.rounded()) }), in: 1...12, step: 1)
+                        .frame(minWidth: 120, maxWidth: 320 * scale)
+                        .accessibilityLabel(app.t("Nested parentheses", "Parênteses aninhados"))
+                        .accessibilityValue("\(depth)")
+                }
                 if let point {
                     Text(point.src)
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 12 * scale, design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
@@ -33,10 +40,10 @@ struct PackratDemo: View {
                         .fixedSize()
                 }
             }
-            .controlSize(.small)
+            .controlSize(.demo(scale))
 
             if let point {
-                HStack(alignment: .top, spacing: 24) {
+                FlowLayout(spacing: room < 560 ? 16 : 24) {
                     Readout(title: app.t("Without memoization", "Sem memoização"), swatch: Self.naiveColor, value: point.naive, unit: app.t(" calls", " chamadas"))
                     Readout(title: app.t("With packrat", "Com packrat"), swatch: Self.memoColor, value: point.memo, unit: app.t(" calls", " chamadas"))
                     Readout(title: app.t("Ratio", "Razão"), value: point.ratio, unit: "×")
@@ -55,6 +62,7 @@ struct PackratDemo: View {
 
 private struct Readout: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let title: String
     var swatch: Color?
     let value: Int
@@ -64,21 +72,23 @@ private struct Readout: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 if let swatch {
-                    Rectangle().fill(swatch).frame(width: 14, height: 2)
+                    Rectangle().fill(swatch).frame(width: 14 * scale, height: 2 * scale)
                 }
                 LabelText(title, tracking: 1)
             }
-            Text("\(Text(value.formatted(.number.locale(app.language.locale))).font(.system(size: 20, weight: .bold, design: .monospaced)).foregroundStyle(Theme.text))\(Text(unit).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.secondary))")
+            Text("\(Text(value.formatted(.number.locale(app.language.locale))).font(.system(size: 20 * scale, weight: .bold, design: .monospaced)).foregroundStyle(Theme.text))\(Text(unit).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary))")
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
-        .frame(minWidth: 150, alignment: .leading)
+        .frame(minWidth: 120 * scale, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
 
 private struct PackratChart: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let points: [PackratPoint]
     @Binding var depth: Int
 
@@ -94,7 +104,7 @@ private struct PackratChart: View {
     var body: some View {
         let levelsLabel = app.t("Levels", "Níveis")
         let callsLabel = app.t("Calls", "Chamadas")
-        let trailingPad: CGFloat = app.language == .en ? 144 : 124
+        let trailingPad = (app.language == .en ? 144 : 124) * scale
         Chart {
             // Linhas de grade só sobre a faixa dos dados, deixando livre o espaço dos rótulos.
             ForEach(Self.decades, id: \.self) { v in
@@ -112,7 +122,7 @@ private struct PackratChart: View {
         .chartYScale(domain: 1...10_000_000, type: .log)
         .chartXAxis {
             AxisMarks(values: Array(1...12)) {
-                AxisValueLabel(anchor: .top, collisionResolution: .disabled).font(.system(size: 11, design: .monospaced)).foregroundStyle(Theme.secondary)
+                AxisValueLabel(anchor: .top, collisionResolution: .disabled).font(.system(size: 11 * scale, design: .monospaced)).foregroundStyle(Theme.secondary)
             }
         }
         .chartYAxis {
@@ -122,13 +132,13 @@ private struct PackratChart: View {
                         Text(decadeLabels[Int(log10(v).rounded())])
                     }
                 }
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
             }
         }
         .chartXAxisLabel(position: .bottom, alignment: .center) {
             Text(app.t("levels of nested parentheses", "níveis de parênteses aninhados"))
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: 11 * scale, weight: .medium, design: .monospaced))
                 .foregroundStyle(Theme.prose)
                 .padding(.trailing, trailingPad)
         }
@@ -145,7 +155,7 @@ private struct PackratChart: View {
                     .help(tooltip)
             }
         }
-        .frame(height: 290)
+        .frame(height: pane.height(0.38, atLeast: 270, upTo: 460))
         .accessibilityLabel(app.t(
             "Log-scale chart: calls without memoization triple at each level of parentheses; with packrat they grow by two calls per level.",
             "Gráfico em escala logarítmica: o número de chamadas sem memoização triplica a cada nível de parênteses; com packrat cresce duas chamadas por nível."
@@ -162,10 +172,10 @@ private struct PackratChart: View {
             // Qualificado: o editor de código tem o seu próprio LineMark.
             Charts.LineMark(x: .value(levelsLabel, p.depth), y: .value(callsLabel, y), series: .value(seriesLabel, name))
                 .foregroundStyle(color)
-                .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                .lineStyle(StrokeStyle(lineWidth: 2 * scale, lineCap: .round, lineJoin: .round))
             PointMark(x: .value(levelsLabel, p.depth), y: .value(callsLabel, y))
                 .symbol {
-                    let size: CGFloat = p.depth == depth ? 12 : 8
+                    let size = (p.depth == depth ? 12 : 8) * scale
                     Circle()
                         .fill(color)
                         .overlay(Circle().strokeBorder(Theme.node, lineWidth: 2))
@@ -174,7 +184,7 @@ private struct PackratChart: View {
                 .annotation(position: .trailing, alignment: .leading, spacing: 8) {
                     if p.depth == points.last?.depth {
                         Text(name)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.text)
                     }
                 }

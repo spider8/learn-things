@@ -4,25 +4,35 @@ import LearnUI
 import SwiftUI
 
 /// Os diagramas interativos do guia, escolhidos pelo id que o original dava a cada figura. O
-/// título e a legenda crescem com o texto (⌘+); o diagrama não, porque as medidas dele (células,
-/// caixas, nós de árvore, a largura de `minWidth`) foram feitas para o texto de sempre.
+/// título e a legenda crescem com o texto (⌘+); o diagrama cresce com a largura que tem
+/// (`DemoFit`), e os painéis dele se empilham quando ela falta.
 struct DemoView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let demo: GuideDemo
 
     var body: some View {
         FigureCard(title: demo.title ?? Self.name(of: demo, language: app.language), caption: demo.caption?.isEmpty == false ? demo.caption : nil) {
-            content.scrollsSideways(below: minWidth).fixedTextScale()
+            if let design {
+                content.fitsDemo(design: design)
+            } else {
+                content
+            }
         }
+        .frame(maxWidth: design == Self.compact ? Self.compact * DemoFit.limit * max(scale, 1) + 32 : .infinity)
+        .frame(maxWidth: .infinity)
     }
 
-    /// A largura abaixo da qual o diagrama rola de lado em vez de encolher: a que ele tem na
-    /// janela padrão de 1440 pt com a barra lateral e o painel abertos, com folga. Os de painéis lado a
-    /// lado ou árvores largas foram desenhados para ela; os outros se ajeitam.
-    private var minWidth: CGFloat {
+    private static let compact: CGFloat = 620
+
+    /// A largura em que o diagrama cabe folgado no tamanho de sempre. Os pequenos (duas árvores, uma
+    /// lista) param de crescer antes dos outros, em vez de boiar num cartão largo; a tabela do
+    /// comparativo é texto e segue só o ⌘+.
+    private var design: CGFloat? {
         switch demo.id {
-        case "journey", "demo-ll", "demo-lr", "demo-conf", "demo-amb", "demo-deriv", "demo-earley", "demo-inc", "pick-chips": 0
-        default: 680
+        case "demo-deriv", "demo-amb", "demo-conf", "demo-order", "demo-oc", "demo-earley", "demo-inc": Self.compact
+        case "pick-chips": nil
+        default: 920
         }
     }
 

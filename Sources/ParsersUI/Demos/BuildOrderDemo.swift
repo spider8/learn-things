@@ -7,6 +7,7 @@ import SwiftUI
 /// e em pós-ordem (bottom-up). Reproduzir acende os nós na ordem dos números.
 struct BuildOrderDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     /// Quantos nós já nasceram; nil mostra a árvore inteira, como antes de reproduzir.
     @State private var step: Int?
     @State private var runs = 0
@@ -20,7 +21,7 @@ struct BuildOrderDemo: View {
                     Label(app.t("Play", "Reproduzir"), systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.small)
+                .controlSize(.demo(scale))
             }
             if let trees {
                 DuoPanels {

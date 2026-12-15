@@ -8,6 +8,8 @@ import SwiftUI
 struct PrattLab: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var table = OperatorTable.standard
     @State private var source = "1 + 2 * 3 ^ 2 ^ 2 - 4"
     @State private var showTrace = false
@@ -18,18 +20,17 @@ struct PrattLab: View {
         let run = try? outcome.get()
         let tokens = run?.tokens ?? []
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .top, spacing: 14) {
+            Columns(split: .leading(330 * scale), stacked: room < 640) {
                 DemoPanel {
                     HStack {
                         PanelLabel(app.t("Operator table", "Tabela de operadores"))
                         Spacer()
                         Button(app.t("Reset defaults", "Restaurar padrão")) { table = .standard }
-                            .controlSize(.small)
+                            .controlSize(.demo(scale))
                             .disabled(table == .standard)
                     }
                     OperatorTableEditor(table: $table)
                 }
-                .frame(width: 330)
 
                 DemoPanel {
                     PanelLabel(app.t("Expression", "Expressão"))
@@ -42,11 +43,12 @@ struct PrattLab: View {
                     if let run, let paren = run.parenthesized {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(paren)
-                                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .font(.system(size: 15 * scale, weight: .semibold, design: .monospaced))
                                 .foregroundStyle(Theme.text)
                             if let value = run.value {
                                 Text("= \(value)")
-                                    .font(.system(size: 12, design: .monospaced))
+                                    .font(.system(size: 12 * scale, design: .monospaced))
                                     .foregroundStyle(Theme.secondary)
                             }
                         }
@@ -55,7 +57,7 @@ struct PrattLab: View {
                         Text(run == nil
                             ? app.t("no grouping: the input is too long", "sem agrupamento: a entrada é longa demais")
                             : app.t("no grouping: the input has a syntax error", "sem agrupamento: a entrada tem erro de sintaxe"))
-                            .font(.system(size: 12))
+                            .font(.system(size: 12 * scale))
                             .foregroundStyle(Theme.secondary)
                     }
                 }
@@ -74,7 +76,7 @@ struct PrattLab: View {
 
             DisclosureGroup(isExpanded: $showTrace) {
                 Text(run.map(traceText) ?? "")
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: 12 * scale, design: .monospaced))
                     .foregroundStyle(Theme.prose)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +91,7 @@ struct PrattLab: View {
                     }
                     .accessibilityAddTraits(.isButton)
             }
-            .font(.system(size: 12))
+            .font(.system(size: 12 * scale))
             .foregroundStyle(Theme.secondary)
         }
     }
@@ -112,6 +114,7 @@ struct PrattLab: View {
 
 struct OperatorTableEditor: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @Binding var table: OperatorTable
 
     var body: some View {
@@ -121,7 +124,7 @@ struct OperatorTableEditor: View {
             app.t("Associates", "Associa à"),
             app.t("Powers", "Forças"),
         ]
-        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+        Grid(alignment: .leading, horizontalSpacing: 12 * scale, verticalSpacing: 8 * scale) {
             GridRow {
                 ForEach(Array(headers.enumerated()), id: \.offset) { _, header in
                     LabelText(header, color: Theme.secondary, tracking: Theme.columnTracking)
@@ -131,10 +134,10 @@ struct OperatorTableEditor: View {
                 let entry = table.entries[op]!
                 GridRow {
                     Text(op)
-                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .font(.system(size: 15 * scale, weight: .bold, design: .monospaced))
                         .foregroundStyle(TokenPalette.op)
                     Stepper(value: level(op), in: 1...5) {
-                        Text("\(entry.lvl)").font(.system(size: 13, design: .monospaced)).frame(width: 14)
+                        Text("\(entry.lvl)").font(.system(size: 13 * scale, design: .monospaced)).frame(width: 14 * scale)
                     }
                     .accessibilityLabel(app.t("Level of \(op)", "Nível de \(op)"))
                     Picker(app.t("Associativity of \(op)", "Associatividade de \(op)"), selection: assoc(op)) {
@@ -143,15 +146,16 @@ struct OperatorTableEditor: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 92)
+                    .segmentedSize(scale)
+                    .frame(width: 92 * scale)
                     let bp = table.bindingPower(op)!
                     Text("\(bp.left) · \(bp.right)")
-                        .font(.system(size: 12, design: .monospaced))
+                        .font(.system(size: 12 * scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                 }
             }
         }
-        .controlSize(.small)
+        .controlSize(.demo(scale))
     }
 
     private func level(_ op: String) -> Binding<Int> {

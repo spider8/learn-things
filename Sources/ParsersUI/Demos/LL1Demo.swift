@@ -7,6 +7,8 @@ import SwiftUI
 /// análise com a célula consultada em cada passo.
 struct LL1Demo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
 
@@ -34,7 +36,7 @@ struct LL1Demo: View {
         let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
         if let current {
             StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-            HStack(alignment: .top, spacing: 14) {
+            Columns(stacked: room < 520) {
                 DemoPanel {
                     PanelLabel(app.t("Stack", "Pilha"), note: app.t("top is on the right", "o topo fica à direita"))
                     FlowLayout(spacing: 4) {
@@ -46,7 +48,7 @@ struct LL1Demo: View {
                             )
                         }
                     }
-                    .frame(minHeight: 40, alignment: .topLeading)
+                    .frame(minHeight: 40 * scale, alignment: .topLeading)
                     PanelLabel(app.t("Input", "Entrada"))
                     TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
                 }
@@ -55,27 +57,30 @@ struct LL1Demo: View {
                     AppliedRules(rules: current.out.map { ll.rules[$0].text })
                 }
             }
+            // Antes de empilhar ou rolar, as células deixam o lado esquerdo da regra por conta do
+            // cabeçalho da linha, que já o mostra.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 14) {
-                    tablePanel(ll, cell: current.cell, scrolls: false)
+                    tablePanel(ll, cell: current.cell).fixedSize(horizontal: true, vertical: false)
+                    firstFollowPanel(ll)
+                }
+                HStack(alignment: .top, spacing: 14) {
+                    tablePanel(ll, cell: current.cell, compact: true).fixedSize(horizontal: true, vertical: false)
                     firstFollowPanel(ll)
                 }
                 VStack(alignment: .leading, spacing: 14) {
-                    tablePanel(ll, cell: current.cell, scrolls: true)
+                    tablePanel(ll, cell: current.cell, compact: room < 600)
                     firstFollowPanel(ll)
                 }
             }
         }
     }
 
-    @ViewBuilder
-    private func tablePanel(_ ll: LL1Grammar, cell: ParseTableCell<String>?, scrolls: Bool) -> some View {
-        let table = LL1TableGrid(grammar: ll, cell: cell)
+    private func tablePanel(_ ll: LL1Grammar, cell: ParseTableCell<String>?, compact: Bool = false) -> some View {
         DemoPanel {
             PanelLabel(app.t("Parsing table", "Tabela de análise"), note: app.t("row: top of stack · column: next token", "linha: topo da pilha · coluna: próximo token"))
-            if scrolls { table.scrollingTable() } else { table.padding(1) }
+            LL1TableGrid(grammar: ll, cell: cell, compact: compact).scrollingTable()
         }
-        .fixedSize(horizontal: !scrolls, vertical: false)
     }
 
     private func firstFollowPanel(_ ll: LL1Grammar) -> some View {
@@ -98,7 +103,6 @@ struct LL1Demo: View {
             .fixedSize()
             .padding(1)
         }
-        .fixedSize(horizontal: true, vertical: false)
     }
 }
 
@@ -107,6 +111,8 @@ struct LL1Demo: View {
 private struct LL1TableGrid: View {
     let grammar: LL1Grammar
     let cell: ParseTableCell<String>?
+    /// Só o lado direito da regra em cada célula.
+    let compact: Bool
 
     var body: some View {
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
@@ -123,7 +129,7 @@ private struct LL1TableGrid: View {
                         let rule = grammar.rule(at: nt, t)
                         let hot = cell == ParseTableCell(row: nt, column: t)
                         ParseTableCellView(
-                            text: rule.map { "\(nt) → \($0.rhsText)" } ?? "·",
+                            text: rule.map { compact ? $0.rhsText : "\(nt) → \($0.rhsText)" } ?? "·",
                             tone: hot ? .hot : rule == nil ? .empty : .body
                         )
                     }
@@ -138,6 +144,7 @@ private struct LL1TableGrid: View {
 /// As regras já aplicadas, em linha; a mais recente em destaque.
 private struct AppliedRules: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let rules: [String]
 
     var body: some View {
@@ -156,7 +163,7 @@ private struct AppliedRules: View {
                 }
             }
         }
-        .font(.system(size: 12, design: .monospaced))
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .topLeading)
+        .font(.system(size: 12 * scale, design: .monospaced))
+        .frame(maxWidth: .infinity, minHeight: 56 * scale, alignment: .topLeading)
     }
 }
