@@ -12,6 +12,7 @@ struct ExerciseView: View {
     @Binding var showInspector: Bool
     @State private var revealLine: LineReveal?
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,22 +29,27 @@ struct ExerciseView: View {
                 Divider().overlay(Theme.hairline)
             }
             if session.exercise.kind == .predict {
-                // O programa cresce conforme suas linhas e a altura da janela, sem teto fixo de
-                // 320 pt, e o divisor continua arrastável caso o aluno queira ajustar.
-                VerticalSplit(idealTopHeight: naturalProgramHeight, maxTopFraction: 0.64, minTop: 150, minBottom: 210) {
+                // O programa e as respostas ficam lado a lado assim que a maior linha dele couber em
+                // pouco menos da metade; empilhados, o programa tem a altura das linhas.
+                AdaptiveSplit(sideBySideFrom: max(1000, programWidth / 0.46),
+                              stacked: .init(0.64, ideal: height(lines: lines(of: session.exercise.starter)), minFirst: 150, minSecond: 210),
+                              sideBySide: .init(0.46, minFirst: 360, minSecond: 480)) {
                     CodeEditor(text: .constant(session.exercise.starter), language: EditorLanguage(app.engine), palette: CodePalette.editor,
                                marks: predictionMarks, revealLine: revealLine, editable: false) { session.runTests() }
                         .background(Theme.panel)
-                } bottom: {
+                } second: {
                     PredictPanel(session: session) { revealLine = LineReveal(line: $0) }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
-                VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 190) {
+                // Empilhado, o editor tem a altura do exercício, com folga para escrever, e os testes
+                // ficam com o resto.
+                let written = max(lines(of: session.exercise.starter), lines(of: session.exercise.solution))
+                AdaptiveSplit(stacked: .init(0.56, ideal: height(lines: written + 3), minFirst: 160, minSecond: 190)) {
                     CodeEditor(text: $session.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                                marks: session.marks, revealLine: revealLine) { session.runTests() }
                         .background(Theme.panel)
-                } bottom: {
+                } second: {
                     VStack(spacing: 0) {
                         if app.toolchainState.isMissing {
                             ToolchainMissing()
@@ -75,13 +81,21 @@ struct ExerciseView: View {
             Text(app.t("Your code is replaced by the code the exercise started with.", "O seu código dá lugar ao do começo do exercício."))
         }
         .sheet(isPresented: $session.showingSolution) {
-            SolutionSheet(session: session)
+            SolutionSheet(session: session, room: pane.size)
         }
     }
 
-    private var naturalProgramHeight: CGFloat {
-        let lines = session.exercise.starter.split(separator: "\n", omittingEmptySubsequences: false).count
-        return CGFloat(lines) * 13 * scale * 1.28 + 28
+    private func lines(of code: String) -> Int {
+        code.split(separator: "\n", omittingEmptySubsequences: false).count
+    }
+
+    /// A altura do editor com tantas linhas.
+    private func height(lines: Int) -> CGFloat { CGFloat(lines) * 13 * scale * 1.28 + 28 }
+
+    /// A largura da maior linha do programa no editor, com a margem dos números, na escala 1.
+    private var programWidth: CGFloat {
+        let longest = session.exercise.starter.split(separator: "\n").map(\.count).max() ?? 0
+        return CGFloat(longest) * 13 * 0.62 + 64
     }
 
     /// Depois da resposta, os erros e o pânico marcados no programa.
@@ -151,7 +165,9 @@ struct ExerciseView: View {
 private struct PromptBanner: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @State private var expanded = false
+    @State private var textHeight: CGFloat = 0
     let summary: String
     let onShowInspector: () -> Void
 
@@ -186,9 +202,12 @@ private struct PromptBanner: View {
             if expanded {
                 ScrollView {
                     MarkdownText(text: summary, size: 13)
+                        .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
                 }
-                .frame(maxHeight: 160)
+                // Só um teto: a altura mínima da janela não depende dele.
+                .frame(maxHeight: min(textHeight, pane.height(0.35, atLeast: 160)))
             } else {
                 Text(MarkdownText.attributed(previewText, size: max(13 * min(scale, 1.45), Theme.minimumSize)))
                     .foregroundStyle(Theme.prose)
@@ -278,6 +297,8 @@ private struct SolutionSheet: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
+    /// O tamanho da tela do exercício atrás da folha.
+    let room: CGSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -292,7 +313,7 @@ private struct SolutionSheet: View {
                     .padding(14)
             }
             .card(radius: Theme.innerRadius, fill: Theme.panel)
-            .frame(height: codeHeight)
+            .frame(height: codeSize.height)
             HStack {
                 Button {
                     NSPasteboard.general.clearContents()
@@ -310,14 +331,17 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 680)
+        .frame(width: codeSize.width + 40)
     }
 
-    /// Do tamanho do código, até o ponto em que ele passa a rolar: a altura fixa de antes
-    /// deixava metade da folha vazia nas soluções curtas.
-    private var codeHeight: CGFloat {
-        let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false).count
-        return min(max(CGFloat(lines) * 12.5 * scale * 1.25 + 28, 140), 460)
+    /// Do tamanho do código, até onde a tela atrás da folha deixa: aí as linhas quebram e ele rola.
+    private var codeSize: CGSize {
+        let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false)
+        let body = 12.5 * scale
+        let width = CGFloat(lines.map(\.count).max() ?? 0) * body * 0.62 + 32
+        let height = CGFloat(lines.count) * body * 1.25 + 28
+        return CGSize(width: max(640, min(width, 960, room.width - 80)),
+                      height: max(140, min(height, max(300, room.height * 0.7))))
     }
 }
 

@@ -298,14 +298,14 @@ struct PlaygroundView: View {
             Divider().overlay(Theme.hairline)
             fileTabBar
             Divider().overlay(Theme.hairline)
-            VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 180) {
+            AdaptiveSplit {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine, document: playground.workspace.activeFile) {
                     bottomTab = .output
                     playground.run()
                 }
                 .background(Theme.panel)
-            } bottom: {
+            } second: {
                 bottomPane
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -485,6 +485,7 @@ struct PlaygroundView: View {
                 .help(app.t("Save this Playground as a standalone Cargo project folder",
                             "Salvar este Rascunho como uma pasta de projeto Cargo independente"))
             }
+            .fixedSize()
             .buttonStyle(.borderless)
             .controlSize(.small)
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))

@@ -166,25 +166,22 @@ private struct PlaygroundView: View {
         VStack(spacing: 0) {
             header
             Divider().overlay(Theme.hairline)
-            VerticalSplit(initialFraction: 0.62, minTop: 160, minBottom: 180) {
+            AdaptiveSplit {
                 CodeEditor(text: $playground.code, language: EditorLanguage(app.engine), palette: CodePalette.editor,
                            marks: playground.marks, revealLine: revealLine) { playground.run() }
                     .background(Theme.panel)
-            } bottom: {
-                Group {
-                    if playground.spec.takesInput {
-                        HSplitView {
-                            inputPane
-                                .frame(minWidth: 200, idealWidth: 260, maxWidth: 420)
-                            VStack(spacing: 0) { output }
-                                .frame(minWidth: 280, maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                    } else {
+            } second: {
+                if playground.spec.takesInput {
+                    // Não um `HSplitView`: no macOS 26 ele começa na borda da janela, e a entrada
+                    // ficava embaixo da barra lateral.
+                    AdaptiveSplit(sideBySideFrom: 0, sideBySide: .init(0.3, ideal: 300 * min(scale, 1.4), minFirst: 180, minSecond: 260)) {
+                        inputPane
+                    } second: {
                         VStack(spacing: 0) { output }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
+                } else {
+                    VStack(spacing: 0) { output }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .toolbar {
