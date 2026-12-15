@@ -35,31 +35,19 @@ private struct PredictionReviewCard: View {
     let exercise: Exercise
     let choice: String?
     let choose: (String) -> Void
+    @State private var cardWidth: CGFloat = 0
 
     private var prediction: Exercise.Prediction { exercise.prediction! }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             MarkdownText(text: exercise.summary, size: 15)
-            OverflowHorizontalScroll {
-                Text(CodePalette.attributed(exercise.starter.trimmingCharacters(in: .newlines), size: max(13 * min(scale, 1.5), Theme.minimumSize), language: spec.language))
-                    .lineSpacing(3)
-                    .fixedSize()
-                    .textSelection(.enabled)
-                    .padding(12)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
-            VStack(alignment: .leading, spacing: 8) {
-                Text(spec.predictQuestion(lang))
-                    .font(Theme.scaled(14, scale: scale, maxFactor: 1.5, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                ForEach(prediction.options) { option in
-                    OptionRow(option: option, state: state(of: option)) {
-                        if choice == nil { choose(option.id) }
-                    }
-                }
+            // O programa e as respostas lado a lado quando ele cabe inteiro em metade do cartão.
+            let layout = programWidth <= (cardWidth - 20) / 2
+                ? AnyLayout(HStackLayout(alignment: .top, spacing: 20)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            layout {
+                program
+                answers
             }
             if choice != nil {
                 VStack(alignment: .leading, spacing: 6) {
@@ -70,6 +58,41 @@ private struct PredictionReviewCard: View {
             }
         }
         .motionSafeAnimation(.smooth, value: choice)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardWidth = $0 }
+    }
+
+    private var codeSize: CGFloat { max(13 * min(scale, 1.5), Theme.minimumSize) }
+
+    private var programWidth: CGFloat {
+        let longest = exercise.starter.split(separator: "\n").map(\.count).max() ?? 0
+        return CGFloat(longest) * codeSize * 0.62 + 24
+    }
+
+    private var program: some View {
+        OverflowHorizontalScroll {
+            Text(CodePalette.attributed(exercise.starter.trimmingCharacters(in: .newlines), size: codeSize, language: spec.language))
+                .lineSpacing(3)
+                .fixedSize()
+                .textSelection(.enabled)
+                .padding(12)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
+    }
+
+    private var answers: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(spec.predictQuestion(lang))
+                .font(Theme.scaled(14, scale: scale, maxFactor: 1.5, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            ForEach(prediction.options) { option in
+                OptionRow(option: option, state: state(of: option)) {
+                    if choice == nil { choose(option.id) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func state(of option: Exercise.Prediction.Option) -> OptionRow.State {
