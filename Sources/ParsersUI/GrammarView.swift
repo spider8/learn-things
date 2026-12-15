@@ -8,11 +8,12 @@ struct GrammarView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
 
     var body: some View {
-        @Bindable var progress = app.progress
         let analysis = app.grammarAnalysis
-        let defaultGrammar = CalcGrammar.source(for: app.language)
+        // Com largura para as duas colunas, a gramática e a análise ficam ao lado dos diagramas.
+        let columns = pane.size.width >= 1040 * min(scale, 1.5)
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -26,45 +27,64 @@ struct GrammarView: View {
                             .foregroundStyle(Theme.secondary)
                     }
                 }
-
-                VStack(alignment: .leading, spacing: 8) {
-                    CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
-                        // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
-                        .frame(height: 210 * scale)
-                        .background(Theme.panel)
-                        .clipShape(.rect(cornerRadius: Theme.insetRadius))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
-                    HStack(spacing: 10) {
-                        Button(app.t("Restore original", "Restaurar o original")) { progress.grammar = defaultGrammar }
-                            .disabled(progress.grammar == defaultGrammar)
-                        Button(app.t("Open in bench", "Abrir na bancada")) { nav.go(.bench) }
-                        Spacer()
-                        Text(app.t("Saved automatically.", "Salvo automaticamente.")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                // `AnyLayout`, para o editor não ser refeito quando a janela cruza o limite.
+                let layout = columns
+                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 32))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
+                layout {
+                    VStack(alignment: .leading, spacing: 18) {
+                        editor(analysis)
+                        switch analysis {
+                        case .success(let result):
+                            AnalysisPanel(analysis: result)
+                        case .failure(let error):
+                            Label(message(error), systemImage: "exclamationmark.triangle.fill")
+                                .font(Theme.scaled(13, scale: scale))
+                                .foregroundStyle(Theme.fail)
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .tinted(Theme.fail)
+                        }
                     }
-                    .controlSize(.small)
-                }
-
-                switch analysis {
-                case .success(let result):
-                    AnalysisPanel(analysis: result)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                     VStack(alignment: .leading, spacing: 10) {
-                        LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"))
-                        GrammarPanel(grammar: progress.grammar)
+                        if case .success = analysis {
+                            LabelText(app.t("Syntax diagrams", "Diagramas de sintaxe"))
+                            GrammarPanel(grammar: app.progress.grammar, limit: 1.25)
+                        }
                     }
-                case .failure(let error):
-                    Label(message(error), systemImage: "exclamationmark.triangle.fill")
-                        .font(Theme.scaled(13, scale: scale))
-                        .foregroundStyle(Theme.fail)
-                        .padding(14)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .tinted(Theme.fail)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
             }
-            .frame(maxWidth: min(Theme.overviewMaxWidth, 860 * min(scale, 1.3)), alignment: .leading)
+            .frame(maxWidth: columns ? Theme.labMaxWidth : 860 * min(scale, 1.3), alignment: .leading)
             .padding(.horizontal, 28)
             .padding(.top, 24)
             .padding(.bottom, 60)
             .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func editor(_ analysis: Result<GrammarAnalysis, any Error>) -> some View {
+        @Bindable var progress = app.progress
+        let defaultGrammar = CalcGrammar.source(for: app.language)
+        // Uma gramática maior que o espaço de sempre empurra a borda, até metade da janela.
+        let lines = CGFloat(progress.grammar.split(separator: "\n", omittingEmptySubsequences: false).count)
+        let height = max(210, min((lines + 2) * 16, pane.size.height / 2 / scale)) * scale
+        return VStack(alignment: .leading, spacing: 8) {
+            CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
+                // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
+                .frame(height: height)
+                .background(Theme.panel)
+                .clipShape(.rect(cornerRadius: Theme.insetRadius))
+                .overlay(RoundedRectangle(cornerRadius: Theme.insetRadius).strokeBorder(Theme.hairline))
+            HStack(spacing: 10) {
+                Button(app.t("Restore original", "Restaurar o original")) { progress.grammar = defaultGrammar }
+                    .disabled(progress.grammar == defaultGrammar)
+                Button(app.t("Open in bench", "Abrir na bancada")) { nav.go(.bench) }
+                Spacer()
+                Text(app.t("Saved automatically.", "Salvo automaticamente.")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+            }
+            .controlSize(.small)
         }
     }
 
