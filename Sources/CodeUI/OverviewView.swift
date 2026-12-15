@@ -345,6 +345,21 @@ struct ToolchainStatus: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        case .blocked(let toolchain, let prerequisite):
+            VStack(alignment: .leading, spacing: 6) {
+                Label(toolchain.title, systemImage: "checkmark.circle")
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.secondary)
+                Text(Self.home(toolchain.location))
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                    .textSelection(.enabled)
+                Label(prerequisite.title(app.language), systemImage: "exclamationmark.triangle.fill")
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
+                    .foregroundStyle(Theme.warn)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+            }
         }
     }
 
@@ -360,17 +375,16 @@ package struct ToolchainMissing: View {
     package init(compact: Bool = false) { self.compact = compact }
 
     package var body: some View {
-        let install = app.spec.install
+        let need = need
         VStack(alignment: .leading, spacing: 10) {
-            Label(outdated == nil ? app.spec.missing(app.language) : app.t("The installed \(app.spec.name) is too old", "O \(app.spec.name) instalado é velho demais"),
-                  systemImage: "exclamationmark.triangle.fill")
+            Label(need.title, systemImage: "exclamationmark.triangle.fill")
                 .font(Theme.scaled(13.5, scale: scale, maxFactor: 1.45, weight: .semibold))
                 .foregroundStyle(Theme.warn)
-            Text(install.explanation(outdated)(app.language))
+            Text(need.explanation)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if let command = install.command {
+            if let command = need.command {
                 Text(command)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
                     .foregroundStyle(Theme.text)
@@ -380,13 +394,13 @@ package struct ToolchainMissing: View {
                     .background(Theme.inlineCode, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
             }
             HStack(spacing: 10) {
-                if let command = install.command {
+                if let command = need.command {
                     Button {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(command, forType: .string)
                     } label: { Label(app.t("Copy the Command", "Copiar o comando"), systemImage: "doc.on.doc") }
                 }
-                if let page = install.page {
+                if let page = need.page {
                     Link(destination: page) { Label(app.t("Official Installer", "Instalador oficial"), systemImage: "arrow.down.circle") }
                 }
                 Button { Task { await app.findToolchain() } } label: {
@@ -402,7 +416,17 @@ package struct ToolchainMissing: View {
         .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
     }
 
-    private var outdated: (any CodeToolchain)? {
-        if case .missing(let old) = app.toolchainState { old } else { nil }
+    /// O que o cartão pede: a ferramenta da linguagem, uma mais nova, ou o que ela precisa.
+    private var need: (title: String, explanation: String, command: String?, page: URL?) {
+        let install = app.spec.install
+        switch app.toolchainState {
+        case .blocked(_, let prerequisite):
+            return (prerequisite.title(app.language), prerequisite.explanation(app.language), prerequisite.command, nil)
+        case .missing(let outdated?):
+            return (app.t("The installed \(app.spec.name) is too old", "O \(app.spec.name) instalado é velho demais"),
+                    install.explanation(outdated)(app.language), install.command(), install.page)
+        case .missing(nil), .searching, .found:
+            return (app.spec.missing(app.language), install.explanation(nil)(app.language), install.command(), install.page)
+        }
     }
 }

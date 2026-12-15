@@ -147,8 +147,12 @@ private struct ShellCheckStatus: View {
                 Label(lang.t("ShellCheck not found", "ShellCheck não encontrado"), systemImage: "minus.circle")
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.secondary)
-                Text(LocalizedStringKey(lang.t("Optional. It points out likely bugs in the Playground. Install it with `\(ShellToolchain.shellcheckInstallCommand)`.",
-                                               "Opcional. Ele aponta defeitos prováveis no Rascunho. Instale com `\(ShellToolchain.shellcheckInstallCommand)`.")))
+                let command = ShellToolchain.shellcheckInstallCommand
+                Text(LocalizedStringKey(SystemTools.hasHomebrew
+                    ? lang.t("Optional. It points out likely bugs in the Playground. Install it with `\(command)`.",
+                             "Opcional. Ele aponta defeitos prováveis no Rascunho. Instale com `\(command)`.")
+                    : lang.t("Optional. It points out likely bugs in the Playground. It comes through Homebrew (brew.sh): install Homebrew, then `\(command)`.",
+                             "Opcional. Ele aponta defeitos prováveis no Rascunho. Vem pelo Homebrew (brew.sh): instale o Homebrew e depois `\(command)`.")))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

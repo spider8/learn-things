@@ -11,19 +11,40 @@ public final class PostgresServer: Sendable {
     public let port: Int
 
     public enum Failure: Error, LocalizedError {
+        case noHomebrew
         case notInstalled
+        /// O PostgreSQL chegou com o app aberto: a libpq só é carregada na abertura.
+        case installedAfterLaunch
         case command(String, String)
 
         public var errorDescription: String? {
             let lang = AppLanguage.current
             switch self {
+            case .noHomebrew:
+                return lang.t(
+                    "The course uses PostgreSQL 18 from Homebrew, and Homebrew isn't installed. In Terminal, install both with the copied command, then reopen the app.",
+                    "O curso usa o PostgreSQL 18 do Homebrew, e o Homebrew não está instalado. No Terminal, instale os dois com o comando copiado e depois reabra o app."
+                )
             case .notInstalled:
                 return lang.t(
-                    "PostgreSQL 18 not found. Install with: brew install postgresql@18",
-                    "PostgreSQL 18 não encontrado. Instale com: brew install postgresql@18"
+                    "PostgreSQL 18 not found. Install it with brew install postgresql@18, then reopen the app.",
+                    "PostgreSQL 18 não encontrado. Instale com brew install postgresql@18 e depois reabra o app."
+                )
+            case .installedAfterLaunch:
+                return lang.t(
+                    "PostgreSQL 18 was installed while the app was open. Reopen the app to use it.",
+                    "O PostgreSQL 18 foi instalado com o app aberto. Reabra o app para usá-lo."
                 )
             case .command(let what, let output):
                 return lang.t("\(what) failed: \(output)", "\(what) falhou: \(output)")
+            }
+        }
+
+        /// O que colar no Terminal para resolver, quando é uma instalação.
+        public var command: String? {
+            switch self {
+            case .noHomebrew, .notInstalled: SystemTools.brewInstall("postgresql@18")
+            case .installedAfterLaunch, .command: nil
             }
         }
     }
@@ -40,11 +61,10 @@ public final class PostgresServer: Sendable {
     }
 
     public init(root: URL = PostgresServer.defaultRoot, port: Int = 54318) throws {
-        guard Self.isLibpqLoaded,
-              let bin = Self.candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") })
-        else {
-            throw Failure.notInstalled
+        guard let bin = Self.candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") }) else {
+            throw SystemTools.hasHomebrew ? Failure.notInstalled : Failure.noHomebrew
         }
+        guard Self.isLibpqLoaded else { throw Failure.installedAfterLaunch }
         binDirectory = URL(fileURLWithPath: bin)
         dataDirectory = root.appendingPathComponent("pgdata")
         socketDirectory = root.appendingPathComponent("run")

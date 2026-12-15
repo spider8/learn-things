@@ -45,6 +45,16 @@ extension CourseSpec {
             },
             playground: { Playground(progress: $0, language: $1) })
         spec.notFound = Words("rustc not found", "rustc não encontrado")
+        // Sem as Command Line Tools o rustc compila, mas o `cc` que ele chama para montar o
+        // executável é só o atalho que abre o instalador da Apple: todo exemplo falharia.
+        spec.prerequisite = { _ in
+            SystemTools.hasDeveloperTools ? nil : Prerequisite(
+                title: Words("Apple's Command Line Tools are missing", "Faltam as Command Line Tools da Apple"),
+                status: Words("rustc found · no linker", "rustc achado · falta o linker"),
+                explanation: Words("rustc is installed, but to turn compiled code into a program it calls cc, the linker in Apple's Command Line Tools, which this Mac doesn't have yet. Run the command in Terminal and confirm the installation macOS offers; it takes a few minutes. Then use Look Again.",
+                                   "O rustc está instalado, mas para transformar o código compilado num programa ele chama o cc, o linker das Command Line Tools da Apple, que este Mac ainda não tem. Rode o comando no Terminal e confirme a instalação que o macOS oferece; leva alguns minutos. Depois use Procurar de novo."),
+                command: SystemTools.developerToolsCommand)
+        }
         spec.testTimeoutHint = Words("Probably an endless loop: check the stopping condition of your `loop`, `while` and `for`.",
                                      "Provável laço sem fim: confira a condição de parada dos seus `loop`, `while` e `for`.")
         spec.printedLabel = Words("println!", "println!")

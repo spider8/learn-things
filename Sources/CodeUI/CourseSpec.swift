@@ -20,8 +20,8 @@ package struct Words: Sendable {
 package struct Install {
     /// Por que ela é necessária e como instalar; recebe a versão velha demais, se foi isso.
     package var explanation: (_ outdated: (any CodeToolchain)?) -> Words
-    /// O comando para colar no Terminal.
-    package var command: String?
+    /// O comando para colar no Terminal, lido na hora: pode depender do que já está instalado.
+    package var command: () -> String?
     /// A página do instalador oficial.
     package var page: URL?
     /// As pastas onde o app procurou.
@@ -29,13 +29,30 @@ package struct Install {
     /// A linha do painel quando a versão encontrada é velha demais.
     package var tooOld: (any CodeToolchain) -> Words
 
-    package init(explanation: @escaping ((any CodeToolchain)?) -> Words, command: String? = nil, page: URL? = nil,
+    package init(explanation: @escaping ((any CodeToolchain)?) -> Words, command: @autoclosure @escaping () -> String? = nil, page: URL? = nil,
                  lookedIn: @escaping () -> [String], tooOld: @escaping (any CodeToolchain) -> Words = { _ in Words("", "") }) {
         self.explanation = explanation
         self.command = command
         self.page = page
         self.lookedIn = lookedIn
         self.tooOld = tooOld
+    }
+}
+
+/// O que falta além da ferramenta da linguagem, quando ela foi achada mas sozinha não roda nada:
+/// o rustc sem o `cc` das Command Line Tools.
+package struct Prerequisite {
+    package var title: Words
+    /// A linha curta da barra lateral, debaixo do nome do curso.
+    package var status: Words
+    package var explanation: Words
+    package var command: String
+
+    package init(title: Words, status: Words, explanation: Words, command: String) {
+        self.title = title
+        self.status = status
+        self.explanation = explanation
+        self.command = command
     }
 }
 
@@ -66,6 +83,8 @@ package struct CourseSpec {
     package var toolchainExtra: @MainActor (any CodeToolchain) -> AnyView = { _ in AnyView(EmptyView()) }
     /// Estados fingidos da ferramenta por argumento de lançamento, além do `-toolchain missing`.
     package var pretend: @MainActor (any CodeToolchain, LaunchOptions) -> ToolchainSearch? = { _, _ in nil }
+    /// O que ainda falta para a ferramenta encontrada rodar alguma coisa, se faltar.
+    package var prerequisite: @MainActor (any CodeToolchain) -> Prerequisite? = { _ in nil }
     package var helpLinks: [(title: Words, url: String)] = []
     /// O que Zerar o progresso apaga: "the code" ou "the scripts".
     package var resetWhat = Words("the code", "o código")

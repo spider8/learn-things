@@ -25,6 +25,9 @@ final class DatabaseService {
     private(set) var busy = 0
     /// Sobe a cada restauração do banco loja: telas com dados lidos dele recarregam.
     private(set) var generation = 0
+    /// Da última falha: o que colar no Terminal, e se só reabrindo o app o PostgreSQL entra.
+    private(set) var failureCommand: String?
+    private(set) var needsRelaunch = false
 
     private var info: DatabaseInfo
     private var store: StoreDatabase?
@@ -99,6 +102,9 @@ final class DatabaseService {
             generation += 1
         } catch {
             guard startEpoch == epoch else { return }
+            let failure = error as? PostgresServer.Failure
+            failureCommand = failure?.command
+            if case .installedAfterLaunch = failure { needsRelaunch = true } else { needsRelaunch = false }
             status = .failed(error.localizedDescription)
         }
     }

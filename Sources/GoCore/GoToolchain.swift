@@ -87,12 +87,8 @@ public struct GoToolchain: CodeToolchain, Equatable {
         return env
     }
 
-    /// O `-race` precisa de cgo, e o cgo, de um clang. Sem as Command Line Tools, o `/usr/bin/clang`
-    /// é só um atalho que abre o instalador da Apple, então quem decide é o clang de verdade.
-    public static let raceAvailable: Bool = [
-        "/Library/Developer/CommandLineTools/usr/bin/clang",
-        "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
-    ].contains { FileManager.default.isExecutableFile(atPath: $0) }
+    /// O `-race` precisa de cgo, e o cgo, do clang das Command Line Tools.
+    public static var raceAvailable: Bool { SystemTools.hasDeveloperTools }
 
     public func environment(race: Bool = false) -> [String: String] { Self.environment(for: go, race: race) }
 

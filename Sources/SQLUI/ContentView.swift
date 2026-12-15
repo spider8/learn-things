@@ -186,13 +186,17 @@ private struct DatabaseBanner: View {
             }
             .accessibilityElement(children: .combine)
         case .failed(let message):
+            // Falta instalar ou reabrir é um passo a dar, em laranja; o resto é erro de verdade.
+            let db = app.db
+            let pending = db.failureCommand != nil || db.needsRelaunch
+            let tint = pending ? Theme.warn : Theme.fail
             VStack(spacing: 0) {
                 Divider().overlay(Theme.hairline)
                 HStack(alignment: .center, spacing: 14) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Label(lang.t("PostgreSQL failed to start", "O PostgreSQL não subiu"), systemImage: "exclamationmark.triangle.fill")
+                        Label(title, systemImage: "exclamationmark.triangle.fill")
                             .font(.headline)
-                            .foregroundStyle(Theme.fail)
+                            .foregroundStyle(tint)
                         Text(message)
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
@@ -200,16 +204,35 @@ private struct DatabaseBanner: View {
                             .lineLimit(3)
                     }
                     Spacer(minLength: 12)
-                    Button(lang.t("Try Again", "Tentar de novo")) { Task { await app.db.start() } }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                    if let command = db.failureCommand {
+                        Button {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.setString(command, forType: .string)
+                        } label: { Label(lang.t("Copy the Command", "Copiar o comando"), systemImage: "doc.on.doc") }
+                            .help(command)
+                    }
+                    if db.needsRelaunch {
+                        Button(lang.t("Reopen the App", "Reabrir o app")) { AppRelaunch.relaunch() }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button(lang.t("Try Again", "Tentar de novo")) { Task { await db.start() } }
+                    }
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 12)
-                .background(Theme.fail.opacity(0.08))
+                .background(tint.opacity(0.08))
                 .background(.bar)
             }
         }
+    }
+
+    private var title: String {
+        let lang = app.language
+        if app.db.needsRelaunch { return lang.t("PostgreSQL is installed", "O PostgreSQL já está instalado") }
+        if app.db.failureCommand != nil { return lang.t("PostgreSQL isn't installed", "O PostgreSQL não está instalado") }
+        return lang.t("PostgreSQL failed to start", "O PostgreSQL não subiu")
     }
 }
 

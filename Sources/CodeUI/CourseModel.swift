@@ -44,13 +44,20 @@ package enum ToolchainState {
     case found(any CodeToolchain)
     /// Nenhuma, ou só uma mais velha do que o curso aceita (`outdated`).
     case missing(outdated: (any CodeToolchain)?)
+    /// Achou a ferramenta, mas sem `prerequisite` ela não roda nada.
+    case blocked(any CodeToolchain, Prerequisite)
 
+    /// A ferramenta pronta para rodar código; nunca a de `.blocked`.
     package var toolchain: (any CodeToolchain)? {
         if case .found(let toolchain) = self { toolchain } else { nil }
     }
 
+    /// Não há com o que rodar código: falta a ferramenta ou o que ela precisa.
     package var isMissing: Bool {
-        if case .missing = self { true } else { false }
+        switch self {
+        case .missing, .blocked: true
+        case .searching, .found: false
+        }
     }
 }
 
@@ -156,8 +163,13 @@ package final class CourseModel {
         }
         switch search {
         case .found(let found):
-            toolchainState = .found(found)
-            runner = found.runner(language: language)
+            if let prerequisite = spec.prerequisite(found) {
+                toolchainState = .blocked(found, prerequisite)
+                runner = nil
+            } else {
+                toolchainState = .found(found)
+                runner = found.runner(language: language)
+            }
         case .missing(let outdated):
             toolchainState = .missing(outdated: outdated)
             runner = nil

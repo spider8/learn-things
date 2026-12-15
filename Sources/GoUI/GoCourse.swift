@@ -22,10 +22,15 @@ extension CourseSpec {
                         return Words("The examples and exercises declare go \(GoToolchain.languageVersion) in go.mod, and Go \(version) rejects the module. Update it with Homebrew, or download the official installer from go.dev/dl, which puts Go in /usr/local/go.",
                                      "Os exemplos e os exercícios declaram go \(GoToolchain.languageVersion) no go.mod, e o Go \(version) recusa o módulo. Atualize pelo Homebrew, ou baixe o instalador oficial em go.dev/dl, que põe o Go em /usr/local/go.")
                     }
+                    guard SystemTools.hasHomebrew else {
+                        return Words("The examples and exercises use the go on your machine. Download the official installer from go.dev/dl: it puts Go in /usr/local/go, where the app looks.",
+                                     "Os exemplos e os exercícios usam o go da sua máquina. Baixe o instalador oficial em go.dev/dl: ele põe o Go em /usr/local/go, onde o app procura.")
+                    }
                     return Words("The examples and exercises use the go on your machine. Install it with Homebrew, in Terminal, or with the official installer from go.dev/dl, which puts Go in /usr/local/go.",
                                  "Os exemplos e os exercícios usam o go da sua máquina. Instale com o Homebrew, no Terminal, ou com o instalador oficial de go.dev/dl, que põe o Go em /usr/local/go.")
                 },
-                command: GoToolchain.installCommand,
+                // Sem o Homebrew, `brew install go` daria "command not found": fica só o instalador.
+                command: SystemTools.hasHomebrew ? GoToolchain.installCommand : nil,
                 page: GoToolchain.downloadPage,
                 lookedIn: { GoToolchain.candidates().map { $0.deletingLastPathComponent().path } },
                 tooOld: { old in

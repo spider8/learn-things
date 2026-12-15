@@ -244,3 +244,30 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   despercebidos. Conceder é decisão do Anderson: recuse e não use esses comandos.
 - **As coordenadas do `vmpal_act` seguem o último `vmpal_screenshot`.** Depois de uma captura com
   `maxWidth` 1600, um clique calculado numa de 1280 cai em outro lugar.
+
+## Dependências num Mac limpo
+
+O snapshot "Limpa: sem CLT, Homebrew, Go, Rust e PostgreSQL" da VM é o Mac de quem acabou de
+baixar o app. Teste nele qualquer mudança em como o app procura ou pede ferramentas.
+
+- **Achar o `rustc` não basta.** Sem as Command Line Tools, o `cc` que ele chama para ligar o
+  executável é o atalho da Apple: todo exemplo falhava com "linking with `cc` failed" e o macOS
+  abria o instalador por trás da janela. O curso declara um `CourseSpec.prerequisite`, e o
+  `ToolchainState.blocked` mostra o que falta com `xcode-select --install`. O Go não precisa das
+  CLT (o `CGO_ENABLED=0` dispensa o clang); só o `-race` precisa, e o `SystemTools` lê isso na
+  hora, então funciona assim que elas chegam, sem reabrir.
+- **`brew install` não serve para quem não tem Homebrew.** Os textos de instalação perguntam ao
+  `SystemTools.hasHomebrew`: sem ele, o Go oferece só o instalador oficial e o SQL copia o
+  instalador do Homebrew mais `/opt/homebrew/bin/brew install postgresql@18`, numa linha só. Uma
+  segunda linha colada no Terminal fica no buffer e o instalador do Homebrew a lê como a senha
+  ou o Return que pede.
+- **A libpq é ligada fraca e só carrega na abertura.** Instalado o PostgreSQL com o app aberto,
+  "Tentar de novo" dizia "não encontrado". Agora o `PostgresServer` distingue sem Homebrew, sem
+  PostgreSQL e instalado depois da abertura, e o banner do último oferece "Reabrir o app"
+  (`AppRelaunch`). Carregar a libpq com `dlopen` evitaria a reabertura, mas são 29 funções `PQ*`.
+- **Abrir pelo `-route` não grava o `lastCourse`.** Depois de "Reabrir o app" num teste aberto
+  por rota, o app volta em Todos os cursos; quem entrou no curso pela barra lateral volta nele.
+- **O instalador do Homebrew exige `sudo` de um usuário comum.** Na VM, um arquivo temporário em
+  `/etc/sudoers.d/` com NOPASSWD, posto e tirado pelo `vmpal_exec_admin`, dispensa digitar a
+  senha. As CLT entram como root com `softwareupdate -i` depois de criar
+  `/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress`.

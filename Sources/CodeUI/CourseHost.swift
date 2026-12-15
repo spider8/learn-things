@@ -379,6 +379,7 @@ private struct ToolchainHeader: View {
         case .searching: app.spec.searching(app.language)
         case .found(let toolchain): toolchain.summary(in: app.language)
         case .missing(let outdated): outdated.map { app.t("\($0.title): too old", "\($0.title): velho demais") } ?? app.spec.notFound(app.language)
+        case .blocked(_, let prerequisite): prerequisite.status(app.language)
         }
     }
 }
