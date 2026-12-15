@@ -4,25 +4,25 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Um exercício do playground: enunciado e dicas no topo, o editor e, embaixo, os testes e o
-/// Experimentar.
+/// Um exercício do playground: enunciado e dicas no topo, o editor e, embaixo ou ao lado, os
+/// testes e o Experimentar.
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @Bindable var session: ExerciseSession
-    @State private var tab: BottomTab = .tests
+    @State private var tab: ResultsTab = .tests
     @State private var revealLine: LineReveal?
     @State private var confirmSolution = false
     @State private var confirmReset = false
     @State private var showSolution = false
-    @State private var availableHeight: CGFloat = 732
+    @State private var expandedTests: Set<Int> = []
 
-    enum BottomTab: Hashable { case tests, tryIt }
+    enum ResultsTab: Hashable { case tests, tryIt }
 
     var body: some View {
         let lang = app.language
-        let briefCap: CGFloat = availableHeight < 740 ? max(110, min(148, availableHeight * 0.23)) : 210
         VStack(spacing: 0) {
             ExerciseHeader(session: session)
             Divider().overlay(Theme.hairline)
@@ -38,21 +38,29 @@ struct ExerciseView: View {
             // O enunciado rola dentro de um teto que acompanha a altura da janela; a faixa de
             // dicas fica fixa logo abaixo dele para nunca sumir na janela mínima.
             BriefPane(session: session)
-                .frame(maxHeight: briefCap)
+                .frame(maxHeight: pane.height(0.26, atLeast: 110))
                 .fixedSize(horizontal: false, vertical: true)
             if !session.exercise.hints.isEmpty || session.progress.hintsShown > 0 {
                 HintControlsBar(session: session, onSolution: requestSolution)
             }
             Divider().overlay(Theme.hairline)
-            VSplitView {
-                CodeEditor(text: $session.code, language: .sql, palette: CodePalette.editor, marks: session.marks,
-                           revealLine: revealLine) { session.runTests() }
-                    .frame(minHeight: 110, idealHeight: 260)
-                bottomPanel
-                    .frame(minHeight: 150, idealHeight: 300)
+            // Na janela larga, o editor ao lado dos testes: um embaixo do outro, os dois rolariam
+            // com metade da largura vazia.
+            if pane.size.width >= 1240 {
+                HSplitView {
+                    editor
+                        .frame(minWidth: 400, idealWidth: pane.size.width * 0.42, maxWidth: .infinity, maxHeight: .infinity)
+                    results
+                        .frame(minWidth: 560, idealWidth: pane.size.width * 0.58, maxWidth: .infinity, maxHeight: .infinity)
+                        .layoutPriority(1)
+                }
+            } else {
+                VSplitView {
+                    editor.frame(minHeight: 110, idealHeight: 260)
+                    results.frame(minHeight: 150, idealHeight: 300)
+                }
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { availableHeight = $0 }
         .toolbar { actions }
         .explainScope(session.explainScope)
         // Os botões da barra também no menu Exercício. Fora de um exercício os itens ficam
@@ -81,7 +89,7 @@ struct ExerciseView: View {
             Text(lang.t("Your current code will be replaced with the exercise's starter code.", "O seu código atual dá lugar ao código inicial do exercício."))
         }
         .sheet(isPresented: $showSolution) {
-            SolutionSheet(session: session)
+            SolutionSheet(session: session, pane: pane)
         }
     }
 
@@ -121,14 +129,19 @@ struct ExerciseView: View {
         showSolution = true
     }
 
-    private var bottomPanel: some View {
+    private var editor: some View {
+        CodeEditor(text: $session.code, language: .sql, palette: CodePalette.editor, marks: session.marks,
+                   revealLine: revealLine) { session.runTests() }
+    }
+
+    private var results: some View {
         let lang = app.language
         return VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Picker(lang.t("Panel", "Painel"), selection: $tab) {
                     let testsLabel = lang.t("Tests", "Testes")
-                    Text(testsBadge.isEmpty ? testsLabel : "\(testsLabel)  \(testsBadge)").monospacedDigit().tag(BottomTab.tests)
-                    Text(lang.t("Try it", "Experimentar")).tag(BottomTab.tryIt)
+                    Text(testsBadge.isEmpty ? testsLabel : "\(testsLabel)  \(testsBadge)").monospacedDigit().tag(ResultsTab.tests)
+                    Text(lang.t("Try it", "Experimentar")).tag(ResultsTab.tryIt)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -146,7 +159,7 @@ struct ExerciseView: View {
             Divider().overlay(Theme.hairline)
             switch tab {
             case .tests:
-                TestResultsView(session: session) { line in
+                TestResultsView(session: session, expanded: $expandedTests) { line in
                     revealLine = LineReveal(line: line)
                 } onTry: { i in
                     tab = .tryIt
@@ -237,20 +250,29 @@ private struct BriefPane: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pane) private var pane
     let session: ExerciseSession
 
     var body: some View {
         let ex = session.exercise
+        let wide = pane.size.width >= (Theme.measure + 400) * scale
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    GuideText(html: ex.summary, size: 15)
+                let layout = wide
+                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 40))
+                    : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                layout {
+                    VStack(alignment: .leading, spacing: 12) {
+                        GuideText(html: ex.summary, size: 15)
+                        if wide { openedHints }
+                    }
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                     if let cols = ex.cols, !cols.isEmpty {
                         columns(cols, ordered: ex.ordered)
+                            .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                     }
-                    openedHints
+                    if !wide { openedHints.frame(maxWidth: Theme.measure * scale, alignment: .leading) }
                 }
-                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
@@ -432,6 +454,8 @@ private struct SolutionSheet: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let session: ExerciseSession
+    /// O espaço da tela por trás da folha.
+    let pane: Pane
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -440,7 +464,6 @@ private struct SolutionSheet: View {
                 Text(session.exercise.title).font(Theme.scaled(18, scale: scale, maxFactor: 1.4, weight: .semibold))
             }
             ScrollView { CodeBlock(code: session.exercise.solution, size: 13) }
-                .frame(minHeight: 280)
             HStack {
                 Button {
                     NSPasteboard.general.clearContents()
@@ -464,6 +487,16 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 640, height: 500)
+        .frame(width: size.width, height: size.height)
+    }
+
+    /// A folha do tamanho do código, até onde a janela deixa.
+    private var size: CGSize {
+        let lines = session.exercise.solution.split(separator: "\n", omittingEmptySubsequences: false)
+        let font = EditorPalette.font(13 * scale)
+        let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
+        let width = CGFloat(lines.map(\.count).max() ?? 0) * advance + 64
+        let height = CGFloat(lines.count) * (font.ascender - font.descender + 2) + 170 * min(scale, 1.3)
+        return CGSize(width: max(640, min(width, pane.size.width * 0.95)), height: max(360, min(height, pane.size.height * 0.95)))
     }
 }

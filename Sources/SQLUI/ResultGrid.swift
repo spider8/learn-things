@@ -96,7 +96,7 @@ struct ResultGrid: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: maxHeight.map { $0 * scale } ?? pane.height(0.6, atLeast: 240 * scale))
+            .frame(maxHeight: maxHeight.map { $0 * scale } ?? pane.height(0.6, atLeast: 300 * scale))
             .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: widths.reduce(0, +))
@@ -205,6 +205,7 @@ struct RunOutputView: View {
         VStack(alignment: .leading, spacing: 10) {
             if let failure = run.internalError {
                 ErrorBox(title: lang.t("Failed to prepare scenario", "Falha ao preparar o cenário"), message: failure)
+                    .asksNoWidth()
             }
             // Os avisos (NOTICE) vêm antes dos resultados, como no psql; o texto do guia conta com isso.
             if !run.notices.isEmpty {
@@ -216,6 +217,7 @@ struct RunOutputView: View {
                             .textSelection(.enabled)
                     }
                 }
+                .asksNoWidth()
             }
             ForEach(shown) { st in
                 if let r = st.result, r.hasRows {
@@ -228,8 +230,10 @@ struct RunOutputView: View {
             }
             if let e = run.error {
                 ErrorBox(error: e, expected: expectError != nil && e.code == expectError, statement: run.errorStatement)
+                    .asksNoWidth()
             }
             RunStats(run: run)
+                .asksNoWidth()
         }
     }
 

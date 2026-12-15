@@ -10,22 +10,23 @@ struct TestResultsView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let session: ExerciseSession
+    /// Fica com o exercício: o painel é refeito quando passa de baixo para o lado do editor.
+    @Binding var expanded: Set<Int>
     let onReveal: (Int) -> Void
     let onTry: (Int) -> Void
     @State private var onlyFailures = false
-    @State private var expanded: Set<Int> = []
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 summary
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: Self.maxWidth, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
                 let notices = TestNotices(session: session, onReveal: onReveal)
                 if notices.hasContent {
                     notices
-                        .frame(maxWidth: 900, alignment: .leading)
+                        .frame(maxWidth: Self.maxWidth, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 12)
                 }
@@ -57,11 +58,14 @@ struct TestResultsView: View {
             }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
+        .measuresPane()
         .onChange(of: session.running) { _, running in
             guard !running, expanded.isEmpty, let first = session.results.firstIndex(where: { $0?.passed == false }) else { return }
             expanded.insert(first)
         }
     }
+
+    static let maxWidth: CGFloat = 1200
 
     private var summary: some View {
         let lang = app.language
@@ -228,6 +232,7 @@ private struct Notice<Content: View>: View {
 private struct TestRow: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let index: Int
     let test: ExerciseTest
     let outcome: TestOutcome?
@@ -242,6 +247,11 @@ private struct TestRow: View {
 
     private var hasRun: Bool { outcome != nil || running }
     private var colFactor: CGFloat { min(scale, 1.35) }
+
+    /// As colunas crescem com o painel: "ERRO 42703: column…" não vira reticências ao lado de um vazio.
+    private func columnWidth(_ share: CGFloat, atLeast minimum: CGFloat) -> CGFloat {
+        max(minimum * colFactor, pane.width(upTo: TestResultsView.maxWidth, margins: 32) * share)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -262,7 +272,7 @@ private struct TestRow: View {
                         }
                     }
                 }
-                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: TestResultsView.maxWidth, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -273,7 +283,7 @@ private struct TestRow: View {
             if expanded {
                 TestDetail(index: index, test: test, outcome: outcome, testedCode: testedCode, onReveal: onReveal, onTry: onTry,
                            explainKey: explainKey, report: report)
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: TestResultsView.maxWidth, alignment: .leading)
                     .padding(.leading, 42)
                     .padding(.trailing, 16)
                     .padding(.bottom, 14)
@@ -293,11 +303,11 @@ private struct TestRow: View {
                 .layoutPriority(1)
             if expected {
                 column(lang.t("Expected", "Esperado"), TestText.expected(test, outcome, language: lang), color: Theme.secondary)
-                    .frame(width: (hasRun ? 160 : 180) * colFactor, alignment: .leading)
+                    .frame(width: columnWidth(hasRun ? 0.2 : 0.35, atLeast: hasRun ? 160 : 180), alignment: .leading)
             }
             if hasRun {
                 column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
-                    .frame(width: 175 * colFactor, alignment: .leading)
+                    .frame(width: columnWidth(0.32, atLeast: 175), alignment: .leading)
                 Text(outcome.map { Numbers.ms($0.ms, language: lang) } ?? "")
                     .font(Theme.scaled(11, scale: scale, design: .monospaced))
                     .monospacedDigit()
@@ -466,6 +476,7 @@ private enum TestText {
 private struct TestDetail: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let index: Int
     let test: ExerciseTest
     let outcome: TestOutcome?
@@ -540,15 +551,15 @@ private struct TestDetail: View {
         }
         if let r = outcome, r.expected != nil || r.got != nil {
             let c = r.comparison
-            HStack(alignment: .top, spacing: 10) {
+            pair(sideBySide: gridsFitSideBySide([r.expected, r.got])) {
                 if let e = r.expected {
                     well(lang.t("Expected", "Esperado")) {
-                        ResultGrid(result: e, total: nil, maxRows: 120, rowTint: expectedTint(c), maxHeight: 240)
+                        ResultGrid(result: e, total: nil, maxRows: Self.maxRows, rowTint: expectedTint(c))
                     }
                 }
                 if let g = r.got {
                     well(lang.t("Actual", "Obtido")) {
-                        ResultGrid(result: g, total: r.gotTotal, maxRows: 120, rowTint: gotTint(c), maxHeight: 240)
+                        ResultGrid(result: g, total: r.gotTotal, maxRows: Self.maxRows, rowTint: gotTint(c))
                     }
                 } else if r.why == .rows {
                     well(lang.t("Actual", "Obtido")) {
@@ -567,6 +578,24 @@ private struct TestDetail: View {
                 }
             }
         }
+    }
+
+    private static let maxRows = 120
+
+    /// O esperado e o obtido lado a lado facilitam comparar, desde que nenhuma linha quebre, ou que
+    /// a metade já seja larga. Senão um vai embaixo do outro, com a largura toda.
+    private func gridsFitSideBySide(_ results: [PGResult?]) -> Bool {
+        let half = (pane.width(upTo: TestResultsView.maxWidth, margins: 58) - 10) / 2 - 20
+        let widest = results.compactMap { $0 }
+            .map { ResultGrid.naturalWidth($0, maxRows: Self.maxRows, scale: scale) }.max() ?? 0
+        return half >= min(widest, 480 * scale)
+    }
+
+    private func pair<C: View>(sideBySide: Bool, @ViewBuilder _ content: () -> C) -> some View {
+        let layout = sideBySide
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 10))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        return layout { content() }
     }
 
     private func gotTint(_ c: RowComparison?) -> [Int: Color] {
@@ -589,7 +618,7 @@ private struct TestDetail: View {
         if let sql = test.sql {
             field(lang.t("Statement tested after your code", "Comando testado depois do seu código")) { CodeBlock(code: sql) }
         }
-        HStack(alignment: .top, spacing: 10) {
+        pair(sideBySide: pane.size.width >= 560 * scale) {
             well(lang.t("Expected", "Esperado")) {
                 Text(test.expect == "ok"
                      ? lang.t("database accepts it", "o banco aceita")
