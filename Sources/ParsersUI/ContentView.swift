@@ -17,6 +17,7 @@ struct ContentView: View {
         } detail: {
             DetailView(route: nav.route)
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .measuresPane()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
         }
         // Aplicado ao split view, e não ao detalhe, o painel vira uma coluna de altura total, com a

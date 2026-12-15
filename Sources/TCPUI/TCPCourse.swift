@@ -144,6 +144,7 @@ struct ContentView: View {
         } detail: {
             detail
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .measuresPane()
                 .onGeometryChange(for: Bool.self) { $0.size.width < 640 } action: { narrowDetail = $0 }
         }
         .inspector(isPresented: $showInspector) {

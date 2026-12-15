@@ -18,6 +18,7 @@ struct ContentView: View {
         } detail: {
             DetailView(route: nav.route)
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .measuresPane()
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
                 .safeAreaInset(edge: .bottom, spacing: 0) { DatabaseBanner() }
         }

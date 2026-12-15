@@ -4,7 +4,7 @@ import SwiftUI
 import CodeCore
 
 /// Um capítulo: corpo em serifa numa coluna de 600 pt (cerca de 70 caracteres por linha), com
-/// blocos de código e diagramas saindo até 780 pt no mesmo eixo, e os exercícios no fim.
+/// blocos de código e diagramas saindo dela no mesmo eixo, até onde o conteúdo pede, e os exercícios no fim.
 struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -34,7 +34,7 @@ struct ChapterView: View {
                             case .code(let info, let body):
                                 MarkdownExample(info: info, source: body, size: 17 * scale)
                                     .environment(\.runsExamples, true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .wideBlock(minimum: Theme.wideWidth * scale)
                             }
                         }
                         .padding(.top, segmentGap(before: i, in: segments))
@@ -42,7 +42,7 @@ struct ChapterView: View {
                     footer
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                 }
-                .frame(maxWidth: 780 * scale)
+                .frame(maxWidth: Theme.wideMaxWidth * scale)
                 .padding(.horizontal, scale >= 1.5 ? 24 : 36)
                 .padding(.top, 28)
                 .padding(.bottom, 56)

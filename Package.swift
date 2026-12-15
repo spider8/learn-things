@@ -37,6 +37,7 @@ let package = Package(
         .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
+        .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
         .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),

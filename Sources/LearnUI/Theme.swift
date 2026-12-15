@@ -76,6 +76,12 @@ public enum Theme {
     }
     /// Coluna de leitura: cerca de 70 caracteres por linha na serifa de 17 pt.
     public static let measure: CGFloat = 600
+    /// Um bloco largo de capítulo (código, tabela, figura) sai da coluna de leitura até aqui, e só
+    /// passa disso, até `wideMaxWidth`, quando o conteúdo dele não cabe.
+    public static let wideWidth: CGFloat = 780
+    public static let wideMaxWidth: CGFloat = 1240
+    /// Teto das telas de laboratório, que ocupam a janela em vez de ficar numa coluna.
+    public static let labMaxWidth: CGFloat = 1680
     /// O menor corpo de texto do app: 10 pt é o mínimo do macOS.
     public static let minimumSize: CGFloat = 10
 

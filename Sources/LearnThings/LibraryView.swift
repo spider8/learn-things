@@ -14,6 +14,7 @@ struct LibraryView: View {
         } detail: {
             detail
                 .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .measuresPane()
         }
         .toolbar {
             ToolbarItem(placement: .navigation) {

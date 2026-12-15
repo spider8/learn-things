@@ -29,8 +29,6 @@ extension Theme {
     /// Largura da página, onde cartões, figuras e tabelas saem da coluna de leitura para os
     /// dois lados.
     static let pageWidth: CGFloat = 780
-    /// Largura máxima unificada das telas de laboratório.
-    static let labMaxWidth: CGFloat = 1040
 }
 
 extension View {

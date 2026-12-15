@@ -86,36 +86,12 @@ public struct MarkdownText: View {
                 }
             }
         case .table(let headers, let rows):
-            ScrollView(.horizontal, showsIndicators: true) {
-                Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
-                    GridRow {
-                        ForEach(Array(headers.enumerated()), id: \.offset) { _, cell in
-                            Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: .default))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Theme.text)
-                                .padding(.vertical, 8)
-                        }
-                    }
-                    Divider().gridCellUnsizedAxes(.horizontal)
-                    ForEach(Array(rows.enumerated()), id: \.offset) { rIdx, row in
-                        GridRow {
-                            ForEach(0..<headers.count, id: \.self) { cIdx in
-                                let cell = cIdx < row.count ? row[cIdx] : ""
-                                Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: design))
-                                    .foregroundStyle(color)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .padding(.vertical, 7)
-                            }
-                        }
-                        .background(rIdx.isMultiple(of: 2) ? Color.clear : Theme.fill)
-                        if rIdx + 1 < rows.count {
-                            Divider().opacity(0.45).gridCellUnsizedAxes(.horizontal)
-                        }
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
-            }
+            FlexTable(
+                header: headers.map { cell($0, header: true) },
+                rows: rows.map { row in headers.indices.map { cell($0 < row.count ? row[$0] : "") } },
+                maxColumn: 440 * scale
+            ) { $0.isMultiple(of: 2) ? .clear : Theme.fill }
+            .clipShape(.rect(cornerRadius: Theme.innerRadius, style: .continuous))
             .card(radius: Theme.innerRadius)
         case .code(let info, let body):
             code(info, body, size)
@@ -131,6 +107,19 @@ public struct MarkdownText: View {
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(radius: Theme.innerRadius, fill: Theme.warn.opacity(0.07))
+        }
+    }
+
+    private func cell(_ text: String, header: Bool = false) -> FlexCell {
+        let size = max(size * 0.88, Theme.minimumSize)
+        let attributed = Self.attributed(text, size: size, design: header ? .default : design)
+        // A monoespaçada é a mais larga das fontes da célula: com ela, nenhuma palavra quebra.
+        let widest = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: header ? .semibold : .regular)
+        return FlexCell(minWidth: FlexColumns.longestWord(String(attributed.characters), font: widest)) {
+            Text(attributed)
+                .fontWeight(header ? .semibold : nil)
+                .foregroundStyle(header ? Theme.text : color)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

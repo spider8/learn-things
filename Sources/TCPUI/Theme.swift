@@ -13,8 +13,6 @@ extension Theme {
     static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
     /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
     static let track = Theme.progressTrack
-    /// Teto horizontal para as telas de laboratório em janelas largas.
-    static let labMaxWidth: CGFloat = 1040
     static let screenTitle = Font.title.bold()
     static func screenTitle(_ scale: CGFloat) -> Font {
         Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold)
