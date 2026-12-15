@@ -42,9 +42,12 @@ struct ResultGrid: View {
                         ForEach(Array(result.rows.prefix(maxRows).enumerated()), id: \.offset) { r, row in
                             GridRow {
                                 ForEach(Array(row.enumerated()), id: \.offset) { i, value in
+                                    // O fundo do GridRow vai para cada célula: sem ocupar a
+                                    // coluna inteira, a faixa sai em retalhos da largura do texto.
                                     cell(value)
                                         .padding(.horizontal, 10)
                                         .padding(.vertical, 3)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNumeric(i) ? .trailing : .leading)
                                 }
                             }
                             .background(rowTint[r] ?? (r.isMultiple(of: 2) ? Color.clear : Theme.stripe))
