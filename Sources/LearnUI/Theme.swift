@@ -51,6 +51,8 @@ public enum Theme {
     public static let inspectorMax: CGFloat = 440
     /// Teto horizontal unificado para telas de início e visões gerais.
     public static let overviewMaxWidth: CGFloat = 920
+    /// Teto das telas de início feitas de cartões em grade: numa janela larga entra mais uma coluna.
+    public static let overviewGridMaxWidth: CGFloat = 1320
 
     /// Espaçamento padronizado de rótulos em caixa alta.
     public static let sectionTracking: CGFloat = 1.2
