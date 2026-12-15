@@ -212,7 +212,8 @@ private struct ShortcutCard: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
                     .lineSpacing(2)
-                    .lineLimit(3)
+                    .lineLimit(6)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
                 if let progress {
                     HStack(spacing: 8) {

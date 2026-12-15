@@ -1,12 +1,16 @@
+import AppKit
 import SQLCore
 import LearnCore
 import LearnUI
 import SwiftUI
 
 /// Uma tabela de resultado: cabeçalho, linhas em monoespaçada, NULL em cinza e números à direita.
+/// Fica na largura dos dados; quando ela não cabe, os textos longos quebram, e só rola de lado
+/// quando nem as maiores palavras cabem.
 struct ResultGrid: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let result: PGResult
     /// Total de linhas antes do corte para exibição (o executor guarda até 500).
     var total: Int?
@@ -14,10 +18,10 @@ struct ResultGrid: View {
     var maxRows = 200
     /// Cor de fundo por linha, para apontar diferenças contra o esperado.
     var rowTint: [Int: Color] = [:]
-    /// Na escala 1: com o texto maior, a tabela cresce junto e mostra as mesmas linhas.
-    var maxHeight: CGFloat = 320
-
-    private static let numericTypes: Set<UInt32> = [20, 21, 23, 26, 700, 701, 790, 1700]
+    /// Sem ela, a tabela rola quando passa de boa parte da altura da tela. Na escala 1: com o
+    /// texto maior, o teto cresce junto e mostra as mesmas linhas.
+    var maxHeight: CGFloat?
+    @State private var available: CGFloat = 0
 
     var body: some View {
         if result.fields.isEmpty {
@@ -25,40 +29,25 @@ struct ResultGrid: View {
                 .font(Theme.scaled(12, scale: scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
         } else {
+            let columns = GridColumns(result, maxRows: maxRows, scale: scale)
+            let space = available > 0 ? available : pane.width(upTo: Theme.wideMaxWidth * scale, margins: 132)
+            let widths = columns.widths(in: space)
             VStack(alignment: .leading, spacing: 6) {
-                ScrollView([.horizontal, .vertical]) {
-                    Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                        GridRow {
-                            ForEach(Array(result.fields.enumerated()), id: \.offset) { i, f in
-                                Text(f.name)
-                                    .font(Theme.scaled(11, scale: scale, weight: .semibold))
-                                    .foregroundStyle(Theme.secondary)
-                                    .gridColumnAlignment(isNumeric(i) ? .trailing : .leading)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                            }
-                        }
-                        Divider().gridCellColumns(result.fields.count)
-                        ForEach(Array(result.rows.prefix(maxRows).enumerated()), id: \.offset) { r, row in
-                            GridRow {
-                                ForEach(Array(row.enumerated()), id: \.offset) { i, value in
-                                    // O fundo do GridRow vai para cada célula: sem ocupar a
-                                    // coluna inteira, a faixa sai em retalhos da largura do texto.
-                                    cell(value)
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 3)
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNumeric(i) ? .trailing : .leading)
-                                }
-                            }
-                            .background(rowTint[r] ?? (r.isMultiple(of: 2) ? Color.clear : Theme.stripe))
-                        }
+                VStack(alignment: .leading, spacing: 0) {
+                    // A largura ideal é a dos dados: é ela que um `wideBlock` usa para crescer.
+                    Color.clear.frame(idealWidth: columns.natural, maxWidth: .infinity, minHeight: 0, maxHeight: 0)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+                    if widths.reduce(0, +) > space + 1 {
+                        ScrollView(.horizontal) { table(columns, widths) }
+                            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                            .horizontalScrollCue()
+                    } else {
+                        table(columns, widths)
                     }
-                    .textSelection(.enabled)
-                    .fixedSize()
                 }
-                .defaultScrollAnchor(.topLeading)
-                .frame(maxHeight: maxHeight * scale)
-                .fixedSize(horizontal: false, vertical: true)
+                // Na primeira medida `space` é um palpite: sem o mínimo zero, uma tabela mais larga
+                // que o cartão o alargava, e a medida seguinte confirmava o erro.
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 if hidden > 0 {
                     Text(lang.t(
                         "\(Numbers.integer(hidden, language: lang)) more row\(hidden == 1 ? "" : "s") not shown",
@@ -71,26 +60,134 @@ struct ResultGrid: View {
         }
     }
 
+    /// A largura em que nenhuma linha quebra, para quem decide como dispor duas tabelas.
+    static func naturalWidth(_ result: PGResult, maxRows: Int, scale: CGFloat) -> CGFloat {
+        GridColumns(result, maxRows: maxRows, scale: scale).natural
+    }
+
+    private func table(_ columns: GridColumns, _ widths: [CGFloat]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(widths.indices, id: \.self) { i in
+                    Text(result.fields[i].name)
+                        .font(Theme.scaled(11, scale: scale, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, GridColumns.inset)
+                        .padding(.vertical, 5)
+                        .frame(width: widths[i], alignment: alignment(i))
+                }
+            }
+            Theme.hairline.frame(height: 1)
+            // Só as linhas rolam: o cabeçalho fica à vista.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(result.rows.prefix(maxRows).enumerated()), id: \.offset) { r, row in
+                        HStack(alignment: .top, spacing: 0) {
+                            ForEach(widths.indices, id: \.self) { i in
+                                cell(i < row.count ? row[i] : nil, wraps: widths[i] < columns.naturals[i])
+                                    .padding(.horizontal, GridColumns.inset)
+                                    .padding(.vertical, 3)
+                                    .frame(width: widths[i], alignment: alignment(i))
+                            }
+                        }
+                        .background(rowTint[r] ?? (r.isMultiple(of: 2) ? Color.clear : Theme.stripe))
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: maxHeight.map { $0 * scale } ?? pane.height(0.6, atLeast: 300 * scale))
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(width: widths.reduce(0, +))
+        .textSelection(.enabled)
+    }
+
     private var hidden: Int {
         max(0, (total ?? result.rows.count) - min(result.rows.count, maxRows))
     }
 
-    private func isNumeric(_ column: Int) -> Bool {
-        Self.numericTypes.contains(result.fields[column].type)
+    private func alignment(_ column: Int) -> Alignment {
+        GridColumns.isNumeric(result.fields[column]) ? .topTrailing : .topLeading
     }
 
-    @ViewBuilder private func cell(_ value: String?) -> some View {
+    @ViewBuilder private func cell(_ value: String?, wraps: Bool) -> some View {
         if let value {
-            Text(value.count > 300 ? String(value.prefix(300)) + "…" : value)
-                .font(Theme.scaled(12, scale: scale, design: .monospaced))
+            let shown = GridColumns.shown(value, rows: result.rows.count)
+            // Numa linha de plano que quebra, o recuo vira margem: a continuação fica sob o nó.
+            let indent = wraps && !shown.contains("\n") ? shown.prefix { $0 == " " }.count : 0
+            Text(indent > 0 ? String(shown.dropFirst(indent)) : shown)
+                .font(Theme.scaled(GridColumns.size, scale: scale, design: .monospaced))
                 .foregroundStyle(Theme.text)
-                .lineLimit(value.contains("\n") ? 6 : 1)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, CGFloat(min(indent, 24)) * GridColumns.advance(scale))
         } else {
             Text("NULL")
                 .font(Theme.scaled(11, scale: scale, design: .monospaced))
                 .italic()
                 .foregroundStyle(Theme.secondary)
         }
+    }
+}
+
+/// As larguras das colunas de um resultado. Na monoespaçada elas saem da contagem de caracteres,
+/// sem medir célula por célula.
+private struct GridColumns {
+    static let size: CGFloat = 12
+    static let inset: CGFloat = 10
+    /// Uma palavra maior que isto (um hash, um JSON sem espaços) pode quebrar no meio.
+    private static let longestWord = 40
+    private static let numericTypes: Set<UInt32> = [20, 21, 23, 26, 700, 701, 790, 1700]
+
+    /// A largura de cada coluna numa linha só, e a da maior palavra dela.
+    let naturals: [CGFloat]
+    private let minimums: [CGFloat]
+    var natural: CGFloat { naturals.reduce(0, +) }
+
+    init(_ result: PGResult, maxRows: Int, scale: CGFloat) {
+        let advance = Self.advance(scale)
+        let header = NSFont.systemFont(ofSize: max(11 * min(scale, 1.6), Theme.minimumSize), weight: .semibold)
+        let rows = result.rows.prefix(maxRows)
+        var naturals: [CGFloat] = [], minimums: [CGFloat] = []
+        for (i, field) in result.fields.enumerated() {
+            var line = 4, word = 4
+            for case let value? in rows.lazy.map({ i < $0.count ? $0[i] : nil }) {
+                let shown = Self.shown(value, rows: result.rows.count)
+                for part in shown.split(separator: "\n") {
+                    line = max(line, Self.cells(part))
+                    for w in part.split(separator: " ") { word = max(word, Self.cells(w)) }
+                }
+            }
+            let name = FlexColumns.longestWord(field.name, font: header)
+            let padding = 2 * Self.inset + 1
+            naturals.append(max((CGFloat(line) * advance).rounded(.up), name) + padding)
+            minimums.append(max((CGFloat(min(word, Self.longestWord)) * advance).rounded(.up), name) + padding)
+        }
+        self.naturals = naturals
+        self.minimums = minimums
+    }
+
+    func widths(in space: CGFloat) -> [CGFloat] {
+        FlexColumns.widths(minimums: minimums, naturals: naturals, available: min(space, natural))
+    }
+
+    static func isNumeric(_ field: PGField) -> Bool { numericTypes.contains(field.type) }
+
+    static func advance(_ scale: CGFloat) -> CGFloat {
+        let font = NSFont.monospacedSystemFont(ofSize: max(size * min(scale, 1.6), Theme.minimumSize), weight: .regular)
+        return ("0" as NSString).size(withAttributes: [.font: font]).width
+    }
+
+    /// Um valor enorme não trava a tabela. Com poucas linhas (uma definição de view, um JSON) há
+    /// lugar para bem mais dele.
+    static func shown(_ value: String, rows: Int) -> String {
+        let limit = rows <= 20 ? 2000 : 300
+        return value.count > limit ? String(value.prefix(limit)) + "…" : value
+    }
+
+    /// Quantos caracteres de largura: um ideograma ou emoji ocupa dois.
+    private static func cells(_ text: Substring) -> Int {
+        text.utf8.count == text.count ? text.count : text.reduce(0) { $0 + ($1.unicodeScalars.first!.value >= 0x2E80 ? 2 : 1) }
     }
 }
 
@@ -102,12 +199,13 @@ struct RunOutputView: View {
     let run: ScriptRun
     /// Código do erro que o exemplo quer provocar: aparece como esperado, não como falha.
     var expectError: String?
-    var maxHeight: CGFloat = 320
+    var maxHeight: CGFloat?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let failure = run.internalError {
                 ErrorBox(title: lang.t("Failed to prepare scenario", "Falha ao preparar o cenário"), message: failure)
+                    .asksNoWidth()
             }
             // Os avisos (NOTICE) vêm antes dos resultados, como no psql; o texto do guia conta com isso.
             if !run.notices.isEmpty {
@@ -119,6 +217,7 @@ struct RunOutputView: View {
                             .textSelection(.enabled)
                     }
                 }
+                .asksNoWidth()
             }
             ForEach(shown) { st in
                 if let r = st.result, r.hasRows {
@@ -131,8 +230,10 @@ struct RunOutputView: View {
             }
             if let e = run.error {
                 ErrorBox(error: e, expected: expectError != nil && e.code == expectError, statement: run.errorStatement)
+                    .asksNoWidth()
             }
             RunStats(run: run)
+                .asksNoWidth()
         }
     }
 

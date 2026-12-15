@@ -14,6 +14,7 @@ struct LabPlayerView: View {
     /// Quantos passos já rodaram: 0 é antes do primeiro, `steps.count` é o fim.
     @State private var position = 0
     @State private var playing = false
+    @State private var width: CGFloat = 0
 
     var body: some View {
         TitledCard {
@@ -26,7 +27,9 @@ struct LabPlayerView: View {
                     unavailable
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
+        .frame(idealWidth: CGFloat(recording?.sessions.count ?? 1) * LabTimeline.column * scale, maxWidth: .infinity)
     }
 
     private var header: some View {
@@ -72,25 +75,29 @@ struct LabPlayerView: View {
     private func player(_ rec: LabRecording) -> some View {
         let count = rec.steps.count
         let current = position - 1
+        let columns = CGFloat(rec.sessions.count)
+        let stacked = width > 0 && (width - LabTimeline.badgeWidth) / columns - LabTimeline.gap < LabTimeline.narrowest * min(scale, 1.4)
         return VStack(alignment: .leading, spacing: 14) {
             Text(lang.t(
-                "Recorded \(rec.server.map { "on PostgreSQL \($0)" } ?? "on a live PostgreSQL server") with \(rec.sessions.count) concurrent sessions. Step through: each statement runs in its column's session.",
-                "Gravado \(rec.server.map { "em PostgreSQL \($0)" } ?? "num PostgreSQL real") com \(rec.sessions.count) sessões simultâneas. Avance passo a passo: cada comando roda na sessão da sua coluna."
+                "Recorded \(rec.server.map { "on PostgreSQL \($0)" } ?? "on a live PostgreSQL server") with \(rec.sessions.count) concurrent sessions. Step through: each statement runs in the session shown with it.",
+                "Gravado \(rec.server.map { "em PostgreSQL \($0)" } ?? "num PostgreSQL real") com \(rec.sessions.count) sessões simultâneas. Avance passo a passo: cada comando roda na sessão indicada junto dele."
             ))
                 .font(.system(size: 13 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             controls(count: count)
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: LabTimeline.gap) {
-                    Color.clear.frame(width: LabTimeline.badgeWidth, height: 1)
-                    ForEach(rec.sessions, id: \.self) { s in
-                        LabelText(lang.t("Session \(s)", "Sessão \(s)"), color: LabTimeline.color(of: s))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                if !stacked {
+                    HStack(spacing: LabTimeline.gap) {
+                        Color.clear.frame(width: LabTimeline.badgeWidth, height: 1)
+                        ForEach(rec.sessions, id: \.self) { s in
+                            LabTimeline.label(s, lang)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
                 ForEach(Array(rec.steps.enumerated()), id: \.offset) { i, step in
-                    LabStepRow(index: i, step: step, recording: rec, current: current)
+                    LabStepRow(index: i, step: step, recording: rec, current: current, stacked: stacked)
                 }
             }
             .motionSafeAnimation(.smooth, value: position)
@@ -159,6 +166,14 @@ struct LabPlayerView: View {
 enum LabTimeline {
     static let badgeWidth: CGFloat = 34
     static let gap: CGFloat = 10
+    /// A coluna de uma sessão quando há lugar, e a menor em que o SQL ainda se lê; abaixo dela os
+    /// passos vão um embaixo do outro.
+    static let column: CGFloat = 460
+    static let narrowest: CGFloat = 230
+
+    @MainActor static func label(_ session: String, _ lang: AppLanguage) -> LabelText {
+        LabelText(lang.t("Session \(session)", "Sessão \(session)"), color: color(of: session))
+    }
 
     /// As cores das sessões no protótipo: A azul, B lilás, C verde-água.
     static func color(of session: String) -> Color {

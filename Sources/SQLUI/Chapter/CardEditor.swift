@@ -1,0 +1,60 @@
+import AppKit
+import SQLCore
+import LearnUI
+import SwiftUI
+
+/// O editor de um cartão do capítulo (exemplo ou exercício). Mostra o código inteiro, contando as
+/// linhas que quebram na largura que tem, e só rola por dentro quando o código passa de boa parte
+/// da altura da tela.
+struct CardEditor: View {
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
+    @Binding var text: String
+    /// O código como veio no guia: é ele que pede largura, para o cartão não mudar enquanto se digita.
+    let original: String
+    var marks: [LineMark] = []
+    var revealLine: LineReveal?
+    var fontSize: CGFloat = 13
+    var minimumLines = 3
+    /// Linhas vazias no fim, para continuar a escrever.
+    var spareLines = 0
+    let onRun: () -> Void
+    @State private var width: CGFloat = 0
+
+    /// A margem de números, o respiro do texto e a folga da barra de rolagem.
+    private static let chrome: CGFloat = 72
+
+    var body: some View {
+        let font = EditorPalette.font(fontSize * scale)
+        let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
+        CodeEditor(text: $text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
+                   fontSize: fontSize, onRun: onRun)
+            .frame(height: height(font: font, advance: advance))
+            .frame(idealWidth: idealWidth(advance: advance), maxWidth: .infinity)
+            .editorFrame()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private func idealWidth(advance: CGFloat) -> CGFloat {
+        let longest = original.split(separator: "\n").map(\.count).max() ?? 0
+        return (CGFloat(longest) * advance).rounded(.up) + Self.chrome
+    }
+
+    private func height(font: NSFont, advance: CGFloat) -> CGFloat {
+        let perLine = width > 0 ? max(Int((width - Self.chrome) / advance), 20) : Int.max
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            .reduce(spareLines) { $0 + max(1, ($1.count - 1) / perLine + 1) }
+        let line = Self.lineHeight(font)
+        let limit = pane.height(0.6, atLeast: 18 * line)
+        return min(CGFloat(max(lines, minimumLines)) * line, limit) + 26
+    }
+
+    private static var lineHeights: [CGFloat: CGFloat] = [:]
+
+    private static func lineHeight(_ font: NSFont) -> CGFloat {
+        if let hit = lineHeights[font.pointSize] { return hit }
+        let height = NSLayoutManager().defaultLineHeight(for: font)
+        lineHeights[font.pointSize] = height
+        return height
+    }
+}

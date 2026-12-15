@@ -4,8 +4,8 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Figura estática do guia: o SVG desenhado pelo NSImage, preservando legibilidade mínima
-/// mesmo na janela estreita (com rolagem horizontal e pista visual) e opção de ampliar.
+/// Figura estática do guia: o SVG desenhado pelo NSImage, que cresce com a janela e, na estreita,
+/// para de encolher onde o texto ainda se lê e rola de lado.
 struct FigureView: View {
     let svg: String
     var number: Int?
@@ -14,8 +14,8 @@ struct FigureView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    @State private var containerWidth: CGFloat = 0
-    @State private var zoomed = false
+    @Environment(\.pane) private var pane
+    @State private var zoom: FigureZoom?
 
     var body: some View {
         let image = FigureImage.image(svg, scheme: scheme)
@@ -31,7 +31,9 @@ struct FigureView: View {
                 }
                 Spacer(minLength: 8)
                 if image != nil {
-                    Button { zoomed = true } label: {
+                    Button {
+                        zoom = FigureZoom(window: NSApp.keyWindow?.frame.size ?? pane.size)
+                    } label: {
                         Label(lang.t("Zoom", "Ampliar"), systemImage: "arrow.up.left.and.arrow.down.right")
                     }
                     .buttonStyle(.bordered)
@@ -42,8 +44,7 @@ struct FigureView: View {
         } content: {
             VStack(alignment: .leading, spacing: 14) {
                 if let image {
-                    figureGraphic(image)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
+                    FigureDrawing(image: image, title: title, maxHeight: maxHeight, upTo: Self.zoomLimit * scale)
                 } else {
                     Text(lang.t("Could not render this figure.", "Não foi possível desenhar esta figura."))
                         .font(Theme.scaled(12, scale: scale))
@@ -55,46 +56,61 @@ struct FigureView: View {
                 }
             }
         }
-        .sheet(isPresented: $zoomed) {
+        .frame(idealWidth: image.map(idealWidth), maxWidth: .infinity)
+        .sheet(item: $zoom) { zoom in
             if let image {
                 FigureZoomSheet(
                     image: image,
                     label: number.map { lang.t("Figure \($0)", "Figura \($0)") } ?? lang.t("Figure", "Figura"),
                     title: title,
-                    caption: caption
+                    caption: caption,
+                    window: zoom.window
                 )
             }
         }
     }
 
-    @ViewBuilder
-    private func figureGraphic(_ image: NSImage) -> some View {
-        // Os SVGs usam texto de ~12–13 pt; manter >= 0,78× evita cair abaixo do mínimo de 10 pt.
-        let naturalWidth = image.size.width * min(scale, 1.4)
-        let minReadableWidth = image.size.width * 0.78 * min(scale, 1.25)
-        if containerWidth > 0, containerWidth < minReadableWidth {
-            ScrollView(.horizontal) {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(image.size, contentMode: .fit)
-                    .frame(width: minReadableWidth)
-                    .accessibilityLabel(title ?? lang.t("Figure", "Figura"))
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .horizontalScrollCue()
-        } else {
+    private static let zoomLimit: CGFloat = 1.5
+
+    private var maxHeight: CGFloat { pane.height(0.65, atLeast: 320) }
+
+    /// O cartão cresce até onde o desenho cresce: além da altura que há, só sobraria fundo dos lados.
+    private func idealWidth(_ image: NSImage) -> CGFloat {
+        let limit = Self.zoomLimit * scale
+        let zoom = DiagramFit.zoom(natural: image.size, in: CGSize(width: .infinity, height: maxHeight), upTo: limit)
+        return image.size.width * zoom + 32
+    }
+}
+
+/// A folha da figura aberta, com o tamanho que a janela tinha: depois de aberta, a janela em foco é
+/// a própria folha.
+private struct FigureZoom: Identifiable {
+    let id = UUID()
+    let window: CGSize
+}
+
+/// O desenho na maior escala que cabe. O texto dos SVG tem 12 ou 13 pt: abaixo de 0,84 ele desce
+/// dos 10 pt.
+private struct FigureDrawing: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let image: NSImage
+    let title: String?
+    let maxHeight: CGFloat
+    let upTo: CGFloat
+
+    var body: some View {
+        FitDiagram(natural: image.size, maxHeight: maxHeight, readable: 0.84 * min(scale, 1.25), upTo: upTo) { _ in
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)
-                .aspectRatio(image.size, contentMode: .fit)
-                .frame(maxWidth: naturalWidth)
-                .frame(maxWidth: .infinity)
                 .accessibilityLabel(title ?? lang.t("Figure", "Figura"))
         }
     }
 }
 
+/// A figura numa folha quase do tamanho da janela, para ver de perto o que no capítulo divide a
+/// altura com o texto.
 private struct FigureZoomSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.appLanguage) private var lang
@@ -103,6 +119,11 @@ private struct FigureZoomSheet: View {
     let label: String
     let title: String?
     let caption: String?
+    let window: CGSize
+    @State private var drawingHeight: CGFloat = 0
+
+    /// Cabeçalho, legenda e margens em volta do desenho.
+    private static let chrome: CGFloat = 150
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -119,26 +140,24 @@ private struct FigureZoomSheet: View {
                     .keyboardShortcut(.cancelAction)
             }
             Divider().overlay(Theme.hairline)
-            ScrollView([.horizontal, .vertical]) {
-                Image(nsImage: image)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(image.size, contentMode: .fit)
-                    .frame(width: image.size.width * max(1, min(scale, 1.4)))
-                    .padding(8)
+            ScrollView {
+                FigureDrawing(image: image, title: title, maxHeight: drawingHeight, upTo: 2.5)
             }
-            .defaultScrollAnchor(.topLeading)
+            .scrollBounceBehavior(.basedOnSize)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { drawingHeight = $0 }
             if let caption, !caption.isEmpty {
                 GuideText(blocks: BlockCache.rich(caption), size: 12, color: Theme.secondary, design: .default)
+                    .frame(maxWidth: Theme.measure * scale, alignment: .leading)
             }
         }
         .padding(20)
-        .frame(
-            minWidth: 720,
-            idealWidth: max(720, min(image.size.width + 64, 1080)),
-            minHeight: 420,
-            idealHeight: max(420, min(image.size.height + 160, 720))
-        )
+        .frame(width: size.width, height: size.height)
+    }
+
+    private var size: CGSize {
+        let width = min(window.width * 0.94, image.size.width * 2 + 40)
+        let height = (width - 40) * image.size.height / image.size.width + Self.chrome
+        return CGSize(width: width, height: min(max(height, 420), window.height * 0.9))
     }
 }
 

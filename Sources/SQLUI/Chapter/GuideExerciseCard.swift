@@ -33,15 +33,20 @@ struct GuideExerciseCard: View {
                 if let review {
                     ReviewBanner(run: review.run) { app.endGuideReview() }
                         .clipShape(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+                        .asksNoWidth()
                 }
                 GuideText(html: exercise.task, size: 15)
-                editor
+                    .asksNoWidth()
+                CardEditor(text: codeBinding, original: exercise.starter, marks: marks, revealLine: revealLine,
+                           minimumLines: 4, spareLines: 1, onRun: primaryAction)
                 actions
-                if hintsShown > 0 { hints }
+                    .asksNoWidth()
+                if hintsShown > 0 { hints.asksNoWidth() }
                 if let failure {
                     ErrorBox(error: failure)
+                        .asksNoWidth()
                 } else if let output {
-                    RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil, maxHeight: 260)
+                    RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil)
                 }
                 if let verdict {
                     GuideVerdictBanner(verdict: verdict, exercise: exercise, explainKey: "sql/guide:\(exercise.id)#\(attempt)/check") {
@@ -49,7 +54,7 @@ struct GuideExerciseCard: View {
                     }
                     .id(attempt)
                 }
-                if showSolution || verdict?.ok == true { reveal }
+                if showSolution || verdict?.ok == true { reveal.asksNoWidth() }
             }
         }
         .motionSafeAnimation(.smooth, value: hintsShown)
@@ -118,14 +123,6 @@ struct GuideExerciseCard: View {
             LevelDots(level: exercise.level, color: Catalog.color(ofPart: chapter.part))
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 3 }
         }
-    }
-
-    private var editor: some View {
-        let lines = code.reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        return CodeEditor(text: codeBinding, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
-                          onRun: primaryAction)
-            .frame(height: CGFloat(min(max(lines + 1, 4), 18)) * 16 * scale + 20)
-            .editorFrame()
     }
 
     private var actions: some View {

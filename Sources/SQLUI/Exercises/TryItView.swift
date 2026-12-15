@@ -28,6 +28,7 @@ struct TryItView: View {
                 .padding(16)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .measuresPane()
         }
     }
 
@@ -87,7 +88,7 @@ struct TryItView: View {
             if run.statements.isEmpty, run.internalError == nil {
                 Text(lang.t("The editor is empty.", "O editor está vazio.")).font(.system(size: 12 * scale)).foregroundStyle(Theme.secondary)
             } else {
-                RunOutputView(run: run, maxHeight: 280)
+                RunOutputView(run: run)
                 if let plan = run.plan {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack(alignment: .firstTextBaseline) {

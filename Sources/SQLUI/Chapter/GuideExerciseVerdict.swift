@@ -58,8 +58,10 @@ struct GuideVerdictBanner: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .tinted(color)
+            .asksNoWidth()
 
             ExplanationCard(key: explainKey)
+                .asksNoWidth()
 
             if showExpected, canShowExpected, let expected = verdict.expected {
                 VStack(alignment: .leading, spacing: 6) {
@@ -67,7 +69,7 @@ struct GuideVerdictBanner: View {
                     LabelText(expected.rows.count == 1
                               ? lang.t("Expected result · 1 row", "Resultado esperado · 1 linha")
                               : lang.t("Expected result · \(count) rows", "Resultado esperado · \(count) linhas"))
-                    ResultGrid(result: expected, maxRows: 50, maxHeight: 260)
+                    ResultGrid(result: expected, maxRows: 50)
                 }
                 .well()
                 .transition(.opacity)
