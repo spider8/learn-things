@@ -42,6 +42,19 @@ final class DatabaseService {
 
     var isReady: Bool { status == .ready }
 
+    var hasFailed: Bool {
+        if case .failed = status { return true }
+        return false
+    }
+
+    /// Por que o que depende do banco ainda não roda: ele está subindo ou não subiu.
+    var notReadyText: String {
+        hasFailed
+            ? language.t("PostgreSQL is unavailable; the message at the bottom of the window says why.",
+                         "O PostgreSQL está indisponível; a mensagem no rodapé da janela diz por quê.")
+            : language.t("PostgreSQL is still starting up.", "O PostgreSQL ainda está iniciando.")
+    }
+
     /// A linha de estado no topo da barra lateral.
     var statusText: String {
         switch status {

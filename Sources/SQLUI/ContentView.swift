@@ -197,7 +197,7 @@ private struct DatabaseBanner: View {
                             .font(.callout)
                             .foregroundStyle(Theme.secondary)
                             .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 12)
                     Button(lang.t("Try Again", "Tentar de novo")) { Task { await app.db.start() } }

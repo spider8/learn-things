@@ -425,7 +425,7 @@ private struct SchemaTableDetail: View {
                     }
                 }
             } else if !app.db.isReady {
-                Card { DatabaseWaitingState(statusText: app.db.statusText) }
+                Card { DatabaseWaitingState(db: app.db) }
             } else {
                 ProgressView()
                     .controlSize(.small)

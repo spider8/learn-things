@@ -171,7 +171,7 @@ final class ExerciseSession {
         if running, code == testedCode { return }
         let lang = app.language
         guard app.db.isReady else {
-            failure = lang.t("PostgreSQL is still starting up. Try again in a few seconds.", "O PostgreSQL ainda está iniciando. Tente de novo em alguns segundos.")
+            failure = app.db.hasFailed ? app.db.notReadyText : lang.t("PostgreSQL is still starting up. Try again in a few seconds.", "O PostgreSQL ainda está iniciando. Tente de novo em alguns segundos.")
             return
         }
         suiteTask?.cancel()
@@ -285,7 +285,7 @@ final class ExerciseSession {
         tryTask?.cancel()
         let lang = app.language
         guard app.db.isReady else {
-            tryFailure = lang.t("PostgreSQL is still starting up.", "O PostgreSQL ainda está iniciando.")
+            tryFailure = app.db.notReadyText
             return
         }
         let ex = exercise

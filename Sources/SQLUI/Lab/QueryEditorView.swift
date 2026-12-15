@@ -140,7 +140,7 @@ struct QueryEditorView: View {
                         }
                     }
                 } else if !app.db.isReady {
-                    DatabaseWaitingState(statusText: app.db.statusText)
+                    DatabaseWaitingState(db: app.db)
                 } else {
                     placeholder
                 }

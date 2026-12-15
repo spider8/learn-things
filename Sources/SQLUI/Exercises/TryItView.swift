@@ -104,7 +104,7 @@ struct TryItView: View {
                 }
             }
         } else {
-            Text(app.db.isReady ? lang.t("Click Try it to see your code's output.", "Aperte Experimentar para ver a saída do seu código.") : lang.t("PostgreSQL is still starting up.", "O PostgreSQL ainda está iniciando."))
+            Text(app.db.isReady ? lang.t("Click Try it to see your code's output.", "Aperte Experimentar para ver a saída do seu código.") : app.db.notReadyText)
                 .font(.system(size: 12 * scale))
                 .foregroundStyle(Theme.secondary)
         }

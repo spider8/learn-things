@@ -122,7 +122,7 @@ struct PlanView: View {
                 note(lang.t("A plan appears when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE (with or without RETURNING).", "O plano aparece quando o script termina numa consulta: SELECT, ou INSERT, UPDATE e DELETE (com ou sem RETURNING)."))
             }
         } else if !app.db.isReady {
-            DatabaseWaitingState(statusText: app.db.statusText)
+            DatabaseWaitingState(db: app.db)
         } else {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)

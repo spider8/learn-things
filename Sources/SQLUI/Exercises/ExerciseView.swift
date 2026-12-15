@@ -106,7 +106,7 @@ struct ExerciseView: View {
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
             .disabled(!app.db.isReady)
-            .help(app.db.isReady ? lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)") : lang.t("PostgreSQL is still starting up", "O PostgreSQL ainda está iniciando"))
+            .help(app.db.isReady ? lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)") : app.db.notReadyText)
         }
     }
 

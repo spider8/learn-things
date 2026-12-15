@@ -184,11 +184,11 @@ extension EmptyState where Action == EmptyView {
     }
 }
 
-/// Estado de espera unificado dos laboratórios enquanto o PostgreSQL inicia.
+/// O lugar dos resultados nos laboratórios enquanto o PostgreSQL sobe, ou quando não subiu.
 struct DatabaseWaitingState: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    let statusText: String
+    let db: DatabaseService
 
     var body: some View {
         VStack(spacing: 8) {
@@ -196,10 +196,11 @@ struct DatabaseWaitingState: View {
                 .font(Theme.scaled(22, scale: scale, maxFactor: 1.3))
                 .foregroundStyle(Theme.secondary)
                 .accessibilityHidden(true)
-            Text(lang.t("Preparing the database", "Preparando o banco"))
+            Text(db.hasFailed ? lang.t("Database unavailable", "Banco indisponível") : lang.t("Preparing the database", "Preparando o banco"))
                 .font(Theme.scaled(13, scale: scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
-            Text(statusText)
+            Text(db.hasFailed ? db.notReadyText : db.statusText)
+                .multilineTextAlignment(.center)
                 .font(Theme.scaled(12, scale: scale))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()

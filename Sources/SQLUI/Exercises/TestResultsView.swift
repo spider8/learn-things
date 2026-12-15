@@ -124,7 +124,7 @@ private struct TestNotices: View {
                         Text(lang.t("Write your answer and run the tests.", "Escreva sua resposta e rode os testes.")).fontWeight(.semibold)
                         Text(app.db.isReady
                              ? lang.t("Use Test or ⌘↩ in the editor. The Try it tab shows full output and the execution plan.", "Use Testar ou ⌘↩ no editor. A aba Experimentar mostra a saída completa e o plano de execução.")
-                             : lang.t("PostgreSQL is still starting up; tests will be ready shortly.", "O PostgreSQL ainda está iniciando; os testes ficam disponíveis em seguida."))
+                             : app.db.hasFailed ? app.db.notReadyText : lang.t("PostgreSQL is still starting up; tests will be ready shortly.", "O PostgreSQL ainda está iniciando; os testes ficam disponíveis em seguida."))
                             .foregroundStyle(Theme.secondary)
                     }
                     .font(.system(size: 12 * scale))
