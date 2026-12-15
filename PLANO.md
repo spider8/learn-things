@@ -29,7 +29,7 @@ LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de 
                  dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
                  linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore + CLibPQ, ParsersCore)
+                 (TCPCore, SQLCore, ParsersCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)

@@ -188,8 +188,7 @@ private struct DatabaseBanner: View {
         case .failed(let message):
             // Falta instalar ou reabrir é um passo a dar, em laranja; o resto é erro de verdade.
             let db = app.db
-            let pending = db.failureCommand != nil || db.needsRelaunch
-            let tint = pending ? Theme.warn : Theme.fail
+            let tint = db.failureCommand != nil ? Theme.warn : Theme.fail
             VStack(spacing: 0) {
                 Divider().overlay(Theme.hairline)
                 HStack(alignment: .center, spacing: 14) {
@@ -211,12 +210,7 @@ private struct DatabaseBanner: View {
                         } label: { Label(lang.t("Copy the Command", "Copiar o comando"), systemImage: "doc.on.doc") }
                             .help(command)
                     }
-                    if db.needsRelaunch {
-                        Button(lang.t("Reopen the App", "Reabrir o app")) { AppRelaunch.relaunch() }
-                            .buttonStyle(.borderedProminent)
-                    } else {
-                        Button(lang.t("Try Again", "Tentar de novo")) { Task { await db.start() } }
-                    }
+                    Button(lang.t("Try Again", "Tentar de novo")) { Task { await db.start() } }
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
@@ -230,7 +224,6 @@ private struct DatabaseBanner: View {
 
     private var title: String {
         let lang = app.language
-        if app.db.needsRelaunch { return lang.t("PostgreSQL is installed", "O PostgreSQL já está instalado") }
         if app.db.failureCommand != nil { return lang.t("PostgreSQL isn't installed", "O PostgreSQL não está instalado") }
         return lang.t("PostgreSQL failed to start", "O PostgreSQL não subiu")
     }
