@@ -18,8 +18,6 @@ final class HTTPLab {
         let request: HTTPMessage
         let response: HTTPMessage
         let raw: HTTPExchange
-        /// The run used at least one piece of the student's.
-        let mine: Bool
     }
 
     private let runner: NetworkRunner
@@ -31,6 +29,8 @@ final class HTTPLab {
     private(set) var exchange: Exchange?
     /// Why the last run produced no exchange: compile error, infinite loop, engine failure.
     private(set) var problem: String?
+    /// The student's pieces behind the exchange or problem on screen (empty: reference only).
+    private(set) var sentFiles: [SourceFile]?
     private(set) var running = false
 
     init(runner: NetworkRunner, lab: NetworkLab, language: AppLanguage, launch: LaunchOptions) {
@@ -53,11 +53,16 @@ final class HTTPLab {
         wire.replacingOccurrences(of: "\r\n", with: "\n")
     }
 
+    /// What's on screen came from pieces that have since changed (edited, reset, or the switch
+    /// flipped), so "Who served it" would no longer describe it.
+    var isStale: Bool {
+        sentFiles.map { $0 != lab.files } ?? false
+    }
+
     func choose(_ next: NetworkLab.Scenario) {
         guard next != scenario else { return }
         scenario = next
-        exchange = nil
-        problem = nil
+        clear()
         if next != .httpCustom { Task { await send() } }
     }
 
@@ -71,6 +76,7 @@ final class HTTPLab {
                                        request: scenario == .httpCustom ? request : nil)
         // A newer request started while this one ran: only the latest updates the screen.
         guard scenario == self.scenario else { return }
+        sentFiles = files
         switch outcome {
         case .finished(let simulation):
             guard let raw = simulation.flows.first?.http else {
@@ -82,7 +88,7 @@ final class HTTPLab {
             exchange = Exchange(
                 scenario: scenario, simulation: simulation,
                 request: request, response: HTTPMessage.parse(raw.response, answering: request.method),
-                raw: raw, mine: !files.isEmpty
+                raw: raw
             )
             problem = nil
         case .compileFailed(let error):
@@ -109,15 +115,19 @@ final class HTTPLab {
 
     func reload(language: AppLanguage) {
         self.language = language
-        exchange = nil
-        problem = nil
+        clear()
         Task { await send() }
     }
 
     /// After "Reset Progress…": the last answer may have come from pieces that no longer exist.
     func forget() {
+        clear()
+        draft = Self.typed(Self.defaultCustomRequest)
+    }
+
+    private func clear() {
         exchange = nil
         problem = nil
-        draft = Self.typed(Self.defaultCustomRequest)
+        sentFiles = nil
     }
 }

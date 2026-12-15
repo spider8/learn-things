@@ -40,7 +40,9 @@ struct HTTPClientView: View {
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .task {
-            if http.exchange == nil, http.problem == nil, http.scenario != .httpCustom { await http.send() }
+            // Back from editing a piece, the last exchange no longer matches "Who served it".
+            let unsent = http.exchange == nil && http.problem == nil && http.scenario != .httpCustom
+            if unsent || http.isStale { await http.send() }
         }
     }
 
@@ -72,6 +74,12 @@ struct HTTPClientView: View {
             return app.t(
                 "Nothing came back: the request has no blank line, so web is still waiting for the rest of the headers.",
                 "Nada voltou: o pedido não tem a linha vazia, e web ainda espera o resto dos cabeçalhos."
+            )
+        }
+        if app.httpLab.sentFiles?.isEmpty == false {
+            return app.t(
+                "Nothing came back before the scenario's time ran out. With My pieces on, one of yours may be stuck: open it and run its tests, or switch to Reference to compare.",
+                "Nada voltou antes de o tempo do cenário acabar. Com Minhas peças, uma das suas pode ter travado: abra a peça e rode os testes, ou troque para Referência para comparar."
             )
         }
         return app.t(
