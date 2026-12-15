@@ -15,9 +15,7 @@ struct FigureView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
-    @State private var zoomed = false
-    /// O tamanho da janela quando a folha abre: com ela aberta, a janela em foco é a folha.
-    @State private var window = Pane.standard.size
+    @State private var zoom: FigureZoom?
 
     var body: some View {
         let image = FigureImage.image(svg, scheme: scheme)
@@ -34,8 +32,7 @@ struct FigureView: View {
                 Spacer(minLength: 8)
                 if image != nil {
                     Button {
-                        window = NSApp.keyWindow?.frame.size ?? pane.size
-                        zoomed = true
+                        zoom = FigureZoom(window: NSApp.keyWindow?.frame.size ?? pane.size)
                     } label: {
                         Label(lang.t("Zoom", "Ampliar"), systemImage: "arrow.up.left.and.arrow.down.right")
                     }
@@ -60,14 +57,14 @@ struct FigureView: View {
             }
         }
         .frame(idealWidth: image.map(idealWidth), maxWidth: .infinity)
-        .sheet(isPresented: $zoomed) {
+        .sheet(item: $zoom) { zoom in
             if let image {
                 FigureZoomSheet(
                     image: image,
                     label: number.map { lang.t("Figure \($0)", "Figura \($0)") } ?? lang.t("Figure", "Figura"),
                     title: title,
                     caption: caption,
-                    window: window
+                    window: zoom.window
                 )
             }
         }
@@ -83,6 +80,13 @@ struct FigureView: View {
         let zoom = DiagramFit.zoom(natural: image.size, in: CGSize(width: .infinity, height: maxHeight), upTo: limit)
         return image.size.width * zoom + 32
     }
+}
+
+/// A folha da figura aberta, com o tamanho que a janela tinha: depois de aberta, a janela em foco é
+/// a própria folha.
+private struct FigureZoom: Identifiable {
+    let id = UUID()
+    let window: CGSize
 }
 
 /// O desenho na maior escala que cabe. O texto dos SVG tem 12 ou 13 pt: abaixo de 0,84 ele desce

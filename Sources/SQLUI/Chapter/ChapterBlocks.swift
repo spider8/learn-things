@@ -158,9 +158,6 @@ struct GuideTableView: View {
                 maxColumn: 440 * scale,
                 insets: EdgeInsets(top: 9, leading: 10, bottom: 9, trailing: 10)
             )
-            // Antes de se medir, a tabela sai nas larguras mínimas. Sem o mínimo zero ela alargava o
-            // cartão, a medida confirmava a largura errada, e a tabela vazava em vez de rolar.
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
     }
 
