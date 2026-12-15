@@ -37,24 +37,27 @@ struct TestPanel: View {
 
     @ViewBuilder private var detail: some View {
         if let error = session.compileError {
-            Notice(
-                symbol: "exclamationmark.triangle",
-                color: Theme.fail,
-                title: lang.t("The file does not compile; tests did not run.", "O arquivo não compila; os testes não rodaram.")
-            ) {
-                Text(error.message)
-                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.5, design: .monospaced))
-                    .textSelection(.enabled)
-                let key = session.explainScope + "/compile"
-                HStack(spacing: 14) {
-                    if let line = error.line {
-                        Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+            // Scrolls: the explanation can be taller than the panel.
+            ScrollView {
+                Notice(
+                    symbol: "exclamationmark.triangle",
+                    color: Theme.fail,
+                    title: lang.t("The file does not compile; tests did not run.", "O arquivo não compila; os testes não rodaram.")
+                ) {
+                    Text(error.message)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.5, design: .monospaced))
+                        .textSelection(.enabled)
+                    let key = session.explainScope + "/compile"
+                    HStack(spacing: 14) {
+                        if let line = error.line {
+                            Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                        }
+                        ExplainButton(key: key) { session.compileReport(error) }
                     }
-                    ExplainButton(key: key) { session.compileReport(error) }
+                    .buttonStyle(.link)
+                    .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                    ExplanationCard(key: key)
                 }
-                .buttonStyle(.link)
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
-                ExplanationCard(key: key)
             }
         } else if let failure = session.failure {
             Notice(

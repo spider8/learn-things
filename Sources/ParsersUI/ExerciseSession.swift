@@ -165,7 +165,9 @@ final class ExerciseSession {
         let code = self.code
         let stream = app.runner.suite(code: code, exercise: exercise)
         results = Array(repeating: nil, count: exercise.tests.count)
-        compileError = nil
+        // Na rodada da edição, o erro fica até o primeiro resultado: tirá-lo e pô-lo de volta
+        // levaria ao topo quem está lendo a explicação dele.
+        if !automatic { compileError = nil }
         running = true
         justSolved = false
         testedCode = code
@@ -177,7 +179,9 @@ final class ExerciseSession {
                 if Task.isCancelled { return }
                 switch event {
                 case .compileFailed(let e): compileError = e
-                case .test(let t): results[t.index] = t
+                case .test(let t):
+                    compileError = nil
+                    results[t.index] = t
                 case .finished: finish()
                 }
             }

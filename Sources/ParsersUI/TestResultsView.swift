@@ -12,38 +12,46 @@ struct TestResultsView: View {
     @State private var onlyFailures = false
     @State private var expanded: Set<Int> = []
     @State private var availableWidth: CGFloat = 0
+    private static let errorRow = "compile-error"
 
     var body: some View {
         VStack(spacing: 0) {
-            if let e = session.compileError {
-                CompileErrorRow(error: e, onReveal: onReveal, explainKey: session.explainScope + "/compile") { session.compileReport(e) }
-            }
             summary
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(visibleIndices, id: \.self) { i in
-                        TestRow(
-                            index: i,
-                            test: session.exercise.tests[i],
-                            outcome: session.results[i],
-                            running: session.running,
-                            expanded: expanded.contains(i),
-                            compact: availableWidth > 0 && (availableWidth < 700 || scale >= 1.35),
-                            ruleLine: session.ruleLine,
-                            onToggle: { toggle(i) },
-                            onReveal: onReveal,
-                            onTry: onTry,
-                            explainKey: session.explainScope + "/test\(i)",
-                            report: { session.results[i].map(session.testReport) }
-                        )
-                        Divider().overlay(Theme.hairline)
+            // O erro rola junto com a lista: a explicação dele pode passar da altura do painel.
+            ScrollViewReader { proxy in
+                ScrollView {
+                    if let e = session.compileError {
+                        CompileErrorRow(error: e, onReveal: onReveal, explainKey: session.explainScope + "/compile") { session.compileReport(e) }
+                            .id(Self.errorRow)
                     }
-                    if onlyFailures, visibleIndices.isEmpty, !session.running {
-                        Text(app.t("No failures.", "Nenhuma falha."))
-                            .font(Theme.scaled(12, scale: scale))
-                            .foregroundStyle(Theme.secondary)
-                            .padding(20)
+                    LazyVStack(spacing: 0) {
+                        ForEach(visibleIndices, id: \.self) { i in
+                            TestRow(
+                                index: i,
+                                test: session.exercise.tests[i],
+                                outcome: session.results[i],
+                                running: session.running,
+                                expanded: expanded.contains(i),
+                                compact: availableWidth > 0 && (availableWidth < 700 || scale >= 1.35),
+                                ruleLine: session.ruleLine,
+                                onToggle: { toggle(i) },
+                                onReveal: onReveal,
+                                onTry: onTry,
+                                explainKey: session.explainScope + "/test\(i)",
+                                report: { session.results[i].map(session.testReport) }
+                            )
+                            Divider().overlay(Theme.hairline)
+                        }
+                        if onlyFailures, visibleIndices.isEmpty, !session.running {
+                            Text(app.t("No failures.", "Nenhuma falha."))
+                                .font(Theme.scaled(12, scale: scale))
+                                .foregroundStyle(Theme.secondary)
+                                .padding(20)
+                        }
                     }
+                }
+                .onChange(of: session.compileError != nil) { _, failed in
+                    if failed { proxy.scrollTo(Self.errorRow, anchor: .top) }
                 }
             }
         }

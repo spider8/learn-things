@@ -314,6 +314,11 @@ está em `docs/explique-meu-erro.md`.
   decisão de mantê-la enquanto o aluno conserta. Só `runTests()` sem `automatic` soma em `runs`;
   o cartão de um teste fica dentro do `if !passed`, para sumir quando a rodada automática o
   conserta.
+- **O cartão precisa estar dentro de uma rolagem.** Uma resposta passa fácil da altura do painel
+  na janela mínima. Fora de um `ScrollView`, o cartão do erro de compilação empurrava as abas do
+  Parsers para trás do editor e, no TCP, sumia com a lista de testes. Confira sempre em
+  `-window 1100x680` com a explicação aberta. No Parsers, a rodada automática não zera o
+  `compileError` antes do resultado, para a leitura não pular para o topo a cada edição.
 - **Tirar o HTML do enunciado sem levar o código junto.** Um `<[^>]+>` genérico comia
   `Vec<String>` e `Option<i32>`. O `ExplainPrompt.plain` só tira as tags de HTML que os enunciados
   usam, pelo nome; `<code>` vira crase.
