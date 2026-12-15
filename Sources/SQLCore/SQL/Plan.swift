@@ -47,8 +47,15 @@ public struct PlanNode: Hashable, Sendable, Identifiable {
             parts.append(alias.flatMap { $0 != relation ? "\(relation) \($0)" : nil } ?? relation)
         }
         if let indexName { parts.append(indexName) }
-        if parts.isEmpty, let first = details.first { parts.append(first.value) }
+        if parts.isEmpty, let first = details.first { parts.append(Self.brief(first)) }
         return parts.joined(separator: " · ")
+    }
+
+    /// Um número sozinho ("Hash 9") não diz nada: vai com a unidade ou com o que conta.
+    private static func brief(_ detail: (label: String, value: String)) -> String {
+        guard Double(detail.value) != nil else { return detail.value }
+        if detail.label.hasSuffix(" (kB)") { return "\(detail.value) kB" }
+        return "\(detail.value) \(detail.label)"
     }
 
     /// Tempo gasto só neste nó, tirando os filhos diretos.
