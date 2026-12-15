@@ -230,3 +230,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **"Partes de mais" na linha de pedido precisa de uma quarta parte depois da versão.**
   `GET /a /b HTTP/1.1` já falha pela versão (`/b`), então quem só olha as três primeiras partes
   passava. O teste ganhou `GET / HTTP/1.1 extra`.
+- **O Cliente HTTP não percebia peça editada.** O `NetworkLab` relança pelo `currentKey`, mas o
+  `HTTPLab` só mandava o pedido quando não havia nada na tela: depois de editar uma peça, a troca
+  velha (da referência) continuava lá enquanto "Quem atendeu" já dizia "sua". O `HTTPLab` guarda
+  as peças que geraram a troca (`sentFiles`) e reenvia ao voltar quando elas mudaram (`isStale`).

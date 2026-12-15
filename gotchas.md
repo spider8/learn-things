@@ -121,7 +121,11 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   `everyExperimentRunsCleanly` do Rust às vezes falha porque a pasta de build do cargo em
   `$TMPDIR/LearnThings/rust-cargo-target` é a mesma para todas as cópias. Só o SQL não pode
   rodar em paralelo de jeito nenhum (porta fixa): quem trabalha em paralelo usa
-  `--skip SQLCoreTests`, e a suíte inteira roda uma vez, sozinha, depois de juntar.
+  `--skip SQLCoreTests`, e a suíte inteira roda uma vez, sozinha, depois de juntar. Vale também
+  entre sessões do Claude em worktrees diferentes: duas rodando o SQL ao mesmo tempo dão
+  `duplicate key value violates unique constraint "pg_database_datname_index"` no
+  `DatabaseTests.shared`, e o `atexit` de uma desliga o servidor da outra. Antes de rodar o SQL,
+  `ps aux | grep swiftpm-testing-helper` mostra se outra cópia está nos testes.
 
 - **Conteúdo que sai do Swift para `Resources/` se prova igual antes de apagar o Swift.** Um
   teste temporário guarda o código antigo com nomes `legacy…`, tirado com `sed` de
@@ -155,6 +159,17 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   Parsers com outro símbolo, o TCP sem a cor de destaque), e na mesma janela isso aparece.
   Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso.
 
+## Tabelas e atalhos
+
+- **O fundo de um `GridRow` vai para cada célula, não para a linha.** Célula mais estreita que a
+  coluna deixa a faixa da zebra (e o vermelho de um teste que falhou) em degraus. No
+  `ResultGrid` cada célula ocupa a coluna com `.frame(maxWidth: .infinity, maxHeight:
+  .infinity, alignment:)`; o `SchemaView` usa um `HStack` por linha.
+- **Um `KeyHint(keys: "⌘↩")` não faz nada sozinho.** O editor (`EditorViews.swift`) só trata o
+  ⌘↩ quando é o primeiro respondedor, então com o foco na barra lateral o botão mentia. Em tela
+  com um editor só, o botão leva `.keyboardShortcut(.return, modifiers: .command)`; em página com
+  vários cartões (exemplos, exercícios do guia), o atalho fica no editor de cada um.
+
 ## Altura mínima da janela
 
 - **Texto com `.fixedSize(horizontal: false, vertical: true)` numa faixa fixa (`safeAreaInset`)
@@ -183,6 +198,9 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **Previsões e perguntas podem ser respondidas de novo.** "Responder de novo" apaga a resposta
   gravada: depois de um acerto, o progresso não mostra mais que o aluno errou. Só o diário guarda
   o erro, então os pontos fracos não podem ser calculados do progresso.
+- **Ponto fraco só existe para item que volta na revisão.** O item sai da lista quando é acertado
+  duas vezes na revisão; um checkpoint do TCP ou um exercício do guia sem corretor (`.never`)
+  nunca entra nela e ficaria lá para sempre. `WeakSpot.list` deixa os `.never` de fora.
 - **`StudyLog.key` é `nonisolated`.** O `StudyLog` é `@MainActor`, mas a chave é usada pelos
   catálogos e pela fila fora da thread principal.
 - **O app do Anderson pode estar aberto.** Compile com `./build.sh` (sem `run`) e confira na VM;
@@ -239,9 +257,10 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **Os títulos das telas só existiam depois de Todos os cursos aparecer.** `places` era lido no
   `refreshSummaries` da página; quem abria direto num curso via a rota crua no popover. O
   `Library` agora chama `refreshSummaries()` ao iniciar.
-- **Na VM, `osascript` para o System Events e o `screencapture` pedem permissão.** Os pedidos
-  (Automação e Gravação de Tela para o VMPal Tools) ficam atrás da janela do app e passam
-  despercebidos. Conceder é decisão do Anderson: recuse e não use esses comandos.
+- **Na VM, `osascript` para o System Events (ou para o Finder) e o `screencapture` pedem
+  permissão.** Os pedidos (Automação e Gravação de Tela para o VMPal Tools) ficam atrás da janela
+  do app e passam despercebidos; um `vmpal_exec` com `osascript` fica parado esperando a resposta
+  até estourar o prazo. Para trazer o app para a frente, `open -a "<caminho do .app>"` basta. Conceder é decisão do Anderson: recuse e não use esses comandos.
 - **As coordenadas do `vmpal_act` seguem o último `vmpal_screenshot`.** Depois de uma captura com
   `maxWidth` 1600, um clique calculado numa de 1280 cai em outro lugar.
 
