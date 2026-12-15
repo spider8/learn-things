@@ -6,6 +6,7 @@ import SwiftUI
 struct ExerciseView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: ExerciseSession
     @State private var tab: BottomTab = .tests
@@ -57,7 +58,12 @@ struct ExerciseView: View {
             Text(app.t("It'll still be here later. A single hint is usually enough to get unstuck.", "Ela continua aqui depois. Uma dica costuma bastar para destravar."))
         }
         .sheet(isPresented: $session.showingSolution) {
+            // A largura do código, até a da coluna do meio; a altura acompanha a janela.
             SolutionSheet(session: session)
+                .frame(
+                    width: max(640, min(CodeBlock.width(of: session.exercise.solution, scale: scale) + 60, pane.size.width)),
+                    height: pane.height(0.8, atLeast: 520, upTo: 860)
+                )
         }
     }
 
@@ -290,7 +296,6 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 640, height: 520)
     }
 }
 
