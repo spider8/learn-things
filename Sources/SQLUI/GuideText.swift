@@ -38,6 +38,7 @@ struct CodeBlock: View {
     var highlight = true
     /// Na escala 1.
     var size: CGFloat = 12
+    @State private var overflows = false
 
     init(code: String, language: String = "sql", size: CGFloat = 12) {
         self.code = code
@@ -54,7 +55,8 @@ struct CodeBlock: View {
                 .padding(12)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .horizontalScrollCue()
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
+        .horizontalScrollCue(width: overflows ? 18 : 0)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
