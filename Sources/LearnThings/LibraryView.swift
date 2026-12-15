@@ -5,8 +5,6 @@ import SwiftUI
 /// As Boas-vindas do app: todos os cursos, com o progresso de cada um e por onde continuar.
 struct LibraryView: View {
     @Environment(Library.self) private var library
-    @Environment(\.textScale) private var scale
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationSplitView {
@@ -40,15 +38,23 @@ struct LibraryView: View {
 
     @ViewBuilder private var detail: some View {
         switch library.page {
-        case .courses: courses
+        case .courses: CoursesPage()
         case .review: ReviewPage()
         case .weakSpots: WeakSpotsPage()
         case .history: HistoryPage()
         case .notes: NotesPage()
         }
     }
+}
 
-    private var courses: some View {
+/// Todos os cursos: a abertura, o que há para hoje e um cartão por curso.
+private struct CoursesPage: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pane) private var pane
+
+    var body: some View {
         let weak = library.weakSpots
         let due = library.reviewQueue.count
         let streak = library.history.currentStreak > 0
@@ -62,12 +68,9 @@ struct LibraryView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.top, due > 0 || !weak.isEmpty || streak ? 12 : 0)
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 270, maximum: 460), spacing: 16, alignment: .top)],
-                    spacing: 16
-                ) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .top), count: cardColumns), spacing: 16) {
                     ForEach(Courses.ids) { course in
                         CourseCard(course: course, summary: library.summaries[course])
                     }
@@ -75,12 +78,17 @@ struct LibraryView: View {
                 .padding(.horizontal, 28)
                 .padding(.top, 20)
                 .padding(.bottom, 32)
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
         }
         .ignoresSafeArea(edges: .top)
         .scrollEdgeEffectHidden(true, for: .top)
+    }
+
+    /// Até três por linha, para os seis cursos fecharem a grade; numa janela maior, crescem os cartões.
+    private var cardColumns: Int {
+        min(max(Int((pane.pageWidth + 16) / (270 * min(scale, 1.3) + 16)), 1), 3)
     }
 
     /// Faixa de abertura com degradê sutil das cores dos cursos e `backgroundExtensionEffect()`,
@@ -130,7 +138,7 @@ struct LibraryView: View {
             .padding(.horizontal, 28)
             .padding(.top, 74)
             .padding(.bottom, 22)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }

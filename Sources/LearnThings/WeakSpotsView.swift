@@ -5,6 +5,8 @@ import SwiftUI
 /// Os primeiros pontos fracos, em Todos os cursos, com o caminho para a lista inteira.
 struct WeakSpotsSection: View {
     @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let spots: [WeakSpot]
 
     private static let shown = 4
@@ -20,7 +22,7 @@ struct WeakSpotsSection: View {
                         .font(.subheadline)
                 }
             }
-            WeakSpotList(spots: Array(spots.prefix(Self.shown)), showsCourse: true)
+            WeakSpotList(spots: Array(spots.prefix(Self.shown)), showsCourse: true, columns: pane.listColumns(scale))
         }
     }
 }
@@ -55,29 +57,16 @@ struct WeakSpotsPage: View {
                     )
                     .padding(.top, 40)
                 } else {
-                    ForEach(Courses.ids) { course in
-                        let mine = spots.filter { $0.course == course }
-                        if !mine.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 8) {
-                                    CourseBadge(course, size: 20)
-                                    Text(course.title(library.language))
-                                        .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
-                                    Text("\(mine.count)")
-                                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.secondary)
-                                }
-                                WeakSpotList(spots: mine, showsCourse: false)
-                            }
-                        }
+                    let counts = Courses.ids.map { course in (course: course, count: spots.count { $0.course == course }) }
+                    CourseSections(counts: counts.filter { $0.count > 0 }) { course in
+                        WeakSpotList(spots: spots.filter { $0.course == course }, showsCourse: false)
                     }
                 }
             }
             .padding(.horizontal, 28)
             .padding(.top, 28)
             .padding(.bottom, 32)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }
@@ -88,11 +77,12 @@ private struct WeakSpotList: View {
     @Environment(Library.self) private var library
     let spots: [WeakSpot]
     let showsCourse: Bool
+    var columns = 1
 
     var body: some View {
         StudyItemList(rows: spots.map { spot in
             StudyItemRow(course: spot.course, item: spot.item, note: spot.reason(library.language),
                          warns: spot.entry.missed > 0 || spot.entry.help == .solution, showsCourse: showsCourse)
-        })
+        }, columns: columns)
     }
 }

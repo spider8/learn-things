@@ -9,6 +9,8 @@ struct SearchPanel: View {
     @Environment(Library.self) private var library
     @FocusState private var focused: Bool
     @State private var arrows: Any?
+    /// O tamanho da janela, de onde sai quanto do painel cabe sem rolar.
+    let window: CGSize
 
     private var search: GlobalSearch { library.search }
     private var lang: AppLanguage { library.language }
@@ -42,7 +44,7 @@ struct SearchPanel: View {
             }
             footer
         }
-        .frame(width: 640)
+        .frame(width: min(max(window.width * 0.36, 640), 800))
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
         .onAppear {
@@ -61,13 +63,14 @@ struct SearchPanel: View {
         }
     }
 
+    private var listHeight: CGFloat { min(max(window.height * 0.65, 300), 760) }
     private var showsList: Bool { !isEmpty || !search.recents.isEmpty }
 
     @ViewBuilder
     private var list: some View {
         if isEmpty {
             SearchRows(header: lang.t("Recent Searches", "Buscas recentes"), recents: search.recents, hits: [],
-                       selection: search.selection, choose: { search.query = $0 }, open: open)
+                       selection: search.selection, maxHeight: listHeight, choose: { search.query = $0 }, open: open)
         } else if let course = parsed.course, parsed.isEmpty {
             message(lang.t("Type to search \(course.title(lang)) only.", "Digite para buscar só em \(course.title(lang))."))
         } else if search.isBuilding, search.hits.isEmpty {
@@ -77,7 +80,7 @@ struct SearchPanel: View {
                            "Nada encontrado para “\(search.query.trimmingCharacters(in: .whitespaces))”."))
         } else {
             SearchRows(header: nil, recents: [], hits: search.hits, selection: search.selection,
-                       choose: { search.query = $0 }, open: open)
+                       maxHeight: listHeight, choose: { search.query = $0 }, open: open)
         }
     }
 
@@ -124,6 +127,7 @@ private struct SearchRows: View {
     let recents: [String]
     let hits: [SearchHit]
     let selection: Int
+    let maxHeight: CGFloat
     let choose: (String) -> Void
     let open: (SearchHit) -> Void
 
@@ -150,7 +154,7 @@ private struct SearchRows: View {
                 }
                 .padding(6)
             }
-            .frame(maxHeight: 440)
+            .frame(maxHeight: maxHeight)
             .fixedSize(horizontal: false, vertical: true)
             .onChange(of: selection) { _, row in
                 proxy.scrollTo(row)

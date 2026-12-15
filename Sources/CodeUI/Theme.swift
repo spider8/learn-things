@@ -157,127 +157,139 @@ package struct EmptyState: View {
     }
 }
 
-/// Divisor vertical com proporção inicial configurável (em vez do 50/50 forçado do `VSplitView`)
-/// e alça visível com cursor de redimensionamento. Duplo clique volta à proporção padrão.
-package struct VerticalSplit<Top: View, Bottom: View>: View {
+/// O editor e o que ele produz, com um divisor arrastável: um embaixo do outro ou, quando a largura
+/// sobra (ou a altura falta), lado a lado. As duas partes são as mesmas nas duas formas, então
+/// alargar a janela não perde o cursor nem a rolagem do editor. Duplo clique no divisor volta à
+/// proporção padrão.
+package struct AdaptiveSplit<First: View, Second: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let initialFraction: CGFloat
-    let idealTopHeight: CGFloat?
-    let maxTopFraction: CGFloat
-    let minTop: CGFloat
-    let minBottom: CGFloat
-    let top: Top
-    let bottom: Bottom
+    @Environment(\.textScale) private var scale
+    let sideBySideFrom: CGFloat
+    let stacked: Share
+    let sideBySide: Share
+    let first: First
+    let second: Second
 
-    @State private var customFraction: CGFloat?
-    @State private var dragStartTop: CGFloat?
+    /// Quanto do comprimento vai para a primeira parte.
+    package struct Share {
+        var fraction: CGFloat
+        /// O comprimento de que a primeira parte precisa; `fraction` vira o teto.
+        var ideal: CGFloat?
+        var minFirst: CGFloat
+        var minSecond: CGFloat
+
+        package init(_ fraction: CGFloat, ideal: CGFloat? = nil, minFirst: CGFloat, minSecond: CGFloat) {
+            self.fraction = fraction
+            self.ideal = ideal
+            self.minFirst = minFirst
+            self.minSecond = minSecond
+        }
+
+        func first(of available: CGFloat, custom: CGFloat?) -> CGFloat {
+            let wanted = custom.map { available * $0 } ?? min(ideal ?? .infinity, available * fraction)
+            return min(max(wanted, minFirst), max(minFirst, available - minSecond))
+        }
+    }
+
+    @State private var customStacked: CGFloat?
+    @State private var customSide: CGFloat?
+    @State private var dragStart: CGFloat?
     @State private var hoveringDivider = false
     @State private var dragging = false
-    @State private var cursorPushed = false
+    @State private var pushedCursor = false
 
-    private let dividerHeight: CGFloat = 9
+    private let dividerSize: CGFloat = 9
 
+    /// - sideBySideFrom: a largura, na escala 1 do texto, em que as partes ficam lado a lado; 0 as
+    ///   deixa sempre assim.
     package init(
-        initialFraction: CGFloat = 0.62,
-        idealTopHeight: CGFloat? = nil,
-        maxTopFraction: CGFloat = 0.72,
-        minTop: CGFloat = 160,
-        minBottom: CGFloat = 180,
-        @ViewBuilder top: () -> Top,
-        @ViewBuilder bottom: () -> Bottom
+        sideBySideFrom: CGFloat = 1500,
+        stacked: Share = Share(0.62, minFirst: 160, minSecond: 180),
+        sideBySide: Share = Share(0.54, minFirst: 360, minSecond: 480),
+        @ViewBuilder first: () -> First,
+        @ViewBuilder second: () -> Second
     ) {
-        self.initialFraction = initialFraction
-        self.idealTopHeight = idealTopHeight
-        self.maxTopFraction = maxTopFraction
-        self.minTop = minTop
-        self.minBottom = minBottom
-        self.top = top()
-        self.bottom = bottom()
+        self.sideBySideFrom = sideBySideFrom
+        self.stacked = stacked
+        self.sideBySide = sideBySide
+        self.first = first()
+        self.second = second()
     }
 
     package var body: some View {
         GeometryReader { geo in
-            let available = max(geo.size.height - dividerHeight, minTop + minBottom)
-            let topH = resolvedTopHeight(available: available)
-            let bottomH = max(geo.size.height - dividerHeight - topH, 0)
-            VStack(spacing: 0) {
-                top
-                    .frame(maxWidth: .infinity)
-                    .frame(height: topH)
+            let side = isSideBySide(geo.size)
+            let length = (side ? geo.size.width : geo.size.height) - dividerSize
+            let share = side ? sideBySide : stacked
+            let available = max(length, share.minFirst + share.minSecond)
+            let firstLength = share.first(of: available, custom: side ? customSide : customStacked)
+            let secondLength = max(length - firstLength, 0)
+            let layout = side ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                first
+                    .frame(width: side ? firstLength : geo.size.width, height: side ? geo.size.height : firstLength)
                     .clipped()
-                divider(available: available, currentTop: topH)
-                bottom
-                    .frame(maxWidth: .infinity)
-                    .frame(height: bottomH)
+                divider(side: side, share: share, available: available, current: firstLength)
+                second
+                    .frame(width: side ? secondLength : geo.size.width, height: side ? geo.size.height : secondLength)
                     .clipped()
             }
         }
-        .onDisappear { setResizeCursor(false) }
+        .onDisappear { setResizeCursor(nil) }
     }
 
-    private func resolvedTopHeight(available: CGFloat) -> CGFloat {
-        let maxTop = max(minTop, available - minBottom)
-        if let customFraction {
-            return min(max(available * customFraction, minTop), maxTop)
-        }
-        if let idealTopHeight {
-            let cap = min(maxTop, max(minTop, available * maxTopFraction))
-            return min(max(idealTopHeight, minTop), cap)
-        }
-        return min(max(available * initialFraction, minTop), maxTop)
+    /// Numa janela baixa e larga, empilhar deixa cada parte com poucas linhas e sobra ao lado.
+    private func isSideBySide(_ size: CGSize) -> Bool {
+        let threshold = sideBySideFrom * min(scale, 1.3)
+        return size.width >= threshold || (size.height < 660 && size.width >= min(threshold, 1200 * min(scale, 1.3)))
     }
 
-    private func divider(available: CGFloat, currentTop: CGFloat) -> some View {
+    private func divider(side: Bool, share: Share, available: CGFloat, current: CGFloat) -> some View {
         ZStack {
-            Rectangle().fill(Theme.hairline).frame(height: 1)
+            Rectangle().fill(Theme.hairline).frame(width: side ? 1 : nil, height: side ? nil : 1)
             Capsule()
                 .fill(Theme.tertiary.opacity(hoveringDivider || dragging ? 0.85 : 0.45))
-                .frame(width: 36, height: 4)
+                .frame(width: side ? 4 : 36, height: side ? 36 : 4)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: dividerHeight)
+        .frame(width: side ? dividerSize : nil, height: side ? nil : dividerSize)
+        .frame(maxWidth: side ? nil : .infinity, maxHeight: side ? .infinity : nil)
         .background(Theme.panel.opacity(0.35))
         .contentShape(Rectangle())
         .onHover { hovering in
             hoveringDivider = hovering
-            setResizeCursor(hovering || dragging)
+            setResizeCursor(hovering || dragging ? (side ? .resizeLeftRight : .resizeUpDown) : nil)
         }
         .gesture(
             DragGesture(minimumDistance: 1, coordinateSpace: .global)
                 .onChanged { value in
-                    if dragStartTop == nil {
-                        dragStartTop = currentTop
-                        dragging = true
-                        setResizeCursor(true)
-                    }
-                    let start = dragStartTop ?? currentTop
-                    let maxTop = max(minTop, available - minBottom)
-                    let clamped = min(max(start + value.translation.height, minTop), maxTop)
-                    customFraction = available > 0 ? clamped / available : initialFraction
+                    let start = dragStart ?? current
+                    dragStart = start
+                    dragging = true
+                    let moved = start + (side ? value.translation.width : value.translation.height)
+                    let fraction = share.first(of: available, custom: moved / available) / available
+                    if side { customSide = fraction } else { customStacked = fraction }
                 }
                 .onEnded { _ in
-                    dragStartTop = nil
+                    dragStart = nil
                     dragging = false
-                    setResizeCursor(hoveringDivider)
+                    if !hoveringDivider { setResizeCursor(nil) }
                 }
         )
         .onTapGesture(count: 2) {
-            if reduceMotion {
-                customFraction = nil
-            } else {
-                withAnimation(.easeOut(duration: 0.18)) { customFraction = nil }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                if side { customSide = nil } else { customStacked = nil }
             }
         }
         .accessibilityHidden(true)
     }
 
-    private func setResizeCursor(_ active: Bool) {
-        if active, !cursorPushed {
-            NSCursor.resizeUpDown.push()
-            cursorPushed = true
-        } else if !active, cursorPushed {
+    private func setResizeCursor(_ cursor: NSCursor?) {
+        if let cursor, !pushedCursor {
+            cursor.push()
+            pushedCursor = true
+        } else if cursor == nil, pushedCursor {
             NSCursor.pop()
-            cursorPushed = false
+            pushedCursor = false
         }
     }
 }
@@ -331,6 +343,9 @@ struct MarkdownExample: View {
     let info: String
     let source: String
     let size: CGFloat
+    /// Num capítulo, a largura que o bloco tem mesmo com pouco conteúdo; além dela, ele cresce até
+    /// onde o conteúdo pede. Sem ela, o bloco ocupa a largura que houver.
+    var minimumWidth: CGFloat?
 
     var body: some View {
         let example = codeLanguage?.example(info: info, body: source)
@@ -339,13 +354,15 @@ struct MarkdownExample: View {
             // Um desenho que não lê cai como código, com o erro em cima: o teste dos
             // capítulos não deixa isso chegar ao app, mas um autor vê na hora o que errou.
             switch Result(catching: { try MemoryDiagram(example.display, language: lang) }) {
-            case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size)
+            case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size, minimumWidth: minimumWidth)
             case .failure(let error):
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lang.t("Invalid memory diagram: ", "Desenho de memória inválido: ") + String(describing: error)).foregroundStyle(Theme.fail)
                     CodeBlock(example: example, size: size)
                 }
             }
+        } else if let minimumWidth {
+            CodeBlock(example: example, size: size).wideBlock(minimum: minimumWidth)
         } else {
             CodeBlock(example: example, size: size)
         }

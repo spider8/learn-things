@@ -44,6 +44,10 @@ struct NotesPage: View {
         case page(NotedPage)
         case section(NotedPage, String)
 
+        var page: NotedPage {
+            switch self { case .page(let page), .section(let page, _): page }
+        }
+
         var id: String {
             switch self {
             case .page(let page): page.id
@@ -110,22 +114,12 @@ struct NotesPage: View {
                             .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
                     }
-                    ForEach(Courses.ids) { course in
-                        let mine = rows.filter {
-                            switch $0 { case .page(let page), .section(let page, _): page.course == course }
-                        }
-                        if !mine.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 8) {
-                                    CourseBadge(course, size: 20)
-                                    Text(course.title(lang))
-                                        .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
-                                    Text("\(mine.count)")
-                                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.secondary)
-                                }
-                                NoteList(rows: mine)
+                    let counts = Courses.ids.map { course in (course: course, count: rows.count { $0.page.course == course }) }
+                    CourseSections(counts: counts.filter { $0.count > 0 }) { course in
+                        CardRows(items: rows.filter { $0.page.course == course }, inset: 16) { row in
+                            switch row {
+                            case .page(let page): NoteRow(page: page)
+                            case .section(let page, let anchor): SectionRow(page: page, anchor: anchor)
                             }
                         }
                     }
@@ -134,7 +128,7 @@ struct NotesPage: View {
             .padding(.horizontal, 28)
             .padding(.top, 28)
             .padding(.bottom, 32)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .toolbar {
@@ -146,26 +140,6 @@ struct NotesPage: View {
                 .disabled(library.notes.pages.isEmpty)
             }
         }
-    }
-}
-
-private struct NoteList: View {
-    let rows: [NotesPage.Row]
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { Divider().padding(.leading, 16) }
-                switch row {
-                case .page(let page): NoteRow(page: page)
-                case .section(let page, let anchor): SectionRow(page: page, anchor: anchor)
-                }
-            }
-        }
-        .padding(.vertical, 4)
-        .background(Theme.fill, in: shape)
-        .overlay(shape.strokeBorder(Theme.hairline))
     }
 }
 

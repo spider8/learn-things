@@ -9,7 +9,7 @@ struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var scheme
-    @State private var contentWidth: CGFloat = 800
+    @Environment(\.pane) private var pane
 
     var body: some View {
         ScrollView {
@@ -35,13 +35,12 @@ struct OverviewView: View {
                 .padding(.horizontal, 28)
                 .padding(.top, 20)
                 .padding(.bottom, 32)
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
         }
         .ignoresSafeArea(edges: .top)
         .scrollEdgeEffectHidden(true, for: .top)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
     }
 
     /// Faixa de abertura na cor do curso com `backgroundExtensionEffect()`, dando profundidade
@@ -73,19 +72,20 @@ struct OverviewView: View {
             .padding(.horizontal, 28)
             .padding(.top, 74)
             .padding(.bottom, 22)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }
 
-    private var singleColumn: Bool {
-        contentWidth < 620 || scale >= 1.5
+    /// De um a três capítulos por linha conforme a largura útil e a escala do texto: abaixo de
+    /// 620 pt uma coluna só, para os resumos não cortarem.
+    private var columns: Int {
+        let width = pane.size.width / max(scale, 1)
+        return width >= 1120 ? 3 : width >= 620 ? 2 : 1
     }
 
-    /// Um ou dois capítulos por linha conforme a largura útil e a escala do texto: abaixo de
-    /// 620 pt ou em escala grande, passa para uma coluna para os resumos não cortarem.
     private func section(_ title: String, subtitle: String? = nil, chapters: [Chapter]) -> some View {
-        let columns = singleColumn ? 1 : 2
+        let columns = columns
         let rows = stride(from: 0, to: chapters.count, by: columns).map { Array(chapters[$0..<min($0 + columns, chapters.count)]) }
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
@@ -110,7 +110,7 @@ struct OverviewView: View {
                     ForEach(rows, id: \.first?.id) { row in
                         GridRow {
                             ForEach(row) { chapter in ChapterCard(chapter: chapter, fullSummary: false) }
-                            if row.count == 1 { Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
+                            ForEach(row.count..<columns, id: \.self) { _ in Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]) }
                         }
                     }
                 }
