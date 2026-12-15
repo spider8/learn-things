@@ -281,7 +281,7 @@ private struct TestRow: View {
                 .layoutPriority(1)
             if expected {
                 column(lang.t("Expected", "Esperado"), TestText.expected(test, outcome, language: lang), color: Theme.secondary)
-                    .frame(width: (hasRun ? 140 : 180) * colFactor, alignment: .leading)
+                    .frame(width: (hasRun ? 160 : 180) * colFactor, alignment: .leading)
             }
             if hasRun {
                 column(lang.t("Actual", "Obtido"), gotText, color: gotColor)
