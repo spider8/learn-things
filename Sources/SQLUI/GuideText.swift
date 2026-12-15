@@ -34,6 +34,7 @@ struct GuideText: View {
 /// texto) saem sem cor.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var searchHighlight
     let code: String
     var highlight = true
     /// Na escala 1.
@@ -48,7 +49,7 @@ struct CodeBlock: View {
     var body: some View {
         let fontSize = max(size * scale, Theme.minimumSize)
         ScrollView(.horizontal) {
-            Text(highlight ? CodePalette.attributed(code, size: fontSize) : plain(fontSize))
+            Text((highlight ? CodePalette.attributed(code, size: fontSize) : plain(fontSize)).highlighting(searchHighlight))
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(12)

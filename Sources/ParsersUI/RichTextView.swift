@@ -22,6 +22,7 @@ struct GuideText: View {
 /// Código só para leitura, com realce, na escala do texto.
 struct CodeBlock: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
     let code: String
     let spans: [HighlightSpan]
     var size: CGFloat = 12
@@ -44,7 +45,7 @@ struct CodeBlock: View {
     var body: some View {
         let overflows = containerWidth > 0 && contentWidth > containerWidth + 1
         ScrollView(.horizontal) {
-            Text(CodePalette.attributed(code, spans: spans, size: max(size * scale, Theme.minimumSize)))
+            Text(CodePalette.attributed(code, spans: spans, size: max(size * scale, Theme.minimumSize)).highlighting(highlight))
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(12)

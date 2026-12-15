@@ -35,6 +35,8 @@ final class Library {
     let search = GlobalSearch()
     /// O Explicar dos erros dos exercícios, com o modelo do Mac.
     let explainer: ErrorExplainer
+    /// As palavras da busca que abriu uma tela, grifadas nela até o aluno sair dela.
+    private(set) var highlight: SearchHighlight?
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
     @ObservationIgnored private var pendingRoute: String?
@@ -42,6 +44,12 @@ final class Library {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     static let lastCourseKey = "lastCourse"
+
+    struct SearchHighlight: Equatable {
+        let course: CourseID
+        let route: String
+        let terms: [String]
+    }
 
     enum Page: Hashable {
         /// As Boas-vindas, com todos os cursos.
@@ -109,6 +117,7 @@ final class Library {
 
     func open(_ course: CourseID?) {
         editingNote = false
+        highlight = nil
         current = course
         if course == nil { page = .courses }
         UserDefaults.standard.set(course?.rawValue, forKey: Self.lastCourseKey)
@@ -159,7 +168,23 @@ final class Library {
     func open(_ hit: SearchHit) {
         search.dismiss()
         open(hit.course)
-        host(for: hit.course).open(route: hit.document.target.route, anchor: hit.document.target.anchor)
+        let target = hit.document.target
+        host(for: hit.course).open(route: target.route, anchor: target.anchor)
+        // O que uma anotação achou está nela, e não na página.
+        if hit.document.kind != .note {
+            highlight = SearchHighlight(course: hit.course, route: target.route, terms: SearchQuery(search.query).terms)
+        }
+    }
+
+    /// As palavras a grifar na tela aberta: as da busca, se ela é a tela do resultado.
+    var highlightTerms: [String] {
+        guard let highlight, let page = openPage, page.course == highlight.course, page.route == highlight.route else { return [] }
+        return highlight.terms
+    }
+
+    /// A tela mudou: o grifo de outra tela não volta quando o aluno voltar a ela.
+    func pageChanged() {
+        if highlightTerms.isEmpty { highlight = nil }
     }
 
     /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.

@@ -26,6 +26,7 @@ public struct RichTextStyle: Sendable {
 /// de leitura: serifa para o texto, monoespaçada para código. O bloco de código é de cada
 /// curso, com o realce dele; cada curso tem um `init` sem `code:` que o passa.
 public struct RichTextView: View {
+    @Environment(\.searchHighlight) private var highlight
     let blocks: [RichBlock]
     let size: CGFloat
     let color: Color
@@ -56,7 +57,7 @@ public struct RichTextView: View {
                 case .paragraph(let runs):
                     prose(runs, italic: italic)
                 case .heading(let runs, _):
-                    Text(Self.attributed(runs, size: size + 2, design: design, bold: style.bold))
+                    Text(Self.attributed(runs, size: size + 2, design: design, bold: style.bold).highlighting(highlight))
                         .fontWeight(.semibold)
                         .foregroundStyle(Theme.text)
                         .padding(.top, 6)

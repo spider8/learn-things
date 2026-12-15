@@ -124,4 +124,19 @@ struct SearchTests {
         #expect(SearchIndex.merge(notes.search(query), courses.search(query), limit: 2).count == 2)
         #expect(titles(SearchIndex.merge([], courses.search(query))) == ["Locks", "Indexes"])
     }
+
+    /// O grifo na tela aberta: cada ocorrência, sem acento nem maiúscula, só no começo da palavra.
+    @Test func marksFindEveryWordStartIgnoringCaseAndAccents() {
+        let text = "Uma função e FUNCAO; a disfunção não conta. SELECT … select_all"
+        let words = SearchIndex.marks(SearchQuery("funcao select").terms, in: text).map { String(text[$0]) }
+        #expect(words == ["função", "FUNCAO", "SELECT", "select"])
+    }
+
+    @Test func marksMergeOverlappingTerms() {
+        let text = "selection and select"
+        let words = SearchIndex.marks(["sel", "select"], in: text).map { String(text[$0]) }
+        #expect(words == ["select", "select"])
+        #expect(SearchIndex.marks([], in: text).isEmpty)
+        #expect(SearchIndex.marks(["xyz"], in: text).isEmpty)
+    }
 }

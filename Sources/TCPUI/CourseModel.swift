@@ -80,7 +80,7 @@ final class CourseModel {
     /// Selected piece in the Overview stack map, by checkpoint id.
     var mapPiece = "bytestream"
 
-    /// Heading selected in a chapter's inspector; ReadingView scrolls to it.
+    /// Heading to scroll the open reading to: from its inspector, `-anchor` or a search result.
     var readingJump: String?
 
     enum PieceStatus {
@@ -214,6 +214,8 @@ final class CourseModel {
         case .reading(let id) where !(content.readings + content.httpReadings).contains(where: { $0.id == id }): route = .overview
         default: route = saved ?? .overview
         }
+        // `-anchor <título>` opens the reading already scrolled to that section.
+        if case .reading = route { readingJump = launch.anchor }
         if let test = launch.test { runAtLaunch(test) }
     }
 

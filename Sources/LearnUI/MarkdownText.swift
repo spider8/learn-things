@@ -6,6 +6,7 @@ import SwiftUI
 /// o exemplo com a linguagem do curso. Cada curso tem um `init` sem `code:` que o passa.
 public struct MarkdownText: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -64,7 +65,7 @@ public struct MarkdownText: View {
         case .paragraph(let text):
             prose(text)
         case .heading(let text):
-            Text(Self.attributedHeading(text, size: size * 1.2))
+            Text(Self.attributedHeading(text, size: size * 1.2).highlighting(highlight))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -90,7 +91,7 @@ public struct MarkdownText: View {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
                     GridRow {
                         ForEach(Array(headers.enumerated()), id: \.offset) { _, cell in
-                            Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: .default))
+                            Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: .default).highlighting(highlight))
                                 .fontWeight(.semibold)
                                 .foregroundStyle(Theme.text)
                                 .padding(.vertical, 8)
@@ -101,7 +102,7 @@ public struct MarkdownText: View {
                         GridRow {
                             ForEach(0..<headers.count, id: \.self) { cIdx in
                                 let cell = cIdx < row.count ? row[cIdx] : ""
-                                Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: design))
+                                Text(Self.attributed(cell, size: max(size * 0.88, Theme.minimumSize), design: design).highlighting(highlight))
                                     .foregroundStyle(color)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .padding(.vertical, 7)

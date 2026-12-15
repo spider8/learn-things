@@ -80,6 +80,7 @@ final class TCPHost: CourseHost {
             app.route = .checkpoint(id)
         case .reading(let id)? where (app.readings + app.httpReadings).contains(where: { $0.id == id }):
             app.route = .reading(id)
+            app.readingJump = anchor
         case .checkpoint?, .reading?, nil:
             break
         case let next?:

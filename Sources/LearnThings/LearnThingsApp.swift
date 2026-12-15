@@ -295,6 +295,8 @@ struct RootView: View {
                 // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em
                 // outro curso chegaria ao editor de código dele.
                 .environment(\.textScale, host.scalesText ? textScale : 1)
+                .environment(\.searchHighlight, library.highlightTerms)
+                .onChange(of: library.openPage.map { StudyLog.key($0.course, $0.route) }) { library.pageChanged() }
                 .id(host.course)
         } else {
             LibraryView()

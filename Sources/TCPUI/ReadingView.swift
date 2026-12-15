@@ -45,7 +45,7 @@ struct ReadingView: View {
                                 .frame(maxWidth: measure, alignment: .leading)
                                 .padding(.top, proseGap(index: idx, chunk: chunk))
                         case .code(_, let body):
-                            ReadingCodeBlock(code: body, size: 17 * scale)
+                            CodeBox(code: body, size: 17 * scale, padding: 14)
                                 .frame(maxWidth: codeWidth, alignment: .leading)
                                 .padding(.top, idx == 0 ? 0 : 18 * scale)
                         }
@@ -63,6 +63,14 @@ struct ReadingView: View {
             .onChange(of: app.readingJump) { _, heading in
                 guard let heading else { return }
                 withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo(heading, anchor: .top) }
+                app.readingJump = nil
+            }
+            .task {
+                // A request made before the page existed (`-anchor`, or a search result that
+                // switched readings): wait for the text to lay out, then scroll.
+                guard let heading = app.readingJump else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                proxy.scrollTo(heading, anchor: .top)
                 app.readingJump = nil
             }
         }
@@ -236,29 +244,6 @@ struct ReadingView: View {
                 app.study.read(Route.reading(reading.id).key)
             }
         }
-    }
-}
-
-private struct ReadingCodeBlock: View {
-    let code: String
-    let size: CGFloat
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-        ScrollView(.horizontal, showsIndicators: true) {
-            Text(code)
-                .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
-                .foregroundStyle(Theme.text)
-                .lineSpacing(3)
-                .textSelection(.enabled)
-                .fixedSize()
-                .padding(14)
-        }
-        .horizontalScrollCue()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.fill, in: shape)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.hairline))
     }
 }
 

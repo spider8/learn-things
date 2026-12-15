@@ -219,15 +219,33 @@ public struct SearchIndex: Sendable {
         }
         let body = text[start..<end].replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
         let snippet = (start > text.startIndex ? "…" : "") + body + (end < text.endIndex ? "…" : "")
-        var marks: [Range<String.Index>] = []
-        for term in terms {
-            var from = snippet.startIndex
-            while let range = wordStart(term, in: snippet, from: from, options: options) {
-                marks.append(range)
+        return (snippet, marks(terms, in: snippet))
+    }
+
+    /// Onde as palavras da busca (`SearchQuery.terms`) aparecem num texto, pela regra da busca:
+    /// sem maiúsculas nem acentos, cada uma no começo de uma palavra. Em ordem e sem sobreposição:
+    /// "sel" e "select" no mesmo trecho dão um grifo só. É o negrito do trecho no painel e o grifo
+    /// na tela que o resultado abre.
+    public static func marks(_ terms: [String], in text: String) -> [Range<String.Index>] {
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        var found: [Range<String.Index>] = []
+        for term in Set(terms) where !term.isEmpty {
+            var from = text.startIndex
+            while let range = wordStart(term, in: text, from: from, options: options) {
+                found.append(range)
                 from = range.upperBound
             }
         }
-        return (snippet, marks.sorted { $0.lowerBound < $1.lowerBound })
+        found.sort { $0.lowerBound != $1.lowerBound ? $0.lowerBound < $1.lowerBound : $0.upperBound > $1.upperBound }
+        var merged: [Range<String.Index>] = []
+        for range in found {
+            if let last = merged.last, range.lowerBound < last.upperBound {
+                if range.upperBound > last.upperBound { merged[merged.count - 1] = last.lowerBound..<range.upperBound }
+            } else {
+                merged.append(range)
+            }
+        }
+        return merged
     }
 
     private static func wordStart(_ term: String, in text: String, from: String.Index? = nil, options: String.CompareOptions) -> Range<String.Index>? {
