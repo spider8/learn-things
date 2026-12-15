@@ -19,7 +19,8 @@ public struct LaunchOptions: Sendable, Equatable {
     public var test: String?
     /// `-anchor <seção>`: o capítulo aberto por `-route` já rolado até ali.
     public var anchor: String?
-    /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do TCP.
+    /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do
+    /// TCP, ou o do laboratório de concorrência do SQL.
     public var scenario: String?
     /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1.
     public var step: Int?

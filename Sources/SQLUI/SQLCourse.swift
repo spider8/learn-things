@@ -101,6 +101,10 @@ final class SQLHost: CourseHost {
         // `-anchor c01-3` (seção) ou `-anchor c01-e3` (exemplo, exercício, pergunta) rola o capítulo
         // aberto por `-route` até lá.
         navigator.anchor = launch.anchor
+        // `-scenario write-skew` abre o laboratório de concorrência nesse roteiro; `free`, no modo livre.
+        let lab = app.concurrencyLab
+        if launch.scenario == "free" { lab.mode = .free }
+        if let scenario = lab.scenarios.first(where: { $0.id == launch.scenario }) { lab.scenario = scenario }
     }
 
     func makeRoot() -> AnyView { AnyView(SQLRoot(app: app, navigator: navigator)) }
