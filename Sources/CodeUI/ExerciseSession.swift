@@ -39,8 +39,8 @@ final class ExerciseSession {
     private(set) var finishedOnce = false
     /// O código da última rodada, para as marcas do editor valerem só enquanto ele não muda.
     private(set) var testedCode: String?
-    /// Quantas rodadas chegaram ao fim (ou foram descartadas): a explicação de um erro vale só
-    /// para a rodada que o mostrou.
+    /// As rodadas que o aluno pediu (e as trocas de código): a explicação de um erro vale só para
+    /// a rodada que o mostrou.
     private(set) var runs = 0
 
     /// O que o painel de baixo mostra: um teste, ou os avisos do compilador.
@@ -207,11 +207,13 @@ final class ExerciseSession {
         autoRun = Task {
             try? await Task.sleep(for: .milliseconds(1500))
             guard !Task.isCancelled else { return }
-            runTests()
+            runTests(automatic: true)
         }
     }
 
-    func runTests() {
+    /// `automatic` é a rodada que a edição dispara sozinha: ela não fecha a explicação que o
+    /// aluno está lendo enquanto conserta.
+    func runTests(automatic: Bool = false) {
         if exercise.kind == .predict { return answer() }
         autoRun?.cancel()
         guard let runner = app.runner else { return }
@@ -220,6 +222,7 @@ final class ExerciseSession {
         runTask?.cancel()
         running = true
         testedCode = code
+        if !automatic { runs += 1 }
         let exercise = self.exercise
         let course = app.course
         runTask = Task {
@@ -232,7 +235,6 @@ final class ExerciseSession {
     private func apply(_ outcome: SuiteOutcome) {
         running = false
         finishedOnce = true
-        runs += 1
         compileErrors = nil
         violations = nil
         failure = nil
