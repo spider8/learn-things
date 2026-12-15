@@ -15,6 +15,7 @@ struct QueryEditorView: View {
     /// O `VSplitView` abre sempre ao meio. Até o primeiro layout o editor tem um teto do tamanho do
     /// texto, e depois o divisor fica livre.
     @State private var opened = false
+    @State private var laidOut = false
 
     private var model: QueryEditorModel { app.queryEditor }
 
@@ -27,6 +28,7 @@ struct QueryEditorView: View {
         VSplitView {
             CodeEditor(text: text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine, onRun: execute)
                 .frame(minHeight: 140, maxHeight: opened ? .infinity : openingHeight)
+                .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { if $0 { laidOut = true } }
             VStack(spacing: 0) {
                 controls
                 Divider().overlay(Theme.hairline)
@@ -34,8 +36,9 @@ struct QueryEditorView: View {
             }
             .frame(minHeight: 200, maxHeight: .infinity)
         }
-        .task {
-            try? await Task.sleep(for: .milliseconds(400))
+        .task(id: laidOut) {
+            // Conta do primeiro layout, e não da abertura: numa máquina lenta ele pode demorar mais que a espera.
+            guard laidOut, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
             opened = true
         }
     }
