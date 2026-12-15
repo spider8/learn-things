@@ -74,6 +74,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   1280; não confunda a janela reduzida com uma janela menor que o mínimo. Para fotos de
   verdade, rode `captura.sh` dentro da VM (ela tem as ferramentas de linha de comando) e traga
   com `vmpal_copy_out`. O `osascript` com System Events não tem permissão lá.
+- **Muitas fotos de uma vez:** rodar o executável direto por `vmpal_exec` não dá foto ("could not
+  create image from window"). Abra com `open -n` e um argumento próprio (`-shotid <n>`) para achar
+  o processo e fechar só ele. Passe sempre `-showInspector`: o valor gravado por uma cópia vale
+  para a seguinte. Duas cópias do SQL abertas juntas disputam o PostgreSQL e uma falha: uma por vez.
+- **A VM é uma só para todas as sessões.** Quem vai usá-la cria `~/Learn/.vm-lock` (`mkdir`, com um
+  arquivo `owner`) e apaga no fim. Sem isso, o `pkill` de uma sessão fechou as janelas da outra.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 
@@ -190,6 +196,38 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   ⌘↩ quando é o primeiro respondedor, então com o foco na barra lateral o botão mentia. Em tela
   com um editor só, o botão leva `.keyboardShortcut(.return, modifiers: .command)`; em página com
   vários cartões (exemplos, exercícios do guia), o atalho fica no editor de cada um.
+
+## Responsividade
+
+Nada de largura ou altura fixa para tabela, gráfico ou diagrama: o tamanho sai do espaço que a
+tela tem. As peças estão no `LearnUI` e os tetos, no `Theme`.
+
+- **`\.pane` diz o tamanho da coluna do meio** (`measuresPane()`, posto na raiz de cada curso).
+  `pane.width(upTo:margins:)` e `pane.height(_:atLeast:upTo:)` substituem os `240`, `320` e `340`
+  de antes, que sobravam na tela grande e faltavam na pequena.
+- **Texto corrido fica em `Theme.measure`; só tabela, código e desenho passam dela**, com
+  `.wideBlock(minimum:)`: do mínimo até a largura ideal do conteúdo, sem passar da oferecida.
+  Texto dentro de um `wideBlock` também pede largura; no SQL ele leva `.asksNoWidth()`. Num
+  `ViewThatFits`, que informa a largura ideal da primeira opção, o `wideBlock` vai em cada opção.
+- **Tabela de texto é `FlexTable`:** quebra as células antes de rolar de lado, e só rola quando nem
+  a maior palavra de cada coluna cabe. **Desenho é `FitDiagram`:** cresce até o teto, encolhe até
+  ficar legível e, abaixo disso, rola.
+- **View que mede a própria largura precisa de `frame(minWidth: 0, …)`.** Sem isso a medida
+  antiga vira a largura mínima: a janela encolhe, a coluna não, e a página sai cortada dos dois
+  lados. Um irmão de largura fixa no mesmo layout faz o mesmo (os quadrados do calendário do
+  Histórico, que agora usam o `pane`). Foto numa janela que já abre pequena não pega esse
+  defeito: encolha a janela com o app aberto.
+- **Numa tela que não rola, `pane.height` não pode ser altura mínima.** Vira a altura mínima da
+  janela, que só cresce.
+- **`HSplitView` ignora a largura ideal e, no macOS 26, pôs o painel da esquerda embaixo da barra
+  lateral.** Use o `AdaptiveSplit` (`CodeUI/Theme.swift`). Num `VSplitView`, `layoutPriority(1)`
+  num painel fecha o outro.
+- **`.sheet(isPresented:)` monta o conteúdo com o tamanho de janela de quando a tela abriu.**
+  Passe o tamanho pelo item de `.sheet(item:)`.
+- **`Picker` segmentado mantém a fonte antiga quando o `controlSize` muda.** Um `.id` novo resolve.
+- **`scrollTo` no `onAppear` roda antes de o painel ter altura.** Vai num `.task`.
+- **Confira em cinco tamanhos:** 800×700, 1160 com o painel aberto, 1440×900, 1900×760 (larga e
+  baixa) e 2200×1300; mais `-textScale 1.5`.
 
 ## Altura mínima da janela
 

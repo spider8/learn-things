@@ -28,7 +28,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   meio do texto, `Theme.fill`, `Theme.inlineCode` e `Theme.selection` (branco com opacidade).
 - **Títulos na fonte do sistema, serifa só no texto corrido.** `Theme.pageTitle`,
   `sectionTitle`, `screenTitle`; coluna de leitura `Theme.measure` centrada, e cartões, figuras,
-  tabelas e código saem dela até `Theme.pageWidth` (`GuideBlock.isWide`).
+  tabelas e código saem dela até `Theme.wideMaxWidth` (`wideBlock`; veja Responsividade no
+  `gotchas.md`).
 - **`.clipped()` no `ScrollView` não é remédio para vidro aparecendo atrás da barra.** O sintoma
   (botões em vidro de um cartão nítidos atrás dos controles da barra) vinha da barra com o fundo
   escondido, e o recorte só o disfarçava, cortando também o conteúdo que deveria rolar por baixo

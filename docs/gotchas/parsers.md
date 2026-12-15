@@ -37,15 +37,12 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
 - **`frame(minWidth:)` na janela menor que a soma das colunas não encolhe nada.** Com 1100
   declarado e 260 + 560 + 340 de colunas, no mínimo a janela inteira saía centralizada e
   cortada dos dois lados. Declare só a altura; a largura mínima sai das colunas (1160).
-- **Diagrama largo dentro da coluna de leitura alarga a página toda**, e o texto corrido passa
-  a ser cortado junto. Os de painéis lado a lado rolam de lado abaixo de 680 pt
-  (`scrollsSideways(below:)` em `DemoKit.swift`, com a largura por diagrama em `DemoView`),
-  sempre dentro do mesmo `ScrollView` para não perder o passo ao redimensionar. 680 é o que
-  sobra na janela padrão; acima disso nada rola.
-- A Visão geral do curso não tem painel e pede 720 pt de detalhe (três cartões e a lista em
-  660 pt fixos); as outras telas, 560. O mínimo do detalhe muda com a rota em `ContentView`.
-- "Da fila à árvore" não rola de lado: abaixo de 600 pt o texto das etapas desce para baixo do
-  desenho (`AnyLayout`, para a etapa não se perder na troca).
+- **Um diagrama com painéis lado a lado empilha antes de rolar.** `DemoFit` põe a largura do cartão
+  em `\.demoRoom`, já descontada a escala do texto, e cada diagrama escolhe por ela (`DuoPanels`,
+  `Columns`). Os dois arranjos são um `Layout` só: com um `if` entre `HStack` e `VStack`, a troca
+  recriava a view e o passo em que o aluno estava se perdia ao redimensionar.
+- Ainda rolam de lado, com a sombra que avisa, `cls-map` e `demo-comb` a 1160 com o painel aberto e
+  a 800: são desenhos que empilhados perderiam o sentido.
 - O cartão azul-escuro da bancada é escuro nas duas aparências de propósito: é a prancheta do
   curso, com tinta e fios próprios (`Blue` em `BenchView.swift`), e foi conferido legível no
   claro.
