@@ -122,14 +122,24 @@ public struct SidebarAutoScroll<Route: Hashable>: ViewModifier {
             .task(id: route) {
                 try? await Task.sleep(for: .milliseconds(80))
                 guard !Task.isCancelled else { return }
-                if reduceMotion {
-                    proxy.scrollTo(route, anchor: .center)
-                } else {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        proxy.scrollTo(route, anchor: .center)
-                    }
-                }
+                scroll()
+                // A List estima a altura das linhas que ainda não desenhou: numa barra longa, como
+                // a do SQL, o primeiro scrollTo para antes de um item do fim. O segundo, com as
+                // linhas já medidas, acerta.
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+                scroll()
             }
+    }
+
+    private func scroll() {
+        if reduceMotion {
+            proxy.scrollTo(route, anchor: .center)
+        } else {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                proxy.scrollTo(route, anchor: .center)
+            }
+        }
     }
 }
 
