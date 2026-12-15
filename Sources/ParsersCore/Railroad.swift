@@ -31,31 +31,23 @@ public struct RailroadDiagram: Sendable {
 public enum Railroad {
     static let radius: CGFloat = 10
     static let boxHeight: CGFloat = 26
+    static let lineHeight: CGFloat = 15
     static let verticalSpace: CGFloat = 10
     static let paddingX: CGFloat = 11
     static let gap: CGFloat = 12
     /// Largura de um caractere da fonte monoespaçada de 12 pt.
     public static let charWidth: CGFloat = 7.3
 
+    /// Quebra em linhas o que passa de `maxWidth`, também dentro de alternativas, opcionais e
+    /// repetições. Só um nome ou terminal maior que o espaço ainda sai mais largo.
     public static func diagram(for expr: GrammarExpr, maxWidth: CGFloat = 640) -> RailroadDiagram {
-        var layout = node(expr)
         let ml: CGFloat = 20, mr: CGFloat = 20, mt: CGFloat = 10, mb: CGFloat = 12
-        if layout.width + ml + mr > maxWidth, case .sequence(let items) = expr {
-            let parts = items.map(node)
-            let limit = max(160, maxWidth - ml - mr - 2 * radius)
-            var rows: [[Node]] = [[]]
-            var width: CGFloat = 0
-            for part in parts {
-                let add = (rows[rows.count - 1].isEmpty ? 0 : gap) + part.width
-                if !rows[rows.count - 1].isEmpty, width + add > limit {
-                    rows.append([part])
-                    width = part.width
-                } else {
-                    rows[rows.count - 1].append(part)
-                    width += add
-                }
-            }
-            if rows.count > 1 { layout = stack(rows.map(sequence)) }
+        let limit = maxWidth - ml - mr
+        // Na regra inteira a última linha pode sair embaixo, sem voltar à altura da entrada.
+        let layout = if case .sequence(let items) = expr, node(expr).width > limit {
+            wrap(items, limit: limit - 2 * radius)
+        } else {
+            node(expr, limit: limit)
         }
         var out = Canvas()
         let x = ml, y = mt + layout.up, ye = y + layout.exitY
@@ -110,22 +102,76 @@ public enum Railroad {
         var draw: (inout Canvas, CGFloat, CGFloat) -> Void
     }
 
-    static func node(_ e: GrammarExpr) -> Node {
-        switch e {
+    static func node(_ e: GrammarExpr, limit: CGFloat = .infinity) -> Node {
+        let whole: Node = switch e {
         case .terminal(let t): box(.terminal, t == " " ? "␣" : t)
         case .range(let a, let b): box(.terminal, a + "–" + b)
         case .nonterminal(let n): box(.nonterminal, n)
         case .special(let t): box(.special, t)
-        case .sequence(let items): sequence(items.map(node))
-        case .choice(let items): choice(items.map(node))
+        case .sequence(let items): sequence(items.map { node($0) })
+        case .choice(let items): choice(items.map { node($0) })
         case .optional(let item): optional(node(item))
         case .repetition(let item): optional(more(node(item)))
         }
+        guard whole.width > limit else { return whole }
+        return switch e {
+        case .terminal, .range, .nonterminal: whole
+        case .special(let t): box(.special, lines(of: t, limit: limit))
+        case .sequence(let items): rising(wrap(items, limit: limit - 5 * radius))
+        case .choice(let items): choice(items.map { node($0, limit: limit - 4 * radius) })
+        case .optional(let item): optional(node(item, limit: limit - 4 * radius))
+        case .repetition(let item): optional(more(node(item, limit: limit - 6 * radius)))
+        }
+    }
+
+    /// Uma sequência em linhas de até `limit`, uma embaixo da outra.
+    static func wrap(_ items: [GrammarExpr], limit: CGFloat) -> Node {
+        var rows: [[Node]] = [[]]
+        var width: CGFloat = 0
+        for part in items.map({ node($0, limit: limit) }) {
+            if let row = rows.last, !row.isEmpty, width + gap + part.width <= limit {
+                rows[rows.count - 1].append(part)
+                width += gap + part.width
+            } else {
+                if rows[rows.count - 1].isEmpty { rows.removeLast() }
+                rows.append([part])
+                width = part.width
+            }
+        }
+        return rows.count > 1 ? stack(rows.map(sequence)) : sequence(rows[0])
+    }
+
+    /// Dentro de outra peça o trilho sai na altura em que entrou: quem sai embaixo sobe à direita.
+    static func rising(_ item: Node) -> Node {
+        guard item.exitY > 0 else { return item }
+        let r = radius
+        return Node(width: item.width + 3 * r, up: item.up, down: item.down) { c, x, y in
+            item.draw(&c, x, y)
+            var p = Pen(CGPoint(x: x + item.width, y: y + item.exitY))
+            p.h(x + item.width + r); p.arc(r, -r); p.v(y + r); p.arc(r, -r)
+            c.stroke(p.steps)
+        }
+    }
+
+    static func lines(of text: String, limit: CGFloat) -> String {
+        let columns = Int((limit - 2 * paddingX) / charWidth)
+        var lines = [""]
+        for word in text.split(separator: " ") {
+            if lines[lines.count - 1].isEmpty {
+                lines[lines.count - 1] = String(word)
+            } else if lines[lines.count - 1].count + 1 + word.count <= columns {
+                lines[lines.count - 1] += " " + word
+            } else {
+                lines.append(String(word))
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 
     static func box(_ kind: RailroadBox.Kind, _ label: String) -> Node {
-        let w = max((CGFloat(label.count) * charWidth + 2 * paddingX).rounded(), 28)
-        let h = boxHeight
+        let lines = label.split(separator: "\n", omittingEmptySubsequences: false)
+        let w = max((CGFloat(lines.map(\.count).max() ?? 0) * charWidth + 2 * paddingX).rounded(), 28)
+        let h = boxHeight + lineHeight * CGFloat(lines.count - 1)
         return Node(width: w, up: h / 2, down: h / 2) { c, x, y in
             c.boxes.append(RailroadBox(kind: kind, label: label, rect: CGRect(x: x, y: y - h / 2, width: w, height: h)))
         }
