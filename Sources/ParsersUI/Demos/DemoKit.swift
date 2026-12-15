@@ -5,6 +5,62 @@ import SwiftUI
 
 // Peças comuns aos diagramas do guia: fichas de token, árvores, controle de passos e entradas.
 
+/// A escala do texto dentro de um diagrama: a que a largura dele permite, e não a do ⌘+, que
+/// sozinha estouraria as tabelas e as árvores. Vai em `\.textScale`, então tudo o que já segue a
+/// escala do texto a segue também aqui.
+enum DemoFit {
+    static let limit: CGFloat = 1.3
+
+    /// `design` é a largura em que o conteúdo cabe folgado na escala 1. Com a letra aumentada o
+    /// diagrama abre mão da folga e cresce antes.
+    static func scale(width: CGFloat, design: CGFloat, textScale: CGFloat) -> CGFloat {
+        let asked = max(textScale, 1)
+        let fit = width * min(asked, limit) / design
+        return min(max(fit, 1), limit * asked)
+    }
+}
+
+extension EnvironmentValues {
+    /// A largura do diagrama contada no tamanho de sempre, sem a ampliação: é por ela que cada um
+    /// decide entre painéis lado a lado e empilhados.
+    @Entry var demoRoom: CGFloat = 720
+}
+
+private struct DemoFitReader: ViewModifier {
+    @Environment(\.textScale) private var textScale
+    let design: CGFloat
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        let scale = DemoFit.scale(width: width, design: design, textScale: textScale)
+        content
+            .environment(\.textScale, scale)
+            .environment(\.demoRoom, width > 0 ? width / scale : 720)
+            // Sem o mínimo zero, o que não coube na largura anterior segura a coluna aberta e a medida
+            // nunca desce até o ponto em que os painéis se empilham.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+}
+
+extension View {
+    /// Põe o diagrama na escala que a largura dele permite.
+    func fitsDemo(design: CGFloat) -> some View { modifier(DemoFitReader(design: design)) }
+}
+
+extension ControlSize {
+    /// Botões e controles de um diagrama, que acompanham o texto em dois degraus.
+    static func demo(_ scale: CGFloat) -> ControlSize { scale >= 1.2 ? .regular : .small }
+}
+
+extension View {
+    /// O `.demo` de um `Picker` segmentado. O `id` refaz o controle na troca de degrau: só com o
+    /// `controlSize`, o AppKit muda a altura e deixa a letra do tamanho anterior.
+    func segmentedSize(_ scale: CGFloat) -> some View {
+        controlSize(.demo(scale)).id(ControlSize.demo(scale))
+    }
+}
+
 /// Cor de cada categoria de nó ou token, como as classes k-* do guia.
 enum KindColor {
     static func of(_ kind: String) -> Color {
@@ -34,6 +90,7 @@ enum KindColor {
 
 /// Rótulo de painel: caixa alta, com um comentário opcional mais apagado.
 struct PanelLabel: View {
+    @Environment(\.textScale) private var scale
     let title: String
     var note: String?
 
@@ -43,18 +100,27 @@ struct PanelLabel: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            // Numa coluna estreita quem encolhe é a nota, nunca o nome do painel.
-            LabelText(title)
-                .fixedSize()
-            if let note {
-                Text(note)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
-                    .help(note)
+        if let note {
+            // Numa coluna estreita a nota desce; o nome do painel nunca é cortado.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    LabelText(title).fixedSize()
+                    noteText(note).lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    LabelText(title)
+                    noteText(note).fixedSize(horizontal: false, vertical: true)
+                }
             }
+        } else {
+            LabelText(title)
         }
+    }
+
+    private func noteText(_ note: String) -> some View {
+        Text(note)
+            .font(.system(size: 11 * min(scale, 1.4)))
+            .foregroundStyle(Theme.secondary)
     }
 }
 
@@ -112,6 +178,7 @@ struct TokenChip: View {
 
 /// Os tokens de uma entrada, com os já consumidos apagados e o próximo marcado.
 struct TokenStrip: View {
+    @Environment(\.textScale) private var scale
     let tokens: [GuideToken]
     var position: Int?
     var finished = false
@@ -123,7 +190,7 @@ struct TokenStrip: View {
                 TokenChip(token, caption: caption(i, token), state: state(i))
             }
         }
-        .frame(minHeight: 40, alignment: .topLeading)
+        .frame(minHeight: 40 * scale, alignment: .topLeading)
         .motionSafeAnimation(.easeOut(duration: 0.15), value: position)
     }
 
@@ -137,6 +204,8 @@ struct TokenStrip: View {
 /// Dispõe as filhas em linhas, quebrando quando a largura acaba.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 6
+    /// Peças de alturas diferentes na mesma linha ficam centradas, e não pelo topo.
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let rows = arrange(subviews, width: proposal.width ?? .infinity)
@@ -151,7 +220,7 @@ struct FlowLayout: Layout {
             var x = bounds.minX
             for i in row.indices {
                 let size = subviews[i].sizeThatFits(.unspecified)
-                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+                subviews[i].place(at: CGPoint(x: x, y: centered ? y + (row.height - size.height) / 2 : y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
             y += row.height + spacing
@@ -183,95 +252,130 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Uma floresta desenhada como no guia: caixas coloridas pelo tipo do nó, ligadas por arestas.
+/// Uma floresta desenhada como no guia: caixas coloridas pelo tipo do nó, ligadas por arestas. O
+/// desenho cresce até encher o espaço que tem, um pouco além do texto em volta, e só rola de lado
+/// quando nem encolhido até os 10 pt cabe.
 struct TreeView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let roots: [GuideTree]
     var fresh: Set<Int> = []
     var empty: String?
-    var minHeight: CGFloat = 60
+    /// O tamanho (de `size(of:)`) da maior floresta que pode aparecer aqui. Num passo a passo, a
+    /// escala e a altura saem dela, e a árvore não muda de tamanho a cada passo.
+    var reserving = CGSize.zero
+
+    private static let pad: CGFloat = 11
 
     var body: some View {
         let layout = TreeLayout(roots: roots)
-        let pad: CGFloat = 11
-        Group {
-            if roots.isEmpty {
-                Text(empty ?? app.t("no nodes yet", "nenhum nó ainda"))
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(Theme.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                ScrollView(.horizontal) {
-                    ZStack(alignment: .topLeading) {
-                        let hidden = Set(layout.nodes.filter { $0.tree.cls == "is-hidden" }.map(\.id))
-                        Canvas { ctx, _ in
-                            for edge in layout.edges {
-                                var path = Path()
-                                path.move(to: edge.from)
-                                path.addLine(to: edge.to)
-                                // Aresta que toca um nó ainda não criado fica tão apagada quanto ele.
-                                let faded = hidden.contains(edge.parent) || hidden.contains(edge.child)
-                                ctx.stroke(
-                                    path,
-                                    with: .color(Theme.edge.opacity(faded ? 0.1 : 1)),
-                                    style: StrokeStyle(lineWidth: 1.4, dash: edge.dashed ? [4, 3] : [])
-                                )
-                            }
-                        }
-                        ForEach(layout.nodes) { node in
-                            TreeNodeBox(node: node, fresh: fresh.contains(node.id))
-                                .offset(x: node.frame.minX, y: node.frame.minY)
-                        }
-                    }
-                    .frame(width: layout.size.width, height: layout.size.height, alignment: .topLeading)
-                    .padding(pad)
-                    .frame(maxWidth: .infinity)
+        let own = Self.padded(layout.size)
+        let natural = CGSize(width: max(own.width, reserving.width), height: max(own.height, reserving.height))
+        VStack(alignment: .leading, spacing: 0) {
+            if natural.width > 0 {
+                FitDiagram(
+                    natural: natural, maxHeight: pane.height(0.5, atLeast: 260),
+                    readable: hasTags ? 1 : Theme.minimumSize / 13, upTo: scale * 1.25
+                ) { zoom in
+                    drawing(layout, zoom: zoom)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
                 .defaultScrollAnchor(.center)
+                .overlay(alignment: .topLeading) { if roots.isEmpty { emptyText } }
+            } else {
+                emptyText
             }
         }
-        .frame(minHeight: minHeight)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .motionSafeAnimation(.easeOut(duration: 0.2), value: roots)
+    }
+
+    /// O tamanho, com as margens, da maior das florestas.
+    static func size(of forests: [[GuideTree]]) -> CGSize {
+        forests.reduce(into: .zero) { largest, roots in
+            let size = padded(TreeLayout(roots: roots).size)
+            largest = CGSize(width: max(largest.width, size.width), height: max(largest.height, size.height))
+        }
+    }
+
+    private static func padded(_ size: CGSize) -> CGSize {
+        size == .zero ? .zero : CGSize(width: size.width + 2 * pad, height: size.height + 2 * pad)
+    }
+
+    /// Os rótulos em cima do nome do nó já têm 10 pt: com eles a árvore não encolhe.
+    private var hasTags: Bool {
+        func tagged(_ tree: GuideTree) -> Bool { tree.tag != nil || tree.children.contains(where: tagged) }
+        return roots.contains(where: tagged)
+    }
+
+    private var emptyText: some View {
+        Text(empty ?? app.t("no nodes yet", "nenhum nó ainda"))
+            .font(.system(size: 12 * scale, design: .monospaced))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func drawing(_ layout: TreeLayout, zoom: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            let hidden = Set(layout.nodes.filter { $0.tree.cls == "is-hidden" }.map(\.id))
+            Canvas { ctx, _ in
+                for edge in layout.edges {
+                    var path = Path()
+                    path.move(to: edge.from)
+                    path.addLine(to: edge.to)
+                    // Aresta que toca um nó ainda não criado fica tão apagada quanto ele.
+                    let faded = hidden.contains(edge.parent) || hidden.contains(edge.child)
+                    ctx.stroke(
+                        path.applying(CGAffineTransform(scaleX: zoom, y: zoom)),
+                        with: .color(Theme.edge.opacity(faded ? 0.1 : 1)),
+                        style: StrokeStyle(lineWidth: 1.4 * zoom, dash: edge.dashed ? [4 * zoom, 3 * zoom] : [])
+                    )
+                }
+            }
+            ForEach(layout.nodes) { node in
+                TreeNodeBox(node: node, fresh: fresh.contains(node.id), zoom: zoom)
+                    .offset(x: node.frame.minX * zoom, y: node.frame.minY * zoom)
+            }
+        }
+        .frame(width: layout.size.width * zoom, height: layout.size.height * zoom, alignment: .topLeading)
+        .padding(Self.pad * zoom)
     }
 }
 
 private struct TreeNodeBox: View {
     let node: TreeLayout.Node
     let fresh: Bool
+    let zoom: CGFloat
 
     var body: some View {
         let t = node.tree
         let color = KindColor.of(t.kind)
         let ghost = t.cls == "is-ghost" || t.cls == "is-dim"
-        VStack(spacing: 2) {
+        let shape = RoundedRectangle(cornerRadius: 5 * zoom)
+        VStack(spacing: 2 * zoom) {
             if let tag = t.tag {
                 Text(tag)
-                    .font(.system(size: 10, design: .monospaced))
+                    .font(.system(size: 10 * zoom, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
             }
             Text(t.label)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.system(size: 13 * zoom, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
         }
         .lineLimit(1)
         .fixedSize()
-        .frame(width: node.width, height: node.height)
-        .background(
-            Theme.node.mix(with: color, by: fresh ? 0.28 : ghost ? 0.05 : 0.09),
-            in: RoundedRectangle(cornerRadius: 5)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 5)
-                .strokeBorder(color, style: StrokeStyle(lineWidth: fresh ? 2.4 : 1.3, dash: ghost ? [4, 3] : []))
-        )
+        .frame(width: node.width * zoom, height: node.height * zoom)
+        .background(Theme.node.mix(with: color, by: fresh ? 0.28 : ghost ? 0.05 : 0.09), in: shape)
+        .overlay(shape.strokeBorder(color, style: StrokeStyle(lineWidth: (fresh ? 2.4 : 1.3) * zoom, dash: ghost ? [4 * zoom, 3 * zoom] : [])))
         .overlay(alignment: .topLeading) {
             if let badge = t.badge {
                 Text("\(badge)")
-                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .font(.system(size: 10 * zoom, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.node)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 18 * zoom, height: 18 * zoom)
                     .background(Theme.text, in: Circle())
-                    .offset(x: -9, y: -9)
+                    .offset(x: -9 * zoom, y: -9 * zoom)
             }
         }
         .opacity(t.cls == "is-hidden" ? 0.1 : t.cls == "is-dim" ? 0.6 : 1)
@@ -283,6 +387,8 @@ private struct TreeNodeBox: View {
 /// mensagem do passo embaixo.
 struct StepperBar: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @Binding var index: Int
     let count: Int
     let message: String
@@ -298,7 +404,7 @@ struct StepperBar: View {
                         playing ? app.t("Pause", "Pausar") : app.t("Play", "Reproduzir"),
                         systemImage: playing ? "pause.fill" : "play.fill"
                     )
-                        .frame(minWidth: 82)
+                        .frame(minWidth: 82 * scale)
                 }
                 .buttonStyle(.borderedProminent)
                 ControlGroup {
@@ -323,21 +429,23 @@ struct StepperBar: View {
                 )
                 .disabled(count < 2)
                 Text("\(min(index + 1, count)) / \(count)")
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(size: 11 * scale, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
-                    .frame(minWidth: 52, alignment: .trailing)
+                    .frame(minWidth: 52 * scale, alignment: .trailing)
             }
-            .controlSize(.small)
+            .controlSize(.demo(scale))
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(kind == .error ? "✗" : kind == .accept ? "✓" : "▸")
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(kind == .error ? Theme.fail : kind == .accept ? Theme.pass : Theme.link)
                 GuideText(html: message, size: 14)
             }
+            // Na largura estreita a mensagem ocupa duas linhas em metade dos passos: o espaço
+            // delas fica sempre reservado, para o resto não pular.
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: (room < 600 ? 62 : 44) * scale, alignment: .leading)
             .inset()
         }
         .task(id: playing) {
@@ -365,6 +473,7 @@ struct StepperBar: View {
 /// Campo de entrada dos diagramas, monoespaçado, com exemplos prontos ao lado.
 struct DemoInput: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @Binding var text: String
     var presets: [String] = []
     var label: String?
@@ -375,7 +484,7 @@ struct DemoInput: View {
             if !presets.isEmpty {
                 // Muitos exemplos quebram linha em vez de alargar o diagrama.
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    LabelText(app.t("input", "entrada"), tracking: 1)
+                    LabelText(app.t("input", "entrada"), tracking: 1).fixedSize()
                     FlowLayout(spacing: 6) {
                         ForEach(presets, id: \.self) { preset in
                             Button(preset) { text = preset }
@@ -386,7 +495,7 @@ struct DemoInput: View {
             }
             TextField(resolvedLabel, text: $text)
                 .textFieldStyle(.plain)
-                .font(.system(size: 15, design: .monospaced))
+                .font(.system(size: 15 * scale, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 7)
@@ -399,11 +508,12 @@ struct DemoInput: View {
 }
 
 struct ChipStyle: ButtonStyle {
+    @Environment(\.textScale) private var scale
     var selected = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11.5, design: .monospaced))
+            .font(.system(size: 11.5 * scale, design: .monospaced))
             .foregroundStyle(selected ? Theme.text : Theme.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -428,7 +538,7 @@ struct ErrorCaret: View {
 
 extension ErrorCaret {
     func styled() -> some View {
-        self.failureBox()
+        modifier(FailureBox())
     }
 }
 
@@ -440,14 +550,16 @@ struct DemoFailure: View {
     var body: some View {
         Text(message)
             .foregroundStyle(Theme.fail)
-            .failureBox()
+            .modifier(FailureBox())
     }
 }
 
-private extension View {
-    func failureBox() -> some View {
-        self
-            .font(.system(size: 13, design: .monospaced))
+private struct FailureBox: ViewModifier {
+    @Environment(\.textScale) private var scale
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 13 * scale, design: .monospaced))
             .textSelection(.enabled)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -462,36 +574,7 @@ struct DemoPanel<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding(12)
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .inset()
-    }
-}
-
-/// Abaixo de `minWidth` o conteúdo mantém essa largura e rola de lado. Sempre dentro do mesmo
-/// ScrollView, para o diagrama não perder o passo em que está quando a janela muda de tamanho.
-private struct SidewaysScroll: ViewModifier {
-    let minWidth: CGFloat
-    @State private var available: CGFloat = 0
-
-    func body(content: Content) -> some View {
-        VStack(spacing: 0) {
-            Color.clear.frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
-            ScrollView(.horizontal) {
-                content.frame(width: max(available, minWidth), alignment: .leading)
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .overlay {
-                if available > 0 && available < minWidth - 1 {
-                    Color.clear.horizontalScrollCue().allowsHitTesting(false)
-                }
-            }
-        }
-    }
-}
-
-extension View {
-    @ViewBuilder func scrollsSideways(below minWidth: CGFloat) -> some View {
-        if minWidth > 0 { modifier(SidewaysScroll(minWidth: minWidth)) } else { self }
     }
 }

@@ -7,24 +7,24 @@ import SwiftUI
 /// gramática, e cada uma leva a uma árvore.
 struct ConflictDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 5) {
+            FlowLayout(spacing: 5, centered: true) {
                 Text("\(app.t("Input", "Entrada")) \(Text("1 + 2 * 3").foregroundStyle(Theme.text)). \(app.t("The stack holds", "A pilha contém"))")
                 symbol("E", "nt")
                 symbol("+", "op")
                 symbol("E", "nt")
                 Text(app.t("and the next token is", "e o próximo token é"))
                 symbol("*", "op")
-                Text(".").padding(.leading, -3)
             }
-            .font(.system(size: 11, design: .monospaced))
+            .font(.system(size: 11 * scale, design: .monospaced))
             .foregroundStyle(Theme.secondary)
 
-            DashedRule(axis: .horizontal)
+            DashedRule(color: Theme.edge).frame(height: 1)
 
-            HStack(alignment: .top, spacing: 0) {
+            DuoPanels {
                 ConflictOption(
                     title: app.t("Option A: reduce", "Opção A: reduce"),
                     note: app.t("closes E + E now", "fecha E + E agora"),
@@ -33,7 +33,7 @@ struct ConflictDemo: View {
                     value: "9",
                     right: false
                 )
-                DashedRule(axis: .vertical)
+            } trailing: {
                 ConflictOption(
                     title: app.t("Option B: shift", "Opção B: shift"),
                     note: app.t("pushes * and keeps going", "empilha o * e continua"),
@@ -65,6 +65,7 @@ struct ConflictDemo: View {
 
 private struct ConflictOption: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let title: String
     let note: String
     let tree: GuideTree
@@ -76,7 +77,7 @@ private struct ConflictOption: View {
         VStack(spacing: 10) {
             PanelLabel(title, note: note)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            TreeView(roots: [tree], minHeight: 120)
+            TreeView(roots: [tree])
             HStack(spacing: 6) {
                 Text("\(reading) =")
                     .foregroundStyle(Theme.prose)
@@ -84,7 +85,7 @@ private struct ConflictOption: View {
                     .fontWeight(.bold)
                     .foregroundStyle(Theme.text)
                 Text(right ? app.t("right", "certa") : app.t("wrong", "errada"))
-                    .font(Theme.label(10))
+                    .font(Theme.label(10, scale: scale))
                     .tracking(Theme.columnTracking)
                     .textCase(.uppercase)
                     .foregroundStyle(right ? Theme.pass : Theme.secondary)
@@ -92,24 +93,7 @@ private struct ConflictOption: View {
                     .padding(.vertical, 3)
                     .overlay(Capsule().strokeBorder(right ? Theme.pass : Theme.tertiary))
             }
-            .font(.system(size: 13, design: .monospaced))
+            .font(.system(size: 13 * scale, design: .monospaced))
         }
-        .padding(14)
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct DashedRule: View {
-    let axis: Axis
-
-    var body: some View {
-        Canvas { ctx, size in
-            var path = Path()
-            path.move(to: .zero)
-            path.addLine(to: axis == .horizontal ? CGPoint(x: size.width, y: 0) : CGPoint(x: 0, y: size.height))
-            ctx.stroke(path, with: .color(Theme.edge), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        }
-        .frame(width: axis == .vertical ? 1 : nil, height: axis == .horizontal ? 1 : nil)
-        .frame(maxWidth: axis == .horizontal ? .infinity : nil, maxHeight: axis == .vertical ? .infinity : nil)
     }
 }

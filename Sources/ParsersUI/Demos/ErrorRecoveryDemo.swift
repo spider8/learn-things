@@ -7,6 +7,7 @@ import SwiftUI
 /// que para, um que entra em modo pânico e um resiliente.
 struct ErrorRecoveryDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var selection = 2
 
     var body: some View {
@@ -25,12 +26,12 @@ struct ErrorRecoveryDemo: View {
             .labelsHidden()
             .fixedSize()
 
-            HStack(alignment: .top, spacing: 16) {
+            DuoPanels(stackBelow: 560) {
                 VStack(alignment: .leading, spacing: 8) {
                     PanelLabel(app.t("Source", "Fonte"))
                     Text(source(strategy.source))
-                        .font(.system(size: 13.5, design: .monospaced))
-                        .lineSpacing(6)
+                        .font(.system(size: 13.5 * scale, design: .monospaced))
+                        .lineSpacing(6 * scale)
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
                         .padding(12)
@@ -42,41 +43,32 @@ struct ErrorRecoveryDemo: View {
                             Text(line)
                         }
                     }
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: 12 * scale, design: .monospaced))
                     .foregroundStyle(Theme.fail)
                     .textSelection(.enabled)
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-
-                DashedRule()
-                    .stroke(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .frame(width: 1)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    PanelLabel(app.t("Produced tree", "Árvore produzida"))
-                    TreeView(
-                        roots: strategy.tree.map { [$0] } ?? [],
-                        empty: app.t(
-                            "No tree: parsing stopped at the first error.",
-                            "Nenhuma árvore: a análise foi interrompida no primeiro erro."
-                        ),
-                        minHeight: 260
-                    )
-                    .accessibilityLabel(app.t(
-                        "Tree produced by the selected strategy",
-                        "Árvore produzida pela estratégia selecionada"
-                    ))
-                }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+            } trailing: {
+                PanelLabel(app.t("Produced tree", "Árvore produzida"))
+                TreeView(
+                    roots: strategy.tree.map { [$0] } ?? [],
+                    empty: app.t(
+                        "No tree: parsing stopped at the first error.",
+                        "Nenhuma árvore: a análise foi interrompida no primeiro erro."
+                    ),
+                    reserving: TreeView.size(of: strategies.compactMap { $0.tree.map { [$0] } })
+                )
+                .accessibilityLabel(app.t(
+                    "Tree produced by the selected strategy",
+                    "Árvore produzida pela estratégia selecionada"
+                ))
             }
-            .fixedSize(horizontal: false, vertical: true)
 
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("▸")
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .font(.system(size: 13 * scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.link)
                 Text(strategy.note)
-                    .font(.system(size: 14))
+                    .font(.system(size: 14 * scale))
                     .foregroundStyle(Theme.prose)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -108,14 +100,5 @@ struct ErrorRecoveryDemo: View {
             out += piece
         }
         return out
-    }
-}
-
-private struct DashedRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { p in
-            p.move(to: CGPoint(x: rect.midX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        }
     }
 }

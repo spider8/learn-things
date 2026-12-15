@@ -21,6 +21,7 @@ enum GrammarSymbol {
 
 /// Um símbolo na pilha do parser. Nas pilhas LR leva o estado à esquerda.
 struct StackSymbolChip: View {
+    @Environment(\.textScale) private var scale
     let symbol: String?
     let kind: String
     var state: Int?
@@ -31,15 +32,15 @@ struct StackSymbolChip: View {
         HStack(spacing: 6) {
             if let state {
                 Text("\(state)")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .font(.system(size: 10 * scale, weight: .medium, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
                 if symbol != nil {
-                    Rectangle().fill(Theme.hairline).frame(width: 1, height: 14)
+                    Rectangle().fill(Theme.hairline).frame(width: 1, height: 14 * scale)
                 }
             }
             if let symbol {
                 Text(symbol)
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .font(.system(size: 13 * scale, weight: .semibold, design: .monospaced))
                     .foregroundStyle(color)
             }
         }
@@ -62,6 +63,8 @@ struct StackSymbolChip: View {
 struct ParseTableCellView: View {
     enum Tone { case body, empty, header, group, axis, hot, warm }
 
+    @Environment(\.textScale) private var scale
+
     let text: String
     var tone: Tone = .body
     /// A cor do conteúdo no corpo da tabela (shift, reduce, goto...).
@@ -72,14 +75,14 @@ struct ParseTableCellView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: tone == .group ? 10 : 11.5, weight: weight, design: .monospaced))
+            .font(.system(size: (tone == .group ? 10 : 11.5) * scale, weight: weight, design: .monospaced))
             .tracking(tone == .group ? 1 : 0)
             .monospacedDigit()
             .foregroundStyle(foreground)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
+            .padding(.horizontal, 9 * scale)
+            .padding(.vertical, 5 * scale)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(background)
             .overlay(Rectangle().stroke(Self.rule, lineWidth: 1))
@@ -115,9 +118,13 @@ struct ParseTableCellView: View {
 }
 
 extension View {
-    /// Coloca uma tabela de análise numa caixa que rola na horizontal quando não cabe.
+    /// Uma tabela de análise no tamanho dela, que só rola de lado, com a pista, quando não cabe.
     func scrollingTable() -> some View {
-        ScrollView(.horizontal) { self.padding(1) }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        ViewThatFits(in: .horizontal) {
+            padding(1)
+            ScrollView(.horizontal) { padding(1) }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .horizontalScrollCue()
+        }
     }
 }

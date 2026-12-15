@@ -7,6 +7,7 @@ import SwiftUI
 /// itens do conjunto da posição escolhida.
 struct EarleyDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var source = "n + n + n"
     /// nil até o primeiro clique: vale a posição que o original abre, o fim ou o conjunto vazio.
     @State private var picked: Int?
@@ -28,7 +29,7 @@ struct EarleyDemo: View {
                 }
             }
 
-            HStack(spacing: 4) {
+            FlowLayout(spacing: 4, centered: true) {
                 ForEach(0...run.words.count, id: \.self) { k in
                     Button("\(k)") { picked = k }
                         .buttonStyle(PositionStyle(selected: k == position))
@@ -52,8 +53,9 @@ struct EarleyDemo: View {
                         "Empty set. No hypothesis survived this far: the previous token is a syntax error.",
                         "Conjunto vazio. Nenhuma hipótese sobreviveu até aqui: o token anterior é um erro de sintaxe."
                     ))
-                        .font(.system(size: 12.5, design: .monospaced))
+                        .font(.system(size: 12.5 * scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                 }
@@ -61,10 +63,10 @@ struct EarleyDemo: View {
                     EarleyItemRow(item: item, final: run.isFinal(item, at: position))
                 }
             }
-            .frame(minHeight: 190, alignment: .top)
+            .frame(minHeight: CGFloat(run.sets.map(\.count).max() ?? 0) * 30 * scale, alignment: .top)
 
             Text(verdict(run, position: position))
-                .font(.system(size: 11, design: .monospaced))
+                .font(.system(size: 11 * scale, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -98,17 +100,22 @@ struct EarleyDemo: View {
 
 private struct EarleyItemRow: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     let item: EarleyItem
     let final: Bool
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
+        let row = room < 480
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        row {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(production)
                     .foregroundStyle(Theme.text)
                 if final {
                     Text(app.t("ACCEPTED", "ACEITA"))
-                        .font(Theme.label(10))
+                        .font(Theme.label(10, scale: scale))
                         .tracking(Theme.columnTracking)
                         .foregroundStyle(Theme.pass)
                         .padding(.horizontal, 7)
@@ -116,21 +123,23 @@ private struct EarleyItemRow: View {
                         .overlay(Capsule().strokeBorder(Theme.pass))
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Só no item completo a contagem quer dizer árvores; numa previsão repetida ela confunde.
             let ways = item.ways > 1 && item.dot == item.rhs.count
                 ? app.t("\(item.ways) paths · ", "\(item.ways) caminhos · ")
                 : ""
-            Text(ways + app.t("origin \(item.origin)", "origem \(item.origin)"))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-            Text(item.why.label(for: app.language).uppercased())
-                .font(Theme.label(10))
-                .tracking(Theme.columnTracking)
-                .foregroundStyle(reasonColor)
-                .frame(minWidth: 68, alignment: .trailing)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(ways + app.t("origin \(item.origin)", "origem \(item.origin)"))
+                    .font(.system(size: 11 * scale, design: .monospaced))
+                    .foregroundStyle(Theme.secondary)
+                Text(item.why.label(for: app.language).uppercased())
+                    .font(Theme.label(10, scale: scale))
+                    .tracking(Theme.columnTracking)
+                    .foregroundStyle(reasonColor)
+                    .frame(minWidth: room < 480 ? nil : 68 * scale, alignment: .trailing)
+            }
         }
-        .font(.system(size: 12.5, design: .monospaced))
+        .font(.system(size: 12.5 * scale, design: .monospaced))
         .lineLimit(1)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
@@ -146,7 +155,7 @@ private struct EarleyItemRow: View {
             if i == item.dot {
                 var dot = AttributedString(" •")
                 dot.foregroundColor = Theme.link
-                dot.font = .system(size: 12.5, weight: .heavy, design: .monospaced)
+                dot.font = .system(size: 12.5 * scale, weight: .heavy, design: .monospaced)
                 out += dot
             }
             if let symbol { out += AttributedString(" " + symbol) }
@@ -166,15 +175,16 @@ private struct EarleyItemRow: View {
 
 /// Os botões redondos das posições, preenchidos quando escolhidos.
 private struct PositionStyle: ButtonStyle {
+    @Environment(\.textScale) private var scale
     let selected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+            .font(.system(size: 10.5 * scale, weight: .semibold, design: .monospaced))
             .foregroundStyle(selected ? Theme.onLink : Theme.prose)
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .frame(minWidth: 30)
+            .frame(minWidth: 30 * scale)
             .background(selected ? Theme.link : configuration.isPressed ? Theme.fillHover : Theme.fill, in: Capsule())
             .overlay(Capsule().strokeBorder(selected ? Theme.link : Theme.edge))
             .contentShape(Capsule())

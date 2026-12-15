@@ -7,8 +7,12 @@ import SwiftUI
 /// nascem na volta de cada chamada.
 struct RecursiveDescentDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
     @State private var source = "1 + 2 * 3"
     @State private var step = 0
+    /// O tamanho da maior floresta do rastro de cada entrada, medido uma vez.
+    @State private var forests = BoundedCache<String, CGSize>(capacity: 8)
 
     // O rastro de cada entrada fica no cache do motor: um passo do reprodutor só redesenha.
     var body: some View {
@@ -16,7 +20,7 @@ struct RecursiveDescentDemo: View {
         VStack(alignment: .leading, spacing: 14) {
             DemoInput(text: $source, presets: ["1 + 2 * 3", "(1 + 2) * 3", "8 - 3 - 2", "1 + * 2"], label: app.t("Recursive descent parser input", "Entrada do parser de descida recursiva"))
             switch outcome {
-            case .success(let trace): steps(trace)
+            case .success(let trace): steps(trace, forest: forests.value(for: source) { TreeView.size(of: trace.steps.map(\.roots)) })
             case .failure(let error): DemoFailure(message: error.message)
             }
         }
@@ -24,11 +28,12 @@ struct RecursiveDescentDemo: View {
     }
 
     @ViewBuilder
-    private func steps(_ trace: StepTrace<RecursiveDescentStep>) -> some View {
+    private func steps(_ trace: StepTrace<RecursiveDescentStep>, forest: CGSize) -> some View {
         let current = trace.steps.indices.contains(step) ? trace.steps[step] : trace.steps.last
         if let current {
             StepperBar(index: $step, count: trace.steps.count, message: current.msg, kind: current.type)
-            HStack(alignment: .top, spacing: 14) {
+            // Empilhado, o que muda a cada passo fica perto dos botões, e o código vai para baixo.
+            Columns(split: .leading(440 * scale), stacked: room < 680, trailingFirst: true) {
                 DemoPanel {
                     PanelLabel(app.t("The three functions", "As três funções"))
                     ForEach(["expr", "term", "factor"], id: \.self) { fn in
@@ -38,19 +43,17 @@ struct RecursiveDescentDemo: View {
                             .opacity(on ? 1 : 0.5)
                     }
                 }
-                .frame(width: 440)
-
                 DemoPanel {
                     PanelLabel("Tokens", note: app.t("the ring marks the next one", "o anel marca o próximo"))
                     TokenStrip(tokens: trace.tokens, position: current.pos, finished: current.type == .accept)
                     PanelLabel(app.t("Call stack", "Pilha de chamadas"), note: app.t("top at the top", "topo em cima"))
-                    CallStackView(frames: current.stack)
+                    CallStackView(frames: current.stack, rows: trace.steps.map(\.stack.count).max() ?? 0)
                     PanelLabel(app.t("Trees built so far", "Árvores já montadas"))
                     TreeView(
                         roots: current.roots,
                         fresh: Set([current.fresh?.id].compactMap { $0 }),
                         empty: app.t("no nodes yet: the tree only grows as calls return", "nenhum nó ainda: a árvore só nasce na volta das chamadas"),
-                        minHeight: 152
+                        reserving: forest
                     )
                 }
             }
@@ -62,15 +65,16 @@ struct RecursiveDescentDemo: View {
 /// Pilha de chamadas vertical: o topo em cima, destacado.
 struct CallStackView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let frames: [String]
-    var minHeight: CGFloat = 150
+    /// Quantas chamadas a pilha chega a ter: o lugar delas fica reservado (até oito).
+    var rows = 4
 
     var body: some View {
         VStack(spacing: 4) {
-            Spacer(minLength: 0)
             if frames.isEmpty {
                 Text(app.t("empty stack", "pilha vazia"))
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: 12 * scale, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
             }
             ForEach(Array(frames.enumerated().reversed()), id: \.offset) { i, frame in
@@ -78,9 +82,9 @@ struct CallStackView: View {
                 HStack {
                     Text(frame.contains("(") ? frame : frame + "()").fontWeight(.semibold)
                     Spacer()
-                    Text(app.t("level \(i + 1)", "nível \(i + 1)")).font(.system(size: 10)).foregroundStyle(Theme.secondary)
+                    Text(app.t("level \(i + 1)", "nível \(i + 1)")).font(.system(size: 10 * scale)).foregroundStyle(Theme.secondary)
                 }
-                .font(.system(size: 13, design: .monospaced))
+                .font(.system(size: 13 * scale, design: .monospaced))
                 .foregroundStyle(top ? Theme.link : Theme.text)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
@@ -89,7 +93,7 @@ struct CallStackView: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .bottom)
+        .frame(maxWidth: .infinity, minHeight: CGFloat(min(rows, 8)) * (16 * scale + 14), alignment: .bottom)
         .padding(.bottom, 5)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.edge).frame(height: 2) }
     }

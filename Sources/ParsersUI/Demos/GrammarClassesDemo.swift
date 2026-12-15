@@ -12,6 +12,9 @@ struct GrammarClassesDemo: View {
     @State private var selected = "lr1"
     @State private var hovered: String?
     @Environment(\.appearanceName) private var appearance
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
+    @Environment(\.pane) private var pane
 
     /// A região de uma classe no SVG do mapa (viewBox 680 × 420). O que a classe é e o
     /// exemplo vêm de `demos.json`, pelo mesmo `id`.
@@ -22,6 +25,8 @@ struct GrammarClassesDemo: View {
     }
 
     private static let mapSize = CGSize(width: 680, height: 420)
+    /// O menor zoom legível: o menor texto do mapa tem 11 pt.
+    private static let readable = Theme.minimumSize / 11
 
     // Da região de fora para a de dentro, e a faixa de LL(1) por último, como no SVG.
     private static let regions = [
@@ -36,82 +41,83 @@ struct GrammarClassesDemo: View {
 
     var body: some View {
         let classes = app.demos.grammarClasses.classes
-        VStack(alignment: .leading, spacing: 14) {
+        // Com largura, o mapa fica ao lado do texto da classe, e não a uma tela de distância.
+        // Só vale a pena se ele couber inteiro na coluna, sem rolar.
+        let share: CGFloat = 0.57
+        let wide = room >= 860 && (room * scale - 24) * share >= Self.mapSize.width * Self.readable
+        Columns(split: .fraction(share), spacing: wide ? 24 : 14, stacked: !wide) {
             map
-            FlowLayout(spacing: 6) {
-                ForEach(classes) { cls in
-                    Button(cls.title) { selected = cls.id }
-                        .buttonStyle(ChipStyle(selected: cls.id == selected))
-                        .accessibilityAddTraits(cls.id == selected ? .isSelected : [])
+            VStack(alignment: .leading, spacing: 14) {
+                FlowLayout(spacing: 6) {
+                    ForEach(classes) { cls in
+                        Button(cls.title) { selected = cls.id }
+                            .buttonStyle(ChipStyle(selected: cls.id == selected))
+                            .accessibilityAddTraits(cls.id == selected ? .isSelected : [])
+                    }
                 }
-            }
-            if let current = classes.first(where: { $0.id == selected }) ?? classes.first {
-                detail(current)
+                if let current = classes.first(where: { $0.id == selected }) ?? classes.first {
+                    detail(current, stacked: wide || room < 560)
+                }
             }
         }
     }
 
-    private func detail(_ current: GrammarClasses.Class) -> some View {
+    private func detail(_ current: GrammarClasses.Class, stacked: Bool) -> some View {
         // As colunas 5 : 6 do original, fixas para o texto não pular de largura entre classes.
-        SplitLayout(split: 5 / 11) {
+        Columns(split: .fraction(5 / 11), spacing: stacked ? 14 : 24, stacked: stacked) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(current.title)
-                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .font(.system(size: 15 * scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.text)
                 Text(current.text)
-                    .font(.system(size: 13.5))
+                    .font(.system(size: 13.5 * scale))
                     .lineSpacing(3)
                     .foregroundStyle(Theme.prose)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.trailing, 24)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            CodeBlock(snippet: CodeSnippet(guideGrammar: current.grammar), size: 12)
+            CodeBlock(snippet: CodeSnippet(guideGrammar: current.grammar), size: 11.5)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(minHeight: 150, alignment: .top)
+        .frame(minHeight: 136 * scale, alignment: .top)
         .padding(.top, 14)
         .overlay(alignment: .top) {
-            Rectangle()
-                .stroke(Theme.hairline, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .frame(height: 1)
+            DashedRule().frame(height: 1)
         }
     }
 
     @ViewBuilder private var map: some View {
         if let svg = demo.svg, let image = SVGCache.image(svg, appearance: appearance) {
-            Image(nsImage: image)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .overlay {
-                    GeometryReader { geo in
-                        let scale = geo.size.width / Self.mapSize.width
-                        ZStack(alignment: .topLeading) {
-                            if let hovered, hovered != selected, let region = Self.regions.first(where: { $0.id == hovered }) {
-                                outline(region, scale: scale, width: 2.2)
-                            }
-                            if let region = Self.regions.first(where: { $0.id == selected }) {
-                                outline(region, scale: scale, width: 3)
-                            }
-                            Color.clear
-                                .contentShape(Rectangle())
-                                .onTapGesture { location in
-                                    if let id = region(at: location, scale: scale) { selected = id }
-                                }
-                                .onContinuousHover { phase in
-                                    if case .active(let location) = phase {
-                                        hovered = region(at: location, scale: scale)
-                                    } else {
-                                        hovered = nil
-                                    }
-                                }
-                        }
+            FitDiagram(natural: Self.mapSize, maxHeight: pane.height(0.6, atLeast: 380), readable: Self.readable) { zoom in
+                Image(nsImage: image)
+                    .resizable()
+                    .overlay { regionPicker(scale: zoom) }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(app.demos.grammarClasses.label)
+        }
+    }
+
+    private func regionPicker(scale: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let hovered, hovered != selected, let region = Self.regions.first(where: { $0.id == hovered }) {
+                outline(region, scale: scale, width: 2.2)
+            }
+            if let region = Self.regions.first(where: { $0.id == selected }) {
+                outline(region, scale: scale, width: 3)
+            }
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { location in
+                    if let id = region(at: location, scale: scale) { selected = id }
+                }
+                .onContinuousHover { phase in
+                    if case .active(let location) = phase {
+                        hovered = region(at: location, scale: scale)
+                    } else {
+                        hovered = nil
                     }
                 }
-                .frame(maxWidth: Self.mapSize.width)
-                .frame(maxWidth: .infinity)
-                .accessibilityElement()
-                .accessibilityLabel(app.demos.grammarClasses.label)
         }
     }
 

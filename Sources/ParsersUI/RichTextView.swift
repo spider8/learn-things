@@ -90,11 +90,3 @@ struct CodeBlock: View {
         .card(radius: Theme.insetRadius)
     }
 }
-
-extension View {
-    /// Mantém o texto de dentro no tamanho de sempre, qualquer que seja a escala: os diagramas
-    /// e a bancada têm medidas fixas, e o texto deles foi desenhado nelas.
-    func fixedTextScale() -> some View {
-        environment(\.textScale, 1)
-    }
-}

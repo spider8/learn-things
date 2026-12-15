@@ -7,6 +7,7 @@ import SwiftUI
 /// a nota. Clicar de novo no chip ativo tira o filtro.
 struct TechniquePickDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let demo: GuideDemo
     @State private var selected: String?
 
@@ -27,10 +28,10 @@ struct TechniquePickDemo: View {
             }
 
             Text(pick?.note ?? picks.unfiltered)
-                .font(.system(size: 14))
+                .font(Theme.scaled(14, scale: scale))
                 .foregroundStyle(Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+                .frame(maxWidth: Theme.measure * scale, minHeight: 40 * scale, alignment: .topLeading)
 
             if let table = demo.table {
                 GuideTableView(table: table, highlighted: pick?.rows ?? [])

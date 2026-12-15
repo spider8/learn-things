@@ -7,6 +7,7 @@ import SwiftUI
 /// com o valor de cada uma e qual delas a convenção escolhe.
 struct AmbiguityDemo: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     @State private var selected = 0
 
     private struct Example {
@@ -42,7 +43,7 @@ struct AmbiguityDemo: View {
         let example = Self.examples[selected]
         let readings = (try? app.engine.readings(example.a, example.o1, example.b, example.o2, example.c)) ?? []
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 6) {
+            FlowLayout(spacing: 6) {
                 ForEach(Self.examples.indices, id: \.self) { i in
                     Button(Self.examples[i].text) { selected = i }
                         .buttonStyle(ChipStyle(selected: i == selected))
@@ -60,7 +61,7 @@ struct AmbiguityDemo: View {
             }
             // O original põe esta nota na legenda da figura, que muda com o exemplo.
             Text(example.note(for: app.language))
-                .font(.system(size: 13))
+                .font(.system(size: 13 * scale))
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -69,6 +70,7 @@ struct AmbiguityDemo: View {
 
 private struct ReadingView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
     let reading: AmbiguousReading
     let chosen: Bool
 
@@ -84,7 +86,7 @@ private struct ReadingView: View {
                     Pill(text: app.t("discarded", "descartada"), color: Theme.secondary, border: Theme.edge)
                 }
             }
-            .font(.system(size: 12.5, design: .monospaced))
+            .font(.system(size: 12.5 * scale, design: .monospaced))
             .frame(maxWidth: .infinity)
         }
     }
@@ -92,6 +94,7 @@ private struct ReadingView: View {
 
 /// Selo em caixa alta com contorno, como `.pill` do guia.
 private struct Pill: View {
+    @Environment(\.textScale) private var scale
     let text: String
     let color: Color
     var border: Color?
@@ -99,7 +102,7 @@ private struct Pill: View {
     var body: some View {
         Text(text)
             .textCase(.uppercase)
-            .font(Theme.label())
+            .font(Theme.label(scale: scale))
             .tracking(0.6)
             .foregroundStyle(color)
             .padding(.horizontal, 7)

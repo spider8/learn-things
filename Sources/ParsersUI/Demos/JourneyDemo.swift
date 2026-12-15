@@ -11,6 +11,8 @@ struct JourneyDemo: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stage = 1
+    @Environment(\.textScale) private var scale
+    @Environment(\.demoRoom) private var room
 
     private var status: [String] {
         [
@@ -22,19 +24,17 @@ struct JourneyDemo: View {
         ]
     }
 
-    @State private var width: CGFloat = 720
-
     var body: some View {
         let steps = demo.steps ?? []
         // Na janela mínima as duas colunas não cabem lado a lado: o texto das etapas desce.
-        let narrow = width < 600
-        let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 20))
+        let narrow = room < 600
+        let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 20 * scale))
         layout {
             VStack(alignment: .leading, spacing: 12) {
                 CharacterRow(stage: stage, language: app.language)
                 Legend(language: app.language)
                     .opacity(stage == 1 ? 0 : 1)
-                TreeView(roots: (try? app.engine.journeyTree()).map { [$0] } ?? [], minHeight: 236)
+                TreeView(roots: (try? app.engine.journeyTree()).map { [$0] } ?? [])
                     .opacity(stage <= 3 ? 0.07 : 1)
                     .offset(y: stage <= 3 ? 8 : 0)
                     .accessibilityLabel(app.t(
@@ -43,7 +43,7 @@ struct JourneyDemo: View {
                     ))
                     .accessibilityHidden(stage <= 3)
                 Text(status[stage - 1])
-                    .font(.system(size: 11.5, design: .monospaced))
+                    .font(.system(size: 11.5 * scale, design: .monospaced))
                     .foregroundStyle(Theme.prose)
                     .contentTransition(.opacity)
             }
@@ -64,10 +64,9 @@ struct JourneyDemo: View {
                         .transition(.opacity)
                 }
             }
-            .frame(width: narrow ? nil : 250, alignment: .leading)
+            .frame(width: narrow ? nil : 250 * scale, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: stage)
     }
 
@@ -80,6 +79,7 @@ struct JourneyDemo: View {
 /// Os 31 caracteres da linha. Cada pedaço ocupa a largura proporcional ao seu tamanho; da
 /// etapa 3 em diante os espaços encolhem, e na 5 a pontuação que não virou nó fica riscada.
 private struct CharacterRow: View {
+    @Environment(\.textScale) private var scale
     let stage: Int
     let language: AppLanguage
 
@@ -123,7 +123,7 @@ private struct CharacterRow: View {
                 }
             }
         }
-        .frame(height: 34)
+        .frame(height: 34 * scale)
         .accessibilityElement()
         .accessibilityLabel(language.t("let total = price * (1 + rate);", "let total = preco * (1 + taxa);"))
     }
@@ -144,7 +144,7 @@ private struct CharacterRow: View {
                     .clipped()
             }
         }
-        .font(.system(size: 14, weight: .semibold, design: .monospaced))
+        .font(.system(size: 14 * scale, weight: .semibold, design: .monospaced))
         .background(grouped ? color.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 4))
         .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(grouped ? color.opacity(0.55) : .clear))
         .opacity(stage == 5 && part.gone ? 0.3 : 1)
@@ -157,6 +157,7 @@ private struct CharacterRow: View {
 }
 
 private struct Legend: View {
+    @Environment(\.textScale) private var scale
     let language: AppLanguage
 
     private var items: [(String, String)] {
@@ -175,12 +176,12 @@ private struct Legend: View {
                 HStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 2)
                         .fill(KindColor.of(kind))
-                        .frame(width: 9, height: 9)
+                        .frame(width: 9 * scale, height: 9 * scale)
                     Text(label)
                 }
             }
         }
-        .font(.system(size: 10.5, design: .monospaced))
+        .font(.system(size: 10.5 * scale, design: .monospaced))
         .foregroundStyle(Theme.secondary)
         .accessibilityHidden(true)
     }
@@ -188,13 +189,14 @@ private struct Legend: View {
 
 /// Os botões numerados de etapa, como `.stage-nav` do guia.
 private struct StageButtonStyle: ButtonStyle {
+    @Environment(\.textScale) private var scale
     var selected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .font(.system(size: 11 * scale, weight: .semibold, design: .monospaced))
             .foregroundStyle(selected ? Theme.onLink : Theme.secondary)
-            .frame(width: 24, height: 24)
+            .frame(width: 24 * scale, height: 24 * scale)
             .background(selected ? Theme.link : configuration.isPressed ? Theme.fillHover : Theme.fill, in: Circle())
             .overlay(Circle().strokeBorder(selected ? Theme.link : Theme.edge))
             .contentShape(Circle())
