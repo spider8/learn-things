@@ -8,8 +8,11 @@ import CodeCore
 struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chapter: Chapter
+
+    private var margin: CGFloat { scale >= 1.5 ? 24 : 36 }
 
     private var segments: [ChapterSegment] { ChapterSegment.parse(chapter.text) }
 
@@ -32,9 +35,12 @@ struct ChapterView: View {
                                     .environment(\.runsExamples, true)
                                     .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                             case .code(let info, let body):
-                                MarkdownExample(info: info, source: body, size: 17 * scale)
+                                MarkdownExample(info: info, source: body, size: 17 * scale,
+                                                minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
                                     .environment(\.runsExamples, true)
-                                    .wideBlock(minimum: Theme.wideWidth * scale)
+                            case .table(let source):
+                                MarkdownText(text: source, size: 17, design: .serif)
+                                    .wideBlock(minimum: Theme.measure * scale)
                             }
                         }
                         .padding(.top, segmentGap(before: i, in: segments))
@@ -43,7 +49,7 @@ struct ChapterView: View {
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                 }
                 .frame(maxWidth: Theme.wideMaxWidth * scale)
-                .padding(.horizontal, scale >= 1.5 ? 24 : 36)
+                .padding(.horizontal, margin)
                 .padding(.top, 28)
                 .padding(.bottom, 56)
                 .frame(maxWidth: .infinity)
@@ -170,15 +176,17 @@ struct ChapterView: View {
     }
 }
 
-/// Divide o Markdown do capítulo em trechos de prosa e blocos de código/diagrama para permitir
-/// que código e memória saiam da coluna de 600 pt até 780 pt, como em SQL e Parsers.
+/// Divide o Markdown do capítulo em trechos de prosa, tabelas e blocos de código ou diagrama, para
+/// só a prosa ficar presa à coluna de leitura.
 private enum ChapterSegment {
     case prose(String, startsWithHeading: Bool, endsWithHeading: Bool)
     case code(info: String, body: String)
+    case table(String)
 
     static func parse(_ text: String) -> [ChapterSegment] {
         var result: [ChapterSegment] = []
         var proseLines: [String] = []
+        var tableLines: [String] = []
         var code: (info: String, lines: [String])?
 
         func flushProse() {
@@ -191,8 +199,20 @@ private enum ChapterSegment {
             result.append(.prose(chunk, startsWithHeading: startsH, endsWithHeading: endsH))
         }
 
+        func flushTable() {
+            guard !tableLines.isEmpty else { return }
+            result.append(.table(tableLines.joined(separator: "\n")))
+            tableLines = []
+        }
+
         for line in text.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if code == nil, trimmed.hasPrefix("|") {
+                flushProse()
+                tableLines.append(line)
+                continue
+            }
+            flushTable()
             if let open = code {
                 if trimmed.hasPrefix("```") {
                     result.append(.code(info: open.info, body: open.lines.joined(separator: "\n")))
@@ -210,6 +230,7 @@ private enum ChapterSegment {
         if let open = code {
             result.append(.code(info: open.info, body: open.lines.joined(separator: "\n")))
         }
+        flushTable()
         flushProse()
         return result
     }

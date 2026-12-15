@@ -331,6 +331,9 @@ struct MarkdownExample: View {
     let info: String
     let source: String
     let size: CGFloat
+    /// Num capítulo, a largura que o bloco tem mesmo com pouco conteúdo; além dela, ele cresce até
+    /// onde o conteúdo pede. Sem ela, o bloco ocupa a largura que houver.
+    var minimumWidth: CGFloat?
 
     var body: some View {
         let example = codeLanguage?.example(info: info, body: source)
@@ -339,13 +342,15 @@ struct MarkdownExample: View {
             // Um desenho que não lê cai como código, com o erro em cima: o teste dos
             // capítulos não deixa isso chegar ao app, mas um autor vê na hora o que errou.
             switch Result(catching: { try MemoryDiagram(example.display, language: lang) }) {
-            case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size)
+            case .success(let diagram): MemoryDiagramView(diagram: diagram, size: size, minimumWidth: minimumWidth)
             case .failure(let error):
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lang.t("Invalid memory diagram: ", "Desenho de memória inválido: ") + String(describing: error)).foregroundStyle(Theme.fail)
                     CodeBlock(example: example, size: size)
                 }
             }
+        } else if let minimumWidth {
+            CodeBlock(example: example, size: size).wideBlock(minimum: minimumWidth)
         } else {
             CodeBlock(example: example, size: size)
         }

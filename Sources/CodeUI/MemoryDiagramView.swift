@@ -8,19 +8,59 @@ import CodeCore
 struct MemoryDiagramView: View {
     let diagram: MemoryDiagram
     let size: CGFloat
+    /// A largura do cartão num capítulo; ele só cresce além dela com o que o desenho pede. Sem ela,
+    /// o cartão ocupa a largura que houver.
+    var minimumWidth: CGFloat?
 
     private var showsHeap: Bool { diagram.steps.contains { !$0.heap.isEmpty } }
 
     var body: some View {
+        // O maior desenho que cabe, com o antes e o depois lado a lado primeiro. Reduzir vem antes
+        // de rolar, e a rolagem só aparece com um texto longo no heap e a coluna estreita.
+        ViewThatFits(in: .horizontal) {
+            if diagram.steps.count > 1 {
+                sized(sideBySide(zoom: 1.2))
+                sized(sideBySide(zoom: 1))
+            }
+            sized(stacked(zoom: 1.25))
+            sized(stacked(zoom: 1.1))
+            sized(stacked(zoom: 1))
+            sized(stacked(zoom: 0.88))
+            stacked(zoom: 0.88, scrolls: true)
+        }
+        .card(radius: Theme.innerRadius)
+    }
+
+    /// O `wideBlock` fica em cada opção, e não em volta do `ViewThatFits`, que responde com a largura
+    /// da primeira.
+    @ViewBuilder private func sized(_ content: some View) -> some View {
+        if let minimumWidth {
+            content.wideBlock(minimum: minimumWidth)
+        } else {
+            content.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func sideBySide(zoom: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(Array(diagram.steps.enumerated()), id: \.offset) { i, step in
+                if i > 0 { Theme.hairline.frame(width: 1) }
+                StepView(step: step, size: size * zoom, showsHeap: showsHeap)
+                    .padding(14)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func stacked(zoom: CGFloat, scrolls: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(diagram.steps.enumerated()), id: \.offset) { i, step in
                 if i > 0 { Divider().overlay(Theme.hairline) }
-                StepView(step: step, size: size, showsHeap: showsHeap)
+                StepView(step: step, size: size * zoom, showsHeap: showsHeap, scrolls: scrolls)
                     .padding(14)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: Theme.innerRadius)
     }
 }
 
@@ -38,8 +78,11 @@ private struct StepView: View {
     let step: MemoryDiagram.Step
     let size: CGFloat
     let showsHeap: Bool
+    var scrolls = false
 
     private var mono: CGFloat { max(size * 0.76, Theme.minimumSize) }
+    /// Os espaços do desenho crescem com o texto dele.
+    private var zoom: CGFloat { mono / 13 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -48,11 +91,10 @@ private struct StepView: View {
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // Um texto longo no heap não cabe na coluna estreita: rola de lado, em vez de alargar
-            // a coluna inteira e cortar o capítulo pela esquerda.
-            ViewThatFits(in: .horizontal) {
-                columns
+            if scrolls {
                 OverflowHorizontalScroll { columns.padding(.bottom, 12) }
+            } else {
+                columns
             }
         }
         .accessibilityElement(children: .ignore)
@@ -60,7 +102,7 @@ private struct StepView: View {
     }
 
     private var columns: some View {
-        HStack(alignment: .top, spacing: 64) {
+        HStack(alignment: .top, spacing: 64 * zoom) {
             VStack(alignment: .leading, spacing: 8) {
                 LabelText(lang.t("Stack", "Pilha"))
                 ForEach(step.frames, id: \.name) { frame($0) }
@@ -90,14 +132,14 @@ private struct StepView: View {
             Text(frame.name)
                 .font(.system(size: max(mono * 0.9, Theme.minimumSize), weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .padding(.horizontal, 10 * zoom)
+                .padding(.vertical, 5 * zoom)
             ForEach(frame.slots, id: \.name) { slot in
                 Divider().overlay(Theme.hairline)
                 row(slot, in: frame)
             }
         }
-        .frame(minWidth: 150, alignment: .leading)
+        .frame(minWidth: 150 * zoom, alignment: .leading)
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous).strokeBorder(Theme.hairline))
     }
@@ -127,8 +169,8 @@ private struct StepView: View {
             }
         }
         .font(.system(size: mono, design: .monospaced))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10 * zoom)
+        .padding(.vertical, 6 * zoom)
         // transform, e não anchorPreference: este soma ao ponto de dentro da linha; o outro
         // substituiria o valor dos filhos, e a seta perderia o começo.
         .transformAnchorPreference(key: Anchors.self, value: .bounds) { $0["dst:\(frame.name).\(slot.name)"] = $1 }
@@ -143,7 +185,7 @@ private struct StepView: View {
                 Text(lang.t("⦻ freed", "⦻ liberado"))
                     .font(.system(size: max(mono * 0.9, Theme.minimumSize)))
                     .foregroundStyle(Theme.fail)
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, 10 * zoom)
                     .frame(height: cell)
                     .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.fail.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
             } else {
@@ -153,7 +195,7 @@ private struct StepView: View {
                         Text(value)
                             .font(.system(size: mono, design: .monospaced))
                             .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, 6 * zoom)
                             .frame(minWidth: cell, minHeight: cell)
                             .anchorPreference(key: Anchors.self, value: .bounds) { ["dst:\(block.id)[\(i)]": $0] }
                     }
@@ -182,7 +224,7 @@ private struct StepView: View {
             ForEach(Array(links.enumerated()), id: \.offset) { _, link in
                 arrow(from: link.from, to: link.to, kind: link.kind)
                     .stroke(link.dangling ? Theme.fail : Theme.link,
-                            style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: link.dangling ? [4, 3] : []))
+                            style: StrokeStyle(lineWidth: 1.5 * zoom, lineCap: .round, lineJoin: .round, dash: link.dangling ? [4, 3] : []))
             }
         }
         .allowsHitTesting(false)
@@ -204,13 +246,13 @@ private struct StepView: View {
         switch kind {
         case .stack:
             end = CGPoint(x: b.maxX + 2, y: b.midY + b.height * 0.3)
-            let bulge = max(start.x, end.x) + 34
+            let bulge = max(start.x, end.x) + 34 * zoom
             path.addCurve(to: end, control1: CGPoint(x: bulge, y: start.y), control2: CGPoint(x: bulge, y: end.y))
             direction = CGVector(dx: -1, dy: 0)
         case .cell:
             end = CGPoint(x: b.midX, y: b.maxY + 2)
-            let drop = max(28, start.y - end.y + 28)
-            path.addCurve(to: end, control1: CGPoint(x: start.x + 40, y: start.y), control2: CGPoint(x: end.x, y: end.y + drop))
+            let drop = max(28, start.y - end.y + 28) * zoom
+            path.addCurve(to: end, control1: CGPoint(x: start.x + 40 * zoom, y: start.y), control2: CGPoint(x: end.x, y: end.y + drop))
             direction = CGVector(dx: 0, dy: -1)
         case .block:
             end = CGPoint(x: b.minX - 2, y: b.midY)
@@ -219,7 +261,7 @@ private struct StepView: View {
             direction = CGVector(dx: 1, dy: 0)
         }
         // A ponta: duas linhas curtas abrindo para trás de onde a seta chega.
-        let size: CGFloat = 6
+        let size = 6 * zoom
         let back = CGPoint(x: end.x - direction.dx * size, y: end.y - direction.dy * size)
         let side = CGVector(dx: -direction.dy * size * 0.7, dy: direction.dx * size * 0.7)
         path.move(to: CGPoint(x: back.x + side.dx, y: back.y + side.dy))
