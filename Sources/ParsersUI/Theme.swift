@@ -39,8 +39,8 @@ extension Theme {
     /// Título das telas de trabalho (exercício, gramática, bancada).
     static let screenTitle = Font.system(size: 22, weight: .bold)
     static func screenTitle(_ scale: CGFloat) -> Font { scaled(22, scale: scale, maxFactor: 1.5, weight: .bold) }
-    /// Largura da página, onde cartões e figuras saem da coluna de leitura.
-    static let pageWidth: CGFloat = 800
+    /// A margem de cada lado de uma página de leitura: menor quando falta largura para o conteúdo.
+    static func pageMargin(_ scale: CGFloat, _ pane: Pane) -> CGFloat { scale >= 1.5 || pane.size.width < 640 ? 24 : 44 }
     /// Saída de código: testes, console, o rastro do Experimentar.
     static func mono(_ scale: CGFloat = 1) -> Font { .system(size: max(12 * scale, minimumSize), design: .monospaced) }
 }

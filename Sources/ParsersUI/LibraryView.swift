@@ -9,6 +9,7 @@ struct LibraryView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sourceKey: SourceKey?
 
@@ -29,7 +30,7 @@ struct LibraryView: View {
 
                     heading(.ebnf)
                     prose(page.ebnf)
-                    VStack(spacing: 10) {
+                    CardGrid(minimum: cardWidth) {
                         ForEach(app.book.reference, id: \.name) { ReferenceCard(row: $0) }
                     }
                     prose(page.ebnfNote, note: true)
@@ -45,14 +46,15 @@ struct LibraryView: View {
                     heading(.lab)
                     prose(page.lab)
                     CursorLabView()
+                        .frame(maxWidth: Theme.wideWidth * scale)
 
                     heading(.mistakes)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 12, alignment: .top)], alignment: .leading, spacing: 12) {
+                    CardGrid(minimum: 380 * min(scale, 1.5)) {
                         ForEach(lib.mistakes, id: \.title) { MistakeCard(mistake: $0) }
                     }
 
                     heading(.scanner)
-                    VStack(spacing: 12) {
+                    CardGrid(minimum: cardWidth) {
                         ForEach(lib.methods, id: \.key) { method in
                             MethodCard(method: method) { sourceKey = SourceKey(key: method.key) }
                         }
@@ -67,6 +69,7 @@ struct LibraryView: View {
                         }
                     )
                     CodeBlock(code: page.tokenStreamExample, language: .typeScript)
+                        .wideBlock(minimum: Theme.wideWidth * scale)
                     Text("ParseError")
                         .font(.system(size: 16 * scale, weight: .semibold))
                         .foregroundStyle(Theme.text)
@@ -81,9 +84,10 @@ struct LibraryView: View {
 
                     heading(.editor)
                     EditorNotes(notes: page.editorNotes)
+                        .frame(maxWidth: Theme.wideWidth * scale)
                 }
-                .frame(maxWidth: Theme.pageWidth * scale)
-                .padding(.horizontal, scale >= 1.5 ? 24 : 44)
+                .frame(maxWidth: Theme.wideMaxWidth * scale)
+                .padding(.horizontal, Theme.pageMargin(scale, pane))
                 .padding(.top, 30)
                 .padding(.bottom, 60)
                 .frame(maxWidth: .infinity)
@@ -109,8 +113,12 @@ struct LibraryView: View {
         }
         .sheet(item: $sourceKey) { item in
             LibrarySourceSheet(source: app.librarySource, selection: item.key)
+                .frame(width: min(max(pane.size.width, 860), 1100), height: pane.height(0.8, atLeast: 580, upTo: 900))
         }
     }
+
+    /// Dois cartões por linha quando cada um ainda tem a largura que teria sozinho numa janela pequena.
+    private var cardWidth: CGFloat { 460 * min(scale, 1.5) }
 
     private func header(_ page: LibraryPage) -> some View {
         VStack(alignment: .leading, spacing: 10 * scale) {
@@ -168,14 +176,15 @@ private struct ReferenceCard: View {
             }
             .padding(14)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .card()
     }
 
     @ViewBuilder private var diagram: some View {
         // A tabela só tem EBNF válido; a mensagem de erro, em qualquer idioma, nunca aparece.
         if let rule = try? EBNF.parse("x = \(row.ebnf) ;", language: .en).first {
-            RailroadView(diagram: Railroad.diagram(for: rule.expr, maxWidth: 340))
-                .frame(minWidth: 220, alignment: .leading)
+            FittedRailroad(diagram: Railroad.diagram(for: rule.expr, maxWidth: 340), limit: 1.15 * min(scale, 1.5))
+                .frame(minWidth: 220 * min(scale, 1.5))
         }
     }
 
@@ -191,57 +200,54 @@ private struct ReferenceCard: View {
 
 /// Tabela simples com células em HTML curto (código, negrito, quebras de linha).
 private struct LibraryTable: View {
+    @Environment(\.textScale) private var scale
     let head: [String]
     let rows: [[String]]
 
     var body: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-            GridRow {
-                ForEach(head, id: \.self) { title in
-                    LabelText(title, tracking: 1).padding(10).frame(maxWidth: .infinity, alignment: .leading)
+        FlexTable(
+            header: head.map { title in
+                FlexCell(minWidth: GuideText.minimumWidth(title.uppercased(), size: 12 * scale, bold: true)) {
+                    LabelText(title, lines: 2, tracking: 1)
                 }
-            }
-            .background(Theme.fill)
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                Divider()
-                GridRow {
-                    ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                        GuideText(html: cell, size: 13, color: Theme.prose)
-                            .padding(10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+            },
+            rows: rows.map { row in
+                row.map { html in
+                    FlexCell(minWidth: GuideText.minimumWidth(html, size: 13 * scale)) { GuideText(html: html, size: 13) }
                 }
-            }
-        }
-        .clipShape(.rect(cornerRadius: Theme.cardRadius))
+            },
+            maxColumn: 420 * scale,
+            insets: EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+        )
         .card()
+        .wideBlock(minimum: Theme.wideWidth * scale)
     }
 }
 
-/// As larguras das colunas ficam fixas: em ⌘+ o padrão quebra em linhas e o código rola de lado,
-/// em vez de a linha passar da largura da página.
+/// Gramática, situação e código. O código nunca rola dentro da célula: é a situação que quebra.
 private struct PickTable: View {
     @Environment(\.textScale) private var scale
     let rows: [ScannerLibrary.Pick]
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { i, row in
-                if i > 0 { Divider() }
-                HStack(alignment: .top, spacing: 14) {
-                    Text(row.grammar)
-                        .font(.system(size: 12.5 * scale, design: .monospaced))
-                        .foregroundStyle(TokenPalette.keyword)
-                        .frame(width: 110, alignment: .leading)
-                    GuideText(html: row.situation, size: 13, color: Theme.prose)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    CodeBlock(code: row.code, language: .typeScript)
-                        .frame(width: 290, alignment: .leading)
-                }
-                .padding(10)
-            }
-        }
+        let mono = NSFont.monospacedSystemFont(ofSize: 12.5 * scale, weight: .regular)
+        FlexTable(
+            header: [],
+            rows: rows.map { row in
+                [
+                    FlexCell(minWidth: FlexColumns.longestWord(row.grammar.replacingOccurrences(of: " ", with: "_"), font: mono)) {
+                        Text(row.grammar)
+                            .font(.system(size: 12.5 * scale, design: .monospaced))
+                            .foregroundStyle(TokenPalette.keyword)
+                    },
+                    FlexCell(minWidth: 120 * scale) { GuideText(html: row.situation, size: 13) },
+                    FlexCell(minWidth: CodeBlock.width(of: row.code, scale: scale)) { CodeBlock(code: row.code, language: .typeScript) },
+                ]
+            },
+            maxColumn: 420 * scale
+        )
         .card()
+        .wideBlock(minimum: Theme.wideWidth * scale)
     }
 }
 
@@ -259,7 +265,7 @@ private struct MistakeCard: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 }
@@ -320,6 +326,7 @@ private struct MethodCard: View {
             }
             .padding(14)
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .card()
     }
 
@@ -374,7 +381,7 @@ private struct CursorLabView: View {
 
     private var tape: some View {
         let chars = Array(lab.source)
-        return HStack(alignment: .bottom, spacing: 3) {
+        return FlowLayout(spacing: 3) {
             ForEach(0...chars.count, id: \.self) { i in
                 let c = i < chars.count ? String(chars[i]) : ""
                 let mark = lab.highlight.flatMap { $0.range.contains(i) ? $0.kind : nil }
@@ -395,7 +402,7 @@ private struct CursorLabView: View {
                 .font(.system(size: 12, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.link)
                 .padding(.leading, 10)
-                .padding(.bottom, 16)
+                .frame(height: 28)
         }
         .motionSafeAnimation(.easeOut(duration: 0.15), value: lab.pos)
     }
@@ -510,7 +517,6 @@ private struct LibrarySourceSheet: View {
                 }
             }
         }
-        .frame(width: 860, height: 580)
     }
 }
 
