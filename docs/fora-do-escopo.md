@@ -1,14 +1,14 @@
 # O que ficou fora do escopo
 
-Cinco coisas que os specs anteriores deixaram de fora, agora feitas:
+Quatro coisas que os specs anteriores deixaram de fora, agora feitas:
 
 1. o PostgreSQL instalado com o app aberto funciona sem reabrir o app;
 2. a palavra buscada no ⌘K aparece grifada na tela que o resultado abre;
-3. os cursos aparecem no Spotlight do Mac;
-4. marcadores de seção, e o marcador na barra lateral de cada curso;
-5. exportar marcadores e anotações.
+3. marcadores de seção, e o marcador na barra lateral de cada curso;
+4. exportar marcadores e anotações.
 
-Cada item tem uma decisão recomendada no fim. A ordem das fases está em "Fases".
+Um quinto, publicar os cursos no Spotlight do Mac, foi proposto e recusado (ver Decisões). A
+ordem das fases está em "Fases".
 
 ## 1. PostgreSQL sem reabrir o app
 
@@ -96,49 +96,7 @@ topo, e o grifo ficaria fora da vista.
 - `TCPHost.open(route:anchor:)` passa a usar essa âncora.
 - O pedido feito antes de a página existir espera o layout, como no `ChapterView` do CodeUI.
 
-## 3. Spotlight
-
-Com a opção ligada, os mesmos documentos do ⌘K (seções, exercícios, leituras, checkpoints) entram
-no Spotlight do Mac, no idioma do app. Um clique num resultado abre o Learn Things no trecho, como
-um resultado do ⌘K.
-
-**O que se ganha e o que se perde.** É a decisão que a busca deixou para depois:
-
-- **A favor:**
-  - acha "skip locked" sem abrir o app antes;
-  - as anotações, se entrarem (decisão 3b), ficam ao lado das do app Notas.
-- **Contra:**
-  - o conteúdo dos cursos aparece fora do app, misturado a arquivos, apps e mensagens;
-  - são uns 1.500 documentos, com palavras comuns ("index", "lock", "transação"), que passam a
-    disputar lugar com o que se procura no Mac;
-  - as anotações, que hoje só se veem dentro do app, passariam a aparecer no Spotlight de quem
-    usa o Mac;
-  - o app é assinado ad hoc, e o Spotlight pode tratar mal um app sem assinatura de
-    desenvolvedor. Isso só se confirma na VM. Se não funcionar lá, eu paro e conto, em vez de
-    insistir.
-
-**Como funciona:**
-
-- **A opção:** um item de marcar no menu do app, "Mostrar os cursos no Spotlight". O app não tem
-  janela de Ajustes, e esse é o lugar de "Zerar o progresso". A escolha fica gravada no
-  `UserDefaults` (`spotlightIndexing`).
-- **Ligar:** monta os documentos fora da thread principal, com os mesmos `CourseEntry.search` do
-  ⌘K, e os entrega ao `CSSearchableIndex.default()`.
-  - Cada item tem a chave `curso/rota#âncora`, o título, o lugar ("SQL · 20. Locks") e o texto.
-  - Os itens de cada curso ficam juntos num grupo do índice (`domainIdentifier` = o curso).
-- **Desligar:** apaga todos os itens do app (`deleteAllSearchableItems`).
-- **Trocar de idioma:** os itens são apagados e entram de novo no outro idioma. São só os do
-  idioma do app, para o mesmo trecho não aparecer duas vezes.
-- **O conteúdo mudou numa versão nova:** o app guarda um número de versão do índice e refaz
-  tudo na abertura quando ele muda.
-- **Abrir pelo Spotlight:** o `NSUserActivity` `CSSearchableItemActionType` traz a chave do item.
-  O app a lê com `onContinueUserActivity` e chama `Library.open` com o curso, a rota e a âncora,
-  o mesmo caminho de um resultado do ⌘K.
-  - O grifo do item 2 não entra aqui, porque o Spotlight não diz ao app o que foi digitado.
-- **Anotações (decisão 3b):** se entrarem, cada tela com anotação é um item, atualizado com o
-  mesmo atraso da gravação e apagado quando a anotação some.
-
-## 4. Marcadores de seção e o marcador na barra lateral
+## 3. Marcadores de seção e o marcador na barra lateral
 
 Hoje o marcador é da tela inteira. Agora também uma **seção** de um capítulo ou leitura pode ser
 marcada. As telas e as seções marcadas aparecem na barra lateral de cada curso.
@@ -209,7 +167,7 @@ A seção marcada fica na entrada da tela, num campo novo:
 - Uma âncora que a tela não tem mais fica na lista com o id cru em cinza, como já acontece com
   uma tela desconhecida.
 
-## 5. Exportar marcadores e anotações
+## 4. Exportar marcadores e anotações
 
 - **Onde:** Arquivo ▸ "Exportar marcadores e notas…" (⇧⌘E) e um botão com
   `square.and.arrow.up` na barra da página Marcadores e notas. Os dois ficam desligados sem nada
@@ -262,7 +220,7 @@ Cada fase termina com:
    - Na VM, uma busca em cada um dos seis cursos, com o grifo visto no texto, num bloco de código
      (SQL e Rust) e num título. Também: o grifo some ao trocar de tela, e um resultado do TCP
      abre na seção.
-3. **Marcadores de seção e barra lateral** (item 4).
+3. **Marcadores de seção e barra lateral** (item 3).
    - Os testes: `PageNotes` com seções (gravar, ler arquivo antigo, tela só com seção); as âncoras
      de seção existem nos dois idiomas em todos os cursos; os títulos das seções no catálogo.
    - Na VM:
@@ -271,24 +229,14 @@ Cada fase termina com:
      - o símbolo na barra lateral dos quatro tipos de barra;
      - a página com as seções, abrir uma, tirar uma;
      - o popover com a lista de seções.
-4. **Exportar** (item 5).
+4. **Exportar** (item 4).
    - Os testes do `NotesExport`.
    - Na VM: exportar pelo menu e pelo botão, e abrir o arquivo para ler.
-5. **Spotlight** (item 3), se aprovado.
-   - Os testes: a chave do item vai e volta (`curso/rota#âncora`), e a versão do índice.
-   - Na VM:
-     - ligar a opção e achar uma seção do SQL no Spotlight;
-     - clicar no resultado e ver o app abrir na seção;
-     - trocar de idioma e ver os itens no outro;
-     - desligar e ver os itens sumirem.
-6. **Fechamento:**
-   - README nos dois idiomas: grifo, seções, exportar, Spotlight;
+5. **Fechamento:**
+   - README nos dois idiomas: grifo, seções, exportar;
    - `gotchas.md` com o que custou tempo;
    - `PLANO.md`;
    - as listas "Fora do escopo" desta skill (`trabalho-em-andamento.md`).
-
-O Spotlight fica por último porque é o único com risco de não funcionar (a assinatura ad hoc) e o
-único que depende de uma decisão sua sobre o que sai do app.
 
 ## Fora do escopo
 
@@ -297,12 +245,11 @@ O Spotlight fica por último porque é o único com risco de não funcionar (a a
 - **Anotação por seção.**
 - **Importar o arquivo exportado.**
 - **Exportar em PDF ou JSON.**
-- **Grifo ao abrir pelo Spotlight**, porque o Spotlight não diz ao app o que foi digitado.
-- **Os dois idiomas no Spotlight ao mesmo tempo.**
+- **Spotlight.** Recusado em 14 de dezembro de 2026 (decisão 3).
 
 ## Decisões
 
-Aguardando aprovação. Para cada uma, a recomendação vem primeiro.
+Aprovadas como recomendadas em 14 de dezembro de 2026, menos a 3: o Spotlight não será feito.
 
 1. **libpq por `dlopen` e o fim de "Reabrir o app"?** Recomendo que sim, tirando também o
    `CLibPQ` e o header do Homebrew do build. Fica um arquivo com 24 declarações de função, em
@@ -311,13 +258,8 @@ Aguardando aprovação. Para cada uma, a recomendação vem primeiro.
    - **Grifar também dentro dos blocos de código?** Recomendo que sim, porque a busca acha
      palavras dentro deles.
    - **Até quando o grifo fica?** Recomendo até sair da tela.
-3. **Spotlight**, a decisão que a busca deixou para você:
-   - **3a. Construir?** Recomendo que sim, como opção desligada até você ligar, no menu do app.
-     Com ela desligada, nada sai do app. As alternativas são construir já ligado ou não
-     construir.
-   - **3b. As anotações entram junto?** Recomendo que não. Os cursos são conteúdo público (o
-     repositório é público); as anotações são suas, e aparecer no Spotlight é exatamente o que a
-     busca deixou de fora de propósito. Se quiser, entram depois, com uma segunda opção.
+3. **Spotlight?** Recomendei construir como opção desligada no menu do app, sem as anotações.
+   **Recusado:** o Anderson preferiu não fazer.
 4. **Marcadores de seção:**
    - **A âncora pela posição do título** (`s4`) nos cursos de código e no TCP? Recomendo que
      sim, porque o texto do título muda com o idioma.
