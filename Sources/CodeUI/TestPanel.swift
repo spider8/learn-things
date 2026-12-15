@@ -47,10 +47,19 @@ struct TestPanel: View {
             } else if let errors = session.compileErrors {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(LocalizedStringKey(session.app.spec.rejectedIntro(errors)(lang)))
-                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-                            .foregroundStyle(Theme.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        let key = session.explainScope + "/compile"
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(LocalizedStringKey(session.app.spec.rejectedIntro(errors)(lang)))
+                                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                                .foregroundStyle(Theme.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
+                            ExplainButton(key: key) { session.compileReport(errors) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .fixedSize()
+                        }
+                        ExplanationCard(key: key)
                         DiagnosticList(diagnostics: errors, file: session.exercise.fileName, onReveal: onReveal)
                     }
                     .padding(20)
@@ -274,6 +283,13 @@ private struct TestDetail: View {
                     }
                 case .failed:
                     failure
+                }
+                if !run.passed, run.failure == nil {
+                    let key = session.explainScope + "/test\(run.index)"
+                    ExplainButton(key: key) { session.testReport(run) }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    ExplanationCard(key: key)
                 }
                 TestInputs(test: run.test)
                 if let process = run.process {

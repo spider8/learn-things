@@ -49,6 +49,7 @@ struct ExerciseView: View {
                             ToolchainMissing()
                         } else {
                             TestPanel(session: session) { revealLine = LineReveal(line: $0) }
+                                .explainScope(session.explainScope)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

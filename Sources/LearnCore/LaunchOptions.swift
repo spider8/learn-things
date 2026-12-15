@@ -30,6 +30,9 @@ public struct LaunchOptions: Sendable, Equatable {
     public var shellcheck: String?
     /// `-search "skip locked"`: a janela já abre com o painel da busca global e esse texto.
     public var search: String?
+    /// `-explain fake`, `off`, `not-ready`, `language`, `ineligible` ou `error`: o Explicar
+    /// responde com um modelo falso, para ver cada estado sem o Apple Intelligence.
+    public var explain: String?
 
     public init(defaults: UserDefaults) {
         route = defaults.string(forKey: "route")
@@ -45,5 +48,6 @@ public struct LaunchOptions: Sendable, Equatable {
         toolchain = defaults.string(forKey: "toolchain")
         shellcheck = defaults.string(forKey: "shellcheck")
         search = defaults.string(forKey: "search")
+        explain = defaults.string(forKey: "explain")
     }
 }

@@ -43,6 +43,7 @@ struct LearnThingsApp: App {
                 .environment(\.library, library.actions)
                 .environment(\.appLanguage, library.language)
                 .environment(\.locale, library.language.locale)
+                .environment(\.errorExplainer, library.explainer)
                 .onAppear { delegate.library = library }
                 // Só a altura: a largura mínima sai das colunas de cada tela.
                 .frame(minHeight: 680)

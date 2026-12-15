@@ -39,6 +39,9 @@ final class ExerciseSession {
     private(set) var finishedOnce = false
     /// O código da última rodada, para as marcas do editor valerem só enquanto ele não muda.
     private(set) var testedCode: String?
+    /// Quantas rodadas chegaram ao fim (ou foram descartadas): a explicação de um erro vale só
+    /// para a rodada que o mostrou.
+    private(set) var runs = 0
 
     /// O que o painel de baixo mostra: um teste, ou os avisos do compilador.
     var selection: TestSelection?
@@ -91,6 +94,7 @@ final class ExerciseSession {
         violations = nil
         failure = nil
         selection = nil
+        runs += 1
     }
 
     /// O que vale para as telas: o salvo, ou o da revisão em andamento.
@@ -228,6 +232,7 @@ final class ExerciseSession {
     private func apply(_ outcome: SuiteOutcome) {
         running = false
         finishedOnce = true
+        runs += 1
         compileErrors = nil
         violations = nil
         failure = nil
@@ -296,6 +301,22 @@ final class ExerciseSession {
             marks += run.diagnostics.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: .error) } }
         }
         return marks
+    }
+
+    // MARK: Explicar
+
+    /// O prefixo das chaves das explicações desta rodada.
+    var explainScope: String { "\(app.course.id.rawValue)/\(exercise.id)#\(runs)" }
+
+    func compileReport(_ errors: [Diagnostic]) -> ErrorReport {
+        .compile(errors, exercise: exercise, code: testedCode ?? code, course: app.course.id)
+    }
+
+    func testReport(_ run: TestResult) -> ErrorReport {
+        let call = run.test.program.map { "$ " + $0.commandLine(runner: app.spec.scriptRunner, file: exercise.fileName) }
+            ?? run.test.function.map { "\(app.spec.functionKeyword) \($0)" }
+        let limit = (app.runner?.testTimeLimit ?? .seconds(3)).seconds
+        return .test(run, call: call, timeLimit: limit, exercise: exercise, code: testedCode ?? code, course: app.course.id, language: app.language)
     }
 
     private static func lineCount(_ text: String) -> Int { text.reduce(1) { $1 == "\n" ? $0 + 1 : $0 } }

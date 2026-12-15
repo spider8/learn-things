@@ -19,13 +19,14 @@ struct LaunchOptionsTests {
         #expect(launch.windowSize == nil)
         #expect(launch.test == nil)
         #expect(launch.step == nil)
+        #expect(launch.explain == nil)
     }
 
     @Test func readsEveryOption() {
         let launch = options([
             "route": "sql/exercise:estoque-baixo", "lang": "PT", "appearance": "dark-hc", "window": "1160x680",
             "test": "solution", "anchor": "c01-e3", "scenario": "roteamento", "step": "40",
-            "toolchain": "missing", "shellcheck": "missing",
+            "toolchain": "missing", "shellcheck": "missing", "explain": "fake",
         ])
         #expect(launch.route == "sql/exercise:estoque-baixo")
         #expect(launch.language == .pt)
@@ -37,6 +38,7 @@ struct LaunchOptionsTests {
         #expect(launch.step == 40)
         #expect(launch.toolchain == "missing")
         #expect(launch.shellcheck == "missing")
+        #expect(launch.explain == "fake")
     }
 
     @Test func ignoresWhatItCannotRead() {

@@ -33,6 +33,8 @@ final class Library {
     private(set) var review: ReviewSession?
     /// A busca global (⌘K).
     let search = GlobalSearch()
+    /// O Explicar dos erros dos exercícios, com o modelo do Mac.
+    let explainer: ErrorExplainer
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
     @ObservationIgnored private var pendingRoute: String?
@@ -52,6 +54,7 @@ final class Library {
 
     init(launch: LaunchOptions, defaults: UserDefaults = .standard) {
         self.launch = launch
+        explainer = ErrorExplainer.forLaunch(launch.explain)
         // Com `-test` o curso grava o progresso num arquivo temporário, e o diário também.
         let studyURL = launch.test == nil ? StudyLog.defaultURL : LearnResources.temporary("study-log-\(UUID().uuidString).json")
         let historyURL = launch.test == nil ? StudyHistory.defaultURL : LearnResources.temporary("history-\(UUID().uuidString).json")
@@ -235,6 +238,8 @@ final class Library {
         guard next != language else { return }
         language = next
         decks = [:]
+        // A explicação aberta foi escrita no outro idioma.
+        explainer.close()
         search.setLanguage(next)
         next.save()
         hosts.values.forEach { $0.setLanguage(next) }
