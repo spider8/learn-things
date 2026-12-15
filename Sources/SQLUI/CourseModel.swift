@@ -106,7 +106,10 @@ final class CourseModel {
 
     /// Com `-test`, a tela aberta por `-route` já aparece em uso assim que o banco sobe, para
     /// conferi-la sem clicar: num exercício, os testes rodam com aquele código; no editor, a
-    /// consulta é executada; no lab de concorrência, `-test 4` anda quatro passos do roteiro.
+    /// consulta (a do arquivo, com `-test consulta.sql`) é executada, e `-test explain` a mede; no
+    /// plano, `-test consulta.sql` mede a do arquivo; no lab de concorrência, `-test 4` anda quatro
+    /// passos do roteiro; no esquema, `-test pedidos` mostra os dados da tabela e `-test diagram`, o
+    /// diagrama.
     func runLaunchTest(on route: Route) async {
         guard let launchTest else { return }
         switch route {
@@ -122,7 +125,22 @@ final class CourseModel {
             }
             session.runTests()
         case .editor:
-            await queryEditor.execute(progress.editor ?? QueryEditorModel.defaultText(for: language), db: db)
+            if let sql = try? String(contentsOfFile: launchTest, encoding: .utf8) { progress.editor = sql }
+            let sql = progress.editor ?? QueryEditorModel.defaultText(for: language)
+            if launchTest == "explain" { await queryEditor.explain(sql, db: db) } else { await queryEditor.execute(sql, db: db) }
+        case .plan:
+            guard let sql = try? String(contentsOfFile: launchTest, encoding: .utf8) else { return }
+            progress.planQuery = sql
+            await planLab.execute(sql, db: db, language: language)
+        case .schema:
+            if let tab = SchemaBrowser.Tab(rawValue: launchTest) {
+                schemaBrowser.tab = tab
+            } else if info.storeTables.contains(where: { $0.name == launchTest }) {
+                schemaBrowser.selection = launchTest
+                // A primeira leitura descarta as amostras de antes; a tela também a pede.
+                await schemaBrowser.load(db, tables: info.storeTables.map(\.name))
+                await schemaBrowser.loadSample(launchTest, db)
+            }
         case .concurrency:
             concurrencyLab.bind(db)
             for _ in 0..<(Int(launchTest) ?? 0) {

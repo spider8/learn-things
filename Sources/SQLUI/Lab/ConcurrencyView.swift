@@ -5,9 +5,10 @@ import LearnUI
 import SwiftUI
 
 /// O laboratório de concorrência: duas sessões ao vivo no banco loja, lado a lado numa linha do
-/// tempo, com as versões físicas da linha disputada embaixo.
+/// tempo, com as versões físicas da linha disputada.
 struct ConcurrencyView: View {
     @Environment(CourseModel.self) private var app
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         @Bindable var lab = app.concurrencyLab
@@ -16,14 +17,16 @@ struct ConcurrencyView: View {
                 header(lab)
                 ConcurrencyBanner(lab: lab)
                 if lab.mode == .free {
-                    HStack(alignment: .top, spacing: 14) {
-                        ForEach(ConcurrencyLab.Side.allCases, id: \.self) { side in
-                            FreeSessionCard(lab: lab, side: side)
-                        }
+                    LabColumns(splitsAt: 680 * max(scale, 1), spacing: 14) {
+                        FreeSessionCard(lab: lab, side: .a)
+                        FreeSessionCard(lab: lab, side: .b).inTrailingColumn()
                     }
                     .disabled(!app.db.isReady)
                 }
-                ConcurrencyTimeline(lab: lab)
+                LabColumns(leading: 0.66, splitsAt: 1180) {
+                    ConcurrencyTimeline(lab: lab)
+                    ConcurrencyStatePanel(lab: lab).inTrailingColumn()
+                }
             }
             .padding(.horizontal, 28)
             .padding(.top, 20)
@@ -256,6 +259,7 @@ private struct TrailingIconLabel: LabelStyle {
 private struct FreeSessionCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let lab: ConcurrencyLab
     let side: ConcurrencyLab.Side
 
@@ -271,7 +275,7 @@ private struct FreeSessionCard: View {
                 CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12) {
                     lab.run(side, text.wrappedValue)
                 }
-                    .frame(height: 92 * scale)
+                    .frame(height: pane.height(0.14, atLeast: 92 * scale, upTo: 180 * scale))
                     .editorFrame()
                 HStack {
                     HStack(spacing: 6) {

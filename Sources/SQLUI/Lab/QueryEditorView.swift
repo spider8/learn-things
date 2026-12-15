@@ -9,7 +9,13 @@ import SwiftUI
 struct QueryEditorView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     @State private var revealLine: LineReveal?
+    @State private var outputHeight: CGFloat = 0
+    /// O `VSplitView` abre sempre ao meio. Até o primeiro layout o editor tem um teto do tamanho do
+    /// texto, e depois o divisor fica livre.
+    @State private var opened = false
+    @State private var laidOut = false
 
     private var model: QueryEditorModel { app.queryEditor }
 
@@ -21,14 +27,33 @@ struct QueryEditorView: View {
     var body: some View {
         VSplitView {
             CodeEditor(text: text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine, onRun: execute)
-                .frame(minHeight: 140, idealHeight: 280)
+                .frame(minHeight: 140, maxHeight: opened ? .infinity : openingHeight)
+                .onGeometryChange(for: Bool.self) { $0.size.height > 0 } action: { if $0 { laidOut = true } }
             VStack(spacing: 0) {
                 controls
                 Divider().overlay(Theme.hairline)
                 output
             }
-            .frame(minHeight: 200)
+            .frame(minHeight: 200, maxHeight: .infinity)
         }
+        .task(id: laidOut) {
+            // Conta do primeiro layout, e não da abertura: numa máquina lenta ele pode demorar mais que a espera.
+            guard laidOut, (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+            opened = true
+        }
+    }
+
+    private var openingHeight: CGFloat {
+        let lines = text.wrappedValue.split(separator: "\n", omittingEmptySubsequences: false).count
+        return min(max(CGFloat(lines) * 17 * scale + 40, 180), max(pane.size.height * 0.4, 180))
+    }
+
+    /// A altura para uma tabela na área de resultado, sem o rótulo, o respiro e a faixa de números.
+    /// Com mais de um resultado, o começo do seguinte aparece embaixo. O `ResultGrid` multiplica
+    /// pela escala do texto.
+    private func gridHeight(_ run: ScriptRun) -> CGFloat {
+        let several = run.statements.count { $0.result?.hasRows == true } > 1
+        return max((outputHeight - 150 * scale) * (several ? 0.7 : 1), 160) / scale
     }
 
     private var marks: [LineMark] {
@@ -130,7 +155,7 @@ struct QueryEditorView: View {
                     if model.output == .plan {
                         planOutput(run)
                     } else {
-                        RunOutputView(run: run, maxHeight: 420)
+                        RunOutputView(run: run, maxHeight: gridHeight(run))
                         if run.plan == nil, run.planError == nil, model.history.first?.explained == true, run.error == nil {
                             Text(lang.t(
                                 "A plan is only shown when the script ends with a query: SELECT, or INSERT, UPDATE, and DELETE.",
@@ -149,6 +174,7 @@ struct QueryEditorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { outputHeight = $0 }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .motionSafeAnimation(.smooth, value: model.output)
     }
@@ -160,7 +186,7 @@ struct QueryEditorView: View {
                 HStack(spacing: 6) {
                     LabelText(lang.t("Plan for", "Plano de"))
                     Text(SQLText.leadingWords(sql, count: 6))
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(Theme.scaled(11, scale: scale, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
                 }

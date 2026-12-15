@@ -168,6 +168,8 @@ final class SchemaBrowser {
 struct SchemaView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
 
     var body: some View {
         let lang = app.language
@@ -194,40 +196,26 @@ struct SchemaView: View {
                 }
                 switch browser.tab {
                 case .tables:
-                    // Na largura mínima da janela a lista ao lado espremia o detalhe até quebrar os
-                    // nomes das colunas no meio: ali a lista vira um menu acima dele.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 16) {
-                            SchemaTableList(browser: browser, tables: app.info.storeTables)
-                                .frame(width: 250)
-                            tableDetail(browser)
-                                .frame(minWidth: 440, idealWidth: 440, maxWidth: .infinity, alignment: .leading)
-                        }
-                        VStack(alignment: .leading, spacing: 14) {
-                            Picker(lang.t("Table", "Tabela"), selection: $browser.selection) {
-                                ForEach(app.info.storeTables) { Text($0.name).tag(Optional($0.name)) }
-                            }
-                            .pickerStyle(.menu)
-                            .fixedSize()
-                            tableDetail(browser)
-                        }
-                    }
+                    tables(browser)
                 case .diagram:
                     Card {
                         VStack(alignment: .leading, spacing: 12) {
                             LabelText(lang.t("Entity-relationship diagram", "Diagrama entidade-relacionamento"))
                             if let image = FigureImage.image(app.info.er, scheme: scheme) {
-                                Image(nsImage: image)
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .aspectRatio(contentMode: .fit)
-                                    .frame(maxWidth: .infinity)
-                                    .accessibilityLabel(lang.t("Diagram of store tables and foreign keys between them", "Diagrama das tabelas da loja e das chaves estrangeiras entre elas"))
+                                // O texto do SVG tem 12 pt. A altura é a da janela menos o título da
+                                // tela e o do cartão, para o diagrama aparecer inteiro.
+                                FitDiagram(natural: image.size, maxHeight: pane.size.height - 200,
+                                           readable: 0.85 * min(scale, 1.4), upTo: 1.7 * max(1, min(scale, 1.4))) { _ in
+                                    Image(nsImage: image)
+                                        .resizable()
+                                        .interpolation(.high)
+                                        .accessibilityLabel(lang.t("Diagram of store tables and foreign keys between them", "Diagrama das tabelas da loja e das chaves estrangeiras entre elas"))
+                                }
                             } else {
                                 Text(lang.t("Could not render the diagram.", "Não foi possível desenhar o diagrama.")).foregroundStyle(Theme.secondary)
                             }
                             Text(lang.t("Arrows originate at the foreign key and point to the referenced table.", "As setas saem da chave estrangeira e apontam para a tabela referenciada."))
-                                .font(.system(size: 12))
+                                .font(Theme.scaled(12, scale: scale))
                                 .foregroundStyle(Theme.secondary)
                         }
                     }
@@ -249,7 +237,33 @@ struct SchemaView: View {
 }
 
 extension SchemaView {
-    @ViewBuilder fileprivate func tableDetail(_ browser: SchemaBrowser) -> some View {
+    /// Na janela estreita a lista ao lado espremia o detalhe até quebrar os nomes das colunas no
+    /// meio: ali a lista vira um menu acima dele.
+    @ViewBuilder private func tables(_ browser: SchemaBrowser) -> some View {
+        let lang = app.language
+        @Bindable var browser = browser
+        let factor = max(1, min(scale, 1.35))
+        let list = 250 * factor
+        if pane.width(upTo: Theme.labMaxWidth, margins: 56) >= list + 16 + 440 * factor {
+            HStack(alignment: .top, spacing: 16) {
+                SchemaTableList(browser: browser, tables: app.info.storeTables)
+                    .frame(width: list)
+                tableDetail(browser)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                Picker(lang.t("Table", "Tabela"), selection: $browser.selection) {
+                    ForEach(app.info.storeTables) { Text($0.name).tag(Optional($0.name)) }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
+                tableDetail(browser)
+            }
+        }
+    }
+
+    @ViewBuilder private func tableDetail(_ browser: SchemaBrowser) -> some View {
         let lang = app.language
         if let name = browser.selection, let table = app.info.storeTables.first(where: { $0.name == name }) {
             SchemaTableDetail(browser: browser, table: table)
@@ -273,6 +287,7 @@ private struct SchemaTableList: View {
     ]
 
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     @Bindable var browser: SchemaBrowser
     let tables: [DatabaseInfo.Table]
 
@@ -287,20 +302,20 @@ private struct SchemaTableList: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "tablecells")
-                                .font(.system(size: 12))
+                                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                                 .foregroundStyle(selected ? Theme.link : Theme.secondary)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(table.name)
-                                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Theme.text)
                                 let rowsText = Numbers.integer(stats?.rows ?? table.rows, language: lang)
                                 if lang == .en, let meaning = Self.meaning[table.name] {
                                     Text(meaning)
-                                        .font(.system(size: 11))
+                                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                         .foregroundStyle(Theme.secondary)
                                 }
                                 Text(lang.t("\(rowsText) rows · \(table.columns.count) columns", "\(rowsText) linhas · \(table.columns.count) colunas"))
-                                    .font(.system(size: 11))
+                                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                     .foregroundStyle(Theme.secondary)
                                     .monospacedDigit()
                                     .lineLimit(1)
@@ -309,7 +324,7 @@ private struct SchemaTableList: View {
                             Spacer(minLength: 4)
                             if let stats {
                                 Text(SchemaBrowser.size(stats.bytes, language: lang))
-                                    .font(.system(size: 11))
+                                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                                     .foregroundStyle(Theme.secondary)
                                     .monospacedDigit()
                                     .fixedSize()
@@ -333,6 +348,7 @@ private struct SchemaTableList: View {
 private struct SchemaTableDetail: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let browser: SchemaBrowser
     let table: DatabaseInfo.Table
 
@@ -373,56 +389,16 @@ private struct SchemaTableDetail: View {
                                 .buttonStyle(.link)
                                 .font(Theme.scaled(12, scale: scale))
                         }
-                        ResultGrid(result: sample, total: sample.rows.count, maxRows: 100, maxHeight: 340)
+                        ResultGrid(result: sample, total: sample.rows.count, maxRows: 100, maxHeight: pane.height(0.6, atLeast: 260))
                     }
                 }
             }
 
             if let detail {
-                Card {
-                    VStack(alignment: .leading, spacing: 10) {
-                        LabelText(lang.t("Columns", "Colunas"))
-                        columns(detail.columns)
-                    }
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: 10) {
-                        LabelText(lang.t("Indexes", "Índices"))
-                        if detail.indexes.isEmpty {
-                            empty(lang.t("No indexes.", "Nenhum índice."))
-                        }
-                        ForEach(detail.indexes, id: \.name) { index in
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack {
-                                    Text(index.name).font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
-                                    Spacer()
-                                    Text(SchemaBrowser.size(index.bytes, language: lang))
-                                        .font(Theme.scaled(11, scale: scale))
-                                        .foregroundStyle(Theme.secondary)
-                                        .monospacedDigit()
-                                        .frame(minWidth: 56, alignment: .trailing)
-                                }
-                                Text(CodePalette.attributed(index.definition, size: max(11 * scale, Theme.minimumSize)))
-                                    .textSelection(.enabled)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .well()
-                        }
-                    }
-                }
-                Card {
-                    VStack(alignment: .leading, spacing: 10) {
-                        LabelText("Constraints")
-                        if detail.constraints.isEmpty {
-                            empty(lang.t("No constraints other than NOT NULL.", "Nenhuma constraint além de NOT NULL."))
-                        }
-                        ForEach(detail.constraints, id: \.name) { constraint($0) }
-                        if !detail.referencedBy.isEmpty {
-                            LabelText(lang.t("Referenced by", "Referenciada por"))
-                                .padding(.top, 6)
-                            ForEach(detail.referencedBy, id: \.name) { constraint($0) }
-                        }
-                    }
+                LabColumns(splitsAt: 900 * min(max(scale, 1), 1.35), spacing: 14) {
+                    columnsCard(detail)
+                    indexesCard(detail)
+                    constraintsCard(detail).inTrailingColumn()
                 }
             } else if !app.db.isReady {
                 Card { DatabaseWaitingState(db: app.db) }
@@ -435,116 +411,110 @@ private struct SchemaTableDetail: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Tabela de colunas com faixa inteira por linha (evita a zebra retalhada do GridRow).
-    private func columns(_ columns: [SchemaBrowser.Column]) -> some View {
-        let lang = app.language
-        let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
-        let factor = min(scale, 1.35)
-        // A chave ganhou largura para "FK" e o destino em duas linhas. Na janela mínima o padrão
-        // fica com o que sobra: "preco_unitario", "numeric(10,2)" e '{}'::text[] cabem inteiros.
-        let colW = 104 * factor
-        let typeW = 100 * factor
-        let nullW = 48 * factor
-        let keyW = 74 * factor
-        let defaultW = 86 * factor
-
-        let tableContent = VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(lang.t("column", "coluna")).frame(width: colW, alignment: .leading)
-                Text(lang.t("type", "tipo")).frame(width: typeW, alignment: .leading)
-                Text(lang.t("nullable", "nulo")).frame(width: nullW, alignment: .leading)
-                Text(lang.t("key", "chave")).frame(width: keyW, alignment: .leading)
-                Text(lang.t("default", "padrão")).frame(minWidth: defaultW, maxWidth: .infinity, alignment: .leading)
-            }
-            .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
-            .foregroundStyle(Theme.secondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-
-            Divider().overlay(Theme.hairline)
-
-            ForEach(Array(columns.enumerated()), id: \.offset) { i, column in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(column.name)
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: keys[column.name]?.contains("PK") == true ? .bold : .regular, design: .monospaced))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(width: colW, alignment: .leading)
-                    Text(column.type)
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
-                        .foregroundStyle(TokenPalette.type)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(width: typeW, alignment: .leading)
-                    Text(column.notNull ? lang.t("no", "não") : lang.t("yes", "sim"))
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
-                        .foregroundStyle(column.notNull ? Theme.secondary : Theme.warn)
-                        .frame(width: nullW, alignment: .leading)
-                    key(keys[column.name] ?? "")
-                        .frame(width: keyW, alignment: .leading)
-                    Text(column.defaultValue ?? "")
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(minWidth: defaultW, maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    i.isMultiple(of: 2) ? Color.clear : Theme.stripe,
-                    in: RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-                )
-            }
-        }
-        .textSelection(.enabled)
-
-        return Group {
-            if scale > 1.2 {
-                ScrollView(.horizontal) {
-                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + defaultW + 48)
-                }
-                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                .horizontalScrollCue()
-            } else {
-                tableContent
+    private func columnsCard(_ detail: SchemaBrowser.Detail) -> some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                LabelText(app.language.t("Columns", "Colunas"))
+                columns(detail.columns)
             }
         }
     }
 
-    /// "FK → categorias" em duas linhas: o tipo da chave em cima e o destino embaixo, menor.
-    private func key(_ text: String) -> some View {
-        let parts = text.components(separatedBy: " → ")
-        return VStack(alignment: .leading, spacing: 1) {
-            Text(parts[0])
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
-                .foregroundStyle(Theme.link)
-                .lineLimit(1)
-            if parts.count > 1 {
-                Text("→ " + parts[1])
-                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+    private func indexesCard(_ detail: SchemaBrowser.Detail) -> some View {
+        let lang = app.language
+        return Card {
+            VStack(alignment: .leading, spacing: 10) {
+                LabelText(lang.t("Indexes", "Índices"))
+                if detail.indexes.isEmpty {
+                    empty(lang.t("No indexes.", "Nenhum índice."))
+                }
+                ForEach(detail.indexes, id: \.name) { index in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(index.name).font(Theme.scaled(12, scale: scale, weight: .semibold, design: .monospaced))
+                            Spacer()
+                            Text(SchemaBrowser.size(index.bytes, language: lang))
+                                .font(Theme.scaled(11, scale: scale))
+                                .foregroundStyle(Theme.secondary)
+                                .monospacedDigit()
+                                .frame(minWidth: 56, alignment: .trailing)
+                        }
+                        Text(CodePalette.attributed(index.definition, size: 11 * scale))
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .well()
+                }
             }
         }
-        .help(text)
+    }
+
+    private func constraintsCard(_ detail: SchemaBrowser.Detail) -> some View {
+        let lang = app.language
+        return Card {
+            VStack(alignment: .leading, spacing: 10) {
+                LabelText("Constraints")
+                if detail.constraints.isEmpty {
+                    empty(lang.t("No constraints other than NOT NULL.", "Nenhuma constraint além de NOT NULL."))
+                }
+                ForEach(detail.constraints, id: \.name) { constraint($0) }
+                if !detail.referencedBy.isEmpty {
+                    LabelText(lang.t("Referenced by", "Referenciada por"))
+                        .padding(.top, 6)
+                    ForEach(detail.referencedBy, id: \.name) { constraint($0) }
+                }
+            }
+        }
+    }
+
+    private func columns(_ columns: [SchemaBrowser.Column]) -> some View {
+        let lang = app.language
+        let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
+        let titles = [lang.t("column", "coluna"), lang.t("type", "tipo"), lang.t("nullable", "nulo"), lang.t("key", "chave"), lang.t("default", "padrão")]
+        return FlexTable(
+            header: titles.map { cell($0, size: 11, weight: .semibold, color: Theme.secondary) },
+            rows: columns.map { column in
+                let key = keys[column.name] ?? ""
+                return [
+                    cell(column.name, weight: key.contains("PK") ? .bold : .regular, design: .monospaced),
+                    cell(column.type, color: TokenPalette.type, design: .monospaced),
+                    cell(column.notNull ? lang.t("no", "não") : lang.t("yes", "sim"), color: column.notNull ? Theme.secondary : Theme.warn),
+                    cell(key, color: Theme.link),
+                    cell(column.defaultValue ?? "", color: Theme.secondary, design: .monospaced),
+                ]
+            },
+            insets: EdgeInsets(top: 5, leading: 5, bottom: 5, trailing: 5),
+            rowFill: { $0.isMultiple(of: 2) ? .clear : Theme.stripe }
+        )
+        .textSelection(.enabled)
+    }
+
+    private func cell(_ text: String, size: CGFloat = 12, weight: Font.Weight = .regular, color: Color = Theme.text, design: Font.Design = .default) -> FlexCell {
+        let points = max(size * min(scale, 1.35), Theme.minimumSize)
+        let font = design == .monospaced
+            ? NSFont.monospacedSystemFont(ofSize: points, weight: .bold)
+            : NSFont.systemFont(ofSize: points, weight: .semibold)
+        // Um padrão comprido sem espaços quebra no meio em vez de fazer a tabela inteira rolar.
+        return FlexCell(minWidth: min(FlexColumns.longestWord(text, font: font), 170 * min(scale, 1.35))) {
+            Text(text)
+                .font(Theme.scaled(size, scale: scale, maxFactor: 1.35, weight: weight, design: design))
+                .foregroundStyle(color)
+        }
     }
 
     private func constraint(_ c: SchemaBrowser.Constraint) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(Self.kindName(c.kind))
-                .font(Theme.label())
+                .font(Theme.label(scale: scale))
                 .tracking(0.8)
                 .foregroundStyle(Self.kindColor(c.kind))
-                .frame(width: 58, alignment: .leading)
+                .frame(width: 58 * min(max(scale, 1), 1.4), alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
                 Text(c.from.map { "\($0) · \(c.name)" } ?? c.name)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(Theme.scaled(12, scale: scale, design: .monospaced))
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Theme.secondary)
-                Text(CodePalette.attributed(c.definition, size: 12))
+                Text(CodePalette.attributed(c.definition, size: 12 * scale))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -553,7 +523,7 @@ private struct SchemaTableDetail: View {
     }
 
     private func empty(_ text: String) -> some View {
-        Text(text).font(.system(size: 12)).foregroundStyle(Theme.secondary)
+        Text(text).font(Theme.scaled(12, scale: scale)).foregroundStyle(Theme.secondary)
     }
 
     private static func kindName(_ kind: String) -> String {

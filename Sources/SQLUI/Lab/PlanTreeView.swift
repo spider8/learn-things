@@ -4,65 +4,61 @@ import LearnUI
 import SwiftUI
 
 /// Árvore do plano (EXPLAIN ANALYZE): um nó por linha, indentado pela profundidade, com linhas
-/// estimadas → reais e o tempo acumulado. Clicar num nó abre os detalhes dele. Não rola sozinha:
-/// só com `maxHeight` ganha uma área de rolagem, para caber dentro de cartões.
+/// estimadas → reais e o tempo acumulado. Clicar num nó abre os detalhes dele. As medidas vêm da
+/// largura que a árvore tem (`PlanColumns`); ela nunca rola sozinha.
 struct PlanTreeView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let plan: Plan
-    var maxHeight: CGFloat?
-    var showsFooter = true
 
     @State private var expanded: Set<Int> = []
     @State private var hovered: Int?
-    /// Em coluna estreita a barra de tempo sai e a coluna de linhas encolhe: o que não pode
-    /// truncar é o nome do nó, que nos níveis fundos virava "H…".
-    @State private var compact = false
+    @State private var width: CGFloat = 600
+
+    private var columns: PlanColumns {
+        PlanColumns(width: width, depth: plan.root.flattened.map(\.depth).max() ?? 0, factor: min(max(scale, 1), 1.35))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if let maxHeight {
-                ScrollView { rows }
-                    .frame(maxHeight: maxHeight)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                rows
-            }
-            if showsFooter {
-                Divider().overlay(Theme.hairline)
-                PlanStats(plan: plan)
-                    .padding(.top, 12)
-                PlanColorLegend()
-                    .padding(.top, 10)
-            }
+            rows
+            Divider().overlay(Theme.hairline)
+            PlanStats(plan: plan)
+                .padding(.top, 12)
+            PlanColorLegend()
+                .padding(.top, 10)
         }
         .onChange(of: plan.nodeNames) { expanded = [] }
-        .onGeometryChange(for: Bool.self) { $0.size.width < 520 } action: { compact = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var header: some View {
-        HStack(spacing: PlanColumns.spacing) {
+        let compact = columns.bar == 0
+        return HStack(spacing: PlanColumns.spacing) {
             LabelText(lang.t("Node", "Nó"))
                 .frame(maxWidth: .infinity, alignment: .leading)
             LabelText(compact ? lang.t("Est. → actual", "Est. → reais") : lang.t("Rows est. → actual", "Linhas est. → reais"))
-                .frame(width: PlanColumns.rows(compact), alignment: .trailing)
+                .frame(width: columns.rows, alignment: .trailing)
             LabelText(compact ? lang.t("Time", "Tempo") : lang.t("Total time", "Tempo acumulado"))
-                .frame(width: compact ? PlanColumns.time : PlanColumns.bar + PlanColumns.time + 8, alignment: .trailing)
+                .frame(width: columns.times, alignment: .trailing)
         }
+        .padding(.horizontal, 6)
         .padding(.bottom, 7)
     }
 
     private var rows: some View {
         let items = plan.root.flattened
         let longest = items.compactMap(\.node.actualTime).max() ?? 0
+        let columns = columns
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(items, id: \.node.id) { item in
                 PlanRow(
                     node: item.node,
                     depth: item.depth,
                     longest: longest,
-                    compact: compact,
+                    columns: columns,
                     expanded: expanded.contains(item.node.id),
                     hovered: hovered == item.node.id
                 )
@@ -86,12 +82,32 @@ struct PlanTreeView: View {
     }
 }
 
-private enum PlanColumns {
+/// As medidas das colunas para a largura da árvore. A barra de tempo cresce com ela e some em
+/// coluna estreita, e o recuo por nível encolhe num plano fundo: o que não pode truncar é o nome
+/// do nó. Quando nem assim o mais fundo cabe, os números descem para baixo do nome.
+private struct PlanColumns {
     static let spacing: CGFloat = 14
-    static func rows(_ compact: Bool) -> CGFloat { compact ? 96 : 146 }
-    static let bar: CGFloat = 84
-    static let time: CGFloat = 58
-    static let indent: CGFloat = 14
+
+    let rows: CGFloat
+    let bar: CGFloat
+    let time: CGFloat
+    let indent: CGFloat
+    let stacked: Bool
+
+    var times: CGFloat { bar > 0 ? bar + 8 + time : time }
+
+    init(width: CGFloat, depth: Int, factor: CGFloat) {
+        let compact = width < 520 * factor
+        rows = (compact ? 104 : 146) * factor
+        time = 58 * factor
+        bar = compact ? 0 : min(max(84, (width - 520 * factor) * 0.3), 320)
+        // O triângulo, a cor e um nome como "Incremental Sort" ou "Hash Right Join".
+        let name = 154 * factor
+        let beside = width - 12 - 2 * Self.spacing - rows - (bar > 0 ? bar + 8 + time : time)
+        stacked = beside - CGFloat(depth) * 6 < name
+        let room = (stacked ? width - 12 : beside) - name
+        indent = depth > 0 ? min(14 * factor, max(4, room / CGFloat(depth))) : 0
+    }
 }
 
 private struct PlanRow: View {
@@ -100,27 +116,25 @@ private struct PlanRow: View {
     let node: PlanNode
     let depth: Int
     let longest: Double
-    let compact: Bool
+    let columns: PlanColumns
     let expanded: Bool
     let hovered: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Divider().overlay(Theme.hairline)
-            HStack(alignment: .firstTextBaseline, spacing: PlanColumns.spacing) {
-                name
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                rowCounts
-                    .frame(width: PlanColumns.rows(compact), alignment: .trailing)
-                HStack(spacing: 8) {
-                    if !compact {
-                        TimeBar(total: fraction(node.actualTime), exclusive: hovered || expanded ? fraction(node.exclusiveTime) : nil, color: color)
-                            .frame(width: PlanColumns.bar, height: 5)
+            Group {
+                if columns.stacked {
+                    VStack(alignment: .leading, spacing: 2) {
+                        name
+                        metrics.padding(.leading, indent + 30)
                     }
-                    Text(node.actualTime.map { Numbers.ms($0, language: lang) } ?? "—")
-                        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: PlanColumns.time, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: PlanColumns.spacing) {
+                        name.frame(maxWidth: .infinity, alignment: .leading)
+                        metrics
+                    }
                 }
             }
             .frame(minHeight: 27)
@@ -138,12 +152,30 @@ private struct PlanRow: View {
         }
     }
 
-    private var indent: CGFloat { CGFloat(depth) * PlanColumns.indent }
+    private var indent: CGFloat { CGFloat(depth) * columns.indent }
+
+    private var metrics: some View {
+        HStack(alignment: .firstTextBaseline, spacing: PlanColumns.spacing) {
+            rowCounts
+                .frame(width: columns.stacked ? nil : columns.rows, alignment: .trailing)
+            HStack(spacing: 8) {
+                if columns.bar > 0 {
+                    TimeBar(total: fraction(node.actualTime), exclusive: hovered || expanded ? fraction(node.exclusiveTime) : nil, color: color)
+                        .frame(width: columns.bar, height: 5)
+                }
+                Text(node.actualTime.map { Numbers.ms($0, language: lang) } ?? "—")
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                    .frame(width: columns.stacked ? nil : columns.time, alignment: .trailing)
+            }
+        }
+    }
 
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: 7) {
             Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
+                .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
                 .foregroundStyle(Theme.secondary)
                 .rotationEffect(.degrees(expanded ? 90 : 0))
                 .frame(width: 8)
@@ -151,12 +183,32 @@ private struct PlanRow: View {
                 .fill(color)
                 .frame(width: 8, height: 8)
                 .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
+            // A condição do nó desce para a linha de baixo quando não cabe ao lado do nome.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    title
+                    if !node.subtitle.isEmpty { subtitle.lineLimit(1) }
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    title
+                    if !node.subtitle.isEmpty {
+                        subtitle
+                            .lineLimit(expanded ? nil : 3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+        .padding(.leading, indent)
+    }
+
+    private var title: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
             Text(node.displayName)
                 .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(2)
+                .fixedSize()
             if let loops = node.loops, loops > 1 {
                 let count = Numbers.integer(Int(loops), language: lang)
                 Text("×\(count)")
@@ -165,18 +217,13 @@ private struct PlanRow: View {
                     .fixedSize()
                     .help(lang.t("This node ran \(count) times; rows and time sum across all loops", "O nó rodou \(count) vezes; linhas e tempo somam todas elas"))
             }
-            if !node.subtitle.isEmpty {
-                Text(node.subtitle)
-                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
-                    .foregroundStyle(Theme.secondary)
-                    .lineLimit(expanded ? 2 : 1)
-                    .truncationMode(.tail)
-                    .fixedSize(horizontal: false, vertical: expanded)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(1)
-            }
         }
-        .padding(.leading, indent)
+    }
+
+    private var subtitle: some View {
+        Text(node.subtitle)
+            .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
+            .foregroundStyle(Theme.secondary)
     }
 
     private var rowCounts: some View {
@@ -191,12 +238,12 @@ private struct PlanRow: View {
                 Text(node.actualRows.map { PlanFormat.rows($0, language: lang) } ?? "—").foregroundStyle(warn ? Theme.warn : Theme.text)
                 if warn {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .font(.system(size: 10))
+                        .font(Theme.scaled(10, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.warn)
                 }
             }
         }
-        .font(.system(size: 11, design: .monospaced))
+        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
         .lineLimit(1)
     }
 
@@ -242,6 +289,7 @@ private struct TimeBar: View {
 /// O que um nó mostra aberto: tempo só dele, loops, custo, buffers e as condições.
 private struct PlanNodeDetails: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let node: PlanNode
 
     var body: some View {
@@ -278,11 +326,11 @@ private struct PlanNodeDetails: View {
     private func line(_ label: String, _ value: String) -> some View {
         GridRow {
             Text(label)
-                .font(.system(size: 11))
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                 .foregroundStyle(Theme.secondary)
                 .gridColumnAlignment(.trailing)
             Text(value)
-                .font(.system(size: 11, design: .monospaced))
+                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -290,19 +338,30 @@ private struct PlanNodeDetails: View {
 }
 
 /// Rodapé: planejamento, execução, linhas devolvidas e buffers.
-struct PlanStats: View {
+private struct PlanStats: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
     let plan: Plan
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            stat(lang.t("Planning", "Planejamento"), plan.planningTime.map { Numbers.ms($0, language: lang) } ?? "—")
-            separator
-            stat(lang.t("Execution", "Execução"), plan.executionTime.map { Numbers.ms($0, language: lang) } ?? "—")
-            separator
-            stat(lang.t("Rows", "Linhas"), plan.root.actualRows.map { PlanFormat.rows($0, language: lang) } ?? "—")
-            separator
-            stat("Buffers", "\(Numbers.integer(plan.totalSharedHit, language: lang)) hit · \(Numbers.integer(plan.totalSharedRead, language: lang)) read")
+        let planning = stat(lang.t("Planning", "Planejamento"), plan.planningTime.map { Numbers.ms($0, language: lang) } ?? "—")
+        let execution = stat(lang.t("Execution", "Execução"), plan.executionTime.map { Numbers.ms($0, language: lang) } ?? "—")
+        let rows = stat(lang.t("Rows", "Linhas"), plan.root.actualRows.map { PlanFormat.rows($0, language: lang) } ?? "—")
+        let buffers = stat("Buffers", "\(Numbers.integer(plan.totalSharedHit, language: lang)) hit · \(Numbers.integer(plan.totalSharedRead, language: lang)) read")
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) {
+                planning
+                separator
+                execution
+                separator
+                rows
+                separator
+                buffers
+            }
+            Grid(alignment: .topLeading, horizontalSpacing: 24, verticalSpacing: 10) {
+                GridRow { planning; execution }
+                GridRow { rows; buffers }
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -315,7 +374,7 @@ struct PlanStats: View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(title)
             Text(value)
-                .font(.system(size: 13, weight: .bold))
+                .font(Theme.scaled(13, scale: scale, maxFactor: 1.35, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
         }
