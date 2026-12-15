@@ -28,14 +28,14 @@ struct TestPanel: View {
                     TestList(session: session)
                         .frame(width: listWidth)
                     Divider().overlay(Theme.hairline)
-                    detail
+                    detail(CGSize(width: geo.size.width - listWidth - 1, height: geo.size.height))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
         }
     }
 
-    @ViewBuilder private var detail: some View {
+    @ViewBuilder private func detail(_ size: CGSize) -> some View {
         if let error = session.compileError {
             // Scrolls: the explanation can be taller than the panel.
             ScrollView {
@@ -70,7 +70,7 @@ struct TestPanel: View {
                     .textSelection(.enabled)
             }
         } else if let index = session.selectedTest, let run = session.result(index) {
-            TestDetail(session: session, run: run, onReveal: onReveal)
+            TestDetail(session: session, run: run, size: size, onReveal: onReveal)
                 .id(run.index)
         } else if let index = session.selectedTest, session.names.indices.contains(index) {
             EmptyState(
@@ -235,6 +235,7 @@ private struct TestRow: View {
 private struct TestDetail: View {
     let session: CheckpointSession
     let run: TestResult
+    let size: CGSize
     let onReveal: (Int) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
@@ -242,67 +243,100 @@ private struct TestDetail: View {
     @FocusState private var stepsFocused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            if session.checkpoint.view == .tape, let step = tapeStep {
-                TapeView(run: run, upTo: step)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                Divider().overlay(Theme.hairline)
-            }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
-                        if run.outcome == .timedOut {
-                            Notice(
-                                symbol: "hourglass",
-                                color: Theme.warn,
-                                title: lang.t(
-                                    "Exceeded \(Int(NetworkRunner.testTimeLimit)) s and was interrupted.",
-                                    "Passou de \(Int(NetworkRunner.testTimeLimit)) s e foi interrompido."
-                                )
-                            ) {
-                                Text(lang.t(
-                                    "Probable infinite loop: check the exit conditions of your `while` and `for` loops.",
-                                    "Provável laço sem fim: confira as condições de parada dos seus `while` e `for`."
-                                ))
-                                    .font(.callout)
-                                    .foregroundStyle(Theme.secondary)
-                            }
-                        }
-                        if !run.passed {
-                            let key = session.explainScope + "/test\(run.index)"
-                            ExplainButton(key: key) { session.testReport(run) }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
-                                .padding(.vertical, 4)
-                            ExplanationCard(key: key)
-                                .padding(.bottom, 8)
-                        }
-                        ForEach(Array(run.steps.enumerated()), id: \.offset) { i, step in
-                            StepRow(step: step, selected: session.selectedStep == i, onReveal: onReveal)
-                                .id(i)
-                                .contentShape(Rectangle())
-                                .onTapGesture { select(i) }
-                                .accessibilityAction { select(i) }
-                        }
-                        if !run.logs.isEmpty { logs }
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+        if session.checkpoint.view == .tape, let step = tapeStep {
+            let natural = TapeView.width(for: run, scale: scale) + 2 * Self.tapeMargin
+            if size.width >= natural + 380 {
+                let width = min(size.width / 2, TapeView.width(for: run, cell: 30, scale: scale) + 2 * Self.tapeMargin)
+                HStack(spacing: 0) {
+                    ScrollView { tape(step, width: max(width, natural)).padding(.vertical, 12) }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(width: max(width, natural))
+                    Divider().overlay(Theme.hairline)
+                    steps {}
                 }
-                .focusable()
-                .focused($stepsFocused)
-                .onMoveCommand { direction in
-                    switch direction {
-                    case .up: move(by: -1)
-                    case .down: move(by: 1)
-                    default: break
-                    }
+            } else if size.height >= 320 {
+                VStack(spacing: 0) {
+                    tape(step, width: size.width).padding(.vertical, 12)
+                    Divider().overlay(Theme.hairline)
+                    steps {}
                 }
-                .accessibilityLabel(lang.t("Test steps", "Passos do teste"))
-                .onAppear { scroll(proxy) }
-                .onChange(of: session.selectedStep) { _, _ in scroll(proxy) }
+            } else {
+                // Too low for both: the tape scrolls with the steps instead of hiding them.
+                steps {
+                    tape(step, width: size.width - 24).padding(.bottom, 10)
+                }
             }
+        } else {
+            steps {}
+        }
+    }
+
+    private static let tapeMargin: CGFloat = 16
+
+    private func tape(_ step: Int, width: CGFloat) -> some View {
+        TapeView(run: run, upTo: step, width: width - 2 * Self.tapeMargin)
+            .padding(.horizontal, Self.tapeMargin)
+    }
+
+    private func steps(@ViewBuilder above: () -> some View) -> some View {
+        let above = above()
+        return ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    above
+                    if run.outcome == .timedOut {
+                        Notice(
+                            symbol: "hourglass",
+                            color: Theme.warn,
+                            title: lang.t(
+                                "Exceeded \(Int(NetworkRunner.testTimeLimit)) s and was interrupted.",
+                                "Passou de \(Int(NetworkRunner.testTimeLimit)) s e foi interrompido."
+                            )
+                        ) {
+                            Text(lang.t(
+                                "Probable infinite loop: check the exit conditions of your `while` and `for` loops.",
+                                "Provável laço sem fim: confira as condições de parada dos seus `while` e `for`."
+                            ))
+                                .font(.callout)
+                                .foregroundStyle(Theme.secondary)
+                        }
+                    }
+                    if !run.passed {
+                        let key = session.explainScope + "/test\(run.index)"
+                        ExplainButton(key: key) { session.testReport(run) }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                            .padding(.vertical, 4)
+                        ExplanationCard(key: key)
+                            .padding(.bottom, 8)
+                    }
+                    ForEach(Array(run.steps.enumerated()), id: \.offset) { i, step in
+                        StepRow(step: step, selected: session.selectedStep == i, onReveal: onReveal)
+                            .id(i)
+                            .contentShape(Rectangle())
+                            .onTapGesture { select(i) }
+                            .accessibilityAction { select(i) }
+                    }
+                    if !run.logs.isEmpty { logs }
+                }
+                .frame(maxWidth: 720 * min(scale, 1.4), alignment: .leading)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .focusable()
+            .focused($stepsFocused)
+            .onMoveCommand { direction in
+                switch direction {
+                case .up: move(by: -1)
+                case .down: move(by: 1)
+                default: break
+                }
+            }
+            .accessibilityLabel(lang.t("Test steps", "Passos do teste"))
+            // A task, not onAppear: the panel only has its height after the first layout.
+            .task { scroll(proxy) }
+            .onChange(of: session.selectedStep) { _, _ in scroll(proxy) }
         }
     }
 
