@@ -7,6 +7,7 @@ import SwiftUI
 public struct MarkdownText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlight
+    @Environment(\.sectionAnchors) private var sectionAnchors
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -69,6 +70,7 @@ public struct MarkdownText: View {
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .sectionBookmark(sectionAnchors[text.trimmingCharacters(in: .whitespaces)])
                 .id(text)
         case .list(let items):
             BulletList(items: items, spacing: size * (leading + 0.2), bulletFont: .system(size: size, design: design)) {

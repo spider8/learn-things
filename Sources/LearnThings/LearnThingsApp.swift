@@ -296,6 +296,8 @@ struct RootView: View {
                 // outro curso chegaria ao editor de código dele.
                 .environment(\.textScale, host.scalesText ? textScale : 1)
                 .environment(\.searchHighlight, library.highlightTerms)
+                .environment(\.sectionMarks, library.sectionMarks)
+                .environment(\.bookmarkedRoutes, library.notes.bookmarkedRoutes(host.course))
                 .onChange(of: library.openPage.map { StudyLog.key($0.course, $0.route) }) { library.pageChanged() }
                 .id(host.course)
         } else {

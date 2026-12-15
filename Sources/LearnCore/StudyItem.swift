@@ -34,11 +34,45 @@ public struct CoursePlace: Sendable, Equatable {
     public let title: String
     /// A parte do curso em que a tela fica, já no idioma; `nil` onde o título basta.
     public let place: String?
+    /// As seções que se marcam na tela, na ordem dela: as de um capítulo ou de uma leitura.
+    public let sections: [CourseSection]
 
-    public init(route: String, title: String, place: String? = nil) {
+    public init(route: String, title: String, place: String? = nil, sections: [CourseSection] = []) {
         self.route = route
         self.title = title
         self.place = place
+        self.sections = sections
+    }
+}
+
+/// Uma seção de um capítulo ou de uma leitura, que ganha marcador próprio.
+public struct CourseSection: Sendable, Equatable {
+    /// A âncora guardada no marcador, a mesma nos dois idiomas: o id da seção no SQL ("c20-5"), o
+    /// do título no Parsers, a posição do `##` nos cursos de código e no TCP ("s4"), porque o
+    /// texto do título muda com o idioma.
+    public let id: String
+    public let title: String
+    /// O que `CourseHost.open(route:anchor:)` recebe para rolar até a seção: o texto do título
+    /// nos cursos de código e no TCP, o próprio id nos outros.
+    public let jump: String
+
+    public init(id: String, title: String, jump: String? = nil) {
+        self.id = id
+        self.title = title
+        self.jump = jump ?? id
+    }
+
+    /// As seções `## ` de um Markdown (cursos de código e leituras do TCP), pela posição.
+    public static func markdown(_ text: String) -> [CourseSection] {
+        SearchText.sections(text).compactMap(\.heading).enumerated().map { index, heading in
+            CourseSection(id: "s\(index + 1)", title: SearchText.plain(heading), jump: heading)
+        }
+    }
+
+    /// A âncora de cada título, para o leitor que desenha o Markdown pôr o marcador no título
+    /// certo. Com dois títulos iguais, vale o primeiro.
+    public static func anchors(_ text: String) -> [String: String] {
+        Dictionary(markdown(text).map { ($0.jump, $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 }
 

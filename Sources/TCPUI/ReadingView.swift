@@ -54,6 +54,7 @@ struct ReadingView: View {
                         .frame(maxWidth: measure, alignment: .leading)
                 }
                 .padding(.horizontal, sidePadding)
+                .environment(\.sectionAnchors, CourseSection.anchors(reading.text))
                 .padding(.top, 28)
                 .padding(.bottom, 48)
                 .frame(maxWidth: .infinity)

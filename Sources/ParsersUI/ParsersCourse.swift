@@ -12,8 +12,9 @@ public enum ParsersCourse {
 
     static func places(_ language: AppLanguage) -> [CoursePlace] {
         let dir = ResourceLocator.directory(for: language)
-        let chapters = ((try? Guide.load(from: dir))?.chapters ?? []).map {
-            CoursePlace(route: Route.chapter($0.id).key, title: $0.title)
+        let chapters = ((try? Guide.load(from: dir))?.chapters ?? []).map { chapter in
+            CoursePlace(route: Route.chapter(chapter.id).key, title: chapter.title,
+                        sections: chapter.headings.map { CourseSection(id: $0.anchor, title: $0.text) })
         }
         let exercises = ((try? ExerciseBook.items(from: dir)) ?? []).map {
             CoursePlace(route: Route.exercise($0.id).key, title: $0.title, place: language.t("Exercises", "Exercícios"))

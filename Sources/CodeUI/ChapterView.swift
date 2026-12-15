@@ -43,6 +43,7 @@ struct ChapterView: View {
                         .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                 }
                 .frame(maxWidth: 780 * scale)
+                .environment(\.sectionAnchors, CourseSection.anchors(chapter.text))
                 .padding(.horizontal, scale >= 1.5 ? 24 : 36)
                 .padding(.top, 28)
                 .padding(.bottom, 56)

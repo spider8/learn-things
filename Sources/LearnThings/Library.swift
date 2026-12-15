@@ -158,10 +158,25 @@ final class Library {
         }
     }
 
-    /// Abre uma tela do curso pela rota, como `-route` a abriria.
-    func open(_ course: CourseID, route: String) {
+    /// Abre uma tela do curso pela rota, como `-route` a abriria, rolada até a seção `anchor`.
+    func open(_ course: CourseID, route: String, section: String? = nil) {
         open(course)
-        host(for: course).open(route: route, anchor: nil)
+        let jump = section.map { id in self.section(course, route, id)?.jump ?? id }
+        host(for: course).open(route: route, anchor: jump)
+    }
+
+    /// Uma seção marcada, pelo catálogo de lugares; `nil` se a tela não a tem mais.
+    func section(_ course: CourseID, _ route: String, _ id: String) -> CourseSection? {
+        place(course, route)?.sections.first { $0.id == id }
+    }
+
+    /// As seções marcadas da tela aberta, e como marcar outra, para o título de cada seção.
+    var sectionMarks: SectionMarks? {
+        guard let page = openPage else { return nil }
+        let notes = notes
+        return SectionMarks(marked: Set(notes.note(page.course, page.route)?.sections ?? [])) {
+            notes.toggleSection($0, page.course, page.route)
+        }
     }
 
     /// Abre o curso no lugar de um resultado da busca e fecha o painel.

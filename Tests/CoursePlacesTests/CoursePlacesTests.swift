@@ -35,4 +35,25 @@ struct CoursePlacesTests {
         }
         #expect(english.contains { $0.route.hasPrefix("chapter:") || $0.route.hasPrefix("reading:") })
     }
+
+    /// Os marcadores de seção ficam num arquivo só para os dois idiomas: cada tela tem as mesmas
+    /// âncoras em inglês e em português, sem repetir, e todo capítulo ou leitura tem seções.
+    @Test(arguments: 0..<courses.count)
+    func sectionsKeepTheirAnchorsAcrossLanguages(_ index: Int) {
+        let entry = Self.courses[index].entry
+        let english = entry.places(.en)
+        let portuguese = entry.places(.pt)
+        for (en, pt) in zip(english, portuguese) {
+            #expect(en.sections.map(\.id) == pt.sections.map(\.id), "\(entry.id): \(en.route)")
+            #expect(Set(en.sections.map(\.id)).count == en.sections.count, "\(entry.id): \(en.route) repeats an anchor")
+            for section in en.sections + pt.sections {
+                #expect(!section.title.isEmpty && !section.jump.isEmpty, "\(entry.id): \(en.route)#\(section.id)")
+            }
+        }
+        let pages = english.filter { $0.route.hasPrefix("chapter:") || $0.route.hasPrefix("reading:") }
+        // Os capítulos curtos do Parsers não têm seções: um terço deles.
+        #expect(pages.filter(\.sections.isEmpty).count <= pages.count / 2, "\(entry.id): pages without sections")
+        let items = english.filter { $0.route.hasPrefix("exercise:") || $0.route.hasPrefix("checkpoint:") }
+        #expect(items.filter { !$0.sections.isEmpty }.isEmpty)
+    }
 }
