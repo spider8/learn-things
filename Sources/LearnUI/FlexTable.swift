@@ -60,7 +60,8 @@ public struct FlexTable: View {
                     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                     .horizontalScrollCue()
             } else {
-                table
+                // Sem isto a tabela que não cabe alarga a coluna que a mede, e nunca chega a rolar.
+                table.frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }
