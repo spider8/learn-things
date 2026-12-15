@@ -48,10 +48,12 @@ struct ExerciseView: View {
             // com metade da largura vazia.
             if pane.size.width >= 1240 {
                 HSplitView {
+                    // O HSplitView ignora a largura ideal: quem divide é o mínimo do editor, e os
+                    // resultados, com a prioridade, ficam com o resto.
                     editor
-                        .frame(minWidth: 400, idealWidth: pane.size.width * 0.42, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: min(pane.size.width * 0.42, 720 * scale), maxWidth: .infinity, maxHeight: .infinity)
                     results
-                        .frame(minWidth: 560, idealWidth: pane.size.width * 0.58, maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 560, maxWidth: .infinity, maxHeight: .infinity)
                         .layoutPriority(1)
                 }
             } else {
@@ -496,7 +498,7 @@ private struct SolutionSheet: View {
         let font = EditorPalette.font(13 * scale)
         let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
         let width = CGFloat(lines.map(\.count).max() ?? 0) * advance + 64
-        let height = CGFloat(lines.count) * (font.ascender - font.descender + 2) + 170 * min(scale, 1.3)
+        let height = CGFloat(lines.count) * (font.ascender - font.descender + 2) + 150 * min(scale, 1.3)
         return CGSize(width: max(640, min(width, pane.size.width * 0.95)), height: max(360, min(height, pane.size.height * 0.95)))
     }
 }
