@@ -44,6 +44,8 @@ you get it right twice in a row in review.
 
 ## History
 
+![History: a five-day streak, a calendar of the year and what was studied today](docs/screenshots/history.png)
+
 **History** (⌃⌘H, in the sidebar of All Courses) shows every day you studied: exercises solved,
 questions and predictions answered, chapters read to the end and reviews. Opening a hint or the
 solution doesn't count, and a chapter counts only the first time you reach its end. At the top are
@@ -53,6 +55,8 @@ opens the item or the chapter in its course. All Courses shows the streak in one
 you did today. Resetting a course doesn't erase its history.
 
 ## Bookmarks and notes
+
+![Bookmarks and Notes: bookmarked and annotated pages from TCP, SQL, Parsers and Rust](docs/screenshots/notes.png)
 
 Any course page (a chapter, a reading, an exercise, a checkpoint) can have a bookmark, to come back
 to it, and a note, plain text of your own. The bookmark button in the course toolbar opens both;

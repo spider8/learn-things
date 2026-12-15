@@ -43,6 +43,8 @@ acerta duas vezes seguidas na revisão.
 
 ## Histórico
 
+![Histórico: cinco dias seguidos, o calendário do ano e o que foi estudado hoje](docs/screenshots/pt-BR/history.png)
+
 O **Histórico** (⌃⌘H, na barra lateral de Todos os cursos) mostra cada dia em que você estudou:
 exercícios resolvidos, perguntas e previsões respondidas, capítulos lidos até o fim e revisões.
 Abrir uma dica ou a solução não conta, e um capítulo conta só na primeira vez em que você chega ao
@@ -52,6 +54,8 @@ num dia rola a lista até ele. Cada linha abre o item ou o capítulo no curso. T
 mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não apaga o histórico dele.
 
 ## Marcadores e notas
+
+![Marcadores e notas: telas marcadas e anotadas de TCP, SQL, Parsers e Rust](docs/screenshots/pt-BR/notes.png)
 
 Qualquer tela de um curso (um capítulo, uma leitura, um exercício, um checkpoint) pode ter um
 marcador, para voltar a ela, e uma anotação, um texto simples seu. O botão de marcador na barra do
