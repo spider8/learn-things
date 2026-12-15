@@ -2,21 +2,105 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
-/// Linhas de curso num cartão, uma por linha: os pontos fracos, o fim da revisão e o histórico.
-struct StudyItemList: View {
-    let rows: [StudyItemRow]
+extension Pane {
+    /// A largura do conteúdo das páginas do app, entre as margens.
+    var pageWidth: CGFloat { width(upTo: Theme.overviewGridMaxWidth - 56, margins: 56) }
+
+    /// Numa janela larga as listas ficam em duas colunas: numa só, a nota da linha iria parar longe
+    /// do título.
+    func listColumns(_ scale: CGFloat) -> Int { pageWidth >= 1000 * min(scale, 1.4) ? 2 : 1 }
+}
+
+/// Linhas num cartão, com um fio entre elas, em uma ou mais colunas.
+struct CardRows<Item: Identifiable, Row: View>: View {
+    let items: [Item]
+    var columns = 1
+    /// Onde o fio entre as linhas começa.
+    let inset: CGFloat
+    @ViewBuilder let row: (Item) -> Row
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        let starts = Array(stride(from: 0, to: items.count, by: columns))
         VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                if index > 0 { Divider().padding(.leading, row.showsCourse ? 46 : 16) }
-                row
+            ForEach(starts, id: \.self) { start in
+                if start > 0 { Divider().padding(.leading, inset) }
+                HStack(spacing: 0) {
+                    ForEach(0..<columns, id: \.self) { column in
+                        if column > 0 { Theme.hairline.frame(width: 1) }
+                        Group {
+                            if items.indices.contains(start + column) {
+                                row(items[start + column])
+                            } else {
+                                Color.clear.frame(height: 0)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.vertical, 4)
         .background(Theme.fill, in: shape)
         .overlay(shape.strokeBorder(Theme.hairline))
+    }
+}
+
+/// Uma lista por curso, com o nome dele em cima; numa janela larga, em duas pilhas de altura
+/// parecida.
+struct CourseSections<Content: View>: View {
+    @Environment(Library.self) private var library
+    @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
+    let counts: [(course: CourseID, count: Int)]
+    @ViewBuilder let content: (CourseID) -> Content
+
+    var body: some View {
+        let stacks = Self.balanced(counts, into: min(pane.listColumns(scale), counts.count))
+        HStack(alignment: .top, spacing: 24) {
+            ForEach(Array(stacks.enumerated()), id: \.offset) { _, stack in
+                VStack(alignment: .leading, spacing: 24) {
+                    ForEach(stack, id: \.course) { section($0.course, count: $0.count) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func section(_ course: CourseID, count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                CourseBadge(course, size: 20)
+                Text(course.title(library.language))
+                    .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
+                Text("\(count)")
+                    .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.secondary)
+            }
+            content(course)
+        }
+    }
+
+    /// Na ordem dos cursos, cada um vai para a pilha mais curta. O nome do curso vale por uma linha.
+    private static func balanced(_ counts: [(course: CourseID, count: Int)], into columns: Int) -> [[(course: CourseID, count: Int)]] {
+        var stacks = Array(repeating: [(course: CourseID, count: Int)](), count: max(columns, 1))
+        for entry in counts {
+            let heights = stacks.map { $0.reduce(0) { $0 + $1.count + 1 } }
+            stacks[heights.firstIndex(of: heights.min()!)!].append(entry)
+        }
+        return stacks
+    }
+}
+
+/// Linhas de curso num cartão: os pontos fracos, o fim da revisão e o histórico.
+struct StudyItemList: View {
+    let rows: [StudyItemRow]
+    var columns = 1
+
+    var body: some View {
+        CardRows(items: rows, columns: columns, inset: rows.first?.showsCourse == true ? 46 : 16) { $0 }
     }
 }
 

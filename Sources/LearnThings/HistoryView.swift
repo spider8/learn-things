@@ -54,7 +54,7 @@ struct HistoryPage: View {
                 .padding(.horizontal, 28)
                 .padding(.top, 28)
                 .padding(.bottom, 32)
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -65,6 +65,7 @@ struct HistoryPage: View {
 private struct StreakStats: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let history: StudyHistory
 
     var body: some View {
@@ -85,11 +86,14 @@ private struct StreakStats: View {
 
     private func stat(_ value: Int, _ label: String, symbol: String, tint: Color) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 18 * min(scale, 1.4), weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: 24)
-                .accessibilityHidden(true)
+            // Numa janela estreita o ícone dá lugar ao nome inteiro.
+            if pane.pageWidth >= 560 * min(scale, 1.4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18 * min(scale, 1.4), weight: .medium))
+                    .foregroundStyle(tint)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(value)")
                     .font(Theme.scaled(22, scale: scale, maxFactor: 1.4, weight: .semibold))
@@ -110,22 +114,31 @@ private struct StreakStats: View {
 }
 
 /// As últimas semanas, tantas quantas cabem (de 3 meses a um ano), um quadrado por dia, mais
-/// forte quanto mais se estudou. Clicar num dia com estudo rola a lista até ele.
+/// forte quanto mais se estudou. Com o ano inteiro à mostra, os quadrados crescem com a largura.
+/// Clicar num dia com estudo rola a lista até ele.
 private struct StudyCalendar: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
-    @State private var width: CGFloat = 0
+    @Environment(\.pane) private var pane
     let history: StudyHistory
     let select: (StudyDay) -> Void
+    private static let padding: CGFloat = 16
 
     var body: some View {
         let lang = library.language
         let today = history.today
-        let cell = 13 * min(scale, 1.4)
-        let gap = 3 * min(scale, 1.4)
+        // Da tela, e não medida aqui: os quadrados têm tamanho fixo e, quando a janela encolhe,
+        // segurariam a medida antiga.
+        let width = pane.pageWidth - 2 * Self.padding
         let labels = 22 * min(scale, 1.4)
-        let fits = Int((width - labels - gap) / (cell + gap))
-        let weeks = HistoryTimeline.weeks(endingWith: today, count: min(max(fits, 13), 53))
+        // Um quadrado e o vão até o próximo, que é 3/16 dele.
+        let smallest = 16 * min(scale, 1.4)
+        let count = min(max(Int((width - labels) / smallest), 13), 53)
+        let step = max(smallest, min((width - labels) / CGFloat(count), 26))
+        let gap = step * 3 / 16
+        let cell = step - gap
+        let labelSize = max(Theme.minimumSize, min(cell * 10 / 13, 12 * min(scale, 1.4)))
+        let weeks = HistoryTimeline.weeks(endingWith: today, count: count)
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: gap) {
@@ -133,7 +146,7 @@ private struct StudyCalendar: View {
                     Color.clear.frame(width: 0, height: cell)
                     ForEach(0..<7, id: \.self) { row in
                         Text(row % 2 == 0 ? weekdayName(row) : "")
-                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
+                            .font(.system(size: labelSize))
                             .foregroundStyle(Theme.secondary)
                             .frame(height: cell)
                     }
@@ -142,7 +155,7 @@ private struct StudyCalendar: View {
                 ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
                     VStack(spacing: gap) {
                         Text(monthLabel(week, isFirst: index == 0))
-                            .font(Theme.scaled(10, scale: scale, maxFactor: 1.4))
+                            .font(.system(size: labelSize))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize()
                             .frame(width: cell, height: cell, alignment: .leading)
@@ -157,20 +170,19 @@ private struct StudyCalendar: View {
                 Text(lang.t("Less", "Menos"))
                     .padding(.trailing, 4)
                 ForEach(0..<5, id: \.self) { level in
-                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    RoundedRectangle(cornerRadius: cell * 0.2, style: .continuous)
                         .fill(color(level))
                         .frame(width: cell, height: cell)
                 }
                 Text(lang.t("More", "Mais"))
                     .padding(.leading, 4)
             }
-            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.4))
+            .font(.system(size: labelSize + 0.5))
             .foregroundStyle(Theme.secondary)
             .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .padding(16)
+        .padding(Self.padding)
         .background(Theme.fill, in: shape)
         .overlay(shape.strokeBorder(Theme.hairline))
     }
@@ -178,7 +190,7 @@ private struct StudyCalendar: View {
     @ViewBuilder private func square(_ day: StudyDay, today: StudyDay, size: CGFloat) -> some View {
         let record = history.days[day]
         let count = record?.activityCount ?? 0
-        let shape = RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
         if day > today {
             Color.clear.frame(width: size, height: size)
         } else {
@@ -251,6 +263,7 @@ private struct QuietDays: View {
 private struct HistoryDaySection: View {
     @Environment(Library.self) private var library
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
     let day: HistoryDay
     let today: StudyDay
 
@@ -267,7 +280,7 @@ private struct HistoryDaySection: View {
                     .lineLimit(1)
             }
             if !day.entries.isEmpty {
-                StudyItemList(rows: day.entries.map(row))
+                StudyItemList(rows: day.entries.map(row), columns: min(pane.listColumns(scale), day.entries.count))
             }
             if day.reviewed > 0 {
                 HStack(spacing: 8) {
@@ -322,7 +335,7 @@ struct StreakLine: View {
         let streak = history.currentStreak
         let done = history.days[history.today]?.summary(lang) ?? ""
         Button { library.show(.history) } label: {
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "flame.fill")
                     .foregroundStyle(Theme.warn)
                     .accessibilityHidden(true)
@@ -334,8 +347,8 @@ struct StreakLine: View {
                      ? lang.t("study today to keep it", "estude hoje para manter")
                      : lang.t("today: ", "hoje: ") + done)
                     .foregroundStyle(Theme.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.tertiary)

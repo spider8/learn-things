@@ -269,14 +269,16 @@ struct RootView: View {
         content
             .overlay(alignment: .top) {
                 if library.search.isPresented {
-                    ZStack(alignment: .top) {
-                        // Um clique fora do painel o fecha, como no Abrir rapidamente do Xcode.
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .onTapGesture { library.search.dismiss() }
-                        SearchPanel()
-                            .padding(.top, 12)
-                            .padding(.horizontal, 20)
+                    GeometryReader { window in
+                        ZStack(alignment: .top) {
+                            // Um clique fora do painel o fecha, como no Abrir rapidamente do Xcode.
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .onTapGesture { library.search.dismiss() }
+                            SearchPanel(window: window.size)
+                                .padding(.top, 12)
+                                .padding(.horizontal, 20)
+                        }
                     }
                 }
             }

@@ -59,48 +59,18 @@ struct NotesPage: View {
                             .font(Theme.scaled(14, scale: scale, maxFactor: 1.4))
                             .foregroundStyle(Theme.secondary)
                     }
-                    ForEach(Courses.ids) { course in
-                        let mine = pages.filter { $0.course == course }
-                        if !mine.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                HStack(spacing: 8) {
-                                    CourseBadge(course, size: 20)
-                                    Text(course.title(lang))
-                                        .font(Theme.scaled(15, scale: scale, maxFactor: 1.4, weight: .semibold))
-                                    Text("\(mine.count)")
-                                        .font(Theme.scaled(13, scale: scale, maxFactor: 1.4))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.secondary)
-                                }
-                                NoteList(pages: mine)
-                            }
-                        }
+                    let counts = Courses.ids.map { course in (course: course, count: pages.count { $0.course == course }) }
+                    CourseSections(counts: counts.filter { $0.count > 0 }) { course in
+                        CardRows(items: pages.filter { $0.course == course }, inset: 16) { NoteRow(page: $0) }
                     }
                 }
             }
             .padding(.horizontal, 28)
             .padding(.top, 28)
             .padding(.bottom, 32)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-    }
-}
-
-private struct NoteList: View {
-    let pages: [NotedPage]
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-        VStack(spacing: 0) {
-            ForEach(Array(pages.enumerated()), id: \.element.id) { index, page in
-                if index > 0 { Divider().padding(.leading, 16) }
-                NoteRow(page: page)
-            }
-        }
-        .padding(.vertical, 4)
-        .background(Theme.fill, in: shape)
-        .overlay(shape.strokeBorder(Theme.hairline))
     }
 }
 
