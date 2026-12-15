@@ -77,6 +77,23 @@ seção, Esc fecha. Começar com o nome de um curso e dois-pontos (`sql: skip lo
 `rust: borrow`) busca só naquele curso. Com o campo vazio, o painel mostra as cinco últimas buscas.
 Dicas e soluções ficam fora da busca.
 
+## Explique meu erro
+
+Quando um exercício não compila ou um teste falha, **Explicar**, junto do erro, pede ao modelo do
+próprio Mac (o Apple Intelligence, pelo framework FoundationModels) que explique o erro em
+palavras simples, no idioma do app. Ele recebe o enunciado, o seu código com os números das
+linhas e o erro ou o teste que falhou, nunca a solução nem as dicas, e é instruído a apontar a
+linha e a causa em vez de escrever o conserto. A resposta aparece aos poucos num cartão abaixo do
+erro; **Parar** guarda o que já veio, e **Explicar de novo** pede outra. Nada sai do Mac e nada é
+gravado.
+
+Está nos seis cursos: erros de compilação e testes que falharam no Rust, Go, Shell, Parsers e TCP,
+erros do PostgreSQL e linhas erradas na prática do SQL, e o **Verificar** do guia do SQL. O cartão
+fecha quando você roda os testes de novo, escolhe outro teste, sai do exercício ou troca o
+idioma; editar o código, e a rodada que a edição dispara sozinha, não fecham. Num Mac que não
+roda o modelo (Intel, máquina virtual) o botão não aparece. Com o Apple Intelligence desligado, o
+modelo ainda baixando ou sem o idioma do app, o cartão diz isso e o que fazer.
+
 ## Dentro dos cursos
 
 **TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.
@@ -114,6 +131,7 @@ script controla a transação*).
   - Rust: `rustc` e `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 ou mais novo (`brew install go`)
   - TCP, Parsers e Shell usam o que vem no macOS
+- Explique meu erro: o Apple Intelligence ligado, num Mac que o suporte
 
 O app abre sem nenhum deles; só o curso que precisa de um pede.
 
@@ -141,7 +159,8 @@ tela sem clicar até ela:
 `parsers`, `rust`, `go`, `shell`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
 inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
-resultados.
+resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma resposta pronta, e `off`,
+`not-ready`, `language`, `ineligible` e `error` mostram cada estado em que ele não responde.
 
 ## Testes
 

@@ -78,6 +78,24 @@ Esc closes. Starting with a course name and a colon (`sql: skip locked`, `rust: 
 that course only. With the field empty, the panel shows your last five searches. Hints and
 solutions are not searched.
 
+## Explain my error
+
+When an exercise doesn't compile or a test fails, **Explain** next to the error asks the Mac's
+on-device model (Apple Intelligence, through the FoundationModels framework) to explain it in
+plain words, in the app's language. It gets the statement, your code with line numbers and the
+error or the failed test, never the solution or the hints, and it is told to point at the line
+and the cause rather than write the fix. The answer streams into a card below the error; **Stop**
+keeps what came so far, and **Explain Again** asks for another. Nothing leaves the Mac and
+nothing is saved.
+
+It is there in all six courses: compile errors and failed tests in Rust, Go, Shell, Parsers and
+TCP, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
+closes when you run the tests again, pick another test, leave the exercise or switch languages;
+editing the code, and the rerun an edit starts on its own, leave it open. On a Mac that can't
+run the model (Intel, a virtual machine) the button doesn't appear. When Apple Intelligence is
+off, the model is still downloading, or it doesn't speak the app's language, the card says so
+and what to do.
+
 ## Inside the courses
 
 **TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.
@@ -115,6 +133,7 @@ DB* or *script manages tx*).
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 or later (`brew install go`)
   - TCP, Parsers and Shell use what ships with macOS
+- Explain my error: Apple Intelligence turned on, on a Mac that supports it
 
 The app starts without any of them; only the course that needs one asks for it.
 
@@ -141,7 +160,9 @@ screen without clicking through:
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
 `rust`, `go`, `shell`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
-touching your progress. `-search` opens with the search panel showing those results.
+touching your progress. `-search` opens with the search panel showing those results. `-explain`
+stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
+`language`, `ineligible` and `error` show each state where it can't answer.
 
 ## Tests
 

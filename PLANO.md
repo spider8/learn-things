@@ -203,3 +203,9 @@ sem o PostgreSQL instalado.
     aos resultados dos cursos. O contrato ganhou `CourseHost.location`, a rota da tela aberta. O
     app põe o botão de marcador na barra de cada curso, com o popover da anotação, os comandos ⌘D
     e ⌥⌘N, e a página Marcadores e notas (⌃⌘B, `-route notes`).
+17. Feito: Explique meu erro (o spec está em `docs/explique-meu-erro.md`). `LearnCore` tem
+    `ErrorReport`, `ExplainPrompt` e o `ErrorExplainer`, que fala com o modelo do Mac pelo
+    FoundationModels (ou com o roteiro do `-explain`), com testes do pedido, da disponibilidade e
+    do fluxo. `LearnUI` tem o `ExplainButton` e o `ExplanationCard`. Cada núcleo converte as suas
+    falhas em `ErrorReport` (`CodeCore`, `SQLCore`, `ParsersCore`, `TCPCore`), e o botão está nos
+    erros de compilação e nos testes que falharam dos seis cursos e no Verificar do guia do SQL.

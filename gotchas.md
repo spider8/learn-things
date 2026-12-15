@@ -297,3 +297,33 @@ baixar o app. Teste nele qualquer mudança em como o app procura ou pede ferrame
   `/etc/sudoers.d/` com NOPASSWD, posto e tirado pelo `vmpal_exec_admin`, dispensa digitar a
   senha. As CLT entram como root com `softwareupdate -i` depois de criar
   `/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress`.
+
+## Explique meu erro
+
+O modelo do Mac (FoundationModels) explica erros de compilação e testes que falharam. A spec
+está em `docs/explique-meu-erro.md`.
+
+- **A VM não tem o modelo.** Ela responde `deviceNotEligible`, e o botão nem aparece. Na VM, abra
+  as telas com `-explain fake` (resposta pronta, uma palavra por vez) ou com um dos estados
+  `off`, `not-ready`, `language`, `ineligible` e `error`. O caminho do modelo de verdade só é
+  conferido pelos testes do `SystemExplanationModel.map` e do `problem(for:)`, e num Mac com o
+  Apple Intelligence ligado.
+- **Toda tela de exercício roda os testes sozinha depois de editar.** O "Rodar ao editar" do
+  Parsers vem ligado, e os outros cursos rodam de novo depois de uma rodada que já passou em
+  algo. Contar essas rodadas no `explainScope` fechava a explicação a cada tecla, contra a
+  decisão de mantê-la enquanto o aluno conserta. Só `runTests()` sem `automatic` soma em `runs`;
+  o cartão de um teste fica dentro do `if !passed`, para sumir quando a rodada automática o
+  conserta.
+- **Tirar o HTML do enunciado sem levar o código junto.** Um `<[^>]+>` genérico comia
+  `Vec<String>` e `Option<i32>`. O `ExplainPrompt.plain` só tira as tags de HTML que os enunciados
+  usam, pelo nome; `<code>` vira crase.
+- **Dois tipos de erro do modelo.** No SDK do macOS 27, `LanguageModelSession.GenerationError`
+  está obsoleto e o novo `LanguageModelError` só existe no 27. Os dois são tratados, o novo
+  atrás de `#available(macOS 27, *)`. Com o alvo em macOS 26 o compilador não avisa da
+  obsolescência.
+- **Nada de modelo na nuvem.** O SDK também tem o `PrivateCloudComputeLanguageModel`. Um teste
+  varre `Sources/` e falha se o nome aparecer: a promessa da tela é que nada sai do Mac.
+- **No TCP, a fita ocupa o painel de testes.** Nos checkpoints com `view == .tape`, na janela de
+  1440×900, a fita come quase toda a altura do painel, e o Explicar e os passos ficam abaixo.
+  Para conferir na VM, arraste o divisor para cima devagar: `left_click_drag` com `durationMs`
+  de 1500. O arrasto rápido não pega.

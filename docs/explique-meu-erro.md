@@ -37,8 +37,16 @@ Não aparece:
 
 - Um botão pequeno com o símbolo `sparkles` e o texto **Explicar** / **Explain**, com a dica
   "Explicar este erro com o modelo do Mac" / "Explain this error with the Mac's on-device model".
-  Fica alinhado à direita do título do erro, onde já mora o "Ir para a linha N", e no mesmo
-  estilo dele (`.bordered`, `.small`; nos avisos em que o "Ir para a linha" é link, também link).
+  Fica junto do "Ir para a linha N" e no estilo dos botões vizinhos. Como ficou em cada tela:
+  - Rust, Go e Shell: à direita da frase que abre a lista de erros de compilação; no teste que
+    falhou, abaixo do que o teste disse (`.bordered`, `.small`).
+  - SQL, prática: link à esquerda do "Ir para a linha" no aviso de erro; no teste aberto, ao lado
+    de "Abrir no Experimentar" e "Ir para a linha".
+  - SQL, guia: link na faixa vermelha de Verificar, ao lado de "Mostrar o esperado".
+  - Parsers: na faixa "O código não compila", antes do "Ir para a linha"; no teste aberto, ao
+    lado de "Abrir no Experimentar".
+  - TCP: link ao lado do "Ir para a linha" no aviso de compilação; no teste escolhido, entre a
+    fita (nos checkpoints que a têm) e a lista de passos.
 - Um clique abre o cartão da explicação logo abaixo do erro, dentro do mesmo painel, e começa a
   gerar. Enquanto o cartão está aberto, o botão vira **Ocultar explicação**.
 - Sem atalho de teclado nem item de menu nesta versão: o menu Exercício de cada curso chega por
@@ -67,7 +75,7 @@ mostra uma mensagem clara, com ícone `exclamationmark.triangle` em âmbar, e nu
 
 Os erros de geração chegam como `LanguageModelSession.GenerationError` no macOS 26 e como
 `LanguageModelError` no 27 (o primeiro está obsoleto no SDK do 27); os dois são convertidos no
-mesmo `ExplainFailure`. Os textos em inglês seguem o mesmo sentido. A mensagem é guardada como **dado** (o caso do enum),
+mesmo `ExplainProblem`. Os textos em inglês seguem o mesmo sentido. A mensagem é guardada como **dado** (o caso do enum),
 e o texto é escolhido ao desenhar: trocar o idioma com o cartão aberto troca a mensagem (gotcha
 "Idioma não vai num `@State`").
 
@@ -124,7 +132,10 @@ curso, para os testes alcançarem.
 - **Quando some**: ao rodar os testes de novo (o erro pode não existir mais), ao trocar de
   exercício, ao trocar o idioma (a explicação foi gerada no outro idioma; o botão volta) e ao
   escolher outro teste na lista (cada teste tem o seu erro). Editar o código **não** apaga: o aluno
-  lê a explicação enquanto conserta.
+  lê a explicação enquanto conserta. Isso vale também para a rodada que a edição dispara sozinha
+  ("Rodar ao editar" do Parsers, e a nova rodada depois de uma que já passou em algo nos outros
+  cursos): só a rodada que o aluno pede fecha a explicação. Se a rodada automática conserta o
+  teste, a explicação some com o erro.
 - **Nada é gravado.** A explicação não vai para o progresso, para o diário de estudo nem para o
   disco. Pedir uma explicação não conta como dica nos pontos fracos: é ler melhor o erro, e não
   ver parte da resposta.
@@ -157,15 +168,18 @@ para teste. Para ver cada estado na tela:
 
 ## Onde fica o código
 
-- `LearnCore/ErrorExplanation.swift`: `ErrorReport` (curso, linguagem, exercício, código, falha),
-  `ExplainPrompt` (instruções e pedido), `ExplainAvailability` e `ExplainFailure` com os textos.
-- `LearnCore/ErrorExplainer.swift`: o modelo `@Observable` (estado: fechado, indisponível,
-  gerando, pronto, falhou; texto parcial; cancelar) e o protocolo `ExplanationModel`, com a
-  implementação do FoundationModels e a falsa do `-explain fake`.
+- `LearnCore/ErrorExplanation.swift`: `ErrorReport` (curso, exercício, enunciado, código, falha),
+  `ExplainPrompt` (instruções e pedido), `ExplainAvailability` e `ExplainProblem` com os textos.
+- `LearnCore/ErrorExplainer.swift`: o modelo `@Observable` (gerando, pronto, parado, problema;
+  texto parcial; parar) e o protocolo `ExplanationModel`, com a implementação do FoundationModels
+  e a roteirizada do `-explain`.
 - `LearnUI/ExplainViews.swift`: `ExplainButton` e `ExplanationCard`.
 - O `ErrorExplainer` é criado uma vez pelo app e posto no ambiente, como o idioma.
-- Em cada curso: a conversão para `ErrorReport` (no módulo de núcleo) e o botão e o cartão nas
-  telas da tabela de "Onde aparece".
+- Em cada curso: a conversão para `ErrorReport` no módulo de núcleo (`CodeCore/ErrorReport+Code`,
+  `SQLCore/SQL/ErrorReport+SQL`, `ParsersCore/ErrorReport+Parsers`, `TCPCore/ErrorReport+TCP`), e o
+  botão e o cartão nas telas da tabela de "Onde aparece". A sessão de cada exercício dá o
+  `explainScope` (curso, exercício e número da rodada pedida), aplicado com `.explainScope` na tela
+  do exercício.
 
 ## Fases
 
@@ -191,7 +205,7 @@ para teste. Para ver cada estado na tela:
 
 ## Decisões
 
-Recomendadas, esperando a aprovação do Anderson.
+Aprovadas como recomendadas, em 14 de dezembro de 2026.
 
 1. **Onde fica o botão?** Recomendo ao lado de cada erro, junto do "Ir para a linha", e a
    explicação num cartão logo abaixo, no mesmo painel. No painel da direita (inspector) ela
