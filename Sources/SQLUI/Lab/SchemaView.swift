@@ -440,18 +440,20 @@ private struct SchemaTableDetail: View {
         let lang = app.language
         let keys = Dictionary(table.columns.map { ($0.name, $0.key) }, uniquingKeysWith: { a, _ in a })
         let factor = min(scale, 1.35)
+        // A chave ganhou largura para "FK" e o destino em duas linhas; tipo e nulo cederam o espaço.
         let colW = 112 * factor
-        let typeW = 116 * factor
-        let nullW = 54 * factor
-        let keyW = 46 * factor
+        let typeW = 100 * factor
+        let nullW = 48 * factor
+        let keyW = 80 * factor
+        let defaultW = 86 * factor
 
         let tableContent = VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Text(lang.t("column", "coluna")).frame(width: colW, alignment: .leading)
                 Text(lang.t("type", "tipo")).frame(width: typeW, alignment: .leading)
                 Text(lang.t("nullable", "nulo")).frame(width: nullW, alignment: .leading)
                 Text(lang.t("key", "chave")).frame(width: keyW, alignment: .leading)
-                Text(lang.t("default", "padrão")).frame(minWidth: 90 * factor, maxWidth: .infinity, alignment: .leading)
+                Text(lang.t("default", "padrão")).frame(minWidth: defaultW, maxWidth: .infinity, alignment: .leading)
             }
             .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
             .foregroundStyle(Theme.secondary)
@@ -461,7 +463,7 @@ private struct SchemaTableDetail: View {
             Divider().overlay(Theme.hairline)
 
             ForEach(Array(columns.enumerated()), id: \.offset) { i, column in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(column.name)
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: keys[column.name]?.contains("PK") == true ? .bold : .regular, design: .monospaced))
                         .foregroundStyle(Theme.text)
@@ -478,17 +480,14 @@ private struct SchemaTableDetail: View {
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(column.notNull ? Theme.secondary : Theme.warn)
                         .frame(width: nullW, alignment: .leading)
-                    Text(keys[column.name].flatMap { $0.isEmpty ? nil : $0 } ?? "")
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
-                        .foregroundStyle(Theme.link)
-                        .lineLimit(1)
+                    key(keys[column.name] ?? "")
                         .frame(width: keyW, alignment: .leading)
                     Text(column.defaultValue ?? "")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .frame(minWidth: 90 * factor, maxWidth: .infinity, alignment: .leading)
+                        .frame(minWidth: defaultW, maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
@@ -504,7 +503,7 @@ private struct SchemaTableDetail: View {
         return Group {
             if scale > 1.2 {
                 ScrollView(.horizontal) {
-                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + 180)
+                    tableContent.frame(minWidth: colW + typeW + nullW + keyW + defaultW + 56)
                 }
                 .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
                 .horizontalScrollCue()
@@ -512,6 +511,25 @@ private struct SchemaTableDetail: View {
                 tableContent
             }
         }
+    }
+
+    /// "FK → categorias" em duas linhas: o tipo da chave em cima e o destino embaixo, menor.
+    private func key(_ text: String) -> some View {
+        let parts = text.components(separatedBy: " → ")
+        return VStack(alignment: .leading, spacing: 1) {
+            Text(parts[0])
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+                .foregroundStyle(Theme.link)
+                .lineLimit(1)
+            if parts.count > 1 {
+                Text("→ " + parts[1])
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .help(text)
     }
 
     private func constraint(_ c: SchemaBrowser.Constraint) -> some View {
