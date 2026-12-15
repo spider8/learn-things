@@ -34,7 +34,7 @@ struct ContentView: View {
                         ToolbarSpacer(.flexible)
                         ToolbarItemGroup(placement: .primaryAction) {
                             if case .chapter(let id) = nav.route { ReadToggle(chapter: id) }
-                            inspectorToggle
+                            InspectorToggle(isPresented: $showInspector, language: app.language)
                         }
                     }
                 }
@@ -101,16 +101,6 @@ struct ContentView: View {
     private var isCompactBreadcrumb: Bool {
         if case .exercise = nav.route { return detailWidth < 760 }
         return detailWidth < 540
-    }
-
-    private var inspectorToggle: some View {
-        let lang = app.language
-        return Button { showInspector.toggle() } label: {
-            Label(showInspector ? lang.t("Hide Inspector", "Esconder o painel") : lang.t("Show Inspector", "Mostrar o painel"), systemImage: "sidebar.right")
-                .foregroundStyle(showInspector ? Color.accentColor : .primary)
-        }
-        .labelStyle(.iconOnly)
-        .help(showInspector ? lang.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : lang.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
     }
 }
 

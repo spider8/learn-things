@@ -118,7 +118,7 @@ struct ContentView: View {
                 .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
                     ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { inspectorToggle }
+                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
@@ -252,16 +252,6 @@ struct ContentView: View {
         case .exercise: detailWidth < 740 ? 180 : min(420, max(180, detailWidth - 440))
         }
         return (raw / 20).rounded(.down) * 20
-    }
-
-    private var inspectorToggle: some View {
-        Button { showInspector.toggle() } label: {
-            Label(showInspector ? app.t("Hide Inspector", "Esconder o painel") : app.t("Show Inspector", "Mostrar o painel"),
-                  systemImage: "sidebar.right")
-        }
-        .labelStyle(.iconOnly)
-        .tint(showInspector ? Theme.accent : Color?.none)
-        .help(showInspector ? app.t("Hide Inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)") : app.t("Show Inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
     }
 }
 

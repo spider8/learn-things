@@ -30,7 +30,7 @@ struct ContentView: View {
                 .toolbar {
                     if !overview {
                         ToolbarSpacer(.flexible)
-                        ToolbarItem(placement: .primaryAction) { inspectorToggle }
+                        ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
                     }
                 }
         }
@@ -64,24 +64,6 @@ struct ContentView: View {
                 "Apaga o progresso em português: o código que você escreveu nos exercícios, os testes passados, as dicas vistas, os capítulos lidos, as telas recentes e o calc.gram editado. O progresso em inglês fica. Não dá para desfazer."
             ))
         }
-    }
-
-    private var inspectorToggle: some View {
-        Button { showInspector.toggle() } label: {
-            Label(
-                showInspector
-                    ? app.t("Hide reading panel", "Esconder o painel de leitura")
-                    : app.t("Show reading panel", "Mostrar o painel de leitura"),
-                systemImage: "book.pages"
-            )
-                .symbolVariant(showInspector ? .fill : .none)
-                .foregroundStyle(showInspector ? Color.accentColor : .primary)
-        }
-        .labelStyle(.iconOnly)
-        .help(showInspector
-            ? app.t("Hide reading panel (⌥⌘0)", "Esconder o painel de leitura (⌥⌘0)")
-            : app.t("Show reading panel (⌥⌘0)", "Mostrar o painel de leitura (⌥⌘0)")
-        )
     }
 }
 

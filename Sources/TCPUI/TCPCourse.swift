@@ -151,7 +151,7 @@ struct ContentView: View {
                 .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
                 .toolbar {
                     ToolbarSpacer(.flexible)
-                    ToolbarItem(placement: .primaryAction) { inspectorToggle }
+                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
                 }
         }
         .responsiveInspector(isPresented: $showInspector)
@@ -331,20 +331,6 @@ struct ContentView: View {
         // A new identity makes the toolbar measure the item again when the window grows back;
         // otherwise it keeps the narrow width and truncates the section.
         .id("\(hideSection)-\(app.route.key)")
-    }
-
-    private var inspectorToggle: some View {
-        let label = showInspector
-            ? app.t("Hide Inspector", "Esconder o painel")
-            : app.t("Show Inspector", "Mostrar o painel")
-        return Button { showInspector.toggle() } label: {
-            Label(label, systemImage: "sidebar.right")
-        }
-        .labelStyle(.iconOnly)
-        .accessibilityLabel(label)
-        .help(showInspector
-              ? app.t("Hide inspector (⌥⌘0)", "Esconder o painel (⌥⌘0)")
-              : app.t("Show inspector (⌥⌘0)", "Mostrar o painel (⌥⌘0)"))
     }
 }
 

@@ -1,3 +1,4 @@
+import LearnCore
 import SwiftUI
 
 public extension View {
@@ -42,6 +43,30 @@ private struct ResponsiveInspector: ViewModifier {
                 isPresented = false
             }
         }
+    }
+}
+
+/// O botão do painel da direita, igual em todos os cursos: `sidebar.right`, tingido de destaque
+/// enquanto o painel está aberto, como no app de referência.
+public struct InspectorToggle: View {
+    @Binding var isPresented: Bool
+    let language: AppLanguage
+
+    public init(isPresented: Binding<Bool>, language: AppLanguage) {
+        _isPresented = isPresented
+        self.language = language
+    }
+
+    public var body: some View {
+        let label = isPresented
+            ? language.t("Hide Inspector", "Esconder o painel")
+            : language.t("Show Inspector", "Mostrar o painel")
+        Button { isPresented.toggle() } label: {
+            Label(label, systemImage: "sidebar.right")
+                .foregroundStyle(isPresented ? Color.accentColor : .primary)
+        }
+        .labelStyle(.iconOnly)
+        .help("\(label) (⌥⌘0)")
     }
 }
 
