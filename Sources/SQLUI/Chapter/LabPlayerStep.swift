@@ -13,6 +13,8 @@ struct LabStepRow: View {
     let recording: LabRecording
     /// Índice do passo atual; -1 antes de começar.
     let current: Int
+    /// Uma coluna só: cada passo diz de que sessão é.
+    let stacked: Bool
 
     private var revealed: Bool { index <= current }
     private var isCurrent: Bool { index == current }
@@ -21,11 +23,15 @@ struct LabStepRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: LabTimeline.gap) {
                 badge
-                ForEach(recording.sessions, id: \.self) { s in
-                    if s == step.s {
-                        cell
-                    } else {
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                if stacked {
+                    cell
+                } else {
+                    ForEach(recording.sessions, id: \.self) { s in
+                        if s == step.s {
+                            cell
+                        } else {
+                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        }
                     }
                 }
             }
@@ -52,6 +58,7 @@ struct LabStepRow: View {
 
     private var cell: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if stacked { LabTimeline.label(step.s, lang) }
             Text(CodePalette.attributed(step.sql, size: 12 * scale))
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -88,7 +95,7 @@ struct LabStepRow: View {
                 if step.status == "error" {
                     ErrorBox(error: step.pgError)
                 } else if let result = step.result, !result.fields.isEmpty {
-                    ResultGrid(result: result, maxRows: 12, maxHeight: 200)
+                    ResultGrid(result: result, maxRows: 12)
                 } else {
                     Pill(text: step.command ?? "ok", color: Theme.pass, symbol: "checkmark")
                 }
@@ -113,7 +120,7 @@ struct LabStepRow: View {
                     }
                 }
                 if let o = step.observe, !o.fields.isEmpty {
-                    ResultGrid(result: PGResult(fields: o.fields, rows: o.rows, command: o.command ?? ""), maxRows: 20, maxHeight: 220)
+                    ResultGrid(result: PGResult(fields: o.fields, rows: o.rows, command: o.command ?? ""), maxRows: 20)
                 }
             }
             .well()

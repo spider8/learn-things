@@ -26,9 +26,6 @@ extension Theme {
     static let readingLeading: CGFloat = 0.42
     /// O texto dos guias: blocos a 1,0 do corpo, `<b>` em semibold, o marcador na serifa do texto.
     static let richText = RichTextStyle(paragraphGap: 1.0, leading: readingLeading, itemGap: 0.4, bold: .semibold, sizedBullet: true)
-    /// Largura da página, onde cartões, figuras e tabelas saem da coluna de leitura para os
-    /// dois lados.
-    static let pageWidth: CGFloat = 780
 }
 
 extension View {
@@ -37,6 +34,12 @@ extension View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(radius: Theme.innerRadius, fill: Theme.well)
+    }
+
+    /// Para texto corrido dentro de um `wideBlock`: ele quebra, então não é ele que alarga o
+    /// cartão. Só a grade, o código e o desenho pedem largura.
+    func asksNoWidth() -> some View {
+        frame(idealWidth: Theme.measure, maxWidth: .infinity, alignment: .leading)
     }
 
     /// Moldura de um editor dentro de um cartão: recorte e fio, no raio das caixas internas.
@@ -75,6 +78,7 @@ struct TitledCard<Header: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+                .asksNoWidth()
                 .padding(.horizontal, 16)
                 .frame(minHeight: 42)
             Divider().overlay(Theme.hairline)

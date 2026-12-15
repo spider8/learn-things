@@ -31,7 +31,7 @@ struct ChapterView: View {
                                 .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         case .block(let block, let figure):
                             BlockView(block: block, chapter: chapter, figureNumber: figure)
-                                .frame(maxWidth: block.isWide ? .infinity : Theme.measure * scale, alignment: .leading)
+                                .modifier(BlockWidth(wide: block.isWide))
                         }
                     }
                     ChapterFooter(chapter: chapter)
@@ -40,7 +40,7 @@ struct ChapterView: View {
                         .onAppear { app.setChapterRead(chapter.id, true) }
                 }
                 .scrollTargetLayout()
-                .frame(maxWidth: Theme.pageWidth * scale)
+                .frame(maxWidth: Theme.wideMaxWidth * scale)
                 .padding(.horizontal, scale >= 1.5 ? 24 : 40)
                 .padding(.top, 28)
                 .padding(.bottom, 64)
@@ -78,6 +78,21 @@ struct ChapterView: View {
             nav.go(.chapter(chapterID), anchor: chapterID == chapter.id ? ReaderRow.top : nil)
         }
         return .handled
+    }
+}
+
+/// O texto fica na coluna de leitura; cartões, tabelas, figuras e código crescem até onde o
+/// conteúdo pede.
+private struct BlockWidth: ViewModifier {
+    @Environment(\.textScale) private var scale
+    let wide: Bool
+
+    func body(content: Content) -> some View {
+        if wide {
+            content.wideBlock(minimum: Theme.wideWidth * scale)
+        } else {
+            content.frame(maxWidth: Theme.measure * scale, alignment: .leading)
+        }
     }
 }
 

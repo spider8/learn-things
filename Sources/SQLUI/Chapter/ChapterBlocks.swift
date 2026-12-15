@@ -69,7 +69,7 @@ struct BlockView: View {
         case .exercise(let exercise):
             GuideExerciseCard(exercise: exercise, chapter: chapter)
         case .quiz(let quiz):
-            QuizCard(quiz: quiz)
+            QuizCard(quiz: quiz).asksNoWidth()
         case .lab(let id, let title):
             LabPlayerView(id: id, title: title, recording: app.labs[id])
         }
@@ -137,84 +137,103 @@ private struct DefinitionList: View {
     }
 }
 
-/// Tabela do guia. Rola de lado quando tem muitas colunas ou quando o texto ampliado pede
-/// mais espaço; colunas curtas mantêm largura natural em vez de dividir igualmente com blocos longos.
+/// Tabela do guia. O texto das células quebra nas palavras, e ela só rola de lado quando nem a
+/// maior palavra de cada coluna cabe.
 struct GuideTableView: View {
     @Environment(\.textScale) private var scale
     let table: GuideTable
 
-    private var wide: Bool { table.head.count > 4 || (table.head.count >= 4 && scale > 1.25) }
     /// Cabeçalho vazio na primeira coluna: ela traz o nome de cada linha.
     private var rowHeaders: Bool { table.head.first?.isEmpty == true }
 
     var body: some View {
-        Card(padding: 0) {
-            if wide {
-                ScrollView(.horizontal) { grid }
-                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-                    .horizontalScrollCue()
-            } else {
-                grid
-            }
-        }
-    }
-
-    private var grid: some View {
-        Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 10) {
-            GridRow {
-                ForEach(Array(table.head.enumerated()), id: \.offset) { col, html in
-                    Text(RichText.plain(html).uppercased())
-                        .font(Theme.label(10, scale: scale))
-                        .tracking(Theme.columnTracking)
-                        .foregroundStyle(Theme.secondary)
-                        .modifier(ColumnWidth(wide: wide, compactColumn: isCompactColumn(col)))
-                }
-            }
-            ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                Divider().overlay(Theme.hairline)
-                GridRow {
-                    ForEach(Array(row.enumerated()), id: \.offset) { column, html in
-                        Group {
-                            if column == 0 && rowHeaders {
-                                Text(RichText.plain(html))
-                                    .font(Theme.scaled(13, scale: scale, weight: .semibold))
-                                    .foregroundStyle(Theme.text)
-                            } else {
-                                GuideText(blocks: BlockCache.rich(html), size: 13)
-                            }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                        .modifier(ColumnWidth(wide: wide, compactColumn: isCompactColumn(column)))
+        Card(padding: 6) {
+            FlexTable(
+                header: table.head.map(header),
+                rows: table.rows.map { row in
+                    row.enumerated().map { column, html in
+                        column == 0 && rowHeaders ? rowHeader(html) : cell(html)
                     }
+                },
+                maxColumn: 440 * scale,
+                insets: EdgeInsets(top: 9, leading: 10, bottom: 9, trailing: 10)
+            )
+            // Antes de se medir, a tabela sai nas larguras mínimas. Sem o mínimo zero ela alargava o
+            // cartão, a medida confirmava a largura errada, e a tabela vazava em vez de rolar.
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func header(_ html: String) -> FlexCell {
+        let text = RichText.plain(html).uppercased()
+        let font = NSFont.monospacedSystemFont(ofSize: max(10 * min(scale, 1.4), Theme.minimumSize), weight: .semibold)
+        let longest = text.split(separator: " ").map(\.count).max() ?? 0
+        return FlexCell(minWidth: FlexColumns.longestWord(text, font: font) + CGFloat(longest) * Theme.columnTracking) {
+            Text(text)
+                .font(Theme.label(10, scale: scale))
+                .tracking(Theme.columnTracking)
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func rowHeader(_ html: String) -> FlexCell {
+        let text = RichText.plain(html)
+        let font = NSFont.systemFont(ofSize: max(13 * min(scale, 1.6), Theme.minimumSize), weight: .semibold)
+        return FlexCell(minWidth: FlexColumns.longestWord(text, font: font)) {
+            Text(text)
+                .font(Theme.scaled(13, scale: scale, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func cell(_ html: String) -> FlexCell {
+        let blocks = BlockCache.rich(html)
+        return FlexCell(minWidth: RichText.longestWord(blocks, size: max(13 * scale, Theme.minimumSize))) {
+            GuideText(blocks: blocks, size: 13)
+        }
+    }
+}
+
+private extension RichText {
+    /// A maior palavra do texto, em pontos. Uma palavra pode juntar trechos: `pg_tables` em código
+    /// e a vírgula depois dele quebram juntos.
+    static func longestWord(_ blocks: [RichBlock], size: CGFloat) -> CGFloat {
+        func serif(_ weight: NSFont.Weight) -> NSFont {
+            let system = NSFont.systemFont(ofSize: size, weight: weight)
+            return system.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) } ?? system
+        }
+        let regular = serif(.regular), bold = serif(.semibold)
+        // A do `.codeSpan`, o código no meio do texto.
+        let mono = NSFont.monospacedSystemFont(ofSize: size * 0.84, weight: .regular)
+        var longest: CGFloat = 0
+
+        func measure(_ runs: [RichInline], inset: CGFloat = 0) {
+            var word: CGFloat = 0
+            for run in runs {
+                let (text, font): (String, NSFont) = switch run {
+                case .text(let s, let isBold, _): (s, isBold ? bold : regular)
+                // Como no `RichTextView`: um código curto não quebra nos espaços.
+                case .code(let s): (s.count <= 18 ? s.replacingOccurrences(of: " ", with: "_") : s, mono)
+                case .link(let s, _): (s, regular)
+                }
+                for (i, part) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isWhitespace).enumerated() {
+                    if i > 0 { word = 0 }
+                    word += (String(part) as NSString).size(withAttributes: [.font: font]).width
+                    longest = max(longest, word + inset)
                 }
             }
         }
-        .padding(14)
-    }
 
-    private func isCompactColumn(_ col: Int) -> Bool {
-        let headerLen = col < table.head.count ? RichText.plain(table.head[col]).count : 0
-        let maxCellLen = table.rows.reduce(headerLen) { best, row in
-            guard col < row.count else { return best }
-            return max(best, RichText.plain(row[col]).count)
-        }
-        return maxCellLen <= 18
-    }
-
-    private struct ColumnWidth: ViewModifier {
-        @Environment(\.textScale) private var scale
-        let wide: Bool
-        let compactColumn: Bool
-
-        func body(content: Content) -> some View {
-            if wide {
-                content.frame(width: (compactColumn ? 120 : 190) * min(scale, 1.4), alignment: .leading)
-            } else if compactColumn {
-                content.frame(minWidth: 72, alignment: .leading)
-            } else {
-                content.frame(maxWidth: .infinity, alignment: .leading)
+        for block in blocks {
+            switch block {
+            case .paragraph(let runs), .heading(let runs, _): measure(runs)
+            case .list(let items): items.forEach { measure($0, inset: size) }
+            case .code: break
             }
         }
+        return longest.rounded(.up) + 1
     }
 }
 
