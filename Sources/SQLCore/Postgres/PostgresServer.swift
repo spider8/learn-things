@@ -9,12 +9,13 @@ public final class PostgresServer: Sendable {
     public let socketDirectory: URL
     public let logFile: URL
     public let port: Int
+    private let libpq: LibPQ
 
     public enum Failure: Error, LocalizedError {
         case noHomebrew
         case notInstalled
-        /// O PostgreSQL chegou com o app aberto: a libpq só é carregada na abertura.
-        case installedAfterLaunch
+        /// O `postgres` está lá, mas a libpq não abriu (o caminho, e o que o `dlopen` disse).
+        case libpqMissing(String, String)
         case command(String, String)
 
         public var errorDescription: String? {
@@ -22,18 +23,18 @@ public final class PostgresServer: Sendable {
             switch self {
             case .noHomebrew:
                 return lang.t(
-                    "The course uses PostgreSQL 18 from Homebrew, and Homebrew isn't installed. In Terminal, install both with the copied command, then reopen the app.",
-                    "O curso usa o PostgreSQL 18 do Homebrew, e o Homebrew não está instalado. No Terminal, instale os dois com o comando copiado e depois reabra o app."
+                    "The course uses PostgreSQL 18 from Homebrew, and Homebrew isn't installed. In Terminal, install both with the copied command, then click Try Again.",
+                    "O curso usa o PostgreSQL 18 do Homebrew, e o Homebrew não está instalado. No Terminal, instale os dois com o comando copiado e depois clique em Tentar de novo."
                 )
             case .notInstalled:
                 return lang.t(
-                    "PostgreSQL 18 not found. Install it with brew install postgresql@18, then reopen the app.",
-                    "PostgreSQL 18 não encontrado. Instale com brew install postgresql@18 e depois reabra o app."
+                    "PostgreSQL 18 not found. Install it with brew install postgresql@18, then click Try Again.",
+                    "PostgreSQL 18 não encontrado. Instale com brew install postgresql@18 e depois clique em Tentar de novo."
                 )
-            case .installedAfterLaunch:
+            case .libpqMissing(let path, let reason):
                 return lang.t(
-                    "PostgreSQL 18 was installed while the app was open. Reopen the app to use it.",
-                    "O PostgreSQL 18 foi instalado com o app aberto. Reabra o app para usá-lo."
+                    "PostgreSQL 18 is installed, but its libpq didn't load from \(path) (\(reason)). Reinstall it with brew reinstall postgresql@18.",
+                    "O PostgreSQL 18 está instalado, mas a libpq dele não carregou de \(path) (\(reason)). Reinstale com brew reinstall postgresql@18."
                 )
             case .command(let what, let output):
                 return lang.t("\(what) failed: \(output)", "\(what) falhou: \(output)")
@@ -44,7 +45,7 @@ public final class PostgresServer: Sendable {
         public var command: String? {
             switch self {
             case .noHomebrew, .notInstalled: SystemTools.brewInstall("postgresql@18")
-            case .installedAfterLaunch, .command: nil
+            case .libpqMissing, .command: nil
             }
         }
     }
@@ -54,18 +55,16 @@ public final class PostgresServer: Sendable {
         "/usr/local/opt/postgresql@18/bin",
     ]
 
-    /// A libpq é ligada de forma fraca, para o app abrir sem o PostgreSQL. Sem ela carregada,
-    /// qualquer chamada PQ* salta para o endereço zero.
-    public static var isLibpqLoaded: Bool {
-        dlsym(UnsafeMutableRawPointer(bitPattern: -2), "PQconnectdb") != nil
-    }
-
     public init(root: URL = PostgresServer.defaultRoot, port: Int = 54318) throws {
         guard let bin = Self.candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0 + "/postgres") }) else {
             throw SystemTools.hasHomebrew ? Failure.notInstalled : Failure.noHomebrew
         }
-        guard Self.isLibpqLoaded else { throw Failure.installedAfterLaunch }
         binDirectory = URL(fileURLWithPath: bin)
+        do {
+            libpq = try LibPQ.load(LibPQ.path(forBin: binDirectory))
+        } catch {
+            throw Failure.libpqMissing(error.path, error.reason)
+        }
         dataDirectory = root.appendingPathComponent("pgdata")
         socketDirectory = root.appendingPathComponent("run")
         logFile = root.appendingPathComponent("postgres.log")
@@ -157,7 +156,7 @@ public final class PostgresServer: Sendable {
     }
 
     public func connect(database: String, applicationName: String = "Learn Things") throws -> PGConnection {
-        try PGConnection(socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName)
+        try PGConnection(libpq, socketDirectory: socketDirectory.path, port: port, database: database, applicationName: applicationName)
     }
 
     @discardableResult

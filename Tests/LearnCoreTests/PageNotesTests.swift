@@ -70,4 +70,64 @@ struct PageNotesTests {
         notes.setBookmarked(false, .shell, "welcome")
         #expect(notes.note(.shell, "welcome")?.modified == before)
     }
+
+    @Test func sectionsAreMarkedApartFromThePage() throws {
+        let root = try folder()
+        let clock = Clock()
+        let first = notes(root, clock)
+        first.toggleSection("c20-5", .sql, "chapter:c20")
+        first.toggleSection("c20-2", .sql, "chapter:c20")
+        first.toggleSection("s4", .rust, "chapter:ownership")
+        first.toggleSection("s4", .rust, "chapter:ownership")
+        first.flush()
+
+        let second = notes(root, clock)
+        let locks = try #require(second.note(.sql, "chapter:c20"))
+        #expect(locks.sections == ["c20-5", "c20-2"])
+        #expect(!locks.bookmarked)
+        #expect(locks.hasBookmark)
+        // Desmarcada a única seção, a tela sem mais nada sai do arquivo.
+        #expect(second.note(.rust, "chapter:ownership") == nil)
+        #expect(second.bookmarkedRoutes(.sql) == ["chapter:c20"])
+        #expect(second.bookmarkedRoutes(.rust).isEmpty)
+    }
+
+    /// Só a anotação não conta como marcador na barra lateral.
+    @Test func bookmarkedRoutesLeaveNotesOut() throws {
+        let notes = notes(try folder(), Clock())
+        notes.setText("só texto", .go, "chapter:goroutines")
+        notes.toggleBookmark(.go, "exercise:canais1")
+        notes.toggleSection("s1", .go, "chapter:erros")
+        notes.toggleBookmark(.sql, "chapter:c01")
+        #expect(notes.bookmarkedRoutes(.go) == ["exercise:canais1", "chapter:erros"])
+    }
+
+    /// Um arquivo de antes das seções continua abrindo igual.
+    @Test func aFileWithoutSectionsStillLoads() throws {
+        let root = try folder()
+        let json = #"{"pages":{"tcp/reading:camadas":{"bookmarked":true,"text":"","created":787000000,"modified":787000000}}}"#
+        try json.write(to: root.appendingPathComponent("notes.json"), atomically: true, encoding: .utf8)
+        let note = try #require(notes(root, Clock()).note(.tcp, "reading:camadas"))
+        #expect(note.bookmarked)
+        #expect(note.sections.isEmpty)
+    }
+
+    @Test func markdownSectionsAreNumberedByPosition() {
+        let text = """
+        Intro.
+
+        ## Moves and `Copy`
+
+        ```rust
+        ## not a heading
+        ```
+
+        ## Borrowing
+        """
+        let sections = CourseSection.markdown(text)
+        #expect(sections.map(\.id) == ["s1", "s2"])
+        #expect(sections.map(\.title) == ["Moves and Copy", "Borrowing"])
+        #expect(sections.map(\.jump) == ["Moves and `Copy`", "Borrowing"])
+        #expect(CourseSection.anchors(text) == ["Moves and `Copy`": "s1", "Borrowing": "s2"])
+    }
 }

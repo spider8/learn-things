@@ -308,6 +308,7 @@ struct Sidebar: View {
                             HStack(spacing: 6) {
                                 Text(chapter.part == .course ? app.t("Reading", "Leitura") : app.t("The guide", "O guia")).lineLimit(1)
                                 Spacer(minLength: 4)
+                                SidebarBookmark(route: Route.chapter(chapter.id).key)
                                 if app.progress.isRead(chapter.id) {
                                     Image(systemName: "checkmark.circle.fill")
                                         .rowTint(Theme.pass)
@@ -347,6 +348,7 @@ private struct ExerciseRow: View {
             HStack(spacing: 6) {
                 Text(exercise.title).lineLimit(1)
                 Spacer(minLength: 4)
+                SidebarBookmark(route: Route.exercise(exercise.id).key)
                 if progress.solved {
                     Image(systemName: "checkmark.circle.fill")
                         .rowTint(Theme.pass)

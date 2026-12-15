@@ -369,11 +369,15 @@ public struct Course: Sendable {
         }
     }
 
-    /// Os capítulos e os exercícios na ordem do curso, como telas que se abrem por rota. Lê o
-    /// índice e o `exercise.json` de cada exercício.
+    /// Os capítulos, com as seções, e os exercícios na ordem do curso, como telas que se abrem por
+    /// rota. Lê o índice, o Markdown dos capítulos e o `exercise.json` de cada exercício.
     public static func places(from resources: URL, language: AppLanguage) throws -> [CoursePlace] {
         let base = resources.appendingPathComponent(language.rawValue)
-        let chapters = try chapterIndex(in: base).map { CoursePlace(route: "chapter:" + $0.id, title: $0.title) }
+        let folder = base.appendingPathComponent("chapters")
+        let chapters = try chapterIndex(in: base).map { chapter in
+            let markdown = try String(contentsOf: folder.appendingPathComponent(chapter.id + ".md"), encoding: .utf8)
+            return CoursePlace(route: "chapter:" + chapter.id, title: chapter.title, sections: CourseSection.markdown(markdown))
+        }
         let exercises = try studyItems(from: resources, language: language).map {
             CoursePlace(route: "exercise:" + $0.id, title: $0.title, place: $0.place)
         }

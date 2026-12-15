@@ -1,0 +1,110 @@
+import Foundation
+import Synchronization
+
+/// A libpq do PostgreSQL do Homebrew, aberta com `dlopen` na hora de subir o servidor, e não pelo
+/// dyld na abertura do app. Assim o app abre e compila sem o PostgreSQL, e o PostgreSQL instalado
+/// com o app aberto funciona no "Tentar de novo", sem reabrir o app.
+///
+/// São só as funções que o `PGConnection` usa, com os tipos do `libpq-fe.h`. Uma vez aberta, a
+/// biblioteca fica carregada até o app sair; uma tentativa que falhou não fica guardada.
+struct LibPQ: @unchecked Sendable {
+    typealias Conn = OpaquePointer
+    typealias Result = OpaquePointer
+    typealias Cancel = OpaquePointer
+    typealias NoticeProcessor = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>?) -> Void
+
+    // ConnStatusType e ExecStatusType: enums de C, do tamanho de um int.
+    static let connectionOK: UInt32 = 0
+    static let emptyQuery: UInt32 = 0
+    static let commandOK: UInt32 = 1
+    static let tuplesOK: UInt32 = 2
+    static let copyOut: UInt32 = 3
+    static let copyIn: UInt32 = 4
+    static let copyBoth: UInt32 = 8
+    static let singleTuple: UInt32 = 9
+
+    let connectdbParams: @convention(c) (UnsafePointer<UnsafePointer<CChar>?>, UnsafePointer<UnsafePointer<CChar>?>, Int32) -> Conn?
+    let status: @convention(c) (Conn) -> UInt32
+    let errorMessage: @convention(c) (Conn) -> UnsafePointer<CChar>
+    let finish: @convention(c) (Conn) -> Void
+    let backendPID: @convention(c) (Conn) -> Int32
+    let getCancel: @convention(c) (Conn) -> Cancel?
+    let freeCancel: @convention(c) (Cancel) -> Void
+    let cancel: @convention(c) (Cancel, UnsafeMutablePointer<CChar>, Int32) -> Int32
+    let setNoticeProcessor: @convention(c) (Conn, NoticeProcessor?, UnsafeMutableRawPointer?) -> NoticeProcessor?
+    let exec: @convention(c) (Conn, UnsafePointer<CChar>) -> Result?
+    let clear: @convention(c) (Result) -> Void
+    let resultStatus: @convention(c) (Result) -> UInt32
+    let putCopyEnd: @convention(c) (Conn, UnsafePointer<CChar>?) -> Int32
+    let getResult: @convention(c) (Conn) -> Result?
+    let nfields: @convention(c) (Result) -> Int32
+    let ntuples: @convention(c) (Result) -> Int32
+    let fname: @convention(c) (Result, Int32) -> UnsafePointer<CChar>
+    let ftype: @convention(c) (Result, Int32) -> UInt32
+    let getisnull: @convention(c) (Result, Int32, Int32) -> Int32
+    let getvalue: @convention(c) (Result, Int32, Int32) -> UnsafePointer<CChar>
+    let cmdStatus: @convention(c) (Result) -> UnsafePointer<CChar>
+    let cmdTuples: @convention(c) (Result) -> UnsafePointer<CChar>
+    let resultErrorField: @convention(c) (Result, Int32) -> UnsafePointer<CChar>?
+    let resultErrorMessage: @convention(c) (Result) -> UnsafePointer<CChar>
+
+    /// A biblioteca não abriu, ou falta nela uma função.
+    struct LoadError: Error, Equatable {
+        let path: String
+        let reason: String
+    }
+
+    /// Onde a libpq fica, a partir da pasta `bin` do PostgreSQL do Homebrew.
+    static func path(forBin bin: URL) -> URL {
+        bin.deletingLastPathComponent().appendingPathComponent("lib/postgresql/libpq.5.dylib")
+    }
+
+    private static let loaded = Mutex<[String: LibPQ]>([:])
+
+    static func load(_ url: URL) throws(LoadError) -> LibPQ {
+        let path = url.standardizedFileURL.path
+        if let lib = loaded.withLock({ $0[path] }) { return lib }
+        guard let handle = dlopen(path, RTLD_NOW | RTLD_LOCAL) else {
+            throw LoadError(path: path, reason: dlerror().map { String(cString: $0) } ?? "dlopen")
+        }
+        do {
+            let lib = try LibPQ(handle: handle, path: path)
+            loaded.withLock { $0[path] = lib }
+            return lib
+        } catch {
+            dlclose(handle)
+            throw error
+        }
+    }
+
+    private init(handle: UnsafeMutableRawPointer, path: String) throws(LoadError) {
+        func symbol<T>(_ name: String) throws(LoadError) -> T {
+            guard let pointer = dlsym(handle, name) else { throw LoadError(path: path, reason: "\(name) not found") }
+            return unsafeBitCast(pointer, to: T.self)
+        }
+        connectdbParams = try symbol("PQconnectdbParams")
+        status = try symbol("PQstatus")
+        errorMessage = try symbol("PQerrorMessage")
+        finish = try symbol("PQfinish")
+        backendPID = try symbol("PQbackendPID")
+        getCancel = try symbol("PQgetCancel")
+        freeCancel = try symbol("PQfreeCancel")
+        cancel = try symbol("PQcancel")
+        setNoticeProcessor = try symbol("PQsetNoticeProcessor")
+        exec = try symbol("PQexec")
+        clear = try symbol("PQclear")
+        resultStatus = try symbol("PQresultStatus")
+        putCopyEnd = try symbol("PQputCopyEnd")
+        getResult = try symbol("PQgetResult")
+        nfields = try symbol("PQnfields")
+        ntuples = try symbol("PQntuples")
+        fname = try symbol("PQfname")
+        ftype = try symbol("PQftype")
+        getisnull = try symbol("PQgetisnull")
+        getvalue = try symbol("PQgetvalue")
+        cmdStatus = try symbol("PQcmdStatus")
+        cmdTuples = try symbol("PQcmdTuples")
+        resultErrorField = try symbol("PQresultErrorField")
+        resultErrorMessage = try symbol("PQresultErrorMessage")
+    }
+}

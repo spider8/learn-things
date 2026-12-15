@@ -1,21 +1,26 @@
 import Foundation
 import Observation
 
-/// O marcador e a anotação de uma tela de curso. Um dos dois pode faltar; sem nenhum, a tela
-/// some do arquivo.
+/// O marcador e a anotação de uma tela de curso, e as seções marcadas nela. Qualquer um pode
+/// faltar; sem nenhum, a tela some do arquivo.
 public struct PageNote: Codable, Equatable, Sendable {
     public var bookmarked: Bool
+    /// As âncoras das seções marcadas (`CourseSection.id`), na ordem em que foram marcadas.
+    public var sections: [String]
     public var text: String
     public var created: Date
     public var modified: Date
 
     /// A anotação conta como escrita quando tem algo além de espaços.
     public var hasText: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    var isEmpty: Bool { !bookmarked && !hasText }
+    var isEmpty: Bool { !bookmarked && sections.isEmpty && !hasText }
+    /// A tela ou alguma seção dela tem marcador: é o que a barra lateral do curso mostra.
+    public var hasBookmark: Bool { bookmarked || !sections.isEmpty }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         bookmarked = try c.decodeIfPresent(Bool.self, forKey: .bookmarked) ?? false
+        sections = try c.decodeIfPresent([String].self, forKey: .sections) ?? []
         text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? .distantPast
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? created
@@ -23,6 +28,7 @@ public struct PageNote: Codable, Equatable, Sendable {
 
     init(at date: Date) {
         bookmarked = false
+        sections = []
         text = ""
         created = date
         modified = date
@@ -83,10 +89,30 @@ public final class PageNotes {
         change(course, route) { $0.bookmarked = bookmarked }
     }
 
+    public func toggleSection(_ anchor: String, _ course: CourseID, _ route: String) {
+        change(course, route) { note in
+            if let index = note.sections.firstIndex(of: anchor) { note.sections.remove(at: index) } else { note.sections.append(anchor) }
+        }
+    }
+
+    /// As telas do curso com marcador na tela ou numa seção, pela rota.
+    public func bookmarkedRoutes(_ course: CourseID) -> Set<String> {
+        let prefix = course.rawValue + "/"
+        return Set(pages.compactMap { key, note in
+            key.hasPrefix(prefix) && note.hasBookmark ? String(key.dropFirst(prefix.count)) : nil
+        })
+    }
+
     /// O texto como foi digitado; só espaços conta como apagado.
     public func setText(_ text: String, _ course: CourseID, _ route: String) {
         guard note(course, route)?.text ?? "" != text else { return }
         change(course, route) { $0.text = text }
+    }
+
+    /// Quantas linhas a página Marcadores e notas tem: cada tela marcada ou anotada, e cada seção
+    /// marcada.
+    public var itemCount: Int {
+        pages.values.reduce(0) { $0 + ($1.bookmarked || $1.hasText ? 1 : 0) + $1.sections.count }
     }
 
     /// As telas com marcador ou anotação, a editada mais recentemente primeiro.

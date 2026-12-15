@@ -16,7 +16,17 @@ struct SearchTests {
             #expect(documents.first { $0.target.route == "reading:" + reading.id }?.title == reading.title)
         }
         #expect(documents.filter { $0.kind == .checkpoint }.map(\.target.route) == checkpoints.map { "checkpoint:" + $0.id })
-        #expect(documents.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty && $0.target.anchor == nil })
+        #expect(documents.allSatisfy { !$0.title.isEmpty && !$0.text.isEmpty })
+        // Uma seção abre rolada até o título dela: a âncora é o texto do `##`, como a `ReadingView`
+        // o procura. A primeira, antes de qualquer título, e os checkpoints abrem no começo.
+        for reading in readings {
+            let own = documents.filter { $0.target.route == "reading:" + reading.id }
+            let headings = reading.text.components(separatedBy: "\n").filter { $0.hasPrefix("## ") }
+                .map { String($0.dropFirst(3)).trimmingCharacters(in: .whitespaces) }
+            #expect(own.first?.target.anchor == nil)
+            #expect(own.dropFirst().map(\.target.anchor) == headings, "\(reading.id)")
+        }
+        #expect(documents.filter { $0.kind == .checkpoint }.allSatisfy { $0.target.anchor == nil })
     }
 
     @Test(arguments: AppLanguage.allCases)

@@ -13,12 +13,13 @@ extension AttributeContainer {
 }
 
 struct ProseText: View {
+    @Environment(\.searchHighlight) private var highlight
     let text: AttributedString
     let color: Color
     let lineSpacing: CGFloat
 
     var body: some View {
-        Text(text)
+        Text(text.highlighting(highlight))
             .foregroundStyle(color)
             .lineSpacing(lineSpacing)
             .fixedSize(horizontal: false, vertical: true)

@@ -94,6 +94,7 @@ struct ChapterView: View {
 
 struct ChapterBlockView: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
     let block: ChapterBlock
 
     var body: some View {
@@ -112,11 +113,13 @@ struct ChapterBlockView: View {
         switch block {
         case .prose(let html, let note):
             GuideText(html: html, size: note ? 13 : Theme.bodySize, color: note ? Theme.secondary : Theme.prose)
-        case .heading(let level, let text, _):
+        case .heading(let level, let text, let anchor):
             if level <= 3 {
-                Text(text)
+                // As seções que se marcam são as de nível 3, as mesmas do sumário (`Chapter.headings`).
+                Text(AttributedString(text).highlighting(highlight))
                     .font(Theme.sectionTitle(scale))
                     .foregroundStyle(Theme.text)
+                    .sectionBookmark(level == 3 ? anchor : nil)
                     .padding(.top, 20 * scale)
             } else {
                 LabelText(text, color: Theme.text).padding(.top, 8 * scale)

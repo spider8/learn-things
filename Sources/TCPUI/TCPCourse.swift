@@ -15,7 +15,7 @@ public enum TCPCourse {
         let parts = Part.allCases.flatMap { part in
             let name = part == .tcp ? "TCP" : "HTTP"
             let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
-                CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name)
+                CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name, sections: CourseSection.markdown($0.text))
             }
             let checkpoints = ((try? CheckpointBook.items(from: resources, part: part, language: language)) ?? []).map {
                 CoursePlace(route: Route.checkpoint($0.id).key, title: $0.title, place: name)
@@ -80,6 +80,7 @@ final class TCPHost: CourseHost {
             app.route = .checkpoint(id)
         case .reading(let id)? where (app.readings + app.httpReadings).contains(where: { $0.id == id }):
             app.route = .reading(id)
+            app.readingJump = anchor
         case .checkpoint?, .reading?, nil:
             break
         case let next?:
@@ -437,6 +438,7 @@ struct Sidebar: View {
                     HStack(spacing: 6) {
                         Text(reading.title).lineLimit(1)
                         Spacer(minLength: 4)
+                        SidebarBookmark(route: Route.reading(reading.id).key)
                         if app.progress.isRead(reading.id) {
                             Image(systemName: "checkmark.circle.fill")
                                 .rowTint(Theme.pass)
@@ -462,6 +464,7 @@ private struct CheckpointRow: View {
             HStack(spacing: 6) {
                 Text(checkpoint.title).lineLimit(1)
                 Spacer(minLength: 4)
+                SidebarBookmark(route: Route.checkpoint(checkpoint.id).key)
                 if progress.solved {
                     Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)
                 } else if progress.total > 0 {

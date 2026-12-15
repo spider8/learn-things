@@ -65,6 +65,13 @@ notas** (⌃⌘B, na barra lateral de Todos os cursos) lista tudo por curso, o m
 com o filtro Tudo/Marcadores/Anotações; uma linha abre a tela, e o clique direito tira o marcador
 ou apaga a anotação. A busca também acha as anotações. Zerar um curso não as apaga.
 
+Uma seção de um capítulo ou de uma leitura também pode ser marcada: passe o mouse sobre o título
+dela e clique no marcador que aparece ao lado. As seções marcadas aparecem embaixo da tela delas,
+no popover da anotação e em Marcadores e notas, e abrem roladas até a seção. Uma tela com
+marcador, nela ou numa das suas seções, mostra um na barra lateral do curso. **Arquivo ▸
+Exportar marcadores e notas…** (⇧⌘E, também um botão na página) salva tudo num arquivo Markdown,
+curso por curso, na ordem do curso.
+
 ## Busca
 
 ![Buscando "buffer": seções e um checkpoint de Go, SQL e TCP](docs/screenshots/pt-BR/search.png)
@@ -73,7 +80,8 @@ ou apaga a anotação. A busca também acha as anotações. Zerar um curso não 
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
 do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
 acentos, e o título conta mais que o texto. As suas anotações também entram. ↑ e ↓ andam pelos resultados, Return abre um deles na
-seção, Esc fecha. Começar com o nome de um curso e dois-pontos (`sql: skip locked`,
+seção, Esc fecha. A tela aberta grifa as palavras buscadas, no texto e no código, até você sair
+dela. Começar com o nome de um curso e dois-pontos (`sql: skip locked`,
 `rust: borrow`) busca só naquele curso. Com o campo vazio, o painel mostra as cinco últimas buscas.
 Dicas e soluções ficam fora da busca.
 

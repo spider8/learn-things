@@ -29,7 +29,7 @@ LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de 
                  dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
                  linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore + CLibPQ, ParsersCore)
+                 (TCPCore, SQLCore, ParsersCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)
@@ -116,8 +116,8 @@ seu na primeira abertura, como o app antigo fazia.
 
 O app abre sempre. Cada curso confere o que precisa quando é aberto e mostra o que falta com o
 comando de instalação: Rust (`rustc`), Go (`go` 1.25+), SQL (PostgreSQL 18 do Homebrew); TCP,
-Parsers e Shell usam o que vem no macOS. A `libpq` é ligada de forma fraca, para o app abrir
-sem o PostgreSQL instalado.
+Parsers e Shell usam o que vem no macOS. A `libpq` é aberta com `dlopen` quando o servidor do
+SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele aberto já serve.
 
 ## Etapas
 

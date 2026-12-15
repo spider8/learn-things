@@ -6,6 +6,8 @@ import SwiftUI
 /// o exemplo com a linguagem do curso. Cada curso tem um `init` sem `code:` que o passa.
 public struct MarkdownText: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
+    @Environment(\.sectionAnchors) private var sectionAnchors
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -64,10 +66,11 @@ public struct MarkdownText: View {
         case .paragraph(let text):
             prose(text)
         case .heading(let text):
-            Text(Self.attributedHeading(text, size: size * 1.2))
+            Text(Self.attributedHeading(text, size: size * 1.2).highlighting(highlight))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .sectionBookmark(sectionAnchors[text.trimmingCharacters(in: .whitespaces)])
                 .id(text)
         case .list(let items):
             BulletList(items: items, spacing: size * (leading + 0.2), bulletFont: .system(size: size, design: design)) {
@@ -116,7 +119,7 @@ public struct MarkdownText: View {
         // A monoespaçada é a mais larga das fontes da célula: com ela, nenhuma palavra quebra.
         let widest = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: header ? .semibold : .regular)
         return FlexCell(minWidth: FlexColumns.longestWord(String(attributed.characters), font: widest)) {
-            Text(attributed)
+            Text(attributed.highlighting(highlight))
                 .fontWeight(header ? .semibold : nil)
                 .foregroundStyle(header ? Theme.text : color)
                 .fixedSize(horizontal: false, vertical: true)

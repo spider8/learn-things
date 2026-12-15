@@ -19,7 +19,10 @@ public enum SQLCourse {
         }
         guard let guide = try? Guide.load(from: content) else { return [overview] + practice }
         let catalog = Catalog(guide: guide, language: language)
-        let chapters = guide.ordered.map { CoursePlace(route: Route.chapter($0.id).key, title: "\($0.num). \($0.title)") }
+        let chapters = guide.ordered.map { chapter in
+            CoursePlace(route: Route.chapter(chapter.id).key, title: "\(chapter.num). \(chapter.title)",
+                        sections: chapter.sections.map { CourseSection(id: $0.id, title: $0.title) })
+        }
         let tools = catalog.tools.items.map { CoursePlace(route: $0.route.key, title: $0.title, place: catalog.tools.title) }
         return [overview] + chapters + practice + tools
     }

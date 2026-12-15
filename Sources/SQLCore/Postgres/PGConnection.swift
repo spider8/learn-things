@@ -1,4 +1,3 @@
-import CLibPQ
 import Foundation
 import LearnCore
 
@@ -63,30 +62,32 @@ final class NoticeBox: @unchecked Sendable {
 /// Uma conexão libpq. Cada conexão tem a sua fila: os comandos rodam fora da thread principal,
 /// um de cada vez, e `cancel()` pode ser chamado de qualquer lugar enquanto um comando espera.
 public final class PGConnection: @unchecked Sendable {
+    private let pq: LibPQ
     private let conn: OpaquePointer
     private let queue: DispatchQueue
     private let notices = NoticeBox()
     private let cancelHandle: OpaquePointer?
     public let backendPID: Int32
 
-    public init(socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things") throws {
+    init(_ pq: LibPQ, socketDirectory: String, port: Int, database: String, user: String = "postgres", applicationName: String = "Learn Things") throws {
+        self.pq = pq
         let keys = ["host", "port", "dbname", "user", "application_name", "options", "client_encoding"]
         let values = [socketDirectory, String(port), database, user, applicationName, "-c TimeZone=America/Sao_Paulo", "UTF8"]
-        let c: OpaquePointer? = withCStrings(keys) { k in withCStrings(values) { v in PQconnectdbParams(k, v, 0) } }
+        let c: OpaquePointer? = withCStrings(keys) { k in withCStrings(values) { v in pq.connectdbParams(k, v, 0) } }
         guard let c else {
             throw PGError(message: AppLanguage.current.t("Out of memory opening connection.", "Sem memória para abrir a conexão."))
         }
-        guard PQstatus(c) == CONNECTION_OK else {
-            let message = String(cString: PQerrorMessage(c)).trimmingCharacters(in: .whitespacesAndNewlines)
-            PQfinish(c)
+        guard pq.status(c) == LibPQ.connectionOK else {
+            let message = String(cString: pq.errorMessage(c)).trimmingCharacters(in: .whitespacesAndNewlines)
+            pq.finish(c)
             throw PGError(code: "08001", message: message)
         }
         conn = c
-        queue = DispatchQueue(label: "pg.\(database).\(PQbackendPID(c))")
-        backendPID = PQbackendPID(c)
-        cancelHandle = PQgetCancel(c)
+        backendPID = pq.backendPID(c)
+        queue = DispatchQueue(label: "pg.\(database).\(backendPID)")
+        cancelHandle = pq.getCancel(c)
         let box = Unmanaged.passUnretained(notices).toOpaque()
-        PQsetNoticeProcessor(c, { ctx, message in
+        _ = pq.setNoticeProcessor(c, { ctx, message in
             guard let ctx, let message else { return }
             let box = Unmanaged<NoticeBox>.fromOpaque(ctx).takeUnretainedValue()
             box.items.append(String(cString: message).trimmingCharacters(in: .whitespacesAndNewlines))
@@ -94,8 +95,8 @@ public final class PGConnection: @unchecked Sendable {
     }
 
     deinit {
-        if let cancelHandle { PQfreeCancel(cancelHandle) }
-        PQfinish(conn)
+        if let cancelHandle { pq.freeCancel(cancelHandle) }
+        pq.finish(conn)
     }
 
     /// Roda um comando (ou vários separados por `;`, devolvendo o último resultado).
@@ -126,19 +127,19 @@ public final class PGConnection: @unchecked Sendable {
     @discardableResult
     public func execNow(_ sql: String) throws -> (result: PGResult, notices: [String]) {
         notices.items.removeAll()
-        guard let res = PQexec(conn, sql) else {
-            throw PGError(code: "08006", message: String(cString: PQerrorMessage(conn)).trimmingCharacters(in: .whitespacesAndNewlines))
+        guard let res = pq.exec(conn, sql) else {
+            throw PGError(code: "08006", message: String(cString: pq.errorMessage(conn)).trimmingCharacters(in: .whitespacesAndNewlines))
         }
-        defer { PQclear(res) }
+        defer { pq.clear(res) }
         let seen = notices.items
-        switch PQresultStatus(res) {
-        case PGRES_TUPLES_OK, PGRES_COMMAND_OK, PGRES_EMPTY_QUERY, PGRES_SINGLE_TUPLE:
-            return (Self.read(res), seen)
-        case PGRES_COPY_IN, PGRES_COPY_OUT, PGRES_COPY_BOTH:
+        switch pq.resultStatus(res) {
+        case LibPQ.tuplesOK, LibPQ.commandOK, LibPQ.emptyQuery, LibPQ.singleTuple:
+            return (read(res), seen)
+        case LibPQ.copyIn, LibPQ.copyOut, LibPQ.copyBoth:
             // COPY FROM STDIN / TO STDOUT precisa de um cliente como o psql; aqui encerramos a cópia.
             let lang = AppLanguage.current
-            PQputCopyEnd(conn, lang.t("COPY via STDIN/STDOUT is not supported in this app", "COPY por STDIN/STDOUT não é suportado neste app"))
-            while let r = PQgetResult(conn) { PQclear(r) }
+            _ = pq.putCopyEnd(conn, lang.t("COPY via STDIN/STDOUT is not supported in this app", "COPY por STDIN/STDOUT não é suportado neste app"))
+            while let r = pq.getResult(conn) { pq.clear(r) }
             throw PGError(
                 code: "0A000",
                 message: lang.t(
@@ -147,7 +148,7 @@ public final class PGConnection: @unchecked Sendable {
                 )
             )
         default:
-            throw Self.error(res)
+            throw error(res)
         }
     }
 
@@ -155,17 +156,17 @@ public final class PGConnection: @unchecked Sendable {
     public func cancel() {
         guard let cancelHandle else { return }
         var buffer = [CChar](repeating: 0, count: 256)
-        _ = PQcancel(cancelHandle, &buffer, Int32(buffer.count))
+        _ = pq.cancel(cancelHandle, &buffer, Int32(buffer.count))
     }
 
-    public var isAlive: Bool { PQstatus(conn) == CONNECTION_OK }
+    public var isAlive: Bool { pq.status(conn) == LibPQ.connectionOK }
 
-    private static func read(_ res: OpaquePointer) -> PGResult {
-        let nf = Int(PQnfields(res)), nr = Int(PQntuples(res))
+    private func read(_ res: OpaquePointer) -> PGResult {
+        let nf = Int(pq.nfields(res)), nr = Int(pq.ntuples(res))
         var fields: [PGField] = []
         fields.reserveCapacity(nf)
         for f in 0..<nf {
-            fields.append(PGField(name: String(cString: PQfname(res, Int32(f))), type: UInt32(PQftype(res, Int32(f)))))
+            fields.append(PGField(name: String(cString: pq.fname(res, Int32(f))), type: pq.ftype(res, Int32(f))))
         }
         var rows: [[String?]] = []
         rows.reserveCapacity(nr)
@@ -173,22 +174,22 @@ public final class PGConnection: @unchecked Sendable {
             var row: [String?] = []
             row.reserveCapacity(nf)
             for f in 0..<nf {
-                if PQgetisnull(res, Int32(r), Int32(f)) == 1 { row.append(nil) }
-                else { row.append(String(cString: PQgetvalue(res, Int32(r), Int32(f)))) }
+                if pq.getisnull(res, Int32(r), Int32(f)) == 1 { row.append(nil) }
+                else { row.append(String(cString: pq.getvalue(res, Int32(r), Int32(f)))) }
             }
             rows.append(row)
         }
-        let command = String(cString: PQcmdStatus(res))
-        let tuples = String(cString: PQcmdTuples(res))
+        let command = String(cString: pq.cmdStatus(res))
+        let tuples = String(cString: pq.cmdTuples(res))
         return PGResult(fields: fields, rows: rows, command: command, affected: Int(tuples))
     }
 
-    private static func error(_ res: OpaquePointer) -> PGError {
+    private func error(_ res: OpaquePointer) -> PGError {
         func field(_ code: Character) -> String? {
-            guard let p = PQresultErrorField(res, Int32(code.asciiValue!)) else { return nil }
+            guard let p = pq.resultErrorField(res, Int32(code.asciiValue!)) else { return nil }
             return String(cString: p)
         }
-        let message = field("M") ?? String(cString: PQresultErrorMessage(res)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let message = field("M") ?? String(cString: pq.resultErrorMessage(res)).trimmingCharacters(in: .whitespacesAndNewlines)
         return PGError(code: field("C"), message: message, detail: field("D"), hint: field("H"), position: field("P").flatMap { Int($0) })
     }
 }

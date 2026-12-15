@@ -180,7 +180,7 @@ private struct LibrarySidebar: View {
             }
             PageRow(title: library.t("History", "Histórico"), symbol: "calendar", count: library.history.currentStreak)
                 .tag(LibrarySidebarSelection.page(.history))
-            let noted = library.notes.pages.count
+            let noted = library.notes.itemCount
             if noted > 0 || library.page == .notes {
                 PageRow(title: library.t("Bookmarks and Notes", "Marcadores e notas"), symbol: "bookmark", count: noted)
                     .tag(LibrarySidebarSelection.page(.notes))

@@ -19,7 +19,13 @@ final class Library {
     private(set) var summaries: [CourseID: CourseSummary] = [:]
     /// Os itens de cada curso no idioma, com os títulos que as páginas do diário mostram.
     private(set) var catalogs: [CourseID: [StudyItem]] = [:]
-    /// As telas de cada curso no idioma, pela rota: os títulos dos capítulos lidos no histórico.
+    /// As telas de cada curso no idioma, na ordem do curso, como a exportação as lista.
+    private(set) var placeLists: [CourseID: [CoursePlace]] = [:] {
+        didSet {
+            places = placeLists.mapValues { list in Dictionary(list.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first }) }
+        }
+    }
+    /// As mesmas telas pela rota: os títulos dos capítulos lidos no histórico e das anotações.
     private(set) var places: [CourseID: [String: CoursePlace]] = [:]
     /// O diário de estudo dos seis cursos.
     let study: StudyLog
@@ -35,6 +41,8 @@ final class Library {
     let search = GlobalSearch()
     /// O Explicar dos erros dos exercícios, com o modelo do Mac.
     let explainer: ErrorExplainer
+    /// As palavras da busca que abriu uma tela, grifadas nela até o aluno sair dela.
+    private(set) var highlight: SearchHighlight?
     @ObservationIgnored private var hosts: [CourseID: CourseHost] = [:]
     @ObservationIgnored private var decks: [CourseID: any ReviewDeck] = [:]
     @ObservationIgnored private var pendingRoute: String?
@@ -42,6 +50,12 @@ final class Library {
     @ObservationIgnored private var refreshing: Task<Void, Never>?
 
     static let lastCourseKey = "lastCourse"
+
+    struct SearchHighlight: Equatable {
+        let course: CourseID
+        let route: String
+        let terms: [String]
+    }
 
     enum Page: Hashable {
         /// As Boas-vindas, com todos os cursos.
@@ -109,6 +123,7 @@ final class Library {
 
     func open(_ course: CourseID?) {
         editingNote = false
+        highlight = nil
         current = course
         if course == nil { page = .courses }
         UserDefaults.standard.set(course?.rawValue, forKey: Self.lastCourseKey)
@@ -149,17 +164,48 @@ final class Library {
         }
     }
 
-    /// Abre uma tela do curso pela rota, como `-route` a abriria.
-    func open(_ course: CourseID, route: String) {
+    /// Abre uma tela do curso pela rota, como `-route` a abriria, rolada até a seção `anchor`.
+    func open(_ course: CourseID, route: String, section: String? = nil) {
         open(course)
-        host(for: course).open(route: route, anchor: nil)
+        let jump = section.map { id in self.section(course, route, id)?.jump ?? id }
+        host(for: course).open(route: route, anchor: jump)
+    }
+
+    /// Uma seção marcada, pelo catálogo de lugares; `nil` se a tela não a tem mais.
+    func section(_ course: CourseID, _ route: String, _ id: String) -> CourseSection? {
+        place(course, route)?.sections.first { $0.id == id }
+    }
+
+    /// As seções marcadas da tela aberta, e como marcar outra, para o título de cada seção.
+    var sectionMarks: SectionMarks? {
+        guard let page = openPage else { return nil }
+        let notes = notes
+        return SectionMarks(marked: Set(notes.note(page.course, page.route)?.sections ?? [])) {
+            notes.toggleSection($0, page.course, page.route)
+        }
     }
 
     /// Abre o curso no lugar de um resultado da busca e fecha o painel.
     func open(_ hit: SearchHit) {
         search.dismiss()
         open(hit.course)
-        host(for: hit.course).open(route: hit.document.target.route, anchor: hit.document.target.anchor)
+        let target = hit.document.target
+        host(for: hit.course).open(route: target.route, anchor: target.anchor)
+        // O que uma anotação achou está nela, e não na página.
+        if hit.document.kind != .note {
+            highlight = SearchHighlight(course: hit.course, route: target.route, terms: SearchQuery(search.query).terms)
+        }
+    }
+
+    /// As palavras a grifar na tela aberta: as da busca, se ela é a tela do resultado.
+    var highlightTerms: [String] {
+        guard let highlight, let page = openPage, page.course == highlight.course, page.route == highlight.route else { return [] }
+        return highlight.terms
+    }
+
+    /// A tela mudou: o grifo de outra tela não volta quando o aluno voltar a ela.
+    func pageChanged() {
+        if highlightTerms.isEmpty { highlight = nil }
     }
 
     /// Os pontos fracos dos cursos, do que o diário sabe e dos catálogos já lidos.
@@ -264,7 +310,7 @@ final class Library {
             guard !Task.isCancelled, language == self.language else { return }
             summaries = counted
             catalogs = listed
-            places = opened
+            placeLists = opened
             // Com `-route review` a página abre antes dos catálogos, que dizem o que revisar.
             if page == .review, current == nil, review?.items.isEmpty != false { restartReview() }
         }
@@ -281,14 +327,12 @@ final class Library {
     }
 
     @concurrent
-    nonisolated private static func places(in language: AppLanguage) async -> [CourseID: [String: CoursePlace]] {
+    nonisolated private static func places(in language: AppLanguage) async -> [CourseID: [CoursePlace]] {
         await withTaskGroup { group in
             for entry in Courses.all {
                 group.addTask { (entry.id, entry.places(language)) }
             }
-            return await group.reduce(into: [:]) { result, next in
-                result[next.0] = Dictionary(next.1.map { ($0.route, $0) }, uniquingKeysWith: { first, _ in first })
-            }
+            return await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
         }
     }
 

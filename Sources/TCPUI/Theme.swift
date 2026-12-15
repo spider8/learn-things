@@ -223,20 +223,35 @@ struct EmptyState: View {
 extension MarkdownText {
     init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { _, body, size in
-            let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-            ScrollView(.horizontal, showsIndicators: true) {
-                Text(body)
-                    .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
-                    .foregroundStyle(Theme.text)
-                    .lineSpacing(3)
-                    .fixedSize()
-                    .padding(12)
-            }
-            .horizontalScrollCue()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.fill, in: shape)
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(Theme.hairline))
+            CodeBox(code: body, size: size)
         }
+    }
+}
+
+/// O código do TCP, sem realce, numa caixa com rolagem horizontal clara. A palavra da busca que
+/// abriu a leitura sai grifada nele também.
+struct CodeBox: View {
+    @Environment(\.searchHighlight) private var highlight
+    let code: String
+    /// O corpo do texto em volta, já na escala.
+    let size: CGFloat
+    var padding: CGFloat = 12
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
+        ScrollView(.horizontal, showsIndicators: true) {
+            Text(AttributedString(code).highlighting(highlight))
+                .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
+                .foregroundStyle(Theme.text)
+                .lineSpacing(3)
+                .textSelection(.enabled)
+                .fixedSize()
+                .padding(padding)
+        }
+        .horizontalScrollCue()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill, in: shape)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.hairline))
     }
 }

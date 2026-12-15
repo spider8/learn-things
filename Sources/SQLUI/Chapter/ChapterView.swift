@@ -27,7 +27,7 @@ struct ChapterView: View {
                     ForEach(rows) { row in
                         switch row.content {
                         case .section(let section, let number):
-                            SectionTitle(number: number, title: section.title, color: color)
+                            SectionTitle(number: number, title: section.title, anchor: section.id, color: color)
                                 .frame(maxWidth: Theme.measure * scale, alignment: .leading)
                         case .block(let block, let figure):
                             BlockView(block: block, chapter: chapter, figureNumber: figure)
@@ -201,8 +201,10 @@ private struct ChapterHeader: View {
 
 private struct SectionTitle: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
     let number: String
     let title: String
+    let anchor: String
     let color: Color
 
     var body: some View {
@@ -210,11 +212,12 @@ private struct SectionTitle: View {
             Text(number)
                 .font(Theme.scaled(15, scale: scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(color)
-            Text(title)
+            Text(AttributedString(title).highlighting(highlight))
                 .font(Theme.sectionTitle(scale))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .sectionBookmark(anchor)
         .padding(.top, 36 * min(scale, 1.3))
         .padding(.bottom, 2)
         .accessibilityAddTraits(.isHeader)

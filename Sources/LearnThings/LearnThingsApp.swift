@@ -60,6 +60,11 @@ struct LearnThingsApp: App {
         // Uma janela só: os cursos abertos e o PostgreSQL do SQL pertencem ao app, e uma segunda
         // janela dividiria o mesmo estado sem saber da outra.
         CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .importExport) {
+            Button(lang.t("Export Bookmarks and Notes…", "Exportar marcadores e notas…")) { NotesExporter.run(library) }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(library.notes.pages.isEmpty)
+        }
         CommandGroup(after: .appInfo) {
             if let course = library.current {
                 Button(lang.t("Reset Progress in ", "Zerar o progresso de ") + course.title(lang) + "…") {
@@ -295,6 +300,10 @@ struct RootView: View {
                 // O ⌘+ fica desligado num curso que não escala o texto, mas a escala gravada em
                 // outro curso chegaria ao editor de código dele.
                 .environment(\.textScale, host.scalesText ? textScale : 1)
+                .environment(\.searchHighlight, library.highlightTerms)
+                .environment(\.sectionMarks, library.sectionMarks)
+                .environment(\.bookmarkedRoutes, library.notes.bookmarkedRoutes(host.course))
+                .onChange(of: library.openPage.map { StudyLog.key($0.course, $0.route) }) { library.pageChanged() }
                 .id(host.course)
         } else {
             LibraryView()

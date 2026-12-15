@@ -38,7 +38,8 @@ struct NoteButton: View {
     }
 }
 
-/// O popover: o título da tela, o marcador e o texto, gravado enquanto se digita.
+/// O popover: o título da tela, o marcador, as seções marcadas nela e o texto, gravado enquanto
+/// se digita.
 private struct NoteEditor: View {
     @Environment(Library.self) private var library
     @State private var text = ""
@@ -72,6 +73,26 @@ private struct NoteEditor: View {
                 set: { notes.setBookmarked($0, course, route) }
             ))
             .toggleStyle(.checkbox)
+            if let sections = note?.sections, !sections.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(lang.t("Bookmarked sections", "Seções marcadas"))
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.secondary)
+                    ForEach(sections, id: \.self) { anchor in
+                        let section = library.section(course, route, anchor)
+                        Button {
+                            library.editingNote = false
+                            library.open(course, route: route, section: anchor)
+                        } label: {
+                            Label(section?.title ?? anchor, systemImage: "bookmark.fill")
+                                .lineLimit(1)
+                        }
+                        .buttonStyle(.link)
+                        .disabled(section == nil)
+                        .help(lang.t("Scroll to this section", "Rolar até esta seção"))
+                    }
+                }
+            }
             TextEditor(text: $text)
                 .font(.body)
                 .scrollContentBackground(.hidden)

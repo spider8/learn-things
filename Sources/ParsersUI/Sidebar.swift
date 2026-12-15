@@ -98,6 +98,7 @@ private struct SidebarSection: View {
                         HStack {
                             Text(item.title)
                             Spacer(minLength: 4)
+                            SidebarBookmark(route: item.route.key)
                             if case .chapter(let id) = item.route, app.progress.state.visitedChapters.contains(id) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .font(.caption)
@@ -141,7 +142,11 @@ private struct ExerciseRow: View {
 
     var body: some View {
         Label {
-            Text(exercise.title).lineLimit(1)
+            HStack(spacing: 4) {
+                Text(exercise.title).lineLimit(1)
+                Spacer(minLength: 4)
+                SidebarBookmark(route: Route.exercise(exercise.id).key)
+            }
         } icon: {
             if progress.solved {
                 Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)

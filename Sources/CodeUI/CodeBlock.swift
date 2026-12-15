@@ -20,6 +20,7 @@ struct CodeBlock: View {
     @Environment(CourseModel.self) private var app: CourseModel?
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
+    @Environment(\.searchHighlight) private var highlight
     @State private var running = false
     @State private var outcome: RunOutcome?
     @State private var stages: [StageResult]?
@@ -27,7 +28,7 @@ struct CodeBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             OverflowHorizontalScroll {
-                Text(highlighted)
+                Text(highlighted.highlighting(highlight))
                     .lineSpacing(3)
                     .fixedSize()
                     .textSelection(.enabled)
