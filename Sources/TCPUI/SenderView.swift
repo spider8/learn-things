@@ -9,7 +9,11 @@ struct SenderView: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    @State private var stageWidth: CGFloat = 700
+    @Environment(\.pane) private var pane
+
+    private var layout: SenderLayout {
+        SenderLayout(pane: pane.size, scale: scale, note: lab.myPieces)
+    }
 
     var body: some View {
         ScrollView {
@@ -26,7 +30,6 @@ struct SenderView: View {
                     Narration()
                     VStack(spacing: 0) {
                         stage(trace)
-                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stageWidth = $0 }
                         Divider().overlay(Stage.border)
                         PlayerBar()
                             .padding(.horizontal, 14)
@@ -34,12 +37,13 @@ struct SenderView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .stage()
-                    SenderState(trace: trace)
+                    SenderState(trace: trace, columns: layout.stateColumns)
+                        .environment(\.textScale, scale * layout.stateZoom)
                 } else {
                     Narration()
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, SenderLayout.margin)
             .padding(.top, 12)
             .padding(.bottom, 20)
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
@@ -58,43 +62,50 @@ struct SenderView: View {
     }
 
     /// Below 640 pt, stacks the two diagrams vertically at full width instead of shrinking fonts.
-    private func stage(_ trace: SenderTrace) -> some View {
-        let stacked = stageWidth < 640
-        return VStack(alignment: .leading, spacing: 10) {
-            if stacked {
-                if lab.traceClients.count > 1 {
-                    HStack { Spacer(); clientPicker; Spacer() }
+    @ViewBuilder private func stage(_ trace: SenderTrace) -> some View {
+        let layout = layout
+        Group {
+            if layout.stacked {
+                VStack(alignment: .leading, spacing: 10) {
+                    sequence(trace, height: layout.sequenceHeight)
+                    Divider().overlay(Stage.border)
+                    timeline(trace, height: layout.timelineHeight)
                 }
-                LabelText(lang.t("Sequence diagram", "Diagrama de sequência"), color: Stage.muted)
-                SequenceDiagram(trace: trace, step: lab.step)
-                    .frame(height: 175)
-                Divider().overlay(Stage.border)
-                LabelText(lang.t("Time × sequence · tcptrace style", "Tempo × sequência · estilo tcptrace"), color: Stage.muted)
-                TimeSequenceChart(trace: trace, step: lab.step, clock: lab.clock)
-                    .frame(height: 160)
-                legend
             } else {
-                HStack {
-                    LabelText(lang.t("Sequence diagram", "Diagrama de sequência"), color: Stage.muted)
-                    Spacer()
-                    if lab.traceClients.count > 1 { clientPicker }
-                    Spacer()
-                    LabelText(lang.t("Time × sequence · tcptrace style", "Tempo × sequência · estilo tcptrace"), color: Stage.muted)
-                }
                 HStack(alignment: .top, spacing: 24) {
-                    SequenceDiagram(trace: trace, step: lab.step)
-                        .frame(maxWidth: .infinity, minHeight: 240, maxHeight: 290)
-                    VStack(alignment: .leading, spacing: 8) {
-                        TimeSequenceChart(trace: trace, step: lab.step, clock: lab.clock)
-                            .frame(minHeight: 195, maxHeight: 245)
-                        legend
-                    }
-                    .frame(maxWidth: .infinity)
+                    sequence(trace, height: layout.sequenceHeight).frame(maxWidth: .infinity)
+                    timeline(trace, height: layout.timelineHeight).frame(maxWidth: .infinity)
                 }
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, SenderLayout.stagePadding)
         .padding(.vertical, 14)
+    }
+
+    private func sequence(_ trace: SenderTrace, height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                LabelText(lang.t("Sequence diagram", "Diagrama de sequência"), color: Stage.muted)
+                Spacer(minLength: 8)
+                if lab.traceClients.count > 1 { clientPicker }
+            }
+            .environment(\.textScale, scale * layout.zoom)
+            .frame(height: SenderLayout.titleHeight)
+            SequenceDiagram(trace: trace, step: lab.step, zoom: layout.zoom, height: height)
+        }
+    }
+
+    private func timeline(_ trace: SenderTrace, height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            LabelText(lang.t("Time × sequence · tcptrace style", "Tempo × sequência · estilo tcptrace"), color: Stage.muted)
+                .environment(\.textScale, scale * layout.zoom)
+                .frame(height: SenderLayout.titleHeight)
+            VStack(alignment: .leading, spacing: 8) {
+                TimeSequenceChart(trace: trace, step: lab.step, clock: lab.clock, zoom: layout.zoom)
+                legend.padding(.leading, 50 * layout.zoom)
+            }
+            .frame(height: height)
+        }
     }
 
     private var clientPicker: some View {
@@ -120,9 +131,8 @@ struct SenderView: View {
                 swatch(SegmentPalette.color(.ack).opacity(0.75), lang.t("window edge", "limite da janela"), bar: false, dashed: true)
             }
         }
-        .font(Theme.scaled(11, scale: scale, maxFactor: 1.25))
+        .font(Theme.scaled(11 * layout.zoom, scale: scale, maxFactor: 1.25))
         .foregroundStyle(Stage.address)
-        .padding(.leading, 50)
     }
 
     private func swatch(_ color: Color, _ text: String, bar: Bool, dashed: Bool = false) -> some View {
@@ -139,26 +149,83 @@ struct SenderView: View {
     }
 }
 
+/// How the Sender screen divides the window: the two charts get the height the rest leaves, and
+/// the panels below them sit side by side while they fit.
+private struct SenderLayout {
+    static let margin: CGFloat = 24
+    static let stagePadding: CGFloat = 18
+    static let titleHeight: CGFloat = 22
+
+    let stacked: Bool
+    let zoom: CGFloat
+    let stateZoom: CGFloat
+    /// Window, queue, and metrics: in one row (3), with the window on top (2), or stacked (1).
+    let stateColumns: Int
+    let sequenceHeight: CGFloat
+    let timelineHeight: CGFloat
+
+    init(pane: CGSize, scale: CGFloat, note: Bool) {
+        let width = min(pane.width, Theme.labMaxWidth) - 2 * Self.margin
+        let textScale = min(scale, 1.35)
+        stateColumns = width >= 1080 * textScale ? 3 : width >= 730 * textScale ? 2 : 1
+        let drawing = width - 2 * Self.stagePadding
+        stacked = drawing < 640
+        if stacked {
+            sequenceHeight = min(max(pane.height * 0.36, 210), 460)
+            timelineHeight = min(max(pane.height * 0.36, 200), 400)
+            zoom = 1
+        } else {
+            // Header, narration, player, and the sender window with its queue full, so the height
+            // does not depend on the step.
+            let below: CGFloat = (stateColumns == 3 ? 180 : 290) * textScale
+            let above: CGFloat = (note ? 30 : 0) + 140
+            sequenceHeight = max(pane.height - above - 150 - below, 290)
+            timelineHeight = sequenceHeight
+            zoom = min(max(min(sequenceHeight / 360, drawing / 1000), 1), 1.4)
+        }
+        stateZoom = min(max(width / 1250, 1), 1.2)
+    }
+}
+
 /// Sender window in stream sequence numbers, outstanding segment queue, and timer metrics.
 private struct SenderState: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let trace: SenderTrace
+    let columns: Int
 
     var body: some View {
         let moment = trace.moment(atStep: lab.step)
-        ViewThatFits(in: .horizontal) {
+        let window = WindowCard(trace: trace, moment: moment, step: lab.step)
+        let queue = QueueCard(trace: trace, moment: moment, step: lab.step)
+        switch columns {
+        case 3:
             HStack(alignment: .top, spacing: 12) {
-                WindowCard(trace: trace, moment: moment, step: lab.step).frame(minWidth: 420)
-                metrics(moment).frame(width: 300)
+                window
+                queue.frame(width: 440 * min(scale, 1.35))
+                metrics(moment).frame(width: metricsWidth)
             }
+            .fixedSize(horizontal: false, vertical: true)
+        case 2:
             VStack(spacing: 12) {
-                WindowCard(trace: trace, moment: moment, step: lab.step)
+                window
+                HStack(alignment: .top, spacing: 12) {
+                    queue
+                    metrics(moment).frame(width: metricsWidth)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        default:
+            VStack(spacing: 12) {
+                window
+                queue
                 metrics(moment)
             }
         }
     }
+
+    private var metricsWidth: CGFloat { 300 * min(scale, 1.35) }
 
     private func metrics(_ moment: SenderTrace.Moment) -> some View {
         Grid(horizontalSpacing: 8, verticalSpacing: 8) {
@@ -208,7 +275,7 @@ private struct SenderState: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .card()
         .help(help ?? "")
         .accessibilityElement(children: .combine)
@@ -226,38 +293,34 @@ private struct WindowCard: View {
 
     private static let acked = Theme.pass
     private static let flying = Theme.accent
-    private static let queueRows = 5
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                LabelText(lang.t("Sender window · sequence numbers", "Janela do emissor · números de sequência"))
+                ViewThatFits(in: .horizontal) {
+                    LabelText(lang.t("Sender window · sequence numbers", "Janela do emissor · números de sequência"))
+                    LabelText(lang.t("Sender window", "Janela do emissor"))
+                }
                 Spacer()
                 Text(lang.t("0 to ", "0 a ") + Numbers.integer(trace.span, language: lang))
-                    .font(.caption.monospaced())
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
             }
             bar
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
-                GridRow {
-                    key(Self.acked, lang.t("acked ", "confirmados ") + Numbers.integer(moment.acked, language: lang))
-                    key(Self.flying, lang.t("in flight ", "em voo ") + Numbers.integer(moment.next - moment.acked, language: lang))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) { ackedKey; flyingKey; roomKey; lostKey }
+                Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 5) {
+                    GridRow { ackedKey; flyingKey }
+                    GridRow { roomKey; lostKey }
                 }
-                GridRow {
-                    key(SegmentPalette.color(.ack), lang.t("window room ", "cabem na janela ") + Numbers.integer(room, language: lang), dashed: true)
-                    if !lost.isEmpty {
-                        key(Theme.fail, lang.t("lost, unnoticed", "perdido, sem ninguém saber"), dashed: true)
-                    }
-                }
+                VStack(alignment: .leading, spacing: 5) { ackedKey; flyingKey; roomKey; lostKey }
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
             .foregroundStyle(Theme.prose)
-            Divider().overlay(Theme.hairline)
-            queue
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 
@@ -319,6 +382,24 @@ private struct WindowCard: View {
         return parts.joined(separator: ", ") + lang.t(" of ", " de ") + Numbers.integer(trace.span, language: lang)
     }
 
+    private var ackedKey: some View {
+        key(Self.acked, lang.t("acked ", "confirmados ") + Numbers.integer(moment.acked, language: lang))
+    }
+
+    private var flyingKey: some View {
+        key(Self.flying, lang.t("in flight ", "em voo ") + Numbers.integer(moment.next - moment.acked, language: lang))
+    }
+
+    private var roomKey: some View {
+        key(SegmentPalette.color(.ack), lang.t("window room ", "cabem na janela ") + Numbers.integer(room, language: lang), dashed: true)
+    }
+
+    @ViewBuilder private var lostKey: some View {
+        if !lost.isEmpty {
+            key(Theme.fail, lang.t("lost, unnoticed", "perdido, sem ninguém saber"), dashed: true)
+        }
+    }
+
     private func key(_ color: Color, _ text: String, dashed: Bool = false) -> some View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 3)
@@ -328,8 +409,19 @@ private struct WindowCard: View {
             Text(text).lineLimit(1).fixedSize()
         }
     }
+}
 
-    private var queue: some View {
+/// The segments the sender keeps until an ack covers them, oldest first.
+private struct QueueCard: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let trace: SenderTrace
+    let moment: SenderTrace.Moment
+    let step: Int
+
+    private static let rows = 5
+
+    var body: some View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
             GridRow {
                 LabelText(lang.t("Queued", "Guardado"))
@@ -340,29 +432,33 @@ private struct WindowCard: View {
             if moment.outstanding.isEmpty {
                 GridRow {
                     Text(lang.t("Nothing in flight. The timer is stopped.", "Nada em voo. O temporizador fica parado."))
-                        .font(.callout)
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.secondary)
                         .gridCellColumns(4)
                 }
             }
-            ForEach(moment.outstanding.prefix(Self.queueRows)) { m in
+            ForEach(moment.outstanding.prefix(Self.rows)) { m in
                 GridRow {
                     Text("seq \(Numbers.integer(m.seq, language: lang))").fontWeight(.bold).foregroundStyle(MessageStyle.color(m))
                     Text("\(m.length)")
                     Text(Numbers.ms(m.sentAt, language: lang) + (m.retransmit ? " " + MessageStyle.retransmitMark : ""))
                     situation(m)
                 }
-                .font(.subheadline.monospaced())
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
             }
-            if moment.outstanding.count > Self.queueRows {
+            if moment.outstanding.count > Self.rows {
                 GridRow {
-                    Text(lang.t("and \(moment.outstanding.count - Self.queueRows) more", "e mais \(moment.outstanding.count - Self.queueRows)"))
-                        .font(.subheadline)
+                    Text(lang.t("and \(moment.outstanding.count - Self.rows) more", "e mais \(moment.outstanding.count - Self.rows)"))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.tertiary)
                         .gridCellColumns(4)
                 }
             }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .card()
     }
 
     @ViewBuilder private func situation(_ m: SenderTrace.Message) -> some View {
@@ -376,7 +472,8 @@ private struct WindowCard: View {
                 Text(lang.t("in transit", "a caminho")).foregroundStyle(Theme.secondary)
             }
         }
-        .font(.callout)
+        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
+        .lineLimit(2)
     }
 }
 

@@ -76,7 +76,8 @@ struct TimeScale {
     static let longestRun = 90
     static let gapHeight: CGFloat = 34
 
-    init(events: [(step: Int, t: Int)], top: CGFloat) {
+    /// - unit: how much the spacing grows with the labels.
+    init(events: [(step: Int, t: Int)], top: CGFloat, unit: CGFloat) {
         var seen = Set<Int>()
         let sorted = events.sorted { $0.step < $1.step }.filter { seen.insert($0.step).inserted }
         guard let first = sorted.first else { height = top; return }
@@ -85,10 +86,10 @@ struct TimeScale {
         for (a, b) in zip(sorted, sorted.dropFirst()) {
             let dt = b.t - a.t
             if dt > Self.longestRun {
-                gaps.append(Gap(y: y + Self.gapHeight / 2, ms: dt))
-                y += Self.gapHeight
+                gaps.append(Gap(y: y + Self.gapHeight * unit / 2, ms: dt))
+                y += Self.gapHeight * unit
             } else {
-                y += max(CGFloat(dt) * Self.pointsPerMs, Self.minimumSpacing)
+                y += max(CGFloat(dt) * Self.pointsPerMs, Self.minimumSpacing) * unit
             }
             knots.append((b.step, y))
         }
@@ -109,26 +110,44 @@ struct TimeScale {
 struct SequenceDiagram: View {
     let trace: SenderTrace
     let step: Int
+    let zoom: CGFloat
+    let height: CGFloat
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
-    private static let top: CGFloat = 14
-
-    private var labelSize: CGFloat { max(10.5 * min(scale, 1.3), 10.5) }
+    /// Labels, spacing, and marks grow together with the window and the text scale.
+    private var unit: CGFloat { zoom * min(max(scale, 1), 1.3) }
+    private var labelSize: CGFloat { 11 * unit }
     private var mono: Font { .system(size: labelSize, weight: .semibold, design: .monospaced) }
+    private var hostsHeight: CGFloat { max(22, labelSize * 2.1) }
 
-    /// Scales only the diagram's horizontal lane positions while keeping labels at full readable size.
+    /// Each lane leaves its side the room of the longest label there.
     private func lanes(for width: CGFloat) -> (left: CGFloat, right: CGFloat) {
-        let margin = min(width * 0.34, max(82, labelSize * 7.8))
-        return (margin, max(margin + 60, width - margin))
+        func margin(outbound: Bool) -> CGFloat {
+            let longest = trace.messages.filter { $0.outbound == outbound }.map { MessageStyle.label($0).count }.max() ?? 0
+            return max(CGFloat(longest) * labelSize * 0.63 + 10, 36)
+        }
+        let left = margin(outbound: true)
+        return (left, max(left + 60, width - margin(outbound: false)))
     }
+
+    /// Spread out to fill the height when the whole conversation is shorter than it.
+    private func timeScale(filling viewport: CGFloat) -> TimeScale {
+        let events = trace.messages.flatMap { [($0.sentStep, $0.sentAt), ($0.endStep, $0.endAt)] }
+        let natural = TimeScale(events: events, top: labelSize * 1.3, unit: unit)
+        let spare = viewport / (natural.height + Self.tail)
+        guard spare > 1 else { return natural }
+        return TimeScale(events: events, top: labelSize * 1.3, unit: unit * min(spare, 1.8))
+    }
+
+    private static let tail: CGFloat = 24
 
     var body: some View {
         VStack(spacing: 0) {
             hosts
-            diagram
+            diagram(height: height - hostsHeight)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(lang.t(
@@ -145,20 +164,20 @@ struct SequenceDiagram: View {
         }
         .font(mono)
         .foregroundStyle(Stage.text)
-        .frame(height: max(22, labelSize * 2.1))
+        .frame(height: hostsHeight)
         .accessibilityHidden(true)
     }
 
-    private var diagram: some View {
-        let timeScale = TimeScale(events: trace.messages.flatMap { [($0.sentStep, $0.sentAt), ($0.endStep, $0.endAt)] }, top: Self.top)
+    private func diagram(height: CGFloat) -> some View {
+        let timeScale = timeScale(filling: height)
         let sent = trace.messages.filter { $0.sentStep <= step }
         return ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 Canvas { ctx, size in draw(&ctx, size: size, scale: timeScale) }
-                    .frame(height: timeScale.height + 24)
+                    .frame(height: max(timeScale.height + Self.tail, height))
                     .overlay(alignment: .topLeading) {
                         VStack(spacing: 0) {
-                            Color.clear.frame(width: 1, height: max(0, timeScale.y(step) - 120))
+                            Color.clear.frame(width: 1, height: max(0, timeScale.y(step) - height * 0.45))
                             Color.clear.frame(width: 1, height: 1).id("now")
                         }
                     }
@@ -171,6 +190,14 @@ struct SequenceDiagram: View {
             }
             .onChange(of: step, initial: true) { _, _ in
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { proxy.scrollTo("now", anchor: .top) }
+            }
+            .frame(height: height)
+            // Labels scrolling out fade under the host names instead of being cut in half.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10)
+                    Color.black
+                }
             }
         }
     }
@@ -229,7 +256,7 @@ struct SequenceDiagram: View {
             line.addLine(to: end)
             let lost = m.fate == .lost && done
             ctx.stroke(line, with: .color(lost ? StageChart.lostLine : color),
-                       style: StrokeStyle(lineWidth: 2, dash: lost ? [4, 4] : []))
+                       style: StrokeStyle(lineWidth: 2 * zoom, dash: lost ? [4, 4] : []))
 
             if lost {
                 cross(&ctx, at: end)
@@ -248,24 +275,26 @@ struct SequenceDiagram: View {
 
     private func arrowHead(_ ctx: inout GraphicsContext, from: CGPoint, to: CGPoint, color: Color) {
         let angle = atan2(to.y - from.y, to.x - from.x)
+        let size = 8 * unit
         var head = Path()
         head.move(to: to)
-        head.addLine(to: CGPoint(x: to.x - 8 * cos(angle - .pi / 7), y: to.y - 8 * sin(angle - .pi / 7)))
-        head.addLine(to: CGPoint(x: to.x - 8 * cos(angle + .pi / 7), y: to.y - 8 * sin(angle + .pi / 7)))
+        head.addLine(to: CGPoint(x: to.x - size * cos(angle - .pi / 7), y: to.y - size * sin(angle - .pi / 7)))
+        head.addLine(to: CGPoint(x: to.x - size * cos(angle + .pi / 7), y: to.y - size * sin(angle + .pi / 7)))
         head.closeSubpath()
         ctx.fill(head, with: .color(color))
     }
 
     private func cross(_ ctx: inout GraphicsContext, at p: CGPoint) {
-        let circle = Path(ellipseIn: CGRect(x: p.x - 7, y: p.y - 7, width: 14, height: 14))
+        let radius = 7 * unit, arm = 3 * unit
+        let circle = Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius))
         ctx.fill(circle, with: .color(StageChart.lostMark))
-        ctx.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5)
+        ctx.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5 * unit)
         var x = Path()
-        x.move(to: CGPoint(x: p.x - 3, y: p.y - 3))
-        x.addLine(to: CGPoint(x: p.x + 3, y: p.y + 3))
-        x.move(to: CGPoint(x: p.x + 3, y: p.y - 3))
-        x.addLine(to: CGPoint(x: p.x - 3, y: p.y + 3))
-        ctx.stroke(x, with: .color(Theme.fail), lineWidth: 1.5)
+        x.move(to: CGPoint(x: p.x - arm, y: p.y - arm))
+        x.addLine(to: CGPoint(x: p.x + arm, y: p.y + arm))
+        x.move(to: CGPoint(x: p.x + arm, y: p.y - arm))
+        x.addLine(to: CGPoint(x: p.x - arm, y: p.y + arm))
+        ctx.stroke(x, with: .color(Theme.fail), lineWidth: 1.5 * unit)
     }
 }
 
@@ -276,8 +305,9 @@ struct TimeSequenceChart: View {
     let trace: SenderTrace
     let step: Int
     let clock: Int
+    let zoom: CGFloat
 
-    private var labelSize: CGFloat { max(10.5 * min(scale, 1.3), 10.5) }
+    private var labelSize: CGFloat { 11 * zoom * min(max(scale, 1), 1.3) }
     private var insets: EdgeInsets {
         EdgeInsets(
             top: 14,
@@ -350,8 +380,8 @@ struct TimeSequenceChart: View {
         }
         ackLine.addLine(to: CGPoint(x: x(clock), y: y(acked)))
         if let limitY { windowLine.addLine(to: CGPoint(x: x(clock), y: limitY)) }
-        clipped.stroke(windowLine, with: .color(SegmentPalette.color(.ack).opacity(0.75)), style: StrokeStyle(lineWidth: 1.25, dash: [4, 3]))
-        clipped.stroke(ackLine, with: .color(SegmentPalette.color(.ack)), lineWidth: 2)
+        clipped.stroke(windowLine, with: .color(SegmentPalette.color(.ack).opacity(0.75)), style: StrokeStyle(lineWidth: 1.25 * zoom, dash: [4, 3]))
+        clipped.stroke(ackLine, with: .color(SegmentPalette.color(.ack)), lineWidth: 2 * zoom)
 
         for m in data.sent {
             let color = MessageStyle.color(m)
@@ -361,18 +391,19 @@ struct TimeSequenceChart: View {
             var bar = Path()
             bar.move(to: CGPoint(x: px, y: bottom))
             bar.addLine(to: CGPoint(x: px, y: top))
-            bar.move(to: CGPoint(x: px - 3, y: bottom))
-            bar.addLine(to: CGPoint(x: px + 3, y: bottom))
-            bar.move(to: CGPoint(x: px - 3, y: top))
-            bar.addLine(to: CGPoint(x: px + 3, y: top))
-            clipped.stroke(bar, with: .color(color), lineWidth: 2)
+            let cap = 3 * zoom
+            bar.move(to: CGPoint(x: px - cap, y: bottom))
+            bar.addLine(to: CGPoint(x: px + cap, y: bottom))
+            bar.move(to: CGPoint(x: px - cap, y: top))
+            bar.addLine(to: CGPoint(x: px + cap, y: top))
+            clipped.stroke(bar, with: .color(color), lineWidth: 2 * zoom)
             if m.retransmit {
-                ctx.draw(Text(MessageStyle.retransmitMark).font(.system(size: max(11, labelSize), weight: .bold)).foregroundStyle(color),
-                         at: CGPoint(x: px, y: top - 8))
+                ctx.draw(Text(MessageStyle.retransmitMark).font(.system(size: labelSize, weight: .bold)).foregroundStyle(color),
+                         at: CGPoint(x: px, y: top - labelSize * 0.75))
             }
             if m.fate == .lost, m.endStep <= step {
                 let mid = CGPoint(x: px, y: (bottom + top) / 2)
-                let circle = Path(ellipseIn: CGRect(x: mid.x - 6, y: mid.y - 6, width: 12, height: 12))
+                let circle = Path(ellipseIn: CGRect(x: mid.x - 6 * zoom, y: mid.y - 6 * zoom, width: 12 * zoom, height: 12 * zoom))
                 clipped.fill(circle, with: .color(StageChart.lostMark))
                 clipped.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5)
             }
