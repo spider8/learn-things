@@ -53,17 +53,18 @@ struct TestPanel: View {
                                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                                 .foregroundStyle(Theme.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: Theme.wideWidth, alignment: .leading)
                             Spacer(minLength: 0)
                             ExplainButton(key: key) { session.compileReport(errors) }
                                 .buttonStyle(.bordered)
                                 .controlSize(.small)
                                 .fixedSize()
                         }
-                        ExplanationCard(key: key)
+                        ExplanationCard(key: key).frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                         DiagnosticList(diagnostics: errors, file: session.exercise.fileName, onReveal: onReveal)
                     }
                     .padding(20)
-                    .frame(maxWidth: 860, alignment: .leading)
+                    .frame(maxWidth: Theme.wideMaxWidth, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
@@ -95,7 +96,7 @@ struct TestPanel: View {
                 ScrollView {
                     DiagnosticList(diagnostics: session.warnings, file: session.exercise.fileName, onReveal: onReveal)
                         .padding(20)
-                        .frame(maxWidth: 860, alignment: .leading)
+                        .frame(maxWidth: Theme.wideMaxWidth, alignment: .leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             case .test(let index):
@@ -289,7 +290,7 @@ private struct TestDetail: View {
                     ExplainButton(key: key) { session.testReport(run) }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
-                    ExplanationCard(key: key)
+                    ExplanationCard(key: key).frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                 }
                 TestInputs(test: run.test)
                 if let process = run.process {
@@ -304,7 +305,7 @@ private struct TestDetail: View {
                 }
             }
             .padding(20)
-            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: Theme.wideMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -411,14 +412,22 @@ private struct TestPreview: View {
                 Text(lang.t("This test hasn't run yet. Use Run Tests (⌘↩).", "Este teste ainda não rodou. Use Testar (⌘↩)."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                     .foregroundStyle(Theme.secondary)
-                TestInputs(test: test)
-                if let stdout = test.program?.stdout {
-                    Block(label: lang.t("expected output", "saída esperada"), text: stdout, color: Theme.pass)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 12) { expectations }
+                    VStack(alignment: .leading, spacing: 12) { expectations }
                 }
             }
             .padding(20)
-            .frame(maxWidth: 860, alignment: .leading)
+            .frame(maxWidth: Theme.wideMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// O que o teste manda e o que espera, lado a lado quando as linhas cabem inteiras.
+    @ViewBuilder private var expectations: some View {
+        TestInputs(test: test)
+        if let stdout = test.program?.stdout {
+            Block(label: lang.t("expected output", "saída esperada"), text: stdout, color: Theme.pass)
         }
     }
 }
@@ -543,7 +552,8 @@ private struct MismatchView: View {
     }
 }
 
-/// Esperado em cima, obtido embaixo, com as linhas que diferem marcadas no obtido.
+/// Esperado e obtido, com as linhas que diferem marcadas no obtido: lado a lado quando são várias
+/// linhas e elas cabem inteiras, um embaixo do outro no resto.
 private struct Comparison: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -559,19 +569,24 @@ private struct Comparison: View {
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
                     .foregroundStyle(Theme.text)
             }
-            Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
-                GridRow {
-                    LabelText(lang.t("want", "esperado"))
-                    lines(expected, against: nil)
+            ViewThatFits(in: .horizontal) {
+                // Com uma ou duas linhas, uma embaixo da outra é mais fácil de comparar.
+                if max(Self.split(expected).count, Self.split(got).count) > 3 {
+                    HStack(alignment: .top, spacing: 12) {
+                        column(lang.t("want", "esperado")) { lines(expected, against: nil) }
+                        Theme.hairline.frame(width: 1)
+                        column(lang.t("got", "obtido")) { obtained }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                GridRow {
-                    LabelText(lang.t("got", "obtido"))
-                    if got.isEmpty {
-                        Text(lang.t("(nothing)", "(nada)"))
-                            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-                            .foregroundStyle(Theme.secondary)
-                    } else {
-                        lines(got, against: expected)
+                Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
+                    GridRow {
+                        LabelText(lang.t("want", "esperado"))
+                        lines(expected, against: nil)
+                    }
+                    GridRow {
+                        LabelText(lang.t("got", "obtido"))
+                        obtained
                     }
                 }
             }
@@ -585,6 +600,24 @@ private struct Comparison: View {
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card(radius: Theme.innerRadius, fill: Theme.fail.opacity(0.06))
+    }
+
+    private func column(_ label: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabelText(label)
+            content()
+        }
+    }
+
+    @ViewBuilder private var obtained: some View {
+        if got.isEmpty {
+            Text(lang.t("(nothing)", "(nada)"))
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                .foregroundStyle(Theme.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            lines(got, against: expected)
+        }
     }
 
     /// Uma pista para as diferenças que não aparecem a olho: espaços sobrando e linhas a mais.

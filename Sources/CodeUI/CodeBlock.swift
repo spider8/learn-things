@@ -437,6 +437,7 @@ struct GlossaryNote: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.title).font(.system(size: max(13 * scale, Theme.minimumSize), weight: .semibold)).foregroundStyle(Theme.text)
             MarkdownText(text: entry.text, size: 13)
+                .frame(maxWidth: Theme.measure * scale, alignment: .leading)
         }
     }
 }

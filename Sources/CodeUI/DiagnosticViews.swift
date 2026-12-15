@@ -15,21 +15,18 @@ struct DiagnosticCard: View {
     @Environment(\.textScale) private var scale
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
+    @Environment(\.pane) private var pane
     @State private var showingExplanation = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-                Text(codeLanguage?.heading(for: diagnostic, in: lang) ?? "")
-                    .font(.system(size: max(12 * scale, Theme.minimumSize), weight: .semibold, design: .monospaced))
-                    .foregroundStyle(color)
-                    .fixedSize()
-                Text(diagnostic.message)
-                    .font(.system(size: max(13 * scale, Theme.minimumSize), weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
+                // Ao lado do código, uma mensagem que não cabe numa linha viraria uma coluna estreita.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) { heading; message }
+                    VStack(alignment: .leading, spacing: 2) { heading; message }
+                }
                 Spacer(minLength: 0)
             }
             if let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
@@ -58,8 +55,23 @@ struct DiagnosticCard: View {
         .card(radius: Theme.innerRadius, fill: color.opacity(0.07))
         .sheet(isPresented: $showingExplanation) {
             ExplanationSheet(code: diagnostic.code ?? "", text: diagnostic.explanation ?? "",
-                             title: codeLanguage?.glossary(for: diagnostic, in: lang)?.title)
+                             title: codeLanguage?.glossary(for: diagnostic, in: lang)?.title, pane: pane)
         }
+    }
+
+    private var heading: some View {
+        Text(codeLanguage?.heading(for: diagnostic, in: lang) ?? "")
+            .font(.system(size: max(12 * scale, Theme.minimumSize), weight: .semibold, design: .monospaced))
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var message: some View {
+        Text(diagnostic.message)
+            .font(.system(size: max(13 * scale, Theme.minimumSize), weight: .semibold))
+            .foregroundStyle(Theme.text)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
     }
 
     private var color: Color { diagnostic.level == .error ? Theme.fail : Theme.warn }
@@ -108,6 +120,9 @@ private struct ExplanationSheet: View {
     let code: String
     let text: String
     let title: String?
+    /// A tela atrás da folha.
+    let pane: Pane
+    @State private var textHeight: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -122,7 +137,9 @@ private struct ExplanationSheet: View {
                 MarkdownText(text: Self.markdown(text), size: 14)
                     .environment(\.runsExamples, false)
                     .padding(.trailing, 8)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
             }
+            .frame(height: min(max(textHeight, 200), pane.height(0.65, atLeast: 380, upTo: 760)))
             HStack {
                 Text(lang.t("The compiler's own text.", "Texto do próprio compilador, em inglês.")).font(.callout).foregroundStyle(Theme.secondary)
                 Spacer()
@@ -130,7 +147,7 @@ private struct ExplanationSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 680, height: 600)
+        .frame(width: 720)
     }
 
     /// A explicação do rustc é Markdown com títulos `#` e links de referência no fim; aqui eles
