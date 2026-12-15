@@ -27,6 +27,7 @@ struct CheckpointView: View {
                     .layoutPriority(1)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
+                    .explainScope(session.explainScope)
                     .frame(minHeight: 160, idealHeight: 260)
             }
         }

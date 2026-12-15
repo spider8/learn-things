@@ -45,11 +45,16 @@ struct TestPanel: View {
                 Text(error.message)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.5, design: .monospaced))
                     .textSelection(.enabled)
-                if let line = error.line {
-                    Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
-                        .buttonStyle(.link)
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                let key = session.explainScope + "/compile"
+                HStack(spacing: 14) {
+                    if let line = error.line {
+                        Button(lang.t("Go to line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                    }
+                    ExplainButton(key: key) { session.compileReport(error) }
                 }
+                .buttonStyle(.link)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                ExplanationCard(key: key)
             }
         } else if let failure = session.failure {
             Notice(
@@ -260,6 +265,15 @@ private struct TestDetail: View {
                                     .font(.callout)
                                     .foregroundStyle(Theme.secondary)
                             }
+                        }
+                        if !run.passed {
+                            let key = session.explainScope + "/test\(run.index)"
+                            ExplainButton(key: key) { session.testReport(run) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .padding(.vertical, 4)
+                            ExplanationCard(key: key)
+                                .padding(.bottom, 8)
                         }
                         ForEach(Array(run.steps.enumerated()), id: \.offset) { i, step in
                             StepRow(step: step, selected: session.selectedStep == i, onReveal: onReveal)

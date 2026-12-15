@@ -30,6 +30,8 @@ final class CheckpointSession {
     private(set) var finishedOnce = false
     /// Code from the last run, so editor marks stay valid only while line count matches.
     private(set) var testedCode: String?
+    /// Runs the student asked for: an error explanation belongs to the run that showed it.
+    private(set) var runs = 0
 
     var selectedTest: Int? {
         didSet { if selectedTest != oldValue { selectedStep = selectedTest.flatMap(defaultStep) } }
@@ -136,23 +138,37 @@ final class CheckpointSession {
     // MARK: Tests
 
     /// After a run with at least one passing test, edits gently re-run tests automatically.
+    /// Prefix of this run's explanation keys.
+    var explainScope: String { "tcp/\(checkpoint.id)#\(runs)" }
+
+    func compileReport(_ error: CompileError) -> ErrorReport {
+        .tcp(error, checkpoint: checkpoint, code: testedCode ?? code)
+    }
+
+    func testReport(_ run: TestResult) -> ErrorReport {
+        .tcp(run, checkpoint: checkpoint, code: testedCode ?? code, timeLimit: Int(NetworkRunner.testTimeLimit), language: app.language)
+    }
+
     private func scheduleAutoRun() {
         autoRun?.cancel()
         guard finishedOnce, compileError == nil, passedCount > 0 else { return }
         autoRun = Task {
             try? await Task.sleep(for: .milliseconds(1200))
             guard !Task.isCancelled else { return }
-            runTests()
+            runTests(automatic: true)
         }
     }
 
-    func runTests() {
+    /// `automatic` is the run an edit starts on its own: it keeps open the explanation the student
+    /// is reading while fixing the code.
+    func runTests(automatic: Bool = false) {
         autoRun?.cancel()
         let code = self.code
         if running, code == testedCode { return }
         runTask?.cancel()
         running = true
         testedCode = code
+        if !automatic { runs += 1 }
         let runner = app.runner
         let checkpoint = self.checkpoint
         let language = app.language
