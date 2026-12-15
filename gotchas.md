@@ -147,6 +147,23 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   lista espera 300 ms e chama `proxy.scrollTo(app.route)`; a rota é o valor de cada
   `NavigationLink`, e é por ele que o `ScrollViewReader` acha a linha. Veio do Learn Shell
   avulso.
+- **Numa lista longa o primeiro `scrollTo` para antes de um item do fim.** A `List` estima a
+  altura das linhas que ainda não desenhou; no SQL (33 capítulos e os exercícios) o
+  Laboratório de concorrência e o Esquema da loja ficavam fora da vista. O `sidebarAutoScroll`
+  rola de novo 300 ms depois, com as linhas já medidas.
+- **O botão do painel é um só, o `InspectorToggle` do LearnUI.** Cada curso tinha o seu (o
+  Parsers com outro símbolo, o TCP sem a cor de destaque), e na mesma janela isso aparece.
+  Peça comum da moldura vai para o LearnUI, nunca para uma cópia por curso.
+
+## Altura mínima da janela
+
+- **Texto com `.fixedSize(horizontal: false, vertical: true)` numa faixa fixa (`safeAreaInset`)
+  empurra a janela inteira.** Ao calcular a altura mínima, o SwiftUI mede esse texto numa
+  largura quase nula, e ele vira uma coluna alta; com o conteúdo mais alto que a janela, tudo
+  fica centralizado e corta em cima e embaixo. Foi o aviso "O PostgreSQL não subiu" do SQL:
+  sem o banco, o título ia para baixo da barra, o seletor de curso sumia e o próprio aviso,
+  com o "Tentar de novo", ficava fora da janela. Numa faixa assim use `.lineLimit(n)`. Só
+  aparece sem o PostgreSQL, então confira na VM (que não tem o Homebrew).
 
 ## Diário de estudo e revisão
 
