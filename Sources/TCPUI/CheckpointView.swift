@@ -23,12 +23,11 @@ struct CheckpointView: View {
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
                            revealLine: revealLine) { session.runTests() }
-                    .frame(minHeight: 220, idealHeight: 420)
-                    .layoutPriority(1)
+                    .frame(minHeight: 220)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
                     .explainScope(session.explainScope)
-                    .frame(minHeight: 160, idealHeight: 260)
+                    .frame(minHeight: 160)
             }
         }
         .toolbar { actions }
@@ -105,6 +104,8 @@ struct CheckpointView: View {
 private struct InlineSpecBanner: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+    @Environment(\.pane) private var pane
+    @State private var textHeight: CGFloat = 112
     let checkpoint: Checkpoint
     let onOpenInspector: () -> Void
 
@@ -125,10 +126,12 @@ private struct InlineSpecBanner: View {
             }
             ScrollView {
                 MarkdownText(text: checkpoint.summary, size: 13)
+                    .frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: 112)
+            .frame(maxHeight: min(textHeight, pane.height(0.22, atLeast: 112)))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -196,6 +199,8 @@ private struct CheckpointHeader: View {
 private struct SolutionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.textScale) private var scale
+    /// The window behind the sheet.
+    @Environment(\.pane) private var pane
     @Environment(\.appLanguage) private var lang
     let session: CheckpointSession
 
@@ -230,6 +235,6 @@ private struct SolutionSheet: View {
             }
         }
         .padding(20)
-        .frame(width: 680, height: 560)
+        .frame(width: min(680 * scale, max(pane.size.width, 680)), height: pane.height(0.85, atLeast: 560, upTo: 900))
     }
 }

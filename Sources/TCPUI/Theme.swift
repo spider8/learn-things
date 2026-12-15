@@ -228,10 +228,12 @@ extension MarkdownText {
     }
 }
 
-/// O código do TCP, sem realce, numa caixa com rolagem horizontal clara. A palavra da busca que
-/// abriu a leitura sai grifada nele também.
+/// O código do TCP, sem realce, numa caixa que só rola de lado, e só dá a pista disso, quando a
+/// linha mais longa não cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da
+/// busca que abriu a leitura sai grifada nele também.
 struct CodeBox: View {
     @Environment(\.searchHighlight) private var highlight
+    @State private var overflows = false
     let code: String
     /// O corpo do texto em volta, já na escala.
     let size: CGFloat
@@ -248,7 +250,9 @@ struct CodeBox: View {
                 .fixedSize()
                 .padding(padding)
         }
-        .horizontalScrollCue()
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
+        .horizontalScrollCue(width: overflows ? 18 : 0)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.fill, in: shape)
         .clipShape(shape)

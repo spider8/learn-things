@@ -8,7 +8,8 @@ import TCPCore
 /// bytes that went and came back, then the response as a client reads it.
 struct HTTPClientView: View {
     @Environment(CourseModel.self) private var app
-    @State private var width: CGFloat = 0
+    @Environment(\.pane) private var pane
+    @Environment(\.textScale) private var scale
 
     var body: some View {
         let http = app.httpLab
@@ -25,9 +26,8 @@ struct HTTPClientView: View {
                 } else if let exchange = http.exchange, let crash = exchange.simulation.crash {
                     CrashBox(crash: crash)
                 }
-                wire
+                exchangeCards
                 if let exchange = http.exchange, exchange.simulation.crash == nil {
-                    ResponseCard(exchange: exchange)
                     NetworkFacts(exchange: exchange)
                 }
             }
@@ -36,7 +36,6 @@ struct HTTPClientView: View {
             .padding(.bottom, 20)
             .frame(maxWidth: Theme.labMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .task {
@@ -46,23 +45,39 @@ struct HTTPClientView: View {
         }
     }
 
-    /// Request and response bytes side by side with equalized height, or stacked in a narrow column.
-    @ViewBuilder private var wire: some View {
+    /// The request, the response bytes, and the response as ana reads it: three columns in a wide
+    /// window, the first two side by side in a medium one, stacked in a narrow column.
+    @ViewBuilder private var exchangeCards: some View {
         let http = app.httpLab
+        let width = pane.width(upTo: Theme.labMaxWidth, margins: 48)
         let request = RequestCard()
         let response = RawCard(
             title: app.t("Response", "Resposta"),
             raw: http.exchange?.raw.response,
             empty: http.running ? app.t("Waiting for web…", "Esperando web…") : emptyResponse
         )
-        if width >= 820 {
+        let read = http.exchange.flatMap { $0.simulation.crash == nil ? ResponseCard(exchange: $0) : nil }
+        if width >= 1100 * scale {
             HStack(alignment: .top, spacing: 14) {
-                request.frame(maxHeight: .infinity, alignment: .top)
-                response.frame(maxHeight: .infinity, alignment: .top)
+                request.frame(width: width * 0.27)
+                response
+                if let read {
+                    read
+                } else if http.exchange == nil {
+                    // Holds the place of the third card, so the first two don't shrink when it arrives.
+                    Color.clear
+                }
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
-            VStack(alignment: .leading, spacing: 14) { request; response }
+            if width >= 772 {
+                HStack(alignment: .top, spacing: 14) { request; response }
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                request
+                response
+            }
+            read
         }
     }
 
@@ -206,6 +221,8 @@ private struct CardTitle: View {
                     .foregroundStyle(Theme.secondary)
             }
         }
+        // As tall as the status pill in the card beside it.
+        .frame(minHeight: 20)
     }
 }
 
@@ -327,7 +344,7 @@ private struct ResponseCard: View {
             }
         }
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .card()
     }
 

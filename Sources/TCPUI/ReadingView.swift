@@ -4,7 +4,7 @@ import SwiftUI
 import TCPCore
 
 /// A chapter (Fundamentals or HTTP from scratch), set in a 600 pt serif reading column (~70 characters per line)
-/// with code blocks expanding to 780 pt for clear horizontal readability.
+/// with code blocks of 780 pt, or as wide as their longest line needs.
 struct ReadingView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -28,7 +28,6 @@ struct ReadingView: View {
         let segments = Self.segments(reading.text)
         let sidePadding: CGFloat = scale >= 1.5 ? 24 : 36
         let measure = Theme.measure * scale
-        let codeWidth = 780 * scale
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .center, spacing: 0) {
@@ -46,7 +45,8 @@ struct ReadingView: View {
                                 .padding(.top, proseGap(index: idx, chunk: chunk))
                         case .code(_, let body):
                             CodeBox(code: body, size: 17 * scale, padding: 14)
-                                .frame(maxWidth: codeWidth, alignment: .leading)
+                                .wideBlock(minimum: Theme.wideWidth * scale)
+                                .frame(maxWidth: Theme.wideMaxWidth * scale)
                                 .padding(.top, idx == 0 ? 0 : 18 * scale)
                         }
                     }

@@ -1,3 +1,4 @@
+import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
@@ -21,17 +22,16 @@ struct NetworkView: View {
                     ProblemBox(message: problem)
                 } else {
                     Narration()
-                    VStack(spacing: 0) {
-                        TopologyView()
-                            .frame(height: min(max(geo.size.height - 460, 185), 320))
-                        Divider().overlay(Stage.border)
-                        PlayerBar()
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity)
+                    let width = min(geo.size.width, Theme.labMaxWidth) - 48
+                    if width >= 1200 {
+                        HStack(spacing: 14) {
+                            stage { TopologyView() }
+                            EventList().frame(width: min(width * 0.38, 640))
+                        }
+                    } else {
+                        stage { TopologyView().frame(height: Self.stageHeight(in: geo.size.height)) }
+                        EventList()
                     }
-                    .stage()
-                    EventList()
                 }
             }
             .padding(.horizontal, 24)
@@ -41,6 +41,24 @@ struct NetworkView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .task(id: lab.scenario) { await lab.loadIfStale() }
+    }
+
+    /// With the events below, the stage has what the header and nine rows leave; in a tall window,
+    /// just over half of what the header leaves.
+    private static func stageHeight(in height: CGFloat) -> CGFloat {
+        max(min(max(height - 460, 185), 320), (height - 265) * 0.55)
+    }
+
+    private func stage(@ViewBuilder topology: () -> some View) -> some View {
+        VStack(spacing: 0) {
+            topology()
+            Divider().overlay(Stage.border)
+            PlayerBar()
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity)
+        }
+        .stage()
     }
 }
 
@@ -274,6 +292,9 @@ private struct EventList: View {
     @Environment(NetworkLab.self) private var lab
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    @State private var columns = EventColumns()
+    @State private var width: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -297,7 +318,7 @@ private struct EventList: View {
                 List {
                     if let sim = lab.simulation {
                         ForEach(sim.events.indices, id: \.self) { i in
-                            EventRow(event: sim.events[i], simulation: sim)
+                            EventRow(event: sim.events[i], simulation: sim, columns: columns.capped(to: width))
                                 .contentShape(Rectangle())
                                 .onTapGesture { lab.go(i) }
                                 .listRowBackground(
@@ -324,8 +345,56 @@ private struct EventList: View {
             }
             .frame(minHeight: 100)
         }
+        .onChange(of: EventColumns.Source(simulation: lab.simulation, language: lang, scale: scale), initial: true) { _, source in
+            if let simulation = source.simulation {
+                columns = EventColumns(simulation: simulation, language: lang, scale: scale)
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .card(fill: Theme.panelRaised.opacity(0.7))
+    }
+}
+
+/// The short columns are as wide as their longest text in this run, so none is cut.
+private struct EventColumns {
+    /// What the widths depend on.
+    struct Source: Equatable {
+        let simulation: Simulation?
+        let language: AppLanguage
+        let scale: CGFloat
+    }
+
+    static let timeSize: CGFloat = 11.5, routeSize: CGFloat = 12, tagSize: CGFloat = 11
+
+    var time: CGFloat = 54
+    var route: CGFloat = 108
+    var tag: CGFloat = 66
+
+    init() {}
+
+    init(simulation: Simulation, language: AppLanguage, scale: CGFloat) {
+        let grow = min(scale, 1.3)
+        var routes = Set<String>(), tags = Set<String>()
+        for event in simulation.events {
+            routes.insert(simulation.text(for: event, language: language).route)
+            tags.insert(EventTag(event: event, simulation: simulation, language: language).text)
+        }
+        func widest(_ texts: Set<String>, _ font: NSFont) -> CGFloat {
+            texts.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max()?.rounded(.up) ?? 0
+        }
+        time = widest([Numbers.ms(simulation.endedAt, language: language)], .monospacedSystemFont(ofSize: Self.timeSize * grow, weight: .regular)) + 2
+        route = widest(routes, .systemFont(ofSize: Self.routeSize * grow)) + 4
+        tag = widest(tags, .monospacedSystemFont(ofSize: Self.tagSize * grow, weight: .bold)) + 4
+    }
+}
+
+private extension EventColumns {
+    /// In a narrow list the route wraps, so the title keeps more than half of the row.
+    func capped(to width: CGFloat) -> EventColumns {
+        var columns = self
+        columns.route = min(route, max(width * 0.24, 100))
+        return columns
     }
 }
 
@@ -334,26 +403,27 @@ private struct EventRow: View {
     @Environment(\.textScale) private var scale
     let event: NetEvent
     let simulation: Simulation
+    let columns: EventColumns
 
     var body: some View {
         let text = simulation.text(for: event, language: lang)
         let tag = EventTag(event: event, simulation: simulation, language: lang)
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(Numbers.ms(event.t, language: lang))
-                .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3, design: .monospaced))
+                .font(Theme.scaled(EventColumns.timeSize, scale: scale, maxFactor: 1.3, design: .monospaced))
                 .monospacedDigit()
                 .foregroundStyle(Theme.secondary)
-                .frame(width: 54, alignment: .trailing)
+                .frame(width: columns.time, alignment: .trailing)
             Text(text.route)
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.3))
+                .font(Theme.scaled(EventColumns.routeSize, scale: scale, maxFactor: 1.3))
                 .foregroundStyle(Theme.secondary)
-                .lineLimit(1)
-                .frame(width: 108, alignment: .leading)
+                .lineLimit(2)
+                .frame(width: columns.route, alignment: .leading)
             Text(tag.text)
-                .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
+                .font(Theme.scaled(EventColumns.tagSize, scale: scale, maxFactor: 1.3, weight: .bold, design: .monospaced))
                 .foregroundStyle(tag.color)
                 .lineLimit(1)
-                .frame(width: 66, alignment: .leading)
+                .frame(width: columns.tag, alignment: .leading)
             Text(text.title)
                 .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.35))
                 .foregroundStyle(event.ignored == true ? Theme.secondary : Theme.text)

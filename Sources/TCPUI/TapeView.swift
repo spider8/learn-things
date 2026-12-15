@@ -10,50 +10,99 @@ struct TapeView: View {
     let run: TestResult
     /// Step containing the snapshot to render.
     let upTo: Int
+    let width: CGFloat
+
+    @Environment(\.textScale) private var scale
 
     private static let gap: CGFloat = 2
     private static let maxCells = 24
-    private static let labelWidth: CGFloat = 78
+    private static let labelSpacing: CGFloat = 10
+
+    private static func labelWidth(_ scale: CGFloat) -> CGFloat { 78 * min(scale, 1.4) }
+
+    /// The width with every cell of this run at `cell` points and the labels beside them.
+    static func width(for run: TestResult, cell: CGFloat = TapeCellView.size, scale: CGFloat) -> CGFloat {
+        labelWidth(scale) + labelSpacing + CGFloat(count(in: run)) * (cell + gap)
+    }
+
+    private func fitting(_ width: CGFloat) -> CGFloat {
+        width / CGFloat(Self.count(in: run)) - Self.gap
+    }
+
+    /// In a narrow column the labels go above the cells, which then have the whole width.
+    private var labelsAbove: Bool {
+        fitting(width - Self.labelWidth(scale) - Self.labelSpacing) < TapeCellView.size
+    }
+
+    private var cellSize: CGFloat {
+        let room = labelsAbove ? width : width - Self.labelWidth(scale) - Self.labelSpacing
+        return min(max(fitting(room), TapeCellView.smallest), TapeCellView.largest)
+    }
 
     var body: some View {
-        let step = run.steps[upTo]
-        VStack(alignment: .leading, spacing: 6) {
-            if let shot = step.ref ?? step.snap {
-                row("insert", cells: insertCells(shot), description: insertDescription(shot))
-                HStack(spacing: 10) {
-                    Color.clear.frame(width: Self.labelWidth, height: 1)
-                    indexRow
-                }
-                if let ref = step.ref {
-                    let cells = referenceCells(ref)
-                    row(lang.t("reference", "referência"), cells: cells, description: describe(written: ref.written, cells: cells))
-                }
-                if let snap = step.snap {
-                    let cells = studentCells(snap, ref: step.ref)
-                    row(lang.t("yours", "sua peça"), cells: cells, description: describe(written: snap.written, cells: cells))
-                } else {
-                    HStack(spacing: 10) {
-                        LabelText(lang.t("yours", "sua peça")).frame(width: Self.labelWidth, alignment: .leading)
-                        Text(lang.t("your piece threw an exception on this step", "a peça lançou uma exceção neste passo"))
-                            .font(.callout)
-                            .foregroundStyle(Theme.fail)
-                            .frame(height: TapeCellView.size)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+        let tape = VStack(alignment: .leading, spacing: 6) { rows }
+        VStack(alignment: .leading, spacing: 10) {
+            if CGFloat(Self.count(in: run)) * (cellSize + Self.gap) > width + Self.gap {
+                ScrollView(.horizontal) { tape }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                    .horizontalScrollCue()
+            } else {
+                tape
+            }
+            let step = run.steps[upTo]
+            if step.ref != nil || step.snap != nil {
                 summary(student: step.snap, ref: step.ref)
-                    .padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder private var rows: some View {
+        let step = run.steps[upTo]
+        if let shot = step.ref ?? step.snap {
+            row("insert", cells: insertCells(shot), description: insertDescription(shot))
+            labelled(nil) { indexRow }
+            if let ref = step.ref {
+                let cells = referenceCells(ref)
+                row(lang.t("reference", "referência"), cells: cells, description: describe(written: ref.written, cells: cells))
+            }
+            if let snap = step.snap {
+                let cells = studentCells(snap, ref: step.ref)
+                row(lang.t("yours", "sua peça"), cells: cells, description: describe(written: snap.written, cells: cells))
+            } else {
+                labelled(lang.t("yours", "sua peça")) {
+                    Text(lang.t("your piece threw an exception on this step", "a peça lançou uma exceção neste passo"))
+                        .font(.callout)
+                        .foregroundStyle(Theme.fail)
+                        .frame(height: cellSize)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    @ViewBuilder private func labelled(_ title: String?, @ViewBuilder content: () -> some View) -> some View {
+        if labelsAbove {
+            VStack(alignment: .leading, spacing: 3) {
+                if let title { LabelText(title) }
+                content()
+            }
+        } else {
+            HStack(spacing: Self.labelSpacing) {
+                Group {
+                    if let title { LabelText(title) } else { Color.clear.frame(height: 1) }
+                }
+                .frame(width: Self.labelWidth(scale), alignment: .leading)
+                content()
+            }
+        }
+    }
+
     private func row(_ title: String, cells: [TapeCell], description: String) -> some View {
-        HStack(spacing: 10) {
-            LabelText(title).frame(width: Self.labelWidth, alignment: .leading)
+        labelled(title) {
             HStack(spacing: Self.gap) {
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, cell in
-                    TapeCellView(cell: cell)
+                    TapeCellView(cell: cell, size: cellSize)
                 }
             }
         }
@@ -68,9 +117,13 @@ struct TapeView: View {
         run.steps[...upTo].compactMap { $0.ref ?? $0.snap }
     }
 
-    private var count: Int {
+    private var count: Int { Self.count(in: run) }
+
+    /// Over the whole run, so the tape keeps its size from one step to the next.
+    private static func count(in run: TestResult) -> Int {
+        let shots = run.steps.compactMap { $0.ref ?? $0.snap }
         let reach = shots.map { max($0.capacity, $0.first + $0.data.count) }.max() ?? 0
-        return min(Self.maxCells, max(12, reach))
+        return min(maxCells, max(12, reach))
     }
 
     /// Character at each index from all substrings seen up to this step.
@@ -86,9 +139,9 @@ struct TapeView: View {
         HStack(spacing: Self.gap) {
             ForEach(0..<count, id: \.self) { i in
                 Text("\(i)")
-                    .font(.system(size: Theme.minimumSize, design: .monospaced))
+                    .font(.system(size: max(cellSize * 0.46, Theme.minimumSize), design: .monospaced))
                     .foregroundStyle(Theme.tertiary)
-                    .frame(width: TapeCellView.size)
+                    .frame(width: cellSize)
             }
         }
         .accessibilityHidden(true)
@@ -228,10 +281,10 @@ private enum TapeCell: Equatable {
 
 private struct TapeCellView: View {
     @Environment(\.appLanguage) private var lang
-    static let size: CGFloat = 22
+    static let size: CGFloat = 22, smallest: CGFloat = 18, largest: CGFloat = 30
 
     let cell: TapeCell
-    var size: CGFloat = Self.size
+    let size: CGFloat
 
     var body: some View {
         switch cell {
@@ -252,7 +305,7 @@ private struct TapeCellView: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
         let style = self.style
         return Text(character.map(String.init) ?? "")
-            .font(.callout.weight(.medium).monospaced())
+            .font(.system(size: max(size * 0.55, Theme.minimumSize), weight: .medium, design: .monospaced))
             .foregroundStyle(Theme.text)
             .frame(width: size, height: size)
             .background {
