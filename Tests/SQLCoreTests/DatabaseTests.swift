@@ -100,21 +100,12 @@ import LearnCore
             let v = try await c.perform { c in try GuideGrader.check(c, item.ex, code: item.ex.solution, searchPath: item.searchPath, language: lang) }
             return v.ok ? nil : "\(item.ex.id) [\(item.ex.check.rawValue)]: \(v.reason)"
         }
-        _ = try Self.grader(fresh: true)
-        // Resultados não dependem de estimativas: quatro conexões dividem a mesma cópia.
-        let shared = checks.filter { $0.ex.check != .plan }
-        var failures = try await withThrowingTaskGroup(of: [String].self) { group in
-            for lane in 0..<4 {
-                group.addTask {
-                    let c = try Self.grader(fresh: false)
-                    var out: [String] = []
-                    for item in shared.enumerated() where item.offset % 4 == lane {
-                        if let f = try await grade(c, item.element) { out.append(f) }
-                    }
-                    return out
-                }
-            }
-            return try await group.reduce(into: []) { $0 += $1 }
+        // Uma conexão só, como no app. Em paralelo na mesma cópia, dois exercícios que escrevem nas
+        // mesmas linhas em ordens diferentes (c03-e14 e c03-e19) dão deadlock de vez em quando.
+        let c = try Self.grader(fresh: true)
+        var failures: [String] = []
+        for item in checks where item.ex.check != .plan {
+            if let f = try await grade(c, item) { failures.append(f) }
         }
         for item in checks where item.ex.check == .plan {
             if let f = try await grade(try Self.grader(fresh: true), item) { failures.append(f) }

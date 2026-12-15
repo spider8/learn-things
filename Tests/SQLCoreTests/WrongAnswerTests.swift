@@ -697,31 +697,15 @@ extension DatabaseTests {
             }
             return out
         }
-        _ = try Self.grader(fresh: true)
-        let shared = items.filter { $0.ex.check != .plan }
-        var accepted = try await withThrowingTaskGroup(of: [String].self) { group in
-            for lane in 0..<4 {
-                group.addTask {
-                    let c = try Self.grader(fresh: false)
-                    var out: [String] = []
-                    for item in shared.enumerated() where item.offset % 4 == lane {
-                        for (n, code) in attempts(item.element.ex).enumerated() {
-                            let v = try await c.perform { c in
-                                try GuideGrader.check(c, item.element.ex, code: code, searchPath: item.element.searchPath)
-                            }
-                            if v.ok { out.append("\(item.element.ex.id) [\(item.element.ex.check.rawValue)] tentativa \(n + 1)") }
-                        }
-                    }
-                    return out
-                }
-            }
-            return try await group.reduce(into: []) { $0 += $1 }
-        }
-        for item in items where item.ex.check == .plan {
+        // Em fila, como em guideSolutionsPassTheirChecks: aqui um deadlock entre correções
+        // paralelas contaria como resposta recusada e esconderia uma correção frouxa.
+        var c = try Self.grader(fresh: true)
+        var accepted: [String] = []
+        for item in items.filter({ $0.ex.check != .plan }) + items.filter({ $0.ex.check == .plan }) {
             for (n, code) in attempts(item.ex).enumerated() {
-                let c = try Self.grader(fresh: true)
+                if item.ex.check == .plan { c = try Self.grader(fresh: true) }
                 let v = try await c.perform { c in try GuideGrader.check(c, item.ex, code: code, searchPath: item.searchPath) }
-                if v.ok { accepted.append("\(item.ex.id) [plan] tentativa \(n + 1)") }
+                if v.ok { accepted.append("\(item.ex.id) [\(item.ex.check.rawValue)] tentativa \(n + 1)") }
             }
         }
         #expect(accepted.isEmpty, "\(accepted.count) correções aceitam uma resposta vazia:\n\(accepted.sorted().joined(separator: "\n"))")

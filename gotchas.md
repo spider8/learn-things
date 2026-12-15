@@ -113,7 +113,7 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 
 - **Exercício do SQL não pode depender de xid vizinho nem do que as outras conexões estão
   fazendo.** O guia foi escrito para o PGlite, com uma conexão só; o `guideSolutionsPassTheirChecks`
-  corrige com quatro conexões ao mesmo tempo, e o corretor de resultado roda a sua resposta e a de
+  corrigia com quatro conexões ao mesmo tempo, e o corretor de resultado roda a sua resposta e a de
   referência em transações separadas. O `c18-e19` perguntava sobre o "xid atual menos 1", que
   pode ser de outra transação ainda aberta, e sobre o próprio xid atribuído antes da consulta, que
   `pg_visible_in_snapshot` dá como visível se uma transação mais nova já terminou (o snapshot nunca
@@ -122,6 +122,19 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   o xid anterior costuma ser o da execução de antes, já desfeita. Pergunte por limites do snapshot
   (`xmin − 1` é sempre visível, `xmax` nunca) ou por um xid que nasce na própria consulta, depois
   do snapshot.
+
+- **Os testes corrigem os exercícios do SQL em fila, numa conexão só, como o app.** Com quatro
+  conexões na mesma cópia, o `guideSolutionsPassTheirChecks` falhava de vez em quando com
+  "deadlock detected" (40P01) no `c03-e19`. O BEGIN … ROLLBACK de cada correção não grava nada, mas
+  segura as linhas até o fim: o `DELETE` do `c03-e14` (4, 6, 7, 8, 9, 10) e o `UPDATE` do `c03-e13`
+  (1, 4, 9, 10) travam `catalogo` na ordem da tabela, e o `MERGE` do `c03-e19`, na dos baldes do
+  `Hash Full Join` (2, 5, 10, 8, 6, 4, 9, 7). Martelando um par com `GuideGrader.check`, de 16 a 148
+  deadlocks em 16 mil correções; em bancos separados, nenhum. Meça numa cópia nova: com a tabela
+  inchada pelas correções o `MERGE` troca de plano e passa a seguir a ordem da tabela. O erro
+  cai em qualquer um dos dois lados, então não procure defeito só no exercício acusado: o
+  `postgres.log` em `~/Library/Caches/LearnThings/sql-tests` mostra as duas consultas. Nos testes
+  de resposta errada é pior, porque o deadlock conta como recusa e o teste passa. A fila custa uns
+  3 s por idioma; uma cópia do banco por conexão custaria quase o mesmo e 350 MB cada.
 
 - **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** Os
   dois testes de prazo do `ExerciseRunnerTests` do Parsers estouram com a máquina carregada, e o
