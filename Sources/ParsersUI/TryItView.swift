@@ -197,8 +197,9 @@ private struct StepControls: View {
 }
 
 /// A entrada no topo, uma célula por caractere; embaixo, uma caixa por chamada, do tamanho
-/// do trecho que ela consumiu. Fica no tamanho de sempre: a célula tem a largura de um
-/// caractere de 14 pt, e `CallBox` corta o nome pela largura do de 10 pt.
+/// do trecho que ela consumiu. Cresce até a largura do painel enquanto as faixas couberem na
+/// altura. Para uma entrada longa caber, as células se apertam até 10 pt, com o texto inteiro; só
+/// daí em diante rola.
 private struct LaneView: View {
     let tree: CallTree
     let input: String
@@ -207,40 +208,45 @@ private struct LaneView: View {
     let showEmpty: Bool
     @Binding var selected: Int?
 
-    private let cell: CGFloat = 19
-    private let rowHeight: CGFloat = 24
-
     var body: some View {
         let chars = Array(input)
         let lanes = tree.lanes(includeEmpty: showEmpty)
+        let natural = CGSize(width: CGFloat(chars.count + 1) * 19 + 28, height: CGFloat(lanes.count + 1) * 24 + 32)
+        GeometryReader { geo in
+            drawing(chars, lanes: lanes, zoom: DiagramFit.zoom(natural: natural, in: geo.size, readable: 10 / 19))
+        }
+    }
+
+    private func drawing(_ chars: [Character], lanes: [[Int]], zoom: CGFloat) -> some View {
+        let cell = 19 * zoom
+        let textZoom = max(zoom, 1)
+        let rowHeight = 24 * textZoom
         let cursor = tree.cursor(at: step)
         let current = step > 0 && step <= tree.nodeAtStep.count ? tree.nodeAtStep[step - 1] : nil
-        let width = CGFloat(max(chars.count, 1) + 1) * cell + 16
-
-        ScrollView([.horizontal, .vertical]) {
+        return ScrollView([.horizontal, .vertical]) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 0) {
                     ForEach(Array(chars.enumerated()), id: \.offset) { i, ch in
                         Text(ch == " " ? "·" : ch == "\n" ? "↵" : String(ch))
-                            .font(.system(size: 14, design: .monospaced))
+                            .font(.system(size: max(14 * zoom, Theme.minimumSize), design: .monospaced))
                             .foregroundStyle(i < cursor ? Theme.text : Theme.tertiary)
-                            .frame(width: cell, height: 24)
+                            .frame(width: cell, height: rowHeight)
                             .background(i < cursor ? Theme.link.opacity(0.16) : .clear)
                             .overlay(alignment: .bottom) {
                                 if marks.contains(i) { Rectangle().fill(Theme.fail).frame(height: 2) }
                             }
                     }
-                    Text("$").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.tertiary).frame(width: cell, height: 24)
+                    Text("$").font(.system(size: max(12 * zoom, Theme.minimumSize), design: .monospaced)).foregroundStyle(Theme.tertiary).frame(width: cell, height: rowHeight)
                 }
                 ZStack(alignment: .topLeading) {
-                    Color.clear.frame(width: width, height: CGFloat(lanes.count) * rowHeight)
+                    Color.clear.frame(width: CGFloat(chars.count + 1) * cell, height: CGFloat(lanes.count) * rowHeight)
                     ForEach(Array(lanes.enumerated()), id: \.offset) { row, ids in
                         ForEach(ids, id: \.self) { id in
                             let n = tree.nodes[id]
                             if n.enterStep < step {
                                 let boxWidth = max(cell * 0.9, CGFloat(n.end - n.start) * cell - 2)
-                                CallBox(node: n, width: boxWidth, finished: n.exitStep < step, current: current == id, selected: selected == id)
-                                    .frame(width: boxWidth, height: rowHeight - 3)
+                                CallBox(node: n, width: boxWidth, zoom: textZoom, finished: n.exitStep < step, current: current == id, selected: selected == id)
+                                    .frame(width: boxWidth, height: rowHeight - 3 * textZoom)
                                     .offset(x: CGFloat(n.start) * cell + 1, y: CGFloat(row) * rowHeight)
                                     .onTapGesture { selected = (selected == id ? nil : id) }
                             }
@@ -257,6 +263,7 @@ private struct LaneView: View {
 private struct CallBox: View {
     let node: CallNode
     let width: CGFloat
+    let zoom: CGFloat
     let finished: Bool
     let current: Bool
     let selected: Bool
@@ -264,7 +271,7 @@ private struct CallBox: View {
     /// O nome cortado para a largura da caixa. Numa regra que consumiu um caractere só cabe a
     /// inicial, e ela diz mais que as reticências que o sistema poria no lugar do nome inteiro.
     private var label: String {
-        let fits = max(1, Int((width - 6) / 6.1))
+        let fits = max(1, Int((width - 6) / (6.1 * zoom)))
         if node.rule.count <= fits { return node.rule }
         return fits < 4 ? String(node.rule.prefix(fits)) : node.rule.prefix(fits - 1) + "…"
     }
@@ -272,7 +279,7 @@ private struct CallBox: View {
     var body: some View {
         let color = node.threw && finished ? Theme.fail : TokenPalette.nonterminal
         Text(label)
-            .font(.system(size: 10, weight: .medium, design: .monospaced))
+            .font(.system(size: 10 * zoom, weight: .medium, design: .monospaced))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 3)
