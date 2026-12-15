@@ -191,6 +191,9 @@ final class LineNumberGutter: NSView {
         width.isActive = true
         updateWidth()
         NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSText.didChangeNotification, object: textView)
+        // Outra largura quebra as linhas em outro lugar, e os números mudam de altura com elas.
+        textView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(self, selector: #selector(redraw), name: NSView.frameDidChangeNotification, object: textView)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) não é usado") }
