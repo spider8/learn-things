@@ -137,6 +137,8 @@ final class CourseModel {
                 schemaBrowser.tab = tab
             } else if info.storeTables.contains(where: { $0.name == launchTest }) {
                 schemaBrowser.selection = launchTest
+                // A primeira leitura descarta as amostras de antes; a tela também a pede.
+                await schemaBrowser.load(db, tables: info.storeTables.map(\.name))
                 await schemaBrowser.loadSample(launchTest, db)
             }
         case .concurrency:
