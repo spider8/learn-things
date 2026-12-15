@@ -22,7 +22,7 @@ struct ConcurrencyTimeline: View {
                     Spacer()
                     if lab.mode == .scenario { LabelText(lab.isolation.rawValue) }
                 }
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     sessionHeader(.a)
                     if !stacked { Color.clear.frame(width: Self.badgeWidth, height: 1) }
                     sessionHeader(.b)
@@ -181,7 +181,7 @@ private struct StepCell: View {
                     note.frame(idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 8) {
-                    sql.fixedSize(horizontal: false, vertical: true)
+                    sql
                     HStack(alignment: .top, spacing: 10) {
                         note
                         Spacer(minLength: 0)
@@ -218,6 +218,7 @@ private struct StepCell: View {
     private var sql: some View {
         Text(CodePalette.attributed(entry.sql, size: 12 * min(scale, 1.35)))
             .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder private var status: some View {
