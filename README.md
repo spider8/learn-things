@@ -56,7 +56,7 @@ you did today. Resetting a course doesn't erase its history.
 
 ## Bookmarks and notes
 
-![Bookmarks and Notes: bookmarked and annotated pages from TCP, SQL, Parsers and Rust](docs/screenshots/notes.png)
+![Bookmarks and Notes: bookmarked and annotated pages and a bookmarked section from TCP, SQL, Parsers, Rust and Go](docs/screenshots/notes.png)
 
 Any course page (a chapter, a reading, an exercise, a checkpoint) can have a bookmark, to come back
 to it, and a note, plain text of your own. The bookmark button in the course toolbar opens both;

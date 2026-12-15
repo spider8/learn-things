@@ -55,7 +55,7 @@ mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não ap
 
 ## Marcadores e notas
 
-![Marcadores e notas: telas marcadas e anotadas de TCP, SQL, Parsers e Rust](docs/screenshots/pt-BR/notes.png)
+![Marcadores e notas: telas marcadas e anotadas e uma seção marcada, de TCP, SQL, Parsers, Rust e Go](docs/screenshots/pt-BR/notes.png)
 
 Qualquer tela de um curso (um capítulo, uma leitura, um exercício, um checkpoint) pode ter um
 marcador, para voltar a ela, e uma anotação, um texto simples seu. O botão de marcador na barra do
@@ -74,7 +74,7 @@ curso por curso, na ordem do curso.
 
 ## Busca
 
-![Buscando "buffer": seções e um checkpoint de Go, SQL e TCP](docs/screenshots/pt-BR/search.png)
+![Buscando "buffer": seções e um checkpoint de Go, SQL, TCP e Rust](docs/screenshots/pt-BR/search.png)
 
 **Buscar…** (⌘K, no menu **Curso**) procura nos seis cursos de uma vez: seções de capítulos e
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
