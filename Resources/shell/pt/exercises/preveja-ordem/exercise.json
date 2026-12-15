@@ -7,6 +7,9 @@
     "Os redirecionamentos são lidos da esquerda para a direita, e `2>&1` copia o destino que a saída padrão tem naquele momento.",
     "Cada `>` apaga o arquivo antes de o comando rodar: o `grep` só vê o que o segundo `ls` deixou em `saida.txt`."
   ],
+  "data": [
+    "notas.txt"
+  ],
   "prediction": {
     "options": [
       {

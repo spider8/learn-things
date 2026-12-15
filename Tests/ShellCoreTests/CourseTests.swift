@@ -130,12 +130,13 @@ extension Exercise: CustomTestStringConvertible {
     }
 }
 
-/// A resposta certa de cada previsão é o que o bash faz de verdade com o script.
+/// A resposta certa de cada previsão é o que o bash faz de verdade com o script, na pasta que o
+/// app monta: só com os arquivos que o exercício declara.
 @Test(arguments: predictions)
 func predictionMatchesBash(_ exercise: Exercise) async throws {
     let expect = try #require(exercise.prediction?.expect)
     let outcome = await ShellRunner(language: exercise.language)
-        .run(exercise.starter, fileName: exercise.fileName, files: courses[exercise.language]!.dataFiles)
+        .run(exercise.starter, fileName: exercise.fileName, files: courses[exercise.language]!.dataFiles.filter { exercise.data.contains($0.key) })
     let process = try #require(outcome.process, "\(exercise.tag) não rodou: \(outcome.errors.map(\.message))")
     #expect(process.stdout == expect.output, "\(exercise.tag) imprimiu \(process.stdout.debugDescription)")
     #expect(process.status == (expect.status ?? 0), "\(exercise.tag) terminou com \(process.status)")

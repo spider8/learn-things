@@ -8,6 +8,9 @@
     "Redirections are read from left to right, and `2>&1` copies whatever standard output points to at that moment.",
     "Each `>` empties the file before the command runs: `grep` only sees what the second `ls` left in `out.txt`."
   ],
+  "data": [
+    "grades.txt"
+  ],
   "prediction": {
     "options": [
       {
