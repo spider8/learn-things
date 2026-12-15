@@ -193,6 +193,7 @@ struct PlanView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)
+                .keyboardShortcut(.return, modifiers: .command)
                 .disabled(!app.db.isReady)
             }
             .controlSize(.small)

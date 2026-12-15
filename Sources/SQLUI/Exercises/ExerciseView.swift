@@ -105,6 +105,7 @@ struct ExerciseView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
+            .keyboardShortcut(.return, modifiers: .command)
             .disabled(!app.db.isReady)
             .help(app.db.isReady ? lang.t("Run all tests (⌘↩)", "Rodar todos os testes (⌘↩)") : app.db.notReadyText)
         }
