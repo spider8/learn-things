@@ -97,6 +97,7 @@ struct NotesPage: View {
                             "In a course, press ⌘D to bookmark the page you're on, or ⌥⌘N to write a note about it. A section is bookmarked from the button next to its title.",
                             "Num curso, aperte ⌘D para marcar a tela em que está, ou ⌥⌘N para escrever uma anotação sobre ela. Uma seção se marca pelo botão ao lado do título dela."))
                     )
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 40)
                 } else {
                     Picker(lang.t("Show", "Mostrar"), selection: $filter) {

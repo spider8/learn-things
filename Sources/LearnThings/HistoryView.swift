@@ -35,6 +35,7 @@ struct HistoryPage: View {
                                 "Solve an exercise, answer a question or read a chapter to the end, and the day shows up here.",
                                 "Resolva um exercício, responda uma pergunta ou leia um capítulo até o fim, e o dia aparece aqui."))
                         )
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 40)
                     } else {
                         StreakStats(history: history)
@@ -280,7 +281,7 @@ private struct HistoryDaySection: View {
                     .lineLimit(1)
             }
             if !day.entries.isEmpty {
-                StudyItemList(rows: day.entries.map(row), columns: min(pane.listColumns(scale), day.entries.count))
+                StudyItemList(rows: day.entries.map(row), columns: pane.listColumns(scale))
             }
             if day.reviewed > 0 {
                 HStack(spacing: 8) {

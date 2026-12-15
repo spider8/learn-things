@@ -26,7 +26,7 @@ struct OverviewView: View {
                 .padding(.horizontal, 28)
                 .padding(.top, 20)
                 .padding(.bottom, 32)
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -74,7 +74,7 @@ struct OverviewView: View {
             .padding(.horizontal, 28)
             .padding(.top, 74)
             .padding(.bottom, 20)
-            .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+            .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
     }

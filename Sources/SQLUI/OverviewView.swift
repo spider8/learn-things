@@ -32,7 +32,7 @@ struct OverviewView: View {
                     recents
                     databaseLine
                 }
-                .frame(maxWidth: Theme.overviewMaxWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.top, 20)
                 .padding(.bottom, 48)

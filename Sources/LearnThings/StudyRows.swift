@@ -21,6 +21,7 @@ struct CardRows<Item: Identifiable, Row: View>: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+        let columns = max(1, min(columns, items.count))
         let starts = Array(stride(from: 0, to: items.count, by: columns))
         VStack(spacing: 0) {
             ForEach(starts, id: \.self) { start in

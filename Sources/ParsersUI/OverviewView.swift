@@ -9,17 +9,20 @@ struct OverviewView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pane) private var pane
 
     private static let canvas = Color(nsColor: .windowBackgroundColor)
 
     var body: some View {
-        let contentWidth = min(Theme.overviewMaxWidth, 680 * min(scale, 1.35))
+        // São três cartões: uma grade adaptável abriria colunas vazias na janela larga.
+        let card = 196 * min(scale, 1.25) + 12
+        let columns = min(3, max(1, Int((pane.width(upTo: Theme.overviewGridMaxWidth, margins: 48) + 12) / card)))
         ScrollView {
             VStack(spacing: 0) {
                 hero
                 VStack(alignment: .leading, spacing: 32) {
                     LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 196 * min(scale, 1.25)), spacing: 12, alignment: .top)],
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: columns),
                         alignment: .leading,
                         spacing: 12
                     ) {
@@ -37,7 +40,7 @@ struct OverviewView: View {
                     }
                     recents
                 }
-                .frame(maxWidth: contentWidth, alignment: .leading)
+                .frame(maxWidth: Theme.overviewGridMaxWidth, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
                 .padding(.bottom, 48)

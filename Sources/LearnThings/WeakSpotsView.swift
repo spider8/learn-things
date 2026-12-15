@@ -55,6 +55,7 @@ struct WeakSpotsPage: View {
                             "Everything you solved so far, you solved on your own.",
                             "Tudo o que você resolveu até agora, resolveu sozinho."))
                     )
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 40)
                 } else {
                     let counts = Courses.ids.map { course in (course: course, count: spots.count { $0.course == course }) }
