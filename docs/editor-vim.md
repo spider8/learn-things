@@ -259,3 +259,19 @@ usam. O que a conferência ensinou e o spec não previa:
 - um `d` ou `x` que não apaga nada (numa linha vazia) ainda deixa um passo no desfazer;
 - `dd` e `cc` levam o cursor ao primeiro não branco antes de apagar, e é dali que o `u` volta;
 - um `.` sem mudança antes repete, no Vim, a mudança de outra sessão: esses casos ficam de fora.
+
+## Estado em 19 de dezembro, à noite
+
+As quatro partes estão escritas: 16 checkpoints e 8 leituras, nos dois idiomas, com 66 respostas
+erradas. O que mudou em relação ao spec:
+
+- A tabulação é desenhada como espaços até a próxima coluna múltipla de 4, sem `→`.
+- Os casos do Vim moram em `Resources/editor/js/vimcases.ts`, não em `data/vim-cases.json`.
+- O conteúdo é escrito em `tools/editor/content` e gerado por `split.mjs` (ver
+  `docs/gotchas/editor.md`).
+- O painel do Editor de bolso mostra modo, comando pendente, cursor, registrador, as entranhas do
+  buffer, desfazer e refazer, o que o ponto repete e a fita das últimas teclas. Exportar página e
+  Voltar ao texto de exemplo estão no menu "…".
+
+Ainda não feito: o trecho do último comando destacado no texto, voltar e avançar na fita, Abrir
+arquivo e o desafio final com perguntas de previsão.
