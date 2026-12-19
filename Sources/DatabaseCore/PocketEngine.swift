@@ -3,18 +3,6 @@ import JavaScriptCore
 import LearnCore
 import PieceCore
 
-/// O arquivo de um aluno que entra no lugar da referência no laboratório: o código de um
-/// checkpoint que passou em tudo, e os nomes que ele troca.
-public struct MinePiece: Sendable, Hashable {
-    public let file: SourceFile
-    public let names: [String]
-
-    public init(file: SourceFile, names: [String]) {
-        self.file = file
-        self.names = names
-    }
-}
-
 public enum PocketOutcome: Sendable, Hashable {
     case result(CommandResult)
     /// O comando passou do prazo, provável laço infinito numa peça do aluno. O banco volta ao

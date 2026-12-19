@@ -13,6 +13,18 @@ public struct SourceFile: Hashable, Sendable {
     }
 }
 
+/// O arquivo de um aluno que entra no lugar da referência num laboratório: o código de um
+/// checkpoint que passou em tudo, e os nomes que ele troca.
+public struct MinePiece: Sendable, Hashable {
+    public let file: SourceFile
+    public let names: [String]
+
+    public init(file: SourceFile, names: [String]) {
+        self.file = file
+        self.names = names
+    }
+}
+
 /// Erro que impede o código de rodar: sintaxe, ou exceção no topo do arquivo.
 public struct CompileError: Error, Hashable, Sendable {
     public let file: String
