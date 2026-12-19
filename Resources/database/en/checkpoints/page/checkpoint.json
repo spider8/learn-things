@@ -1,0 +1,28 @@
+{
+  "number": 3,
+  "title": "Page",
+  "concept": "a 4 KB block where pointers and cells grow toward each other",
+  "role": "page layout",
+  "chapter": "paginas",
+  "pieces": [
+    "Page"
+  ],
+  "view": "page",
+  "summary": "Every page of the tree has the same layout. `Page` wraps one: `new Page(number, data)` keeps the page number and **the `Uint8Array` of 4,096 bytes it was given**, without copying it. Every method reads and writes those bytes, so the state of the page is the bytes and nothing else. On page 1 the first 100 bytes are the file header: there `start` is 100, and the page header comes after it. On every other page `start` is 0.\n\nThe page header, from `start` (2- and 4-byte numbers are big-endian):\n\n```\n+0  1 byte   kind: 13 table leaf, 5 table interior, 10 index leaf, 2 index interior\n+1  2 bytes  first freeblock: always 0 here\n+3  2 bytes  number of cells\n+5  2 bytes  where the cell area starts (4096 on an empty page)\n+7  1 byte   fragmented bytes: always 0 here\n+8  4 bytes  right child, on interior pages only\n```\n\nThe header has 8 bytes on a leaf and 12 on an interior page (`headerSize`). Right after it comes the **pointer array**, 2 bytes per cell, each the offset of a cell in the page, in key order. The cells are written from the end of the page backward: a new cell goes right below the cell area, which moves down to it. `freeSpace()` is what is between the end of the pointers and the start of the cell area.\n\n- `init(kind)` turns the page into an empty page of that kind: every byte from `start` to the end becomes 0, then the kind and the cell area start (4096) are written. The file header on page 1 is not touched.\n- `kind`, `isLeaf`, `isTable`, `headerSize`, `cellCount` and `rightChild` (with a setter) read the header.\n- `cell(i)` returns the bytes of cell `i`, exactly as long as the cell. The size depends on the kind: on a table leaf, a varint payload size, a varint rowid and the payload; on a table interior page, a 4-byte child and a varint key; on an index leaf, a varint payload size and the payload; on an index interior page, a 4-byte child, a varint payload size and the payload. It throws a `RangeError` when `i` is not a cell.\n- `insertCell(i, cell)` puts the cell at position `i` of the pointer array (0 to `cellCount`, else `RangeError`), moving the later pointers one place up. It returns `false` and changes nothing when the cell **and its 2-byte pointer** do not fit in the free space.\n- `cells()` returns a copy of every cell, in order. `rewrite(cells)` empties the page, keeping its kind and right child, and writes those cells again from the end, packed with no gaps. `removeCell(i)` takes out cell `i` and leaves the page packed the same way, so the free space is always in one piece.",
+  "hints": [
+    "Write a private `pointerAt(i)`, the offset of pointer `i`: `start + headerSize + 2 * i`. Most methods need it, and so does `freeSpace()`, which is the cell area start minus `pointerAt(cellCount)`.",
+    "In `insertCell`, `data.copyWithin(target, from, end)` moves the later pointers 2 bytes up in one call. Write the cell before the pointer, and update the cell count and the cell area start in the header.",
+    "`removeCell` and `rewrite` are easier together: read `cells()`, change the list, then `init` the page again, put the right child back and insert every cell in order."
+  ],
+  "reading": {
+    "title": "Two areas that meet in the middle",
+    "text": "Pointers grow from the front and cells from the back, so neither area needs a fixed size: a page of tiny rows holds hundreds of pointers, and a page of large rows holds a few. The page is full only when the two meet.\n\nThe pointers are what keeps the order. Inserting a row in the middle moves a few 2-byte pointers and never the rows themselves, which stay where they were written. Searching a page is a binary search on the pointers, reading only the keys it lands on.\n\nReal SQLite does not compact a page on every delete. It links the hole into a list of **freeblocks**, starting at byte 1 of the header, and counts gaps smaller than 4 bytes at byte 7. It compacts only when a new cell does not fit anywhere else. This course compacts every time, which is slower but leaves both fields at 0, and SQLite reads such a page without complaint.",
+    "rules": [
+      "The page header starts at 100 on page 1 and at 0 everywhere else.",
+      "8 bytes of header on a leaf, 12 on an interior page.",
+      "A cell needs room for itself and for its 2-byte pointer.",
+      "Pointers stay in key order; cells go wherever there is room.",
+      "After a removal, the free space is in one piece."
+    ]
+  }
+}

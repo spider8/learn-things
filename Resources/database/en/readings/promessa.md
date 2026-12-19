@@ -1,0 +1,27 @@
+## Four promises
+
+A program can keep its data in a JSON file and rewrite the whole file on every change. That works until the file has a million rows, two programs write to it at once, or the power goes out halfway through a write. A database is what you reach for when those cases matter, and it earns the name by keeping four promises:
+
+- **What was saved stays saved.** The data lives in a file, not in the memory of a running program, and the file means the same thing to every program that opens it.
+- **Finding one row does not mean reading all of them.** Looking up a customer among ten million takes about as long as looking one up among a thousand.
+- **A change happens entirely or not at all.** A transfer that debits one account and credits another never stops in the middle, even if the machine does.
+- **Two programs can use it at once** without one seeing the other's change half done.
+
+This course builds the first two, from the bytes up, and leaves the other two for the last reading.
+
+## The file is the contract
+
+The pocket database writes the same file format as SQLite, byte for byte. That is a strong constraint and the reason for it: SQLite is the most widely deployed database in the world, its format is documented and has been stable since 2004, and `/usr/bin/sqlite3` comes with every Mac. When the lab's **Check with SQLite** button runs `PRAGMA integrity_check` on the file your pieces wrote, there is no partial credit and no test written to agree with you. Either SQLite reads every page and every row, or it tells you what is malformed.
+
+The format also answers questions you would otherwise have to decide in the dark: how big a page is, where a row's size goes, how a text is told apart from a number. Each checkpoint takes one of those decisions as given and asks you to write the code that keeps it.
+
+## The pieces
+
+```
+part 1  the file   varint → record → page → pager
+part 2  the tree   cursor → insert → delete → index
+```
+
+A **varint** writes a small integer in few bytes. A **record** turns a row into bytes and back. A **page** keeps records in a 4,096-byte block, and the **pager** decides which pages stay in memory and when they go to disk. With those four, the file exists. The tree comes next: a **cursor** walks a table in order, **insert** and **delete** keep the tree balanced as it grows and shrinks, and an **index** is a second tree that finds rows by something other than their rowid.
+
+Everything else in the lab, the small SQL console included, is ready-made code that calls your pieces. Switch the lab from **reference** to **my pieces** and the same commands run through the code you wrote.

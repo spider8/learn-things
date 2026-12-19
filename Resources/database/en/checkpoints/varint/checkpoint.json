@@ -1,0 +1,24 @@
+{
+  "number": 1,
+  "title": "Varint",
+  "concept": "integers that take only the bytes they need",
+  "role": "number encoding",
+  "chapter": "paginas",
+  "pieces": ["varintLength", "putVarint", "getVarint"],
+  "summary": "A database file is full of small integers: the size of each row, its rowid, the type of each column. Writing all of them in 8 bytes would waste most of the file, so SQLite writes them as **varints**, which take 1 byte for numbers up to 127, 2 bytes up to 16,383, and so on.\n\nThe number is cut into groups of 7 bits, the most significant group first. Each group goes in one byte, in the low 7 bits. The high bit of the byte says whether **another byte follows**: 1 on every byte but the last, 0 on the last. 300 is 2 × 128 + 44, so it becomes `82 2c`: `0x82` is the group 2 with the high bit set, and `0x2c` is 44 with the high bit clear.\n\nWrite `varintLength`, `putVarint` and `getVarint`. `putVarint` writes into a `Uint8Array` that already exists, starting at `at`, and returns how many bytes it used. `getVarint` returns the value and how many bytes it read, because whoever reads a row needs to know where the next field starts.\n\nThe course stops at 2^53 - 1, the largest integer a JavaScript number holds exactly: that fits in 8 bytes. Negative numbers, fractions and anything larger are an error.",
+  "hints": [
+    "The shift operators `<<` and `>>` work on 32 bits in JavaScript. Use `value % 128` and `Math.floor(value / 128)` to take the low group off, and `value * 128 + group` to put one back.",
+    "The low group comes out first but is written last. Compute the length first, then fill the bytes from the end of the varint toward `at`.",
+    "In `getVarint`, a byte below 128 is the last one: `byte & 127` is its group, and `size` is how many bytes you have read so far."
+  ],
+  "reading": {
+    "title": "Small numbers, small bytes",
+    "text": "Open any SQLite file in a hex editor and most of what you see near the start of each row is varints. A row with the rowid 7 and three short columns begins with something like `0b 07 04 01 0f 17`: the payload size (11 bytes), the rowid, then the record header, which is itself a varint for its own size followed by one varint per column.\n\nThe same idea is in Protocol Buffers, in UTF-8 and in the variable-length quantities of MIDI files. SQLite's variant has one detail the others lack: a ninth byte, when there is one, uses all 8 bits. You will not reach it here, because the course stops at 2^53 - 1, which fits in 8 bytes.\n\nThe piece is small, but every other piece in this course reads and writes through it. A mistake here shows up later as a row that reads back with the wrong columns, or a page that `sqlite3` calls malformed.",
+    "rules": [
+      "7 bits per byte, the most significant group first.",
+      "The high bit is 1 on every byte but the last.",
+      "`putVarint` returns how many bytes it wrote; `getVarint` returns the value and how many bytes it read.",
+      "Only integers from 0 to 2^53 - 1; anything else is an error."
+    ]
+  }
+}

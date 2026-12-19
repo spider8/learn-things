@@ -1,0 +1,12 @@
+[
+  {
+    "id": "promessa",
+    "title": "O que um banco promete",
+    "summary": "Quatro promessas, o arquivo como contrato, e as oito peças que cumprem as duas primeiras."
+  },
+  {
+    "id": "paginas",
+    "title": "Páginas, e não linhas",
+    "summary": "Por que um banco lê em blocos, o cabeçalho do arquivo, as quatro áreas de uma página e uma linha em bytes."
+  }
+]

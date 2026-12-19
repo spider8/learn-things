@@ -32,7 +32,7 @@ struct LanguageTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let legacy = root.appendingPathComponent("legacy")
-        let old = legacy.appendingPathComponent(CourseID.rust.legacySupportFolder)
+        let old = legacy.appendingPathComponent(CourseID.rust.legacySupportFolder!)
         try FileManager.default.createDirectory(at: old.appendingPathComponent("pgdata"), withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: old.appendingPathComponent("progresso.json"))
         try Data("x".utf8).write(to: old.appendingPathComponent("postgres.log"))
@@ -48,7 +48,7 @@ struct LanguageTests {
     @Test func legacyProgressIgnoresAFolderWithoutProgress() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("learn-things-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let old = root.appendingPathComponent("legacy").appendingPathComponent(CourseID.sql.legacySupportFolder)
+        let old = root.appendingPathComponent("legacy").appendingPathComponent(CourseID.sql.legacySupportFolder!)
         try FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: old.appendingPathComponent("progresso.json"))
         // O servidor do SQL pode ter criado a pasta antes da primeira abertura do curso.

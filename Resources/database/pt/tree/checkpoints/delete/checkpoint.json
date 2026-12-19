@@ -1,0 +1,28 @@
+{
+  "number": 7,
+  "title": "Remover",
+  "concept": "tirar linhas sem deixar páginas vazias para trás",
+  "role": "remoção na tabela",
+  "chapter": "arvore",
+  "pieces": [
+    "deleteRow"
+  ],
+  "view": "tree",
+  "summary": "`deleteRow(pager, root, rowid)` remove a linha com aquele rowid da tabela cuja raiz é a página `root`. Devolve `true` se a linha estava lá e `false` se não; um `false` não muda absolutamente nada. Toda página que você mudar é marcada como suja com `pager.markDirty`.\n\nA célula da linha sai da folha com `removeCell`. Na maioria das vezes é só isso. O resto do trabalho é sobre páginas que ficam vazias, porque o SQLite ainda acha uma linha pelo rowid numa árvore com uma folha vazia, mas para qualquer consulta que percorre a tabela, `SELECT count(*)` inclusive, com `database disk image is malformed`:\n\n- **Uma folha vazia que não é a raiz sai da árvore.** No pai, a célula que apontava para ela é removida; se em vez disso ela era o filho da direita do pai, o filho da última célula vira o filho da direita e essa célula é removida. A página da folha vai para `pager.free`.\n- **A raiz pode ser uma folha vazia**: é uma tabela vazia. Ela fica.\n- **Uma página interna que fica sem células**, só com o filho da direita: se for a raiz, a raiz toma o lugar desse filho, mantendo o próprio número de página. Ela recebe o tipo, as células e o filho da direita do filho (quando o filho é interno), e a página do filho é liberada. Se não for a raiz, toda folha precisa continuar na mesma profundidade, então ela recorre a uma irmã do mesmo pai: a da esquerda, ou a da direita quando ela é o primeiro filho. Uma irmã com duas células ou mais empresta o filho vizinho, e a chave entre as duas no pai muda para acompanhar. Uma irmã com uma célula só fica com o filho solitário, e a página vazia sai do pai e é liberada, o que pode deixar o pai sem células também.\n\nPáginas que ficam só meio vazias continuam como estão. As outras chaves das páginas internas continuam valendo como estão, já que elas só precisam separar os filhos.\n\nO que os testes conferem: o valor devolvido; as linhas lidas de volta com o cursor de referência; a forma lida dos bytes (nenhuma página vazia além da raiz, toda chave dentro do intervalo do pai, toda folha na mesma profundidade); o número de páginas livres no cabeçalho do arquivo, com toda página na árvore, livre ou sendo a página 1; o número da página da raiz; e que, depois de `pager.flush()`, um pager novo no mesmo disco lê a mesma tabela.",
+  "hints": [
+    "`findLeaf` dá o caminho. Se a posição na folha passar da última célula, ou a célula ali tiver outro rowid, devolva `false` antes de mexer em qualquer coisa.",
+    "Escreva uma função que tira `path[level]` do pai (`path[level - 1]`, cujo `index` diz qual filho ele é) e libera a página dele. Se o pai ficar sem células, cuide dele com uma segunda função, que chama a si mesma um nível acima: a raiz toma o lugar do filho, qualquer outra página pega emprestado de uma irmã ou se junta a ela.",
+    "Para a raiz tomar o lugar do filho, `fill(root, child.kind, child.cells(), child.isLeaf ? 0 : child.rightChild)` regrava tudo numa chamada."
+  ],
+  "reading": {
+    "title": "O que remover deixa para trás",
+    "text": "Um banco de verdade quase nunca encolhe uma árvore. O SQLite rebalanceia páginas vizinhas quando uma fica vazia demais, movendo células entre até três irmãs para nenhuma ficar quase sem nada. Este curso faz o mínimo que mantém o arquivo válido: uma página que fica vazia sai da árvore, e as páginas só se movem para toda folha continuar na mesma profundidade.\n\nEsse mínimo não é opcional. O SQLite abre um arquivo com uma folha vazia numa tabela e até acha uma linha pelo rowid, mas `SELECT count(*)`, ou qualquer consulta que percorre a tabela, para com `database disk image is malformed`. A regra de que toda página de uma árvore, menos a raiz, guarda pelo menos uma célula faz parte do formato, mesmo onde a documentação não diz isso em voz alta.\n\nAs páginas liberadas vão para a lista de livres, e o arquivo continua do mesmo tamanho. A próxima inserção que precisar de uma página pega uma de lá. Só o `VACUUM`, que reescreve o arquivo inteiro, devolve o espaço ao disco.",
+    "rules": [
+      "deleteRow devolve false e não muda nada quando o rowid não está lá.",
+      "Uma folha vazia que não é a raiz sai da árvore, e a página dela vai para a lista de livres.",
+      "A raiz pode ser uma folha vazia.",
+      "Uma página interna sem células pega um filho emprestado de uma irmã ou se junta a ela; a raiz com um filho só toma o lugar dele.",
+      "Toda folha fica na mesma profundidade."
+    ]
+  }
+}

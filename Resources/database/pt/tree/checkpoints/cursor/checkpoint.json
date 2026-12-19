@@ -1,0 +1,28 @@
+{
+  "number": 5,
+  "title": "Cursor",
+  "concept": "percorrer uma árvore na ordem das chaves",
+  "role": "cursor de tabela",
+  "chapter": "arvore",
+  "pieces": [
+    "Cursor"
+  ],
+  "view": "tree",
+  "summary": "Uma tabela é uma **B+tree** de páginas cuja chave é o rowid. As linhas moram só nas folhas (tipo 13), na ordem do rowid. Uma página interna (tipo 5) não tem linhas: cada célula dela é o número de 4 bytes de uma página, o **filho da esquerda**, seguido de uma **chave** varint, e o cabeçalho guarda mais um filho, o **filho da direita**. Todo rowid no filho da esquerda de uma célula é menor ou igual à chave dela, e maior que a chave da célula anterior; tudo o que passa da última chave fica debaixo do filho da direita. Uma célula de folha é uma varint com o tamanho do payload, uma varint com o rowid, depois o registro (o `decodeRecord` lê).\n\n```\n            [ 40 | 90 ] → filho da direita\n           /     |      \\\n    [1 … 40] [41 … 90] [91 … 130]\n```\n\n`new Cursor(pager, root)` percorre a tabela cuja raiz é a página `root`, pedindo cada página a `pager.page(n)` (o pager e a `Page` de referência). Ele começa sem linha nenhuma: `valid` é falso.\n\n- `first()` vai para o menor rowid e `last()` para o maior. Os dois devolvem `true`, ou `false` quando a tabela está vazia.\n- `seek(target)` vai para a primeira linha com rowid **maior ou igual** a `target`, e devolve `true` só quando esse rowid é `target`. Quando `target` passa da última linha de uma folha, o cursor segue para a primeira linha da folha seguinte; quando passa do fim da tabela, o cursor fica sem linha.\n- `next()` vai para a linha seguinte e devolve `valid`. Depois da última linha devolve `false`, e continua devolvendo `false` até o cursor ser movido de novo com `first`, `last` ou `seek`.\n- `rowid()` e `record()` devolvem o rowid e os valores decodificados da linha atual; só são chamados enquanto `valid` é verdadeiro.\n- `valid` é verdadeiro enquanto o cursor está numa linha.\n\nA raiz pode ser uma folha, inclusive vazia. Só a raiz pode ser uma folha vazia, e as folhas não são ligadas umas às outras: para ir de uma folha à seguinte, o cursor sobe de volta.",
+  "hints": [
+    "Guarde o caminho da raiz até a folha atual: um `{ page, index }` por nível. Numa página interna, `index` é a célula cujo filho da esquerda você pegou, ou `cellCount` para o filho da direita; na folha, é a linha.",
+    "Para o `seek`, desça pegando em cada página interna a primeira célula com chave `>= target` (o filho da direita se não houver), e na folha pare na primeira linha `>= target`. Se isso passar do fim da folha, um `next()` leva você à linha certa.",
+    "No `next()`, quando a folha acaba, suba até o nível mais próximo cujo `index` ainda é menor que o `cellCount` dele, some 1 a esse índice e desça pelos filhos mais à esquerda até uma folha."
+  ],
+  "reading": {
+    "title": "Um caminho em vez de ponteiros",
+    "text": "Algumas B+trees ligam cada folha à seguinte, e uma varredura nunca precisa subir. As árvores de tabela do SQLite não fazem isso: quando uma página se divide, só o pai fica sabendo da página nova, e nenhuma irmã precisa ser regravada. Quem paga é o cursor, que guarda o caminho desde a raiz e sobe por ele quando uma folha acaba.\n\nA subida é barata. Com centenas de filhos por página, um cursor que passa por um milhão de linhas sobe acima de uma folha alguns milhares de vezes, e as páginas pelas quais ele sobe ainda estão no cache.\n\nO `seek` é o motivo de a árvore existir. Três ou quatro páginas da raiz até uma folha, não importa quantas linhas a tabela tenha, contra ler a tabela inteira para achar uma linha. Todo `WHERE rowid = …` do laboratório termina num `seek`, e todo intervalo num `seek` seguido de chamadas a `next`.",
+    "rules": [
+      "As linhas ficam só nas folhas; as células internas guardam um filho da esquerda e uma chave.",
+      "Todo rowid num filho da esquerda é menor ou igual à chave da célula.",
+      "seek(target) para no primeiro rowid >= target e devolve se ele é target.",
+      "next() sobe pelo caminho quando a folha acaba; as folhas não são ligadas.",
+      "Depois da última linha, next() continua devolvendo false."
+    ]
+  }
+}

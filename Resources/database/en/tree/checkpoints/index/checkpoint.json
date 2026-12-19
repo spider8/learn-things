@@ -1,0 +1,30 @@
+{
+  "number": 8,
+  "title": "Index",
+  "concept": "a second tree that finds rows by another column",
+  "role": "index",
+  "chapter": "indice",
+  "pieces": [
+    "compareKeys",
+    "indexInsert",
+    "IndexCursor"
+  ],
+  "view": "tree",
+  "summary": "An index on a column is a b-tree of **keys**: the column value followed by the rowid of its row, so `['ana', 7]` says that row 7 has `'ana'`. The rowid makes every key unique. A key is stored as a record (`encodeRecord`).\n\n**Order.** `compareKeys(a, b)` returns a negative number if `a` comes first, a positive one if `b` does, and 0 if they are equal. It compares value by value: NULL comes before every number, and every number before every text. Numbers compare by value, so `2` and `2.0` are equal. Text compares **by code point** (the order of its UTF-8 bytes, which is what SQLite uses by default), so `'B'` comes before `'a'` and `'\\uFFFD'` before `'😀'`; when one text is the start of the other, the shorter comes first. When one key runs out of values before a difference is found, the keys are **equal**: `['ana']` equals `['ana', 7]`. That is what lets a search for a value find every key with it.\n\n**Pages.** Index leaves are kind 10 and their cells are a varint payload size and the record. Index interior pages are kind 2 and their cells are a 4-byte left child, a varint payload size and the record. Unlike a table, **interior pages hold entries too**, and every entry is in exactly one page: everything in a cell's left child comes before that cell's key, and everything between it and the next cell's key is in the next child (the right child after the last cell).\n\n`indexInsert(pager, root, key)` inserts a key into the index whose root is page `root` (an index leaf to start with), in key order. If the leaf cell would be longer than **1,002 bytes**, it throws a `RangeError` and changes nothing. A full page splits by bytes, cut as in the insert checkpoint, but the first cell of the right part is **the middle entry**: it goes up to the parent and stays in neither half. Its left child (on an interior page) becomes the right child of the left half. The root keeps its page number: when it splits, both halves go to two new pages (`allocate()` twice, the left first) and the root becomes an index interior page with the middle entry alone. Changed pages are marked dirty.\n\n`new IndexCursor(pager, root)` walks the index in key order, interior entries included. `seek(key)` goes to the first entry that is not less than `key` and returns `true` only if that entry is equal to it (so `seek(['ana'])` stops at the first `['ana', rowid]`); past the last entry, the cursor is on nothing. `first()` goes to the first entry and returns `false` on an empty index. `next()` goes to the following entry and returns `valid`, `false` after the last one. `key()` returns the current entry's key as values, and `valid` says whether the cursor is on an entry.",
+  "hints": [
+    "In `compareKeys`, rank each value (0 for NULL, 1 for a number, 2 for text) and compare ranks first. For text, `codePointAt` and step 2 positions for a code point above `0xFFFF`; plain `<` on strings compares UTF-16 units and gets emoji wrong.",
+    "Insert descends like the table one, but with `compareKeys` on the decoded key of each cell: at each page, the first cell whose key is not less than the new one, or the right child. Then reuse `splitPoint`, `fits` and `fill`, and keep the middle cell out of both halves.",
+    "In the cursor, an interior position `i` stands for entry `i`, which comes after child `i`. After an interior entry, descend into the next child down to its leftmost leaf; when a page runs out, drop it from the path, and the entry you land on is the next one."
+  ],
+  "reading": {
+    "title": "A key that ends with the rowid",
+    "text": "Adding the rowid to every key solves two problems at once. Keys become unique even when the column is not, so the tree never has to decide where among equal keys a new one goes. And the entry carries everything a query needs to reach the row: after finding `['ana', 7]` in the index, the database looks up rowid 7 in the table, a second descent from another root.\n\nComparing a shorter key as equal is the trick that makes a search for a value work. The cursor asks for `['ana']`, lands on the first `['ana', …]`, and steps with `next()` while the first value is still `'ana'`.\n\nThe interior entries are what makes an index a B-tree, not a B+tree. Some of the keys are found without reaching a leaf, and a split promotes an entry instead of copying a key. The cursor pays for it: walking in order means visiting interior pages between leaves.",
+    "rules": [
+      "NULL < numbers < text; numbers by value, text by code point.",
+      "A key equals any longer key it is the start of.",
+      "Interior pages hold entries; every entry is in exactly one page.",
+      "A split sends the middle entry up; it stays in neither half.",
+      "A leaf cell longer than 1,002 bytes is a RangeError."
+    ]
+  }
+}

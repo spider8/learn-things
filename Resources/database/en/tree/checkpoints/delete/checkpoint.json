@@ -1,0 +1,28 @@
+{
+  "number": 7,
+  "title": "Delete",
+  "concept": "taking rows out without leaving empty pages behind",
+  "role": "table delete",
+  "chapter": "arvore",
+  "pieces": [
+    "deleteRow"
+  ],
+  "view": "tree",
+  "summary": "`deleteRow(pager, root, rowid)` removes the row with that rowid from the table whose root is page `root`. It returns `true` if the row was there and `false` if not; a `false` changes nothing at all. Every page you change is marked dirty with `pager.markDirty`.\n\nThe row's cell leaves its leaf with `removeCell`. Most of the time that is all. The rest of the work is about pages that become empty, because SQLite still finds a single row by its rowid in a tree with an empty leaf, but stops any query that walks the table, `SELECT count(*)` included, with `database disk image is malformed`:\n\n- **An empty leaf that is not the root leaves the tree.** In its parent, the cell pointing to it is removed; if it was the parent's right child instead, the last cell's child becomes the right child and that cell is removed. The leaf's page goes to `pager.free`.\n- **The root may be an empty leaf**: that is an empty table. It stays.\n- **An interior page left with no cells**, only its right child: if it is the root, the root takes that child's place, keeping its own page number. It gets the child's kind, cells and right child (when the child is interior), and the child's page is freed. If it is not the root, every leaf must stay at the same depth, so it turns to a sibling under the same parent: the one on the left, or on the right when it is the first child. A sibling with two cells or more lends it the child next to it, and the key between them in the parent moves to match. A sibling with a single cell takes the lonely child instead, and the empty page leaves the parent and is freed, which may leave the parent with no cells in turn.\n\nPages that are only half empty stay as they are. The other keys in the interior pages stay valid as they are, since they only have to separate the children.\n\nWhat the tests check: the return value; the rows read back with the reference cursor; the shape read from the bytes (no empty page but the root, every key within its parent's range, every leaf at the same depth); the free page count in the file header, with every page either in the tree, free, or page 1; the root page number; and that after `pager.flush()` a new pager on the same disk reads the same table.",
+  "hints": [
+    "`findLeaf` gives the path. If the leaf position is past the last cell, or the cell there has another rowid, return `false` before touching anything.",
+    "Write a function that takes `path[level]` out of its parent (`path[level - 1]`, whose `index` says which child it is) and frees its page. If the parent ends with no cells, handle the parent with a second function that calls itself one level up: a root takes its child's place, any other page borrows from a sibling or joins it.",
+    "For the root taking its child's place, `fill(root, child.kind, child.cells(), child.isLeaf ? 0 : child.rightChild)` rewrites it in one call."
+  ],
+  "reading": {
+    "title": "What deleting leaves behind",
+    "text": "A real database almost never shrinks a tree. SQLite rebalances neighbouring pages when one gets too empty, moving cells between up to three siblings so none of them is left nearly bare. This course does the minimum that keeps the file valid: a page that becomes empty leaves the tree, and pages move only so that every leaf stays at the same depth.\n\nThat minimum is not optional. SQLite opens a file with an empty leaf in a table and even finds a row by its rowid, but `SELECT count(*)`, or any query that walks the table, stops with `database disk image is malformed`. The rule that every page of a tree but the root holds at least one cell is part of the format, even where the documentation does not say it out loud.\n\nThe freed pages go to the free list, and the file stays the same size. The next insert that needs a page takes one from there. Only `VACUUM`, which rewrites the whole file, gives the space back to the disk.",
+    "rules": [
+      "deleteRow returns false and changes nothing when the rowid is not there.",
+      "An empty leaf other than the root leaves the tree, and its page goes to the free list.",
+      "The root may be an empty leaf.",
+      "An interior page with no cells borrows a child from a sibling or joins it; a root with one child takes its place.",
+      "Every leaf stays at the same depth."
+    ]
+  }
+}

@@ -2,7 +2,7 @@ import Foundation
 import LearnCore
 import Observation
 
-/// A busca global (⌘K): o índice dos seis cursos num idioma, o que está digitado, os resultados e
+/// A busca global (⌘K): o índice dos sete cursos num idioma, o que está digitado, os resultados e
 /// as últimas buscas. O índice é montado fora da thread principal na primeira vez que o painel
 /// abre em cada idioma, e fica guardado até o app sair; cada busca também roda fora dela, e a
 /// tecla seguinte cancela a anterior. As anotações, poucas e mudando a toda hora, ficam fora do

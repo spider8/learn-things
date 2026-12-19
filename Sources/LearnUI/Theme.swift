@@ -42,7 +42,7 @@ public enum Theme {
     /// Fichas pequenas e selos compactos.
     public static let chipRadius: CGFloat = 5
 
-    /// Métricas unificadas de colunas da janela (iguais na Biblioteca e nos 6 cursos).
+    /// Métricas unificadas de colunas da janela (iguais na Biblioteca e nos 7 cursos).
     public static let sidebarMin: CGFloat = 230
     public static let sidebarIdeal: CGFloat = 270
     public static let sidebarMax: CGFloat = 340

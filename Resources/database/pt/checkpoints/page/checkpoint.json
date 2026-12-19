@@ -1,0 +1,28 @@
+{
+  "number": 3,
+  "title": "Página",
+  "concept": "um bloco de 4 KB onde ponteiros e células crescem um em direção ao outro",
+  "role": "layout da página",
+  "chapter": "paginas",
+  "pieces": [
+    "Page"
+  ],
+  "view": "page",
+  "summary": "Toda página da árvore tem o mesmo layout. `Page` cuida de uma: `new Page(number, data)` guarda o número da página e **o `Uint8Array` de 4.096 bytes que recebeu**, sem copiar. Todo método lê e escreve nesses bytes, então o estado da página são os bytes e nada mais. Na página 1, os primeiros 100 bytes são o cabeçalho do arquivo: ali `start` é 100, e o cabeçalho da página vem depois dele. Em todas as outras, `start` é 0.\n\nO cabeçalho da página, a partir de `start` (números de 2 e 4 bytes em big-endian):\n\n```\n+0  1 byte   tipo: 13 folha de tabela, 5 interna de tabela, 10 folha de índice, 2 interna de índice\n+1  2 bytes  primeiro bloco livre: sempre 0 aqui\n+3  2 bytes  número de células\n+5  2 bytes  onde começa a área das células (4096 numa página vazia)\n+7  1 byte   bytes fragmentados: sempre 0 aqui\n+8  4 bytes  filho da direita, só em páginas internas\n```\n\nO cabeçalho tem 8 bytes numa folha e 12 numa página interna (`headerSize`). Logo depois dele vem o **vetor de ponteiros**, 2 bytes por célula, cada um a posição de uma célula na página, na ordem das chaves. As células são escritas do fim da página para trás: uma célula nova vai logo abaixo da área das células, que desce até ela. `freeSpace()` é o que fica entre o fim dos ponteiros e o começo da área das células.\n\n- `init(kind)` transforma a página numa página vazia daquele tipo: todo byte de `start` até o fim vira 0, depois são escritos o tipo e o começo da área das células (4096). O cabeçalho do arquivo na página 1 não é tocado.\n- `kind`, `isLeaf`, `isTable`, `headerSize`, `cellCount` e `rightChild` (com setter) leem o cabeçalho.\n- `cell(i)` devolve os bytes da célula `i`, exatamente do tamanho da célula. O tamanho depende do tipo: numa folha de tabela, uma varint com o tamanho do payload, uma varint com o rowid e o payload; numa interna de tabela, um filho de 4 bytes e uma chave varint; numa folha de índice, uma varint com o tamanho do payload e o payload; numa interna de índice, um filho de 4 bytes, uma varint com o tamanho do payload e o payload. Lança `RangeError` quando `i` não é uma célula.\n- `insertCell(i, cell)` põe a célula na posição `i` do vetor de ponteiros (de 0 a `cellCount`, senão `RangeError`), empurrando os ponteiros seguintes uma posição. Devolve `false` e não muda nada quando a célula **e o ponteiro de 2 bytes dela** não cabem no espaço livre.\n- `cells()` devolve uma cópia de cada célula, em ordem. `rewrite(cells)` esvazia a página, mantendo o tipo e o filho da direita, e escreve aquelas células de novo a partir do fim, juntas e sem buracos. `removeCell(i)` tira a célula `i` e deixa a página arrumada do mesmo jeito, então o espaço livre fica sempre num pedaço só.",
+  "hints": [
+    "Escreva um `pointerAt(i)` privado, a posição do ponteiro `i`: `start + headerSize + 2 * i`. A maioria dos métodos precisa dele, e também `freeSpace()`, que é o começo da área das células menos `pointerAt(cellCount)`.",
+    "Em `insertCell`, `data.copyWithin(alvo, início, fim)` move os ponteiros seguintes 2 bytes para a frente numa chamada só. Escreva a célula antes do ponteiro, e atualize no cabeçalho o número de células e o começo da área das células.",
+    "`removeCell` e `rewrite` ficam mais fáceis juntos: leia `cells()`, mude a lista, depois faça `init` na página de novo, ponha o filho da direita de volta e insira cada célula em ordem."
+  ],
+  "reading": {
+    "title": "Duas áreas que se encontram no meio",
+    "text": "Os ponteiros crescem pela frente e as células pelo fundo, então nenhuma das duas áreas precisa de tamanho fixo: uma página de linhas minúsculas guarda centenas de ponteiros, e uma de linhas grandes guarda poucos. A página só está cheia quando as duas se encontram.\n\nSão os ponteiros que guardam a ordem. Inserir uma linha no meio move alguns ponteiros de 2 bytes e nunca as próprias linhas, que ficam onde foram escritas. Procurar numa página é uma busca binária nos ponteiros, lendo só as chaves em que ela cai.\n\nO SQLite de verdade não compacta a página a cada remoção. Ele encadeia o buraco numa lista de **blocos livres**, que começa no byte 1 do cabeçalho, e conta no byte 7 os buracos menores que 4 bytes. Só compacta quando uma célula nova não cabe em outro lugar. Este curso compacta toda vez, o que é mais lento mas deixa os dois campos em 0, e o SQLite lê uma página assim sem reclamar.",
+    "rules": [
+      "O cabeçalho da página começa em 100 na página 1 e em 0 em todas as outras.",
+      "8 bytes de cabeçalho numa folha, 12 numa página interna.",
+      "Uma célula precisa de lugar para ela e para o ponteiro de 2 bytes dela.",
+      "Os ponteiros ficam na ordem das chaves; as células vão onde houver lugar.",
+      "Depois de uma remoção, o espaço livre fica num pedaço só."
+    ]
+  }
+}

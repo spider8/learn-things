@@ -2,9 +2,9 @@
 
 [Português](README.pt-BR.md)
 
-![All Courses: the six courses and their progress](docs/screenshots/library.png)
+![All Courses: the seven courses and their progress](docs/screenshots/library.png)
 
-A native macOS app with six hands-on programming courses in one window. Each course pairs
+A native macOS app with seven hands-on programming courses in one window. Each course pairs
 reading with a lab where your code runs and gets graded by tests:
 
 | Course | What you build or practice | Lab |
@@ -15,13 +15,14 @@ reading with a lab where your code runs and gets graded by tests:
 | **Rust** | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
 | **Go** | Go with the compiler at your side | exercises, predictions, a playground |
 | **Shell** | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
+| **Database** | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3` |
 
 The first time, the app opens on **All Courses**, with each course's progress and the next item
 to solve. After that it reopens where you left off: the last course you had open, on the screen
 you were on, or All Courses if that is where you quit. Each card reads **Start**, **Continue**
 (reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
-All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘6 open each
+All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘7 open each
 course. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
 of them at once.
 
@@ -77,7 +78,7 @@ course order.
 
 ![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
 
-**Search…** (⌘K, in the **Course** menu) searches the six courses at once: chapter and reading
+**Search…** (⌘K, in the **Course** menu) searches the seven courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
@@ -96,8 +97,8 @@ and the cause rather than write the fix. The answer streams into a card below th
 keeps what came so far, and **Explain Again** asks for another. Nothing leaves the Mac and
 nothing is saved.
 
-It is there in all six courses: compile errors and failed tests in Rust, Go, Shell, Parsers and
-TCP, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
+It is there in all seven courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
+TCP and Database, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
 closes when you run the tests again, pick another test, leave the exercise or switch languages;
 editing the code, and the rerun an edit starts on its own, leave it open. On a Mac that can't
 run the model (Intel, a virtual machine) the button doesn't appear. When Apple Intelligence is
@@ -132,6 +133,11 @@ DB* or *script manages tx*).
 
 ![Shell](docs/screenshots/shell.png)
 
+**Database.** The Pocket Database runs SQL on a file your pieces write, shows each page and tree,
+and opens the same file in `/usr/bin/sqlite3` to check it.
+
+![Database](docs/screenshots/database.png)
+
 ## Requirements
 
 - macOS 26 or later, Apple silicon
@@ -140,7 +146,7 @@ DB* or *script manages tx*).
   - SQL: PostgreSQL 18 from Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 or later (`brew install go`)
-  - TCP, Parsers and Shell use what ships with macOS
+  - TCP, Parsers, Shell and Database use what ships with macOS
 - Explain my error: Apple Intelligence turned on, on a Mac that supports it
 
 The app starts without any of them; only the course that needs one asks for it.
@@ -166,7 +172,7 @@ screen without clicking through:
 ```
 
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
-`rust`, `go`, `shell`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
+`rust`, `go`, `shell`, `database`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
 touching your progress. `-search` opens with the search panel showing those results. `-explain`
 stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
@@ -200,8 +206,9 @@ Sources/
   LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, notes, the search index
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
   LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
-  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore)
-  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI)
+  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore)
+  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI)
+  PieceCore/, PieceUI/   what TCP and Database share: pieces of TypeScript run against tests, checkpoints, readings
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
   RustCore/, GoCore/, ShellCore/   what is each language's own: format, examples, errors, toolchain, runner
   CodeUI/       the programming courses' shared screens, editor and theme

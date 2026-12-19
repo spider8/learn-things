@@ -27,7 +27,7 @@ final class Library {
     }
     /// As mesmas telas pela rota: os títulos dos capítulos lidos no histórico e das anotações.
     private(set) var places: [CourseID: [String: CoursePlace]] = [:]
-    /// O diário de estudo dos seis cursos.
+    /// O diário de estudo dos sete cursos.
     let study: StudyLog
     /// O que foi estudado em cada dia, para a sequência e a página Histórico.
     let history: StudyHistory

@@ -1,0 +1,451 @@
+import DatabaseCore
+import LearnCore
+import LearnUI
+import PieceCore
+import PieceUI
+import SwiftUI
+
+/// O curso de banco de dados dentro do Learn Things.
+public enum DatabaseCourse {
+    public static let entry = CourseEntry(id: .database, open: { language, route, launch, study in
+        UnavailableCourseHost.open(.database, language: language) { try DatabaseHost(language: language, route: route, launch: launch, study: study) }
+    }, summary: summary(_:), seed: { StudySeed.read(.database, under: "checkpoints") }, items: items(_:),
+       search: { DatabaseSearch.documents(from: DatabaseSources.resourceDirectory, language: $0) }, places: places(_:))
+
+    static func places(_ language: AppLanguage) -> [CoursePlace] {
+        let resources = DatabaseSources.resourceDirectory
+        let parts = DatabasePart.allCases.flatMap { part in
+            let name = part == .file ? language.t("The File", "O arquivo") : language.t("The Tree", "A árvore")
+            let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
+                CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name, sections: CourseSection.markdown($0.text))
+            }
+            let checkpoints = ((try? CheckpointBook.items(from: resources, part: part, language: language)) ?? []).map {
+                CoursePlace(route: Route.checkpoint($0.id).key, title: $0.title, place: name)
+            }
+            return readings + checkpoints
+        }
+        return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts
+            + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Database", "Banco de bolso"))]
+    }
+
+    /// Os checkpoints não voltam na revisão: cada um leva horas.
+    static func items(_ language: AppLanguage) -> [StudyItem] {
+        allItems(language).map { StudyItem(id: $0.id, title: $0.title, review: .never) }
+    }
+
+    static func summary(_ language: AppLanguage) -> CourseSummary {
+        let unit = language.t("pieces", "peças")
+        let all = allItems(language)
+        guard !all.isEmpty else { return CourseSummary(done: 0, total: 0, unit: unit) }
+        let tally = ProgressTally(items: all.map(\.id), progressFile: PieceProgressStore.defaultURL(for: .database, language: language), under: "checkpoints")
+        return CourseSummary(tally, unit: unit, next: all.first { $0.id == tally.next }?.title)
+    }
+
+    private static func allItems(_ language: AppLanguage) -> [CourseItem] {
+        DatabasePart.allCases.flatMap { (try? CheckpointBook.items(from: DatabaseSources.resourceDirectory, part: $0, language: language)) ?? [] }
+    }
+}
+
+@MainActor
+final class DatabaseHost: CourseHost {
+    let course = CourseID.database
+    let app: CourseModel
+
+    init(language: AppLanguage, route: String?, launch: LaunchOptions, study: CourseStudy) throws {
+        app = try CourseModel(language: language, route: route, launch: launch, study: study)
+    }
+
+    func makeRoot() -> AnyView { AnyView(DatabaseRoot(app: app)) }
+    func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
+    func saveProgress() { app.progress.flush() }
+    func requestReset() { app.confirmingReset = true }
+
+    func reveal(item: String) {
+        guard app.checkpoint(id: item) != nil else { return }
+        app.route = .checkpoint(item)
+    }
+
+    var location: String? { app.route.key }
+
+    func open(route: String, anchor: String?) {
+        switch Route(key: route) {
+        case .checkpoint(let id)? where app.checkpoint(id: id) != nil:
+            app.route = .checkpoint(id)
+        case .reading(let id)? where app.reading(id: id) != nil:
+            app.route = .reading(id)
+            app.readingJump = anchor
+        case .checkpoint?, .reading?, nil:
+            break
+        case let next?:
+            app.route = next
+        }
+    }
+
+    func review(item: String, run: ReviewRun) {}
+
+    func helpItems() -> [HelpItem] {
+        [
+            HelpItem(app.t("Overview & Piece Map", "Visão geral e mapa das peças")) { [app] in app.route = .overview },
+            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.fileReadings.first?.title ?? "")) { [app] in
+                if let first = app.fileReadings.first { app.route = .reading(first.id) }
+            },
+            HelpItem(app.t("Pocket Database", "Banco de bolso")) { [app] in app.route = .pocket },
+            HelpItem(app.t("SQLite: Database File Format", "SQLite: o formato do arquivo"), url: "https://www.sqlite.org/fileformat2.html", startsGroup: true),
+            HelpItem("SQLite: STRICT Tables", url: "https://www.sqlite.org/stricttables.html"),
+            HelpItem("CMU 15-445: Database Systems", url: "https://15445.courses.cs.cmu.edu/"),
+        ]
+    }
+}
+
+/// O curso com o que as telas leem do ambiente.
+private struct DatabaseRoot: View {
+    let app: CourseModel
+
+    var body: some View {
+        ContentView()
+            .environment(app)
+            .environment(app.lab)
+    }
+}
+
+struct ContentView: View {
+    @Environment(CourseModel.self) private var app
+    @AppStorage(SettingsKey.showInspector) private var showInspector = true
+    /// Abaixo disso o caminho perde a seção, e o botão Testar do checkpoint fica na barra.
+    @State private var narrowDetail = false
+
+    var body: some View {
+        NavigationSplitView {
+            Sidebar()
+        } detail: {
+            detail
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .measuresPane()
+                .onGeometryChange(for: Bool.self) { $0.size.width < 640 } action: { narrowDetail = $0 }
+        }
+        .inspector(isPresented: $showInspector) {
+            inspector
+                .inspectorColumnWidth(min: Theme.inspectorMin, ideal: Theme.inspectorIdeal, max: Theme.inspectorMax)
+                .toolbar {
+                    ToolbarSpacer(.flexible)
+                    ToolbarItem(placement: .primaryAction) { InspectorToggle(isPresented: $showInspector, language: app.language) }
+                }
+        }
+        .responsiveInspector(isPresented: $showInspector)
+        .toolbar {
+            if let nav = stepNavigation {
+                ToolbarItemGroup(placement: .navigation) {
+                    Button(action: nav.goPrevious) {
+                        Label(nav.previousLabel, systemImage: "chevron.left")
+                    }
+                    .disabled(nav.previousTitle == nil)
+                    .help(nav.previousHelp)
+                    .accessibilityLabel(nav.previousLabel)
+
+                    Button(action: nav.goNext) {
+                        Label(nav.nextLabel, systemImage: "chevron.right")
+                    }
+                    .disabled(nav.nextTitle == nil)
+                    .help(nav.nextHelp)
+                    .accessibilityLabel(nav.nextLabel)
+                }
+            }
+            ToolbarItem(placement: .navigation) { breadcrumb }
+                .sharedBackgroundVisibility(.hidden)
+        }
+        .focusedSceneValue(\.hasInspector, true)
+        .confirmationDialog(app.t("Reset progress?", "Zerar o progresso?"), isPresented: Bindable(app).confirmingReset) {
+            Button(app.t("Reset", "Zerar"), role: .destructive) { app.resetProgress() }
+            Button(app.t("Cancel", "Cancelar"), role: .cancel) {}
+        } message: {
+            Text(app.t(
+                "Deletes your English progress: the code you wrote in the checkpoints, passed tests, revealed hints and read chapters. This cannot be undone.",
+                "Apaga o progresso em português: o código que você escreveu nos checkpoints, os testes passados, as dicas vistas e os capítulos lidos. Não dá para desfazer."
+            ))
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch app.route {
+        case .overview: OverviewView()
+        case .pocket: PocketView()
+        case .checkpoint:
+            if let checkpoint = app.currentCheckpoint {
+                CheckpointView(session: app.session(checkpoint))
+                    .id("\(checkpoint.id)-\(app.language.rawValue)")
+            }
+        case .reading:
+            if let reading = app.currentReading {
+                ReadingView(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
+            }
+        }
+    }
+
+    @ViewBuilder private var inspector: some View {
+        switch app.route {
+        case .overview: OverviewInspector()
+        case .pocket: PocketInspector()
+        case .checkpoint:
+            if let checkpoint = app.currentCheckpoint {
+                CheckpointInspector(session: app.session(checkpoint))
+                    .id("\(checkpoint.id)-\(app.language.rawValue)")
+            }
+        case .reading:
+            if let reading = app.currentReading {
+                ReadingInspector(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
+            }
+        }
+    }
+
+    private struct StepNav {
+        let previousLabel: String
+        let nextLabel: String
+        let previousTitle: String?
+        let nextTitle: String?
+        let previousHelp: String
+        let nextHelp: String
+        let goPrevious: () -> Void
+        let goNext: () -> Void
+    }
+
+    private var stepNavigation: StepNav? {
+        switch app.route {
+        case .checkpoint:
+            guard let cp = app.currentCheckpoint else { return nil }
+            let book = app.book(of: cp)
+            let prev = book.previous(before: cp.id)
+            let next = book.next(after: cp.id)
+            return StepNav(
+                previousLabel: app.t("Previous checkpoint", "Checkpoint anterior"),
+                nextLabel: app.t("Next checkpoint", "Próximo checkpoint"),
+                previousTitle: prev?.title,
+                nextTitle: next?.title,
+                previousHelp: prev.map {
+                    app.t("Previous checkpoint: \($0.title) (⌘[)", "Checkpoint anterior: \($0.title) (⌘[)")
+                } ?? app.t("This is the first checkpoint", "Este é o primeiro checkpoint"),
+                nextHelp: next.map {
+                    app.t("Next checkpoint: \($0.title) (⌘])", "Próximo checkpoint: \($0.title) (⌘])")
+                } ?? app.t("This is the last checkpoint", "Este é o último checkpoint"),
+                goPrevious: { if let prev { app.route = .checkpoint(prev.id) } },
+                goNext: { if let next { app.route = .checkpoint(next.id) } }
+            )
+        case .reading:
+            guard let reading = app.currentReading else { return nil }
+            let chapters = app.chapters(with: reading)
+            let index = chapters.firstIndex(of: reading) ?? 0
+            let prev = index > 0 ? chapters[index - 1] : nil
+            let next = index + 1 < chapters.count ? chapters[index + 1] : nil
+            return StepNav(
+                previousLabel: app.t("Previous chapter", "Capítulo anterior"),
+                nextLabel: app.t("Next chapter", "Próximo capítulo"),
+                previousTitle: prev?.title,
+                nextTitle: next?.title,
+                previousHelp: prev.map {
+                    app.t("Previous chapter: \($0.title)", "Capítulo anterior: \($0.title)")
+                } ?? app.t("This is the first chapter", "Este é o primeiro capítulo"),
+                nextHelp: next.map {
+                    app.t("Next chapter: \($0.title)", "Próximo capítulo: \($0.title)")
+                } ?? app.t("This is the last chapter", "Este é o último capítulo"),
+                goPrevious: { if let prev { app.route = .reading(prev.id) } },
+                goNext: { if let next { app.route = .reading(next.id) } }
+            )
+        default:
+            return nil
+        }
+    }
+
+    private var readingCounter: String? {
+        guard let reading = app.currentReading else { return nil }
+        let chapters = app.chapters(with: reading)
+        let idx = (chapters.firstIndex(of: reading) ?? 0) + 1
+        return app.t("\(idx) of \(chapters.count)", "\(idx) de \(chapters.count)")
+    }
+
+    private var partName: String {
+        app.inTreePart ? app.t("The Tree", "A árvore") : app.t("The File", "O arquivo")
+    }
+
+    private var breadcrumb: some View {
+        let isCheckpoint: Bool = if case .checkpoint = app.route { true } else { false }
+        let hideSection = narrowDetail && isCheckpoint
+        let (section, title, counter): (String, String, String?) = switch app.route {
+        case .overview: (app.t("Database", "Banco de dados"), app.t("Overview", "Visão geral"), nil)
+        case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Database", "Banco de bolso"), nil)
+        case .checkpoint:
+            (partName, app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "", nil)
+        case .reading:
+            (partName, app.currentReading?.title ?? "", readingCounter)
+        }
+        return HStack(spacing: 6) {
+            if !hideSection {
+                Text(section).foregroundStyle(Theme.secondary)
+                Image(systemName: "chevron.compact.right").foregroundStyle(Theme.tertiary)
+            }
+            Text(title).fontWeight(.semibold)
+            if let counter {
+                Text(counter)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.leading, 4)
+            }
+        }
+        .font(.body)
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 6)
+        .id("\(hideSection)-\(app.route.key)")
+    }
+}
+
+struct Sidebar: View {
+    @Environment(CourseModel.self) private var app
+
+    var body: some View {
+        VStack(spacing: 0) {
+            list
+                .safeAreaBar(edge: .top, spacing: 4) {
+                    VStack(spacing: 2) {
+                        CourseSwitcher(.database)
+                        FileHeader()
+                    }
+                }
+                .scrollEdgeEffectStyle(.hard, for: .top)
+            Divider().padding(.horizontal, 12)
+            progress
+        }
+        .navigationSplitViewColumnWidth(min: Theme.sidebarMin, ideal: Theme.sidebarIdeal, max: Theme.sidebarMax)
+    }
+
+    private var progress: some View {
+        let all = app.allCheckpoints
+        let solved = all.filter { app.progress.progress($0.id).solved }.count
+        return SidebarProgress(
+            value: Double(solved), total: Double(max(all.count, 1)),
+            summary: app.t("\(solved) of \(all.count) pieces", "\(solved) de \(all.count) peças")
+        )
+    }
+
+    private var list: some View {
+        ScrollViewReader { proxy in
+            List(selection: Binding(get: { app.route }, set: { if let r = $0 { app.route = r } })) {
+                NavigationLink(value: Route.overview) {
+                    SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
+                }
+                .id(Route.overview)
+                Section(app.t("Part 1 · The File", "Parte 1 · O arquivo")) {
+                    chapters(app.fileReadings)
+                    checkpoints(app.fileBook.checkpoints)
+                }
+                Section(app.t("Part 2 · The Tree", "Parte 2 · A árvore")) {
+                    chapters(app.treeReadings)
+                    checkpoints(app.treeBook.checkpoints)
+                }
+                Section(app.t("Lab", "Laboratório")) {
+                    NavigationLink(value: Route.pocket) {
+                        SidebarLabel(title: app.t("Pocket Database", "Banco de bolso"), symbol: "cylinder.split.1x2")
+                    }
+                    .id(Route.pocket)
+                }
+            }
+            .listStyle(.sidebar)
+            .sidebarAutoScroll(proxy: proxy, route: app.route)
+        }
+    }
+
+    private func checkpoints(_ list: [Checkpoint]) -> some View {
+        ForEach(list) { checkpoint in
+            NavigationLink(value: Route.checkpoint(checkpoint.id)) {
+                CheckpointRow(checkpoint: checkpoint, progress: app.progress.progress(checkpoint.id))
+            }
+            .id(Route.checkpoint(checkpoint.id))
+        }
+    }
+
+    private func chapters(_ list: [Reading]) -> some View {
+        ForEach(list) { reading in
+            NavigationLink(value: Route.reading(reading.id)) {
+                Label {
+                    HStack(spacing: 6) {
+                        Text(reading.title).lineLimit(1)
+                        Spacer(minLength: 4)
+                        SidebarBookmark(route: Route.reading(reading.id).key)
+                        if app.progress.isRead(reading.id) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .rowTint(Theme.pass)
+                                .accessibilityLabel(app.t("read", "lido"))
+                        }
+                    }
+                } icon: {
+                    Image(systemName: "book").whiteWhenSelected()
+                }
+                .whiteWhenSelected()
+            }
+            .id(Route.reading(reading.id))
+        }
+    }
+}
+
+private struct CheckpointRow: View {
+    let checkpoint: Checkpoint
+    let progress: CheckpointProgress
+
+    var body: some View {
+        Label {
+            HStack(spacing: 6) {
+                Text(checkpoint.title).lineLimit(1)
+                Spacer(minLength: 4)
+                SidebarBookmark(route: Route.checkpoint(checkpoint.id).key)
+                if progress.solved {
+                    Image(systemName: "checkmark.circle.fill").rowTint(Theme.pass)
+                } else if progress.total > 0 {
+                    Text("\(progress.passed)/\(progress.total)")
+                        .font(.subheadline.monospacedDigit())
+                        .rowTint(Theme.secondary)
+                }
+            }
+        } icon: {
+            Text("\(checkpoint.number)")
+                .font(.subheadline.weight(.semibold).monospaced())
+                .rowTint(progress.solved ? Theme.pass : Theme.secondary)
+        }
+        .whiteWhenSelected()
+        .help(checkpoint.concept)
+    }
+}
+
+/// Embaixo do seletor de curso: o arquivo do Banco de bolso e o tamanho dele.
+private struct FileHeader: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(PocketLab.self) private var lab
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "cylinder.split.1x2")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(CourseID.database.accessibleColor)
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.t("pocket.db", "bolso.db")).font(.body.weight(.semibold).monospaced())
+                Text(size)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .help(app.t("The Pocket Database file: one page of 4096 bytes per square on the map",
+                    "O arquivo do Banco de bolso: uma página de 4096 bytes por quadrado no mapa"))
+        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 6)
+    }
+
+    private var size: String {
+        guard lab.opened else { return app.t("SQLite format 3", "formato SQLite 3") }
+        let lang = app.language
+        let tables = lab.overview.schema.filter { !$0.isIndex }.count
+        return lang.count(lab.overview.pageCount, "page", "pages", "página", "páginas") + " · "
+            + lang.count(tables, "table", "tables", "tabela", "tabelas")
+    }
+}

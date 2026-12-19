@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "Pager",
+  "concept": "a few pages in memory, the rest on disk",
+  "role": "page cache and free list",
+  "chapter": "paginas",
+  "pieces": [
+    "Pager"
+  ],
+  "summary": "Nobody above the pager reads the disk. They ask for page `n` and get a `Page` (the reference one, from the previous checkpoint), change its bytes, and tell the pager it changed. The pager decides what stays in memory and when changes reach the disk.\n\n`new Pager(disk, capacity)`: if the disk is empty, write `newFirstPage()` to it as page 1, right away. `pageCount` starts as `disk.pageCount()`.\n\n**The cache.** `page(n)` throws a `RangeError` unless `1 <= n <= pageCount`. A page in memory is returned as the same `Page` object, without reading the disk; otherwise it is read with `disk.read(n)`, wrapped in `new Page(n, bytes)` and kept. `cachedPages()` lists the page numbers in memory, **the least recently used first**: every `page(n)` makes `n` the most recent. When the cache holds more than `capacity` pages, pages leave from the least recent, but never a dirty page and never the page just requested; if every other page is dirty, the cache grows past `capacity`.\n\n**Dirty pages.** `markDirty(page)` marks the page as changed. If that `Page` object is no longer in memory, it goes back in as the most recent. `isDirty(n)` says whether page `n` is marked. `flush()` does nothing when no page is dirty. Otherwise it changes the file header in page 1: the change counter (byte 24) goes up by 1, version-valid-for (byte 92) gets the same value, and the page count (byte 28) gets `pageCount`. Page 1 becomes dirty too, and every dirty page is written with `disk.write`, **in increasing page order** (the disk only grows one page at a time). After that no page is dirty; they stay in memory.\n\n**The free list.** Freed pages are chained from the file header: byte 32 holds the first **trunk** page (0 if none) and byte 36 the number of free pages. A trunk holds the next trunk in bytes 0 to 3, its number of leaves in bytes 4 to 7, and the leaf page numbers from byte 8, 4 bytes each, at most 1,016 of them (page size / 4 - 8).\n\n- `free(n)` throws a `RangeError` unless `2 <= n <= pageCount`. Page `n` starts over as a blank page in memory, all zeros, and is dirty. If there is a first trunk with fewer than 1,016 leaves, `n` is appended to its leaves. Otherwise `n` becomes the new first trunk, pointing to the old one. The count at byte 36 goes up by 1; page 1 and the trunk changed are dirty.\n- `allocate()` returns a blank, dirty `Page` that is in memory. If the first trunk has leaves, it takes **the last leaf**; if it has none, it takes the trunk itself, and the next trunk becomes the first. Either way the count at byte 36 goes down by 1. With an empty free list, it adds page `pageCount + 1`, which reaches the disk at the next `flush()`.\n\nAll numbers in the header and in trunks are 4-byte big-endian; use `getU32`, `putU32` and the offsets in `Header`.",
+  "hints": [
+    "A `Map<number, Page>` keeps its keys in insertion order. To make a page the most recent, delete it and set it again; the least recent is the first key you meet in a `for…of`.",
+    "Keep the dirty page numbers in a `Set`. When the cache is too big, walk the keys from the oldest and delete clean ones until it fits or the keys run out.",
+    "Get page 1 and the trunk through `page()` like any other page, change their bytes, and call `markDirty` on the same objects you changed."
+  ],
+  "reading": {
+    "title": "Memory is the scarce part",
+    "text": "A database file can be far larger than the memory the program is willing to spend on it. The pager is the one place that knows which pages are in memory, so every other piece can act as if the whole file were there.\n\nThe rule about dirty pages is what keeps the file correct. A changed page that left memory before being written would take the change with it; one written halfway through a command would leave a file where a page points to a child that does not exist yet. Holding dirty pages until `flush()` makes the end of each command the only moment the disk changes.\n\nThe free list is why deleting rows does not shrink the file. A page that leaves a tree goes on the list, and the next page the database needs comes from there before the file grows. SQLite does the same, and only `VACUUM` gives space back to the file system.",
+    "rules": [
+      "page(n) returns the same object while the page is in memory.",
+      "Clean pages leave the cache from the least recently used; dirty pages never leave before flush().",
+      "flush() updates bytes 24, 28 and 92 of page 1 and writes dirty pages in page order.",
+      "free(n) appends to the first trunk, or makes n the new first trunk when that one is full.",
+      "allocate() takes the last leaf of the first trunk, then the trunk itself, then grows the file."
+    ]
+  }
+}

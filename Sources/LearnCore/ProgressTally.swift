@@ -12,7 +12,7 @@ public struct CourseItem: Decodable, Sendable, Equatable {
 }
 
 /// O progresso de um curso contado sem abrir o curso: quantos itens ele tem, quantos o aluno
-/// resolveu e o primeiro ainda por resolver. As Boas-vindas contam os seis cursos de uma vez,
+/// resolveu e o primeiro ainda por resolver. As Boas-vindas contam os sete cursos de uma vez,
 /// fora da thread principal, então nada aqui carrega mais que os ids.
 public struct ProgressTally: Sendable, Equatable {
     public let done: Int

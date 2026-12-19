@@ -1,9 +1,9 @@
 import Foundation
 
-/// Os seis cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
+/// Os sete cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
 /// (`Resources/<id>`), a pasta de progresso e o prefixo das rotas (`rust/chapter:ownership`).
 public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
-    case tcp, sql, parsers, rust, go, shell
+    case tcp, sql, parsers, rust, go, shell, database
 
     public var id: String { rawValue }
 
@@ -16,6 +16,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: "Rust"
         case .go: "Go"
         case .shell: "Shell"
+        case .database: language.t("Database", "Banco de dados")
         }
     }
 
@@ -27,6 +28,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: language.t("Rust with the compiler at your side", "Rust com o compilador ao lado")
         case .go: language.t("Go with the compiler at your side", "Go com o compilador ao lado")
         case .shell: language.t("shell scripts, from printf to functions", "scripts de shell, do printf às funções")
+        case .database: language.t("a relational database, from the bytes up", "um banco relacional, a partir dos bytes")
         }
     }
 
@@ -39,12 +41,13 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: "Rs"
         case .go: "Go"
         case .shell: "$_"
+        case .database: "DB"
         }
     }
 
     /// A pasta em `Application Support` do app avulso, de onde o progresso é copiado na
-    /// primeira vez que o curso abre aqui.
-    public var legacySupportFolder: String {
+    /// primeira vez que o curso abre aqui. Um curso que nasceu no Learn Things não tem.
+    public var legacySupportFolder: String? {
         switch self {
         case .tcp: "TCPdoZero"
         case .sql: "SQLaFundo"
@@ -52,6 +55,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: "LearnRust"
         case .go: "LearnGo"
         case .shell: "LearnShell"
+        case .database: nil
         }
     }
 }

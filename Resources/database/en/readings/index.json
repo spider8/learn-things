@@ -1,0 +1,12 @@
+[
+  {
+    "id": "promessa",
+    "title": "What a database promises",
+    "summary": "Four promises, the file as the contract, and the eight pieces that keep the first two."
+  },
+  {
+    "id": "paginas",
+    "title": "Pages, not rows",
+    "summary": "Why a database reads in blocks, the file header, the four areas of a page, and a row in bytes."
+  }
+]

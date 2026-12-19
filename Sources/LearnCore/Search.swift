@@ -71,7 +71,7 @@ public struct SearchHit: Sendable, Identifiable {
     public var id: String { "\(course.rawValue)/\(document.target.route)#\(document.target.anchor ?? "")#\(document.title)" }
 }
 
-/// O índice dos seis cursos num idioma: o vocabulário de todos os documentos, em ordem, e em
+/// O índice dos sete cursos num idioma: o vocabulário de todos os documentos, em ordem, e em
 /// quais documentos e campos cada palavra aparece. Montado uma vez, com maiúsculas e acentos
 /// dobrados; cada palavra da busca é um intervalo do vocabulário, achado por busca binária, em vez
 /// de uma varredura do texto de todos os documentos a cada tecla.

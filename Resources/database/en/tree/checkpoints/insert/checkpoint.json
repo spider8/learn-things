@@ -1,0 +1,29 @@
+{
+  "number": 6,
+  "title": "Insert",
+  "concept": "splitting a full page, all the way up to the root",
+  "role": "table insert",
+  "chapter": "arvore",
+  "pieces": [
+    "insertRow"
+  ],
+  "view": "tree",
+  "summary": "`insertRow(pager, root, rowid, values)` puts a row into the table whose root is page `root`. The row becomes a leaf cell: a varint with the record size, a varint with the rowid, then `encodeRecord(values)`. Rowids go from 0 to 2^53 - 1.\n\n- If that cell is longer than **4,061 bytes**, throw a `RangeError` before changing anything: this course has no overflow pages, so a row must fit in one page.\n- If the rowid is already in the table, throw an `Error` whose message starts with `UNIQUE constraint failed`, and change nothing.\n- Otherwise the cell goes into the leaf where the rowid belongs, at its place in rowid order, and every page you change is marked dirty with `pager.markDirty`.\n\nWhen the leaf has no room, it **splits**. Take its cells plus the new one, in order, and cut them where the left part reaches half of the bytes (each cell counts its length plus 2 for its pointer). The left part stays on the page and the right part goes to a page from `pager.allocate()`. A big row among small ones can leave a half that still does not fit: then the cells go, in order, into as many pages as they need, each page filled before the next one starts, and each page after the first gets its own cell in the parent. The parent gets a new cell pointing to the left page, whose key is the largest rowid in the left page, placed just before the reference to the page that split; that reference now points to the new page. If the parent has no room either, it splits the same way, except that an interior page does not keep the first cell of its right part: that cell's child becomes the right child of the left half, and its key goes up to the parent.\n\nThe root never changes its page number, because the schema points to it. When the root must split, **both halves go to two new pages** (`allocate()` twice, the left half first), and the root becomes an interior page (kind 5) with one cell, pointing to the left page with the dividing key, and the right page as its right child. A root leaf that splits in three sends the three parts to three new pages and gets two cells. That is the only way the tree gets deeper, so every leaf is always at the same depth.\n\nWhat the tests check: the rows read back in rowid order with the reference cursor; the shape read from the bytes (every leaf at the same depth, no empty page, every key within its parent's range, every page but page 1 in the tree); the root page number; and that after `pager.flush()` a new pager on the same disk reads the same table.",
+  "hints": [
+    "`findLeaf(pager, root, rowid)` gives the path from the root, with the position at each level. If the leaf position holds a cell with the same rowid, that is the UNIQUE error. Try `insertCell` first: most inserts end there.",
+    "Write the split as a function of the path and the level: it gets the list of cells that must live on `path[level].page`, writes the two halves, and changes the parent's cell list. If the parent's list does not fit, call the same function one level up.",
+    "In the parent, replace the cell at the path index (or the right child, if the index is `cellCount`) so it points to the new page, then insert before it a cell `(old page, divider)`. `Page.rewrite` writes a whole list of cells at once."
+  ],
+  "reading": {
+    "title": "Growing from the top",
+    "text": "A B+tree never grows at the bottom. A leaf that fills up becomes two leaves at the same depth, and the only new level ever added is a new root. That is why every path from the root to a leaf has the same length, and why a search costs the same for every row.\n\nKeeping the root on its page is a detail with a reason. `sqlite_schema` records the root page of every table and index; if a split moved the root, the schema would have to change on every split. SQLite handles a full root by moving its contents to a new child and leaving the root with a single pointer, then splitting the child. The course does both steps at once: two new pages and a root with one key.\n\nSplitting by bytes instead of by number of cells matters when rows have different sizes. Half the cells of a page with one huge row and thirty small ones can be most of a page or almost nothing; half of the bytes is always about half a page.",
+    "rules": [
+      "A cell longer than 4,061 bytes is a RangeError; a repeated rowid is a UNIQUE constraint error.",
+      "A full page splits by bytes: the left half stays, the right half goes to a new page.",
+      "When the two halves do not fit, the cells fill as many pages as they need, in order.",
+      "The parent's key for the left half is its largest rowid.",
+      "An interior split sends the middle cell's key up; its child becomes the left half's right child.",
+      "The root keeps its page number: both halves of a root move to new pages."
+    ]
+  }
+}

@@ -1,0 +1,175 @@
+import Foundation
+import LearnCore
+import PieceCore
+import Testing
+@testable import DatabaseCore
+
+/// O laboratório: o motor abre um arquivo, roda comandos e o SQLite de verdade lê o que ele grava.
+/// Um motor por teste: o estado do banco fica nele.
+
+private func run(_ engine: PocketEngine, _ sql: String, language: AppLanguage = .en) async throws -> CommandResult {
+    switch await engine.exec(sql, language: language) {
+    case .result(let result): return result
+    case let other: throw Failure.unexpected("\(sql): \(other)")
+    }
+}
+
+private enum Failure: Error { case unexpected(String) }
+
+private func minePieces(_ language: AppLanguage, code: (Checkpoint) -> String = \.solution) -> [MinePiece] {
+    allCheckpoints(language).map { MinePiece(file: SourceFile(name: $0.id, code: code($0)), names: $0.pieces) }
+}
+
+/// Cria, preenche, indexa, consulta e apaga; depois o sqlite3 confere o arquivo.
+private func exercise(_ engine: PocketEngine) async throws {
+    #expect(try await run(engine, "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)").ok)
+    #expect(try await run(engine, ".fill customer 600").ok)
+    #expect(try await run(engine, "CREATE INDEX customer_name ON customer(name)").ok)
+    let byID = try await run(engine, "SELECT * FROM customer WHERE id = 42")
+    #expect(byID.total == 1)
+    #expect(byID.plan?.contains("INTEGER PRIMARY KEY") == true)
+    #expect(byID.events.contains { $0.kind == "hit" || $0.kind == "miss" })
+    let deleted = try await run(engine, "DELETE FROM customer WHERE id < 300")
+    #expect(deleted.ok)
+    let left = try await run(engine, "SELECT id FROM customer")
+    #expect(left.total == 301)
+}
+
+@Test func referenceFileOpensInSQLite() async throws {
+    let engine = PocketEngine(sources: sources)
+    #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
+    try await exercise(engine)
+    let overview = try #require(await engine.overview())
+    #expect(overview.schema.map(\.name) == ["customer", "customer_name"])
+    #expect(overview.pageCount > 10)
+    #expect(overview.freeCount > 0, "o DELETE devolve páginas à lista de livres")
+
+    let bytes = try #require(await engine.bytes())
+    #expect(bytes.count == overview.pageCount * 4096)
+    let ours = await engine.counts()
+    #expect(ours == ["customer": 301])
+    let report = try await SQLiteCheck.run(bytes: bytes, tables: ["customer"]).get()
+    #expect(report.isOK, "\(report.integrity)")
+    #expect(report.counts == ours)
+}
+
+/// Com as soluções no lugar das peças de referência, o arquivo sai igual, byte a byte.
+@Test func studentPiecesMakeTheSameFile() async throws {
+    let reference = PocketEngine(sources: sources)
+    let mine = PocketEngine(sources: sources)
+    #expect(await reference.open(bytes: nil, mine: [], language: .en) == .opened)
+    #expect(await mine.open(bytes: nil, mine: minePieces(.pt), language: .pt) == .opened)
+    try await exercise(reference)
+    try await exercise(mine)
+    let a = try #require(await reference.bytes())
+    let b = try #require(await mine.bytes())
+    #expect(a == b)
+}
+
+@Test func pageAndTreeDescribeTheFile() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .en)
+    try await exercise(engine)
+    let overview = try #require(await engine.overview())
+    let table = try #require(overview.schema.first { !$0.isIndex })
+    let tree = try #require(await engine.tree(table.root))
+    #expect(tree.levels.count >= 2)
+    #expect(tree.pageKind == .tableInterior)
+    #expect(tree.levels.last!.allSatisfy { $0.pageKind == .tableLeaf })
+
+    let leaf = try #require(await engine.page(tree.levels.last![0].page))
+    #expect(leaf.pageKind == .tableLeaf)
+    #expect(leaf.bytes.count == 4096)
+    #expect(leaf.cells.count == leaf.cellCount)
+    #expect(leaf.pointersEnd <= leaf.contentStart)
+
+    let first = try #require(await engine.page(1))
+    #expect(first.start == 100)
+    #expect(Array(first.bytes.prefix(16)) == Array("SQLite format 3\0".utf8))
+
+    let free = try #require(overview.pages.first { $0.pageKind == .free })
+    #expect(free.owner == nil)
+}
+
+/// Um arquivo que o SQLite gravou abre no laboratório e continua legível depois que o
+/// laboratório escreve nele.
+@Test func opensAFileSQLiteWrote() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("pocket-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let file = folder.appendingPathComponent("theirs.db")
+    let sqlite = Process()
+    sqlite.executableURL = URL(fileURLWithPath: "/usr/bin/sqlite3")
+    sqlite.arguments = [file.path, """
+        PRAGMA page_size=4096; CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT) STRICT;
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+        INSERT INTO t SELECT i, 'row ' || i FROM n;
+        """]
+    try sqlite.run()
+    sqlite.waitUntilExit()
+    #expect(sqlite.terminationStatus == 0)
+
+    let engine = PocketEngine(sources: sources)
+    #expect(await engine.open(bytes: try Data(contentsOf: file), mine: [], language: .en) == .opened)
+    #expect(try await run(engine, "SELECT name FROM t WHERE id = 250").rows?.first?.first == .string("row 250"))
+    #expect(try await run(engine, "INSERT INTO t VALUES (501, 'ours')").ok)
+    let bytes = try #require(await engine.bytes())
+    let report = try await SQLiteCheck.run(bytes: bytes, tables: ["t"]).get()
+    #expect(report.isOK, "\(report.integrity)")
+    #expect(report.counts == ["t": 501])
+}
+
+@Test func sqlErrorsComeInTheStudentsLanguageAndChangeNothing() async throws {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .pt)
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)", language: .pt).ok)
+    #expect(try await run(engine, "INSERT INTO t VALUES (1, 'a')", language: .pt).ok)
+    let before = await engine.bytes()
+
+    let duplicate = try await run(engine, "INSERT INTO t VALUES (2, 'b'), (1, 'c')", language: .pt)
+    #expect(!duplicate.ok)
+    #expect(duplicate.error?.contains("UNIQUE") == true)
+    #expect(await engine.bytes() == before, "o comando que falhou no meio não deixa a linha 2")
+    #expect(await engine.counts() == ["t": 1])
+
+    let missing = try await run(engine, "SELECT * FROM nada", language: .pt)
+    #expect(missing.sqlError == true)
+    #expect(missing.error?.contains("tabela") == true, "\(missing.error ?? "")")
+}
+
+/// Uma peça do aluno que não compila deixa o laboratório na referência e diz qual foi.
+@Test func brokenStudentPieceFallsBackToTheReference() async throws {
+    let engine = PocketEngine(sources: sources)
+    let broken = minePieces(.en) { $0.id == "record" ? "export function encodeRecord( {" : $0.solution }
+    guard case .compileFailed(let error) = await engine.open(bytes: nil, mine: broken, language: .en) else {
+        Issue.record("abriu sem acusar a peça quebrada")
+        return
+    }
+    #expect(error.file == "record")
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)").ok)
+}
+
+/// Um laço infinito numa peça do aluno é interrompido, e o arquivo volta ao que era. O laço poupa
+/// a página 1, porque o CREATE TABLE também passa pelo insertRow para gravar no sqlite_schema.
+@Test func infiniteLoopInAPieceIsStoppedAndRolledBack() async throws {
+    let engine = PocketEngine(sources: sources, timeLimit: 2)
+    let looping = minePieces(.en) {
+        $0.id == "insert" ? $0.solution.replacingOccurrences(of: "function insertRow(", with: "function insertRow(pager: any, root: number, ...a: any[]): any { if (root !== 1) while (true) {} return unusedInsertRow(pager, root, ...a); }\nfunction unusedInsertRow(") : $0.solution
+    }
+    #expect(await engine.open(bytes: nil, mine: looping, language: .en) == .opened)
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)").ok)
+    let before = await engine.bytes()
+    #expect(await engine.exec("INSERT INTO t VALUES (1)", language: .en) == .timeout)
+    #expect(await engine.bytes() == before)
+    #expect(try await run(engine, "SELECT * FROM t").total == 0)
+}
+
+@Test func sqliteCheckReadsItsOutput() {
+    let report = SQLiteCheck.parse("version\t3.51.0\nok\ncount\tt\t12\ncount\tu\t0\n")
+    #expect(report.version == "3.51.0")
+    #expect(report.isOK)
+    #expect(report.counts == ["t": 12, "u": 0])
+    let broken = SQLiteCheck.parse("version\t3.51.0\n*** in database main ***\nPage 3: btreeInitPage() returns error code 11\ncount\tt\t2\n")
+    #expect(!broken.isOK)
+    #expect(broken.integrity.count == 2)
+}

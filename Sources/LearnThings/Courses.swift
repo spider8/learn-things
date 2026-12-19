@@ -1,3 +1,4 @@
+import DatabaseUI
 import LearnCore
 import LearnUI
 import GoUI
@@ -16,6 +17,7 @@ enum Courses {
         RustCourse.entry,
         GoCourse.entry,
         ShellCourse.entry,
+        DatabaseCourse.entry,
     ]
 
     static var ids: [CourseID] { CourseID.allCases.filter { id in all.contains { $0.id == id } } }

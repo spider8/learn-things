@@ -1,0 +1,272 @@
+[
+  {
+    "checkpoint": "varint",
+    "mistake": "bit alto ligado também no último byte",
+    "find": "buffer[at + i] = i === length - 1 ? low7 : low7 | 128;",
+    "replace": "buffer[at + i] = low7 | 128;"
+  },
+  {
+    "checkpoint": "varint",
+    "mistake": "grupos na ordem inversa, o de baixo primeiro",
+    "find": "for (let i = length - 1; i >= 0; i--) {",
+    "replace": "for (let i = 0; i < length; i++) {"
+  },
+  {
+    "checkpoint": "varint",
+    "mistake": "lê com deslocamento de 32 bits",
+    "find": "value = value * 128 + (byte & 127);",
+    "replace": "value = (value << 7) | (byte & 127);"
+  },
+  {
+    "checkpoint": "varint",
+    "mistake": "aceita negativo",
+    "find": " || value < 0",
+    "replace": ""
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "0 e 1 gravados como inteiros de 1 byte",
+    "find": "if (value === 0) return 8;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "o tamanho do cabeçalho não conta a própria varint",
+    "find": "let headerSize = typesSize + 1;",
+    "replace": "let headerSize = typesSize;"
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "tamanho do texto em caracteres, não em bytes",
+    "find": "return 13 + 2 * utf8Encode(value).length;",
+    "replace": "return 13 + 2 * value.length;"
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "DataView ignora onde o registro começa",
+    "find": "new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)",
+    "replace": "new DataView(bytes.buffer)"
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "lê negativo como positivo",
+    "find": "return view.getUint8(at) >= 128 ? v - 2 ** (8 * size) : v;",
+    "replace": "return v;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "ponteiro de 1 byte",
+    "find": "return this.start + this.headerSize + 2 * i;",
+    "replace": "return this.start + this.headerSize + i;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "esquece o lugar do ponteiro",
+    "find": "if (cell.length + 2 > this.freeSpace()) return false;",
+    "replace": "if (cell.length > this.freeSpace()) return false;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "cabeçalho de 8 bytes também na página interna",
+    "find": "return this.isLeaf ? 8 : 12;",
+    "replace": "return 8;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "página 1 sem os 100 bytes do arquivo",
+    "find": "this.start = number === 1 ? Header.SIZE : 0;",
+    "replace": "this.start = 0;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "remove a célula seguinte",
+    "find": "cells.splice(i, 1);",
+    "replace": "cells.splice(i + 1, 1);"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "deixa sair página suja",
+    "find": "if (this.dirtyPages.has(n) || n === page.number) continue;",
+    "replace": "if (n === page.number) continue;"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "acerto no cache não renova a página",
+    "find": "this.cache.delete(n);\n      this.cache.set(n, cached);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "flush não atualiza o número de páginas",
+    "find": "putU32(header, Header.PAGE_COUNT, this.count);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "allocate pega a primeira folha do tronco",
+    "find": "n = getU32(trunk.data, 8 + 4 * (leaves - 1));",
+    "replace": "n = getU32(trunk.data, 8);"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "free não conta a página livre",
+    "find": "putU32(first.data, Header.FREELIST_COUNT, getU32(first.data, Header.FREELIST_COUNT) + 1);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "allocate relê a página 1 depois de mudá-la",
+    "find": "      this.markDirty(first);\n    } else {",
+    "replace": "      this.markDirty(this.page(1));\n    } else {"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "seek não passa para a folha seguinte",
+    "find": "    if (!this.valid) this.next();\n    return this.valid && this.rowid() === target;",
+    "replace": "    return this.valid && this.rowid() === target;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "next sobe só um nível",
+    "find": "while (level >= 0 && this.path[level].index >= this.path[level].page.cellCount) level--;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "last desce pelo primeiro filho",
+    "find": "page => (page.isLeaf ? Math.max(page.cellCount - 1, 0) : page.cellCount)",
+    "replace": "page => (page.isLeaf ? Math.max(page.cellCount - 1, 0) : 0)"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "busca com <= e passa da chave",
+    "find": "while (i < page.cellCount && key(page.cell(i)) < rowid) i++;",
+    "replace": "while (i < page.cellCount && key(page.cell(i)) <= rowid) i++;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "rowid lê o tamanho do payload",
+    "find": "return getVarint(cell, payload.size).value;",
+    "replace": "return payload.value;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "não confere rowid repetido",
+    "find": "if (leaf.index < leaf.page.cellCount && leafRowid(leaf.page.cell(leaf.index)) === rowid) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "o divisor é a primeira chave da direita",
+    "find": "for (const part of parts.slice(0, -1)) dividers.push(leafRowid(part.cells[part.cells.length - 1]));",
+    "replace": "for (const part of parts.slice(1)) dividers.push(leafRowid(part.cells[0]));"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "não marca a folha como suja",
+    "find": "pager.markDirty(leaf.page);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "o filho da célula do meio se perde",
+    "find": "parts.push({ cells: cells.slice(0, at), right: interiorChild(middle) });",
+    "replace": "parts.push({ cells: cells.slice(0, at), right: 0 });"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "o pai continua apontando para a página antiga",
+    "find": "parentCells[parent.index] = interiorCell(last, interiorKey(parentCells[parent.index]));",
+    "replace": ""
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "linha grande no meio não cabe em duas metades",
+    "find": "if (halves.every(half => size(half) <= room)) return halves;",
+    "replace": "return halves;"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "folha vazia fica na árvore",
+    "find": "if (leaf.page.cellCount === 0 && path.length > 1) unlink(pager, path, path.length - 1);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "não devolve a página à lista de livres",
+    "find": "pager.free(path[level].page.number);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "filho da direita some sem substituto",
+    "find": "parent.page.rightChild = interiorChild(cells.pop()!);",
+    "replace": "cells.pop();"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "libera a raiz em vez do filho",
+    "find": "pager.free(only);",
+    "replace": "pager.free(parent.page.number);"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "remove sem conferir o rowid",
+    "find": " || leafRowid(leaf.page.cell(leaf.index)) !== rowid",
+    "replace": ""
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "não marca a folha como suja",
+    "find": "pager.markDirty(leaf.page);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "página interna sem células fica na árvore",
+    "find": "  pager.free(path[level].page.number);\n  if (parent.page.cellCount === 0) rebalance(pager, path, level - 1);",
+    "replace": "  pager.free(path[level].page.number);\n  if (parent.page.cellCount === 0 && level === 1) rebalance(pager, path, level - 1);"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "empresta sem mudar a chave no pai",
+    "find": "parentCells[g - 1] = interiorCell(left.number, interiorKey(last));",
+    "replace": ""
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "junta com a irmã da direita sem tirar a página do pai",
+    "find": "      parentCells.shift();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "texto antes dos números",
+    "find": "(v === null ? 0 : typeof v === 'number' ? 1 : 2)",
+    "replace": "(v === null ? 0 : typeof v === 'number' ? 2 : 1)"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "compara texto por unidade UTF-16",
+    "find": "const cx = x.codePointAt(i)!;\n    const cy = y.codePointAt(j)!;",
+    "replace": "const cx = x.charCodeAt(i);\n    const cy = y.charCodeAt(j);"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "chave mais curta vem antes",
+    "find": "  }\n  return 0;\n}\n\nfunction indexLeafCell",
+    "replace": "  }\n  return a.length - b.length;\n}\n\nfunction indexLeafCell"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "a entrada do meio fica também na metade da direita",
+    "find": "const right = cells.slice(at + 1);",
+    "replace": "const right = cells.slice(at);"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "o cursor não volta às entradas das páginas internas",
+    "find": "while (this.path.length > 1 && !this.valid) this.path.pop();",
+    "replace": ""
+  }
+]

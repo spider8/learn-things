@@ -29,11 +29,11 @@ LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de 
                  dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
                  linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore, ParsersCore)
+                 (TCPCore, SQLCore, ParsersCore, DatabaseCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)
-PieceCore        a mecânica dos cursos de peças (o TCP, e o de banco de dados que vem): checkpoint
+PieceCore        a mecânica dos cursos de peças (TCP e Banco de dados): checkpoint
                  e livro de checkpoints, leitura, o executor dos testes em TypeScript com a
                  referência na sombra (PieceRunner e o harness em shared/js), o relatório de
                  erro e o formato do arquivo de progresso
@@ -49,13 +49,14 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
                  programação, RichTextView do HTML do SQL e do Parsers; cada curso dá o bloco
                  de código e, no HTML, o RichTextStyle dele)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
-                 tema do curso tem de seu
+                 tema do curso tem de seu (DatabaseUI: o Banco de bolso, o mapa de páginas e a árvore)
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
                  painel de testes, o que o tema deles tem de seu, barra lateral, Visão geral,
                  Rascunho de um arquivo
 PieceUI          as telas comuns dos cursos de peças: checkpoint (editor, testes, painel),
                  leitura e o painel dela, o menu Checkpoint, o progresso; o curso dá o
-                 PieceCourse (partes, textos, ação extra, o desenho acima dos passos)
+                 PieceCourse (partes, textos, ação extra, o desenho acima dos passos); e o
+                 que a visão geral dos dois tem igual (cartão de atalho, cabeçalho, selo de estado)
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
 LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas,
@@ -216,3 +217,10 @@ SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele a
     do fluxo. `LearnUI` tem o `ExplainButton` e o `ExplanationCard`. Cada núcleo converte as suas
     falhas em `ErrorReport` (`CodeCore`, `SQLCore`, `ParsersCore`, `TCPCore`), e o botão está nos
     erros de compilação e nos testes que falharam dos seis cursos e no Verificar do guia do SQL.
+18. Feito: o sétimo curso, Banco de dados (o spec está em `docs/banco-do-zero.md`). O aluno
+    escreve em TypeScript as peças de um banco relacional que grava no formato de arquivo do
+    SQLite: varint, registro, página e pager (parte 1), cursor, inserir, remover e índice
+    (parte 2), com cinco leituras. O Banco de bolso roda SQL sobre as peças dele ou as de
+    referência, mostra o mapa de páginas, cada página em bytes e cada árvore, volta passo a passo
+    pelo que o último comando tocou, e confere o arquivo no `/usr/bin/sqlite3`. A mecânica é a
+    do TCP: `PieceCore` e `PieceUI` ganharam o que a visão geral dos dois tem igual.

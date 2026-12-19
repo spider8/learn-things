@@ -1,0 +1,28 @@
+{
+  "number": 5,
+  "title": "Cursor",
+  "concept": "walking a tree in key order",
+  "role": "table cursor",
+  "chapter": "arvore",
+  "pieces": [
+    "Cursor"
+  ],
+  "view": "tree",
+  "summary": "A table is a **B+tree** of pages whose key is the rowid. The rows live only in the leaves (kind 13), in rowid order. An interior page (kind 5) has no rows: each of its cells is a 4-byte **left child** page number followed by a varint **key**, and its header holds one more child, the **right child**. Every rowid in a cell's left child is less than or equal to that cell's key, and greater than the key of the cell before it; everything greater than the last key is under the right child. A leaf cell is a varint payload size, a varint rowid, then the record (`decodeRecord` reads it).\n\n```\n            [ 40 | 90 ] → right child\n           /     |      \\\n    [1 … 40] [41 … 90] [91 … 130]\n```\n\n`new Cursor(pager, root)` walks the table whose root is page `root`, asking `pager.page(n)` for every page (the reference pager and `Page`). It starts on no row: `valid` is false.\n\n- `first()` goes to the smallest rowid and `last()` to the largest. Both return `true`, or `false` when the table is empty.\n- `seek(target)` goes to the first row whose rowid is **greater than or equal to** `target`, and returns `true` only when that rowid is `target`. When `target` is past the last row of a leaf, the cursor goes on to the first row of the next leaf; when it is past the end of the table, the cursor is on no row.\n- `next()` goes to the following row and returns `valid`. After the last row it returns `false`, and keeps returning `false` until the cursor is moved again with `first`, `last` or `seek`.\n- `rowid()` and `record()` return the rowid and the decoded values of the current row; they are only called while `valid` is true.\n- `valid` is true while the cursor is on a row.\n\nThe root may be a leaf, an empty one included. Only the root can be an empty leaf, and the leaves are not linked to each other: to go from one leaf to the next, the cursor climbs back up.",
+  "hints": [
+    "Keep the path from the root to the current leaf: one `{ page, index }` per level. At an interior page, `index` is the cell whose left child you took, or `cellCount` for the right child; at the leaf, it is the row.",
+    "For `seek`, descend taking at each interior page the first cell whose key is `>= target` (the right child if none), and in the leaf stop at the first row `>= target`. If that is past the end of the leaf, a `next()` takes you to the right row.",
+    "In `next()`, when the leaf runs out, climb to the nearest level whose `index` is still less than its `cellCount`, add 1 to that index and descend through the leftmost children to a leaf."
+  ],
+  "reading": {
+    "title": "A path instead of pointers",
+    "text": "Some B+trees link each leaf to the next one, so a scan never goes back up. SQLite's table trees do not: when a page splits, only the parent learns about the new page, and no sibling has to be rewritten. The price is paid by the cursor, which keeps the path from the root and climbs it when a leaf runs out.\n\nThe climb is cheap. With hundreds of children per page, a cursor going through a million rows goes up past a leaf a few thousand times, and the pages it climbs through are still in the cache.\n\n`seek` is the reason the tree exists. Three or four pages from the root to a leaf, no matter how many rows the table has, against reading the whole table to find one row. Every `WHERE rowid = …` in the lab ends in a `seek`, and every range in a `seek` followed by `next` calls.",
+    "rules": [
+      "Rows are only in the leaves; interior cells hold a left child and a key.",
+      "Every rowid in a left child is less than or equal to the cell's key.",
+      "seek(target) stops at the first rowid >= target and returns whether it is target.",
+      "next() climbs the path when a leaf runs out; leaves are not linked.",
+      "After the last row, next() keeps returning false."
+    ]
+  }
+}

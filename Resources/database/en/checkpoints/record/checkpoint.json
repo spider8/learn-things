@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "title": "Record",
+  "concept": "a row of values as one run of bytes",
+  "role": "row encoding",
+  "chapter": "paginas",
+  "pieces": [
+    "encodeRecord",
+    "decodeRecord"
+  ],
+  "summary": "A row in the file is a **record**: a header that says what each column holds, then the values themselves, one after the other, with nothing in between. A value is `null`, a `number` or a `string` (the type `Value`).\n\nThe header starts with a varint holding **the size of the header in bytes, counting that varint itself**. Then comes one varint per value, its **serial type**:\n\n- `0`: NULL, no bytes in the body.\n- `8` and `9`: the integers 0 and 1, no bytes in the body.\n- `1` to `6`: any other integer, in 1, 2, 3, 4, 6 or 8 bytes. Pick the smallest that holds it: type 1 goes from -128 to 127, type 2 from -32,768 to 32,767, and so on. The bytes are big-endian two's complement.\n- `7`: a number that is not a safe integer (`Number.isSafeInteger` is false), as a big-endian float64 in 8 bytes.\n- `13 + 2n`: text whose UTF-8 encoding takes `n` bytes; the body holds those bytes.\n\nSo `[7, 'ana', null, 2.5]` becomes `05 01 13 00 07`, the header, then `07`, `61 6e 61` and `40 04 00 00 00 00 00 00`. When the serial types add up to 127 bytes or more, the header size no longer fits in one byte, and the extra byte counts too: 127 NULLs make a header of 129 bytes, `81 01` followed by 127 zeros.\n\nWrite `encodeRecord(values)`, which returns a `Uint8Array` with exactly the bytes of the record, and `decodeRecord(bytes)`, which returns the values in order. The record may be a view into a larger buffer (a `subarray` of a page), so it starts at index 0 of `bytes` but not necessarily at byte 0 of `bytes.buffer`. `decodeRecord` throws when a value runs past the end of `bytes`, and when it meets a serial type this course does not use: 10 and 11 (reserved) and the even ones from 12 up (blobs).",
+  "hints": [
+    "Compute every serial type first. The body size is the sum of the sizes of the types; the header size is the sum of `varintLength` of each type plus the varint of the header size itself.",
+    "For integers wider than 32 bits, `>>` and `&` will not help. Split the value with `Math.floor(value / 256)` and `value % 256`, writing from the last byte back, and add `2 ** (8 * size)` to a negative value first. When reading, a first byte of 128 or more means the value is negative.",
+    "`new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)` sees exactly the record, even inside a page; `setFloat64` and `getFloat64` are big-endian unless you ask otherwise."
+  ],
+  "reading": {
+    "title": "The order is the schema",
+    "text": "Nothing in a record says which column is which. The table definition says the third column is `nota`; the record only says that its third value is text of 5 bytes. That is why one wrong varint in the header ruins every column after it: the reader keeps going, a few bytes off, and finds plausible garbage.\n\nThe serial types also explain how SQLite stays small. A boolean column costs one header byte and nothing in the body, because 0 and 1 have their own types. A small integer costs one byte, not eight. Text carries its length in the type, so there is no terminator to scan for.\n\nThe same record format appears in two places: in the cells of a table, where it is the row, and in the cells of an index, where it is the key. The index checkpoint reads it back with the `decodeRecord` you write here.",
+    "rules": [
+      "The header size counts its own varint.",
+      "0 and 1 are types 8 and 9, with no bytes in the body.",
+      "Integers use the smallest of the six widths, big-endian two's complement.",
+      "A number that is not a safe integer is a float64, type 7.",
+      "Text is UTF-8; its type is 13 + 2 × its length in bytes."
+    ]
+  }
+}

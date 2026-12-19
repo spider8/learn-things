@@ -176,7 +176,7 @@ public struct CourseStudy {
     }
 }
 
-/// O diário de estudo dos seis cursos, num arquivo só para os dois idiomas (os ids são os
+/// O diário de estudo dos sete cursos, num arquivo só para os dois idiomas (os ids são os
 /// mesmos): `Application Support/LearnThings/study-log.json`. O progresso de cada curso continua
 /// dele; aqui ficam as datas, a ajuda usada e a agenda da revisão.
 @MainActor

@@ -1,0 +1,24 @@
+{
+  "number": 1,
+  "title": "Varint",
+  "concept": "inteiros que ocupam só os bytes de que precisam",
+  "role": "codificação de números",
+  "chapter": "paginas",
+  "pieces": ["varintLength", "putVarint", "getVarint"],
+  "summary": "Um arquivo de banco é cheio de inteiros pequenos: o tamanho de cada linha, o rowid dela, o tipo de cada coluna. Escrever todos em 8 bytes desperdiçaria a maior parte do arquivo, então o SQLite os escreve como **varints**, que ocupam 1 byte para números até 127, 2 bytes até 16.383, e assim por diante.\n\nO número é cortado em grupos de 7 bits, o grupo mais significativo primeiro. Cada grupo vai num byte, nos 7 bits de baixo. O bit alto do byte diz se **vem outro byte depois**: 1 em todos os bytes menos o último, 0 no último. 300 é 2 × 128 + 44, então vira `82 2c`: `0x82` é o grupo 2 com o bit alto ligado, e `0x2c` é 44 com o bit alto desligado.\n\nEscreva `varintLength`, `putVarint` e `getVarint`. `putVarint` escreve num `Uint8Array` que já existe, a partir de `at`, e devolve quantos bytes usou. `getVarint` devolve o valor e quantos bytes leu, porque quem lê uma linha precisa saber onde começa o campo seguinte.\n\nO curso para em 2^53 - 1, o maior inteiro que um número do JavaScript guarda sem perder precisão: cabe em 8 bytes. Números negativos, frações e qualquer coisa maior são erro.",
+  "hints": [
+    "Os operadores `<<` e `>>` trabalham com 32 bits em JavaScript. Use `value % 128` e `Math.floor(value / 128)` para tirar o grupo de baixo, e `value * 128 + grupo` para pôr um de volta.",
+    "O grupo de baixo sai primeiro, mas é escrito por último. Calcule o tamanho antes e preencha os bytes do fim da varint em direção a `at`.",
+    "Em `getVarint`, um byte menor que 128 é o último: `byte & 127` é o grupo dele, e `size` é quantos bytes você leu até ali."
+  ],
+  "reading": {
+    "title": "Número pequeno, byte pequeno",
+    "text": "Abra qualquer arquivo do SQLite num editor hexadecimal, e a maior parte do que aparece no começo de cada linha são varints. Uma linha com rowid 7 e três colunas curtas começa com algo como `0b 07 04 01 0f 17`: o tamanho do payload (11 bytes), o rowid, depois o cabeçalho do registro, que também é uma varint com o tamanho dele seguida de uma varint por coluna.\n\nA mesma ideia está no Protocol Buffers, no UTF-8 e nas quantidades de tamanho variável dos arquivos MIDI. A variante do SQLite tem um detalhe que as outras não têm: um nono byte, quando existe, usa os 8 bits. Você não chega nele aqui, porque o curso para em 2^53 - 1, que cabe em 8 bytes.\n\nA peça é pequena, mas todas as outras deste curso leem e escrevem por ela. Um erro aqui aparece depois como uma linha que volta com as colunas trocadas, ou uma página que o `sqlite3` chama de malformada.",
+    "rules": [
+      "7 bits por byte, o grupo mais significativo primeiro.",
+      "O bit alto é 1 em todos os bytes menos o último.",
+      "`putVarint` devolve quantos bytes escreveu; `getVarint` devolve o valor e quantos bytes leu.",
+      "Só inteiros de 0 a 2^53 - 1; o resto é erro."
+    ]
+  }
+}

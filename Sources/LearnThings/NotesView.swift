@@ -32,7 +32,7 @@ enum NotesExporter {
     }
 }
 
-/// Os marcadores e as anotações dos seis cursos, por curso, a editada mais recentemente primeiro.
+/// Os marcadores e as anotações dos sete cursos, por curso, a editada mais recentemente primeiro.
 /// As seções marcadas de uma tela vêm logo abaixo dela.
 struct NotesPage: View {
     enum Filter: Hashable, CaseIterable {

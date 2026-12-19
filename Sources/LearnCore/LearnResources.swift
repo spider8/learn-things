@@ -63,7 +63,10 @@ public enum LearnResources {
     @discardableResult
     public static func importLegacyProgress(for course: CourseID, from legacyRoot: URL? = nil, to target: URL? = nil) -> [String] {
         let fm = FileManager.default
-        let source = (legacyRoot ?? applicationSupport).appendingPathComponent(course.legacySupportFolder)
+        // Sem pasta antiga, nada a importar. Nunca a raiz de Application Support: os .json soltos
+        // de outros programas viriam junto.
+        guard let folder = course.legacySupportFolder else { return [] }
+        let source = (legacyRoot ?? applicationSupport).appendingPathComponent(folder)
         let destination = target ?? supportDirectory(for: course)
         let present = (try? fm.contentsOfDirectory(atPath: destination.path)) ?? []
         // Sem a pasta antiga não há o que importar, e isso é o normal.

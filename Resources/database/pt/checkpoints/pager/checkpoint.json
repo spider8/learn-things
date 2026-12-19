@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "Pager",
+  "concept": "algumas páginas na memória, o resto no disco",
+  "role": "cache de páginas e lista de livres",
+  "chapter": "paginas",
+  "pieces": [
+    "Pager"
+  ],
+  "summary": "Ninguém acima do pager lê o disco. Quem precisa pede a página `n` e recebe uma `Page` (a de referência, do checkpoint anterior), muda os bytes dela e avisa o pager que ela mudou. O pager decide o que fica na memória e quando as mudanças chegam ao disco.\n\n`new Pager(disk, capacity)`: se o disco estiver vazio, grave nele `newFirstPage()` como página 1, na hora. `pageCount` começa como `disk.pageCount()`.\n\n**O cache.** `page(n)` lança `RangeError` a não ser que `1 <= n <= pageCount`. Uma página que está na memória volta como o mesmo objeto `Page`, sem ler o disco; senão ela é lida com `disk.read(n)`, embrulhada em `new Page(n, bytes)` e guardada. `cachedPages()` lista os números das páginas na memória, **a usada há mais tempo primeiro**: todo `page(n)` torna `n` a mais recente. Quando o cache passa de `capacity` páginas, elas saem a partir da usada há mais tempo, mas nunca uma página suja e nunca a página que acabou de ser pedida; se todas as outras estiverem sujas, o cache passa de `capacity`.\n\n**Páginas sujas.** `markDirty(page)` marca a página como mudada. Se aquele objeto `Page` não estiver mais na memória, ele volta para lá como o mais recente. `isDirty(n)` diz se a página `n` está marcada. `flush()` não faz nada quando nenhuma página está suja. Senão, ele muda o cabeçalho do arquivo na página 1: o contador de mudanças (byte 24) sobe 1, o version-valid-for (byte 92) recebe o mesmo valor, e o número de páginas (byte 28) recebe `pageCount`. A página 1 também fica suja, e toda página suja é gravada com `disk.write`, **em ordem crescente de página** (o disco só cresce uma página por vez). Depois disso nenhuma página está suja; elas continuam na memória.\n\n**A lista de livres.** As páginas liberadas ficam encadeadas a partir do cabeçalho do arquivo: o byte 32 guarda a primeira página **tronco** (0 se não houver) e o byte 36 quantas páginas estão livres. Um tronco guarda o próximo tronco nos bytes 0 a 3, quantas folhas tem nos bytes 4 a 7 e os números das folhas a partir do byte 8, 4 bytes cada, no máximo 1.016 delas (tamanho da página / 4 - 8).\n\n- `free(n)` lança `RangeError` a não ser que `2 <= n <= pageCount`. A página `n` recomeça em branco na memória, toda em zeros, e fica suja. Se houver um primeiro tronco com menos de 1.016 folhas, `n` entra no fim das folhas dele. Senão, `n` vira o novo primeiro tronco, apontando para o antigo. A contagem no byte 36 sobe 1; a página 1 e o tronco que mudou ficam sujos.\n- `allocate()` devolve uma `Page` em branco, suja e na memória. Se o primeiro tronco tiver folhas, pega **a última folha**; se não tiver, pega o próprio tronco, e o próximo tronco vira o primeiro. Nos dois casos a contagem no byte 36 desce 1. Com a lista de livres vazia, acrescenta a página `pageCount + 1`, que chega ao disco no próximo `flush()`.\n\nTodos os números do cabeçalho e dos troncos têm 4 bytes em big-endian; use `getU32`, `putU32` e as posições de `Header`.",
+  "hints": [
+    "Um `Map<number, Page>` guarda as chaves na ordem de inserção. Para tornar uma página a mais recente, apague e ponha de novo; a usada há mais tempo é a primeira chave que aparece num `for…of`.",
+    "Guarde os números das páginas sujas num `Set`. Quando o cache estiver grande demais, percorra as chaves a partir da mais antiga e apague as limpas até caber ou as chaves acabarem.",
+    "Pegue a página 1 e o tronco por `page()`, como qualquer outra página, mude os bytes deles e chame `markDirty` nos mesmos objetos que você mudou."
+  ],
+  "reading": {
+    "title": "A memória é a parte escassa",
+    "text": "Um arquivo de banco pode ser muito maior que a memória que o programa aceita gastar com ele. O pager é o único lugar que sabe quais páginas estão na memória, e por isso todas as outras peças podem agir como se o arquivo inteiro estivesse ali.\n\nA regra das páginas sujas é o que mantém o arquivo correto. Uma página mudada que saísse da memória antes de ser gravada levaria a mudança junto; uma gravada no meio de um comando deixaria um arquivo onde uma página aponta para um filho que ainda não existe. Segurar as páginas sujas até o `flush()` faz do fim de cada comando o único momento em que o disco muda.\n\nA lista de livres é o motivo de remover linhas não diminuir o arquivo. Uma página que sai de uma árvore vai para a lista, e a próxima página de que o banco precisar sai de lá antes de o arquivo crescer. O SQLite faz o mesmo, e só o `VACUUM` devolve espaço ao sistema de arquivos.",
+    "rules": [
+      "page(n) devolve o mesmo objeto enquanto a página está na memória.",
+      "Páginas limpas saem do cache a partir da usada há mais tempo; páginas sujas nunca saem antes do flush().",
+      "flush() atualiza os bytes 24, 28 e 92 da página 1 e grava as páginas sujas em ordem.",
+      "free(n) entra no fim do primeiro tronco, ou faz de n o novo primeiro tronco quando aquele está cheio.",
+      "allocate() pega a última folha do primeiro tronco, depois o próprio tronco, depois aumenta o arquivo."
+    ]
+  }
+}

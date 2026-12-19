@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "title": "Registro",
+  "concept": "uma linha de valores como uma sequência de bytes",
+  "role": "codificação de linhas",
+  "chapter": "paginas",
+  "pieces": [
+    "encodeRecord",
+    "decodeRecord"
+  ],
+  "summary": "Uma linha no arquivo é um **registro**: um cabeçalho que diz o que cada coluna guarda, depois os próprios valores, um atrás do outro, sem nada entre eles. Um valor é `null`, um `number` ou uma `string` (o tipo `Value`).\n\nO cabeçalho começa com uma varint com **o tamanho do cabeçalho em bytes, contando essa própria varint**. Depois vem uma varint por valor, o **tipo serial** dele:\n\n- `0`: NULL, nenhum byte no corpo.\n- `8` e `9`: os inteiros 0 e 1, nenhum byte no corpo.\n- `1` a `6`: qualquer outro inteiro, em 1, 2, 3, 4, 6 ou 8 bytes. Use o menor que comporta o valor: o tipo 1 vai de -128 a 127, o tipo 2 de -32.768 a 32.767, e assim por diante. Os bytes são complemento de dois em big-endian.\n- `7`: um número que não é inteiro seguro (`Number.isSafeInteger` dá falso), como float64 big-endian em 8 bytes.\n- `13 + 2n`: texto cuja codificação em UTF-8 ocupa `n` bytes; o corpo guarda esses bytes.\n\nAssim `[7, 'ana', null, 2.5]` vira `05 01 13 00 07`, o cabeçalho, depois `07`, `61 6e 61` e `40 04 00 00 00 00 00 00`. Quando os tipos seriais somam 127 bytes ou mais, o tamanho do cabeçalho deixa de caber em um byte, e o byte a mais também conta: 127 NULLs dão um cabeçalho de 129 bytes, `81 01` seguido de 127 zeros.\n\nEscreva `encodeRecord(values)`, que devolve um `Uint8Array` com exatamente os bytes do registro, e `decodeRecord(bytes)`, que devolve os valores em ordem. O registro pode ser uma vista de um buffer maior (um `subarray` de uma página): ele começa no índice 0 de `bytes`, mas não necessariamente no byte 0 de `bytes.buffer`. `decodeRecord` lança erro quando um valor passa do fim de `bytes` e quando encontra um tipo serial que o curso não usa: 10 e 11 (reservados) e os pares a partir de 12 (blobs).",
+  "hints": [
+    "Calcule todos os tipos seriais primeiro. O tamanho do corpo é a soma dos tamanhos dos tipos; o do cabeçalho é a soma de `varintLength` de cada tipo mais a varint do próprio tamanho do cabeçalho.",
+    "Para inteiros com mais de 32 bits, `>>` e `&` não ajudam. Separe o valor com `Math.floor(value / 256)` e `value % 256`, escrevendo do último byte para trás, e some `2 ** (8 * size)` a um valor negativo antes. Na leitura, um primeiro byte de 128 ou mais quer dizer que o valor é negativo.",
+    "`new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)` enxerga exatamente o registro, mesmo dentro de uma página; `setFloat64` e `getFloat64` são big-endian a não ser que você peça o contrário."
+  ],
+  "reading": {
+    "title": "A ordem é o esquema",
+    "text": "Nada num registro diz qual coluna é qual. A definição da tabela diz que a terceira coluna é `nota`; o registro só diz que o terceiro valor é um texto de 5 bytes. Por isso uma varint errada no cabeçalho estraga todas as colunas depois dela: quem lê segue em frente, alguns bytes fora do lugar, e encontra lixo com cara de dado.\n\nOs tipos seriais também explicam como o SQLite fica pequeno. Uma coluna booleana custa um byte no cabeçalho e nada no corpo, porque 0 e 1 têm tipos próprios. Um inteiro pequeno custa um byte, não oito. O texto leva o tamanho no tipo, então não há terminador para procurar.\n\nO mesmo formato de registro aparece em dois lugares: nas células de uma tabela, onde ele é a linha, e nas células de um índice, onde ele é a chave. O checkpoint do índice lê as chaves de volta com o `decodeRecord` que você escreve aqui.",
+    "rules": [
+      "O tamanho do cabeçalho conta a própria varint.",
+      "0 e 1 são os tipos 8 e 9, sem bytes no corpo.",
+      "Inteiros usam a menor das seis larguras, em complemento de dois big-endian.",
+      "Um número que não é inteiro seguro é um float64, tipo 7.",
+      "Texto é UTF-8; o tipo dele é 13 + 2 × o tamanho em bytes."
+    ]
+  }
+}
