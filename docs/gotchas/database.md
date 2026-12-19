@@ -52,5 +52,8 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - No app, `-route database/pocket -scenario demo` abre o Banco de bolso com uma tabela, um
   índice e alguns comandos já rodados, e `-test solution` liga Minhas peças com as soluções.
 - **A tela da VM apaga, e a captura falha com "could not create image from window".** Mova o
-  ponteiro na VM antes de fotografar e deixe `caffeinate -dimsu` rodando. Rode o `fotos.sh` em
-  primeiro plano: em segundo plano o `vmpal_exec` mata o processo quando termina.
+  ponteiro na VM antes de fotografar. Um `caffeinate -d` de duas horas não bastou numa rodada de
+  quatro minutos; o que segurou foi um `caffeinate -u -t 3` antes de cada `open` e de cada foto,
+  que conta como uso e acende a tela. Rode o `fotos.sh` em primeiro plano: em segundo plano o
+  `vmpal_exec` mata o processo quando termina. Para a janela de 2200×1300 caber, a tela da VM
+  precisa ser fixa e maior (`2560x1440@1x`); devolva `window` no fim.
