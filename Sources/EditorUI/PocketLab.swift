@@ -135,8 +135,8 @@ final class PocketLab {
             \treturn a + b;
             }
 
-            A pocket editor: try cw, dap, ci", u and the dot.
-            Save with :w.
+            A pocket editor. Try cw, dap,
+            ci", u and the dot. Save with :w.
 
             """,
             """
@@ -145,8 +145,8 @@ final class PocketLab {
             \treturn a + b;
             }
 
-            Um editor de bolso: experimente cw, dap, ci", u e o ponto.
-            Grave com :w.
+            Um editor de bolso. Experimente cw,
+            dap, ci", u e o ponto. Grave com :w.
 
             """
         )

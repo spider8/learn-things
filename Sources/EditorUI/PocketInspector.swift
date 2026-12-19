@@ -78,12 +78,16 @@ struct PocketInspector: View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(lang.t("Undo and repeat", "Desfazer e repetir"))
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                row(lang.t("Can undo", "Dá para desfazer"), lang.t("\(state.undo) changes", "\(state.undo) mudanças"))
-                row(lang.t("Can redo", "Dá para refazer"), lang.t("\(state.redo) changes", "\(state.redo) mudanças"))
+                row(lang.t("Can undo", "Dá para desfazer"), changes(state.undo))
+                row(lang.t("Can redo", "Dá para refazer"), changes(state.redo))
                 row(lang.t("The dot repeats", "O ponto repete"), state.dot.map(visible) ?? "—", mono: true)
             }
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
         }
+    }
+
+    private func changes(_ n: Int) -> String {
+        n == 1 ? lang.t("1 change", "1 mudança") : lang.t("\(n) changes", "\(n) mudanças")
     }
 
     private func row(_ name: String, _ value: String, mono: Bool = false) -> some View {
@@ -164,8 +168,9 @@ private struct BufferSection: View {
 
     @ViewBuilder private func pieces(_ buffer: PageState.Buffer) -> some View {
         let list = buffer.pieces ?? []
-        text(lang.t("\(list.count) pieces over two texts: the original file (\(buffer.original ?? 0) characters) and everything typed since (\(buffer.added ?? 0)), which only grows.",
-                    "\(list.count) pedaços sobre dois textos: o arquivo original (\(buffer.original ?? 0) caracteres) e tudo o que foi digitado depois (\(buffer.added ?? 0)), que só cresce."))
+        let count = list.count == 1 ? lang.t("1 piece", "1 pedaço") : lang.t("\(list.count) pieces", "\(list.count) pedaços")
+        text(lang.t("\(count) over two texts: the original file (\(buffer.original ?? 0) characters) and everything typed since (\(buffer.added ?? 0)), which only grows.",
+                    "\(count) sobre dois textos: o arquivo original (\(buffer.original ?? 0) caracteres) e tudo o que foi digitado depois (\(buffer.added ?? 0)), que só cresce."))
         VStack(alignment: .leading, spacing: 3) {
             ForEach(Array(list.prefix(40).enumerated()), id: \.offset) { _, piece in
                 HStack(spacing: 8) {
