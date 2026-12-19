@@ -6,7 +6,7 @@
 #   ./build.sh run -route library            open on All Courses
 #   ./build.sh run -route rust/chapter:ownership
 #                                   open a course on a screen: <course>/<route of that course>
-#                                   (tcp, sql, parsers, rust, go, shell, database, editor; see README)
+#                                   (tcp, sql, parsers, rust, go, shell, database, editor, browser; see README)
 #   ./build.sh run -lang pt         override display language (en, pt)
 #   ./build.sh run -appearance light   override appearance (light, dark, light-hc, dark-hc)
 #   ./build.sh run -window 1100x680    open the window at a given size (never below minimum)

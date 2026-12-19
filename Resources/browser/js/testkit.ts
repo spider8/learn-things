@@ -1,0 +1,186 @@
+/* O que os testes das peças do navegador usam. Carrega depois das peças, antes dos testes. */
+
+/* Um token como o aluno o escreveria: <p id="a">, </p>, "texto", <!-- nota --> e <!DOCTYPE html>.
+   Os testes comparam listas destas, que se leem melhor que objetos. */
+function shownToken(token: Token): string {
+  switch (token.type) {
+    case 'doctype':
+      return `<!DOCTYPE ${token.name}>`;
+    case 'start': {
+      const attrs = token.attrs.map(a => ` ${a.name}=${JSON.stringify(a.value)}`).join('');
+      return `<${token.name}${attrs}${token.selfClosing ? '/' : ''}>`;
+    }
+    case 'end':
+      return `</${token.name}>`;
+    case 'text':
+      return JSON.stringify(token.data);
+    case 'comment':
+      return `<!--${token.data}-->`;
+  }
+}
+
+function shownTokens(tokens: unknown): unknown {
+  return Array.isArray(tokens) ? tokens.map(t => (t && typeof t === 'object' ? shownToken(t as Token) : t)) : tokens;
+}
+
+/* O juiz: o que as peças `P` fazem com uma página, comparado com o que o WebKit fez com ela (a
+   foto que o `tools/browser/conform.swift` tira). Devolve as diferenças, em texto, e quantas
+   coisas comparou. Com `treeOnly`, só a árvore. */
+const WEBKIT_WIDTH = 800;
+
+/* As propriedades que a foto do WebKit guarda de cada elemento, nesta ordem. */
+const WEBKIT_PROPS = ['display', 'font-size', 'font-weight', 'font-style', 'color', 'background-color', 'text-align',
+  'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+  'border-top-color', 'border-left-color', 'line-height'];
+
+function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false): { errs: string[]; counts: Record<string, number> } {
+  const errs: string[] = [];
+  if (treeOnly) {
+    const tree = serializeTree(P.buildTree(P.tokenize(html)));
+    if (tree !== t.tree) errs.push(`tree of ${JSON.stringify(html)}:\n${tree}\nwebkit:\n${t.tree}`);
+    return { errs, counts: { trees: 1 } };
+  }
+  const elements = t.elements.map(([path, tag, values, rect, rendered]: any) => ({
+    path, tag, rect, rendered, style: Object.fromEntries(WEBKIT_PROPS.map((p, i) => [p, values[i]])),
+  }));
+  const r = render(html, WEBKIT_WIDTH, P);
+  const tree = serializeTree(r.document);
+  if (tree !== t.tree) {
+    const a = tree.split('\n'), b = t.tree.split('\n');
+    const k = a.findIndex((line, i) => line !== b[i]);
+    errs.push(`tree differs at line ${k}: mine ${JSON.stringify(a[k])} webkit ${JSON.stringify(b[k])}`);
+    return { errs, counts: {} };
+  }
+  const path = el => { const out = []; for (let n = el; n.parent && n.parent.kind === 'element'; n = n.parent) out.unshift(n.parent.children.filter(c => c.kind === 'element').indexOf(n)); return out.join('.'); };
+  const byPath = new Map(elementsOf(r.document).map(el => [path(el), el]));
+  const boxes = new Map();
+  const inlineRects = new Map();
+  const walk = box => {
+    if (box.node && box.node.kind === 'element') boxes.set(box.node, box);
+    for (const line of box.lines) for (const ir of line.inlines) {
+      const list = inlineRects.get(ir.box.node) || []; list.push(ir); inlineRects.set(ir.box.node, list);
+    }
+    box.children.forEach(walk);
+  };
+  walk(r.root);
+  const px = v => typeof v === 'number' ? v : 0;
+  const near = (a, b, tol) => Math.abs(a - b) <= tol;
+  let styles = 0, rects = 0, inl = 0;
+  for (const w of elements) {
+    const el = byPath.get(w.path);
+    if (!el) { errs.push('no element at ' + w.path); continue; }
+    const s = r.styles.get(el);
+    const name = el.tag + '@' + w.path;
+    const mine = {
+      display: s.display, 'font-size': s['font-size'], 'font-weight': String(s['font-weight']), 'font-style': s['font-style'],
+      color: colorText(s.color), 'background-color': colorText(s['background-color']), 'text-align': s['text-align'] === 'left' ? 'start' : s['text-align'],
+    };
+    for (const [k, v] of Object.entries(mine)) {
+      const theirs = w.style[k];
+      const ok = k === 'font-size' ? near(parseFloat(theirs), v, 0.01) : theirs === v || (k === 'text-align' && theirs === 'left' && v === 'start');
+      if (!ok) errs.push(`style ${name} ${k}: mine ${v} webkit ${theirs}`);
+      styles++;
+    }
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      for (const p of ['padding-' + side, `border-${side}-width`]) {
+        if (!near(parseFloat(w.style[p]), s[p], 0.01)) errs.push(`style ${name} ${p}: mine ${s[p]} webkit ${w.style[p]}`);
+      }
+    }
+    // getComputedStyle mostra a conta sem o corte em 1/64 que o layout faz: daí a folga.
+    if (w.style['line-height'] !== 'normal' && s.display !== 'none') {
+      const mineLh = s['line-height'] === 'normal' ? 'normal' : lineHeightOf(s);
+      if (mineLh === 'normal' || !near(parseFloat(w.style['line-height']), mineLh, 0.035)) errs.push(`style ${name} line-height: mine ${mineLh} webkit ${w.style['line-height']}`);
+    } else if (s['line-height'] !== 'normal' && s.display !== 'none') {
+      errs.push(`style ${name} line-height: mine ${JSON.stringify(s['line-height'])} webkit normal`);
+    }
+    const box = boxes.get(el);
+    if (box && (box.kind === 'block')) {
+      rects++;
+      const mineR = [box.x, box.y, box.width, box.height];
+      if (mineR.some((v, k) => !near(v, w.rect[k], 0.02))) errs.push(`box ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
+    } else if (inlineRects.has(el) && w.rendered) {
+      inl++;
+      const list = inlineRects.get(el);
+      const x0 = Math.min(...list.map(i => i.x)), y0 = Math.min(...list.map(i => i.y));
+      const x1 = Math.max(...list.map(i => i.x + i.width)), y1 = Math.max(...list.map(i => i.y + i.height));
+      const mineR = [x0, y0, x1 - x0, y1 - y0];
+      if (mineR.some((v, k) => !near(v, w.rect[k], 0.05))) errs.push(`inline ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
+    }
+  }
+  // As palavras servem para conferir as quebras: mesma sequência, e cada uma na linha certa. Uma
+  // palavra é um trecho sem espaço de um mesmo nó de texto, como do lado do WebKit: os dois
+  // pedaços de "yo-yo" quebrado no hífen são uma palavra só. No fim da linha o motor já tirou o
+  // espaço pendurado, e só o hífen continua a palavra na linha de baixo.
+  const words = [];
+  let prev = null;
+  const lineWalk = box => {
+    box.lines.forEach(line => {
+      for (const f of line.fragments) {
+        const text = f.text.replace(/ $/, '');
+        if (!text) { if (prev) prev.spaced = true; continue; }
+        const glued = prev && prev.box === f.box && !prev.spaced && (prev.line === line || prev.text.endsWith('-'));
+        if (glued) words[words.length - 1][0] += text;
+        else words.push([text, !prev || prev.line !== line || prev.block !== box, f.x, f.baseline - fontMetrics(f.font).ascent]);
+        prev = { box: f.box, spaced: f.text.endsWith(' '), line, block: box, text };
+      }
+    });
+    box.children.forEach(child => { prev = null; lineWalk(child); });
+  };
+  lineWalk(r.root);
+  if (words.length !== t.words.length) errs.push(`word count: mine ${words.length} webkit ${t.words.length}`);
+  let breaks = 0;
+  for (let i = 0; i < Math.min(words.length, t.words.length); i++) {
+    const m = words[i], w = t.words[i];
+    if (m[0] !== w[0]) { errs.push(`word ${i}: mine ${JSON.stringify(m[0])} webkit ${JSON.stringify(w[0])}`); break; }
+    if (i > 0 && m[1] !== w[1] && breaks++ < 2) errs.push(`break before word ${i} ${JSON.stringify(w[0])}: mine ${m[1]} webkit ${w[1]}`);
+  }
+  // Os trechos de texto, nó por nó, na ordem do documento.
+  const mineTexts = [];
+  const textWalk = box => {
+    if (box.kind === 'text') {
+      const rects = [];
+      const visit = b => {
+        for (const line of b.lines) {
+          let last = null;
+          for (const f of line.fragments) if (f.box === box) {
+            const m = fontMetrics(f.font);
+            if (last && last.line === line) { last.rect[2] = f.x + f.width - last.rect[0]; continue; }
+            last = { line, rect: [f.x, f.baseline - m.ascent, f.width, m.ascent + m.descent] };
+            rects.push(last.rect);
+          }
+        }
+        b.children.forEach(visit);
+      };
+      visit(r.root);
+      if (rects.length) mineTexts.push(rects);
+    }
+    box.children.forEach(textWalk);
+  };
+  textWalk(r.root);
+  let textErrs = 0;
+  if (mineTexts.length !== t.texts.length) errs.push(`text nodes: mine ${mineTexts.length} webkit ${t.texts.length}`);
+  // O WebKit às vezes parte a linha de um nó em vários retângulos encostados: junta.
+  const joined = rects => rects.reduce((out, q) => {
+    const p = out[out.length - 1];
+    if (p && near(p[1], q[1], 0.02) && near(p[0] + p[2], q[0], 0.02)) p[2] = q[0] + q[2] - p[0];
+    else out.push(q.slice());
+    return out;
+  }, []);
+  for (let i = 0; i < Math.min(mineTexts.length, t.texts.length); i++) {
+    const a = joined(mineTexts[i]), b = joined(t.texts[i]);
+    const bad = a.length !== b.length || a.some((q, k) => q.some((v, j) => !near(v, b[k][j], 0.02)));
+    if (bad && textErrs++ < 3) errs.push(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`);
+  }
+  let hits = 0;
+  let edges = 0;
+  for (const [x, y, p, around] of t.hits) {
+    const el = P.hitTest(r.root, x, y);
+    const mine = el ? path(el) : null;
+    hits++;
+    if (mine !== p && around.includes(mine)) { edges++; continue; }
+    const rectOf = q => { const w = elements.find(e => e.path === q); return w ? ' [' + w.rect.map(v => +v.toFixed(2)) + ']' : ''; };
+    if (mine !== p) errs.push(`hit at ${x},${y}: mine ${mine === null ? 'null' : (el.tag + '@' + mine + rectOf(mine))} webkit ${p === null ? 'null' : (byPath.get(p)?.tag + '@' + p + rectOf(p))}`);
+  }
+  return { errs, counts: { styles, rects, inlines: inl, words: t.words.length, texts: t.texts.length, hits, 'hits on an edge': edges } };
+}

@@ -51,18 +51,20 @@ function tokenize(html: string): Token[] {
       const valid = code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);
       return { chars: valid ? String.fromCodePoint(code) : '\ufffd', next: i + 1 + numeric[0].length };
     }
-    const named = /^([A-Za-z]+)(;?)/.exec(rest);
-    if (named) {
-      const ref = NAMED_REFERENCES[named[1]];
-      const after = rest[named[0].length] ?? '';
-      if (ref && named[2] === ';') return { chars: ref.char, next: i + 1 + named[0].length };
-      // en: Without the semicolon, only the legacy names, and in an attribute not when a letter,
-      // en: a digit or '=' follows: ?a=1&copy=2 is a link, not a copyright sign.
-      // pt: Sem o ponto e vírgula, só os nomes antigos, e num atributo não quando vem uma letra,
-      // pt: um dígito ou '=': ?a=1&copy=2 é um link, e não um sinal de copyright.
-      if (ref && ref.legacy && !(inAttribute && /[A-Za-z0-9=]/.test(after))) {
-        return { chars: ref.char, next: i + 1 + named[1].length };
-      }
+    const run = /^[A-Za-z0-9]*/.exec(rest)![0];
+    const whole = NAMED_REFERENCES[run];
+    if (whole && rest[run.length] === ';') return { chars: whole.char, next: i + 1 + run.length + 1 };
+    // en: Without the semicolon, the longest legacy name at the start of the run: &copyx is ©x.
+    // en: In an attribute, not when a letter, a digit or '=' follows: ?a=1&copy=2 is a link,
+    // en: not a copyright sign.
+    // pt: Sem o ponto e vírgula, o nome antigo mais longo no começo da sequência: &copyx é ©x.
+    // pt: Num atributo, não quando vem uma letra, um dígito ou '=': ?a=1&copy=2 é um link, e não
+    // pt: um sinal de copyright.
+    for (let length = run.length; length > 0; length--) {
+      const ref = NAMED_REFERENCES[run.slice(0, length)];
+      if (!ref || !ref.legacy) continue;
+      if (inAttribute && /[A-Za-z0-9=]/.test(rest[length] ?? '')) break;
+      return { chars: ref.char, next: i + 1 + length };
     }
     return { chars: '&', next: i + 1 };
   };
@@ -88,9 +90,25 @@ function tokenize(html: string): Token[] {
     // pt: input[i] é '<'. Tag de início, de fim, comentário, doctype, ou só um '<' no texto.
     const next = input[i + 1] ?? '';
     if (input.startsWith('<!--', i)) {
+      // en: <!--> and <!---> are empty comments that close themselves.
+      // pt: <!--> e <!---> são comentários vazios que se fecham sozinhos.
+      const empty = /^<!---?>/.exec(input.slice(i));
+      if (empty) {
+        i += empty[0].length;
+        return { type: 'comment', data: '' };
+      }
       const end = input.indexOf('-->', i + 4);
-      const data = input.slice(i + 4, end < 0 ? input.length : end);
-      i = end < 0 ? input.length : end + 3;
+      if (end >= 0) {
+        const data = input.slice(i + 4, end);
+        i = end + 3;
+        return { type: 'comment', data };
+      }
+      // en: A comment the page never closes ends with it, without the one or two dashes that
+      // en: were starting its -->.
+      // pt: Um comentário que a página nunca fecha termina com ela, sem o um ou dois traços que
+      // pt: começavam o -->.
+      const data = input.slice(i + 4).replace(/-{1,2}$/, '');
+      i = input.length;
       return { type: 'comment', data };
     }
     if (/^<!doctype/i.test(input.slice(i, i + 9))) {
@@ -461,6 +479,10 @@ function buildTree(tokens: Token[]): DocumentNode {
   };
 
   for (const token of tokens) process(token);
+  // en: The end of the page closes a style, script or title that never got its end tag.
+  // pt: O fim da página fecha um style, script ou title que nunca ganhou a tag de fim.
+  const last = current();
+  if (last && (RAW_TEXT.has(last.tag) || ESCAPABLE_RAW_TEXT.has(last.tag))) open.pop();
   // en: An empty document still gets html, head and body.
   // pt: Um documento vazio ainda ganha html, head e body.
   if (mode === 'initial') process({ type: 'end', name: 'html' });

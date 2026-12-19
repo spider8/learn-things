@@ -102,7 +102,7 @@ public enum ExplainPrompt {
         case .go: "Go"
         case .shell: lang.t("shell scripting (bash)", "shell script (bash)")
         case .sql: "SQL (PostgreSQL)"
-        case .tcp, .parsers, .database, .editor: "TypeScript"
+        case .tcp, .parsers, .database, .editor, .browser: "TypeScript"
         }
     }
 

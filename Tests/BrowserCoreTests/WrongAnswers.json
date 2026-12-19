@@ -1,0 +1,68 @@
+[
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o nome da tag não vai para minúsculas",
+    "find": "    name = name.toLowerCase();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o atributo repetido fica",
+    "find": "if (!attrs.some(a => a.name === lower)) attrs.push({ name: lower, value });",
+    "replace": "attrs.push({ name: lower, value });"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o nome antigo vira caractere dentro de um link",
+    "find": "      if (inAttribute && /[A-Za-z0-9=]/.test(rest[length] ?? '')) break;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o \\r\\n fica como está",
+    "find": "const input = html.replace(/\\r\\n?/g, '\\n');",
+    "replace": "const input = html;"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o title não decodifica as referências",
+    "find": "if (token.type === 'start' && ESCAPABLE_RAW_TEXT.has(token.name)) rawText(token.name, true);",
+    "replace": "if (token.type === 'start' && ESCAPABLE_RAW_TEXT.has(token.name)) rawText(token.name, false);"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "todo < abre uma tag",
+    "find": "    if (!isLetter(isEnd ? input[i + 2] ?? '' : next)) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "os substitutos viram caracteres",
+    "find": "const valid = code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff);",
+    "replace": "const valid = code > 0 && code <= 0x10ffff;"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o comentário sem fim guarda os traços do -->",
+    "find": "const data = input.slice(i + 4).replace(/-{1,2}$/, '');",
+    "replace": "const data = input.slice(i + 4);"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "<!--> abre um comentário que engole a página",
+    "find": "      const empty = /^<!---?>/.exec(input.slice(i));",
+    "replace": "      const empty = null;"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o nome antigo precisa ser a palavra inteira",
+    "find": "    for (let length = run.length; length > 0; length--) {",
+    "replace": "    for (let length = run.length; length === run.length && length > 0; length--) {"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o style decodifica as referências",
+    "find": "if (token.type === 'start' && RAW_TEXT.has(token.name)) rawText(token.name, false);",
+    "replace": "if (token.type === 'start' && RAW_TEXT.has(token.name)) rawText(token.name, true);"
+  }
+]

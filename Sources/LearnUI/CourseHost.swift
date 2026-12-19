@@ -131,7 +131,7 @@ public struct CourseSummary: Sendable, Equatable {
 /// visto do curso. Um curso não lê o `UserDefaults` atrás de argumentos: o que ele precisa de lá
 /// entra em `LaunchOptions`.
 ///
-/// O resumo roda fora da thread principal, com os oito cursos ao mesmo tempo: lê só o que o
+/// O resumo roda fora da thread principal, com os nove cursos ao mesmo tempo: lê só o que o
 /// cartão mostra (os ids, o título do próximo e o arquivo de progresso), nunca o curso inteiro.
 /// `seed`, `items`, `search` e `places` também rodam fora dela: o que o progresso dos dois idiomas
 /// tem para o diário (`StudySeed.read`), os itens do curso no idioma, com o título e como voltam

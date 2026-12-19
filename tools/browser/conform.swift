@@ -6,6 +6,9 @@
 //   swift tools/browser/conform.swift              300 páginas aleatórias
 //   swift tools/browser/conform.swift 50 1000      50 páginas, a partir da semente 1000
 //   swift tools/browser/conform.swift --page x.html  uma página, com todas as diferenças
+//   swift tools/browser/conform.swift --trees x.json uma lista de trechos de HTML, só a árvore
+//   swift tools/browser/conform.swift --write 12      grava as 12 primeiras páginas, com o que o
+//                                                    WebKit fez, em Resources/browser/js/webkitcases.ts
 
 import AppKit
 import JavaScriptCore
@@ -16,16 +19,21 @@ func source(_ path: String) -> String { try! String(contentsOf: repo.appendingPa
 
 let args = Array(CommandLine.arguments.dropFirst())
 let pageFile = args.firstIndex(of: "--page").map { args[$0 + 1] }
+// Os trechos de `--trees`: cada um vira uma página inteira, e só a árvore é comparada.
+let snippets = args.firstIndex(of: "--trees").map { args[$0 + 1] }.map {
+    try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: $0))) as! [String]
+}
 let numbers = args.filter { Int($0) != nil }.map { Int($0)! }
-let count = pageFile == nil ? (numbers.first ?? 300) : 1
-let start = numbers.count > 1 ? numbers[1] : 0
+let writing = args.contains("--write")
+let count = snippets?.count ?? (pageFile == nil ? (numbers.first ?? 300) : 1)
+let start = snippets == nil && !writing && numbers.count > 1 ? numbers[1] : 0
 let viewport = 800.0
 
 let ctx = JSContext()!
 ctx.exceptionHandler = { _, e in print("JS:", e!.toString()!, e!.objectForKeyedSubscript("stack")!.toString()!); exit(1) }
 ctx.evaluateScript("var self = this;")
 ctx.evaluateScript(source("Resources/shared/js/sucrase.js"))
-for file in ["fonts.ts", "kernel.ts", "pieces.ts", "reference.ts"] {
+for file in ["fonts.ts", "kernel.ts", "pieces.ts", "testkit.ts", "reference.ts"] {
     let js = ctx.objectForKeyedSubscript("__tsStrip").call(withArguments: [source("Resources/browser/js/" + file)])!.toString()!
     ctx.evaluateScript(js, withSourceURL: URL(string: file))
 }
@@ -51,14 +59,11 @@ let truthJS = """
     for (const c of document.childNodes) if (c.nodeType !== 10) walk(c, 0);
     return out.join('\\n');
   })();
-  const PROPS = ['display', 'font-size', 'font-weight', 'font-style', 'color', 'background-color', 'text-align',
-    'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
-    'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
-    'border-top-color', 'border-left-color', 'line-height'];
+  // Cada elemento como [caminho, tag, valores na ordem de WEBKIT_PROPS, retângulo, renderizado].
+  const PROPS = \(ctx.evaluateScript("JSON.stringify(WEBKIT_PROPS)")!.toString()!);
   const elements = [...document.querySelectorAll('*')].map(el => {
     const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
-    const style = {}; for (const p of PROPS) style[p] = cs.getPropertyValue(p);
-    return { path: path(el), tag: el.tagName.toLowerCase(), style, rect: [r.x, r.y, r.width, r.height], rendered: el.getClientRects().length > 0 };
+    return [path(el), el.tagName.toLowerCase(), PROPS.map(p => cs.getPropertyValue(p)), [r.x, r.y, r.width, r.height], el.getClientRects().length > 0];
   });
   const words = [];
   const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
@@ -98,151 +103,6 @@ let truthJS = """
 })()
 """
 
-ctx.evaluateScript("""
-function compare(html, truthText, viewport) {
-  const t = JSON.parse(truthText);
-  const errs = [];
-  const r = render(html, viewport, __reference);
-  const tree = serializeTree(r.document);
-  if (tree !== t.tree) {
-    const a = tree.split('\\n'), b = t.tree.split('\\n');
-    const k = a.findIndex((line, i) => line !== b[i]);
-    errs.push(`tree differs at line ${k}: mine ${JSON.stringify(a[k])} webkit ${JSON.stringify(b[k])}`);
-    return { errs, counts: {} };
-  }
-  const path = el => { const out = []; for (let n = el; n.parent && n.parent.kind === 'element'; n = n.parent) out.unshift(n.parent.children.filter(c => c.kind === 'element').indexOf(n)); return out.join('.'); };
-  const byPath = new Map(elementsOf(r.document).map(el => [path(el), el]));
-  const boxes = new Map();
-  const inlineRects = new Map();
-  const walk = box => {
-    if (box.node && box.node.kind === 'element') boxes.set(box.node, box);
-    for (const line of box.lines) for (const ir of line.inlines) {
-      const list = inlineRects.get(ir.box.node) || []; list.push(ir); inlineRects.set(ir.box.node, list);
-    }
-    box.children.forEach(walk);
-  };
-  walk(r.root);
-  const px = v => typeof v === 'number' ? v : 0;
-  const near = (a, b, tol) => Math.abs(a - b) <= tol;
-  let styles = 0, rects = 0, inl = 0;
-  for (const w of t.elements) {
-    const el = byPath.get(w.path);
-    if (!el) { errs.push('no element at ' + w.path); continue; }
-    const s = r.styles.get(el);
-    const name = el.tag + '@' + w.path;
-    const mine = {
-      display: s.display, 'font-size': s['font-size'], 'font-weight': String(s['font-weight']), 'font-style': s['font-style'],
-      color: colorText(s.color), 'background-color': colorText(s['background-color']), 'text-align': s['text-align'] === 'left' ? 'start' : s['text-align'],
-    };
-    for (const [k, v] of Object.entries(mine)) {
-      const theirs = w.style[k];
-      const ok = k === 'font-size' ? near(parseFloat(theirs), v, 0.01) : theirs === v || (k === 'text-align' && theirs === 'left' && v === 'start');
-      if (!ok) errs.push(`style ${name} ${k}: mine ${v} webkit ${theirs}`);
-      styles++;
-    }
-    for (const side of ['top', 'right', 'bottom', 'left']) {
-      for (const p of ['padding-' + side, `border-${side}-width`]) {
-        if (!near(parseFloat(w.style[p]), s[p], 0.01)) errs.push(`style ${name} ${p}: mine ${s[p]} webkit ${w.style[p]}`);
-      }
-    }
-    // getComputedStyle mostra a conta sem o corte em 1/64 que o layout faz: daí a folga.
-    if (w.style['line-height'] !== 'normal' && s.display !== 'none') {
-      const mineLh = s['line-height'] === 'normal' ? 'normal' : lineHeightOf(s);
-      if (mineLh === 'normal' || !near(parseFloat(w.style['line-height']), mineLh, 0.035)) errs.push(`style ${name} line-height: mine ${mineLh} webkit ${w.style['line-height']}`);
-    } else if (s['line-height'] !== 'normal' && s.display !== 'none') {
-      errs.push(`style ${name} line-height: mine ${JSON.stringify(s['line-height'])} webkit normal`);
-    }
-    const box = boxes.get(el);
-    if (box && (box.kind === 'block')) {
-      rects++;
-      const mineR = [box.x, box.y, box.width, box.height];
-      if (mineR.some((v, k) => !near(v, w.rect[k], 0.02))) errs.push(`box ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
-    } else if (inlineRects.has(el) && w.rendered) {
-      inl++;
-      const list = inlineRects.get(el);
-      const x0 = Math.min(...list.map(i => i.x)), y0 = Math.min(...list.map(i => i.y));
-      const x1 = Math.max(...list.map(i => i.x + i.width)), y1 = Math.max(...list.map(i => i.y + i.height));
-      const mineR = [x0, y0, x1 - x0, y1 - y0];
-      if (mineR.some((v, k) => !near(v, w.rect[k], 0.05))) errs.push(`inline ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
-    }
-  }
-  // As palavras servem para conferir as quebras: mesma sequência, e cada uma na linha certa. Uma
-  // palavra é um trecho sem espaço de um mesmo nó de texto, como do lado do WebKit: os dois
-  // pedaços de "yo-yo" quebrado no hífen são uma palavra só. No fim da linha o motor já tirou o
-  // espaço pendurado, e só o hífen continua a palavra na linha de baixo.
-  const words = [];
-  let prev = null;
-  const lineWalk = box => {
-    box.lines.forEach(line => {
-      for (const f of line.fragments) {
-        const text = f.text.replace(/ $/, '');
-        if (!text) { if (prev) prev.spaced = true; continue; }
-        const glued = prev && prev.box === f.box && !prev.spaced && (prev.line === line || prev.text.endsWith('-'));
-        if (glued) words[words.length - 1][0] += text;
-        else words.push([text, !prev || prev.line !== line || prev.block !== box, f.x, f.baseline - fontMetrics(f.font).ascent]);
-        prev = { box: f.box, spaced: f.text.endsWith(' '), line, block: box, text };
-      }
-    });
-    box.children.forEach(child => { prev = null; lineWalk(child); });
-  };
-  lineWalk(r.root);
-  if (words.length !== t.words.length) errs.push(`word count: mine ${words.length} webkit ${t.words.length}`);
-  let breaks = 0;
-  for (let i = 0; i < Math.min(words.length, t.words.length); i++) {
-    const m = words[i], w = t.words[i];
-    if (m[0] !== w[0]) { errs.push(`word ${i}: mine ${JSON.stringify(m[0])} webkit ${JSON.stringify(w[0])}`); break; }
-    if (i > 0 && m[1] !== w[1] && breaks++ < 2) errs.push(`break before word ${i} ${JSON.stringify(w[0])}: mine ${m[1]} webkit ${w[1]}`);
-  }
-  // Os trechos de texto, nó por nó, na ordem do documento.
-  const mineTexts = [];
-  const textWalk = box => {
-    if (box.kind === 'text') {
-      const rects = [];
-      const visit = b => {
-        for (const line of b.lines) {
-          let last = null;
-          for (const f of line.fragments) if (f.box === box) {
-            const m = fontMetrics(f.font);
-            if (last && last.line === line) { last.rect[2] = f.x + f.width - last.rect[0]; continue; }
-            last = { line, rect: [f.x, f.baseline - m.ascent, f.width, m.ascent + m.descent] };
-            rects.push(last.rect);
-          }
-        }
-        b.children.forEach(visit);
-      };
-      visit(r.root);
-      if (rects.length) mineTexts.push(rects);
-    }
-    box.children.forEach(textWalk);
-  };
-  textWalk(r.root);
-  let textErrs = 0;
-  if (mineTexts.length !== t.texts.length) errs.push(`text nodes: mine ${mineTexts.length} webkit ${t.texts.length}`);
-  // O WebKit às vezes parte a linha de um nó em vários retângulos encostados: junta.
-  const joined = rects => rects.reduce((out, q) => {
-    const p = out[out.length - 1];
-    if (p && near(p[1], q[1], 0.02) && near(p[0] + p[2], q[0], 0.02)) p[2] = q[0] + q[2] - p[0];
-    else out.push(q.slice());
-    return out;
-  }, []);
-  for (let i = 0; i < Math.min(mineTexts.length, t.texts.length); i++) {
-    const a = joined(mineTexts[i]), b = joined(t.texts[i]);
-    const bad = a.length !== b.length || a.some((q, k) => q.some((v, j) => !near(v, b[k][j], 0.02)));
-    if (bad && textErrs++ < 3) errs.push(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`);
-  }
-  let hits = 0;
-  let edges = 0;
-  for (const [x, y, p, around] of t.hits) {
-    const el = hitTest(r.root, x, y);
-    const mine = el ? path(el) : null;
-    hits++;
-    if (mine !== p && around.includes(mine)) { edges++; continue; }
-    const rectOf = q => { const w = t.elements.find(e => e.path === q); return w ? ' [' + w.rect.map(v => +v.toFixed(2)) + ']' : ''; };
-    if (mine !== p) errs.push(`hit at ${x},${y}: mine ${mine === null ? 'null' : (el.tag + '@' + mine + rectOf(mine))} webkit ${p === null ? 'null' : (byPath.get(p)?.tag + '@' + p + rectOf(p))}`);
-  }
-  return { errs, counts: { styles, rects, inlines: inl, words: t.words.length, texts: t.texts.length, hits, 'hits on an edge': edges } };
-}
-""")
 
 final class Judge: NSObject, WKNavigationDelegate {
     let web = WKWebView(frame: NSRect(x: 0, y: 0, width: viewport, height: 20000))
@@ -251,10 +111,11 @@ final class Judge: NSObject, WKNavigationDelegate {
     var clean = 0
     var totals: [String: Int] = [:]
     var failures: [String: Int] = [:]
+    var recorded: [(page: String, truth: String)] = []
 
     func next() {
         if index == start + count { finish() }
-        current = pageFile.map { try! String(contentsOfFile: $0, encoding: .utf8) } ?? ctx.evaluateScript("Pages.make(\(index))").toString()
+        current = snippets?[index] ?? pageFile.map { try! String(contentsOfFile: $0, encoding: .utf8) } ?? ctx.evaluateScript("Pages.make(\(index))").toString()
         web.loadHTMLString(current, baseURL: URL(string: "http://pocket.test/index.html"))
     }
 
@@ -263,12 +124,13 @@ final class Judge: NSObject, WKNavigationDelegate {
             if let error { print("WebKit:", error); exit(1) }
             ctx.setObject(self.current, forKeyedSubscript: "PAGE" as NSString)
             ctx.setObject(result as! String, forKeyedSubscript: "TRUTH" as NSString)
-            let out = ctx.evaluateScript("JSON.stringify(compare(PAGE, TRUTH, \(viewport)))").toString()!
+            let out = ctx.evaluateScript("JSON.stringify(webkitDifferences(PAGE, JSON.parse(TRUTH), __reference, \(snippets != nil)))").toString()!
             let o = try! JSONSerialization.jsonObject(with: Data(out.utf8)) as! [String: Any]
             let errs = o["errs"] as! [String]
             for (k, v) in o["counts"] as! [String: Int] { self.totals[k, default: 0] += v }
             if errs.isEmpty {
                 self.clean += 1
+                if writing { self.recorded.append((self.current, result as! String)) }
             } else {
                 for e in errs { self.failures[String(e.split(separator: " ").first ?? ""), default: 0] += 1 }
                 print("page \(self.index):\n  " + errs.prefix(pageFile == nil ? 6 : 200).joined(separator: "\n  "))
@@ -281,7 +143,31 @@ final class Judge: NSObject, WKNavigationDelegate {
         }
     }
 
+    /// Os casos que os testes do repositório usam no lugar do WebKit: cada página e o que ele fez
+    /// com ela, uma por linha. Só grava se todas bateram.
+    func record() {
+        guard clean == count else { print("not written: some pages differ"); return }
+        let lines = recorded.map { "  { html: \(json($0.page)), truth: \($0.truth) }," }
+        let file = """
+        /* Gerado por tools/browser/conform.swift --write \(count). Não edite à mão.
+           Páginas do gerador de tools/browser/pages.js e o que o WebKit fez com cada uma: a árvore,
+           os estilos computados, as caixas, as palavras, os trechos de texto e o elemento sob 40
+           pontos. O juiz é webkitDifferences, em testkit.ts. */
+        const WEBKIT_CASES: { html: string; truth: any }[] = [
+        \(lines.joined(separator: "\n"))
+        ];
+
+        """
+        try! file.write(to: repo.appendingPathComponent("Resources/browser/js/webkitcases.ts"), atomically: true, encoding: .utf8)
+        print("wrote \(recorded.count) pages to Resources/browser/js/webkitcases.ts")
+    }
+
+    func json(_ text: String) -> String {
+        String(data: try! JSONSerialization.data(withJSONObject: text, options: [.fragmentsAllowed, .withoutEscapingSlashes]), encoding: .utf8)!
+    }
+
     func finish() {
+        if writing { record() }
         let counts = totals.keys.sorted().map { "\($0) \(totals[$0]!)" }.joined(separator: ", ")
         print("\(count) pages, \(clean) match WebKit; compared \(counts)")
         if !failures.isEmpty { print("differences by kind:", failures.sorted { $0.value > $1.value }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")) }

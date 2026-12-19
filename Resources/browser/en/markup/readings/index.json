@@ -1,0 +1,7 @@
+[
+  {
+    "id": "url-to-pixel",
+    "title": "From URL to pixel",
+    "summary": "The stages between pressing Enter and seeing a page, what each one hands to the next, what this course builds and leaves out, and why WebKit judges every test."
+  }
+]

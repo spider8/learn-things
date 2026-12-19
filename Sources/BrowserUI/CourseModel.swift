@@ -1,0 +1,253 @@
+import BrowserCore
+import Foundation
+import LearnCore
+import LearnUI
+import Observation
+import PieceCore
+import PieceUI
+import SwiftUI
+
+/// As telas do curso do navegador.
+enum Route: Hashable {
+    /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
+    case overview
+    case checkpoint(String)
+    case reading(String)
+
+    var key: String {
+        switch self {
+        case .overview: "welcome"
+        case .checkpoint(let id): Checkpoint.route(id)
+        case .reading(let id): Reading.route(id)
+        }
+    }
+
+    init?(key: String) {
+        if key == "welcome" {
+            self = .overview
+        } else if key.hasPrefix("checkpoint:") {
+            self = .checkpoint(String(key.dropFirst("checkpoint:".count)))
+        } else if key.hasPrefix("reading:") {
+            self = .reading(String(key.dropFirst("reading:".count)))
+        } else {
+            return nil
+        }
+    }
+}
+
+extension BrowserPart {
+    func title(_ language: AppLanguage) -> String {
+        switch self {
+        case .markup: language.t("From Text to Tree", "Do texto à árvore")
+        }
+    }
+
+    var number: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
+
+    var symbol: String {
+        switch self {
+        case .markup: "chevron.left.forwardslash.chevron.right"
+        }
+    }
+}
+
+/// O estado do curso: as partes, o progresso, o idioma e a tela aberta.
+@MainActor
+@Observable
+final class CourseModel {
+    let engine: BrowserEngine
+    private(set) var language: AppLanguage
+    /// Os checkpoints e as leituras de cada parte, na ordem de `BrowserPart.allCases`.
+    private(set) var books: [BrowserPart: CheckpointBook]
+    private(set) var readings: [BrowserPart: [Reading]]
+    let progress: PieceProgressStore
+    let study: CourseStudy
+
+    private let resources: URL
+    private let sources: BrowserSources
+    private let isEphemeralProgress: Bool
+
+    var route: Route {
+        didSet { progress.lastRoute = route.key }
+    }
+
+    /// A peça escolhida no mapa da Visão geral.
+    var mapPiece = "tokenizer"
+    var readingJump: String?
+    var confirmingReset = false
+
+    @ObservationIgnored private var sessions: [String: CheckpointSession] = [:]
+
+    var nextCheckpoint: Checkpoint? {
+        allCheckpoints.first { !progress.progress($0.id).solved }
+    }
+
+    func book(_ part: BrowserPart) -> CheckpointBook { books[part]! }
+    func readings(_ part: BrowserPart) -> [Reading] { readings[part] ?? [] }
+
+    var allReadings: [Reading] { BrowserPart.allCases.flatMap { readings($0) } }
+
+    func checkpoint(id: String) -> Checkpoint? {
+        BrowserPart.allCases.lazy.compactMap { self.book($0).checkpoint(id: id) }.first
+    }
+
+    func reading(id: String) -> Reading? {
+        allReadings.first { $0.id == id }
+    }
+
+    /// A parte da tela aberta, para o caminho na barra.
+    var currentPart: BrowserPart? {
+        switch route {
+        case .checkpoint: currentCheckpoint.flatMap { BrowserPart(rawValue: $0.part) }
+        case .reading(let id): BrowserPart.allCases.first { part in readings(part).contains { $0.id == id } }
+        case .overview: nil
+        }
+    }
+
+    func setLanguage(_ next: AppLanguage) {
+        guard next != language, let content = try? Content(resources: resources, sources: sources, language: next) else { return }
+        sessions.values.forEach { $0.cancelPending() }
+        sessions.removeAll()
+        language = next
+        books = content.books
+        readings = content.readings
+        if !isEphemeralProgress {
+            progress.switchFile(to: PieceProgressStore.defaultURL(for: .browser, language: next))
+            progress.lastRoute = route.key
+        }
+    }
+
+    func resetProgress() {
+        sessions.values.forEach { $0.cancelPending() }
+        sessions.removeAll()
+        route = .overview
+        progress.resetAll()
+        progress.flush()
+        study.progressWasReset()
+    }
+
+    init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy,
+         resources: URL = BrowserSources.resourceDirectory) throws {
+        let sources: BrowserSources
+        let content: Content
+        do {
+            sources = try BrowserSources.load(from: resources)
+            content = try Content(resources: resources, sources: sources, language: initialLanguage)
+        } catch {
+            throw CourseResourceError(resources, error)
+        }
+        self.resources = resources
+        self.sources = sources
+        self.language = initialLanguage
+        self.study = study
+        isEphemeralProgress = launch.test != nil
+        progress = launch.test == nil
+            ? PieceProgressStore(url: PieceProgressStore.defaultURL(for: .browser, language: initialLanguage))
+            : PieceProgressStore(url: LearnResources.testProgressURL(for: .browser))
+        engine = BrowserEngine(sources: sources)
+        books = content.books
+        readings = content.readings
+
+        let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
+        let ids = Set(content.books.values.flatMap { $0.checkpoints.map(\.id) })
+        let chapters = Set(content.readings.values.flatMap { $0.map(\.id) })
+        switch saved {
+        case .checkpoint(let id) where !ids.contains(id): route = .overview
+        case .reading(let id) where !chapters.contains(id): route = .overview
+        default: route = saved ?? .overview
+        }
+        if case .reading = route { readingJump = launch.anchor }
+        if let test = launch.test { runAtLaunch(test) }
+    }
+
+    private struct Content {
+        let books: [BrowserPart: CheckpointBook]
+        let readings: [BrowserPart: [Reading]]
+
+        init(resources: URL, sources: BrowserSources, language: AppLanguage) throws {
+            var books: [BrowserPart: CheckpointBook] = [:]
+            var readings: [BrowserPart: [Reading]] = [:]
+            for part in BrowserPart.allCases {
+                books[part] = try CheckpointBook.load(from: resources, sources: sources, part: part, language: language)
+                readings[part] = try Reading.loadAll(from: resources, part: part, language: language)
+            }
+            self.books = books
+            self.readings = readings
+        }
+    }
+
+    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando, num checkpoint.
+    private func runAtLaunch(_ what: String) {
+        guard let checkpoint = currentCheckpoint else { return }
+        let session = session(checkpoint)
+        switch what {
+        case "starter": break
+        case "solution": session.loadSolution()
+        default: if let code = try? String(contentsOfFile: what, encoding: .utf8) { session.code = code }
+        }
+        session.runTests()
+    }
+
+    func session(_ checkpoint: Checkpoint) -> CheckpointSession {
+        if let open = sessions[checkpoint.id] { return open }
+        let session = CheckpointSession(checkpoint: checkpoint, app: self)
+        sessions[checkpoint.id] = session
+        return session
+    }
+
+    var currentReading: Reading? {
+        guard case .reading(let id) = route else { return nil }
+        return reading(id: id)
+    }
+
+    var currentCheckpoint: Checkpoint? {
+        guard case .checkpoint(let id) = route else { return nil }
+        return checkpoint(id: id)
+    }
+}
+
+extension CourseModel: PieceCourse {
+    var pieces: PieceRunner { engine.pieces }
+
+    var parts: [PiecePart] {
+        BrowserPart.allCases.map { part in
+            PiecePart(
+                book: book(part), readings: readings(part),
+                readingsTitle: part.title(language),
+                readingsEnd: partEnd(part),
+                startLabel: t("Start building", "Começar as peças"),
+                finished: partFinished(part),
+                lab: nil
+            )
+        }
+    }
+
+    private func partEnd(_ part: BrowserPart) -> String {
+        let first = book(part).checkpoints.first?.title ?? ""
+        return switch part {
+        case .markup: t("End of the chapters on markup. Now write the pieces, starting with the \(first.lowercased()).",
+                        "Fim dos capítulos sobre a marcação. Agora é escrever as peças, começando pelo \(first.lowercased()).")
+        }
+    }
+
+    private func partFinished(_ part: BrowserPart) -> String {
+        switch part {
+        case .markup: t("Your engine reads HTML the way WebKit does: from characters to tokens.",
+                        "O seu motor lê o HTML como o WebKit lê: dos caracteres aos tokens.")
+        }
+    }
+
+    func openCheckpoint(_ id: String) { route = .checkpoint(id) }
+    func openReading(_ id: String) { route = .reading(id) }
+
+    func extraAction(for checkpoint: Checkpoint) -> PieceAction? { nil }
+
+    func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? { nil }
+
+    var referenceNote: String {
+        t(
+            "The other pieces in the tests are the reference: only yours are swapped in.",
+            "As outras peças nos testes são a referência: só as suas entram no lugar."
+        )
+    }
+}

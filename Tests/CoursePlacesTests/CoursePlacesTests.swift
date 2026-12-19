@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import Testing
+@testable import BrowserUI
 @testable import CodeUI
 @testable import DatabaseUI
 @testable import EditorUI
@@ -23,6 +24,7 @@ struct CoursePlacesTests {
         (ShellCourse.entry, { CodeUI.Route(key: $0) != nil }),
         (DatabaseCourse.entry, { DatabaseUI.Route(key: $0) != nil }),
         (EditorCourse.entry, { EditorUI.Route(key: $0) != nil }),
+        (BrowserCourse.entry, { BrowserUI.Route(key: $0) != nil }),
     ]
 
     @Test(arguments: 0..<courses.count)
@@ -30,7 +32,9 @@ struct CoursePlacesTests {
         let (entry, opens) = Self.courses[index]
         let english = entry.places(.en)
         let portuguese = entry.places(.pt)
-        #expect(english.count > 5, "\(entry.id): \(english.count) places")
+        // Um curso que não carregou fica só com a Visão geral; um que está nascendo, como o
+        // Navegador na fase 1, já tem leitura e peça.
+        #expect(english.count > 2, "\(entry.id): \(english.count) places")
         #expect(english.map(\.route) == portuguese.map(\.route), "\(entry.id): the languages list different screens")
         #expect(Set(english.map(\.route)).count == english.count, "\(entry.id): repeated routes")
         for place in english + portuguese {

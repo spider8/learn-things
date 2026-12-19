@@ -86,10 +86,12 @@ private struct CoursesPage: View {
         .scrollEdgeEffectHidden(true, for: .top)
     }
 
-    /// Até quatro por linha: numa janela larga os oito cursos fecham em duas linhas de quatro. Numa
-    /// janela maior, crescem os cartões.
+    /// Até quatro por linha, e nunca uma linha com um cartão sozinho: numa janela larga os nove
+    /// cursos fecham em três linhas de três. Numa janela maior, crescem os cartões.
     private var cardColumns: Int {
-        min(max(Int((pane.pageWidth + 16) / (270 * min(scale, 1.3) + 16)), 1), 4)
+        var columns = min(max(Int((pane.pageWidth + 16) / (270 * min(scale, 1.3) + 16)), 1), 4)
+        while columns > 2 && Courses.ids.count % columns == 1 { columns -= 1 }
+        return columns
     }
 
     /// Faixa de abertura com degradê sutil das cores dos cursos e `backgroundExtensionEffect()`,
@@ -130,8 +132,8 @@ private struct CoursesPage: View {
                     .fixedSize()
                     .help(library.t("Language of the courses and the app", "Idioma dos cursos e do app"))
                 }
-                Text(library.t("Eight courses, each with its own lab: read, run, get graded by tests.",
-                               "Oito cursos, cada um com o seu laboratório: leia, rode, seja corrigido por testes."))
+                Text(library.t("Nine courses, each with its own lab: read, run, get graded by tests.",
+                               "Nove cursos, cada um com o seu laboratório: leia, rode, seja corrigido por testes."))
                     .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
