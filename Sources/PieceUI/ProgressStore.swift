@@ -1,0 +1,94 @@
+import Foundation
+import LearnCore
+import Observation
+import PieceCore
+
+/// O progresso de um curso de peças, um arquivo por idioma em
+/// `~/Library/Application Support/LearnThings/<curso>/`: `progress-en.json` em inglês e
+/// `progresso.json` em português.
+///
+/// O curso guarda o que é só dele em `extras`, com chaves próprias e um valor inicial para cada
+/// uma (`defaults`), e lê pelo nome numa extensão desta classe.
+@MainActor
+@Observable
+package final class PieceProgressStore {
+    private(set) var state: PieceState
+    @ObservationIgnored private let file: ProgressFile<PieceState>
+    @ObservationIgnored private let defaults: [String: JSONValue]
+
+    package init(url: URL, defaults: [String: JSONValue] = [:]) {
+        file = ProgressFile(url: url)
+        self.defaults = defaults
+        state = Self.loaded(from: file, defaults: defaults)
+    }
+
+    nonisolated package static func defaultURL(for course: CourseID, language: AppLanguage) -> URL {
+        ProgressFile<PieceState>.url(for: course, language: language)
+    }
+
+    /// O que falta no arquivo fica com o valor inicial, e assim toda gravação tem as mesmas chaves.
+    private static func loaded(from file: ProgressFile<PieceState>, defaults: [String: JSONValue]) -> PieceState {
+        var state = file.load() ?? PieceState()
+        state.extras.merge(defaults) { saved, _ in saved }
+        return state
+    }
+
+    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso.
+    package func switchFile(to nextURL: URL) {
+        file.move(to: nextURL)
+        state = Self.loaded(from: file, defaults: defaults)
+    }
+
+    package func flush() { file.flush() }
+
+    package func progress(_ id: String) -> CheckpointProgress { state.checkpoints[id] ?? CheckpointProgress() }
+
+    package func update(_ id: String, _ change: (inout CheckpointProgress) -> Void) {
+        var p = progress(id)
+        change(&p)
+        guard p != state.checkpoints[id] else { return }
+        state.checkpoints[id] = p
+        scheduleSave()
+    }
+
+    package var lastRoute: String? {
+        get { state.lastRoute }
+        set {
+            guard newValue != state.lastRoute else { return }
+            state.lastRoute = newValue
+            scheduleSave()
+        }
+    }
+
+    package func isRead(_ reading: String) -> Bool { state.readings.contains(reading) }
+
+    package func markRead(_ reading: String) {
+        guard state.readings.insert(reading).inserted else { return }
+        scheduleSave()
+    }
+
+    package func toggleRead(_ reading: String) {
+        if state.readings.contains(reading) {
+            state.readings.remove(reading)
+        } else {
+            state.readings.insert(reading)
+        }
+        scheduleSave()
+    }
+
+    /// Um campo do curso, pelo nome.
+    package func extra(_ key: String) -> JSONValue? { state.extras[key] }
+
+    package func setExtra(_ key: String, _ value: JSONValue) {
+        guard state.extras[key] != value else { return }
+        state.extras[key] = value
+        scheduleSave()
+    }
+
+    package func resetAll() {
+        state = PieceState(extras: defaults)
+        scheduleSave()
+    }
+
+    private func scheduleSave() { file.save(state) }
+}

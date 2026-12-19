@@ -1,5 +1,6 @@
 import LearnCore
 import LearnUI
+import PieceUI
 import SwiftUI
 import TCPCore
 
@@ -559,31 +560,6 @@ struct SenderInspector: View {
                 "\(Numbers.integer(moment.next - moment.acked, language: lang)) números de sequência em voo. Um ack novo tira da fila o que ele cobre, volta o RTO ao inicial e reinicia o temporizador."
             )
         )
-    }
-}
-
-/// Numbered golden rules for a stack piece.
-struct RulesBox: View {
-    @Environment(\.textScale) private var scale
-    @Environment(\.appLanguage) private var lang
-    let rules: [String]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LabelText(rules.count == 4 ? lang.t("The four rules", "As quatro regras") : lang.t("The rules", "As regras"))
-            ForEach(Array(rules.enumerated()), id: \.offset) { i, rule in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(i + 1).").fontWeight(.bold)
-                    Text(MarkdownText.attributed(rule, size: 12 * scale))
-                }
-                .font(.system(size: 12 * scale))
-                .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: Theme.innerRadius)
     }
 }
 

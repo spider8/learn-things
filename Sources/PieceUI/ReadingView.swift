@@ -1,16 +1,20 @@
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
-import TCPCore
+import SwiftUI
 
-/// A chapter (Fundamentals or HTTP from scratch), set in a 600 pt serif reading column (~70 characters per line)
-/// with code blocks of 780 pt, or as wide as their longest line needs.
-struct ReadingView: View {
-    @Environment(CourseModel.self) private var app
+/// A chapter, set in a 600 pt serif reading column (~70 characters per line) with code blocks of
+/// 780 pt, or as wide as their longest line needs.
+package struct ReadingView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let reading: Reading
+    let app: any PieceCourse
+
+    package init(reading: Reading, course: any PieceCourse) {
+        self.reading = reading
+        app = course
+    }
 
     private enum Segment: Identifiable {
         case prose(id: Int, text: String)
@@ -23,7 +27,7 @@ struct ReadingView: View {
         }
     }
 
-    var body: some View {
+    package var body: some View {
         let chapters = app.chapters(with: reading)
         let index = chapters.firstIndex(of: reading) ?? 0
         let segments = Self.segments(reading.text)
@@ -88,7 +92,7 @@ struct ReadingView: View {
         ToolbarItem(placement: .primaryAction) {
             Button {
                 app.progress.toggleRead(reading.id)
-                if app.progress.isRead(reading.id) { app.study.read(Route.reading(reading.id).key) }
+                if app.progress.isRead(reading.id) { app.study.read(Reading.route(reading.id)) }
             } label: {
                 Label(label, systemImage: read ? "checkmark.circle.fill" : "checkmark.circle")
                     .foregroundStyle(read ? AnyShapeStyle(Theme.pass) : AnyShapeStyle(.primary))
@@ -148,11 +152,9 @@ struct ReadingView: View {
     }
 
     private func header(_ index: Int) -> some View {
-        let isHTTP = app.httpReadings.contains(reading)
+        let part = app.part(of: reading)?.readingsTitle ?? ""
         let count = app.chapters(with: reading).count
-        let eyebrow = isHTTP
-            ? app.t("HTTP from Scratch · \(index + 1) of \(count)", "HTTP do zero · \(index + 1) de \(count)")
-            : app.t("Fundamentals · \(index + 1) of \(count)", "Fundamentos · \(index + 1) de \(count)")
+        let eyebrow = app.t("\(part) · \(index + 1) of \(count)", "\(part) · \(index + 1) de \(count)")
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 LabelText(eyebrow, color: Theme.link)
@@ -180,39 +182,21 @@ struct ReadingView: View {
     /// End of the chapter: marks as read and shows clean content cards for previous/next chapters or building.
     private func footer(_ index: Int) -> some View {
         let chapters = app.chapters(with: reading)
-        let isHTTP = app.httpReadings.contains(reading)
+        let part = app.part(of: reading)
         let prev = index > 0 ? chapters[index - 1] : nil
         let next = index + 1 < chapters.count ? chapters[index + 1] : nil
         return VStack(alignment: .leading, spacing: 14) {
             Divider().padding(.top, 32 * scale)
-            if next == nil {
-                if isHTTP, let first = app.httpBook.checkpoints.first {
-                    Text(app.t(
-                        "End of the HTTP chapters. Now write the server, starting with the request line.",
-                        "Fim dos capítulos do HTTP. Agora é escrever o servidor, começando pela linha de pedido."
-                    ))
+            if next == nil, let part, let first = part.book.checkpoints.first {
+                Text(part.readingsEnd)
                     .font(.system(size: 15 * scale, design: .serif))
                     .foregroundStyle(Theme.secondary)
-                    ChapterNavCard(
-                        eyebrow: app.t("Start building", "Começar o HTTP"),
-                        title: first.title,
-                        symbol: "chevron.left.forwardslash.chevron.right",
-                        trailing: true
-                    ) { app.route = .checkpoint(first.id) }
-                } else if let first = app.book.checkpoints.first {
-                    Text(app.t(
-                        "End of Fundamentals. Now build the stack, starting with the byte stream.",
-                        "Fim dos Fundamentos. Agora é escrever a pilha, começando pela fila de bytes."
-                    ))
-                    .font(.system(size: 15 * scale, design: .serif))
-                    .foregroundStyle(Theme.secondary)
-                    ChapterNavCard(
-                        eyebrow: app.t("Start building", "Começar a pilha"),
-                        title: first.title,
-                        symbol: "chevron.left.forwardslash.chevron.right",
-                        trailing: true
-                    ) { app.route = .checkpoint(first.id) }
-                }
+                ChapterNavCard(
+                    eyebrow: part.startLabel,
+                    title: first.title,
+                    symbol: "chevron.left.forwardslash.chevron.right",
+                    trailing: true
+                ) { app.openCheckpoint(first.id) }
             }
             if prev != nil || next != nil {
                 HStack(spacing: 12) {
@@ -222,7 +206,7 @@ struct ReadingView: View {
                             title: prev.title,
                             symbol: "arrow.left",
                             trailing: false
-                        ) { app.route = .reading(prev.id) }
+                        ) { app.openReading(prev.id) }
                     } else {
                         Spacer(minLength: 0)
                     }
@@ -232,7 +216,7 @@ struct ReadingView: View {
                             title: next.title,
                             symbol: "arrow.right",
                             trailing: true
-                        ) { app.route = .reading(next.id) }
+                        ) { app.openReading(next.id) }
                     } else {
                         Spacer(minLength: 0)
                     }
@@ -243,7 +227,7 @@ struct ReadingView: View {
         .onScrollVisibilityChange(threshold: 0.6) { visible in
             if visible {
                 app.progress.markRead(reading.id)
-                app.study.read(Route.reading(reading.id).key)
+                app.study.read(Reading.route(reading.id))
             }
         }
     }
@@ -297,17 +281,22 @@ private struct ChapterNavCard: View {
 
 /// Chapter inspector: table of contents for this chapter and related checkpoints/lab shortcuts
 /// instead of repeating the sidebar chapter list.
-struct ReadingInspector: View {
-    @Environment(CourseModel.self) private var app
+package struct ReadingInspector: View {
     @Environment(\.textScale) private var scale
     let reading: Reading
+    let app: any PieceCourse
 
-    var body: some View {
+    package init(reading: Reading, course: any PieceCourse) {
+        self.reading = reading
+        app = course
+    }
+
+    package var body: some View {
         let headings = MarkdownText.blocks(reading.text).compactMap { block -> String? in
             if case .heading(let text) = block { text } else { nil }
         }
-        let isHTTP = app.httpReadings.contains(reading)
-        let related = relatedCheckpoints(isHTTP: isHTTP)
+        let part = app.part(of: reading)
+        let related = relatedCheckpoints(part)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -324,18 +313,10 @@ struct ReadingInspector: View {
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 6) {
-                    LabelText(app.t("Try it in the lab", "Experimente no laboratório")).padding(.bottom, 2)
-                    if isHTTP {
-                        labButton(
-                            title: app.t("Open HTTP Client", "Abrir o Cliente HTTP"),
-                            symbol: "paperplane"
-                        ) { app.route = .httpClient }
-                    } else {
-                        labButton(
-                            title: app.t("Open Pocket Network", "Abrir a Rede de bolso"),
-                            symbol: "point.3.connected.trianglepath.dotted"
-                        ) { app.route = .network }
+                if let lab = part?.lab {
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabelText(app.t("Try it in the lab", "Experimente no laboratório")).padding(.bottom, 2)
+                        labButton(title: lab.title, symbol: lab.symbol, action: lab.perform)
                     }
                 }
             }
@@ -345,11 +326,11 @@ struct ReadingInspector: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
-    private func relatedCheckpoints(isHTTP: Bool) -> [Checkpoint] {
+    /// The pieces this chapter explains, or else the first ones of its part.
+    private func relatedCheckpoints(_ part: PiecePart?) -> [Checkpoint] {
         let direct = app.allCheckpoints.filter { $0.chapter == reading.id }
         if !direct.isEmpty { return direct }
-        let partBook = app.book(for: isHTTP ? .http : .tcp)
-        return Array(partBook.checkpoints.prefix(3))
+        return Array((part?.book.checkpoints ?? []).prefix(3))
     }
 
     private func cleanHeading(_ markdown: String) -> String {
@@ -379,7 +360,7 @@ struct ReadingInspector: View {
 
     private func checkpointRow(_ checkpoint: Checkpoint) -> some View {
         let saved = app.progress.progress(checkpoint.id)
-        return Button { app.route = .checkpoint(checkpoint.id) } label: {
+        return Button { app.openCheckpoint(checkpoint.id) } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if saved.solved {
                     Image(systemName: "checkmark.circle.fill")
@@ -417,7 +398,7 @@ struct ReadingInspector: View {
         .buttonStyle(.plain)
     }
 
-    private func labButton(title: String, symbol: String, action: @escaping () -> Void) -> some View {
+    private func labButton(title: String, symbol: String, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: symbol)

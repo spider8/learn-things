@@ -1,23 +1,26 @@
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
-import TCPCore
+import SwiftUI
 
 /// Right inspector in a checkpoint: reading (why the piece exists) or specification (contract),
 /// symbols exported by the file, and progressive hints.
-struct CheckpointInspector: View {
+package struct CheckpointInspector: View {
     let session: CheckpointSession
     @AppStorage("checkpointPanel") private var panel = Panel.reading
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
+    package init(session: CheckpointSession) {
+        self.session = session
+    }
+
     enum Panel: String {
         case reading, contract
     }
 
-    var body: some View {
+    package var body: some View {
         let checkpoint = session.checkpoint
         VStack(spacing: 0) {
             ScrollViewReader { proxy in
@@ -73,10 +76,7 @@ struct CheckpointInspector: View {
             VStack(alignment: .leading, spacing: 8) {
                 LabelText(lang.t("Your file defines", "O seu arquivo define"))
                 FlowChips(items: checkpoint.pieces)
-                Text(lang.t(
-                    "The rest of the stack in tests uses the reference implementation: only your pieces are swapped in.",
-                    "O resto da pilha nos testes é a referência: só as suas peças entram no lugar."
-                ))
+                Text(session.app.referenceNote)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -3,16 +3,15 @@ import LearnCore
 import LearnUI
 import Observation
 import PieceCore
-import TCPCore
 
 /// An open checkpoint: code, last test run, and selected step within it.
 @MainActor
 @Observable
-final class CheckpointSession {
-    let checkpoint: Checkpoint
-    @ObservationIgnored unowned let app: CourseModel
+package final class CheckpointSession {
+    package let checkpoint: Checkpoint
+    @ObservationIgnored unowned let app: any PieceCourse
 
-    var code: String {
+    package var code: String {
         didSet {
             guard code != oldValue else { return }
             app.progress.update(checkpoint.id) { $0.code = code }
@@ -42,7 +41,7 @@ final class CheckpointSession {
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
-    init(checkpoint: Checkpoint, app: CourseModel) {
+    package init(checkpoint: Checkpoint, app: any PieceCourse) {
         self.checkpoint = checkpoint
         self.app = app
         code = app.progress.progress(checkpoint.id).code ?? checkpoint.starter
@@ -50,11 +49,11 @@ final class CheckpointSession {
 
     func loadNames() async {
         guard names.isEmpty else { return }
-        names = await app.runner.pieces.testNames(checkpoint, language: app.language)
+        names = await app.pieces.testNames(checkpoint, language: app.language)
     }
 
     /// Stops any pending work that could write to progress after a reset or language switch.
-    func cancelPending() {
+    package func cancelPending() {
         runTask?.cancel()
         autoRun?.cancel()
     }
@@ -87,13 +86,10 @@ final class CheckpointSession {
     func showNextCheckpoint() { nextCheckpoint.map(show) }
     func showPreviousCheckpoint() { previousCheckpoint.map(show) }
 
-    private func show(_ other: Checkpoint) { app.route = .checkpoint(other.id) }
+    private func show(_ other: Checkpoint) { app.openCheckpoint(other.id) }
 
-    /// Opens the Pocket Network with student pieces turned on.
-    func openInNetwork() {
-        app.lab.myPieces = true
-        app.route = .network
-    }
+    /// The course's own action in the toolbar and menu ("View in Network").
+    var extraAction: PieceAction? { app.extraAction(for: checkpoint) }
 
     var canReset: Bool { code != checkpoint.starter }
     var confirmingReset = false
@@ -129,7 +125,7 @@ final class CheckpointSession {
     }
 
     func resetToStarter() { replaceCode(checkpoint.starter) }
-    func loadSolution() { replaceCode(checkpoint.solution) }
+    package func loadSolution() { replaceCode(checkpoint.solution) }
 
     private func replaceCode(_ text: String) {
         code = text
@@ -140,14 +136,14 @@ final class CheckpointSession {
 
     /// After a run with at least one passing test, edits gently re-run tests automatically.
     /// Prefix of this run's explanation keys.
-    var explainScope: String { "tcp/\(checkpoint.id)#\(runs)" }
+    var explainScope: String { "\(app.study.course.rawValue)/\(checkpoint.id)#\(runs)" }
 
     func compileReport(_ error: CompileError) -> ErrorReport {
-        .piece(error, checkpoint: checkpoint, code: testedCode ?? code, course: .tcp)
+        .piece(error, checkpoint: checkpoint, code: testedCode ?? code, course: app.study.course)
     }
 
     func testReport(_ run: TestResult) -> ErrorReport {
-        .piece(run, checkpoint: checkpoint, code: testedCode ?? code, course: .tcp, timeLimit: Int(PieceRunner.testTimeLimit), language: app.language)
+        .piece(run, checkpoint: checkpoint, code: testedCode ?? code, course: app.study.course, timeLimit: Int(PieceRunner.testTimeLimit), language: app.language)
     }
 
     private func scheduleAutoRun() {
@@ -162,7 +158,7 @@ final class CheckpointSession {
 
     /// `automatic` is the run an edit starts on its own: it keeps open the explanation the student
     /// is reading while fixing the code.
-    func runTests(automatic: Bool = false) {
+    package func runTests(automatic: Bool = false) {
         autoRun?.cancel()
         let code = self.code
         if running, code == testedCode { return }
@@ -170,7 +166,7 @@ final class CheckpointSession {
         running = true
         testedCode = code
         if !automatic { runs += 1 }
-        let runner = app.runner.pieces
+        let runner = app.pieces
         let checkpoint = self.checkpoint
         let language = app.language
         runTask = Task {

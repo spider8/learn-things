@@ -3,6 +3,8 @@ import LearnCore
 import LearnUI
 import Observation
 import PieceCore
+import PieceUI
+import SwiftUI
 import TCPCore
 
 /// Screens of the TCP course.
@@ -24,8 +26,8 @@ enum Route: Hashable {
         case .sender: "sender"
         case .challenges: "challenges"
         case .httpClient: "http-client"
-        case .checkpoint(let id): "checkpoint:" + id
-        case .reading(let id): "reading:" + id
+        case .checkpoint(let id): Checkpoint.route(id)
+        case .reading(let id): Reading.route(id)
         }
     }
 
@@ -63,7 +65,7 @@ final class CourseModel {
     private(set) var httpReadings: [Reading]
     /// The fixed paragraphs of the Overview, Challenges, and HTTP Client.
     private(set) var texts: ScreenTexts
-    let progress: ProgressStore
+    let progress: PieceProgressStore
     /// O diário de estudo: cada curso conta as dicas, as soluções abertas, os acertos e os erros.
     let study: CourseStudy
     let lab: NetworkLab
@@ -92,10 +94,6 @@ final class CourseModel {
         case reference
     }
 
-    func t(_ en: String, _ pt: String) -> String {
-        language.t(en, pt)
-    }
-
     func status(_ checkpoint: Checkpoint) -> PieceStatus {
         let saved = progress.progress(checkpoint.id)
         if saved.solved { return .mine }
@@ -108,30 +106,12 @@ final class CourseModel {
         book.checkpoints.first { !progress.progress($0.id).solved }
     }
 
-    func book(for part: Part) -> CheckpointBook {
-        part == .tcp ? book : httpBook
-    }
-
-    func book(of checkpoint: Checkpoint) -> CheckpointBook {
-        book(for: Part(rawValue: checkpoint.part) ?? .tcp)
-    }
-
-    /// Every checkpoint of both parts: TCP first, then HTTP.
-    var allCheckpoints: [Checkpoint] {
-        book.checkpoints + httpBook.checkpoints
-    }
-
     func checkpoint(id: String) -> Checkpoint? {
         book.checkpoint(id: id) ?? httpBook.checkpoint(id: id)
     }
 
     func reading(id: String) -> Reading? {
         (readings + httpReadings).first { $0.id == id }
-    }
-
-    /// The chapters of the part a chapter belongs to.
-    func chapters(with reading: Reading) -> [Reading] {
-        httpReadings.contains(reading) ? httpReadings : readings
     }
 
     /// Next HTTP piece to build.
@@ -160,7 +140,7 @@ final class CourseModel {
         texts = content.texts
 
         if !isEphemeralProgress {
-            progress.switchFile(to: ProgressStore.defaultURL(for: next))
+            progress.switchFile(to: PieceProgressStore.defaultURL(for: .tcp, language: next))
             progress.lastRoute = route.key
         }
 
@@ -197,8 +177,8 @@ final class CourseModel {
 
         self.isEphemeralProgress = launch.test != nil
         let progress = launch.test == nil
-            ? ProgressStore(url: ProgressStore.defaultURL(for: initialLanguage))
-            : ProgressStore(url: LearnResources.testProgressURL(for: .tcp))
+            ? PieceProgressStore(url: PieceProgressStore.defaultURL(for: .tcp, language: initialLanguage), defaults: PieceProgressStore.tcpDefaults)
+            : PieceProgressStore(url: LearnResources.testProgressURL(for: .tcp), defaults: PieceProgressStore.tcpDefaults)
 
         runner = NetworkRunner(sources: sources)
         book = content.book
@@ -295,5 +275,75 @@ final class CourseModel {
         case .reading(let id): httpReadings.contains { $0.id == id }
         default: false
         }
+    }
+}
+
+extension CourseModel: PieceCourse {
+    var pieces: PieceRunner { runner.pieces }
+
+    /// TCP first (the stack of CS 144), then HTTP from scratch on top of it.
+    var parts: [PiecePart] {
+        [
+            PiecePart(
+                book: book, readings: readings,
+                readingsTitle: t("Fundamentals", "Fundamentos"),
+                readingsEnd: t(
+                    "End of Fundamentals. Now build the stack, starting with the byte stream.",
+                    "Fim dos Fundamentos. Agora é escrever a pilha, começando pela fila de bytes."
+                ),
+                startLabel: t("Start building", "Começar a pilha"),
+                finished: t("Your stack is complete.", "A pilha está completa."),
+                lab: PieceAction(title: t("Open Pocket Network", "Abrir a Rede de bolso"), symbol: "point.3.connected.trianglepath.dotted") {
+                    self.route = .network
+                }
+            ),
+            PiecePart(
+                book: httpBook, readings: httpReadings,
+                readingsTitle: t("HTTP from Scratch", "HTTP do zero"),
+                readingsEnd: t(
+                    "End of the HTTP chapters. Now write the server, starting with the request line.",
+                    "Fim dos capítulos do HTTP. Agora é escrever o servidor, começando pela linha de pedido."
+                ),
+                startLabel: t("Start building", "Começar o HTTP"),
+                finished: t("Your HTTP server is complete. Try it in the HTTP Client.", "O servidor HTTP está completo. Experimente no Cliente HTTP."),
+                lab: PieceAction(title: t("Open HTTP Client", "Abrir o Cliente HTTP"), symbol: "paperplane") {
+                    self.route = .httpClient
+                }
+            ),
+        ]
+    }
+
+    func openCheckpoint(_ id: String) { route = .checkpoint(id) }
+    func openReading(_ id: String) { route = .reading(id) }
+
+    /// Every checkpoint opens the Pocket Network with the student's pieces turned on.
+    func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
+        PieceAction(
+            title: t("View in network", "Ver na rede"),
+            menuTitle: t("View in Network", "Ver na rede"),
+            symbol: "point.3.connected.trianglepath.dotted",
+            help: t("Run the Pocket Network with your pieces", "Rodar a Rede de bolso com as suas peças")
+        ) {
+            self.lab.myPieces = true
+            self.route = .network
+        }
+    }
+
+    /// The Reassembler tape, for the checkpoints that ask for it.
+    func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? {
+        guard checkpoint.showsTape else { return nil }
+        return StepPicture(
+            natural: TapeView.width(for: run, scale: scale),
+            wide: TapeView.width(for: run, cell: 30, scale: scale)
+        ) { width in
+            AnyView(TapeView(run: run, upTo: step, width: width))
+        }
+    }
+
+    var referenceNote: String {
+        t(
+            "The rest of the stack in tests uses the reference implementation: only your pieces are swapped in.",
+            "O resto da pilha nos testes é a referência: só as suas peças entram no lugar."
+        )
     }
 }

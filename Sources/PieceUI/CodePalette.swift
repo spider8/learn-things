@@ -2,7 +2,6 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
-import TCPCore
 
 @MainActor
 enum CodePalette {

@@ -3,6 +3,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 import PieceCore
+import PieceUI
 import TCPCore
 
 /// State for the Pocket Network: selected scenario, simulation playback, and current step.
@@ -55,7 +56,7 @@ final class NetworkLab {
     private let runner: NetworkRunner
     /// Both parts: the HTTP pieces run on web in the HTTP scenarios.
     private var books: [CheckpointBook]
-    private let progress: ProgressStore
+    private let progress: PieceProgressStore
     private(set) var language: AppLanguage
     /// Title and summary of each scenario that is not a challenge, by id.
     private var texts: [String: ScenarioText]
@@ -89,7 +90,7 @@ final class NetworkLab {
 
     /// `-scenario roteamento -step 40` opens the lab on that scenario and 1-based step.
     init(runner: NetworkRunner, books: [CheckpointBook], scenarios: [String: ScenarioText], challenges: [Challenge],
-         progress: ProgressStore, language: AppLanguage, launch: LaunchOptions) {
+         progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.runner = runner
         self.books = books
         self.texts = scenarios

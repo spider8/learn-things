@@ -1,22 +1,17 @@
 import AppKit
 import LearnCore
 import LearnUI
+import PieceUI
 import SwiftUI
 import TCPCore
 
 /// O que o tema do TCP tem de seu; o comum está no `Theme` do LearnUI.
 extension Theme {
-    /// Tinta dos botões principais: a cor de destaque escolhida nos Ajustes do Sistema.
-    static let accent = Color.accentColor
     /// A marca da rede de bolso no topo da barra lateral.
     static let brand = CourseID.tcp.color
     static let panelRaised = Color.adaptive(dark: 0x2A2A2D, light: 0xF2F2F7)
     /// Trilho opaco de barras e medidores, por baixo da parte preenchida.
     static let track = Theme.progressTrack
-    static let screenTitle = Font.title.bold()
-    static func screenTitle(_ scale: CGFloat) -> Font {
-        Theme.scaled(22, scale: scale, maxFactor: 1.45, weight: .bold)
-    }
 }
 
 /// O palco da rede: azul-noite compartilhado com grade.
@@ -159,103 +154,5 @@ enum Numbers {
     static func timer(_ timer: RetransmissionTimer?, at clock: Int, language: AppLanguage = .en) -> String {
         guard let timer else { return "—" }
         return timer.remaining(at: clock).map { ms($0, language: language) } ?? language.t("stopped", "parado")
-    }
-}
-
-/// Pílula de estado ("Resolvido", "3 de 13 testes"). Fica no conteúdo, então leva um
-/// preenchimento tingido, e não vidro: o vidro é da camada dos controles.
-struct Pill: View {
-    @Environment(\.textScale) private var scale
-    let text: String
-    var color: Color = Theme.secondary
-    var symbol: String?
-
-    var body: some View {
-        HStack(spacing: 5) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .font(Theme.scaled(10, scale: scale, maxFactor: 1.35, weight: .bold))
-            }
-            Text(text)
-        }
-        .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
-        .foregroundStyle(color)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
-        .frame(minHeight: 20)
-        .background(color.opacity(0.12), in: .capsule)
-        .overlay(Capsule().strokeBorder(color.opacity(0.22), lineWidth: 0.75))
-    }
-}
-
-/// Tela ou painel sem conteúdo ainda: símbolo, uma linha de título e até três de explicação.
-struct EmptyState: View {
-    @Environment(\.textScale) private var scale
-    let symbol: String
-    let title: String
-    let text: String
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol)
-                .font(.system(size: 24))
-                .foregroundStyle(Theme.tertiary)
-                .padding(.bottom, 4)
-                .accessibilityHidden(true)
-            Text(title)
-                .font(Theme.scaled(13, scale: scale, maxFactor: 1.45, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .multilineTextAlignment(.center)
-            Text(text)
-                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
-                .foregroundStyle(Theme.secondary)
-                .multilineTextAlignment(.center)
-                .lineSpacing(2)
-                .frame(maxWidth: 320)
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// O Markdown do TCP: o código das leituras sai sem realce, numa caixa com rolagem horizontal clara.
-extension MarkdownText {
-    init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
-        self.init(text: text, size: size, color: color, design: design, leading: leading) { _, body, size in
-            CodeBox(code: body, size: size)
-        }
-    }
-}
-
-/// O código do TCP, sem realce, numa caixa que só rola de lado, e só dá a pista disso, quando a
-/// linha mais longa não cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da
-/// busca que abriu a leitura sai grifada nele também.
-struct CodeBox: View {
-    @Environment(\.searchHighlight) private var highlight
-    @State private var overflows = false
-    let code: String
-    /// O corpo do texto em volta, já na escala.
-    let size: CGFloat
-    var padding: CGFloat = 12
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous)
-        ScrollView(.horizontal, showsIndicators: true) {
-            Text(AttributedString(code).highlighting(highlight))
-                .font(.system(size: max(size * 0.76, Theme.minimumSize + 1), design: .monospaced))
-                .foregroundStyle(Theme.text)
-                .lineSpacing(3)
-                .textSelection(.enabled)
-                .fixedSize()
-                .padding(padding)
-        }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }
-        .horizontalScrollCue(width: overflows ? 18 : 0)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.fill, in: shape)
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Theme.hairline))
     }
 }

@@ -1,19 +1,22 @@
 import AppKit
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
-import TCPCore
+import SwiftUI
 
 /// A checkpoint: the editor on top and, below, the tests with step-by-step traces.
 /// The reading, specification, and hints live in the right inspector.
-struct CheckpointView: View {
+package struct CheckpointView: View {
     @Environment(\.appLanguage) private var lang
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: CheckpointSession
     @State private var revealLine: LineReveal?
 
-    var body: some View {
+    package init(session: CheckpointSession) {
+        self.session = session
+    }
+
+    package var body: some View {
         VStack(spacing: 0) {
             CheckpointHeader(session: session)
             if !showInspector {
@@ -78,11 +81,13 @@ struct CheckpointView: View {
             }
             .accessibilityLabel(lang.t("Show solution", "Mostrar a solução"))
             .help(lang.t("Show reference implementation", "Mostrar a peça de referência"))
-            Button { session.openInNetwork() } label: {
-                Label(lang.t("View in network", "Ver na rede"), systemImage: "point.3.connected.trianglepath.dotted")
+            if let action = session.extraAction {
+                Button(action: action.perform) {
+                    Label(action.title, systemImage: action.symbol)
+                }
+                .accessibilityLabel(action.title)
+                .help(action.help ?? action.title)
             }
-            .accessibilityLabel(lang.t("View in network", "Ver na rede"))
-            .help(lang.t("Run the Pocket Network with your pieces", "Rodar a Rede de bolso com as suas peças"))
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
@@ -141,7 +146,6 @@ private struct InlineSpecBanner: View {
 }
 
 private struct CheckpointHeader: View {
-    @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
     let session: CheckpointSession
 
@@ -168,6 +172,8 @@ private struct CheckpointHeader: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
     }
+
+    private var app: any PieceCourse { session.app }
 
     private var eyebrow: String {
         let checkpoint = session.checkpoint

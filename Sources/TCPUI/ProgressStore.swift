@@ -1,112 +1,25 @@
-import Foundation
 import LearnCore
-import LearnUI
-import Observation
-import PieceCore
-import TCPCore
+import PieceUI
 
-struct SavedState: Codable {
-    var checkpoints: [String: CheckpointProgress] = [:]
-    var lastRoute: String?
-    /// Pocket Network runs with the student's pieces instead of the reference stack.
-    var myPieces = false
-    /// Challenges won with at least one student piece.
-    var challenges: Set<String> = []
-    /// Fundamentals chapters read to the end.
-    var readings: Set<String> = []
+/// O que o TCP grava além dos checkpoints e das leituras, nas chaves de sempre.
+extension PieceProgressStore {
+    static let tcpDefaults: [String: JSONValue] = ["myPieces": .bool(false), "challenges": .array([])]
 
-    init() {}
-
-    /// Missing fields fall back to defaults so progress from older versions stays valid.
-    init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        checkpoints = try c.decodeIfPresent([String: CheckpointProgress].self, forKey: .checkpoints) ?? [:]
-        lastRoute = try c.decodeIfPresent(String.self, forKey: .lastRoute)
-        myPieces = try c.decodeIfPresent(Bool.self, forKey: .myPieces) ?? false
-        challenges = try c.decodeIfPresent(Set<String>.self, forKey: .challenges) ?? []
-        readings = try c.decodeIfPresent(Set<String>.self, forKey: .readings) ?? []
-    }
-}
-
-/// Per-language progress stored in ~/Library/Application Support/LearnThings/tcp/:
-/// `progress-en.json` for English and `progresso.json` for Portuguese (preserving existing PT progress).
-@MainActor
-@Observable
-final class ProgressStore {
-    private(set) var state: SavedState
-    @ObservationIgnored private let file: ProgressFile<SavedState>
-
-    init(url: URL = ProgressStore.defaultURL(for: .en)) {
-        file = ProgressFile(url: url)
-        state = file.load() ?? SavedState()
-    }
-
-    nonisolated static func defaultURL(for language: AppLanguage) -> URL {
-        ProgressFile<SavedState>.url(for: .tcp, language: language)
-    }
-
-    /// Grava o que estiver pendente e passa a usar outro arquivo de progresso.
-    func switchFile(to nextURL: URL) {
-        file.move(to: nextURL)
-        state = file.load() ?? SavedState()
-    }
-
-    func flush() { file.flush() }
-
-    func progress(_ id: String) -> CheckpointProgress { state.checkpoints[id] ?? CheckpointProgress() }
-
-    func update(_ id: String, _ change: (inout CheckpointProgress) -> Void) {
-        var p = progress(id)
-        change(&p)
-        guard p != state.checkpoints[id] else { return }
-        state.checkpoints[id] = p
-        scheduleSave()
-    }
-
-    var lastRoute: String? {
-        get { state.lastRoute }
-        set {
-            guard newValue != state.lastRoute else { return }
-            state.lastRoute = newValue
-            scheduleSave()
-        }
-    }
-
+    /// A Rede de bolso roda com as peças do aluno no lugar das de referência.
     var myPieces: Bool {
-        get { state.myPieces }
-        set {
-            guard newValue != state.myPieces else { return }
-            state.myPieces = newValue
-            scheduleSave()
-        }
+        get { extra("myPieces")?.bool ?? false }
+        set { setExtra("myPieces", .bool(newValue)) }
+    }
+
+    /// Os desafios vencidos com pelo menos uma peça do aluno.
+    var challenges: Set<String> {
+        Set(extra("challenges")?.array?.compactMap(\.string) ?? [])
     }
 
     func setChallenge(_ id: String, won: Bool) {
-        let before = state.challenges
-        if won { state.challenges.insert(id) } else { state.challenges.remove(id) }
-        if state.challenges != before { scheduleSave() }
+        var next = challenges
+        if won { next.insert(id) } else { next.remove(id) }
+        guard next != challenges else { return }
+        setExtra("challenges", .array(next.sorted().map(JSONValue.string)))
     }
-
-    func isRead(_ reading: String) -> Bool { state.readings.contains(reading) }
-
-    func markRead(_ reading: String) {
-        guard state.readings.insert(reading).inserted else { return }
-        scheduleSave()
-    }
-
-    func toggleRead(_ reading: String) {
-        if state.readings.contains(reading) {
-            state.readings.remove(reading)
-        } else {
-            state.readings.insert(reading)
-        }
-        scheduleSave()
-    }
-
-    func resetAll() {
-        state = SavedState()
-        scheduleSave()
-    }
-
-    private func scheduleSave() { file.save(state) }
 }

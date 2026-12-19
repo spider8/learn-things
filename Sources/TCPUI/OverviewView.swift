@@ -1,7 +1,8 @@
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
+import PieceUI
+import SwiftUI
 import TCPCore
 
 /// Overview: the stack map showing which pieces are yours, and shortcuts to continue.

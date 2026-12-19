@@ -1,6 +1,7 @@
 import AppKit
 import LearnCore
 import LearnUI
+import PieceUI
 import SwiftUI
 import TCPCore
 

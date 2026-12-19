@@ -3,6 +3,7 @@ import LearnCore
 import LearnUI
 import Observation
 import PieceCore
+import PieceUI
 import TCPCore
 
 /// Challenge results: each runs with the student's started pieces and once with the reference stack
@@ -29,9 +30,9 @@ final class ChallengeBoard {
 
     private let runner: NetworkRunner
     private let lab: NetworkLab
-    private let progress: ProgressStore
+    private let progress: PieceProgressStore
 
-    init(runner: NetworkRunner, lab: NetworkLab, progress: ProgressStore, language: AppLanguage = .en) {
+    init(runner: NetworkRunner, lab: NetworkLab, progress: PieceProgressStore, language: AppLanguage = .en) {
         self.runner = runner
         self.lab = lab
         self.progress = progress
@@ -42,7 +43,7 @@ final class ChallengeBoard {
 
     /// Won with at least one student piece, in this session or a previous one.
     func won(_ challenge: Challenge) -> Bool {
-        progress.state.challenges.contains(challenge.id)
+        progress.challenges.contains(challenge.id)
     }
 
     var wonCount: Int {

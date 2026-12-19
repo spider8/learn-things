@@ -1,8 +1,7 @@
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
-import TCPCore
+import SwiftUI
 
 /// Checkpoint test panel: summary strip on top, test list on the left, and step-by-step detail
 /// for the selected test on the right.
@@ -140,9 +139,7 @@ private struct RunSummary: View {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
                     Text(session.nextCheckpoint.map {
                         lang.t("Next piece: \($0.title).", "Próxima peça: \($0.title).")
-                    } ?? (session.checkpoint.part == Part.tcp.rawValue
-                        ? lang.t("Your stack is complete.", "A pilha está completa.")
-                        : lang.t("Your HTTP server is complete. Try it in the HTTP Client.", "O servidor HTTP está completo. Experimente no Cliente HTTP.")))
+                    } ?? session.app.part(of: session.checkpoint)?.finished ?? "")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
@@ -232,7 +229,8 @@ private struct TestRow: View {
     }
 }
 
-/// Selected test: tape visualization (for Reassembler), steps, and console.log output.
+/// Selected test: the course's picture of the piece (the Reassembler tape in TCP), steps, and
+/// console.log output.
 private struct TestDetail: View {
     let session: CheckpointSession
     let run: TestResult
@@ -244,12 +242,12 @@ private struct TestDetail: View {
     @FocusState private var stepsFocused: Bool
 
     var body: some View {
-        if session.checkpoint.showsTape, let step = tapeStep {
-            let natural = TapeView.width(for: run, scale: scale) + 2 * Self.tapeMargin
+        if let step = pictureStep, let picture = session.app.picture(for: session.checkpoint, run: run, step: step, scale: scale) {
+            let natural = picture.natural + 2 * Self.pictureMargin
             if size.width >= natural + 380 {
-                let width = min(size.width / 2, TapeView.width(for: run, cell: 30, scale: scale) + 2 * Self.tapeMargin)
+                let width = min(size.width / 2, picture.wide + 2 * Self.pictureMargin)
                 HStack(spacing: 0) {
-                    ScrollView { tape(step, width: max(width, natural)).padding(.vertical, 12) }
+                    ScrollView { draw(picture, width: max(width, natural)).padding(.vertical, 12) }
                         .scrollBounceBehavior(.basedOnSize)
                         .frame(width: max(width, natural))
                     Divider().overlay(Theme.hairline)
@@ -257,14 +255,14 @@ private struct TestDetail: View {
                 }
             } else if size.height >= 320 {
                 VStack(spacing: 0) {
-                    tape(step, width: size.width).padding(.vertical, 12)
+                    draw(picture, width: size.width).padding(.vertical, 12)
                     Divider().overlay(Theme.hairline)
                     steps {}
                 }
             } else {
-                // Too low for both: the tape scrolls with the steps instead of hiding them.
+                // Too low for both: the picture scrolls with the steps instead of hiding them.
                 steps {
-                    tape(step, width: size.width - 24).padding(.bottom, 10)
+                    draw(picture, width: size.width - 24).padding(.bottom, 10)
                 }
             }
         } else {
@@ -272,11 +270,11 @@ private struct TestDetail: View {
         }
     }
 
-    private static let tapeMargin: CGFloat = 16
+    private static let pictureMargin: CGFloat = 16
 
-    private func tape(_ step: Int, width: CGFloat) -> some View {
-        TapeView(run: run, upTo: step, width: width - 2 * Self.tapeMargin)
-            .padding(.horizontal, Self.tapeMargin)
+    private func draw(_ picture: StepPicture, width: CGFloat) -> some View {
+        picture.draw(width - 2 * Self.pictureMargin)
+            .padding(.horizontal, Self.pictureMargin)
     }
 
     private func steps(@ViewBuilder above: () -> some View) -> some View {
@@ -341,11 +339,11 @@ private struct TestDetail: View {
         }
     }
 
-    /// Tape step: the selected step, or the latest `insert` before it.
-    private var tapeStep: Int? {
+    /// Step the picture shows: the selected step, or the latest one with a snapshot before it.
+    private var pictureStep: Int? {
         let upTo = min(session.selectedStep ?? run.steps.count - 1, run.steps.count - 1)
         guard upTo >= 0 else { return nil }
-        return run.steps[...upTo].lastIndex { $0.referenceTape != nil || $0.tape != nil }
+        return run.steps[...upTo].lastIndex { $0.ref != nil || $0.snap != nil }
     }
 
     private func select(_ step: Int) {

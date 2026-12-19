@@ -2,6 +2,7 @@ import LearnCore
 import LearnUI
 import SwiftUI
 import PieceCore
+import PieceUI
 import TCPCore
 
 /// The TCP course inside Learn Things.
@@ -49,7 +50,7 @@ public enum TCPCourse {
             return CourseSummary(done: 0, total: 0, unit: unit)
         }
         let all = tcp + http
-        let tally = ProgressTally(items: all.map(\.id), progressFile: ProgressStore.defaultURL(for: language), under: "checkpoints")
+        let tally = ProgressTally(items: all.map(\.id), progressFile: PieceProgressStore.defaultURL(for: .tcp, language: language), under: "checkpoints")
         return CourseSummary(tally, unit: unit, next: all.first { $0.id == tally.next }?.title)
     }
 }
@@ -205,7 +206,7 @@ struct ContentView: View {
             }
         case .reading:
             if let reading = app.currentReading {
-                ReadingView(reading: reading).id("\(reading.id)-\(app.language.rawValue)")
+                ReadingView(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
             }
         }
     }
@@ -224,7 +225,7 @@ struct ContentView: View {
             }
         case .reading:
             if let reading = app.currentReading {
-                ReadingInspector(reading: reading).id("\(reading.id)-\(app.language.rawValue)")
+                ReadingInspector(reading: reading, course: app).id("\(reading.id)-\(app.language.rawValue)")
             }
         }
     }

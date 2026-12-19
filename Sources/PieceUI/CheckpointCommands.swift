@@ -1,21 +1,25 @@
 import LearnCore
 import LearnUI
-import SwiftUI
 import PieceCore
-import TCPCore
+import SwiftUI
 
 extension CheckpointSession {
     /// The Checkpoint menu while a checkpoint is open. Outside a checkpoint the app disables it,
-    /// letting ⌘↩ pass through to Pocket Network and Sender.
-    var menu: MenuContent {
+    /// letting ⌘↩ pass through to the course's other screens.
+    package var menu: MenuContent {
         let language = app.language
-        return MenuContent(title: "Checkpoint", items: [
+        var items: [MenuContent.Item] = [
             .init(language.t("Run Tests", "Testar"), shortcut: .run) { self.runTests() },
             .init(language.t("Reset Starter Code…", "Restaurar o código inicial…"), enabled: canReset, startsGroup: true) { self.requestReset() },
             .init(language.t("Show Solution", "Mostrar a solução")) { self.requestSolution() },
-            .init(language.t("View in Network", "Ver na rede")) { self.openInNetwork() },
+        ]
+        if let action = extraAction {
+            items.append(.init(action.menuTitle, action: action.perform))
+        }
+        items += [
             .init(language.t("Previous Checkpoint", "Checkpoint anterior"), shortcut: .previous, enabled: previousCheckpoint != nil, startsGroup: true) { self.showPreviousCheckpoint() },
             .init(language.t("Next Checkpoint", "Próximo checkpoint"), shortcut: .next, enabled: nextCheckpoint != nil) { self.showNextCheckpoint() },
-        ])
+        ]
+        return MenuContent(title: "Checkpoint", items: items)
     }
 }
