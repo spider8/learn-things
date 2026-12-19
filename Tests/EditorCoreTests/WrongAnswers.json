@@ -1,0 +1,398 @@
+[
+  {
+    "checkpoint": "lines",
+    "mistake": "a quebra final fica no texto",
+    "find": "return { text: content.slice(0, -1), finalNewline: true };",
+    "replace": "return { text: content, finalNewline: true };"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "length esquece as quebras",
+    "find": "let total = this.lines.length - 1;",
+    "replace": "let total = 0;"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "insert não divide nas quebras",
+    "find": "this.lines.splice(row, 1, ...(line.slice(0, col) + text + line.slice(col)).split('\\n'));",
+    "replace": "this.lines[row] = line.slice(0, col) + text + line.slice(col);"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "delete não junta as linhas",
+    "find": "this.lines.splice(a.row, b.row - a.row + 1, this.lines[a.row].slice(0, a.col) + this.lines[b.row].slice(b.col));",
+    "replace": "this.lines[a.row] = this.lines[a.row].slice(0, a.col) + this.lines[a.row].slice(b.col);"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "o buraco não cresce",
+    "find": "this.gapEnd += extra;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "length conta o buraco",
+    "find": "return this.chars.length - (this.gapEnd - this.gapStart);",
+    "replace": "return this.chars.length;"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "delete move o buraco para o fim do trecho",
+    "find": "this.moveGap(from);",
+    "replace": "this.moveGap(to);"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "slice não pula o buraco",
+    "find": "out += this.chars[i < this.gapStart ? i : i + gap];",
+    "replace": "out += this.chars[i];"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "digitar em sequência faz um pedaço por tecla",
+    "find": "piece.start + piece.length === start",
+    "replace": "false"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "a parte da direita começa no lugar errado",
+    "find": "{ source: piece.source, start: piece.start + at, length: piece.length - at }",
+    "replace": "{ source: piece.source, start: at, length: piece.length - at }"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "delete perde a parte da direita de um pedaço cortado",
+    "find": "if (b > to) kept.push({ source: piece.source, start: piece.start + (to - a), length: b - to });",
+    "replace": ""
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "arquivo vazio começa com um pedaço vazio",
+    "find": "this.pieces = text.length > 0 ? [{ source: 'original', start: 0, length: text.length }] : [];",
+    "replace": "this.pieces = [{ source: 'original', start: 0, length: text.length }];"
+  },
+  {
+    "checkpoint": "lineIndex",
+    "mistake": "rowOf percorre linha por linha",
+    "find": "let lo = 0;\n    let hi = this.starts.length - 1;\n    while (lo < hi) {\n      const mid = (lo + hi + 1) >> 1;\n      if (this.starts[mid] <= offset) lo = mid;\n      else hi = mid - 1;\n    }\n    return lo;",
+    "replace": "let row = 0;\n    while (row + 1 < this.starts.length && this.starts[row + 1] <= offset) row++;\n    return row;"
+  },
+  {
+    "checkpoint": "lineIndex",
+    "mistake": "insert não empurra as linhas seguintes",
+    "find": "for (let r = row + 1; r < this.starts.length; r++) this.starts[r] += text.length;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "lineIndex",
+    "mistake": "delete deixa a linha que começa em to",
+    "find": "while (last < this.starts.length && this.starts[last] <= to) last++;",
+    "replace": "while (last < this.starts.length && this.starts[last] < to) last++;"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "Control mantém a maiúscula",
+    "find": "`<C-${e.key.toLowerCase()}>`",
+    "replace": "`<C-${e.key}>`"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "teclas com Command chegam ao editor",
+    "find": "if (e.metaKey || e.key === 'Dead') return null;",
+    "replace": "if (e.key === 'Dead') return null;"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "nomes diferenciam maiúsculas",
+    "find": "notation.slice(i + 1, close).toLowerCase()",
+    "replace": "notation.slice(i + 1, close)"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "sem <lt>",
+    "find": "lt: '<',",
+    "replace": ""
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "j esquece a coluna desejada",
+    "find": "return at(row, columnFor(doc, row, m.want), 'linewise', m.want);",
+    "replace": "return at(row, columnFor(doc, row, pos.col), 'linewise', pos.col);"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "dl no último caractere não o pega",
+    "find": "if (m.op && length > 0) kind = 'inclusive';",
+    "replace": ""
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "$ passa do último caractere",
+    "find": "return at(row, Math.max(0, doc.lineLength(row) - 1), 'inclusive', Infinity);",
+    "replace": "return at(row, doc.lineLength(row), 'inclusive', Infinity);"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "G sem contagem vai para a primeira linha",
+    "find": ": m.key === 'G' ? last : 0;",
+    "replace": ": 0;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "a numa linha vazia passa do fim",
+    "find": "return { row: cursor.row, col: length === 0 ? 0 : cursor.col + 1 };",
+    "replace": "return { row: cursor.row, col: cursor.col + 1 };"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "O abre a linha embaixo",
+    "find": "doc.insert(doc.lineStart(cursor.row), '\\n');",
+    "replace": "doc.insert(doc.lineEnd(cursor.row), '\\n');"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "<BS> na coluna 0 não junta as linhas",
+    "find": "if (at === 0) return cursor;",
+    "replace": "if (cursor.col === 0) return cursor;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "<Esc> não volta",
+    "find": "return { row: cursor.row, col: Math.max(0, cursor.col - 1) };",
+    "replace": "return cursor;"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "tabulação sempre de 4 colunas",
+    "find": "x = line[i] === '\\t' ? x + TAB_WIDTH - (x % TAB_WIDTH) : x + 1;",
+    "replace": "x = line[i] === '\\t' ? x + TAB_WIDTH : x + 1;"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "rolar para baixo põe o cursor no topo",
+    "find": "if (cursor.row >= top + view.height) top = cursor.row - view.height + 1;",
+    "replace": "if (cursor.row >= top + view.height) top = cursor.row;"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "sem ~ depois do fim",
+    "find": "rows.push('~');",
+    "replace": "rows.push('');"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "cursor em coordenadas do texto",
+    "find": "cursor: { row: cursor.row - top, col: x - left }",
+    "replace": "cursor: { row: cursor.row, col: x }"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "o ponto é caractere de palavra",
+    "find": "c === 95 || c >= 0xc0",
+    "replace": "c === 95 || c >= 0xc0 || c === 46"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "letras acentuadas são pontuação",
+    "find": "c === 95 || c >= 0xc0",
+    "replace": "c === 95"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "cw não vira ce",
+    "find": "if (!toEnd && m.op === 'c' && w.char() !== '' && !isBlank(w.char())) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "w não para numa linha vazia",
+    "find": "if (w.col === 0 && w.doc.isEmptyLine(w.row)) break;\n      i = w.inc();",
+    "replace": "i = w.inc();"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "t para em cima do achado",
+    "find": "if (key === 't' || key === 'T') col += forward ? -1 : 1;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "; depois de t fica parado",
+    "find": "if ((key === 't' || key === 'T') && n === 1) stop = false;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "find",
+    "mistake": ", não inverte a direção",
+    "find": "key = m.key === ',' ? OPPOSITE_FIND[m.last.key] : m.last.key;",
+    "replace": "key = m.last.key;"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "% ignora o aninhamento",
+    "find": "if (c === ch) depth++;",
+    "replace": "if (false) depth++;"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "as contagens se somam",
+    "find": "(before ?? 1) * (after ?? 1)",
+    "replace": "(before ?? 0) + (after ?? 0)"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "0 é sempre dígito",
+    "find": "(keys[i] !== '0' || n !== null)",
+    "replace": "true"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "dd não é a linha",
+    "find": "if (k === op) return done(count, op, '_', null, null);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "objetos guardam o parêntese de fechar",
+    "find": "')': '(',",
+    "replace": "')': ')',"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "<Esc> não cancela",
+    "find": "if (keys.includes('<Esc>')) return { status: 'cancel' };",
+    "replace": ""
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "inclusivo sem o último caractere",
+    "find": "if (inclusive) end = { row: end.row, col: Math.min(end.col + 1, doc.lineLength(end.row)) };",
+    "replace": ""
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "sem a regra da coluna 0",
+    "find": "if (!inclusive && end.col === 0 && end.row > start.row) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "a regra do Vi vale para y também",
+    "find": "if (op === 'd' && end.row > start.row",
+    "replace": "if (end.row > start.row"
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "trecho vazio não é null",
+    "find": "if (!inclusive && samePos(start, end)) return null;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "linhas sem quebra no registrador",
+    "find": "const register = { text: doc.buffer.slice(from, to) + '\\n', linewise: true };",
+    "replace": "const register = { text: doc.buffer.slice(from, to), linewise: true };"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "cc apaga a linha inteira",
+    "find": "doc.delete(from, to);\n      return { cursor: { row: range.first, col: 0 }, register };",
+    "replace": "doc.delete(from, Math.min(to + 1, doc.length));\n      return { cursor: { row: range.first, col: 0 }, register };"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "y também apaga",
+    "find": "if (op !== 'y') doc.delete(from, to);",
+    "replace": "doc.delete(from, to);"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "p cola linhas na linha do cursor",
+    "find": "const row = above ? cursor.row : cursor.row + 1;",
+    "replace": "const row = cursor.row;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "p cola caracteres antes do cursor",
+    "find": "const col = above || doc.lineLength(cursor.row) === 0 ? cursor.col : cursor.col + 1;",
+    "replace": "const col = cursor.col;"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "aw nunca pega os brancos de antes",
+    "find": "if (charClass(s.char(), big) === 0 && s.col > 0) first = s.pos;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "i\" pega as aspas",
+    "find": "if (!around && count < 2) start++;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "parênteses não se aninham",
+    "find": "if (c === (forward ? open : close)) depth++;",
+    "replace": "if (false) depth++;"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "o parêntese sozinho na linha fica dentro",
+    "find": "alone = e.col === 0;",
+    "replace": "alone = false;"
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "uma mudança nova mantém o refazer",
+    "find": "this.undone = [];",
+    "replace": ""
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "undo não guarda para o refazer",
+    "find": "this.undone.push(edit);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "undo desfaz a mais antiga",
+    "find": "const edit = this.done.pop();",
+    "replace": "const edit = this.done.shift();"
+  },
+  {
+    "checkpoint": "undo",
+    "mistake": "redo não volta para done",
+    "find": "this.undone.pop();\n    if (!edit) return null;\n    this.done.push(edit);",
+    "replace": "this.undone.pop();\n    if (!edit) return null;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "y é mudança",
+    "find": "if (command.op) return command.op !== 'y';",
+    "replace": "if (command.op) return true;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "u é mudança",
+    "find": "['i', 'a', 'I', 'A', 'o', 'O', 'p', 'P']",
+    "replace": "['i', 'a', 'I', 'A', 'o', 'O', 'p', 'P', 'u']"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "as contagens se multiplicam",
+    "find": "const n = count ?? c.count;",
+    "replace": "const n = count !== null && c.count !== null ? count * c.count : count ?? c.count;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "_ volta como _",
+    "find": "const motion = c.motion === '_' ? c.op! : c.motion!;",
+    "replace": "const motion = c.motion!;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "esquece o que foi digitado",
+    "find": "return keys.concat(change.typed);",
+    "replace": "return keys;"
+  }
+]

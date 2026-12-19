@@ -1,0 +1,27 @@
+{
+  "number": 15,
+  "title": "Undo",
+  "concept": "u and <C-r> over two stacks of changes, and why a new change drops what could be redone",
+  "role": "the safety net",
+  "chapter": "change",
+  "pieces": [
+    "History"
+  ],
+  "view": "screen",
+  "summary": "A command can make many edits: `cwazul<Esc>` deletes a word and inserts four letters one at a time, and `3dd` deletes three lines. To the person typing, each command is **one change**, and `u` must take back all of it at once. So the editor does not record edits; it records changes. When a command finishes, the editor compares the text with what it was before the command and, if it changed, pushes one `Edit` to the history: the whole text before, the whole text after, and where the cursor was when the command began.\n\nWrite the `History` class. It keeps two stacks. `done` holds the changes that `u` can undo, the latest at the end, and `undone` holds the changes that `<C-r>` can redo. `undo()` moves the latest change from `done` to `undone` and returns it, so the editor can put the text back to `before`; `redo()` moves it back and returns it, so the editor can put the text to `after`. With nothing to move, both return `null`, and the editor beeps.\n\n`push` has one rule that matters: a new change **empties `undone`**. After you undo two changes and type something new, the two undone changes belong to a history that no longer happened, and redoing them would apply them to a text they were not made for.\n\nWhere the cursor lands after `u` is a rule of its own in Vim, worked out from the lines that changed, and it stays with the reference layer: you only keep the stacks.",
+  "hints": [
+    "`push` is two lines: push to `done`, and replace `undone` with an empty array.",
+    "`undo` pops from `done`; if it got something, push it to `undone` before returning it. `redo` is the mirror image.",
+    "`Array.prototype.pop` returns `undefined` on an empty array: turn that into `null`."
+  ],
+  "reading": {
+    "title": "Snapshots, not inverses",
+    "text": "There are two ways to undo. One keeps, for each change, the operation that reverses it: delete these 4 characters at this position. The other keeps the text before and after. Vim does something in between: each undo step stores the lines that changed, as they were, which is cheap for small changes in large files.\n\nThis course keeps the whole text, which is the simplest thing that is clearly correct and fast enough for the files of the Pocket Editor. A piece table makes the same idea cheap even for large files: the old list of pieces is the old text, since the strings it points into never change.\n\nVim's undo is not a stack but a tree. When you undo and then make a new change, the old branch is kept, and `g-` and `g+` walk between branches in time order; `:undolist` shows the leaves. Here, the new change drops the old branch, like most editors.",
+    "rules": [
+      "One command is one change, however many edits it made.",
+      "`undo` moves the latest change from `done` to `undone`; `redo` moves it back.",
+      "Both return the change they moved, or `null` when there is none.",
+      "A new change empties `undone`."
+    ]
+  }
+}

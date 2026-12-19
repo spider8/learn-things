@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sequence",
+    "title": "Um arquivo é uma sequência",
+    "summary": "Bytes, caracteres e linhas; a quebra final; o que o JavaScript chama de caractere; e a regra que todo buffer segue."
+  },
+  {
+    "id": "structures",
+    "title": "Três jeitos de guardar texto",
+    "summary": "Por que uma string não basta, e quanto custam um array de linhas, um gap buffer e uma piece table, com o índice das linhas por cima."
+  }
+]

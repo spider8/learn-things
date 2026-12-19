@@ -1,0 +1,12 @@
+[
+  {
+    "id": "verbs",
+    "title": "Verbo e objeto",
+    "summary": "Por que d + w é uma frase, como N operadores e M movimentos dão N × M comandos, e como as peças desta parte se encaixam."
+  },
+  {
+    "id": "ends",
+    "title": "Onde um comando termina",
+    "summary": "Exclusivo, inclusivo e por linha; as exceções que o Vim documenta, como o cw e o dw no fim da linha; e o que o registrador guarda."
+  }
+]

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "sequence",
+    "title": "A file is a sequence",
+    "summary": "Bytes, characters and lines; the final newline; what JavaScript calls a character; and the one rule every buffer keeps."
+  },
+  {
+    "id": "structures",
+    "title": "Three ways to keep text",
+    "summary": "Why a string is not enough, and what an array of lines, a gap buffer and a piece table each cost, with the line index on top."
+  }
+]

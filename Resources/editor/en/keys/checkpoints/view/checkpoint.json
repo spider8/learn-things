@@ -1,0 +1,29 @@
+{
+  "number": 8,
+  "title": "Screen",
+  "concept": "the window over the text: scroll so the cursor fits, cut the visible lines, ~ after the end",
+  "role": "what the page paints",
+  "chapter": "loop",
+  "pieces": [
+    "screenColumn",
+    "layoutScreen"
+  ],
+  "view": "screen",
+  "summary": "The text can have a thousand lines and lines of any length; the screen shows a window of `height` rows and `width` columns over it. `view` says where that window is: `top` is the first line it shows and `left` the first screen column. After every key, the editor asks one question: given the window and the cursor, what goes on the screen?\n\nWrite `layoutScreen(doc, view, cursor)`. First scroll, **only as much as the cursor needs**: if the cursor is above the window, the window starts at its line; if it is below, the window ends at its line; the same sideways with `left` and `width`. A window that already holds the cursor stays where it is. Then build `rows`: for each line of the window, the part of the line between `left` and `left + width`, and `'~'` for lines after the end of the text, as Vim draws them. Return the window after scrolling, the rows, and where the cursor is on them, counted from the top left corner of the window.\n\nTabs make the screen and the line disagree. A tab takes the screen up to the next multiple of 4, so in `a\\tb` the `b` is on screen column 4, not 2. Write `screenColumn(line, col)` first, which gives the screen column of a column of the line, and use it for the cursor; in `rows`, each tab becomes as many spaces as it takes. A column past the end of the line, which Insert mode allows, is just one more screen column per column.\n\nThe page paints exactly what this returns, and does nothing else: no scrolling of its own and no measuring of text. That is why it can be tested here, without a browser.",
+  "hints": [
+    "In `screenColumn`, keep `x`, the screen column so far. A tab moves it to `x + 4 - (x % 4)`, anything else to `x + 1`.",
+    "Scroll with the cursor's screen column, not its column in the line: `left` and `width` are in screen columns.",
+    "To expand the tabs of a line, build the string character by character, with the same rule: the number of spaces depends on the length so far.",
+    "The cursor on the screen is `{ row: cursor.row - top, col: x - left }`, with the `top` and `left` after scrolling."
+  ],
+  "reading": {
+    "title": "Paint what you computed",
+    "text": "Kilo's main loop is three lines: refresh the screen, wait for a key, process it. Every editor has that loop, and the screen part is always the same idea: compute what the window shows from the state, then paint it all.\n\nIn a terminal, painting means writing escape sequences: `\\x1b[H` takes the cursor to the top, and each row is written over the last one. Here it means replacing the text of a `<pre>` on the page. The computation in between is the same, and it is this piece.\n\nVim has a setting for how early it scrolls, `scrolloff`, which keeps some lines of context around the cursor; with the default of zero, it scrolls exactly as this piece does. Wrapping long lines is the other big decision, and this course leaves it out: a long line scrolls sideways.",
+    "rules": [
+      "Scroll only as much as it takes for the cursor to fit; otherwise the window stays.",
+      "`rows` has `height` lines: the visible part of each line, then `~` after the end of the text.",
+      "A tab reaches the next screen column that is a multiple of 4.",
+      "The cursor is returned in window coordinates, after scrolling."
+    ]
+  }
+}

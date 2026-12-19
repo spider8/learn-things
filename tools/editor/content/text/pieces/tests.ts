@@ -1,0 +1,105 @@
+// en: Piece table tests. The picture shows the two texts and the pieces that point into them.
+// pt: Testes da piece table. A figura mostra os dois textos e os pedaços que apontam para eles.
+
+const words: VimWords = {
+  keys: c => T(`${JSON.stringify(c.lines)}, cursor at ${c.at.row},${c.at.col}: ${c.keys}`, `${JSON.stringify(c.lines)}, cursor em ${c.at.row},${c.at.col}: ${c.keys}`),
+  result: T('text, cursor and register, as Vim leaves them', 'texto, cursor e registrador, como o Vim deixa'),
+  all: n => T(`${n} cases match Vim`, `${n} casos iguais aos do Vim`),
+};
+
+function inside(p: any): unknown {
+  return p ? { original: p.original, added: p.added, pieces: p.pieces } : null;
+}
+
+function whole(p: any): string {
+  return p.slice(0, p.length);
+}
+
+test(T('A new table is one piece of the original', 'Uma tabela nova é um pedaço do original'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois')", () => { p = new P.PieceTable('um dois'); }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [{ source: 'original', start: 0, length: 7 }]);
+  t.expect('length', () => p.length, 7);
+  t.expect('slice(3, 7)', () => p.slice(3, 7), 'dois');
+  t.expect(T("new PieceTable('').pieces: an empty file has no pieces", "new PieceTable('').pieces: um arquivo vazio não tem pedaços"), () => new P.PieceTable('').pieces, []);
+});
+
+test(T('Inserting in the middle splits a piece in three', 'Inserir no meio divide um pedaço em três'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois tres')", () => { p = new P.PieceTable('um dois tres'); }, () => inside(p));
+  t.do("insert(2, ' e')", () => { try { p.insert(2, ' e'); } catch {} }, () => inside(p));
+  t.expect('added', () => p.added, ' e');
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 2 },
+    { source: 'added', start: 0, length: 2 },
+    { source: 'original', start: 2, length: 10 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'um e dois tres');
+  t.expect(T('original, untouched', 'original, intocado'), () => p.original, 'um dois tres');
+});
+
+test(T('Inserting at a piece boundary adds one piece', 'Inserir na divisa entre pedaços acrescenta um pedaço'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('dois')", () => { p = new P.PieceTable('dois'); }, () => inside(p));
+  t.do("insert(0, 'um ')", () => { try { p.insert(0, 'um '); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 0, length: 3 },
+    { source: 'original', start: 0, length: 4 },
+  ]);
+  t.do("insert(7, '!')", () => { try { p.insert(7, '!'); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 0, length: 3 },
+    { source: 'original', start: 0, length: 4 },
+    { source: 'added', start: 3, length: 1 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'um dois!');
+});
+
+test(T('Typing in a row grows the last piece', 'Digitar em sequência aumenta o último pedaço'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab')", () => { p = new P.PieceTable('ab'); }, () => inside(p));
+  t.do("insert(1, 'x'); insert(2, 'y'); insert(3, 'z')", () => {
+    try {
+      p.insert(1, 'x');
+      p.insert(2, 'y');
+      p.insert(3, 'z');
+    } catch {}
+  }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 1 },
+    { source: 'added', start: 0, length: 3 },
+    { source: 'original', start: 1, length: 1 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'axyzb');
+});
+
+test(T('delete keeps what is outside the range', 'delete fica com o que está fora do trecho'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
+    p = new P.PieceTable('um dois tres');
+    try { p.insert(2, ' e'); } catch {}
+  }, () => inside(p));
+  t.do('delete(0, 3)', () => { try { p.delete(0, 3); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 1, length: 1 },
+    { source: 'original', start: 2, length: 10 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'e dois tres');
+  t.expect(T('added keeps what was deleted', 'added guarda o que foi apagado'), () => p.added, ' e');
+});
+
+test(T('delete inside one piece leaves two', 'delete dentro de um pedaço deixa dois'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('abcdef')", () => { p = new P.PieceTable('abcdef'); }, () => inside(p));
+  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 2 },
+    { source: 'original', start: 4, length: 2 },
+  ]);
+  t.expect('length', () => p.length, 4);
+  t.expect('slice(1, 3)', () => p.slice(1, 3), 'be');
+});
+
+test(T('The editor runs on your piece table', 'O editor roda na sua piece table'), (t, P) => {
+  checkVim(t, P, vimCases(c => c.group === 'ops' || c.group === 'insert' || c.group === 'put'), words, 'pieces');
+});

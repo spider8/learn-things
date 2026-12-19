@@ -1,0 +1,12 @@
+[
+  {
+    "id": "change",
+    "title": "Uma mudança é a unidade",
+    "summary": "Por que um u desfaz um cwazul<Esc> inteiro, como o editor transforma comandos em mudanças, e como o desfazer e o ponto dividem essa ideia."
+  },
+  {
+    "id": "missing",
+    "title": "O que falta para um Vim",
+    "summary": "Modo Visual, busca, macros, mais registradores, janelas, Unicode completo e arquivos grandes: o que cada um acrescentaria ao editor que você construiu, e onde mora no Vim."
+  }
+]

@@ -1,0 +1,30 @@
+# Tela
+concept: a janela sobre o texto: rolar para o cursor caber, cortar as linhas visíveis, ~ depois do fim
+role: o que a página pinta
+
+O texto pode ter mil linhas e linhas de qualquer tamanho; a tela mostra uma janela de `height` linhas e `width` colunas sobre ele. `view` diz onde essa janela está: `top` é a primeira linha que ela mostra e `left` a primeira coluna da tela. Depois de cada tecla, o editor faz uma pergunta: dada a janela e o cursor, o que vai na tela?
+
+Escreva `layoutScreen(doc, view, cursor)`. Primeiro role, **só o que o cursor precisa**: se o cursor está acima da janela, a janela começa na linha dele; se está abaixo, a janela termina na linha dele; o mesmo de lado com `left` e `width`. Uma janela que já contém o cursor fica onde está. Depois monte `rows`: para cada linha da janela, a parte da linha entre `left` e `left + width`, e `'~'` nas linhas depois do fim do texto, como o Vim desenha. Devolva a janela depois de rolar, as linhas, e onde o cursor está nelas, contado do canto de cima à esquerda da janela.
+
+As tabulações fazem a tela e a linha discordarem. Uma tabulação ocupa a tela até o próximo múltiplo de 4, então em `a\tb` o `b` fica na coluna 4 da tela, e não na 2. Escreva primeiro `screenColumn(line, col)`, que dá a coluna da tela de uma coluna da linha, e use para o cursor; em `rows`, cada tabulação vira tantos espaços quantos forem precisos. Uma coluna depois do fim da linha, que o modo Inserção permite, é só uma coluna de tela a mais por coluna.
+
+A página pinta exatamente o que isto devolve, e nada mais: nenhuma rolagem por conta própria e nenhuma medida de texto. É por isso que dá para testar aqui, sem navegador.
+
+## Hints
+- Em `screenColumn`, guarde `x`, a coluna da tela até ali. Uma tabulação leva para `x + 4 - (x % 4)`, qualquer outra coisa para `x + 1`.
+- Role pela coluna do cursor na tela, e não pela coluna na linha: `left` e `width` são colunas da tela.
+- Para expandir as tabulações de uma linha, monte a string caractere por caractere, com a mesma regra: o número de espaços depende do tamanho até ali.
+- O cursor na tela é `{ row: cursor.row - top, col: x - left }`, com o `top` e o `left` depois de rolar.
+
+## Reading: Pintar o que foi calculado
+O laço principal do Kilo tem três linhas: redesenhar a tela, esperar uma tecla, tratar a tecla. Todo editor tem esse laço, e a parte da tela é sempre a mesma ideia: calcular o que a janela mostra a partir do estado, e depois pintar tudo.
+
+Num terminal, pintar é escrever sequências de escape: `\x1b[H` leva o cursor ao topo, e cada linha é escrita por cima da anterior. Aqui é trocar o texto de um `<pre>` na página. O cálculo no meio é o mesmo, e é esta peça.
+
+O Vim tem uma opção para o quanto antes ele rola, `scrolloff`, que mantém algumas linhas de contexto em volta do cursor; com o padrão de zero, ele rola exatamente como esta peça. Quebrar linhas longas é a outra grande decisão, e este curso deixa de fora: uma linha longa rola de lado.
+
+## Rules
+- Role só o necessário para o cursor caber; senão a janela fica.
+- `rows` tem `height` linhas: a parte visível de cada linha, e `~` depois do fim do texto.
+- Uma tabulação vai até a próxima coluna da tela que é múltiplo de 4.
+- O cursor volta em coordenadas da janela, depois de rolar.

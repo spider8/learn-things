@@ -1,0 +1,12 @@
+[
+  {
+    "id": "loop",
+    "title": "The editor loop",
+    "summary": "Key, state, screen: the loop every editor runs, how Kilo does it in a terminal, and how this course does it on a page."
+  },
+  {
+    "id": "modes",
+    "title": "Why modes",
+    "summary": "From ed to vi on a 300-baud line, what Normal mode buys, the case against modes, and the rules of where the cursor stands."
+  }
+]

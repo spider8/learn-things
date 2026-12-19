@@ -1,0 +1,12 @@
+[
+  {
+    "id": "loop",
+    "title": "O laço do editor",
+    "summary": "Tecla, estado, tela: o laço que todo editor roda, como o Kilo faz num terminal, e como este curso faz numa página."
+  },
+  {
+    "id": "modes",
+    "title": "Por que modos",
+    "summary": "Do ed ao vi numa linha de 300 baud, o que o modo Normal compra, o argumento contra os modos, e as regras de onde o cursor fica."
+  }
+]

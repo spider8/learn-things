@@ -1,0 +1,12 @@
+[
+  {
+    "id": "verbs",
+    "title": "Verb and object",
+    "summary": "Why d + w is a sentence, how N operators and M motions make N × M commands, and how the pieces of this part fit together."
+  },
+  {
+    "id": "ends",
+    "title": "Where a command ends",
+    "summary": "Exclusive, inclusive and linewise; the exceptions Vim documents, like cw and dw at the end of a line; and what the register remembers."
+  }
+]

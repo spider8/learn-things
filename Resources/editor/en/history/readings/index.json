@@ -1,0 +1,12 @@
+[
+  {
+    "id": "change",
+    "title": "A change is the unit",
+    "summary": "Why one u takes back a whole cwazul<Esc>, how the editor turns commands into changes, and how undo and the dot share that idea."
+  },
+  {
+    "id": "missing",
+    "title": "What is missing for a Vim",
+    "summary": "Visual mode, search, macros, more registers, windows, full Unicode and large files: what each would add to the editor you built, and where it lives in Vim."
+  }
+]
