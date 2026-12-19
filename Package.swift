@@ -9,10 +9,11 @@ let package = Package(
     targets: [
         .target(name: "LearnCore"),
         // A mecânica das peças em TypeScript: o aluno escreve uma peça, o JavaScriptCore roda os
-        // testes com ela e, à sombra, com a de referência. O TCP e o banco de dados a usam.
+        // testes com ela e, à sombra, com a de referência. O TCP, o banco de dados e o editor a usam.
         .target(name: "PieceCore", dependencies: ["LearnCore"]),
         .target(name: "TCPCore", dependencies: ["PieceCore", "LearnCore"]),
         .target(name: "DatabaseCore", dependencies: ["PieceCore", "LearnCore"]),
+        .target(name: "EditorCore", dependencies: ["PieceCore", "LearnCore"]),
         // A libpq do PostgreSQL do Homebrew é aberta com dlopen pelo próprio SQLCore (LibPQ.swift):
         // o app compila e abre sem o PostgreSQL, e o que for instalado com o app aberto já serve.
         .target(name: "SQLCore", dependencies: ["LearnCore"]),
@@ -30,9 +31,10 @@ let package = Package(
         .target(name: "PieceUI", dependencies: ["PieceCore", "LearnUI"]),
         .target(name: "TCPUI", dependencies: ["TCPCore", "PieceCore", "PieceUI", "LearnUI"]),
         .target(name: "DatabaseUI", dependencies: ["DatabaseCore", "PieceCore", "PieceUI", "LearnUI"]),
+        .target(name: "EditorUI", dependencies: ["EditorCore", "PieceCore", "PieceUI", "LearnUI"]),
         .target(name: "SQLUI", dependencies: ["SQLCore", "LearnUI"]),
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
-        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI"]),
+        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI", "EditorUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
@@ -41,6 +43,8 @@ let package = Package(
         .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "PieceCore", "LearnCore"]),
         // As respostas erradas ficam num JSON que o tools/database/wrong.mjs também lê.
         .testTarget(name: "DatabaseCoreTests", dependencies: ["DatabaseCore", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
+        // As respostas erradas ficam num JSON que o tools/editor/wrong.mjs também lê.
+        .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
@@ -50,6 +54,6 @@ let package = Package(
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI"]),
     ]
 )

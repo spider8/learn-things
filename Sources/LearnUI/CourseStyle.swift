@@ -13,6 +13,7 @@ public extension CourseID {
         case .go: Color(hex: 0x007D9C)
         case .shell: Color(hex: 0x237A4B)
         case .database: Color(hex: 0x8A4FD1)
+        case .editor: Color(hex: 0xB8336A)
         }
     }
 
@@ -26,6 +27,7 @@ public extension CourseID {
         case .go: .adaptive(dark: 0x5CC8E6, light: 0x006A85)
         case .shell: .adaptive(dark: 0x5CD08C, light: 0x1B6D41)
         case .database: .adaptive(dark: 0xC2A0FF, light: 0x6E35B8)
+        case .editor: .adaptive(dark: 0xFF8FB8, light: 0x9E2459)
         }
     }
 
@@ -40,6 +42,7 @@ public extension CourseID {
         case .go: 0x007D9C
         case .shell: 0x237A4B
         case .database: 0x8A4FD1
+        case .editor: 0xB8336A
         }
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             let path = NSBezierPath(roundedRect: rect, xRadius: 4, yRadius: 4)

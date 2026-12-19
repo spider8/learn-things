@@ -3,6 +3,7 @@ import LearnUI
 import Testing
 @testable import CodeUI
 @testable import DatabaseUI
+@testable import EditorUI
 @testable import GoUI
 @testable import ParsersUI
 @testable import RustUI
@@ -21,6 +22,7 @@ struct CoursePlacesTests {
         (GoCourse.entry, { CodeUI.Route(key: $0) != nil }),
         (ShellCourse.entry, { CodeUI.Route(key: $0) != nil }),
         (DatabaseCourse.entry, { DatabaseUI.Route(key: $0) != nil }),
+        (EditorCourse.entry, { EditorUI.Route(key: $0) != nil }),
     ]
 
     @Test(arguments: 0..<courses.count)

@@ -1,4 +1,5 @@
 import DatabaseUI
+import EditorUI
 import LearnCore
 import LearnUI
 import GoUI
@@ -18,6 +19,7 @@ enum Courses {
         GoCourse.entry,
         ShellCourse.entry,
         DatabaseCourse.entry,
+        EditorCourse.entry,
     ]
 
     static var ids: [CourseID] { CourseID.allCases.filter { id in all.contains { $0.id == id } } }

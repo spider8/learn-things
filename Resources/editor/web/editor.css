@@ -1,0 +1,103 @@
+/* O Editor de bolso. As cores seguem o modo claro ou escuro do sistema, e o contraste aumentado. */
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbfa;
+  --text: #1d1d1f;
+  --dim: #8a8a8e;
+  --cursor: #b8336a;
+  --cursor-text: #ffffff;
+  --insert: #1d6fd6;
+  --status: rgba(0, 0, 0, 0.05);
+  --rule: rgba(0, 0, 0, 0.1);
+  --range: rgba(184, 51, 106, 0.16);
+  --error: #c0262d;
+  --size: 15px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1c1e;
+    --text: #ececec;
+    --dim: #8e8e93;
+    --cursor: #ff8fb8;
+    --cursor-text: #1c1c1e;
+    --insert: #6cb2ff;
+    --status: rgba(255, 255, 255, 0.06);
+    --rule: rgba(255, 255, 255, 0.12);
+    --range: rgba(255, 143, 184, 0.22);
+    --error: #ff6b6b;
+  }
+}
+@media (prefers-contrast: more) {
+  :root { --dim: #5a5a5e; --rule: rgba(0, 0, 0, 0.4); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --dim: #c0c0c4; --rule: rgba(255, 255, 255, 0.5); }
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+body {
+  display: flex;
+  flex-direction: column;
+  font: var(--size)/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+}
+#editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+#screen {
+  flex: 1;
+  margin: 0;
+  padding: 10px 14px;
+  overflow: hidden;
+  font: inherit;
+  white-space: pre;
+  cursor: text;
+}
+#screen .row { height: 1.45em; }
+#screen .past { color: var(--dim); }
+#screen .cursor {
+  background: var(--cursor);
+  color: var(--cursor-text);
+  border-radius: 2px;
+}
+#editor:not(:focus) #screen .cursor {
+  background: transparent;
+  color: inherit;
+  outline: 1.5px solid var(--cursor);
+  outline-offset: -1.5px;
+}
+#screen .cursor.insert {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 2px 0 0 var(--insert);
+  border-radius: 0;
+}
+#screen .range { background: var(--range); }
+#status {
+  display: flex;
+  gap: 16px;
+  padding: 4px 14px 6px;
+  border-top: 1px solid var(--rule);
+  background: var(--status);
+  white-space: pre;
+  overflow: hidden;
+}
+#mode { font-weight: 600; min-width: 7ch; }
+#line { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+#line.error { color: var(--error); }
+#where { color: var(--dim); }
+#hint {
+  margin: 0;
+  padding: 6px 14px 10px;
+  color: var(--dim);
+  font: 12px/1.4 -apple-system, system-ui, sans-serif;
+}
+#hint:empty { display: none; }

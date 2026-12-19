@@ -1,9 +1,9 @@
 import Foundation
 
-/// Os sete cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
+/// Os oito cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
 /// (`Resources/<id>`), a pasta de progresso e o prefixo das rotas (`rust/chapter:ownership`).
 public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
-    case tcp, sql, parsers, rust, go, shell, database
+    case tcp, sql, parsers, rust, go, shell, database, editor
 
     public var id: String { rawValue }
 
@@ -17,6 +17,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .go: "Go"
         case .shell: "Shell"
         case .database: language.t("Database", "Banco de dados")
+        case .editor: language.t("Editor", "Editor de texto")
         }
     }
 
@@ -29,6 +30,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .go: language.t("Go with the compiler at your side", "Go com o compilador ao lado")
         case .shell: language.t("shell scripts, from printf to functions", "scripts de shell, do printf às funções")
         case .database: language.t("a relational database, from the bytes up", "um banco relacional, a partir dos bytes")
+        case .editor: language.t("a Vim-like editor, from the text buffer up", "um editor como o Vim, a partir do buffer de texto")
         }
     }
 
@@ -42,6 +44,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .go: "Go"
         case .shell: "$_"
         case .database: "DB"
+        case .editor: "vi"
         }
     }
 
@@ -55,7 +58,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: "LearnRust"
         case .go: "LearnGo"
         case .shell: "LearnShell"
-        case .database: nil
+        case .database, .editor: nil
         }
     }
 }
