@@ -410,3 +410,7 @@ está em `docs/explique-meu-erro.md`.
   1440×900, a fita come quase toda a altura do painel, e o Explicar e os passos ficam abaixo.
   Para conferir na VM, arraste o divisor para cima devagar: `left_click_drag` com `durationMs`
   de 1500. O arrasto rápido não pega.
+- **O arquivo do aluno chega pelo id, sem `.ts`.** O harness tira o nome da pilha
+  (`user/bytestream.ts` vira `bytestream`), e o `CompileError` também usa o id. O
+  `ErrorReport.piece` comparava com `checkpoint.fileName` (`bytestream.ts`), e a linha nunca
+  chegava ao Explicar. Compare sempre com `checkpoint.id`; `fileName` é só para mostrar.

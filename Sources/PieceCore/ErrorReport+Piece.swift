@@ -6,7 +6,7 @@ public extension ErrorReport {
     /// A peça do aluno não compilou.
     static func piece(_ error: CompileError, checkpoint: Checkpoint, code: String, course: CourseID) -> ErrorReport {
         ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
-                    failure: .compile([Problem(message: error.message, line: error.file == checkpoint.fileName ? error.line : nil)]))
+                    failure: .compile([Problem(message: error.message, line: error.file == checkpoint.id ? error.line : nil)]))
     }
 
     /// Um teste que falhou: os passos até o que quebrou, o esperado e o obtido dele, e o console.
@@ -34,7 +34,8 @@ public extension ErrorReport {
             if let error = step.error { facts.append(Fact(t("Exception thrown by the piece", "Exceção lançada pela peça"), error)) }
         }
         if !run.logs.isEmpty { facts.append(Fact("console.log", run.logs.joined(separator: "\n"))) }
-        let line = step?.at.flatMap { $0.file == checkpoint.fileName ? $0.line : nil }
+        // O arquivo do aluno chega pelo id, sem o `.ts`: é o nome que o harness tira da pilha.
+        let line = step?.at.flatMap { $0.file == checkpoint.id ? $0.line : nil }
         let failed = FailedTest(name: run.name, facts: facts, line: line, timedOut: run.outcome == .timedOut)
         return ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
                            failure: .test(failed))
