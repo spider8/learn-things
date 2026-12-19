@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TCPCore
+import PieceCore
 import LearnCore
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
@@ -122,7 +123,7 @@ func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async th
     let checkpoint = try #require(checkpoint(wrong.checkpoint, language))
     let code = checkpoint.solution.replacingOccurrences(of: wrong.find, with: wrong.replace)
     try #require(code != checkpoint.solution, "a solução mudou: ajuste o trecho de \"\(wrong.mistake)\"")
-    switch await runner.test(checkpoint, code: code, language: language) {
+    switch await runner.pieces.test(checkpoint, code: code, language: language) {
     case .ran(let runs):
         #expect(runs.contains { !$0.passed }, "passou em todos os testes")
     case .compileFailed(let error):

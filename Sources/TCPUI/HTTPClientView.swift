@@ -504,7 +504,7 @@ struct HTTPClientInspector: View {
                 MarkdownText(text: app.texts.httpClient.guide, size: 13)
                 section(app.t("Who served it", "Quem atendeu")) {
                     ForEach(Self.pieces, id: \.self) { pieceRow($0) }
-                    let tcp = app.lab.myPieces ? app.lab.started.filter { $0.part == .tcp }.count : 0
+                    let tcp = app.lab.myPieces ? app.lab.started.filter { $0.part == Part.tcp.rawValue }.count : 0
                     Text(app.t(
                         "TCP stack underneath: \(tcp) of \(app.book.checkpoints.count) pieces yours.",
                         "Pilha TCP por baixo: \(tcp) de \(app.book.checkpoints.count) peças suas."

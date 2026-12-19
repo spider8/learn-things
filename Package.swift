@@ -8,7 +8,10 @@ let package = Package(
     platforms: [.macOS(.v26)],
     targets: [
         .target(name: "LearnCore"),
-        .target(name: "TCPCore", dependencies: ["LearnCore"]),
+        // A mecânica das peças em TypeScript: o aluno escreve uma peça, o JavaScriptCore roda os
+        // testes com ela e, à sombra, com a de referência. O TCP a usa; o curso de banco também vai.
+        .target(name: "PieceCore", dependencies: ["LearnCore"]),
+        .target(name: "TCPCore", dependencies: ["PieceCore", "LearnCore"]),
         // A libpq do PostgreSQL do Homebrew é aberta com dlopen pelo próprio SQLCore (LibPQ.swift):
         // o app compila e abre sem o PostgreSQL, e o que for instalado com o app aberto já serve.
         .target(name: "SQLCore", dependencies: ["LearnCore"]),
@@ -23,7 +26,7 @@ let package = Package(
         .target(name: "RustUI", dependencies: ["RustCore", "CodeCore", "CodeUI", "LearnUI"]),
         .target(name: "GoUI", dependencies: ["GoCore", "CodeCore", "CodeUI", "LearnUI"]),
         .target(name: "ShellUI", dependencies: ["ShellCore", "CodeCore", "CodeUI", "LearnUI"]),
-        .target(name: "TCPUI", dependencies: ["TCPCore", "LearnUI"]),
+        .target(name: "TCPUI", dependencies: ["TCPCore", "PieceCore", "LearnUI"]),
         .target(name: "SQLUI", dependencies: ["SQLCore", "LearnUI"]),
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
         .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI"]),
@@ -31,7 +34,8 @@ let package = Package(
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
         .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
-        .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "LearnCore"]),
+        .testTarget(name: "PieceCoreTests", dependencies: ["PieceCore", "LearnCore"]),
+        .testTarget(name: "TCPCoreTests", dependencies: ["TCPCore", "PieceCore", "LearnCore"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.

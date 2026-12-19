@@ -1,6 +1,8 @@
 /* Testes das peças no formato do CS 144: cada teste é uma lista de passos, uma ação ou uma
-   verificação, e para na primeira verificação que falha. Roda depois de stack.ts e http.ts; os testes de
-   cada checkpoint chegam por test(), e a peça do aluno por __tests.run.
+   verificação, e para na primeira verificação que falha. É o mesmo para todo curso de peças e roda
+   depois das peças de referência do curso, que o último script delas lista em `var __reference`
+   (com o tipo `TestPieces`); os testes de cada checkpoint chegam por test(), e a peça do aluno por
+   __tests.run.
 
    Cada teste roda duas vezes: com a peça do aluno e, à sombra, com a de referência. Os passos
    que observam o estado (o terceiro argumento de t.do) ganham as duas fotos, e a tela compara. */
@@ -26,24 +28,6 @@ interface TestRun {
   steps: TestStep[];
   logs: string[];
 }
-
-type TestPieces = {
-  ByteStream: typeof ByteStream;
-  Reassembler: typeof Reassembler;
-  wrap: typeof wrap;
-  unwrap: typeof unwrap;
-  TCPReceiver: typeof TCPReceiver;
-  TCPSender: typeof TCPSender;
-  NetworkInterface: typeof NetworkInterface;
-  Router: typeof Router;
-  parseRequestLine: typeof parseRequestLine;
-  Headers: typeof Headers;
-  RequestParser: typeof RequestParser;
-  defaultHeaders: typeof defaultHeaders;
-  ResponseWriter: typeof ResponseWriter;
-  ChunkedBody: typeof ChunkedBody;
-  HTTPConnection: typeof HTTPConnection;
-};
 
 type TestBody = (t: TestContext, P: TestPieces) => void;
 
@@ -80,10 +64,7 @@ class TestContext {
 
 /* var, e não const: o Swift lê __tests como propriedade do objeto global. */
 var __tests = (() => {
-  const REF: TestPieces = {
-    ByteStream, Reassembler, wrap, unwrap, TCPReceiver, TCPSender, NetworkInterface, Router,
-    parseRequestLine, Headers, RequestParser, defaultHeaders, ResponseWriter, ChunkedBody, HTTPConnection,
-  };
+  const REF: TestPieces = __reference;
   const tests: { name: string; body: TestBody }[] = [];
 
   let lang: 'en' | 'pt' = 'en';

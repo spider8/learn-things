@@ -2,6 +2,7 @@ import Observation
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// State for the HTTP Client: which request ana sends to web, and what came back through the

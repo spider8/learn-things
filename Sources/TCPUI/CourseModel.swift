@@ -2,6 +2,7 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
+import PieceCore
 import TCPCore
 
 /// Screens of the TCP course.
@@ -109,6 +110,10 @@ final class CourseModel {
 
     func book(for part: Part) -> CheckpointBook {
         part == .tcp ? book : httpBook
+    }
+
+    func book(of checkpoint: Checkpoint) -> CheckpointBook {
+        book(for: Part(rawValue: checkpoint.part) ?? .tcp)
     }
 
     /// Every checkpoint of both parts: TCP first, then HTTP.
@@ -286,7 +291,7 @@ final class CourseModel {
     var inHTTPPart: Bool {
         switch route {
         case .httpClient: true
-        case .checkpoint: currentCheckpoint?.part == .http
+        case .checkpoint: currentCheckpoint?.part == Part.http.rawValue
         case .reading(let id): httpReadings.contains { $0.id == id }
         default: false
         }

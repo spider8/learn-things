@@ -2,6 +2,7 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
+import PieceCore
 import TCPCore
 
 /// An open checkpoint: code, last test run, and selected step within it.
@@ -49,7 +50,7 @@ final class CheckpointSession {
 
     func loadNames() async {
         guard names.isEmpty else { return }
-        names = await app.runner.testNames(checkpoint, language: app.language)
+        names = await app.runner.pieces.testNames(checkpoint, language: app.language)
     }
 
     /// Stops any pending work that could write to progress after a reset or language switch.
@@ -80,8 +81,8 @@ final class CheckpointSession {
 
     // MARK: Toolbar & Checkpoint menu actions
 
-    var nextCheckpoint: Checkpoint? { app.book(for: checkpoint.part).next(after: checkpoint.id) }
-    var previousCheckpoint: Checkpoint? { app.book(for: checkpoint.part).previous(before: checkpoint.id) }
+    var nextCheckpoint: Checkpoint? { app.book(of: checkpoint).next(after: checkpoint.id) }
+    var previousCheckpoint: Checkpoint? { app.book(of: checkpoint).previous(before: checkpoint.id) }
 
     func showNextCheckpoint() { nextCheckpoint.map(show) }
     func showPreviousCheckpoint() { previousCheckpoint.map(show) }
@@ -142,11 +143,11 @@ final class CheckpointSession {
     var explainScope: String { "tcp/\(checkpoint.id)#\(runs)" }
 
     func compileReport(_ error: CompileError) -> ErrorReport {
-        .tcp(error, checkpoint: checkpoint, code: testedCode ?? code)
+        .piece(error, checkpoint: checkpoint, code: testedCode ?? code, course: .tcp)
     }
 
     func testReport(_ run: TestResult) -> ErrorReport {
-        .tcp(run, checkpoint: checkpoint, code: testedCode ?? code, timeLimit: Int(NetworkRunner.testTimeLimit), language: app.language)
+        .piece(run, checkpoint: checkpoint, code: testedCode ?? code, course: .tcp, timeLimit: Int(PieceRunner.testTimeLimit), language: app.language)
     }
 
     private func scheduleAutoRun() {
@@ -169,7 +170,7 @@ final class CheckpointSession {
         running = true
         testedCode = code
         if !automatic { runs += 1 }
-        let runner = app.runner
+        let runner = app.runner.pieces
         let checkpoint = self.checkpoint
         let language = app.language
         runTask = Task {

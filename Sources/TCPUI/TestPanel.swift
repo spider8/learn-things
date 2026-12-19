@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// Checkpoint test panel: summary strip on top, test list on the left, and step-by-step detail
@@ -139,7 +140,7 @@ private struct RunSummary: View {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
                     Text(session.nextCheckpoint.map {
                         lang.t("Next piece: \($0.title).", "Próxima peça: \($0.title).")
-                    } ?? (session.checkpoint.part == .tcp
+                    } ?? (session.checkpoint.part == Part.tcp.rawValue
                         ? lang.t("Your stack is complete.", "A pilha está completa.")
                         : lang.t("Your HTTP server is complete. Try it in the HTTP Client.", "O servidor HTTP está completo. Experimente no Cliente HTTP.")))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
@@ -243,7 +244,7 @@ private struct TestDetail: View {
     @FocusState private var stepsFocused: Bool
 
     var body: some View {
-        if session.checkpoint.view == .tape, let step = tapeStep {
+        if session.checkpoint.showsTape, let step = tapeStep {
             let natural = TapeView.width(for: run, scale: scale) + 2 * Self.tapeMargin
             if size.width >= natural + 380 {
                 let width = min(size.width / 2, TapeView.width(for: run, cell: 30, scale: scale) + 2 * Self.tapeMargin)
@@ -289,8 +290,8 @@ private struct TestDetail: View {
                             symbol: "hourglass",
                             color: Theme.warn,
                             title: lang.t(
-                                "Exceeded \(Int(NetworkRunner.testTimeLimit)) s and was interrupted.",
-                                "Passou de \(Int(NetworkRunner.testTimeLimit)) s e foi interrompido."
+                                "Exceeded \(Int(PieceRunner.testTimeLimit)) s and was interrupted.",
+                                "Passou de \(Int(PieceRunner.testTimeLimit)) s e foi interrompido."
                             )
                         ) {
                             Text(lang.t(
@@ -344,7 +345,7 @@ private struct TestDetail: View {
     private var tapeStep: Int? {
         let upTo = min(session.selectedStep ?? run.steps.count - 1, run.steps.count - 1)
         guard upTo >= 0 else { return nil }
-        return run.steps[...upTo].lastIndex { $0.ref != nil || $0.snap != nil }
+        return run.steps[...upTo].lastIndex { $0.referenceTape != nil || $0.tape != nil }
     }
 
     private func select(_ step: Int) {

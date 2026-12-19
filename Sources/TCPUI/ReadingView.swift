@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// A chapter (Fundamentals or HTTP from scratch), set in a 600 pt serif reading column (~70 characters per line)

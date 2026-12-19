@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// The TCP course inside Learn Things.
@@ -243,7 +244,7 @@ struct ContentView: View {
         switch app.route {
         case .checkpoint:
             guard let cp = app.currentCheckpoint else { return nil }
-            let book = app.book(for: cp.part)
+            let book = app.book(of: cp)
             let prev = book.previous(before: cp.id)
             let next = book.next(after: cp.id)
             return StepNav(

@@ -1,16 +1,16 @@
 import Foundation
 import LearnCore
 
-/// Os erros dos checkpoints do TCP e do HTTP no formato que o Explicar manda ao modelo.
+/// Os erros dos checkpoints no formato que o Explicar manda ao modelo.
 public extension ErrorReport {
     /// A peça do aluno não compilou.
-    static func tcp(_ error: CompileError, checkpoint: Checkpoint, code: String) -> ErrorReport {
-        ErrorReport(course: .tcp, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
+    static func piece(_ error: CompileError, checkpoint: Checkpoint, code: String, course: CourseID) -> ErrorReport {
+        ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
                     failure: .compile([Problem(message: error.message, line: error.file == checkpoint.fileName ? error.line : nil)]))
     }
 
     /// Um teste que falhou: os passos até o que quebrou, o esperado e o obtido dele, e o console.
-    static func tcp(_ run: TestResult, checkpoint: Checkpoint, code: String, timeLimit: Int, language lang: AppLanguage) -> ErrorReport {
+    static func piece(_ run: TestResult, checkpoint: Checkpoint, code: String, course: CourseID, timeLimit: Int, language lang: AppLanguage) -> ErrorReport {
         let t = lang.t
         var facts: [Fact] = []
         if run.outcome == .timedOut {
@@ -36,7 +36,7 @@ public extension ErrorReport {
         if !run.logs.isEmpty { facts.append(Fact("console.log", run.logs.joined(separator: "\n"))) }
         let line = step?.at.flatMap { $0.file == checkpoint.fileName ? $0.line : nil }
         let failed = FailedTest(name: run.name, facts: facts, line: line, timedOut: run.outcome == .timedOut)
-        return ErrorReport(course: .tcp, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
+        return ErrorReport(course: course, exercise: checkpoint.title, statement: checkpoint.summary, fileName: checkpoint.fileName, code: code,
                            failure: .test(failed))
     }
 }

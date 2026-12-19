@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// Right inspector in a checkpoint: reading (why the piece exists) or specification (contract),

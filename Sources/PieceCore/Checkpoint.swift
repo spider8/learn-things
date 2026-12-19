@@ -1,35 +1,23 @@
 import Foundation
 import LearnCore
 
-/// A parte do curso: a pilha TCP/IP do CS 144, ou o HTTP/1.1 construído em cima dela.
-public enum Part: String, Sendable, CaseIterable {
-    case tcp, http
-
-    /// Where the part's `checkpoints/` and `readings/` live inside `<lang>/`.
-    func directory(in languageDirectory: URL) -> URL {
-        self == .tcp ? languageDirectory : languageDirectory.appendingPathComponent("http")
-    }
-
-    /// The TypeScript file with the part's reference pieces, split by `Checkpoint N` markers.
-    func reference(in sources: StackSources) -> String {
-        self == .tcp ? sources.stack : sources.http
-    }
-}
-
 /// Um checkpoint: uma peça para o aluno escrever, com enunciado, código inicial e testes.
-/// Cada um mora numa pasta de `Resources/<lang>/checkpoints` (ou `<lang>/http/checkpoints`).
+/// Cada um mora numa pasta própria dentro da pasta `checkpoints` de uma parte do curso.
 public struct Checkpoint: Identifiable, Hashable, Sendable {
     /// O nome da pasta, que também nomeia o arquivo do aluno: `reassembler` → `reassembler.ts`.
-    /// Único entre as duas partes.
+    /// Único entre as partes do curso.
     public let id: String
-    public let part: Part
-    /// O número do checkpoint no CS 144, ou a ordem dele na parte HTTP.
+    /// A parte do curso a que o checkpoint pertence, como o curso a chama ("tcp", "http").
+    public let part: String
+    /// A ordem do checkpoint na parte, que é também o número do marcador no arquivo de referência.
     public let number: Int
+    /// "Checkpoint 3", "HTTP 3": o número com o nome que a parte dá às peças.
+    public let badge: String
     public let title: String
     public let concept: String
-    /// O papel da peça em poucas palavras, no mapa da pilha da Visão geral. Só a parte TCP tem.
+    /// O papel da peça em poucas palavras, no mapa da Visão geral.
     public let role: String?
-    /// O capítulo dos Fundamentos que explica a peça.
+    /// A leitura que explica a peça.
     public let chapter: String?
     /// Os nomes que o arquivo do aluno define e que trocam a referência.
     public let pieces: [String]
@@ -38,17 +26,14 @@ public struct Checkpoint: Identifiable, Hashable, Sendable {
     public let hints: [String]
     /// A leitura do painel: o porquê da peça, antes do contrato.
     public let reading: Reading?
-    /// A tela de baixo: `.tape` desenha a fita de bytes do Reassembler.
-    public let view: DetailView
+    /// O desenho próprio do curso acima dos passos de um teste (a fita do Reassembler é `"tape"`);
+    /// sem ele, só os passos.
+    public let view: String?
     public let starter: String
     /// Os testes em TypeScript, no formato do harness.
     public let tests: String
-    /// A peça de referência: o trecho do checkpoint em `stack.ts`.
+    /// A peça de referência: o trecho do checkpoint no arquivo de referência da parte.
     public let solution: String
-
-    public enum DetailView: String, Sendable, Decodable {
-        case steps, tape
-    }
 
     public struct Reading: Hashable, Sendable, Decodable {
         public let title: String
@@ -60,12 +45,17 @@ public struct Checkpoint: Identifiable, Hashable, Sendable {
 
     public var fileName: String { id + ".ts" }
 
-    /// "Checkpoint 3" in the TCP part, "HTTP 3" in the HTTP part.
-    public var badge: String { (part == .tcp ? "Checkpoint " : "HTTP ") + String(number) }
+    /// A rota da tela do checkpoint, a mesma da busca, dos marcadores e do `-route`.
+    public static func route(_ id: String) -> String { "checkpoint:" + id }
 }
 
+/// Os checkpoints de uma parte, em ordem.
 public struct CheckpointBook: Sendable {
     public let checkpoints: [Checkpoint]
+
+    public init(checkpoints: [Checkpoint]) {
+        self.checkpoints = checkpoints
+    }
 
     public func checkpoint(id: String) -> Checkpoint? { checkpoints.first { $0.id == id } }
 
@@ -79,9 +69,10 @@ public struct CheckpointBook: Sendable {
         return checkpoints[i - 1]
     }
 
-    public static func load(from resources: URL, sources: StackSources, part: Part = .tcp, language: AppLanguage = .en) throws -> CheckpointBook {
-        let folder = checkpointsFolder(in: resources, part: part, language: language)
-        let reference = part.reference(in: sources)
+    /// Lê os checkpoints de `folder`, uma pasta por checkpoint com `checkpoint.json`, `starter.ts`
+    /// e `tests.ts`. A solução de cada um é o trecho dele em `reference`, cortado pelos marcadores
+    /// `Checkpoint N`; `badge` é o nome que a parte dá às peças ("Checkpoint", "HTTP").
+    public static func load(folder: URL, part: String, badge: String, reference: String, language: AppLanguage) throws -> CheckpointBook {
         let checkpoints = try ids(in: folder).map { id in
             let dir = folder.appendingPathComponent(id)
             let meta = try JSONDecoder().decode(Meta.self, from: Data(contentsOf: dir.appendingPathComponent("checkpoint.json")))
@@ -89,6 +80,7 @@ public struct CheckpointBook: Sendable {
                 id: id,
                 part: part,
                 number: meta.number,
+                badge: badge + " " + String(meta.number),
                 title: meta.title,
                 concept: meta.concept,
                 role: meta.role,
@@ -97,7 +89,7 @@ public struct CheckpointBook: Sendable {
                 summary: meta.summary,
                 hints: meta.hints,
                 reading: meta.reading,
-                view: meta.view ?? .steps,
+                view: meta.view,
                 starter: try String(contentsOf: dir.appendingPathComponent("starter.ts"), encoding: .utf8),
                 tests: try String(contentsOf: dir.appendingPathComponent("tests.ts"), encoding: .utf8),
                 solution: try section(of: reference, checkpoint: meta.number, language: language)
@@ -106,10 +98,9 @@ public struct CheckpointBook: Sendable {
         return CheckpointBook(checkpoints: checkpoints.sorted { $0.number < $1.number })
     }
 
-    /// Os checkpoints de uma parte na ordem, só com o id e o título: lê o `checkpoint.json` de
-    /// cada um e nada mais, sem as fontes da pilha nem o sucrase.
-    public static func items(from resources: URL, part: Part = .tcp, language: AppLanguage = .en) throws -> [CourseItem] {
-        let folder = checkpointsFolder(in: resources, part: part, language: language)
+    /// Os checkpoints de uma pasta na ordem, só com o id e o título: lê o `checkpoint.json` de
+    /// cada um e nada mais, sem o arquivo de referência nem o sucrase.
+    public static func items(in folder: URL) throws -> [CourseItem] {
         let headings = try ids(in: folder).map { id in
             let heading = try JSONDecoder().decode(Heading.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json")))
             return (number: heading.number, item: CourseItem(id: id, title: heading.title))
@@ -119,15 +110,14 @@ public struct CheckpointBook: Sendable {
 
     /// O que a busca global procura num checkpoint: o título, o conceito, o enunciado e a leitura
     /// do painel. As dicas, os testes e a peça de referência ficam fora.
-    public static func searchDocuments(from resources: URL, part: Part = .tcp, language: AppLanguage = .en) throws -> [SearchDocument] {
-        let folder = checkpointsFolder(in: resources, part: part, language: language)
+    public static func searchDocuments(in folder: URL) throws -> [SearchDocument] {
         let briefs = try ids(in: folder).map { id in
             (id, try JSONDecoder().decode(Brief.self, from: Data(contentsOf: folder.appendingPathComponent(id).appendingPathComponent("checkpoint.json"))))
         }
         return briefs.sorted { $0.1.number < $1.1.number }.map { id, brief in
             let text = [brief.concept, brief.summary, brief.reading?.title, brief.reading?.text].compactMap { $0 }.joined(separator: "\n\n")
             return SearchDocument(kind: .checkpoint, title: brief.title, place: nil, text: SearchText.plain(text),
-                                  target: SearchTarget(route: "checkpoint:" + id))
+                                  target: SearchTarget(route: Checkpoint.route(id)))
         }
     }
 
@@ -142,10 +132,6 @@ public struct CheckpointBook: Sendable {
         let concept: String
         let summary: String
         let reading: Reading?
-    }
-
-    private static func checkpointsFolder(in resources: URL, part: Part, language: AppLanguage) -> URL {
-        part.directory(in: resources.appendingPathComponent(language.rawValue)).appendingPathComponent("checkpoints")
     }
 
     /// As pastas com um `checkpoint.json`; o nome da pasta é o id.
@@ -190,6 +176,6 @@ public struct CheckpointBook: Sendable {
         let summary: String
         let hints: [String]
         let reading: Checkpoint.Reading?
-        let view: Checkpoint.DetailView?
+        let view: String?
     }
 }

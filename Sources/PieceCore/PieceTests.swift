@@ -17,48 +17,16 @@ public struct TestStep: Hashable, Sendable, Decodable {
     /// A exceção que a peça lançou neste passo.
     public let error: String?
     public let at: Location?
-    /// A fita depois do passo, com a peça do aluno e com a referência (só no Reassembler).
-    public let snap: TapeSnapshot?
-    public let ref: TapeSnapshot?
+    /// O estado depois do passo, com a peça do aluno e com a referência, para a tela comparar.
+    /// A foto é livre no harness: cada curso lê a forma da sua (a fita do Reassembler, no TCP).
+    public let snap: JSONValue?
+    public let ref: JSONValue?
 
     public struct Location: Hashable, Sendable, Decodable {
         public let file: String
         public let line: Int
         public let column: Int
     }
-
-    enum CodingKeys: String, CodingKey {
-        case kind, label, ok, expected, actual, error, at, snap, ref
-    }
-
-    public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        kind = try c.decode(Kind.self, forKey: .kind)
-        label = try c.decode(String.self, forKey: .label)
-        ok = try c.decode(Bool.self, forKey: .ok)
-        expected = try c.decodeIfPresent(String.self, forKey: .expected)
-        actual = try c.decodeIfPresent(String.self, forKey: .actual)
-        error = try c.decodeIfPresent(String.self, forKey: .error)
-        at = try c.decodeIfPresent(Location.self, forKey: .at)
-        // A foto é livre no harness; só a da fita tem forma conhecida.
-        snap = try? c.decodeIfPresent(TapeSnapshot.self, forKey: .snap)
-        ref = try? c.decodeIfPresent(TapeSnapshot.self, forKey: .ref)
-    }
-}
-
-/// O Reassembler depois de um `insert`: a chamada e o que saiu dela.
-public struct TapeSnapshot: Hashable, Sendable, Decodable {
-    public let first: Int
-    public let data: String
-    public let last: Bool
-    /// Tudo o que já foi escrito no ByteStream de saída.
-    public let written: String
-    public let pending: Int
-    public let closed: Bool
-    /// O primeiro índice que ainda não cabe: o que já foi lido mais a capacidade.
-    public let capacity: Int
-    /// Os índices guardados à espera. Só a referência deixa ver; a peça do aluno manda nil.
-    public let cells: [Int]?
 }
 
 public struct TestResult: Hashable, Sendable, Identifiable {
@@ -86,25 +54,18 @@ public enum SuiteOutcome: Hashable, Sendable {
     case failed(String)
 }
 
-extension NetworkRunner {
-    /// Runs a checkpoint's tests with the student's piece; all other pieces use the reference stack.
-    public func test(_ checkpoint: Checkpoint, code: String, language: AppLanguage = .en) async -> SuiteOutcome {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                continuation.resume(returning: self.executeTests(checkpoint, code: code, language: language))
-            }
-        }
+extension PieceRunner {
+    /// Roda os testes de um checkpoint com a peça do aluno; as outras peças são as de referência.
+    public func test(_ checkpoint: Checkpoint, code: String, language: AppLanguage) async -> SuiteOutcome {
+        await perform { self.executeTests(checkpoint, code: code, language: language) }
     }
 
-    /// Test names, so the list renders before the first run.
-    public func testNames(_ checkpoint: Checkpoint, language: AppLanguage = .en) async -> [String] {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                let names = (try? self.testContext(checkpoint, user: nil, language: language).context)
-                    .flatMap { $0.evaluateScript("__tests.names()")?.toString() }
-                    .flatMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) }
-                continuation.resume(returning: names ?? [])
-            }
+    /// Os nomes dos testes, para a lista aparecer antes da primeira rodada.
+    public func testNames(_ checkpoint: Checkpoint, language: AppLanguage) async -> [String] {
+        await perform {
+            (try? self.testContext(checkpoint, user: nil, language: language).context)
+                .flatMap { $0.evaluateScript("__tests.names()")?.toString() }
+                .flatMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) } ?? []
         }
     }
 
@@ -112,9 +73,8 @@ extension NetworkRunner {
         let outcome: SuiteOutcome
     }
 
-    /// A context with the reference stack, test harness, tests, and optionally the student's file.
+    /// Um contexto com as peças de referência, o harness, os testes e, se houver, o arquivo do aluno.
     private func testContext(_ checkpoint: Checkpoint, user: String?, language: AppLanguage) throws -> (context: JSContext, watchdog: Watchdog) {
-        let engine = try engineSources()
         let tests: String
         switch strip(SourceFile(name: "tests-\(checkpoint.id)", code: checkpoint.tests), language: language) {
         case .success(let js): tests = js
@@ -124,12 +84,9 @@ extension NetworkRunner {
                 "os testes de \(checkpoint.id) não compilam: \(error.message)"
             )))
         }
-
         guard let context = JSContext(virtualMachine: JSVirtualMachine()) else { throw EngineFailure.noContext }
         let watchdog = Watchdog(context: context)
-        context.evaluateScript(engine.stack, withSourceURL: URL(string: "stack.ts"))
-        context.evaluateScript(engine.http, withSourceURL: URL(string: "http.ts"))
-        context.evaluateScript(engine.harness, withSourceURL: URL(string: "harness.ts"))
+        for script in references + [harness] { try load(script, into: context) }
         context.objectForKeyedSubscript("__tests")?.objectForKeyedSubscript("setLang")?.call(withArguments: [language.rawValue])
         context.evaluateScript("(function(){" + tests + "\n})();", withSourceURL: URL(string: "tests.ts"))
         if let e = context.exception {
@@ -141,8 +98,9 @@ extension NetworkRunner {
         context.evaluateScript("var __user = [];")
 
         if let user {
+            let names = try exportedNames()
             watchdog.arm(seconds: Self.testTimeLimit)
-            context.evaluateScript(Self.wrap(user, console: "__tests.console"), withSourceURL: URL(string: "user/\(checkpoint.id).ts"))
+            context.evaluateScript(Self.wrap(user, names: names, console: "__tests.console"), withSourceURL: URL(string: "user/\(checkpoint.id).ts"))
             watchdog.disarm()
             if watchdog.fired {
                 throw LoadFailure(outcome: .compileFailed(CompileError(
@@ -191,7 +149,7 @@ extension NetworkRunner {
 
             if watchdog.fired {
                 results.append(TestResult(index: index, name: names[index], outcome: .timedOut, steps: [], logs: []))
-                // The interrupted context may be left half-updated; start the next test fresh.
+                // O contexto interrompido pode ter ficado pela metade: o teste seguinte começa num novo.
                 guard let fresh = try? testContext(checkpoint, user: user, language: language) else { break }
                 loaded = fresh
                 continue

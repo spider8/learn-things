@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import LearnCore
 @testable import TCPCore
+import PieceCore
 
 struct SearchTests {
     @Test(arguments: AppLanguage.allCases)

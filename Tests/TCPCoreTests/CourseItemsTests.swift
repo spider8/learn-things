@@ -1,5 +1,6 @@
 import Testing
 import TCPCore
+import PieceCore
 import LearnCore
 
 /// As Boas-vindas contam as peças com `items`, sem carregar o curso: tem de dar a mesma lista.

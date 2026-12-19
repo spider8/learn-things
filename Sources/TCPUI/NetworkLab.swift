@@ -2,6 +2,7 @@ import Observation
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// State for the Pocket Network: selected scenario, simulation playback, and current step.

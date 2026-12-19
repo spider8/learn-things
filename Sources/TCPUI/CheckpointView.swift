@@ -2,6 +2,7 @@ import AppKit
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// A checkpoint: the editor on top and, below, the tests with step-by-step traces.
@@ -170,7 +171,7 @@ private struct CheckpointHeader: View {
 
     private var eyebrow: String {
         let checkpoint = session.checkpoint
-        let all = app.book(for: checkpoint.part).checkpoints
+        let all = app.book(of: checkpoint).checkpoints
         let n = (all.firstIndex { $0.id == checkpoint.id } ?? 0) + 1
         return app.t(
             "\(checkpoint.badge) · \(checkpoint.fileName) · \(n) of \(all.count)",

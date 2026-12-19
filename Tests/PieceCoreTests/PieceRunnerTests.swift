@@ -1,0 +1,173 @@
+import Foundation
+import Testing
+@testable import PieceCore
+import LearnCore
+
+/// Um curso de peças de mentira, sem nada de rede: um contador. Prova que o rodador e o harness
+/// não dependem do TCP.
+private enum Counter {
+    static let reference = """
+    /* ---------- Checkpoint 1 ---------- */
+    class Counter {
+      // en: How many times inc was called.
+      // pt: Quantas vezes inc foi chamado.
+      private n = 0;
+      inc(): void { this.n += 1; }
+      value(): number { return this.n; }
+    }
+    """
+
+    static let pieces = "var __reference = { Counter };\n"
+
+    static let tests = """
+    test('Starts at zero', (t, P) => {
+      let c!: Counter;
+      t.do('new Counter()', () => { c = new P.Counter(); });
+      t.expect('value()', () => c.value(), 0);
+    });
+
+    test('Counts', (t, P) => {
+      let c!: Counter;
+      t.do('new Counter()', () => { c = new P.Counter(); });
+      t.do('inc()', () => c.inc(), () => ({ n: c.value() }));
+      t.do('inc()', () => c.inc(), () => ({ n: c.value() }));
+      t.expect('value()', () => c.value(), 2);
+    });
+    """
+
+    static let starter = "class Counter {\n  inc(): void {}\n  value(): number { return 0; }\n}\n"
+
+    static let meta = """
+    {"number": 1, "title": "Counter", "concept": "counting", "pieces": ["Counter"], "view": "dial",
+     "summary": "Write `Counter`.", "hints": ["Keep a number."]}
+    """
+
+    /// A pasta `checkpoints` do curso, numa pasta temporária.
+    static func folder() throws -> URL {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("piece-tests-\(UUID().uuidString)")
+        let dir = root.appendingPathComponent("counter")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try meta.write(to: dir.appendingPathComponent("checkpoint.json"), atomically: true, encoding: .utf8)
+        try starter.write(to: dir.appendingPathComponent("starter.ts"), atomically: true, encoding: .utf8)
+        try tests.write(to: dir.appendingPathComponent("tests.ts"), atomically: true, encoding: .utf8)
+        return root
+    }
+
+    static func book(_ language: AppLanguage) throws -> CheckpointBook {
+        try CheckpointBook.load(folder: folder(), part: "one", badge: "Piece", reference: reference, language: language)
+    }
+
+    static let runner = PieceRunner(
+        sucrase: try! String(contentsOf: LearnResources.sucrase, encoding: .utf8),
+        references: [PieceScript(name: "counter", source: reference), PieceScript(name: "pieces", source: pieces)],
+        harness: try! String(contentsOf: LearnResources.pieceHarness, encoding: .utf8)
+    )
+}
+
+private func run(_ code: String, language: AppLanguage = .en) async throws -> [TestResult] {
+    let checkpoint = try #require(try Counter.book(language).checkpoints.first)
+    let outcome = await Counter.runner.test(checkpoint, code: code, language: language)
+    guard case .ran(let results) = outcome else {
+        Issue.record("tests did not run: \(outcome)")
+        return []
+    }
+    return results
+}
+
+@Test(arguments: AppLanguage.allCases)
+func bookCutsTheSolutionInTheLanguage(language: AppLanguage) throws {
+    let checkpoint = try #require(try Counter.book(language).checkpoints.first)
+    #expect(checkpoint.id == "counter")
+    #expect(checkpoint.part == "one")
+    #expect(checkpoint.badge == "Piece 1")
+    #expect(checkpoint.view == "dial")
+    #expect(checkpoint.fileName == "counter.ts")
+    #expect(checkpoint.solution.hasPrefix("class Counter {\n"))
+    #expect(checkpoint.solution.contains(language.t("// How many times", "// Quantas vezes")))
+    #expect(!checkpoint.solution.contains(language.t("// pt:", "// en:")))
+    #expect(!checkpoint.solution.contains("---------- Checkpoint"))
+}
+
+@Test func missingSectionIsAnError() {
+    #expect(throws: CheckpointBook.LoadError.self) {
+        try CheckpointBook.section(of: Counter.reference, checkpoint: 2, language: .en)
+    }
+}
+
+@Test func exportedNamesComeFromTheReferenceList() async throws {
+    let names = await Counter.runner.perform { try? Counter.runner.exportedNames() }
+    #expect(names == ["Counter"])
+}
+
+@Test func solutionPassesAndStepsCarryBothSnapshots() async throws {
+    let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
+    let runs = try await run(checkpoint.solution)
+    #expect(runs.map(\.name) == ["Starts at zero", "Counts"])
+    #expect(runs.allSatisfy { $0.passed })
+    let shots = runs[1].steps.filter { $0.snap != nil }
+    #expect(shots.map(\.snap) == [.object(["n": .number(1)]), .object(["n": .number(2)])])
+    #expect(shots.map(\.ref) == shots.map(\.snap))
+}
+
+@Test func starterFailsOnAnExpectationWithTheReferenceAlongside() async throws {
+    let runs = try await run(Counter.starter)
+    let counts = try #require(runs.first { $0.name == "Counts" })
+    #expect(counts.outcome == .failed)
+    let step = try #require(counts.firstFailure)
+    #expect(step.kind == .check)
+    #expect(step.expected == "2")
+    #expect(step.actual == "0")
+    // A foto da peça do aluno e a da referência, lado a lado.
+    let shot = try #require(counts.steps.first { $0.snap != nil })
+    #expect(shot.snap == .object(["n": .number(0)]))
+    #expect(shot.ref == .object(["n": .number(1)]))
+}
+
+@Test(arguments: AppLanguage.allCases)
+func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
+    let runs = try await run("// nothing yet\n", language: language)
+    #expect(runs.allSatisfy { !$0.passed })
+    #expect(runs.first?.firstFailure?.error == language.t("ReferenceError: your file does not define Counter",
+                                                          "ReferenceError: o seu arquivo não define Counter"))
+}
+
+@Test func exceptionPointsAtTheStudentsLine() async throws {
+    let code = "class Counter {\n  inc(): void { throw new Error('no'); }\n  value(): number { return 0; }\n}\n"
+    let runs = try await run(code)
+    let step = try #require(runs.first { $0.name == "Counts" }?.firstFailure)
+    #expect(step.label == "inc()")
+    #expect(step.error == "Error: no")
+    #expect(step.at?.file == "counter")
+    #expect(step.at?.line == 2)
+}
+
+@Test func infiniteLoopTimesOutOnlyItsTest() async throws {
+    let code = "class Counter {\n  inc(): void { while (true) {} }\n  value(): number { return 0; }\n}\n"
+    let runs = try await run(code)
+    #expect(runs.first { $0.name == "Starts at zero" }?.outcome == .passed)
+    #expect(runs.first { $0.name == "Counts" }?.outcome == .timedOut)
+}
+
+@Test func syntaxErrorStopsBeforeTheTests() async throws {
+    let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
+    let outcome = await Counter.runner.test(checkpoint, code: "class Counter {\n  inc() {\n", language: .en)
+    guard case .compileFailed(let error) = outcome else {
+        Issue.record("expected a compile error, got \(outcome)")
+        return
+    }
+    #expect(error.file == "counter")
+    #expect(error.line != nil)
+}
+
+@Test func namesAreListedBeforeRunning() async throws {
+    let checkpoint = try #require(try Counter.book(.pt).checkpoints.first)
+    let names = await Counter.runner.testNames(checkpoint, language: .pt)
+    #expect(names == ["Starts at zero", "Counts"])
+}
+
+@Test func searchFindsTheStatementButNotTheHints() throws {
+    let documents = try CheckpointBook.searchDocuments(in: Counter.folder())
+    #expect(documents.map(\.target.route) == [Checkpoint.route("counter")])
+    #expect(documents.first?.text.contains("Write Counter") == true)
+    #expect(documents.first?.text.contains("Keep a number") == false)
+}

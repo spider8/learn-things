@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TCPCore
+import PieceCore
 import LearnCore
 
 /// A parte "HTTP do zero": o livro, os cenários da rede de bolso e o leitor de respostas do cliente.
@@ -43,7 +44,7 @@ func httpBookLoadsInOrder(language: AppLanguage) throws {
     #expect(book.checkpoints.map(\.id) == ["requestline", "headers", "request", "response", "chunked", "server"])
     #expect(book.checkpoints.map(\.number) == Array(1...6))
     for checkpoint in book.checkpoints {
-        #expect(checkpoint.part == .http)
+        #expect(checkpoint.part == Part.http.rawValue)
         #expect(checkpoint.badge == "HTTP \(checkpoint.number)")
         #expect(!checkpoint.solution.isEmpty)
         #expect(!checkpoint.solution.contains("---------- Checkpoint"))

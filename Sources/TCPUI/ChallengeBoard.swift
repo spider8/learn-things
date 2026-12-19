@@ -2,6 +2,7 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
+import PieceCore
 import TCPCore
 
 /// Challenge results: each runs with the student's started pieces and once with the reference stack

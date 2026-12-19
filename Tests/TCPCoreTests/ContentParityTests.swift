@@ -2,6 +2,7 @@ import Foundation
 import JavaScriptCore
 import Testing
 @testable import TCPCore
+import PieceCore
 import LearnCore
 
 /// O curso existe em inglês e em português: os dois lados precisam ter as mesmas peças, os
@@ -73,8 +74,8 @@ private func file(_ language: AppLanguage, _ path: String) throws -> String {
 @Test(arguments: allEN.map(\.id))
 func everyTestExistsInBothLanguages(id: String) async throws {
     let a = try #require(allEN.first { $0.id == id }), b = try #require(allPT.first { $0.id == id })
-    let namesEN = await runner.testNames(a, language: .en)
-    let namesPT = await runner.testNames(b, language: .pt)
+    let namesEN = await runner.pieces.testNames(a, language: .en)
+    let namesPT = await runner.pieces.testNames(b, language: .pt)
     #expect(!namesEN.isEmpty)
     #expect(namesEN.count == namesPT.count)
     #expect(Set(namesEN).count == namesEN.count, "nomes de teste repetidos em inglês")
@@ -99,10 +100,12 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 }
 
 /// Todo cenário do motor tem nome e resumo, como cenário ou como desafio, e nenhum texto sobra.
-@Test func everyEngineScenarioHasItsText() throws {
-    let engine = try runner.engineSources()
+@Test func everyEngineScenarioHasItsText() async throws {
+    let engine = await runner.pieces.perform {
+        try? [("stack", sources.stack), ("http", sources.http), ("net", sources.net)].map { try runner.pieces.compiled(PieceScript(name: $0, source: $1)) }
+    }
     let context = try #require(JSContext())
-    for js in [engine.stack, engine.http, engine.net] { context.evaluateScript(js) }
+    for js in try #require(engine) { context.evaluateScript(js) }
     let listed = try #require(context.evaluateScript("JSON.stringify(__net.scenarios().map(s => s.id))")?.toString())
     let engineIDs = try Set(JSONDecoder().decode([String].self, from: Data(listed.utf8)))
     #expect(engineIDs.count > 10)
@@ -212,7 +215,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let pair = /[.\s(]t\(\s*"((?:[^"\\]|\\.)*)"\s*,\s*"((?:[^"\\]|\\.)*)"\s*\)/
     var count = 0
-    for folder in ["Sources/TCPCore", "Sources/TCPUI"] {
+    for folder in ["Sources/PieceCore", "Sources/TCPCore", "Sources/TCPUI"] {
         let dir = root.appendingPathComponent(folder)
         for name in try FileManager.default.contentsOfDirectory(atPath: dir.path) where name.hasSuffix(".swift") {
             let code = try String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)

@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import SwiftUI
+import PieceCore
 import TCPCore
 
 /// Reassembler tape after an `insert`: incoming substring, plus the reference and student streams
@@ -50,8 +51,8 @@ struct TapeView: View {
                 tape
             }
             let step = run.steps[upTo]
-            if step.ref != nil || step.snap != nil {
-                summary(student: step.snap, ref: step.ref)
+            if step.referenceTape != nil || step.tape != nil {
+                summary(student: step.tape, ref: step.referenceTape)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,15 +60,15 @@ struct TapeView: View {
 
     @ViewBuilder private var rows: some View {
         let step = run.steps[upTo]
-        if let shot = step.ref ?? step.snap {
+        if let shot = step.referenceTape ?? step.tape {
             row("insert", cells: insertCells(shot), description: insertDescription(shot))
             labelled(nil) { indexRow }
-            if let ref = step.ref {
+            if let ref = step.referenceTape {
                 let cells = referenceCells(ref)
                 row(lang.t("reference", "referência"), cells: cells, description: describe(written: ref.written, cells: cells))
             }
-            if let snap = step.snap {
-                let cells = studentCells(snap, ref: step.ref)
+            if let snap = step.tape {
+                let cells = studentCells(snap, ref: step.referenceTape)
                 row(lang.t("yours", "sua peça"), cells: cells, description: describe(written: snap.written, cells: cells))
             } else {
                 labelled(lang.t("yours", "sua peça")) {
@@ -114,14 +115,14 @@ struct TapeView: View {
     // MARK: Cells
 
     private var shots: [TapeSnapshot] {
-        run.steps[...upTo].compactMap { $0.ref ?? $0.snap }
+        run.steps[...upTo].compactMap { $0.referenceTape ?? $0.tape }
     }
 
     private var count: Int { Self.count(in: run) }
 
     /// Over the whole run, so the tape keeps its size from one step to the next.
     private static func count(in run: TestResult) -> Int {
-        let shots = run.steps.compactMap { $0.ref ?? $0.snap }
+        let shots = run.steps.compactMap { $0.referenceTape ?? $0.tape }
         let reach = shots.map { max($0.capacity, $0.first + $0.data.count) }.max() ?? 0
         return min(maxCells, max(12, reach))
     }

@@ -2,30 +2,8 @@ import Foundation
 import LearnCore
 import LearnUI
 import Observation
+import PieceCore
 import TCPCore
-
-/// Persisted progress for a single checkpoint.
-struct CheckpointProgress: Codable, Equatable {
-    /// The student's code; when nil, the starter code is used.
-    var code: String?
-    var solved = false
-    var passed = 0
-    var total = 0
-    var hintsShown = 0
-    var sawSolution = false
-
-    init() {}
-
-    init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        code = try c.decodeIfPresent(String.self, forKey: .code)
-        solved = try c.decodeIfPresent(Bool.self, forKey: .solved) ?? false
-        passed = try c.decodeIfPresent(Int.self, forKey: .passed) ?? 0
-        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
-        hintsShown = try c.decodeIfPresent(Int.self, forKey: .hintsShown) ?? 0
-        sawSolution = try c.decodeIfPresent(Bool.self, forKey: .sawSolution) ?? false
-    }
-}
 
 struct SavedState: Codable {
     var checkpoints: [String: CheckpointProgress] = [:]

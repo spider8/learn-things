@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TCPCore
+import PieceCore
 import LearnCore
 
 private let sources = try! StackSources.load(from: StackSources.resourceDirectory)
@@ -28,7 +29,7 @@ private func checkpoint(_ id: String, _ language: AppLanguage) -> Checkpoint? {
 
 private func results(_ id: String, _ code: String, language: AppLanguage = .en) async throws -> [TestResult] {
     let checkpoint = try #require(checkpoint(id, language))
-    let outcome = await runner.test(checkpoint, code: code, language: language)
+    let outcome = await runner.pieces.test(checkpoint, code: code, language: language)
     guard case .ran(let results) = outcome else {
         Issue.record("tests did not run (\(language.rawValue)): \(outcome)")
         return []
@@ -80,12 +81,12 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
 
 @Test func namesAreListedBeforeRunningInBothLanguages() async throws {
     let cpEN = try #require(bookEN.checkpoint(id: "bytestream"))
-    let namesEN = await runner.testNames(cpEN, language: .en)
+    let namesEN = await runner.pieces.testNames(cpEN, language: .en)
     #expect(namesEN.first == "Freshly created")
     #expect(namesEN.count == (try await results("bytestream", cpEN.solution, language: .en)).count)
 
     let cpPT = try #require(bookPT.checkpoint(id: "bytestream"))
-    let namesPT = await runner.testNames(cpPT, language: .pt)
+    let namesPT = await runner.pieces.testNames(cpPT, language: .pt)
     #expect(namesPT.first == "Recém-criada")
     #expect(namesPT.count == (try await results("bytestream", cpPT.solution, language: .pt)).count)
 }
@@ -121,7 +122,7 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
 
 @Test func syntaxErrorStopsBeforeTheTests() async throws {
     let checkpoint = try #require(bookEN.checkpoint(id: "bytestream"))
-    let outcome = await runner.test(checkpoint, code: "class ByteStream {\n  push(data: string) {\n", language: .en)
+    let outcome = await runner.pieces.test(checkpoint, code: "class ByteStream {\n  push(data: string) {\n", language: .en)
     guard case .compileFailed(let error) = outcome else {
         Issue.record("expected compile error, got \(outcome)")
         return
@@ -141,15 +142,15 @@ func starterFailsOnAnExpectationInBothLanguages(id: String) async throws {
 
 @Test func reassemblerStepsCarryTheTape() async throws {
     let checkpoint = try #require(bookEN.checkpoint(id: "reassembler"))
-    #expect(checkpoint.view == .tape)
+    #expect(checkpoint.showsTape)
     let runs = try await results("reassembler", checkpoint.solution, language: .en)
-    let taped = runs.flatMap(\.steps).filter { $0.snap != nil }
+    let taped = runs.flatMap(\.steps).filter { $0.tape != nil }
     #expect(!taped.isEmpty)
     for step in taped {
-        #expect(step.ref != nil)
-        #expect(step.snap?.cells == nil)
-        #expect(step.ref?.cells != nil)
-        #expect(step.snap?.written == step.ref?.written)
+        #expect(step.referenceTape != nil)
+        #expect(step.tape?.cells == nil)
+        #expect(step.referenceTape?.cells != nil)
+        #expect(step.tape?.written == step.referenceTape?.written)
     }
 }
 

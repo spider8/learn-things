@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import TCPCore
+import PieceCore
 import LearnCore
 
 private let runner = NetworkRunner(sources: try! StackSources.load(from: StackSources.resourceDirectory))

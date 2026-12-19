@@ -49,14 +49,10 @@ function solution(number) {
   return reference.slice(marks[i].index + marks[i][0].length, end).trim() + '\n';
 }
 
-const exported = [
-  'ByteStream', 'Reassembler', 'wrap', 'unwrap', 'TCPReceiver', 'TCPSender', 'NetworkInterface', 'Router',
-  'parseRequestLine', 'Headers', 'RequestParser', 'defaultHeaders', 'ResponseWriter', 'ChunkedBody', 'HTTPConnection',
-];
-
-/* Igual ao NetworkRunner.wrap do app: o cabeçalho fica na linha 1 do aluno. */
-function wrapUser(js) {
-  const exports = exported.map(n => `${n}:typeof ${n}==="undefined"?undefined:${n}`).join(',');
+/* Igual ao PieceRunner.wrap do app: o cabeçalho fica na linha 1 do aluno, e o arquivo devolve
+   as peças com os nomes de __reference. */
+function wrapUser(js, names) {
+  const exports = names.map(n => `${n}:typeof ${n}==="undefined"?undefined:${n}`).join(',');
   return '__user.push((function(){"use strict";const console=__tests.console;' + js + '\n;return{' + exports + '};})());';
 }
 
@@ -64,11 +60,12 @@ function suite(label, code) {
   const ctx = vm.createContext({});
   vm.runInContext(strip(stack), ctx, { filename: 'stack.ts' });
   vm.runInContext(strip(http), ctx, { filename: 'http.ts' });
-  vm.runInContext(strip(read('js/harness.ts')), ctx, { filename: 'harness.ts' });
+  vm.runInContext(strip(read('js/reference.ts')), ctx, { filename: 'reference.ts' });
+  vm.runInContext(strip(read('../shared/js/harness.ts')), ctx, { filename: 'harness.ts' });
   vm.runInContext('(function(){' + strip(read(lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
   vm.runInContext('var __user = [];', ctx);
   try {
-    vm.runInContext(wrapUser(strip(code)), ctx, { filename: `user/${folder.at(-1)}.ts`, timeout: 2000 });
+    vm.runInContext(wrapUser(strip(code), vm.runInContext('Object.keys(__reference)', ctx)), ctx, { filename: `user/${folder.at(-1)}.ts`, timeout: 2000 });
   } catch (e) {
     console.log(`${label}: não carrega: ${e.message}`);
     return [];
