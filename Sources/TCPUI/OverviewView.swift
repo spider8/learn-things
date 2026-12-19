@@ -88,6 +88,7 @@ struct OverviewView: View {
             GridRow {
                 fundamentals
                 ShortcutCard(
+                    course: .tcp,
                     symbol: "point.3.connected.trianglepath.dotted",
                     title: app.t("Pocket Network", "Rede de bolso"),
                     text: text.network
@@ -95,11 +96,13 @@ struct OverviewView: View {
             }
             GridRow {
                 ShortcutCard(
+                    course: .tcp,
                     symbol: "chart.xyaxis.line",
                     title: app.t("Sender & Retransmission", "Emissor e retransmissão"),
                     text: text.sender
                 ) { app.route = .sender }
                 ShortcutCard(
+                    course: .tcp,
                     symbol: "flag.checkered",
                     title: app.t(
                         "Challenges · \(app.challenges.wonCount) of \(app.challenges.challenges.count)",
@@ -111,6 +114,7 @@ struct OverviewView: View {
             GridRow {
                 httpPart
                 ShortcutCard(
+                    course: .tcp,
                     symbol: "paperplane",
                     title: app.t("HTTP Client", "Cliente HTTP"),
                     text: text.httpClient
@@ -124,6 +128,7 @@ struct OverviewView: View {
         let solved = pieces.filter { app.progress.progress($0.id).solved }.count
         let next = app.httpReadings.first { !app.progress.isRead($0.id) }
         return ShortcutCard(
+            course: .tcp,
             symbol: "globe",
             title: app.t(
                 "HTTP from Scratch · \(solved) of \(pieces.count) pieces",
@@ -143,6 +148,7 @@ struct OverviewView: View {
         if let next = app.nextCheckpoint {
             let saved = app.progress.progress(next.id)
             ShortcutCard(
+                course: .tcp,
                 symbol: "arrow.right.circle.fill",
                 title: app.t("Continue: \(next.title)", "Continuar: \(next.title)"),
                 text: saved.total > 0 && !saved.solved
@@ -155,6 +161,7 @@ struct OverviewView: View {
             ) { app.route = .checkpoint(next.id) }
         } else if let next = app.nextHTTPCheckpoint {
             ShortcutCard(
+                course: .tcp,
                 symbol: "arrow.right.circle.fill",
                 title: app.t("The stack is yours. Next, HTTP: \(next.title)", "A pilha é sua. Agora o HTTP: \(next.title)"),
                 text: "HTTP \(next.number): \(next.concept).",
@@ -162,6 +169,7 @@ struct OverviewView: View {
             ) { app.route = .checkpoint(next.id) }
         } else {
             ShortcutCard(
+                course: .tcp,
                 symbol: "checkmark.seal.fill",
                 title: app.t("The stack and the server are yours", "A pilha e o servidor são seus"),
                 text: app.t(
@@ -177,6 +185,7 @@ struct OverviewView: View {
         let read = app.readings.filter { app.progress.isRead($0.id) }.count
         let next = app.readings.first { !app.progress.isRead($0.id) } ?? app.readings.first
         return ShortcutCard(
+            course: .tcp,
             symbol: "book",
             title: app.t(
                 "Fundamentals · \(read) of \(app.readings.count) read",
@@ -301,7 +310,7 @@ private struct AppLayer: View {
 private struct LayerButton: View {
     @Environment(\.textScale) private var scale
     let checkpoint: Checkpoint
-    let status: CourseModel.PieceStatus
+    let status: PieceStatus
     let selected: Bool
     let action: () -> Void
 
@@ -333,28 +342,6 @@ private struct LayerButton: View {
         .buttonStyle(.plain)
         .help(checkpoint.concept)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-struct StatusBadge: View {
-    @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
-    let status: CourseModel.PieceStatus
-
-    var body: some View {
-        let (text, color): (String, Color) = switch status {
-        case .mine: (lang.t("yours", "sua"), Theme.pass)
-        case .building: (lang.t("in progress", "em construção"), Theme.warn)
-        case .reference: (lang.t("reference", "referência"), Theme.secondary)
-        }
-        Text(text)
-            .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: .bold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .frame(minHeight: 18)
-            .background(color.opacity(0.14), in: Capsule())
-            .fixedSize()
     }
 }
 
@@ -395,61 +382,11 @@ private struct StatusLegend: View {
         .foregroundStyle(Theme.secondary)
     }
 
-    private func item(_ status: CourseModel.PieceStatus, _ text: String) -> some View {
+    private func item(_ status: PieceStatus, _ text: String) -> some View {
         HStack(spacing: 6) {
             StatusBadge(status: status)
             Text(text)
         }
-    }
-}
-
-private struct ShortcutCard: View {
-    @Environment(\.textScale) private var scale
-    @State private var hovering = false
-    let symbol: String
-    let title: String
-    let text: String
-    var prominent = false
-    let action: () -> Void
-
-    var body: some View {
-        let accent = prominent ? CourseID.tcp.accessibleColor : Theme.link
-        let baseFill = prominent ? CourseID.tcp.color.opacity(hovering ? 0.14 : 0.09) : (hovering ? Theme.selection : Theme.fill)
-        let border = prominent ? CourseID.tcp.color.opacity(hovering ? 0.48 : 0.30) : (hovering ? Theme.tertiary.opacity(0.35) : Theme.hairline)
-        Button(action: action) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: symbol)
-                    .font(Theme.scaled(18, scale: scale, maxFactor: 1.3, weight: .semibold))
-                    .foregroundStyle(accent)
-                    .frame(width: 24, alignment: .center)
-                    .padding(.top, 1)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(title)
-                        .font(Theme.scaled(14, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(Theme.text)
-                    Text(text)
-                        .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(hovering ? accent : Theme.tertiary)
-                    .padding(.top, 4)
-                    .accessibilityHidden(true)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: prominent ? 76 : 96, maxHeight: .infinity, alignment: .topLeading)
-            .background(baseFill, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(border))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .motionSafeAnimation(.easeOut(duration: 0.15), value: hovering)
     }
 }
 

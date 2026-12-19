@@ -86,21 +86,6 @@ final class CourseModel {
     /// Heading to scroll the open reading to: from its inspector, `-anchor` or a search result.
     var readingJump: String?
 
-    enum PieceStatus {
-        /// Passed every test.
-        case mine
-        /// Student started editing, but not all tests pass yet.
-        case building
-        case reference
-    }
-
-    func status(_ checkpoint: Checkpoint) -> PieceStatus {
-        let saved = progress.progress(checkpoint.id)
-        if saved.solved { return .mine }
-        if let code = saved.code, code != checkpoint.starter { return .building }
-        return .reference
-    }
-
     /// Next piece to build: the first one that hasn't passed all tests yet.
     var nextCheckpoint: Checkpoint? {
         book.checkpoints.first { !progress.progress($0.id).solved }
