@@ -11,7 +11,7 @@ import Testing
 /// Roda os casos do Vim num contexto com o kernel, as peças e a referência, e devolve os que
 /// diferem.
 private func vimMismatches(kind: String) async throws -> (total: Int, wrong: [String]) {
-    let output = try await engine.pieces.perform { () -> String? in
+    let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
         let names = ["kernel", "pieces", "vimcases", "testkit", "reference"]
         let scripts = [sources.kernel, sources.pieces, sources.vimCases, sources.testkit, sources.reference]
