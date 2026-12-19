@@ -13,7 +13,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Comentário em bloco com `en:` e `pt:` dentro passa inteiro para os dois idiomas.** O
   `split.mjs` só separa linhas `// en:` e `// pt:`; o teste "English content has no Portuguese"
   pegou três `/* en: ... pt: ... */`.
-- **Rode `node tools/editor/check.mjs` e `node tools/editor/wrong.mjs` antes do `swift test`.**
+- **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
   de cada falha, e o `wrong` as 66 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
@@ -35,5 +35,10 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O `WKWebView` usa um armazenamento não persistente e só navega para o HTML que o app monta**
   (`navigationType == .other`). O texto vai para o progresso pelo `__page.content()`, não por
   `localStorage`.
+- **Comando para a página antes do `didFinish` se perde em silêncio.** O `evaluateJavaScript`
+  numa página que ainda carrega não dá erro nenhum. O `PocketLab` guarda o que manda numa fila
+  até o `pageLoaded()`; é assim que `-scenario challenge` funciona na abertura.
+- **Ler um arquivo não é do laboratório.** O `TextFile.read` mora no `EditorCore`, fora do
+  `@MainActor`, e os testes o chamam sem a interface.
 - **Um arquivo do aluno que não carrega não derruba a página:** o `EditorEngine` roda cada arquivo
   num `JSContext` com prazo antes, e um que lança exceção ou não termina fica de fora, com aviso.

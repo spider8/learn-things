@@ -24,6 +24,7 @@ struct PocketView: View {
                 stacksBelow: 760
             ) { PocketControls() }
             Notices()
+            ChallengeCard()
             Group {
                 if let page = lab.page {
                     EditorWebView(lab: lab, html: page.html, generation: lab.generation, fontSize: 15 * min(scale, 1.6))
@@ -81,6 +82,9 @@ struct PocketControls: View {
             .help(lang.t("The structure that keeps the text: the side panel shows it inside",
                          "A estrutura que guarda o texto: o painel ao lado a mostra por dentro"))
             Menu {
+                Button(lang.t("Final Challenge", "Desafio final")) { lab.startChallenge() }
+                Divider()
+                Button(lang.t("Open Text File…", "Abrir arquivo de texto…")) { lab.openFile() }
                 Button(lang.t("Export Page…", "Exportar página…")) { Task { await lab.exportPage() } }
                 Divider()
                 Button(lang.t("Back to the Sample Text", "Voltar ao texto de exemplo"), role: .destructive) { lab.resetText() }
@@ -90,8 +94,8 @@ struct PocketControls: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel(lang.t("More", "Mais"))
-            .help(lang.t("Export the editor as a web page, or go back to the sample text",
-                         "Exportar o editor como página da web, ou voltar ao texto de exemplo"))
+            .help(lang.t("Open a copy of a text file, export the editor as a web page, or go back to the sample text",
+                         "Abrir uma cópia de um arquivo de texto, exportar o editor como página da web, ou voltar ao texto de exemplo"))
         }
     }
 }
@@ -243,6 +247,7 @@ private struct EditorWebView: NSViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             ready = true
             run("__page.setSize(\(Int(fontSize.rounded())))")
+            lab.pageLoaded()
             webView.window?.makeFirstResponder(webView)
             run("__page.focus()")
         }

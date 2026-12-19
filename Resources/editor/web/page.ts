@@ -27,7 +27,18 @@ type PageState = {
   redo: number;
   dot: string | null;
   keys: { key: string; mode: string; pending: string; beep: boolean }[];
+  /* O trecho do último operador entre as teclas da fita, e a tecla que o fechou. */
+  range: (Range & { at: number }) | null;
+  /* A tecla da fita cuja tela está à mostra, ou null para a de agora. */
+  peek: number | null;
 };
+
+/* A tela logo depois de uma tecla, para voltar a ela na fita. */
+type Snapshot = { text: string; cursor: Pos; mode: string } | null;
+
+/* A fita guarda as últimas 40 teclas; um texto maior que este não é guardado a cada tecla. */
+const TAPE = 40;
+const SNAPSHOT_LIMIT = 200_000;
 
 var __page = (() => {
   const P: TestPieces = __pieces;
@@ -45,12 +56,16 @@ var __page = (() => {
   let error: string | null = null;
   let flash: Range | null = null;
   let flashTimer = 0;
+  let snaps: Snapshot[] = [];
+  let peek: number | null = null;
 
   const t = (en: string, pt: string) => (lang === 'pt' ? pt : en);
   const post = (message: unknown) => (window as any).webkit?.messageHandlers?.editor?.postMessage(message);
 
   function open(text: string, cursor: Pos = { row: 0, col: 0 }): void {
     error = null;
+    snaps = [];
+    peek = null;
     try {
       ed = new Editor(text, P, kind);
       ed.cursor = { row: Math.min(cursor.row, ed.doc.lineCount() - 1), col: 0 };
@@ -98,24 +113,38 @@ var __page = (() => {
       status();
       return;
     }
+    const snap = peek === null ? null : snaps[peek];
+    let doc = ed.doc;
+    let cursor = ed.cursor;
+    let mode = ed.mode as string;
+    if (snap) {
+      try {
+        doc = new Doc(snap.text, P, kind);
+        cursor = snap.cursor;
+        mode = snap.mode;
+      } catch (e) {
+        error = describe(e);
+      }
+    }
     let shown: Screen;
     try {
-      shown = P.layoutScreen(ed.doc, { ...view, ...size }, ed.cursor);
-      view = shown.view;
+      shown = P.layoutScreen(doc, { ...view, ...size }, cursor);
+      if (!snap) view = shown.view;
     } catch (e) {
       error = describe(e);
       status();
       return;
     }
+    editorBox.classList.toggle('peeking', snap !== null && snap !== undefined);
     shown.rows.forEach((text, r) => {
       const row = document.createElement('div');
       row.className = 'row';
-      const docRow = view.top + r;
-      if (docRow >= ed.doc.lineCount()) {
+      const docRow = shown.view.top + r;
+      if (docRow >= doc.lineCount()) {
         row.classList.add('past');
         row.textContent = text;
       } else {
-        paintRow(row, text, docRow, r === shown.cursor.row ? shown.cursor.col : -1);
+        paintRow(row, text, docRow, r === shown.cursor.row ? shown.cursor.col : -1, mode, snap ? null : flash);
       }
       screen.appendChild(row);
     });
@@ -123,8 +152,8 @@ var __page = (() => {
   }
 
   /* Uma linha da tela: o texto, o cursor e, logo depois de um y, o trecho copiado. */
-  function paintRow(row: HTMLElement, text: string, docRow: number, cursorCol: number): void {
-    const marked = flashColumns(docRow, text.length);
+  function paintRow(row: HTMLElement, text: string, docRow: number, cursorCol: number, mode: string, lit: Range | null): void {
+    const marked = flashColumns(lit, docRow, text.length);
     const width = Math.max(text.length, cursorCol + 1);
     let run = '';
     let runClass = '';
@@ -142,7 +171,7 @@ var __page = (() => {
     };
     for (let x = 0; x < width; x++) {
       const ch = text[x] ?? ' ';
-      let cls = x === cursorCol ? (ed.mode === 'insert' ? 'cursor insert' : 'cursor') : marked(x) ? 'range' : '';
+      let cls = x === cursorCol ? (mode === 'insert' ? 'cursor insert' : 'cursor') : marked(x) ? 'range' : '';
       if (cls !== runClass || x === cursorCol) {
         flush();
         runClass = cls;
@@ -156,13 +185,13 @@ var __page = (() => {
     flush();
   }
 
-  function flashColumns(docRow: number, width: number): (x: number) => boolean {
-    if (!flash) return () => false;
-    if (flash.kind === 'lines') {
-      const inside = docRow >= flash.first && docRow <= flash.last;
+  function flashColumns(lit: Range | null, docRow: number, width: number): (x: number) => boolean {
+    if (!lit) return () => false;
+    if (lit.kind === 'lines') {
+      const inside = docRow >= lit.first && docRow <= lit.last;
       return () => inside;
     }
-    const { start, end } = flash;
+    const { start, end } = lit;
     if (docRow < start.row || docRow > end.row) return () => false;
     const line = ed.doc.line(docRow);
     const from = docRow === start.row ? P.screenColumn(line, start.col) - view.left : 0;
@@ -174,8 +203,17 @@ var __page = (() => {
     const mode = !ed ? '' : ed.mode === 'insert' ? t('INSERT', 'INSERÇÃO') : ed.mode === 'command' ? '' : 'NORMAL';
     modeBox.textContent = mode;
     lineBox.classList.toggle('error', error !== null || (ed?.message ?? '').startsWith('E'));
-    lineBox.textContent = error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : ed?.message ?? '');
-    whereBox.textContent = ed ? `${ed.pending.join('')}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
+    const snap = peek === null ? null : snaps[peek];
+    if (snap) {
+      const keys = ed.trace.slice(-TAPE);
+      modeBox.textContent = t('TAPE', 'FITA');
+      lineBox.textContent = t(`After the key ${keys[peek!]?.key ?? ''}. Press any key to come back.`,
+                              `Depois da tecla ${keys[peek!]?.key ?? ''}. Aperte uma tecla para voltar.`);
+      whereBox.textContent = `${snap.cursor.row + 1},${snap.cursor.col + 1}`;
+    } else {
+      lineBox.textContent = error ?? (ed?.mode === 'command' ? ':' + ed.cmdline : ed?.message ?? '');
+      whereBox.textContent = ed ? `${ed.pending.join('')}   ${ed.cursor.row + 1},${ed.cursor.col + 1}` : '';
+    }
     hint.textContent = document.activeElement === editorBox ? '' : t('Click the editor to type.', 'Clique no editor para digitar.');
     post({ state: state() });
   }
@@ -228,12 +266,24 @@ var __page = (() => {
       undo: ed.history.done.length,
       redo: ed.history.undone.length,
       dot,
-      keys: ed.trace.slice(-40).map(e => ({ key: e.key, mode: e.mode, pending: e.pending, beep: e.beep })),
+      keys: ed.trace.slice(-TAPE).map(e => ({ key: e.key, mode: e.mode, pending: e.pending, beep: e.beep })),
+      range: lastRange(),
+      peek: peek !== null && snaps[peek] ? peek : null,
     };
+  }
+
+  function lastRange(): (Range & { at: number }) | null {
+    const keys = ed.trace.slice(-TAPE);
+    for (let i = keys.length - 1; i >= 0; i--) {
+      const range = keys[i].range;
+      if (range) return { ...range, at: i };
+    }
+    return null;
   }
 
   function press(k: string): void {
     if (!ed) return;
+    peek = null;
     const before = ed.doc.text();
     error = null;
     try {
@@ -241,6 +291,9 @@ var __page = (() => {
     } catch (e) {
       error = describe(e);
     }
+    const text = ed.doc.text();
+    snaps.push(text.length <= SNAPSHOT_LIMIT ? { text, cursor: ed.cursor, mode: ed.mode } : null);
+    if (snaps.length > TAPE) snaps.shift();
     // Depois de um y, o trecho copiado acende por um instante.
     clearTimeout(flashTimer);
     flash = ed.lastRange && ed.mode === 'normal' && ed.doc.text() === before ? ed.lastRange : null;
@@ -294,6 +347,12 @@ var __page = (() => {
     /* O arquivo como :w gravaria. */
     content(): string {
       return ed ? ed.content() : '';
+    },
+    /* Mostra a tela logo depois da tecla `index` da fita (contada como em `keys`); null volta
+       para a de agora. */
+    peek(index: number | null): void {
+      peek = index === null || !snaps[index] ? null : index;
+      render();
     },
     send(notation: string): void {
       for (const k of P.parseKeys(notation)) press(k);

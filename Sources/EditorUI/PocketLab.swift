@@ -62,6 +62,19 @@ struct PageState: Decodable, Equatable {
     let redo: Int
     let dot: String?
     let keys: [Key]
+    /// O trecho do último operador entre as teclas da fita; `at` é a tecla que o fechou.
+    let range: LastRange?
+    /// A tecla da fita cuja tela está à mostra, ou nil para a de agora.
+    let peek: Int?
+
+    struct LastRange: Decodable, Equatable {
+        let at: Int
+        let kind: String
+        let start: Cursor
+        let end: Cursor?
+        let first: Int?
+        let last: Int?
+    }
 }
 
 /// O laboratório Editor de bolso: o editor roda numa página do WebKit, com as peças de referência
@@ -87,6 +100,21 @@ final class PocketLab {
     private(set) var savedNote: String?
     private var building = false
 
+    /// O desafio final em curso: o passo, a escolha feita nele, quantas respondeu e quantas acertou.
+    /// Aberto num passo adiante (`-step`), os de antes contam como feitos, não como respondidos.
+    struct ChallengeRun: Equatable {
+        var step = 0
+        var picked: Int?
+        var answered = 0
+        var right = 0
+    }
+
+    private(set) var challenge: Challenge?
+    private(set) var challengeRun: ChallengeRun?
+    /// O que mandar à página assim que ela terminar de carregar.
+    @ObservationIgnored private var onLoad: [String] = []
+    @ObservationIgnored private var pageReady = false
+
     /// Os comandos que a vista manda à página: a vista os roda e esvazia a fila.
     @ObservationIgnored var send: ((String) -> Void)?
 
@@ -94,6 +122,10 @@ final class PocketLab {
         self.engine = engine
         self.progress = progress
         self.language = language
+        // -scenario challenge -step 3: o desafio aberto no terceiro passo, com os dois primeiros feitos.
+        if launch.scenario == "challenge" {
+            startChallenge(at: max(0, (launch.step ?? 1) - 1))
+        }
     }
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
@@ -161,7 +193,23 @@ final class PocketLab {
 
     func reload(language next: AppLanguage) {
         language = next
+        if challengeRun != nil {
+            challengeRun = nil
+            onLoad = ["__page.reset(\(Self.jsString(savedText)))"]
+        }
         Task { await rebuild(keepingText: true) }
+    }
+
+    /// A página terminou de carregar: o que esperava por ela vai agora.
+    func pageLoaded() {
+        pageReady = true
+        let pending = onLoad
+        onLoad = []
+        for js in pending { send?(js) }
+    }
+
+    private func sendOrQueue(_ js: String) {
+        if let send, pageReady { send(js) } else { onLoad.append(js) }
     }
 
     /// Monta a página outra vez. Com `keepingText`, o texto de agora passa para a nova página, mesmo
@@ -175,6 +223,7 @@ final class PocketLab {
         switch await engine.page(mine: minePieces, text: text, buffer: buffer.rawValue, title: title, language: language) {
         case .success(let built):
             failure = nil
+            pageReady = false
             page = built
             generation += 1
         case .failure(let error):
@@ -208,9 +257,34 @@ final class PocketLab {
 
     /// Volta ao texto de exemplo e esquece o que o `:w` gravou.
     func resetText() {
+        challengeRun = nil
         progress.setExtra("text", .null)
         savedNote = nil
         send?("__page.reset(\(Self.jsString(Self.sample(language))))")
+    }
+
+    /// Abre uma cópia de um arquivo de texto. O `:w` grava a cópia no curso, nunca o original.
+    func openFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.text]
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.message = t("The editor opens a copy: :w saves it in the course, never in the file.",
+                          "O editor abre uma cópia: o :w grava no curso, nunca no arquivo.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        switch TextFile.read(url) {
+        case .success(let text):
+            challengeRun = nil
+            progress.setExtra("text", .string(text))
+            progress.flush()
+            failure = nil
+            savedNote = t("Opened a copy of \(url.lastPathComponent). :w saves the copy; the file stays as it was.",
+                          "Aberta uma cópia de \(url.lastPathComponent). O :w grava a cópia; o arquivo fica como estava.")
+            send?("__page.reset(\(Self.jsString(text)))")
+        case .failure(let reason):
+            savedNote = nil
+            failure = reason.message(language)
+        }
     }
 
     /// Grava a página inteira num arquivo HTML que abre em qualquer navegador, com as peças em uso.
@@ -232,6 +306,57 @@ final class PocketLab {
     }
 
     func dismissNote() { savedNote = nil }
+
+    // MARK: Desafio final
+
+    /// Abre o texto do desafio, sem tocar no que o `:w` gravou, e faz os passos antes de `step`.
+    func startChallenge(at step: Int = 0) {
+        guard let loaded = try? Challenge.load(from: EditorSources.resourceDirectory, language: language) else {
+            failure = t("The final challenge did not load.", "O desafio final não carregou.")
+            return
+        }
+        challenge = loaded
+        let start = min(step, loaded.steps.count - 1)
+        challengeRun = ChallengeRun(step: start)
+        savedNote = nil
+        replay(loaded, through: start - 1)
+    }
+
+    /// Responde o passo de agora; a página faz as teclas para o aluno ver o resultado.
+    func pick(_ choice: Int) {
+        guard let challenge, var run = challengeRun, run.picked == nil, run.step < challenge.steps.count else { return }
+        run.picked = choice
+        run.answered += 1
+        if choice == challenge.steps[run.step].answer { run.right += 1 }
+        challengeRun = run
+        replay(challenge, through: run.step)
+    }
+
+    func nextStep() {
+        guard var run = challengeRun, run.picked != nil else { return }
+        run.step += 1
+        run.picked = nil
+        challengeRun = run
+    }
+
+    /// Sai do desafio e volta ao texto de antes dele.
+    func endChallenge() {
+        challengeRun = nil
+        sendOrQueue("__page.reset(\(Self.jsString(savedText)))")
+    }
+
+    /// O texto do desafio do começo, com as teclas dos passos até `last`: o que o aluno digitou
+    /// no meio, ou uma página montada de novo, não muda a resposta do passo seguinte.
+    private func replay(_ challenge: Challenge, through last: Int) {
+        let keys = challenge.steps.prefix(max(0, last + 1)).map(\.keys).joined()
+        sendOrQueue("__page.reset(\(Self.jsString(challenge.text)))")
+        if !keys.isEmpty { sendOrQueue("__page.send(\(Self.jsString(keys)))") }
+    }
+
+    /// Mostra na página a tela logo depois da tecla `index` da fita; nil volta para a de agora.
+    func peek(_ index: Int?) {
+        send?("__page.peek(\(index.map(String.init) ?? "null"))")
+    }
 
     static func jsString(_ text: String) -> String {
         let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data("[\"\"]".utf8)

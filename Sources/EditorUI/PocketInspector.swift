@@ -19,9 +19,10 @@ struct PocketInspector: View {
                 if let state = lab.state {
                     modeSection(state)
                     registerSection(state)
+                    if let range = state.range { rangeSection(range, keys: state.keys) }
                     BufferSection(state: state)
                     historySection(state)
-                    KeyTape(keys: state.keys)
+                    KeyTape(keys: state.keys, peek: state.peek)
                 } else {
                     Text(lang.t("Click the editor and press a key: what changes inside shows up here.",
                                 "Clique no editor e aperte uma tecla: o que muda por dentro aparece aqui."))
@@ -72,6 +73,36 @@ struct PocketInspector: View {
                     .foregroundStyle(Theme.secondary)
             }
         }
+    }
+
+    /// O trecho que o último operador levou, como o operatorRange o devolveu: linhas inteiras ou
+    /// caracteres do começo até antes do fim.
+    private func rangeSection(_ range: PageState.LastRange, keys: [PageState.Key]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            LabelText(lang.t("Last range", "Último trecho"))
+            Text(describe(range))
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4).monospacedDigit())
+                .foregroundStyle(Theme.text)
+                .fixedSize(horizontal: false, vertical: true)
+            if range.at < keys.count {
+                Text(lang.t("Closed by the key \(keys[range.at].key). After a y it lights up in the text for a moment.",
+                            "Fechado pela tecla \(keys[range.at].key). Depois de um y ele acende no texto por um instante."))
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func describe(_ range: PageState.LastRange) -> String {
+        if range.kind == "lines", let first = range.first, let last = range.last {
+            return first == last
+                ? lang.t("Line \(first + 1), whole", "Linha \(first + 1), inteira")
+                : lang.t("Lines \(first + 1) to \(last + 1), whole", "Linhas \(first + 1) a \(last + 1), inteiras")
+        }
+        let end = range.end ?? range.start
+        return lang.t("Characters from \(range.start.row + 1),\(range.start.col + 1) up to \(end.row + 1),\(end.col + 1), which stays out",
+                      "Caracteres de \(range.start.row + 1),\(range.start.col + 1) até \(end.row + 1),\(end.col + 1), que fica de fora")
     }
 
     private func historySection(_ state: PageState) -> some View {
@@ -197,29 +228,53 @@ private struct BufferSection: View {
 }
 
 /// As últimas teclas, da mais recente para trás, com o modo em que o editor ficou e os apitos.
+/// Clicar numa mostra no editor a tela logo depois dela.
 private struct KeyTape: View {
+    @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let keys: [PageState.Key]
+    let peek: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            LabelText(lang.t("Last keys", "Últimas teclas"))
+            HStack {
+                LabelText(lang.t("Last keys", "Últimas teclas"))
+                Spacer()
+                if peek != nil {
+                    Button(lang.t("Back to Now", "Voltar para agora")) { lab.peek(nil) }
+                        .controlSize(.small)
+                }
+            }
             if keys.isEmpty {
                 Text("—").foregroundStyle(Theme.tertiary)
+            } else {
+                Text(lang.t("Click a key to see the screen right after it.", "Clique numa tecla para ver a tela logo depois dela."))
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(Array(keys.suffix(14).reversed().enumerated()), id: \.offset) { _, key in
-                HStack(spacing: 8) {
-                    Text(key.key)
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    Text(describe(key))
-                        .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
-                        .foregroundStyle(key.beep ? Theme.fail : Theme.secondary)
-                        .lineLimit(1)
+            ForEach(Array(keys.indices.suffix(14).reversed()), id: \.self) { index in
+                let key = keys[index]
+                Button { lab.peek(peek == index ? nil : index) } label: {
+                    HStack(spacing: 8) {
+                        Text(key.key)
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold, design: .monospaced))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(peek == index ? Theme.accent.opacity(0.25) : Theme.fill,
+                                        in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        Text(describe(key))
+                            .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
+                            .foregroundStyle(key.beep ? Theme.fail : Theme.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(lang.t("Key \(key.key), \(describe(key))", "Tecla \(key.key), \(describe(key))"))
+                .accessibilityAddTraits(peek == index ? .isSelected : [])
             }
         }
     }

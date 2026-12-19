@@ -1,0 +1,36 @@
+{
+  "en": {
+    "text": "color = green\nname = \"a pocket\"\ntitle = \"editor\"\n",
+    "steps": [
+      { "keys": "2wcwblue<Esc>", "row": 1, "choices": ["color = blue", "color blue green", "color = greenblue"], "answer": 0,
+        "why": "2w lands on green, and cw changes up to the end of that word." },
+      { "keys": "u", "row": 1, "choices": ["color = blu", "color = green", "color = "], "answer": 1,
+        "why": "One u undoes the whole change: the c, the typed text and the Esc are a single step." },
+      { "keys": "<C-r>", "row": 1, "choices": ["color = blue", "color = green", "color = bluegreen"], "answer": 0,
+        "why": "Ctrl-R redoes the change that u just undid." },
+      { "keys": "yyp", "row": 2, "choices": ["name = \"a pocket\"", "color = blue", "color = bluecolor = blue"], "answer": 1,
+        "why": "yy copies the whole line, so p puts it on a line of its own below." },
+      { "keys": "jjci\"note<Esc>", "row": 4, "choices": ["title = \"editor\"", "title = \"note\"", "note\"editor\""], "answer": 1,
+        "why": "With the cursor before the quotes, i\" takes the first pair on the line." },
+      { "keys": "k.", "row": 3, "choices": ["name = \"note\"", "name = \"a pocket\"", "name = \"a note\""], "answer": 0,
+        "why": "The dot repeats ci\" with the same text, inside the quotes where the cursor is." }
+    ]
+  },
+  "pt": {
+    "text": "cor = verde\nnome = \"de bolso\"\ntitulo = \"editor\"\n",
+    "steps": [
+      { "keys": "2wcwazul<Esc>", "row": 1, "choices": ["cor = azul", "cor azul verde", "cor = verdeazul"], "answer": 0,
+        "why": "O 2w para em verde, e o cw troca até o fim dessa palavra." },
+      { "keys": "u", "row": 1, "choices": ["cor = azu", "cor = verde", "cor = "], "answer": 1,
+        "why": "Um u desfaz a mudança inteira: o c, o texto digitado e o Esc são um passo só." },
+      { "keys": "<C-r>", "row": 1, "choices": ["cor = azul", "cor = verde", "cor = azulverde"], "answer": 0,
+        "why": "O Ctrl-R refaz a mudança que o u acabou de desfazer." },
+      { "keys": "yyp", "row": 2, "choices": ["nome = \"de bolso\"", "cor = azul", "cor = azulcor = azul"], "answer": 1,
+        "why": "O yy copia a linha inteira, e o p a põe numa linha própria abaixo." },
+      { "keys": "jjci\"nota<Esc>", "row": 4, "choices": ["titulo = \"editor\"", "titulo = \"nota\"", "nota\"editor\""], "answer": 1,
+        "why": "Com o cursor antes das aspas, o i\" pega o primeiro par da linha." },
+      { "keys": "k.", "row": 3, "choices": ["nome = \"nota\"", "nome = \"de bolso\"", "nome = \"de nota\""], "answer": 0,
+        "why": "O ponto repete o ci\" com o mesmo texto, dentro das aspas onde o cursor está." }
+    ]
+  }
+}

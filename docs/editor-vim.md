@@ -269,9 +269,15 @@ erradas. O que mudou em relação ao spec:
 - Os casos do Vim moram em `Resources/editor/js/vimcases.ts`, não em `data/vim-cases.json`.
 - O conteúdo é escrito em `tools/editor/content` e gerado por `split.mjs` (ver
   `docs/gotchas/editor.md`).
-- O painel do Editor de bolso mostra modo, comando pendente, cursor, registrador, as entranhas do
-  buffer, desfazer e refazer, o que o ponto repete e a fita das últimas teclas. Exportar página e
-  Voltar ao texto de exemplo estão no menu "…".
-
-Ainda não feito: o trecho do último comando destacado no texto, voltar e avançar na fita, Abrir
-arquivo e o desafio final com perguntas de previsão.
+- O painel do Editor de bolso mostra modo, comando pendente, cursor, registrador, o último trecho
+  de um operador, as entranhas do buffer, desfazer e refazer, o que o ponto repete e a fita das
+  últimas teclas. Clicar numa tecla da fita mostra no editor a tela logo depois dela (a página
+  guarda o texto das últimas 40); qualquer tecla volta para agora. O trecho acende no texto só
+  depois de um `y`, que não muda o texto; depois de `d` e `c` ele fica descrito no painel.
+- O menu "…" tem Desafio final, Abrir arquivo de texto… (uma cópia de até 512 KB em UTF-8, que o
+  `:w` grava no curso), Exportar página… e Voltar ao texto de exemplo.
+- O desafio final está em `Resources/editor/lab/challenge.json`: seis passos, sem o `:w` do
+  spec, para não gravar por cima do texto do aluno. Cada resposta refaz o desafio do começo com
+  as teclas até ali, e o que o aluno digitou no meio não muda a pergunta seguinte.
+  `tools/editor/challenge.mjs` confere as respostas no Vim; um teste, na referência.
+  `-scenario challenge -step N` abre no passo N.

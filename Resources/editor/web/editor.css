@@ -81,6 +81,9 @@ body {
   border-radius: 0;
 }
 #screen .range { background: var(--range); }
+/* Uma tela antiga da fita: o texto mais apagado e o modo em destaque. */
+#editor.peeking #screen { opacity: 0.72; }
+#editor.peeking #mode { color: var(--cursor); }
 #status {
   display: flex;
   gap: 16px;
