@@ -20,6 +20,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   tela, um tipo ou um `init` novo do `CodeUI` que um curso precisa chamar pede `package` no tipo,
   no `init` e no `body`; sem isso o erro aparece só no módulo do curso. `package` não é
   `public`: nada disso vaza para fora do pacote.
+- **O `PieceUI` tem as telas de checkpoint e de leitura dos cursos de peças, e o curso entra por
+  `PieceCourse`.** O `CourseModel` do curso dá as partes (`PiecePart`: livro, leituras e os
+  textos do fim de cada uma), a ação a mais do checkpoint ("Ver na rede"), o desenho acima dos
+  passos (a fita do Reassembler) e o que guarda além do comum, nos `extras` do progresso. O
+  `PieceUI` já declara `Theme.accent`, `screenTitle(_:)`, `Pill`, `EmptyState`, `CodeBox` e
+  `RulesBox` como `package`: o curso que o importa não os declara de novo.
 - **Um módulo que declara um tipo com o nome de um do `CodeCore` não pode importá-lo inteiro.**
   Durante a migração o `GoCore` ainda tinha `Course` e `Diagnostic` próprios: dentro dele os
   dele valiam, mas no `GoUI` os dois nomes colidiam. Importe só o que precisa

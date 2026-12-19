@@ -33,6 +33,10 @@ LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de 
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)
+PieceCore        a mecânica dos cursos de peças (o TCP, e o de banco de dados que vem): checkpoint
+                 e livro de checkpoints, leitura, o executor dos testes em TypeScript com a
+                 referência na sombra (PieceRunner e o harness em shared/js), o relatório de
+                 erro e o formato do arquivo de progresso
 RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
@@ -49,6 +53,9 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
                  painel de testes, o que o tema deles tem de seu, barra lateral, Visão geral,
                  Rascunho de um arquivo
+PieceUI          as telas comuns dos cursos de peças: checkpoint (editor, testes, painel),
+                 leitura e o painel dela, o menu Checkpoint, o progresso; o curso dá o
+                 PieceCourse (partes, textos, ação extra, o desenho acima dos passos)
 RustUI, GoUI, ShellUI   só o CourseSpec de cada curso (os textos em que difere) e o Rascunho
                  dele (o do Rust, com vários arquivos e Cargo, é próprio)
 LearnThings      o app: janela, Boas-vindas com todos os cursos, menus comuns, idioma, rotas,
