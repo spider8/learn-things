@@ -91,6 +91,13 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   novo quando um corte volta `nil`, e tudo o que mostra resultado se refaz quando
   `PocketLab.generation` muda (outras peças, outro idioma).
 
+- **O motor do Banco de bolso abre uma vez com as peças do aluno.** Resolver ou mudar uma peça
+  depois disso não chegava ao laboratório: a Queda de energia seguia com a peça antiga, e a faixa
+  "Suas peças em uso", que lê o progresso na hora, já dizia que a nova estava lá. O `PocketLab`
+  guarda as peças com que abriu (`openedWith`), e o `loadIfNeeded`, que toda tela do laboratório
+  chama ao aparecer, reabre o mesmo arquivo quando elas mudaram. Para conferir na tela, mude uma
+  peça resolvida e volte à Queda de energia sem tocar em Referência e Minhas peças.
+
 ## Verificar
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
