@@ -3,5 +3,10 @@
     "id": "url-to-pixel",
     "title": "Da URL ao pixel",
     "summary": "As etapas entre apertar Enter e ver uma página, o que cada uma entrega à seguinte, o que este curso constrói e deixa de fora, e por que o WebKit julga cada teste."
+  },
+  {
+    "id": "why-html-never-fails",
+    "title": "Por que o HTML nunca dá erro",
+    "summary": "Por que toda sequência de caracteres é uma página: a tela amarela do XHTML, o WHATWG, a pilha de elementos abertos, os modos de inserção e as regras que fecham um parágrafo ou um item."
   }
 ]

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Torture page</title>
+<style>
+body { margin: 0; font-family: Georgia, serif; font-size: 17px; line-height: 1.5; color: #222 }
+.top { background-color: #1f3a5f; color: #e8eef6; padding: 10px 24px; font-family: Helvetica, sans-serif; font-size: 14px }
+a { text-decoration: none }
+.top a { color: white; font-weight: bold }
+.page { margin: 0 24px; padding-bottom: 24px }
+h1 { font-family: Helvetica, sans-serif; font-size: 30px; line-height: 1.2; color: #1f3a5f; margin-top: 24px; margin-bottom: 8px }
+h2 { font-family: Helvetica, sans-serif; font-size: 20px; line-height: 1.3; margin-top: 28px; margin-bottom: 4px }
+.lead { font-size: 19px; color: #555; margin-top: 0 }
+.year { font-family: Helvetica, sans-serif; font-size: 13px; font-weight: bold; color: #a0522d }
+code { font-family: Menlo; font-size: 14px; color: #6b3fa0 }
+blockquote { border-left: 4px solid #c9b88a; padding-left: 16px; margin-left: 0; margin-right: 0; font-style: italic; color: #444 }
+.card { border: 1px solid #d8d2c0; background-color: #faf7ef; padding: 4px 16px; margin-top: 12px; margin-bottom: 12px }
+.card h2 { margin-top: 12px }
+.next { border-top: 1px solid #ddd; margin-top: 32px; padding-top: 12px; font-family: Helvetica, sans-serif; font-size: 14px }
+.foot { margin-top: 24px; font-family: Helvetica, sans-serif; font-size: 12px; color: #888; text-align: center }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">The Pocket Web</a> · <a href="torture.html">Torture page</a></div>
+<div class="page">
+<h1>Torture page</h1>
+<p class="lead">The cases where a layout engine most often disagrees with WebKit. Each one is here because it took a fix in the reference engine.</p>
+<h2>Margins that collapse through the parent</h2>
+<div style="background-color: #e8eef6; margin-top: 0"><div style="margin-top: 30px; background-color: #c9d6e8">The 30px margin of this inner box leaves the parent and pushes both down.</div></div>
+<div style="margin-bottom: 20px; background-color: #f3e3d3">A bottom margin of 20px</div>
+<div style="margin-top: 30px; background-color: #f3e3d3">and a top margin of 30px make a gap of 30px, not 50px.</div>
+<h2>Hyphens and long words</h2>
+<p style="width: 220px; background-color: #f4f1e8">A line may break after a hyphen in well-known words, and a supercalifragilisticexpialidocious word that fits nowhere overflows.</p>
+<h2>Kerning before the space</h2>
+<p style="font-family: Times; font-size: 24px">AVA. To WAVY. Yo! LT. "AV" 'AV'</p>
+<p style="font-family: Georgia; font-size: 24px; font-style: italic">fluffy office waffles, AVATAR.</p>
+<h2>Helvetica with a normal line height</h2>
+<p style="font-family: Helvetica; font-size: 15px; line-height: normal; background-color: #e8f0e8">Helvetica and Times get 15% more line height in WebKit than their fonts ask for, and the box shows it.</p>
+<p style="font-family: Verdana; font-size: 15px; line-height: normal; background-color: #e8f0e8">Verdana gets exactly what its font asks for.</p>
+<h2>Sizes on one line</h2>
+<p>Small <span style="font-size: 30px">Large</span> <span style="font-size: 11px">tiny</span> and <code>code</code> share one baseline.</p>
+<h2>Borders, padding and auto margins</h2>
+<div style="width: 300px; margin-left: auto; margin-right: auto; border: 3px solid #1f3a5f; padding: 10px 18px; text-align: center">Centered with auto margins, 300px wide plus padding and border.</div>
+<p style="text-align: right">Aligned to the right.</p>
+<p style="text-align: center">Centered text<br>with a forced break.</p>
+<p class="foot">The Pocket Web comes with the course and opens without the internet.</p>
+</div>
+</body>
+</html>

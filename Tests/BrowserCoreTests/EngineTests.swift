@@ -102,3 +102,10 @@ func tokenizerSummaryCountsTheHtml5libCases(language: AppLanguage) async throws 
     let summary = try #require(checkpoint("tokenizer", language)).summary
     #expect(summary.contains("\(report.tokens)"), "o enunciado em \(language) não diz \(report.tokens)")
 }
+
+@Test(arguments: AppLanguage.allCases)
+func treeSummaryCountsTheHtml5libTrees(language: AppLanguage) async throws {
+    let report = try await suites()
+    let summary = try #require(checkpoint("tree", language)).summary
+    #expect(summary.contains("\(report.trees)"), "o enunciado em \(language) não diz \(report.trees)")
+}

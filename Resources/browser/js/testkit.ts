@@ -23,6 +23,72 @@ function shownTokens(tokens: unknown): unknown {
   return Array.isArray(tokens) ? tokens.map(t => (t && typeof t === 'object' ? shownToken(t as Token) : t)) : tokens;
 }
 
+/* A foto do WebKit: o que ele fez com o documento `doc` da janela `win`, que tem `width` de
+   largura. Os elementos são nomeados pelo caminho de índices na árvore, que é o mesmo nos dois
+   lados quando as árvores batem. Roda dentro do WebKit, sem nada de fora: o conform.swift a manda
+   para um WKWebView, e o laboratório a roda no iframe do lado do WebKit. */
+function webkitTruth(doc: any, win: any, width: number, props: string[]): any {
+  const path = el => { const out = []; for (let n = el; n && n.parentElement; n = n.parentElement) out.unshift([...n.parentElement.children].indexOf(n)); return out.join('.'); };
+  const tree = (() => {
+    const out = [];
+    const walk = (node, depth) => {
+      const pad = '| ' + '  '.repeat(depth);
+      if (node.nodeType === 1) {
+        const tag = node.tagName.toLowerCase();
+        out.push(pad + '<' + tag + '>');
+        for (const name of [...node.attributes].map(a => a.name).sort()) out.push(pad + '  ' + name + '="' + node.getAttribute(name) + '"');
+        for (const c of node.childNodes) walk(c, depth + 1);
+      } else if (node.nodeType === 3) out.push(pad + '"' + node.data + '"');
+      else if (node.nodeType === 8) out.push(pad + '<!-- ' + node.data + ' -->');
+    };
+    for (const c of doc.childNodes) if (c.nodeType !== 10) walk(c, 0);
+    return out.join('\n');
+  })();
+  // Cada elemento como [caminho, tag, valores na ordem de props, retângulo, renderizado].
+  const elements = [...doc.querySelectorAll('*')].map(el => {
+    const cs = win.getComputedStyle(el); const r = el.getBoundingClientRect();
+    return [path(el), el.tagName.toLowerCase(), props.map(p => cs.getPropertyValue(p)), [r.x, r.y, r.width, r.height], el.getClientRects().length > 0];
+  });
+  const words = [];
+  const walker = doc.createTreeWalker(doc.body || doc.documentElement, 4);
+  // Na mesma linha as palavras nunca se sobrepõem na horizontal; uma palavra que começa antes de
+  // a anterior terminar está na linha de baixo, seja qual for o alinhamento ou a fonte.
+  let lastRight = null, lastBlock = null;
+  for (let n; (n = walker.nextNode());) {
+    const parent = n.parentElement; if (!parent || win.getComputedStyle(parent).display === 'none') continue;
+    let blk = parent; while (blk && win.getComputedStyle(blk).display !== 'block') blk = blk.parentElement;
+    const re = /[^ \t\n\f]+/g; let m;
+    while ((m = re.exec(n.data))) {
+      const r = doc.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      // Uma palavra partida depois do hífen tem um retângulo por linha: a seguinte se compara
+      // com o último. A folga de 1px cobre o arredondamento dos trechos.
+      const rects = r.getClientRects(); const rc = rects[0]; if (!rc) continue;
+      const end = rects[rects.length - 1];
+      const nl = blk !== lastBlock || rc.x < lastRight - 1;
+      words.push([m[0], nl, rc.x, rc.y]); lastRight = end.x + end.width; lastBlock = blk;
+    }
+  }
+  // Os retângulos de um nó de texto inteiro são exatos, um por linha; os de um trecho no meio
+  // do nó o WebKit arredonda, e por isso as palavras servem só para as quebras.
+  const texts = [];
+  const tw = doc.createTreeWalker(doc.body || doc.documentElement, 4);
+  for (let n; (n = tw.nextNode());) {
+    const r = doc.createRange(); r.selectNodeContents(n);
+    const rects = [...r.getClientRects()].filter(q => q.width > 0).map(q => [q.x, q.y, q.width, q.height]);
+    if (rects.length) texts.push(rects);
+  }
+  const hits = [];
+  for (let k = 0; k < 40; k++) {
+    const x = (k * 197) % width, y = Math.floor((k * 131) % Math.max(50, doc.documentElement.getBoundingClientRect().height));
+    // O que o WebKit responde 0,03 px ao lado: num ponto em cima de uma borda a resposta muda,
+    // e uma diferença ali não prova nada.
+    const at = (px, py) => { const el = doc.elementFromPoint(px, py); return el ? path(el) : null; };
+    const near = [[0.03, 0], [-0.03, 0], [0, 0.03], [0, -0.03]].map(([dx, dy]) => at(x + dx, y + dy));
+    hits.push([x, y, at(x, y), near]);
+  }
+  return { tree, elements, words, texts, hits };
+}
+
 /* O juiz: o que as peças `P` fazem com uma página, comparado com o que o WebKit fez com ela (a
    foto que o `tools/browser/conform.swift` tira). Devolve as diferenças, em texto, e quantas
    coisas comparou. Com `treeOnly`, só a árvore. */
@@ -34,7 +100,7 @@ const WEBKIT_PROPS = ['display', 'font-size', 'font-weight', 'font-style', 'colo
   'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
   'border-top-color', 'border-left-color', 'line-height'];
 
-function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false): { errs: string[]; counts: Record<string, number> } {
+function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false, width = WEBKIT_WIDTH): { errs: string[]; counts: Record<string, number> } {
   const errs: string[] = [];
   if (treeOnly) {
     const tree = serializeTree(P.buildTree(P.tokenize(html)));
@@ -44,7 +110,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   const elements = t.elements.map(([path, tag, values, rect, rendered]: any) => ({
     path, tag, rect, rendered, style: Object.fromEntries(WEBKIT_PROPS.map((p, i) => [p, values[i]])),
   }));
-  const r = render(html, WEBKIT_WIDTH, P);
+  const r = render(html, width, P);
   const tree = serializeTree(r.document);
   if (tree !== t.tree) {
     const a = tree.split('\n'), b = t.tree.split('\n');
@@ -249,4 +315,30 @@ function checkTokenSuite(t: TestContext, P: TestPieces, all: (n: number) => stri
     return;
   }
   t.expect(all(HTML5LIB_TOKENS.length), () => HTML5LIB_TOKENS.length, HTML5LIB_TOKENS.length);
+}
+
+/* Uma árvore como os testes a mostram: uma linha por nó, sem o "| " do começo de cada linha do
+   formato do html5lib. */
+function shownTree(doc: DocumentNode): string[] {
+  return serializeTree(doc).split('\n').map(line => line.slice(2));
+}
+
+function checkTreeSuite(t: TestContext, P: TestPieces, all: (n: number) => string): void {
+  for (const [input, tree] of HTML5LIB_TREES) {
+    const expected = tree.split('\n').map(line => line.slice(2));
+    let error: unknown = null;
+    let got: unknown = null;
+    try {
+      got = shownTree(P.buildTree(P.tokenize(input)));
+    } catch (e) {
+      error = e;
+    }
+    if (!error && __tests.same(got, expected)) continue;
+    t.expect(`buildTree(tokenize(${JSON.stringify(input)}))`, () => {
+      if (error) throw error;
+      return got;
+    }, expected);
+    return;
+  }
+  t.expect(all(HTML5LIB_TREES.length), () => HTML5LIB_TREES.length, HTML5LIB_TREES.length);
 }

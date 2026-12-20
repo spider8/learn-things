@@ -1,0 +1,22 @@
+/* O Navegador de bolso. Em volta das páginas, as cores seguem o modo claro ou escuro do sistema. */
+:root { color-scheme: light dark; --bg: #f2f2f0; --gap: 16px; --line: rgba(0, 0, 0, 0.14); --label: rgba(60, 60, 67, 0.75); }
+@media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --line: rgba(255, 255, 255, 0.16); --label: rgba(235, 235, 245, 0.7); } }
+html, body { margin: 0; background: var(--bg); font: 12px -apple-system, system-ui, sans-serif; }
+#panes { display: flex; gap: var(--gap); padding: 0 var(--gap) var(--gap); align-items: flex-start; }
+.pane { flex: 1 1 0; min-width: 0; }
+.pane header {
+  position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: baseline;
+  padding: 10px 2px 6px; color: var(--label); font-weight: 600; background: var(--bg);
+}
+#verdict { font-weight: 500; }
+#verdict.same { color: #248a3d; }
+#verdict.differ { color: #c93400; }
+@media (prefers-color-scheme: dark) { #verdict.same { color: #30d158; } #verdict.differ { color: #ff9f0a; } }
+/* O papel da página é branco nos dois lados, como num navegador. */
+.sheet { position: relative; background: white; outline: 1px solid var(--line); overflow: hidden; }
+canvas, iframe { display: block; border: 0; }
+.mark { position: absolute; pointer-events: none; outline: 2px solid #0a84ff; background: rgba(10, 132, 255, 0.12); }
+#crash {
+  position: absolute; inset: 0 0 auto 0; margin: 0; padding: 12px; white-space: pre-wrap; color: #c41e3a;
+  background: #fff5f5; font: 12px ui-monospace, Menlo, monospace; border-bottom: 1px solid #f3c2c8;
+}

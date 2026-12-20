@@ -13,24 +13,30 @@ enum Route: Hashable {
     case overview
     case checkpoint(String)
     case reading(String)
+    /// O Navegador de bolso.
+    case pocket
 
     var key: String {
         switch self {
         case .overview: "welcome"
+        case .pocket: "pocket"
         case .checkpoint(let id): Checkpoint.route(id)
         case .reading(let id): Reading.route(id)
         }
     }
 
     init?(key: String) {
-        if key == "welcome" {
-            self = .overview
-        } else if key.hasPrefix("checkpoint:") {
-            self = .checkpoint(String(key.dropFirst("checkpoint:".count)))
-        } else if key.hasPrefix("reading:") {
-            self = .reading(String(key.dropFirst("reading:".count)))
-        } else {
-            return nil
+        switch key {
+        case "welcome": self = .overview
+        case "pocket": self = .pocket
+        default:
+            if key.hasPrefix("checkpoint:") {
+                self = .checkpoint(String(key.dropFirst("checkpoint:".count)))
+            } else if key.hasPrefix("reading:") {
+                self = .reading(String(key.dropFirst("reading:".count)))
+            } else {
+                return nil
+            }
         }
     }
 }
@@ -51,7 +57,7 @@ extension BrowserPart {
     }
 }
 
-/// O estado do curso: as partes, o progresso, o idioma e a tela aberta.
+/// O estado do curso: as partes, o progresso, o idioma, a tela aberta e o Navegador de bolso.
 @MainActor
 @Observable
 final class CourseModel {
@@ -62,6 +68,7 @@ final class CourseModel {
     private(set) var readings: [BrowserPart: [Reading]]
     let progress: PieceProgressStore
     let study: CourseStudy
+    let lab: PocketLab
 
     private let resources: URL
     private let sources: BrowserSources
@@ -100,7 +107,16 @@ final class CourseModel {
         switch route {
         case .checkpoint: currentCheckpoint.flatMap { BrowserPart(rawValue: $0.part) }
         case .reading(let id): BrowserPart.allCases.first { part in readings(part).contains { $0.id == id } }
-        case .overview: nil
+        case .overview, .pocket: nil
+        }
+    }
+
+    /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
+    var minePieces: [MinePiece] {
+        allCheckpoints.compactMap { checkpoint in
+            let saved = progress.progress(checkpoint.id)
+            guard saved.solved, let code = saved.code else { return nil }
+            return MinePiece(file: SourceFile(name: checkpoint.id, code: code), names: checkpoint.pieces)
         }
     }
 
@@ -111,6 +127,7 @@ final class CourseModel {
         language = next
         books = content.books
         readings = content.readings
+        lab.reload(language: next)
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .browser, language: next))
             progress.lastRoute = route.key
@@ -124,6 +141,7 @@ final class CourseModel {
         progress.resetAll()
         progress.flush()
         study.progressWasReset()
+        lab.reload(language: language)
     }
 
     init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy,
@@ -141,10 +159,12 @@ final class CourseModel {
         self.language = initialLanguage
         self.study = study
         isEphemeralProgress = launch.test != nil
-        progress = launch.test == nil
-            ? PieceProgressStore(url: PieceProgressStore.defaultURL(for: .browser, language: initialLanguage))
-            : PieceProgressStore(url: LearnResources.testProgressURL(for: .browser))
+        let progress = launch.test == nil
+            ? PieceProgressStore(url: PieceProgressStore.defaultURL(for: .browser, language: initialLanguage), defaults: Self.progressDefaults)
+            : PieceProgressStore(url: LearnResources.testProgressURL(for: .browser), defaults: Self.progressDefaults)
+        self.progress = progress
         engine = BrowserEngine(sources: sources)
+        lab = PocketLab(engine: engine, progress: progress, resources: resources, language: initialLanguage)
         books = content.books
         readings = content.readings
 
@@ -157,8 +177,12 @@ final class CourseModel {
         default: route = saved ?? .overview
         }
         if case .reading = route { readingJump = launch.anchor }
+        lab.course = self
         if let test = launch.test { runAtLaunch(test) }
     }
+
+    /// O laboratório lembra se está com as peças do aluno e o último endereço aberto.
+    static let progressDefaults: [String: JSONValue] = ["myPieces": .bool(false)]
 
     private struct Content {
         let books: [BrowserPart: CheckpointBook]
@@ -176,16 +200,32 @@ final class CourseModel {
         }
     }
 
-    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando, num checkpoint.
+    /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
+    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints.
     private func runAtLaunch(_ what: String) {
-        guard let checkpoint = currentCheckpoint else { return }
-        let session = session(checkpoint)
-        switch what {
-        case "starter": break
-        case "solution": session.loadSolution()
-        default: if let code = try? String(contentsOfFile: what, encoding: .utf8) { session.code = code }
+        switch route {
+        case .checkpoint:
+            guard let checkpoint = currentCheckpoint else { return }
+            let session = session(checkpoint)
+            switch what {
+            case "starter": break
+            case "solution": session.loadSolution()
+            default: if let code = try? String(contentsOfFile: what, encoding: .utf8) { session.code = code }
+            }
+            session.runTests()
+        case .pocket:
+            if what == "solution" {
+                for checkpoint in allCheckpoints {
+                    progress.update(checkpoint.id) {
+                        $0.code = checkpoint.solution
+                        $0.solved = true
+                    }
+                }
+                lab.myPieces = true
+            }
+        case .overview, .reading:
+            break
         }
-        session.runTests()
     }
 
     func session(_ checkpoint: Checkpoint) -> CheckpointSession {
@@ -210,14 +250,17 @@ extension CourseModel: PieceCourse {
     var pieces: PieceRunner { engine.pieces }
 
     var parts: [PiecePart] {
-        BrowserPart.allCases.map { part in
+        let lab = PieceAction(title: t("Open Pocket Browser", "Abrir o Navegador de bolso"), symbol: "globe") {
+            self.route = .pocket
+        }
+        return BrowserPart.allCases.map { part in
             PiecePart(
                 book: book(part), readings: readings(part),
                 readingsTitle: part.title(language),
                 readingsEnd: partEnd(part),
                 startLabel: t("Start building", "Começar as peças"),
                 finished: partFinished(part),
-                lab: nil
+                lab: lab
             )
         }
     }
@@ -232,15 +275,25 @@ extension CourseModel: PieceCourse {
 
     private func partFinished(_ part: BrowserPart) -> String {
         switch part {
-        case .markup: t("Your engine reads HTML the way WebKit does: from characters to tokens.",
-                        "O seu motor lê o HTML como o WebKit lê: dos caracteres aos tokens.")
+        case .markup: t("Your engine reads HTML the way WebKit does, from characters to the tree. Open a page in the Pocket Browser and look at its tokens and its DOM.",
+                        "O seu motor lê o HTML como o WebKit lê, dos caracteres à árvore. Abra uma página no Navegador de bolso e veja os tokens e o DOM dela.")
         }
     }
 
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
-    func extraAction(for checkpoint: Checkpoint) -> PieceAction? { nil }
+    func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
+        PieceAction(
+            title: t("Try in lab", "Ver no laboratório"),
+            menuTitle: t("Try in Pocket Browser", "Ver no Navegador de bolso"),
+            symbol: "globe",
+            help: t("Run the Pocket Browser with your pieces", "Rodar o Navegador de bolso com as suas peças")
+        ) {
+            self.lab.myPieces = true
+            self.route = .pocket
+        }
+    }
 
     func picture(for checkpoint: Checkpoint, run: TestResult, step: Int, scale: CGFloat) -> StepPicture? { nil }
 

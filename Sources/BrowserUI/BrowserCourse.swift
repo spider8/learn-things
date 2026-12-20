@@ -25,6 +25,7 @@ public enum BrowserCourse {
             return readings + checkpoints
         }
         return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts
+            + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Browser", "Navegador de bolso"))]
     }
 
     /// Os checkpoints não voltam na revisão: cada um leva horas.
@@ -54,7 +55,7 @@ final class BrowserHost: CourseHost {
         app = try CourseModel(language: language, route: route, launch: launch, study: study)
     }
 
-    func makeRoot() -> AnyView { AnyView(ContentView().environment(app)) }
+    func makeRoot() -> AnyView { AnyView(BrowserRoot(app: app)) }
     func setLanguage(_ language: AppLanguage) { app.setLanguage(language) }
     func saveProgress() { app.progress.flush() }
     func requestReset() { app.confirmingReset = true }
@@ -88,6 +89,7 @@ final class BrowserHost: CourseHost {
             HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.readings(.markup).first?.title ?? "")) { [app] in
                 if let first = app.readings(.markup).first { app.route = .reading(first.id) }
             },
+            HelpItem(app.t("Pocket Browser", "Navegador de bolso")) { [app] in app.route = .pocket },
             HelpItem(app.t("HTML Standard: Parsing", "HTML Standard: a análise"), url: "https://html.spec.whatwg.org/multipage/parsing.html", startsGroup: true),
             HelpItem(app.t("CSS 2.2: Visual Formatting Model", "CSS 2.2: o modelo de formatação visual"), url: "https://www.w3.org/TR/CSS22/visuren.html"),
             HelpItem(app.t("Let's Build a Browser Engine", "Let's Build a Browser Engine"), url: "https://limpet.net/mbrubeck/2014/08/08/toy-layout-engine-1.html"),
@@ -155,6 +157,7 @@ struct ContentView: View {
     @ViewBuilder private var detail: some View {
         switch app.route {
         case .overview: OverviewView()
+        case .pocket: PocketView()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -170,6 +173,7 @@ struct ContentView: View {
     @ViewBuilder private var inspector: some View {
         switch app.route {
         case .overview: OverviewInspector()
+        case .pocket: PocketInspector()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))
@@ -234,7 +238,7 @@ struct ContentView: View {
                 goPrevious: { if let prev { app.route = .reading(prev.id) } },
                 goNext: { if let next { app.route = .reading(next.id) } }
             )
-        case .overview:
+        case .overview, .pocket:
             return nil
         }
     }
@@ -255,6 +259,7 @@ struct ContentView: View {
         let hideSection = narrowDetail && isCheckpoint
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview: (CourseID.browser.title(app.language), app.t("Overview", "Visão geral"), nil)
+        case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Browser", "Navegador de bolso"), nil)
         case .checkpoint:
             (partName, app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "", nil)
         case .reading:
@@ -318,6 +323,12 @@ struct Sidebar: View {
                         chapters(app.readings(part))
                         checkpoints(app.book(part).checkpoints)
                     }
+                }
+                Section(app.t("Lab", "Laboratório")) {
+                    NavigationLink(value: Route.pocket) {
+                        SidebarLabel(title: app.t("Pocket Browser", "Navegador de bolso"), symbol: "globe")
+                    }
+                    .id(Route.pocket)
                 }
             }
             .listStyle(.sidebar)
@@ -383,5 +394,16 @@ private struct CheckpointRow: View {
         }
         .whiteWhenSelected()
         .help(checkpoint.concept)
+    }
+}
+
+/// O curso com o que as telas leem do ambiente.
+private struct BrowserRoot: View {
+    let app: CourseModel
+
+    var body: some View {
+        ContentView()
+            .environment(app)
+            .environment(app.lab)
     }
 }

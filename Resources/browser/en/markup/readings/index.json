@@ -3,5 +3,10 @@
     "id": "url-to-pixel",
     "title": "From URL to pixel",
     "summary": "The stages between pressing Enter and seeing a page, what each one hands to the next, what this course builds and leaves out, and why WebKit judges every test."
+  },
+  {
+    "id": "why-html-never-fails",
+    "title": "Why HTML never fails",
+    "summary": "Why every string of characters is a page: XHTML's yellow screen, the WHATWG, the stack of open elements, the insertion modes, and the rules that close a paragraph or an item."
   }
 ]

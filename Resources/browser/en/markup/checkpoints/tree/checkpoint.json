@@ -1,0 +1,28 @@
+{
+  "number": 2,
+  "title": "Tree",
+  "concept": "the tokens turned into the DOM, with the elements the page left out",
+  "role": "what styles, layout and clicks walk",
+  "chapter": "why-html-never-fails",
+  "pieces": [
+    "buildTree"
+  ],
+  "summary": "The tokens are a flat list; a page is a tree. `buildTree(tokens)` returns the **document**: a node whose children are the `html` element and the comments around it, with `head` and `body` inside `html` and everything else below. The kernel builds the nodes: `createDocument()`, `createElement(tag, attrs)`, `createText(data)`, `createComment(data)` and `appendChild(parent, child)`.\n\nKeep a **stack of open elements**. A start tag creates an element, appends it to the element on top of the stack and pushes it; text goes into the top element, joined to the text before it when that is the last child. An end tag pops elements until it pops one with its name. The elements of `VOID`, like `br`, `img` and `meta`, are appended and popped at once. The doctype adds nothing to the tree.\n\nKeep an **insertion mode** too: `initial`, `before-head`, `in-head`, `after-head`, `in-body`, `after-body` and `after-after-body`. Each one knows what it expects. In `initial`, anything but a comment, a doctype or spaces needs an `html`, so the tree makes one and tries the token again in `before-head`; `before-head` makes a `head` the same way, and leaving `in-head` for `after-head`, anything but a head element makes the `body`. Spaces before the `html` and the `head` are dropped; after that they are text.\n\nIn the head go the elements of `IN_HEAD`: `meta`, `link`, `style`, `title` and their kind. One that comes after the head closed still goes into the `head`. In the body, a start tag in `CLOSES_P` first closes an open `p`, a heading closes a heading that is directly open, and an `li` closes the open item, unless a list or a block other than `address`, `div` and `p` stands between them. A second `<html>` or `<body>` makes no element: its attributes go to the one that exists, unless it has them.\n\nEnd tags are where most pages make mistakes. `</p>` with no open paragraph makes an empty one; `</br>` is a `<br>`; `</li>`, the headings and the blocks close only an element that is **in scope**, open below the `html` (for `</li>`, also below the nearest `ul` or `ol`), and do nothing otherwise. Any other end tag walks down the stack to an element with its name, closing what is above it, but stops at a `SPECIAL` element and is ignored. Before popping, the tags of `IMPLIED_END` that are still open close by themselves.\n\n`</body>` and `</html>` move to `after-body`, where spaces still go into the body and a comment goes into `html`; after `</html>`, a comment belongs to the document itself. Anything else there goes back to the body. Inside a `style`, `script`, `title` or `textarea`, the text is raw and only its own end tag closes it, and the end of the page closes one that never got that end tag. At the end, a page that never reached the body still gets `head` and `body`.\n\nThe tests show the tree as the html5lib tests do: one node per line, two spaces per level, the attributes below their element in alphabetical order, text in quotes and comments as `<!-- data -->`. Every input in them was also opened in WebKit, which built the same tree. The last test runs the 316 html5lib tree tests that fit inside the course.",
+  "hints": [
+    "Write `process(token)` with a `switch (mode)`, and let a mode that needs another element insert it, change `mode` and call `process(token)` again. That one recursion handles every implied element.",
+    "Write small helpers first: `current()` for the top of the stack, `insert(tag, attrs)` that appends and pushes, `insertText(data)` that joins to a text node at the end, and `inScope(name, list)` that walks the stack from the top and stops at `html` (and at `ul` and `ol` when `list` is true).",
+    "For `closeP()`: if a `p` is in scope, pop the `IMPLIED_END` elements that are not `p`, then pop until the `p` is gone. The start tags in `CLOSES_P`, `li` and the `</p>` end tag all use it.",
+    "For a raw text element, check before the `switch`: when the top of the stack is a `style`, `script`, `title` or `textarea`, text goes into it and its own end tag pops it, whatever the mode.",
+    "After the loop, pop a raw text element left open, then finish the page: `initial` and `before-head` act as if `</html>` came, and `in-head` and `after-head` as if `</body>` came."
+  ],
+  "reading": {
+    "title": "A stack and a mode",
+    "text": "The specification's tree builder is a state machine of a different kind from the tokenizer's. Its states, the insertion modes, change slowly, a few times per page, and most of the work is in the stack of open elements, which is what makes the tree a tree.\n\nWebKit's `HTMLTreeBuilder` has one method per insertion mode, and inside each a long chain of cases by token and tag name, in the order the specification lists them. Yours has the same shape, with fewer cases.",
+    "rules": [
+      "An element the next token needs is made, and the token is tried again.",
+      "Blocks close an open `p`; a new `li` closes the open one.",
+      "An end tag with nothing to close is ignored; `</p>` alone makes an empty `p`.",
+      "Spaces before the body are dropped; spaces after it are text."
+    ]
+  }
+}

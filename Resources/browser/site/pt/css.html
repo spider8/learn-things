@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>Uma proposta de folhas de estilo</title>
+<style>
+body { margin: 0; font-family: Georgia, serif; font-size: 17px; line-height: 1.5; color: #222 }
+.top { background-color: #1f3a5f; color: #e8eef6; padding: 10px 24px; font-family: Helvetica, sans-serif; font-size: 14px }
+a { text-decoration: none }
+.top a { color: white; font-weight: bold }
+.page { margin: 0 24px; padding-bottom: 24px }
+h1 { font-family: Helvetica, sans-serif; font-size: 30px; line-height: 1.2; color: #1f3a5f; margin-top: 24px; margin-bottom: 8px }
+h2 { font-family: Helvetica, sans-serif; font-size: 20px; line-height: 1.3; margin-top: 28px; margin-bottom: 4px }
+.lead { font-size: 19px; color: #555; margin-top: 0 }
+.year { font-family: Helvetica, sans-serif; font-size: 13px; font-weight: bold; color: #a0522d }
+code { font-family: Menlo; font-size: 14px; color: #6b3fa0 }
+blockquote { border-left: 4px solid #c9b88a; padding-left: 16px; margin-left: 0; margin-right: 0; font-style: italic; color: #444 }
+.card { border: 1px solid #d8d2c0; background-color: #faf7ef; padding: 4px 16px; margin-top: 12px; margin-bottom: 12px }
+.card h2 { margin-top: 12px }
+.next { border-top: 1px solid #ddd; margin-top: 32px; padding-top: 12px; font-family: Helvetica, sans-serif; font-size: 14px }
+.foot { margin-top: 24px; font-family: Helvetica, sans-serif; font-size: 12px; color: #888; text-align: center }
+</style>
+</head>
+<body>
+<div class="top"><a href="index.html">A Web de bolso</a> · <a href="torture.html">Página de tortura</a></div>
+<div class="page">
+<p class="year">1994</p>
+<h1>Uma proposta de folhas de estilo</h1>
+<p class="lead">Håkon Wium Lie, trabalhando com Tim Berners-Lee no CERN, queria que leitores e autores dividissem a palavra sobre a aparência de uma página.</p>
+<p>Em outubro de 1994 Lie publicou <em>Cascading HTML style sheets</em>. Os autores pediam fontes e cores, e os navegadores inventavam tags para dá-las. A proposta dele deixava o HTML para a estrutura e levava a aparência para regras: um seletor, depois declarações.</p>
+<p><code>h1 { color: navy }</code></p>
+<h2>Por que uma cascata</h2>
+<p>Uma página tem mais de uma folha de estilo: a do navegador, a do autor e a do leitor. Quando duas regras discordam, a <strong>cascata</strong> decide, pela origem de cada regra, pelo quanto o seletor é específico e por qual veio por último. Bert Bos entrou no trabalho, e o CSS nível 1 virou recomendação do W3C em dezembro de 1996.</p>
+<p>A cascata que você escreve neste curso é essa ideia, com os detalhes que a especificação acrescentou depois.</p>
+<p class="next">Próxima: <a href="khtml.html">Do KHTML ao WebKit</a></p>
+<p class="foot">A Web de bolso vem com o curso e abre sem internet.</p>
+</div>
+</body>
+</html>

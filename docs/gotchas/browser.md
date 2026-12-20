@@ -87,3 +87,22 @@ teste cobra.
   o enunciado cita é o do arquivo gravado.
 - **A ordem do arquivo é a do primeiro erro que o aluno vê**: ASCII legível antes, do menor para o
   maior.
+
+## O Navegador de bolso
+
+O laboratório é uma página do WebKit (`web/page.ts`) com o motor do curso num canvas, à esquerda, e
+o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o juiz usa
+(`webkitTruth`, em `testkit.ts`) é a mesma no `conform.swift` e na página.
+
+- **`sandbox` no iframe, mesmo com `allow-same-origin`, cala os ouvintes que a página pai põe no
+  documento dele**: o clique num link do lado do WebKit não chegava. O site é só do curso e não tem
+  script, e o app ainda cancela qualquer navegação que não seja a carga da página.
+- **Uma palavra partida no hífen tem um retângulo por linha.** A foto compara a palavra seguinte com
+  o último deles, senão acusa uma quebra que não houve. A folga de 1px cobre o arredondamento dos
+  trechos de um nó de texto.
+- **`text-decoration` está fora do subconjunto**: o site põe `a { text-decoration: none }`, que o
+  motor ignora e o WebKit segue, para os dois lados ficarem iguais à vista.
+- **Página nova do site passa pelo juiz**: `swift tools/browser/conform.swift --site` julga todas,
+  nos dois idiomas, e um teste confere que todo link leva a uma página que existe.
+- **A aba DOM escapa as quebras do texto**: o formato do html5lib põe um nó de espaço em várias
+  linhas, e o painel o mostraria partido.

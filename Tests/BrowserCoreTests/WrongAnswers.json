@@ -82,5 +82,77 @@
     "mistake": "o nome do doctype corta em qualquer \\s, e não só nos espaços do HTML",
     "find": ".replace(/^[\\t\\n\\f ]+/, '').split(/[\\t\\n\\f ]/)[0]",
     "replace": ".trim().split(/\\s+/)[0]"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um bloco não fecha o p aberto",
+    "find": "          if (CLOSES_P.has(name)) closeP();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um li novo não fecha o anterior",
+    "find": "                impliedEnds('li');\n                popUntil(el => el.tag === 'li');\n                break;",
+    "replace": "                break;"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o li procura o item anterior através de outra lista",
+    "find": "              if (SPECIAL.has(tag) && !['address', 'div', 'p'].includes(tag)) break;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "elemento vazio fica aberto e engole o que vem depois",
+    "find": "\n          insert(name, token.attrs);\n          if (VOID.has(name)) open.pop();\n          return;\n        }",
+    "replace": "\n          insert(name, token.attrs);\n          return;\n        }"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "</p> sem parágrafo aberto não cria um vazio",
+    "find": "          if (!inScope('p')) insert('p');\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "uma tag de fim atravessa elementos especiais",
+    "find": "          if (SPECIAL.has(open[k].tag)) return;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o texto não se junta ao texto anterior",
+    "find": "    if (last && last.kind === 'text') last.data += data;\n    else appendChild(parent, createText(data));",
+    "replace": "    appendChild(parent, createText(data));"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "espaço antes do html vira texto",
+    "find": "      case 'initial': {\n        if (token.type === 'doctype') return;\n        if (token.type === 'comment') { appendChild(doc, createComment(token.data)); return; }\n        if (token.type === 'text') {\n          const rest = token.data.slice(leadingSpace(token.data).length);\n          if (!rest) return;\n          token = { type: 'text', data: rest };\n        }",
+    "replace": "      case 'initial': {\n        if (token.type === 'doctype') return;\n        if (token.type === 'comment') { appendChild(doc, createComment(token.data)); return; }"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um elemento de head que chega tarde fica no body",
+    "find": "        } else if (token.type === 'start' && IN_HEAD.has(token.name) && head) {",
+    "replace": "        } else if (false && token.type === 'start' && IN_HEAD.has(token.name) && head) {"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o segundo body não soma os atributos",
+    "find": "            if (open[1]?.tag === 'body') addMissing(open[1], token.attrs);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "comentário depois de </html> vai para o html",
+    "find": "        if (token.type === 'comment') { appendChild(doc, createComment(token.data)); return; }\n        if (token.type === 'doctype') return;\n        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }\n        if (token.type === 'text' && !token.data.slice(leadingSpace(token.data).length)) {\n          mode = 'in-body';\n          process(token);\n          mode = 'after-after-body';",
+    "replace": "        if (token.type === 'comment') { appendChild(open[0], createComment(token.data)); return; }\n        if (token.type === 'doctype') return;\n        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }\n        if (token.type === 'text' && !token.data.slice(leadingSpace(token.data).length)) {\n          mode = 'in-body';\n          process(token);\n          mode = 'after-after-body';"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o fim da página não cria head e body",
+    "find": "  if (mode === 'in-head' || mode === 'after-head') process({ type: 'end', name: 'body' });\n",
+    "replace": ""
   }
 ]
