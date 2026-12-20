@@ -281,3 +281,21 @@ erradas. O que mudou em relação ao spec:
   as teclas até ali, e o que o aluno digitou no meio não muda a pergunta seguinte.
   `tools/editor/challenge.mjs` confere as respostas no Vim; um teste, na referência.
   `-scenario challenge -step N` abre no passo N.
+
+## Revisão de conteúdo (20 de dezembro)
+
+Uma revisão do curso inteiro, com cada afirmação conferida no Vim e cada regra testada por uma
+resposta errada, mudou isto:
+
+- O movimento `_` de `dd`, `cc` e `yy` saiu da peça 6 e vem pronto no `kernel.ts` (`lineMotion`).
+- `backWord` e `backEndWord` têm três parâmetros: o `stop` e o `eol` do Vim não eram usados.
+- Dez enunciados ganharam o bloco "O que vem pronto para esta peça", com os tipos e métodos do
+  editor que a peça usa.
+- As regras de trecho da peça 12 e a leitura "Onde um movimento termina" foram reescritas: a regra
+  da coluna 0 é a do `:help exclusive`, a que vira por linha é a do `:help d`, e o `dw` na última
+  palavra é da peça 9.
+- Onze respostas erradas novas (77 no total), cada uma com o teste direto que a pega, e `d3w` na
+  conferência: 61.535 casos iguais, 1.943 na amostra dos testes.
+- Fatos corrigidos nas leituras: como o Kilo pinta, como o Vim rola, o que o CodeMirror e o Monaco
+  fazem com as teclas, o custo de achar um pedaço na piece table, as aspas fora de um par.
+

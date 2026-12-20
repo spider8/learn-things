@@ -15,13 +15,35 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 66 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 77 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
+- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 1.943
+  casos, 8 por comando, e 12 respostas erradas passavam por ela: gap que cresce sem dobrar, pedaço
+  de `added` aumentado fora do fim, tabulação cortada antes de expandir, `N%` arredondado para
+  baixo, `dotKeys` mudando a mudança guardada. Cada regra do enunciado tem um teste direto e uma
+  entrada no `WrongAnswers.json`; para achar as que faltam, escreva a resposta errada e veja se
+  passa.
+- **Parâmetro que nenhum teste distingue sai da peça.** `backWord` tinha `stop` e `backEndWord`
+  tinha `eol`, copiados do Vim e sempre `false` no curso: quem os ignorava passava, e o enunciado
+  não tinha como explicá-los. O `empty` do `endWord` ficou, porque a peça 14 usa, e ganhou teste.
+- **O que o aluno não escreveu numa peça não pode ser cobrado nela.** O teste da peça 6 rodava
+  `dd`, que pedia um movimento `_` que o enunciado nem citava. O `_` foi para o `kernel.ts`
+  (`lineMotion`), e o teste de operadores da peça 6 usa só os nove movimentos dela.
+- **O enunciado lista o que vem pronto.** O app não mostra o `kernel.ts` em lugar nenhum, então os
+  tipos e métodos que a peça usa vão antes das dicas ("O que vem pronto para esta peça"): os tipos
+  num bloco de código com linhas de até 40 colunas, que é o que cabe no painel da direita, e os
+  métodos numa lista, que quebra de linha. Código com comentário à direita rolava de lado no
+  painel e escondia justamente a explicação.
+- **Regra de trecho se atribui pelo teste de tirar.** O texto dizia que o `dw` na última palavra
+  era a regra da coluna 0 da peça 12; tirando a regra, nenhum `dw` falha, porque quem segura é o
+  `eol` do `forwardWord` (peça 9). A regra da coluna 0 é o `:help exclusive` (`db` no começo da
+  linha), e a que vira por linha é a do `:help d`.
 - **Toda afirmação sobre o Vim se confere no Vim deste Mac**, com `vim -u NONE -i NONE -N -es`.
   Um teste que esperava `2fu` na coluna 8 estava errado: no Vim ele falha. `d}` não existe no
-  curso, e saiu de três textos.
+  curso, e saiu de três textos. Em `"a" "b"`, `di"` no espaço do meio apaga o espaço: fora de
+  uma aspa o Vim não conta pares. E o Kilo não usa `\x1b[2J`: pinta linha a linha com `\x1b[0K`.
 
 ## Figuras
 
