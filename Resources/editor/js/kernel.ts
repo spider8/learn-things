@@ -252,6 +252,20 @@ class Walker {
   }
 }
 
+/* O movimento de dd, cc e yy, que o Vim chama de _: `count` linhas a partir da do cursor, por
+   linha. O cursor vai para o primeiro não branco da última, menos no y, que não mexe nele. Vem
+   pronto: o leitor de comandos devolve `_` quando o operador é digitado duas vezes. */
+function lineMotion(doc: Doc, pos: Pos, m: MotionContext): Motion | null {
+  const n = m.count ?? 1;
+  const last = doc.lineCount() - 1;
+  if (n > 1 && pos.row >= last) return null;
+  const row = Math.min(pos.row + n - 1, last);
+  const inLine = (col: number) => Math.max(0, Math.min(col, doc.lineLength(row) - 1));
+  if (m.op === 'y') return { to: { row, col: n === 1 ? pos.col : inLine(m.want) }, kind: 'linewise', want: m.want, ok: true };
+  const col = inLine(doc.firstNonBlank(row));
+  return { to: { row, col }, kind: 'linewise', want: col, ok: true };
+}
+
 /* ---------- O editor ----------
    O laço: cada tecla entra por key(), e as peças decidem o que ela faz. */
 
@@ -268,7 +282,7 @@ type TraceEntry = {
   beep: boolean;
 };
 
-const CURSOR_MOTIONS = ['h', 'l', 'j', 'k', '0', '^', '$', 'gg', 'G', '_'];
+const CURSOR_MOTIONS = ['h', 'l', 'j', 'k', '0', '^', '$', 'gg', 'G'];
 const WORD_MOTIONS = ['w', 'W', 'b', 'B', 'e', 'E', 'ge', 'gE'];
 const FIND_MOTIONS = ['f', 't', 'F', 'T', ';', ',', '%'];
 const INSERT_ACTIONS = ['i', 'a', 'I', 'A', 'o', 'O'];
@@ -423,7 +437,8 @@ class Editor {
     const key = cmd.motion!;
     const ctx: MotionContext = { key, count: cmd.count, want: this.want, op: cmd.op, arg: cmd.arg, last: this.lastFind };
     let m: Motion | null;
-    if (CURSOR_MOTIONS.includes(key)) m = this.P.cursorMotion(this.doc, this.cursor, ctx);
+    if (key === '_') m = lineMotion(this.doc, this.cursor, ctx);
+    else if (CURSOR_MOTIONS.includes(key)) m = this.P.cursorMotion(this.doc, this.cursor, ctx);
     else if (WORD_MOTIONS.includes(key)) m = this.P.wordMotion(this.doc, this.cursor, ctx);
     else if (FIND_MOTIONS.includes(key)) {
       if ('fFtT'.includes(key) && cmd.arg) this.lastFind = { key, ch: cmd.arg };

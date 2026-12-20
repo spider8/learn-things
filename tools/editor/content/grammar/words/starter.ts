@@ -10,7 +10,7 @@ function forwardWord(w: Walker, count: number, big: boolean, eol: boolean): bool
   return false;
 }
 
-function backWord(w: Walker, count: number, big: boolean, stop: boolean): boolean {
+function backWord(w: Walker, count: number, big: boolean): boolean {
   return false;
 }
 
@@ -18,7 +18,7 @@ function endWord(w: Walker, count: number, big: boolean, stop: boolean, empty: b
   return false;
 }
 
-function backEndWord(w: Walker, count: number, big: boolean, eol: boolean): boolean {
+function backEndWord(w: Walker, count: number, big: boolean): boolean {
   return false;
 }
 

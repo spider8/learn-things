@@ -288,7 +288,7 @@ function keyName(e: { key: string; ctrlKey: boolean; altKey: boolean; metaKey: b
 }
 
 const NOTATION: Record<string, string> = {
-  esc: '<Esc>', cr: '<CR>', enter: '<CR>', bs: '<BS>', tab: '<Tab>', del: '<Del>', lt: '<',
+  esc: '<Esc>', cr: '<CR>', bs: '<BS>', tab: '<Tab>', del: '<Del>', lt: '<',
   left: '<Left>', right: '<Right>', up: '<Up>', down: '<Down>',
 };
 
@@ -363,14 +363,6 @@ function cursorMotion(doc: Doc, pos: Pos, m: MotionContext): Motion | null {
       if (m.key === 'j' ? pos.row >= last : pos.row <= 0) return null;
       const row = m.key === 'j' ? Math.min(pos.row + n, last) : Math.max(pos.row - n, 0);
       return at(row, columnFor(doc, row, m.want), 'linewise', m.want);
-    }
-    case '_': {
-      if (n > 1 && pos.row >= last) return null;
-      const row = Math.min(pos.row + n - 1, last);
-      // en: Like Vim, the line goes to its first non-blank, except for y, which leaves the cursor alone.
-      // pt: Como no Vim, a linha vai para o primeiro não branco, menos no y, que não mexe no cursor.
-      if (m.op === 'y') return at(row, n === 1 ? pos.col : columnFor(doc, row, m.want), 'linewise', m.want);
-      return at(row, firstNonBlankFixed(doc, row), 'linewise');
     }
     case '0':
       return at(pos.row, 0, 'exclusive');
@@ -482,7 +474,7 @@ function layoutScreen(doc: Doc, view: View, cursor: Pos): Screen {
 // pt: 0 branco, 1 pontuação, 2 palavra (letras, dígitos, _ e letras acentuadas). Para W, B e E só
 // pt: há brancos e o resto.
 function charClass(ch: string, big: boolean): number {
-  if (ch === '' || ch === ' ' || ch === '\t' || ch === '\u00a0') return 0;
+  if (ch === '' || ch === ' ' || ch === '\t') return 0;
   if (big) return 1;
   const c = ch.charCodeAt(0);
   if ((c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c === 95 || c >= 0xc0) return 2;
@@ -518,29 +510,24 @@ function forwardWord(w: Walker, count: number, big: boolean, eol: boolean): bool
 
 // en: Vim's bck_word.
 // pt: O bck_word do Vim.
-function backWord(w: Walker, count: number, big: boolean, stop: boolean): boolean {
+function backWord(w: Walker, count: number, big: boolean): boolean {
   const cls = () => charClass(w.char(), big);
   while (count-- > 0) {
-    const start = cls();
     if (w.dec() === -1) return false;
     let emptyLine = false;
-    if (!stop || start === cls() || start === 0) {
-      while (cls() === 0) {
-        if (w.col === 0 && w.doc.isEmptyLine(w.row)) {
-          emptyLine = true;
-          break;
-        }
-        if (w.dec() === -1) return true;
+    while (cls() === 0) {
+      if (w.col === 0 && w.doc.isEmptyLine(w.row)) {
+        emptyLine = true;
+        break;
       }
-      if (!emptyLine) {
-        const c = cls();
-        while (cls() === c) if (w.dec() === -1) return true;
-      }
+      if (w.dec() === -1) return true;
     }
+    if (emptyLine) continue;
+    const c = cls();
+    while (cls() === c) if (w.dec() === -1) return true;
     // en: One step too far: back onto the first character of the word.
     // pt: Um passo a mais: volta para o primeiro caractere da palavra.
-    if (!emptyLine) w.inc();
-    stop = false;
+    w.inc();
   }
   return true;
 }
@@ -576,23 +563,15 @@ function endWord(w: Walker, count: number, big: boolean, stop: boolean, empty: b
 
 // en: Vim's bckend_word, for ge.
 // pt: O bckend_word do Vim, para o ge.
-function backEndWord(w: Walker, count: number, big: boolean, eol: boolean): boolean {
+function backEndWord(w: Walker, count: number, big: boolean): boolean {
   const cls = () => charClass(w.char(), big);
   while (count-- > 0) {
     const start = cls();
-    let i = w.dec();
-    if (i === -1) return false;
-    if (eol && i === 1) return true;
-    if (start !== 0) {
-      while (cls() === start) {
-        i = w.dec();
-        if (i === -1 || (eol && i === 1)) return true;
-      }
-    }
+    if (w.dec() === -1) return false;
+    if (start !== 0) while (cls() === start) if (w.dec() === -1) return true;
     while (cls() === 0) {
       if (w.col === 0 && w.doc.isEmptyLine(w.row)) break;
-      i = w.dec();
-      if (i === -1 || (eol && i === 1)) return true;
+      if (w.dec() === -1) return true;
     }
   }
   return true;
@@ -628,12 +607,12 @@ function wordMotion(doc: Doc, pos: Pos, m: MotionContext): Motion | null {
     }
     case 'b':
     case 'B': {
-      const ok = backWord(w, n, big, false);
+      const ok = backWord(w, n, big);
       return { to: w.pos, kind: 'exclusive', want: w.col, ok };
     }
     case 'ge':
     case 'gE': {
-      const ok = backEndWord(w, n, big, false);
+      const ok = backEndWord(w, n, big);
       return { to: w.pos, kind: 'inclusive', want: w.col, ok };
     }
   }
