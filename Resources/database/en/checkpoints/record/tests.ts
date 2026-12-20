@@ -129,4 +129,17 @@ test('Refuses what it cannot read', (t, P) => {
   t.expect('decodeRecord(02 04 00 01) throws (integer runs past the end)', () => throws(() => P.decodeRecord(unhex('02 04 00 01'))), true);
   t.expect('decodeRecord(02 0e 00) throws (a blob)', () => throws(() => P.decodeRecord(unhex('02 0e 00'))), true);
   t.expect('decodeRecord(02 0a) throws (reserved type)', () => throws(() => P.decodeRecord(unhex('02 0a'))), true);
+  t.expect('decodeRecord(02 0b) throws (the other reserved type)', () => throws(() => P.decodeRecord(unhex('02 0b'))), true);
+  t.expect('decodeRecord(02 0c) throws (an empty blob)', () => throws(() => P.decodeRecord(unhex('02 0c'))), true);
+});
+
+test('An 8-byte integer past 2^53 - 1 is refused', (t, P) => {
+  const largest = '02 06 00 1f ff ff ff ff ff ff';
+  t.expect(`decodeRecord(${largest})`, () => P.decodeRecord(unhex(largest)), [2 ** 53 - 1]);
+  const smallest = '02 06 ff e0 00 00 00 00 00 01';
+  t.expect(`decodeRecord(${smallest})`, () => P.decodeRecord(unhex(smallest)), [-(2 ** 53 - 1)]);
+  const over = '02 06 00 20 00 00 00 00 00 00';
+  t.expect(`decodeRecord(${over}) throws: it is 2^53`, () => throws(() => P.decodeRecord(unhex(over))), true);
+  const under = '02 06 ff e0 00 00 00 00 00 00';
+  t.expect(`decodeRecord(${under}) throws: it is -2^53`, () => throws(() => P.decodeRecord(unhex(under))), true);
 });

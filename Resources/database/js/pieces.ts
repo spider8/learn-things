@@ -4,9 +4,9 @@
 
 /* ---------- Checkpoint 1 ---------- */
 
-// en: A varint stores an integer from 0 to 2^53 - 1 in 1 to 9 bytes, 7 bits per byte, the most
+// en: A varint stores an integer from 0 to 2^53 - 1 in 1 to 8 bytes, 7 bits per byte, the most
 // en: significant first. The high bit of each byte says whether another byte follows.
-// pt: Uma varint guarda um inteiro de 0 a 2^53 - 1 em 1 a 9 bytes, 7 bits por byte, os mais
+// pt: Uma varint guarda um inteiro de 0 a 2^53 - 1 em 1 a 8 bytes, 7 bits por byte, os mais
 // pt: significativos primeiro. O bit alto de cada byte diz se vem outro byte depois.
 
 function varintLength(value: number): number {
@@ -35,15 +35,20 @@ function putVarint(buffer: Uint8Array, at: number, value: number): number {
 
 function getVarint(buffer: Uint8Array, at: number): { value: number; size: number } {
   let value = 0;
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 8; i++) {
     const byte = buffer[at + i];
     if (byte === undefined) throw new RangeError(`getVarint: the varint at ${at} runs past the end`);
     // en: Multiplying, not shifting: << only works on 32 bits in JavaScript.
     // pt: Multiplicar, e não deslocar: << só trabalha com 32 bits em JavaScript.
     value = value * 128 + (byte & 127);
-    if (byte < 128) return { value, size: i + 1 };
+    if (byte < 128) {
+      // en: Eight bytes carry 56 bits, three more than a number holds exactly.
+      // pt: Oito bytes levam 56 bits, três a mais do que um número guarda sem erro.
+      if (value > Number.MAX_SAFE_INTEGER) throw new RangeError(`getVarint: the varint at ${at} is larger than 2^53 - 1`);
+      return { value, size: i + 1 };
+    }
   }
-  throw new RangeError(`getVarint: the varint at ${at} is longer than 8 bytes`);
+  throw new RangeError(`getVarint: the varint at ${at} has 9 bytes, more than 2^53 - 1 needs`);
 }
 
 /* ---------- Checkpoint 2 ---------- */
@@ -63,7 +68,7 @@ function serialType(value: Value): number {
   if (!Number.isSafeInteger(value)) return 7;
   if (value === 0) return 8;
   if (value === 1) return 9;
-  for (let type = 1; type <= 6; type++) {
+  for (let type = 1; type <= 5; type++) {
     const limit = 2 ** (8 * INTEGER_SIZES[type] - 1);
     if (value >= -limit && value < limit) return type;
   }
@@ -272,6 +277,7 @@ class Page {
   }
 
   removeCell(i: number): void {
+    if (i < 0 || i >= this.cellCount) throw new RangeError(`removeCell(${i}): page ${this.number} has ${this.cellCount} cells`);
     const cells = this.cells();
     cells.splice(i, 1);
     this.rewrite(cells);
@@ -505,7 +511,7 @@ function findLeaf(pager: Pager, root: number, rowid: number): PathStep[] {
 class Cursor {
   readonly pager: Pager;
   readonly root: number;
-  path: PathStep[] = [];
+  private path: PathStep[] = [];
 
   constructor(pager: Pager, root: number) {
     this.pager = pager;
@@ -536,7 +542,6 @@ class Cursor {
   first(): boolean {
     this.path = [];
     this.descend(this.root, () => 0);
-    if (!this.valid) this.next();
     return this.valid;
   }
 
@@ -566,8 +571,7 @@ class Cursor {
       let level = this.path.length - 2;
       while (level >= 0 && this.path[level].index >= this.path[level].page.cellCount) level--;
       if (level < 0) {
-        leaf.index = leaf.page.cellCount;
-        this.path = [leaf];
+        this.path = [];
         return false;
       }
       this.path.length = level + 1;
@@ -619,7 +623,7 @@ function splitPoint(cells: Uint8Array[]): number {
   let left = 0;
   for (let i = 0; i < cells.length - 1; i++) {
     left += cells[i].length + 2;
-    if (left >= total / 2) return Math.max(i + 1, 1);
+    if (left >= total / 2) return i + 1;
   }
   return cells.length - 1;
 }
@@ -928,7 +932,7 @@ function indexKey(page: Page, i: number): Value[] {
 class IndexCursor {
   readonly pager: Pager;
   readonly root: number;
-  path: PathStep[] = [];
+  private path: PathStep[] = [];
 
   constructor(pager: Pager, root: number) {
     this.pager = pager;

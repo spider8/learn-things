@@ -180,6 +180,8 @@ function same(a: [number, Value[]][], b: [number, Value[]][]): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
 function sorted(list: [number, Value[]][]): [number, Value[]][] {
   return list.slice().sort((a, b) => a[0] - b[0]);
 }
@@ -200,6 +202,7 @@ test('Rows come back in rowid order', (t, P) => {
 test('A rowid that already exists is refused', (t, P) => {
   const { pager, root } = empty(t, P);
   insertAll(t, P, pager, root, [[7, ['first']], [8, ['other']]], 'insertRow 7, 8');
+  t.do('flush()', () => pager.flush());
   let message = '';
   t.do("insertRow(7, ['second'])", () => {
     try {
@@ -210,12 +213,14 @@ test('A rowid that already exists is refused', (t, P) => {
   }, () => shot(pager, root));
   t.expect('the error starts with "UNIQUE constraint failed"', () => message.startsWith('UNIQUE constraint failed'), true);
   t.expect('the rows', () => rows(P, pager, root), [[7, ['first']], [8, ['other']]]);
+  t.expect('isDirty(root): nothing changed, nothing is dirty', () => pager.isDirty(root), false);
 });
 
 test('A row too large for one page is refused', (t, P) => {
   const { pager, root } = empty(t, P);
   // 4,055 letters: a record of 4,058 bytes, a cell of 2 + 1 + 4,058 = 4,061 bytes.
   insertAll(t, P, pager, root, [[1, ['x'.repeat(4055)]]], "insertRow(1, ['x' × 4,055]), a 4,061-byte cell");
+  t.do('flush()', () => pager.flush());
   let error = '';
   t.do("insertRow(2, ['x' × 4,056]), a 4,062-byte cell", () => {
     try {
@@ -227,6 +232,7 @@ test('A row too large for one page is refused', (t, P) => {
   t.expect('the error', () => error, 'RangeError');
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1]);
   t.expect('pageCount', () => pager.pageCount, 2);
+  t.expect('isDirty(root): nothing changed, nothing is dirty', () => pager.isDirty(root), false);
 });
 
 test('The first split keeps the root on its page', (t, P) => {
@@ -237,10 +243,51 @@ test('The first split keeps the root on its page', (t, P) => {
   insertAll(t, P, pager, root, [big(5)], 'insert a fifth');
   t.expect('the root page', () => root, 2);
   t.expect('the root is interior (kind 5)', () => pager.page(root).data[0], 5);
-  t.expect('the children of the root', () => readNode(pager, root).children.slice().sort((a, b) => a - b), [3, 4]);
+  t.expect('the children of the root: the left half on page 3, the right half on page 4', () => readNode(pager, root).children, [3, 4]);
   t.expect('pageCount', () => pager.pageCount, 4);
   t.expect('problems', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1, 2, 3, 4, 5]);
+});
+
+// Equal rows: a text of 100 letters is a record of 103 bytes and, with a rowid up to 127, a
+// cell of 105. With the pointer, 107 bytes per row; 38 of them fit in a leaf.
+const even = (id: number): [number, Value[]] => [id, ['s'.repeat(100)]];
+
+test('A full leaf splits at half the bytes', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(1, 38).map(even), 'insert rowids 1 to 38, 107 bytes each with the pointer');
+  t.expect('the root is still a leaf, with 22 bytes free', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 22]);
+  insertAll(t, P, pager, root, [even(39)], 'insertRow(39): 39 × 107 = 4,173 bytes, and half is 2,086.5');
+  t.expect('page 3: the 20th cell is the one that reaches half (2,140)', () => span(readNode(pager, 3).keys), span(range(1, 20)));
+  t.expect('page 4: the rest', () => span(readNode(pager, 4).keys), span(range(21, 39)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [20]]);
+  insertAll(t, P, pager, root, range(40, 59).map(even), 'insert rowids 40 to 59: page 4 fills up and splits');
+  t.expect('page 4: keeps the left half', () => span(readNode(pager, 4).keys), span(range(21, 40)));
+  t.expect('page 5, new: the right half', () => span(readNode(pager, 5).keys), span(range(41, 59)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [20, 40]]);
+});
+
+test('The new page goes into the parent right after the one that split', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(89, 127).reverse().map(even), 'insert rowids 127 down to 89, largest first');
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [108]]);
+  insertAll(t, P, pager, root, range(70, 88).reverse().map(even), 'insert rowids 88 down to 70: page 3 fills up and splits');
+  t.expect('page 3: keeps the left half', () => span(readNode(pager, 3).keys), span(range(70, 89)));
+  t.expect('page 5, new: the right half', () => span(readNode(pager, 5).keys), span(range(90, 108)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 5, 4], [89, 108]]);
+  t.expect('problems', () => shape(pager, root).problems, []);
+});
+
+test('Half is of the bytes, not of the cells', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, [[1, ['B'.repeat(3000)]]], 'insertRow(1, a text of 3,000 bytes): 3,008 bytes with the pointer');
+  insertAll(t, P, pager, root, range(2, 11).map(even), 'insert rowids 2 to 11, of 107 bytes: they still fit');
+  t.expect('the root is still a leaf', () => readNode(pager, root).leaf, true);
+  insertAll(t, P, pager, root, [even(12)], 'insertRow(12): 3,008 + 11 × 107 = 4,185 bytes, and half is 2,092.5');
+  t.expect('pageCount', () => pager.pageCount, 4);
+  t.expect('page 3: the first cell alone is past half', () => readNode(pager, 3).keys, [1]);
+  t.expect('page 4: the other 11', () => span(readNode(pager, 4).keys), span(range(2, 12)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [1]]);
 });
 
 test('Interior keys separate their children', (t, P) => {
@@ -298,6 +345,25 @@ test('A big row between small ones splits the leaf in three', (t, P) => {
   t.expect('problems', () => s.problems, []);
   t.expect('the leaves all have the same depth', () => s.depths.length, 1);
   t.expect('the rows', () => same(rows(P, pager, root), sorted([...small, [1001, ['b'.repeat(4000)]]])), true);
+});
+
+test('Three parts: each page full before the next one starts', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(1, 30).map(i => even(i * 4)), 'insert 30 rows of 107 bytes, rowids 4, 8, …, 120');
+  const big: [number, Value[]] = [42, ['b'.repeat(4000)]];
+  insertAll(t, P, pager, root, [big], 'insertRow(42, a text of 4,000 bytes): 4,008 bytes with the pointer, between 40 and 44');
+  t.expect('pageCount: three new pages', () => pager.pageCount, 5);
+  t.expect('page 3: the 10 rows before it', () => span(readNode(pager, 3).keys), span(range(1, 10).map(i => i * 4)));
+  t.expect('page 4: it alone, because the next row does not fit beside it', () => readNode(pager, 4).keys, [42]);
+  t.expect('page 5: the 20 after it', () => span(readNode(pager, 5).keys), span(range(11, 30).map(i => i * 4)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [40, 42]]);
+  const other: [number, Value[]] = [102, ['c'.repeat(4000)]];
+  insertAll(t, P, pager, root, [other], 'insertRow(102, another text of 4,000 bytes), in the middle of page 5, which is not the root');
+  t.expect('page 5: keeps the first part', () => span(readNode(pager, 5).keys), span(range(11, 25).map(i => i * 4)));
+  t.expect('page 6: it alone', () => readNode(pager, 6).keys, [102]);
+  t.expect('page 7: the rest', () => span(readNode(pager, 7).keys), span(range(26, 30).map(i => i * 4)));
+  t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5, 6, 7], [40, 42, 100, 102]]);
+  t.expect('problems', () => shape(pager, root).problems, []);
 });
 
 test('The tree grows a third level, and the root stays put', (t, P) => {

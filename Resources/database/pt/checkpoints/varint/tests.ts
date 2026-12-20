@@ -93,3 +93,15 @@ test('Recusa o que não é varint', (t, P) => {
   const cut = Uint8Array.from([0x81, 0x80]);
   t.expect('getVarint(81 80, 0) lança erro', () => throws(() => P.getVarint(cut, 0)), true);
 });
+
+test('Recusa o que passa de 2^53 - 1', (t, P) => {
+  // O maior número do curso ainda é lido.
+  const largest = Uint8Array.from([0x8f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f]);
+  t.expect('getVarint(8f ff ff ff ff ff ff 7f, 0)', () => P.getVarint(largest, 0), { value: 2 ** 53 - 1, size: 8 });
+  // 2^53 cabe em 8 bytes de varint, mas não num número exato.
+  const tooBig = Uint8Array.from([0x90, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00]);
+  t.expect('getVarint(90 80 80 80 80 80 80 00, 0) lança erro: é 2^53', () => throws(() => P.getVarint(tooBig, 0)), true);
+  // O oitavo byte ainda pede outro: é a varint de 9 bytes do SQLite, que o curso não lê.
+  const nine = Uint8Array.from([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01]);
+  t.expect('getVarint(80 80 80 80 80 80 80 80 01, 0) lança erro: 9 bytes', () => throws(() => P.getVarint(nine, 0)), true);
+});

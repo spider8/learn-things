@@ -139,8 +139,30 @@ test('flush grava as páginas sujas em ordem, a página 1 inclusive', (t, P) => 
   t.expect('o disco tem a mudança na página 4', () => disk.read(4)[9], 4);
   t.expect('isDirty(2)', () => pager.isDirty(2), false);
   t.expect('isDirty(1)', () => pager.isDirty(1), false);
+  t.expect('as páginas 2 e 4 continuam na memória', () => [2, 4].every(n => pager.cachedPages().includes(n)), true);
   t.do('flush() de novo, nada sujo', () => pager.flush());
   t.expect('páginas gravadas', () => disk.log, [1, 2, 4]);
+});
+
+test('markDirty não muda a ordem do cache', (t, P) => {
+  const pager = new P.Pager(file(6), 3);
+  let two!: Page;
+  t.do('two = page(2); page(3); page(4)', () => { two = pager.page(2); pager.page(3); pager.page(4); }, () => pager.cachedPages());
+  t.do('markDirty(two)', () => pager.markDirty(two), () => pager.cachedPages());
+  t.expect('cachedPages()', () => pager.cachedPages(), [2, 3, 4]);
+  t.do('page(5)', () => { pager.page(5); }, () => pager.cachedPages());
+  t.expect('cachedPages(): a 2 é a mais antiga, mas está suja; sai a 3', () => pager.cachedPages(), [2, 4, 5]);
+});
+
+test('Depois do flush, o cache volta a caber na capacidade', (t, P) => {
+  const pager = new P.Pager(file(5), 1);
+  t.do('com lugar para 1 página: markDirty(page(2)); markDirty(page(3)); markDirty(page(4))', () => {
+    [2, 3, 4].forEach(n => pager.markDirty(pager.page(n)));
+  }, () => pager.cachedPages());
+  t.expect('cachedPages()', () => pager.cachedPages(), [2, 3, 4]);
+  t.do('flush()', () => pager.flush(), () => pager.cachedPages());
+  t.do('page(5)', () => { pager.page(5); }, () => pager.cachedPages());
+  t.expect('cachedPages(): as limpas saíram todas', () => pager.cachedPages(), [5]);
 });
 
 test('flush atualiza o cabeçalho do arquivo', (t, P) => {
@@ -199,6 +221,21 @@ test('free põe páginas na lista de livres', (t, P) => {
   t.expect('isDirty(1), o cabeçalho mudou', () => pager.isDirty(1), true);
   t.expect('isDirty(3), o tronco mudou', () => pager.isDirty(3), true);
   t.expect('pageCount não diminui', () => pager.pageCount, 6);
+});
+
+test('Um tronco que ganha ou perde uma folha fica sujo', (t, P) => {
+  const disk = file(6);
+  const pager = new P.Pager(disk, 16);
+  t.do('free(3); flush()', () => { pager.free(3); pager.flush(); }, () => freeList(pager));
+  t.expect('isDirty(3), o tronco, depois do flush', () => pager.isDirty(3), false);
+  t.do('free(5)', () => pager.free(5), () => freeList(pager));
+  t.expect('isDirty(3): o tronco ganhou uma folha', () => pager.isDirty(3), true);
+  t.do('flush(); allocate()', () => { pager.flush(); pager.allocate(); }, () => freeList(pager));
+  t.expect('isDirty(3): o tronco perdeu a folha', () => pager.isDirty(3), true);
+  t.do('flush()', () => pager.flush());
+  let again!: Pager;
+  t.do('again = new Pager(disk, 16)', () => { again = new P.Pager(disk, 16); }, () => freeList(again));
+  t.expect('lista de livres, lida de volta', () => freeList(again), { count: 1, trunks: [[3, []]] });
 });
 
 test('allocate usa páginas livres antes de aumentar o arquivo', (t, P) => {

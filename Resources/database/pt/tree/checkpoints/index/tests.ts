@@ -179,6 +179,8 @@ function scan(c: IndexCursor, limit: number): Value[][] {
 // Chaves que ficam na mesma ordem do número delas: ['k00007', 7].
 const key = (i: number, width = 0): Value[] => ['k' + String(i).padStart(5, '0') + 'q'.repeat(width), i];
 
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
 function inOrder(list: Value[][]): string {
   return list.map(k => JSON.stringify(k)).join('|');
 }
@@ -240,9 +242,25 @@ test('seek() para na primeira entrada com um valor', (t, P) => {
   t.expect('first() num índice vazio', () => new P.IndexCursor(empty.pager, empty.root).first(), false);
 });
 
+test('Um cursor novo não está em entrada nenhuma', (t, P) => {
+  const { pager, root } = index(t, P, [['b', 1], ['a', 2]], 'indexInsert de 2 chaves');
+  let c!: IndexCursor;
+  t.do('c = new IndexCursor(pager, root)', () => { c = new P.IndexCursor(pager, root); });
+  t.expect('c.valid, antes de qualquer movimento', () => c.valid, false);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
+  t.expect('c.first()', () => c.first(), true);
+  t.expect('c.key()', () => c.key(), ['a', 2]);
+  t.expect("c.seek(['z']), depois da última", () => c.seek(['z']), false);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.first() de novo', () => c.first(), true);
+  t.expect('c.key()', () => c.key(), ['a', 2]);
+});
+
 test('Uma chave grande demais para uma página de índice é recusada', (t, P) => {
   // n letras e rowid 1: um registro de n + 4 bytes, uma célula de n + 6.
   const { pager, root } = index(t, P, [['x'.repeat(996), 1]], "indexInsert(['x' × 996, 1]), uma célula de 1.002 bytes");
+  t.do('flush()', () => pager.flush());
   let error = '';
   t.do("indexInsert(['x' × 997, 2]), uma célula de 1.003 bytes", () => {
     try {
@@ -253,6 +271,7 @@ test('Uma chave grande demais para uma página de índice é recusada', (t, P) =
   }, () => shot(pager, root));
   t.expect('o erro', () => error, 'RangeError');
   t.expect('entradas', () => shape(pager, root, compareKeys).keys.length, 1);
+  t.expect('isDirty(root): nada mudou, nada ficou sujo', () => pager.isDirty(root), false);
 });
 
 test('A primeira divisão manda a entrada do meio para cima', (t, P) => {
@@ -264,10 +283,56 @@ test('A primeira divisão manda a entrada do meio para cima', (t, P) => {
   t.expect('a página da raiz', () => root, 2);
   t.expect('a raiz é uma página interna de índice (tipo 2)', () => pager.page(root).data[0], 2);
   t.expect('entradas na raiz', () => top.keys.length, 1);
-  t.expect('os filhos da raiz', () => top.children.slice().sort((a, b) => a - b), [3, 4]);
+  t.expect('os filhos da raiz: a metade da esquerda na página 3, a da direita na 4', () => top.children, [3, 4]);
   const s = shape(pager, root, compareKeys);
   t.expect('problemas', () => s.problems, []);
   t.expect('cada entrada uma vez, em ordem', () => inOrder(s.keys), inOrder(keys));
+});
+
+// Os rowids das entradas de uma página, na ordem em que estão nela.
+const ids = (pager: Pager, n: number) => readNode(pager, n).keys.map(k => k[1] as number);
+
+test('Uma folha cheia se divide na metade dos bytes, e a entrada do meio sobe', (t, P) => {
+  // key(i, 100) com i de 2 a 127: um registro de 111 bytes, uma célula de 112, 114 com o ponteiro.
+  const { pager, root } = index(t, P, range(2, 36).map(i => key(i, 100)), 'indexInsert de 35 chaves de 114 bytes com o ponteiro, rowids de 2 a 36');
+  t.expect('a raiz ainda é uma folha, com 98 bytes livres', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 98]);
+  t.do('indexInsert da 36ª: 36 × 114 = 4.104 bytes, e a metade é 2.052', () => P.indexInsert(pager, root, key(37, 100)), () => shot(pager, root));
+  t.expect('página 3: as 18 primeiras, que chegam à metade', () => span(ids(pager, 3)), span(range(2, 19)));
+  t.expect('a raiz: a entrada seguinte, e só ela', () => ids(pager, root), [20]);
+  t.expect('página 4: o resto', () => span(ids(pager, 4)), span(range(21, 37)));
+  t.expect('os filhos da raiz', () => readNode(pager, root).children, [3, 4]);
+  t.do('indexInsert dos rowids de 38 a 56: a página 4 enche e se divide', () => {
+    for (const i of range(38, 56)) P.indexInsert(pager, root, key(i, 100));
+  }, () => shot(pager, root));
+  t.expect('página 4: fica com a metade da esquerda', () => span(ids(pager, 4)), span(range(21, 38)));
+  t.expect('a raiz', () => ids(pager, root), [20, 39]);
+  t.expect('página 5, nova: a metade da direita', () => span(ids(pager, 5)), span(range(40, 56)));
+  t.expect('os filhos da raiz', () => readNode(pager, root).children, [3, 4, 5]);
+  t.expect('problemas', () => shape(pager, root, compareKeys).problems, []);
+});
+
+test('A metade é dos bytes, não das entradas', (t, P) => {
+  // Uma chave de 901 letras, que vem antes de todas: 910 bytes com o ponteiro.
+  const big: Value[] = ['a' + 'q'.repeat(900), 1];
+  const { pager, root } = index(t, P, [big, ...range(2, 28).map(i => key(i, 100))], 'indexInsert de uma chave de 910 bytes e de 27 de 114, rowids de 2 a 28');
+  t.expect('a raiz ainda é uma folha', () => readNode(pager, root).leaf, true);
+  t.do('indexInsert de mais uma: 910 + 28 × 114 = 4.102 bytes, e a metade é 2.051', () => P.indexInsert(pager, root, key(29, 100)), () => shot(pager, root));
+  t.expect('pageCount', () => pager.pageCount, 4);
+  t.expect('página 3: a grande e 11 pequenas (2.164 bytes)', () => span(ids(pager, 3)), span(range(1, 12)));
+  t.expect('a raiz', () => ids(pager, root), [13]);
+  t.expect('página 4: as outras 16', () => span(ids(pager, 4)), span(range(14, 29)));
+});
+
+test('A página nova entra no pai logo depois da que se dividiu', (t, P) => {
+  const { pager, root } = index(t, P, range(92, 127).reverse().map(i => key(i, 100)), 'indexInsert de 36 chaves, rowids de 127 a 92, do maior para o menor');
+  t.expect('a raiz: [filhos, rowids]', () => [readNode(pager, root).children, ids(pager, root)], [[3, 4], [110]]);
+  t.do('indexInsert dos rowids de 91 a 74: a página 3 enche e se divide', () => {
+    for (const i of range(74, 91).reverse()) P.indexInsert(pager, root, key(i, 100));
+  }, () => shot(pager, root));
+  t.expect('página 3: fica com a metade da esquerda', () => span(ids(pager, 3)), span(range(74, 91)));
+  t.expect('página 5, nova: a metade da direita', () => span(ids(pager, 5)), span(range(93, 109)));
+  t.expect('a raiz: [filhos, rowids]', () => [readNode(pager, root).children, ids(pager, root)], [[3, 5, 4], [92, 110]]);
+  t.expect('problemas', () => shape(pager, root, compareKeys).problems, []);
 });
 
 test('Cada entrada está em exatamente uma página', (t, P) => {
@@ -323,7 +388,11 @@ test('NULLs, números e texto num índice só', (t, P) => {
 test('Toda mudança chega ao disco', (t, P) => {
   const disk = new Disk();
   const keys = shuffle(Array.from({ length: 200 }, (_, i) => key(i, 100)), seeded(29));
-  const { pager, root } = index(t, P, keys, 'com lugar para 4 páginas, indexInsert de 200 chaves', 4, disk);
+  const { pager, root } = index(t, P, keys.slice(0, 100), 'com lugar para 4 páginas, indexInsert de 100 chaves', 4, disk);
+  t.do('flush()', () => pager.flush());
+  t.do('indexInsert de outras 100', () => {
+    for (const k of keys.slice(100)) P.indexInsert(pager, root, k);
+  }, () => shot(pager, root));
   t.do('flush()', () => pager.flush());
   let again!: Pager;
   t.do('again = new Pager(disk, 4)', () => { again = new P.Pager(disk, 4); }, () => shot(again, root));

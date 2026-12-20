@@ -24,6 +24,18 @@
     "replace": ""
   },
   {
+    "checkpoint": "varint",
+    "mistake": "getVarint lê um nono byte de 7 bits",
+    "find": "for (let i = 0; i < 8; i++) {\n    const byte = buffer[at + i];",
+    "replace": "for (let i = 0; i < 9; i++) {\n    const byte = buffer[at + i];"
+  },
+  {
+    "checkpoint": "varint",
+    "mistake": "getVarint devolve um número além de 2^53 - 1",
+    "find": "if (value > Number.MAX_SAFE_INTEGER) throw new RangeError(`getVarint: the varint at ${at} is larger than 2^53 - 1`);",
+    "replace": ""
+  },
+  {
     "checkpoint": "record",
     "mistake": "0 e 1 gravados como inteiros de 1 byte",
     "find": "if (value === 0) return 8;",
@@ -54,6 +66,24 @@
     "replace": "return v;"
   },
   {
+    "checkpoint": "record",
+    "mistake": "inteiro de 8 bytes além de 2^53 - 1 não é erro",
+    "find": "if (!Number.isSafeInteger(value)) throw new RangeError('decodeRecord: integer beyond 2^53');",
+    "replace": ""
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "tipo 12 (blob vazio) lido como NULL",
+    "find": "if (type === 0) values.push(null);",
+    "replace": "if (type === 0 || type === 12) values.push(null);"
+  },
+  {
+    "checkpoint": "record",
+    "mistake": "tipo 11 (reservado) lido como NULL",
+    "find": "if (type === 0) values.push(null);",
+    "replace": "if (type === 0 || type === 11) values.push(null);"
+  },
+  {
     "checkpoint": "page",
     "mistake": "ponteiro de 1 byte",
     "find": "return this.start + this.headerSize + 2 * i;",
@@ -82,6 +112,54 @@
     "mistake": "remove a célula seguinte",
     "find": "cells.splice(i, 1);",
     "replace": "cells.splice(i + 1, 1);"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "rewrite não lança quando as células não cabem",
+    "find": "if (!this.insertCell(i, cell)) throw new RangeError(`rewrite: the cells do not fit in page ${this.number}`);",
+    "replace": "this.insertCell(i, cell);"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "rewrite sem init: o espaço livre fica com lixo",
+    "find": "this.init(kind);\n    if (right) this.rightChild = right;\n    cells.forEach",
+    "replace": "putU16(this.data, this.start + 3, 0); putU16(this.data, this.start + 5, PAGE_SIZE);\n    cells.forEach"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "insertCell aceita posição negativa",
+    "find": "if (i < 0 || i > this.cellCount) throw new RangeError(`insertCell(${i})",
+    "replace": "if (i > this.cellCount) throw new RangeError(`insertCell(${i})"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "removeCell não confere a posição",
+    "find": "if (i < 0 || i >= this.cellCount) throw new RangeError(`removeCell(${i})",
+    "replace": "if (false) throw new RangeError(`removeCell(${i})"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "isLeaf só reconhece a folha de tabela",
+    "find": "return this.kind === PageKind.TABLE_LEAF || this.kind === PageKind.INDEX_LEAF;",
+    "replace": "return this.kind === PageKind.TABLE_LEAF;"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "filho da direita lido em 16 bits",
+    "find": "return getU32(this.data, this.start + 8);",
+    "replace": "return getU16(this.data, this.start + 10);"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "folha de índice: a varint do tamanho contada como 1 byte",
+    "find": "return payload.size + payload.value;\n      }\n      case PageKind.INDEX_INTERIOR",
+    "replace": "return 1 + payload.value;\n      }\n      case PageKind.INDEX_INTERIOR"
+  },
+  {
+    "checkpoint": "page",
+    "mistake": "página de tipo desconhecido tratada como folha de índice",
+    "find": "default:\n        throw new Error(`page ${this.number} is not a b-tree page (kind ${this.kind})`);",
+    "replace": "default:\n        return getVarint(this.data, offset).size + getVarint(this.data, offset).value;"
   },
   {
     "checkpoint": "pager",
@@ -120,6 +198,30 @@
     "replace": "      this.markDirty(this.page(1));\n    } else {"
   },
   {
+    "checkpoint": "pager",
+    "mistake": "flush esvazia o cache",
+    "find": "this.dirtyPages.clear();\n  }",
+    "replace": "this.dirtyPages.clear();\n    this.cache.clear();\n  }"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "free não marca o tronco que ganhou a folha",
+    "find": "putU32(trunk.data, 4, leaves + 1);\n      this.markDirty(trunk);",
+    "replace": "putU32(trunk.data, 4, leaves + 1);"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "markDirty renova a página no cache",
+    "find": "this.dirtyPages.add(page.number);\n  }\n\n  isDirty",
+    "replace": "this.cache.delete(page.number); this.cache.set(page.number, page);\n    this.dirtyPages.add(page.number);\n  }\n\n  isDirty"
+  },
+  {
+    "checkpoint": "pager",
+    "mistake": "cache cheio solta uma página só por vez",
+    "find": "this.cache.delete(n);\n      trace('evict', { page: n });",
+    "replace": "this.cache.delete(n);\n      trace('evict', { page: n });\n      break;"
+  },
+  {
     "checkpoint": "cursor",
     "mistake": "seek não passa para a folha seguinte",
     "find": "    if (!this.valid) this.next();\n    return this.valid && this.rowid() === target;",
@@ -148,6 +250,24 @@
     "mistake": "rowid lê o tamanho do payload",
     "find": "return getVarint(cell, payload.size).value;",
     "replace": "return payload.value;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "next num cursor novo vai para a primeira linha",
+    "find": "if (!leaf) return false;\n    if (leaf.index < leaf.page.cellCount) leaf.index++;",
+    "replace": "if (!leaf) return this.first();\n    if (leaf.index < leaf.page.cellCount) leaf.index++;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "valid é verdadeiro num cursor novo",
+    "find": "return leaf !== undefined && leaf.index < leaf.page.cellCount;",
+    "replace": "return leaf === undefined || leaf.index < leaf.page.cellCount;"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "last não recomeça da raiz",
+    "find": "last(): boolean {\n    this.path = [];",
+    "replace": "last(): boolean {\n    if (this.path.length === 0) this.path = [];"
   },
   {
     "checkpoint": "insert",
@@ -184,6 +304,36 @@
     "mistake": "linha grande no meio não cabe em duas metades",
     "find": "if (halves.every(half => size(half) <= room)) return halves;",
     "replace": "return halves;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "divide pela metade das células, não dos bytes",
+    "find": "if (left >= total / 2) return i + 1;",
+    "replace": "if (i + 1 >= cells.length / 2) return i + 1;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "enche a página da esquerda em toda divisão",
+    "find": "if (halves.every(half => size(half) <= room)) return halves;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "raiz: a metade da direita alocada primeiro",
+    "find": "const pages = parts.map(part => fill(pager.allocate(), kind, part.cells, part.right));\n    const pointers",
+    "replace": "const numbers = parts.map(() => pager.allocate()).reverse();\n    const pages = parts.map((part, i) => fill(numbers[i], kind, part.cells, part.right));\n    const pointers"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "rowid repetido deixa a folha suja",
+    "find": "  if (leaf.index < leaf.page.cellCount && leafRowid(leaf.page.cell(leaf.index)) === rowid) {\n    throw new Error(`UNIQUE constraint failed: rowid ${rowid}`);\n  }\n  pager.markDirty(leaf.page);",
+    "replace": "  pager.markDirty(leaf.page);\n  if (leaf.index < leaf.page.cellCount && leafRowid(leaf.page.cell(leaf.index)) === rowid) {\n    throw new Error(`UNIQUE constraint failed: rowid ${rowid}`);\n  }"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "linha grande demais deixa a folha suja",
+    "find": "if (leafCell(rowid, record).length > PAGE_SIZE - 35) throw new RangeError('insertRow: row too large for one page');\n  const path = findLeaf(pager, root, rowid);",
+    "replace": "const path = findLeaf(pager, root, rowid);\n  pager.markDirty(path[path.length - 1].page);\n  if (leafCell(rowid, record).length > PAGE_SIZE - 35) throw new RangeError('insertRow: row too large for one page');"
   },
   {
     "checkpoint": "delete",
@@ -240,6 +390,48 @@
     "replace": ""
   },
   {
+    "checkpoint": "delete",
+    "mistake": "um false deixa a folha suja",
+    "find": "if (leaf.index >= leaf.page.cellCount || leafRowid(leaf.page.cell(leaf.index)) !== rowid) return false;\n  pager.markDirty(leaf.page);",
+    "replace": "pager.markDirty(leaf.page);\n  if (leaf.index >= leaf.page.cellCount || leafRowid(leaf.page.cell(leaf.index)) !== rowid) return false;"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "o pai não se divide quando a chave emprestada não cabe",
+    "find": "  if (!fits(parent.page, parentCells)) {\n    split(pager, path, level - 1, parentCells);\n    return;\n  }\n  parent.page.rewrite(parentCells);\n  if (parent.page.cellCount === 0) rebalance",
+    "replace": "  parent.page.rewrite(parentCells);\n  if (parent.page.cellCount === 0) rebalance"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "sempre se junta à irmã da esquerda, nunca pega emprestado",
+    "find": "if (leftCells.length >= 2) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "sempre se junta à irmã da direita, nunca pega emprestado",
+    "find": "if (rightCells.length >= 2) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "pega emprestado de uma irmã da esquerda com uma célula só",
+    "find": "if (leftCells.length >= 2) {",
+    "replace": "if (leftCells.length >= 1) {"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "pega emprestado de uma irmã da direita com uma célula só",
+    "find": "if (rightCells.length >= 2) {",
+    "replace": "if (rightCells.length >= 1) {"
+  },
+  {
+    "checkpoint": "delete",
+    "mistake": "recorre à irmã da direita mesmo tendo uma à esquerda",
+    "find": "if (g > 0) {",
+    "replace": "if (g === parentCells.length) {"
+  },
+  {
     "checkpoint": "index",
     "mistake": "texto antes dos números",
     "find": "(v === null ? 0 : typeof v === 'number' ? 1 : 2)",
@@ -268,5 +460,41 @@
     "mistake": "o cursor não volta às entradas das páginas internas",
     "find": "while (this.path.length > 1 && !this.valid) this.path.pop();",
     "replace": ""
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "a folha só é marcada como suja quando se divide",
+    "find": "const leaf = path[path.length - 1];\n  pager.markDirty(leaf.page);\n  if (leaf.page.insertCell(leaf.index, indexLeafCell(record))) return;",
+    "replace": "const leaf = path[path.length - 1];\n  if (leaf.page.insertCell(leaf.index, indexLeafCell(record))) return;\n  pager.markDirty(leaf.page);"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "o pai não é marcado como sujo na divisão",
+    "find": "const parent = path[level - 1];\n  pager.markDirty(parent.page);\n  const parentCells = parent.page.cells();\n  if (parent.index < parentCells.length) {\n    const old",
+    "replace": "const parent = path[level - 1];\n  const parentCells = parent.page.cells();\n  if (parent.index < parentCells.length) {\n    const old"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "raiz: a metade da direita alocada primeiro",
+    "find": "const a = fill(pager.allocate(), kind, left, leftRight);\n    const b = fill(pager.allocate(), kind, right, oldRight);",
+    "replace": "const b = fill(pager.allocate(), kind, right, oldRight);\n    const a = fill(pager.allocate(), kind, left, leftRight);"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "next num cursor novo vai para a primeira entrada",
+    "find": "const top = this.path[this.path.length - 1];\n    if (!top) return false;\n    top.index++;",
+    "replace": "const top = this.path[this.path.length - 1];\n    if (!top) return this.first();\n    top.index++;"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "valid é verdadeiro num cursor novo",
+    "find": "return top !== undefined && top.index < top.page.cellCount;",
+    "replace": "return top === undefined || top.index < top.page.cellCount;"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "divide pela metade das entradas, não dos bytes",
+    "find": "const at = splitPoint(cells);\n  const left = cells.slice(0, at);\n  const middle = cells[at];",
+    "replace": "const at = Math.floor(cells.length / 2);\n  const left = cells.slice(0, at);\n  const middle = cells[at];"
   }
 ]

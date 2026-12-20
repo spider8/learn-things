@@ -129,4 +129,17 @@ test('Recusa o que não sabe ler', (t, P) => {
   t.expect('decodeRecord(02 04 00 01) lança erro (o inteiro passa do fim)', () => throws(() => P.decodeRecord(unhex('02 04 00 01'))), true);
   t.expect('decodeRecord(02 0e 00) lança erro (um blob)', () => throws(() => P.decodeRecord(unhex('02 0e 00'))), true);
   t.expect('decodeRecord(02 0a) lança erro (tipo reservado)', () => throws(() => P.decodeRecord(unhex('02 0a'))), true);
+  t.expect('decodeRecord(02 0b) lança erro (o outro tipo reservado)', () => throws(() => P.decodeRecord(unhex('02 0b'))), true);
+  t.expect('decodeRecord(02 0c) lança erro (um blob vazio)', () => throws(() => P.decodeRecord(unhex('02 0c'))), true);
+});
+
+test('Um inteiro de 8 bytes além de 2^53 - 1 é recusado', (t, P) => {
+  const largest = '02 06 00 1f ff ff ff ff ff ff';
+  t.expect(`decodeRecord(${largest})`, () => P.decodeRecord(unhex(largest)), [2 ** 53 - 1]);
+  const smallest = '02 06 ff e0 00 00 00 00 00 01';
+  t.expect(`decodeRecord(${smallest})`, () => P.decodeRecord(unhex(smallest)), [-(2 ** 53 - 1)]);
+  const over = '02 06 00 20 00 00 00 00 00 00';
+  t.expect(`decodeRecord(${over}) lança erro: é 2^53`, () => throws(() => P.decodeRecord(unhex(over))), true);
+  const under = '02 06 ff e0 00 00 00 00 00 00';
+  t.expect(`decodeRecord(${under}) lança erro: é -2^53`, () => throws(() => P.decodeRecord(unhex(under))), true);
 });

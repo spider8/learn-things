@@ -180,6 +180,8 @@ function same(a: [number, Value[]][], b: [number, Value[]][]): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
 function sorted(list: [number, Value[]][]): [number, Value[]][] {
   return list.slice().sort((a, b) => a[0] - b[0]);
 }
@@ -200,6 +202,7 @@ test('As linhas voltam na ordem do rowid', (t, P) => {
 test('Um rowid que já existe é recusado', (t, P) => {
   const { pager, root } = empty(t, P);
   insertAll(t, P, pager, root, [[7, ['first']], [8, ['other']]], 'insertRow 7, 8');
+  t.do('flush()', () => pager.flush());
   let message = '';
   t.do("insertRow(7, ['second'])", () => {
     try {
@@ -210,12 +213,14 @@ test('Um rowid que já existe é recusado', (t, P) => {
   }, () => shot(pager, root));
   t.expect('o erro começa com "UNIQUE constraint failed"', () => message.startsWith('UNIQUE constraint failed'), true);
   t.expect('as linhas', () => rows(P, pager, root), [[7, ['first']], [8, ['other']]]);
+  t.expect('isDirty(root): nada mudou, nada ficou sujo', () => pager.isDirty(root), false);
 });
 
 test('Uma linha grande demais para uma página é recusada', (t, P) => {
   const { pager, root } = empty(t, P);
   // 4.055 letras: um registro de 4.058 bytes, uma célula de 2 + 1 + 4.058 = 4.061 bytes.
   insertAll(t, P, pager, root, [[1, ['x'.repeat(4055)]]], "insertRow(1, ['x' × 4.055]), uma célula de 4.061 bytes");
+  t.do('flush()', () => pager.flush());
   let error = '';
   t.do("insertRow(2, ['x' × 4.056]), uma célula de 4.062 bytes", () => {
     try {
@@ -227,6 +232,7 @@ test('Uma linha grande demais para uma página é recusada', (t, P) => {
   t.expect('o erro', () => error, 'RangeError');
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1]);
   t.expect('pageCount', () => pager.pageCount, 2);
+  t.expect('isDirty(root): nada mudou, nada ficou sujo', () => pager.isDirty(root), false);
 });
 
 test('A primeira divisão mantém a raiz na página dela', (t, P) => {
@@ -237,10 +243,51 @@ test('A primeira divisão mantém a raiz na página dela', (t, P) => {
   insertAll(t, P, pager, root, [big(5)], 'insere uma quinta');
   t.expect('a página da raiz', () => root, 2);
   t.expect('a raiz é interna (tipo 5)', () => pager.page(root).data[0], 5);
-  t.expect('os filhos da raiz', () => readNode(pager, root).children.slice().sort((a, b) => a - b), [3, 4]);
+  t.expect('os filhos da raiz: a metade da esquerda na página 3, a da direita na 4', () => readNode(pager, root).children, [3, 4]);
   t.expect('pageCount', () => pager.pageCount, 4);
   t.expect('problemas', () => shape(pager, root).problems, []);
   t.expect('rowids', () => rows(P, pager, root).map(r => r[0]), [1, 2, 3, 4, 5]);
+});
+
+// Linhas iguais: um texto de 100 letras é um registro de 103 bytes e, com rowid até 127, uma
+// célula de 105. Com o ponteiro, 107 bytes por linha; 38 delas cabem numa folha.
+const even = (id: number): [number, Value[]] => [id, ['s'.repeat(100)]];
+
+test('Uma folha cheia se divide na metade dos bytes', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(1, 38).map(even), 'insere os rowids de 1 a 38, 107 bytes cada com o ponteiro');
+  t.expect('a raiz ainda é uma folha, com 22 bytes livres', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 22]);
+  insertAll(t, P, pager, root, [even(39)], 'insertRow(39): 39 × 107 = 4.173 bytes, e a metade é 2.086,5');
+  t.expect('página 3: a 20ª célula é a que chega à metade (2.140)', () => span(readNode(pager, 3).keys), span(range(1, 20)));
+  t.expect('página 4: o resto', () => span(readNode(pager, 4).keys), span(range(21, 39)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [20]]);
+  insertAll(t, P, pager, root, range(40, 59).map(even), 'insere os rowids de 40 a 59: a página 4 enche e se divide');
+  t.expect('página 4: fica com a metade da esquerda', () => span(readNode(pager, 4).keys), span(range(21, 40)));
+  t.expect('página 5, nova: a metade da direita', () => span(readNode(pager, 5).keys), span(range(41, 59)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [20, 40]]);
+});
+
+test('A página nova entra no pai logo depois da que se dividiu', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(89, 127).reverse().map(even), 'insere os rowids de 127 a 89, do maior para o menor');
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [108]]);
+  insertAll(t, P, pager, root, range(70, 88).reverse().map(even), 'insere os rowids de 88 a 70: a página 3 enche e se divide');
+  t.expect('página 3: fica com a metade da esquerda', () => span(readNode(pager, 3).keys), span(range(70, 89)));
+  t.expect('página 5, nova: a metade da direita', () => span(readNode(pager, 5).keys), span(range(90, 108)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 5, 4], [89, 108]]);
+  t.expect('problemas', () => shape(pager, root).problems, []);
+});
+
+test('A metade é dos bytes, não das células', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, [[1, ['B'.repeat(3000)]]], 'insertRow(1, um texto de 3.000 bytes): 3.008 bytes com o ponteiro');
+  insertAll(t, P, pager, root, range(2, 11).map(even), 'insere os rowids de 2 a 11, de 107 bytes: ainda cabem');
+  t.expect('a raiz ainda é uma folha', () => readNode(pager, root).leaf, true);
+  insertAll(t, P, pager, root, [even(12)], 'insertRow(12): 3.008 + 11 × 107 = 4.185 bytes, e a metade é 2.092,5');
+  t.expect('pageCount', () => pager.pageCount, 4);
+  t.expect('página 3: a primeira célula já passa da metade', () => readNode(pager, 3).keys, [1]);
+  t.expect('página 4: as outras 11', () => span(readNode(pager, 4).keys), span(range(2, 12)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [1]]);
 });
 
 test('As chaves internas separam os filhos', (t, P) => {
@@ -298,6 +345,25 @@ test('Uma linha grande entre pequenas divide a folha em três', (t, P) => {
   t.expect('problems', () => s.problems, []);
   t.expect('as folhas estão todas na mesma profundidade', () => s.depths.length, 1);
   t.expect('as linhas', () => same(rows(P, pager, root), sorted([...small, [1001, ['b'.repeat(4000)]]])), true);
+});
+
+test('Três partes: cada página cheia antes de começar a próxima', (t, P) => {
+  const { pager, root } = empty(t, P);
+  insertAll(t, P, pager, root, range(1, 30).map(i => even(i * 4)), 'insere 30 linhas de 107 bytes, rowids 4, 8, …, 120');
+  const big: [number, Value[]] = [42, ['b'.repeat(4000)]];
+  insertAll(t, P, pager, root, [big], 'insertRow(42, um texto de 4.000 bytes): 4.008 bytes com o ponteiro, entre o 40 e o 44');
+  t.expect('pageCount: três páginas novas', () => pager.pageCount, 5);
+  t.expect('página 3: as 10 linhas antes dela', () => span(readNode(pager, 3).keys), span(range(1, 10).map(i => i * 4)));
+  t.expect('página 4: ela sozinha, porque a linha seguinte não cabe junto', () => readNode(pager, 4).keys, [42]);
+  t.expect('página 5: as 20 depois dela', () => span(readNode(pager, 5).keys), span(range(11, 30).map(i => i * 4)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5], [40, 42]]);
+  const other: [number, Value[]] = [102, ['c'.repeat(4000)]];
+  insertAll(t, P, pager, root, [other], 'insertRow(102, outro texto de 4.000 bytes), no meio da página 5, que não é a raiz');
+  t.expect('página 5: fica com a primeira parte', () => span(readNode(pager, 5).keys), span(range(11, 25).map(i => i * 4)));
+  t.expect('página 6: ela sozinha', () => readNode(pager, 6).keys, [102]);
+  t.expect('página 7: o resto', () => span(readNode(pager, 7).keys), span(range(26, 30).map(i => i * 4)));
+  t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4, 5, 6, 7], [40, 42, 100, 102]]);
+  t.expect('problemas', () => shape(pager, root).problems, []);
 });
 
 test('A árvore ganha um terceiro nível, e a raiz fica onde está', (t, P) => {

@@ -97,12 +97,24 @@ test('An interior page has a 12-byte header and a right child', (t, P) => {
   t.expect('isTable', () => f.page.isTable, true);
   t.expect('headerSize', () => f.page.headerSize, 12);
   t.expect('freeSpace()', () => f.page.freeSpace(), 4084);
-  t.do('rightChild = 258', () => { f.page.rightChild = 258; }, f.snap);
-  t.expect('data.slice(8, 12)', () => hex(f.data.slice(8, 12)), '00 00 01 02');
-  t.expect('rightChild', () => f.page.rightChild, 258);
-  const g = open(t, P, 4, 2);
-  t.expect('index interior: isTable', () => g.page.isTable, false);
-  t.expect('index interior: headerSize', () => g.page.headerSize, 12);
+  t.do('rightChild = 70000', () => { f.page.rightChild = 70000; }, f.snap);
+  t.expect('data.slice(8, 12)', () => hex(f.data.slice(8, 12)), '00 01 11 70');
+  t.expect('rightChild', () => f.page.rightChild, 70000);
+});
+
+test('The four kinds of page', (t, P) => {
+  const kinds: [number, string, boolean, boolean, number][] = [
+    [13, 'table leaf', true, true, 8],
+    [5, 'table interior', false, true, 12],
+    [10, 'index leaf', true, false, 8],
+    [2, 'index interior', false, false, 12],
+  ];
+  let number = 2;
+  for (const [kind, name, isLeaf, isTable, headerSize] of kinds) {
+    const f = open(t, P, number++, kind);
+    t.expect(`${name}: [isLeaf, isTable, headerSize]`, () => [f.page.isLeaf, f.page.isTable, f.page.headerSize], [isLeaf, isTable, headerSize]);
+    t.expect(`${name}: freeSpace()`, () => f.page.freeSpace(), PAGE_SIZE - headerSize);
+  }
 });
 
 test('The first cell goes at the very end of the page', (t, P) => {
@@ -143,6 +155,17 @@ test('cell(i) knows the size of every kind of cell', (t, P) => {
   indexInterior.set([0, 0, 0, 12, record.length]);
   indexInterior.set(record, 5);
   cases.push([2, 'index interior', indexInterior]);
+  // A key of 200 letters: the payload size goes past 127 and takes 2 varint bytes.
+  const long = P.encodeRecord(['k'.repeat(200), 42]);
+  const longLeaf = new Uint8Array(2 + long.length);
+  P.putVarint(longLeaf, 0, long.length);
+  longLeaf.set(long, 2);
+  cases.push([10, 'index leaf, long key', longLeaf]);
+  const longInterior = new Uint8Array(6 + long.length);
+  longInterior.set([0, 0, 0, 12]);
+  P.putVarint(longInterior, 4, long.length);
+  longInterior.set(long, 6);
+  cases.push([2, 'index interior, long key', longInterior]);
   let number = 2;
   for (const [kind, name, cell] of cases) {
     const f = open(t, P, number++, kind);
@@ -194,6 +217,7 @@ test('removeCell closes the gap', (t, P) => {
   t.do('removeCell(2)', () => f.page.removeCell(2), f.snap);
   t.expect('rowids', () => [0, 1].map(i => rowidOf(P, f.page.cell(i))), [2, 4]);
   t.expect('freeSpace()', () => f.page.freeSpace(), compact(0, 8, [cells[1], cells[3]]));
+  t.expect('the free space is all zeros again', () => f.data.subarray(8 + 2 * 2, getU16(f.data, 5)).every(b => b === 0), true);
 });
 
 test('cells() and rewrite() keep the kind and the right child', (t, P) => {
@@ -216,7 +240,39 @@ test('Indices out of range throw', (t, P) => {
   t.expect('cell(1) throws', () => throws(() => f.page.cell(1)), true);
   t.expect('cell(-1) throws', () => throws(() => f.page.cell(-1)), true);
   t.expect('insertCell(2, cell) throws', () => throws(() => f.page.insertCell(2, rowCell(P, 2, 4))), true);
+  t.expect('insertCell(-1, cell) throws', () => throws(() => f.page.insertCell(-1, rowCell(P, 2, 4))), true);
+  t.expect('removeCell(1) throws', () => throws(() => f.page.removeCell(1)), true);
+  t.expect('removeCell(-1) throws', () => throws(() => f.page.removeCell(-1)), true);
   t.expect('cellCount', () => f.page.cellCount, 1);
+});
+
+test('rewrite refuses cells that do not fit', (t, P) => {
+  const f = open(t, P, 2, 13);
+  const half = rowCell(P, 1, 2032);
+  t.expect('two cells of 2,038 bytes, with their pointers, take 4,080 of the 4,088', () => 2 * (half.length + 2), 4080);
+  t.do('rewrite([both])', () => f.page.rewrite([half, rowCell(P, 2, 2032)]), f.snap);
+  t.expect('freeSpace()', () => f.page.freeSpace(), 8);
+  let error = '';
+  t.do('rewrite([both, plus one of 8 bytes])', () => {
+    try {
+      f.page.rewrite([half, rowCell(P, 2, 2032), rowCell(P, 3, 4)]);
+    } catch (e) {
+      error = (e as Error).name;
+    }
+  });
+  t.expect('the error', () => error, 'RangeError');
+});
+
+test('A cell only has a size on a tree page', (t, P) => {
+  // A page of none of the four kinds, like a trunk of the free list.
+  const data = new Uint8Array(PAGE_SIZE);
+  data[0] = 7;
+  putU16(data, 3, 1);
+  putU16(data, 12, 4000);
+  let page!: Page;
+  t.do('page = new Page(2, data), with kind 7 in byte 0', () => { page = new P.Page(2, data); });
+  t.expect('cellCount', () => page.cellCount, 1);
+  t.expect('cell(0) throws', () => throws(() => page.cell(0)), true);
 });
 
 test('A page reads the bytes it is given', (t, P) => {

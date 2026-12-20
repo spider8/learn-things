@@ -213,12 +213,60 @@ function accounted(pager: Pager, root: number): boolean {
   return 1 + shape(pager, root).pages + freePages(pager) === pager.pageCount;
 }
 
+// Uma árvore de três níveis montada à mão, com as peças de referência: uma página interna por
+// grupo de rowids e, debaixo dela, uma folha por rowid, com uma linha só. A raiz é a página 2;
+// depois vêm as internas e depois as folhas, numeradas da esquerda para a direita.
+function grove(t: TestContext, P: TestPieces, groups: number[][], what: string): { pager: Pager; root: number } {
+  const made = { pager: new P.Pager(new Disk(), 64), root: 2 };
+  t.do(what, () => plant(made.pager, groups), () => shot(made.pager, made.root));
+  return made;
+}
+
+function plant(pager: Pager, groups: number[][]): void {
+  const root = pager.allocate();
+  const inner = groups.map(() => pager.allocate());
+  const top: Uint8Array[] = [];
+  groups.forEach((ids, g) => {
+    const leaves = ids.map(id => fill(pager.allocate(), PageKind.TABLE_LEAF, [leafCell(id, encodeRecord([id]))], 0));
+    const cells = leaves.slice(0, -1).map((leaf, i) => interiorCell(leaf.number, ids[i]));
+    fill(inner[g], PageKind.TABLE_INTERIOR, cells, leaves[leaves.length - 1].number);
+    if (g < groups.length - 1) top.push(interiorCell(inner[g].number, ids[ids.length - 1]));
+  });
+  fill(root, PageKind.TABLE_INTERIOR, top, inner[inner.length - 1].number);
+}
+
+// Os filhos de uma página interna, da esquerda para a direita.
+const kids = (pager: Pager, n: number) => readNode(pager, n).children;
+
+// Uma raiz quase cheia: a primeira célula tem uma chave de 1 byte (100) e as outras 291 têm
+// chaves de 8 bytes, a partir de 2^49. Sobram 3 bytes livres na raiz. Montada uma vez e guardada
+// como arquivo.
+const FAR = 2 ** 49;
+const wideGroups = [[50, 100], [FAR + 1, FAR + 2, FAR + 3], ...range(2, 292).map(g => [FAR + 10 * g, FAR + 10 * g + 1])];
+var wideFile: Uint8Array | null = null;
+
+function wide(t: TestContext, P: TestPieces): { pager: Pager; root: number; ids: number[] } {
+  const made = { pager: null as unknown as Pager, root: 2, ids: wideGroups.flat() };
+  t.do('uma raiz com 293 filhos e 3 bytes livres: a primeira chave é 100, as outras passam de 2^49', () => {
+    if (!wideFile) {
+      const pager = new Pager(new Disk(), 64);
+      plant(pager, wideGroups);
+      pager.flush();
+      wideFile = pager.disk.bytes();
+    }
+    made.pager = new P.Pager(Disk.fromBytes(wideFile), 64);
+  }, () => shot(made.pager, made.root));
+  return made;
+}
+
 test('Remover um rowid que não está lá não muda nada', (t, P) => {
   const ids = range(1, 200).map(i => i * 10);
   const { pager, root } = table(t, P, ids, 50, 'insere os rowids 10, 20, …, 2000');
+  t.do('flush()', () => pager.flush());
   const before = JSON.stringify(shot(pager, root));
   const results = remove(t, P, pager, root, [5, 15, 2001, 0], 'deleteRow 5, 15, 2001, 0');
   t.expect('os resultados', () => results, [false, false, false, false]);
+  t.expect('páginas sujas', () => range(1, pager.pageCount).filter(n => pager.isDirty(n)), []);
   t.expect('a árvore não mudou', () => JSON.stringify(shot(pager, root)) === before, true);
   t.expect('rowids', () => span(rowids(P, pager, root)), span(ids));
 });
@@ -280,6 +328,73 @@ test('Uma raiz que fica com um filho só toma o lugar dele', (t, P) => {
   t.expect('as linhas na raiz', () => readNode(pager, root).keys, keep);
   t.expect('páginas livres', () => freePages(pager), 2);
   t.expect('pageCount', () => pager.pageCount, 4);
+});
+
+test('Uma página interna sem células se junta à irmã da esquerda', (t, P) => {
+  const { pager, root } = grove(t, P, [[10, 20], [30, 40], [50, 60, 70]], 'internas 3, 4 e 5; folhas 6 e 7 (10, 20), 8 e 9 (30, 40), 10 a 12 (50, 60, 70)');
+  t.expect('deleteRow(30): a folha 8 sai, e a página 4 fica só com a folha 9', () => P.deleteRow(pager, root, 30), true);
+  t.expect('filhos da página 3, a irmã da esquerda, que só tinha uma célula', () => kids(pager, 3), [6, 7, 9]);
+  t.expect('filhos da raiz: a página 4 saiu', () => kids(pager, root), [3, 5]);
+  t.expect('páginas livres: a 8 e a 4', () => freePages(pager), 2);
+  t.expect('problemas', () => shape(pager, root).problems, []);
+  t.expect('rowids', () => rowids(P, pager, root), [10, 20, 40, 50, 60, 70]);
+  t.expect('toda página está na árvore ou livre', () => accounted(pager, root), true);
+});
+
+test('Juntar as duas últimas páginas internas tira um nível da árvore', (t, P) => {
+  const { pager, root } = grove(t, P, [[10, 20], [30, 40]], 'internas 3 e 4; folhas 5 e 6 (10, 20), 7 e 8 (30, 40)');
+  t.expect('deleteRow(40): a página 4, o filho da direita da raiz, fica só com a folha 7', () => P.deleteRow(pager, root, 40), true);
+  t.expect('a página 3 ficou com tudo, e a raiz tomou o lugar dela: os filhos da raiz', () => kids(pager, root), [5, 6, 7]);
+  t.expect('a página da raiz', () => root, 2);
+  t.expect('profundidade das folhas', () => shape(pager, root).depths, [1]);
+  t.expect('páginas livres: a 8, a 4 e a 3', () => freePages(pager), 3);
+  t.expect('problemas', () => shape(pager, root).problems, []);
+  t.expect('rowids', () => rowids(P, pager, root), [10, 20, 30]);
+  t.expect('toda página está na árvore ou livre', () => accounted(pager, root), true);
+});
+
+test('O primeiro filho se junta à irmã da direita', (t, P) => {
+  const { pager, root } = grove(t, P, [[10, 20], [30, 40], [50, 60, 70]], 'internas 3, 4 e 5; folhas 6 e 7 (10, 20), 8 e 9 (30, 40), 10 a 12 (50, 60, 70)');
+  t.expect('deleteRow(10): a folha 6 sai, e a página 3 fica só com a folha 7', () => P.deleteRow(pager, root, 10), true);
+  t.expect('filhos da página 4, a irmã da direita, que só tinha uma célula', () => kids(pager, 4), [7, 8, 9]);
+  t.expect('filhos da raiz: a página 3 saiu', () => kids(pager, root), [4, 5]);
+  t.expect('páginas livres: a 6 e a 3', () => freePages(pager), 2);
+  t.expect('problemas', () => shape(pager, root).problems, []);
+  t.expect('rowids', () => rowids(P, pager, root), [20, 30, 40, 50, 60, 70]);
+});
+
+test('Uma irmã com duas células empresta um filho', (t, P) => {
+  const a = grove(t, P, [[10, 20, 30], [40, 50]], 'internas 3 e 4; folhas 5 a 7 (10, 20, 30), 8 e 9 (40, 50)');
+  t.expect('deleteRow(50): a página 4 fica só com a folha 8', () => P.deleteRow(a.pager, a.root, 50), true);
+  t.expect('filhos da página 4: ganhou a folha 7, a última da irmã da esquerda', () => kids(a.pager, 4), [7, 8]);
+  t.expect('filhos da página 3', () => kids(a.pager, 3), [5, 6]);
+  t.expect('filhos da raiz', () => kids(a.pager, a.root), [3, 4]);
+  t.expect('páginas livres: só a folha 9', () => freePages(a.pager), 1);
+  t.expect('problemas', () => shape(a.pager, a.root).problems, []);
+  t.expect('rowids', () => rowids(P, a.pager, a.root), [10, 20, 30, 40]);
+  const b = grove(t, P, [[10, 20], [30, 40, 50]], 'outra árvore: internas 3 e 4; folhas 5 e 6 (10, 20), 7 a 9 (30, 40, 50)');
+  t.expect('deleteRow(10): a página 3, o primeiro filho, fica só com a folha 6', () => P.deleteRow(b.pager, b.root, 10), true);
+  t.expect('filhos da página 3: ganhou a folha 7, a primeira da irmã da direita', () => kids(b.pager, 3), [6, 7]);
+  t.expect('filhos da página 4', () => kids(b.pager, 4), [8, 9]);
+  t.expect('páginas livres: só a folha 5', () => freePages(b.pager), 1);
+  t.expect('problemas', () => shape(b.pager, b.root).problems, []);
+  t.expect('rowids', () => rowids(P, b.pager, b.root), [20, 30, 40, 50]);
+});
+
+test('Uma chave emprestada pode não caber no pai, que então se divide', (t, P) => {
+  const { pager, root, ids } = wide(t, P);
+  t.expect('bytes livres na raiz', () => pager.page(root).freeSpace(), 3);
+  t.expect('profundidade das folhas', () => shape(pager, root).depths, [2]);
+  // A página 3 fica só com a folha do 50 e pega um filho da irmã da direita. A chave dela na
+  // raiz passa de 100 (1 byte) para 2^49 + 1 (8 bytes), e a raiz só tinha 3 bytes livres.
+  t.expect('deleteRow(100)', () => P.deleteRow(pager, root, 100), true);
+  t.expect('filhos da página 3', () => kids(pager, 3).length, 2);
+  t.expect('a raiz se dividiu: tipo e número de filhos', () => [pager.page(root).data[0], kids(pager, root).length], [5, 2]);
+  const s = shape(pager, root);
+  t.expect('profundidade das folhas', () => s.depths, [3]);
+  t.expect('problemas', () => s.problems, []);
+  t.expect('rowids', () => span(s.keys), span(ids.filter(id => id !== 100)));
+  t.expect('toda página está na árvore ou livre', () => accounted(pager, root), true);
 });
 
 test('Remover tudo libera todas as páginas menos a raiz', (t, P) => {

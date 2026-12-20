@@ -215,6 +215,17 @@ test('An empty table has no rows to stop on', (t, P) => {
   t.expect('c.next()', () => c.next(), false);
 });
 
+test('A new cursor is on no row', (t, P) => {
+  const { pager, root } = table(t, P, [3, 1, 2], short, 'insert rowids 3, 1, 2');
+  let c!: Cursor;
+  t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });
+  t.expect('c.valid, before any move', () => c.valid, false);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
+  t.expect('c.first()', () => c.first(), true);
+  t.expect('c.rowid()', () => c.rowid(), 1);
+});
+
 test('One leaf, in rowid order', (t, P) => {
   const { pager, root } = table(t, P, [3, 1, 2], short, 'insert rowids 3, 1, 2');
   const c = new P.Cursor(pager, root);
@@ -306,6 +317,25 @@ test('seek() past the end of the table', (t, P) => {
   t.expect('c.next() again', () => c.next(), false);
   t.expect('c.first()', () => c.first(), true);
   t.expect('c.rowid()', () => c.rowid(), 10);
+});
+
+test('Every move starts again from the root', (t, P) => {
+  const { pager, root } = twoLevels(t, P);
+  const c = new P.Cursor(pager, root);
+  t.expect('c.seek(1230)', () => c.seek(1230), true);
+  t.expect('c.last()', () => c.last(), true);
+  t.expect('c.rowid()', () => c.rowid(), 3000);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
+  t.expect('c.last() again', () => c.last(), true);
+  t.expect('c.first()', () => c.first(), true);
+  t.expect('c.rowid()', () => c.rowid(), 10);
+  let seen: number[] = [];
+  t.do('next() to the end', () => { seen = [c.rowid()]; while (seen.length < 400 && c.next()) seen.push(c.rowid()); });
+  t.expect('rowids seen', () => span(seen), span(shape(pager, root).keys));
+  t.expect('c.seek(20)', () => c.seek(20), true);
+  t.expect('c.next()', () => c.next(), true);
+  t.expect('c.rowid()', () => c.rowid(), 30);
 });
 
 test('Three levels deep', (t, P) => {

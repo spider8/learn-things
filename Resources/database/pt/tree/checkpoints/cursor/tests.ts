@@ -216,6 +216,17 @@ test('Uma tabela vazia não tem linha onde parar', (t, P) => {
   t.expect('c.next()', () => c.next(), false);
 });
 
+test('Um cursor novo não está em linha nenhuma', (t, P) => {
+  const { pager, root } = table(t, P, [3, 1, 2], short, 'insere os rowids 3, 1, 2');
+  let c!: Cursor;
+  t.do('c = new Cursor(pager, root)', () => { c = new P.Cursor(pager, root); });
+  t.expect('c.valid, antes de qualquer movimento', () => c.valid, false);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
+  t.expect('c.first()', () => c.first(), true);
+  t.expect('c.rowid()', () => c.rowid(), 1);
+});
+
 test('Uma folha, na ordem do rowid', (t, P) => {
   const { pager, root } = table(t, P, [3, 1, 2], short, 'insere os rowids 3, 1, 2');
   const c = new P.Cursor(pager, root);
@@ -307,6 +318,25 @@ test('seek() depois do fim da tabela', (t, P) => {
   t.expect('c.next() de novo', () => c.next(), false);
   t.expect('c.first()', () => c.first(), true);
   t.expect('c.rowid()', () => c.rowid(), 10);
+});
+
+test('Cada movimento recomeça da raiz', (t, P) => {
+  const { pager, root } = twoLevels(t, P);
+  const c = new P.Cursor(pager, root);
+  t.expect('c.seek(1230)', () => c.seek(1230), true);
+  t.expect('c.last()', () => c.last(), true);
+  t.expect('c.rowid()', () => c.rowid(), 3000);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
+  t.expect('c.last() de novo', () => c.last(), true);
+  t.expect('c.first()', () => c.first(), true);
+  t.expect('c.rowid()', () => c.rowid(), 10);
+  let seen: number[] = [];
+  t.do('next() até o fim', () => { seen = [c.rowid()]; while (seen.length < 400 && c.next()) seen.push(c.rowid()); });
+  t.expect('rowids vistos', () => span(seen), span(shape(pager, root).keys));
+  t.expect('c.seek(20)', () => c.seek(20), true);
+  t.expect('c.next()', () => c.next(), true);
+  t.expect('c.rowid()', () => c.rowid(), 30);
 });
 
 test('Três níveis de profundidade', (t, P) => {
