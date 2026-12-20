@@ -1,0 +1,31 @@
+{
+  "number": 12,
+  "title": "Navigation",
+  "concept": "addresses read into parts and resolved against the page, and a history to go back and forward",
+  "role": "where a click on a link and the back button take you",
+  "chapter": "what-is-missing",
+  "pieces": [
+    "parseURL",
+    "serializeURL",
+    "History"
+  ],
+  "summary": "`parseURL(input, base)` reads an address into a `URLRecord` (given in the starter): `scheme`, `host`, `port` (`null` when it is the default), `path` as a list of segments, `query` and `fragment` (`null` when absent). It returns `null` when the input is not an address the course takes. `serializeURL(url)` writes it back: `scheme://host`, `:port` when there is one, `/` and the segments joined by `/`, then `?query` and `#fragment` when they are not `null`. These follow the URL standard, for `http` and `https` only, with no user name, password or IPv6.\n\nFirst clean the input: trim spaces and control characters from both ends and remove every tab and newline. Split off the **fragment** at the first `#`. Then read the **scheme**, a letter followed by letters, digits, `+`, `-` or `.`, and a `:`, lowercased; any scheme other than `http` and `https` gives `null`. An input with no scheme, or with the base's scheme and no `//` after it, is **relative**.\n\nAn absolute address skips the slashes after the scheme (`\\` counts as `/`) and reads the **host** up to the next `/`, `\\` or `?`, with an optional `:port`. An empty host, or one with a space, `<`, `>`, `^`, `|` or `%`, is not valid, and neither is a port above 65535. Hosts are lowercased, and the default port, 80 or 443, becomes `null`. What follows is the path, then the **query** after `?`.\n\nA relative address needs a base. `//host/...` takes only the base's scheme. An empty one is the base with the new fragment, and `?q` is the base with a new query. One that starts with `/` replaces the whole path; any other replaces the base's last segment. In the **path**, a `.` segment is dropped and `..` drops the one before it, also as `%2e`; when the last segment is `.` or `..`, the path ends in an empty segment, a directory.\n\nCharacters outside printable ASCII are written as their UTF-8 bytes in `%XX` form with `utf8Percent`, and so are a few printable ones in each part: space, `\"`, `#`, `<`, `>`, `?`, `` ` ``, `{` and `}` in the path; space, `\"`, `#`, `<`, `>` and `'` in the query; space, `\"`, `<`, `>` and `` ` `` in the fragment.\n\n`History` keeps the addresses visited, `entries`, and where you are, `index`. `visit(url)` drops every entry after the current one and adds the new one. `back()` and `forward()` move one step when they can and return the current address; `current`, `canGoBack` and `canGoForward` answer what their names say. The last test runs the URL cases of the web-platform-tests that fall inside the course.",
+  "hints": [
+    "Work on the string from the outside in: cut off the fragment first, then the scheme, then the authority, then the query, and what is left is the path.",
+    "A relative address that starts with `//` can call `parseURL(base.scheme + ':' + rest)` and be read as absolute.",
+    "Write `resolvePath(start, path)`: split on `/` or `\\`, and for each segment push, pop or skip; compare the segment lowercased, with `%2e` turned into `.`.",
+    "One `encode(text, extra)` that encodes characters below `!` or above `~`, and the ones matching a regular expression `extra`, serves all three parts.",
+    "`entries = entries.slice(0, index + 1)` before pushing is all a new visit needs to drop the future."
+  ],
+  "reading": {
+    "title": "The URL standard",
+    "text": "The URL standard, at url.spec.whatwg.org, replaced the RFCs as what browsers actually do, and it is written as a state machine with more than twenty states, like the HTML tokenizer. WebKit's `URLParser` follows it closely, and the web-platform-tests have hundreds of cases for it; the course keeps the ones inside its subset.\n\nThe history the Pocket Browser keeps is the simple model. A real browser's session history also keeps the scroll position, form contents and the state that `history.pushState` lets a script store, and going back can bring the old page back from memory, untouched.",
+    "rules": [
+      "Only `http` and `https`; anything else is not an address here.",
+      "A relative address takes what it leaves out from the base.",
+      "`.` is dropped and `..` drops a segment, and a path ending in either ends in `/`.",
+      "The default port is not written.",
+      "A new visit drops the forward history."
+    ]
+  }
+}

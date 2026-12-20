@@ -1,0 +1,12 @@
+[
+  {
+    "id": "a-list-to-paint",
+    "title": "Uma lista do que pintar",
+    "summary": "Por que o layout não desenha, a lista de pintura, a ordem da pintura e por que o texto fica acima dos blocos seguintes, bordas como quatro retângulos, o texto na linha de base e as camadas que o WebKit compõe."
+  },
+  {
+    "id": "what-is-missing",
+    "title": "O que falta para um navegador de verdade",
+    "summary": "O que as doze peças construíram, e o que um navegador de verdade acrescenta: floats, flexbox e grid, imagens e fontes da web, a rede, o JavaScript e o laço de eventos, processos e caixas de areia, e onde ler depois."
+  }
+]

@@ -538,3 +538,103 @@ function lineBoxesIn(P: TestPieces, html: string): string[] {
   walk(render(html, WEBKIT_WIDTH, P).root);
   return out;
 }
+
+/* ---------- Pixels e cliques ---------- */
+
+/* A lista de pintura da página, um item por linha: rect x,y largura×altura cor, ou text "..." no
+   ponto da linha de base, com a fonte e a cor. */
+function paintedIn(P: TestPieces, html: string): string[] {
+  const r = render(html, WEBKIT_WIDTH, __reference);
+  return P.paint(r.root).map(item => {
+    if (item.type === 'rect') return `rect ${shownRect(item)} ${colorText(item.color)}`;
+    const f = item.font;
+    const font = [f.style === 'italic' ? 'italic' : '', f.weight !== 400 ? String(f.weight) : '', `${shownNumber(f.size)}px ${f.family}`].filter(Boolean).join(' ');
+    return `text ${JSON.stringify(item.text)} ${shownNumber(item.x)},${shownNumber(item.y)} ${font} ${colorText(item.color)}`;
+  });
+}
+
+/* As páginas que o WebKit desenhou, pintadas com o paint de P e com o de referência: a primeira
+   diferença vira um passo. A referência passou pelos pixels do WebKit em tools/browser/paint.swift. */
+function checkPaint(t: TestContext, P: TestPieces, all: (pages: number, items: number) => string): void {
+  let items = 0;
+  for (const c of WEBKIT_CASES) {
+    const expected = paintedIn(__reference, c.html);
+    let got: string[];
+    try {
+      got = paintedIn(P, c.html);
+    } catch (e) {
+      t.expect(`paint(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
+      return;
+    }
+    const k = expected.findIndex((line, i) => got[i] !== line);
+    if (k >= 0 || got.length !== expected.length) {
+      const at = k >= 0 ? k : expected.length;
+      t.expect(`paint, item ${at + 1}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => got[at] ?? '(nothing)', expected[at] ?? '(nothing)');
+      return;
+    }
+    items += expected.length;
+  }
+  t.expect(all(WEBKIT_CASES.length, items), () => 0, 0);
+}
+
+/* O elemento sob cada ponto, com o link acima dele quando há: "x,y p#a" ou "x,y b → page.html". */
+function hitsIn(P: TestPieces, html: string, points: [number, number][]): string[] {
+  const r = render(html, WEBKIT_WIDTH, __reference);
+  return points.map(([x, y]) => {
+    const el = P.hitTest(r.root, x, y);
+    const href = el ? P.linkAt(el) : null;
+    return `${x},${y} ${el ? elementLabel(el) : 'null'}${href !== null ? ' → ' + href : ''}`;
+  });
+}
+
+/* Só o link, a partir do elemento de id dado. */
+function linkFrom(P: TestPieces, html: string, id: string): string | null {
+  return P.linkAt(byId(pageOf(html).document, id));
+}
+
+/* Uma URL em partes, como os testes a mostram, ou null. */
+function urlParts(P: TestPieces, input: string, base: string | null = null): string[] | null {
+  const b = base === null ? null : P.parseURL(base, null);
+  const u = P.parseURL(input, b);
+  if (!u) return null;
+  return [`scheme ${u.scheme}`, `host ${u.host}`, `port ${u.port}`, `path ${JSON.stringify(u.path)}`, `query ${JSON.stringify(u.query)}`, `fragment ${JSON.stringify(u.fragment)}`];
+}
+
+/* A URL resolvida e escrita de volta, ou null. */
+function resolved(P: TestPieces, input: string, base: string | null = null): string | null {
+  const b = base === null ? null : P.parseURL(base, null);
+  const u = P.parseURL(input, b);
+  return u ? P.serializeURL(u) : null;
+}
+
+/* Uma sequência de passos num History novo ("visit a", "back", "forward"), e o estado depois de
+   cada um: o endereço atual e se dá para voltar e avançar. */
+function historyAfter(P: TestPieces, steps: string[]): string[] {
+  const h = new P.History();
+  return steps.map(step => {
+    const [op, arg] = step.split(' ');
+    if (op === 'visit') h.visit(arg);
+    else if (op === 'back') h.back();
+    else h.forward();
+    return `${step}: ${h.current}${h.canGoBack ? ' ←' : ''}${h.canGoForward ? ' →' : ''}`;
+  });
+}
+
+function checkURLSuite(t: TestContext, P: TestPieces, all: (n: number) => string): void {
+  for (const [input, base, href] of URL_CASES) {
+    let error: unknown = null;
+    let got: string | null = null;
+    try {
+      got = resolved(P, input, base);
+    } catch (e) {
+      error = e;
+    }
+    if (!error && got === href) continue;
+    t.expect(`serializeURL(parseURL(${JSON.stringify(input)}${base === null ? '' : ', ' + JSON.stringify(base)}))`, () => {
+      if (error) throw error;
+      return got;
+    }, href);
+    return;
+  }
+  t.expect(all(URL_CASES.length), () => URL_CASES.length, URL_CASES.length);
+}

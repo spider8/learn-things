@@ -1,0 +1,29 @@
+{
+  "number": 10,
+  "title": "Paint",
+  "concept": "the laid-out boxes turned into a list of rectangles and text to draw",
+  "role": "what the canvas draws",
+  "chapter": "a-list-to-paint",
+  "pieces": [
+    "paint"
+  ],
+  "summary": "`paint(root)` takes the root box, after layout, and returns the **display list** of the page: `DisplayItem` values (kernel), in the order they are drawn. A `rect` item has `x`, `y`, `width`, `height` and a `color`; a `text` item has its `text`, the point `x`, `y` where its baseline starts, its `font` and its `color`. A color is `[r, g, b, alpha]`, and one with alpha 0 draws nothing, so it gets no item.\n\nPaint in **two passes** over the blocks of the tree (block and anonymous boxes, the root first, each before its children). The first pass paints every block's **background**, a rectangle the size of its border box, and then its **borders**: four rectangles, the top and the bottom as wide as the box, then the left and the right between them, each in its own `border-*-color`. A side 0 wide, or of a transparent color, paints nothing.\n\nThe second pass paints the **lines** of every block, in the same order. For each line, first the background of each inline element on it, the rectangle in `line.inlines`, and then each fragment of text as a `text` item at `fragment.x` and `fragment.baseline`, with the fragment's font and color.\n\nThe tests show each item on one line, with the boxes and lines from the reference. The last test paints the pages WebKit drew and compares your list with the reference's, whose pixels were checked against WebKit's by `tools/browser/paint.swift`.",
+  "hints": [
+    "Collect the blocks first, in a list, with a recursive walk that only goes into `block` and `anonymous` children. The two passes are then two loops over that list.",
+    "`const visible = (c: Color) => c[3] > 0;` decides whether a background or a border gets an item.",
+    "The left and right sides start at `box.y + top` and are `box.height - top - bottom` tall, where `top` and `bottom` are the border widths.",
+    "Inline backgrounds come from `line.inlines`: each has the `box` whose `style['background-color']` it paints and the rectangle to paint.",
+    "The text item's `y` is the baseline, not the top of the line: `{ type: 'text', x: f.x, y: f.baseline, text: f.text, font: f.font, color: f.color }`."
+  ],
+  "reading": {
+    "title": "Who paints the pixels",
+    "text": "WebKit's paint code walks its render tree in phases, the same split as this piece: `PaintPhase::BlockBackground` and then `PaintPhase::Foreground` for the text, with more phases for floats, outlines and selection. What it paints goes to a `GraphicsContext`, which on the Mac either draws with Core Graphics or records a display list to send to the GPU process.\n\nThe Pocket Browser draws your list in a canvas in the app, and the lab draws WebKit's page beside it, so a mistake here shows at once as a missing background or text in the wrong place.",
+    "rules": [
+      "Every block's background and borders come first, in tree order.",
+      "Then the lines of every block: inline backgrounds, then text.",
+      "A background is the border box; each border side is a rectangle.",
+      "A color with alpha 0 paints nothing.",
+      "Text is placed by the start of its baseline."
+    ]
+  }
+}

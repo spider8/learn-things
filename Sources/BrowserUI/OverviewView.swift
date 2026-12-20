@@ -140,6 +140,8 @@ struct OverviewView: View {
                                 "De uma folha de estilo às regras, aos seletores e ao valor único de cada propriedade, do jeito que o WebKit computa o estilo.")
         case .layout: language.t("From styled elements to a tree of boxes, blocks with a place and a size, and text broken into lines the way WebKit breaks it.",
                                  "Dos elementos com estilo a uma árvore de caixas, blocos com lugar e tamanho, e texto partido em linhas do jeito que o WebKit parte.")
+        case .pixels: language.t("From laid-out boxes to a list of things to paint, from a click to the element under it, and from a link to the next page.",
+                                 "Das caixas montadas a uma lista do que pintar, de um clique ao elemento embaixo dele, e de um link à próxima página.")
         }
     }
 }

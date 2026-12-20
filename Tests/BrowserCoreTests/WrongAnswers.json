@@ -418,5 +418,143 @@
     "mistake": "linha que transborda também se alinha",
     "find": "    const free = Math.max(0, width - line.width);",
     "replace": "    const free = width - line.width;"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "fundo transparente também pinta",
+    "find": "    if (visible(s['background-color'])) {",
+    "replace": "    if (true) {"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "borda sem conferir a largura",
+    "find": "      if (w > 0 && visible(color)) out.push",
+    "replace": "      if (visible(color)) out.push"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "lados com a altura inteira da caixa",
+    "find": "      [left, box.x, box.y + top, left, box.height - top - bottom, s['border-left-color']],",
+    "replace": "      [left, box.x, box.y, left, box.height, s['border-left-color']],"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "texto no topo da linha",
+    "find": "out.push({ type: 'text', x: f.x, y: f.baseline,",
+    "replace": "out.push({ type: 'text', x: f.x, y: line.y,"
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "sem os fundos em linha",
+    "find": "        if (visible(bg)) out.push(",
+    "replace": "        if (false) out.push("
+  },
+  {
+    "checkpoint": "paint",
+    "mistake": "sem os blocos anônimos",
+    "find": "box.children.forEach(child => { if (child.kind === 'block' || child.kind === 'anonymous') collect(child); });",
+    "replace": "box.children.forEach(child => { if (child.kind === 'block') collect(child); });"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "texto pertence ao bloco",
+    "find": "          return holder?.kind === 'element' ? holder : element;",
+    "replace": "          return element;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "texto na altura da linha",
+    "find": "if (inside({ x: f.x, y: f.baseline - m.ascent, width: f.width, height: m.ascent + m.descent })) {",
+    "replace": "if (inside({ x: f.x, y: line.y, width: f.width, height: line.height })) {"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "o pixel é só o canto de cima",
+    "find": "r.x < x + 1 && x < r.x + r.width && r.y < y + 1 && y < r.y + r.height;",
+    "replace": "r.x <= x && x < r.x + r.width && r.y <= y && y < r.y + r.height;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "bloco anônimo sem dono",
+    "find": "    const element = box.node?.kind === 'element' ? box.node : owner;",
+    "replace": "    const element = box.node?.kind === 'element' ? box.node : null;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "abaixo de tudo não há nada",
+    "find": "  return root.node?.kind === 'element' ? root.node : null;\n}",
+    "replace": "  return null;\n}"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "primeiro o que foi pintado antes",
+    "find": "  for (let b = blocks.length - 1; b >= 0; b--) {\n    const { box, element } = blocks[b];",
+    "replace": "  for (let b = 0; b < blocks.length; b++) {\n    const { box, element } = blocks[b];"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "a sem href devolve endereço vazio",
+    "find": "    if (el.tag === 'a' && el.attrs.href !== undefined) return el.attrs.href;",
+    "replace": "    if (el.tag === 'a') return el.attrs.href ?? '';"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "href vazio não conta",
+    "find": "    if (el.tag === 'a' && el.attrs.href !== undefined) return el.attrs.href;",
+    "replace": "    if (el.tag === 'a' && el.attrs.href) return el.attrs.href;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "porta padrão escrita",
+    "find": "port: port === DEFAULT_PORTS[name] ? null : port,",
+    "replace": "port,"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "host sem minúsculas",
+    "find": "host: m[1].toLowerCase(),",
+    "replace": "host: m[1],"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "esquema sem minúsculas",
+    "find": "    name = scheme[1].toLowerCase();",
+    "replace": "    name = scheme[1];"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "ponto-ponto não sobe",
+    "find": "      out.pop();\n      if (last) out.push('');",
+    "replace": "      if (last) out.push('');"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "%2e não é ponto",
+    "find": "const seg = raw.toLowerCase().replace(/%2e/g, '.');",
+    "replace": "const seg = raw;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "relativo troca o caminho inteiro",
+    "find": "  const start = /^[\\/\\\\]/.test(rest) ? [] : base.path.slice(0, -1);",
+    "replace": "  const start: string[] = [];"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "fragmento sem codificar",
+    "find": "    fragment = encode(rest.slice(hash + 1), /[\"<>`]/);",
+    "replace": "    fragment = rest.slice(hash + 1);"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "visita nova não apaga o futuro",
+    "find": "    this.entries = this.entries.slice(0, this.index + 1);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "voltar passa do começo",
+    "find": "    if (this.index > 0) this.index--;",
+    "replace": "    this.index--;"
   }
 ]

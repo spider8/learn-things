@@ -1,0 +1,30 @@
+{
+  "number": 11,
+  "title": "Hit testing",
+  "concept": "a click turned into the element under it, and the link above that",
+  "role": "what a click in the Pocket Browser follows",
+  "chapter": "a-list-to-paint",
+  "pieces": [
+    "hitTest",
+    "linkAt"
+  ],
+  "summary": "`hitTest(root, x, y)` returns the element under the pixel at `x`, `y`, the one a click there lands on, as `document.elementFromPoint` does. `x` and `y` are whole numbers, and the pixel is the square from `x`, `y` to `x + 1`, `y + 1`: it hits anything that square overlaps, even a box that starts halfway through the pixel.\n\nWhat is drawn on top wins, so go through the page in the **opposite order of painting**. First the text, from the last block to the first, the last line to the first and the last fragment to the first. A fragment covers its own width and the height of its font, from the ascent above the baseline to the descent below (`fontMetrics(fragment.font)`), even where that sticks out of its line. A hit on text returns the element that holds the text, the parent of its text node.\n\nWhen no text is hit, go through the blocks from the last to the first, and return the element of the first one whose border box the pixel overlaps. An anonymous block belongs to the element of the block around it, and a block 0 wide or 0 tall covers nothing. Margins belong to no box, so a click in a margin lands on whatever is behind it. When nothing is hit, the click lands on the root, `html`.\n\n`linkAt(node)` returns the address of the nearest link at or above an element: the `href` of the first `a` element, going up the parents, that has one, or `null`. An `a` without `href` is not a link, and `href=\"\"` is.\n\nThe tests show each point with the element under it and, after an arrow, the link. Every point in them was clicked in WebKit, and the last test clicks 40 points on each page WebKit drew.",
+  "hints": [
+    "Keep a list of the blocks in painting order, each with its element: `{ box, element }`, where an anonymous block passes down the element of its parent block.",
+    "Write the overlap test once: `r.x < x + 1 && x < r.x + r.width && r.y < y + 1 && y < r.y + r.height`.",
+    "A fragment's rectangle is `{ x: f.x, y: f.baseline - m.ascent, width: f.width, height: m.ascent + m.descent }` with `m = fontMetrics(f.font)`.",
+    "The holder of a fragment is `f.box.node.parent`; the text box's node is the text node.",
+    "`linkAt` is a loop up the parents: `for (let el = node; el && el.kind === 'element'; el = el.parent)`, checking `el.attrs.href !== undefined`."
+  ],
+  "reading": {
+    "title": "Hit testing in WebKit",
+    "text": "WebKit's `RenderLayer::hitTest` walks its layers from the top one down, and inside each it asks the boxes in the reverse of the paint phases: the foreground (text) before the block backgrounds, as here. The answer is a `HitTestResult`, which carries the inner node, the link under it, the point in the node's coordinates and more.\n\n`elementFromPoint` returns the element, but a click on text in WebKit also knows the text node and the offset in it, which is how a click places the caret or starts a selection. The course stops at the element.",
+    "rules": [
+      "Hit testing goes in the reverse of the paint order: what is on top wins.",
+      "Text is hit over the height of its font, and belongs to the element that holds it.",
+      "A pixel hits a box it only partly covers.",
+      "Margins belong to no box; below everything is `html`.",
+      "The link is the nearest `a` with an `href`, at or above the element."
+    ]
+  }
+}

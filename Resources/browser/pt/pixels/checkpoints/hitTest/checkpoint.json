@@ -1,0 +1,30 @@
+{
+  "number": 11,
+  "title": "Teste de clique",
+  "concept": "um clique transformado no elemento embaixo dele, e no link acima desse elemento",
+  "role": "o que um clique no Pocket Browser segue",
+  "chapter": "a-list-to-paint",
+  "pieces": [
+    "hitTest",
+    "linkAt"
+  ],
+  "summary": "`hitTest(root, x, y)` devolve o elemento sob o pixel em `x`, `y`, aquele em que um clique ali cai, como faz o `document.elementFromPoint`. `x` e `y` são números inteiros, e o pixel é o quadrado de `x`, `y` até `x + 1`, `y + 1`: ele acerta tudo o que esse quadrado encobre, até uma caixa que começa no meio do pixel.\n\nO que é desenhado por cima ganha, então percorra a página na **ordem inversa da pintura**. Primeiro o texto, do último bloco ao primeiro, da última linha à primeira e do último fragmento ao primeiro. Um fragmento cobre a própria largura e a altura da fonte dele, do ascendente acima da linha de base ao descendente abaixo (`fontMetrics(fragmento.font)`), mesmo onde isso sai da linha. Um acerto no texto devolve o elemento que contém o texto, o pai do nó de texto dele.\n\nQuando nenhum texto é acertado, percorra os blocos do último ao primeiro e devolva o elemento do primeiro cuja caixa da borda o pixel encobre. Um bloco anônimo pertence ao elemento do bloco em volta dele, e um bloco de largura ou altura 0 não cobre nada. As margens não pertencem a nenhuma caixa, e por isso um clique numa margem cai no que estiver atrás dela. Quando nada é acertado, o clique cai na raiz, `html`.\n\n`linkAt(node)` devolve o endereço do link mais próximo, no elemento ou acima dele: o `href` do primeiro elemento `a`, subindo pelos pais, que tiver um, ou `null`. Um `a` sem `href` não é link, e um com `href=\"\"` é.\n\nOs testes mostram cada ponto com o elemento embaixo dele e, depois de uma seta, o link. Cada ponto deles foi clicado no WebKit, e o último teste clica 40 pontos de cada página que o WebKit desenhou.",
+  "hints": [
+    "Guarde uma lista dos blocos na ordem da pintura, cada um com o elemento dele: `{ box, element }`, em que um bloco anônimo herda o elemento do bloco pai.",
+    "Escreva o teste de encobrir uma vez só: `r.x < x + 1 && x < r.x + r.width && r.y < y + 1 && y < r.y + r.height`.",
+    "O retângulo de um fragmento é `{ x: f.x, y: f.baseline - m.ascent, width: f.width, height: m.ascent + m.descent }`, com `m = fontMetrics(f.font)`.",
+    "Quem contém um fragmento é `f.box.node.parent`; o nó da caixa de texto é o nó de texto.",
+    "`linkAt` é um laço subindo pelos pais: `for (let el = node; el && el.kind === 'element'; el = el.parent)`, conferindo `el.attrs.href !== undefined`."
+  ],
+  "reading": {
+    "title": "O teste de clique no WebKit",
+    "text": "O `RenderLayer::hitTest` do WebKit percorre as camadas da de cima para baixo e, dentro de cada uma, pergunta às caixas na ordem inversa das fases de pintura: o primeiro plano (o texto) antes dos fundos dos blocos, como aqui. A resposta é um `HitTestResult`, que leva o nó mais interno, o link embaixo dele, o ponto nas coordenadas do nó e mais coisas.\n\nO `elementFromPoint` devolve o elemento, mas um clique num texto no WebKit também sabe o nó de texto e a posição dentro dele, e é assim que um clique põe o cursor de texto ou começa uma seleção. O curso para no elemento.",
+    "rules": [
+      "O teste de clique vai na ordem inversa da pintura: o que está por cima ganha.",
+      "O texto é acertado na altura da fonte dele, e pertence ao elemento que o contém.",
+      "Um pixel acerta uma caixa que ele só cobre em parte.",
+      "As margens não são de nenhuma caixa; abaixo de tudo está o `html`.",
+      "O link é o `a` com `href` mais próximo, no elemento ou acima dele."
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "a-list-to-paint",
+    "title": "A list of things to paint",
+    "summary": "Why layout does not draw, the display list, the order things are painted in and why text stays above the blocks after it, borders as four rectangles, text on its baseline, and the layers WebKit composites."
+  },
+  {
+    "id": "what-is-missing",
+    "title": "What a real browser still needs",
+    "summary": "What the twelve pieces built, and what a real browser adds: floats, flexbox and grid, images and web fonts, the network, JavaScript and the event loop, processes and sandboxes, and where to read next."
+  }
+]

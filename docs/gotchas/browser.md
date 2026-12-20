@@ -138,5 +138,25 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **Um teste que a resposta errada não pega pede uma página que mostre a diferença**: linhas com
   altura fora dos múltiplos de 1/64 (fontes misturadas com `line-height: 1.3`) e um bloco de fonte
   grande com uma palavra pequena (o strut).
-- **Na VM, o executável se chama `LearnThings`**, sem espaço: `pkill -x 'Learn Things'` não fecha
-  nada, e as instâncias se acumulam.
+
+## Pixels e cliques
+
+- **O parser de cores do curso só lê hexadecimal e nomes.** `rgb()` e `rgba()` viram cor inválida, e
+  o fundo some; o WebKit os lê. Página de teste usa `#008000` ou `pink`.
+- **Cantos de bordas de cores diferentes não batem pixel a pixel.** O WebKit corta o canto na
+  diagonal, e a referência deixa os lados de cima e de baixo cobrirem o canto. A diferença cabe na
+  folga do `tools/browser/paint.swift` (menos de 0,2% dos pixels, menos de 40 muito diferentes); a
+  leitura diz isso ao aluno.
+- **A lista de pintura não tem juiz direto do WebKit nos testes.** O último teste do checkpoint
+  compara com a referência, e a referência é conferida pixel a pixel pelo `paint.swift`. Rode-o
+  depois de mexer em layout ou pintura.
+- **Pontos de clique escolhidos à mão passam pelo `elementFromPoint`.** O `conform.swift` só clica
+  40 pontos fixos por página; os pontos dos testes do teste de clique foram conferidos um por um
+  num WKWebView antes de entrar.
+- **`wrong.mjs` aceita um filtro só**: `wrong.mjs paint hitTest` confere só o `paint` e diz que
+  todas foram pegas. Rode sem filtro antes de confiar no resumo.
+- **Uma resposta errada pode ser equivalente à certa.** "`a` sem `href` devolve `null` na hora" só
+  difere com `a` dentro de `a`, que o HTML não deixa existir. Toda resposta errada precisa de um
+  teste que a separe, e o `swift test` acusa quando não há.
+- **`ftp://` é um endereço válido no padrão de URL.** O curso só aceita `http` e `https`, e o teste
+  diz isso no nome ("o que o curso não aceita como endereço").

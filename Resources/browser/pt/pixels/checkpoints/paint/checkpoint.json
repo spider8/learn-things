@@ -1,0 +1,29 @@
+{
+  "number": 10,
+  "title": "Pintura",
+  "concept": "as caixas montadas transformadas numa lista de retângulos e textos para desenhar",
+  "role": "o que o canvas desenha",
+  "chapter": "a-list-to-paint",
+  "pieces": [
+    "paint"
+  ],
+  "summary": "`paint(root)` recebe a caixa raiz, depois do layout, e devolve a **lista de pintura** da página: valores `DisplayItem` (núcleo), na ordem em que são desenhados. Um item `rect` tem `x`, `y`, `width`, `height` e uma `color`; um item `text` tem o `text`, o ponto `x`, `y` onde a linha de base dele começa, a `font` e a `color`. Uma cor é `[r, g, b, alfa]`, e uma com alfa 0 não desenha nada, então não gera item.\n\nPinte em **duas passadas** pelos blocos da árvore (caixas de bloco e anônimas, a raiz primeiro, cada uma antes dos filhos). A primeira passada pinta o **fundo** de cada bloco, um retângulo do tamanho da caixa da borda, e depois as **bordas**: quatro retângulos, o de cima e o de baixo da largura da caixa, depois o da esquerda e o da direita entre eles, cada um na sua `border-*-color`. Um lado de largura 0, ou de cor transparente, não pinta nada.\n\nA segunda passada pinta as **linhas** de cada bloco, na mesma ordem. Em cada linha, primeiro o fundo de cada elemento em linha dela, o retângulo em `line.inlines`, e depois cada fragmento de texto como um item `text` em `fragment.x` e `fragment.baseline`, com a fonte e a cor do fragmento.\n\nOs testes mostram cada item numa linha, com as caixas e as linhas da referência. O último teste pinta as páginas que o WebKit desenhou e compara a sua lista com a da referência, cujos pixels foram conferidos com os do WebKit pelo `tools/browser/paint.swift`.",
+  "hints": [
+    "Reúna os blocos primeiro, numa lista, com um percurso recursivo que só entra nos filhos `block` e `anonymous`. As duas passadas viram então dois laços por essa lista.",
+    "`const visible = (c: Color) => c[3] > 0;` decide se um fundo ou uma borda ganha um item.",
+    "Os lados da esquerda e da direita começam em `box.y + top` e têm `box.height - top - bottom` de altura, em que `top` e `bottom` são as larguras das bordas.",
+    "Os fundos em linha vêm de `line.inlines`: cada um tem a `box` cujo `style['background-color']` ele pinta e o retângulo a pintar.",
+    "O `y` do item de texto é a linha de base, e não o topo da linha: `{ type: 'text', x: f.x, y: f.baseline, text: f.text, font: f.font, color: f.color }`."
+  ],
+  "reading": {
+    "title": "Quem pinta os pixels",
+    "text": "O código de pintura do WebKit percorre a render tree em fases, a mesma divisão desta peça: `PaintPhase::BlockBackground` e depois `PaintPhase::Foreground` para o texto, com mais fases para floats, contornos e seleção. O que ele pinta vai para um `GraphicsContext`, que no Mac ou desenha com o Core Graphics ou grava uma lista de pintura para mandar ao processo da GPU.\n\nO Pocket Browser desenha a sua lista num canvas dentro do app, e o laboratório desenha a página do WebKit ao lado, e por isso um erro aqui aparece na hora, como um fundo que falta ou um texto fora do lugar.",
+    "rules": [
+      "O fundo e as bordas de todos os blocos vêm primeiro, na ordem da árvore.",
+      "Depois as linhas de cada bloco: fundos em linha, depois o texto.",
+      "Um fundo é a caixa da borda; cada lado da borda é um retângulo.",
+      "Uma cor com alfa 0 não pinta nada.",
+      "O texto é posicionado pelo começo da linha de base dele."
+    ]
+  }
+}
