@@ -116,6 +116,9 @@ package final class CourseModel {
     /// O bloco que abre já em Etapas (`-view stages`), assim que houver com o que rodar.
     var stagesAtLaunch: CodeExample?
     @ObservationIgnored private var pendingStages: CodeExample?
+    /// O bloco cujas etapas acabaram de aparecer na abertura; a leitura rola até ele, porque o
+    /// título da seção pode estar bem acima e deixar as etapas fora da janela.
+    var stagesJump: CodeExample?
 
     /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
     var confirmingReset = false

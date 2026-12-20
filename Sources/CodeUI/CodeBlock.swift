@@ -53,7 +53,7 @@ struct CodeBlock: View {
         .task(id: app?.stagesAtLaunch) {
             guard runsExamples, let app, app.stagesAtLaunch == example else { return }
             app.stagesAtLaunch = nil
-            showStages(app)
+            showStages(app, thenScroll: true)
         }
     }
 
@@ -134,14 +134,16 @@ struct CodeBlock: View {
         }
     }
 
-    private func showStages(_ app: CourseModel) {
+    private func showStages(_ app: CourseModel, thenScroll: Bool = false) {
         guard let runner = app.runner, let trace = example.pipeline else { return }
         running = true
         outcome = nil
         let course = app.course
+        let example = example
         Task {
             stages = await runner.stages(trace, course: course)
             running = false
+            if thenScroll { app.stagesJump = example }
         }
     }
 }
