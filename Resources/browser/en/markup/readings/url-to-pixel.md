@@ -51,7 +51,7 @@ The engine renders a deliberate subset, small enough to build and large enough t
 
 ## WebKit is the judge
 
-Every number in this course was checked against WebKit. The tests carry cases recorded from it: the elements it built from a page, the boxes it placed, where it broke each line and which element it found under a point. When a test says a word starts at x 51.546875, that is where WebKit put it.
+The positions, sizes and styles the tests expect were checked against WebKit. Many tests carry cases recorded from it: the elements it built from a page, the boxes it placed, where it broke each line and which element it found under a point. When a test says a word starts at x 51.546875, that is where WebKit put it.
 
 Matching a real engine to the fraction of a pixel takes care in places you might not expect. WebKit lays out in units of 1/64 of a pixel, so widths are cut to that grid before it decides whether a word fits. Fonts come from a table measured from the same system fonts WebKit uses, kerning and ligatures included. The chapters point out each of these where it matters.
 

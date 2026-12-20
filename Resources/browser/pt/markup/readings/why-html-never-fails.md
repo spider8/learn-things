@@ -1,6 +1,6 @@
 ## Uma linguagem sem mensagens de erro
 
-Escreva `<p>um<div>dois</div></p>` numa página e abra. Não aparece erro, nem aviso num canto, nem tela em branco: o navegador mostra "um" e "dois" em duas linhas e segue em frente. Por trás desse silêncio há uma regra escrita até o último caso. A árvore que ele monta tem um parágrafo vazio no fim, e todo navegador monta a mesma:
+Escreva `<p>um<div>dois</div></p>` numa página e abra. Não aparece erro, nem aviso num canto, nem tela em branco: o navegador mostra "um" e "dois" em duas linhas e segue em frente. Por trás desse silêncio há uma regra escrita até o último caso. A árvore que ele monta tem um parágrafo vazio no fim, e é a especificação que manda, e por isso os navegadores concordam:
 
 ```
 <html>
@@ -17,9 +17,9 @@ O `div` fechou o parágrafo, porque um parágrafo não pode conter um bloco. O `
 
 ## O caminho que não foi seguido
 
-Por alguns anos pareceu que a web iria pelo outro lado. O XML, publicado em 1998, tem uma regra simples para erros: o primeiro para a leitura. O XHTML 1.0, de 2000, era o HTML reescrito como XML, e uma página servida como XHTML que esquecesse um `</li>` mostrava no Firefox uma tela amarela de erro no lugar da página.
+Por alguns anos pareceu que a web iria pelo outro lado. O XML, publicado em 1998, tem uma regra simples para erros: o primeiro para a leitura. O XHTML 1.0, de 2000, era o HTML reescrito como XML, e uma página servida como XHTML que esquece um `</li>` para no erro. O WebKit faz isso até hoje: mostra uma caixa com o erro e só a parte da página que veio antes dele.
 
-Os autores não queriam isso, e os leitores também não. A maioria das páginas que se diziam XHTML era servida como HTML comum, e os navegadores as liam com o parser tolerante de qualquer jeito. Em 2004, Apple, Mozilla e Opera criaram o WHATWG para escrever o que os navegadores de fato faziam com o HTML, erros incluídos. O algoritmo de análise dele virou parte do HTML5, e o W3C parou o trabalho no XHTML 2 em 2009.
+Os autores não queriam isso, e os leitores também não. O Internet Explorer, até a versão 8, nem mostrava uma página servida como XHTML, e por isso as páginas que se diziam XHTML eram escritas para funcionar também como HTML e servidas como HTML comum, e os navegadores as liam com o parser tolerante de qualquer jeito. Em 2004, Apple, Mozilla e Opera criaram o WHATWG para escrever o que os navegadores de fato faziam com o HTML, erros incluídos. O algoritmo de análise dele virou parte do HTML5, e o W3C parou o trabalho no XHTML 2 em 2009.
 
 A ideia que venceu é que **toda sequência de caracteres é uma página.** A especificação não diz "isto é inválido, faça o que quiser". Para cada estado e cada caractere ela diz o que acontece depois, e para a maioria dos erros também dá nome a um erro de análise, que um validador aponta e um navegador ignora.
 
@@ -46,8 +46,8 @@ Quase toda a tolerância acontece quando um elemento começa ou termina:
 O construtor completo tem mais de vinte modos de inserção, e o curso escreve sete: os cinco acima, mais o de antes do `head` e o de depois do `html`. Os outros servem a conteúdo que o curso não desenha:
 
 - **Tabelas.** Texto dentro de uma `table` mas fora de uma célula é tirado dali e posto antes da tabela, uma regra chamada *foster parenting*.
-- **Elementos de formatação.** `<b><p>x</b>y` deixa o `y` em negrito: `b`, `i`, `a` e os outros elementos de formatação ficam lembrados numa segunda lista e são reabertos depois que um bloco os fecha. O algoritmo que resolve um `</b>` fora de ordem é a "agência de adoção", e é a parte mais longa da especificação.
+- **Elementos de formatação.** `<p><b>x<p>y` deixa o `y` em negrito: `b`, `i`, `a` e os outros elementos de formatação ficam lembrados numa segunda lista e são reabertos depois que um bloco os fecha, e assim o segundo parágrafo ganha um `b` só dele. O algoritmo que resolve uma tag de fim fora de ordem é a "agência de adoção", uma das partes mais intrincadas do parser: para `<b><p>x</b>y` ele deixa um `b` vazio antes do parágrafo e outro em volta do `x` dentro dele, com o `y` fora dos dois.
 - **Formulários, `template`, frames, e SVG e MathML**, que trazem regras e espaços de nomes próprios.
 - **Scripts.** Um `<script>` pode chamar `document.write` e acrescentar caracteres à entrada enquanto ela é analisada.
 
-Os testes do html5lib que conferem a sua árvore são filtrados pelos elementos que o curso conhece. Dentro desse conjunto, a árvore tem de bater com a que o WebKit, o Chrome e o Firefox montam, linha por linha.
+Os testes do html5lib que conferem a sua árvore são filtrados pelos elementos que o curso conhece. Dentro desse conjunto, a sua árvore tem de bater com a que a suíte espera, linha por linha. Os exemplos deste capítulo também foram abertos no WebKit, que montou essas mesmas árvores.

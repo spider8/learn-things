@@ -2,7 +2,7 @@
 
 The DOM is the page as the author wrote it. Layout needs something else: a tree of **boxes**, each with a place and a size. Most elements get one box, but the two trees are not the same. An element with `display: none` gets no box at all, and neither does anything inside it. A `<br>` becomes a box of its own kind. And layout sometimes makes boxes that belong to no element.
 
-Every box has the same four layers, from the inside out: the **content**, where the text or the children go; the **padding**, which takes the background; the **border**; and the **margin**, which is transparent and keeps other boxes away. `width` and `height` are the size of the content alone, so a `div` with `width: 200px; padding: 10px; border: 5px solid` takes 230 pixels across. That was the rule of CSS1, and when it confused enough people CSS3 added `box-sizing: border-box` to make the width include the padding and the border. The course keeps the original rule.
+Every box has the same four layers, from the inside out: the **content**, where the text or the children go; the **padding**, which takes the background; the **border**; and the **margin**, which is transparent and keeps other boxes away. `width` and `height` are the size of the content alone, so a `div` with `width: 200px; padding: 10px; border: 5px solid` takes 230 pixels across. That is the original rule of CSS. A later property, `box-sizing: border-box`, makes the width include the padding and the border; the course keeps the original rule.
 
 ## Normal flow
 
@@ -22,9 +22,9 @@ The **height** comes from below: a block is as tall as its children stacked, unl
 
 ## Why margins collapse
 
-Paragraphs have a margin above and below, `1em` each in the browser's sheet. If two paragraphs in a row simply added their margins, the gap between them would be twice the gap above the first one. Typography wants one paragraph space, so CSS makes vertical margins that touch **collapse** into one: the larger wins. With negative margins, the largest positive one and the most negative one are added.
+Paragraphs have a margin above and below, `1em` each in the browser's sheet. If two paragraphs in a row simply added their margins, the gap between them would be twice the gap above the first one. CSS avoids that: vertical margins that touch **collapse** into one, and the larger wins. With negative margins, the largest positive one and the most negative one are added.
 
-Margins touch in more places than between siblings. A parent's top margin touches its first child's top margin when nothing separates them: no border, no padding, no text before the child. Then the two collapse, and the child's margin seems to come out of the parent, a classic surprise when a heading's margin pushes its whole section down. The same goes for the bottom margin and the last child, when the parent's height is `auto`. An **empty** block, with no content, border, padding or height, lets its own top and bottom margins touch, and the margins on both sides collapse through it.
+Margins touch in more places than between siblings. A parent's top margin touches its first child's top margin when nothing separates them: no border, no padding, no text before the child. Then the two collapse, and the child's margin seems to come out of the parent: it is what happens when a heading's margin pushes its whole section down. The same goes for the bottom margin and the last child, when the parent's height is `auto`. An **empty** block, with no content, border, padding or height, lets its own top and bottom margins touch, and the margins on both sides collapse through it.
 
 The root element is the exception: the margins of `html` never collapse with its children. Horizontal margins never collapse at all.
 

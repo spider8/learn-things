@@ -1,6 +1,6 @@
 ## A language with no error messages
 
-Write `<p>one<div>two</div></p>` in a page and open it. There is no error, no warning in a corner, no blank screen: the browser shows "one" and "two" on two lines and moves on. Behind that silence there is a rule written down to the last case. The tree it builds has an empty paragraph at the end, and every browser builds the same one:
+Write `<p>one<div>two</div></p>` in a page and open it. There is no error, no warning in a corner, no blank screen: the browser shows "one" and "two" on two lines and moves on. Behind that silence there is a rule written down to the last case. The tree it builds has an empty paragraph at the end, and the specification says so, which is why browsers agree on it:
 
 ```
 <html>
@@ -17,9 +17,9 @@ The `div` closed the paragraph, because a paragraph cannot hold a block. The `</
 
 ## The road not taken
 
-For a few years it looked as if the web would go the other way. XML, published in 1998, has a simple rule for mistakes: the first one stops the reader. XHTML 1.0, in 2000, was HTML rewritten as XML, and a page served as XHTML that left out one `</li>` showed a yellow error screen in Firefox instead of the page.
+For a few years it looked as if the web would go the other way. XML, published in 1998, has a simple rule for mistakes: the first one stops the reader. XHTML 1.0, in 2000, was HTML rewritten as XML, and a page served as XHTML that leaves out one `</li>` stops at the mistake. WebKit still does it today: it shows a box with the error and only the part of the page that came before it.
 
-Authors did not want that, and neither did readers. Most pages that called themselves XHTML were served as plain HTML, so browsers read them with the forgiving parser anyway. In 2004 Apple, Mozilla and Opera started the WHATWG to write down what browsers really did with HTML, mistakes included. Its parsing algorithm became part of HTML5, and the W3C stopped work on XHTML 2 in 2009.
+Authors did not want that, and neither did readers. Internet Explorer, up to version 8, did not even show a page served as XHTML, so pages that called themselves XHTML were written to work as HTML too and served as plain HTML, and browsers read them with the forgiving parser anyway. In 2004 Apple, Mozilla and Opera started the WHATWG to write down what browsers really did with HTML, mistakes included. Its parsing algorithm became part of HTML5, and the W3C stopped work on XHTML 2 in 2009.
 
 The idea that won is that **every sequence of characters is a page.** The specification does not say "this is invalid, do what you like". For every state and every character it says what happens next, and for most mistakes it also names a parse error, which a validator reports and a browser ignores.
 
@@ -46,8 +46,8 @@ Most of the forgiving happens when an element starts or ends:
 The full tree builder has more than twenty insertion modes, and the course writes seven: the five above, plus the one before the `head` and the one after the `html`. The rest are for content the course does not draw:
 
 - **Tables.** Text inside a `table` but outside a cell is moved out and placed before the table, a rule called foster parenting.
-- **Formatting elements.** `<b><p>x</b>y` keeps `y` bold: `b`, `i`, `a` and the other formatting elements are remembered in a second list and reopened after a block closes them. The algorithm that sorts out a misnested `</b>` is the "adoption agency", and it is the longest part of the specification.
+- **Formatting elements.** `<p><b>x<p>y` leaves `y` bold: `b`, `i`, `a` and the other formatting elements are remembered in a second list and reopened after a block closes them, so the second paragraph gets a `b` of its own. The algorithm that sorts out a misnested end tag is the "adoption agency", one of the most intricate parts of the parser: for `<b><p>x</b>y` it leaves an empty `b` before the paragraph and another around `x` inside it, with `y` outside both.
 - **Forms, `template`, frames, and SVG and MathML**, which bring their own rules and namespaces.
 - **Scripts.** A `<script>` can call `document.write` and add characters to the input while it is being parsed.
 
-The html5lib tests that check your tree are filtered to the elements the course knows. Inside that set, the tree has to match the one WebKit, Chrome and Firefox build, line for line.
+The html5lib tests that check your tree are filtered to the elements the course knows. Inside that set, your tree has to match the one the suite expects, line for line. The examples of this chapter were also opened in WebKit, which built these same trees.

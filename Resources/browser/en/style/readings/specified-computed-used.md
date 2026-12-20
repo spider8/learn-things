@@ -29,21 +29,21 @@ div { font-size: 10px; line-height: 150% }
 div { font-size: 10px; line-height: 1.5 }
 ```
 
-With `150%`, the computed value is 15px, and every descendant inherits 15px, even a heading with 32px text, whose lines then overlap. With the plain number `1.5`, the computed value is the number itself, and each descendant multiplies it by its own font size. That is why style guides tell you to write `line-height` without a unit.
+With `150%`, the computed value is 15px, and every descendant inherits 15px, even a heading with 32px text, whose lines then overlap. With the plain number `1.5`, the computed value is the number itself, and each descendant multiplies it by its own font size. That is why a `line-height` without a unit is the safer one to write.
 
 ## Colors
 
-A color computes to four numbers, red, green, blue and alpha. The course reads the forms that cover most pages: names, from the kernel's `NAMED_COLORS` (a few dozen of the 148 that CSS defines, from `aliceblue` to `yellowgreen`), plus `transparent`, which is black with alpha 0; `#rrggbb`; and `#rgb`, where each digit is doubled, so `#36c` is `#3366cc`. A hash with any other number of digits is not a color, so `color: #12345` is skipped and the value before it stands.
+A color computes to four numbers, red, green, blue and alpha. The course reads the forms that cover most pages: names, from the kernel's `NAMED_COLORS` (a few dozen of the nearly 150 that CSS defines), plus `transparent`, which is black with alpha 0; `#rrggbb`; and `#rgb`, where each digit is doubled, so `#36c` is `#3366cc`. A hash with any other number of digits is not a color, so `color: #12345` is skipped and the value before it stands.
 
 `currentcolor` is the element's own `color`. It is the initial value of the border colors, which is why a border with no color takes the color of the text, and why you rarely see `border-color` in a sheet.
 
 ## The 1/64 pixel
 
-A browser could keep lengths as floating-point numbers, but sums of floats drift: add 0.1 ten times and you do not get 1. Layout adds widths and heights all the time, and a page must lay out the same way twice. So WebKit keeps positions and sizes in a type called `LayoutUnit`, a whole number of 1/64 of a pixel.
+WebKit keeps positions and sizes in a type called `LayoutUnit`, a whole number of 1/64 of a pixel. Its code writes the 64 as `1 << 6`, a 1 pushed six binary places to the left, the same as multiplying it by 2 six times. Layout adds widths and heights all the time, and whole numbers add up exactly, in any order. Floating-point numbers do not: add 0.1 ten times in JavaScript and you get 0.9999999999999999.
 
 Every length your `computeStyle` produces goes through `layoutUnit`, which cuts it down to the 1/64 below. `0.3em` of a 9.75px font is 2.925px, and `layoutUnit` makes it 187/64, 2.921875px. The difference is invisible on screen, but it decides whether a word fits at the end of a line, and the next part of the course depends on getting it the same as WebKit.
 
-Font sizes and `line-height` are the exceptions. They are not positions, and WebKit keeps them as 32-bit floats; a `line-height` in pixels goes through the course's `f32`, which rounds to the same float.
+Font sizes and `line-height` are the exceptions: WebKit keeps them as 32-bit floats, numbers with a fraction and about 7 digits of precision. A `line-height` in pixels goes through the course's `f32`, which rounds to the same float.
 
 ## What getComputedStyle really returns
 

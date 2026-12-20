@@ -2,7 +2,7 @@
 
 Quando Håkon Wium Lie propôs folhas de estilo para a web, em 1994, a novidade não estava nas propriedades. Outros sistemas já tinham cores e margens. A novidade era que **mais de uma parte** opina sobre a mesma página: o navegador tem padrões, o autor tem um projeto, e o leitor pode ter necessidades próprias, como um texto maior. O estilo de uma página é o que sai quando essas folhas são derramadas umas sobre as outras, e a ordem em que se derramam deu nome à linguagem: Cascading Style Sheets, folhas de estilo em cascata.
 
-Este curso tem a folha do navegador, a `AGENT_CSS` do núcleo, os elementos `<style>` do autor e o atributo `style` de cada elemento. Ele deixa de fora a folha do leitor, que pouca gente configura hoje, mas as regras abaixo são as que abrem espaço para ela.
+Este curso tem a folha do navegador, a `AGENT_CSS` do núcleo, os elementos `<style>` do autor e o atributo `style` de cada elemento. Ele deixa de fora a folha do leitor, mas as regras abaixo são as que abrem espaço para ela.
 
 ## O caminho de uma propriedade
 
@@ -32,9 +32,9 @@ A ideia por trás dos números é que uma regra sobre um elemento em particular 
 
 ## O important inverte a ordem
 
-`!important` põe uma declaração acima de todas as normais, e entre as importantes a ordem das origens se inverte, e assim as declarações importantes do navegador vencem as de todos. Dentro da origem do autor nada muda: um atributo `style` importante ainda vence uma regra importante de uma folha. O CSS1, em 1996, deixava as regras importantes do autor vencerem as do leitor. O CSS2 inverteu isso dois anos depois, para que um leitor que precisa de letra grande ou de alto contraste possa insistir nisso, e a página não possa desfazer.
+`!important` põe uma declaração acima de todas as normais, e entre as importantes a ordem das origens se inverte, e assim as declarações importantes do navegador vencem as de todos. Dentro da origem do autor nada muda: um atributo `style` importante ainda vence uma regra importante de uma folha. O CSS1, em 1996, deixava as regras importantes do autor vencerem as do leitor. O CSS2 inverteu isso em 1998, para que um leitor que precisa de letra grande ou de alto contraste possa insistir nisso, e a página não possa desfazer.
 
-A mesma inversão protege o navegador. As poucas coisas que ele marca como importantes são as que uma página não pode sobrescrever.
+A mesma inversão protege o navegador: o que a folha dele marca como importante, uma página não consegue sobrescrever. No WebKit, uma declaração importante da folha do navegador vence até um atributo `style` importante.
 
 ## A herança vem depois
 

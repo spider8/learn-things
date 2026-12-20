@@ -2,7 +2,7 @@
 
 Quando o layout termina, cada caixa tem um lugar e cada palavra tem uma posição numa linha, mas nada foi desenhado ainda. O último passo do caminho transforma a árvore de caixas numa **lista de pintura**: uma lista plana do que pintar, em ordem, cada item um retângulo de uma cor ou um pedaço de texto num ponto. Depois outra coisa desenha a lista.
 
-Manter a pintura separada do desenho compensa em todos os motores. A mesma lista pode ser desenhada de novo sem refazer o layout, mandada para outra thread ou outro processo, ou cortada em ladrilhos desenhados separadamente. O WebKit grava listas de pintura para passar o desenho a um processo de GPU separado; o passo de pintura do Chrome monta listas que o compositor dele transforma em pixels em outras threads; o WebRender do Firefox recebe uma lista de pintura e a desenha na GPU. No curso, o Pocket Browser desenha a lista num canvas do HTML, e esse é o único lugar em que ele toca em pixels.
+Manter a pintura separada do desenho compensa. A mesma lista pode ser desenhada de novo sem refazer o layout, mandada para outra thread ou outro processo, ou cortada em ladrilhos desenhados separadamente. O WebKit faz isso: o `DisplayList::Recorder` dele grava o que uma página pinta, e um processo de GPU separado pode fazer o desenho. No curso, o Navegador de bolso desenha a lista num canvas do HTML, e esse é o único lugar em que ele toca em pixels.
 
 ## A ordem da pintura
 
@@ -14,14 +14,14 @@ Floats, caixas posicionadas, opacidade e transformações acrescentam passos a e
 
 ## Bordas são quatro retângulos
 
-Uma borda sólida são quatro retângulos: o de cima e o de baixo da largura da caixa, o da esquerda e o da direita entre eles. Quando dois lados de cores diferentes se encontram, os navegadores dividem o canto pela diagonal, e cada lado termina num corte inclinado; o curso deixa os lados de cima e de baixo cobrirem os cantos. A diferença é de poucos pixels em cada canto, e a conferência de pixels do curso admite esse tanto.
+Uma borda sólida são quatro retângulos: o de cima e o de baixo da largura da caixa, o da esquerda e o da direita entre eles. Quando dois lados de cores diferentes se encontram, o WebKit divide o canto pela diagonal, e cada lado termina num corte inclinado; o curso deixa os lados de cima e de baixo cobrirem os cantos. A diferença é de poucos pixels em cada canto, e a conferência de pixels do curso admite esse tanto.
 
-Bordas pontilhadas, tracejadas, duplas e arredondadas são onde os motores de verdade gastam o código de bordas. O curso fica com `solid` e `none`.
+Bordas pontilhadas, tracejadas, duplas e arredondadas pedem muito mais que quatro retângulos. O curso fica com `solid` e `none`.
 
 ## O texto na lista
 
-Um item de texto leva o texto, o ponto da linha de base em que ele começa, a fonte e a cor. Ele não tem caixa própria: os glifos ficam pendurados na linha de base, acima dela pelo ascendente da fonte e abaixo pelo descendente. O canvas o desenha com `fillText`, na linha de base alfabética, pelo mesmo CoreText que o WebKit usa, e por isso as letras dos dois lados do Pocket Browser saem iguais, até a borda de cada glifo.
+Um item de texto leva o texto, o ponto da linha de base em que ele começa, a fonte e a cor. Ele não tem caixa própria: os glifos ficam pendurados na linha de base, acima dela pelo ascendente da fonte e abaixo pelo descendente. O canvas o desenha com `fillText`, na linha de base alfabética. O canvas também é do WebKit, e assim o mesmo código de texto desenha as letras dos dois lados do Navegador de bolso, e elas caem no mesmo lugar: quando `tools/browser/paint.swift` compara as duas figuras, o que difere são poucos pixels nas bordas dos glifos e nos cantos das bordas.
 
 ## Camadas
 
-O WebKit não pinta a página inteira numa figura só. Ele agrupa as caixas em **camadas**, uma para a página e uma para cada caixa que rola, se move, esmaece ou é transformada sozinha, e no Mac cada camada vira uma camada do Core Animation que a GPU compõe. Rolar a página então move camadas em vez de pintar de novo. Esse é o trabalho do compositor, e o curso o deixa de fora: quando algo muda, o Pocket Browser pinta a lista inteira de novo.
+O WebKit não pinta a página inteira numa figura só. Ele agrupa as caixas em **camadas**, uma para a página e uma para cada caixa que rola, se move, esmaece ou é transformada sozinha, e no Mac cada camada vira uma camada do Core Animation que a GPU compõe. Rolar a página então move camadas em vez de pintar de novo. Esse é o trabalho do compositor, e o curso o deixa de fora: quando algo muda, o Navegador de bolso pinta a lista inteira de novo.

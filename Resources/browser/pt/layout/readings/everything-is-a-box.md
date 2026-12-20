@@ -2,7 +2,7 @@
 
 O DOM é a página como o autor a escreveu. O layout precisa de outra coisa: uma árvore de **caixas**, cada uma com um lugar e um tamanho. A maioria dos elementos ganha uma caixa, mas as duas árvores não são iguais. Um elemento com `display: none` não ganha caixa nenhuma, e nada dentro dele ganha. Um `<br>` vira uma caixa de um tipo próprio. E o layout às vezes cria caixas que não pertencem a elemento nenhum.
 
-Toda caixa tem as mesmas quatro camadas, de dentro para fora: o **conteúdo**, onde vão o texto ou os filhos; o **preenchimento** (padding), que leva o fundo; a **borda**; e a **margem**, que é transparente e afasta as outras caixas. `width` e `height` são o tamanho só do conteúdo, e assim um `div` com `width: 200px; padding: 10px; border: 5px solid` ocupa 230 pixels de largura. Essa era a regra do CSS1, e quando ela confundiu gente demais o CSS3 acrescentou `box-sizing: border-box`, para a largura incluir o preenchimento e a borda. O curso fica com a regra original.
+Toda caixa tem as mesmas quatro camadas, de dentro para fora: o **conteúdo**, onde vão o texto ou os filhos; o **preenchimento** (padding), que leva o fundo; a **borda**; e a **margem**, que é transparente e afasta as outras caixas. `width` e `height` são o tamanho só do conteúdo, e assim um `div` com `width: 200px; padding: 10px; border: 5px solid` ocupa 230 pixels de largura. Essa é a regra original do CSS. Uma propriedade mais nova, `box-sizing: border-box`, faz a largura incluir o preenchimento e a borda; o curso fica com a regra original.
 
 ## O fluxo normal
 
@@ -22,9 +22,9 @@ A **altura** vem de baixo: um bloco tem a altura dos filhos empilhados, a menos 
 
 ## Por que as margens colapsam
 
-Parágrafos têm margem em cima e embaixo, `1em` cada uma na folha do navegador. Se dois parágrafos seguidos somassem as margens, o espaço entre eles seria o dobro do espaço acima do primeiro. A tipografia quer um espaço de parágrafo só, e por isso o CSS faz as margens verticais que se encostam **colapsarem** numa só: vence a maior. Com margens negativas, somam-se a maior positiva e a mais negativa.
+Parágrafos têm margem em cima e embaixo, `1em` cada uma na folha do navegador. Se dois parágrafos seguidos somassem as margens, o espaço entre eles seria o dobro do espaço acima do primeiro. O CSS evita isso: as margens verticais que se encostam **colapsam** numa só, e vence a maior. Com margens negativas, somam-se a maior positiva e a mais negativa.
 
-As margens se encostam em mais lugares que entre irmãos. A margem de cima de um pai encosta na margem de cima do primeiro filho quando nada as separa: nem borda, nem preenchimento, nem texto antes do filho. Aí as duas colapsam, e a margem do filho parece sair do pai, uma surpresa clássica quando a margem de um título empurra a seção inteira para baixo. O mesmo vale para a margem de baixo e o último filho, quando a altura do pai é `auto`. Um bloco **vazio**, sem conteúdo, borda, preenchimento nem altura, deixa as próprias margens de cima e de baixo se encostarem, e as margens dos dois lados colapsam através dele.
+As margens se encostam em mais lugares que entre irmãos. A margem de cima de um pai encosta na margem de cima do primeiro filho quando nada as separa: nem borda, nem preenchimento, nem texto antes do filho. Aí as duas colapsam, e a margem do filho parece sair do pai: é o que acontece quando a margem de um título empurra a seção inteira para baixo. O mesmo vale para a margem de baixo e o último filho, quando a altura do pai é `auto`. Um bloco **vazio**, sem conteúdo, borda, preenchimento nem altura, deixa as próprias margens de cima e de baixo se encostarem, e as margens dos dois lados colapsam através dele.
 
 O elemento raiz é a exceção: as margens do `html` nunca colapsam com as dos filhos. Margens horizontais nunca colapsam.
 

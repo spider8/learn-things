@@ -29,21 +29,21 @@ div { font-size: 10px; line-height: 150% }
 div { font-size: 10px; line-height: 1.5 }
 ```
 
-Com `150%`, o valor computado é 15px, e todo descendente herda 15px, até um título com letra de 32px, cujas linhas então se sobrepõem. Com o número puro `1.5`, o valor computado é o próprio número, e cada descendente o multiplica pela própria fonte. Por isso os guias de estilo mandam escrever `line-height` sem unidade.
+Com `150%`, o valor computado é 15px, e todo descendente herda 15px, até um título com letra de 32px, cujas linhas então se sobrepõem. Com o número puro `1.5`, o valor computado é o próprio número, e cada descendente o multiplica pela própria fonte. Por isso o `line-height` sem unidade é o mais seguro de escrever.
 
 ## Cores
 
-Uma cor computa em quatro números, vermelho, verde, azul e alfa. O curso lê as formas que cobrem a maioria das páginas: os nomes da tabela `NAMED_COLORS` do núcleo (algumas dezenas das 148 que o CSS define, de `aliceblue` a `yellowgreen`), mais `transparent`, que é preto com alfa 0; `#rrggbb`; e `#rgb`, em que cada dígito se repete, e assim `#36c` é `#3366cc`. Um hash com outra quantidade de dígitos não é cor, e por isso `color: #12345` é pulado e o valor de antes fica.
+Uma cor computa em quatro números, vermelho, verde, azul e alfa. O curso lê as formas que cobrem a maioria das páginas: os nomes da tabela `NAMED_COLORS` do núcleo (algumas dezenas das quase 150 que o CSS define), mais `transparent`, que é preto com alfa 0; `#rrggbb`; e `#rgb`, em que cada dígito se repete, e assim `#36c` é `#3366cc`. Um hash com outra quantidade de dígitos não é cor, e por isso `color: #12345` é pulado e o valor de antes fica.
 
 `currentcolor` é a `color` do próprio elemento. Ela é o valor inicial das cores de borda, e por isso uma borda sem cor pega a cor do texto, e por isso quase não se vê `border-color` numa folha.
 
 ## O 1/64 de pixel
 
-Um navegador poderia guardar comprimentos como números de ponto flutuante, mas somas de floats escorregam: some 0,1 dez vezes e o resultado não dá 1. O layout soma larguras e alturas o tempo todo, e uma página precisa sair igual nas duas vezes em que for montada. Por isso o WebKit guarda posições e tamanhos num tipo chamado `LayoutUnit`, um número inteiro de 1/64 de pixel.
+O WebKit guarda posições e tamanhos num tipo chamado `LayoutUnit`, um número inteiro de 1/64 de pixel. O código dele escreve o 64 como `1 << 6`, um 1 empurrado seis casas binárias para a esquerda, o mesmo que multiplicá-lo por 2 seis vezes. O layout soma larguras e alturas o tempo todo, e números inteiros somam exato, em qualquer ordem. Os de ponto flutuante não: some 0,1 dez vezes no JavaScript e o resultado é 0,9999999999999999.
 
 Todo comprimento que a sua `computeStyle` produz passa por `layoutUnit`, que o corta para o 1/64 de baixo. `0.3em` de uma fonte de 9,75px dá 2,925px, e `layoutUnit` o transforma em 187/64, 2,921875px. A diferença some na tela, mas decide se uma palavra cabe no fim de uma linha, e a próxima parte do curso depende de acertar isso igual ao WebKit.
 
-Os tamanhos de fonte e o `line-height` são as exceções. Eles não são posições, e o WebKit os guarda como floats de 32 bits; um `line-height` em pixels passa pelo `f32` do curso, que arredonda para o mesmo float.
+Os tamanhos de fonte e o `line-height` são as exceções: o WebKit os guarda como floats de 32 bits, números com fração e uns 7 dígitos de precisão. Um `line-height` em pixels passa pelo `f32` do curso, que arredonda para o mesmo float.
 
 ## O que o getComputedStyle devolve de fato
 

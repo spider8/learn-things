@@ -7,6 +7,6 @@
   {
     "id": "why-html-never-fails",
     "title": "Por que o HTML nunca dá erro",
-    "summary": "Por que toda sequência de caracteres é uma página: a tela amarela do XHTML, o WHATWG, a pilha de elementos abertos, os modos de inserção e as regras que fecham um parágrafo ou um item."
+    "summary": "Por que toda sequência de caracteres é uma página: a caixa de erro do XHTML, o WHATWG, a pilha de elementos abertos, os modos de inserção e as regras que fecham um parágrafo ou um item."
   }
 ]

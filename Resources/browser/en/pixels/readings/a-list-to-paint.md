@@ -2,7 +2,7 @@
 
 When layout is done, every box has a place and every word has a spot on a line, but nothing has been drawn yet. The last step of the pipeline turns the box tree into a **display list**: a flat list of things to paint, in order, each one a rectangle of a color or a piece of text at a point. Then something else draws the list.
 
-Keeping painting apart from drawing pays off in every engine. The same list can be drawn again without running layout, sent to another thread or process, or cut into tiles that are drawn separately. WebKit records display lists to hand its drawing to a separate GPU process; Chrome's paint step makes lists that its compositor turns into pixels on other threads; Firefox's WebRender takes a display list and draws it on the GPU. In the course, the Pocket Browser draws the list in an HTML canvas, and that is the only place it touches pixels.
+Keeping painting apart from drawing pays off. The same list can be drawn again without running layout, sent to another thread or process, or cut into tiles that are drawn separately. WebKit does it: its `DisplayList::Recorder` records what a page paints, and a separate GPU process can do the drawing. In the course, the Pocket Browser draws the list in an HTML canvas, and that is the only place it touches pixels.
 
 ## The order things are painted in
 
@@ -14,13 +14,13 @@ Floats, positioned boxes, opacity and transforms add more steps to that list. Ea
 
 ## Borders are four rectangles
 
-A solid border is four rectangles: the top and the bottom as wide as the box, the left and the right between them. When two sides of different colors meet, browsers divide the corner along its diagonal, so each side ends in a slanted edge; the course lets the top and bottom cover the corners. The difference is a few pixels at each corner, and the pixel check of the course allows that many.
+A solid border is four rectangles: the top and the bottom as wide as the box, the left and the right between them. When two sides of different colors meet, WebKit divides the corner along its diagonal, so each side ends in a slanted edge; the course lets the top and bottom cover the corners. The difference is a few pixels at each corner, and the pixel check of the course allows that many.
 
-Dotted, dashed, double and rounded borders are where real engines spend their border code. The course keeps `solid` and `none`.
+Dotted, dashed, double and rounded borders need much more than four rectangles. The course keeps `solid` and `none`.
 
 ## Text in the list
 
-A text item carries the text, the point on its baseline where it starts, its font and its color. It has no box of its own: the glyphs hang from the baseline, above it by the font's ascent and below by its descent. The canvas draws it with `fillText`, on the alphabetic baseline, through the same CoreText that WebKit uses, which is why the letters on both sides of the Pocket Browser come out the same, down to the edge of each glyph.
+A text item carries the text, the point on its baseline where it starts, its font and its color. It has no box of its own: the glyphs hang from the baseline, above it by the font's ascent and below by its descent. The canvas draws it with `fillText`, on the alphabetic baseline. The canvas is WebKit's too, so the same text code draws the letters on both sides of the Pocket Browser, and they land in the same place: when `tools/browser/paint.swift` compares the two pictures, what differs is a few pixels at the edges of glyphs and at the corners of borders.
 
 ## Layers
 

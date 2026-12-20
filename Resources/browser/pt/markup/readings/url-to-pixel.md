@@ -51,7 +51,7 @@ O motor renderiza um subconjunto escolhido de propósito, pequeno o bastante par
 
 ## O WebKit é o juiz
 
-Todo número deste curso foi conferido com o WebKit. Os testes trazem casos gravados dele: os elementos que ele montou a partir de uma página, as caixas que posicionou, onde quebrou cada linha e que elemento achou embaixo de um ponto. Quando um teste diz que uma palavra começa em x 51,546875, foi ali que o WebKit a pôs.
+As posições, os tamanhos e os estilos que os testes esperam foram conferidos com o WebKit. Muitos testes trazem casos gravados dele: os elementos que ele montou a partir de uma página, as caixas que posicionou, onde quebrou cada linha e que elemento achou embaixo de um ponto. Quando um teste diz que uma palavra começa em x 51,546875, foi ali que o WebKit a pôs.
 
 Bater com um motor de verdade até a fração de pixel pede cuidado em lugares inesperados. O WebKit faz o layout em unidades de 1/64 de pixel, então as larguras são cortadas nessa grade antes de ele decidir se uma palavra cabe. As fontes vêm de uma tabela medida das mesmas fontes do sistema que o WebKit usa, com kerning e ligaduras. Os capítulos apontam cada um desses detalhes onde ele importa.
 

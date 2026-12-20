@@ -2,7 +2,7 @@
 
 When Håkon Wium Lie proposed style sheets for the web in 1994, the new part was not the properties. Other systems had colors and margins. The new part was that **more than one party** gets a say about the same page: the browser has defaults, the author has a design, and the reader may have needs of their own, like larger text. A page's style is what comes out when those sheets are poured over each other, and the order of the pour gave the language its name: Cascading Style Sheets.
 
-This course has the browser's sheet, which is `AGENT_CSS` in the kernel, the author's `<style>` elements, and the `style` attribute of each element. It leaves out the reader's sheet, which few people set today, but the rules below are the ones that make room for it.
+This course has the browser's sheet, which is `AGENT_CSS` in the kernel, the author's `<style>` elements, and the `style` attribute of each element. It leaves out the reader's sheet, but the rules below are the ones that make room for it.
 
 ## The path of one property
 
@@ -32,9 +32,9 @@ The idea behind the numbers is that a rule about one particular element should b
 
 ## Important turns the order around
 
-`!important` lifts a declaration above every normal one, and among important declarations the order of the origins is reversed, so the browser's important declarations beat everyone's. Inside the author's origin nothing changes: an important `style` attribute still beats an important rule in a sheet. CSS1, in 1996, let the author's important rules win over the reader's. CSS2 turned that around two years later, so that a reader who needs large text or high contrast can insist on it, and a page cannot take it back.
+`!important` lifts a declaration above every normal one, and among important declarations the order of the origins is reversed, so the browser's important declarations beat everyone's. Inside the author's origin nothing changes: an important `style` attribute still beats an important rule in a sheet. CSS1, in 1996, let the author's important rules win over the reader's. CSS2 turned that around in 1998, so that a reader who needs large text or high contrast can insist on it, and a page cannot take it back.
 
-The same reversal protects the browser. The few things it marks as important are the ones a page must not override.
+The same reversal protects the browser: what its sheet marks as important, a page cannot override. In WebKit an important declaration of the browser's sheet beats even an important `style` attribute.
 
 ## Inheritance comes after
 
