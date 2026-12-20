@@ -422,3 +422,17 @@ está em `docs/explique-meu-erro.md`.
   do hash por processo, e o `readings` do `PieceState` saía ora `["camadas","perda"]`, ora ao
   contrário: o teste de ida e volta do TCP falhava só na suíte inteira. Grave em ordem
   (`readings.sorted()`). O `chapters` do `ProgressStore` do CodeUI ainda grava o `Set` direto.
+- **Revisão de conteúdo de um curso de peças: escreva a resposta errada e veja se passa.** Na
+  revisão de 20 de dezembro, 12 respostas erradas passavam no Editor, 36 no Banco de dados e 136
+  no Navegador, com a conferência contra o Vim, o SQLite e o WebKit toda verde: casos gravados de
+  um motor de verdade são amostra, e não substituem um teste direto por regra do enunciado. No
+  Navegador a mesma busca achou quatro defeitos da referência.
+- **O `find` de uma resposta errada não pode ter comentário**, porque a solução de cada idioma
+  perde os comentários do outro e o trecho deixa de existir num deles.
+- **Antes de ler algo que uma peça incompleta não cria, ponha uma conferência simples.** O código
+  inicial tem de falhar num `expect`, e não numa exceção ao ler a página 3 que ele nunca alocou.
+- **O laboratório não lê campo interno de uma peça.** O Banco de bolso lia `IndexCursor.path`, que
+  o enunciado nunca pediu: com as peças do aluno ligadas, todo `DELETE` com índice quebrava. O que
+  o laboratório usa de uma peça é o que o enunciado dela promete.
+- **A pasta de rascunho da sessão é dividida entre os subagentes.** Dois que gravam `m1.json` na
+  raiz dela se atropelam: cada um trabalha numa subpasta própria.
