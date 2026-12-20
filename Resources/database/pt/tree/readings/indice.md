@@ -28,7 +28,7 @@ A árvore de um índice difere da de uma tabela num ponto que muda muita coisa: 
 
 Isso muda a divisão. Quando uma página de índice enche, a entrada do meio não fica em nenhuma das metades: ela sobe para o pai. Numa árvore de tabela o pai só ganha uma cópia de uma chave, e a linha fica na folha. Aqui é a própria entrada que sobe. Quem paga é o cursor, já que andar em ordem quer dizer visitar entradas internas entre uma folha e outra.
 
-O SQLite faz assim porque chaves de índice podem ser longas. Uma chave de 300 bytes copiada para uma página interna ocuparia um espaço que nada mais usa; promover a entrada faz cada chave ser guardada uma vez só. As chaves de tabela são rowids de poucos bytes, e ali vale mais deixar as páginas internas só para o caminho.
+O efeito aparece no espaço. Uma chave de índice pode ser longa, e uma de 300 bytes copiada para uma página interna ocuparia 300 bytes a mais; promover a entrada faz cada chave ser guardada uma vez só. Na tabela as chaves são rowids de poucos bytes, e copiar uma delas para o pai custa quase nada.
 
 ## Duas descidas por linha
 
@@ -53,7 +53,7 @@ Quando um índice tem todas as colunas que a consulta pede, o SQLite pula a segu
 
 A leitura fica mais rápida e a escrita mais lenta. Todo `INSERT` põe a linha na tabela e uma entrada em cada índice daquela tabela. Todo `DELETE` tira de todos. Um `UPDATE` que muda uma coluna indexada remove a entrada antiga e insere uma nova. Uma tabela com cinco índices faz seis inserções em árvores para cada linha, e qualquer uma delas pode dividir páginas.
 
-Índices também ocupam espaço, às vezes tanto quanto a tabela. Por isso nenhum banco indexa todas as colunas: cada índice é uma aposta de que as buscas que ele acelera valem as escritas que ele atrasa.
+Índices também ocupam espaço, às vezes tanto quanto a tabela. Por isso não se indexa toda coluna: cada índice é uma aposta de que as buscas que ele acelera valem as escritas que ele atrasa.
 
 ## Uma ordem para todo valor
 

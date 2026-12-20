@@ -8,7 +8,7 @@ No fim de cada comando, o `flush()` do pager grava as páginas sujas uma por uma
 
 O SQLite tem dois jeitos de tornar um commit atômico. No **journal de rollback**, o padrão, antes de mudar uma página do banco ele copia a página original para um arquivo separado, o `-journal`, e garante que essa cópia chegou ao disco. Só então grava o banco. O commit é o momento em que o journal é apagado. Se a máquina parar no meio, o próximo programa que abrir o arquivo encontra o journal, copia as páginas antigas de volta, e o banco fica como estava antes de a transação começar.
 
-No modo **WAL** é o contrário. As páginas mudadas são acrescentadas num arquivo `-wal`, e a transação conta como confirmada quando o último quadro dela, marcado como commit, está gravado em segurança. Quem lê procura primeiro no WAL a versão mais nova de cada página. De tempos em tempos, um **checkpoint** copia as páginas de volta para o arquivo do banco. Uma transação cortada no meio não tem quadro de commit, então é ignorada.
+No modo **WAL** é o contrário. As páginas mudadas são acrescentadas num arquivo `-wal`, e a transação conta como confirmada quando o último quadro dela, marcado como commit, está gravado no WAL. Quem lê procura primeiro no WAL a versão mais nova de cada página. De tempos em tempos, um **checkpoint** copia as páginas de volta para o arquivo do banco. Uma transação cortada no meio não tem quadro de commit, então é ignorada.
 
 Os dois dependem de o disco cumprir o que promete sobre a ordem: o SQLite chama `fsync` para esperar os bytes chegarem de fato ao disco antes do passo que depende deles.
 

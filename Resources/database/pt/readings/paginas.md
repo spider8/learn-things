@@ -6,7 +6,7 @@ No banco de bolso toda página tem 4.096 bytes, e a página `n` começa no byte 
 
 ## A página 1
 
-Os primeiros 100 bytes do arquivo não são uma página de dados, e sim o cabeçalho do arquivo. Ele começa com o texto `SQLite format 3` e um byte zero, e o resto são números em posições fixas, todos em big-endian:
+Os primeiros 100 bytes do arquivo não são uma página de dados, e sim o cabeçalho do arquivo. Ele começa com o texto `SQLite format 3` e um byte zero, e o resto são números em posições fixas, todos em big-endian, o byte que vale mais primeiro:
 
 ```
 posição  bytes  o quê
@@ -35,7 +35,7 @@ Uma página da árvore tem quatro áreas, e duas delas crescem uma em direção 
 
 O **cabeçalho** tem 8 bytes numa folha e 12 numa página interna. O primeiro byte é o tipo da página: 13 para folha de tabela, 5 para página interna de tabela, 10 e 2 para as folhas e páginas internas de um índice. Depois vêm o número de células e a posição onde as células começam e, nas páginas internas, o número da página do filho mais à direita.
 
-As **células** são as linhas, escritas do fim da página para trás, cada uma onde havia lugar. Os **ponteiros** são posições de 2 bytes até elas, um por célula, mantidos na ordem da chave. Inserir uma linha no meio de uma página move alguns ponteiros de 2 bytes e nunca as próprias linhas; achar uma linha é uma busca binária nos ponteiros.
+As **células** são as linhas, escritas do fim da página para trás, cada uma onde havia lugar. Os **ponteiros** são posições de 2 bytes até elas, um por célula, mantidos na ordem da chave. Inserir uma linha no meio de uma página move alguns ponteiros de 2 bytes e nunca as próprias linhas. E, como os ponteiros estão em ordem, o SQLite acha uma linha na página com uma busca binária neles; as peças do curso olham um por um, que é mais simples e dá a mesma resposta.
 
 O que fica entre o último ponteiro e a primeira célula é **espaço livre**. Quando uma linha não cabe ali, a página está cheia e precisa se dividir, e isso é a parte 2.
 

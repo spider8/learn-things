@@ -3,7 +3,7 @@
 Um programa pode guardar seus dados num arquivo JSON e reescrever o arquivo inteiro a cada mudança. Funciona até o arquivo ter um milhão de linhas, dois programas escreverem nele ao mesmo tempo, ou a luz acabar no meio de uma escrita. Um banco de dados é o que se usa quando esses casos importam, e ele merece o nome por cumprir quatro promessas:
 
 - **O que foi salvo continua salvo.** Os dados moram num arquivo, e não na memória de um programa rodando, e o arquivo quer dizer a mesma coisa para qualquer programa que o abra.
-- **Achar uma linha não exige ler todas.** Procurar um cliente entre dez milhões leva mais ou menos o mesmo tempo que procurar entre mil.
+- **Achar uma linha não exige ler todas.** Numa tabela de linhas de uns 100 bytes, achar um cliente entre dez milhões lê quatro páginas do arquivo; entre mil, duas.
 - **Uma mudança acontece inteira ou não acontece.** Uma transferência que debita uma conta e credita outra nunca para no meio, mesmo que a máquina pare.
 - **Dois programas podem usar o banco ao mesmo tempo** sem um ver a mudança do outro pela metade.
 
@@ -11,7 +11,7 @@ Este curso constrói as duas primeiras, a partir dos bytes, e deixa as outras du
 
 ## O arquivo é o contrato
 
-O banco de bolso escreve o mesmo formato de arquivo do SQLite, byte a byte. É uma restrição forte, e o motivo dela é este: o SQLite é o banco mais usado do mundo, o formato dele é documentado e não muda desde 2004, e o `/usr/bin/sqlite3` vem em todo Mac. Quando o botão **Conferir com o SQLite** do laboratório roda `PRAGMA integrity_check` no arquivo que as suas peças escreveram, não existe meio acerto nem teste escrito para concordar com você. Ou o SQLite lê todas as páginas e todas as linhas, ou diz o que está malformado.
+O banco de bolso escreve o mesmo formato de arquivo do SQLite, byte a byte. É uma restrição forte, e o motivo dela é este: pela estimativa do próprio projeto, o SQLite é provavelmente mais usado do que todos os outros bancos somados; o formato do arquivo é documentado, e é o de todas as versões desde a 3.0.0, de 2004; e o `/usr/bin/sqlite3` vem com o macOS. Quando o botão **Conferir com o SQLite** do laboratório roda `PRAGMA integrity_check` no arquivo que as suas peças escreveram, não existe meio acerto nem teste escrito para concordar com você. Ou o SQLite lê todas as páginas e todas as linhas, ou diz o que está malformado.
 
 O formato também responde perguntas que você teria de decidir no escuro: o tamanho de uma página, onde fica o tamanho de uma linha, como um texto se distingue de um número. Cada checkpoint toma uma dessas decisões como dada e pede o código que a cumpre.
 
@@ -25,3 +25,5 @@ parte 2  a árvore    cursor → inserir → remover → índice
 Uma **varint** escreve um inteiro pequeno em poucos bytes. Um **registro** transforma uma linha em bytes e de volta. Uma **página** guarda registros num bloco de 4.096 bytes, e o **pager** decide quais páginas ficam na memória e quando vão para o disco. Com essas quatro, o arquivo existe. A árvore vem depois: um **cursor** percorre uma tabela em ordem, **inserir** e **remover** mantêm a árvore equilibrada enquanto ela cresce e encolhe, e um **índice** é uma segunda árvore que acha linhas por outra coisa que não o rowid.
 
 Todo o resto do laboratório, o pequeno console de SQL inclusive, é código pronto que chama as suas peças. Troque o laboratório de **referência** para **minhas peças** e os mesmos comandos passam pelo código que você escreveu.
+
+As peças mexem em bits e bytes o tempo todo. A próxima leitura mostra o que é preciso saber deles antes da primeira peça: hexadecimal, máscaras, a ordem dos bytes de um número e os bytes no JavaScript.

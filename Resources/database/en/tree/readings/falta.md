@@ -8,7 +8,7 @@ At the end of each command, the pager's `flush()` writes the dirty pages one by 
 
 SQLite has two ways to make a commit atomic. In the default **rollback journal**, before changing a page of the database it copies the original page into a separate `-journal` file and makes sure that copy reached the disk. Only then does it write the database. The commit is the moment the journal is deleted. If the machine stops halfway, the next program to open the file finds the journal, copies the old pages back, and the database is as it was before the transaction began.
 
-In **WAL** mode it goes the other way round. Changed pages are appended to a `-wal` file, and the transaction counts as committed when its last frame, marked as a commit, is safely written. Readers look in the WAL first for the newest version of each page. From time to time a **checkpoint** copies the pages back into the database file. A transaction cut off in the middle has no commit frame, so it is ignored.
+In **WAL** mode it goes the other way round. Changed pages are appended to a `-wal` file, and the transaction counts as committed when its last frame, marked as a commit, is written to the WAL. Readers look in the WAL first for the newest version of each page. From time to time a **checkpoint** copies the pages back into the database file. A transaction cut off in the middle has no commit frame, so it is ignored.
 
 Both depend on the disk keeping its promises about order: SQLite calls `fsync` to wait until the bytes are really on the disk before the step that relies on them.
 

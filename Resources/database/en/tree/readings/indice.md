@@ -28,7 +28,7 @@ An index tree differs from a table tree in one way that changes a lot: its **int
 
 That makes the split different. When an index page fills, the entry in the middle does not stay in either half: it moves up into the parent. In a table tree the parent only gets a copy of a key, and the row stays in the leaf. Here the entry itself climbs. The cursor pays for it, since walking in order means visiting interior entries between the leaves.
 
-SQLite does it this way because index keys can be long. A key of 300 bytes copied into an interior page would take space that nothing else uses; promoting the entry means each key is stored once. Table keys are rowids of a few bytes, and there it is better to keep the interior pages for routing only.
+The effect shows in the space used. An index key can be long, and one of 300 bytes copied into an interior page would take 300 more bytes; promoting the entry means each key is stored once. In a table the keys are rowids of a few bytes, and copying one into the parent costs next to nothing.
 
 ## Two descents per row
 
