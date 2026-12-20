@@ -2,9 +2,9 @@
 
 [Português](README.pt-BR.md)
 
-![All Courses: the eight courses and their progress](docs/screenshots/library.png)
+![All Courses: the nine courses and their progress](docs/screenshots/library.png)
 
-A native macOS app with eight hands-on programming courses in one window. Each course pairs
+A native macOS app with nine hands-on programming courses in one window. Each course pairs
 reading with a lab where your code runs and gets graded by tests:
 
 | Course | What you build or practice | Lab |
@@ -17,13 +17,14 @@ reading with a lab where your code runs and gets graded by tests:
 | **Shell** | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
 | **Database** | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3` |
 | **Editor** | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
+| **Browser** | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
 
 The first time, the app opens on **All Courses**, with each course's progress and the next item
 to solve. After that it reopens where you left off: the last course you had open, on the screen
 you were on, or All Courses if that is where you quit. Each card reads **Start**, **Continue**
 (reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
-All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘8 open each
+All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘9 open each
 course. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
 of them at once.
 
@@ -79,7 +80,7 @@ course order.
 
 ![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
 
-**Search…** (⌘K, in the **Course** menu) searches the eight courses at once: chapter and reading
+**Search…** (⌘K, in the **Course** menu) searches the nine courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
@@ -98,8 +99,8 @@ and the cause rather than write the fix. The answer streams into a card below th
 keeps what came so far, and **Explain Again** asks for another. Nothing leaves the Mac and
 nothing is saved.
 
-It is there in all eight courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
-TCP, Database and Editor, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
+It is there in all nine courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
+TCP, Database, Editor and Browser, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
 closes when you run the tests again, pick another test, leave the exercise or switch languages;
 editing the code, and the rerun an edit starts on its own, leave it open. On a Mac that can't
 run the model (Intel, a virtual machine) the button doesn't appear. When Apple Intelligence is
@@ -144,6 +145,12 @@ shows the mode, the register, the pieces or the gap, the undo stack and each key
 
 ![Editor](docs/screenshots/editor.png)
 
+**Browser.** The Pocket Browser opens the course's own site with your pieces and draws the same
+page in WebKit beside it; the inspector shows the tokens, the DOM, the cascade, the boxes and the
+lines of the page.
+
+![Browser](docs/screenshots/browser.png)
+
 ## Requirements
 
 - macOS 26 or later, Apple silicon
@@ -152,7 +159,7 @@ shows the mode, the register, the pieces or the gap, the undo stack and each key
   - SQL: PostgreSQL 18 from Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 or later (`brew install go`)
-  - TCP, Parsers, Shell, Database and Editor use what ships with macOS
+  - TCP, Parsers, Shell, Database, Editor and Browser use what ships with macOS
 - Explain my error: Apple Intelligence turned on, on a Mac that supports it
 
 The app starts without any of them; only the course that needs one asks for it.
@@ -178,7 +185,7 @@ screen without clicking through:
 ```
 
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
-`rust`, `go`, `shell`, `database`, `editor`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
+`rust`, `go`, `shell`, `database`, `editor`, `browser`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
 touching your progress. `-search` opens with the search panel showing those results. `-explain`
 stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
@@ -212,9 +219,9 @@ Sources/
   LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, notes, the search index
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
   LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
-  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore)
-  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI)
-  PieceCore/, PieceUI/   what TCP, Database and Editor share: pieces of TypeScript run against tests, checkpoints, readings
+  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore)
+  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI)
+  PieceCore/, PieceUI/   what TCP, Database, Editor and Browser share: pieces of TypeScript run against tests, checkpoints, readings
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
   RustCore/, GoCore/, ShellCore/   what is each language's own: format, examples, errors, toolchain, runner
   CodeUI/       the programming courses' shared screens, editor and theme

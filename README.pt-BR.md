@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-![Todos os cursos: os oito cursos e o progresso de cada um](docs/screenshots/pt-BR/library.png)
+![Todos os cursos: os nove cursos e o progresso de cada um](docs/screenshots/pt-BR/library.png)
 
-Um app nativo de macOS com oito cursos práticos de programação numa janela só. Cada curso junta
+Um app nativo de macOS com nove cursos práticos de programação numa janela só. Cada curso junta
 leitura e um laboratório em que o seu código roda e é corrigido por testes:
 
 | Curso | O que você constrói ou pratica | Laboratório |
@@ -17,13 +17,14 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 | **Shell** | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
 | **Banco de dados** | um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3` |
 | **Editor de texto** | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim | Editor de bolso, exportável como uma página HTML só |
+| **Navegador** | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit | Navegador de bolso, ao lado do WebKit, num site que vem com o app |
 
 Na primeira vez, o app abre em **Todos os cursos**, com o progresso de cada um e o próximo item a
 resolver. Depois, reabre onde você parou: no último curso aberto, na tela em que você estava, ou
 em Todos os cursos, se foi ali que você saiu. Cada cartão diz **Começar**, **Continuar** (reabre a
 última tela daquele curso) ou **Revisar**, quando o curso está concluído. Dentro de um curso, o
 seletor no topo da barra lateral troca de curso ou volta a Todos os cursos; no menu **Curso**,
-⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘8 abrem cada curso. Todos os cursos estão em inglês e
+⌃⌘0 volta a Todos os cursos e ⌃⌘1 a ⌃⌘9 abrem cada curso. Todos os cursos estão em inglês e
 português do Brasil; o menu **Idioma** troca todos de uma vez.
 
 ## Revisão e pontos fracos
@@ -78,7 +79,7 @@ curso por curso, na ordem do curso.
 
 ![Buscando "buffer": seções e um checkpoint de Go, SQL, TCP e Rust](docs/screenshots/pt-BR/search.png)
 
-**Buscar…** (⌘K, no menu **Curso**) procura nos oito cursos de uma vez: seções de capítulos e
+**Buscar…** (⌘K, no menu **Curso**) procura nos nove cursos de uma vez: seções de capítulos e
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca
 do Parsers. Cada palavra digitada casa com o começo de uma palavra, sem ligar para maiúsculas e
 acentos, e o título conta mais que o texto. As suas anotações também entram. ↑ e ↓ andam pelos resultados, Return abre um deles na
@@ -97,7 +98,7 @@ linha e a causa em vez de escrever o conserto. A resposta aparece aos poucos num
 erro; **Parar** guarda o que já veio, e **Explicar de novo** pede outra. Nada sai do Mac e nada é
 gravado.
 
-Está nos oito cursos: erros de compilação e testes que falharam no Rust, Go, Shell, Parsers, TCP, Banco de dados e Editor de texto,
+Está nos nove cursos: erros de compilação e testes que falharam no Rust, Go, Shell, Parsers, TCP, Banco de dados, Editor de texto e Navegador,
 erros do PostgreSQL e linhas erradas na prática do SQL, e o **Verificar** do guia do SQL. O cartão
 fecha quando você roda os testes de novo, escolhe outro teste, sai do exercício ou troca o
 idioma; editar o código, e a rodada que a edição dispara sozinha, não fecham. Num Mac que não
@@ -143,6 +144,12 @@ desfazer e cada tecla que chega.
 
 ![Editor de texto](docs/screenshots/pt-BR/editor.png)
 
+**Navegador.** O Navegador de bolso abre o site do curso com as suas peças e desenha a mesma
+página no WebKit ao lado; o inspetor mostra os tokens, o DOM, a cascata, as caixas e as linhas da
+página.
+
+![Navegador](docs/screenshots/pt-BR/browser.png)
+
 ## Requisitos
 
 - macOS 26 ou mais novo, Apple silicon
@@ -151,7 +158,7 @@ desfazer e cada tecla que chega.
   - SQL: PostgreSQL 18 do Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` e `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 ou mais novo (`brew install go`)
-  - TCP, Parsers, Shell, Banco de dados e Editor de texto usam o que vem no macOS
+  - TCP, Parsers, Shell, Banco de dados, Editor de texto e Navegador usam o que vem no macOS
 - Explique meu erro: o Apple Intelligence ligado, num Mac que o suporte
 
 O app abre sem nenhum deles; só o curso que precisa de um pede.
@@ -177,7 +184,7 @@ tela sem clicar até ela:
 ```
 
 `-route` recebe `library`, `review`, `weak` (pontos fracos), `history`, `notes` ou um curso (`tcp`, `sql`,
-`parsers`, `rust`, `go`, `shell`, `database`, `editor`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
+`parsers`, `rust`, `go`, `shell`, `database`, `editor`, `browser`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
 inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
 resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma resposta pronta, e `off`,
@@ -211,9 +218,9 @@ Sources/
   LearnCore/    idiomas, cursos, recursos, importação do progresso, diário de estudo e agenda da revisão, histórico, anotações, índice da busca
   LearnUI/      o contrato de curso, o seletor de curso, menus comuns, cores, escala do texto
   LearnThings/  o app: janela, Todos os cursos, revisão, pontos fracos, histórico, marcadores e notas, busca, menus, idioma
-  <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore)
-  <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI)
-  PieceCore/, PieceUI/   o que TCP, Banco de dados e Editor de texto dividem: peças de TypeScript rodadas contra testes, checkpoints, leituras
+  <X>Core/      o motor de cada curso, sem interface (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore)
+  <X>UI/        as telas de cada curso (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI)
+  PieceCore/, PieceUI/   o que TCP, Banco de dados, Editor de texto e Navegador dividem: peças de TypeScript rodadas contra testes, checkpoints, leituras
   CodeCore/     o modelo comum dos cursos de programação e o ProcessRunner; cada linguagem é um motor
   RustCore/, GoCore/, ShellCore/   o que é de cada linguagem: formato, exemplos, erros, ferramenta, execução
   CodeUI/       as telas comuns dos cursos de programação, o editor e o tema

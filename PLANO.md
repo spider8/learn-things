@@ -29,11 +29,11 @@ LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de 
                  dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
                  linguagem e o realce de TypeScript (TCP e Parsers)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore)
+                 (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)
-PieceCore        a mecânica dos cursos de peças (TCP, Banco de dados e Editor de texto): checkpoint
+PieceCore        a mecânica dos cursos de peças (TCP, Banco de dados, Editor de texto e Navegador): checkpoint
                  e livro de checkpoints, leitura, o executor dos testes em TypeScript com a
                  referência na sombra (PieceRunner e o harness em shared/js), o relatório de
                  erro e o formato do arquivo de progresso
@@ -50,7 +50,8 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
                  de código e, no HTML, o RichTextStyle dele)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
                  tema do curso tem de seu (DatabaseUI: o Banco de bolso, o mapa de páginas e a árvore;
-                 EditorUI: o Editor de bolso num WKWebView e as figuras do gap buffer e da piece table)
+                 EditorUI: o Editor de bolso num WKWebView e as figuras do gap buffer e da piece table;
+                 BrowserUI: o Navegador de bolso, com o motor do aluno e o WebKit lado a lado, e o inspetor)
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
                  painel de testes, o que o tema deles tem de seu, barra lateral, Visão geral,
                  Rascunho de um arquivo

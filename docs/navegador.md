@@ -4,6 +4,12 @@ Proposta de 19 de dezembro de 2026, aprovada no mesmo dia com as seis recomenda�
 viabilidade (`docs/navegador-do-zero.md`). Pelo que foi aprovado, o trabalho só começa depois que
 o branch `editor-vim` entrar na `main`.
 
+**Estado em 20 de dezembro de 2026:** as fases 1 e 3 a 7 estão na `main`; a 2, o protótipo, foi
+pulada a pedido ("faça tudo"). As quatro partes têm os doze checkpoints, as oito leituras e o
+Navegador de bolso com tokens, DOM, estilo, caixas e linhas. Ficou de fora a sobreposição das
+diferenças da fase 5: quando o motor e o WebKit discordam, o laboratório conta as diferenças e o inspetor
+as lista em texto, com o valor de cada lado, mas nada pinta a diferença sobre a página.
+
 Este é o nono curso. Nele, o aluno constrói em TypeScript o motor de renderização de um navegador,
 peça por peça, do texto de uma página até os pixels. São eles: tokenizador e árvore do HTML, parser
 do CSS, seletores, cascata, layout de blocos e de linhas, lista de pintura, clique e navegação. O
