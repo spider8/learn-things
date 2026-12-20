@@ -87,6 +87,9 @@ final class PocketLab {
 
     private var nextID = 0
     private var launchStep: Int?
+    /// As peças do aluno com que o motor abriu. Resolver ou mudar uma peça não reabre o motor: a
+    /// próxima tela do laboratório compara e reabre o mesmo arquivo com as peças de agora.
+    private var openedWith: [MinePiece] = []
 
     init(engine: PocketEngine, progress: PieceProgressStore, language: AppLanguage, launch: LaunchOptions) {
         self.engine = engine
@@ -139,7 +142,14 @@ final class PocketLab {
     // MARK: Abrir e fechar
 
     func loadIfNeeded() async {
-        guard !opened else { return }
+        guard !opened else {
+            let mine = minePieces
+            guard mine != openedWith else { return }
+            // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
+            openedWith = mine
+            await reopen()
+            return
+        }
         await open(bytes: nil)
         if let script = demo.flatMap({ Self.demoScript($0, language) }) {
             demo = nil
@@ -166,7 +176,9 @@ final class PocketLab {
         defer { running = false }
         refused = nil
         failure = nil
-        switch await engine.open(bytes: bytes, mine: minePieces, language: language) {
+        let mine = minePieces
+        openedWith = mine
+        switch await engine.open(bytes: bytes, mine: mine, language: language) {
         case .opened: break
         case .compileFailed(let error): refused = error
         case .failed(let message): failure = message
