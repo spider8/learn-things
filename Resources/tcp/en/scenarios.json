@@ -24,8 +24,8 @@
     "summary": "ana posts a body with CRLFs inside; web echoes it. The body ends by Content-Length, not by lines."
   },
   "http-errors": {
-    "title": "GET /yourproblem",
-    "summary": "A valid request the app refuses: the handler answers 400 on purpose, like the course server."
+    "title": "GET /refuse",
+    "summary": "A valid request the app refuses: the handler answers 400 on purpose, to show a 400 that is the application's choice."
   },
   "http-chunked": {
     "title": "GET /stream/5",

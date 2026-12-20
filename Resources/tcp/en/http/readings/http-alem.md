@@ -24,7 +24,7 @@ The signature at the start of every PNG shows what used to happen when something
 
 The `89` detects a channel that cleared the eighth bit. The CR LF detects a line-ending conversion from Windows to Unix, and the lone LF detects the conversion in the other direction. A file that went through one of those conversions arrives with a broken signature and is rejected at once. In the **GET /globe.png** scenario, the 150 bytes of an image cross the pocket network, and the HTTP Client screen draws the image that arrived.
 
-The last chapter of the course sends a video, with the same code. The size changes; the idea does not.
+A video goes out the same way, with the same code. The size changes; the idea does not.
 
 ## HTTP/2: the same meaning in frames
 

@@ -6,8 +6,8 @@ In HTTP/1.1, both turns are text anyone can read. This is what `curl -v` shows w
 
 ```
 > GET / HTTP/1.1
-> Host: localhost:42069
-> User-Agent: curl/8.6.0
+> Host: 192.168.7.10
+> User-Agent: curl/8.7.1
 > Accept: */*
 >
 < HTTP/1.1 200 OK
@@ -51,7 +51,7 @@ ABNF says what is valid, not what to do with what is invalid. That is in the sur
 
 ## What you will build
 
-The sequence follows the boot.dev course *Learn the HTTP Protocol in Go*, in which ThePrimeagen writes an HTTP/1.1 server from scratch in Go. Here it is in TypeScript and runs on the pocket network, on top of the TCP stack from the earlier checkpoints:
+The sequence is inspired by the boot.dev course *Learn the HTTP Protocol in Go*, which builds an HTTP/1.1 server from scratch in Go. Here the server is in TypeScript and runs on the pocket network, on top of the TCP stack from the earlier checkpoints:
 
 - **Request line**: `GET / HTTP/1.1`, found in a stream that may be incomplete.
 - **Headers**: the `name: value` fields, with the rules that prevent attacks.

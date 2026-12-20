@@ -11,7 +11,7 @@ The **method** states the intent. RFC 9110 defines eight, and RFC 5789 added `PA
 
 Two adjectives matter. A **safe** method changes nothing on the server: `GET`, `HEAD`, `OPTIONS`, and `TRACE`. An **idempotent** method can be repeated with no extra effect: the safe ones, plus `PUT` and `DELETE`. That is why a browser retries a failed `GET` without asking, but asks before submitting a form again.
 
-The **target** is usually a path with a query, `/coffee?size=large`, the *origin-form*. A request to a proxy uses the full URL (`http://web/coffee`), `CONNECT` uses `host:port`, and `OPTIONS` can use `*`, which means the whole server. Our parser accepts any non-empty target and leaves its interpretation to the application.
+The **target** is usually a path with a query, `/notes?tag=tcp`, the *origin-form*. A request to a proxy uses the full URL (`http://web/notes`), `CONNECT` uses `host:port`, and `OPTIONS` can use `*`, which means the whole server. Our parser accepts any non-empty target and leaves its interpretation to the application.
 
 ## The fields
 
@@ -21,7 +21,7 @@ One field is mandatory in HTTP/1.1: `Host`. With it, a server on a single IP can
 
 Some fields that show up in almost every request:
 
-- `User-Agent`: who is asking, `curl/8.6.0` or a browser.
+- `User-Agent`: who is asking, `curl/8.7.1` or a browser.
 - `Accept`: which response types are acceptable, `*/*` for any.
 - `Content-Type` and `Content-Length`: the type and the size of the body, when there is one.
 

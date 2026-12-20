@@ -106,8 +106,8 @@ func referenceServerAnswersEveryScenario(scenario: String) async throws {
 }
 
 @Test func customRequestReachesTheServer() async throws {
-    let http = try await exchange("http-custom", request: "GET /myproblem HTTP/1.1\r\nHost: web\r\n\r\n")
-    #expect(http.request.hasPrefix("GET /myproblem"))
+    let http = try await exchange("http-custom", request: "GET /crash HTTP/1.1\r\nHost: web\r\n\r\n")
+    #expect(http.request.hasPrefix("GET /crash"))
     #expect(HTTPMessage.parse(http.response).statusCode == 500)
 }
 

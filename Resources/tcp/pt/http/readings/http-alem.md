@@ -24,7 +24,7 @@ A assinatura no começo de todo PNG mostra o que acontecia quando alguém tratav
 
 O `89` detecta um canal que zerava o oitavo bit. O CR LF detecta uma conversão de fim de linha do Windows para o Unix, e o LF sozinho, a conversão no sentido contrário. Um arquivo que passou por uma dessas conversões chega com a assinatura estragada e é recusado logo. No cenário **GET /globe.png**, os 150 bytes de uma imagem atravessam a rede de bolso, e a tela Cliente HTTP desenha a imagem que chegou.
 
-O último capítulo do curso manda um vídeo, com o mesmo código. O tamanho muda; a ideia, não.
+Um vídeo sai do mesmo jeito, com o mesmo código. O tamanho muda; a ideia, não.
 
 ## HTTP/2: o mesmo significado em quadros
 

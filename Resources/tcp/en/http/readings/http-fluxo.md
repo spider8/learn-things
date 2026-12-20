@@ -6,7 +6,7 @@ That is what it means for TCP to be a **byte stream**. It guarantees that all th
 
 ## UDP is the opposite
 
-The course compares TCP with UDP, and the comparison helps show what TCP does. UDP sends **datagrams**: each `send` becomes one packet, and on the other side each `recv` returns one whole packet, with the same boundary. But a datagram can be lost, arrive twice, or overtake the one before it, and nobody tells you.
+Comparing TCP with UDP, the other transport, helps show what TCP does. UDP sends **datagrams**: each `send` becomes one packet, and on the other side each `recv` returns one whole packet, with the same boundary. But a datagram can be lost, arrive twice, or overtake the one before it, and nobody tells you.
 
 ```
                        TCP                          UDP
@@ -21,7 +21,7 @@ HTTP up to version 2 uses TCP because it needs everything to arrive; it draws th
 
 ## Reading in pieces
 
-The course's first exercise reads a text file 8 bytes at a time and assembles the lines: it keeps what came in, looks for a `\n`, hands over the line when it finds one, and continues with the leftovers. Then it swaps the file for a TCP connection, and the code does not change. It is the same problem.
+One way to feel this is to read a text file a few bytes at a time and assemble the lines: keep what came in, look for a `\n`, hand over the line when you find one, and continue with the leftovers. Swap the file for a TCP connection and the code does not change: it is the same problem.
 
 Every piece in this part follows that pattern. Each one receives what has arrived so far and answers how much it could use:
 
@@ -36,4 +36,4 @@ The caller keeps the bytes that were not used and tries again when more arrive. 
 
 Open the Pocket Network on the **GET /book with loss** scenario. The response is about 6,000 bytes and leaves web in seven segments; the third is lost on the link and only arrives after the retransmission. ana's parser sees none of this: it receives bytes in order, in pieces that have nothing to do with HTTP's lines.
 
-With `nc` you can see the same thing on your own machine. In one terminal, `nc -l 42069` listens and prints whatever arrives; in another, `curl http://localhost:42069/` sends a request. `nc` shows the raw request, with an empty line at the end, and `curl` sits waiting for a response nobody is going to send.
+With `nc` you can see the same thing on your own machine. In one terminal, `nc -l 8080` listens and prints whatever arrives; in another, `curl http://localhost:8080/` sends a request. `nc` shows the raw request, with an empty line at the end, and `curl` sits waiting for a response nobody is going to send.

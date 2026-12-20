@@ -27,15 +27,15 @@ function get(t: TestContext, h: Headers, name: string, expected: unknown): void 
 
 test('Um campo e a linha vazia', (t, P) => {
   const h = open(t, P);
-  parse(t, h, 'Host: localhost:42069\r\n\r\n', { n: 23, done: false });
-  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, 'Host: 192.168.7.10:80\r\n\r\n', { n: 23, done: false });
+  get(t, h, 'host', '192.168.7.10:80');
   parse(t, h, '\r\n', { n: 2, done: true });
 });
 
 test('Espaços nas pontas', (t, P) => {
   const h = open(t, P);
-  parse(t, h, '       Host: localhost:42069       \r\n\r\n', { n: 37, done: false });
-  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, '       Host: 192.168.7.10:80       \r\n\r\n', { n: 37, done: false });
+  get(t, h, 'host', '192.168.7.10:80');
 });
 
 test('O campo ainda não chegou inteiro', (t, P) => {
@@ -49,7 +49,7 @@ test('O campo ainda não chegou inteiro', (t, P) => {
 
 test('Espaço antes dos dois-pontos', (t, P) => {
   const h = open(t, P);
-  parse(t, h, '       Host : localhost:42069       \r\n\r\n', ERRO);
+  parse(t, h, '       Host : 192.168.7.10:80       \r\n\r\n', ERRO);
 });
 
 test('Linha sem dois-pontos', (t, P) => {
@@ -58,7 +58,7 @@ test('Linha sem dois-pontos', (t, P) => {
 });
 
 test('Caractere inválido no nome', (t, P) => {
-  parse(t, open(t, P), 'H©st: localhost:42069\r\n\r\n', ERRO);
+  parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERRO);
   parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERRO);
   parse(t, open(t, P), ': sem nome\r\n\r\n', ERRO);
 });
@@ -73,22 +73,22 @@ test('Nomes sem diferença de maiúsculas', (t, P) => {
 
 test('Vários campos em sequência', (t, P) => {
   const h = open(t, P);
-  let data = 'Host: web\r\nUser-Agent: curl/8.6.0\r\nAccept: */*\r\n\r\n{"corpo": true}';
+  let data = 'Host: web\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n{"corpo": true}';
   /* Como o RequestParser faria: chama parse até done, jogando fora o que foi consumido. */
   for (const n of [11, 24, 13]) {
     parse(t, h, data, { n, done: false });
     data = data.slice(n);
   }
   parse(t, h, data, { n: 2, done: true });
-  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.6.0'], ['accept', '*/*']]);
+  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.7.1'], ['accept', '*/*']]);
 });
 
 test('Campo repetido vira lista', (t, P) => {
   const h = open(t, P);
-  parse(t, h, 'Set-Person: lane-loves-go\r\n', { n: 27, done: false });
-  parse(t, h, 'Set-Person: prime-loves-zig\r\n', { n: 29, done: false });
-  parse(t, h, 'set-person: tj-loves-ocaml\r\n', { n: 28, done: false });
-  get(t, h, 'Set-Person', 'lane-loves-go, prime-loves-zig, tj-loves-ocaml');
+  parse(t, h, 'Accept: text/html\r\n', { n: 19, done: false });
+  parse(t, h, 'Accept: image/png\r\n', { n: 19, done: false });
+  parse(t, h, 'accept: */*\r\n', { n: 13, done: false });
+  get(t, h, 'Accept', 'text/html, image/png, */*');
   t.expect('entries().length', () => h.entries().length, 1);
 });
 

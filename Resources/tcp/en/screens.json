@@ -8,7 +8,7 @@
       "network": "Step through a scenario and inspect any frame in flight.",
       "sender": "Time-sequence diagram of the connection: losses and retransmissions stand out.",
       "challenges": "The whole stack on a deadline: 64 KB across a link that drops one in five segments, under 100 s.",
-      "http": "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, following the boot.dev course.",
+      "http": "An HTTP/1.1 server on top of your TCP: from the request line to chunked responses, inspired by the boot.dev course.",
       "httpClient": "Send a request from ana to web through the pocket network and read every byte that comes back."
     }
   },

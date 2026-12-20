@@ -24,16 +24,16 @@ test('GET da raiz', (t, P) => {
 });
 
 test('Só a primeira linha é consumida', (t, P) => {
-  parse(t, P, 'GET / HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/8.6.0\r\n\r\n', line('GET', '/', 16));
+  parse(t, P, 'GET / HTTP/1.1\r\nHost: 192.168.7.10:80\r\nUser-Agent: curl/8.7.1\r\n\r\n', line('GET', '/', 16));
 });
 
 test('Alvo com caminho e consulta', (t, P) => {
-  parse(t, P, 'GET /coffee?size=large&milk=oat HTTP/1.1\r\nHost: web\r\n\r\n', line('GET', '/coffee?size=large&milk=oat', 42));
+  parse(t, P, 'GET /notes?tag=tcp&sort=new HTTP/1.1\r\nHost: web\r\n\r\n', line('GET', '/notes?tag=tcp&sort=new', 38));
 });
 
 test('POST e DELETE', (t, P) => {
-  parse(t, P, 'POST /coffee HTTP/1.1\r\n', line('POST', '/coffee', 23));
-  parse(t, P, 'DELETE /coffee/7 HTTP/1.1\r\n', line('DELETE', '/coffee/7', 27));
+  parse(t, P, 'POST /notes HTTP/1.1\r\n', line('POST', '/notes', 22));
+  parse(t, P, 'DELETE /notes/7 HTTP/1.1\r\n', line('DELETE', '/notes/7', 26));
 });
 
 test('A linha chega aos pedaços', (t, P) => {
@@ -49,7 +49,7 @@ test('CR sem LF ainda não fecha a linha', (t, P) => {
 });
 
 test('Partes de menos', (t, P) => {
-  parse(t, P, '/coffee HTTP/1.1\r\n', ERRO);
+  parse(t, P, '/notes HTTP/1.1\r\n', ERRO);
   parse(t, P, 'GET HTTP/1.1\r\n', ERRO);
 });
 

@@ -6,8 +6,8 @@ No HTTP/1.1, as duas falas são texto que qualquer um lê. É isto que o `curl -
 
 ```
 > GET / HTTP/1.1
-> Host: localhost:42069
-> User-Agent: curl/8.6.0
+> Host: 192.168.7.10
+> User-Agent: curl/8.7.1
 > Accept: */*
 >
 < HTTP/1.1 200 OK
@@ -51,7 +51,7 @@ A ABNF diz o que é válido, não o que fazer com o inválido. Isso fica no text
 
 ## O que você vai construir
 
-A sequência segue o curso *Learn the HTTP Protocol in Go*, da boot.dev, em que ThePrimeagen escreve um servidor HTTP/1.1 do zero em Go. Aqui ele é em TypeScript e roda na rede de bolso, em cima da pilha TCP dos checkpoints anteriores:
+A sequência se inspira no curso *Learn the HTTP Protocol in Go*, da boot.dev, que constrói um servidor HTTP/1.1 do zero em Go. Aqui o servidor é em TypeScript e roda na rede de bolso, em cima da pilha TCP dos checkpoints anteriores:
 
 - **Linha de pedido**: `GET / HTTP/1.1`, achada num fluxo que pode estar pela metade.
 - **Cabeçalhos**: os campos `nome: valor`, com as regras que evitam ataques.

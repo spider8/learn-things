@@ -27,15 +27,15 @@ function get(t: TestContext, h: Headers, name: string, expected: unknown): void 
 
 test('One field and the empty line', (t, P) => {
   const h = open(t, P);
-  parse(t, h, 'Host: localhost:42069\r\n\r\n', { n: 23, done: false });
-  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, 'Host: 192.168.7.10:80\r\n\r\n', { n: 23, done: false });
+  get(t, h, 'host', '192.168.7.10:80');
   parse(t, h, '\r\n', { n: 2, done: true });
 });
 
 test('Spaces at both ends', (t, P) => {
   const h = open(t, P);
-  parse(t, h, '       Host: localhost:42069       \r\n\r\n', { n: 37, done: false });
-  get(t, h, 'host', 'localhost:42069');
+  parse(t, h, '       Host: 192.168.7.10:80       \r\n\r\n', { n: 37, done: false });
+  get(t, h, 'host', '192.168.7.10:80');
 });
 
 test('The field has not fully arrived yet', (t, P) => {
@@ -49,7 +49,7 @@ test('The field has not fully arrived yet', (t, P) => {
 
 test('Space before the colon', (t, P) => {
   const h = open(t, P);
-  parse(t, h, '       Host : localhost:42069       \r\n\r\n', ERROR);
+  parse(t, h, '       Host : 192.168.7.10:80       \r\n\r\n', ERROR);
 });
 
 test('Line without a colon', (t, P) => {
@@ -58,7 +58,7 @@ test('Line without a colon', (t, P) => {
 });
 
 test('Invalid character in the name', (t, P) => {
-  parse(t, open(t, P), 'H©st: localhost:42069\r\n\r\n', ERROR);
+  parse(t, open(t, P), 'User@Agent: ana/1.0\r\n\r\n', ERROR);
   parse(t, open(t, P), 'User Agent: curl\r\n\r\n', ERROR);
   parse(t, open(t, P), ': no name\r\n\r\n', ERROR);
 });
@@ -73,22 +73,22 @@ test('Case-insensitive names', (t, P) => {
 
 test('Several fields in a row', (t, P) => {
   const h = open(t, P);
-  let data = 'Host: web\r\nUser-Agent: curl/8.6.0\r\nAccept: */*\r\n\r\n{"body": true}';
+  let data = 'Host: web\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n{"body": true}';
   /* As the RequestParser would do it: call parse until done, dropping what was consumed. */
   for (const n of [11, 24, 13]) {
     parse(t, h, data, { n, done: false });
     data = data.slice(n);
   }
   parse(t, h, data, { n: 2, done: true });
-  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.6.0'], ['accept', '*/*']]);
+  t.expect('entries()', () => h.entries(), [['host', 'web'], ['user-agent', 'curl/8.7.1'], ['accept', '*/*']]);
 });
 
 test('A repeated field becomes a list', (t, P) => {
   const h = open(t, P);
-  parse(t, h, 'Set-Person: lane-loves-go\r\n', { n: 27, done: false });
-  parse(t, h, 'Set-Person: prime-loves-zig\r\n', { n: 29, done: false });
-  parse(t, h, 'set-person: tj-loves-ocaml\r\n', { n: 28, done: false });
-  get(t, h, 'Set-Person', 'lane-loves-go, prime-loves-zig, tj-loves-ocaml');
+  parse(t, h, 'Accept: text/html\r\n', { n: 19, done: false });
+  parse(t, h, 'Accept: image/png\r\n', { n: 19, done: false });
+  parse(t, h, 'accept: */*\r\n', { n: 13, done: false });
+  get(t, h, 'Accept', 'text/html, image/png, */*');
   t.expect('entries().length', () => h.entries().length, 1);
 });
 

@@ -6,7 +6,7 @@ Isso é o que quer dizer o TCP ser um **fluxo de bytes**. Ele garante que os byt
 
 ## O UDP é o contrário
 
-O curso compara o TCP com o UDP, e a comparação ajuda a ver o que o TCP faz. O UDP manda **datagramas**: cada `send` vira um pacote, e do outro lado cada `recv` devolve um pacote inteiro, com a mesma borda. Mas um datagrama pode se perder, chegar duas vezes ou passar à frente do anterior, e ninguém avisa.
+Comparar o TCP com o UDP, o outro transporte, ajuda a ver o que o TCP faz. O UDP manda **datagramas**: cada `send` vira um pacote, e do outro lado cada `recv` devolve um pacote inteiro, com a mesma borda. Mas um datagrama pode se perder, chegar duas vezes ou passar à frente do anterior, e ninguém avisa.
 
 ```
                        TCP                          UDP
@@ -21,7 +21,7 @@ O HTTP até a versão 2 usa o TCP porque precisa de tudo chegando; as bordas ele
 
 ## Ler aos pedaços
 
-O primeiro exercício do curso lê um arquivo de texto 8 bytes por vez e monta as linhas: guarda o que veio, procura um `\n`, entrega a linha quando acha e continua com a sobra. Depois troca o arquivo por uma conexão TCP, e o código não muda. É o mesmo problema.
+Um jeito de sentir isso é ler um arquivo de texto poucos bytes por vez e montar as linhas: guardar o que veio, procurar um `\n`, entregar a linha quando achar e continuar com a sobra. Troque o arquivo por uma conexão TCP e o código não muda: é o mesmo problema.
 
 Todas as peças desta parte seguem esse molde. Elas recebem o que chegou até agora e respondem quanto conseguiram usar:
 
@@ -36,4 +36,4 @@ Quem chama guarda os bytes que não foram usados e tenta de novo quando chegar m
 
 Na Rede de bolso, escolha o cenário **GET /livro com perda**. A resposta tem uns 6 mil bytes e sai de web em sete segmentos; o terceiro se perde no enlace e só chega depois da retransmissão. Para o parser de ana, nada disso aparece: ele recebe bytes em ordem, em pedaços que não têm nada a ver com as linhas do HTTP.
 
-Com o `nc` dá para ver a mesma coisa na sua máquina. Num terminal, `nc -l 42069` fica ouvindo e imprime o que chegar; noutro, `curl http://localhost:42069/` manda um pedido. O `nc` mostra o pedido cru, com uma linha vazia no fim, e o `curl` fica esperando uma resposta que ninguém vai mandar.
+Com o `nc` dá para ver a mesma coisa na sua máquina. Num terminal, `nc -l 8080` fica ouvindo e imprime o que chegar; noutro, `curl http://localhost:8080/` manda um pedido. O `nc` mostra o pedido cru, com uma linha vazia no fim, e o `curl` fica esperando uma resposta que ninguém vai mandar.

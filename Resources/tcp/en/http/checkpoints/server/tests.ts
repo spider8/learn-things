@@ -3,7 +3,7 @@
 
 const BAD_REQUEST = 'HTTP/1.1 400 Bad Request\r\ncontent-length: 11\r\nconnection: close\r\ncontent-type: text/plain\r\n\r\nBad Request';
 const SERVER_ERROR = 'HTTP/1.1 500 Internal Server Error\r\ncontent-length: 21\r\nconnection: close\r\ncontent-type: text/plain\r\n\r\nInternal Server Error';
-const GET = 'GET /coffee HTTP/1.1\r\nHost: web\r\n\r\n';
+const GET = 'GET /notes HTTP/1.1\r\nHost: web\r\n\r\n';
 
 interface Server {
   conn: HTTPConnection;
@@ -56,7 +56,7 @@ const OK = (target: string) => {
 test('Whole request, response, and close', (t, P) => {
   const s = open(t, P);
   receive(t, s, GET);
-  check(t, s, { calls: ['GET /coffee'], out: OK('/coffee'), closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: OK('/notes'), closes: 1 });
 });
 
 test('Request byte by byte', (t, P) => {
@@ -64,7 +64,7 @@ test('Request byte by byte', (t, P) => {
   receive(t, s, GET.slice(0, -1), 1);
   check(t, s, { calls: [], out: '', closes: 0 });
   receive(t, s, GET.slice(-1));
-  check(t, s, { calls: ['GET /coffee'], out: OK('/coffee'), closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: OK('/notes'), closes: 1 });
 });
 
 test('POST with a body', (t, P) => {
@@ -75,7 +75,7 @@ test('POST with a body', (t, P) => {
 
 test('Malformed request: 400', (t, P) => {
   const s = open(t, P);
-  receive(t, s, 'get /coffee HTTP/1.1\r\nHost: web\r\n\r\n');
+  receive(t, s, 'get /notes HTTP/1.1\r\nHost: web\r\n\r\n');
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
 
@@ -88,7 +88,7 @@ test('Malformed header: 400', (t, P) => {
 test('Handler breaks before writing: 500', (t, P) => {
   const s = open(t, P, () => { throw new Error('database is down'); }, 'throws an error');
   receive(t, s, GET);
-  check(t, s, { calls: ['GET /coffee'], out: SERVER_ERROR, closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: SERVER_ERROR, closes: 1 });
 });
 
 test('Handler breaks after writing', (t, P) => {
@@ -97,7 +97,7 @@ test('Handler breaks after writing', (t, P) => {
     throw new Error('broke halfway');
   }, 'writes the status and throws');
   receive(t, s, GET);
-  check(t, s, { calls: ['GET /coffee'], out: 'HTTP/1.1 200 OK\r\n', closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: 'HTTP/1.1 200 OK\r\n', closes: 1 });
 });
 
 test('The handler can send chunked', (t, P) => {
@@ -111,12 +111,12 @@ test('The handler can send chunked', (t, P) => {
     body.end();
   }, 'answers in chunked');
   receive(t, s, GET);
-  check(t, s, { calls: ['GET /coffee'], out: 'HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n', closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: 'HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n2\r\nhi\r\n0\r\n\r\n', closes: 1 });
 });
 
 test('Client closes in the middle of the request: 400', (t, P) => {
   const s = open(t, P);
-  receive(t, s, 'GET /coffee HTTP/1.1\r\nHo');
+  receive(t, s, 'GET /notes HTTP/1.1\r\nHo');
   t.do('end()', () => s.conn.end());
   check(t, s, { calls: [], out: BAD_REQUEST, closes: 1 });
 });
@@ -132,7 +132,7 @@ test('Nothing after closing', (t, P) => {
   receive(t, s, GET);
   receive(t, s, GET);
   t.do('end()', () => s.conn.end());
-  check(t, s, { calls: ['GET /coffee'], out: OK('/coffee'), closes: 1 });
+  check(t, s, { calls: ['GET /notes'], out: OK('/notes'), closes: 1 });
 });
 
 test('After a 400, nothing more', (t, P) => {

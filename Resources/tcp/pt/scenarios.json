@@ -24,8 +24,8 @@
     "summary": "ana manda um corpo com CRLF dentro e web devolve o mesmo. O corpo acaba pelo Content-Length, não por linhas."
   },
   "http-errors": {
-    "title": "GET /yourproblem",
-    "summary": "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, como o servidor do curso."
+    "title": "GET /refuse",
+    "summary": "Um pedido válido que a aplicação recusa: o handler responde 400 de propósito, para mostrar um 400 que é escolha da aplicação."
   },
   "http-chunked": {
     "title": "GET /stream/5",

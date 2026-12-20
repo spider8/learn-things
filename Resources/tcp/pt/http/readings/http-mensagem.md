@@ -11,7 +11,7 @@ O **método** diz a intenção. A RFC 9110 define oito, e a RFC 5789 acrescentou
 
 Dois adjetivos importam. Um método **seguro** não muda nada no servidor: `GET`, `HEAD`, `OPTIONS` e `TRACE`. Um método **idempotente** pode ser repetido sem efeito extra: os seguros, mais `PUT` e `DELETE`. É por isso que um navegador repete um `GET` que falhou sem perguntar, mas pergunta antes de reenviar um formulário.
 
-O **alvo** costuma ser um caminho com consulta, `/coffee?size=large`, a *origin-form*. Um pedido a um proxy usa a URL inteira (`http://web/coffee`), o `CONNECT` usa `host:porta`, e o `OPTIONS` pode usar `*`, que quer dizer o servidor todo. O nosso parser aceita qualquer alvo não vazio e deixa a interpretação para a aplicação.
+O **alvo** costuma ser um caminho com consulta, `/notes?tag=tcp`, a *origin-form*. Um pedido a um proxy usa a URL inteira (`http://web/notes`), o `CONNECT` usa `host:porta`, e o `OPTIONS` pode usar `*`, que quer dizer o servidor todo. O nosso parser aceita qualquer alvo não vazio e deixa a interpretação para a aplicação.
 
 ## Os campos
 
@@ -21,7 +21,7 @@ Um campo é obrigatório no HTTP/1.1: o `Host`. Com ele, um servidor num único 
 
 Alguns campos que aparecem em quase todo pedido:
 
-- `User-Agent`: quem está pedindo, `curl/8.6.0` ou um navegador.
+- `User-Agent`: quem está pedindo, `curl/8.7.1` ou um navegador.
 - `Accept`: que tipos de resposta servem, `*/*` para qualquer um.
 - `Content-Type` e `Content-Length`: o tipo e o tamanho do corpo, quando há um.
 

@@ -8,7 +8,7 @@
       "network": "Rode um cenário passo a passo e abra qualquer quadro em trânsito.",
       "sender": "O gráfico tempo × sequência da conexão: perdas e retransmissões saltam à vista.",
       "challenges": "A pilha inteira com prazo: 64 KB por um link que perde um em cada cinco segmentos, em menos de 100 s.",
-      "http": "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, no roteiro do curso da boot.dev.",
+      "http": "Um servidor HTTP/1.1 em cima do seu TCP: da linha de pedido às respostas em chunked, inspirado no curso da boot.dev.",
       "httpClient": "Mande um pedido de ana para web pela rede de bolso e leia cada byte que volta."
     }
   },

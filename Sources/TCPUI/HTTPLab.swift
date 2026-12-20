@@ -10,8 +10,8 @@ import TCPCore
 @MainActor
 @Observable
 final class HTTPLab {
-    /// "Your request" starts as a request the course server answers with 500.
-    static let defaultCustomRequest = "GET /myproblem HTTP/1.1\r\nHost: 192.168.7.10\r\nUser-Agent: ana/1.0\r\n\r\n"
+    /// "Your request" starts as a request web's app answers with 500.
+    static let defaultCustomRequest = "GET /crash HTTP/1.1\r\nHost: 192.168.7.10\r\nUser-Agent: ana/1.0\r\n\r\n"
 
     struct Exchange {
         let scenario: NetworkLab.Scenario

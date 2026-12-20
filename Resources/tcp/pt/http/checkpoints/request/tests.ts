@@ -1,5 +1,5 @@
-// Testes do RequestParser. Como o leitor do curso, cada teste entrega a mesma requisição em
-// pedaços de tamanho fixo, e confere a requisição montada.
+// Testes do RequestParser. Cada teste entrega a mesma requisição em pedaços de tamanho fixo,
+// como o TCP entregaria, e confere a requisição montada.
 
 const ERRO = 'lança um erro';
 
@@ -39,20 +39,20 @@ function view(t: TestContext, p: RequestParser, expected: unknown): void {
   }, expected);
 }
 
-const GET = 'GET / HTTP/1.1\r\nHost: localhost:42069\r\nUser-Agent: curl/7.81.0\r\nAccept: */*\r\n\r\n';
+const GET = 'GET / HTTP/1.1\r\nHost: 192.168.7.10:80\r\nUser-Agent: curl/8.7.1\r\nAccept: */*\r\n\r\n';
 const GET_VIEW = {
   method: 'GET', target: '/', version: '1.1', body: '',
-  headers: [['host', 'localhost:42069'], ['user-agent', 'curl/7.81.0'], ['accept', '*/*']],
+  headers: [['host', '192.168.7.10:80'], ['user-agent', 'curl/8.7.1'], ['accept', '*/*']],
 };
 
 function post(body: string, length = body.length): string {
-  return 'POST /submit HTTP/1.1\r\nHost: localhost:42069\r\nContent-Length: ' + length + '\r\n\r\n' + body;
+  return 'POST /echo HTTP/1.1\r\nHost: 192.168.7.10:80\r\nContent-Length: ' + length + '\r\n\r\n' + body;
 }
 
 function postView(body: string, length = body.length) {
   return {
-    method: 'POST', target: '/submit', version: '1.1', body,
-    headers: [['host', 'localhost:42069'], ['content-length', String(length)]],
+    method: 'POST', target: '/echo', version: '1.1', body,
+    headers: [['host', '192.168.7.10:80'], ['content-length', String(length)]],
   };
 }
 
@@ -90,9 +90,9 @@ test('Cabeçalhos sem a linha vazia', (t, P) => {
 
 test('POST com corpo', (t, P) => {
   const p = open(t, P);
-  feed(t, p, post('hello world!\n'), 8);
+  feed(t, p, post('ping from ana\n'), 8);
   done(t, p, true);
-  view(t, p, postView('hello world!\n'));
+  view(t, p, postView('ping from ana\n'));
 });
 
 test('O corpo pode ter CRLF', (t, P) => {
@@ -114,17 +114,17 @@ test('Corpo binário', (t, P) => {
 
 test('Corpo menor que o Content-Length', (t, P) => {
   const p = open(t, P);
-  feed(t, p, post('partial content', 20), 6);
+  feed(t, p, post('only part', 15), 6);
   done(t, p, false);
-  t.expect('request().body', () => p.request().body, 'partial content');
-  feed(t, p, ' done');
+  t.expect('request().body', () => p.request().body, 'only part');
+  feed(t, p, ' of it');
   done(t, p, true);
-  t.expect('request().body', () => p.request().body, 'partial content done');
+  t.expect('request().body', () => p.request().body, 'only part of it');
 });
 
 test('Corpo maior que o Content-Length', (t, P) => {
   const p = open(t, P);
-  t.expect(`push(${JSON.stringify(post('hello world!\n', 5))})`, () => attempt(() => p.push(post('hello world!\n', 5))), ERRO);
+  t.expect(`push(${JSON.stringify(post('ping from ana\n', 5))})`, () => attempt(() => p.push(post('ping from ana\n', 5))), ERRO);
 });
 
 test('Content-Length 0', (t, P) => {
@@ -135,14 +135,14 @@ test('Content-Length 0', (t, P) => {
 });
 
 test('Content-Length que não é número', (t, P) => {
-  const data = 'POST /submit HTTP/1.1\r\nContent-Length: cinco\r\n\r\nhello';
+  const data = 'POST /echo HTTP/1.1\r\nContent-Length: cinco\r\n\r\nhello';
   const p = open(t, P);
   t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
 });
 
 test('Linha de pedido malformada', (t, P) => {
   const p = open(t, P);
-  t.expect('push("/coffee HTTP/1.1\\r\\nHost: web\\r\\n\\r\\n")', () => attempt(() => p.push('/coffee HTTP/1.1\r\nHost: web\r\n\r\n')), ERRO);
+  t.expect('push("/notes HTTP/1.1\\r\\nHost: web\\r\\n\\r\\n")', () => attempt(() => p.push('/notes HTTP/1.1\r\nHost: web\r\n\r\n')), ERRO);
 });
 
 test('Cabeçalho malformado', (t, P) => {
