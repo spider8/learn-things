@@ -736,5 +736,227 @@
     "mistake": "sem índice, a junção cai no laço em vez do hash",
     "find": "  if (pairs.length > 0) {\n    const p = pairs[0];",
     "replace": "  if (pairs.length < 0) {\n    const p = pairs[0];"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a soma passa de 32 bits",
+    "find": "s0 = (s0 + view.getUint32(i, !bigEndian) + s1) >>> 0;",
+    "replace": "s0 = s0 + view.getUint32(i, !bigEndian) + s1;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a ordem dos bytes ao contrário",
+    "find": "s1 = (s1 + view.getUint32(i + 4, !bigEndian) + s0) >>> 0;",
+    "replace": "s1 = (s1 + view.getUint32(i + 4, bigEndian) + s0) >>> 0;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "as duas somas não se alimentam",
+    "find": "s0 = (s0 + view.getUint32(i, !bigEndian) + s1) >>> 0;",
+    "replace": "s0 = (s0 + view.getUint32(i, !bigEndian)) >>> 0;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "todo quadro marcado como commit",
+    "find": "putU32(frame, 4, i === pages.length - 1 ? dbSize : 0);",
+    "replace": "putU32(frame, 4, dbSize);"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a soma do quadro deixa de fora os 8 primeiros bytes",
+    "find": "sum = walChecksum(frame, 0, 8, sum, wal.bigEndian);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "um sync por quadro",
+    "find": "wal.file.write(Wal.offset(k), frame);",
+    "replace": "wal.file.write(Wal.offset(k), frame);\n    wal.file.sync();"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o cabeçalho é gravado de novo a cada commit",
+    "find": "if (wal.frames === 0) {",
+    "replace": "if (true) {"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o índice começa a contar do quadro errado",
+    "find": "const frame = wal.frames + 1 + i;",
+    "replace": "const frame = wal.frames + i;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o primeiro quadro não continua a soma do cabeçalho",
+    "find": "let sum = wal.checksum;",
+    "replace": "let sum: [number, number] = wal.frames === 0 ? [0, 0] : wal.checksum;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "os sais trocados nos quadros",
+    "find": "putU32(frame, 8, wal.salt1);",
+    "replace": "putU32(frame, 8, wal.salt2);"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere os sais dos quadros",
+    "find": "if (page === 0 || getU32(frame, 8) !== wal.salt1 || getU32(frame, 12) !== wal.salt2) break;",
+    "replace": "if (page === 0) break;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "fica com quadros depois do último commit",
+    "find": "if (commit !== 0) {",
+    "replace": "if (true) {"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "lê todo log como big-endian",
+    "find": "const bigEndian = magic === WAL_MAGIC_BE;",
+    "replace": "const bigEndian = true;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere a soma do cabeçalho",
+    "find": "if (start[0] !== getU32(header, 24) || start[1] !== getU32(header, 28)) return wal;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "walFind devolve o quadro mais antigo",
+    "find": "for (let i = frames.length - 1; i >= 0; i--) {",
+    "replace": "for (let i = 0; i < frames.length; i++) {"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "walFind ignora o limite",
+    "find": "if (frames[i] <= limit) return frames[i];",
+    "replace": "return frames[i];"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "wal.checksum fica com a soma do cabeçalho",
+    "find": "      wal.checksum = sum;\n      wal.dbSize = commit;",
+    "replace": "      wal.dbSize = commit;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere o tamanho da página",
+    "find": "if (getU32(header, 4) !== WAL_VERSION || getU32(header, 8) !== PAGE_SIZE) return wal;",
+    "replace": "if (getU32(header, 4) !== WAL_VERSION) return wal;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "um commit leva só o próprio quadro para o índice",
+    "find": "      for (const p of pending) {",
+    "replace": "      for (const p of pending.slice(-1)) {"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "copia de novo o que já foi copiado",
+    "find": "if (frame > wal.backfilled) copies.push({ page, frame });",
+    "replace": "if (frame > 0) copies.push({ page, frame });"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "grava na ordem do índice, e não das páginas",
+    "find": "copies.sort((a, b) => a.page - b.page);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "sync mesmo sem nada para copiar",
+    "find": "if (copies.length > 0) disk.sync();",
+    "replace": "disk.sync();"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "backfilled pode voltar",
+    "find": "wal.backfilled = Math.max(wal.backfilled, limit);",
+    "replace": "wal.backfilled = limit;"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça o log com leitores abertos",
+    "find": "if (wal.backfilled >= wal.frames && wal.readers.length === 0) {",
+    "replace": "if (wal.backfilled >= wal.frames) {"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça sem trocar os sais",
+    "find": "    wal.salt1 = (wal.salt1 + 1) >>> 0;\n    wal.salt2 = nextSalt();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "ignora o limite e copia o quadro mais novo de todos",
+    "find": "const frame = walFind(wal, page, limit);",
+    "replace": "const frame = walFind(wal, page, wal.frames);"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça sem esvaziar o índice",
+    "find": "    wal.index = new Map();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "nunca recomeça o log",
+    "find": "    wal.frames = 0;\n    wal.backfilled = 0;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o leitor não entra na lista",
+    "find": "  wal.readers.push(snapshot);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endRead tira pela marca, e não pelo objeto",
+    "find": "const i = wal.readers.indexOf(snapshot);",
+    "replace": "const i = wal.readers.findIndex(r => r.mark === snapshot.mark);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endRead sem conferir se achou",
+    "find": "if (i >= 0) wal.readers.splice(i, 1);",
+    "replace": "wal.readers.splice(i, 1);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "dois escritores ao mesmo tempo",
+    "find": "if (wal.writer !== null && wal.writer !== snapshot) throw new BusyError();",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "escreve a partir de um snapshot velho",
+    "find": "if (snapshot.mark !== wal.frames) throw new BusyError();",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o mesmo escritor não pode pedir de novo",
+    "find": "if (wal.writer !== null && wal.writer !== snapshot) throw new BusyError();",
+    "replace": "if (wal.writer !== null) throw new BusyError();"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endWrite solta o escritor de qualquer um",
+    "find": "if (wal.writer === snapshot) wal.writer = null;",
+    "replace": "wal.writer = null;"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o limite é o leitor mais novo",
+    "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
+    "replace": "if (wal.readers.length > 0) limit = Math.min(limit, wal.readers[wal.readers.length - 1].mark);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o checkpoint ignora os leitores",
+    "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
+    "replace": ""
   }
 ]

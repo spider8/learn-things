@@ -1,0 +1,29 @@
+{
+  "number": 15,
+  "title": "Checkpoint",
+  "concept": "copiar o log de volta para o arquivo do banco",
+  "role": "devolver",
+  "chapter": "leitores",
+  "pieces": [
+    "walCheckpoint"
+  ],
+  "summary": "O log só cresce, e toda leitura precisa olhar nele antes. De tempos em tempos um **checkpoint** copia a versão mais nova de cada página do log para o arquivo do banco, para o log poder recomeçar do início. O SQLite faz isso sozinho quando o log passa de 1.000 quadros, e o `PRAGMA wal_checkpoint` faz quando pedido.\n\n```\nlog       quadro 1: página 2   quadro 2: página 3   quadro 3: página 2   quadro 4: página 5\nlimite 3  ─────────────────────────────────────────────────────┘\ncopia     página 2 do quadro 3, página 3 do quadro 2              página 5 espera: o quadro 4 passa do limite\n```\n\n`walCheckpoint(wal, disk, limit)` copia dos quadros `1` a `limit` e devolve quantas páginas gravou:\n\n- Para cada página de `wal.index`, o quadro a copiar é o mais novo até `limit` (`walFind`). Ele só é copiado se for mais novo que `wal.backfilled`: quadros até `backfilled` já estão no arquivo do banco.\n- As páginas são gravadas **na ordem das páginas**, com `disk.write(page, wal.frameData(frame))`. O arquivo do banco cresce uma página por vez, então uma página depois do fim só pode ser gravada depois da anterior.\n- Se algo foi gravado, **um** `disk.sync()` depois da última gravação. Sem nada para copiar, nem gravação nem sync.\n- `wal.backfilled` vira `limit`, a não ser que já fosse maior: ele nunca volta.\n- Depois, se `wal.backfilled` chegou a `wal.frames` e `wal.readers` está vazio, o log **recomeça**: `frames` e `backfilled` vão a 0, `index` vira um `Map` novo e vazio, `checksum` vai a `[0, 0]`, `checkpointSeq` e `salt1` sobem um, e `salt2` vira `nextSalt()`. O arquivo em si não é tocado: o próximo `walAppend` vê `frames` em 0 e grava um cabeçalho novo por cima do velho, e os sais novos tornam inválido todo quadro velho depois dele.\n\nPor que a ordem importa: o arquivo do banco precisa passar por um sync antes de o log ser reusado. Se o log recomeçasse antes e a energia acabasse antes de as cópias chegarem ao disco, a versão mais nova daquelas páginas não estaria em nenhum dos dois arquivos.\n\nO que vem pronto para esta peça:\n\n- `walFind(wal, page, limit)`, do checkpoint anterior.\n- `wal.frameData(k)`: os 4096 bytes da página no quadro `k`, contados como uma leitura do log.\n- `disk.write(n, data)` e `disk.sync()`; o `disk.write` recusa uma página mais de uma depois do fim.\n- `wal.readers`: os snapshots dos leitores abertos (o próximo checkpoint os preenche).\n- `nextSalt()`: o próximo sal da sequência fixa do curso, para toda rodada ser igual.",
+  "hints": [
+    "Primeiro junte, depois grave: percorra `wal.index.keys()`, peça ao `walFind` cada página, e guarde `{ page, frame }` quando o quadro passa de `wal.backfilled`. Ordenar essa lista pela página dá a ordem das gravações.",
+    "Conte as páginas que gravou; essa conta decide se há sync, e é o que a função devolve.",
+    "`Math.max(wal.backfilled, limit)` impede o `backfilled` de voltar quando uma chamada seguinte passa um limite menor.",
+    "O recomeço só muda campos do `Wal`. Confira `wal.readers.length === 0` e `wal.backfilled >= wal.frames` depois de atualizar o `backfilled`, e não antes."
+  ],
+  "reading": {
+    "title": "Duas cópias, uma de cada vez",
+    "text": "Durante um checkpoint, a mesma página existe duas vezes: a versão mais nova no log, e uma mais velha no arquivo do banco, que está sendo sobrescrita. As regras garantem que em todo momento há no disco pelo menos uma cópia boa da versão mais nova.\n\nO log nunca é tocado enquanto as cópias estão a caminho. Só depois de o arquivo do banco passar pelo sync o log fica livre para ser reusado, e mesmo assim nada é apagado: o próximo commit grava um cabeçalho novo com sais novos, e os quadros velhos ficam invisíveis. Se a energia acaba no meio de um checkpoint, a recuperação acha o log como estava e o arquivo do banco meio atualizado, o que não tem problema: toda leitura daquelas páginas ainda vai primeiro ao log.\n\nOs sais carregam essa ideia inteira. Sem eles, um quadro velho que por acaso estivesse logo depois do fim novo do log poderia passar por um novo.",
+    "rules": [
+      "Copiar o quadro mais novo de cada página até o limite.",
+      "Quadros até backfilled já estão no banco.",
+      "Gravar na ordem das páginas; um sync, só se algo foi gravado.",
+      "backfilled nunca volta.",
+      "O log só recomeça quando tudo foi copiado e ninguém lê.",
+      "Recomeçar muda os sais, e os quadros velhos deixam de contar."
+    ]
+  }
+}

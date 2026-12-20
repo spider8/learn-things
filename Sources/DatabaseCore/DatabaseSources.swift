@@ -51,7 +51,7 @@ public struct DatabaseSources: Sendable {
 /// inserir, remover, índice), a consulta (catálogo, operadores, junção, planner) e a queda (WAL,
 /// recuperação, checkpoint, snapshot). As duas primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
-    case file, tree, query
+    case file, tree, query, crash
 
     /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
     /// na raiz do idioma, de antes de haver outras.
@@ -65,6 +65,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .file: language.t("The File", "O arquivo")
         case .tree: language.t("The Tree", "A árvore")
         case .query: language.t("The Query", "A consulta")
+        case .crash: language.t("The Crash", "A queda")
         }
     }
 
@@ -73,6 +74,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         switch self {
         case .file, .tree: sources.pieces
         case .query: sources.query
+        case .crash: sources.wal
         }
     }
 }

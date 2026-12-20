@@ -1,0 +1,29 @@
+{
+  "number": 15,
+  "title": "Checkpoint",
+  "concept": "copying the log back into the database file",
+  "role": "copy back",
+  "chapter": "leitores",
+  "pieces": [
+    "walCheckpoint"
+  ],
+  "summary": "The log only grows, and every read has to look in it first. From time to time a **checkpoint** copies the newest version of each page from the log into the database file, so the log can start over from the beginning. SQLite does it on its own when the log passes 1,000 frames, and `PRAGMA wal_checkpoint` does it on request.\n\n```\nlog      frame 1: page 2   frame 2: page 3   frame 3: page 2   frame 4: page 5\nlimit 3  ───────────────────────────────────────────────┘\ncopies   page 2 from frame 3, page 3 from frame 2         page 5 waits: frame 4 is past the limit\n```\n\n`walCheckpoint(wal, disk, limit)` copies from frames `1` to `limit` and returns how many pages it wrote:\n\n- For each page in `wal.index`, the frame to copy is the newest one up to `limit` (`walFind`). It is copied only if it is newer than `wal.backfilled`: frames up to `backfilled` are already in the database file.\n- The pages are written **in page order**, with `disk.write(page, wal.frameData(frame))`. The database file grows one page at a time, so a page past its end can only be written after the one before it.\n- If anything was written, **one** `disk.sync()` after the last write. With nothing to copy, neither a write nor a sync.\n- `wal.backfilled` becomes `limit`, unless it was already larger: it never goes back.\n- Then, if `wal.backfilled` reached `wal.frames` and `wal.readers` is empty, the log **starts over**: `frames` and `backfilled` go to 0, `index` becomes a new empty `Map`, `checksum` goes to `[0, 0]`, `checkpointSeq` and `salt1` go up by one, and `salt2` becomes `nextSalt()`. The file itself is not touched: the next `walAppend` sees `frames` at 0 and writes a new header over the old one, and the new salts make every old frame after it invalid.\n\nWhy the order matters: the database file must be synced before the log is reused. If the log started over first and the power went out before the copies reached the disk, the newest version of those pages would be in neither file.\n\nWhat comes ready for this piece:\n\n- `walFind(wal, page, limit)`, from the last checkpoint.\n- `wal.frameData(k)`: the 4096 bytes of the page in frame `k`, counted as one read of the log.\n- `disk.write(n, data)` and `disk.sync()`; `disk.write` refuses a page more than one past the end.\n- `wal.readers`: the snapshots of the open readers (the next checkpoint fills it).\n- `nextSalt()`: the next salt of the course's fixed sequence, so every run is the same.",
+  "hints": [
+    "First collect, then write: go through `wal.index.keys()`, ask `walFind` for each page, and keep `{ page, frame }` when the frame is above `wal.backfilled`. Sorting that list by page gives the order of the writes.",
+    "Count the pages you wrote; that count decides whether there is a sync, and it is what the function returns.",
+    "`Math.max(wal.backfilled, limit)` keeps `backfilled` from going back when a later call passes a smaller limit.",
+    "The restart changes only fields of the `Wal`. Check `wal.readers.length === 0` and `wal.backfilled >= wal.frames` after updating `backfilled`, not before."
+  ],
+  "reading": {
+    "title": "Two copies, one at a time",
+    "text": "During a checkpoint, the same page exists twice: the newest version in the log, and an older one in the database file that is being overwritten. The rules make sure that at every moment at least one good copy of the newest version is on the disk.\n\nThe log is never touched while the copies are in flight. Only after the database file is synced does the log become free to reuse, and even then nothing is erased: the next commit writes a new header with new salts, and the old frames become invisible. If the power goes out in the middle of a checkpoint, recovery finds the log as it was and the database file half updated, which is fine: every read of those pages still goes to the log first.\n\nThe salts carry this whole idea. Without them, an old frame that happened to sit right after the new end of the log could pass for a new one.",
+    "rules": [
+      "Copy the newest frame of each page up to the limit.",
+      "Frames up to backfilled are already in the database.",
+      "Write in page order; sync once, only if something was written.",
+      "backfilled never goes back.",
+      "The log starts over only when everything is copied and nobody reads.",
+      "Starting over changes the salts, so old frames stop counting."
+    ]
+  }
+}

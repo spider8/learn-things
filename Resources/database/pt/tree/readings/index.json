@@ -8,10 +8,5 @@
     "id": "indice",
     "title": "Índice é outra árvore",
     "summary": "Uma chave feita do valor e do rowid, páginas internas que guardam entradas, duas descidas por linha, o que um índice custa a cada escrita, e a ordem entre NULL, números e texto."
-  },
-  {
-    "id": "falta",
-    "title": "O que falta para um banco de verdade",
-    "summary": "Journal e WAL, travas, páginas de overflow, VACUUM, o planner e a afinidade de tipo: o que o banco de bolso deixa de fora, e onde o curso de SQL mostra isso no PostgreSQL."
   }
 ]
