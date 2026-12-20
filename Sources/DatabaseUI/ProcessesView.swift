@@ -37,7 +37,8 @@ struct ProcessesView: View {
                 } else {
                     ScrollView {
                         VStack(spacing: 14) {
-                            StepsPanel().frame(height: max(geo.size.height * 0.75, 420))
+                            // Cabe com o cabeçalho na janela mínima: a caixa de comando aparece sem rolar.
+                            StepsPanel().frame(height: max(geo.size.height * 0.6, 380))
                             SharedPanel()
                         }
                     }
@@ -115,9 +116,33 @@ extension ProcessActor {
 // MARK: O roteiro
 
 private struct StepsPanel: View {
+    /// Os comandos do aluno ganham ids longe dos passos, para a rolagem achar o último.
+    static let ownID = 10_000
     @Environment(ProcessesLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
+
+    struct Row: Identifiable {
+        let id: Int
+        let index: Int
+        let step: ProcessStep
+        let record: ProcessRecord?
+        let own: Bool
+    }
+
+    private var lastRow: Int {
+        lab.extra.isEmpty ? max(lab.step - 1, 0) : Self.ownID + lab.extra.count - 1
+    }
+
+    /// Os passos que rodaram, os comandos do aluno logo depois deles (foi ali que rodaram), e os
+    /// passos que faltam.
+    private var rows: [Row] {
+        let steps = lab.scenario?.steps ?? []
+        let ran = steps.indices.prefix(lab.step).map { Row(id: $0, index: $0, step: steps[$0], record: lab.records[$0], own: false) }
+        let own = lab.extra.indices.map { Row(id: Self.ownID + $0, index: $0, step: lab.extra[$0].step, record: lab.extra[$0], own: true) }
+        let left = steps.indices.dropFirst(lab.step).map { Row(id: $0, index: $0, step: steps[$0], record: nil, own: false) }
+        return ran + own + left
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -135,21 +160,18 @@ private struct StepsPanel: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array((lab.scenario?.steps ?? []).enumerated()), id: \.offset) { index, step in
-                            StepRow(index: index, step: step, record: index < lab.records.count ? lab.records[index] : nil)
-                                .id(index)
-                        }
-                        ForEach(Array(lab.extra.enumerated()), id: \.offset) { index, record in
-                            StepRow(index: lab.total + index, step: record.step, record: record, own: true)
-                                .id(lab.total + index)
+                        ForEach(rows) { row in
+                            StepRow(index: row.index, step: row.step, record: row.record, own: row.own).id(row.id)
                         }
                     }
                     .padding(.vertical, 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                // A janela que passa de larga a estreita cria o painel de novo: ele volta ao último passo.
+                .onAppear { proxy.scrollTo(lastRow, anchor: .center) }
                 .onChange(of: lab.step + lab.extra.count) {
-                    proxy.scrollTo(max(lab.step + lab.extra.count - 1, 0), anchor: .center)
+                    proxy.scrollTo(lastRow, anchor: .center)
                 }
             }
             .frame(minHeight: 160, maxHeight: .infinity)
@@ -172,12 +194,13 @@ private struct StepRow: View {
 
     var body: some View {
         let ran = record != nil
-        let last = own ? index == lab.total + lab.extra.count - 1 : (index == lab.step - 1 && lab.extra.isEmpty)
+        let last = own ? index == lab.extra.count - 1 : (index == lab.step - 1 && lab.extra.isEmpty)
         Button {
             if !own { Task { await lab.go(to: index + 1) } }
         } label: {
             HStack(alignment: .top, spacing: 10) {
-                Text("\(index + 1)")
+                // Os comandos do aluno não são passos do roteiro: um traço no lugar do número.
+                Text(own ? "–" : "\(index + 1)")
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Theme.tertiary)
                     .frame(minWidth: 18, alignment: .trailing)
@@ -219,7 +242,9 @@ private struct StepRow: View {
         .buttonStyle(.plain)
         .disabled(lab.busy || own)
         .help(own ? "" : lang.t("Run the script up to this step", "Rodar o roteiro até este passo"))
-        .accessibilityLabel(lang.t("Step \(index + 1), \(step.who.name(lang)): \(step.sql)", "Passo \(index + 1), \(step.who.name(lang)): \(step.sql)"))
+        .accessibilityLabel(own
+            ? lang.t("Your command, \(step.who.name(lang)): \(step.sql)", "O seu comando, \(step.who.name(lang)): \(step.sql)")
+            : lang.t("Step \(index + 1), \(step.who.name(lang)): \(step.sql)", "Passo \(index + 1), \(step.who.name(lang)): \(step.sql)"))
     }
 }
 
@@ -295,10 +320,11 @@ private struct OwnCommand: View {
             .labelsHidden()
             .fixedSize()
             .help(lang.t("The process that runs your command", "O processo que roda o seu comando"))
-            TextField(lang.t("Your own command, after the script", "Um comando seu, depois do roteiro"), text: $lab.input)
+            TextField(lang.t("Your command", "Um comando seu"), text: $lab.input)
                 .textFieldStyle(.roundedBorder)
                 .font(.body.monospaced())
                 .onSubmit { Task { await lab.runInput() } }
+                .help(lang.t("SQL for the chosen process, run after the script", "SQL para o processo escolhido, rodado depois do roteiro"))
             Button(lang.t("Run", "Rodar")) { Task { await lab.runInput() } }
                 .disabled(lab.busy || lab.input.trimmingCharacters(in: .whitespaces).isEmpty)
         }
@@ -403,7 +429,6 @@ private struct HeaderCopies: View {
                     Text(lang.t("change", "mudança"))
                     Text(lang.t("frames", "quadros"))
                     Text(lang.t("pages", "páginas"))
-                    Text(lang.t("salts", "sais"))
                     Text("")
                 }
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.35, weight: .semibold))
@@ -414,7 +439,6 @@ private struct HeaderCopies: View {
                         Text("\(copy.change)")
                         Text("\(copy.frames)")
                         Text("\(copy.pages)")
-                        Text(WalView.hex(Int(copy.salt1)) + " " + WalView.hex(Int(copy.salt2))).monospaced()
                         Image(systemName: copy.valid ? "checkmark.circle.fill" : "xmark.circle.fill")
                             .foregroundStyle(copy.valid ? Theme.pass : Theme.fail)
                             .help(copy.valid ? lang.t("The checksum is right", "A soma está certa") : lang.t("The checksum is wrong", "A soma está errada"))
@@ -424,7 +448,20 @@ private struct HeaderCopies: View {
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
             .foregroundStyle(Theme.text)
+            // Os sais de cada cópia, numa linha própria: na grade eles quebravam em duas.
+            ForEach(Array(salts.enumerated()), id: \.offset) { _, line in
+                Text(line)
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
+                    .foregroundStyle(Theme.secondary)
+            }
         }
+    }
+
+    /// Uma linha quando as cópias têm os mesmos sais, como quase sempre; uma por cópia quando não.
+    private var salts: [String] {
+        let each = state.copies.map { WalView.hex(Int($0.salt1)) + " " + WalView.hex(Int($0.salt2)) }
+        if Set(each).count <= 1 { return each.first.map { [lang.t("salts \($0)", "sais \($0)")] } ?? [] }
+        return each.enumerated().map { lang.t("copy \($0 + 1): salts \($1)", "cópia \($0 + 1): sais \($1)") }
     }
 }
 
@@ -437,8 +474,13 @@ private struct MarksRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(lang.t("Checkpoint and read marks", "Checkpoint e marcas de leitura"))
-            Text(lang.t("backfill \(state.backfill): frames 1 to \(state.backfill) are in the database file",
-                        "backfill \(state.backfill): os quadros 1 a \(state.backfill) estão no arquivo do banco"))
+            Text(state.backfill == 0
+                 ? lang.t("backfill 0: the checkpoint has copied nothing from this log yet",
+                          "backfill 0: o checkpoint ainda não copiou nada deste log")
+                 : state.backfill == 1
+                 ? lang.t("backfill 1: frame 1 is in the database file", "backfill 1: o quadro 1 está no arquivo do banco")
+                 : lang.t("backfill \(state.backfill): frames 1 to \(state.backfill) are in the database file",
+                          "backfill \(state.backfill): os quadros 1 a \(state.backfill) estão no arquivo do banco"))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35).monospacedDigit())
                 .foregroundStyle(Theme.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -497,6 +539,11 @@ private struct LogStrip: View {
                         .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                         .foregroundStyle(Theme.tertiary)
                 }
+                Text(lang.t("Frame·page; ✓ ends a commit. Green is already in the database file, purple only in the log, struck out past the end the header gives.",
+                            "Quadro·página; ✓ fecha um commit. Verde já está no arquivo do banco, roxo só no log, riscado além do fim que o cabeçalho dá."))
+                    .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
+                    .foregroundStyle(Theme.tertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -518,7 +565,7 @@ private struct FrameChip: View {
     let live: Bool
 
     var body: some View {
-        let color = !live ? Theme.tertiary : copied ? Theme.pass : TokenPalette.type
+        let color = !live ? Theme.tertiary : copied ? Theme.pass : TokenPalette.keyword
         Text("\(frame.frame)·p\(frame.page)" + (frame.commit > 0 ? " ✓" : ""))
             .font(Theme.scaled(10.5, scale: scale, maxFactor: 1.3, weight: frame.commit > 0 ? .bold : .regular).monospaced())
             .foregroundStyle(color)
