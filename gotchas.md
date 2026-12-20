@@ -418,3 +418,7 @@ está em `docs/explique-meu-erro.md`.
   (`user/bytestream.ts` vira `bytestream`), e o `CompileError` também usa o id. O
   `ErrorReport.piece` comparava com `checkpoint.fileName` (`bytestream.ts`), e a linha nunca
   chegava ao Explicar. Compare sempre com `checkpoint.id`; `fileName` é só para mostrar.
+- **Um `Set` gravado em JSON sai numa ordem diferente a cada execução.** O Swift sorteia a semente
+  do hash por processo, e o `readings` do `PieceState` saía ora `["camadas","perda"]`, ora ao
+  contrário: o teste de ida e volta do TCP falhava só na suíte inteira. Grave em ordem
+  (`readings.sorted()`). O `chapters` do `ProgressStore` do CodeUI ainda grava o `Set` direto.

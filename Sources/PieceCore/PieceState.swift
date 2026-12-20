@@ -66,7 +66,8 @@ public struct PieceState: Codable, Equatable, Sendable {
         var c = encoder.container(keyedBy: Key.self)
         try c.encode(checkpoints, forKey: .checkpoints)
         try c.encodeIfPresent(lastRoute, forKey: .lastRoute)
-        try c.encode(readings, forKey: .readings)
+        // Em ordem: um Set sai numa ordem diferente a cada execução, e o arquivo mudaria à toa.
+        try c.encode(readings.sorted(), forKey: .readings)
         var all = encoder.container(keyedBy: ExtraKey.self)
         for (key, value) in extras { try all.encode(value, forKey: ExtraKey(stringValue: key)) }
     }
