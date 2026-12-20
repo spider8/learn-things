@@ -29,7 +29,7 @@ Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS a
 - **Pocket Database:** a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the `-wal`.
 - **Power Failure:** a script runs while the disk notes every write and sync; you cut the power after any of them and reopen the files, with the log off and on.
 - **Challenges:** the whole database on 100,000 rows against a budget of pages read, and every power cut of three scripts.
-- **My pieces:** a switch runs the labs on the pieces you wrote instead of the reference ones.
+- **My pieces:** a switch runs the labs on the pieces you wrote instead of the reference ones, each in the last version that passed its tests.
 - **Check with SQLite:** opens the same file, and its `-wal`, in the `sqlite3` that ships with macOS, runs `PRAGMA integrity_check`, compares the row count of every table and the rows of the last query.
 - **64 hints**, four per checkpoint, shown one at a time, and the reference piece one click away, after a confirmation.
 - **English and Brazilian Portuguese:** readings, specs, starter code comments, hints and test messages exist in both.
@@ -100,7 +100,7 @@ On the right, **Pages** is the map of the file: each page with its number, its k
 
 ![The Tree view of the customer table after the sample commands: the root on page 2 over four leaves, each with the rowids it holds](../../screenshots/courses/database/tree.png)
 
-**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that passes all its tests replaces the reference one, and a note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
+**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the lab halfway, and the new code goes in once it passes again. A note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
 
 In WAL mode, a third view, **Log**, lists the `-wal` frame by frame: the page each one holds, the commit frames with the database size, the checksums, and whether the frame is the newest copy, already copied back, or outside the last commit. The header line shows the salts and the checkpoint count; the marks show how far the last commit goes, how far the checkpoint has copied, and where each reader's snapshot ends. On the page map, a page whose newest version is in the log says so. A picker next to the command line chooses connection **A** or **B**: a `BEGIN` and a `DELETE` on A, then a `SELECT` on B, shows B still reading its snapshot, and a write on B while A writes answers `database is locked`.
 

@@ -7,6 +7,20 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Changed
+
+- Database, Browser, Editor and TCP: with **My pieces**, a lab runs the last version of each piece
+  that passed all its tests, not the code in the editor. Editing a piece no longer breaks the lab
+  halfway; the new code goes in once it passes again, and the test panel says the lab keeps the
+  last passing version. Pieces solved before this change are checked once against their tests.
+  In TCP, the network and the challenges used every piece you had started; now they use only
+  pieces that pass.
+
+### Fixed
+
+- Browser and Editor: a piece that passes again with new code reaches a lab that was already
+  open, the next time it is shown, as the Pocket Database already did.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

@@ -94,7 +94,7 @@ Each difference is also outlined over the page, on both sides: the box, the line
 
 ![The Lines tab: each block of the front page and its lines, with the position, the size and the text of each one](../../screenshots/courses/browser/lines.png)
 
-**Reference** and **My pieces** switch the engine. With **My pieces**, every piece of yours that passes all its tests replaces the reference one, and a note lists which ones are in use. If one of them doesn't compile, the browser goes back to the reference pieces and says which file failed; an exception thrown by one of your pieces appears above the page.
+**Reference** and **My pieces** switch the engine. With **My pieces**, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the page halfway, and the new code goes in once it passes again. A note lists which ones are in use. If one of them doesn't compile, the browser goes back to the reference pieces and says which file failed; an exception thrown by one of your pieces appears above the page.
 
 ### The pocket site
 
