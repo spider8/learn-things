@@ -530,6 +530,19 @@ function blocksIn(P: TestPieces, html: string): string[] {
   return out;
 }
 
+/* A margem que layoutBlock guardou em cada bloco: cima, direita, baixo e esquerda, com as auto já
+   resolvidas. */
+function marginsIn(P: TestPieces, html: string): string[] {
+  const out: string[] = [];
+  const walk = (box: Box) => {
+    const m = box.margin;
+    if (box.kind === 'block') out.push(`${boxLabel(box)} margin ${[m.top, m.right, m.bottom, m.left].map(shownNumber).join(' ')}`);
+    box.children.forEach(walk);
+  };
+  walk(render(html, WEBKIT_WIDTH, P).root);
+  return out;
+}
+
 /* As linhas de cada bloco de texto, com a largura; uma linha vazia separa os blocos. */
 function linesIn(P: TestPieces, html: string): string[] {
   const out: string[] = [];
@@ -562,16 +575,25 @@ function lineBoxesIn(P: TestPieces, html: string): string[] {
 
 /* ---------- Pixels e cliques ---------- */
 
-/* A lista de pintura da página, um item por linha: rect x,y largura×altura cor, ou text "..." no
-   ponto da linha de base, com a fonte e a cor. */
+/* Um item da lista de pintura numa linha: rect x,y largura×altura cor, ou text "..." no ponto da
+   linha de base, com a fonte e a cor. */
+function shownItem(item: DisplayItem): string {
+  if (item.type === 'rect') return `rect ${shownRect(item)} ${colorText(item.color)}`;
+  const f = item.font;
+  const font = [f.style === 'italic' ? 'italic' : '', f.weight !== 400 ? String(f.weight) : '', `${shownNumber(f.size)}px ${f.family}`].filter(Boolean).join(' ');
+  return `text ${JSON.stringify(item.text)} ${shownNumber(item.x)},${shownNumber(item.y)} ${font} ${colorText(item.color)}`;
+}
+
+/* A lista de pintura da página: as caixas e as linhas são as de referência, e só o paint é de P. */
 function paintedIn(P: TestPieces, html: string): string[] {
   const r = render(html, WEBKIT_WIDTH, __reference);
-  return P.paint(r.root).map(item => {
-    if (item.type === 'rect') return `rect ${shownRect(item)} ${colorText(item.color)}`;
-    const f = item.font;
-    const font = [f.style === 'italic' ? 'italic' : '', f.weight !== 400 ? String(f.weight) : '', `${shownNumber(f.size)}px ${f.family}`].filter(Boolean).join(' ');
-    return `text ${JSON.stringify(item.text)} ${shownNumber(item.x)},${shownNumber(item.y)} ${font} ${colorText(item.color)}`;
-  });
+  return P.paint(r.root).map(shownItem);
+}
+
+/* A lista de pintura da página montada inteira com as peças de P. Serve aos checkpoints de antes
+   da pintura, para mostrar com que fonte e com que cor cada pedaço de texto chega lá. */
+function drawnIn(P: TestPieces, html: string): string[] {
+  return render(html, WEBKIT_WIDTH, P).display.map(shownItem);
 }
 
 /* As páginas que o WebKit desenhou, pintadas com o paint de P e com o de referência: a primeira

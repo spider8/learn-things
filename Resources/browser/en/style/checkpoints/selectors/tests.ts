@@ -44,6 +44,7 @@ test("Anything else drops the whole list", (t, P) => {
   t.expect("parseSelectors(tokenizeCSS('. a'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('. a'))), null);
   t.expect("parseSelectors(tokenizeCSS(''))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS(''))), null);
   t.expect("parseSelectors(tokenizeCSS('p,,b'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('p,,b'))), null);
+  t.expect("parseSelectors(tokenizeCSS('h1, a.hover'))", () => shownSelectors(P.parseSelectors(P.tokenizeCSS('h1, a.hover'))), ['h1 (0,0,1)', 'a.hover (0,1,1)']);
 });
 
 test("A compound matches one element", (t, P) => {

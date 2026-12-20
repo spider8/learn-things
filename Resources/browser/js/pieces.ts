@@ -1041,9 +1041,12 @@ function buildBoxes(el: ElementNode, styleOf: (el: ElementNode) => Style): Box {
         const kid = make(child);
         if (kid) box.children.push(kid);
       } else if (child.kind === 'text') {
-        // en: Every run of spaces, tabs and newlines becomes one space.
-        // pt: Toda sequência de espaços, tabulações e quebras de linha vira um espaço.
-        const text = child.data.replace(/[ \t\n\f]+/g, ' ');
+        // en: Every run of spaces, tabs and newlines becomes one space. Not the form feed: for
+        // en: CSS it is a character like any other, and WebKit draws it with a width of its own.
+        // pt: Toda sequência de espaços, tabulações e quebras de linha vira um espaço. O form feed
+        // pt: não: para o CSS ele é um caractere como outro qualquer, e o WebKit o desenha com
+        // pt: largura própria.
+        const text = child.data.replace(/[ \t\n]+/g, ' ');
         const kid = newBox('text', child, style);
         kid.text = text;
         box.children.push(kid);

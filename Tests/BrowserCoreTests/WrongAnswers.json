@@ -686,7 +686,7 @@
   {
     "checkpoint": "boxes",
     "mistake": "os espaços do texto não se juntam",
-    "find": "        const text = child.data.replace(/[ \\t\\n\\f]+/g, ' ');",
+    "find": "        const text = child.data.replace(/[ \\t\\n]+/g, ' ');",
     "replace": "        const text = child.data;"
   },
   {
@@ -706,6 +706,54 @@
     "mistake": "o espaço antes de um br fica",
     "find": "    if (texts[k].kind !== 'break') continue;\n    for (let j = k - 1;",
     "replace": "    continue;\n    for (let j = k - 1;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o br vira quebra antes de olhar o display",
+    "find": "if (style.display === 'none') return null;\n    if (node.tag === 'br') return newBox('break', node, style);",
+    "replace": "if (node.tag === 'br') return newBox('break', node, style);\n    if (style.display === 'none') return null;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "a caixa de texto nasce com o estilo inicial, e não com o do pai",
+    "find": "const kid = newBox('text', child, style);",
+    "replace": "const kid = newBox('text', child, INITIAL_STYLE);"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o \\s junta também o espaço sem quebra e o form feed",
+    "find": "const text = child.data.replace(/[ \\t\\n]+/g, ' ');",
+    "replace": "const text = child.data.replace(/\\s+/g, ' ');"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o bloco anônimo copia o estilo inteiro do pai",
+    "find": "const anonymous = newBox('anonymous', null, anonymousStyle(box.style));",
+    "replace": "const anonymous = newBox('anonymous', null, box.style);"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "os espaços dentro do bloco anônimo não se juntam",
+    "find": "anonymous.children = run;\n          collapseSpaces(anonymous);",
+    "replace": "anonymous.children = run;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "um br sozinho entre blocos some",
+    "find": "if (box.kind === 'break') return true;\n  return box.children.some(hasContent);",
+    "replace": "if (box.kind === 'break') return false;\n  return box.children.some(hasContent);"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o espaço antes do br só sai da caixa vizinha",
+    "find": "texts[j].text = texts[j].text!.replace(/ $/, '');\n      if (texts[j].text) break;",
+    "replace": "texts[j].text = texts[j].text!.replace(/ $/, '');\n      break;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o espaço do fim do bloco só sai da última caixa",
+    "find": "box.text = box.text!.replace(/ $/, '');\n    if (box.text) break;",
+    "replace": "box.text = box.text!.replace(/ $/, '');\n    break;"
   },
   {
     "checkpoint": "blocks",
@@ -742,6 +790,102 @@
     "mistake": "bloco vazio não deixa a margem passar",
     "find": "  if (holdsText(box)) return false;\n  return box.children.every(isEmptyBlock);",
     "replace": "  return false;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a largura auto fica negativa quando as margens passam do contêiner",
+    "find": "content = Math.max(0, at.width - left - right - sides);",
+    "replace": "content = at.width - left - right - sides;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "largura em % sem o corte em 1/64",
+    "find": "content = typeof s.width === 'string' ? layoutUnit((parseFloat(s.width) / 100) * at.width) : s.width;",
+    "replace": "content = typeof s.width === 'string' ? (parseFloat(s.width) / 100) * at.width : s.width;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "as metades das margens auto sem o corte em 1/64",
+    "find": "left = right = layoutUnit(Math.max(0, free) / 2);",
+    "replace": "left = right = Math.max(0, free) / 2;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "margens auto ficam negativas quando o bloco não cabe",
+    "find": "left = right = layoutUnit(Math.max(0, free) / 2);",
+    "replace": "left = right = layoutUnit(free / 2);"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem direita auto fica 0",
+    "find": "else if (right === 'auto') right = free - left;",
+    "replace": "else if (right === 'auto') right = 0;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem esquerda auto fica com a sobra inteira, sem descontar a direita",
+    "find": "else if (left === 'auto') left = free - (right as number);",
+    "replace": "else if (left === 'auto') left = free;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "box.margin não é preenchida",
+    "find": "box.margin = { top: marginValue(box, 'top'), right: right as number, bottom: marginValue(box, 'bottom'), left: left as number };",
+    "replace": ""
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem de baixo colapsa com o último filho mesmo com height fixa",
+    "find": "return side === 'top' || box.style.height === 'auto';",
+    "replace": "return true;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um bloco com height: 0 não conta como vazio",
+    "find": "if (box.style.height !== 'auto' && box.style.height !== 0) return false;",
+    "replace": "if (box.style.height !== 'auto') return false;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um bloco com altura fixa conta como vazio",
+    "find": "if (box.style.height !== 'auto' && box.style.height !== 0) return false;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um bloco que só tem blocos vazios dentro não conta como vazio",
+    "find": "return box.children.every(isEmptyBlock);",
+    "replace": "return box.children.length === 0;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "só a borda de cima impede um bloco de ser vazio",
+    "find": "if (edge(box, 'top') || edge(box, 'bottom')) return false;\n  if (box.style.height",
+    "replace": "if (edge(box, 'top')) return false;\n  if (box.style.height"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem de baixo não atravessa um último filho vazio",
+    "find": "m = joinMargins(joinMargins(m, inner.positive), inner.negative);\n    if (!isEmptyBlock(child)) break;\n    const before = marginBefore(child);",
+    "replace": "m = joinMargins(joinMargins(m, inner.positive), inner.negative);\n    break;\n    const before = marginBefore(child);"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um bloco vazio no topo do pai é empurrado pela margem que colapsou",
+    "find": "layoutBlock(child, { x: contentX, y: atTop ? y : y + marginOf(joined), width: content }, P);",
+    "replace": "layoutBlock(child, { x: contentX, y: y + marginOf(joined), width: content }, P);"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem de baixo de um bloco vazio se perde",
+    "find": "const after = marginAfter(child);\n          pending = joinMargins(joinMargins(joined, after.positive), after.negative);",
+    "replace": "pending = joined;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "com largura auto, a margem auto fica com sobra em vez de 0",
+    "find": "left = left === 'auto' ? 0 : left;\n    right = right === 'auto' ? 0 : right;\n    content = Math.max(0, at.width - left - right - sides);",
+    "replace": "const l0 = left === 'auto' ? 0 : left; const r0 = right === 'auto' ? 0 : right;\n    content = Math.max(0, at.width - l0 - r0 - sides); left = left === 'auto' ? 10 : left; right = r0;"
   },
   {
     "checkpoint": "lines",
