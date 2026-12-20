@@ -97,6 +97,11 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   antes de cada foto. Tire o ponteiro de cima da janela (`vmpal_mouse_move` para a borda da tela):
   a linha sob ele sai realçada. O `-search` abre com o texto selecionado; uma seta para a direita
   pelo `vmpal_act` deixa só o cursor.
+- **Foto de laboratório sem `-test starter` mostra o estado da VM.** O Navegador de bolso reabriu
+  na última página visitada lá (`worldwideweb.html`) e o en saiu diferente do pt. Os `-view` dos
+  laboratórios em `course.json` levam `-test starter`, que grava o progresso num arquivo
+  temporário e começa do zero. A primeira foto depois de a tela da VM dormir falha ("could not
+  create image"): rode uma captura avulsa antes do lote, com `caffeinate -u -t 2`.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 
