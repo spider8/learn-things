@@ -52,7 +52,7 @@ you get it right twice in a row in review.
 
 ## History
 
-![History: a five-day streak, a calendar of the year and what was studied today](docs/screenshots/history.png)
+![History: a 15-day streak, a calendar of the year and what was studied today](docs/screenshots/history.png)
 
 **History** (⌃⌘H, in the sidebar of All Courses) shows every day you studied: exercises solved,
 questions and predictions answered, chapters read to the end and reviews. Opening a hint or the
@@ -64,7 +64,7 @@ you did today. Resetting a course doesn't erase its history.
 
 ## Bookmarks and notes
 
-![Bookmarks and Notes: bookmarked and annotated pages and a bookmarked section from TCP, SQL, Parsers, Rust and Go](docs/screenshots/notes.png)
+![Bookmarks and Notes: bookmarked and annotated pages and sections from eight of the nine courses](docs/screenshots/notes.png)
 
 Any course page (a chapter, a reading, an exercise, a checkpoint) can have a bookmark, to come back
 to it, and a note, plain text of your own. The bookmark button in the course toolbar opens both;
@@ -83,7 +83,7 @@ course order.
 
 ## Search
 
-![Searching "buffer": sections, a reading and a checkpoint from SQL, Go and TCP](docs/screenshots/search.png)
+![Searching "buffer": checkpoints, readings and sections from Editor, SQL, Go and Database](docs/screenshots/search.png)
 
 **Search…** (⌘K, in the **Course** menu) searches the nine courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and

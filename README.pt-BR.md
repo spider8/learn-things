@@ -51,7 +51,7 @@ acerta duas vezes seguidas na revisão.
 
 ## Histórico
 
-![Histórico: cinco dias seguidos, o calendário do ano e o que foi estudado hoje](docs/screenshots/pt-BR/history.png)
+![Histórico: 15 dias seguidos, o calendário do ano e o que foi estudado hoje](docs/screenshots/pt-BR/history.png)
 
 O **Histórico** (⌃⌘H, na barra lateral de Todos os cursos) mostra cada dia em que você estudou:
 exercícios resolvidos, perguntas e previsões respondidas, capítulos lidos até o fim e revisões.
@@ -63,7 +63,7 @@ mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não ap
 
 ## Marcadores e notas
 
-![Marcadores e notas: telas marcadas e anotadas e uma seção marcada, de TCP, SQL, Parsers, Rust e Go](docs/screenshots/pt-BR/notes.png)
+![Marcadores e notas: telas e seções marcadas e anotadas em oito dos nove cursos](docs/screenshots/pt-BR/notes.png)
 
 Qualquer tela de um curso (um capítulo, uma leitura, um exercício, um checkpoint) pode ter um
 marcador, para voltar a ela, e uma anotação, um texto simples seu. O botão de marcador na barra do
@@ -82,7 +82,7 @@ curso por curso, na ordem do curso.
 
 ## Busca
 
-![Buscando "buffer": seções e um checkpoint de Go, SQL, TCP e Rust](docs/screenshots/pt-BR/search.png)
+![Buscando "buffer": checkpoints, leituras e seções do Editor de texto, Go, SQL e Banco de dados](docs/screenshots/pt-BR/search.png)
 
 **Buscar…** (⌘K, no menu **Curso**) procura nos nove cursos de uma vez: seções de capítulos e
 leituras, enunciados de exercícios e checkpoints, perguntas de quiz, e o glossário e a biblioteca

@@ -90,6 +90,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   idioma e o tamanho pedidos.
 - **A VM é uma só para todas as sessões.** Quem vai usá-la cria `~/Learn/.vm-lock` (`mkdir`, com um
   arquivo `owner`) e apaga no fim. Sem isso, o `pkill` de uma sessão fechou as janelas da outra.
+- **Fotos do README com progresso (Revisão, Histórico, Marcadores, Busca):** nenhum argumento cria
+  o estado. Grave na VM `history.json`, `study-log.json` (com `seededAt`, senão o diário semeia de
+  novo), `notes.json` (um por idioma: a anotação é texto do aluno) e os `progress-en.json` /
+  `progresso.json` dos cursos, com ids tirados de `entry.items` e `entry.places`, e copie de novo
+  antes de cada foto. Tire o ponteiro de cima da janela (`vmpal_mouse_move` para a borda da tela):
+  a linha sob ele sai realçada. O `-search` abre com o texto selecionado; uma seta para a direita
+  pelo `vmpal_act` deixa só o cursor.
 - **`-route` leva o curso na frente:** `rust/chapter:ownership`, `sql/exercise:estoque-baixo`,
   `library` para as Boas-vindas. Sem o prefixo, o app abre no último curso.
 
