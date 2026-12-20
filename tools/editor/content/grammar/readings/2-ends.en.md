@@ -19,17 +19,18 @@ The kind belongs to the motion. That is the whole trick of part 3: operators nev
 
 ## The exceptions
 
-The plain rules give a few answers that people do not want, and Vim adjusts them. `:help exclusive` and `:help cw` describe them, and the pieces of this part implement each one:
+The plain rules give a few answers that people do not want, and Vim adjusts them. `:help cw`, `:help exclusive` and `:help d` describe them, and the pieces of the course implement each one:
 
 ```
 cw       on a word changes to its end, like ce: the space stays
 dw       on the last word of a line stops at the end of the line
-d3w      from the indent to the end of a line takes whole lines
+db       in column 0 deletes the word above and leaves the newline
+d3w      from the indent to the end of another line takes whole lines
 dh       in column 0 does nothing, without an error
 dl       on the last character still takes it
 ```
 
-The second and third are the same rule seen twice. An exclusive range that ends in column 0 of a later line stops at the end of the line above, so `dw` never eats a newline; and if it started in the indent, it becomes linewise. Separately, Vi's old rule makes a `d` across lines from the indent to the end of a line take whole lines.
+Each line has its own rule. The first two belong to the word motions, in piece 9: with an operator waiting, `w` stops at the end of the line instead of going on to the one below, so `dw` never eats a newline. `db` is the rule of `:help exclusive`: an exclusive range that ends in column 0 of a later line stops at the end of the line above, and becomes linewise if it started in the indent. `d3w` is Vi's old rule: a `d` across lines, from the indent to the end of a line, takes whole lines. Those two live in piece 12. The last two belong to the cursor motions, in piece 6.
 
 ## Empty ranges
 

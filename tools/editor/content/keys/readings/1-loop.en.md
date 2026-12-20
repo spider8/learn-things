@@ -36,7 +36,7 @@ Every piece of this course reads some of it and changes some of it. `cursorMotio
 
 A terminal normally hands a program whole lines: you type, you press Return, and the program reads the line. An editor needs every key the moment it is pressed, so Kilo starts by putting the terminal in **raw mode**, turning off the line buffering and the echo with `tcsetattr`. Then each `read()` returns one byte. The arrow keys arrive as several bytes, `\x1b[A` for up, which Kilo has to put back together.
 
-To paint, Kilo writes escape sequences to the terminal: `\x1b[2J` clears it, `\x1b[H` moves the cursor to the top left, and then come the rows of text and a final sequence that puts the terminal's cursor where the editor's cursor is.
+To paint, Kilo writes escape sequences to the terminal: `\x1b[H` moves the cursor to the top left, then comes each row of text followed by `\x1b[0K`, which erases the rest of the old row, and last a sequence that puts the terminal's cursor where the editor's cursor is. It does not clear the whole screen first, because that would make it flicker on every key.
 
 ## On a page
 
@@ -56,7 +56,7 @@ write("\x1b[H...")           <pre>.textContent = rows
 
 ## Why the page cannot be a textarea
 
-A `<textarea>` or an element with `contenteditable` already edits text by itself: it inserts, deletes, moves a caret and handles undo. Using one would hide exactly the parts of the editor this course asks you to write, and it would fight Normal mode, where `x` must not type an x. Editors that run in the browser, like CodeMirror and Monaco, draw the text in ordinary elements and catch the keys themselves. The Pocket Editor does the same, on a smaller scale.
+A `<textarea>` or an element with `contenteditable` already edits text by itself: it inserts, deletes, moves a caret and handles undo. Using one would hide exactly the parts of the editor this course asks you to write, and it would fight Normal mode, where `x` must not type an x. Editors that run in the browser, like CodeMirror and Monaco, do not hand editing over to the browser either: they keep the text in a model of their own, decide what each key does and draw from the model, using a hidden or editable field only to receive the typing. The Pocket Editor does the same, on a smaller scale, and takes its keys straight from `keydown`.
 
 ## Try it
 

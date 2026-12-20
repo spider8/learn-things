@@ -10,6 +10,8 @@ u  m  \n d  o  i  s  \n
 75 6d 0a 64 6f 69 73 0a
 ```
 
+The bottom row shows each byte in hexadecimal, two digits from `0` to `f`, the first worth 16 times more: `0a` is 10, the newline, and `75` is 7 × 16 + 5 = 117, the code of `u`.
+
 Which bytes make which characters is the encoding's business. Almost every file you edit today is UTF-8: the letters of English take one byte each, and a letter like `ç` takes two (`c3 a7`). An editor that saves a file it did not change must write back the same bytes, so the first piece of this course is the round trip from file to text and back.
 
 ## Lines are a convention

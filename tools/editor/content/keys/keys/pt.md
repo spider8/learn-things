@@ -6,7 +6,7 @@ Tudo o que um editor faz começa numa tecla. O navegador descreve cada tecla ape
 
 Escreva `keyName`. Uma tecla que digita um caractere é o próprio nome. `Escape`, `Enter`, `Backspace`, `Tab`, `Delete` e as quatro setas viram `<Esc>`, `<CR>`, `<BS>`, `<Tab>`, `<Del>`, `<Left>`, `<Right>`, `<Up>` e `<Down>`. Com Control apertado, um caractere vira `<C-` mais a letra minúscula e `>`, e Ctrl-`[` é `<Esc>`, como em todo terminal. Todo o resto devolve `null` e o editor ignora: teclas apertadas com Command, que são dos menus do app; a tecla `Dead` que um teclado brasileiro manda para um acento, e que espera a letra seguinte; e as teclas modificadoras e de função sozinhas.
 
-Os testes escrevem as teclas do jeito inverso, como texto: `d2w`, `cwazul<Esc>`. Escreva `parseKeys`, que transforma essa notação na lista de nomes de teclas. Um nome entre `<` e `>` é uma tecla só, sem importar maiúsculas (`<esc>` é `<Esc>`), e `<lt>` é a própria tecla `<`. Um `<` que não começa um nome conhecido é só a tecla `<`, do jeito que `f<` procura uma.
+Os testes escrevem as teclas do jeito inverso, como texto: `d2w`, `cwazul<Esc>`. Escreva `parseKeys`, que transforma essa notação na lista de nomes de teclas. Um nome entre `<` e `>` é uma tecla só, sem importar maiúsculas (`<esc>` é `<Esc>`). Os nomes são os que o `keyName` devolve, e mais `<lt>`, que é a própria tecla `<`. Um `<` que não começa um nome conhecido é só a tecla `<`, do jeito que `f<` procura uma.
 
 ## Hints
 - Uma tabela dos nomes do navegador para os do Vim cobre as teclas com nome: `{ Escape: '<Esc>', Enter: '<CR>', ... }`, e `e.key in tabela` confere.

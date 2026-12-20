@@ -8,7 +8,36 @@ Write `cursorMotion(doc, pos, m)`. `m.key` is the motion, `m.count` the count ty
 
 The **wanted column** is what makes `j` through a short line come back to the same column: going down from column 4 through `ab` lands on column 1, but the next `j` returns to column 4. `j` and `k` keep `m.want` and land on it or on the last character of the line; every other motion makes its own column the new one. `0` goes to column 0, `^` to the first character that is not a space or a tab, and `$` to the last character, with a count going down lines first (`2$`). `gg` and `G` go to the first and last line, or to the line of the count, at its first non-blank.
 
-An operator changes two answers. `dl` on the last character must still take it, so with an operator `l` stops there as `inclusive` instead of failing; and `dh` in column 0 does nothing without being an error, so `h` returns a motion that does not move. The editor uses these motions for `dd` and `cc` as well, through `_`, which the reference handles.
+An operator changes two answers. `dl` on the last character must still take it, so with an operator `l` stops there as `inclusive` instead of failing; and `dh` in column 0 does nothing without being an error, so `h` returns a motion that does not move. `dd`, `cc` and `yy` do not go through this piece: their line motion, which Vim calls `_`, comes ready with the editor.
+
+What comes ready for this piece:
+
+```ts
+type Pos = { row: number; col: number };
+type Kind =
+  | 'exclusive'
+  | 'inclusive'
+  | 'linewise';
+type Motion = {
+  to: Pos; kind: Kind;
+  want: number; ok: boolean;
+};
+type MotionContext = {
+  key: string;
+  count: number | null;
+  want: number;
+  op: string | null;
+  arg: string | null;
+  last: { key: string; ch: string }
+    | null;
+};
+```
+
+- `row` and `col` count from 0. `arg` and `last` are for the searches of piece 10: here they arrive as `null`.
+- `doc.lineCount()`: how many lines the text has.
+- `doc.line(row)`: the text of the line, without the newline.
+- `doc.lineLength(row)`: the length of the line.
+- `doc.firstNonBlank(row)`: the column of the first character that is not a space or a tab; on a line of only blanks, its length.
 
 ## Hints
 - `doc.lineLength(row)`, `doc.lineCount()` and `doc.firstNonBlank(row)` answer every question here. The last character of a line is `lineLength - 1`, and an empty line has none: clamp to 0.
@@ -17,7 +46,7 @@ An operator changes two answers. `dl` on the last character must still take it, 
 - With a count, `G` goes to line `count - 1`, but never past the last line.
 
 ## Reading: A cursor that remembers
-Vim keeps the wanted column in a field called `w_curswant`, and every motion either keeps it or sets it. Without it, moving down through a blank line would leave the cursor stuck in column 0 for the rest of the file, and that is what early editors did.
+Vim keeps the wanted column in a field called `w_curswant`, and every motion either keeps it or sets it. Without it, moving down through a blank line would leave the cursor stuck in column 0 for the rest of the file.
 
 `$` sets the wanted column to infinity: after `$`, `j` goes to the end of every line it lands on, short or long. Try it in the Pocket Editor on the sample text.
 

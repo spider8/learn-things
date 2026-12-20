@@ -33,7 +33,7 @@ Toda peça deste curso lê uma parte disso e muda outra. `cursorMotion` lê o te
 
 Um terminal normalmente entrega linhas inteiras a um programa: você digita, aperta Return, e o programa lê a linha. Um editor precisa de cada tecla no momento em que ela é apertada, então o Kilo começa pondo o terminal em **modo bruto**, desligando o acúmulo de linhas e o eco com `tcsetattr`. Daí cada `read()` devolve um byte. As setas chegam como vários bytes, `\x1b[A` para cima, que o Kilo precisa juntar de volta.
 
-Para pintar, o Kilo escreve sequências de escape no terminal: `\x1b[2J` limpa, `\x1b[H` leva o cursor ao canto de cima à esquerda, e depois vêm as linhas de texto e uma sequência final que põe o cursor do terminal onde o cursor do editor está.
+Para pintar, o Kilo escreve sequências de escape no terminal: `\x1b[H` leva o cursor ao canto de cima à esquerda, depois vem cada linha de texto seguida de `\x1b[0K`, que apaga o resto da linha antiga, e por fim uma sequência que põe o cursor do terminal onde o cursor do editor está. Ele não limpa a tela inteira antes, porque isso a faria piscar a cada tecla.
 
 ## Numa página
 
@@ -53,7 +53,7 @@ write("\x1b[H...")           <pre>.textContent = linhas
 
 ## Por que a página não pode ser um textarea
 
-Um `<textarea>` ou um elemento com `contenteditable` já edita texto sozinho: insere, apaga, move um cursor e cuida do desfazer. Usar um deles esconderia exatamente as partes do editor que este curso pede para você escrever, e brigaria com o modo Normal, em que `x` não pode digitar um x. Os editores que rodam no navegador, como o CodeMirror e o Monaco, desenham o texto em elementos comuns e pegam as teclas eles mesmos. O Editor de bolso faz o mesmo, em escala menor.
+Um `<textarea>` ou um elemento com `contenteditable` já edita texto sozinho: insere, apaga, move um cursor e cuida do desfazer. Usar um deles esconderia exatamente as partes do editor que este curso pede para você escrever, e brigaria com o modo Normal, em que `x` não pode digitar um x. Os editores que rodam no navegador, como o CodeMirror e o Monaco, também não entregam a edição ao navegador: guardam o texto num modelo próprio, decidem o que cada tecla faz e desenham a partir do modelo, usando um campo escondido ou editável só para receber a digitação. O Editor de bolso faz o mesmo, em escala menor, e recebe as teclas direto do `keydown`.
 
 ## Experimente
 

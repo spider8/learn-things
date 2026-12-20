@@ -10,6 +10,13 @@ Por último, `leaveInsert(doc, cursor)`: o `<Esc>` leva o cursor uma coluna para
 
 O `doc` tem as mesmas posições dos buffers da parte 1: `doc.offset(pos)` dá a posição de uma linha e coluna, e `doc.pos(offset)` faz a volta.
 
+O que vem pronto para esta peça:
+
+- `doc.lineLength(row)` e `doc.firstNonBlank(row)`, como na peça 6.
+- `doc.lineStart(row)`: a posição no texto onde a linha começa. `doc.lineEnd(row)`: a posição depois do último caractere dela, onde está a quebra.
+- `doc.insert(at, text)`: insere `text` na posição `at`.
+- `doc.delete(from, to)`: apaga da posição `from` até antes de `to`.
+
 ## Hints
 - `a` numa linha vazia começa na coluna 0, e não na 1: não há caractere para passar.
 - `o` insere `'\n'` em `doc.lineEnd(row)`, e `O` insere em `doc.lineStart(row)`. A linha que você devolve é a da linha nova.
@@ -19,7 +26,7 @@ O `doc` tem as mesmas posições dos buffers da parte 1: `doc.offset(pos)` dá a
 ## Reading: Por que o <Esc> volta um passo
 No modo Inserção o cursor é uma barra entre dois caracteres; no modo Normal é um bloco sobre um. Sair do modo Inserção precisa pôr o bloco em algum lugar, e o Vi escolheu o caractere à esquerda da barra, o último digitado. É por isso que o `a`, que começa uma coluna à direita, é o jeito comum de acrescentar texto depois de uma palavra, e que `<Esc>` e depois `a` voltam ao mesmo lugar.
 
-Cada uma das seis teclas de entrada funciona como um movimento mais um `i`: `a` é `li`, `A` é `$a`, `I` é `^i`, `o` é `A<CR>`. O Vim as mantém como teclas separadas porque elas são apertadas muito mais vezes que qualquer combinação.
+Cada uma das seis teclas de entrada funciona como um movimento mais um `i`: `a` é `li` (menos no último caractere, onde o `l` não anda), `A` é `$a`, `I` é `^i`, `o` é `A<CR>`. Uma tecla para cada uma poupa o movimento, e faz da entrada no modo um comando só, que o ponto da parte 4 repete inteiro.
 
 No Editor de bolso, a linha de status mostra o modo, e o cursor muda de forma quando ele muda: experimente `A` numa linha, digite, e aperte `<Esc>`.
 

@@ -16,17 +16,18 @@ O tipo pertence ao movimento. É esse o truque todo da parte 3: os operadores nu
 
 ## As exceções
 
-As regras puras dão umas poucas respostas que as pessoas não querem, e o Vim as ajusta. O `:help exclusive` e o `:help cw` descrevem, e as peças desta parte implementam cada uma:
+As regras puras dão umas poucas respostas que as pessoas não querem, e o Vim as ajusta. O `:help cw`, o `:help exclusive` e o `:help d` as descrevem, e as peças do curso implementam cada uma:
 
 ```
 cw       numa palavra muda até o fim dela, como ce: o espaço fica
 dw       na última palavra de uma linha para no fim da linha
-d3w      do recuo até o fim de uma linha pega as linhas inteiras
+db       na coluna 0 apaga a palavra de cima e deixa a quebra
+d3w      do recuo até o fim de outra linha pega as linhas inteiras
 dh       na coluna 0 não faz nada, sem erro
 dl       no último caractere ainda o pega
 ```
 
-A segunda e a terceira são a mesma regra vista duas vezes. Um trecho exclusivo que termina na coluna 0 de uma linha seguinte para no fim da linha de cima, e assim `dw` nunca come uma quebra; e se ele começou no recuo, vira por linha. À parte, a velha regra do Vi faz um `d` entre linhas, do recuo até o fim de uma linha, pegar as linhas inteiras.
+Cada linha tem a sua regra. As duas primeiras são dos movimentos de palavra, na peça 9: com um operador esperando, o `w` para no fim da linha em vez de passar para a de baixo, e assim `dw` nunca come uma quebra. O `db` é a regra do `:help exclusive`: um trecho exclusivo que termina na coluna 0 de uma linha seguinte para no fim da linha de cima, e vira por linha se começou no recuo. O `d3w` é a velha regra do Vi: um `d` entre linhas, do recuo até o fim de uma linha, pega as linhas inteiras. Essas duas moram na peça 12. As duas últimas são dos movimentos de cursor, na peça 6.
 
 ## Trechos vazios
 

@@ -10,6 +10,13 @@ Last, `leaveInsert(doc, cursor)`: `<Esc>` takes the cursor one column back, so t
 
 The `doc` has the same positions as the buffers of part 1: `doc.offset(pos)` gives the position of a line and column, and `doc.pos(offset)` goes back.
 
+What comes ready for this piece:
+
+- `doc.lineLength(row)` and `doc.firstNonBlank(row)`, as in piece 6.
+- `doc.lineStart(row)`: the position in the text where the line starts. `doc.lineEnd(row)`: the position after its last character, where the newline is.
+- `doc.insert(at, text)`: inserts `text` at position `at`.
+- `doc.delete(from, to)`: deletes from position `from` up to, not including, `to`.
+
 ## Hints
 - `a` on an empty line starts at column 0, not 1: there is no character to go past.
 - `o` inserts `'\n'` at `doc.lineEnd(row)`, and `O` inserts it at `doc.lineStart(row)`. The rows you return are the new line's.
@@ -19,7 +26,7 @@ The `doc` has the same positions as the buffers of part 1: `doc.offset(pos)` giv
 ## Reading: Why <Esc> steps back
 In Insert mode the cursor is a bar between two characters; in Normal mode it is a block on one. Leaving Insert mode has to put the block somewhere, and Vi chose the character to the left of the bar, the last one typed. That is why `a`, which starts one column to the right, is the usual way to add text after a word, and why `<Esc>` and then `a` gets you back to the same place.
 
-Each of the six entry keys works like a motion and an `i`: `a` is `li`, `A` is `$a`, `I` is `^i`, `o` is `A<CR>`. Vim keeps them as separate keys because they are pressed far more often than any combination.
+Each of the six entry keys works like a motion and an `i`: `a` is `li` (except on the last character, where `l` does not move), `A` is `$a`, `I` is `^i`, `o` is `A<CR>`. A key for each saves the motion, and makes entering the mode a single command, which the dot of part 4 repeats whole.
 
 In the Pocket Editor, the status line shows the mode, and the cursor changes shape when it changes: try `A` on a line, type, and press `<Esc>`.
 

@@ -15,7 +15,7 @@ The costs move to the edges. A line of a megabyte, like a minified JavaScript fi
 
 ## A gap buffer
 
-Keep the whole text in one array, with an empty stretch, the gap, where the cursor is:
+Keep the whole text in one array, with an empty stretch, the gap, where the last edit happened:
 
 ```
 u m _ _ _ _ d o i s
@@ -51,9 +51,11 @@ Typing at the cursor, for a text of `n` characters with `L` lines:
 one string        n                0                      count newlines
 array of lines    length of line   0                      array read
 gap buffer        1 (on average)   distance moved         count newlines
-piece table       1 (on average)   0                      count newlines
+piece table       find the piece   0                      count newlines
 + line index      + lines after    + 0                    array read
 ```
+
+Finding the piece is the part the table hides. The piece table of this part keeps its pieces in an array, and finding the one for a position means walking it from the start: cheap while the pieces are few, dearer with every edit in a new place, which adds one or two. That is why VS Code keeps them in a balanced tree, where the search costs the logarithm of the number of pieces.
 
 The pieces of this part build the last three. The editor of the course runs on the piece table with the line index on top, and you can switch it to the others in the Pocket Editor while you type.
 

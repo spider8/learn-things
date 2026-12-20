@@ -6,7 +6,21 @@ role: the multiplier
 
 Two pieces. `isChange(command)` says which commands `.` remembers: every operator except `y` (yanking changes nothing), and the actions that change the text or start typing: `i a I A o O` and `p P`. Motions, `u`, `<C-r>`, `.` itself and `:` are not changes. The editor keeps the last change as `{ command, typed }`, with `typed` holding the keys of Insert mode, `<Esc>` included.
 
-`dotKeys(change, count)` turns it back into keys. The command comes back in the notation it was typed: the count as digits, then the action, or the operator followed by its motion and the character after `f t F T`. A line motion `_` was typed as the operator twice, so `dd` comes back as `d d`. The typed keys go at the end. A count typed before the dot **replaces** the count of the change, it does not multiply it: after `2dw`, `3.` deletes three words, not six.
+`dotKeys(change, count)` turns it back into keys. The command comes back in the notation it was typed: the count as digits, then the action, or the operator followed by its motion and the character after `f t F T`. A line motion `_` was typed as the operator twice, so `dd` comes back as `d d`. The typed keys go at the end, in a new array: the stored change stays as it was, so the dot can be pressed again. A count typed before the dot **replaces** the count of the change, it does not multiply it: after `2dw`, `3.` deletes three words, not six.
+
+What comes ready for this piece:
+
+```ts
+type Command = {
+  count: number | null;
+  op: string | null;
+  motion: string | null;
+  arg: string | null;
+  action: string | null;
+};
+```
+
+- It is the `Command` of piece 11: `count` is `null` with no count, `motion` is `_` for `dd`, `cc` and `yy`, and `action` is the command with no motion.
 
 ## Hints
 - In `isChange`, check `command.op` first: if there is one, the answer is whether it is not `'y'`. Otherwise look at `command.action`.

@@ -6,7 +6,7 @@ Everything an editor does starts with a key. The browser describes each key pres
 
 Write `keyName`. A key that types one character is its own name. `Escape`, `Enter`, `Backspace`, `Tab`, `Delete` and the four arrows become `<Esc>`, `<CR>`, `<BS>`, `<Tab>`, `<Del>`, `<Left>`, `<Right>`, `<Up>` and `<Down>`. With Control held, a character becomes `<C-` plus the lowercase letter and `>`, and Ctrl-`[` is `<Esc>`, as in every terminal. Everything else gives `null` and the editor ignores it: keys held with Command, which belong to the app's menus; the `Dead` key that a Brazilian keyboard sends for an accent, which waits for the letter after it; and modifier and function keys alone.
 
-The tests write keys the other way around, as text: `d2w`, `cwazul<Esc>`. Write `parseKeys`, which turns that notation into the list of key names. A name between `<` and `>` is one key, without regard to case (`<esc>` is `<Esc>`), and `<lt>` is the key `<` itself. A `<` that does not start a known name is just the key `<`, the way `f<` searches for one.
+The tests write keys the other way around, as text: `d2w`, `cwazul<Esc>`. Write `parseKeys`, which turns that notation into the list of key names. A name between `<` and `>` is one key, without regard to case (`<esc>` is `<Esc>`). The names are the ones `keyName` returns, plus `<lt>`, which is the key `<` itself. A `<` that does not start a known name is just the key `<`, the way `f<` searches for one.
 
 ## Hints
 - A table from the browser's names to Vim's covers the named keys: `{ Escape: '<Esc>', Enter: '<CR>', ... }`, and `e.key in table` checks it.

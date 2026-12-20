@@ -10,6 +10,11 @@ As tabulações fazem a tela e a linha discordarem. Uma tabulação ocupa a tela
 
 A página pinta exatamente o que isto devolve, e nada mais: nenhuma rolagem por conta própria e nenhuma medida de texto. É por isso que dá para testar aqui, sem navegador.
 
+O que vem pronto para esta peça:
+
+- `doc.lineCount()`: quantas linhas o texto tem.
+- `doc.line(row)`: o texto da linha, sem a quebra.
+
 ## Hints
 - Em `screenColumn`, guarde `x`, a coluna da tela até ali. Uma tabulação leva para `x + 4 - (x % 4)`, qualquer outra coisa para `x + 1`.
 - Role pela coluna do cursor na tela, e não pela coluna na linha: `left` e `width` são colunas da tela.
@@ -21,7 +26,7 @@ O laço principal do Kilo tem três linhas: redesenhar a tela, esperar uma tecla
 
 Num terminal, pintar é escrever sequências de escape: `\x1b[H` leva o cursor ao topo, e cada linha é escrita por cima da anterior. Aqui é trocar o texto de um `<pre>` na página. O cálculo no meio é o mesmo, e é esta peça.
 
-O Vim tem uma opção para o quanto antes ele rola, `scrolloff`, que mantém algumas linhas de contexto em volta do cursor; com o padrão de zero, ele rola exatamente como esta peça. Quebrar linhas longas é a outra grande decisão, e este curso deixa de fora: uma linha longa rola de lado.
+O Vim tem uma opção para o quanto antes ele rola, `scrolloff`, que mantém algumas linhas de contexto em volta do cursor; com o padrão de zero, um passo para fora da janela a rola só o necessário, como esta peça. As diferenças estão nos pulos: depois de um salto para longe, como `500G`, o Vim põe a linha do cursor no meio da janela, e de lado ele anda meia tela por vez. Quebrar linhas longas é a outra grande decisão, e este curso deixa de fora: uma linha longa rola de lado.
 
 ## Rules
 - Role só o necessário para o cursor caber; senão a janela fica.

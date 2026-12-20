@@ -11,9 +11,9 @@ Escreva a classe `History`. Ela guarda duas pilhas. `done` guarda as mudanças q
 Onde o cursor cai depois do `u` é uma regra à parte no Vim, calculada a partir das linhas que mudaram, e fica com a camada de referência: você cuida só das pilhas.
 
 ## Hints
-- `push` são duas linhas: empilhe em `done`, e troque `undone` por um array vazio.
-- `undo` tira de `done`; se pegou alguma coisa, empilhe em `undone` antes de devolver. `redo` é o espelho.
+- As duas pilhas são arrays: `push` põe no fim, `pop` tira do fim, e a mudança mais recente é sempre a última.
 - `Array.prototype.pop` devolve `undefined` num array vazio: transforme isso em `null`.
+- `undo` tira de `done`; se pegou alguma coisa, empilhe em `undone` antes de devolver. `redo` é o espelho, e o `push` da classe, além de empilhar em `done`, troca `undone` por um array vazio.
 
 ## Reading: Fotografias, e não inversos
 Há dois jeitos de desfazer. Um guarda, para cada mudança, a operação que a desfaz: apagar estes 4 caracteres nesta posição. O outro guarda o texto de antes e de depois. O Vim faz algo no meio: cada passo do desfazer guarda as linhas que mudaram, como eram, o que é barato para mudanças pequenas em arquivos grandes.

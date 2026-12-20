@@ -10,6 +10,11 @@ Tabs make the screen and the line disagree. A tab takes the screen up to the nex
 
 The page paints exactly what this returns, and does nothing else: no scrolling of its own and no measuring of text. That is why it can be tested here, without a browser.
 
+What comes ready for this piece:
+
+- `doc.lineCount()`: how many lines the text has.
+- `doc.line(row)`: the text of the line, without the newline.
+
 ## Hints
 - In `screenColumn`, keep `x`, the screen column so far. A tab moves it to `x + 4 - (x % 4)`, anything else to `x + 1`.
 - Scroll with the cursor's screen column, not its column in the line: `left` and `width` are in screen columns.
@@ -21,7 +26,7 @@ Kilo's main loop is three lines: refresh the screen, wait for a key, process it.
 
 In a terminal, painting means writing escape sequences: `\x1b[H` takes the cursor to the top, and each row is written over the last one. Here it means replacing the text of a `<pre>` on the page. The computation in between is the same, and it is this piece.
 
-Vim has a setting for how early it scrolls, `scrolloff`, which keeps some lines of context around the cursor; with the default of zero, it scrolls exactly as this piece does. Wrapping long lines is the other big decision, and this course leaves it out: a long line scrolls sideways.
+Vim has a setting for how early it scrolls, `scrolloff`, which keeps some lines of context around the cursor; with the default of zero, one step out of the window scrolls it only as far as needed, as this piece does. The differences are in the jumps: after a long jump such as `500G`, Vim puts the cursor line in the middle of the window, and sideways it moves half a screen at a time. Wrapping long lines is the other big decision, and this course leaves it out: a long line scrolls sideways.
 
 ## Rules
 - Scroll only as much as it takes for the cursor to fit; otherwise the window stays.

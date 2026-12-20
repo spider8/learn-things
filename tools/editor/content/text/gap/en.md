@@ -1,5 +1,5 @@
 # Gap buffer
-concept: one array with a hole at the cursor, so typing costs nothing
+concept: one array with a hole where you type, so typing costs nothing
 role: the buffer Emacs uses
 
 Inserting into the middle of a string copies everything after it. Typing a paragraph in the middle of a long file would copy the rest of the file once per key. A **gap buffer** keeps an empty stretch, the gap, right where the edits happen: typing fills the gap one cell at a time, and the rest of the text does not move.

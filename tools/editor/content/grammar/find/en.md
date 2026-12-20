@@ -6,9 +6,15 @@ role: jumping to a character
 
 `;` repeats the last of the four searches and `,` repeats it in the other direction. The editor keeps the last one for you and passes it in `m.last`, as `{ key, ch }`, so `,` after `fx` behaves as `Fx`. One detail: `;` after `tx`, with the cursor right before an `x`, would find the same `x` and not move, so a repeated `t` skips a match right next to the cursor.
 
-`%` finds the first bracket from the cursor on, on the line, and jumps to its pair, counting nesting: in `f(a, (b))`, `%` on the first `(` goes to the last `)`. It crosses lines, which is how it jumps from the `{` that opens a block to the `}` that closes it. With a count, `%` means something else entirely: `50%` goes to the line halfway through the file.
+`%` finds the first bracket from the cursor on, on the line, and jumps to its pair, counting nesting: in `f(a, (b))`, `%` on the first `(` goes to the last `)`. It is inclusive, so `d%` takes both brackets and what is between them. It crosses lines, which is how it jumps from the `{` that opens a block to the `}` that closes it. With a count, `%` means something else entirely: `50%` goes to the line halfway through the file.
 
 Write `findMotion(doc, pos, m)`: `m.key` is `f`, `t`, `F`, `T`, `;`, `,` or `%`, and `m.arg` is the character to search for.
+
+What comes ready for this piece:
+
+- `doc.line(row)`, `doc.lineCount()`, `doc.lineLength(row)` and `doc.firstNonBlank(row)`, as in piece 6.
+- `new Walker(doc, pos)`, the one of piece 9, for `%` to cross lines.
+- `Pos`, `Motion` and `MotionContext` are those of piece 6.
 
 ## Hints
 - Turn `;` and `,` into a normal search first: `;` uses `m.last.key`, `,` the opposite key (`f`↔`F`, `t`↔`T`), both with `m.last.ch`. Without `m.last`, there is nothing to repeat.
@@ -29,4 +35,4 @@ None of these searches is the `/` search of Vim, which looks for a pattern anywh
 - `f` and `t` are inclusive; `F` and `T` are exclusive.
 - `t` stops one before the match, `T` one after it.
 - `;` repeats the last search, `,` repeats it reversed; a repeated `t` skips the adjacent match.
-- `%` jumps to the pair of the first bracket from the cursor on, counting nesting; `N%` goes to a percentage of the file.
+- `%` jumps to the pair of the first bracket from the cursor on, counting nesting, and is inclusive; `N%` goes to a percentage of the file, linewise.

@@ -12,7 +12,7 @@ Os custos vão para as pontas. Uma linha de um megabyte, como um arquivo de Java
 
 ## Um gap buffer
 
-Guarde o texto inteiro num array só, com um trecho vazio, o buraco, onde o cursor está:
+Guarde o texto inteiro num array só, com um trecho vazio, o buraco, onde a última edição aconteceu:
 
 ```
 u m _ _ _ _ d o i s
@@ -48,9 +48,11 @@ Digitar no cursor, num texto de `n` caracteres com `L` linhas:
 uma string        n                0                      contar quebras
 array de linhas   tamanho da linha 0                      ler o array
 gap buffer        1 (na média)     a distância            contar quebras
-piece table       1 (na média)     0                      contar quebras
+piece table       achar o pedaço   0                      contar quebras
 + índice          + linhas depois  + 0                    ler o array
 ```
+
+Achar o pedaço é a parte que a tabela esconde. A piece table desta parte guarda os pedaços num array, e achar o de uma posição é percorrê-lo desde o começo: barato enquanto os pedaços são poucos, mais caro a cada edição num lugar novo, que acrescenta um ou dois. É por isso que o VS Code os guarda numa árvore balanceada, onde a busca custa o logaritmo do número de pedaços.
 
 As peças desta parte constroem as três últimas. O editor do curso roda na piece table com o índice das linhas por cima, e você pode trocar pelas outras no Editor de bolso enquanto digita.
 

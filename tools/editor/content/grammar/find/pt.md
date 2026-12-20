@@ -6,9 +6,15 @@ role: pular até um caractere
 
 `;` repete a última das quatro buscas e `,` a repete na direção contrária. O editor guarda a última para você e a passa em `m.last`, como `{ key, ch }`, então `,` depois de `fx` funciona como `Fx`. Um detalhe: `;` depois de `tx`, com o cursor logo antes de um `x`, acharia o mesmo `x` e não andaria, então um `t` repetido pula um achado colado no cursor.
 
-`%` acha o primeiro parêntese a partir do cursor, na linha, e pula para o par dele, contando o aninhamento: em `f(a, (b))`, `%` no primeiro `(` vai para o último `)`. Ele atravessa linhas, e é assim que pula do `{` que abre um bloco para o `}` que o fecha. Com contagem, o `%` quer dizer outra coisa: `50%` vai para a linha do meio do arquivo.
+`%` acha o primeiro parêntese a partir do cursor, na linha, e pula para o par dele, contando o aninhamento: em `f(a, (b))`, `%` no primeiro `(` vai para o último `)`. É inclusivo, então `d%` leva os dois parênteses e o que há entre eles. Ele atravessa linhas, e é assim que pula do `{` que abre um bloco para o `}` que o fecha. Com contagem, o `%` quer dizer outra coisa: `50%` vai para a linha do meio do arquivo.
 
 Escreva `findMotion(doc, pos, m)`: `m.key` é `f`, `t`, `F`, `T`, `;`, `,` ou `%`, e `m.arg` é o caractere procurado.
+
+O que vem pronto para esta peça:
+
+- `doc.line(row)`, `doc.lineCount()`, `doc.lineLength(row)` e `doc.firstNonBlank(row)`, como na peça 6.
+- `new Walker(doc, pos)`, o da peça 9, para o `%` atravessar linhas.
+- `Pos`, `Motion` e `MotionContext` são os da peça 6.
 
 ## Hints
 - Transforme `;` e `,` numa busca comum primeiro: `;` usa `m.last.key`, `,` a tecla oposta (`f`↔`F`, `t`↔`T`), as duas com `m.last.ch`. Sem `m.last`, não há o que repetir.
@@ -29,4 +35,4 @@ Nenhuma destas buscas é a busca `/` do Vim, que procura um padrão em qualquer 
 - `f` e `t` são inclusivos; `F` e `T` são exclusivos.
 - `t` para um antes do achado, `T` um depois.
 - `;` repete a última busca, `,` a repete ao contrário; um `t` repetido pula o achado colado.
-- `%` pula para o par do primeiro parêntese a partir do cursor, contando o aninhamento; `N%` vai para uma porcentagem do arquivo.
+- `%` pula para o par do primeiro parêntese a partir do cursor, contando o aninhamento, e é inclusivo; `N%` vai para uma porcentagem do arquivo, por linha.

@@ -17,6 +17,26 @@ Escreva `parseCommand`. Um comando volta como `{ count, op, motion, arg, action 
 
 Uma pegadinha: `0` é um dígito e um movimento. Um `0` começando uma contagem não teria sentido, então um `0` que não continua uma contagem é o movimento `0`, enquanto o `0` de `10j` faz parte da contagem.
 
+O que vem pronto para esta peça:
+
+```ts
+type Command = {
+  count: number | null;
+  op: string | null;
+  motion: string | null;
+  arg: string | null;
+  action: string | null;
+};
+type Parsed =
+  | { status: 'pending' }
+  | { status: 'cancel' }
+  | { status: 'invalid' }
+  | { status: 'done';
+      command: Command };
+```
+
+- `count` é `null` quando não houve contagem. `op` é `d`, `c` ou `y`. `motion` é o movimento ou o objeto: `w`, `gg`, `_`, `iw`, `a(`. `arg` é o caractere depois de `f t F T`. `action` é um comando que não leva movimento: `i`, `p`, `u`, `.`.
+
 ## Hints
 - Leia com um índice `i` sobre `keys`. Uma pequena `readCount()` lê dígitos num número e devolve `null` se não havia nenhum, recusando um `0` no começo.
 - Depois da primeira contagem: os atalhos e as ações terminam o comando na hora. Um operador lê uma segunda contagem e depois o movimento dele.

@@ -11,9 +11,9 @@ Write the `History` class. It keeps two stacks. `done` holds the changes that `u
 Where the cursor lands after `u` is a rule of its own in Vim, worked out from the lines that changed, and it stays with the reference layer: you only keep the stacks.
 
 ## Hints
-- `push` is two lines: push to `done`, and replace `undone` with an empty array.
-- `undo` pops from `done`; if it got something, push it to `undone` before returning it. `redo` is the mirror image.
+- The two stacks are arrays: `push` adds at the end, `pop` takes from the end, and the most recent change is always the last one.
 - `Array.prototype.pop` returns `undefined` on an empty array: turn that into `null`.
+- `undo` pops from `done`; if it got something, push it to `undone` before returning it. `redo` is the mirror image, and the `push` of the class, besides pushing to `done`, replaces `undone` with an empty array.
 
 ## Reading: Snapshots, not inverses
 There are two ways to undo. One keeps, for each change, the operation that reverses it: delete these 4 characters at this position. The other keeps the text before and after. Vim does something in between: each undo step stores the lines that changed, as they were, which is cheap for small changes in large files.

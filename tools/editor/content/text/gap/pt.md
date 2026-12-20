@@ -1,5 +1,5 @@
 # Gap buffer
-concept: um array só, com um buraco no cursor, para digitar não custar nada
+concept: um array só, com um buraco onde se digita, para digitar não custar nada
 role: o buffer do Emacs
 
 Inserir no meio de uma string copia tudo o que vem depois. Digitar um parágrafo no meio de um arquivo longo copiaria o resto do arquivo uma vez por tecla. Um **gap buffer** guarda um trecho vazio, o buraco, bem onde as edições acontecem: digitar preenche o buraco uma célula por vez, e o resto do texto não se mexe.

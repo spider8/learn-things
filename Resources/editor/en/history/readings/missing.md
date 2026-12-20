@@ -8,7 +8,7 @@ After sixteen pieces, the editor keeps text in a piece table with a line index, 
 
 ## Search
 
-`/pattern` searches the whole file and `n` repeats it. It is a motion like `f`, exclusive, but it needs a regular expression engine and a command line to type the pattern in. JavaScript's `RegExp` would do for a first version, searching `doc.text()` from the cursor's offset. Vim has its own regular expressions, with two engines, in `regexp.c`; its syntax differs from JavaScript's, so a faithful port is a project of its own.
+`/pattern` searches the whole file and `n` repeats it. It is an exclusive motion, like `w`, but it needs a regular expression engine and a command line to type the pattern in. JavaScript's `RegExp` would do for a first version, searching `doc.text()` from the cursor's offset. Vim has its own regular expressions, with two engines, in `regexp.c`; its syntax differs from JavaScript's, so a faithful port is a project of its own.
 
 ## More registers and macros
 

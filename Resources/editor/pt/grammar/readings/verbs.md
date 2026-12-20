@@ -52,7 +52,7 @@ Sem operador, um movimento só move o cursor, e os passos do trecho são pulados
 
 ## Por que traduzir o código do Vim
 
-Os movimentos e objetos desta parte são traduções próximas das funções do `textobject.c` e do `normal.c` do Vim, com a mesma estrutura e os mesmos valores de retorno. É uma escolha. Um movimento de palavra escrito a partir da descrição funcionaria em texto comum e seria diferente do Vim nas bordas: a última palavra do arquivo, uma linha vazia, uma contagem maior que o que sobra. Traduzir o código, e conferir com milhares de casos que o Vim de verdade rodou, é como o editor deste curso se comporta como o Vim nas bordas também.
+Os movimentos e objetos desta parte são traduções próximas das funções do `textobject.c` e do `normal.c` do Vim, com a mesma estrutura e os mesmos valores de retorno. É uma escolha. Um movimento de palavra escrito a partir da descrição funcionaria em texto comum e seria diferente do Vim nas bordas: a última palavra do arquivo, uma linha vazia, uma contagem maior que o que sobra. Traduzir o código, e conferir a tradução com mais de 60 mil casos que o Vim de verdade rodou, é como o editor deste curso se comporta como o Vim nas bordas também. Os testes das peças levam uma amostra deles, perto de dois mil.
 
 Quando um teste falha, o passo antes dele mostra a tela do primeiro caso em que a sua peça e o Vim discordam: o texto, as teclas, e onde cada um deixou o cursor.
 

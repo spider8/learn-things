@@ -10,6 +10,20 @@ Dois casos de borda vêm do Vim. Num buffer vazio `d` e `c` não fazem nada e de
 
 Depois, `put(doc, cursor, register, above, count)`. O texto é o registrador repetido `count` vezes. Linhas vão para baixo da linha do cursor com `p` e para cima com `P`, e o cursor vai para o primeiro não branco da primeira linha colada. Caracteres vão depois do cursor com `p` e antes dele com `P`; numa linha vazia, na coluna 0 dos dois jeitos. O cursor termina no último caractere colado, a não ser que o texto atravesse linhas, e aí ele fica no começo do que foi colado. Um registrador vazio não cola nada.
 
+O que vem pronto para esta peça:
+
+```ts
+type Register = {
+  text: string; linewise: boolean;
+};
+```
+
+- `doc.length`: quantos caracteres o texto tem. `doc.lineCount()`: quantas linhas.
+- `doc.offset(pos)`, `doc.lineStart(row)` e `doc.lineEnd(row)`, como na peça 7.
+- `doc.buffer.slice(from, to)`: o texto entre duas posições, com `to` de fora.
+- `doc.insert(at, text)` e `doc.delete(from, to)`, como na peça 7.
+- `Pos` é o da peça 6, e `Range` o da peça 12.
+
 ## Hints
 - `doc.lineStart(row)` e `doc.lineEnd(row)` dão as posições de uma linha sem a quebra dela; `doc.buffer.slice(from, to)` lê o texto entre posições.
 - Para apagar as linhas de `first` a `last` com as quebras: se há uma linha depois delas, apague até `doc.lineStart(last + 1)`; senão, se há uma antes, apague a partir de `doc.lineEnd(first - 1)`; senão, só o texto delas, o que deixa uma linha vazia.

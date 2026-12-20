@@ -10,6 +10,8 @@ u  m  \n d  o  i  s  \n
 75 6d 0a 64 6f 69 73 0a
 ```
 
+A linha de baixo mostra cada byte em hexadecimal, dois dígitos de `0` a `f`, em que o primeiro vale 16 vezes mais: `0a` é o 10, a quebra de linha, e `75` é 7 × 16 + 5 = 117, o código do `u`.
+
 Que bytes formam que caracteres é assunto da codificação. Quase todo arquivo que você edita hoje é UTF-8: as letras sem acento ocupam um byte cada, e uma letra como `ç` ocupa dois (`c3 a7`). Um editor que grava um arquivo que não mudou precisa escrever de volta os mesmos bytes, e por isso a primeira peça do curso é a ida do arquivo ao texto e a volta.
 
 ## Linhas são uma convenção

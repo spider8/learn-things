@@ -10,6 +10,20 @@ Two edge cases come from Vim. In an empty buffer `d` and `c` do nothing and retu
 
 Then `put(doc, cursor, register, above, count)`. The text is the register repeated `count` times. Lines go below the cursor's line with `p` and above it with `P`, and the cursor goes to the first non-blank of the first put line. Characters go after the cursor with `p` and before it with `P`; on an empty line, at column 0 either way. The cursor ends on the last character put, unless the text spans lines, in which case it stays at the start of what was put. An empty register puts nothing.
 
+What comes ready for this piece:
+
+```ts
+type Register = {
+  text: string; linewise: boolean;
+};
+```
+
+- `doc.length`: how many characters the text has. `doc.lineCount()`: how many lines.
+- `doc.offset(pos)`, `doc.lineStart(row)` and `doc.lineEnd(row)`, as in piece 7.
+- `doc.buffer.slice(from, to)`: the text between two positions, `to` excluded.
+- `doc.insert(at, text)` and `doc.delete(from, to)`, as in piece 7.
+- `Pos` is that of piece 6, and `Range` that of piece 12.
+
 ## Hints
 - `doc.lineStart(row)` and `doc.lineEnd(row)` give the offsets of a line without its newline; `doc.buffer.slice(from, to)` reads the text between offsets.
 - To delete lines `first` to `last` with their newlines: if there is a line after them, delete up to `doc.lineStart(last + 1)`; else if there is one before, delete from `doc.lineEnd(first - 1)`; else only their text, which leaves one empty line.

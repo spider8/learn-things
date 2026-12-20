@@ -20,7 +20,7 @@ Também torna os comandos combináveis e repetíveis. Uma mudança é uma unidad
 
 Larry Tesler, que trabalhou no editor Gypsy no Xerox PARC e depois no Lisa e no Macintosh, passou boa parte da carreira contra os modos; a placa do carro dele dizia NO MODES. O argumento dele é real: um modo é estado invisível, e digitar no modo errado estraga coisas. Todo usuário de Vim já digitou uma frase no modo Normal e a viu rodar como comandos.
 
-A resposta do Vim é mostrar o modo e deixar a volta barata. `<Esc>` no modo Normal não faz nada de mal, então apertá-lo na dúvida vira hábito, e `u` desfaz o que tiver acontecido. O Editor de bolso mostra o modo na linha de status e muda a forma do cursor, o que o Vim faz nos terminais que permitem.
+A resposta do Vim é mostrar o modo e deixar a volta barata. `<Esc>` no modo Normal não faz nada de mal, então apertá-lo na dúvida vira hábito, e `u` desfaz o que tiver acontecido. O Editor de bolso mostra o modo na linha de status e muda a forma do cursor, o que o Vim também sabe fazer nos terminais que permitem, quando configurado.
 
 ## Onde o cursor fica
 

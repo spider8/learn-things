@@ -1,7 +1,7 @@
 {
   "number": 2,
   "title": "Gap buffer",
-  "concept": "um array só, com um buraco no cursor, para digitar não custar nada",
+  "concept": "um array só, com um buraco onde se digita, para digitar não custar nada",
   "role": "o buffer do Emacs",
   "chapter": "structures",
   "pieces": [

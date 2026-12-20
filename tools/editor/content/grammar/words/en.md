@@ -4,16 +4,23 @@ role: the motions everyone uses
 
 To Vim, a line is made of runs of characters of the same **class**. Blanks (space and tab) are class 0. Word characters (letters, digits, `_`, and accented letters like `ç`) are class 2. Everything else, the punctuation, is class 1. A **word** is a run of class 1 or of class 2, so `foo.bar` is three words: `foo`, `.` and `bar`. A **WORD**, for `W B E gE`, only knows blanks and the rest, so `foo.bar` is one WORD. The end of a line counts as a blank.
 
-Write `charClass(ch, big)` first. Then the four walks, which are ports of four functions in Vim's `textobject.c`, each moving a `Walker` `count` times and returning `false` when it ran off the text:
+Write `charClass(ch, big)` first. Then the four walks, which are ports of four functions in Vim's `src/textobject.c`, each moving a `Walker` `count` times and returning `false` when it ran off the text. Vim's have two more parameters, which no command of the course uses and were left out:
 
 - `forwardWord` (Vim's `fwd_word`, for `w`): skip the rest of the current run, then skip blanks, stopping at an empty line, which counts as a word. With `eol`, used when an operator waits, the last word stops at the end of its line instead of crossing to the next.
 - `backWord` (`bck_word`, for `b`): step back once, skip blanks back (stopping at an empty line), then back over the run, and one step forward again onto its first character.
-- `endWord` (`end_word`, for `e`): step forward once, then forward over blanks and the run, and one step back onto its last character. With `stop`, a cursor already on the last character of a word stays there.
+- `endWord` (`end_word`, for `e`): step forward once. If that is still the same run, go to its end; otherwise skip blanks and go to the end of the next run. Then one step back, onto the last character. With `stop`, which `cw` uses, a cursor already on the last character of a word stays there. With `empty`, which the text objects of piece 14 use, the walk stops on an empty line instead of crossing it.
 - `backEndWord` (`bckend_word`, for `ge`): back over the current run, then back over blanks; it lands on the last character of the word before.
 
 A `Walker` is a position that moves one character at a time and can stand on the end of a line, the spot after its last character, where `w.char()` is `''`. `w.inc()` returns 0 when it moved inside the line, 2 when it landed on the end of the line, 1 when it jumped to the next line and -1 when there was nowhere to go; `w.dec()` returns 0, 1 (jumped back to the end of the line above) or -1.
 
 Last, `wordMotion` builds the motions: `w W` are exclusive, `e E ge gE` inclusive, `b B` exclusive. Two of Vim's exceptions live here. `cw` on a word changes to its end, like `ce` (with `stop`, so on the last character it changes just that one). And a motion that ends on the end of a line moves back one character and becomes inclusive, which is how `dw` on the last word of a line deletes it without taking the newline.
+
+What comes ready for this piece:
+
+- `new Walker(doc, pos)` makes the `Walker`. `w.row`, `w.col` and `w.pos` say where it is, and `w.doc` is the document it walks on.
+- `doc.lineCount()`: how many lines the text has. `doc.isEmptyLine(row)`: the line has no characters at all.
+- `before(a, b)`: position `a` comes before `b`. `isBlank(ch)`: `ch` is a space or a tab.
+- `Pos`, `Motion` and `MotionContext` are those of piece 6.
 
 ## Hints
 - `charClass`: `''`, `' '`, `'\t'` are 0; with `big` everything else is 1; otherwise test the character code for `0-9`, `A-Z`, `a-z`, `_` and anything from `0xC0` up (the accented letters), which are 2.
@@ -25,9 +32,9 @@ Last, `wordMotion` builds the motions: `w W` are exclusive, `e E ge gE` inclusiv
 ## Reading: What Vim calls a word
 `:help word` defines it in one sentence: a sequence of letters, digits and underscores, or a sequence of other non-blank characters. What counts as a letter comes from the `iskeyword` option, which is why `w` stops at different places in different file types. This course fixes it to letters, digits, `_` and accented letters.
 
-The walks are close ports of Vim's code, return values and all, because the corner cases are where an editor that looks like Vim stops behaving like it: a word at the end of the file, an empty line between two paragraphs, a count that runs out of words. The tests run every word motion that Vim ran on the course's sample texts.
+The walks are close ports of Vim's code, return values and all, because the corner cases are where an editor that looks like Vim stops behaving like it: a word at the end of the file, an empty line between two paragraphs, a count that runs out of words. The last two tests run word motions recorded from the real Vim, alone and with operators, on the course's sample texts.
 
-`cw` is the oldest exception in Vi. Changing a word was meant to change the word, not the word and the space after it, so `cw` behaves like `ce`, and `:help cw` documents it.
+`cw` is an exception that comes from Vi. Changing a word was meant to change the word, not the word and the space after it, so `cw` behaves like `ce`, and `:help cw` documents it.
 
 ## Rules
 - Blanks are class 0, punctuation 1, word characters 2; for WORDs, only blanks and the rest.

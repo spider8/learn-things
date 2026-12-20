@@ -11,7 +11,7 @@ O `v` começa a selecionar, os movimentos aumentam a seleção, e um operador ag
 
 ## Busca
 
-O `/padrão` procura no arquivo inteiro e o `n` repete. É um movimento como o `f`, exclusivo, mas precisa de um motor de expressões regulares e de uma linha de comando para digitar o padrão. O `RegExp` do JavaScript serviria para uma primeira versão, procurando em `doc.text()` a partir da posição do cursor. O Vim tem as próprias expressões regulares, com dois motores, no `regexp.c`; a sintaxe delas é diferente da do JavaScript, e uma tradução fiel é um projeto à parte.
+O `/padrão` procura no arquivo inteiro e o `n` repete. É um movimento exclusivo, como o `w`, mas precisa de um motor de expressões regulares e de uma linha de comando para digitar o padrão. O `RegExp` do JavaScript serviria para uma primeira versão, procurando em `doc.text()` a partir da posição do cursor. O Vim tem as próprias expressões regulares, com dois motores, no `regexp.c`; a sintaxe delas é diferente da do JavaScript, e uma tradução fiel é um projeto à parte.
 
 ## Mais registradores e macros
 

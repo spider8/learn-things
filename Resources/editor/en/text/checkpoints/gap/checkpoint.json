@@ -1,7 +1,7 @@
 {
   "number": 2,
   "title": "Gap buffer",
-  "concept": "one array with a hole at the cursor, so typing costs nothing",
+  "concept": "one array with a hole where you type, so typing costs nothing",
   "role": "the buffer Emacs uses",
   "chapter": "structures",
   "pieces": [

@@ -8,7 +8,36 @@ Escreva `cursorMotion(doc, pos, m)`. `m.key` é o movimento, `m.count` a contage
 
 A **coluna desejada** é o que faz `j` passar por uma linha curta e voltar à mesma coluna: descer da coluna 4 por `ab` cai na coluna 1, mas o `j` seguinte volta à coluna 4. `j` e `k` mantêm `m.want` e caem nela ou no último caractere da linha; todo outro movimento faz da própria coluna a nova desejada. `0` vai para a coluna 0, `^` para o primeiro caractere que não é espaço nem tabulação, e `$` para o último caractere, com a contagem descendo linhas antes (`2$`). `gg` e `G` vão para a primeira e a última linha, ou para a linha da contagem, no primeiro não branco.
 
-Um operador muda duas respostas. `dl` no último caractere ainda precisa pegá-lo, então com um operador o `l` para ali como `inclusive` em vez de falhar; e `dh` na coluna 0 não faz nada sem ser um erro, então o `h` devolve um movimento que não anda. O editor usa esses movimentos também para `dd` e `cc`, pelo `_`, que a referência cuida.
+Um operador muda duas respostas. `dl` no último caractere ainda precisa pegá-lo, então com um operador o `l` para ali como `inclusive` em vez de falhar; e `dh` na coluna 0 não faz nada sem ser um erro, então o `h` devolve um movimento que não anda. O `dd`, o `cc` e o `yy` não passam por esta peça: o movimento de linha deles, que o Vim chama de `_`, vem pronto com o editor.
+
+O que vem pronto para esta peça:
+
+```ts
+type Pos = { row: number; col: number };
+type Kind =
+  | 'exclusive'
+  | 'inclusive'
+  | 'linewise';
+type Motion = {
+  to: Pos; kind: Kind;
+  want: number; ok: boolean;
+};
+type MotionContext = {
+  key: string;
+  count: number | null;
+  want: number;
+  op: string | null;
+  arg: string | null;
+  last: { key: string; ch: string }
+    | null;
+};
+```
+
+- `row` e `col` contam de 0. `arg` e `last` são para as buscas da peça 10: aqui chegam `null`.
+- `doc.lineCount()`: quantas linhas o texto tem.
+- `doc.line(row)`: o texto da linha, sem a quebra.
+- `doc.lineLength(row)`: o tamanho da linha.
+- `doc.firstNonBlank(row)`: a coluna do primeiro caractere que não é espaço nem tabulação; numa linha só de brancos, o tamanho dela.
 
 ## Hints
 - `doc.lineLength(row)`, `doc.lineCount()` e `doc.firstNonBlank(row)` respondem a toda pergunta aqui. O último caractere de uma linha é `lineLength - 1`, e uma linha vazia não tem nenhum: limite a 0.
@@ -17,7 +46,7 @@ Um operador muda duas respostas. `dl` no último caractere ainda precisa pegá-l
 - Com contagem, `G` vai para a linha `count - 1`, mas nunca depois da última.
 
 ## Reading: Um cursor que se lembra
-O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo, e era isso que os primeiros editores faziam.
+O Vim guarda a coluna desejada num campo chamado `w_curswant`, e todo movimento ou a mantém ou a muda. Sem ela, descer por uma linha em branco deixaria o cursor preso na coluna 0 pelo resto do arquivo.
 
 O `$` põe a coluna desejada no infinito: depois de `$`, o `j` vai para o fim de toda linha em que cair, curta ou longa. Experimente no Editor de bolso, no texto de exemplo.
 

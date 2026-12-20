@@ -20,7 +20,7 @@ It also makes the commands composable and repeatable. A change is a unit, so `.`
 
 Larry Tesler, who worked on the Gypsy editor at Xerox PARC and later on the Lisa and the Macintosh, spent much of his career against modes; his license plate read NO MODES. His point is real: a mode is invisible state, and typing into the wrong one does damage. Every Vim user has typed a sentence in Normal mode and watched it run as commands.
 
-Vim's answer is to show the mode and to make the way back cheap. `<Esc>` in Normal mode does nothing harmful, so pressing it when in doubt is a habit, and `u` takes back whatever happened. The Pocket Editor shows the mode in its status line and changes the shape of the cursor, which Vim does in terminals that allow it.
+Vim's answer is to show the mode and to make the way back cheap. `<Esc>` in Normal mode does nothing harmful, so pressing it when in doubt is a habit, and `u` takes back whatever happened. The Pocket Editor shows the mode in its status line and changes the shape of the cursor, which Vim can also do in terminals that allow it, once configured.
 
 ## Where the cursor stands
 

@@ -17,6 +17,26 @@ Write `parseCommand`. A command comes back as `{ count, op, motion, arg, action 
 
 One catch: `0` is a digit and a motion. A `0` that starts a count would be meaningless, so a `0` that does not continue a count is the motion `0`, while the `0` in `10j` is part of the count.
 
+What comes ready for this piece:
+
+```ts
+type Command = {
+  count: number | null;
+  op: string | null;
+  motion: string | null;
+  arg: string | null;
+  action: string | null;
+};
+type Parsed =
+  | { status: 'pending' }
+  | { status: 'cancel' }
+  | { status: 'invalid' }
+  | { status: 'done';
+      command: Command };
+```
+
+- `count` is `null` when there was no count. `op` is `d`, `c` or `y`. `motion` is the motion or the object: `w`, `gg`, `_`, `iw`, `a(`. `arg` is the character after `f t F T`. `action` is a command that takes no motion: `i`, `p`, `u`, `.`.
+
 ## Hints
 - Read with an index `i` over `keys`. A small `readCount()` reads digits into a number and returns `null` if there were none, refusing a leading `0`.
 - After the first count: the shortcuts and the actions finish the command at once. An operator reads a second count and then its motion.

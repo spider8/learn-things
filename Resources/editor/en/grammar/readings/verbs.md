@@ -52,7 +52,7 @@ Without an operator, a motion just moves the cursor, and the range steps are ski
 
 ## Why ports of Vim's code
 
-The motions and objects of this part are close ports of the functions in Vim's `textobject.c` and `normal.c`, with the same structure and the same return values. That is a deliberate choice. A word motion written from its description would work on ordinary text and differ from Vim at the edges: the last word of the file, an empty line, a count larger than what is left. Porting the code, and checking it against thousands of cases that the real Vim ran, is how the editor of this course behaves like Vim at the edges too.
+The motions and objects of this part are close ports of the functions in Vim's `textobject.c` and `normal.c`, with the same structure and the same return values. That is a deliberate choice. A word motion written from its description would work on ordinary text and differ from Vim at the edges: the last word of the file, an empty line, a count larger than what is left. Porting the code, and checking the port against more than 60,000 cases that the real Vim ran, is how the editor of this course behaves like Vim at the edges too. The tests of the pieces carry a sample of them, close to two thousand.
 
 When a test fails, the step before it shows the screen of the first case where your piece and Vim disagree: the text, the keys, and where each one left the cursor.
 
