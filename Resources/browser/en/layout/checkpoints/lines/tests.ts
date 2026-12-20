@@ -12,12 +12,18 @@ test("The space at the end of a line hangs", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 49.296875px\">aaa bbb ccc</div>'", () => linesIn(P, '<div style="width: 49.296875px">aaa bbb ccc</div>'), ['"aaa bbb" 49.305', '"ccc" 21.305']);
   t.expect("breakLines: '<div style=\"width: 49.28125px\">aaa bbb ccc</div>'", () => linesIn(P, '<div style="width: 49.28125px">aaa bbb ccc</div>'), ['"aaa" 21.305', '"bbb" 24', '"ccc" 21.305']);
   t.expect("breakLines: '<div style=\"width: 40px\">aaa      bbb</div>'", () => linesIn(P, '<div style="width: 40px">aaa      bbb</div>'), ['"aaa" 21.305', '"bbb" 24']);
+  t.expect("breakLines: '<div style=\"width: 43px\">TA TA TA</div>'", () => linesIn(P, '<div style="width: 43px">TA TA TA</div>'), ['"TA TA" 42.359', '"TA" 20.055']);
+  t.expect("breakLines: '<div style=\"width: 42.3px\">TA TA TA</div>'", () => linesIn(P, '<div style="width: 42.3px">TA TA TA</div>'), ['"TA" 19.18', '"TA" 19.18', '"TA" 20.055']);
+  t.expect("breakLines: '<div style=\"width: 20px\">xxx-<b> </b>yyy</div>'", () => linesIn(P, '<div style="width: 20px">xxx-<b> </b>yyy</div>'), ['"xxx-" 29.328', '"yyy" 24']);
 });
 
 test("A break after a hyphen", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 60px\">a well-known yo-yo trick</div>'", () => linesIn(P, '<div style="width: 60px">a well-known yo-yo trick</div>'), ['"a well-" 43.977', '"known" 43.555', '"yo-yo" 37.328', '"trick" 29.32']);
   t.expect("breakLines: '<div style=\"width: 45px\">x-ray -minus</div>'", () => linesIn(P, '<div style="width: 45px">x-ray -minus</div>'), ['"x-ray -" 43.086', '"minus" 39.117']);
-  t.expect("breakLines: '<div style=\"width: 30px\">a--b 1-2</div>'", () => linesIn(P, '<div style="width: 30px">a--b 1-2</div>'), ['"a--b" 25.758', '"1-2" 21.328']);
+  t.expect("breakLines: '<div style=\"width: 10px\">a-é</div>'", () => linesIn(P, '<div style="width: 10px">a-é</div>'), ['"a-" 12.43', '"é" 7.102']);
+  t.expect("breakLines: '<div style=\"width: 10px\">a--b</div>'", () => linesIn(P, '<div style="width: 10px">a--b</div>'), ['"a-" 12.43', '"-" 5.328', '"b" 8']);
+  t.expect("breakLines: '<div style=\"width: 10px\">x --y -5</div>'", () => linesIn(P, '<div style="width: 10px">x --y -5</div>'), ['"x" 8', '"-" 5.328', '"-" 5.328', '"y" 8', '"-5" 13.328']);
+  t.expect("breakLines: '<div style=\"width: 10px\">a-.b a-,b</div>'", () => linesIn(P, '<div style="width: 10px">a-.b a-,b</div>'), ['"a-.b" 24.43', '"a-,b" 24.43']);
 });
 
 test("Forced breaks", (t, P) => {
@@ -25,12 +31,19 @@ test("Forced breaks", (t, P) => {
   t.expect("breakLines: '<p>a <br> b'", () => linesIn(P, '<p>a <br> b'), ['"a" 7.102', '"b" 8']);
   t.expect("breakLines: '<p>a<br>'", () => linesIn(P, '<p>a<br>'), ['"a" 7.102']);
   t.expect("breakLines: '<div style=\"width: 50px\">one two<br>three four five</div>'", () => linesIn(P, '<div style="width: 50px">one two<br>three four five</div>'), ['"one" 23.102', '"two" 24', '"three" 31.977', '"four" 26.656', '"five" 24']);
+  t.expect("breakLines: '<p>a<br><br>'", () => linesIn(P, '<p>a<br><br>'), ['"a" 7.102', '"" 0']);
 });
 
 test("Words across elements", (t, P) => {
   t.expect("breakLines: '<div style=\"width: 50px\">un<b>break</b>able word</div>'", () => linesIn(P, '<div style="width: 50px">un<b>break</b>able word</div>'), ['"unbreakable" 82.367', '"word" 32.883']);
   t.expect("breakLines: '<div style=\"width: 70px\">a <b>bold</b> <i>italic</i> word</div>'", () => linesIn(P, '<div style="width: 70px">a <b>bold</b> <i>italic</i> word</div>'), ['"a bold" 41.344', '"italic word" 69.766']);
   t.expect("breakLines: '<div style=\"width: 80px\"><span style=\"font-size: 24px\">big</span> small words</div>'", () => linesIn(P, '<div style="width: 80px"><span style="font-size: 24px">big</span> small words</div>'), ['"big small" 69.332', '"words" 39.109']);
+});
+
+test("Each item keeps its box, its x and its width", (t, P) => {
+  t.expect("breakLines, then painted: '<p style=\"color: blue\">a <b>b</b> <i>c</i>'", () => drawnIn(P, '<p style="color: blue">a <b>b</b> <i>c</i>'), ['text "a " 8,30 16px Times rgb(0, 0, 255)', 'text "b" 19.102,30 700 16px Times rgb(0, 0, 255)', 'text " " 28,30 16px Times rgb(0, 0, 255)', 'text "c" 32,30 italic 16px Times rgb(0, 0, 255)']);
+  t.expect("breakLines, then laid out: '<p><b>bold </b>c'", () => lineBoxesIn(P, '<p><b>bold </b>c'), ['y 16 h 18 baseline 30: "bold "@8 "c"@42.242', '  b 8,16 34.242×18']);
+  t.expect("breakLines, then laid out: '<p>a <b>b c</b> d'", () => lineBoxesIn(P, '<p>a <b>b c</b> d'), ['y 16 h 18 baseline 30: "a "@8 "b "@19.102 "c"@32 " "@39.102 "d"@43.102', '  b 19.102,16 20×18']);
 });
 
 test("A word longer than the line", (t, P) => {

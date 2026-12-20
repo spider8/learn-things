@@ -1289,8 +1289,12 @@ type Run = { text: string; box: Box; font: Font } | { break: true; box: Box };
 
 // en: Words become items with the space that follows them, which is how WebKit measures them:
 // en: the kerning between the last letter and the space counts, the one after the space does not.
+// en: When that space hangs at the end of a line, only the width of the space itself leaves, and
+// en: the kerning stays.
 // pt: As palavras viram itens com o espaço que vem depois delas, que é como o WebKit mede: o
-// pt: kerning entre a última letra e o espaço conta, o de depois do espaço não.
+// pt: kerning entre a última letra e o espaço conta, o de depois do espaço não. Quando esse
+// pt: espaço fica pendurado no fim de uma linha, só a largura do próprio espaço sai, e o kerning
+// pt: fica.
 function breakLines(runs: Run[], width: number): Line[] {
   type Piece = { text: string; box: Box; width: number; space: number; breakAfter: boolean };
   const units: Piece[][] = [];
@@ -1304,14 +1308,15 @@ function breakLines(runs: Run[], width: number): Line[] {
       forced.push(units.length);
       continue;
     }
-    // en: Break opportunities: after a space, and after a hyphen when a letter comes next.
-    // pt: Oportunidades de quebra: depois de um espaço, e depois de um hífen quando vem uma letra.
-    const parts = run.text.match(/[^ -]*-+(?=[A-Za-z\u00c0-\u00ff])|[^ ]* ?/g)!.filter(Boolean);
+    // en: Break opportunities: after a space, and after a hyphen when a letter or another hyphen
+    // en: comes next.
+    // pt: Oportunidades de quebra: depois de um espaço, e depois de um hífen quando vem uma letra
+    // pt: ou outro hífen.
+    const parts = run.text.match(/[^ -]*-(?=[-A-Za-z\u00c0-\u00ff])|[^ ]* ?/g)!.filter(Boolean);
     for (const part of parts) {
-      const word = part.endsWith(' ') ? part.slice(0, -1) : part;
-      const full = measureText(part, run.font);
       const piece: Piece = {
-        text: part, box: run.box, width: full, space: full - measureText(word, run.font),
+        text: part, box: run.box, width: measureText(part, run.font),
+        space: part.endsWith(' ') ? measureText(' ', run.font) : 0,
         breakAfter: part.endsWith(' ') || part.endsWith('-'),
       };
       unit.push(piece);
@@ -1436,10 +1441,9 @@ function layoutInline(block: Box, x: number, y: number, width: number, P: TestPi
     // pt: é clicado e não alarga nada.
     const last = fragments[fragments.length - 1];
     if (last && last.text.endsWith(' ')) {
-      const trimmed = last.text.slice(0, -1);
-      last.width -= measureText(last.text, last.font) - measureText(trimmed, last.font);
-      last.text = trimmed;
-      if (!trimmed) fragments.pop();
+      last.width -= measureText(' ', last.font);
+      last.text = last.text.slice(0, -1);
+      if (!last.text) fragments.pop();
     }
     // en: Each inline element covers its text on the line, as tall as its own font.
     // pt: Cada elemento em linha cobre o seu texto na linha, com a altura da própria fonte.
@@ -1453,7 +1457,7 @@ function layoutInline(block: Box, x: number, y: number, width: number, P: TestPi
       }
     }
     const height = f32(above + below);
-    block.lines.push({ x, y: top, width: line.width, height, baseline, fragments, inlines });
+    block.lines.push({ x: x + offset, y: top, width: line.width, height, baseline, fragments, inlines });
     stacked = f32(stacked + height);
   }
   return layoutUnit(stacked);

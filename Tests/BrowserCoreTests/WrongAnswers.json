@@ -888,10 +888,40 @@
     "replace": "const l0 = left === 'auto' ? 0 : left; const r0 = right === 'auto' ? 0 : right;\n    content = Math.max(0, at.width - l0 - r0 - sides); left = left === 'auto' ? 10 : left; right = r0;"
   },
   {
+    "checkpoint": "blocks",
+    "mistake": "num bloco vazio, a margem de cima entra já somada, e não a positiva e a negativa",
+    "find": "const joined = joinMargins(joinMargins(pending, before.positive), before.negative);",
+    "replace": "const joined = joinMargins(pending, marginOf(before));"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "antes de um filho, a margem entra já somada, e não a positiva e a negativa",
+    "find": "if (!atTop) y += marginOf(joinMargins(joinMargins(pending, before.positive), before.negative));",
+    "replace": "if (!atTop) y += marginOf(joinMargins(pending, marginOf(before)));"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "marginBefore junta a margem do filho já somada",
+    "find": "const inner = marginBefore(child);\n    m = joinMargins(joinMargins(m, inner.positive), inner.negative);",
+    "replace": "const inner = marginBefore(child);\n    m = joinMargins(m, marginOf(inner));"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "marginAfter junta a margem do filho já somada",
+    "find": "const inner = marginAfter(child);\n    m = joinMargins(joinMargins(m, inner.positive), inner.negative);",
+    "replace": "const inner = marginAfter(child);\n    m = joinMargins(m, marginOf(inner));"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "num bloco vazio, a margem de baixo entra já somada",
+    "find": "pending = joinMargins(joinMargins(joined, after.positive), after.negative);",
+    "replace": "pending = joinMargins(joined, marginOf(after));"
+  },
+  {
     "checkpoint": "lines",
     "mistake": "a palavra é medida sem o espaço",
-    "find": "      const full = measureText(part, run.font);",
-    "replace": "      const full = measureText(word, run.font) + (part.endsWith(' ') ? measureText(' ', run.font) : 0);"
+    "find": "text: part, box: run.box, width: measureText(part, run.font),",
+    "replace": "text: part, box: run.box, width: measureText(part.trimEnd(), run.font) + (part.endsWith(' ') ? measureText(' ', run.font) : 0),"
   },
   {
     "checkpoint": "lines",
@@ -908,7 +938,7 @@
   {
     "checkpoint": "lines",
     "mistake": "não quebra depois do hífen",
-    "find": "/[^ -]*-+(?=[A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
+    "find": "/[^ -]*-(?=[-A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
     "replace": "/[^ ]* ?/g"
   },
   {
@@ -916,6 +946,54 @@
     "mistake": "a largura da linha leva o espaço do fim",
     "find": "    lines.push({ items, width: x - (last ? last.space : 0) });",
     "replace": "    lines.push({ items, width: x });"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "depois do hífen quebra antes de qualquer coisa, até de um dígito ou de um ponto",
+    "find": "/[^ -]*-(?=[-A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
+    "replace": "/[^ -]*-(?=[^ ])|[^ ]* ?/g"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "uma letra acentuada depois do hífen não conta como letra",
+    "find": "/[^ -]*-(?=[-A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
+    "replace": "/[^ -]*-(?=[-A-Za-z])|[^ ]* ?/g"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "vários hífens seguidos ficam num pedaço só",
+    "find": "/[^ -]*-(?=[-A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
+    "replace": "/[^ -]*-+(?=[A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "o espaço pendurado leva junto o kerning com a letra antes dele",
+    "find": "space: part.endsWith(' ') ? measureText(' ', run.font) : 0,",
+    "replace": "space: measureText(part, run.font) - measureText(part.trimEnd(), run.font),"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "um espaço sozinho fica no começo da linha",
+    "find": "if (!current.length && u.length === 1 && u[0].text === ' ') return;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "as quebras forçadas depois da última palavra se perdem",
+    "find": "while (forced.length) {\n    forced.shift();\n    close();\n  }",
+    "replace": ""
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "a largura do item sai sem o espaço",
+    "find": "const item = { text: p.text, box: p.box, x, width: p.width };",
+    "replace": "const item = { text: p.text, box: p.box, x, width: p.width - p.space };"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "todo item da linha fica com a caixa do primeiro",
+    "find": "const item = { text: p.text, box: p.box, x, width: p.width };",
+    "replace": "const item = { text: p.text, box: current[0].box, x, width: p.width };"
   },
   {
     "checkpoint": "inline",
@@ -952,6 +1030,72 @@
     "mistake": "linha que transborda também se alinha",
     "find": "    const free = Math.max(0, width - line.width);",
     "replace": "    const free = width - line.width;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "a meia entrelinha é calculada sem f32",
+    "find": "const half = f32(f32(lineHeightOf(style) - f32(m.ascent + m.descent)) / 2);\n  return { above: f32(m.ascent + half), below: f32(m.descent + half) };",
+    "replace": "const half = (lineHeightOf(style) - (m.ascent + m.descent)) / 2;\n  return { above: m.ascent + half, below: m.descent + half };"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "a altura da linha é somada sem f32",
+    "find": "const height = f32(above + below);",
+    "replace": "const height = above + below;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "as linhas se empilham sem f32",
+    "find": "stacked = f32(stacked + height);",
+    "replace": "stacked = stacked + height;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "a altura total volta sem o corte em 1/64",
+    "find": "return layoutUnit(stacked);",
+    "replace": "return stacked;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "o fator multiplica o tamanho da fonte sem o corte em 1/64",
+    "find": "return layoutUnit(layoutUnit(style['font-size']) * lh.factor);",
+    "replace": "return layoutUnit(style['font-size'] * lh.factor);"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "só a caixa em linha mais próxima do texto ganha retângulo",
+    "find": "for (const owner of parents.get(f.box) ?? []) {",
+    "replace": "for (const owner of (parents.get(f.box) ?? []).slice(-1)) {"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "todo fragmento fica com a cor do bloco",
+    "find": "font: fontOf(item.box.style), color: item.box.style.color,",
+    "replace": "font: fontOf(item.box.style), color: block.style.color,"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "todo fragmento fica com a fonte do bloco",
+    "find": "font: fontOf(item.box.style), color: item.box.style.color,",
+    "replace": "font: fontOf(block.style), color: item.box.style.color,"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "a linha de base do fragmento é o topo da linha",
+    "find": "x: x + offset + item.x, width: item.width, baseline,",
+    "replace": "x: x + offset + item.x, width: item.width, baseline: top,"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "o retângulo da linha é o do bloco inteiro",
+    "find": "block.lines.push({ x: x + offset, y: top, width: line.width, height, baseline, fragments, inlines });",
+    "replace": "block.lines.push({ x, y: top, width, height, baseline, fragments, inlines });"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "o espaço pendurado leva junto o kerning com a letra antes dele",
+    "find": "last.width -= measureText(' ', last.font);",
+    "replace": "last.width -= measureText(last.text, last.font) - measureText(last.text.slice(0, -1), last.font);"
   },
   {
     "checkpoint": "paint",

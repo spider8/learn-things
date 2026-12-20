@@ -573,6 +573,17 @@ function lineBoxesIn(P: TestPieces, html: string): string[] {
   return out;
 }
 
+/* O retângulo de cada linha: onde o texto dela começa, o topo, a largura do texto e a altura. */
+function lineRectsIn(P: TestPieces, html: string): string[] {
+  const out: string[] = [];
+  const walk = (box: Box) => {
+    for (const line of box.lines) out.push(shownRect(line));
+    box.children.forEach(walk);
+  };
+  walk(render(html, WEBKIT_WIDTH, P).root);
+  return out;
+}
+
 /* ---------- Pixels e cliques ---------- */
 
 /* Um item da lista de pintura numa linha: rect x,y largura×altura cor, ou text "..." no ponto da
