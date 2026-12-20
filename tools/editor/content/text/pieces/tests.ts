@@ -73,6 +73,36 @@ test(T('Typing in a row grows the last piece', 'Digitar em sequência aumenta o 
   t.expect(T('the text', 'o texto'), () => whole(p), 'axyzb');
 });
 
+test(T('Only the piece at the end of added grows', 'Só o pedaço do fim de added cresce'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, 'x'); insert(0, 'y')", () => {
+    p = new P.PieceTable('ab');
+    try {
+      p.insert(1, 'x');
+      p.insert(0, 'y');
+    } catch {}
+  }, () => inside(p));
+  t.do(T("insert(3, 'z'): after the x, which is no longer the end of added", "insert(3, 'z'): depois do x, que não é mais o fim de added"), () => { try { p.insert(3, 'z'); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 1, length: 1 },
+    { source: 'original', start: 0, length: 1 },
+    { source: 'added', start: 0, length: 1 },
+    { source: 'added', start: 2, length: 1 },
+    { source: 'original', start: 1, length: 1 },
+  ]);
+  t.expect(T('the text', 'o texto'), () => whole(p), 'yaxzb');
+});
+
+test(T('An empty insertion changes nothing', 'Uma inserção vazia não muda nada'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, '')", () => {
+    p = new P.PieceTable('ab');
+    try { p.insert(1, ''); } catch {}
+  }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [{ source: 'original', start: 0, length: 2 }]);
+  t.expect('added', () => p.added, '');
+});
+
 test(T('delete keeps what is outside the range', 'delete fica com o que está fora do trecho'), (t, P) => {
   let p: any = null;
   t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {

@@ -65,6 +65,6 @@ test('The cursor moves like the one in Vim', (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'cursor'), words);
 });
 
-test('Line operators use your motions', (t, P) => {
-  checkVim(t, P, vimCases(c => c.group === 'ops' && /^[0-9]*[dcy][0-9]*(j|k|G|gg|\$|0|\^|h|l|d|c|y)/.test(c.keys)), words);
+test('Operators use your motions', (t, P) => {
+  checkVim(t, P, vimCases(c => c.group === 'ops' && /^[0-9]*[dcy][0-9]*(j|k|G|gg|\$|0|\^|h|l)/.test(c.keys)), words);
 });

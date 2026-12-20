@@ -52,11 +52,11 @@ test('forwardWord goes to the start of the next word', (t, P) => {
 });
 
 test('backWord goes to the start of this word or the one before', (t, P) => {
-  walk(t, P, ['um dois'], at(0, 5), 'backWord(w, 1, false, false)', w => P.backWord(w, 1, false, false), at(0, 3), true);
-  walk(t, P, ['um dois'], at(0, 3), 'backWord(w, 1, false, false)', w => P.backWord(w, 1, false, false), at(0, 0), true);
-  walk(t, P, ['foo.bar'], at(0, 5), 'backWord(w, 1, false, false)', w => P.backWord(w, 1, false, false), at(0, 4), true);
-  walk(t, P, ['um', 'dois'], at(1, 0), 'backWord(w, 1, false, false)', w => P.backWord(w, 1, false, false), at(0, 0), true);
-  walk(t, P, ['um'], at(0, 0), 'backWord(w, 1, false, false)', w => P.backWord(w, 1, false, false), at(0, 0), false);
+  walk(t, P, ['um dois'], at(0, 5), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 3), true);
+  walk(t, P, ['um dois'], at(0, 3), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), true);
+  walk(t, P, ['foo.bar'], at(0, 5), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 4), true);
+  walk(t, P, ['um', 'dois'], at(1, 0), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), true);
+  walk(t, P, ['um'], at(0, 0), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), false);
 });
 
 test('endWord goes to the end of this word or the next', (t, P) => {
@@ -64,12 +64,14 @@ test('endWord goes to the end of this word or the next', (t, P) => {
   walk(t, P, ['um dois'], at(0, 1), 'endWord(w, 1, false, false, false)', w => P.endWord(w, 1, false, false, false), at(0, 6), true);
   walk(t, P, ['um dois'], at(0, 1), 'endWord(w, 1, false, true, false), stop: stays', w => P.endWord(w, 1, false, true, false), at(0, 1), true);
   walk(t, P, ['um', 'dois'], at(0, 1), 'endWord(w, 1, false, false, false)', w => P.endWord(w, 1, false, false, false), at(1, 3), true);
+  walk(t, P, ['um', '', 'dois'], at(0, 1), 'endWord(w, 1, false, false, false)', w => P.endWord(w, 1, false, false, false), at(2, 3), true);
+  walk(t, P, ['um', '', 'dois'], at(0, 1), 'endWord(w, 1, false, false, true), empty: stops on the empty line', w => P.endWord(w, 1, false, false, true), at(1, 0), true);
 });
 
 test('backEndWord goes to the end of the word before', (t, P) => {
-  walk(t, P, ['um dois'], at(0, 5), 'backEndWord(w, 1, false, false)', w => P.backEndWord(w, 1, false, false), at(0, 1), true);
-  walk(t, P, ['um', 'dois'], at(1, 2), 'backEndWord(w, 1, false, false)', w => P.backEndWord(w, 1, false, false), at(0, 1), true);
-  walk(t, P, ['foo.bar'], at(0, 5), 'backEndWord(w, 1, false, false)', w => P.backEndWord(w, 1, false, false), at(0, 3), true);
+  walk(t, P, ['um dois'], at(0, 5), 'backEndWord(w, 1, false)', w => P.backEndWord(w, 1, false), at(0, 1), true);
+  walk(t, P, ['um', 'dois'], at(1, 2), 'backEndWord(w, 1, false)', w => P.backEndWord(w, 1, false), at(0, 1), true);
+  walk(t, P, ['foo.bar'], at(0, 5), 'backEndWord(w, 1, false)', w => P.backEndWord(w, 1, false), at(0, 3), true);
 });
 
 test('wordMotion turns the walks into motions', (t, P) => {

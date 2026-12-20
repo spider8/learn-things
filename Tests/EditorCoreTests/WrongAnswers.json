@@ -48,6 +48,18 @@
     "replace": "out += this.chars[i];"
   },
   {
+    "checkpoint": "gap",
+    "mistake": "o array cresce só o que falta, sem dobrar",
+    "find": "const extra = Math.max(text.length, this.chars.length);",
+    "replace": "const extra = text.length;"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "delete deixa os caracteres apagados nas células do buraco",
+    "find": "for (let i = this.gapEnd; i < this.gapEnd + (to - from); i++) this.chars[i] = '';",
+    "replace": ""
+  },
+  {
     "checkpoint": "pieces",
     "mistake": "digitar em sequência faz um pedaço por tecla",
     "find": "piece.start + piece.length === start",
@@ -70,6 +82,18 @@
     "mistake": "arquivo vazio começa com um pedaço vazio",
     "find": "this.pieces = text.length > 0 ? [{ source: 'original', start: 0, length: text.length }] : [];",
     "replace": "this.pieces = [{ source: 'original', start: 0, length: text.length }];"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "inserção vazia cria um pedaço",
+    "find": "if (text.length === 0) return;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "aumenta um pedaço de added que não é o fim de added",
+    "find": "piece.source === 'added' && piece.start + piece.length === start",
+    "replace": "piece.source === 'added'"
   },
   {
     "checkpoint": "lineIndex",
@@ -112,6 +136,12 @@
     "mistake": "sem <lt>",
     "find": "lt: '<',",
     "replace": ""
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "sem <Del> e sem três das setas",
+    "find": "  Delete: '<Del>',\n  ArrowLeft: '<Left>',\n  ArrowRight: '<Right>',\n  ArrowUp: '<Up>',\n  ArrowDown: '<Down>',",
+    "replace": "  ArrowLeft: '<Left>',"
   },
   {
     "checkpoint": "cursor",
@@ -186,6 +216,18 @@
     "replace": "cursor: { row: cursor.row, col: x }"
   },
   {
+    "checkpoint": "view",
+    "mistake": "rola de lado pela coluna da linha, não da tela",
+    "find": "if (x < left) left = x;\n  if (x >= left + view.width) left = x - view.width + 1;",
+    "replace": "if (cursor.col < left) left = cursor.col;\n  if (cursor.col >= left + view.width) left = cursor.col - view.width + 1;"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "corta a linha antes de expandir as tabulações",
+    "find": "rows.push(expanded.slice(left, left + view.width));",
+    "replace": "rows.push(left === 0 ? expanded.slice(0, view.width) : line.slice(left, left + view.width));"
+  },
+  {
     "checkpoint": "words",
     "mistake": "o ponto é caractere de palavra",
     "find": "c === 95 || c >= 0xc0",
@@ -210,6 +252,12 @@
     "replace": "i = w.inc();"
   },
   {
+    "checkpoint": "words",
+    "mistake": "endWord atravessa a linha vazia mesmo com empty",
+    "find": "if (w.col === 0 && w.doc.isEmptyLine(w.row) && empty) {",
+    "replace": "if (false) {"
+  },
+  {
     "checkpoint": "find",
     "mistake": "t para em cima do achado",
     "find": "if (key === 't' || key === 'T') col += forward ? -1 : 1;",
@@ -232,6 +280,12 @@
     "mistake": "% ignora o aninhamento",
     "find": "if (c === ch) depth++;",
     "replace": "if (false) depth++;"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "N% arredonda para baixo",
+    "find": "Math.floor((count * doc.lineCount() + 99) / 100)",
+    "replace": "Math.floor((count * doc.lineCount()) / 100)"
   },
   {
     "checkpoint": "grammar",
@@ -342,6 +396,12 @@
     "replace": "alone = false;"
   },
   {
+    "checkpoint": "textobjects",
+    "mistake": "ap nunca pega as linhas em branco de antes",
+    "find": "if (!whiteInFront && !white(end) && around) while (start > 0 && white(start - 1)) start--;",
+    "replace": ""
+  },
+  {
     "checkpoint": "undo",
     "mistake": "uma mudança nova mantém o refazer",
     "find": "this.undone = [];",
@@ -394,5 +454,11 @@
     "mistake": "esquece o que foi digitado",
     "find": "return keys.concat(change.typed);",
     "replace": "return keys;"
+  },
+  {
+    "checkpoint": "repeat",
+    "mistake": "dotKeys muda a mudança guardada",
+    "find": "return keys.concat(change.typed);",
+    "replace": "change.typed.unshift(...keys);\n  return change.typed;"
   }
 ]

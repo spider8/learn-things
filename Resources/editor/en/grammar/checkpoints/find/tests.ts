@@ -59,6 +59,7 @@ test('% jumps to the matching bracket', (t, P) => {
 test('A count before % is a percentage of the file', (t, P) => {
   const lines = ['a', 'b', 'c', 'd', '  e', 'f', 'g', 'h', 'i', 'j'];
   find(t, P, lines, at(0, 0), '%', { to: at(4, 2), kind: 'linewise' }, { count: 50 });
+  find(t, P, lines, at(0, 0), '%', { to: at(2, 0), kind: 'linewise' }, { count: 25 });
   find(t, P, lines, at(0, 0), '%', { to: at(9, 0), kind: 'linewise' }, { count: 100 });
   find(t, P, lines, at(0, 0), '%', null, { count: 101 });
 });

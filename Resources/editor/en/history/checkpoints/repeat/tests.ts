@@ -60,6 +60,15 @@ test('A count before the dot replaces the old one', (t, P) => {
   keys(t, P, command(null, null, null, null, 'p'), [], 2, ['2', 'p']);
 });
 
+test('dotKeys leaves the change as it was', (t, P) => {
+  const change = { command: command(null, 'c', 'w'), typed: ['x', '<Esc>'] };
+  t.expect('dotKeys(cw + x<Esc>, null), the second time', () => {
+    P.dotKeys(change, null);
+    return P.dotKeys(change, null);
+  }, ['c', 'w', 'x', '<Esc>']);
+  t.expect('change.typed', () => change.typed, ['x', '<Esc>']);
+});
+
 test('The dot repeats like the one in Vim', (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'dot'), words);
 });

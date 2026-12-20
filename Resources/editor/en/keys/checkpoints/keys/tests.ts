@@ -23,7 +23,11 @@ test('Named keys use the notation of Vim', (t, P) => {
   t.expect("keyName({ key: 'Enter' })", () => P.keyName(press('Enter')), '<CR>');
   t.expect("keyName({ key: 'Backspace' })", () => P.keyName(press('Backspace')), '<BS>');
   t.expect("keyName({ key: 'Tab' })", () => P.keyName(press('Tab')), '<Tab>');
+  t.expect("keyName({ key: 'Delete' })", () => P.keyName(press('Delete')), '<Del>');
   t.expect("keyName({ key: 'ArrowLeft' })", () => P.keyName(press('ArrowLeft')), '<Left>');
+  t.expect("keyName({ key: 'ArrowRight' })", () => P.keyName(press('ArrowRight')), '<Right>');
+  t.expect("keyName({ key: 'ArrowUp' })", () => P.keyName(press('ArrowUp')), '<Up>');
+  t.expect("keyName({ key: 'ArrowDown' })", () => P.keyName(press('ArrowDown')), '<Down>');
 });
 
 test('Control makes <C-x>, and Ctrl-[ is Escape', (t, P) => {
@@ -46,6 +50,7 @@ test('parseKeys reads names between < and >', (t, P) => {
   t.expect("parseKeys('i<cr><esc>')", () => P.parseKeys('i<cr><esc>'), ['i', '<CR>', '<Esc>']);
   t.expect("parseKeys('u<C-r><C-R>')", () => P.parseKeys('u<C-r><C-R>'), ['u', '<C-r>', '<C-r>']);
   t.expect("parseKeys('a<BS><Tab>')", () => P.parseKeys('a<BS><Tab>'), ['a', '<BS>', '<Tab>']);
+  t.expect("parseKeys('<Del><Left><Right><Up><Down>')", () => P.parseKeys('<Del><Left><Right><Up><Down>'), ['<Del>', '<Left>', '<Right>', '<Up>', '<Down>']);
 });
 
 test('A < that starts no name is the key <', (t, P) => {

@@ -57,6 +57,7 @@ test('delete só alarga o buraco', (t, P) => {
   t.do("new GapBuffer('abcd', 2)", () => { b = new P.GapBuffer('abcd', 2); }, () => inside(b));
   t.do('delete(1, 3)', () => { try { b.delete(1, 3); } catch {} }, () => inside(b));
   t.expect('o buraco', () => gapOf(b), { gapStart: 1, gapEnd: 5 });
+  t.expect('as células do buraco', () => b.chars.slice(b.gapStart, b.gapEnd), ['', '', '', '']);
   t.expect('slice(0, 2)', () => b.slice(0, 2), 'ad');
   t.expect('length', () => b.length, 2);
 });
@@ -69,6 +70,24 @@ test('Um buraco cheio faz o array no mínimo dobrar', (t, P) => {
   t.expect('chars.length é pelo menos 2 × 4', () => b.chars.length >= 8, true);
   t.expect('gapStart', () => b.gapStart, 7);
   t.expect('chars.length - (gapEnd - gapStart)', () => b.chars.length - (b.gapEnd - b.gapStart), 7);
+});
+
+test('Digitar um texto longo faz o array crescer poucas vezes', (t, P) => {
+  let b: any = null;
+  let grown = 0;
+  t.do("new GapBuffer('', 2), e depois insert(i, 'x') 200 vezes", () => {
+    b = new P.GapBuffer('', 2);
+    let size = b.chars.length;
+    try {
+      for (let i = 0; i < 200; i++) {
+        b.insert(i, 'x');
+        if (b.chars.length !== size) grown++;
+        size = b.chars.length;
+      }
+    } catch {}
+  }, () => null);
+  t.expect('length', () => b.length, 200);
+  t.expect('o array cresceu no máximo 10 vezes', () => grown <= 10, true);
 });
 
 test('slice pula o buraco', (t, P) => {

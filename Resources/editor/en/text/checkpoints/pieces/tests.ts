@@ -72,6 +72,36 @@ test('Typing in a row grows the last piece', (t, P) => {
   t.expect('the text', () => whole(p), 'axyzb');
 });
 
+test('Only the piece at the end of added grows', (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, 'x'); insert(0, 'y')", () => {
+    p = new P.PieceTable('ab');
+    try {
+      p.insert(1, 'x');
+      p.insert(0, 'y');
+    } catch {}
+  }, () => inside(p));
+  t.do("insert(3, 'z'): after the x, which is no longer the end of added", () => { try { p.insert(3, 'z'); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 1, length: 1 },
+    { source: 'original', start: 0, length: 1 },
+    { source: 'added', start: 0, length: 1 },
+    { source: 'added', start: 2, length: 1 },
+    { source: 'original', start: 1, length: 1 },
+  ]);
+  t.expect('the text', () => whole(p), 'yaxzb');
+});
+
+test('An empty insertion changes nothing', (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, '')", () => {
+    p = new P.PieceTable('ab');
+    try { p.insert(1, ''); } catch {}
+  }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [{ source: 'original', start: 0, length: 2 }]);
+  t.expect('added', () => p.added, '');
+});
+
 test('delete keeps what is outside the range', (t, P) => {
   let p: any = null;
   t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {

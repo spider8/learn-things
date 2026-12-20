@@ -72,6 +72,36 @@ test('Digitar em sequência aumenta o último pedaço', (t, P) => {
   t.expect('o texto', () => whole(p), 'axyzb');
 });
 
+test('Só o pedaço do fim de added cresce', (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, 'x'); insert(0, 'y')", () => {
+    p = new P.PieceTable('ab');
+    try {
+      p.insert(1, 'x');
+      p.insert(0, 'y');
+    } catch {}
+  }, () => inside(p));
+  t.do("insert(3, 'z'): depois do x, que não é mais o fim de added", () => { try { p.insert(3, 'z'); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'added', start: 1, length: 1 },
+    { source: 'original', start: 0, length: 1 },
+    { source: 'added', start: 0, length: 1 },
+    { source: 'added', start: 2, length: 1 },
+    { source: 'original', start: 1, length: 1 },
+  ]);
+  t.expect('o texto', () => whole(p), 'yaxzb');
+});
+
+test('Uma inserção vazia não muda nada', (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('ab'); insert(1, '')", () => {
+    p = new P.PieceTable('ab');
+    try { p.insert(1, ''); } catch {}
+  }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [{ source: 'original', start: 0, length: 2 }]);
+  t.expect('added', () => p.added, '');
+});
+
 test('delete fica com o que está fora do trecho', (t, P) => {
   let p: any = null;
   t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {

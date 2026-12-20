@@ -60,6 +60,13 @@ test(T('A long line scrolls sideways', 'Uma linha longa rola de lado'), (t, P) =
   t.expect(T('view.left, back to the cursor', 'view.left, de volta ao cursor'), () => back.view?.left, 1);
 });
 
+test(T('Scrolling sideways counts screen columns', 'Rolar de lado conta colunas da tela'), (t, P) => {
+  const screen = layout(t, P, ['\t\tabcdefgh'], { top: 0, left: 0, width: 10, height: 1 }, at(0, 6));
+  t.expect(T('view.left: the e is in screen column 12', 'view.left: o e está na coluna 12 da tela'), () => screen.view?.left, 3);
+  t.expect('rows', () => screen.rows, ['     abcde']);
+  t.expect(T('cursor, on the e', 'cursor, no e'), () => screen.cursor, at(0, 9));
+});
+
 test(T('Tabs are spaces on the screen', 'Tabulações são espaços na tela'), (t, P) => {
   const screen = layout(t, P, ['\tx', 'a\tb'], { top: 0, left: 0, width: 10, height: 2 }, at(0, 1));
   t.expect('rows', () => screen.rows, ['    x', 'a   b']);
