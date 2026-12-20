@@ -24,14 +24,14 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num
 
 ## O que tem dentro
 
-- **16 checkpoints** com 208 testes, em quatro partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Você escreve cada peça em TypeScript, dentro do app.
-- **10 leituras**, duas ou três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.
+- **17 checkpoints** com 223 testes, em cinco partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Parte 5, mais perto do SQLite: ALTER TABLE. Você escreve cada peça em TypeScript, dentro do app.
+- **11 leituras**, de uma a três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.
 - **Banco de bolso:** um console de SQL sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra o plano e, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo, a árvore da tabela e os quadros do `-wal`.
 - **Queda de energia:** um roteiro roda enquanto o disco anota cada gravação e cada sync; você corta a energia depois de qualquer uma delas e reabre os arquivos, com o log desligado e ligado.
 - **Desafios:** o banco inteiro sobre 100.000 linhas contra um limite de páginas lidas, e todo corte de energia de três roteiros.
 - **Minhas peças:** um seletor faz os laboratórios rodarem com as peças que você escreveu no lugar das de referência.
 - **Conferir com o SQLite:** abre o mesmo arquivo, e o `-wal` dele, no `sqlite3` que vem no macOS, roda o `PRAGMA integrity_check`, compara quantas linhas cada tabela tem e as linhas da última consulta.
-- **64 dicas**, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.
+- **68 dicas**, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.
 - **Português do Brasil e inglês:** leituras, enunciados, comentários do código inicial, dicas e mensagens dos testes existem nos dois.
 
 ## As peças
@@ -72,6 +72,12 @@ A parte 4 põe um log de escrita antecipada entre o pager e o disco, no formato 
 | 15 | `walCheckpoint` | copiar as páginas confirmadas de volta para o arquivo do banco, fazer o sync dele e recomeçar o log com sais novos |
 | 16 | `beginRead`, `endRead`, `beginWrite`, `endWrite`, `checkpointLimit` | um snapshot como um número de quadro, um escritor de cada vez, o `database is locked`, e um checkpoint que para no leitor mais antigo |
 
+A parte 5 traz o banco para mais perto do que o SQLite faz.
+
+| # | Peça | O que você escreve |
+| --- | --- | --- |
+| 18 | `renameTable`, `renameColumn`, `addColumn`, `dropColumn` | o `ALTER TABLE` como edição do texto do `CREATE TABLE` na `sqlite_schema`, pelos tokens; linhas antigas que terminam antes e leem o `DEFAULT`; e o `DROP COLUMN`, a única forma que regrava linhas |
+
 Um checkpoint tem uma leitura curta com as regras da peça, um enunciado que lista o que vem pronto e o que os testes cobram, um editor de TypeScript e os testes. **Testar** (⌘↩) roda tudo. Cada teste é uma lista de passos; um passo que falha mostra o valor esperado e o obtido, e uma exceção aponta a linha do seu arquivo.
 
 ![Checkpoint Página com a solução de referência: o editor, os testes passando, os passos do primeiro teste e a página desenhada por área](../../screenshots/pt-BR/courses/database/page.png)
@@ -87,6 +93,7 @@ No checkpoint Página, cada passo desenha a página como uma barra com as quatro
 Um console à esquerda e o arquivo à direita. Os comandos são um SQL que roda nas peças:
 
 - `CREATE TABLE`, `STRICT`, com colunas `INTEGER`, `REAL` e `TEXT`, e `CREATE INDEX` de uma coluna
+- `ALTER TABLE` com `RENAME TO`, `RENAME COLUMN`, `ADD COLUMN` (com `DEFAULT` constante) e `DROP COLUMN`
 - `INSERT`, `UPDATE` e `DELETE`; `SELECT` com `WHERE`, `JOIN … ON`, `GROUP BY` com `count`, `sum`, `min`, `max` e `avg`, `ORDER BY` e `LIMIT`
 - `EXPLAIN QUERY PLAN`, com as mesmas palavras do SQLite: `SEARCH cliente USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX`, `SCAN`, `USE TEMP B-TREE FOR ORDER BY`; todo `SELECT` mostra o plano
 - `BEGIN`, `COMMIT` e `ROLLBACK`, `PRAGMA journal_mode = WAL` e `PRAGMA wal_checkpoint`
@@ -150,14 +157,15 @@ Os limites são páginas, e não tempo: as mesmas peças leem as mesmas páginas
 | 4 | O que o disco garante | caches de escrita e `fsync`, páginas rasgadas, o journal de rollback contra o log, o que a Queda de energia faz em cada corte |
 | 4 | Muitos leitores, um escritor | um snapshot como um número, por que o checkpoint espera o leitor mais antigo, o `database is locked`, e o que o `-shm` acrescenta |
 | 4 | O que falta para um banco de verdade | processos que dividem o `-shm`, páginas de overflow, `VACUUM`, o resto do SQL e a afinidade de tipos |
+| 5 | Mudar o esquema no lugar | um nome de coluna que mora só no texto do `CREATE TABLE`, a edição pelos tokens, o registro que termina antes, por que o `DROP COLUMN` regrava, e o catálogo do PostgreSQL |
 
 Onde o assunto encosta no curso de SQL, a leitura aponta para o capítulo dele sobre o PostgreSQL em vez de repetir.
 
 ## Visão geral
 
-O curso abre num mapa das dezesseis peças em quatro camadas, a consulta em cima da árvore, a árvore em cima do arquivo, o log embaixo deles e, embaixo de tudo, as páginas de 4.096 bytes e o `-wal` que o `sqlite3` lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.
+O curso abre num mapa das dezessete peças em cinco camadas, o `ALTER TABLE` em cima da consulta, a consulta em cima da árvore, a árvore em cima do arquivo, o log embaixo deles e, embaixo de tudo, as páginas de 4.096 bytes e o `-wal` que o `sqlite3` lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.
 
-![Visão geral do Banco de dados: o mapa das dezesseis peças em quatro camadas e a peça escolhida no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
+![Visão geral do Banco de dados: o mapa das dezessete peças em cinco camadas e a peça escolhida no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
 
 ## O que fica de fora
 
@@ -168,7 +176,7 @@ Linhas maiores que uma página (o limite é 4.061 bytes numa tabela e 1.002 numa
 Os testes do Banco de dados no `swift test` conferem que:
 
 - nos dois idiomas, cada solução de referência passa em todos os testes do checkpoint, e o código inicial falha num valor esperado, e não numa exceção;
-- 160 respostas erradas plausíveis, de 6 a 16 por checkpoint, falham em pelo menos um teste nos dois idiomas;
+- 178 respostas erradas plausíveis, de 6 a 17 por checkpoint, falham em pelo menos um teste nos dois idiomas;
 - um laço infinito estoura o prazo só do teste em que roda;
 - todo passo que desenha uma página ou uma árvore tem a forma que a tela espera;
 - o arquivo que a referência grava passa no `integrity_check` do `/usr/bin/sqlite3` com as mesmas contagens de linhas, e as oito soluções, carregadas como peças suas, gravam o mesmo arquivo que a referência, byte a byte;
@@ -177,6 +185,7 @@ Os testes do Banco de dados no `swift test` conferem que:
 - oito consultas, com intervalos, um índice, agrupamento, ordenação e junções, devolvem as mesmas linhas nas peças e no `sqlite3`;
 - a conexão B lê o snapshot dela enquanto a A tem uma transação aberta, e um segundo escritor recebe `database is locked`;
 - com o log, todo corte dos três roteiros da Queda de energia sobrevive, e um corte no meio de um commit deixa arquivos que o `sqlite3` lê como ok; sem log, algum corte das inserções quebra;
+- as quatro formas do `ALTER TABLE` deixam um arquivo que o `sqlite3` lê como ok, com as mesmas linhas, as linhas antigas leem o `DEFAULT`, e um `ALTER` recusado deixa o arquivo como estava;
 - os cinco Desafios passam com as peças de referência;
 - os dois idiomas têm os mesmos checkpoints, dicas, regras, testes e capítulos, o mesmo código inicial e a mesma solução fora os comentários, nenhum português no texto em inglês e nenhum inglês na prosa em português.
 
@@ -196,7 +205,7 @@ node tools/database/wrong.mjs
 node tools/database/conform.mjs
 ```
 
-O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial; os das partes seguintes começam com `tree/`, `query/` ou `crash/`. O `wrong.mjs` aplica cada resposta errada e confere que algum teste a pega. O `conform.mjs` roda sete cenários contra o `/usr/bin/sqlite3`, com milhares de inserções e remoções embaralhadas, linhas largas, um arquivo que o SQLite gravou, os comandos que o banco recusa, consultas com junção e agrupamento, e um arquivo no modo WAL, e confere o `integrity_check` e o resultado das mesmas consultas nos dois.
+O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial; os das partes seguintes começam com `tree/`, `query/`, `crash/` ou `closer/`. O `wrong.mjs` aplica cada resposta errada e confere que algum teste a pega. O `conform.mjs` roda oito cenários contra o `/usr/bin/sqlite3`, com milhares de inserções e remoções embaralhadas, linhas largas, um arquivo que o SQLite gravou, os comandos que o banco recusa, consultas com junção e agrupamento, um arquivo no modo WAL, e o `ALTER TABLE` nos dois sentidos, com o texto do esquema e as recusas comparados letra por letra, e confere o `integrity_check` e o resultado das mesmas consultas nos dois.
 
 ## Como é construído
 

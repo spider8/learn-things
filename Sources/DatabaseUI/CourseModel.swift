@@ -278,8 +278,8 @@ extension CourseModel: PieceCourse {
             case .closer: (
                 t("End of the chapters on getting closer to SQLite. Now write the pieces.", "Fim dos capítulos de mais perto do SQLite. Agora é escrever as peças."),
                 t("Start building", "Começar as peças"),
-                t("Your schema changes like SQLite's: ALTER TABLE in the Pocket Database runs on your pieces.",
-                  "O seu esquema muda como o do SQLite: o ALTER TABLE do Banco de bolso roda nas suas peças."))
+                t("Closer to SQLite, on pieces of your own: the Pocket Database runs them.",
+                  "Mais perto do SQLite, com peças suas: o Banco de bolso roda com elas."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
                              readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : lab)

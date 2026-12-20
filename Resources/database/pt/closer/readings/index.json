@@ -1,7 +1,7 @@
 [
   {
     "id": "alter-esquema",
-    "title": "Mudar o esquema sem regravar o arquivo",
+    "title": "Mudar o esquema no lugar",
     "summary": "Um nome de coluna que mora só no texto do CREATE TABLE, a edição desse texto pelos tokens, o registro que termina antes e lê o DEFAULT, por que o DROP COLUMN é o que regrava linhas, e como o PostgreSQL faz com um catálogo próprio."
   }
 ]

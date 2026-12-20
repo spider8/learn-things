@@ -7,6 +7,13 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- Database: part 5, *closer to SQLite*, starts with `ALTER TABLE` (checkpoint 18). You write
+  `RENAME TO`, `RENAME COLUMN`, `ADD COLUMN` and `DROP COLUMN` as SQLite does them, by editing the
+  `CREATE TABLE` text in `sqlite_schema`; old rows read the new column's `DEFAULT`, and only
+  `DROP COLUMN` rewrites rows. The Pocket Database runs all four, and a new reading explains why.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

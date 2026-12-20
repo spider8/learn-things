@@ -359,3 +359,5 @@ O que ficou como estava, de propósito: os testes da remoção conferem que cada
 os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da referência que o
 enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
 Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.
+
+O ALTER TABLE, na parte 5 (checkpoint 18), tem o próprio desenho em [banco-do-zero-alter.md](banco-do-zero-alter.md).
