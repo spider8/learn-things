@@ -126,13 +126,13 @@ struct PiecesNote: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        let mine = lab.started
+        let mine = lab.passing
         HStack(spacing: 8) {
             Image(systemName: "person.crop.circle").foregroundStyle(Theme.link).accessibilityHidden(true)
             if mine.isEmpty {
                 Text(lang.t(
-                    "You haven't written any piece yet: the whole network runs on the reference stack.",
-                    "Você ainda não escreveu nenhuma peça: a rede roda toda com a referência."
+                    "None of your pieces passes its tests yet: the network runs on the reference stack.",
+                    "Nenhuma peça sua passou nos testes ainda: a rede roda com a referência."
                 ))
             } else {
                 let names = Text(mine.flatMap(\.pieces).joined(separator: ", "))

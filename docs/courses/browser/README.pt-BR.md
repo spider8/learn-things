@@ -94,7 +94,7 @@ Cada diferença também aparece contornada sobre a página, nos dois lados: a ca
 
 ![A aba Linhas: cada bloco da página inicial e as linhas dele, com a posição, o tamanho e o texto de cada uma](../../screenshots/pt-BR/courses/browser/lines.png)
 
-**Referência** e **Minhas peças** trocam o motor. Com **Minhas peças**, cada peça sua que passa em todos os testes entra no lugar da de referência, e um aviso diz quais estão em uso. Se uma delas não compila, o navegador volta para as peças de referência e diz qual arquivo falhou; uma exceção lançada por uma peça sua aparece acima da página.
+**Referência** e **Minhas peças** trocam o motor. Com **Minhas peças**, cada peça sua que passou em todos os testes entra no lugar da de referência, na última versão que passou: mexer numa peça nunca quebra a página no meio do caminho, e o código novo entra quando passar de novo. Um aviso diz quais estão em uso. Se uma delas não compila, o navegador volta para as peças de referência e diz qual arquivo falhou; uma exceção lançada por uma peça sua aparece acima da página.
 
 ### O site de bolso
 

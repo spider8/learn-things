@@ -142,14 +142,7 @@ final class PocketLab {
     // MARK: Abrir e fechar
 
     func loadIfNeeded() async {
-        guard !opened else {
-            let mine = minePieces
-            guard mine != openedWith else { return }
-            // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
-            openedWith = mine
-            await reopen()
-            return
-        }
+        guard !opened else { return await refreshPieces() }
         await open(bytes: nil)
         if let script = demo.flatMap({ Self.demoScript($0, language) }) {
             demo = nil
@@ -187,6 +180,16 @@ final class PocketLab {
         generation += 1
         connection = "A"
         await refresh()
+    }
+
+    /// Reabre o mesmo arquivo se as peças do aluno mudaram desde que o motor abriu. Fechado, não
+    /// faz nada: a primeira tela do laboratório abre com as de agora.
+    func refreshPieces() async {
+        let mine = minePieces
+        guard opened, mine != openedWith else { return }
+        // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
+        openedWith = mine
+        await reopen()
     }
 
     private func reopen() async {

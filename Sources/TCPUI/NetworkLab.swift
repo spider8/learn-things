@@ -136,7 +136,7 @@ final class NetworkLab {
 
     // MARK: Pieces
 
-    /// Run the network with the student's pieces; untouched pieces remain the reference stack.
+    /// Run the network with the student's pieces; the others remain the reference stack.
     var myPieces: Bool {
         get { progress.myPieces }
         set {
@@ -145,23 +145,24 @@ final class NetworkLab {
         }
     }
 
-    /// Checkpoints the student has edited (saved code differs from starter).
-    var started: [Checkpoint] {
-        books.flatMap(\.checkpoints).filter { checkpoint in
-            guard let code = progress.progress(checkpoint.id).code else { return false }
-            return code != checkpoint.starter
-        }
+    /// As peças do aluno que podem entrar na rede: a última versão de cada uma que passou em todos
+    /// os testes. Mexer numa peça não a tira daqui; a versão nova entra quando passar.
+    var mine: [MinePiece] { progress.minePieces(books.flatMap(\.checkpoints)) }
+
+    /// Os checkpoints de `mine`, para dizer na tela quais são.
+    var passing: [Checkpoint] {
+        books.flatMap(\.checkpoints).filter { $0.minePiece(progress.progress($0.id)) != nil }
     }
 
     /// Student files passed into the network.
     var files: [SourceFile] {
         guard myPieces else { return [] }
-        return started.map { SourceFile(name: $0.id, code: progress.progress($0.id).code ?? $0.starter) }
+        return mine.map(\.file)
     }
 
     /// Whether the given piece running on the network is the student's.
     func isMine(_ piece: String) -> Bool {
-        myPieces && started.contains { $0.pieces.contains(piece) }
+        myPieces && mine.contains { $0.names.contains(piece) }
     }
 
     private var currentKey: String {
@@ -175,6 +176,13 @@ final class NetworkLab {
     var ready: Bool { !loading && stepCount > 0 }
 
     /// Re-runs only if the scenario, language, or student code changed since the last run.
+    /// Roda de novo se as peças do aluno mudaram, mas só se a rede já rodou: quem abre a tela depois
+    /// a roda com as de agora.
+    func refreshPieces() async {
+        guard loadedKey != nil else { return }
+        await loadIfStale()
+    }
+
     func loadIfStale() async {
         let key = currentKey
         guard key != loadedKey, key != pendingKey else { return }

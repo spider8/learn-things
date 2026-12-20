@@ -29,7 +29,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num
 - **Banco de bolso:** um console de SQL sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra o plano e, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo, a árvore da tabela e os quadros do `-wal`.
 - **Queda de energia:** um roteiro roda enquanto o disco anota cada gravação e cada sync; você corta a energia depois de qualquer uma delas e reabre os arquivos, com o log desligado e ligado.
 - **Desafios:** o banco inteiro sobre 100.000 linhas contra um limite de páginas lidas, e todo corte de energia de três roteiros.
-- **Minhas peças:** um seletor faz os laboratórios rodarem com as peças que você escreveu no lugar das de referência.
+- **Minhas peças:** um seletor faz os laboratórios rodarem com as peças que você escreveu no lugar das de referência, cada uma na última versão que passou nos testes.
 - **Conferir com o SQLite:** abre o mesmo arquivo, e o `-wal` dele, no `sqlite3` que vem no macOS, roda o `PRAGMA integrity_check`, compara quantas linhas cada tabela tem e as linhas da última consulta.
 - **68 dicas**, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.
 - **Português do Brasil e inglês:** leituras, enunciados, comentários do código inicial, dicas e mensagens dos testes existem nos dois.
@@ -107,7 +107,7 @@ Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu 
 
 ![A vista Árvore da tabela cliente depois dos comandos de exemplo: a raiz na página 2 sobre quatro folhas, cada uma com os rowids que guarda](../../screenshots/pt-BR/courses/database/tree.png)
 
-**Referência** e **Minhas peças** trocam quem roda os comandos. Com **Minhas peças**, cada peça sua que passa em todos os testes entra no lugar da de referência, e um aviso diz quais estão em uso. Uma peça que não carrega deixa a referência no lugar e o aviso diz qual falhou; um comando que passa de 20 segundos, quase sempre um laço infinito numa peça, é interrompido. Um comando que falha não muda nada no arquivo.
+**Referência** e **Minhas peças** trocam quem roda os comandos. Com **Minhas peças**, cada peça sua que passou em todos os testes entra no lugar da de referência, na última versão que passou: mexer numa peça nunca quebra o laboratório no meio do caminho, e o código novo entra quando passar de novo. Um aviso diz quais estão em uso. Uma peça que não carrega deixa a referência no lugar e o aviso diz qual falhou; um comando que passa de 20 segundos, quase sempre um laço infinito numa peça, é interrompido. Um comando que falha não muda nada no arquivo.
 
 No modo WAL, uma terceira vista, **Log**, lista o `-wal` quadro a quadro: a página que cada um guarda, os quadros de commit com o tamanho do banco, as somas, e se o quadro é a cópia mais nova, se já foi copiado de volta ou se ficou fora do último commit. A linha do cabeçalho mostra os sais e quantos checkpoints houve; as marcas mostram até onde vai o último commit, até onde o checkpoint já copiou e onde termina o snapshot de cada leitor. No mapa de páginas, uma página cuja versão mais nova está no log avisa. Um seletor ao lado da linha de comando escolhe a conexão **A** ou **B**: um `BEGIN` e um `DELETE` na A, depois um `SELECT` na B, mostram a B ainda lendo o snapshot dela, e uma escrita na B enquanto a A escreve responde `database is locked`.
 

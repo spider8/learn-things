@@ -117,15 +117,6 @@ final class CourseModel {
         }
     }
 
-    /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
-    var minePieces: [MinePiece] {
-        allCheckpoints.compactMap { checkpoint in
-            let saved = progress.progress(checkpoint.id)
-            guard saved.solved, let code = saved.code else { return nil }
-            return MinePiece(file: SourceFile(name: checkpoint.id, code: code), names: checkpoint.pieces)
-        }
-    }
-
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let content = try? Content(resources: resources, sources: sources, language: next) else { return }
         sessions.values.forEach { $0.cancelPending() }
@@ -137,6 +128,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .browser, language: next))
             progress.lastRoute = route.key
+            Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
     }
 
@@ -190,6 +182,7 @@ final class CourseModel {
             if tab == .style { lab.selectAtLaunch = "h1" }
         }
         if let test = launch.test { runAtLaunch(test) }
+        Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
     /// O laboratório lembra se está com as peças do aluno e o último endereço aberto.
@@ -238,15 +231,12 @@ final class CourseModel {
             session.runTests()
         case .pocket:
             guard what == "solution" || what == "mistake" else { return }
-            for checkpoint in allCheckpoints {
-                progress.update(checkpoint.id) {
-                    $0.code = checkpoint.solution
-                    $0.solved = true
-                }
-            }
+            installSolutions()
             if what == "mistake", let cascade = checkpoint(id: Self.launchMistake.checkpoint) {
+                let mistaken = cascade.solution.replacingOccurrences(of: Self.launchMistake.find, with: Self.launchMistake.replace)
                 progress.update(cascade.id) {
-                    $0.code = cascade.solution.replacingOccurrences(of: Self.launchMistake.find, with: Self.launchMistake.replace)
+                    $0.code = mistaken
+                    $0.passingCode = mistaken
                 }
                 progress.setExtra("url", .string(Self.launchMistake.address))
                 lab.focusAtLaunch = true

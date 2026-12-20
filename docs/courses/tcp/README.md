@@ -25,7 +25,7 @@ Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS a
 
 - **12 checkpoints with 165 tests**, in two parts. **Build Your Stack** has 6 pieces and 91 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 6 pieces and 74 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, three hints, and the reference solution.
 - **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 4 lesson scenarios.
-- **My pieces:** a switch swaps the reference pieces for yours. The network runs your code, and when it breaks, the app names the piece and the line.
+- **My pieces:** a switch swaps the reference pieces for yours, each in the last version that passed its tests. The network runs your code, and when it breaks, the app names the piece and the line.
 - **Sender & Retransmission:** the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
 - **10 chapters:** 5 in **Fundamentals**, for the stack, and 5 in **HTTP from Scratch**, for the protocol. Their examples come from the scenarios you can open in the network.
 - **4 challenges:** the whole stack under heavy loss, a slow reader, and two connections at once, each with a deadline on the virtual clock.
@@ -67,7 +67,7 @@ Four scenarios, each with a lesson: **Handshake**, **Mid-stream loss**, **Full w
 
 The inspector opens the frame of the current step, or any frame you click, layer by layer: Ethernet, ARP or IPv4, and TCP, with the flags, the window, and sequence numbers either relative or as they go on the wire. Below it sit the open connections, sender and receiver side by side: bytes in flight, retransmissions, RTO, ack, window, and bytes delivered.
 
-With **My pieces**, the engine runs the code you wrote instead of the reference. If a piece throws an exception or returns something outside its contract, the run stops there and names the piece, with the line of the exception.
+With **My pieces**, the engine runs the code you wrote instead of the reference: for each piece that has passed all its tests, the last version that passed. Editing a piece never breaks the network halfway; the new code goes in once it passes again. If a piece throws an exception or returns something outside its contract, the run stops there and names the piece, with the line of the exception.
 
 ## Sender & Retransmission
 
@@ -83,7 +83,7 @@ Five short chapters, in order: **Layers and envelopes**, **MAC, IP, and port**, 
 
 ## Challenges
 
-Checkpoint tests look at one piece at a time. A challenge runs the whole stack, with the pieces you started and the reference for the rest, and you win by delivering every byte intact and closing every connection before the deadline. A challenge only counts when it ran with at least one piece of yours.
+Checkpoint tests look at one piece at a time. A challenge runs the whole stack, with your pieces that pass their tests and the reference for the rest, and you win by delivering every byte intact and closing every connection before the deadline. A challenge only counts when it ran with at least one piece of yours.
 
 ![Challenges after a run with the reference solutions loaded as your pieces, each with its time against the deadline](../../screenshots/courses/tcp/challenges.png)
 

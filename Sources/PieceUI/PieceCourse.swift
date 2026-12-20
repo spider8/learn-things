@@ -114,4 +114,43 @@ extension PieceCourse {
     package func chapters(with reading: Reading) -> [Reading] {
         part(of: reading)?.readings ?? [reading]
     }
+
+    /// As peças do aluno no laboratório: a última versão de cada uma que passou em todos os testes.
+    package var minePieces: [MinePiece] { progress.minePieces(allCheckpoints) }
+
+    /// `-test solution` no laboratório: as soluções de todos os checkpoints como peças do aluno,
+    /// resolvidas e em uso.
+    package func installSolutions() {
+        for checkpoint in allCheckpoints {
+            progress.update(checkpoint.id) {
+                $0.code = checkpoint.solution
+                $0.solved = true
+                $0.passingCode = checkpoint.solution
+            }
+        }
+    }
+
+    /// Roda uma vez os testes das peças resolvidas num progresso de antes de `passingCode`: a que
+    /// passa agora entra no laboratório com o código de agora; a que não passa fica com a
+    /// referência até passar de novo. Devolve se alguma entrou.
+    @discardableResult
+    package func confirmSolvedPieces() async -> Bool {
+        let language = language
+        var changed = false
+        for checkpoint in allCheckpoints {
+            let saved = progress.progress(checkpoint.id)
+            guard saved.needsPassingCheck, let code = saved.code else { continue }
+            guard case .ran(let runs) = await pieces.test(checkpoint, code: code, language: language),
+                  !runs.isEmpty, runs.allSatisfy(\.passed) else { continue }
+            // Outro idioma (outro arquivo) ou outro código enquanto os testes rodavam: o que passou
+            // já não é o que está gravado.
+            guard language == self.language else { return changed }
+            progress.update(checkpoint.id) {
+                guard $0.needsPassingCheck, $0.code == code else { return }
+                $0.passingCode = code
+                changed = true
+            }
+        }
+        return changed
+    }
 }

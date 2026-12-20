@@ -13,7 +13,7 @@
     }
   },
   "challenges": {
-    "guide": "Checkpoint unit tests inspect one piece at a time. Here it's the entire stack in scenarios built to hurt: back-to-back drops, a reader that barely frees space, two connections competing for the same server.\n\nEach challenge runs with the pieces you've started and, for comparison, with the reference stack. You win by delivering every byte intact, closing the connections, and finishing **within the deadline** on the virtual clock.\n\nPassing unit tests yet missing a deadline almost always means the sender waits longer than needed: an RTO that fails to reset on a new ack, or a zero window treated as zero instead of 1.",
+    "guide": "Checkpoint unit tests inspect one piece at a time. Here it's the entire stack in scenarios built to hurt: back-to-back drops, a reader that barely frees space, two connections competing for the same server.\n\nEach challenge runs with your pieces that pass their tests and, for comparison, with the reference stack. You win by delivering every byte intact, closing the connections, and finishing **within the deadline** on the virtual clock.\n\nPassing unit tests yet missing a deadline almost always means the sender waits longer than needed: an RTO that fails to reset on a new ack, or a zero window treated as zero instead of 1.",
     "tip": "A challenge only counts as won when run with at least one piece of yours. Open a challenge in the Pocket Network to see where time went."
   },
   "httpClient": {

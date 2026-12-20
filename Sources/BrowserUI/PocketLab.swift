@@ -76,6 +76,9 @@ final class PocketLab {
     private(set) var failure: String?
     private(set) var state: PageState?
     private var building = false
+    /// As peças do aluno com que a página foi montada. Resolver uma peça de novo não remonta a
+    /// página na hora: a próxima vez que o laboratório aparece, ele compara e remonta.
+    @ObservationIgnored private var builtWith: [MinePiece] = []
 
     /// O que está escrito na barra de endereço; segue a página até o aluno digitar.
     var address = ""
@@ -127,7 +130,14 @@ final class PocketLab {
     // MARK: A página
 
     func loadIfNeeded() async {
-        guard page == nil, !building else { return }
+        guard page == nil else { return await refreshPieces() }
+        guard !building else { return }
+        await rebuild()
+    }
+
+    /// Remonta a página se as peças do aluno mudaram desde a última montagem.
+    func refreshPieces() async {
+        guard page != nil, !building, minePieces != builtWith else { return }
         await rebuild()
     }
 
@@ -139,6 +149,8 @@ final class PocketLab {
     private func rebuild() async {
         building = true
         defer { building = false }
+        let mine = minePieces
+        builtWith = mine
         let site: [String: String]
         do {
             site = try BrowserSources.site(from: resources, language: language)
@@ -147,7 +159,7 @@ final class PocketLab {
             return
         }
         let title = t("Pocket Browser", "Navegador de bolso")
-        switch await engine.page(mine: minePieces, site: site, address: savedURL, title: title, language: language) {
+        switch await engine.page(mine: mine, site: site, address: savedURL, title: title, language: language) {
         case .success(let built):
             failure = nil
             page = built
