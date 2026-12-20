@@ -82,17 +82,23 @@ private struct FrameRow: View {
                 .frame(minWidth: 34, alignment: .trailing)
             Button(lang.t("page \(frame.page)", "página \(frame.page)")) { lab.selectedPage = frame.page }
                 .buttonStyle(.link)
+                .fixedSize()
                 .help(lang.t("See page \(frame.page) as the log has it", "Ver a página \(frame.page) como o log a tem"))
             if frame.isCommit {
                 Text(lang.t("commit · \(frame.commit) pages", "commit · \(frame.commit) páginas"))
                     .foregroundStyle(TokenPalette.type)
+                    .fixedSize()
             }
             Spacer(minLength: 6)
+            // As somas são o que sai primeiro quando falta largura.
             Text("\(WalView.hex(frame.sum1)) \(WalView.hex(frame.sum2))")
                 .foregroundStyle(Theme.tertiary)
                 .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(-1)
             Text(state)
                 .foregroundStyle(color)
+                .fixedSize()
                 .frame(minWidth: 92, alignment: .leading)
         }
         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())

@@ -240,9 +240,14 @@ private struct CheckNote: View {
                          "\(ours.total) linhas nos dois; as \(ours.rows.count) primeiras são as mesmas\(order)")
                 : lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
         }
-        return queryAgrees(theirs, ours)
-            ? lang.t("the same \(ours.total) rows in both\(order)", "as mesmas \(ours.total) linhas nos dois\(order)")
-            : lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+        guard queryAgrees(theirs, ours) else {
+            return lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+        }
+        switch ours.total {
+        case 0: return lang.t("no rows in either", "nenhuma linha nos dois")
+        case 1: return lang.t("the same row in both", "a mesma linha nos dois")
+        default: return lang.t("the same \(ours.total) rows in both\(order)", "as mesmas \(ours.total) linhas nos dois\(order)")
+        }
     }
 
     /// Com mais de 200 linhas o banco só manda as primeiras: na ordem elas se comparam com as do

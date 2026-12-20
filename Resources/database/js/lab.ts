@@ -584,8 +584,9 @@ var __lab = (() => {
           if (++n > 1e6) break;
         }
         if (n !== rows.get(index.table.toLowerCase())) {
-          return tr(`index ${index.name} has ${n} entries for ${rows.get(index.table.toLowerCase())} rows`,
-            `o índice ${index.name} tem ${n} entradas para ${rows.get(index.table.toLowerCase())} linhas`);
+          const total = rows.get(index.table.toLowerCase()) ?? 0;
+          return tr(`index ${index.name} has ${n} ${n === 1 ? 'entry' : 'entries'} for ${total} ${total === 1 ? 'row' : 'rows'}`,
+            `o índice ${index.name} tem ${n} ${n === 1 ? 'entrada' : 'entradas'} para ${total} ${total === 1 ? 'linha' : 'linhas'}`);
         }
       }
       return null;
