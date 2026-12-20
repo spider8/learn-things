@@ -8,8 +8,8 @@ const VOID = new Set(['area', 'base', 'br', 'embed', 'hr', 'img', 'input', 'link
 const IN_HEAD = new Set(['base', 'link', 'meta', 'style', 'title', 'script']);
 // Elementos que uma tag de fim não atravessa: "special" na especificação.
 const SPECIAL = new Set([...CLOSES_P, 'body', 'head', 'html', 'li', 'br', 'img', 'meta', 'link', 'base', 'style', 'title', 'script']);
-// Tags de fim implícitas quando outro elemento fecha: </p> e </li> podem faltar.
-const IMPLIED_END = new Set(['dd', 'dt', 'li', 'p']);
+// Os dois conjuntos do tokenizador continuam aqui: RAW_TEXT (style, script) e
+// ESCAPABLE_RAW_TEXT (title, textarea).
 
 // O núcleo dá createDocument(), createElement(tag, attrs), createText(data),
 // createComment(data) e appendChild(parent, child).

@@ -317,27 +317,42 @@ function checkTokenSuite(t: TestContext, P: TestPieces, all: (n: number) => stri
   t.expect(all(HTML5LIB_TOKENS.length), () => HTML5LIB_TOKENS.length, HTML5LIB_TOKENS.length);
 }
 
-/* Uma árvore como os testes a mostram: uma linha por nó, sem o "| " do começo de cada linha do
-   formato do html5lib. */
+/* Uma árvore como os testes a mostram: um nó por item, com dois espaços por nível, os atributos
+   embaixo do elemento e o texto entre aspas como no JSON, para uma quebra de linha aparecer como
+   \n em vez de partir o nó em dois. */
 function shownTree(doc: DocumentNode): string[] {
-  return serializeTree(doc).split('\n').map(line => line.slice(2));
+  const out: string[] = [];
+  const walk = (node: DomNode, depth: number) => {
+    const pad = '  '.repeat(depth);
+    if (node.kind === 'element') {
+      out.push(`${pad}<${node.tag}>`);
+      for (const name of Object.keys(node.attrs).sort()) out.push(`${pad}  ${name}=${JSON.stringify(node.attrs[name])}`);
+      node.children.forEach(child => walk(child, depth + 1));
+    } else if (node.kind === 'text') {
+      out.push(pad + JSON.stringify(node.data));
+    } else {
+      out.push(`${pad}<!-- ${node.data} -->`);
+    }
+  };
+  doc.children.forEach(child => walk(child, 0));
+  return out;
 }
 
 function checkTreeSuite(t: TestContext, P: TestPieces, all: (n: number) => string): void {
   for (const [input, tree] of HTML5LIB_TREES) {
-    const expected = tree.split('\n').map(line => line.slice(2));
     let error: unknown = null;
-    let got: unknown = null;
+    let got: DocumentNode | null = null;
     try {
-      got = shownTree(P.buildTree(P.tokenize(input)));
+      got = P.buildTree(P.tokenize(input));
+      if (serializeTree(got) === tree) continue;
     } catch (e) {
       error = e;
     }
-    if (!error && __tests.same(got, expected)) continue;
+    // O esperado aparece como nos outros testes: a árvore da referência, que passa na suíte.
     t.expect(`buildTree(tokenize(${JSON.stringify(input)}))`, () => {
       if (error) throw error;
-      return got;
-    }, expected);
+      return shownTree(got!);
+    }, shownTree(__reference.buildTree(__reference.tokenize(input))));
     return;
   }
   t.expect(all(HTML5LIB_TREES.length), () => HTML5LIB_TREES.length, HTML5LIB_TREES.length);

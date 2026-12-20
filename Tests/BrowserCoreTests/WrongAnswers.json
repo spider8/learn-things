@@ -84,6 +84,48 @@
     "replace": ".trim().split(/\\s+/)[0]"
   },
   {
+    "checkpoint": "tokenizer",
+    "mistake": "num atributo, só o = segura o nome antigo, e letra e dígito não",
+    "find": "if (inAttribute && /[A-Za-z0-9=]/.test(rest[length] ?? '')) break;",
+    "replace": "if (inAttribute && rest[length] === '=') break;"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o script não é texto bruto",
+    "find": "const RAW_TEXT = new Set(['style', 'script']);",
+    "replace": "const RAW_TEXT = new Set(['style']);"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o texto bruto fecha em qualquer tag que comece com o nome",
+    "find": "const end = new RegExp(`</${name}(?=[\\\\t\\\\n\\\\f />])`, 'i');",
+    "replace": "const end = new RegExp(`</${name}`, 'i');"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o comentário sem fim guarda um traço solto",
+    "find": ".replace(/--!$|-{1,2}$/, '')",
+    "replace": ".replace(/--!$|--$/, '')"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o comentário sem fim guarda o --! do fim",
+    "find": ".replace(/--!$|-{1,2}$/, '')",
+    "replace": ".replace(/-{1,2}$/, '')"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "tab e form feed não separam atributos",
+    "find": "const isSpace = (c: string) => c === ' ' || c === '\\t' || c === '\\n' || c === '\\f';",
+    "replace": "const isSpace = (c: string) => c === ' ' || c === '\\n';"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o espaço sem quebra separa atributos",
+    "find": "const isSpace = (c: string) => c === ' ' || c === '\\t' || c === '\\n' || c === '\\f';",
+    "replace": "const isSpace = (c: string) => /\\s/.test(c);"
+  },
+  {
     "checkpoint": "tree",
     "mistake": "um bloco não fecha o p aberto",
     "find": "          if (CLOSES_P.has(name)) closeP();\n",
@@ -92,7 +134,7 @@
   {
     "checkpoint": "tree",
     "mistake": "um li novo não fecha o anterior",
-    "find": "                impliedEnds('li');\n                popUntil(el => el.tag === 'li');\n                break;",
+    "find": "                popUntil(el => el.tag === 'li');\n                break;",
     "replace": "                break;"
   },
   {
@@ -154,6 +196,108 @@
     "mistake": "o fim da página não cria head e body",
     "find": "  if (mode === 'in-head' || mode === 'after-head') process({ type: 'end', name: 'body' });\n",
     "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "</div> sem div aberto esvazia a pilha",
+    "find": "if (!inScope(name)) return;\n          popUntil(el => el.tag === name);",
+    "replace": "popUntil(el => el.tag === name);"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "</h3> sem título aberto esvazia a pilha",
+    "find": "if (!inScope(HEADINGS)) return;\n          popUntil(el => HEADINGS.has(el.tag));",
+    "replace": "popUntil(el => HEADINGS.has(el.tag));"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o li novo atravessa qualquer bloco, e só uma lista o segura",
+    "find": "if (SPECIAL.has(tag) && !['address', 'div', 'p'].includes(tag)) break;",
+    "replace": "if (tag === 'ul' || tag === 'ol') break;"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o </li> fecha o item da lista de fora",
+    "find": "if (!inScope('li', true)) return;",
+    "replace": "if (!inScope('li')) return;"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o li não fecha o p aberto",
+    "find": "            closeP();\n          }\n          insert(name, token.attrs);",
+    "replace": "          }\n          insert(name, token.attrs);"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "os atributos do <head> escrito se perdem",
+    "find": "head = insert('head', token.attrs);",
+    "replace": "head = insert('head');"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o espaço depois do head some",
+    "find": "case 'after-head': {\n        if (token.type === 'text') {\n          const space = leadingSpace(token.data);\n          if (space) insertText(space);",
+    "replace": "case 'after-head': {\n        if (token.type === 'text') {\n          const space = leadingSpace(token.data);"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o espaço entre <html> e o head vira texto",
+    "find": "if (token.type === 'doctype') return;\n        if (token.type === 'text') {\n          const rest = token.data.slice(leadingSpace(token.data).length);\n          if (!rest) return;\n          token = { type: 'text', data: rest };\n        }\n        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }",
+    "replace": "if (token.type === 'doctype') return;\n        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "comentário entre <html> e o head vai para o documento",
+    "find": "case 'before-head': {\n        if (token.type === 'comment') { appendChild(current(), createComment(token.data)); return; }",
+    "replace": "case 'before-head': {\n        if (token.type === 'comment') { appendChild(doc, createComment(token.data)); return; }"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "uma tag de fim solta antes do <html> já cria o html",
+    "find": "if (token.type === 'end' && !['head', 'body', 'html', 'br'].includes(token.name)) return;\n        insert('html');",
+    "replace": "insert('html');"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "uma tag de fim solta antes do head já cria o head",
+    "find": "if (token.type === 'end' && !['head', 'body', 'html', 'br'].includes(token.name)) return;\n        head = insert('head');",
+    "replace": "head = insert('head');"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "uma tag de fim desconhecida dentro do head fecha o head",
+    "find": "} else if (token.type === 'end' && !['body', 'html', 'br'].includes(token.name)) {\n          return;\n        }\n        open.pop();",
+    "replace": "}\n        open.pop();"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um segundo <head> fecha o head",
+    "find": "} else if (token.type === 'doctype' || (token.type === 'start' && token.name === 'head')) {\n          return;\n        } else if (token.type === 'start' && IN_HEAD.has(token.name)) {",
+    "replace": "} else if (token.type === 'doctype') {\n          return;\n        } else if (token.type === 'start' && IN_HEAD.has(token.name)) {"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um <head> no meio do body vira elemento",
+    "find": "if (name === 'head') return;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o doctype no meio do body é tratado como tag",
+    "find": "if (token.type === 'comment') { appendChild(current(), createComment(token.data)); return; }\n        if (token.type === 'doctype') return;\n        if (token.type === 'start') {\n          const name = token.name;",
+    "replace": "if (token.type === 'comment') { appendChild(current(), createComment(token.data)); return; }\n        if (token.type === 'start') {\n          const name = token.name;"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "um <html> depois de </body> volta para o body",
+    "find": "if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }\n        if (token.type === 'end' && token.name === 'html') { mode = 'after-after-body'; return; }",
+    "replace": "if (token.type === 'end' && token.name === 'html') { mode = 'after-after-body'; return; }"
+  },
+  {
+    "checkpoint": "tree",
+    "mistake": "o texto depois de </html> some",
+    "find": "mode = 'in-body';\n        return process(token);\n      }\n    }\n  };",
+    "replace": "return;\n      }\n    }\n  };"
   },
   {
     "checkpoint": "cssParser",

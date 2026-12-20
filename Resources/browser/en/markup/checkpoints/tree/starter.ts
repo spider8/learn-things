@@ -8,8 +8,8 @@ const VOID = new Set(['area', 'base', 'br', 'embed', 'hr', 'img', 'input', 'link
 const IN_HEAD = new Set(['base', 'link', 'meta', 'style', 'title', 'script']);
 // Elements a closing tag cannot pass: "special" in the specification.
 const SPECIAL = new Set([...CLOSES_P, 'body', 'head', 'html', 'li', 'br', 'img', 'meta', 'link', 'base', 'style', 'title', 'script']);
-// End tags that are implied when another element closes: </p> and </li> can be left out.
-const IMPLIED_END = new Set(['dd', 'dt', 'li', 'p']);
+// The two sets from the tokenizer are still here: RAW_TEXT (style, script) and
+// ESCAPABLE_RAW_TEXT (title, textarea).
 
 // The kernel gives you createDocument(), createElement(tag, attrs), createText(data),
 // createComment(data) and appendChild(parent, child).

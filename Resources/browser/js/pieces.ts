@@ -225,9 +225,6 @@ const IN_HEAD = new Set(['base', 'link', 'meta', 'style', 'title', 'script']);
 // en: Elements a closing tag cannot pass: "special" in the specification.
 // pt: Elementos que uma tag de fim não atravessa: "special" na especificação.
 const SPECIAL = new Set([...CLOSES_P, 'body', 'head', 'html', 'li', 'br', 'img', 'meta', 'link', 'base', 'style', 'title', 'script']);
-// en: End tags that are implied when another element closes: </p> and </li> can be left out.
-// pt: Tags de fim implícitas quando outro elemento fecha: </p> e </li> podem faltar.
-const IMPLIED_END = new Set(['dd', 'dt', 'li', 'p']);
 
 function buildTree(tokens: Token[]): DocumentNode {
   const doc = createDocument();
@@ -263,13 +260,8 @@ function buildTree(tokens: Token[]): DocumentNode {
     }
     return false;
   };
-  const impliedEnds = (except?: string) => {
-    while (open.length && IMPLIED_END.has(current().tag) && current().tag !== except) open.pop();
-  };
   const closeP = () => {
-    if (!inScope('p')) return;
-    impliedEnds('p');
-    popUntil(el => el.tag === 'p');
+    if (inScope('p')) popUntil(el => el.tag === 'p');
   };
   const leadingSpace = (data: string) => /^[ \t\n\f]*/.exec(data)![0];
   // en: A second <html> or <body> makes no new element: its attributes go to the one already
@@ -282,14 +274,14 @@ function buildTree(tokens: Token[]): DocumentNode {
   };
 
   const process = (token: Token): void => {
-    // en: The text of a style, script, title or textarea goes into it as it is, and only its own
-    // en: end tag closes it.
-    // pt: O texto de um style, script, title ou textarea entra nele como está, e só a tag de fim
-    // pt: dele o fecha.
+    // en: The text of a style, script, title or textarea goes into it as it is. The next end
+    // en: tag is always its own: the tokenizer lets no other tag through.
+    // pt: O texto de um style, script, title ou textarea entra nele como está. A próxima tag de
+    // pt: fim é sempre a dele: o tokenizador não deixa passar outra.
     const top = current();
     if (top && (RAW_TEXT.has(top.tag) || ESCAPABLE_RAW_TEXT.has(top.tag))) {
       if (token.type === 'text') { insertText(token.data); return; }
-      if (token.type === 'end' && token.name === top.tag) { open.pop(); return; }
+      if (token.type === 'end') { open.pop(); return; }
     }
     switch (mode) {
       case 'initial': {
@@ -422,7 +414,6 @@ function buildTree(tokens: Token[]): DocumentNode {
             for (let k = open.length - 1; k >= 0; k--) {
               const tag = open[k].tag;
               if (tag === 'li') {
-                impliedEnds('li');
                 popUntil(el => el.tag === 'li');
                 break;
               }
@@ -438,7 +429,6 @@ function buildTree(tokens: Token[]): DocumentNode {
         // pt: Tags de fim.
         const name = token.name;
         if (name === 'body' || name === 'html') {
-          if (!inScope('body')) return;
           mode = 'after-body';
           if (name === 'html') process(token);
           return;
@@ -455,19 +445,16 @@ function buildTree(tokens: Token[]): DocumentNode {
         }
         if (name === 'li') {
           if (!inScope('li', true)) return;
-          impliedEnds('li');
           popUntil(el => el.tag === 'li');
           return;
         }
         if (HEADINGS.has(name)) {
           if (!inScope(HEADINGS)) return;
-          impliedEnds();
           popUntil(el => HEADINGS.has(el.tag));
           return;
         }
         if (CLOSES_P.has(name)) {
           if (!inScope(name)) return;
-          impliedEnds();
           popUntil(el => el.tag === name);
           return;
         }
@@ -477,7 +464,6 @@ function buildTree(tokens: Token[]): DocumentNode {
         // pt: menos que um elemento especial esteja no caminho.
         for (let k = open.length - 1; k >= 0; k--) {
           if (open[k].tag === name) {
-            impliedEnds(name);
             open.length = k;
             return;
           }

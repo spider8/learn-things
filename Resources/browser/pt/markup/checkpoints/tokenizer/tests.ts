@@ -20,6 +20,8 @@ test("Valores de atributo: aspas duplas, simples, sem aspas, nenhum", (t, P) => 
   t.expect("tokenize('<p data-n=2 class=big>')", () => shownTokens(P.tokenize('<p data-n=2 class=big>')), ['<p data-n="2" class="big">']);
   t.expect("tokenize('<input disabled>')", () => shownTokens(P.tokenize('<input disabled>')), ['<input disabled="">']);
   t.expect("tokenize('<p\\nclass=\"a\"\\n  id = top>x')", () => shownTokens(P.tokenize('<p\nclass="a"\n  id = top>x')), ['<p class="a" id="top">', '"x"']);
+  t.expect("tokenize('<p\\tid=a\\fclass=b>')", () => shownTokens(P.tokenize('<p\tid=a\fclass=b>')), ['<p id="a" class="b">']);
+  t.expect("tokenize('<p id=a\\u00a0class=b>')", () => shownTokens(P.tokenize('<p id=a\u00a0class=b>')), ['<p id="a\u00a0class=b">']);
 });
 
 test("Nomes de atributo em minúsculas, e vale o primeiro", (t, P) => {
@@ -45,6 +47,10 @@ test("Comentários e o doctype", (t, P) => {
   t.expect("tokenize('<!--a--!>b')", () => shownTokens(P.tokenize('<!--a--!>b')), ['<!--a-->', '"b"']);
   t.expect("tokenize('<?xml version=\"1.0\"?>')", () => shownTokens(P.tokenize('<?xml version="1.0"?>')), ['<!--?xml version="1.0"?-->']);
   t.expect("tokenize('</ 3>')", () => shownTokens(P.tokenize('</ 3>')), ['<!-- 3-->']);
+  t.expect("tokenize('<!-- one dash -')", () => shownTokens(P.tokenize('<!-- one dash -')), ['<!-- one dash -->']);
+  t.expect("tokenize('<!-- a bang --!')", () => shownTokens(P.tokenize('<!-- a bang --!')), ['<!-- a bang -->']);
+  t.expect("tokenize('<!DOCTYPE\\thtml\\fx>')", () => shownTokens(P.tokenize('<!DOCTYPE\thtml\fx>')), ['<!DOCTYPE html>']);
+  t.expect("tokenize('<!DOCTYPE html\\u00a0x>')", () => shownTokens(P.tokenize('<!DOCTYPE html\u00a0x>')), ['<!DOCTYPE html\u00a0x>']);
 });
 
 test("Uma tag cortada pelo fim da página some", (t, P) => {
@@ -84,6 +90,9 @@ test("Sem ponto e vírgula, só os nomes antigos, e não num link", (t, P) => {
   t.expect("tokenize('<a href=\"?a=1&copy=2\">')", () => shownTokens(P.tokenize('<a href="?a=1&copy=2">')), ['<a href="?a=1&copy=2">']);
   t.expect("tokenize('<a href=\"?a=1&copy 2\">')", () => shownTokens(P.tokenize('<a href="?a=1&copy 2">')), ['<a href="?a=1© 2">']);
   t.expect("tokenize('<a title=\"&amp;&lt\">')", () => shownTokens(P.tokenize('<a title="&amp;&lt">')), ['<a title="&<">']);
+  t.expect("tokenize('<a href=\"?a=1&copyb\">')", () => shownTokens(P.tokenize('<a href="?a=1&copyb">')), ['<a href="?a=1&copyb">']);
+  t.expect("tokenize('<a href=\"?a=1&copy2\">')", () => shownTokens(P.tokenize('<a href="?a=1&copy2">')), ['<a href="?a=1&copy2">']);
+  t.expect("tokenize('<a href=\"?a=1&copy;2\">')", () => shownTokens(P.tokenize('<a href="?a=1&copy;2">')), ['<a href="?a=1©2">']);
 });
 
 test("Style e script guardam texto bruto", (t, P) => {
@@ -92,11 +101,14 @@ test("Style e script guardam texto bruto", (t, P) => {
   t.expect("tokenize('<style>a &amp; b</STYLE>')", () => shownTokens(P.tokenize('<style>a &amp; b</STYLE>')), ['<style>', '"a &amp; b"', '</style>']);
   t.expect("tokenize('<style></style >x')", () => shownTokens(P.tokenize('<style></style >x')), ['<style>', '</style>', '"x"']);
   t.expect("tokenize('<style>never closed')", () => shownTokens(P.tokenize('<style>never closed')), ['<style>', '"never closed"']);
+  t.expect("tokenize('<script>a = \"<p>&amp;\"</script>')", () => shownTokens(P.tokenize('<script>a = "<p>&amp;"</script>')), ['<script>', '"a = \\"<p>&amp;\\""', '</script>']);
+  t.expect("tokenize('<style>a</stylex>b</style>c')", () => shownTokens(P.tokenize('<style>a</stylex>b</style>c')), ['<style>', '"a</stylex>b"', '</style>', '"c"']);
 });
 
 test("Title e textarea decodificam referências, mas não guardam tags", (t, P) => {
   t.expect("tokenize('<title>a <b> &amp; c</title>')", () => shownTokens(P.tokenize('<title>a <b> &amp; c</title>')), ['<title>', '"a <b> & c"', '</title>']);
   t.expect("tokenize('<textarea><p>&lt;</textarea>')", () => shownTokens(P.tokenize('<textarea><p>&lt;</textarea>')), ['<textarea>', '"<p><"', '</textarea>']);
+  t.expect("tokenize('<title>a</titles>b</title>c')", () => shownTokens(P.tokenize('<title>a</titles>b</title>c')), ['<title>', '"a</titles>b"', '</title>', '"c"']);
 });
 
 test("Os fins de linha viram \\n", (t, P) => {
