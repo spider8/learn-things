@@ -222,6 +222,11 @@ class Database {
     const catalog = new Catalog(c.pager);
     switch (s.kind) {
       case 'create-table': {
+        // O catálogo escreve o CREATE TABLE de novo a partir das colunas, sem DEFAULT: aqui ele só
+        // entra por um ALTER TABLE ADD COLUMN, que copia o texto como foi escrito.
+        if (s.columns.some(col => col.default !== undefined)) {
+          throw new SQLError(tr('DEFAULT is taken here only by ALTER TABLE … ADD COLUMN', 'aqui o DEFAULT só entra por ALTER TABLE … ADD COLUMN'));
+        }
         this.writeLock(c);
         const table = catalog.createTable(s.name, s.columns);
         return { columns: [], rows: [], message: tr(`Created table ${table.name} on page ${table.root}.`, `Tabela ${table.name} criada na página ${table.root}.`) };
@@ -251,6 +256,27 @@ class Database {
       case 'fill':
         this.writeLock(c);
         return this.fill(c, catalog, s.table, s.count);
+      case 'rename-table': {
+        this.writeLock(c);
+        const old = catalog.table(s.table).name;
+        renameTable(c.pager, s.table, s.to);
+        return { columns: [], rows: [], message: tr(`Table ${old} renamed to ${s.to}: no row was rewritten.`, `Tabela ${old} renomeada para ${s.to}: nenhuma linha foi regravada.`) };
+      }
+      case 'rename-column': {
+        this.writeLock(c);
+        renameColumn(c.pager, s.table, s.column, s.to);
+        return { columns: [], rows: [], message: tr(`Column ${s.column} renamed to ${s.to}: no row was rewritten.`, `Coluna ${s.column} renomeada para ${s.to}: nenhuma linha foi regravada.`) };
+      }
+      case 'add-column': {
+        this.writeLock(c);
+        addColumn(c.pager, s.table, s.definition);
+        return { columns: [], rows: [], message: tr('Column added: no row was rewritten, and the old ones read the default.', 'Coluna acrescentada: nenhuma linha foi regravada, e as antigas leem o valor padrão.') };
+      }
+      case 'drop-column': {
+        this.writeLock(c);
+        const n = dropColumn(c.pager, s.table, s.column);
+        return { columns: [], rows: [], message: tr(`Column ${s.column} dropped: ${n === 1 ? '1 row' : `${n} rows`} rewritten.`, `Coluna ${s.column} removida: ${n === 1 ? '1 linha regravada' : `${n} linhas regravadas`}.`) };
+      }
       default:
         throw new SQLError(tr('not a statement this database runs', 'não é um comando que este banco roda'));
     }
@@ -263,7 +289,7 @@ class Database {
       if (values.length !== order.length) {
         throw new SQLError(tr(`${values.length} values for ${order.length} columns`, `${values.length} valores para ${order.length} colunas`));
       }
-      const row: Value[] = table.columns.map(() => null);
+      const row: Value[] = table.columns.map(col => col.default ?? null);
       order.forEach((column, k) => (row[column] = evaluate(values[k], [])));
       return row;
     });

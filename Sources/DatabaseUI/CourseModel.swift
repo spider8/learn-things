@@ -108,15 +108,6 @@ final class CourseModel {
         allReadings.first { $0.id == id }
     }
 
-    /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
-    var minePieces: [MinePiece] {
-        allCheckpoints.compactMap { checkpoint in
-            let saved = progress.progress(checkpoint.id)
-            guard saved.solved, let code = saved.code else { return nil }
-            return MinePiece(file: SourceFile(name: checkpoint.id, code: code), names: checkpoint.pieces)
-        }
-    }
-
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let loaded = try? Self.load(resources: resources, sources: sources, language: next) else { return }
         sessions.values.forEach { $0.cancelPending() }
@@ -126,6 +117,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .database, language: next))
             progress.lastRoute = route.key
+            Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
         lab.reload(language: next)
     }
@@ -175,6 +167,7 @@ final class CourseModel {
         lab.course = self
         if case .reading = route { readingJump = launch.anchor }
         if let test = launch.test { runAtLaunch(test) }
+        Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
     /// O laboratório lembra se está com as peças do aluno.
@@ -213,12 +206,7 @@ final class CourseModel {
     /// `-test solution` fora de um checkpoint: as soluções de todos os checkpoints como peças do
     /// aluno, e Minhas peças ligado.
     private func useSolutions() {
-        for checkpoint in allCheckpoints {
-            progress.update(checkpoint.id) {
-                $0.code = checkpoint.solution
-                $0.solved = true
-            }
-        }
+        installSolutions()
         lab.myPieces = true
     }
 
@@ -288,8 +276,8 @@ extension CourseModel: PieceCourse {
                 t("End of the chapters closer to SQLite. Now write the pieces of this part.",
                   "Fim dos capítulos mais perto do SQLite. Agora é escrever as peças desta parte."),
                 t("Start building", "Começar as peças"),
-                t("Your database shares its file with sqlite3. Watch the two processes in Two Processes.",
-                  "O seu banco divide o arquivo com o sqlite3. Veja os dois processos em Dois processos."))
+                t("Your ALTER TABLE runs in the Pocket Database, and your -shm in Two Processes, beside sqlite3.",
+                  "O seu ALTER TABLE roda no Banco de bolso, e o seu -shm em Dois processos, ao lado do sqlite3."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
                              readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab)

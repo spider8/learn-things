@@ -25,7 +25,7 @@ const strip = code => compiler.__tsStrip(code);
 
 function engine() {
   const ctx = vm.createContext({});
-  for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "commands.ts"]) {
+  for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "alter.ts", "commands.ts"]) {
     vm.runInContext(strip(read('database/js/' + file)), ctx, { filename: file });
   }
   // Classes do topo de um script não viram propriedades do objeto global; o var sim.
@@ -380,6 +380,91 @@ function scenarioWAL() {
   }
 }
 
+/* A parte 5: o ALTER TABLE edita o texto do esquema como o SQLite edita, letra por letra, e as
+   linhas antigas, mais curtas, leem o DEFAULT nos dois bancos. */
+function scenarioAlter() {
+  console.log('Cenário 8: ALTER TABLE nos dois sentidos');
+  const ctx = engine();
+  const db = new ctx.Database(new ctx.Disk(), 16);
+  const random = rng(11);
+  const statements = [
+    // Sem espaço antes do "(": é como o catálogo escreve, e o texto tem de bater letra por letra.
+    'CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT, balance REAL) STRICT',
+    'CREATE INDEX customer_city ON customer(city)',
+  ];
+  for (let i = 1; i <= 1500; i++) {
+    statements.push(`INSERT INTO customer VALUES (${i}, ${sql(randomValue('TEXT', random))}, ${sql(randomValue('TEXT', random))}, ${sql(randomValue('REAL', random))})`);
+  }
+  statements.push(
+    "ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0",
+    "INSERT INTO customer VALUES (5000, 'new', 'Natal', 1.5, 1)",
+    "ALTER TABLE customer ADD note TEXT DEFAULT 'a, b'",
+    "INSERT INTO customer (id, name) VALUES (5001, 'only a name')",
+    'ALTER TABLE customer RENAME COLUMN city TO town',
+    'ALTER TABLE customer RENAME TO client',
+    'ALTER TABLE client DROP COLUMN balance',
+    'CREATE INDEX client_vip ON client(vip)',
+    "UPDATE client SET note = 'seen' WHERE id > 1400 AND id < 1420",
+    'ALTER TABLE client DROP COLUMN name',
+    "ALTER TABLE client RENAME COLUMN note TO \"the note\"",
+  );
+  for (const q of statements) db.exec(q);
+  const file = join(work, 'alter-ours.db');
+  writeFileSync(file, Buffer.from(db.disk.bytes()));
+  check('alter: integrity_check', integrity(file) === 'ok', integrity(file));
+  const theirs = join(work, 'alter-theirs.db');
+  execFileSync('/usr/bin/sqlite3', [theirs, statements.join(';\n')], { maxBuffer: 1 << 28 });
+  const schema = 'SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY rowid';
+  check('alter: sqlite_schema igual, letra por letra', JSON.stringify(sqliteRows(file, schema)) === JSON.stringify(sqliteRows(theirs, schema)),
+    `nosso ${JSON.stringify(sqliteRows(file, schema))}\n    SQLite ${JSON.stringify(sqliteRows(theirs, schema))}`);
+  const cookie = f => sqliteRows(f, 'PRAGMA schema_version')[0][0];
+  check(`alter: schema cookie ${cookie(file)} nos dois`, cookie(file) === cookie(theirs), `nosso ${cookie(file)}, SQLite ${cookie(theirs)}`);
+  for (const q of ['SELECT * FROM client', 'SELECT id, vip FROM client WHERE vip = 0 AND id < 40', "SELECT id FROM client WHERE town = 'ana 7'"]) {
+    const a = db.exec(q).rows;
+    check(`alter: ${q} (${a.length} linhas)`, sameRows(a, sqliteRows(file, q), false) && sameRows(a, sqliteRows(theirs, q), false));
+  }
+
+  // O SQLite acrescenta a coluna e nós lemos as linhas curtas; depois nós mudamos o arquivo dele.
+  // O arquivo começa vazio pelo nosso banco: o sqlite3 do macOS reserva 12 bytes no fim de cada
+  // página dos arquivos que ele cria, e as peças do curso não reservam.
+  const back = join(work, 'alter-back.db');
+  writeFileSync(back, Buffer.from(new ctx.Database(new ctx.Disk(), 16).disk.bytes()));
+  execFileSync('/usr/bin/sqlite3', [back, [
+    'CREATE TABLE t (id INTEGER PRIMARY KEY, a TEXT, b INTEGER) STRICT',
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 800) INSERT INTO t SELECT i, 'a' || i, i * 3 FROM n",
+    "ALTER TABLE t ADD COLUMN c REAL DEFAULT 2.5",
+    "ALTER TABLE t ADD COLUMN d TEXT DEFAULT 'x'",
+    "INSERT INTO t VALUES (900, 'late', 1, 0.5, 'y')",
+  ].join(';')]);
+  const mine = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(back))), 16);
+  check('alter: lemos as linhas curtas que o SQLite deixou', sameRows(mine.exec('SELECT * FROM t').rows, sqliteRows(back, 'SELECT * FROM t'), false));
+  mine.exec('ALTER TABLE t DROP COLUMN a');
+  mine.exec('ALTER TABLE t RENAME COLUMN d TO label');
+  mine.exec('CREATE INDEX t_label ON t(label)');
+  writeFileSync(back, Buffer.from(mine.disk.bytes()));
+  check('alter: integrity_check do arquivo do SQLite depois dos nossos ALTER', integrity(back) === 'ok', integrity(back));
+  for (const q of ['SELECT * FROM t', "SELECT id FROM t WHERE label = 'x' AND id < 30"]) {
+    check(`alter: ${q} depois dos nossos ALTER`, sameRows(mine.exec(q).rows, sqliteRows(back, q), false));
+  }
+
+  // O que os dois recusam, com a mesma mensagem.
+  const fresh = join(work, 'alter-refuse.db');
+  const setup = ['CREATE TABLE r (id INTEGER PRIMARY KEY, a TEXT, b TEXT) STRICT', 'CREATE INDEX r_a ON r(a)', 'CREATE TABLE s (x INTEGER) STRICT',
+    "INSERT INTO r VALUES (1, 'um', 'one')"];
+  execFileSync('/usr/bin/sqlite3', [fresh, setup.join(';')]);
+  const refusing = new ctx.Database(new ctx.Disk(), 16);
+  for (const q of setup) refusing.exec(q);
+  for (const q of ['ALTER TABLE r RENAME TO s', 'ALTER TABLE r RENAME TO r_a', 'ALTER TABLE r ADD COLUMN c INTEGER PRIMARY KEY',
+    "ALTER TABLE r ADD COLUMN c INTEGER DEFAULT 'x'", 'ALTER TABLE r ADD COLUMN c INTEGER DEFAULT 1.5', 'ALTER TABLE r ADD COLUMN b TEXT',
+    'ALTER TABLE r DROP COLUMN id', 'ALTER TABLE s DROP COLUMN x', 'ALTER TABLE r DROP COLUMN a', 'ALTER TABLE nada RENAME TO z']) {
+    let ourError = '';
+    try { refusing.exec(q); } catch (e) { ourError = e.message; }
+    let theirError = '';
+    try { execFileSync('/usr/bin/sqlite3', [fresh, q], { stdio: 'pipe' }); } catch (e) { theirError = String(e.stderr); }
+    check(`alter: recusa ${q}: ${ourError}`, ourError !== '' && theirError.includes(ourError), `SQLite: ${theirError.trim()}`);
+  }
+}
+
 const mixed = scenarioMixed();
 scenarioWide();
 scenarioAppend();
@@ -387,5 +472,6 @@ scenarioRoundTrip(mixed);
 scenarioErrors();
 scenarioQueries();
 scenarioWAL();
+scenarioAlter();
 console.log(failures === 0 ? `Tudo confere com o SQLite (${work}).` : `${failures} falha(s). Arquivos em ${work}`);
 process.exit(failures === 0 ? 0 : 1);

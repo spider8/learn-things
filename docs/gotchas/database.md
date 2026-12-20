@@ -42,6 +42,18 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Um objeto `Page` não sobrevive a outra leitura do pager.** Com cache de uma página, `allocate`
   mudava a página 1, lia o tronco (que tirava a página 1 do cache) e marcava como suja uma página 1
   relida, sem a mudança. Guarde o objeto e marque esse mesmo objeto.
+- **As peças ignoram os bytes reservados (byte 20).** O `/usr/bin/sqlite3` do macOS cria arquivos
+  com 12 bytes reservados no fim de cada página; uma página refeita do zero num desses arquivos põe
+  células ali, e o `integrity_check` diz `Offset 4088 out of range 1945..4080`. Por isso os
+  cenários em que o SQLite escreve começam pelo arquivo vazio do curso. Consertar é ensinar a peça
+  `page` a ler o byte 20; não foi feito.
+- **Um registro pode ter menos valores do que a tabela tem colunas.** Depois de um `ADD COLUMN`, as
+  linhas antigas terminam antes, e só o `tableRow` completa com o `DEFAULT`. Quem lê uma coluna de
+  um registro cru (`record()[posição]`) recebe `undefined`: o `createIndex` lia assim e indexava
+  `undefined` nas linhas antigas.
+- **O SQLite só confere o tipo do `DEFAULT` quando a tabela tem linhas.** Numa tabela vazia,
+  `ADD COLUMN c INTEGER DEFAULT 'x'` passa, e o erro só aparece no `INSERT` que usa o padrão. Um
+  teste de recusa com tabela vazia passava no nosso e falhava no `sqlite3`.
 
 ## Conteúdo e testes
 
@@ -97,6 +109,10 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   guarda as peças com que abriu (`openedWith`), e o `loadIfNeeded`, que toda tela do laboratório
   chama ao aparecer, reabre o mesmo arquivo quando elas mudaram. Para conferir na tela, mude uma
   peça resolvida e volte à Queda de energia sem tocar em Referência e Minhas peças.
+- **Conferir com o SQLite só compara a consulta que ainda vale.** Ele rodava de novo o último
+  `SELECT`, mesmo com um `INSERT` ou um `ALTER TABLE` depois dela, e o `sqlite3` acusava "não as
+  mesmas" num arquivo certo (achado ao tirar uma coluna na VM). Hoje um comando que deu certo
+  depois da consulta deixa a conferência só com as contagens; `DatabaseLabCheckTests` cobra.
 
 ## Dois processos
 

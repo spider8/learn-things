@@ -25,7 +25,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num
 
 - **12 checkpoints com 165 testes**, em duas partes. **Construa sua pilha** tem 6 peças e 91 testes: a fila de bytes, o reassembler, o receptor, o emissor, a interface de rede com ARP e o roteador. **Construa o HTTP** tem 6 peças e 74 testes que transformam a pilha num servidor web. Você escreve cada peça em TypeScript no próprio app, e cada uma tem uma leitura, três dicas e a solução de referência.
 - **Rede de bolso:** dois computadores na mesma LAN (`ana` e `bia`), um roteador (`r1`), um servidor (`web`) e um provedor que nunca responde. O motor roda tudo num relógio virtual, quadro a quadro, em 4 cenários de lição.
-- **Minhas peças:** um seletor troca as peças de referência pelas suas. A rede roda o seu código e, quando ele quebra, o app diz a peça e a linha.
+- **Minhas peças:** um seletor troca as peças de referência pelas suas, cada uma na última versão que passou nos testes. A rede roda o seu código e, quando ele quebra, o app diz a peça e a linha.
 - **Emissor e retransmissão:** a mesma conexão vista por quem manda os dados, com diagrama de sequência, gráfico tempo × sequência no estilo do tcptrace e a janela do emissor.
 - **10 capítulos:** 5 em **Fundamentos**, sobre a pilha, e 5 em **HTTP do zero**, sobre o protocolo. Os exemplos saem dos cenários que você abre na rede.
 - **4 desafios:** a pilha inteira sob perdas pesadas, um leitor lento e duas conexões ao mesmo tempo, cada um com prazo no relógio virtual.
@@ -67,7 +67,7 @@ Quatro cenários, cada um com uma lição: **Handshake**, **Perda no meio**, **J
 
 O painel abre o quadro do passo atual, ou qualquer quadro em que você clicar, camada por camada: Ethernet, ARP ou IPv4, e TCP, com as flags, a janela e os números de sequência relativos ou como vão no fio. Embaixo ficam as conexões abertas, com emissor e receptor lado a lado: bytes em voo, retransmissões, RTO, ack, janela e bytes entregues.
 
-Com **Minhas peças**, o motor usa o código que você escreveu no lugar da referência. Se uma peça lança uma exceção ou devolve algo fora do contrato, a execução para ali e diz qual peça foi, com a linha da exceção.
+Com **Minhas peças**, o motor usa o código que você escreveu no lugar da referência: de cada peça que passou em todos os testes, a última versão que passou. Mexer numa peça nunca quebra a rede no meio do caminho; o código novo entra quando passar de novo. Se uma peça lança uma exceção ou devolve algo fora do contrato, a execução para ali e diz qual peça foi, com a linha da exceção.
 
 ## Emissor e retransmissão
 
@@ -83,7 +83,7 @@ Cinco capítulos curtos, em ordem: **Camadas e envelopes**, **MAC, IP e porta**,
 
 ## Desafios
 
-Os testes de cada checkpoint olham uma peça de cada vez. Um desafio roda a pilha inteira, com as peças que você começou e a referência no resto, e vence quem entrega todos os bytes íntegros e fecha todas as conexões dentro do prazo. Só conta o desafio que rodou com ao menos uma peça sua.
+Os testes de cada checkpoint olham uma peça de cada vez. Um desafio roda a pilha inteira, com as suas peças que passam nos testes e a referência no resto, e vence quem entrega todos os bytes íntegros e fecha todas as conexões dentro do prazo. Só conta o desafio que rodou com ao menos uma peça sua.
 
 ![Desafios depois de rodar com as soluções de referência no lugar das suas peças, cada um com o tempo contra o prazo](../../screenshots/pt-BR/courses/tcp/challenges.png)
 

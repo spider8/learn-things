@@ -960,6 +960,114 @@
     "replace": ""
   },
   {
+    "checkpoint": "catalog",
+    "mistake": "createIndex lê o registro cru e não completa a linha curta",
+    "find": "keys.push([tableRow(table, cursor.rowid(), cursor.record())[position], cursor.rowid()]);",
+    "replace": "keys.push([cursor.record()[position], cursor.rowid()]);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO grava o nome novo sem aspas",
+    "find": "const quoted = quoteName(to, true);",
+    "replace": "const quoted = to;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO troca o nome no CREATE INDEX por busca e troca",
+    "find": "entry.values[4] = replaceToken(sql, indexToken(sql, 'ON'), quoted);",
+    "replace": "entry.values[4] = sql.replace(old, quoted);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO leva também as tabelas cujo nome começa igual",
+    "find": "if (!sameName(owner, old)) continue;\n    entry.values[2] = to;",
+    "replace": "if (typeof owner !== 'string' || !owner.toLowerCase().startsWith(old.toLowerCase())) continue;\n    entry.values[2] = to;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO aceita o próprio nome em outra caixa",
+    "find": "if ([...catalog.tables(), ...catalog.indexes()].some(o => sameName(o.name, to))) {",
+    "replace": "if ([...catalog.tables(), ...catalog.indexes()].some(o => sameName(o.name, to) && !sameName(o.name, old))) {"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN troca o nome por busca e troca em todo o texto",
+    "find": "entry.values[4] = write(sql, definition.name);",
+    "replace": "entry.values[4] = sql.split(old).join(to);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN sobe a versão do esquema a cada linha regravada",
+    "find": "      entry.values[4] = write(sql, token);\n    }\n    rewriteEntry(pager, entry);",
+    "replace": "      entry.values[4] = write(sql, token);\n    }\n    rewriteEntry(pager, entry);\n    raiseCookie(pager);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN recusa mudar só a caixa do próprio nome",
+    "find": "info.columns.some((c, i) => i !== position && sameName(c.name, to))",
+    "replace": "info.columns.some(c => sameName(c.name, to))"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN nunca põe aspas",
+    "find": "quoteName(to, sql[token.at] === '\"')",
+    "replace": "to"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN normaliza os espaços da definição",
+    "find": "entry.values[4] = `${sql.slice(0, close)}, ${definition}${sql.slice(close)}`;",
+    "replace": "entry.values[4] = `${sql.slice(0, close)}, ${definition.replace(/\\s+/g, ' ')}${sql.slice(close)}`;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN confere o DEFAULT mesmo com a tabela vazia",
+    "find": "if (value !== null && new Cursor(pager, info.root).first()) {",
+    "replace": "if (value !== null) {"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN aceita um DEFAULT real numa coluna INTEGER",
+    "find": "column.type === 'INTEGER' ? Number.isSafeInteger(value)",
+    "replace": "column.type === 'INTEGER' ? typeof value === 'number'"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN esquece a versão do esquema",
+    "find": "  rewriteEntry(pager, entry);\n  raiseCookie(pager);\n}",
+    "replace": "  rewriteEntry(pager, entry);\n}"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN não recusa a PRIMARY KEY",
+    "find": "if (column.key) throw new SQLError('Cannot add a PRIMARY KEY column');",
+    "replace": ""
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN só edita o texto e não regrava as linhas",
+    "find": "  for (const row of rows) {\n    row.values.splice(position, 1);",
+    "replace": "  for (const row of rows.slice(0, 0)) {\n    row.values.splice(position, 1);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN conta também as linhas que terminam antes da coluna",
+    "find": "if (position < values.length) rows.push({ rowid: cursor.rowid(), values });",
+    "replace": "rows.push({ rowid: cursor.rowid(), values });"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN da primeira coluna deixa a vírgula",
+    "find": "[list[0].start, list[1].start]",
+    "replace": "[list[0].start, list[0].end]"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN não confere os índices",
+    "find": "if (index) throw new SQLError(",
+    "replace": "if (index && false) throw new SQLError("
+  },
+  {
     "checkpoint": "shm",
     "mistake": "escreve por cima de uma vaga ocupada",
     "find": "  while (getU16LE(bytes, SHM_HASH + 2 * slot) !== 0) slot = (slot + 1) & (SHM_SLOTS - 1);\n",

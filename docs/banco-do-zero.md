@@ -360,4 +360,5 @@ os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da ref
 enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
 Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.
 
+O ALTER TABLE, na parte 5 (checkpoint 18), tem o próprio desenho em [banco-do-zero-alter.md](banco-do-zero-alter.md).
 Vários processos no mesmo arquivo, com o `-shm` e as travas de byte: [banco-do-zero-processos.md](banco-do-zero-processos.md).

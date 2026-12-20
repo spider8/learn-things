@@ -9,11 +9,31 @@ features and the last one for fixes.
 
 ### Added
 
-- Database: part 5, *closer to SQLite*, opens with checkpoint 19, the shared index. You write the
+- Database: part 5, *closer to SQLite*, starts with `ALTER TABLE` (checkpoint 18). You write
+  `RENAME TO`, `RENAME COLUMN`, `ADD COLUMN` and `DROP COLUMN` as SQLite does them, by editing the
+  `CREATE TABLE` text in `sqlite_schema`; old rows read the new column's `DEFAULT`, and only
+  `DROP COLUMN` rewrites rows. The Pocket Database runs all four, and a new reading explains why.
+- Database: part 5, *closer to SQLite*, continues with checkpoint 19, the shared index. You write the
   `-shm` in SQLite's format: the hash tables of frames, the header written twice, and read marks.
 - Database: **Two Processes**, a lab screen where this database and `/usr/bin/sqlite3` open one file
   at the same time. Three scripts run step by step and show the locks, the `-shm` header, the read
   marks and the `-wal` after each step.
+
+### Changed
+
+- Database, Browser, Editor and TCP: with **My pieces**, a lab runs the last version of each piece
+  that passed all its tests, not the code in the editor. Editing a piece no longer breaks the lab
+  halfway; the new code goes in once it passes again, and the test panel says the lab keeps the
+  last passing version. Pieces solved before this change are checked once against their tests.
+  In TCP, the network and the challenges used every piece you had started; now they use only
+  pieces that pass.
+
+### Fixed
+
+- Browser and Editor: a piece that passes again with new code reaches a lab that was already
+  open, the next time it is shown, as the Pocket Database already did.
+- Database: *Check with SQLite* no longer repeats the last query after a later command changed the
+  table; it compares the counts only, so a correct file is no longer reported as different.
 
 ## [0.2.0] - 2026-12-20
 

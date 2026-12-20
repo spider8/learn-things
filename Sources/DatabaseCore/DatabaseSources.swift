@@ -16,6 +16,8 @@ public struct DatabaseSources: Sendable {
     public let query: String
     /// As peças de referência da parte 4 (13 a 16).
     public let wal: String
+    /// A peça de referência do ALTER TABLE, da parte 5 (18).
+    public let alter: String
     /// O índice do WAL (o `-shm`): o formato pronto e as peças do checkpoint 19.
     public let shm: String
     /// O log dividido entre processos, em cima das peças: o laboratório Dois processos.
@@ -40,6 +42,7 @@ public struct DatabaseSources: Sendable {
             sql: try read("sql.ts"),
             query: try read("query.ts"),
             wal: try read("wal.ts"),
+            alter: try read("alter.ts"),
             shm: try read("shm.ts"),
             processes: try read("processes.ts"),
             reference: try read("reference.ts"),
@@ -55,8 +58,8 @@ public struct DatabaseSources: Sendable {
 
 /// As partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor, inserir,
 /// remover, índice), a consulta (catálogo, operadores, junção, planner), a queda (WAL,
-/// recuperação, checkpoint, snapshot) e, mais perto do SQLite, o índice do WAL que processos
-/// diferentes dividem. As duas primeiras dividem o `pieces.ts`.
+/// recuperação, checkpoint, snapshot) e o que deixa o banco mais perto do SQLite: o ALTER TABLE e o
+/// índice do WAL que processos diferentes dividem. As duas primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
     case file, tree, query, crash, closer
 
@@ -83,7 +86,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .file, .tree: sources.pieces
         case .query: sources.query
         case .crash: sources.wal
-        case .closer: Self.solutions(sources.shm)
+        case .closer: Self.solutions(sources.alter) + "\n" + Self.solutions(sources.shm)
         }
     }
 

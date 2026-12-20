@@ -44,6 +44,7 @@ public final class PocketEngine: @unchecked Sendable {
             PieceScript(name: "sql", source: sources.sql),
             PieceScript(name: "query", source: sources.query),
             PieceScript(name: "wal", source: sources.wal),
+            PieceScript(name: "alter", source: sources.alter),
             PieceScript(name: "shm", source: sources.shm),
             PieceScript(name: "commands", source: sources.commands),
             PieceScript(name: "processes", source: sources.processes),

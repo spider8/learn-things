@@ -100,7 +100,7 @@ final class PocketLab {
         demo = launch.scenario
     }
 
-    /// `-scenario demo` ou `-scenario wal`: o roteiro que roda ao abrir.
+    /// `-scenario demo`, `wal` ou `alter`: o roteiro que roda ao abrir.
     private var demo: String?
     /// `-view tree` abre a árvore da tabela; `-view wal`, o log; `-view sqlite` já confere o arquivo
     /// com o sqlite3.
@@ -142,14 +142,7 @@ final class PocketLab {
     // MARK: Abrir e fechar
 
     func loadIfNeeded() async {
-        guard !opened else {
-            let mine = minePieces
-            guard mine != openedWith else { return }
-            // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
-            openedWith = mine
-            await reopen()
-            return
-        }
+        guard !opened else { return await refreshPieces() }
         await open(bytes: nil)
         if let script = demo.flatMap({ Self.demoScript($0, language) }) {
             demo = nil
@@ -187,6 +180,16 @@ final class PocketLab {
         generation += 1
         connection = "A"
         await refresh()
+    }
+
+    /// Reabre o mesmo arquivo se as peças do aluno mudaram desde que o motor abriu. Fechado, não
+    /// faz nada: a primeira tela do laboratório abre com as de agora.
+    func refreshPieces() async {
+        let mine = minePieces
+        guard opened, mine != openedWith else { return }
+        // Marca antes de esperar: a tela chama duas vezes ao abrir, e só uma reabre.
+        openedWith = mine
+        await reopen()
     }
 
     private func reopen() async {
@@ -273,12 +276,15 @@ final class PocketLab {
 
     // MARK: SQLite e exportar
 
-    /// A última consulta que deu certo, para rodar de novo no SQLite.
+    /// A última consulta que deu certo, para rodar de novo no SQLite. Um comando que deu certo depois
+    /// dela (um INSERT, um ALTER TABLE) mudou o que ela leria, e então não há o que comparar.
     private var lastQuery: (sql: String, result: CommandResult)? {
         for entry in history.reversed() {
-            guard case .result(let result) = entry.outcome, result.ok, result.columns?.isEmpty == false, result.rows != nil else { continue }
+            guard case .result(let result) = entry.outcome, result.ok else { continue }
             let upper = entry.sql.uppercased()
-            guard upper.hasPrefix("SELECT") else { continue }
+            if upper.hasPrefix("EXPLAIN") { continue }
+            guard upper.hasPrefix("SELECT") else { return nil }
+            guard result.columns?.isEmpty == false, result.rows != nil else { continue }
             return (entry.sql, result)
         }
         return nil
@@ -345,6 +351,9 @@ final class PocketLab {
             }
             out.append("EXPLAIN QUERY PLAN SELECT id FROM \(name) WHERE \(text) = 'ana 7'")
         }
+        if !table.sql.localizedCaseInsensitiveContains(" vip ") {
+            out.append("ALTER TABLE \(name) ADD COLUMN vip INTEGER DEFAULT 0")
+        }
         out.append("SELECT count(*) FROM \(name)")
         out.append("PRAGMA journal_mode = WAL")
         return out
@@ -362,7 +371,9 @@ final class PocketLab {
 
     /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,
     /// para conferir a tela. `-scenario wal` continua no modo WAL, com uma transação aberta na
-    /// conexão A e a B lendo o snapshot de antes dela.
+    /// conexão A e a B lendo o snapshot de antes dela. `-scenario alter` acrescenta uma coluna com
+    /// DEFAULT, insere uma linha que tem o valor e renomeia uma coluna: as linhas antigas, mais
+    /// curtas, aparecem nas células da página.
     static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
         let pt = language == .pt
         let table = pt ? "cliente" : "customer"
@@ -389,6 +400,19 @@ final class PocketLab {
                 ("DELETE FROM \(table) WHERE id < 100", "A"),
                 ("SELECT count(*) FROM \(table)", "B"),
             ]
+        case "alter":
+            let extra = pt ? [
+                "ALTER TABLE cliente ADD COLUMN vip INTEGER DEFAULT 0",
+                "INSERT INTO cliente VALUES (1001, 'cliente vip', 99.5, 1)",
+                "ALTER TABLE cliente RENAME COLUMN saldo TO credito",
+                "SELECT * FROM cliente WHERE id >= 400",
+            ] : [
+                "ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0",
+                "INSERT INTO customer VALUES (1001, 'vip customer', 99.5, 1)",
+                "ALTER TABLE customer RENAME COLUMN balance TO credit",
+                "SELECT * FROM customer WHERE id >= 400",
+            ]
+            return (base + extra).map { ($0, "A") }
         default: return nil
         }
     }
