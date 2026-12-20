@@ -77,6 +77,16 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Cada linha de plano esperada nos testes do planner foi conferida no `sqlite3`.** No empate o
   SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
   saíram erradas na primeira versão.
+- **Um real redondo não existe no JavaScript.** `3.0` e `3` são o mesmo número, e o SQLite os
+  trata diferente: numa coluna TEXT ele guarda `'3.0'`, e o STRICT diz `REAL value`. O cenário 8
+  do `conform.mjs` falhou cinco vezes só por causa de um `3.0`. Os testes e os cenários de tipos
+  usam reais com parte fracionária (`-2.25`), e a leitura `tipos` diz a simplificação.
+- **Mudar o que um `CREATE TABLE` sem `STRICT` faz muda testes antigos.** O cenário 5 do
+  `conform.mjs` esperava recusas de uma tabela sem `STRICT`, que antes era sempre STRICT. Ao mexer
+  na semântica do SQL, rode o `conform.mjs` inteiro, não só o cenário novo.
+- **`Number(texto)` não é o teste de "é um número".** Ele aceita `''`, `'0x10'` e `'Infinity'`, que
+  o SQLite deixa como texto. A afinidade confere a forma com uma expressão regular antes, e há
+  uma resposta errada que usa `Number` sozinho.
 
 ## Telas
 
@@ -102,10 +112,12 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
   com o código inicial, nos dois idiomas; `node tools/database/wrong.mjs` roda as respostas
-  erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em cinco
+  erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em oito
   cenários, com `integrity_check`.
 - No app, `-route database/pocket -scenario demo` abre o Banco de bolso com uma tabela, um
   índice e alguns comandos já rodados, e `-test solution` liga Minhas peças com as soluções.
+  `-scenario types` roda a afinidade: uma tabela sem `STRICT` convertendo, e uma `STRICT`
+  recusando.
 - **A tela da VM apaga, e a captura falha com "could not create image from window".** Mova o
   ponteiro na VM antes de fotografar. Um `caffeinate -d` de duas horas não bastou numa rodada de
   quatro minutos; o que segurou foi um `caffeinate -u -t 3` antes de cada `open` e de cada foto,

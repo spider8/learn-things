@@ -7,6 +7,21 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- Database: Part 5, *closer to SQLite*, with checkpoint 17, **Affinity**. You write SQLite's five
+  rules that turn a declared type into an affinity, the conversions on the way in and before a
+  comparison, and what a `STRICT` table refuses. A new reading, *Types the SQLite way*, says what
+  the pocket database still leaves out.
+
+### Changed
+
+- Database: `CREATE TABLE` without `STRICT` now makes an ordinary SQLite table. It keeps any
+  declared type (`VARCHAR(20)`, `DECIMAL(10, 2)` or none) and converts values by affinity, as
+  `sqlite3` does. `STRICT` tables also take `INT`, `BLOB` and `ANY`. The catalog of checkpoint 9
+  now records whether a table is `STRICT`. The console shows numbers from `REAL` columns with their
+  point (`21.0`).
+
 ## [0.2.0] - 2026-12-20
 
 ### Added

@@ -267,7 +267,9 @@ build`, testes e commit; a VM no fim, com todas as telas novas):
 
 Servidor, vários processos no mesmo arquivo (e com eles o `-shm` e os locks de arquivo), `VACUUM`,
 páginas de overflow, LSM, o journal de rollback como peça (a leitura o explica; a peça é o WAL),
-junção externa, subconsultas e estatísticas para o planner (`ANALYZE`).
+junção externa, subconsultas e estatísticas para o planner (`ANALYZE`). Dos tipos, ficam de fora os
+valores blob, `typeof()`, `CAST` e as ordenações além de `BINARY`; a afinidade e o `STRICT` entraram
+na parte 5.
 
 ## Decisões
 
@@ -359,3 +361,5 @@ O que ficou como estava, de propósito: os testes da remoção conferem que cada
 os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da referência que o
 enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
 Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.
+
+Os tipos além do STRICT básico (checkpoint 17, parte 5): [banco-do-zero-tipos.md](banco-do-zero-tipos.md).
