@@ -91,8 +91,23 @@ function webkitTruth(doc: any, win: any, width: number, props: string[]): any {
 
 /* O juiz: o que as peças `P` fazem com uma página, comparado com o que o WebKit fez com ela (a
    foto que o `tools/browser/conform.swift` tira). Devolve as diferenças, em texto, e quantas
-   coisas comparou. Com `treeOnly`, só a árvore. */
+   coisas comparou. Com `treeOnly`, só a árvore. Cada diferença também vem em `found`, com onde ela
+   está, para o laboratório desenhá-la sobre as duas páginas. */
 const WEBKIT_WIDTH = 800;
+
+/* Uma diferença com o lugar dela: o elemento (pelo caminho de índices desde o html, como na foto
+   do WebKit), os retângulos que ela ocupa em cada lado, ou o ponto de um clique, e o valor de cada
+   lado, tirado do texto. */
+type Finding = {
+  text: string;
+  subject: string;
+  mineValue: string;
+  webkitValue: string;
+  path: string | null;
+  mineRects: number[][];
+  webkitRects: number[][];
+  point: number[] | null;
+};
 
 /* As propriedades que a foto do WebKit guarda de cada elemento, nesta ordem. */
 const WEBKIT_PROPS = ['display', 'font-size', 'font-weight', 'font-style', 'color', 'background-color', 'text-align',
@@ -100,12 +115,23 @@ const WEBKIT_PROPS = ['display', 'font-size', 'font-weight', 'font-style', 'colo
   'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
   'border-top-color', 'border-left-color', 'line-height'];
 
-function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false, width = WEBKIT_WIDTH): { errs: string[]; counts: Record<string, number> } {
+function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false, width = WEBKIT_WIDTH): { errs: string[]; found: Finding[]; counts: Record<string, number> } {
   const errs: string[] = [];
+  const found: Finding[] = [];
+  // Só retângulos que se veem: um elemento sem caixa (head, br) não tem onde ser desenhado.
+  const visible = (rects: number[][]) => rects.filter(q => q[2] > 0 || q[3] > 0);
+  const note = (text: string, where: { path?: string | null; mine?: number[][]; webkit?: number[][]; point?: number[] } = {}) => {
+    errs.push(text);
+    const m = /^([\s\S]*?): mine ([\s\S]*) webkit ([\s\S]*)$/.exec(text);
+    found.push({
+      text, subject: m ? m[1] : text, mineValue: m ? m[2] : '', webkitValue: m ? m[3] : '',
+      path: where.path ?? null, mineRects: visible(where.mine ?? []), webkitRects: visible(where.webkit ?? []), point: where.point ?? null,
+    });
+  };
   if (treeOnly) {
     const tree = serializeTree(P.buildTree(P.tokenize(html)));
-    if (tree !== t.tree) errs.push(`tree of ${JSON.stringify(html)}:\n${tree}\nwebkit:\n${t.tree}`);
-    return { errs, counts: { trees: 1 } };
+    if (tree !== t.tree) note(`tree of ${JSON.stringify(html)}:\n${tree}\nwebkit:\n${t.tree}`);
+    return { errs, found, counts: { trees: 1 } };
   }
   const elements = t.elements.map(([path, tag, values, rect, rendered]: any) => ({
     path, tag, rect, rendered, style: Object.fromEntries(WEBKIT_PROPS.map((p, i) => [p, values[i]])),
@@ -115,8 +141,8 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   if (tree !== t.tree) {
     const a = tree.split('\n'), b = t.tree.split('\n');
     const k = a.findIndex((line, i) => line !== b[i]);
-    errs.push(`tree differs at line ${k}: mine ${JSON.stringify(a[k])} webkit ${JSON.stringify(b[k])}`);
-    return { errs, counts: {} };
+    note(`tree differs at line ${k}: mine ${JSON.stringify(a[k])} webkit ${JSON.stringify(b[k])}`);
+    return { errs, found, counts: {} };
   }
   const path = el => { const out = []; for (let n = el; n.parent && n.parent.kind === 'element'; n = n.parent) out.unshift(n.parent.children.filter(c => c.kind === 'element').indexOf(n)); return out.join('.'); };
   const byPath = new Map(elementsOf(r.document).map(el => [path(el), el]));
@@ -130,14 +156,20 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
     box.children.forEach(walk);
   };
   walk(r.root);
-  const px = v => typeof v === 'number' ? v : 0;
+  // Onde o motor pôs um elemento: a caixa do bloco, ou os pedaços dele nas linhas.
+  const placed = el => {
+    const box = boxes.get(el);
+    if (box && box.kind === 'block') return [[box.x, box.y, box.width, box.height]];
+    return (inlineRects.get(el) || []).map(i => [i.x, i.y, i.width, i.height]);
+  };
   const near = (a, b, tol) => Math.abs(a - b) <= tol;
   let styles = 0, rects = 0, inl = 0;
   for (const w of elements) {
     const el = byPath.get(w.path);
-    if (!el) { errs.push('no element at ' + w.path); continue; }
+    if (!el) { note('no element at ' + w.path, { path: w.path, webkit: [w.rect] }); continue; }
     const s = r.styles.get(el);
     const name = el.tag + '@' + w.path;
+    const at = { path: w.path, mine: placed(el), webkit: [w.rect] };
     const mine = {
       display: s.display, 'font-size': s['font-size'], 'font-weight': String(s['font-weight']), 'font-style': s['font-style'],
       color: colorText(s.color), 'background-color': colorText(s['background-color']), 'text-align': s['text-align'] === 'left' ? 'start' : s['text-align'],
@@ -145,33 +177,33 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
     for (const [k, v] of Object.entries(mine)) {
       const theirs = w.style[k];
       const ok = k === 'font-size' ? near(parseFloat(theirs), v, 0.01) : theirs === v || (k === 'text-align' && theirs === 'left' && v === 'start');
-      if (!ok) errs.push(`style ${name} ${k}: mine ${v} webkit ${theirs}`);
+      if (!ok) note(`style ${name} ${k}: mine ${v} webkit ${theirs}`, at);
       styles++;
     }
     for (const side of ['top', 'right', 'bottom', 'left']) {
       for (const p of ['padding-' + side, `border-${side}-width`]) {
-        if (!near(parseFloat(w.style[p]), s[p], 0.01)) errs.push(`style ${name} ${p}: mine ${s[p]} webkit ${w.style[p]}`);
+        if (!near(parseFloat(w.style[p]), s[p], 0.01)) note(`style ${name} ${p}: mine ${s[p]} webkit ${w.style[p]}`, at);
       }
     }
     // getComputedStyle mostra a conta sem o corte em 1/64 que o layout faz: daí a folga.
     if (w.style['line-height'] !== 'normal' && s.display !== 'none') {
       const mineLh = s['line-height'] === 'normal' ? 'normal' : lineHeightOf(s);
-      if (mineLh === 'normal' || !near(parseFloat(w.style['line-height']), mineLh, 0.035)) errs.push(`style ${name} line-height: mine ${mineLh} webkit ${w.style['line-height']}`);
+      if (mineLh === 'normal' || !near(parseFloat(w.style['line-height']), mineLh, 0.035)) note(`style ${name} line-height: mine ${mineLh} webkit ${w.style['line-height']}`, at);
     } else if (s['line-height'] !== 'normal' && s.display !== 'none') {
-      errs.push(`style ${name} line-height: mine ${JSON.stringify(s['line-height'])} webkit normal`);
+      note(`style ${name} line-height: mine ${JSON.stringify(s['line-height'])} webkit normal`, at);
     }
     const box = boxes.get(el);
     if (box && (box.kind === 'block')) {
       rects++;
       const mineR = [box.x, box.y, box.width, box.height];
-      if (mineR.some((v, k) => !near(v, w.rect[k], 0.02))) errs.push(`box ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
+      if (mineR.some((v, k) => !near(v, w.rect[k], 0.02))) note(`box ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`, at);
     } else if (inlineRects.has(el) && w.rendered) {
       inl++;
       const list = inlineRects.get(el);
       const x0 = Math.min(...list.map(i => i.x)), y0 = Math.min(...list.map(i => i.y));
       const x1 = Math.max(...list.map(i => i.x + i.width)), y1 = Math.max(...list.map(i => i.y + i.height));
       const mineR = [x0, y0, x1 - x0, y1 - y0];
-      if (mineR.some((v, k) => !near(v, w.rect[k], 0.05))) errs.push(`inline ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`);
+      if (mineR.some((v, k) => !near(v, w.rect[k], 0.05))) note(`inline ${name}: mine ${mineR.map(v => +v.toFixed(3))} webkit ${w.rect.map(v => +v.toFixed(3))}`, { ...at, mine: [mineR] });
     }
   }
   // As palavras servem para conferir as quebras: mesma sequência, e cada uma na linha certa. Uma
@@ -179,6 +211,9 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   // pedaços de "yo-yo" quebrado no hífen são uma palavra só. No fim da linha o motor já tirou o
   // espaço pendurado, e só o hífen continua a palavra na linha de baixo.
   const words = [];
+  // O retângulo de cada palavra e o elemento do texto dela, para desenhar uma quebra diferente.
+  const wordPlaces = [];
+  const parentPath = node => node && node.parent && node.parent.kind === 'element' ? path(node.parent) : null;
   let prev = null;
   const lineWalk = box => {
     box.lines.forEach(line => {
@@ -186,23 +221,34 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
         const text = f.text.replace(/ $/, '');
         if (!text) { if (prev) prev.spaced = true; continue; }
         const glued = prev && prev.box === f.box && !prev.spaced && (prev.line === line || prev.text.endsWith('-'));
-        if (glued) words[words.length - 1][0] += text;
-        else words.push([text, !prev || prev.line !== line || prev.block !== box, f.x, f.baseline - fontMetrics(f.font).ascent]);
+        const m = fontMetrics(f.font);
+        if (glued) {
+          words[words.length - 1][0] += text;
+          const place = wordPlaces[wordPlaces.length - 1];
+          if (prev.line === line) place.rect[2] = f.x + f.width - place.rect[0];
+        } else {
+          words.push([text, !prev || prev.line !== line || prev.block !== box, f.x, f.baseline - m.ascent]);
+          wordPlaces.push({ path: parentPath(f.box.node), rect: [f.x, f.baseline - m.ascent, f.width, m.ascent + m.descent] });
+        }
         prev = { box: f.box, spaced: f.text.endsWith(' '), line, block: box, text };
       }
     });
     box.children.forEach(child => { prev = null; lineWalk(child); });
   };
   lineWalk(r.root);
-  if (words.length !== t.words.length) errs.push(`word count: mine ${words.length} webkit ${t.words.length}`);
+  if (words.length !== t.words.length) note(`word count: mine ${words.length} webkit ${t.words.length}`);
   let breaks = 0;
   for (let i = 0; i < Math.min(words.length, t.words.length); i++) {
     const m = words[i], w = t.words[i];
-    if (m[0] !== w[0]) { errs.push(`word ${i}: mine ${JSON.stringify(m[0])} webkit ${JSON.stringify(w[0])}`); break; }
-    if (i > 0 && m[1] !== w[1] && breaks++ < 2) errs.push(`break before word ${i} ${JSON.stringify(w[0])}: mine ${m[1]} webkit ${w[1]}`);
+    // A foto do WebKit guarda só onde a palavra começa; a largura e a altura são as do motor.
+    const { path: at, rect } = wordPlaces[i];
+    const where = { path: at, mine: [rect], webkit: [[w[2], w[3], rect[2], rect[3]]] };
+    if (m[0] !== w[0]) { note(`word ${i}: mine ${JSON.stringify(m[0])} webkit ${JSON.stringify(w[0])}`, where); break; }
+    if (i > 0 && m[1] !== w[1] && breaks++ < 2) note(`break before word ${i} ${JSON.stringify(w[0])}: mine ${m[1]} webkit ${w[1]}`, where);
   }
   // Os trechos de texto, nó por nó, na ordem do documento.
   const mineTexts = [];
+  const textPaths = [];
   const textWalk = box => {
     if (box.kind === 'text') {
       const rects = [];
@@ -219,13 +265,16 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
         b.children.forEach(visit);
       };
       visit(r.root);
-      if (rects.length) mineTexts.push(rects);
+      if (rects.length) {
+        mineTexts.push(rects);
+        textPaths.push(parentPath(box.node));
+      }
     }
     box.children.forEach(textWalk);
   };
   textWalk(r.root);
   let textErrs = 0;
-  if (mineTexts.length !== t.texts.length) errs.push(`text nodes: mine ${mineTexts.length} webkit ${t.texts.length}`);
+  if (mineTexts.length !== t.texts.length) note(`text nodes: mine ${mineTexts.length} webkit ${t.texts.length}`);
   // O WebKit às vezes parte a linha de um nó em vários retângulos encostados: junta.
   const joined = rects => rects.reduce((out, q) => {
     const p = out[out.length - 1];
@@ -236,7 +285,7 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   for (let i = 0; i < Math.min(mineTexts.length, t.texts.length); i++) {
     const a = joined(mineTexts[i]), b = joined(t.texts[i]);
     const bad = a.length !== b.length || a.some((q, k) => q.some((v, j) => !near(v, b[k][j], 0.02)));
-    if (bad && textErrs++ < 3) errs.push(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`);
+    if (bad && textErrs++ < 3) note(`text ${i}: mine ${JSON.stringify(a.map(q => q.map(v => +v.toFixed(3))))} webkit ${JSON.stringify(b.map(q => q.map(v => +v.toFixed(3))))}`, { path: textPaths[i], mine: a, webkit: b });
   }
   let hits = 0;
   let edges = 0;
@@ -246,9 +295,9 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
     hits++;
     if (mine !== p && around.includes(mine)) { edges++; continue; }
     const rectOf = q => { const w = elements.find(e => e.path === q); return w ? ' [' + w.rect.map(v => +v.toFixed(2)) + ']' : ''; };
-    if (mine !== p) errs.push(`hit at ${x},${y}: mine ${mine === null ? 'null' : (el.tag + '@' + mine + rectOf(mine))} webkit ${p === null ? 'null' : (byPath.get(p)?.tag + '@' + p + rectOf(p))}`);
+    if (mine !== p) note(`hit at ${x},${y}: mine ${mine === null ? 'null' : (el.tag + '@' + mine + rectOf(mine))} webkit ${p === null ? 'null' : (byPath.get(p)?.tag + '@' + p + rectOf(p))}`, { path: p ?? mine, point: [x, y] });
   }
-  return { errs, counts: { styles, rects, inlines: inl, words: t.words.length, texts: t.texts.length, hits, 'hits on an edge': edges } };
+  return { errs, found, counts: { styles, rects, inlines: inl, words: t.words.length, texts: t.texts.length, hits, 'hits on an edge': edges } };
 }
 
 /* As suítes oficiais, filtradas pelo subconjunto do curso (html5lib.ts e urlcases.ts, gravados por
