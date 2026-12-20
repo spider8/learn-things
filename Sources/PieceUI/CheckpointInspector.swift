@@ -147,7 +147,7 @@ private struct FlowChips: View {
     let items: [String]
 
     var body: some View {
-        HStack(spacing: 6) {
+        FlowLayout(spacing: 6) {
             ForEach(items, id: \.self) { item in
                 Text(item)
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, design: .monospaced))
