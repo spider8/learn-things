@@ -18,7 +18,7 @@
   ],
   "reading": {
     "title": "Forgiving on purpose",
-    "text": "CSS was designed to be read by browsers that do not know all of it. A sheet written next year will have properties and selectors this parser has never seen, and the rule is to drop the piece that is not understood and keep the rest: one declaration, or one rule, never the whole sheet. That is why the parser works in two passes. The tokens and the brackets are the same in every version of CSS, so the parser can always find where a declaration or a block ends, even when it has no idea what is inside.\n\nWebKit's `CSSTokenizer` and `CSSParser` follow the same specification, CSS Syntax Level 3, with escapes, `url()`, unicode ranges and the full grammar of at-rules on top.",
+    "text": "CSS was designed to be read by browsers that do not know all of it. A sheet written next year will have properties and selectors this parser has never seen, and the rule is to drop the piece that is not understood and keep the rest: one declaration, or one rule, never the whole sheet. That is why the parser works in two passes. The tokens and the brackets are the same in every version of CSS, so the parser can always find where a declaration or a block ends, even when it has no idea what is inside.\n\nWebKit has a `CSSTokenizer` and a `CSSParser`, which follow the same specification, CSS Syntax Level 3 (the tokenizer cites it section by section in its comments), with escapes, `url()` and the full grammar of at-rules on top.",
     "rules": [
       "Whitespace runs are one token; comments are no token at all.",
       "A number followed by `%` is a percentage, by a name a dimension.",

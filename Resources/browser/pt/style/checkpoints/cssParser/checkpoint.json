@@ -18,7 +18,7 @@
   ],
   "reading": {
     "title": "Tolerante de propósito",
-    "text": "O CSS foi feito para ser lido por navegadores que não conhecem todo ele. Uma folha escrita no ano que vem terá propriedades e seletores que este parser nunca viu, e a regra é descartar o pedaço que não se entende e ficar com o resto: uma declaração, ou uma regra, nunca a folha inteira. Por isso o parser trabalha em duas passadas. Os tokens e os delimitadores são os mesmos em toda versão do CSS, e assim o parser sempre acha onde uma declaração ou um bloco termina, mesmo sem ter ideia do que há dentro.\n\nO WebKit tem um `CSSTokenizer` e um `CSSParser`, que seguem a mesma especificação, CSS Syntax Level 3, com escapes, `url()`, intervalos de unicode e a gramática completa das regras com @ por cima.",
+    "text": "O CSS foi feito para ser lido por navegadores que não conhecem todo ele. Uma folha escrita no ano que vem terá propriedades e seletores que este parser nunca viu, e a regra é descartar o pedaço que não se entende e ficar com o resto: uma declaração, ou uma regra, nunca a folha inteira. Por isso o parser trabalha em duas passadas. Os tokens e os delimitadores são os mesmos em toda versão do CSS, e assim o parser sempre acha onde uma declaração ou um bloco termina, mesmo sem ter ideia do que há dentro.\n\nO WebKit tem um `CSSTokenizer` e um `CSSParser`, que seguem a mesma especificação, CSS Syntax Level 3 (o tokenizador a cita seção por seção nos comentários), com escapes, `url()` e a gramática completa das regras com @ por cima.",
     "rules": [
       "Uma sequência de espaços é um token; comentário não é token nenhum.",
       "Um número seguido de `%` é porcentagem; seguido de um nome, dimensão.",
