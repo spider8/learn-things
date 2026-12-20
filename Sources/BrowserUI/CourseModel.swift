@@ -46,6 +46,7 @@ extension BrowserPart {
         switch self {
         case .markup: language.t("From Text to Tree", "Do texto à árvore")
         case .style: language.t("From CSS to Style", "Do CSS ao estilo")
+        case .layout: language.t("Boxes and Lines", "Caixas e linhas")
         }
     }
 
@@ -55,6 +56,7 @@ extension BrowserPart {
         switch self {
         case .markup: "chevron.left.forwardslash.chevron.right"
         case .style: "paintbrush"
+        case .layout: "rectangle.split.1x2"
         }
     }
 }
@@ -274,6 +276,8 @@ extension CourseModel: PieceCourse {
                         "Fim dos capítulos sobre a marcação. Agora é escrever as peças, começando pelo \(first.lowercased()).")
         case .style: t("End of the chapters on style. Now write the pieces, starting with the \(first.lowercased()).",
                        "Fim dos capítulos sobre o estilo. Agora é escrever as peças, começando pelo \(first.lowercased()).")
+        case .layout: t("End of the chapters on layout. Now write the pieces, starting with the \(first.lowercased()).",
+                        "Fim dos capítulos sobre o layout. Agora é escrever as peças, começando pelas \(first.lowercased()).")
         }
     }
 
@@ -283,6 +287,8 @@ extension CourseModel: PieceCourse {
                         "O seu motor lê o HTML como o WebKit lê, dos caracteres à árvore. Abra uma página no Navegador de bolso e veja os tokens e o DOM dela.")
         case .style: t("Your engine gives every element the style WebKit gives it. In the Pocket Browser, click an element and look at the Style tab: the rules that matched, in the order the cascade sorted them.",
                        "O seu motor dá a cada elemento o estilo que o WebKit dá. No Navegador de bolso, clique num elemento e veja a aba Estilo: as regras que casaram, na ordem em que a cascata as pôs.")
+        case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on.",
+                        "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta.")
         }
     }
 

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import vm from 'node:vm';
 import { read, root, strip } from './engine.mjs';
 
-export const PARTS = ['markup', 'style'];
+export const PARTS = ['markup', 'style', 'layout'];
 const pieces = read('js', 'pieces.ts');
 const compiled = ['fonts.ts', 'kernel.ts', 'pieces.ts', 'webkitcases.ts', 'html5lib.ts', 'urlcases.ts', 'testkit.ts', 'reference.ts'].map(f => [f, strip(read('js', f))]);
 const harness = strip(read('..', 'shared', 'js', 'harness.ts'));

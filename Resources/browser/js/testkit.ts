@@ -437,10 +437,12 @@ function computedIn(P: TestPieces, html: string, id: string, names: string[]): s
   return names.map(name => `${name}: ${shownStyleValue((style as any)[name])}`);
 }
 
-/* As páginas que o WebKit desenhou (webkitcases.ts), só o estilo computado de cada elemento: a
-   primeira diferença vira um passo com o valor do WebKit como esperado. */
-function checkWebKitStyles(t: TestContext, P: TestPieces, all: (pages: number, styles: number) => string): void {
-  let styles = 0;
+/* As páginas que o WebKit desenhou (webkitcases.ts), julgadas com as peças de P: a primeira
+   diferença vira um passo com o valor do WebKit como esperado. `kinds` limita a conferência aos
+   tipos de diferença que dizem respeito ao checkpoint ("style", "box", "word"...); sem ele, vale
+   tudo. */
+function checkWebKit(t: TestContext, P: TestPieces, all: (pages: number, checks: number) => string, kinds?: string[], counted?: string[]): void {
+  let checks = 0;
   for (const c of WEBKIT_CASES) {
     let out: { errs: string[]; counts: Record<string, number> };
     try {
@@ -449,14 +451,90 @@ function checkWebKitStyles(t: TestContext, P: TestPieces, all: (pages: number, s
       t.expect(`render(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
       return;
     }
-    const err = out.errs.find(e => e.startsWith('style ') || e.startsWith('tree '));
+    const err = out.errs.find(e => !kinds || e.startsWith('tree ') || kinds.some(k => e.startsWith(k + ' ')));
     if (err) {
-      const m = /^style (\S+) (\S+): mine (.*) webkit (.*)$/.exec(err);
-      if (m) t.expect(`getComputedStyle(${m[1]}).${m[2]}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => m[3], m[4]);
-      else t.expect(err.split(':')[0], () => err, '');
+      const page = JSON.stringify(c.html.slice(0, 80)) + '…';
+      const m = /^style (\S+) (\S+): mine (.*) webkit (.*)$/.exec(err) ?? /^(.*?): mine ([\s\S]*) webkit ([\s\S]*)$/.exec(err);
+      if (m && m.length === 5) t.expect(`getComputedStyle(${m[1]}).${m[2]}, ${page}`, () => m[3], m[4]);
+      else if (m) t.expect(`${m[1]}, ${page}`, () => m[2], m[3]);
+      else t.expect(`${err}, ${page}`, () => 'differs', 'the same as WebKit');
       return;
     }
-    styles += out.counts.styles ?? 0;
+    for (const [k, n] of Object.entries(out.counts)) if (!counted || counted.includes(k)) checks += n;
   }
-  t.expect(all(WEBKIT_CASES.length, styles), () => 0, 0);
+  t.expect(all(WEBKIT_CASES.length, checks), () => 0, 0);
+}
+
+/* Só o estilo computado, para os checkpoints da cascata. */
+function checkWebKitStyles(t: TestContext, P: TestPieces, all: (pages: number, styles: number) => string): void {
+  checkWebKit(t, P, all, ['style'], ['styles']);
+}
+
+/* ---------- Caixas e linhas ---------- */
+
+function shownNumber(v: number): string {
+  return String(+v.toFixed(3));
+}
+
+function shownRect(r: { x: number; y: number; width: number; height: number }): string {
+  return `${shownNumber(r.x)},${shownNumber(r.y)} ${shownNumber(r.width)}×${shownNumber(r.height)}`;
+}
+
+/* A árvore de caixas que buildBoxes de P monta sobre a árvore e os estilos de referência, uma
+   caixa por linha: block p, inline b, anonymous, text "..." e break. */
+function shownBoxes(P: TestPieces, html: string): string[] {
+  const r = render(html, WEBKIT_WIDTH, __reference);
+  const root = r.document.children.find(n => n.kind === 'element') as ElementNode;
+  const out: string[] = [];
+  const walk = (box: Box, depth: number) => {
+    const pad = '  '.repeat(depth);
+    if (box.kind === 'text') out.push(`${pad}text ${JSON.stringify(box.text ?? '')}`);
+    else if (box.kind === 'break' || box.kind === 'anonymous') out.push(pad + box.kind);
+    else out.push(`${pad}${box.kind} ${boxLabel(box)}`);
+    box.children.forEach(child => walk(child, depth + 1));
+  };
+  walk(P.buildBoxes(root, el => r.styles.get(el)!), 0);
+  return out;
+}
+
+/* Os blocos da página montada com P, cada um com a caixa da borda. */
+function blocksIn(P: TestPieces, html: string): string[] {
+  const out: string[] = [];
+  const walk = (box: Box) => {
+    if (box.kind === 'block') out.push(`${boxLabel(box)} ${shownRect(box)}`);
+    else if (box.kind === 'anonymous') out.push(`anonymous ${shownRect(box)}`);
+    box.children.forEach(walk);
+  };
+  walk(render(html, WEBKIT_WIDTH, P).root);
+  return out;
+}
+
+/* As linhas de cada bloco de texto, com a largura; uma linha vazia separa os blocos. */
+function linesIn(P: TestPieces, html: string): string[] {
+  const out: string[] = [];
+  const walk = (box: Box) => {
+    if (box.lines.length) {
+      if (out.length) out.push('');
+      for (const line of box.lines) out.push(`${JSON.stringify(line.fragments.map(f => f.text).join(''))} ${shownNumber(line.width)}`);
+    }
+    box.children.forEach(walk);
+  };
+  walk(render(html, WEBKIT_WIDTH, P).root);
+  return out;
+}
+
+/* Cada linha com y, altura e linha de base, os pedaços de texto no seu x e, embaixo, o retângulo
+   de cada elemento em linha. */
+function lineBoxesIn(P: TestPieces, html: string): string[] {
+  const out: string[] = [];
+  const walk = (box: Box) => {
+    for (const line of box.lines) {
+      const texts = line.fragments.map(f => `${JSON.stringify(f.text)}@${shownNumber(f.x)}`).join(' ');
+      out.push(`y ${shownNumber(line.y)} h ${shownNumber(line.height)} baseline ${shownNumber(line.baseline)}: ${texts}`);
+      for (const r of line.inlines) out.push(`  ${boxLabel(r.box)} ${shownRect(r)}`);
+    }
+    box.children.forEach(walk);
+  };
+  walk(render(html, WEBKIT_WIDTH, P).root);
+  return out;
 }

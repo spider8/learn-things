@@ -1,0 +1,29 @@
+{
+  "number": 7,
+  "title": "Blocos",
+  "concept": "um lugar e um tamanho para cada bloco, com margens que colapsam",
+  "role": "os retângulos em que a página é pintada",
+  "chapter": "everything-is-a-box",
+  "pieces": [
+    "layoutBlock"
+  ],
+  "summary": "`layoutBlock(box, at, P)` faz o layout de um bloco e de tudo o que há dentro dele. `at` é onde a caixa da borda começa, `at.x` e `at.y`, e a largura do bloco contêiner, `at.width`. Ela preenche `x`, `y`, `width` e `height` da caixa (a caixa da borda, com preenchimento e borda) e a `margin`. O código inicial traz os leitores pequenos: `edge(box, lado)` é a borda mais o preenchimento de um lado, `marginValue`, `holdsText`, `isRoot`, e as margens como `Margins`, a maior positiva e a mais negativa, juntadas com `joinMargins` e lidas com `marginOf`.\n\nPrimeiro a **largura**. Com `width: auto`, margens `auto` contam 0 e o conteúdo fica com o que sobra de `at.width` depois das margens, bordas e preenchimento, nunca menos que 0. Com largura fixa, ou uma porcentagem de `at.width` cortada por `layoutUnit`, as margens dividem a sobra: duas margens `auto` ficam com metades cortadas a 1/64, uma margem `auto` só fica com toda a sobra. O `x` da caixa é `at.x` mais a margem da esquerda.\n\nDepois o **conteúdo**, que começa depois da borda e do preenchimento da esquerda e de cima. Um bloco de texto passa as linhas para `P.layoutInline(box, contentX, contentY, larguraDoConteúdo, P)`, que devolve a altura delas. Um bloco de blocos monta os filhos um embaixo do outro, cada um no x e na largura do conteúdo.\n\nEntre dois filhos, a margem de baixo de um e a de cima do seguinte **colapsam**. A margem de cima de um bloco também colapsa com a do primeiro filho quando nada as separa: nem borda ou preenchimento em cima, nem texto, e o bloco não é a raiz. O mesmo vale embaixo com o último filho quando `height` é `auto`. Então a margem antes de um bloco é a margem de cima dele juntada com a do primeiro filho, e assim por diante; escreva `marginBefore(box)` e `marginAfter(box)` para reunir essas margens. Uma margem que colapsa com a do pai não é somada dentro do pai: a margem do próprio pai a carrega, e o avô a posiciona.\n\nUm bloco **vazio** (sem borda nem preenchimento em cima e embaixo, altura `auto` ou 0, sem texto e só com blocos vazios dentro) deixa as margens de cima e de baixo se encostarem: as margens acima e abaixo dele colapsam através dele, e ele fica onde termina a margem juntada antes dele. Por último, a **altura**: a do conteúdo, a menos que `height` a defina, mais as bordas e os preenchimentos de cima e de baixo.\n\nOs testes mostram cada bloco com a caixa da borda, `x,y largura×altura`, numa janela de 800 pixels. Cada página deles foi aberta no WebKit, cujo `getBoundingClientRect` deu os mesmos retângulos, e o último teste compara cada bloco das páginas que o WebKit desenhou.",
+  "hints": [
+    "Comece só com a largura e uma pilha de blocos sem margem nenhuma: o `y` cresce com a altura de cada filho. Os primeiros testes de largura e altura passam assim, e as margens vêm depois.",
+    "`marginBefore(box)` começa da margem de cima da própria caixa; se `collapsesWithChildren(box, 'top')`, ela junta o `marginBefore` do primeiro filho e, se esse filho é vazio, o `marginAfter` dele e o do filho seguinte também. `marginAfter` é o espelho, a partir do último filho.",
+    "No laço pelos filhos, guarde `pending`, as margens que esperam abaixo do filho anterior. Antes de um filho que não é vazio, some `marginOf(juntar(pending, marginBefore(filho)))` ao `y`, a menos que a margem de cima do bloco colapse com esse primeiro filho: aí não some nada.",
+    "Um filho vazio fica em `y` mais as margens juntadas até ali e não mexe no `y`; as margens dele vão para `pending`, e assim colapsam com as do filho seguinte.",
+    "Quando a margem colapsa pelo fundo, o último `pending` não entra no `y`: o `marginAfter` do pai já o tem. Quando não colapsa, some-o antes de calcular a altura."
+  ],
+  "reading": {
+    "title": "Larguras descem, alturas sobem",
+    "text": "O `RenderBlockFlow::layoutBlock` do WebKit faz esse percurso, e o código de colapso das margens dele guarda o mesmo par de números, a maior margem positiva e a mais negativa, com o nome `MarginInfo`. O colapso é a parte do layout de blocos que mais rendeu relatos de defeito ao longo dos anos, porque uma margem pode atravessar vários níveis de caixas vazias e sem borda antes de pousar.\n\nO bloco contêiner de um bloco normal é a caixa de conteúdo do pai. Os floats e as caixas posicionadas são onde isso deixa de valer, e é o que o curso deixa de fora.",
+    "rules": [
+      "`width: auto` ocupa o contêiner; uma largura fixa deixa sobra, que as margens `auto` dividem.",
+      "Margens que se encostam colapsam: a maior positiva mais a mais negativa.",
+      "Um pai e o primeiro ou o último filho dividem margens quando borda, preenchimento ou texto não os separam.",
+      "Um bloco vazio deixa as margens dos dois lados colapsarem através dele.",
+      "As margens da raiz nunca colapsam com as dos filhos."
+    ]
+  }
+}

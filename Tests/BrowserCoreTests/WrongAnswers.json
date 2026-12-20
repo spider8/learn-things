@@ -286,5 +286,137 @@
     "mistake": "bolder é sempre 700",
     "find": "    style['font-weight'] = k === 'bolder' ? (parent['font-weight'] < 600 ? 700 : 900) : k === 'bold' || k === '700' ? 700 : 400;",
     "replace": "    style['font-weight'] = k === 'bolder' ? 700 : k === 'bold' || k === '700' ? 700 : 400;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "display: none ainda gera caixa",
+    "find": "    if (style.display === 'none') return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "os espaços do texto não se juntam",
+    "find": "        const text = child.data.replace(/[ \\t\\n\\f]+/g, ' ');",
+    "replace": "        const text = child.data;"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "sequência só de espaços vira bloco anônimo",
+    "find": "        if (run.some(hasContent)) {",
+    "replace": "        if (run.length) {"
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o espaço do começo do bloco fica",
+    "find": "    if (afterSpace) box.text = box.text!.replace(/^ /, '');\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "boxes",
+    "mistake": "o espaço antes de um br fica",
+    "find": "    if (texts[k].kind !== 'break') continue;\n    for (let j = k - 1;",
+    "replace": "    continue;\n    for (let j = k - 1;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "margens entre irmãos se somam",
+    "find": "      if (!atTop) y += marginOf(joinMargins(joinMargins(pending, before.positive), before.negative));",
+    "replace": "      if (!atTop) y += marginOf(pending) + marginOf(before);"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "duas margens auto não centralizam",
+    "find": "    if (left === 'auto' && right === 'auto') left = right = layoutUnit(Math.max(0, free) / 2);",
+    "replace": "    if (left === 'auto' && right === 'auto') left = right = 0;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "pai e filho nunca dividem margem",
+    "find": "  if (isRoot(box) || edge(box, side) || holdsText(box)) return false;\n  return side === 'top' || box.style.height === 'auto';",
+    "replace": "  return false;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a raiz colapsa com os filhos",
+    "find": "  if (isRoot(box) || edge(box, side) || holdsText(box)) return false;",
+    "replace": "  if (edge(box, side) || holdsText(box)) return false;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "altura fixa sem borda e preenchimento",
+    "find": "  box.height = edge(box, 'top') + height + edge(box, 'bottom');",
+    "replace": "  box.height = s.height === 'auto' ? edge(box, 'top') + height + edge(box, 'bottom') : height;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "bloco vazio não deixa a margem passar",
+    "find": "  if (holdsText(box)) return false;\n  return box.children.every(isEmptyBlock);",
+    "replace": "  return false;"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "a palavra é medida sem o espaço",
+    "find": "      const full = measureText(part, run.font);",
+    "replace": "      const full = measureText(word, run.font) + (part.endsWith(' ') ? measureText(' ', run.font) : 0);"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "o espaço pendurado conta para caber",
+    "find": "    if (current.length && layoutUnit(used + unitWidth - trailing) > width) close();",
+    "replace": "    if (current.length && layoutUnit(used + unitWidth) > width) close();"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "sem o corte em 1/64 antes de comparar",
+    "find": "    if (current.length && layoutUnit(used + unitWidth - trailing) > width) close();",
+    "replace": "    if (current.length && used + unitWidth - trailing > width) close();"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "não quebra depois do hífen",
+    "find": "/[^ -]*-+(?=[A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g",
+    "replace": "/[^ ]* ?/g"
+  },
+  {
+    "checkpoint": "lines",
+    "mistake": "a largura da linha leva o espaço do fim",
+    "find": "    lines.push({ items, width: x - (last ? last.space : 0) });",
+    "replace": "    lines.push({ items, width: x });"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "fator de line-height sem os cortes",
+    "find": "  return layoutUnit(layoutUnit(style['font-size']) * lh.factor);",
+    "replace": "  return style['font-size'] * lh.factor;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "linha sem o strut do bloco",
+    "find": "    let above = strut.above;\n    let below = strut.below;",
+    "replace": "    let above = 0;\n    let below = 0;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "center sem o corte em 1/64",
+    "find": "align === 'center' ? layoutUnit(free / 2) : 0;",
+    "replace": "align === 'center' ? free / 2 : 0;"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "o espaço pendurado é desenhado",
+    "find": "    if (last && last.text.endsWith(' ')) {",
+    "replace": "    if (false) {"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "cada linha cortada em 1/64",
+    "find": "    stacked = f32(stacked + height);",
+    "replace": "    stacked = layoutUnit(stacked + height);"
+  },
+  {
+    "checkpoint": "inline",
+    "mistake": "linha que transborda também se alinha",
+    "find": "    const free = Math.max(0, width - line.width);",
+    "replace": "    const free = width - line.width;"
   }
 ]

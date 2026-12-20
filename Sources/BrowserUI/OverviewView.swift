@@ -138,6 +138,8 @@ struct OverviewView: View {
                                  "Dos caracteres de uma página aos tokens e à árvore, do jeito que um navegador lê um HTML que nunca dá erro.")
         case .style: language.t("From a style sheet to rules, selectors and the one value of every property, the way WebKit computes style.",
                                 "De uma folha de estilo às regras, aos seletores e ao valor único de cada propriedade, do jeito que o WebKit computa o estilo.")
+        case .layout: language.t("From styled elements to a tree of boxes, blocks with a place and a size, and text broken into lines the way WebKit breaks it.",
+                                 "Dos elementos com estilo a uma árvore de caixas, blocos com lugar e tamanho, e texto partido em linhas do jeito que o WebKit parte.")
         }
     }
 }

@@ -1,0 +1,29 @@
+{
+  "number": 9,
+  "title": "Layout em linha",
+  "concept": "linhas com altura, linha de base e um lugar para cada pedaço de texto",
+  "role": "onde cada palavra é desenhada e clicada",
+  "chapter": "how-text-becomes-lines",
+  "pieces": [
+    "layoutInline"
+  ],
+  "summary": "`layoutInline(block, x, y, width, P)` faz o layout do texto de um bloco cujo conteúdo começa em `x`, `y` e tem `width` de largura. Ela preenche `block.lines` com `LineBox` (núcleo) e devolve a altura total. Um `LineBox` tem `x`, `y`, `width`, `height` e `baseline`, os **fragmentos** de texto dele, cada um com `text`, `box`, `x`, `width`, `baseline`, `font` e `color`, e os **inlines**, o retângulo que cada elemento em linha cobre na linha.\n\nReúna os trechos primeiro: percorra as caixas do bloco em ordem, uma caixa de texto dando `{ text, box, font: fontOf(style) }` e uma caixa de quebra `{ break: true, box }`, e lembre em quais caixas em linha cada texto está. Parta-os com `P.breakLines(runs, width)`.\n\nCada linha precisa de uma altura. Escreva `lineHeightOf(style)`: `normal` é o `lineSpacing` da fonte, de `fontMetrics`; pixels são pixels; um fator multiplica o tamanho da fonte cortado a 1/64 e é cortado de novo. A **entrelinha** é a altura da linha menos o ascendente mais o descendente da fonte, e metade dela vai para cada lado: um estilo alcança `ascent + metade` acima da linha de base e `descent + metade` abaixo, tudo em `f32`. Uma linha alcança tão acima e tão abaixo quanto o estilo do próprio bloco (o **strut**) e cada pedaço de texto dela, e a altura é a soma. A `baseline` dela é o topo mais esse alcance de cima.\n\nAs linhas se empilham em posições exatas de float: guarde o total corrido com `f32` e devolva-o cortado por `layoutUnit`. Uma linha mais larga que `width` transborda para a direita; senão, `text-align: right` move os pedaços por toda a sobra, e `center` pela metade dela cortada a 1/64.\n\nO espaço pendurado no fim de uma linha não é desenhado: tire-o do último fragmento, medindo o texto com e sem ele, e descarte o fragmento se não sobrar nada. Cada elemento em linha cobre os fragmentos dele na linha, do `x` do primeiro até o fim do último, com a altura do ascendente mais o descendente da própria fonte, e posicionado pelo ascendente acima da linha de base. Os testes mostram cada linha com `y`, `h` e `baseline` e os fragmentos, e embaixo os retângulos em linha. Cada página deles foi aberta no WebKit, cujos retângulos de `Range` e `getBoundingClientRect` deram os mesmos números.",
+  "hints": [
+    "Guarde um `Map` de cada caixa de texto ou de quebra para a lista de caixas em linha acima dela, montada no percurso: `walk(filho, [...cadeia, filho])` para um filho em linha.",
+    "`verticalExtent(style)` devolve `{ above, below }`; pegue o máximo entre o strut e cada item da linha, e `f32(above + below)` é a altura da linha.",
+    "Para um fator: `layoutUnit(layoutUnit(style['font-size']) * fator)`. Esse corte duplo é o que o WebKit faz, e os testes com `line-height: 1.5` percebem.",
+    "O `x` do fragmento é `x + offset + item.x`, em que `offset` vem do `text-align` e de `Math.max(0, width - line.width)`.",
+    "Para os retângulos em linha, passe pelos fragmentos em ordem e pelas caixas em linha de cada um: o primeiro fragmento de uma caixa começa o retângulo dela, os seguintes esticam a largura até o fim deles."
+  ],
+  "reading": {
+    "title": "O strut",
+    "text": "O CSS 2.1 diz que toda caixa de linha começa com um **strut**, um pedaço de texto invisível de largura zero, na fonte e no line-height do próprio bloco. Por isso um `<p>` com uma palavra pequena ainda tem a altura de uma linha inteira da fonte do parágrafo, e por isso a altura de uma linha nunca fica abaixo do `line-height` do bloco.\n\nO WebKit guarda as posições verticais dentro de uma linha como floats e corta para unidades de layout só a altura do bloco, e por isso aqui as linhas se empilham em posições `f32` e só o total é cortado. O `vertical-align` é o que o curso deixa de fora: todo pedaço de texto aqui fica na linha de base.",
+    "rules": [
+      "A altura `normal` vem da fonte; um fator multiplica o tamanho cortado a 1/64.",
+      "Metade da entrelinha vai acima e metade abaixo de cada pedaço de texto.",
+      "Uma linha alcança tanto quanto o strut e cada pedaço de texto dela.",
+      "O espaço pendurado no fim de uma linha não é desenhado.",
+      "`text-align` move a linha pela sobra; uma linha que transborda fica à esquerda."
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "number": 8,
+  "title": "Lines",
+  "concept": "text broken into lines the width of its block, greedily",
+  "role": "which words go on which line",
+  "chapter": "how-text-becomes-lines",
+  "pieces": [
+    "breakLines"
+  ],
+  "summary": "`breakLines(runs, width)` takes the text of one block, as a list of **runs**, and returns its **lines**. A run is a stretch of text from one text box, with its `font`, or a forced break, `{ break: true, box }`. A line, `Line` in the kernel, has `items`, each a piece of text with its `box`, its `x` from the start of the line and its `width`, and the line's `width`. `measureText(text, font)` gives the width of a text in pixels, exactly as WebKit measures it.\n\nCut each run into pieces at the **break opportunities**: after a space, and after a hyphen (or several) when a letter comes next. `well-known yo-yo` gives `well-`, `known `, `yo-` and `yo`. Each piece keeps the space that follows it, because WebKit measures a word together with that space: measure `known ` whole, not `known` plus a space. Pieces from different runs with no opportunity between them, like `un` and `break` in `un<b>break</b>able`, form one unbreakable **unit**.\n\nThen break **greedily**. Put units on the current line while they fit; when one does not, close the line and start a new one with it. A unit fits when the width of the line so far plus the unit, **without the space at its end**, cut down by `layoutUnit`, is at most `width`. A unit that does not fit on an empty line goes there anyway and overflows. A forced break closes the line whether or not it has anything, so two breaks in a row make an empty line. A unit that is only a space, at the start of a line, is dropped.\n\nAn item's `x` is the sum of the widths before it on the line, spaces included. The line's `width` is the sum of all its items minus the space at the end of the last one, the space that hangs.\n\nThe tests show each line of a page as its text and its width, with the reference for the boxes and the blocks. Every page in them was opened in WebKit, and the words broke onto the same lines; the last test checks every word of the pages WebKit drew.",
+  "hints": [
+    "A regular expression cuts a run into pieces: `/[^ -]*-+(?=[A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g`, without the empty matches. The first branch is a piece that ends in hyphens before a letter; the second, a word with its space.",
+    "For each piece keep its `width` (measured with the space) and `space`, the width the space adds: `measureText(part) - measureText(part without the space)`. That is what is taken off when the piece is last on a line.",
+    "Group pieces into units: a piece that ends with a space or a hyphen closes the unit; anything else waits for the next piece, which may come from the next run.",
+    "Remember where the forced breaks fall as unit indexes, and close the line when you reach one, before the unit at that index. After the last unit, close one more line for each break left.",
+    "The fit test is `layoutUnit(used + unitWidth - trailing) > width`, only when the line already has something. The 1/64 cut decides a few lines in the WebKit pages."
+  ],
+  "reading": {
+    "title": "Greedy and exact",
+    "text": "WebKit's legacy line layout called this `LineBreaker`, and its newer layout code, `InlineLineBuilder`, does the same in the same order: build the line from inline items until one does not fit, then decide where to break. The fit test there also compares layout units, which is why a line exactly as wide as its words fits.\n\nText in real pages goes through UAX #14 for its break opportunities, and through a shaper that turns characters into glyphs with kerning and ligatures. The course has both, cut down to spaces and hyphens and to the five fonts it carries.",
+    "rules": [
+      "Breaks come after a space, and after a hyphen when a letter follows.",
+      "A word is measured together with the space after it.",
+      "The space at the end of a line hangs: it does not count toward the fit.",
+      "The width is cut to 1/64 px before it is compared.",
+      "A word that does not fit on an empty line stays there and overflows."
+    ]
+  }
+}

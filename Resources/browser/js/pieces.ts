@@ -1321,9 +1321,9 @@ function breakLines(runs: Run[], width: number): Line[] {
       forced.push(units.length);
       continue;
     }
-    // en: Break opportunities: after a space and after a hyphen.
-    // pt: Oportunidades de quebra: depois de um espaço e depois de um hífen.
-    const parts = run.text.match(/[^ -]+-+(?=[A-Za-z\u00c0-\u00ff])|[^ ]* ?/g)!.filter(Boolean);
+    // en: Break opportunities: after a space, and after a hyphen when a letter comes next.
+    // pt: Oportunidades de quebra: depois de um espaço, e depois de um hífen quando vem uma letra.
+    const parts = run.text.match(/[^ -]*-+(?=[A-Za-z\u00c0-\u00ff])|[^ ]* ?/g)!.filter(Boolean);
     for (const part of parts) {
       const word = part.endsWith(' ') ? part.slice(0, -1) : part;
       const full = measureText(part, run.font);

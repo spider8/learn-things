@@ -1,0 +1,29 @@
+{
+  "number": 7,
+  "title": "Blocks",
+  "concept": "a place and a size for every block, with margins that collapse",
+  "role": "the rectangles the page is painted in",
+  "chapter": "everything-is-a-box",
+  "pieces": [
+    "layoutBlock"
+  ],
+  "summary": "`layoutBlock(box, at, P)` lays out a block and everything in it. `at` is where its border box starts, `at.x` and `at.y`, and the width of its containing block, `at.width`. It sets the box's `x`, `y`, `width` and `height` (the border box, padding and border included) and its `margin`. The starter gives the small readers: `edge(box, side)` is the border plus padding on one side, `marginValue`, `holdsText`, `isRoot`, and margins as `Margins`, the largest positive and the most negative, joined with `joinMargins` and read with `marginOf`.\n\n**Width** first. With `width: auto`, `auto` margins count as 0 and the content takes what is left of `at.width` after the margins, borders and padding, never less than 0. With a fixed width, or a percentage of `at.width` cut by `layoutUnit`, the margins share the rest: two `auto` margins split it in halves cut to 1/64, one `auto` margin takes all of it. The box's `x` is `at.x` plus its left margin.\n\nThen the **content**, which starts at the left border and padding and at the top border and padding. A block of text hands its lines to `P.layoutInline(box, contentX, contentY, contentWidth, P)`, which returns their height. A block of blocks lays out its children one under the other, each at the content's x and width.\n\nBetween two children, the bottom margin of one and the top margin of the next **collapse**. A block's top margin also collapses with its first child's when nothing separates them: no top border or padding, no text, and the block is not the root. The same goes at the bottom for the last child when `height` is `auto`. So the margin before a block is its own top margin joined with that of its first child, and down the chain; write `marginBefore(box)` and `marginAfter(box)` to collect them. A margin that collapses with the parent's is not added inside the parent: the parent's own margin carries it, and the parent's parent places it.\n\nAn **empty** block (no border or padding top and bottom, a height of `auto` or 0, no text, and only empty blocks inside) lets its top and bottom margins touch: the margins above and below it collapse through it, and it sits where the joined margin before it ends. Last, the **height**: the content's height, unless `height` sets it, plus the borders and padding at top and bottom.\n\nThe tests show every block with its border box, `x,y width×height`, in a window 800 pixels wide. Every page in them was opened in WebKit, whose `getBoundingClientRect` gave the same rectangles, and the last test compares every block of the pages WebKit drew.",
+  "hints": [
+    "Start with the width alone and a stack of blocks with no margins at all: `y` grows by each child's height. The first tests about width and height pass with that, and the margins come after.",
+    "`marginBefore(box)` starts from the box's own top margin; if `collapsesWithChildren(box, 'top')`, it joins the first child's `marginBefore`, and if that child is empty, its `marginAfter` and the next child's too. `marginAfter` is the mirror image from the last child.",
+    "In the loop over children, keep `pending`, the margins waiting below the previous child. Before a child that is not empty, add `marginOf(join(pending, marginBefore(child)))` to `y`, unless the block's top margin collapses with this first child, in which case add nothing.",
+    "An empty child is placed at `y` plus the joined margins so far and does not move `y`; its margins join `pending` instead, so they collapse with the next child's.",
+    "When the margin collapses through the bottom, the last `pending` is not added to `y`: the parent's `marginAfter` already holds it. When it does not, add it before computing the height."
+  ],
+  "reading": {
+    "title": "Down with widths, up with heights",
+    "text": "WebKit's `RenderBlockFlow::layoutBlock` does this walk, and its margin collapsing code keeps the same pair of numbers, the largest positive and the most negative margin, under the name `MarginInfo`. Collapsing is the part of block layout that has produced the most bug reports over the years, because a margin can travel through several levels of empty and borderless boxes before it lands.\n\nThe containing block of a normal block is the content box of its parent. Floats and positioned boxes are where that stops being true, and they are what the course leaves out.",
+    "rules": [
+      "`width: auto` fills the container; a fixed width leaves room that `auto` margins share.",
+      "Margins that touch collapse: the largest positive plus the most negative.",
+      "A parent and its first or last child share margins when no border, padding or text separates them.",
+      "An empty block lets the margins on both sides collapse through it.",
+      "The root's margins never collapse with its children's."
+    ]
+  }
+}

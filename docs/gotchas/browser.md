@@ -125,3 +125,18 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   que nenhum navegador aceita, como `blok`.
 - **Os seletores dos testes passam pelo `querySelectorAll`**, e os elementos dos exemplos têm id
   para que dois `p` iguais não se confundam na lista.
+
+## Caixas e linhas
+
+- **Depois de um hífen que começa uma palavra também se quebra.** O WebKit parte `x-ray -minus` em
+  `x-ray -` e `minus` (UAX #14: depois de um hífen seguido de letra), e a referência só quebrava
+  depois de um hífen precedido de letra. As 300 páginas aleatórias nunca tinham o caso.
+- **O kerning entre o espaço e uma maiúscula nem sempre vale no WebKit.** `A ` e ` A` têm kerning
+  na Times, e o CoreText às vezes aplica e às vezes não, conforme o contexto da linha: os retângulos
+  de texto de uma linha em maiúsculas podem diferir em 0,875 px. As quebras não mudam. Os testes
+  usam palavras que terminam em Y, P, V ou W seguidas de minúsculas, que batem.
+- **Um teste que a resposta errada não pega pede uma página que mostre a diferença**: linhas com
+  altura fora dos múltiplos de 1/64 (fontes misturadas com `line-height: 1.3`) e um bloco de fonte
+  grande com uma palavra pequena (o strut).
+- **Na VM, o executável se chama `LearnThings`**, sem espaço: `pkill -x 'Learn Things'` não fecha
+  nada, e as instâncias se acumulam.

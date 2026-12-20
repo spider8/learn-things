@@ -75,6 +75,8 @@ public enum BrowserPart: String, Sendable, CaseIterable {
     case markup
     /// Do CSS ao estilo: o parser de CSS, os seletores e a cascata.
     case style
+    /// Caixas e linhas: a árvore de caixas, os blocos, a quebra de linhas e o layout em linha.
+    case layout
 
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
         resources.appendingPathComponent(language.rawValue).appendingPathComponent(rawValue).appendingPathComponent(name)

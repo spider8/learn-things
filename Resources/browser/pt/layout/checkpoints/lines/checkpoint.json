@@ -1,0 +1,29 @@
+{
+  "number": 8,
+  "title": "Linhas",
+  "concept": "o texto partido em linhas da largura do bloco, com gula",
+  "role": "quais palavras vão em qual linha",
+  "chapter": "how-text-becomes-lines",
+  "pieces": [
+    "breakLines"
+  ],
+  "summary": "`breakLines(runs, width)` recebe o texto de um bloco, como uma lista de **trechos**, e devolve as **linhas** dele. Um trecho é um pedaço de texto de uma caixa de texto, com a `font` dele, ou uma quebra forçada, `{ break: true, box }`. Uma linha, `Line` no núcleo, tem `items`, cada um um pedaço de texto com a `box`, o `x` a partir do começo da linha e a `width`, e a `width` da linha. `measureText(texto, fonte)` dá a largura de um texto em pixels, exatamente como o WebKit mede.\n\nCorte cada trecho em pedaços nas **oportunidades de quebra**: depois de um espaço, e depois de um hífen (ou vários) quando vem uma letra em seguida. `bem-vindo io-iô` dá `bem-`, `vindo `, `io-` e `iô`. Cada pedaço guarda o espaço que vem depois dele, porque o WebKit mede a palavra junto com esse espaço: meça `vindo ` inteiro, e não `vindo` mais um espaço. Pedaços de trechos diferentes sem oportunidade entre eles, como `in` e `quebr` em `in<b>quebr</b>ável`, formam uma **unidade** que não se parte.\n\nDepois quebre com **gula**. Ponha unidades na linha atual enquanto couberem; quando uma não couber, feche a linha e comece outra com ela. Uma unidade cabe quando a largura da linha até ali mais a da unidade, **sem o espaço do fim dela**, cortada por `layoutUnit`, é no máximo `width`. Uma unidade que não cabe numa linha vazia vai para ela mesmo assim e transborda. Uma quebra forçada fecha a linha tenha ela algo ou não, e por isso duas quebras seguidas fazem uma linha vazia. Uma unidade que é só um espaço, no começo de uma linha, é descartada.\n\nO `x` de um item é a soma das larguras antes dele na linha, com os espaços. A `width` da linha é a soma de todos os itens menos o espaço do fim do último, o espaço pendurado.\n\nOs testes mostram cada linha de uma página com o texto e a largura, com a referência nas caixas e nos blocos. Cada página deles foi aberta no WebKit, e as palavras caíram nas mesmas linhas; o último teste confere cada palavra das páginas que o WebKit desenhou.",
+  "hints": [
+    "Uma expressão regular corta um trecho em pedaços: `/[^ -]*-+(?=[A-Za-z\\u00c0-\\u00ff])|[^ ]* ?/g`, sem as correspondências vazias. O primeiro ramo é um pedaço que termina em hífens antes de uma letra; o segundo, uma palavra com o espaço.",
+    "Para cada pedaço guarde a `width` (medida com o espaço) e `space`, o quanto o espaço acrescenta: `measureText(pedaço) - measureText(pedaço sem o espaço)`. É isso que sai quando o pedaço é o último de uma linha.",
+    "Agrupe os pedaços em unidades: um pedaço que termina em espaço ou hífen fecha a unidade; qualquer outro espera o próximo pedaço, que pode vir do trecho seguinte.",
+    "Guarde onde caem as quebras forçadas, como índices de unidade, e feche a linha ao chegar a um deles, antes da unidade daquele índice. Depois da última unidade, feche mais uma linha para cada quebra que sobrou.",
+    "O teste de caber é `layoutUnit(used + unitWidth - trailing) > width`, só quando a linha já tem algo. O corte em 1/64 decide algumas linhas nas páginas do WebKit."
+  ],
+  "reading": {
+    "title": "Guloso e exato",
+    "text": "O layout de linhas antigo do WebKit chamava isso de `LineBreaker`, e o código novo, `InlineLineBuilder`, faz o mesmo na mesma ordem: monta a linha com os itens até um não caber, e então decide onde quebrar. O teste de caber ali também compara unidades de layout, e por isso uma linha exatamente da largura das palavras cabe.\n\nO texto das páginas de verdade passa pelo UAX #14 para achar as oportunidades de quebra, e por um moldador que transforma caracteres em glifos com kerning e ligaduras. O curso tem os dois, reduzidos a espaços e hífens e às cinco fontes que carrega.",
+    "rules": [
+      "Quebras vêm depois de um espaço, e depois de um hífen seguido de letra.",
+      "Uma palavra é medida junto com o espaço que vem depois dela.",
+      "O espaço no fim de uma linha fica pendurado: não conta para caber.",
+      "A largura é cortada a 1/64 px antes de ser comparada.",
+      "Uma palavra que não cabe numa linha vazia fica ali e transborda."
+    ]
+  }
+}

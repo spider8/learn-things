@@ -1,0 +1,29 @@
+{
+  "number": 9,
+  "title": "Inline layout",
+  "concept": "lines with a height, a baseline and a place for every piece of text",
+  "role": "where each word is drawn and clicked",
+  "chapter": "how-text-becomes-lines",
+  "pieces": [
+    "layoutInline"
+  ],
+  "summary": "`layoutInline(block, x, y, width, P)` lays out the text of a block whose content starts at `x`, `y` and is `width` wide. It fills `block.lines` with `LineBox` items (kernel) and returns their total height. A `LineBox` has its `x`, `y`, `width`, `height` and `baseline`, the **fragments** of text on it, each with its `text`, `box`, `x`, `width`, `baseline`, `font` and `color`, and the **inlines**, the rectangle each inline element covers on the line.\n\nCollect the runs first: walk the block's boxes in order, a text box giving `{ text, box, font: fontOf(style) }` and a break box `{ break: true, box }`, and remember the inline boxes each text sits in. Break them with `P.breakLines(runs, width)`.\n\nEach line needs a height. Write `lineHeightOf(style)`: `normal` is the font's `lineSpacing` from `fontMetrics`; pixels are pixels; a factor multiplies the font size cut to 1/64 and is cut again. The **leading** is the line height minus the font's ascent plus descent, and half of it goes on each side: a style reaches `ascent + half` above the baseline and `descent + half` below, all in `f32`. A line reaches as far above and below as the block's own style (the **strut**) and every piece of text on it, and its height is the sum. Its `baseline` is its top plus that reach above.\n\nLines stack at exact float positions: keep the running total with `f32`, and return it cut by `layoutUnit`. A line wider than `width` overflows to the right; otherwise `text-align: right` moves its pieces by all the room left, and `center` by half of it cut to 1/64.\n\nThe space that hangs at the end of a line is not drawn: take it off the last fragment, measuring the text with and without it, and drop the fragment if nothing is left. Each inline element covers its fragments on the line, from the first one's `x` to the last one's end, as tall as its own font's ascent plus descent and placed by its ascent above the baseline. The tests show each line as `y`, `h` and `baseline` with its fragments, and the inline rectangles below it. Every page in them was opened in WebKit, whose `Range` rectangles and `getBoundingClientRect` gave the same numbers.",
+  "hints": [
+    "Keep a `Map` from each text or break box to the list of inline boxes above it, built while walking: `walk(child, [...chain, child])` for an inline child.",
+    "`verticalExtent(style)` returns `{ above, below }`; take the maximum over the strut and every item on the line, and `f32(above + below)` is the line's height.",
+    "For a factor: `layoutUnit(layoutUnit(style['font-size']) * factor)`. That double cut is what WebKit does, and the tests with `line-height: 1.5` notice.",
+    "The fragment's `x` is `x + offset + item.x`, where `offset` comes from `text-align` and `Math.max(0, width - line.width)`.",
+    "For the inline rectangles, go through the fragments in order and through the inline boxes of each: the first fragment of a box starts its rectangle, the later ones stretch its width to their end."
+  ],
+  "reading": {
+    "title": "The strut",
+    "text": "CSS 2.1 says each line box starts with a **strut**, an invisible zero-width piece of text in the block's own font and line height. That is why an empty `<p>` with one small word still has the height of a full line of the paragraph's font, and why a line's height never drops below the block's `line-height`.\n\nWebKit keeps the vertical positions inside a line as floats and cuts only the block's height to layout units, which is why the lines here stack at `f32` positions and only the total is cut. `vertical-align` is what the course leaves out: every piece of text here sits on the baseline.",
+    "rules": [
+      "`normal` line height comes from the font; a factor multiplies the size cut to 1/64.",
+      "Half the leading goes above and half below each piece of text.",
+      "A line reaches as far as the strut and every piece of text on it.",
+      "The hanging space at the end of a line is not drawn.",
+      "`text-align` moves the line by the room left; a line that overflows stays at the left."
+    ]
+  }
+}

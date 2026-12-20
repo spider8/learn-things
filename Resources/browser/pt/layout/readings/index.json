@@ -1,0 +1,12 @@
+[
+  {
+    "id": "everything-is-a-box",
+    "title": "Tudo é uma caixa",
+    "summary": "Dos elementos às caixas, o modelo de caixa, o fluxo normal, os blocos anônimos, para onde vão os espaços, larguras que descem e alturas que sobem, e por que as margens verticais colapsam."
+  },
+  {
+    "id": "how-text-becomes-lines",
+    "title": "Como o texto vira linhas",
+    "summary": "Medir uma palavra com avanços e kerning, por que o WebKit a mede com o espaço de depois, a quebra gulosa contra a do TeX, o espaço pendurado e a altura de uma linha."
+  }
+]

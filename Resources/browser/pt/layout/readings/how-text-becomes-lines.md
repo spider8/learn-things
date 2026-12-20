@@ -1,0 +1,37 @@
+## Medir uma palavra
+
+Antes de partir um parágrafo em linhas, o navegador precisa saber a largura de cada pedaço de texto, e essa pergunta é para a fonte. Uma fonte dá a cada caractere um **avanço**, quanto a caneta anda depois de desenhá-lo, em unidades do quadrado da fonte. Alguns pares chegam mais perto ou se afastam: em muitas fontes `AV` é mais estreito que `A` mais `V`, e esse ajuste se chama **kerning**. Alguns pares são desenhados como uma forma só, uma **ligadura**, como `fi`. A largura de uma palavra em pixels é a soma dos avanços e dos kernings, na escala do tamanho da fonte.
+
+O curso traz as medidas das suas cinco fontes em `fonts.ts`, tiradas das fontes do Mac, e `measureText` as soma exatamente como o WebKit. Acertar isso até a última fração de pixel importa, porque uma quebra de linha depende disso.
+
+Há um detalhe que o curso achou comparando com o WebKit: uma palavra é medida **junto com o espaço que vem depois dela**. O kerning entre a última letra e o espaço entra na largura da palavra, e o kerning entre o espaço e a palavra seguinte não entra. Medir as palavras sozinhas e somar a largura de um espaço dá uma soma um pouco diferente, e a cada algumas centenas de linhas uma quebra diferente.
+
+## Quebrar com gula
+
+Onde uma linha pode quebrar? O Unicode tem uma resposta longa, o algoritmo de quebra de linha do UAX #14, com regras para cada escrita e cada sinal de pontuação. O curso fica com duas das oportunidades: depois de um espaço, e depois de um hífen dentro de uma palavra quando vem uma letra em seguida, como em `bem-vindo`. Uma palavra feita de vários elementos, como `in<b>quebr</b>ável`, continua sendo uma palavra só: elementos não criam oportunidades de quebra.
+
+Os navegadores quebram linhas de modo **guloso**: pegue a próxima palavra; se ela cabe na linha atual, acrescente; se não, comece uma linha nova com ela. Uma palavra mais larga que a linha vai sozinha para uma linha e transborda; o texto normal nunca é cortado no meio de uma palavra. A quebra gulosa é rápida e previsível, e nunca olha para trás.
+
+O TeX, o sistema de composição de Donald Knuth, faz melhor. O algoritmo dele, escrito com Michael Plass em 1981, olha o parágrafo inteiro e escolhe as quebras que deixam todas as linhas mais parelhas juntas, e por isso os livros compostos com TeX têm menos linhas esburacadas. Durante décadas os navegadores não fizeram isso, porque um parágrafo é montado de novo toda vez que a janela muda de tamanho. O CSS agora tem `text-wrap: balance` e `text-wrap: pretty`, que deixam o navegador olhar mais adiante.
+
+## Cabe?
+
+A pergunta "a próxima palavra cabe" tem dois detalhes que decidem quebras na prática.
+
+O espaço no fim de uma linha fica **pendurado**: não conta na largura e não é desenhado. Então `aaa bbb ` cabe exatamente na largura de `aaa bbb`. O espaço continua fazendo parte da palavra, e se a linha segue, ele empurra a palavra seguinte.
+
+A largura da linha até ali é cortada para um múltiplo de 1/64 de pixel antes de ser comparada com o espaço que há, como todo comprimento do layout. Uma linha que teria 120,01 pixels cabe em 120, porque é medida como 120.
+
+Um `<br>` força uma quebra, caiba o que couber, e dois seguidos fazem uma linha vazia.
+
+## Qual a altura de uma linha
+
+Com as palavras nas linhas, cada linha precisa de uma altura e de uma **linha de base**, a linha invisível onde as letras se apoiam. Toda fonte tem um **ascendente**, quanto ela sobe acima da linha de base, e um **descendente**, quanto desce abaixo. `line-height` é a altura que o CSS pede, e a diferença entre ela e o ascendente mais o descendente da fonte é a **entrelinha**, dividida meio a meio em cima e embaixo. Uma linha tem a altura necessária para caber, na mesma linha de base, a fonte do próprio bloco (o **strut**) e cada pedaço de texto dela: uma palavra grande no meio de uma linha deixa a linha inteira mais alta.
+
+`line-height: normal` pergunta à fonte. O WebKit pega o ascendente, o descendente e o espaço entre linhas da fonte, cada um arredondado para pixels inteiros. Na Times e na Helvetica, antes, ele soma ao ascendente 15% da altura delas, uma regra que o código dele explica como forma de bater com as métricas verticais das equivalentes da Microsoft. Por isso o mesmo `normal` dá alturas diferentes em fontes diferentes.
+
+`text-align` vem por último: a sobra de uma linha vai para a direita do texto, para a esquerda, ou metade para cada lado.
+
+## O que o curso deixa de fora
+
+O texto bidirecional, em que árabe ou hebraico correm da direita para a esquerda dentro de uma linha da esquerda para a direita. As escritas sem espaço entre palavras, como o tailandês e o japonês, em que achar uma quebra pede um dicionário. Hífens opcionais, hifenização automática, `white-space: pre`, `vertical-align`, espaçamento entre letras e palavras, e a justificação. Cada um acrescenta regras, mas o laço continua o que você vai escrever: medir, tentar, quebrar.
