@@ -98,12 +98,35 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   chama ao aparecer, reabre o mesmo arquivo quando elas mudaram. Para conferir na tela, mude uma
   peça resolvida e volte à Queda de energia sem tocar em Referência e Minhas peças.
 
+## Dois processos
+
+- **Travas POSIX são do processo.** Duas conexões no mesmo processo nunca se bloqueiam, e fechar
+  qualquer descritor do arquivo solta todas as travas dele. Por isso o outro lado de Dois
+  processos é sempre o `/usr/bin/sqlite3` num subprocesso, e nunca o `import SQLite3` dentro do app.
+- **O `sqlite3` da Apple cria bancos com 12 bytes reservados por página** (é compilado com
+  `SQLITE_HAS_CODEC`). O motor do curso não lida com isso: o banco de Dois processos nasce do
+  nosso motor e só depois o `sqlite3` o abre.
+- **`Process.waitUntilExit()` travou numa tarefa do pool cooperativo** depois de o `sqlite3` já ter
+  saído, e o teste ficou parado para sempre. O `SQLiteShell` usa `posix_spawn` com
+  `POSIX_SPAWN_CLOEXEC_DEFAULT` e o próprio `waitpid`: o fim é deste código, e o filho não herda
+  descritores do app.
+- **A ordem com o `sqlite3` vem de um marcador, nunca de tempo.** Cada comando vai seguido de
+  `.print @@learn-things-N@@`, e a leitura para nele; `.timeout 0` faz toda trava ocupada virar
+  `Error: database is locked` na hora (no modo `-batch` o erro sai sem "Runtime error near line").
+- **Um `@Observable` chama o `didSet` de uma propriedade atribuída no `init`.** O `ProcessesLab`
+  tinha `scenarioID` com `didSet` que recomeçava a rodada; o `-scenario` no `init` disparava uma
+  segunda rodada no passo 0 que vencia a do `-step`. Troca de roteiro agora passa pelo `sync()`.
+- O `-shm` é mapeado com `mmap` e entregue ao JavaScript sem cópia; no macOS o `mmap` é coerente
+  com `pread` e `pwrite`, então o que o `sqlite3` grava aparece na hora para a peça.
+
 ## Verificar
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
   com o código inicial, nos dois idiomas; `node tools/database/wrong.mjs` roda as respostas
   erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em cinco
   cenários, com `integrity_check`.
+- `-route database/processes -scenario writers -step 3` abre Dois processos com três passos
+  rodados; os testes de `ProcessTests.swift` rodam os três roteiros contra o `sqlite3` de verdade.
 - No app, `-route database/pocket -scenario demo` abre o Banco de bolso com uma tabela, um
   índice e alguns comandos já rodados, e `-test solution` liga Minhas peças com as soluções.
 - **A tela da VM apaga, e a captura falha com "could not create image from window".** Mova o
@@ -112,3 +135,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   que conta como uso e acende a tela. Rode o `fotos.sh` em primeiro plano: em segundo plano o
   `vmpal_exec` mata o processo quando termina. Para a janela de 2200×1300 caber, a tela da VM
   precisa ser fixa e maior (`2560x1440@1x`); devolva `window` no fim.
+- **O `vmpal_send_files` não sobrescreve: um zip com o mesmo nome chega como `nome 2.zip`.**
+  Descompactar o nome fixo abre o app velho, e uma rodada inteira de capturas mostrou texto que já
+  tinha mudado. Apague o zip da mesa da VM depois de descompactar, ou abra sempre o mais novo.

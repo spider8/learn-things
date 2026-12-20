@@ -265,7 +265,7 @@ build`, testes e commit; a VM no fim, com todas as telas novas):
 
 ## Fora do escopo
 
-Servidor, vários processos no mesmo arquivo (e com eles o `-shm` e os locks de arquivo), `VACUUM`,
+Servidor, espera por trava (busy timeout, travas que bloqueiam) entre processos, `VACUUM`,
 páginas de overflow, LSM, o journal de rollback como peça (a leitura o explica; a peça é o WAL),
 junção externa, subconsultas e estatísticas para o planner (`ANALYZE`).
 
@@ -359,3 +359,5 @@ O que ficou como estava, de propósito: os testes da remoção conferem que cada
 os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da referência que o
 enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
 Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.
+
+Vários processos no mesmo arquivo, com o `-shm` e as travas de byte: [banco-do-zero-processos.md](banco-do-zero-processos.md).

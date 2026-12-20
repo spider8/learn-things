@@ -7,6 +7,14 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- Database: part 5, *closer to SQLite*, opens with checkpoint 19, the shared index. You write the
+  `-shm` in SQLite's format: the hash tables of frames, the header written twice, and read marks.
+- Database: **Two Processes**, a lab screen where this database and `/usr/bin/sqlite3` open one file
+  at the same time. Three scripts run step by step and show the locks, the `-shm` header, the read
+  marks and the `-wal` after each step.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
