@@ -23,10 +23,10 @@ final class CrashLab {
 
     let pocket: PocketLab
     var scenario = CrashScenario.transfer {
-        didSet { if scenario != oldValue { Task { await record() } } }
+        didSet { if scenario != oldValue { launchPoint = nil; Task { await record() } } }
     }
     var mode = JournalMode.wal {
-        didSet { if mode != oldValue { Task { await record() } } }
+        didSet { if mode != oldValue { launchPoint = nil; Task { await record() } } }
     }
     var cache = Cache.kept {
         didSet { if cache != oldValue { Task { await cut() } } }
@@ -46,6 +46,8 @@ final class CrashLab {
     private var recorded: (scenario: CrashScenario, mode: JournalMode, generation: Int)?
     /// Cada corte pede um número; só o último pedido muda a tela.
     private var ticket = 0
+    /// O `-step` vale para o roteiro aberto pelo `-scenario` até alguém trocar de roteiro ou de modo:
+    /// o motor abre e reabre ao começar, e cada abertura grava de novo.
     private var launchPoint: Int?
     private var launchView: String?
 
@@ -92,11 +94,9 @@ final class CrashLab {
         defer { busy = false }
         summary = nil
         check = nil
-        let wanted = launchPoint
-        launchPoint = nil
         recording = await pocket.engine.crashRecord(scenario, mode: mode) ?? .empty
         let fallback = recording.commits.first.map { max($0.after - 1, 0) } ?? 0
-        let clamped = min(max(wanted ?? fallback, 0), recording.ops.count)
+        let clamped = min(max(launchPoint ?? fallback, 0), recording.ops.count)
         if point != clamped {
             point = clamped
         } else {
