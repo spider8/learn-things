@@ -95,11 +95,15 @@ func pageTakesEveryStudentPiece(language: AppLanguage) async throws {
     #expect(page.refused?.message.contains("boom") == true)
 }
 
-@Test func endlessLoopWhileLoadingIsRefusedInTime() async throws {
-    let looping = MinePiece(file: SourceFile(name: "view", code: "while (true) {}"), names: ["layoutScreen"])
-    let start = Date()
-    let page = try await engine.page(mine: [looping], text: "x\n", buffer: "pieces", title: "t", language: .pt).get()
+/// O prazo é tempo de CPU e a fila do `engine` é dividida com os outros testes, então medir o
+/// relógio de parede em volta da página falhava com a máquina carregada. O teste usa um motor
+/// próprio com prazo curto e um laço que só terminaria sozinho em 60 s: se o motor não cortar,
+/// a página carrega sem recusa e o teste falha, em vez de travar.
+@Test func endlessLoopWhileLoadingIsCutByTheLoadLimit() async throws {
+    let quick = EditorEngine(sources: sources, loadLimit: 0.2)
+    let looping = MinePiece(file: SourceFile(name: "view", code: "const end = Date.now() + 60000; while (Date.now() < end) {}"),
+                            names: ["layoutScreen"])
+    let page = try await quick.page(mine: [looping], text: "x\n", buffer: "pieces", title: "t", language: .pt).get()
     #expect(page.refused?.file == "view")
     #expect(page.refused?.message.contains("laço sem fim") == true)
-    #expect(Date().timeIntervalSince(start) < 15)
 }

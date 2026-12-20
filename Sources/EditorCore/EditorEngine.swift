@@ -14,8 +14,10 @@ public struct EditorPage: Sendable, Hashable {
 /// no WebKit; aqui as peças do aluno só são compiladas e conferidas num contexto do
 /// JavaScriptCore antes de irem para lá, para um erro aparecer como erro de compilação.
 public final class EditorEngine: @unchecked Sendable {
-    /// Prazo para um arquivo do aluno carregar, sem contar os testes.
-    private let loadLimit: TimeInterval = 5
+    /// Prazo para um arquivo do aluno carregar, sem contar os testes. É tempo de CPU da thread
+    /// do JavaScript, como o `Watchdog` mede: com a máquina carregada, o corte chega mais tarde
+    /// no relógio de parede.
+    private let loadLimit: TimeInterval
 
     public let pieces: PieceRunner
     private let sources: EditorSources
@@ -24,8 +26,9 @@ public final class EditorEngine: @unchecked Sendable {
     private let reference: PieceScript
     private let page: PieceScript
 
-    public init(sources: EditorSources) {
+    public init(sources: EditorSources, loadLimit: TimeInterval = 5) {
         self.sources = sources
+        self.loadLimit = loadLimit
         kernel = PieceScript(name: "kernel", source: sources.kernel)
         piecesScript = PieceScript(name: "pieces", source: sources.pieces)
         reference = PieceScript(name: "reference", source: sources.reference)

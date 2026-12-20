@@ -1,7 +1,8 @@
 import Foundation
 import JavaScriptCore
 
-/// Interrompe o JavaScript que passou do prazo.
+/// Interrompe o JavaScript que passou do prazo. O prazo é tempo de CPU da thread que roda o
+/// JavaScript, não relógio de parede: com a máquina carregada, o corte chega mais tarde.
 ///
 /// Usa `JSContextGroupSetExecutionTimeLimit`, que existe no JavaScriptCore do sistema mas
 /// não está no cabeçalho público; por isso é buscada com `dlsym`. O callback roda uma vez,
