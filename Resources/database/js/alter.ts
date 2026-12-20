@@ -105,7 +105,8 @@ function tableEntry(pager: Pager, name: string): SchemaEntry {
 }
 
 // en: The token of a CREATE INDEX text that names the table (after ON) or the column (after "(").
-// pt: O token de um texto de CREATE INDEX que nomeia a tabela (depois do ON) ou a coluna (depois do "(").
+// pt: O token de um texto de CREATE INDEX que nomeia a tabela (depois do ON) ou a coluna (depois do
+// pt: "(").
 function indexToken(sql: string, after: string): Token {
   const tokens = tokenize(sql);
   const i = tokens.findIndex(t => t.text.toUpperCase() === after && t.kind !== 'string');
@@ -172,13 +173,15 @@ function renameColumn(pager: Pager, table: string, column: string, to: string): 
 }
 
 // en: ALTER TABLE t ADD COLUMN definition: the definition goes, as written, before the ")" that
-// en: closes the column list. No row is touched: an old row simply has fewer values than the table has columns, and tableRow
-// en: reads the missing ones as the column's DEFAULT. That is why the column cannot be the PRIMARY
-// en: KEY, and why, in a table with rows, its DEFAULT must be of the column's type.
+// en: closes the column list. No row is touched: an old row simply has fewer values than the table
+// en: has columns, and tableRow reads the missing ones as the column's DEFAULT. That is why the
+// en: column cannot be the PRIMARY KEY, and why, in a table with rows, its DEFAULT must be of the
+// en: column's type.
 // pt: ALTER TABLE t ADD COLUMN definição: a definição entra, como foi escrita, antes do ")" que
-// pt: fecha a lista de colunas. Nenhuma linha é tocada: uma linha antiga só tem menos valores do que a tabela tem
-// pt: colunas, e o tableRow lê os que faltam como o DEFAULT da coluna. Por isso a coluna não pode
-// pt: ser a PRIMARY KEY, e o DEFAULT já precisa ser do tipo da coluna.
+// pt: fecha a lista de colunas. Nenhuma linha é tocada: uma linha antiga só tem menos valores do
+// pt: que a tabela tem colunas, e o tableRow lê os que faltam como o DEFAULT da coluna. Por isso a
+// pt: coluna não pode ser a PRIMARY KEY, e por isso, numa tabela com linhas, o DEFAULT precisa
+// pt: ser do tipo da coluna.
 function addColumn(pager: Pager, table: string, definition: string): void {
   const info = new Catalog(pager).table(table);
   // en: The parser reads the definition alone first, as the only column of a table.
@@ -190,8 +193,8 @@ function addColumn(pager: Pager, table: string, definition: string): void {
   if (info.columns.some(c => sameName(c.name, column.name))) throw new SQLError(`duplicate column name: ${column.name}`);
   // en: The old rows will read the DEFAULT, so with rows in the table it must fit the column, as an
   // en: inserted value would. With no rows, SQLite takes it as it is.
-  // pt: As linhas antigas vão ler o DEFAULT, então com linhas na tabela ele precisa caber na coluna,
-  // pt: como um valor inserido. Sem linhas, o SQLite o aceita como está.
+  // pt: As linhas antigas vão ler o DEFAULT, então com linhas na tabela ele precisa caber na
+  // pt: coluna, como um valor inserido. Sem linhas, o SQLite o aceita como está.
   const value = column.default ?? null;
   if (value !== null && new Cursor(pager, info.root).first()) {
     const fits = column.type === 'TEXT' ? typeof value === 'string'
@@ -235,7 +238,8 @@ function dropColumn(pager: Pager, table: string, column: string): number {
   rewriteEntry(pager, entry);
 
   // en: Read every row first, then change: a cursor does not survive the tree changing under it.
-  // pt: Primeiro lê todas as linhas, depois muda: um cursor não sobrevive à árvore mudando embaixo dele.
+  // pt: Primeiro lê todas as linhas, depois muda: um cursor não sobrevive à árvore mudando embaixo
+  // pt: dele.
   const rows: { rowid: number; values: Value[] }[] = [];
   const cursor = new Cursor(pager, info.root);
   for (let ok = cursor.first(); ok; ok = cursor.next()) {
