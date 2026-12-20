@@ -445,15 +445,22 @@ class Database {
   }
 
   /* Tira a entrada de uma folha do índice quando ela não é a última da folha. Falso quando isso
-     não basta. */
+     não basta. Desce pelas páginas aqui mesmo, e não com o IndexCursor: como o cursor guarda a
+     posição é assunto de quem o escreveu, e no laboratório ele pode ser o do aluno. */
   private removeFromIndexLeaf(index: IndexInfo, key: Value[]): boolean {
-    const cursor = new IndexCursor(this.pager, index.root);
-    if (!cursor.seek(key)) return false;
-    const top = cursor.path[cursor.path.length - 1];
-    if (!top.page.isLeaf || top.page.cellCount === 1) return false;
-    this.pager.markDirty(top.page);
-    top.page.removeCell(top.index);
-    return true;
+    let page = this.pager.page(index.root);
+    for (;;) {
+      let i = 0;
+      while (i < page.cellCount && compareKeys(indexKey(page, i), key) < 0) i++;
+      if (i < page.cellCount && compareKeys(indexKey(page, i), key) === 0) {
+        if (!page.isLeaf || page.cellCount === 1) return false;
+        this.pager.markDirty(page);
+        page.removeCell(i);
+        return true;
+      }
+      if (page.isLeaf) return false;
+      page = this.pager.page(i < page.cellCount ? getU32(page.cell(i), 0) : page.rightChild);
+    }
   }
 
   private rebuildIndex(table: TableInfo, index: IndexInfo): void {
