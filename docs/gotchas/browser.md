@@ -52,7 +52,38 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos. O s
 
 - **Um nome antigo sem `;` vale como prefixo**: `&copyx` é `©x`. Num atributo, não quando vem letra,
   dígito ou `=`.
-- **`<!-->` e `<!--->` são comentários vazios**, e um comentário sem fim termina com a página, sem
-  os um ou dois traços finais.
+- **`<!-->` e `<!--->` são comentários vazios**, `--!>` fecha um comentário como `-->`, e um
+  comentário sem fim termina com a página, sem os traços do `-->` ou `--!>` que começava.
+- **Uma tag que a página corta antes do `>` some**, e um `</` no fim fica como texto.
+- **Os espaços do HTML são espaço, tab, `\n` e `\f`.** `\s` e `trim()` pegam também `\v` e outros,
+  e o nome do doctype saía errado.
 - **O fim da página fecha um `style` ou `title` aberto** antes de criar o `body`; sem isso o `body`
   ia parar dentro do `head`.
+
+## A árvore e as URLs
+
+- **Um segundo `<html>` ou `<body>` não cria elemento:** os atributos que faltam vão para o que já
+  existe.
+- **Depois de `</html>`, um comentário é do documento**, ao lado do `<html>` (o modo "after after
+  body"); depois de `</body>`, é do `<html>`.
+- **`http:pagina.html` numa base http é relativa.** Só `//` depois do esquema começa um host novo.
+
+## As suítes oficiais
+
+`node tools/browser/suites.mjs <html5lib-tests> <wpt>` filtra as suítes pelo subconjunto e confere
+a referência; com `--write` grava `js/html5lib.ts` e `js/urlcases.ts`. Os dois repositórios ficam
+fora do projeto (clone raso; do WPT, só `url/` e `html/syntax/parsing/`), e baixá-los de novo pede a
+licença dele. Depois de gravar, o número de casos do enunciado do tokenizador precisa acompanhar: um
+teste cobra.
+
+- **Os testes de árvore saíram do html5lib-tests** e hoje vivem no WPT, em
+  `html/syntax/parsing/resources/*.dat`, no mesmo formato.
+- **A especificação ganhou instruções de processamento** (`<?x ...?>`) em 2026, e o html5lib já as
+  espera. O WebKit ainda faz delas um comentário falso, e o curso segue o WebKit: todo caso com `<?`
+  fica de fora.
+- **O `JSON.parse` põe as chaves numéricas na frente**, e a ordem dos atributos de `<a a 0>` se
+  perde. Esses casos ficam de fora.
+- **O mesmo caso aparece em vários arquivos e estados**: o filtro tira os repetidos, e o número que
+  o enunciado cita é o do arquivo gravado.
+- **A ordem do arquivo é a do primeiro erro que o aluno vê**: ASCII legível antes, do menor para o
+  maior.

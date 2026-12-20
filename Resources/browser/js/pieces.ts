@@ -70,7 +70,7 @@ function tokenize(html: string): Token[] {
   };
 
   const rawText = (name: string, escapable: boolean) => {
-    const end = new RegExp(`</${name}(?=[\\s/>])`, 'i');
+    const end = new RegExp(`</${name}(?=[\\t\\n\\f />])`, 'i');
     const found = end.exec(input.slice(i));
     const stop = found ? i + found.index : input.length;
     while (i < stop) {
@@ -97,27 +97,29 @@ function tokenize(html: string): Token[] {
         i += empty[0].length;
         return { type: 'comment', data: '' };
       }
-      const end = input.indexOf('-->', i + 4);
-      if (end >= 0) {
-        const data = input.slice(i + 4, end);
-        i = end + 3;
+      // en: --!> closes a comment too, as a forgiving -->.
+      // pt: --!> também fecha um comentário, como um --> mal escrito.
+      const end = /--!?>/.exec(input.slice(i + 4));
+      if (end) {
+        const data = input.slice(i + 4, i + 4 + end.index);
+        i += 4 + end.index + end[0].length;
         return { type: 'comment', data };
       }
-      // en: A comment the page never closes ends with it, without the one or two dashes that
-      // en: were starting its -->.
-      // pt: Um comentário que a página nunca fecha termina com ela, sem o um ou dois traços que
-      // pt: começavam o -->.
-      const data = input.slice(i + 4).replace(/-{1,2}$/, '');
+      // en: A comment the page never closes ends with it, without the dashes that were starting
+      // en: its --> or --!>.
+      // pt: Um comentário que a página nunca fecha termina com ela, sem os traços que começavam
+      // pt: o seu --> ou --!>.
+      const data = input.slice(i + 4).replace(/--!$|-{1,2}$/, '');
       i = input.length;
       return { type: 'comment', data };
     }
     if (/^<!doctype/i.test(input.slice(i, i + 9))) {
       const end = input.indexOf('>', i);
-      const name = input.slice(i + 9, end < 0 ? input.length : end).trim().split(/\s+/)[0].toLowerCase();
+      const name = input.slice(i + 9, end < 0 ? input.length : end).replace(/^[\t\n\f ]+/, '').split(/[\t\n\f ]/)[0].toLowerCase();
       i = end < 0 ? input.length : end + 1;
       return { type: 'doctype', name };
     }
-    if (next === '!' || next === '?' || (next === '/' && !isLetter(input[i + 2] ?? '') && input[i + 2] !== '>')) {
+    if (next === '!' || next === '?' || (next === '/' && i + 2 < input.length && !isLetter(input[i + 2]) && input[i + 2] !== '>')) {
       // en: A bogus comment: everything up to the next '>'.
       // pt: Um comentário falso: tudo até o próximo '>'.
       const start = next === '/' ? i + 2 : i + 1;
@@ -137,13 +139,14 @@ function tokenize(html: string): Token[] {
     while (i < input.length && !isSpace(input[i]) && input[i] !== '/' && input[i] !== '>') name += input[i++];
     const attrs: Attr[] = [];
     let selfClosing = false;
+    let closed = false;
     while (i < input.length) {
       const c = input[i];
       if (isSpace(c)) { i++; continue; }
-      if (c === '>') { i++; break; }
+      if (c === '>') { i++; closed = true; break; }
       if (c === '/') {
         i++;
-        if (input[i] === '>') { selfClosing = true; i++; break; }
+        if (input[i] === '>') { selfClosing = true; closed = true; i++; break; }
         continue;
       }
       let attrName = input[i++];
@@ -173,6 +176,9 @@ function tokenize(html: string): Token[] {
       const lower = attrName.toLowerCase();
       if (!attrs.some(a => a.name === lower)) attrs.push({ name: lower, value });
     }
+    // en: A tag the page cuts off before its '>' is dropped, and the page ends there.
+    // pt: Uma tag que a página corta antes do '>' é descartada, e a página acaba ali.
+    if (!closed) return null;
     name = name.toLowerCase();
     return isEnd ? { type: 'end', name } : { type: 'start', name, attrs, selfClosing };
   };
@@ -227,7 +233,7 @@ function buildTree(tokens: Token[]): DocumentNode {
   const doc = createDocument();
   const open: ElementNode[] = [];
   let head: ElementNode | null = null;
-  let mode: 'initial' | 'before-head' | 'in-head' | 'after-head' | 'in-body' | 'after-body' = 'initial';
+  let mode: 'initial' | 'before-head' | 'in-head' | 'after-head' | 'in-body' | 'after-body' | 'after-after-body' = 'initial';
 
   const current = () => open[open.length - 1];
   const insert = (tag: string, attrs: Attr[] = []) => {
@@ -266,6 +272,14 @@ function buildTree(tokens: Token[]): DocumentNode {
     popUntil(el => el.tag === 'p');
   };
   const leadingSpace = (data: string) => /^[ \t\n\f]*/.exec(data)![0];
+  // en: A second <html> or <body> makes no new element: its attributes go to the one already
+  // en: there, unless it has them.
+  // pt: Um segundo <html> ou <body> não cria outro elemento: os atributos vão para o que já
+  // pt: existe, se ele ainda não os tem.
+  const addMissing = (el: ElementNode | undefined, attrs: Attr[]) => {
+    if (!el) return;
+    for (const a of attrs) if (!(a.name in el.attrs)) el.attrs[a.name] = a.value;
+  };
 
   const process = (token: Token): void => {
     // en: The text of a style, script, title or textarea goes into it as it is, and only its own
@@ -304,7 +318,7 @@ function buildTree(tokens: Token[]): DocumentNode {
           if (!rest) return;
           token = { type: 'text', data: rest };
         }
-        if (token.type === 'start' && token.name === 'html') return;
+        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }
         if (token.type === 'start' && token.name === 'head') {
           head = insert('head', token.attrs);
           mode = 'in-head';
@@ -324,7 +338,10 @@ function buildTree(tokens: Token[]): DocumentNode {
         } else if (token.type === 'comment') {
           appendChild(current(), createComment(token.data));
           return;
-        } else if (token.type === 'doctype' || (token.type === 'start' && (token.name === 'html' || token.name === 'head'))) {
+        } else if (token.type === 'start' && token.name === 'html') {
+          addMissing(open[0], token.attrs);
+          return;
+        } else if (token.type === 'doctype' || (token.type === 'start' && token.name === 'head')) {
           return;
         } else if (token.type === 'start' && IN_HEAD.has(token.name)) {
           insert(token.name, token.attrs);
@@ -353,7 +370,10 @@ function buildTree(tokens: Token[]): DocumentNode {
         } else if (token.type === 'comment') {
           appendChild(current(), createComment(token.data));
           return;
-        } else if (token.type === 'doctype' || (token.type === 'start' && (token.name === 'html' || token.name === 'head'))) {
+        } else if (token.type === 'start' && token.name === 'html') {
+          addMissing(open[0], token.attrs);
+          return;
+        } else if (token.type === 'doctype' || (token.type === 'start' && token.name === 'head')) {
           return;
         } else if (token.type === 'start' && token.name === 'body') {
           insert('body', token.attrs);
@@ -381,7 +401,12 @@ function buildTree(tokens: Token[]): DocumentNode {
         if (token.type === 'doctype') return;
         if (token.type === 'start') {
           const name = token.name;
-          if (name === 'html' || name === 'body' || name === 'head') return;
+          if (name === 'html') { addMissing(open[0], token.attrs); return; }
+          if (name === 'body') {
+            if (open[1]?.tag === 'body') addMissing(open[1], token.attrs);
+            return;
+          }
+          if (name === 'head') return;
           if (IN_HEAD.has(name)) {
             insert(name, token.attrs);
             if (VOID.has(name)) open.pop();
@@ -471,7 +496,23 @@ function buildTree(tokens: Token[]): DocumentNode {
           mode = 'after-body';
           return;
         }
-        if (token.type === 'end' && token.name === 'html') return;
+        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }
+        if (token.type === 'end' && token.name === 'html') { mode = 'after-after-body'; return; }
+        mode = 'in-body';
+        return process(token);
+      }
+      case 'after-after-body': {
+        // en: After </html>, a comment belongs to the document itself, next to <html>.
+        // pt: Depois de </html>, um comentário é do próprio documento, ao lado do <html>.
+        if (token.type === 'comment') { appendChild(doc, createComment(token.data)); return; }
+        if (token.type === 'doctype') return;
+        if (token.type === 'start' && token.name === 'html') { addMissing(open[0], token.attrs); return; }
+        if (token.type === 'text' && !token.data.slice(leadingSpace(token.data).length)) {
+          mode = 'in-body';
+          process(token);
+          mode = 'after-after-body';
+          return;
+        }
         mode = 'in-body';
         return process(token);
       }
@@ -1557,10 +1598,17 @@ function parseURL(input: string, base: URLRecord | null = null): URLRecord | nul
   }
   let query: string | null = null;
   const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/.exec(rest);
+  let name = '';
   if (scheme) {
-    const name = scheme[1].toLowerCase();
+    name = scheme[1].toLowerCase();
     if (!(name in DEFAULT_PORTS)) return null;
-    rest = rest.slice(scheme[0].length).replace(/^[\/\\]*/, '');
+    rest = rest.slice(scheme[0].length);
+  }
+  // en: http:page.html under an http base is still relative: only // starts a new host.
+  // pt: http:pagina.html numa base http ainda é relativa: só // começa um host novo.
+  const relative = !scheme || (base !== null && base.scheme === name && !/^[\/\\]{2}/.test(rest));
+  if (!relative) {
+    rest = rest.replace(/^[\/\\]*/, '');
     const end = rest.search(/[\/\\?]/);
     const authority = end < 0 ? rest : rest.slice(0, end);
     rest = end < 0 ? '' : rest.slice(end);

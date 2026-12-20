@@ -184,3 +184,69 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
   }
   return { errs, counts: { styles, rects, inlines: inl, words: t.words.length, texts: t.texts.length, hits, 'hits on an edge': edges } };
 }
+
+/* As suítes oficiais, filtradas pelo subconjunto do curso (html5lib.ts e urlcases.ts, gravados por
+   tools/browser/suites.mjs). Cada caso que difere vira uma linha de texto. */
+function tokenSuiteDifferences(P: TestPieces, cases = HTML5LIB_TOKENS): string[] {
+  const out: string[] = [];
+  for (const [input, tokens] of cases) {
+    let got: unknown;
+    try {
+      got = shownTokens(P.tokenize(input));
+    } catch (e) {
+      got = String(e);
+    }
+    if (JSON.stringify(got) !== JSON.stringify(tokens)) out.push(`tokenize(${JSON.stringify(input)}): ${JSON.stringify(got)}, e não ${JSON.stringify(tokens)}`);
+  }
+  return out;
+}
+
+function treeSuiteDifferences(P: TestPieces, cases = HTML5LIB_TREES): string[] {
+  const out: string[] = [];
+  for (const [input, tree] of cases) {
+    let got: string;
+    try {
+      got = serializeTree(P.buildTree(P.tokenize(input)));
+    } catch (e) {
+      got = String(e);
+    }
+    if (got !== tree) out.push(`árvore de ${JSON.stringify(input)}:\n${got}\ne não\n${tree}`);
+  }
+  return out;
+}
+
+function urlSuiteDifferences(P: TestPieces, cases = URL_CASES): string[] {
+  const out: string[] = [];
+  for (const [input, base, href] of cases) {
+    let got: string | null;
+    try {
+      const url = P.parseURL(input, base === null ? null : P.parseURL(base));
+      got = url ? P.serializeURL(url) : null;
+    } catch (e) {
+      got = String(e);
+    }
+    if (got !== href) out.push(`${JSON.stringify(input)} na base ${JSON.stringify(base)}: ${JSON.stringify(got)}, e não ${JSON.stringify(href)}`);
+  }
+  return out;
+}
+
+/* Para os testes de um checkpoint: roda a suíte em silêncio, e o primeiro caso que difere vira um
+   passo com a entrada e o esperado. Se todos batem, um passo só conta quantos. */
+function checkTokenSuite(t: TestContext, P: TestPieces, all: (n: number) => string): void {
+  for (const [input, tokens] of HTML5LIB_TOKENS) {
+    let error: unknown = null;
+    let got: unknown = null;
+    try {
+      got = shownTokens(P.tokenize(input));
+    } catch (e) {
+      error = e;
+    }
+    if (!error && __tests.same(got, tokens)) continue;
+    t.expect(`tokenize(${JSON.stringify(input)})`, () => {
+      if (error) throw error;
+      return got;
+    }, tokens);
+    return;
+  }
+  t.expect(all(HTML5LIB_TOKENS.length), () => HTML5LIB_TOKENS.length, HTML5LIB_TOKENS.length);
+}

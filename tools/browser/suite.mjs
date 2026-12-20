@@ -8,7 +8,7 @@ import { read, root, strip } from './engine.mjs';
 
 export const PARTS = ['markup'];
 const pieces = read('js', 'pieces.ts');
-const compiled = ['fonts.ts', 'kernel.ts', 'pieces.ts', 'webkitcases.ts', 'testkit.ts', 'reference.ts'].map(f => [f, strip(read('js', f))]);
+const compiled = ['fonts.ts', 'kernel.ts', 'pieces.ts', 'webkitcases.ts', 'html5lib.ts', 'urlcases.ts', 'testkit.ts', 'reference.ts'].map(f => [f, strip(read('js', f))]);
 const harness = strip(read('..', 'shared', 'js', 'harness.ts'));
 
 /* O trecho do checkpoint em pieces.ts, com os comentários `// en:` e `// pt:` só do idioma. */

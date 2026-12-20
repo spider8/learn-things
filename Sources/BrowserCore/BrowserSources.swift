@@ -14,7 +14,12 @@ public struct BrowserSources: Sendable {
     public let pieces: String
     /// Páginas e o que o WebKit fez com cada uma, gravadas pelo `tools/browser/conform.swift --write`.
     public let webkitCases: String
-    /// O que os testes das peças usam além das peças, com o juiz que compara com o WebKit.
+    /// Os testes de tokenizador e de árvore do html5lib, filtrados pelo `tools/browser/suites.mjs`.
+    public let html5lib: String
+    /// Os casos de URL do WPT, filtrados pelo mesmo `suites.mjs`.
+    public let urlCases: String
+    /// O que os testes das peças usam além das peças: o juiz que compara com o WebKit e as
+    /// conferências das suítes.
     public let testkit: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
@@ -30,6 +35,8 @@ public struct BrowserSources: Sendable {
             kernel: try read("js/kernel.ts"),
             pieces: try read("js/pieces.ts"),
             webkitCases: try read("js/webkitcases.ts"),
+            html5lib: try read("js/html5lib.ts"),
+            urlCases: try read("js/urlcases.ts"),
             testkit: try read("js/testkit.ts"),
             reference: try read("js/reference.ts"),
             harness: try String(contentsOf: LearnResources.pieceHarness, encoding: .utf8)
@@ -90,6 +97,8 @@ public final class BrowserEngine: @unchecked Sendable {
                                           PieceScript(name: "kernel", source: sources.kernel),
                                           PieceScript(name: "pieces", source: sources.pieces),
                                           PieceScript(name: "webkitcases", source: sources.webkitCases),
+                                          PieceScript(name: "html5lib", source: sources.html5lib),
+                                          PieceScript(name: "urlcases", source: sources.urlCases),
                                           PieceScript(name: "testkit", source: sources.testkit),
                                           PieceScript(name: "reference", source: sources.reference)],
                              harness: sources.harness)

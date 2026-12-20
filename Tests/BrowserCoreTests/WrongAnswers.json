@@ -44,7 +44,7 @@
   {
     "checkpoint": "tokenizer",
     "mistake": "o comentário sem fim guarda os traços do -->",
-    "find": "const data = input.slice(i + 4).replace(/-{1,2}$/, '');",
+    "find": "const data = input.slice(i + 4).replace(/--!$|-{1,2}$/, '');",
     "replace": "const data = input.slice(i + 4);"
   },
   {
@@ -64,5 +64,23 @@
     "mistake": "o style decodifica as referências",
     "find": "if (token.type === 'start' && RAW_TEXT.has(token.name)) rawText(token.name, false);",
     "replace": "if (token.type === 'start' && RAW_TEXT.has(token.name)) rawText(token.name, true);"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "a tag cortada pelo fim da página entra mesmo assim",
+    "find": "    if (!closed) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "só --> fecha um comentário, e --!> não",
+    "find": "const end = /--!?>/.exec(input.slice(i + 4));",
+    "replace": "const end = /-->/.exec(input.slice(i + 4));"
+  },
+  {
+    "checkpoint": "tokenizer",
+    "mistake": "o nome do doctype corta em qualquer \\s, e não só nos espaços do HTML",
+    "find": ".replace(/^[\\t\\n\\f ]+/, '').split(/[\\t\\n\\f ]/)[0]",
+    "replace": ".trim().split(/\\s+/)[0]"
   }
 ]

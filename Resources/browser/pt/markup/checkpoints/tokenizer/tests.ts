@@ -42,8 +42,15 @@ test("Comentários e o doctype", (t, P) => {
   t.expect("tokenize('<!-->a<!--->b')", () => shownTokens(P.tokenize('<!-->a<!--->b')), ['<!---->', '"a"', '<!---->', '"b"']);
   t.expect("tokenize('<!-- never closed')", () => shownTokens(P.tokenize('<!-- never closed')), ['<!-- never closed-->']);
   t.expect("tokenize('<!-- ends in dashes --')", () => shownTokens(P.tokenize('<!-- ends in dashes --')), ['<!-- ends in dashes -->']);
+  t.expect("tokenize('<!--a--!>b')", () => shownTokens(P.tokenize('<!--a--!>b')), ['<!--a-->', '"b"']);
   t.expect("tokenize('<?xml version=\"1.0\"?>')", () => shownTokens(P.tokenize('<?xml version="1.0"?>')), ['<!--?xml version="1.0"?-->']);
   t.expect("tokenize('</ 3>')", () => shownTokens(P.tokenize('</ 3>')), ['<!-- 3-->']);
+});
+
+test("Uma tag cortada pelo fim da página some", (t, P) => {
+  t.expect("tokenize('<p>a<b')", () => shownTokens(P.tokenize('<p>a<b')), ['<p>', '"a"']);
+  t.expect("tokenize('<a href=\\'x.html')", () => shownTokens(P.tokenize("<a href='x.html")), []);
+  t.expect("tokenize('a</')", () => shownTokens(P.tokenize('a</')), ['"a</"']);
 });
 
 test("Um < que não abre tag é texto", (t, P) => {
@@ -96,4 +103,8 @@ test("Os fins de linha viram \\n", (t, P) => {
   t.expect("tokenize('a\\r\\nb')", () => shownTokens(P.tokenize('a\r\nb')), ['"a\\nb"']);
   t.expect("tokenize('a\\rb')", () => shownTokens(P.tokenize('a\rb')), ['"a\\nb"']);
   t.expect("tokenize('<p\\r\\nid=x>\\r\\n')", () => shownTokens(P.tokenize('<p\r\nid=x>\r\n')), ['<p id="x">', '"\\n"']);
+});
+
+test("Os testes de tokenizador do html5lib", (t, P) => {
+  checkTokenSuite(t, P, n => `os ${n} casos do html5lib`);
 });

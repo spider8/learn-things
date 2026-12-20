@@ -5,8 +5,8 @@ import PieceCore
 import Testing
 @testable import BrowserCore
 
-/// O motor de referência, no JavaScriptCore do app: as páginas gravadas do WebKit saem iguais, e o
-/// juiz acusa uma peça que erra.
+/// O motor de referência, no JavaScriptCore do app: as páginas gravadas do WebKit saem iguais, as
+/// suítes filtradas do html5lib e do WPT passam, e o juiz acusa uma peça que erra.
 
 private struct Report: Decodable {
     let pages: Int
@@ -14,18 +14,27 @@ private struct Report: Decodable {
     let differences: [String]
 }
 
-/// Abre um contexto com os fontes do curso, troca o que `patch` disser na referência, e julga
-/// todas as páginas gravadas.
-private func judge(patch: String = "") async throws -> Report {
+/// Roda `script` num contexto com todos os fontes do curso e devolve o texto que ele produzir.
+private func run(_ script: String) async throws -> String {
     let output = await engine.pieces.perform { () -> String? in
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
         let scripts = [("fonts", sources.fonts), ("kernel", sources.kernel), ("pieces", sources.pieces),
-                       ("webkitcases", sources.webkitCases), ("testkit", sources.testkit), ("reference", sources.reference)]
+                       ("webkitcases", sources.webkitCases), ("html5lib", sources.html5lib), ("urlcases", sources.urlCases),
+                       ("testkit", sources.testkit), ("reference", sources.reference)]
         for (name, source) in scripts {
             guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return "cannot compile \(name)" }
             ctx.evaluateScript(js)
         }
-        let run = """
+        let value = ctx.evaluateScript(script)
+        if let e = ctx.exception { return "exception: \(e)" }
+        return value?.toString()
+    }
+    return try #require(output)
+}
+
+/// Troca o que `patch` disser na referência e julga todas as páginas gravadas.
+private func judge(patch: String = "") async throws -> Report {
+    let text = try await run("""
         (function () {
           const P = Object.assign({}, __reference);
           \(patch)
@@ -38,12 +47,7 @@ private func judge(patch: String = "") async throws -> Report {
           }
           return JSON.stringify({ pages: WEBKIT_CASES.length, compared, differences });
         })()
-        """
-        let value = ctx.evaluateScript(run)
-        if let e = ctx.exception { return "exception: \(e)" }
-        return value?.toString()
-    }
-    let text = try #require(output)
+        """)
     return try JSONDecoder().decode(Report.self, from: Data(text.utf8))
 }
 
@@ -62,4 +66,39 @@ private func judge(patch: String = "") async throws -> Report {
     P.tokenize = html => tokenize(html).map(t => t.type === 'text' ? { ...t, data: t.data.toUpperCase() } : t);
     """)
     #expect(!report.differences.isEmpty)
+}
+
+private struct Suites: Decodable {
+    let tokens: Int
+    let trees: Int
+    let urls: Int
+    let differences: [String]
+}
+
+private func suites() async throws -> Suites {
+    let text = try await run("""
+    (function () {
+      const P = __reference;
+      const differences = [...tokenSuiteDifferences(P), ...treeSuiteDifferences(P), ...urlSuiteDifferences(P)];
+      return JSON.stringify({ tokens: HTML5LIB_TOKENS.length, trees: HTML5LIB_TREES.length, urls: URL_CASES.length, differences });
+    })()
+    """)
+    return try JSONDecoder().decode(Suites.self, from: Data(text.utf8))
+}
+
+@Test func referencePassesTheFilteredSuites() async throws {
+    let report = try await suites()
+    #expect(report.tokens > 1500)
+    #expect(report.trees > 300)
+    #expect(report.urls > 150)
+    #expect(report.differences.isEmpty, "\(report.differences.count) diferenças: \(report.differences.prefix(5))")
+}
+
+/// O enunciado do tokenizador diz quantos casos do html5lib o último teste roda: o número tem que
+/// acompanhar o arquivo quando o `suites.mjs` o gravar de novo.
+@Test(arguments: AppLanguage.allCases)
+func tokenizerSummaryCountsTheHtml5libCases(language: AppLanguage) async throws {
+    let report = try await suites()
+    let summary = try #require(checkpoint("tokenizer", language)).summary
+    #expect(summary.contains("\(report.tokens)"), "o enunciado em \(language) não diz \(report.tokens)")
 }
