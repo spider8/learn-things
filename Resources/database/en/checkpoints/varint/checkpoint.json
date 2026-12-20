@@ -3,7 +3,7 @@
   "title": "Varint",
   "concept": "integers that take only the bytes they need",
   "role": "number encoding",
-  "chapter": "paginas",
+  "chapter": "bytes",
   "pieces": ["varintLength", "putVarint", "getVarint"],
   "summary": "A database file is full of small integers: the size of each row, its rowid, the type of each column. Writing all of them in 8 bytes would waste most of the file, so SQLite writes them as **varints**, which take 1 byte for numbers up to 127, 2 bytes up to 16,383, and so on.\n\nThe number is cut into groups of 7 bits, the most significant group first. Each group goes in one byte, in the low 7 bits. The high bit of the byte says whether **another byte follows**: 1 on every byte but the last, 0 on the last. 300 is 2 × 128 + 44, so it becomes `82 2c`: `0x82` is the group 2 with the high bit set, and `0x2c` is 44 with the high bit clear.\n\nWrite `varintLength`, `putVarint` and `getVarint`. `putVarint` writes into a `Uint8Array` that already exists, starting at `at`, and returns how many bytes it used. `getVarint` returns the value and how many bytes it read, because whoever reads a row needs to know where the next field starts.\n\nThe course stops at 2^53 - 1, the largest integer a JavaScript number holds exactly: that fits in 8 bytes. Negative numbers, fractions and anything larger are an error.",
   "hints": [

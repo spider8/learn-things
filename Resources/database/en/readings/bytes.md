@@ -1,0 +1,106 @@
+## A byte, and how to write one
+
+A file is a row of **bytes**, and a byte is a number from 0 to 255. There is nothing else in there: text, large numbers and the pages of the database are combinations of bytes, and the pieces of this course handle them one by one.
+
+A byte has 8 **bits**, each one on (1) or off (0). Each bit is worth twice its neighbor on the right:
+
+```
+bit      7    6    5    4    3    2    1    0
+worth  128   64   32   16    8    4    2    1
+```
+
+The byte `1010 1100` has bits 7, 5, 3 and 2 on: 128 + 32 + 8 + 4 = 172. Bit 7, the leftmost one, is the **high bit**. With all eight on the sum is 255, which is why a byte goes no further.
+
+Writing eight zeros and ones gets tiring, so people who read files use **hexadecimal**, base 16: the digits go from 0 to 9 and then from `a` (10) to `f` (15). One hexadecimal digit is worth exactly 4 bits, so a byte is always two digits: `1010` is `a`, `1100` is `c`, and 172 is `ac`. The first digit is worth 16 times the second: `ac` is 10 × 16 + 12 = 172, and `2c` is 2 × 16 + 12 = 44.
+
+In JavaScript, a number with `0x` in front is in hexadecimal and one with `0b` is in binary: `0xac`, `0b10101100` and `172` are the same number. In this course the bytes of a file show up as pairs of hexadecimal digits without the `0x`, like `82 2c`, the way a hex editor shows them. To see a number in those bases, `(172).toString(16)` gives `'ac'` and `(172).toString(2)` gives `'10101100'`.
+
+## Working with bits
+
+Three operators cover nearly everything the course asks for.
+
+`a & b` keeps only the bits that are on in both numbers. It is how you **isolate** a part: `127` is `0111 1111`, so `x & 127` clears the high bit and keeps the low 7, and `x & 128` is non-zero only when the high bit is on. A number used this way is called a **mask**.
+
+`a | b` turns on the bits that are on in either one. It is how you **set** a bit: `x | 128` is `x` with the high bit on.
+
+```
+172 & 127  →   44    1010 1100 & 0111 1111 = 0010 1100
+ 44 | 128  →  172    0010 1100 | 1000 0000 = 1010 1100
+172 & 128  →  128    the high bit is on
+ 44 & 128  →    0    the high bit is off
+```
+
+`a << n` shifts the bits `n` places to the left, and `a >>> n` to the right. Each place to the left doubles the number, and each place to the right halves it and drops the remainder: `5 << 7` is 5 × 128 = 640, and `300 >>> 7` is 2, the same as `Math.floor(300 / 128)`.
+
+There is a trap, and it holds for all of them: **in JavaScript these operators work on 32 bits**. The number is cut down to 32 bits before the operation, and the result of `&`, `|` and `<<` is read as signed, from -2,147,483,648 to 2,147,483,647.
+
+```
+2 ** 31 | 0          →  -2147483648   bit 31 became the sign
+1 << 32              →  1             the shift wrapped around
+(2 ** 40 + 5) & 255  →  5             the bits above 31 were gone before the operation
+2 ** 40 >>> 8        →  0             wrong: it should be 2 ** 32
+```
+
+The database has numbers up to 2^53 - 1, the largest integer a `number` holds exactly (`Number.MAX_SAFE_INTEGER`). For those, swap the operators for arithmetic, which works at any size:
+
+```
+x % 128                the low 7 bits             instead of x & 127
+Math.floor(x / 128)    the rest, 7 places down    instead of x >>> 7
+x * 128 + group        open 7 places and fit it   instead of (x << 7) | group
+```
+
+With 256 instead of 128, the same three lines take out and put in a whole byte.
+
+## A number in several bytes
+
+One byte goes up to 255. A larger number takes several, and each byte is worth 256 times the next one, just as each decimal digit is worth 10 times the next. 4,096 is 16 × 256 + 0, the bytes `10 00`. 70,000 in 4 bytes is `00 01 11 70`, because 1 × 65,536 + 17 × 256 + 112 = 70,000.
+
+What is left to decide is the order the bytes go into the file. With the byte worth the most first, the way a number is written on paper, the order is called **big-endian**. With the one worth the least first, **little-endian**. The SQLite format is big-endian throughout. The memory of a Mac is little-endian, which is why a number cannot be copied from memory into the file as it stands.
+
+```
+ 4096 in 2 bytes    big-endian  10 00          little-endian  00 10
+70000 in 4 bytes    big-endian  00 01 11 70    little-endian  70 11 01 00
+```
+
+Reading two bytes in big-endian is `data[at] * 256 + data[at + 1]`. Writing is the way back: `Math.floor(value / 256)` in the first byte and `value % 256` in the second. The course brings this arithmetic ready for 2 and 4 bytes (`getU16`, `putU16`, `getU32`, `putU32`); the varint and the integers of a record are yours to write.
+
+## Negative numbers
+
+Bytes have no minus sign. The format stores negative integers in **two's complement**: in a field of `n` bytes, a negative number `x` is stored as `x + 256 ** n`. In 1 byte, -1 becomes 255 and -128 becomes 128. In 2 bytes, -300 becomes 65,536 - 300 = 65,236.
+
+```
+ 127  →  7f       the largest in 1 byte
+  -1  →  ff       -1 + 256
+-128  →  80       the smallest in 1 byte
+-300  →  fe d4    -300 + 65536, in 2 bytes
+```
+
+When reading, the first byte gives the sign: if it is 128 or more (the high bit on), the number is negative, and the value is what the bytes say minus `256 ** n`. `fe d4` is 65,236, the first byte is past 128, and 65,236 - 65,536 = -300. That is why 1 signed byte goes from -128 to 127 rather than from 0 to 255: half of the 256 values go to the negatives.
+
+## Bytes in JavaScript
+
+A `Uint8Array` is an array of bytes: each position holds an integer from 0 to 255, and writing a larger value keeps only the low 8 bits (300 becomes 44). Every page and record in the course is a `Uint8Array`.
+
+```ts
+const data = new Uint8Array(8);  // 8 bytes, all 0
+data[0] = 0x82;
+data.set([1, 2, 3], 4);          // copies into positions 4, 5 and 6
+data.fill(0, 4);                 // zeroes from position 4 to the end
+data.copyWithin(2, 0, 2);        // copies bytes 0 and 1 to 2 and 3
+```
+
+Two methods take a part out, and the difference between them matters in nearly every piece. `data.subarray(2, 6)` returns a **view**: another `Uint8Array` that sees the same bytes, with no copy, so writing to the view changes `data`. `data.slice(2, 6)` returns a **copy**, which no longer changes along with `data`. A page hands out its cells as views; before rewriting the page, keep copies.
+
+For the one number in the course that is not an integer, a `DataView` reads and writes a `float64` (JavaScript's `number`, in 8 bytes) straight in the bytes, in big-endian unless you ask otherwise. It is built over the `buffer` underneath the `Uint8Array`, and there lies a trap: a view may start in the middle of the buffer, so you have to say where.
+
+```ts
+const page = new Uint8Array(4096);
+const part = page.subarray(100, 108);
+part.byteOffset;                 // 100: where the view starts in the buffer
+
+const view = new DataView(part.buffer, part.byteOffset, part.byteLength);
+view.setFloat64(0, 2.5);         // part: 40 04 00 00 00 00 00 00
+view.getFloat64(0);              // 2.5
+```
+
+With `new DataView(part.buffer)`, without the other two arguments, the count would start at byte 0 of the whole page, and the number would land 100 bytes before its place.

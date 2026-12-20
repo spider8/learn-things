@@ -83,7 +83,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func chaptersMatchAcrossLanguages() throws {
     let a = try chapters(.en), b = try chapters(.pt)
-    #expect(a.count == 5)
+    #expect(a.count == 6)
     #expect(a.map(\.id) == b.map(\.id))
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }

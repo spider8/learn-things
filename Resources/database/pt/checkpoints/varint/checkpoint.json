@@ -3,7 +3,7 @@
   "title": "Varint",
   "concept": "inteiros que ocupam só os bytes de que precisam",
   "role": "codificação de números",
-  "chapter": "paginas",
+  "chapter": "bytes",
   "pieces": ["varintLength", "putVarint", "getVarint"],
   "summary": "Um arquivo de banco é cheio de inteiros pequenos: o tamanho de cada linha, o rowid dela, o tipo de cada coluna. Escrever todos em 8 bytes desperdiçaria a maior parte do arquivo, então o SQLite os escreve como **varints**, que ocupam 1 byte para números até 127, 2 bytes até 16.383, e assim por diante.\n\nO número é cortado em grupos de 7 bits, o grupo mais significativo primeiro. Cada grupo vai num byte, nos 7 bits de baixo. O bit alto do byte diz se **vem outro byte depois**: 1 em todos os bytes menos o último, 0 no último. 300 é 2 × 128 + 44, então vira `82 2c`: `0x82` é o grupo 2 com o bit alto ligado, e `0x2c` é 44 com o bit alto desligado.\n\nEscreva `varintLength`, `putVarint` e `getVarint`. `putVarint` escreve num `Uint8Array` que já existe, a partir de `at`, e devolve quantos bytes usou. `getVarint` devolve o valor e quantos bytes leu, porque quem lê uma linha precisa saber onde começa o campo seguinte.\n\nO curso para em 2^53 - 1, o maior inteiro que um número do JavaScript guarda sem perder precisão: cabe em 8 bytes. Números negativos, frações e qualquer coisa maior são erro.",
   "hints": [

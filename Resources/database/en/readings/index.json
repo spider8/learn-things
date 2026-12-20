@@ -5,6 +5,11 @@
     "summary": "Four promises, the file as the contract, and the eight pieces that keep the first two."
   },
   {
+    "id": "bytes",
+    "title": "Bytes, bits and hexadecimal",
+    "summary": "What a byte is, how to read hexadecimal, masks and shifts, big-endian, negative numbers, and bytes in JavaScript."
+  },
+  {
     "id": "paginas",
     "title": "Pages, not rows",
     "summary": "Why a database reads in blocks, the file header, the four areas of a page, and a row in bytes."
