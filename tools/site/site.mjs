@@ -36,6 +36,7 @@ const t = {
     ],
     orTerminal: 'Or, in Terminal, before the first launch:',
     orBuild: `Or build it from source with Swift 6.2: <a href="${HOME}#build-and-run">instructions in the README</a>.`,
+    changelog: `What changed in each version: <a href="${HOME}/blob/main/CHANGELOG.md">the changelog</a>.`,
     license: `Learn Things is free software under the <a href="${HOME}/blob/main/LICENSE">MIT license</a>.`,
   },
   pt: {
@@ -52,6 +53,7 @@ const t = {
     ],
     orTerminal: 'Ou, no Terminal, antes de abrir pela primeira vez:',
     orBuild: `Ou compile o código com Swift 6.2: <a href="${HOME}/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.`,
+    changelog: `O que mudou em cada versão: <a href="${HOME}/blob/main/CHANGELOG.md">o changelog</a>, em inglês.`,
     license: `O Learn Things é software livre, sob a <a href="${HOME}/blob/main/LICENSE">licença MIT</a>.`,
   },
 };
@@ -152,6 +154,7 @@ function installSection(lang, requirement) {
 <p>${s.orTerminal}</p>
 <pre><code>xattr -dr com.apple.quarantine "/Applications/Learn Things.app"</code></pre>
 ${requirement ? `<p>${inline(requirement)}</p>\n` : ''}<p>${s.orBuild}</p>
+<p>${s.changelog}</p>
 </section>`;
 }
 
