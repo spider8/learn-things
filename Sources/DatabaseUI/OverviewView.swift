@@ -118,6 +118,18 @@ struct OverviewView: View {
                 partCard(.crash)
             }
             GridRow {
+                partCard(.closer)
+                ShortcutCard(
+                    course: .database,
+                    symbol: "square.on.square.dashed",
+                    title: app.t("Two Processes", "Dois processos"),
+                    text: app.t(
+                        "This database and /usr/bin/sqlite3 on one file at once: locks, read marks and the -shm, step by step.",
+                        "Este banco e o /usr/bin/sqlite3 num arquivo só ao mesmo tempo: travas, marcas de leitura e o -shm, passo a passo."
+                    )
+                ) { app.route = .processes }
+            }
+            GridRow {
                 ShortcutCard(
                     course: .database,
                     symbol: "cylinder.split.1x2",
@@ -171,6 +183,9 @@ struct OverviewView: View {
         case .crash: ("bolt.shield", app.t(
             "SQLite's write-ahead log: frames and checksums, recovery after a crash, the checkpoint and snapshots.",
             "O log de escrita antecipada do SQLite: quadros e somas, recuperação depois de uma queda, o checkpoint e os snapshots."))
+        case .closer: ("square.on.square.dashed", app.t(
+            "The -shm that lets separate processes share the log: the index of frames, the header written twice, read marks and byte locks.",
+            "O -shm que deixa processos separados dividirem o log: o índice dos quadros, o cabeçalho gravado duas vezes, as marcas dos leitores e as travas de byte."))
         }
         return ShortcutCard(
             course: .database,
@@ -209,7 +224,7 @@ private struct PieceMap: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                     .foregroundStyle(mine > 0 ? Theme.pass : Theme.secondary)
             }
-            ForEach(Array([DatabasePart.query, .tree, .file, .crash].enumerated()), id: \.element) { index, part in
+            ForEach(Array([DatabasePart.query, .tree, .file, .crash, .closer].enumerated()), id: \.element) { index, part in
                 if index > 0 { arrow }
                 layer(part)
             }
@@ -337,6 +352,7 @@ struct OverviewInspector: View {
                 let status = app.status(checkpoint)
                 let readings = app.allReadings
                 let crash = checkpoint.part == DatabasePart.crash.rawValue
+                let closer = checkpoint.part == DatabasePart.closer.rawValue
                 VStack(alignment: .leading, spacing: 14) {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {
@@ -380,10 +396,12 @@ struct OverviewInspector: View {
                         .buttonStyle(.borderedProminent)
                         Button {
                             if status == .mine { app.lab.myPieces = true }
-                            app.route = crash ? .crash : .pocket
+                            app.route = crash ? .crash : closer ? .processes : .pocket
                         } label: {
-                            Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia") : app.t("Open Pocket Database", "Abrir o Banco de bolso"),
-                                  systemImage: crash ? "bolt.slash" : "cylinder.split.1x2")
+                            Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia")
+                                  : closer ? app.t("Open Two Processes", "Abrir Dois processos")
+                                  : app.t("Open Pocket Database", "Abrir o Banco de bolso"),
+                                  systemImage: crash ? "bolt.slash" : closer ? "square.on.square.dashed" : "cylinder.split.1x2")
                                 .frame(maxWidth: .infinity)
                         }
                     }
