@@ -29,7 +29,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos. O s
 - **Layout em LayoutUnit: 1/64 de pixel, cortado para baixo** (`layoutUnit` em `kernel.ts`). Uma
   palavra cabe quando `layoutUnit(usado + largura - espaço final) <= largura`: corte, não
   arredondamento. As palavras se medem com o espaço que vem depois delas, e a linha quebra depois de
-  um hífen.
+  cada hífen seguido de letra ou de outro hífen.
 - **As métricas da fonte são float32.** `ascent = f32(unidades * f32(tamanho) / upem)`, e a Times e
   a Helvetica ganham `floor((ascent + descent) * 0.15 + 0.5)` no ascent. O meio-entrelinha também é
   float32, as linhas se empilham em posições exatas, e só a altura do bloco vai para LayoutUnit.
@@ -131,13 +131,32 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
 - **Depois de um hífen que começa uma palavra também se quebra.** O WebKit parte `x-ray -minus` em
   `x-ray -` e `minus` (UAX #14: depois de um hífen seguido de letra), e a referência só quebrava
   depois de um hífen precedido de letra. As 300 páginas aleatórias nunca tinham o caso.
-- **O kerning entre o espaço e uma maiúscula nem sempre vale no WebKit.** `A ` e ` A` têm kerning
-  na Times, e o CoreText às vezes aplica e às vezes não, conforme o contexto da linha: os retângulos
-  de texto de uma linha em maiúsculas podem diferir em 0,875 px. As quebras não mudam. Os testes
-  usam palavras que terminam em Y, P, V ou W seguidas de minúsculas, que batem.
+- **Do espaço pendurado sai só o avanço do espaço; o kerning com a letra de antes fica.** `TA ` na
+  Times tem -0,875 px de kerning entre o `A` e o espaço. No fim da linha o WebKit conta `TA` com
+  19,18 px, e não os 20,05 de `TA` medido sozinho: `TA TA TA` cabe em duas linhas numa caixa de
+  43px, e a referência antiga, que media a palavra com e sem o espaço, quebrava em três. Este
+  arquivo dizia que o CoreText "às vezes aplica" esse kerning e que as quebras não mudavam; as duas
+  coisas estavam erradas. `space` é `measureText(' ', fonte)`, na peça `lines` e na `inline`.
+- **Uma sequência de hifens quebra depois de cada um.** `a--b` vira `a-`, `-` e `b`: a
+  oportunidade vem depois de um hífen seguido de letra ou de outro hífen. O WebKit também quebra
+  depois de um hífen antes de um dígito quando há letra ou dígito antes (`2026-12-20`, `1-2`) e em
+  volta de outras pontuações; o curso não faz isso, a leitura diz, e o gerador de páginas e os
+  testes ficam longe (`-5` e `a-.b` inteiros são os casos que entram).
+- **A quebra de página (`\f`) não é espaço para o CSS.** No HTML ela separa atributos, mas no texto
+  é um caractere como outro: o WebKit desenha `a\fb` com 26,66 px e `a b` com 19,10. A peça `boxes`
+  junta só espaço, tab e `\n`.
+- **Margem `auto` só divide a sobra quando a caixa da borda é mais estreita que o contêiner.** Numa
+  caixa da largura dele ou maior, toda margem `auto` vale 0 (`computeInlineDirectionMargins`, casos
+  um a quatro). O WebKit não soma a outra margem na conta, como manda o CSS 2.1: 700px com
+  `margin-right: 200px` em 784px dá `margin-left: -116px`. A referência dava a sobra negativa a um
+  `margin-left: auto` sozinho, e um bloco de 900px começava em x -108.
+- **`LineBox.x` é onde o texto começa, depois do `text-align`**, e `width` é a largura que
+  `breakLines` deu. Antes o `x` era sempre o do bloco, e nenhum teste olhava.
 - **Um teste que a resposta errada não pega pede uma página que mostre a diferença**: linhas com
   altura fora dos múltiplos de 1/64 (fontes misturadas com `line-height: 1.3`) e um bloco de fonte
-  grande com uma palavra pequena (o strut).
+  grande com uma palavra pequena (o strut). Quando a diferença está na última casa de um float,
+  procure a página com um script: gere candidatas, rode a referência e a referência mutada, e fique
+  com a primeira em que as saídas diferem.
 
 ## Pixels e cliques
 
@@ -160,3 +179,45 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   teste que a separe, e o `swift test` acusa quando não há.
 - **`ftp://` é um endereço válido no padrão de URL.** O curso só aceita `http` e `https`, e o teste
   diz isso no nome ("o que o curso não aceita como endereço").
+- **`back()` e `forward()` devolvem o endereço atual mesmo sem andar**, e o `historyAfter` do
+  `testkit.ts` mostra `(returned X)` quando o que voltou não é o atual. Sem isso, devolver `null` no
+  começo do histórico passava.
+
+## A revisão de conteúdo (20 de dezembro)
+
+- **As páginas aleatórias do `conform.swift` não substituem o teste direto.** A revisão mutou a
+  referência regra por regra (um find/replace pequeno em cada uma), e 136 dessas respostas erradas
+  passavam na suíte inteira, com as 300 páginas verdes. Cada regra do enunciado tem uma linha de
+  teste que a mostra e uma entrada em `WrongAnswers.json` (eram 93, são 229).
+- **O `find` de uma resposta errada não leva linha de comentário.** A solução de cada idioma perde
+  os comentários do outro, e um `find` com `// en:` não casa em português. Mexeu na referência:
+  rode `wrong.mjs`, que acusa o `find` que deixou de aparecer uma vez só.
+- **Ramo que nenhuma entrada alcança sai da referência.** `IMPLIED_END` na árvore, o
+  `out.length ? out : ['']` do `resolvePath` e um desvio da cascata não mudavam saída nenhuma, e
+  nenhum teste pode cobrar do aluno o que a referência não faz.
+- **O código inicial falha em todos os testes.** Um teste só de "devolve `null`" passa com o
+  `return null` inicial: junte a ele um caso válido (a porta 65535 ao lado da 99999).
+- **Ajudante que vem pronto tem o mesmo nome e o mesmo texto no código inicial e na referência**
+  (`utf8Bytes`), e um comentário que explica a conta de bits: o aluno lê o código inicial, não o
+  núcleo.
+- **`shownTree` mostra um nó de texto por linha.** Juntar textos vizinhos na saída escondia a
+  resposta errada que criava dois nós de texto seguidos.
+- **Teste de seletor que compara maiúsculas leva `<!DOCTYPE html>`.** No modo quirks o WebKit
+  compara classes e ids sem diferenciar maiúsculas, e o teste gravava o comportamento errado.
+- **O enunciado lista o que vem pronto.** O aluno não abre o `kernel.ts` no app: os tipos vão num
+  bloco de código com linhas de até 40 colunas, e cada função pronta ganha uma linha, debaixo de "O
+  que vem pronto para esta peça:" e antes das dicas.
+- **Nome de classe do WebKit se confere no código dele**, em
+  `raw.githubusercontent.com/WebKit/WebKit/main/Source/WebCore/...`. O `HTMLTreeBuilder` tem um
+  método por tipo de token, e não por modo; não existe um "style sharing resolver" para citar; o
+  `PaintPhase` mora em `rendering/paint`; a cascata está em `style`, e não em `css`; o `LayoutUnit`
+  escreve o 64 como `1 << 6`. O que não deu para conferir saiu do texto.
+- **Exemplo de leitura também passa pelo WebKit.** `<b><p>x</b>y` não deixa o `y` em negrito (a
+  árvore é `<b></b><p><b>x</b>y</p>`); o exemplo certo de elemento de formatação reaberto é
+  `<p><b>x<p>y`. O japonês não precisa de dicionário para quebrar linha (UAX #14), o tailandês sim.
+- **A "tela amarela" do XHTML no Firefox não tem fonte que eu alcance.** A leitura conta o que o
+  WebKit deste Mac faz com um XHTML malformado: uma caixa de erro e a página até o erro.
+- **"Caixa" é a caixa do layout.** Para letras, o texto em português diz "em maiúsculas ou
+  minúsculas", e o laboratório é o Navegador de bolso, não o Pocket Browser.
+- **A pasta de rascunho é dividida entre agentes da mesma sessão.** Dois revisores com um `m1.json`
+  cada um se atropelam: cada um trabalha numa subpasta própria.

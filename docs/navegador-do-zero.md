@@ -36,7 +36,7 @@ lição do curso:
 |---|---|---|
 | Alturas 0,03 px maiores (`0.67em` do `h1`) | Guarda medidas em múltiplos de 1/64 px (`LayoutUnit`) | Peça `cascade` |
 | Linhas 1,3 px mais curtas na Helvetica | Mede cada palavra junto com o espaço seguinte. Aplica o kerning entre a última letra e o espaço, mas não entre o espaço e a próxima palavra | Peça `lines` |
-| `yo-yo` ia inteiro para a linha seguinte | Também quebra depois de um hífen | Peça `lines` |
+| `yo-yo` ia inteiro para a linha seguinte | Também quebra depois de um hífen seguido de letra ou de outro hífen | Peça `lines` |
 | Uma palavra que sobrava por 0,003 px | Arredonda a largura da linha para 1/64 px antes de decidir se cabe | Peça `lines` |
 
 Há uma quinta lição, que conferi à parte. Na Georgia, na Verdana, na Menlo, na Avenir Next e na

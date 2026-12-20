@@ -232,6 +232,35 @@ Se a fase 1 mostrar que a linha de base não bate ao centésimo, a peça `inline
 tamanho de fonte por linha, e a leitura explica por quê. O Banco de dados fez o mesmo com as páginas
 de overflow.
 
+## Revisão de conteúdo (20 de dezembro)
+
+Uma revisão do curso inteiro, com cada afirmação conferida no WebKit deste Mac, no código do WebKit
+ou na especificação, e cada regra testada por uma resposta errada, mudou isto:
+
+- **Quatro defeitos da referência contra o WebKit**, que as páginas aleatórias nunca mostraram: a
+  quebra de página juntada como espaço na peça `boxes`; o kerning tirado junto com o espaço
+  pendurado em `lines` e `inline` (das 40 páginas cheias de kerning batiam 15, agora batem 40); a
+  sequência de hifens que não quebrava depois de cada um; e a margem `auto` com sobra negativa num
+  bloco que não cabe. O `x` do `LineBox` passou a seguir o `text-align`.
+- **As respostas erradas foram de 93 para 229**, cada uma com a linha de teste que a pega. Os testes
+  novos foram conferidos no WebKit um por um. Saíram da referência os ramos que nenhuma entrada
+  alcança (`IMPLIED_END`, um desvio da cascata, o fim do `resolvePath`).
+- **Os doze enunciados** ganharam o bloco "O que vem pronto para esta peça", as regras que os testes
+  novos cobram, uma frase de explicação onde a peça usa float de 32 bits, 1/64 de pixel,
+  hexadecimal ou bytes de UTF-8, e um plano de ataque nas quatro peças maiores (`tokenizer`, `tree`,
+  `cascade` e `navigation`). A primeira dica de cada peça aponta o caminho sem entregar o código.
+- **Fatos corrigidos:** o `HTMLTreeBuilder` (um método por tipo de token), o exemplo
+  `<b><p>x</b>y`, o compartilhamento de estilo, o `LineBreaker`, o japonês com dicionário, a pasta
+  da cascata no WebCore, a regra das margens `auto`. Saíram a tela amarela do Firefox, o que o
+  Chrome e o Firefox fazem com listas de pintura e as frases de "todo navegador" e "todo motor".
+- **A peça `lines` quebra depois de cada hífen seguido de letra ou de outro hífen.** O WebKit tem
+  mais oportunidades (o hífen antes de um dígito, outras pontuações), a leitura diz isso, e os
+  testes não chegam perto.
+
+O que ficou como estava, de propósito: o `tokenizer` continua uma peça só, a maior do curso, agora
+com plano de ataque; um esquema que não é `http` nem `https` dá `null` mesmo com base; e a lista de
+pintura segue sem juiz direto do WebKit nos testes.
+
 ## Fora do escopo
 
 Ficam de fora:
