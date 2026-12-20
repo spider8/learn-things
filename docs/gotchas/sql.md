@@ -212,3 +212,8 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   a largura, use dois itens em `if/else`, não um item com texto que muda.
 - **Na largura mínima, conferir os dois idiomas.** Inglês e português quebram em lugares
   diferentes: o tamanho "104 kB" e "SESSION A · XID" só cortavam num deles.
+- **Figura que mora fora de `en/` e `pt/` não passa pela tradução.** O diagrama da loja ficava em
+  `database.json`, um só para os dois idiomas, e a tela em inglês mostrava "15 linhas" em cada
+  tabela. Os testes de sobras de português olham só `en/`. Regra: texto que aparece na tela, mesmo
+  dentro de um SVG, sai por idioma (`er` em `database.json` tem `en` e `pt`, gerados pelo
+  `extract.mjs`), e um teste cobra a palavra do outro idioma.

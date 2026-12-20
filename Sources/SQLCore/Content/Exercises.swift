@@ -153,7 +153,10 @@ public struct DatabaseInfo: Decodable, Sendable {
     public let extensions: [String]
     public let setups: [String: String]
     public let schema: [Table]
-    public let er: String
+    /// O diagrama da loja em SVG, por idioma (`en`, `pt`): só a contagem de linhas muda.
+    private let er: [String: String]
+
+    public func er(_ language: AppLanguage) -> String { er[language.rawValue] ?? er["pt"] ?? "" }
 
     public static func load(from directory: URL) throws -> DatabaseInfo {
         try JSONDecoder().decode(DatabaseInfo.self, from: Data(contentsOf: directory.appendingPathComponent("database.json")))

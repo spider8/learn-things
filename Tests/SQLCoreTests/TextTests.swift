@@ -82,6 +82,9 @@ import LearnCore
         #expect(labs.count == 31)
         let db = try DatabaseInfo.load(from: ResourceLocator.directory)
         #expect(db.storeTables.count == 8)
+        // O diagrama da loja diz a contagem de cada tabela no idioma da tela.
+        #expect(db.er(.en).contains("30 rows") && !db.er(.en).contains("linha"))
+        #expect(db.er(.pt).contains("30 linhas") && !db.er(.pt).contains(" rows<"))
         // Todo trecho de manual citado por um exercício existe no guia.
         let g = try Guide.load(from: dir)
         for ex in book.exercises { for m in ex.manual { #expect(g.section(id: m) != nil, "\(ex.id): \(m)") } }

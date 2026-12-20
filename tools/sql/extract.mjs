@@ -1,16 +1,17 @@
 // Extrai dos dois artefatos o conteúdo que o app desenha de forma nativa.
-//   node tools/extract.mjs
-// Lê tools/sources/sql-a-fundo.html (o guia) e tools/sources/playground-de-sql.html (os
-// exercícios). O conteúdo em português vai para Resources/pt/; o banco, que é o mesmo nos dois
-// idiomas, para Resources/:
+//   node tools/sql/extract.mjs
+// Lê tools/sql/sources/guide.html (o guia) e tools/sql/sources/exercises.html (os exercícios).
+// O conteúdo em português vai para Resources/sql/pt/; o banco, que é o mesmo nos dois idiomas,
+// para Resources/sql/:
 //   pt/guide.json      partes, capítulos, seções e blocos do guia
 //   pt/labs.json       as gravações dos laboratórios de concorrência
 //   pt/exercises.json  os exercícios do playground, com módulos e trechos do manual
-//   database.json      bootstrap, seed, setups dos capítulos, esquema e o diagrama da loja
+//   database.json      bootstrap, seed, setups dos capítulos, esquema e o diagrama da loja (um
+//                      por idioma: só a contagem de linhas de cada tabela muda)
 //
-// No fim monta Resources/en/ com tools/i18n.mjs, a partir das traduções guardadas em
-// tools/translations/en/. Se um trecho em português mudou, a tradução dele fica velha: o build
-// do inglês para, lista o que mudou e deixa Resources/en como estava.
+// No fim monta Resources/sql/en/ com tools/sql/i18n.mjs, a partir das traduções guardadas em
+// tools/sql/translations/en/. Se um trecho em português mudou, a tradução dele fica velha: o build
+// do inglês para, lista o que mudou e deixa Resources/sql/en como estava.
 //
 // Texto corrido continua como HTML simples (o app lê esse subconjunto com RichText). As figuras
 // em SVG saem prontas para o NSImage: classes viram atributos com as cores do tema escuro e as
@@ -477,6 +478,10 @@ const schema = Object.entries(PLAY.schema).map(([key, t]) => ({
   columns: t.columns,
 }));
 const erNode = find(parseHTML(GUIDE.erSvg), (n) => n.tag === 'svg');
+const erPT = staticSVG(erNode);
+// O único texto do diagrama que não é nome do banco é a contagem de cada tabela.
+const erEN = erPT.replace(/>([\d.]+) linhas</g, '>$1 rows<');
+if (erEN.includes('linha')) throw new Error('database.json: o diagrama em inglês ainda tem "linha"');
 
 writeFileSync(join(root, 'Resources/sql/database.json'), JSON.stringify({
   bootstrap: GUIDE.bootstrap,
@@ -484,7 +489,7 @@ writeFileSync(join(root, 'Resources/sql/database.json'), JSON.stringify({
   extensions: GUIDE.extensions,
   setups,
   schema,
-  er: staticSVG(erNode),
+  er: { en: erEN, pt: erPT },
 }));
 
 const kinds = {};

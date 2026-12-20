@@ -201,7 +201,7 @@ struct SchemaView: View {
                     Card {
                         VStack(alignment: .leading, spacing: 12) {
                             LabelText(lang.t("Entity-relationship diagram", "Diagrama entidade-relacionamento"))
-                            if let image = FigureImage.image(app.info.er, scheme: scheme) {
+                            if let image = FigureImage.image(app.info.er(lang), scheme: scheme) {
                                 // O texto do SVG tem 12 pt. A altura é a da janela menos o título da
                                 // tela e o do cartão, para o diagrama aparecer inteiro.
                                 FitDiagram(natural: image.size, maxHeight: pane.size.height - 200,
