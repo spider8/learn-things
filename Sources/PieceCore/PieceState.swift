@@ -5,6 +5,11 @@ import LearnCore
 public struct CheckpointProgress: Codable, Equatable, Sendable {
     /// O código do aluno; sem ele, vale o código inicial.
     public var code: String?
+    /// A última versão de `code` que passou em todos os testes. É ela, e não o que está no editor,
+    /// que entra no laboratório em Minhas peças: mexer na peça não quebra o laboratório no meio do
+    /// caminho, e a versão nova só entra quando passar de novo.
+    public var passingCode: String?
+    /// Passou em todos os testes alguma vez. Conta no progresso do curso e não volta atrás.
     public var solved = false
     public var passed = 0
     public var total = 0
@@ -16,11 +21,34 @@ public struct CheckpointProgress: Codable, Equatable, Sendable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         code = try c.decodeIfPresent(String.self, forKey: .code)
+        passingCode = try c.decodeIfPresent(String.self, forKey: .passingCode)
         solved = try c.decodeIfPresent(Bool.self, forKey: .solved) ?? false
         passed = try c.decodeIfPresent(Int.self, forKey: .passed) ?? 0
         total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
         hintsShown = try c.decodeIfPresent(Int.self, forKey: .hintsShown) ?? 0
         sawSolution = try c.decodeIfPresent(Bool.self, forKey: .sawSolution) ?? false
+    }
+
+    /// Grava uma rodada dos testes sobre `code`. Passar em tudo resolve a peça e faz desse código o
+    /// do laboratório; falhar só muda a contagem.
+    public mutating func record(run code: String, passed: Int, total: Int, allPassed: Bool) {
+        self.passed = passed
+        self.total = total
+        guard allPassed else { return }
+        solved = true
+        passingCode = code
+    }
+
+    /// Progresso gravado antes de `passingCode` existir: a peça foi resolvida, mas não se sabe se o
+    /// código de agora ainda passa. O curso roda os testes nele uma vez (`confirmSolvedPieces`);
+    /// enquanto isso, e se não passar, o laboratório usa a peça de referência.
+    public var needsPassingCheck: Bool { solved && passingCode == nil && code != nil }
+}
+
+extension Checkpoint {
+    /// A peça do aluno que entra no laboratório no lugar da de referência, se houver uma que passou.
+    public func minePiece(_ saved: CheckpointProgress) -> MinePiece? {
+        saved.passingCode.map { MinePiece(file: SourceFile(name: id, code: $0), names: pieces) }
     }
 }
 

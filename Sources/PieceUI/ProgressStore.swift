@@ -51,6 +51,12 @@ package final class PieceProgressStore {
         scheduleSave()
     }
 
+    /// As peças do aluno que o laboratório usa em Minhas peças, na ordem dos checkpoints: a última
+    /// versão de cada uma que passou em todos os testes.
+    package func minePieces(_ checkpoints: [Checkpoint]) -> [MinePiece] {
+        checkpoints.compactMap { $0.minePiece(progress($0.id)) }
+    }
+
     package var lastRoute: String? {
         get { state.lastRoute }
         set {

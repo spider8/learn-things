@@ -62,17 +62,17 @@ struct ChallengesView: View {
     }
 
     private var piecesNote: some View {
-        let started = app.lab.started
-        let text = started.isEmpty
+        let passing = app.lab.passing
+        let text = passing.isEmpty
             ? app.t(
-                "You haven't started any piece yet: challenges run with the reference stack and do not count as won.",
-                "Você ainda não começou nenhuma peça: os desafios rodam só com a referência e não contam como vencidos."
+                "None of your pieces passes its tests yet: challenges run with the reference stack and do not count as won.",
+                "Nenhuma peça sua passou nos testes ainda: os desafios rodam só com a referência e não contam como vencidos."
             )
             : app.t(
-                "Using pieces you started: \(started.map(\.title).joined(separator: ", ")). The rest uses the reference stack.",
-                "Entram as peças que você começou: \(started.map(\.title).joined(separator: ", ")). O resto é a referência."
+                "Using your pieces that pass their tests: \(passing.map(\.title).joined(separator: ", ")). The rest uses the reference stack.",
+                "Entram as suas peças que passam nos testes: \(passing.map(\.title).joined(separator: ", ")). O resto é a referência."
             )
-        return Label(text, systemImage: started.isEmpty ? "info.circle" : "person.crop.circle.badge.checkmark")
+        return Label(text, systemImage: passing.isEmpty ? "info.circle" : "person.crop.circle.badge.checkmark")
             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
