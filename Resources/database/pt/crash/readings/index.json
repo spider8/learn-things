@@ -7,7 +7,7 @@
   {
     "id": "leitores",
     "title": "Muitos leitores, um escritor",
-    "summary": "Um snapshot como um número só, por que o checkpoint espera o leitor mais antigo, os dois jeitos de ouvir que o banco está ocupado, e o que o arquivo -shm faz que as peças deixam de fora."
+    "summary": "Um snapshot como um número só, por que o checkpoint espera o leitor mais antigo, os dois jeitos de ouvir que o banco está ocupado, e o que o arquivo -shm faz, que a parte 5 monta."
   },
   {
     "id": "falta",

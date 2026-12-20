@@ -958,5 +958,125 @@
     "mistake": "o checkpoint ignora os leitores",
     "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
     "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "escreve por cima de uma vaga ocupada",
+    "find": "  while (getU16LE(bytes, SHM_HASH + 2 * slot) !== 0) slot = (slot + 1) & (SHM_SLOTS - 1);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "o hash da página é o resto por 8192, e não a conta do SQLite",
+    "find": "let slot = (page * 383) & (SHM_SLOTS - 1);\n  while",
+    "replace": "let slot = page % SHM_SLOTS;\n  while"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não limpa o bloco no primeiro quadro dele",
+    "find": "if (position === 1) bytes.fill(0, list);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "limpa o bloco inteiro, cabeçalho junto",
+    "find": "if (position === 1) bytes.fill(0, list);",
+    "replace": "if (position === 1) bytes.fill(0);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "guarda a página uma posição adiante",
+    "find": "putU32LE(bytes, list + 4 * (position - 1), page);",
+    "replace": "putU32LE(bytes, list + 4 * position, page);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "a lista do bloco 0 começa no byte 0, por cima do cabeçalho",
+    "find": "const list = block === 0 ? SHM_HEADER : 0;\n  const bytes = shm.block(block);\n  const position",
+    "replace": "const list = 0;\n  const bytes = shm.block(block);\n  const position"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "devolve o primeiro quadro achado, o mais velho",
+    "find": "if (frame >= min && frame <= max && frame > found && getU32LE(bytes, list + 4 * (position - 1)) === page) found = frame;",
+    "replace": "if (frame >= min && frame <= max && getU32LE(bytes, list + 4 * (position - 1)) === page) return frame;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "confia na vaga sem conferir a página na lista",
+    "find": "frame > found && getU32LE(bytes, list + 4 * (position - 1)) === page) found = frame;",
+    "replace": "frame > found) found = frame;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "ignora o min",
+    "find": "if (frame >= min && frame <= max && frame > found",
+    "replace": "if (frame <= max && frame > found"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "olha só o bloco do max",
+    "find": "block >= shmBlockOf(Math.max(min, 1)); block--",
+    "replace": "block >= shmBlockOf(max); block--"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "grava a primeira cópia antes da segunda",
+    "find": "  bytes.set(h, 48);\n  bytes.set(h, 0);",
+    "replace": "  bytes.set(h, 0);\n  bytes.set(h, 48);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "grava os sais em little-endian",
+    "find": "putU32(h, 32, header.salt1);\n  putU32(h, 36, header.salt2);",
+    "replace": "putU32LE(h, 32, header.salt1);\n  putU32LE(h, 36, header.salt2);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "soma o cabeçalho em big-endian",
+    "find": "const sum = walChecksum(h, 0, 40, [0, 0], false);\n  putU32LE(h, 40, sum[0]);",
+    "replace": "const sum = walChecksum(h, 0, 40, [0, 0], true);\n  putU32LE(h, 40, sum[0]);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não compara as duas cópias",
+    "find": "  for (let i = 0; i < 48; i++) {\n    if (bytes[48 + i] !== h[i]) return null;\n  }\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não confere a soma ao ler",
+    "find": "  if (sum[0] !== getU32LE(h, 40) || sum[1] !== getU32LE(h, 44)) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "aceita um cabeçalho que nunca foi gravado",
+    "find": "  if (h[12] === 0) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "nunca usa a marca 0",
+    "find": "if (getU32LE(bytes, ShmInfo.BACKFILL) === frames) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "muda uma marca com a trava compartilhada",
+    "find": "if (shm.locks.exclusive(WAL_READ_LOCK(i))) {",
+    "replace": "if (shm.locks.shared(WAL_READ_LOCK(i))) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não aceita uma marca igual ao log",
+    "find": "if (m >= mark && m <= frames) {",
+    "replace": "if (m >= mark && m < frames) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "sobe todas as marcas livres, e não só uma",
+    "find": "        mark = frames;\n        break;",
+    "replace": "        mark = frames;"
   }
 ]

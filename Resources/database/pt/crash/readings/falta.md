@@ -6,7 +6,7 @@ O arquivo que você monta abre no `sqlite3`, com o log, e os planos batem com os
 
 ## Mais de um processo
 
-As conexões do laboratório moram num programa só e dividem o objeto `Wal`. As conexões do SQLite costumam ser processos diferentes que não dividem nada além dos arquivos. Elas se coordenam pelo arquivo `-shm`, mapeado na memória de cada processo, que guarda o índice dos quadros e as marcas dos leitores, e por travas em bytes isolados dele. Um processo que morre segurando uma trava a solta, porque o sistema operacional larga as travas dele.
+As conexões do laboratório moram num programa só e dividem o objeto `Wal`. As conexões do SQLite costumam ser processos diferentes que não dividem nada além dos arquivos. Elas se coordenam pelo arquivo `-shm`, mapeado na memória de cada processo, que guarda o índice dos quadros e as marcas dos leitores, e por travas em bytes isolados dele. Um processo que morre segurando uma trava a solta, porque o sistema operacional larga as travas dele. A parte 5 escreve esse índice, e a tela Dois processos divide um arquivo com o `sqlite3`.
 
 A mesma maquinaria dá ao SQLite um **tempo de espera para ocupado** (*busy timeout*): em vez de falhar na hora com `database is locked`, uma conexão pode esperar alguns milissegundos e tentar de novo. A maioria dos programas configura um.
 

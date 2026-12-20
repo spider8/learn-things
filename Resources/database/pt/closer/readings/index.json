@@ -1,0 +1,7 @@
+[
+  {
+    "id": "processos",
+    "title": "Dois processos, um arquivo",
+    "summary": "O que processos separados conseguem dividir, o -shm byte a byte, o cabeçalho gravado duas vezes, as marcas dos leitores, os nove bytes de trava, e como o checkpoint e o recomeço do log esperam os leitores."
+  }
+]
