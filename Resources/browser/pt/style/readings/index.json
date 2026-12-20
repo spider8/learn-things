@@ -1,0 +1,12 @@
+[
+  {
+    "id": "the-cascade",
+    "title": "A cascata",
+    "summary": "Por que três partes opinam sobre uma página, e o caminho de uma propriedade: origem e importância, a especificidade em três colunas, a ordem, a inversão do !important e a herança."
+  },
+  {
+    "id": "specified-computed-used",
+    "title": "Valor especificado, computado e usado",
+    "summary": "Quatro nomes para um valor, por que o filho herda o computado, em e porcentagens, line-height com e sem unidade, as cores e o 1/64 de pixel em que o WebKit monta o layout."
+  }
+]

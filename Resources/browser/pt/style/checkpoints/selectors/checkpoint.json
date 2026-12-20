@@ -1,0 +1,29 @@
+{
+  "number": 4,
+  "title": "Seletores",
+  "concept": "a quais elementos uma regra se aplica, e com que força",
+  "role": "como a cascata acha as regras de um elemento",
+  "chapter": "the-cascade",
+  "pieces": [
+    "parseSelectors",
+    "matches"
+  ],
+  "summary": "O começo de uma regra diz quais elementos ela estiliza. `parseSelectors(tokens)` lê os tokens desse começo numa lista de **seletores**, e `matches(el, selector)` diz se um elemento é um dos do seletor. `Compound` e `Selector` estão no núcleo.\n\nUma lista de seletores é separada nas vírgulas, e cada parte, sem os espaços das pontas, é um seletor. Um seletor é uma cadeia de **compostos** ligados por **combinadores**. Um composto descreve um elemento: um nome de tag opcional (em minúsculas) ou `*`, depois quantos `#id` e `.classe` quiser; a tag, quando há, vem primeiro. Entre dois compostos, espaço sozinho é o combinador de **descendente**, `' '`, e `>` com ou sem espaço em volta é o combinador de **filho**. Cada composto guarda o combinador que o liga ao da esquerda; o primeiro tem `null`.\n\nSe qualquer parte da lista está fora do curso, a resposta é `null` e a regra inteira vai cair, como nos navegadores: pseudoclasses como `:hover`, seletores de atributo `[href]`, os combinadores `+` e `~`, um combinador numa das pontas, dois `>` seguidos, uma parte vazia e um hash que não é id, como `#1a`.\n\nCada seletor ganha a **especificidade**, `[ids, classes, tipos]`: quantos `#id`, quantas `.classe` e quantos nomes de tag, sem contar o `*`. A cascata as compara coluna por coluna, e assim um id vence qualquer número de classes.\n\n`matches` lê um seletor **da direita para a esquerda**. O último composto precisa casar com o próprio elemento: mesma tag, a menos que o composto não tenha tag ou tenha `*`, cada id igual ao `id` do elemento e cada classe presente no atributo `class`, separado nos espaços. As tags já vêm em minúsculas do tokenizador, mas classes e ids são comparados como foram escritos. Depois o combinador diz onde olhar: com `>`, o pai precisa casar com o composto da esquerda; com `' '`, qualquer ancestral serve, e quando o resto falha a partir de um ancestral, tenta-se o de cima.\n\nOs testes mostram um seletor com a especificidade, `div > p.nota (0,1,2)`, e listam os elementos de uma página que um seletor pega, nomeados como `p#a.b`. Cada página e seletor deles passou pelo `querySelectorAll` do WebKit, que pegou os mesmos elementos.",
+  "hints": [
+    "Separe os tokens nas `comma` primeiro. Em cada grupo, tire os espaços das duas pontas e percorra: espaços e `delim` `>` fecham o composto atual e escolhem o combinador; qualquer outra coisa entra no composto, criando-o se preciso.",
+    "Quando começa uma sequência de espaços e `>`, precisa haver um composto antes; conte os `>` da sequência (dois é erro). A sequência só é combinador se um composto vier depois, então confira no fim que o último composto existe.",
+    "Uma tag (`ident`) ou `*` só vale como primeira coisa do composto. O `.` precisa ser um `delim` seguido de um `ident`. Um `hash` só entra com `id: true`. Devolva `null` para qualquer outro token.",
+    "Para `matches`, escreva antes `matchesCompound(el, c)`. Depois uma `go(node, k)` recursiva: se o composto `k` não casa com `node`, falso; se `k` é 0, verdadeiro; com `>`, chame `go(pai, k - 1)`; com `' '`, tente `go` em cada ancestral, um de cada vez.",
+    "Os ancestrais param no documento: o pai do `html` é o nó do documento, cujo `kind` não é `element`. Confira o `kind` antes de chamar `matchesCompound` num pai."
+  ],
+  "reading": {
+    "title": "Da direita para a esquerda",
+    "text": "Um navegador não pergunta quais elementos um seletor pega. Ele pergunta o contrário, para cada elemento, quais das milhares de regras da página se aplicam a ele, e por isso os seletores são lidos pela direita: o último composto descarta quase todas as regras de uma vez, antes de olhar qualquer ancestral. O WebKit vai além. Ele arquiva cada regra pelo id, pela classe ou pela tag do último composto, e um elemento só olha as regras arquivadas no seu id, nas suas classes e na sua tag.\n\nA especificidade é como o CSS escolhe entre duas regras que valem as duas. Ela foi inventada para que uma regra sobre um elemento (`#main`) vencesse uma regra sobre um tipo de elemento (`p`), sem ninguém contar regras nem arquivos.",
+    "rules": [
+      "Uma lista se separa nas vírgulas; uma parte ruim derruba a lista inteira.",
+      "Espaço é o combinador de descendente, `>` o de filho.",
+      "Especificidade é `[ids, classes, tipos]`, e o `*` não conta.",
+      "Seletores casam da direita para a esquerda; o de descendente tenta todo ancestral."
+    ]
+  }
+}

@@ -452,7 +452,7 @@ const __page = (() => {
           rules.push({ origin: 'inline', selector: 'style=""', specificity: '', declarations: inline.declarations.map(d => `${d.name}: ${cssText(d.value)}${d.important ? ' !important' : ''}`) });
         }
       }
-      const declared = Object.entries(P.cascade(el, rendered.sheets)).map(([name, value]) => `${name}: ${cssText(value)}`);
+      const declared = Object.entries(P.cascade(el, rendered.sheets, P)).map(([name, value]) => `${name}: ${cssText(value)}`);
       const style = rendered.styles.get(el);
       const computed = style ? Object.entries(style).map(([name, value]) => [name, shownValue(value)] as [string, string]) : [];
       return { label, rules, declared, computed };

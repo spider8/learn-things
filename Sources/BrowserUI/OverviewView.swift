@@ -136,6 +136,8 @@ struct OverviewView: View {
         switch part {
         case .markup: language.t("From the characters of a page to tokens and a tree, the way a browser reads HTML that never fails.",
                                  "Dos caracteres de uma página aos tokens e à árvore, do jeito que um navegador lê um HTML que nunca dá erro.")
+        case .style: language.t("From a style sheet to rules, selectors and the one value of every property, the way WebKit computes style.",
+                                "De uma folha de estilo às regras, aos seletores e ao valor único de cada propriedade, do jeito que o WebKit computa o estilo.")
         }
     }
 }

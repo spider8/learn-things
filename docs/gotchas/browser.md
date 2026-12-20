@@ -106,3 +106,22 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   nos dois idiomas, e um teste confere que todo link leva a uma página que existe.
 - **A aba DOM escapa as quebras do texto**: o formato do html5lib põe um nó de espaço em várias
   linhas, e o painel o mostraria partido.
+
+## Do CSS ao estilo
+
+- **Uma peça que chama outra peça recebe `P`.** O código do aluno roda dentro de uma função, e o
+  nome solto (`parseSelectors`) é sempre o da referência. `cascade(el, sheets, P)` e
+  `computeStyle(el, sheets, parent, P)` chamam `P.parseSelectors`, `P.matches`, `P.parseStylesheet`
+  e `P.cascade`, como `layoutBlock` já fazia. Sem isso, o último teste dos seletores passava com o
+  código inicial, e o laboratório mostrava os seletores da referência.
+- **O atributo `style` vence as folhas do autor também no `!important`.** A referência dava o mesmo
+  peso aos dois e desempatava pela especificidade, onde o atributo tem `[0,0,0]`; as 300 páginas
+  aleatórias nunca tinham o caso. A ordem é navegador, autor, atributo, e depois as importantes do
+  autor, do atributo e do navegador.
+- **Trecho que vai ao WebKit leva `<!DOCTYPE html>`.** Sem ele a página abre em modo de
+  compatibilidade, o `body` ocupa a janela inteira e toda caixa difere. `conform.swift --pages`
+  recebe trechos e julga tudo, não só a árvore.
+- **`display: flex` é válido no WebKit**, só está fora do curso: exemplo de valor inválido é um
+  que nenhum navegador aceita, como `blok`.
+- **Os seletores dos testes passam pelo `querySelectorAll`**, e os elementos dos exemplos têm id
+  para que dois `p` iguais não se confundam na lista.

@@ -45,6 +45,7 @@ extension BrowserPart {
     func title(_ language: AppLanguage) -> String {
         switch self {
         case .markup: language.t("From Text to Tree", "Do texto à árvore")
+        case .style: language.t("From CSS to Style", "Do CSS ao estilo")
         }
     }
 
@@ -53,6 +54,7 @@ extension BrowserPart {
     var symbol: String {
         switch self {
         case .markup: "chevron.left.forwardslash.chevron.right"
+        case .style: "paintbrush"
         }
     }
 }
@@ -270,6 +272,8 @@ extension CourseModel: PieceCourse {
         return switch part {
         case .markup: t("End of the chapters on markup. Now write the pieces, starting with the \(first.lowercased()).",
                         "Fim dos capítulos sobre a marcação. Agora é escrever as peças, começando pelo \(first.lowercased()).")
+        case .style: t("End of the chapters on style. Now write the pieces, starting with the \(first.lowercased()).",
+                       "Fim dos capítulos sobre o estilo. Agora é escrever as peças, começando pelo \(first.lowercased()).")
         }
     }
 
@@ -277,6 +281,8 @@ extension CourseModel: PieceCourse {
         switch part {
         case .markup: t("Your engine reads HTML the way WebKit does, from characters to the tree. Open a page in the Pocket Browser and look at its tokens and its DOM.",
                         "O seu motor lê o HTML como o WebKit lê, dos caracteres à árvore. Abra uma página no Navegador de bolso e veja os tokens e o DOM dela.")
+        case .style: t("Your engine gives every element the style WebKit gives it. In the Pocket Browser, click an element and look at the Style tab: the rules that matched, in the order the cascade sorted them.",
+                       "O seu motor dá a cada elemento o estilo que o WebKit dá. No Navegador de bolso, clique num elemento e veja a aba Estilo: as regras que casaram, na ordem em que a cascata as pôs.")
         }
     }
 

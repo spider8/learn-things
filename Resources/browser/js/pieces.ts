@@ -806,14 +806,22 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 // en: The declared value of each property, after the cascade: origin and importance first, then
 // en: specificity, then the order in the sheet. The style attribute counts as its own origin.
+// en: P has the pieces in use, so the selectors and the parser are the student's when they exist.
 // pt: O valor declarado de cada propriedade, depois da cascata: primeiro origem e importância,
 // pt: depois especificidade, depois a ordem na folha. O atributo style conta como uma origem própria.
-function cascade(el: ElementNode, sheets: StyleSheet[]): Record<string, CssToken[]> {
+// pt: P tem as peças em uso, e assim os seletores e o parser são os do aluno quando existem.
+function cascade(el: ElementNode, sheets: StyleSheet[], P: TestPieces): Record<string, CssToken[]> {
   type Candidate = { decl: Declaration; rank: number; specificity: [number, number, number]; order: number };
   const candidates: Candidate[] = [];
   let order = 0;
-  const rankOf = (origin: Origin, important: boolean) =>
-    important ? (origin === 'agent' ? 5 : 4) : origin === 'agent' ? 1 : origin === 'author' ? 2 : 3;
+  // en: The style attribute beats the author's sheets at the same importance; !important turns the
+  // en: order of the origins around, so the browser's important declarations are the strongest.
+  // pt: O atributo style vence as folhas do autor com a mesma importância; o !important inverte a
+  // pt: ordem das origens, e as declarações importantes do navegador ficam as mais fortes.
+  const rankOf = (origin: Origin, important: boolean) => {
+    const normal = origin === 'agent' ? 1 : origin === 'author' ? 2 : 3;
+    return important ? (origin === 'agent' ? 6 : normal + 2) : normal;
+  };
   const add = (decls: Declaration[], origin: Origin, specificity: [number, number, number]) => {
     for (const decl of decls) {
       for (const [name, value] of expandShorthand(decl.name, decl.value)) {
@@ -823,9 +831,9 @@ function cascade(el: ElementNode, sheets: StyleSheet[]): Record<string, CssToken
   };
   for (const sheet of sheets) {
     for (const rule of sheet.rules) {
-      const selectors = parseSelectors(rule.prelude);
+      const selectors = P.parseSelectors(rule.prelude);
       if (!selectors) continue;
-      const hits = selectors.filter(s => matches(el, s));
+      const hits = selectors.filter(s => P.matches(el, s));
       if (!hits.length) continue;
       // en: In a list, the most specific selector that matched counts.
       // pt: Numa lista, conta o seletor mais específico que casou.
@@ -834,7 +842,7 @@ function cascade(el: ElementNode, sheets: StyleSheet[]): Record<string, CssToken
     }
   }
   if (el.attrs.style !== undefined) {
-    const inline = parseStylesheet(`x{${el.attrs.style}}`)[0];
+    const inline = P.parseStylesheet(`x{${el.attrs.style}}`)[0];
     if (inline) add(inline.declarations, 'inline', [0, 0, 0]);
   }
   candidates.sort((a, b) =>
@@ -940,8 +948,8 @@ function valid(name: string, value: CssToken[]): boolean {
 // en: inherited properties taken from the parent when nothing was declared.
 // pt: O estilo computado: cada valor declarado vira pixels, cores e palavras-chave, e as
 // pt: propriedades herdadas vêm do pai quando nada foi declarado.
-function computeStyle(el: ElementNode, sheets: StyleSheet[], parent: Style): Style {
-  const declared = cascade(el, sheets);
+function computeStyle(el: ElementNode, sheets: StyleSheet[], parent: Style, P: TestPieces): Style {
+  const declared = P.cascade(el, sheets, P);
   const style: Style = { ...INITIAL_STYLE };
   for (const name of INHERITED) (style as any)[name] = (parent as any)[name];
   const keywordOf = (v: CssToken[]) => {

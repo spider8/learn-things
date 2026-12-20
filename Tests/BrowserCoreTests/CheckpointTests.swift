@@ -10,6 +10,7 @@ func checkpointsLoadInOrder(language: AppLanguage) {
     let parts = books[language]!
     let order = [
         ["tokenizer", "tree"],
+        ["cssParser", "selectors", "cascade"],
     ]
     #expect(parts.map { $0.checkpoints.map(\.id) } == order)
     #expect(allCheckpoints(language).map(\.number) == Array(1...order.joined().count))

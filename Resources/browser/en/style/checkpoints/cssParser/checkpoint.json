@@ -1,0 +1,30 @@
+{
+  "number": 3,
+  "title": "CSS parser",
+  "concept": "a style sheet cut into tokens, then into rules and declarations",
+  "role": "what the cascade reads",
+  "chapter": "the-cascade",
+  "pieces": [
+    "tokenizeCSS",
+    "parseStylesheet"
+  ],
+  "summary": "A style sheet is read in two passes, as HTML was. `tokenizeCSS(css)` cuts the text into **tokens**, and `parseStylesheet(css)` groups them into **rules**: each rule keeps the tokens of its prelude (the selector, read by the next piece) and a list of **declarations**, each with a lowercase name, the tokens of its value and an `important` flag. `CssToken`, `Declaration` and `Rule` are in the kernel.\n\nThe tokens follow the CSS Syntax specification, cut down to what the course reads. A run of spaces, tabs and newlines is one `whitespace` token; comments `/* ... */` produce nothing, and one that never closes runs to the end. A string in double or single quotes keeps its text without the quotes, and ends at its quote or at a newline. A **number** may have a sign and a decimal point (`.5`, `-3`, `+2`); with `%` right after it is a `percentage`, and with a name right after it is a `dimension` with a `unit`, as in `12px` and `1.5em`.\n\nA name starts with a letter, `_`, a character past ASCII, or a `-` followed by one of those or another `-`, and goes on with letters, digits, `-` and `_`. A name followed by `(` is a `function` token, as in `rgb(`; otherwise it is an `ident`. `#` followed by name characters is a `hash`, and it is an **id** only when those characters could start a name: `#main` is one, `#1a` is not. `@` and a name is an `at-keyword`. `:`, `;`, `,` and the brackets `( ) [ ] { }` have their own tokens; any other character is a `delim`. Before all of this, `\\r\\n`, a lone `\\r` and form feeds become `\\n`.\n\nA sheet is a list of rules. Whitespace between rules is skipped. An **at-rule** (`@media`, `@import`, `@font-face`) is outside the course: skip it up to its `;`, or past its block. Anything else starts a rule: its prelude is every token up to the `{`, and its block runs to the matching `}`, counting nested brackets and functions. When the sheet ends before the `{`, the unfinished rule is dropped; when it ends inside the block, the block closes there.\n\nInside the block, split the declarations at the semicolons that are not inside brackets. Each part must be an `ident`, optional whitespace, a `:` and a value; a part that is not, or has an empty value, is dropped and the others stay. Trim the whitespace around the value. A `!` followed by `important`, in any case and with any whitespace between, at the very end of the value sets `important` and is cut off.\n\nThe tests show a token as its type and value, `ident color` or `dimension 12 px`, and a rule on one line, as `cssText` writes its tokens. Every sheet in them was also given to WebKit through a page, and the last test checks the computed style of the pages WebKit drew, with your parser feeding the reference cascade.",
+  "hints": [
+    "In `tokenizeCSS`, walk the string with an index and decide by the character in front: `/*`, whitespace, a quote, a number start, a name start, `#`, `@`, punctuation, and finally `delim`. The order matters: `-3px` is a number, `-x` is a name, and `- x` is a `delim` and a name.",
+    "A number starts with a digit, a `.` followed by a digit, or a sign followed by a digit or by `.` and a digit. `/^[+-]?(\\d*\\.\\d+|\\d+)/` reads it; then look at what comes right after for `%` or a name.",
+    "Write `startsIdent(k)`: a letter, `_` or a character past ASCII at `k`, or a `-` followed by one of those or another `-`. It answers three questions: whether a name starts, whether a number has a unit, and whether a hash is an id.",
+    "For `parseStylesheet`, a helper that skips a bracket and everything up to its match, with a stack of the closers it waits for, serves the at-rules, the prelude and the block. A `function` token opens a `)` like `(` does.",
+    "For a declaration, copy the part, drop whitespace from the front, check the `ident` and the `:`, trim both ends, then look at the last token: if it is `important` in any case, step back over whitespace to a `!` delim before cutting both off."
+  ],
+  "reading": {
+    "title": "Forgiving on purpose",
+    "text": "CSS was designed to be read by browsers that do not know all of it. A sheet written next year will have properties and selectors this parser has never seen, and the rule is to drop the piece that is not understood and keep the rest: one declaration, or one rule, never the whole sheet. That is why the parser works in two passes. The tokens and the brackets are the same in every version of CSS, so the parser can always find where a declaration or a block ends, even when it has no idea what is inside.\n\nWebKit's `CSSTokenizer` and `CSSParser` follow the same specification, CSS Syntax Level 3, with escapes, `url()`, unicode ranges and the full grammar of at-rules on top.",
+    "rules": [
+      "Whitespace runs are one token; comments are no token at all.",
+      "A number followed by `%` is a percentage, by a name a dimension.",
+      "`#` and a name is an id; `#1a` is a hash that is not an id.",
+      "A broken declaration is dropped, and the rest of the block stays.",
+      "At-rules are skipped; a rule with no `{` before the end is dropped."
+    ]
+  }
+}

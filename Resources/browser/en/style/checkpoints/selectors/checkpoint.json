@@ -1,0 +1,29 @@
+{
+  "number": 4,
+  "title": "Selectors",
+  "concept": "which elements a rule applies to, and how strongly",
+  "role": "how the cascade finds the rules of an element",
+  "chapter": "the-cascade",
+  "pieces": [
+    "parseSelectors",
+    "matches"
+  ],
+  "summary": "The prelude of a rule says which elements it styles. `parseSelectors(tokens)` reads the prelude's tokens into a list of **selectors**, and `matches(el, selector)` says whether an element is one of the selector's. `Compound` and `Selector` are in the kernel.\n\nA selector list is split at its commas, and each part, without whitespace at its ends, is one selector. A selector is a chain of **compounds** joined by **combinators**. A compound describes one element: an optional tag name (in lowercase) or `*`, then any number of `#id` and `.class`; the tag, when there is one, comes first. Between two compounds, whitespace alone is the **descendant** combinator, `' '`, and `>` with or without whitespace around it is the **child** combinator. Each compound keeps the combinator that joins it to the one on its left; the first has `null`.\n\nIf any part of the list is outside the course, the answer is `null` and the whole rule will be dropped, as browsers do: pseudo-classes like `:hover`, attribute selectors `[href]`, the combinators `+` and `~`, a combinator at either end, two `>` in a row, an empty part, and a hash that is not an id, as in `#1a`.\n\nEach selector gets its **specificity**, `[ids, classes, types]`: how many `#id`, how many `.class`, and how many tag names, with `*` not counting. The cascade compares them column by column, so one id beats any number of classes.\n\n`matches` reads a selector **from right to left**. The last compound must match the element itself: same tag unless the compound has none or `*`, every id equal to the element's `id`, and every class in its `class` attribute, which is split at whitespace. Tags were lowercased by the tokenizer, but classes and ids are compared as written. Then the combinator decides where to look next: for `>`, the parent must match the compound to the left; for `' '`, any ancestor may, and when the rest fails from one ancestor, the next one up is tried.\n\nThe tests show a selector with its specificity, `div > p.note (0,1,2)`, and list the elements of a page a selector picks, named as `p#a.b`. Every page and selector in them was given to WebKit's `querySelectorAll`, which picked the same elements.",
+  "hints": [
+    "Split the tokens at `comma` first. For each group, drop whitespace at both ends, then walk it: whitespace and `>` delims close the current compound and choose the combinator; anything else adds to the compound, creating it if needed.",
+    "When a run of whitespace and `>` starts, there must be a compound before it; count the `>` in the run (two is an error). The run is a combinator only if a compound follows, so check at the end that the last compound exists.",
+    "A tag (`ident`) or `*` is allowed only as the first thing in a compound. `.` must be a `delim` followed by an `ident`. A `hash` is accepted only with `id: true`. Return `null` for any other token.",
+    "For `matches`, write `matchesCompound(el, c)` first. Then a recursive `go(node, k)`: if compound `k` does not match `node`, false; if `k` is 0, true; for `>`, call `go(parent, k - 1)`; for `' '`, try `go` on each ancestor in turn.",
+    "Ancestors stop at the document: the parent of `html` is the document node, whose `kind` is not `element`. Check `kind` before calling `matchesCompound` on a parent."
+  ],
+  "reading": {
+    "title": "Right to left",
+    "text": "A browser does not ask which elements a selector picks. It asks the opposite, for each element, which of the thousands of rules on the page apply to it, and that is why selectors are matched from the right: the last compound throws away almost every rule at once, before any ancestor is looked at. WebKit goes further. It files every rule under the id, class or tag of its last compound, and an element only looks at the rules filed under its own id, classes and tag.\n\nSpecificity is how CSS picks between two rules that both apply. It was invented so that a rule about one element (`#main`) beats a rule about a kind of element (`p`), without anyone counting rules or files.",
+    "rules": [
+      "A list is split at commas; one bad part drops the whole list.",
+      "A space is the descendant combinator, `>` the child combinator.",
+      "Specificity is `[ids, classes, types]`, and `*` counts for nothing.",
+      "Selectors are matched from right to left; a descendant tries every ancestor."
+    ]
+  }
+}

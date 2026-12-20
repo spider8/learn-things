@@ -365,7 +365,7 @@ function render(html: string, width: number, P: TestPieces): Rendered {
   const styles = new Map<ElementNode, Style>();
   const walk = (node: DomNode | DocumentNode, parent: Style) => {
     if (node.kind === 'element') {
-      const own = P.computeStyle(node, sheets, parent);
+      const own = P.computeStyle(node, sheets, parent, P);
       styles.set(node, own);
       node.children.forEach(child => walk(child, own));
     } else if (node.kind === 'document') {

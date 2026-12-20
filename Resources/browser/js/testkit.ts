@@ -342,3 +342,121 @@ function checkTreeSuite(t: TestContext, P: TestPieces, all: (n: number) => strin
   }
   t.expect(all(HTML5LIB_TREES.length), () => HTML5LIB_TREES.length, HTML5LIB_TREES.length);
 }
+
+/* ---------- Do CSS ao estilo ---------- */
+
+/* Um token de CSS como os testes o mostram: o tipo e o valor, "ident color", "hash fff id",
+   "dimension 12 px". */
+function shownCSSToken(t: CssToken): string {
+  switch (t.type) {
+    case 'ident': case 'function': case 'at-keyword': return `${t.type} ${t.value}`;
+    case 'string': return `string ${JSON.stringify(t.value)}`;
+    case 'hash': return `hash ${t.value}${t.id ? ' id' : ''}`;
+    case 'number': case 'percentage': return `${t.type} ${t.value}`;
+    case 'dimension': return `dimension ${t.value} ${t.unit}`;
+    case 'delim': return `delim ${t.value}`;
+    default: return t.type;
+  }
+}
+
+function shownCSSTokens(tokens: CssToken[]): string[] {
+  return tokens.map(shownCSSToken);
+}
+
+/* Uma regra numa linha: o seletor como foi escrito e as declarações, "p { color: red }". */
+function shownRules(rules: Rule[]): string[] {
+  return rules.map(rule => {
+    const body = rule.declarations.map(d => `${d.name}: ${cssText(d.value)}${d.important ? ' !important' : ''}`).join('; ');
+    return `${cssText(rule.prelude)} ${body ? `{ ${body} }` : '{}'}`;
+  });
+}
+
+/* Um seletor numa linha, com a especificidade: "div > p.nota (0,1,2)". null fica null. */
+function shownSelectors(list: Selector[] | null): string[] | null {
+  if (!list) return null;
+  return list.map(s => {
+    const text = s.compounds.map((c, k) => {
+      const own = (c.tag ?? '') + c.ids.map(id => '#' + id).join('') + c.classes.map(n => '.' + n).join('');
+      return k === 0 ? own : (c.combinator === '>' ? ' > ' : ' ') + own;
+    }).join('');
+    return `${text} (${s.specificity.join(',')})`;
+  });
+}
+
+/* Um elemento como os testes o nomeiam: p#a.b.c. */
+function elementLabel(el: ElementNode): string {
+  return el.tag + (el.attrs.id ? '#' + el.attrs.id : '') + (el.attrs.class ? '.' + el.attrs.class.trim().split(/\s+/).join('.') : '');
+}
+
+/* A página montada com as peças de referência: o documento e as folhas (a do navegador e as dos
+   <style>), para os testes de seletores e de cascata não dependerem de outras peças do aluno. */
+function pageOf(html: string): { document: DocumentNode; sheets: StyleSheet[] } {
+  const R = __reference;
+  const document = R.buildTree(R.tokenize(html));
+  const author = elementsOf(document).filter(el => el.tag === 'style')
+    .map(el => ({ origin: 'author' as Origin, rules: R.parseStylesheet(textContent(el)) }));
+  return { document, sheets: [{ origin: 'agent', rules: R.parseStylesheet(AGENT_CSS) }, ...author] };
+}
+
+/* Os elementos de `html` que o seletor pega, na ordem do documento. */
+function selectIn(P: TestPieces, html: string, selector: string): string[] | null {
+  const list = P.parseSelectors(__reference.tokenizeCSS(selector));
+  if (!list) return null;
+  return elementsOf(pageOf(html).document).filter(el => list.some(s => P.matches(el, s))).map(elementLabel);
+}
+
+function byId(doc: DocumentNode, id: string): ElementNode {
+  const el = elementsOf(doc).find(e => e.attrs.id === id);
+  if (!el) throw new Error('no element with id ' + id);
+  return el;
+}
+
+/* O valor declarado de cada propriedade pedida, depois da cascata; "—" quando nenhuma regra a
+   declara. */
+function declaredIn(P: TestPieces, html: string, id: string, names: string[]): string[] {
+  const page = pageOf(html);
+  const declared = P.cascade(byId(page.document, id), page.sheets, P);
+  return names.map(name => `${name}: ${declared[name] ? cssText(declared[name]) : '—'}`);
+}
+
+function shownStyleValue(value: unknown): string {
+  if (Array.isArray(value) && value.length === 4) return colorText(value as Color);
+  if (value && typeof value === 'object' && 'factor' in (value as any)) return `${(value as any).factor} × font-size`;
+  return String(value);
+}
+
+/* O estilo computado das propriedades pedidas, com computeStyle de P em cada elemento, do html
+   até o do id: o pai já computado é o que a herança usa. */
+function computedIn(P: TestPieces, html: string, id: string, names: string[]): string[] {
+  const page = pageOf(html);
+  const target = byId(page.document, id);
+  const chain: ElementNode[] = [];
+  for (let n: ParentNode | null = target; n && n.kind === 'element'; n = n.parent) chain.unshift(n);
+  let style = INITIAL_STYLE;
+  for (const el of chain) style = P.computeStyle(el, page.sheets, style, P);
+  return names.map(name => `${name}: ${shownStyleValue((style as any)[name])}`);
+}
+
+/* As páginas que o WebKit desenhou (webkitcases.ts), só o estilo computado de cada elemento: a
+   primeira diferença vira um passo com o valor do WebKit como esperado. */
+function checkWebKitStyles(t: TestContext, P: TestPieces, all: (pages: number, styles: number) => string): void {
+  let styles = 0;
+  for (const c of WEBKIT_CASES) {
+    let out: { errs: string[]; counts: Record<string, number> };
+    try {
+      out = webkitDifferences(c.html, c.truth, P);
+    } catch (e) {
+      t.expect(`render(${JSON.stringify(c.html.slice(0, 60))}…)`, () => { throw e; }, 'no exception');
+      return;
+    }
+    const err = out.errs.find(e => e.startsWith('style ') || e.startsWith('tree '));
+    if (err) {
+      const m = /^style (\S+) (\S+): mine (.*) webkit (.*)$/.exec(err);
+      if (m) t.expect(`getComputedStyle(${m[1]}).${m[2]}, ${JSON.stringify(c.html.slice(0, 80))}…`, () => m[3], m[4]);
+      else t.expect(err.split(':')[0], () => err, '');
+      return;
+    }
+    styles += out.counts.styles ?? 0;
+  }
+  t.expect(all(WEBKIT_CASES.length, styles), () => 0, 0);
+}

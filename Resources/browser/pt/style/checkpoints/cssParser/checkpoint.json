@@ -1,0 +1,30 @@
+{
+  "number": 3,
+  "title": "Parser de CSS",
+  "concept": "uma folha de estilo cortada em tokens, depois em regras e declarações",
+  "role": "o que a cascata lê",
+  "chapter": "the-cascade",
+  "pieces": [
+    "tokenizeCSS",
+    "parseStylesheet"
+  ],
+  "summary": "Uma folha de estilo é lida em duas passadas, como o HTML. `tokenizeCSS(css)` corta o texto em **tokens**, e `parseStylesheet(css)` os agrupa em **regras**: cada regra guarda os tokens do começo (o seletor, que a próxima peça lê) e uma lista de **declarações**, cada uma com o nome em minúsculas, os tokens do valor e a marca `important`. `CssToken`, `Declaration` e `Rule` estão no núcleo.\n\nOs tokens seguem a especificação CSS Syntax, reduzida ao que o curso lê. Uma sequência de espaços, tabulações e quebras de linha é um token `whitespace`; comentários `/* ... */` não geram nada, e um que nunca fecha vai até o fim. Uma string entre aspas duplas ou simples guarda o texto sem as aspas e termina na aspa dela ou numa quebra de linha. Um **número** pode ter sinal e ponto decimal (`.5`, `-3`, `+2`); com `%` logo depois é um `percentage`, e com um nome logo depois é um `dimension` com `unit`, como em `12px` e `1.5em`.\n\nUm nome começa com letra, `_`, um caractere fora do ASCII, ou um `-` seguido de um desses ou de outro `-`, e continua com letras, dígitos, `-` e `_`. Um nome seguido de `(` é um token `function`, como `rgb(`; senão é um `ident`. `#` seguido de caracteres de nome é um `hash`, e só é **id** quando esses caracteres poderiam começar um nome: `#main` é, `#1a` não é. `@` e um nome é um `at-keyword`. `:`, `;`, `,` e os delimitadores `( ) [ ] { }` têm tokens próprios; qualquer outro caractere é um `delim`. Antes de tudo isso, `\\r\\n`, um `\\r` sozinho e as quebras de página viram `\\n`.\n\nUma folha é uma lista de regras. Os espaços entre regras são pulados. Uma **regra com @** (`@media`, `@import`, `@font-face`) fica fora do curso: pule até o `;` dela, ou até depois do bloco. Qualquer outra coisa começa uma regra: o começo é todo token até o `{`, e o bloco vai até o `}` que o fecha, contando os delimitadores e as funções aninhados. Se a folha acaba antes do `{`, a regra incompleta cai; se acaba dentro do bloco, o bloco fecha ali.\n\nDentro do bloco, separe as declarações nos ponto e vírgulas que não estão dentro de delimitadores. Cada parte precisa ser um `ident`, espaços opcionais, um `:` e um valor; a parte que não é assim, ou que tem valor vazio, cai, e as outras ficam. Tire os espaços em volta do valor. Um `!` seguido de `important`, em qualquer caixa e com qualquer espaço no meio, no fim do valor liga `important` e sai do valor.\n\nOs testes mostram um token como tipo e valor, `ident color` ou `dimension 12 px`, e uma regra numa linha, como o `cssText` escreve os tokens. Cada folha deles também foi dada ao WebKit dentro de uma página, e o último teste confere o estilo computado das páginas que o WebKit desenhou, com o seu parser alimentando a cascata de referência.",
+  "hints": [
+    "Em `tokenizeCSS`, percorra a string com um índice e decida pelo caractere da frente: `/*`, espaço, aspa, começo de número, começo de nome, `#`, `@`, pontuação e, por último, `delim`. A ordem importa: `-3px` é número, `-x` é nome, e `- x` é um `delim` e um nome.",
+    "Um número começa com dígito, com `.` seguido de dígito, ou com sinal seguido de dígito ou de `.` e dígito. `/^[+-]?(\\d*\\.\\d+|\\d+)/` o lê; depois olhe o que vem logo em seguida, procurando `%` ou um nome.",
+    "Escreva `startsIdent(k)`: uma letra, `_` ou um caractere fora do ASCII em `k`, ou um `-` seguido de um desses ou de outro `-`. Ela responde três perguntas: se um nome começa ali, se um número tem unidade e se um hash é id.",
+    "Para `parseStylesheet`, um ajudante que pula um delimitador e tudo até o par dele, com uma pilha dos fechamentos esperados, serve às regras com @, ao começo da regra e ao bloco. Um token `function` abre um `)`, como o `(`.",
+    "Para uma declaração, copie a parte, tire os espaços da frente, confira o `ident` e o `:`, apare as duas pontas e olhe o último token: se é `important` em qualquer caixa, volte por cima dos espaços até um `delim` `!` antes de cortar os dois."
+  ],
+  "reading": {
+    "title": "Tolerante de propósito",
+    "text": "O CSS foi feito para ser lido por navegadores que não conhecem todo ele. Uma folha escrita no ano que vem terá propriedades e seletores que este parser nunca viu, e a regra é descartar o pedaço que não se entende e ficar com o resto: uma declaração, ou uma regra, nunca a folha inteira. Por isso o parser trabalha em duas passadas. Os tokens e os delimitadores são os mesmos em toda versão do CSS, e assim o parser sempre acha onde uma declaração ou um bloco termina, mesmo sem ter ideia do que há dentro.\n\nO `CSSTokenizer` e o `CSSParser` do WebKit seguem a mesma especificação, CSS Syntax Level 3, com escapes, `url()`, intervalos de unicode e a gramática completa das regras com @ por cima.",
+    "rules": [
+      "Uma sequência de espaços é um token; comentário não é token nenhum.",
+      "Um número seguido de `%` é porcentagem; seguido de um nome, dimensão.",
+      "`#` e um nome é um id; `#1a` é um hash que não é id.",
+      "Uma declaração quebrada cai, e o resto do bloco fica.",
+      "Regras com @ são puladas; uma regra sem `{` antes do fim cai."
+    ]
+  }
+}

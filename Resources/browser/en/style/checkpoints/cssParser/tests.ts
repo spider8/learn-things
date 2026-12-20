@@ -1,0 +1,72 @@
+// Tests of the CSS parser. A token is shown as its type and value ("ident color", "hash fff id",
+// "dimension 12 px"), and a rule on one line, as its selector and declarations.
+
+test("Names, numbers and units", (t, P) => {
+  t.expect("tokenizeCSS('color: red')", () => shownCSSTokens(P.tokenizeCSS('color: red')), ['ident color', 'colon', 'whitespace', 'ident red']);
+  t.expect("tokenizeCSS('margin: 12px 1.5em 50% 0')", () => shownCSSTokens(P.tokenizeCSS('margin: 12px 1.5em 50% 0')), ['ident margin', 'colon', 'whitespace', 'dimension 12 px', 'whitespace', 'dimension 1.5 em', 'whitespace', 'percentage 50', 'whitespace', 'number 0']);
+  t.expect("tokenizeCSS('-webkit-box .5em -3px +2')", () => shownCSSTokens(P.tokenizeCSS('-webkit-box .5em -3px +2')), ['ident -webkit-box', 'whitespace', 'dimension 0.5 em', 'whitespace', 'dimension -3 px', 'whitespace', 'number 2']);
+  t.expect("tokenizeCSS('font-family: Georgia, serif')", () => shownCSSTokens(P.tokenizeCSS('font-family: Georgia, serif')), ['ident font-family', 'colon', 'whitespace', 'ident Georgia', 'comma', 'whitespace', 'ident serif']);
+});
+
+test("Hashes, and when a hash is an id", (t, P) => {
+  t.expect("tokenizeCSS('#fff')", () => shownCSSTokens(P.tokenizeCSS('#fff')), ['hash fff id']);
+  t.expect("tokenizeCSS('#a1b2')", () => shownCSSTokens(P.tokenizeCSS('#a1b2')), ['hash a1b2 id']);
+  t.expect("tokenizeCSS('#1a')", () => shownCSSTokens(P.tokenizeCSS('#1a')), ['hash 1a']);
+  t.expect("tokenizeCSS('#-x')", () => shownCSSTokens(P.tokenizeCSS('#-x')), ['hash -x id']);
+  t.expect("tokenizeCSS('# p')", () => shownCSSTokens(P.tokenizeCSS('# p')), ['delim #', 'whitespace', 'ident p']);
+});
+
+test("Strings and comments", (t, P) => {
+  t.expect("tokenizeCSS('\"a b\" \\'c\\'')", () => shownCSSTokens(P.tokenizeCSS('"a b" \'c\'')), ['string "a b"', 'whitespace', 'string "c"']);
+  t.expect("tokenizeCSS('content: \"x;y\"')", () => shownCSSTokens(P.tokenizeCSS('content: "x;y"')), ['ident content', 'colon', 'whitespace', 'string "x;y"']);
+  t.expect("tokenizeCSS('/* note */p')", () => shownCSSTokens(P.tokenizeCSS('/* note */p')), ['ident p']);
+  t.expect("tokenizeCSS('a/* x */b')", () => shownCSSTokens(P.tokenizeCSS('a/* x */b')), ['ident a', 'ident b']);
+  t.expect("tokenizeCSS('\"open')", () => shownCSSTokens(P.tokenizeCSS('"open')), ['string "open"']);
+  t.expect("tokenizeCSS('p /* never closed')", () => shownCSSTokens(P.tokenizeCSS('p /* never closed')), ['ident p', 'whitespace']);
+});
+
+test("Brackets, punctuation and the rest", (t, P) => {
+  t.expect("tokenizeCSS('p > b { }')", () => shownCSSTokens(P.tokenizeCSS('p > b { }')), ['ident p', 'whitespace', 'delim >', 'whitespace', 'ident b', 'whitespace', '{', 'whitespace', '}']);
+  t.expect("tokenizeCSS('rgb(1, 2, 3)')", () => shownCSSTokens(P.tokenizeCSS('rgb(1, 2, 3)')), ['function rgb', 'number 1', 'comma', 'whitespace', 'number 2', 'comma', 'whitespace', 'number 3', ')']);
+  t.expect("tokenizeCSS('@media screen')", () => shownCSSTokens(P.tokenizeCSS('@media screen')), ['at-keyword media', 'whitespace', 'ident screen']);
+  t.expect("tokenizeCSS('a + b ~ c')", () => shownCSSTokens(P.tokenizeCSS('a + b ~ c')), ['ident a', 'whitespace', 'delim +', 'whitespace', 'ident b', 'whitespace', 'delim ~', 'whitespace', 'ident c']);
+  t.expect("tokenizeCSS('[x]')", () => shownCSSTokens(P.tokenizeCSS('[x]')), ['[', 'ident x', ']']);
+});
+
+test("Rules and declarations", (t, P) => {
+  t.expect("parseStylesheet('p { color: red }')", () => shownRules(P.parseStylesheet('p { color: red }')), ['p { color: red }']);
+  t.expect("parseStylesheet('h1, h2 { margin: 0; padding: 4px }')", () => shownRules(P.parseStylesheet('h1, h2 { margin: 0; padding: 4px }')), ['h1, h2 { margin: 0; padding: 4px }']);
+  t.expect("parseStylesheet('P { COLOR: Red }')", () => shownRules(P.parseStylesheet('P { COLOR: Red }')), ['P { color: Red }']);
+  t.expect("parseStylesheet('p{color:red;;margin:0;}')", () => shownRules(P.parseStylesheet('p{color:red;;margin:0;}')), ['p { color: red; margin: 0 }']);
+  t.expect("parseStylesheet('  \\n')", () => shownRules(P.parseStylesheet('  \n')), []);
+});
+
+test("!important at the end of a value", (t, P) => {
+  t.expect("parseStylesheet('p { color: red !important }')", () => shownRules(P.parseStylesheet('p { color: red !important }')), ['p { color: red !important }']);
+  t.expect("parseStylesheet('p { color: red ! IMPORTANT }')", () => shownRules(P.parseStylesheet('p { color: red ! IMPORTANT }')), ['p { color: red !important }']);
+  t.expect("parseStylesheet('p { color: red !importantx }')", () => shownRules(P.parseStylesheet('p { color: red !importantx }')), ['p { color: red !importantx }']);
+  t.expect("parseStylesheet('p { margin: 0 !important; color: blue }')", () => shownRules(P.parseStylesheet('p { margin: 0 !important; color: blue }')), ['p { margin: 0 !important; color: blue }']);
+});
+
+test("A broken declaration is dropped, and the rest stays", (t, P) => {
+  t.expect("parseStylesheet('p { color red; margin: 0 }')", () => shownRules(P.parseStylesheet('p { color red; margin: 0 }')), ['p { margin: 0 }']);
+  t.expect("parseStylesheet('p { : x; 1px: y; color: navy }')", () => shownRules(P.parseStylesheet('p { : x; 1px: y; color: navy }')), ['p { color: navy }']);
+  t.expect("parseStylesheet('p { color: ; margin: 0 }')", () => shownRules(P.parseStylesheet('p { color: ; margin: 0 }')), ['p { margin: 0 }']);
+  t.expect("parseStylesheet('p { color: rgb(1; 2); margin: 0 }')", () => shownRules(P.parseStylesheet('p { color: rgb(1; 2); margin: 0 }')), ['p { color: rgb(1; 2); margin: 0 }']);
+});
+
+test("At-rules are skipped", (t, P) => {
+  t.expect("parseStylesheet('@media screen { p { color: red } } h1 { color: blue }')", () => shownRules(P.parseStylesheet('@media screen { p { color: red } } h1 { color: blue }')), ['h1 { color: blue }']);
+  t.expect("parseStylesheet('@import \"x.css\"; p { margin: 0 }')", () => shownRules(P.parseStylesheet('@import "x.css"; p { margin: 0 }')), ['p { margin: 0 }']);
+  t.expect("parseStylesheet('@font-face { font-family: X } p { }')", () => shownRules(P.parseStylesheet('@font-face { font-family: X } p { }')), ['p {}']);
+});
+
+test("The end of the sheet closes what is open", (t, P) => {
+  t.expect("parseStylesheet('p { color: red')", () => shownRules(P.parseStylesheet('p { color: red')), ['p { color: red }']);
+  t.expect("parseStylesheet('p { color: red } h1')", () => shownRules(P.parseStylesheet('p { color: red } h1')), ['p { color: red }']);
+  t.expect("parseStylesheet('h1 { margin: 0 } p { color: blue; }')", () => shownRules(P.parseStylesheet('h1 { margin: 0 } p { color: blue; }')), ['h1 { margin: 0 }', 'p { color: blue }']);
+});
+
+test("The style of the pages WebKit drew", (t, P) => {
+  checkWebKitStyles(t, P, (pages, styles) => `all ${styles} computed values on the ${pages} pages match WebKit`);
+});

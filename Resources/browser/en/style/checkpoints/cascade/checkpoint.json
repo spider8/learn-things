@@ -1,0 +1,30 @@
+{
+  "number": 5,
+  "title": "Cascade",
+  "concept": "the one value of every property of an element, out of every rule that names it",
+  "role": "the style that layout and painting read",
+  "chapter": "specified-computed-used",
+  "pieces": [
+    "cascade",
+    "computeStyle"
+  ],
+  "summary": "Many rules can set the same property of the same element. `cascade(el, sheets)` finds the declarations that apply to the element and keeps one value per property, its **declared value**. `computeStyle(el, sheets, parent)` turns those values into the element's **computed style**: lengths in pixels, colors as `[r, g, b, a]`, fonts the browser has, and the inherited properties taken from the parent's computed style. The sheets come in order, the browser's `AGENT_CSS` first and then the page's; `StyleSheet`, `Style`, `INITIAL_STYLE` and `INHERITED` are in the kernel, and so is `parseColor`.\n\nBoth take `P`, the pieces in use, as their last argument: call `P.parseSelectors`, `P.matches`, `P.parseStylesheet` and `P.cascade` rather than the bare names, so your own pieces are the ones that run, in the tests and in the Pocket Browser. For each rule, read the selectors with `P.parseSelectors` (a `null` drops the rule) and keep the rule if any of them matches; when several match, the most specific one counts. The element's `style` attribute is one more set of declarations, read as the block of a rule, with an origin of its own. Every declaration goes through `expandShorthand`, which turns `margin`, `padding`, `border`, its sides and its parts, and `font` into longhands.\n\nThen sort the declarations. First by **origin and importance**, from weakest to strongest: the browser's, the author's, the `style` attribute's, then the author's `!important`, the attribute's `!important` and the browser's `!important`. Then by specificity, column by column, and last by order of appearance. Walk the sorted list and let each declaration overwrite the one before, but skip a value that `valid` refuses: `color: 12px` does not erase an earlier `color: blue`.\n\n`computeStyle` starts from `INITIAL_STYLE` and copies the properties of `INHERITED` (color, the font, `line-height`, `text-align`) from the parent. `inherit` takes the parent's value and `initial` the initial one, for any property. Compute `font-size` first, because `em` everywhere else is relative to the element's own font size: `em` and `%` on `font-size` are relative to the parent's. The other lengths in `px` and `em` go through `layoutUnit`, which cuts them down to a multiple of 1/64 px, as WebKit does; a `width` in `%` stays as text, `'50%'`, for layout to resolve.\n\nThe rest has rules of its own. A border with style `none` has width 0, whatever was declared; a border with a style and no width is 3px (`medium`; `thin` is 1, `thick` is 5). A border color that was not declared is the element's `color`. `font-family` is the first name in the list that is in `FONT_FAMILIES` or `GENERIC_FAMILIES`, or `Times`. `bold` is 700, and `bolder` is 700 over a normal parent and 900 over a bold one. A plain number in `line-height` is kept as `{ factor }` and inherited as a number; `px`, `em` and `%` become pixels, with `f32` and not cut to 1/64.\n\nThe tests show the declared values with `cssText`, `—` for none, and the computed ones in pixels and `rgb()`. Every page in them was opened in WebKit, whose `getComputedStyle` gave the same values, and the last test compares every element of the pages WebKit drew.",
+  "hints": [
+    "Give each candidate a rank number for origin and importance (agent 1, author 2, inline 3, then 4, 5 and 6 for the important ones of author, inline and agent), its specificity and a running order. One `sort` with those in that order, then a loop that writes `declared[name] = value` when `valid` agrees.",
+    "The style attribute parses as a rule if you wrap it: `P.parseStylesheet('x{' + el.attrs.style + '}')[0]`. Its specificity is `[0, 0, 0]`, and its rank is the inline one.",
+    "In `computeStyle`, take a helper that returns the first non-whitespace token of a declared value, or nothing when the value is `inherit` or `initial`, which you handle first in one loop over the declared names.",
+    "Read `font-size` before anything else and keep it as `em`. A length is `layoutUnit(value)` for `px` and `layoutUnit(value * em)` for `em`; `0` is a `number` token and gives 0.",
+    "Do the borders side by side, in this order: the style, then the width (declared, named, or 3 when there is a style), then 0 when the style is `none`, then the color, falling back to `style.color`."
+  ],
+  "reading": {
+    "title": "One value out of many",
+    "text": "The word cascade is the order of the sort: a value falls from the browser's sheet to the author's to the element's own attribute, and `!important` reverses the fall, so a user or a browser can insist on something a page cannot undo. WebKit's `StyleResolver` does the same work in two halves, as yours does: one collects and sorts the matching declarations, the other builds the `RenderStyle` that layout reads.\n\nReal browsers spend much of their time here, which is why WebKit shares the computed style between siblings that match the same rules, and recomputes only the elements a change can reach.",
+    "rules": [
+      "Origin and importance first, then specificity, then order.",
+      "A value the property does not take is skipped, and the one before it stands.",
+      "`font-size` first: `em` is relative to it, and on `font-size` to the parent's.",
+      "Lengths are cut to 1/64 px; `line-height` keeps its exact value.",
+      "A border without a style has no width; a border color defaults to `color`."
+    ]
+  }
+}

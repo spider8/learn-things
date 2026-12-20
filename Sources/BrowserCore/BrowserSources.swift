@@ -73,6 +73,8 @@ public struct BrowserSources: Sendable {
 public enum BrowserPart: String, Sendable, CaseIterable {
     /// Do texto à árvore: o tokenizador e a árvore.
     case markup
+    /// Do CSS ao estilo: o parser de CSS, os seletores e a cascata.
+    case style
 
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
         resources.appendingPathComponent(language.rawValue).appendingPathComponent(rawValue).appendingPathComponent(name)

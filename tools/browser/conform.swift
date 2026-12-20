@@ -8,6 +8,7 @@
 //   swift tools/browser/conform.swift --page x.html  uma página, com todas as diferenças
 //   swift tools/browser/conform.swift --site         as páginas do site de bolso, nos dois idiomas
 //   swift tools/browser/conform.swift --trees x.json uma lista de trechos de HTML, só a árvore
+//   swift tools/browser/conform.swift --pages x.json uma lista de trechos de HTML, com tudo
 //   swift tools/browser/conform.swift --write 12      grava as 12 primeiras páginas, com o que o
 //                                                    WebKit fez, em Resources/browser/js/webkitcases.ts
 
@@ -27,8 +28,10 @@ let files: [String]? = args.contains("--site")
             .map { folder.appendingPathComponent($0).path }
     }
     : args.firstIndex(of: "--page").map { [args[$0 + 1]] }
-// Os trechos de `--trees`: cada um vira uma página inteira, e só a árvore é comparada.
-let snippets = args.firstIndex(of: "--trees").map { args[$0 + 1] }.map {
+// Os trechos de `--trees` ou `--pages`: cada um vira uma página inteira; com `--trees`, só a
+// árvore é comparada.
+let treeOnly = args.contains("--trees")
+let snippets = (args.firstIndex(of: "--trees") ?? args.firstIndex(of: "--pages")).map { args[$0 + 1] }.map {
     try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: $0))) as! [String]
 }
 let numbers = args.filter { Int($0) != nil }.map { Int($0)! }
@@ -74,7 +77,7 @@ final class Judge: NSObject, WKNavigationDelegate {
             if let error { print("WebKit:", error); exit(1) }
             ctx.setObject(self.current, forKeyedSubscript: "PAGE" as NSString)
             ctx.setObject(result as! String, forKeyedSubscript: "TRUTH" as NSString)
-            let out = ctx.evaluateScript("JSON.stringify(webkitDifferences(PAGE, JSON.parse(TRUTH), __reference, \(snippets != nil)))").toString()!
+            let out = ctx.evaluateScript("JSON.stringify(webkitDifferences(PAGE, JSON.parse(TRUTH), __reference, \(treeOnly)))").toString()!
             let o = try! JSONSerialization.jsonObject(with: Data(out.utf8)) as! [String: Any]
             let errs = o["errs"] as! [String]
             for (k, v) in o["counts"] as! [String: Int] { self.totals[k, default: 0] += v }

@@ -154,5 +154,137 @@
     "mistake": "o fim da página não cria head e body",
     "find": "  if (mode === 'in-head' || mode === 'after-head') process({ type: 'end', name: 'body' });\n",
     "replace": ""
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "comentário sem fim não vai até o fim da folha",
+    "find": "      i = end < 0 ? input.length : end + 2;",
+    "replace": "      i = end < 0 ? i + 2 : end + 2;"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "todo hash vira id",
+    "find": "      const id = startsIdent(i);",
+    "replace": "      const id = true;"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "número com sinal vira delim",
+    "find": "    if (c === '+' || c === '-') return /[0-9]/.test(n) || (n === '.' && /[0-9]/.test(input[k + 2] ?? ''));",
+    "replace": "    if (c === '+' || c === '-') return false;"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "!important só em minúsculas",
+    "find": "      if (last?.type === 'ident' && last.value.toLowerCase() === 'important') {",
+    "replace": "      if (last?.type === 'ident' && last.value === 'important') {"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "declaração quebrada derruba o bloco inteiro",
+    "find": "      if (list[0]?.type !== 'ident') continue;",
+    "replace": "      if (list[0]?.type !== 'ident') return [];"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "nome da propriedade fica como foi escrito",
+    "find": "      if (list.length) out.push({ name: name.value.toLowerCase(), value: list, important });",
+    "replace": "      if (list.length) out.push({ name: name.value, value: list, important });"
+  },
+  {
+    "checkpoint": "cssParser",
+    "mistake": "separa no ponto e vírgula dentro de parênteses",
+    "find": "      if (t.type === 'semicolon' && depth === 0) parts.push([]);",
+    "replace": "      if (t.type === 'semicolon') parts.push([]);"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "o * conta na especificidade",
+    "find": "    const types = compounds.filter(c => c.tag !== null && c.tag !== '*').length;",
+    "replace": "    const types = compounds.filter(c => c.tag !== null).length;"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "filho funciona como descendente",
+    "find": "    if (c.combinator === '>') return parent?.kind === 'element' ? go(parent, k - 1) : false;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "descendente tenta só o pai",
+    "find": "    while (parent?.kind === 'element') {\n      if (go(parent, k - 1)) return true;\n      parent = parent.parent;\n    }",
+    "replace": "    if (parent?.kind === 'element' && go(parent, k - 1)) return true;"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "classes comparadas sem caixa",
+    "find": "  return c.classes.every(name => classes.includes(name));",
+    "replace": "  return c.classes.every(name => classes.map(x => x.toLowerCase()).includes(name.toLowerCase()));"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "o que não conhece é ignorado em vez de derrubar a lista",
+    "find": "      } else {\n        return null;\n      }",
+    "replace": "      } else {\n        k++;\n      }"
+  },
+  {
+    "checkpoint": "selectors",
+    "mistake": "tag fica como foi escrita",
+    "find": "        compound.tag = t.value.toLowerCase();",
+    "replace": "        compound.tag = t.value;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "a ordem vem antes da especificidade",
+    "find": "    a.rank - b.rank || a.specificity[0] - b.specificity[0] || a.specificity[1] - b.specificity[1] ||\n    a.specificity[2] - b.specificity[2] || a.order - b.order);",
+    "replace": "    a.rank - b.rank || a.order - b.order);"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "valor inválido apaga o anterior",
+    "find": "    if (valid(c.decl.name, c.decl.value)) declared[c.decl.name] = c.decl.value;",
+    "replace": "    declared[c.decl.name] = c.decl.value;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "!important não muda nada",
+    "find": "    return important ? (origin === 'agent' ? 6 : normal + 2) : normal;",
+    "replace": "    return normal;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "style importante empata com o important do autor",
+    "find": "    return important ? (origin === 'agent' ? 6 : normal + 2) : normal;",
+    "replace": "    return important ? (origin === 'agent' ? 6 : 4) : normal;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "em relativo à fonte do pai",
+    "find": "  const em = style['font-size'];",
+    "replace": "  const em = parent['font-size'];"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "comprimentos sem o corte em 1/64",
+    "find": "    if (t.type === 'dimension') return layoutUnit(t.unit.toLowerCase() === 'em' ? t.value * em : t.value);",
+    "replace": "    if (t.type === 'dimension') return t.unit.toLowerCase() === 'em' ? t.value * em : t.value;"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "borda sem estilo guarda a largura",
+    "find": "    if (style[`border-${side}-style`] === 'none') style[`border-${side}-width`] = 0;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "line-height sem unidade vira pixels",
+    "find": "    else if (lineHeight.type === 'number') style['line-height'] = { factor: lineHeight.value };",
+    "replace": "    else if (lineHeight.type === 'number') style['line-height'] = f32(lineHeight.value * em);"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "bolder é sempre 700",
+    "find": "    style['font-weight'] = k === 'bolder' ? (parent['font-weight'] < 600 ? 700 : 900) : k === 'bold' || k === '700' ? 700 : 400;",
+    "replace": "    style['font-weight'] = k === 'bolder' ? 700 : k === 'bold' || k === '700' ? 700 : 400;"
   }
 ]

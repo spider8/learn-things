@@ -1,0 +1,12 @@
+[
+  {
+    "id": "the-cascade",
+    "title": "The cascade",
+    "summary": "Why three parties get a say about one page, and the path of one property: origin and importance, specificity as three columns, order, the reversal of !important, and inheritance."
+  },
+  {
+    "id": "specified-computed-used",
+    "title": "Specified, computed and used values",
+    "summary": "Four names for one value, why a child inherits the computed one, em and percentages, line-height with and without a unit, colors, and the 1/64 pixel WebKit lays out in."
+  }
+]
