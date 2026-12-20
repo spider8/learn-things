@@ -32,14 +32,15 @@ const strip = code => {
   return stripped.get(code);
 };
 
-const engine = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'commands.ts', 'reference.ts']
+const files = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'alter.ts', 'commands.ts', 'reference.ts'];
+const engine = files
   .map(f => ['js/' + f, strip(read('js/' + f))])
   .concat([['../shared/js/harness.ts', strip(read('../shared/js/harness.ts'))]]);
 
 /* "record" mora em <lang>/checkpoints/record; "cursor", em <lang>/tree/checkpoints/cursor; as
-   partes 3 e 4, em query/ e crash/. */
+   partes 3, 4 e 5, em query/, crash/ e closer/. */
 function folder(id) {
-  for (const part of [[], ['tree'], ['query'], ['crash']]) {
+  for (const part of [[], ['tree'], ['query'], ['crash'], ['closer']]) {
     if (existsSync(join(root, 'en', ...part, 'checkpoints', id))) return [...part, 'checkpoints', id];
   }
   throw new Error(`o checkpoint ${id} não existe`);
@@ -47,7 +48,7 @@ function folder(id) {
 
 /* O mesmo recorte do check.mjs e do app, no arquivo de referência da parte. */
 function solution(number) {
-  const reference = read('js/' + (number <= 8 ? 'pieces.ts' : number <= 12 ? 'query.ts' : 'wal.ts'));
+  const reference = files.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
   if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);

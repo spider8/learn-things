@@ -1,6 +1,6 @@
 // O catálogo guarda o esquema dentro do arquivo: uma linha da sqlite_schema (a tabela cuja raiz
 // é a página 1) por tabela ou índice, [type, name, tbl_name, rootpage, sql]. Prontos: Cursor,
-// insertRow, indexInsert, parse, SQLError, getU32, putU32, Header e PageKind.
+// insertRow, indexInsert, tableRow, parse, SQLError, getU32, putU32, Header e PageKind.
 
 class Catalog {
   readonly pager: Pager;

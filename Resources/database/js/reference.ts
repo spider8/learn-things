@@ -1,5 +1,5 @@
 /* As peças que o aluno escreve, com a referência de cada uma. Roda depois de kernel.ts, pieces.ts,
-   sql.ts, query.ts, wal.ts e commands.ts, e antes do harness, que as troca pelas do aluno; o nome
+   sql.ts, query.ts, wal.ts, alter.ts e commands.ts, e antes do harness, que as troca pelas do aluno; o nome
    de cada uma é também o que o arquivo do aluno exporta. var, e não const: o Swift e o harness
    leem __reference como propriedade do objeto global. */
 
@@ -38,6 +38,10 @@ type TestPieces = {
   beginWrite: typeof beginWrite;
   endWrite: typeof endWrite;
   checkpointLimit: typeof checkpointLimit;
+  renameTable: typeof renameTable;
+  renameColumn: typeof renameColumn;
+  addColumn: typeof addColumn;
+  dropColumn: typeof dropColumn;
 };
 
 var __reference: TestPieces = {
@@ -45,4 +49,5 @@ var __reference: TestPieces = {
   insertRow, deleteRow, compareKeys, indexInsert, IndexCursor,
   Catalog, evaluate, Filter, Project, Sort, Limit, NestedLoopJoin, HashJoin, GroupBy, planAccess, planJoin,
   walChecksum, walAppend, walOpen, walFind, walCheckpoint, beginRead, endRead, beginWrite, endWrite, checkpointLimit,
+  renameTable, renameColumn, addColumn, dropColumn,
 };
