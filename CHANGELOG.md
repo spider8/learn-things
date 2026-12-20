@@ -1,0 +1,56 @@
+# Changelog
+
+What changed in each version of Learn Things. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org): while the app is on 0.x, the middle number goes up for new
+features and the last one for fixes.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-12-20
+
+### Added
+
+- Database: parts 3 and 4. The course grows from 8 to 16 pieces. Part 3, *the query*, adds the
+  catalog, operators, joins and a planner. Part 4, *the crash*, adds the write-ahead log, recovery,
+  checkpoints and snapshots.
+- Database: **Power Failure**, a lab screen that cuts the power at any point of a script, or at
+  every point, and checks what survives with `sqlite3`.
+- Database: **Challenges**, five tasks on 100,000 customers, each with a budget of pages read.
+- Database: a Log view in the Pocket Database that shows every frame of the `-wal` file.
+- Browser: differences on the page. When your engine and WebKit disagree, each difference is
+  outlined on both sides, and clicking one selects it. A button in the address bar turns the
+  outlines on and off.
+- The `-view` launch option opens a lab or chapter on one of its views, for example `-view wal`,
+  `-view style` or `-view stages`.
+
+### Changed
+
+- Database: *Check with SQLite* in the Pocket Database also compares the last query.
+
+### Fixed
+
+- Parsers: exercise time limits count CPU time, so a busy Mac no longer fails a correct answer.
+- Shell: `-view stages` scrolls to the pipeline, not just to the section heading.
+
+## [0.1.0] - 2026-12-20
+
+The first downloadable build: nine hands-on programming courses in one native macOS app, in English
+and Portuguese.
+
+### Added
+
+- TCP: a TCP/IP stack and an HTTP server, piece by piece, in TypeScript.
+- SQL: from the relational model to indexes, plans and concurrency, on a real PostgreSQL.
+- Parsers: grammars and the main parsing techniques, from recursive descent to Earley.
+- Rust and Go: each language with its compiler at your side.
+- Shell: shell scripts, from `printf` to functions.
+- Database: parts 1 and 2, the file and the tree, in SQLite's file format.
+- Editor: a Vim-like text editor in TypeScript, checked against Vim.
+- Browser: a browser engine in TypeScript, checked against WebKit.
+- Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
+  error* with the on-device model.
+
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/spider8/learn-things/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/spider8/learn-things/releases/tag/v0.1.0

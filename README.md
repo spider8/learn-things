@@ -169,6 +169,8 @@ first launch:
 xattr -dr com.apple.quarantine "/Applications/Learn Things.app"
 ```
 
+What changed in each version is in the [changelog](CHANGELOG.md).
+
 ## Requirements
 
 - macOS 26 or later, Apple silicon

@@ -169,6 +169,8 @@ em Segurança. Ou, antes de abrir pela primeira vez:
 xattr -dr com.apple.quarantine "/Applications/Learn Things.app"
 ```
 
+O que mudou em cada versão está no [changelog](CHANGELOG.md), em inglês.
+
 ## Requisitos
 
 - macOS 26 ou mais novo, Apple silicon
