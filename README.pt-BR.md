@@ -163,7 +163,8 @@ O app está na [release mais recente](https://github.com/spider8/learn-things/re
 ou mais novo, em Apple silicon. Mova o **Learn Things** para Aplicativos e abra. Ele é assinado, mas
 não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo: feche o
 aviso, abra **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir Mesmo Assim**,
-em Segurança. Ou, antes de abrir pela primeira vez:
+em Segurança. O macOS pede uma vez o nome e a senha de um administrador. Ou, antes de abrir pela
+primeira vez:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Learn Things.app"

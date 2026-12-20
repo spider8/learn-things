@@ -32,7 +32,7 @@ const t = {
     installSteps: [
       `Download the zip from the <a href="${RELEASE}">latest release</a> and open it.`,
       'Move <strong>Learn Things</strong> to Applications.',
-      'Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security.',
+      'Open it. The app is signed but not notarized by Apple, so the first time macOS says it could not verify it. Close that message, open <strong>System Settings › Privacy &amp; Security</strong>, and click <strong>Open Anyway</strong> under Security. macOS asks for an administrator\'s name and password once.',
     ],
     orTerminal: 'Or, in Terminal, before the first launch:',
     orBuild: `Or build it from source with Swift 6.2: <a href="${HOME}#build-and-run">instructions in the README</a>.`,
@@ -49,7 +49,7 @@ const t = {
     installSteps: [
       `Baixe o zip da <a href="${RELEASE}">release mais recente</a> e abra.`,
       'Mova o <strong>Learn Things</strong> para Aplicativos.',
-      'Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança.',
+      'Abra. O app é assinado, mas não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo. Feche o aviso, abra <strong>Ajustes do Sistema › Privacidade e Segurança</strong> e clique em <strong>Abrir Mesmo Assim</strong>, em Segurança. O macOS pede uma vez o nome e a senha de um administrador.',
     ],
     orTerminal: 'Ou, no Terminal, antes de abrir pela primeira vez:',
     orBuild: `Ou compile o código com Swift 6.2: <a href="${HOME}/blob/main/README.pt-BR.md#compilar-e-abrir">instruções no README</a>.`,

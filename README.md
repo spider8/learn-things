@@ -162,8 +162,8 @@ lines of the page.
 The app is on the [latest release](https://github.com/spider8/learn-things/releases/latest), as a zip for macOS 26
 or later on Apple silicon. Move **Learn Things** to Applications and open it. It is signed but not
 notarized by Apple, so the first time macOS says it could not verify the app: click **Done**, open
-**System Settings › Privacy & Security**, and click **Open Anyway** under Security. Or, before the
-first launch:
+**System Settings › Privacy & Security**, and click **Open Anyway** under Security. macOS asks for
+an administrator's name and password once. Or, before the first launch:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Learn Things.app"
