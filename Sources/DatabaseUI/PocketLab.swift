@@ -273,12 +273,15 @@ final class PocketLab {
 
     // MARK: SQLite e exportar
 
-    /// A última consulta que deu certo, para rodar de novo no SQLite.
+    /// A última consulta que deu certo, para rodar de novo no SQLite. Um comando que deu certo depois
+    /// dela (um INSERT, um ALTER TABLE) mudou o que ela leria, e então não há o que comparar.
     private var lastQuery: (sql: String, result: CommandResult)? {
         for entry in history.reversed() {
-            guard case .result(let result) = entry.outcome, result.ok, result.columns?.isEmpty == false, result.rows != nil else { continue }
+            guard case .result(let result) = entry.outcome, result.ok else { continue }
             let upper = entry.sql.uppercased()
-            guard upper.hasPrefix("SELECT") else { continue }
+            if upper.hasPrefix("EXPLAIN") { continue }
+            guard upper.hasPrefix("SELECT") else { return nil }
+            guard result.columns?.isEmpty == false, result.rows != nil else { continue }
             return (entry.sql, result)
         }
         return nil
