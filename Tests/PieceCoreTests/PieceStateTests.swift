@@ -43,3 +43,37 @@ private func object(_ data: Data) throws -> NSDictionary {
     let keys = try object(JSONEncoder().encode(state)).allKeys.compactMap { $0 as? String }
     #expect(Set(keys) == ["checkpoints", "readings", "myPieces", "challenges"])
 }
+
+/// O laboratório usa a última versão que passou em todos os testes: uma rodada que falha muda a
+/// contagem, mas não tira a peça resolvida nem a versão que passou.
+@Test func aFailingRunKeepsTheLastPassingVersion() {
+    var saved = CheckpointProgress()
+    saved.record(run: "v1", passed: 5, total: 5, allPassed: true)
+    #expect(saved.solved)
+    #expect(saved.passingCode == "v1")
+
+    saved.code = "v2"
+    saved.record(run: "v2", passed: 3, total: 5, allPassed: false)
+    #expect(saved.solved)
+    #expect(saved.passingCode == "v1")
+    #expect(saved.passed == 3)
+
+    saved.record(run: "v3", passed: 5, total: 5, allPassed: true)
+    #expect(saved.passingCode == "v3")
+}
+
+/// Um progresso gravado antes de `passingCode` abre sem ele, e a peça resolvida espera a conferência
+/// dos testes antes de entrar no laboratório. A versão que passou vai e volta no arquivo.
+@Test func solvedPiecesFromOldFilesWaitForTheirTests() throws {
+    let state = try JSONDecoder().decode(PieceState.self, from: Data(savedByTCP.utf8))
+    let solved = try #require(state.checkpoints["bytestream"])
+    #expect(solved.passingCode == nil)
+    #expect(solved.needsPassingCheck)
+    #expect(state.checkpoints["reassembler"]?.needsPassingCheck == false)
+
+    var confirmed = solved
+    confirmed.passingCode = solved.code
+    #expect(!confirmed.needsPassingCheck)
+    let again = try JSONDecoder().decode(CheckpointProgress.self, from: JSONEncoder().encode(confirmed))
+    #expect(again == confirmed)
+}

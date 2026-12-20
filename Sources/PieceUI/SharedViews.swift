@@ -142,7 +142,8 @@ package enum PieceStatus {
 extension PieceCourse {
     package func status(_ checkpoint: Checkpoint) -> PieceStatus {
         let saved = progress.progress(checkpoint.id)
-        if saved.solved { return .mine }
+        // A que entra no laboratório: mexer na peça depois de resolvida não a tira de lá.
+        if saved.passingCode != nil { return .mine }
         if let code = saved.code, code != checkpoint.starter { return .building }
         return .reference
     }

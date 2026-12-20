@@ -134,6 +134,14 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   curso recomeçar e sobrescrevê-lo. Antes, um ⌘Q logo depois de digitar perdia a última edição
   em todos os cursos menos o SQL, e o cartão das Boas-vindas podia ler o arquivo de antes do
   último exercício resolvido.
+- **Nos cursos de peças, o laboratório usa `passingCode`, não `code` nem `solved`.** Bastava a
+  peça ter passado uma vez (`solved`) para o laboratório rodar o que estivesse no editor, e uma
+  edição pela metade quebrava a Rede, o Banco, o Editor e o Navegador de bolso. A regra mora num
+  lugar só: `CheckpointProgress.record(run:…)` guarda o código que passou em tudo, e
+  `PieceProgressStore.minePieces` lê só ele. Progresso de antes não tem `passingCode`: o
+  `confirmSolvedPieces` roda uma vez os testes no código gravado das peças resolvidas e só aceita
+  o que passa; o resto fica com a referência até passar de novo. Um laboratório que já abriu
+  compara as peças ao aparecer (`refreshPieces`) e reabre quando mudaram.
 
 ## Testes
 

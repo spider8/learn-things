@@ -154,8 +154,18 @@ private struct RunSummary: View {
                         .frame(width: 84)
                         .accessibilityHidden(true)
                 }
-                Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(text).foregroundStyle(Theme.text).contentTransition(.numericText())
+                    // Uma versão anterior passou: é ela que segue no laboratório até esta passar.
+                    if session.progress.passingCode != nil {
+                        Text(lang.t("The lab keeps your last version that passed.",
+                                    "O laboratório segue com a sua última versão que passou."))
+                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
+                            .foregroundStyle(Theme.secondary)
+                    }
+                }
             }
+            .accessibilityElement(children: .combine)
         } else if session.total > 0 {
             Text(lang.t("\(session.total) tests, not run yet.", "\(session.total) testes, ainda sem rodar."))
                 .foregroundStyle(Theme.secondary)

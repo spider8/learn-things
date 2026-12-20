@@ -99,6 +99,9 @@ final class PocketLab {
     private(set) var state: PageState?
     private(set) var savedNote: String?
     private var building = false
+    /// As peças do aluno com que a página foi montada. Resolver uma peça de novo não remonta a
+    /// página na hora: a próxima vez que o laboratório aparece, ele compara e remonta.
+    @ObservationIgnored private var builtWith: [MinePiece] = []
 
     /// O desafio final em curso: o passo, a escolha feita nele, quantas respondeu e quantas acertou.
     /// Aberto num passo adiante (`-step`), os de antes contam como feitos, não como respondidos.
@@ -187,8 +190,15 @@ final class PocketLab {
     // MARK: A página
 
     func loadIfNeeded() async {
-        guard page == nil, !building else { return }
+        guard page == nil else { return await refreshPieces() }
+        guard !building else { return }
         await rebuild(keepingText: false)
+    }
+
+    /// Remonta a página, com o texto de agora, se as peças do aluno mudaram desde a última montagem.
+    func refreshPieces() async {
+        guard page != nil, !building, minePieces != builtWith else { return }
+        await rebuild(keepingText: true)
     }
 
     func reload(language next: AppLanguage) {
@@ -217,10 +227,12 @@ final class PocketLab {
     private func rebuild(keepingText: Bool) async {
         building = true
         defer { building = false }
+        let mine = minePieces
+        builtWith = mine
         var text = savedText
         if keepingText, let current = await currentText() { text = current }
         let title = t("Pocket Editor", "Editor de bolso")
-        switch await engine.page(mine: minePieces, text: text, buffer: buffer.rawValue, title: title, language: language) {
+        switch await engine.page(mine: mine, text: text, buffer: buffer.rawValue, title: title, language: language) {
         case .success(let built):
             failure = nil
             pageReady = false

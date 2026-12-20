@@ -117,15 +117,6 @@ final class CourseModel {
         }
     }
 
-    /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
-    var minePieces: [MinePiece] {
-        allCheckpoints.compactMap { checkpoint in
-            let saved = progress.progress(checkpoint.id)
-            guard saved.solved, let code = saved.code else { return nil }
-            return MinePiece(file: SourceFile(name: checkpoint.id, code: code), names: checkpoint.pieces)
-        }
-    }
-
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let content = try? Content(resources: resources, sources: sources, language: next) else { return }
         sessions.values.forEach { $0.cancelPending() }
@@ -136,6 +127,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .editor, language: next))
             progress.lastRoute = route.key
+            Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
         lab.reload(language: next)
     }
@@ -185,6 +177,7 @@ final class CourseModel {
         lab.course = self
         if case .reading = route { readingJump = launch.anchor }
         if let test = launch.test { runAtLaunch(test) }
+        Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
     /// O laboratório lembra se está com as peças do aluno, que buffer usa e o texto que o `:w` gravou.
@@ -221,12 +214,7 @@ final class CourseModel {
             session.runTests()
         case .pocket:
             if what == "solution" {
-                for checkpoint in allCheckpoints {
-                    progress.update(checkpoint.id) {
-                        $0.code = checkpoint.solution
-                        $0.solved = true
-                    }
-                }
+                installSolutions()
                 lab.myPieces = true
             }
         case .overview, .reading:
