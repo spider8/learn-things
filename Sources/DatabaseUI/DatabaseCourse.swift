@@ -24,8 +24,12 @@ public enum DatabaseCourse {
             }
             return readings + checkpoints
         }
-        return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts
-            + [CoursePlace(route: Route.pocket.key, title: language.t("Pocket Database", "Banco de bolso"))]
+        let lab = language.t("Lab", "Laboratório")
+        return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts + [
+            CoursePlace(route: Route.pocket.key, title: language.t("Pocket Database", "Banco de bolso"), place: lab),
+            CoursePlace(route: Route.crash.key, title: language.t("Power Failure", "Queda de energia"), place: lab),
+            CoursePlace(route: Route.challenges.key, title: language.t("Challenges", "Desafios"), place: lab),
+        ]
     }
 
     /// Os checkpoints não voltam na revisão: cada um leva horas.
@@ -86,12 +90,16 @@ final class DatabaseHost: CourseHost {
     func helpItems() -> [HelpItem] {
         [
             HelpItem(app.t("Overview & Piece Map", "Visão geral e mapa das peças")) { [app] in app.route = .overview },
-            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.fileReadings.first?.title ?? "")) { [app] in
-                if let first = app.fileReadings.first { app.route = .reading(first.id) }
+            HelpItem(app.t("First Chapter: ", "Primeiro capítulo: ") + (app.allReadings.first?.title ?? "")) { [app] in
+                if let first = app.allReadings.first { app.route = .reading(first.id) }
             },
             HelpItem(app.t("Pocket Database", "Banco de bolso")) { [app] in app.route = .pocket },
+            HelpItem(app.t("Power Failure", "Queda de energia")) { [app] in app.route = .crash },
+            HelpItem(app.t("Challenges", "Desafios")) { [app] in app.route = .challenges },
             HelpItem(app.t("SQLite: Database File Format", "SQLite: o formato do arquivo"), url: "https://www.sqlite.org/fileformat2.html", startsGroup: true),
             HelpItem("SQLite: STRICT Tables", url: "https://www.sqlite.org/stricttables.html"),
+            HelpItem(app.t("SQLite: Write-Ahead Logging", "SQLite: o WAL"), url: "https://www.sqlite.org/wal.html"),
+            HelpItem(app.t("SQLite: The Query Planner", "SQLite: o planner"), url: "https://www.sqlite.org/queryplanner.html"),
             HelpItem("CMU 15-445: Database Systems", url: "https://15445.courses.cs.cmu.edu/"),
         ]
     }
@@ -105,6 +113,8 @@ private struct DatabaseRoot: View {
         ContentView()
             .environment(app)
             .environment(app.lab)
+            .environment(app.crash)
+            .environment(app.challenges)
     }
 }
 
@@ -169,6 +179,8 @@ struct ContentView: View {
         switch app.route {
         case .overview: OverviewView()
         case .pocket: PocketView()
+        case .crash: CrashView()
+        case .challenges: ChallengesView()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointView(session: app.session(checkpoint))
@@ -185,6 +197,8 @@ struct ContentView: View {
         switch app.route {
         case .overview: OverviewInspector()
         case .pocket: PocketInspector()
+        case .crash: CrashInspector()
+        case .challenges: ChallengesInspector()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
                 CheckpointInspector(session: app.session(checkpoint))
@@ -262,7 +276,7 @@ struct ContentView: View {
     }
 
     private var partName: String {
-        app.inTreePart ? app.t("The Tree", "A árvore") : app.t("The File", "O arquivo")
+        (app.currentPart ?? .file).title(app.language)
     }
 
     private var breadcrumb: some View {
@@ -271,6 +285,8 @@ struct ContentView: View {
         let (section, title, counter): (String, String, String?) = switch app.route {
         case .overview: (app.t("Database", "Banco de dados"), app.t("Overview", "Visão geral"), nil)
         case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Database", "Banco de bolso"), nil)
+        case .crash: (app.t("Lab", "Laboratório"), app.t("Power Failure", "Queda de energia"), nil)
+        case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"), nil)
         case .checkpoint:
             (partName, app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "", nil)
         case .reading:
@@ -332,19 +348,25 @@ struct Sidebar: View {
                     SidebarLabel(title: app.t("Overview", "Visão geral"), symbol: "house")
                 }
                 .id(Route.overview)
-                Section(app.t("Part 1 · The File", "Parte 1 · O arquivo")) {
-                    chapters(app.fileReadings)
-                    checkpoints(app.fileBook.checkpoints)
-                }
-                Section(app.t("Part 2 · The Tree", "Parte 2 · A árvore")) {
-                    chapters(app.treeReadings)
-                    checkpoints(app.treeBook.checkpoints)
+                ForEach(Array(app.contents.enumerated()), id: \.element.part) { index, content in
+                    Section(app.t("Part \(index + 1) · ", "Parte \(index + 1) · ") + content.part.title(app.language)) {
+                        chapters(content.readings)
+                        checkpoints(content.book.checkpoints)
+                    }
                 }
                 Section(app.t("Lab", "Laboratório")) {
                     NavigationLink(value: Route.pocket) {
                         SidebarLabel(title: app.t("Pocket Database", "Banco de bolso"), symbol: "cylinder.split.1x2")
                     }
                     .id(Route.pocket)
+                    NavigationLink(value: Route.crash) {
+                        SidebarLabel(title: app.t("Power Failure", "Queda de energia"), symbol: "bolt.slash")
+                    }
+                    .id(Route.crash)
+                    NavigationLink(value: Route.challenges) {
+                        SidebarLabel(title: app.t("Challenges", "Desafios"), symbol: "flag.checkered")
+                    }
+                    .id(Route.challenges)
                 }
             }
             .listStyle(.sidebar)

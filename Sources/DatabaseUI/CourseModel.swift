@@ -12,6 +12,10 @@ enum Route: Hashable {
     /// A Visão geral. A chave é "welcome", como nos outros cursos: fica no progresso e no `-route`.
     case overview
     case pocket
+    /// A Queda de energia: um roteiro gravado, cortado em qualquer operação do disco.
+    case crash
+    /// Os Desafios: o banco inteiro contra um orçamento de páginas lidas.
+    case challenges
     case checkpoint(String)
     case reading(String)
 
@@ -19,6 +23,8 @@ enum Route: Hashable {
         switch self {
         case .overview: "welcome"
         case .pocket: "pocket"
+        case .crash: "crash"
+        case .challenges: "challenges"
         case .checkpoint(let id): Checkpoint.route(id)
         case .reading(let id): Reading.route(id)
         }
@@ -28,6 +34,8 @@ enum Route: Hashable {
         switch key {
         case "welcome": self = .overview
         case "pocket": self = .pocket
+        case "crash": self = .crash
+        case "challenges": self = .challenges
         default:
             if key.hasPrefix("checkpoint:") {
                 self = .checkpoint(String(key.dropFirst("checkpoint:".count)))
@@ -40,22 +48,27 @@ enum Route: Hashable {
     }
 }
 
-/// O estado do curso: o motor, os checkpoints e as leituras das duas partes, o progresso, o idioma
-/// e a tela aberta.
+/// Os checkpoints e as leituras de uma parte do curso.
+struct PartContent {
+    let part: DatabasePart
+    let book: CheckpointBook
+    let readings: [Reading]
+}
+
+/// O estado do curso: o motor, os checkpoints e as leituras das quatro partes, o progresso, o
+/// idioma e a tela aberta.
 @MainActor
 @Observable
 final class CourseModel {
     let engine: PocketEngine
     private(set) var language: AppLanguage
-    /// A parte 1, o arquivo: varint, registro, página e pager.
-    private(set) var fileBook: CheckpointBook
-    private(set) var fileReadings: [Reading]
-    /// A parte 2, a árvore: cursor, inserir, remover e índice.
-    private(set) var treeBook: CheckpointBook
-    private(set) var treeReadings: [Reading]
+    /// As partes na ordem de `DatabasePart.allCases`: o arquivo, a árvore, a consulta e a queda.
+    private(set) var contents: [PartContent]
     let progress: PieceProgressStore
     let study: CourseStudy
     let lab: PocketLab
+    let crash: CrashLab
+    let challenges: ChallengesLab
 
     private let resources: URL
     private let sources: DatabaseSources
@@ -76,12 +89,18 @@ final class CourseModel {
         allCheckpoints.first { !progress.progress($0.id).solved }
     }
 
+    func content(_ part: DatabasePart) -> PartContent {
+        contents[DatabasePart.allCases.firstIndex(of: part)!]
+    }
+
+    var allReadings: [Reading] { contents.flatMap(\.readings) }
+
     func checkpoint(id: String) -> Checkpoint? {
-        fileBook.checkpoint(id: id) ?? treeBook.checkpoint(id: id)
+        contents.lazy.compactMap { $0.book.checkpoint(id: id) }.first
     }
 
     func reading(id: String) -> Reading? {
-        (fileReadings + treeReadings).first { $0.id == id }
+        allReadings.first { $0.id == id }
     }
 
     /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
@@ -94,14 +113,11 @@ final class CourseModel {
     }
 
     func setLanguage(_ next: AppLanguage) {
-        guard next != language, let content = try? Content(resources: resources, sources: sources, language: next) else { return }
+        guard next != language, let loaded = try? Self.load(resources: resources, sources: sources, language: next) else { return }
         sessions.values.forEach { $0.cancelPending() }
         sessions.removeAll()
         language = next
-        fileBook = content.fileBook
-        treeBook = content.treeBook
-        fileReadings = content.fileReadings
-        treeReadings = content.treeReadings
+        contents = loaded
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .database, language: next))
             progress.lastRoute = route.key
@@ -122,10 +138,10 @@ final class CourseModel {
     init(language initialLanguage: AppLanguage, route requested: String?, launch: LaunchOptions, study: CourseStudy,
          resources: URL = DatabaseSources.resourceDirectory) throws {
         let sources: DatabaseSources
-        let content: Content
+        let loaded: [PartContent]
         do {
             sources = try DatabaseSources.load(from: resources)
-            content = try Content(resources: resources, sources: sources, language: initialLanguage)
+            loaded = try Self.load(resources: resources, sources: sources, language: initialLanguage)
         } catch {
             throw CourseResourceError(resources, error)
         }
@@ -138,17 +154,16 @@ final class CourseModel {
             ? PieceProgressStore(url: PieceProgressStore.defaultURL(for: .database, language: initialLanguage), defaults: Self.progressDefaults)
             : PieceProgressStore(url: LearnResources.testProgressURL(for: .database), defaults: Self.progressDefaults)
         engine = PocketEngine(sources: sources)
-        fileBook = content.fileBook
-        treeBook = content.treeBook
-        fileReadings = content.fileReadings
-        treeReadings = content.treeReadings
+        contents = loaded
         self.progress = progress
         lab = PocketLab(engine: engine, progress: progress, language: initialLanguage, launch: launch)
+        crash = CrashLab(pocket: lab, launch: launch)
+        challenges = ChallengesLab(pocket: lab, launch: launch)
 
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
-        case .checkpoint(let id) where content.fileBook.checkpoint(id: id) == nil && content.treeBook.checkpoint(id: id) == nil: route = .overview
-        case .reading(let id) where !(content.fileReadings + content.treeReadings).contains(where: { $0.id == id }): route = .overview
+        case .checkpoint(let id) where !loaded.contains(where: { $0.book.checkpoint(id: id) != nil }): route = .overview
+        case .reading(let id) where !loaded.contains(where: { $0.readings.contains { $0.id == id } }): route = .overview
         default: route = saved ?? .overview
         }
         lab.course = self
@@ -159,17 +174,11 @@ final class CourseModel {
     /// O laboratório lembra se está com as peças do aluno.
     static let progressDefaults: [String: JSONValue] = ["myPieces": .bool(false)]
 
-    private struct Content {
-        let fileBook: CheckpointBook
-        let treeBook: CheckpointBook
-        let fileReadings: [Reading]
-        let treeReadings: [Reading]
-
-        init(resources: URL, sources: DatabaseSources, language: AppLanguage) throws {
-            fileBook = try CheckpointBook.load(from: resources, sources: sources, part: .file, language: language)
-            treeBook = try CheckpointBook.load(from: resources, sources: sources, part: .tree, language: language)
-            fileReadings = try Reading.loadAll(from: resources, part: .file, language: language)
-            treeReadings = try Reading.loadAll(from: resources, part: .tree, language: language)
+    private static func load(resources: URL, sources: DatabaseSources, language: AppLanguage) throws -> [PartContent] {
+        try DatabasePart.allCases.map { part in
+            PartContent(part: part,
+                        book: try CheckpointBook.load(from: resources, sources: sources, part: part, language: language),
+                        readings: try Reading.loadAll(from: resources, part: part, language: language))
         }
     }
 
@@ -187,18 +196,24 @@ final class CourseModel {
             }
             session.runTests()
         case .pocket:
-            if what == "solution" {
-                for checkpoint in allCheckpoints {
-                    progress.update(checkpoint.id) {
-                        $0.code = checkpoint.solution
-                        $0.solved = true
-                    }
-                }
-                lab.myPieces = true
-            }
+            if what == "solution" { useSolutions() }
+        case .crash, .challenges:
+            if what == "solution" { useSolutions() }
         case .overview, .reading:
             break
         }
+    }
+
+    /// `-test solution` fora de um checkpoint: as soluções de todos os checkpoints como peças do
+    /// aluno, e Minhas peças ligado.
+    private func useSolutions() {
+        for checkpoint in allCheckpoints {
+            progress.update(checkpoint.id) {
+                $0.code = checkpoint.solution
+                $0.solved = true
+            }
+        }
+        lab.myPieces = true
     }
 
     func session(_ checkpoint: Checkpoint) -> CheckpointSession {
@@ -218,11 +233,12 @@ final class CourseModel {
         return checkpoint(id: id)
     }
 
-    var inTreePart: Bool {
+    /// A parte do checkpoint ou da leitura aberta.
+    var currentPart: DatabasePart? {
         switch route {
-        case .checkpoint: currentCheckpoint?.part == DatabasePart.tree.rawValue
-        case .reading(let id): treeReadings.contains { $0.id == id }
-        default: false
+        case .checkpoint: currentCheckpoint.flatMap { DatabasePart(rawValue: $0.part) }
+        case .reading(let id): contents.first { $0.readings.contains { $0.id == id } }?.part
+        default: nil
         }
     }
 }
@@ -234,37 +250,53 @@ extension CourseModel: PieceCourse {
         let lab = PieceAction(title: t("Open Pocket Database", "Abrir o Banco de bolso"), symbol: "cylinder.split.1x2") {
             self.route = .pocket
         }
-        return [
-            PiecePart(
-                book: fileBook, readings: fileReadings,
-                readingsTitle: t("The File", "O arquivo"),
-                readingsEnd: t(
-                    "End of the chapters on the file. Now write the pieces, starting with the varint.",
-                    "Fim dos capítulos do arquivo. Agora é escrever as peças, começando pela varint."
-                ),
-                startLabel: t("Start building", "Começar as peças"),
-                finished: t("Your file layer is complete: SQLite can read what it writes.", "A camada do arquivo está completa: o SQLite lê o que ela escreve."),
-                lab: lab
-            ),
-            PiecePart(
-                book: treeBook, readings: treeReadings,
-                readingsTitle: t("The Tree", "A árvore"),
-                readingsEnd: t(
-                    "End of the chapters on the tree. Now write the cursor.",
-                    "Fim dos capítulos da árvore. Agora é escrever o cursor."
-                ),
-                startLabel: t("Start building", "Começar a árvore"),
-                finished: t("Your database is complete. Run it in the Pocket Database with My pieces on.", "O banco está completo. Rode no Banco de bolso com Minhas peças ligado."),
-                lab: lab
-            ),
-        ]
+        let powerFailure = PieceAction(title: t("Open Power Failure", "Abrir a Queda de energia"), symbol: "bolt.slash") {
+            self.route = .crash
+        }
+        return contents.map { content in
+            let (end, start, finished): (String, String, String) = switch content.part {
+            case .file: (
+                t("End of the chapters on the file. Now write the pieces, starting with the varint.",
+                  "Fim dos capítulos do arquivo. Agora é escrever as peças, começando pela varint."),
+                t("Start building", "Começar as peças"),
+                t("Your file layer is complete: SQLite can read what it writes.", "A camada do arquivo está completa: o SQLite lê o que ela escreve."))
+            case .tree: (
+                t("End of the chapters on the tree. Now write the cursor.", "Fim dos capítulos da árvore. Agora é escrever o cursor."),
+                t("Start building", "Começar a árvore"),
+                t("Your tree is complete: tables and indexes in the Pocket Database can run on your pieces.",
+                  "A árvore está completa: tabelas e índices do Banco de bolso já rodam nas suas peças."))
+            case .query: (
+                t("End of the chapters on the query. Now write the catalog.", "Fim dos capítulos da consulta. Agora é escrever o catálogo."),
+                t("Start the query", "Começar a consulta"),
+                t("Your query layer is complete: the Pocket Database plans and runs SQL with your pieces. Try the Challenges.",
+                  "A camada de consulta está completa: o Banco de bolso planeja e roda SQL com as suas peças. Experimente os Desafios."))
+            case .crash: (
+                t("End of the chapters on the crash. Now write the log.", "Fim dos capítulos da queda. Agora é escrever o log."),
+                t("Start the log", "Começar o log"),
+                t("Your database is complete. Cut the power in Power Failure and watch it survive.",
+                  "O banco está completo. Corte a energia na Queda de energia e veja ele sobreviver."))
+            }
+            return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
+                             readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : lab)
+        }
     }
 
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
-        PieceAction(
+        if checkpoint.part == DatabasePart.crash.rawValue {
+            return PieceAction(
+                title: t("Try in lab", "Ver no laboratório"),
+                menuTitle: t("Try in Power Failure", "Ver na Queda de energia"),
+                symbol: "bolt.slash",
+                help: t("Cut the power with your pieces", "Cortar a energia com as suas peças")
+            ) {
+                self.lab.myPieces = true
+                self.route = .crash
+            }
+        }
+        return PieceAction(
             title: t("Try in lab", "Ver no laboratório"),
             menuTitle: t("Try in Pocket Database", "Ver no Banco de bolso"),
             symbol: "cylinder.split.1x2",
