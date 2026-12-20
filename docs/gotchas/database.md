@@ -78,6 +78,19 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
   saíram erradas na primeira versão.
 
+## Telas
+
+- **Controles de cabeçalho precisam de uma variante empilhada de verdade.** A Queda de energia
+  tinha um `ViewThatFits` cuja segunda opção punha os mesmos quatro controles `fixedSize` numa
+  `HStack` dentro de uma `VStack`: na janela mínima nada cabia, e a tela inteira ficava mais
+  larga que a janela, cortada à direita. Cada opção do `ViewThatFits` tem de ser mais estreita
+  que a anterior (peças numa linha, roteiro e modo na outra, depois um por linha). Fotografe na
+  janela mínima (`-window 100x100`) com a barra lateral e o painel abertos.
+- **O laboratório da Queda de energia e os Desafios dividem o motor do Banco de bolso.** O
+  desafio da queda grava os roteiros e apaga a gravação no fim; por isso o `CrashLab` grava de
+  novo quando um corte volta `nil`, e tudo o que mostra resultado se refaz quando
+  `PocketLab.generation` muda (outras peças, outro idioma).
+
 ## Verificar
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e

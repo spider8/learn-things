@@ -13,13 +13,13 @@ struct CrashView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let wide = min(geo.size.width, Theme.labMaxWidth) - 48 >= 900
+            let wide = min(geo.size.width, Theme.labMaxWidth) - 48 >= 780
             VStack(alignment: .leading, spacing: 14) {
                 ScreenHeader(
                     title: lang.t("Power Failure", "Queda de energia"),
                     subtitle: lang.t(
-                        "A script runs while the disk notes every write and sync. Pick where the power goes out, reopen the files with the pieces, and see what is left.",
-                        "Um roteiro roda enquanto o disco anota cada gravação e cada sync. Escolha onde a energia acaba, reabra os arquivos com as peças e veja o que sobra."
+                        "A script runs while the disk notes every write and sync. Cut the power anywhere and see what is left.",
+                        "Um roteiro roda enquanto o disco anota cada gravação e cada sync. Corte a energia em qualquer ponto e veja o que sobra."
                     ),
                     stacksBelow: 760
                 ) { CrashControls() }
@@ -27,7 +27,7 @@ struct CrashView: View {
                 if wide {
                     HStack(alignment: .top, spacing: 14) {
                         ScriptPanel().frame(maxHeight: .infinity)
-                        ResultPanel().frame(width: min(max(geo.size.width * 0.38, 360), 520))
+                        ResultPanel().frame(width: min(max(geo.size.width * 0.38, 320), 520))
                     }
                     .frame(maxHeight: .infinity)
                 } else {
@@ -57,18 +57,26 @@ private struct CrashControls: View {
 
     var body: some View {
         @Bindable var crash = crash
+        // Numa linha só; senão as peças numa linha e o roteiro com o modo na outra; senão um em cada.
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { content($crash.scenario, $crash.mode) }
+            HStack(spacing: 8) {
+                PiecesPicker()
+                script($crash.scenario, $crash.mode)
+            }
             VStack(alignment: stacked ? .leading : .trailing, spacing: 6) {
-                HStack(spacing: 8) { content($crash.scenario, $crash.mode) }
+                PiecesPicker()
+                HStack(spacing: 8) { script($crash.scenario, $crash.mode) }
+            }
+            VStack(alignment: stacked ? .leading : .trailing, spacing: 6) {
+                PiecesPicker()
+                script($crash.scenario, $crash.mode)
             }
         }
         .controlSize(stacked ? .small : .regular)
         .disabled(crash.busy || crash.runningAll)
     }
 
-    @ViewBuilder private func content(_ scenario: Binding<CrashScenario>, _ mode: Binding<JournalMode>) -> some View {
-        PiecesPicker()
+    @ViewBuilder private func script(_ scenario: Binding<CrashScenario>, _ mode: Binding<JournalMode>) -> some View {
         Picker(lang.t("Script", "Roteiro"), selection: scenario) {
             ForEach(CrashScenario.allCases) { Text($0.title(lang)).tag($0) }
         }
@@ -174,7 +182,8 @@ private struct StatementRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(sql)
+            // As linhas largas do roteiro levam centenas de x: três bastam para ver que estão ali.
+            Text(sql.replacing(/x{8,}/, with: "xxx…"))
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospaced())
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
@@ -186,7 +195,9 @@ private struct StatementRow: View {
             }
             if committed {
                 let reached = crash.recording.commits.first { $0.statement == index }.map { crash.point >= $0.after } ?? false
-                Label(lang.t("the commit returns to the caller here", "o commit volta para quem pediu aqui"),
+                Label(sql.uppercased().hasPrefix("PRAGMA")
+                      ? lang.t("the checkpoint returns to the caller here", "o checkpoint volta para quem pediu aqui")
+                      : lang.t("the commit returns to the caller here", "o commit volta para quem pediu aqui"),
                       systemImage: reached ? "checkmark.circle.fill" : "checkmark.circle")
                     .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(reached ? Theme.pass : Theme.tertiary)

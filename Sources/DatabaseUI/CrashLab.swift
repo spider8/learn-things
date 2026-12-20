@@ -68,33 +68,35 @@ final class CrashLab {
     /// A operação que a energia não deixou acontecer: a primeira depois do corte.
     var nextOp: DiskOp? { point < recording.ops.count ? recording.ops[point] : nil }
 
-    /// Grava de novo quando o roteiro, o modo ou as peças mudaram desde a última vez.
+    /// Grava de novo quando o roteiro, o modo ou as peças mudaram desde a última vez. A tela chama
+    /// duas vezes seguidas ao abrir (antes e depois de o motor abrir), e as duas podem se cruzar:
+    /// o `record` marca o que grava antes de esperar, e a segunda chamada não grava outra vez.
     func sync() async {
         await pocket.loadIfNeeded()
-        guard let recorded, recorded.scenario == scenario, recorded.mode == mode, recorded.generation == pocket.generation else {
+        if recorded?.scenario != scenario || recorded?.mode != mode || recorded?.generation != pocket.generation {
             await record()
-            if let view = launchView {
-                launchView = nil
-                switch view {
-                case "all": await runAll()
-                case "sqlite": await checkWithSQLite()
-                default: break
-                }
+        }
+        if let view = launchView, !recording.ops.isEmpty {
+            launchView = nil
+            switch view {
+            case "all": await runAll()
+            case "sqlite": await checkWithSQLite()
+            default: break
             }
-            return
         }
     }
 
     func record() async {
+        recorded = (scenario, mode, pocket.generation)
         busy = true
         defer { busy = false }
         summary = nil
         check = nil
-        recording = await pocket.engine.crashRecord(scenario, mode: mode) ?? .empty
-        recorded = (scenario, mode, pocket.generation)
-        let wanted = launchPoint ?? recording.commits.first.map { max($0.after - 1, 0) } ?? 0
+        let wanted = launchPoint
         launchPoint = nil
-        let clamped = min(max(wanted, 0), recording.ops.count)
+        recording = await pocket.engine.crashRecord(scenario, mode: mode) ?? .empty
+        let fallback = recording.commits.first.map { max($0.after - 1, 0) } ?? 0
+        let clamped = min(max(wanted ?? fallback, 0), recording.ops.count)
         if point != clamped {
             point = clamped
         } else {
