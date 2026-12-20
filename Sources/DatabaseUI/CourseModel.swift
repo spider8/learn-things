@@ -275,6 +275,11 @@ extension CourseModel: PieceCourse {
                 t("Start the log", "Começar o log"),
                 t("Your database is complete. Cut the power in Power Failure and watch it survive.",
                   "O banco está completo. Corte a energia na Queda de energia e veja ele sobreviver."))
+            case .closer: (
+                t("End of the chapters on getting closer to SQLite. Now write the pieces.", "Fim dos capítulos de mais perto do SQLite. Agora é escrever as peças."),
+                t("Start building", "Começar as peças"),
+                t("Your schema changes like SQLite's: ALTER TABLE in the Pocket Database runs on your pieces.",
+                  "O seu esquema muda como o do SQLite: o ALTER TABLE do Banco de bolso roda nas suas peças."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
                              readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : lab)

@@ -100,7 +100,7 @@ final class PocketLab {
         demo = launch.scenario
     }
 
-    /// `-scenario demo` ou `-scenario wal`: o roteiro que roda ao abrir.
+    /// `-scenario demo`, `wal` ou `alter`: o roteiro que roda ao abrir.
     private var demo: String?
     /// `-view tree` abre a árvore da tabela; `-view wal`, o log; `-view sqlite` já confere o arquivo
     /// com o sqlite3.
@@ -345,6 +345,9 @@ final class PocketLab {
             }
             out.append("EXPLAIN QUERY PLAN SELECT id FROM \(name) WHERE \(text) = 'ana 7'")
         }
+        if !table.sql.localizedCaseInsensitiveContains(" vip ") {
+            out.append("ALTER TABLE \(name) ADD COLUMN vip INTEGER DEFAULT 0")
+        }
         out.append("SELECT count(*) FROM \(name)")
         out.append("PRAGMA journal_mode = WAL")
         return out
@@ -362,7 +365,9 @@ final class PocketLab {
 
     /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,
     /// para conferir a tela. `-scenario wal` continua no modo WAL, com uma transação aberta na
-    /// conexão A e a B lendo o snapshot de antes dela.
+    /// conexão A e a B lendo o snapshot de antes dela. `-scenario alter` acrescenta uma coluna com
+    /// DEFAULT, insere uma linha que tem o valor e renomeia uma coluna: as linhas antigas, mais
+    /// curtas, aparecem nas células da página.
     static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
         let pt = language == .pt
         let table = pt ? "cliente" : "customer"
@@ -389,6 +394,19 @@ final class PocketLab {
                 ("DELETE FROM \(table) WHERE id < 100", "A"),
                 ("SELECT count(*) FROM \(table)", "B"),
             ]
+        case "alter":
+            let extra = pt ? [
+                "ALTER TABLE cliente ADD COLUMN vip INTEGER DEFAULT 0",
+                "INSERT INTO cliente VALUES (1001, 'cliente vip', 99.5, 1)",
+                "ALTER TABLE cliente RENAME COLUMN saldo TO credito",
+                "SELECT * FROM cliente WHERE id >= 400",
+            ] : [
+                "ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0",
+                "INSERT INTO customer VALUES (1001, 'vip customer', 99.5, 1)",
+                "ALTER TABLE customer RENAME COLUMN balance TO credit",
+                "SELECT * FROM customer WHERE id >= 400",
+            ]
+            return (base + extra).map { ($0, "A") }
         default: return nil
         }
     }

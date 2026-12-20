@@ -83,7 +83,7 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 
 @Test func chaptersMatchAcrossLanguages() throws {
     let a = try chapters(.en), b = try chapters(.pt)
-    #expect(a.count == 10)
+    #expect(a.count == 11)
     #expect(a.map(\.id) == b.map(\.id))
     for (x, y) in zip(a, b) {
         let headings = { (text: String) in text.split(separator: "\n").filter { $0.hasPrefix("## ") }.count }
@@ -145,6 +145,6 @@ func everyTestExistsInBothLanguages(id: String) async throws {
 func searchFindsChaptersAndCheckpoints(language: AppLanguage) {
     let documents = DatabaseSearch.documents(from: resources, language: language)
     #expect(documents.count >= 13)
-    #expect(documents.filter { $0.kind == .checkpoint }.count == 16)
+    #expect(documents.filter { $0.kind == .checkpoint }.count == 17)
     #expect(documents.filter { $0.kind == .reading }.count >= 5)
 }

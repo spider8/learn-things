@@ -1,0 +1,7 @@
+[
+  {
+    "id": "alter-esquema",
+    "title": "Changing the schema without rewriting the file",
+    "summary": "A column name that lives only in the CREATE TABLE text, editing that text by tokens, the record that ends early and reads the DEFAULT, why DROP COLUMN is the one that rewrites rows, and how PostgreSQL does it with a catalog of its own."
+  }
+]

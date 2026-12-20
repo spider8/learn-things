@@ -16,6 +16,8 @@ public struct DatabaseSources: Sendable {
     public let query: String
     /// As peças de referência da parte 4 (13 a 16).
     public let wal: String
+    /// A peça de referência do ALTER TABLE, da parte 5 (18).
+    public let alter: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
     /// Os comandos do laboratório, em cima das peças: transações, conexões e os dois modos.
@@ -36,6 +38,7 @@ public struct DatabaseSources: Sendable {
             sql: try read("sql.ts"),
             query: try read("query.ts"),
             wal: try read("wal.ts"),
+            alter: try read("alter.ts"),
             reference: try read("reference.ts"),
             commands: try read("commands.ts"),
             lab: try read("lab.ts"),
@@ -47,11 +50,12 @@ public struct DatabaseSources: Sendable {
     public static var resourceDirectory: URL { LearnResources.directory(for: .database) }
 }
 
-/// As quatro partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor,
-/// inserir, remover, índice), a consulta (catálogo, operadores, junção, planner) e a queda (WAL,
-/// recuperação, checkpoint, snapshot). As duas primeiras dividem o `pieces.ts`.
+/// As partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor, inserir,
+/// remover, índice), a consulta (catálogo, operadores, junção, planner), a queda (WAL, recuperação,
+/// checkpoint, snapshot) e o que deixa o banco mais perto do SQLite (ALTER TABLE). As duas
+/// primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
-    case file, tree, query, crash
+    case file, tree, query, crash, closer
 
     /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
     /// na raiz do idioma, de antes de haver outras.
@@ -66,6 +70,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .tree: language.t("The Tree", "A árvore")
         case .query: language.t("The Query", "A consulta")
         case .crash: language.t("The Crash", "A queda")
+        case .closer: language.t("Closer to SQLite", "Mais perto do SQLite")
         }
     }
 
@@ -75,6 +80,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .file, .tree: sources.pieces
         case .query: sources.query
         case .crash: sources.wal
+        case .closer: sources.alter
         }
     }
 }
