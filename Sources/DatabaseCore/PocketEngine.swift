@@ -29,12 +29,12 @@ public final class PocketEngine: @unchecked Sendable {
     public static let cachePages = 16
 
     public let pieces: PieceRunner
-    /// O motor sem o laboratório, na ordem em que carrega: o núcleo, as peças, o SQL pronto e os
-    /// comandos, e por fim a lista das peças que o aluno troca.
+    /// O motor sem o laboratório, na ordem em que carrega: o núcleo, as peças, o SQL pronto, os
+    /// comandos e o log dividido entre processos, e por fim a lista das peças que o aluno troca.
     private let engineScripts: [PieceScript]
     private let lab: PieceScript
-    private var context: JSContext?
-    private var watchdog: Watchdog?
+    var context: JSContext?
+    var watchdog: Watchdog?
 
     public init(sources: DatabaseSources, timeLimit: TimeInterval = 20) {
         self.timeLimit = timeLimit
@@ -44,7 +44,9 @@ public final class PocketEngine: @unchecked Sendable {
             PieceScript(name: "sql", source: sources.sql),
             PieceScript(name: "query", source: sources.query),
             PieceScript(name: "wal", source: sources.wal),
+            PieceScript(name: "shm", source: sources.shm),
             PieceScript(name: "commands", source: sources.commands),
+            PieceScript(name: "processes", source: sources.processes),
             PieceScript(name: "reference", source: sources.reference),
         ]
         lab = PieceScript(name: "lab", source: sources.lab)

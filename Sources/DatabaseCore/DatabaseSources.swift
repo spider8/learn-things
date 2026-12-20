@@ -16,6 +16,10 @@ public struct DatabaseSources: Sendable {
     public let query: String
     /// As peças de referência da parte 4 (13 a 16).
     public let wal: String
+    /// O índice do WAL (o `-shm`): o formato pronto e as peças do checkpoint 19.
+    public let shm: String
+    /// O log dividido entre processos, em cima das peças: o laboratório Dois processos.
+    public let processes: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
     /// Os comandos do laboratório, em cima das peças: transações, conexões e os dois modos.
@@ -36,6 +40,8 @@ public struct DatabaseSources: Sendable {
             sql: try read("sql.ts"),
             query: try read("query.ts"),
             wal: try read("wal.ts"),
+            shm: try read("shm.ts"),
+            processes: try read("processes.ts"),
             reference: try read("reference.ts"),
             commands: try read("commands.ts"),
             lab: try read("lab.ts"),
@@ -47,11 +53,12 @@ public struct DatabaseSources: Sendable {
     public static var resourceDirectory: URL { LearnResources.directory(for: .database) }
 }
 
-/// As quatro partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor,
-/// inserir, remover, índice), a consulta (catálogo, operadores, junção, planner) e a queda (WAL,
-/// recuperação, checkpoint, snapshot). As duas primeiras dividem o `pieces.ts`.
+/// As partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor, inserir,
+/// remover, índice), a consulta (catálogo, operadores, junção, planner), a queda (WAL,
+/// recuperação, checkpoint, snapshot) e, mais perto do SQLite, o índice do WAL que processos
+/// diferentes dividem. As duas primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
-    case file, tree, query, crash
+    case file, tree, query, crash, closer
 
     /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
     /// na raiz do idioma, de antes de haver outras.
@@ -66,6 +73,7 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .tree: language.t("The Tree", "A árvore")
         case .query: language.t("The Query", "A consulta")
         case .crash: language.t("The Crash", "A queda")
+        case .closer: language.t("Closer to SQLite", "Mais perto do SQLite")
         }
     }
 
@@ -75,7 +83,15 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         case .file, .tree: sources.pieces
         case .query: sources.query
         case .crash: sources.wal
+        case .closer: Self.solutions(sources.shm)
         }
+    }
+
+    /// Um arquivo de referência a partir do primeiro marcador `Checkpoint N`: o que vem antes é
+    /// pronto, e não solução. Assim os arquivos de uma parte com peças em mais de um se juntam.
+    static func solutions(_ source: String) -> String {
+        guard let first = source.range(of: "/* ---------- Checkpoint ") else { return source }
+        return String(source[first.lowerBound...])
     }
 }
 

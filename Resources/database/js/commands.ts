@@ -156,7 +156,7 @@ class Database {
 
   /* ---------- Transações ---------- */
 
-  private begin(c: Connection): void {
+  protected begin(c: Connection): void {
     if (!this.wal) return;
     const snapshot = beginRead(this.wal);
     const stamp = `${this.wal.salt1}:${this.wal.frames}`;
@@ -171,14 +171,14 @@ class Database {
   }
 
   /* Antes do primeiro comando que escreve na transação. */
-  private writeLock(c: Connection): void {
+  protected writeLock(c: Connection): void {
     if (this.wal && !c.writing) {
       beginWrite(this.wal, c.snapshot!);
       c.writing = true;
     }
   }
 
-  private commit(c: Connection): void {
+  protected commit(c: Connection): void {
     c.explicit = false;
     if (!this.wal) {
       const before = this.disk.writes;
@@ -201,7 +201,7 @@ class Database {
     if (wal.frames >= AUTO_CHECKPOINT) walCheckpoint(wal, this.disk, checkpointLimit(wal));
   }
 
-  private rollback(c: Connection): void {
+  protected rollback(c: Connection): void {
     c.explicit = false;
     if (this.wal) {
       if (c.writing && c.snapshot) endWrite(this.wal, c.snapshot);
@@ -421,7 +421,7 @@ class Database {
 
   /* ---------- PRAGMA ---------- */
 
-  private pragma(c: Connection, name: string, value: string | null): Result {
+  protected pragma(c: Connection, name: string, value: string | null): Result {
     const one = (column: string, v: Value): Result => ({ columns: [column], rows: [[v]] });
     switch (name) {
       case 'journal_mode':
