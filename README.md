@@ -1,6 +1,6 @@
 # Learn Things
 
-[Português](README.pt-BR.md)
+[Website](https://spider8.github.io/learn-things/) · [Português](README.pt-BR.md)
 
 ![All Courses: the nine courses and their progress](docs/screenshots/library.png)
 
@@ -21,7 +21,8 @@ reading with a lab where your code runs and gets graded by tests:
 
 Each course has a page of its own, in its own repository, with what it covers in detail: click
 its name. The text of those pages lives in [`docs/courses`](docs/courses) and is published by
-`tools/landing/publish.sh`.
+`tools/landing/publish.sh`. The [website](https://spider8.github.io/learn-things/) is built from
+the same text by `tools/site/site.mjs` and published by `tools/site/publish.sh`.
 
 The first time, the app opens on **All Courses**, with each course's progress and the next item
 to solve. After that it reopens where you left off: the last course you had open, on the screen
@@ -246,6 +247,7 @@ Resources/<course>/   course content, in en/ and pt/
 tools/<course>/       content tooling (translation checks, generators)
 docs/gotchas/         per-course lessons: what cost time and the rule that avoids it
 docs/courses/<course>/   each course's own page (en and pt), published to its repository by tools/landing
+tools/site/           the website (GitHub Pages, gh-pages branch), from docs/courses and this README
 ```
 
 ## License

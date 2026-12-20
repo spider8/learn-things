@@ -1,6 +1,7 @@
 #!/bin/bash
 # Publica a página de cada curso no repositório dele: gera com landing.mjs, troca o conteúdo da
-# main por README.md, README.pt-BR.md e LICENSE, e acerta descrição, site e tópicos no GitHub.
+# main por README.md, README.pt-BR.md e LICENSE, e acerta descrição, site (a página do curso no
+# site do tools/site) e tópicos no GitHub.
 #   tools/landing/publish.sh              os nove cursos
 #   tools/landing/publish.sh tcp sql      só esses
 # Repositório que não existe é criado, público. Num curso que já foi app (standalone), a main de
@@ -56,7 +57,7 @@ for course in "${courses[@]}"; do
     git -C "$dir" push -q origin HEAD:main
   fi
 
-  gh repo edit "$OWNER/$repo" --description "$description" --homepage "$HOME_URL" >/dev/null
+  gh repo edit "$OWNER/$repo" --description "$description" --homepage "https://$OWNER.github.io/learn-things/$repo/" >/dev/null
   node -e "console.log(JSON.stringify({ names: require('./$json').topics }))" \
     | gh api -X PUT "repos/$OWNER/$repo/topics" --input - >/dev/null
   echo "   https://github.com/$OWNER/$repo"
