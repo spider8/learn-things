@@ -20,6 +20,14 @@ struct PageState: Decodable, Equatable {
         let declarations: [String]
     }
 
+    /// Uma diferença do WebKit: o texto do juiz, o que difere e o valor de cada lado.
+    struct Difference: Decodable, Equatable {
+        let text: String
+        let subject: String
+        let mineValue: String
+        let webkitValue: String
+    }
+
     struct Selected: Decodable, Equatable {
         let label: String
         let rules: [Rule]
@@ -38,7 +46,11 @@ struct PageState: Decodable, Equatable {
     let boxes: [String]
     let lines: [BlockLines]
     /// nil enquanto o lado do WebKit não terminou de carregar.
-    let diffs: [String]?
+    let diffs: [Difference]?
+    /// A diferença escolhida na página ou no painel, pelo índice em `diffs`.
+    let focus: Int?
+    /// Se a página está desenhando as diferenças sobre os dois lados.
+    let overlay: Bool
     let selected: Selected?
 }
 
@@ -70,6 +82,8 @@ final class PocketLab {
     var tab: Tab = .dom
     /// O elemento a selecionar quando a página contar que está de pé (`-view style`).
     @ObservationIgnored var selectAtLaunch: String?
+    /// Escolher a primeira diferença assim que a comparação terminar (`-test mistake`).
+    @ObservationIgnored var focusAtLaunch = false
 
     /// Os comandos que a vista manda à página.
     @ObservationIgnored var send: ((String) -> Void)?
@@ -97,6 +111,15 @@ final class PocketLab {
     }
 
     var minePieces: [MinePiece] { myPieces ? (course?.minePieces ?? []) : [] }
+
+    /// As diferenças do WebKit desenhadas sobre a página. O laboratório lembra a escolha.
+    var showsDifferences: Bool {
+        get { progress.extra("overlay")?.bool ?? true }
+        set {
+            progress.setExtra("overlay", .bool(newValue))
+            send?("__page.setOverlay(\(newValue))")
+        }
+    }
 
     /// O último endereço aberto, para o laboratório voltar a ele.
     private var savedURL: String? { progress.extra("url")?.string }
@@ -147,9 +170,17 @@ final class PocketLab {
             }
         }
         state = next
+        // Cada página nova começa com a sobreposição ligada; a escolha do aluno vale para todas.
+        if next.overlay != showsDifferences {
+            send?("__page.setOverlay(\(showsDifferences))")
+        }
         if let selector = selectAtLaunch {
             selectAtLaunch = nil
             send?("__page.selectFirst(\(PieceRunner.jsString(selector)))")
+        }
+        if focusAtLaunch, let diffs = next.diffs {
+            focusAtLaunch = false
+            if !diffs.isEmpty { focus(0) }
         }
     }
 
@@ -165,4 +196,6 @@ final class PocketLab {
     func forward() { send?("__page.forward()") }
     func reloadPage() { send?("__page.reload()") }
     func home() { send?("__page.home()") }
+    /// Escolhe uma diferença: a página seleciona o elemento dela e a traz para a vista.
+    func focus(_ index: Int) { send?("__page.focus(\(index))") }
 }

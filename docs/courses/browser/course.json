@@ -33,6 +33,7 @@
     { "name": "pocket-mine", "args": ["-route", "browser/pocket", "-test", "solution"], "inspector": false },
     { "name": "style", "args": ["-route", "browser/pocket", "-view", "style", "-test", "starter"], "inspector": true },
     { "name": "boxes", "args": ["-route", "browser/pocket", "-view", "boxes", "-test", "starter"], "inspector": true },
-    { "name": "lines", "args": ["-route", "browser/pocket", "-view", "lines", "-test", "starter"], "inspector": true }
+    { "name": "lines", "args": ["-route", "browser/pocket", "-view", "lines", "-test", "starter"], "inspector": true },
+    { "name": "differences", "args": ["-route", "browser/pocket", "-test", "mistake"], "inspector": true }
   ]
 }

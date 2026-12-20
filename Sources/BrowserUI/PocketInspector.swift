@@ -26,7 +26,7 @@ struct PocketInspector: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if let state = lab.state {
-                        if let diffs = state.diffs, !diffs.isEmpty { Differences(diffs: diffs) }
+                        if let diffs = state.diffs, !diffs.isEmpty { Differences(diffs: diffs, focus: state.focus) }
                         content(state)
                     } else {
                         hint(lang.t("The page is loading.", "A página está carregando."))
@@ -117,31 +117,85 @@ private struct CodeLines: View {
     }
 }
 
-/// O que o juiz achou de diferente entre o motor e o WebKit nesta página.
+/// O que o juiz achou de diferente entre o motor e o WebKit nesta página. Cada linha escolhe a
+/// diferença na página; a escolhida mostra o valor de cada lado.
 private struct Differences: View {
+    @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
-    let diffs: [String]
+    let diffs: [PageState.Difference]
+    let focus: Int?
+
+    /// As primeiras 40, e a escolhida na página se estiver depois delas.
+    private var shown: [Int] {
+        let first = Array(diffs.indices.prefix(40))
+        guard let focus, diffs.indices.contains(focus), !first.contains(focus) else { return first }
+        return first + [focus]
+    }
+
+    /// Como no título do lado esquerdo da página: as peças do aluno só valem quando carregaram.
+    private var usesMine: Bool { !lab.minePieces.isEmpty && lab.refused == nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             LabelText(diffs.count == 1 ? lang.t("1 difference from WebKit", "1 diferença do WebKit")
                                        : lang.t("\(diffs.count) differences from WebKit", "\(diffs.count) diferenças do WebKit"))
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(diffs.prefix(40).enumerated()), id: \.offset) { _, diff in
-                    Text(diff).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(shown, id: \.self) { index in
+                    row(index)
                 }
-                if diffs.count > 40 {
-                    Text(lang.t("and \(diffs.count - 40) more", "e mais \(diffs.count - 40)")).foregroundStyle(Theme.secondary)
+                if diffs.count > shown.count {
+                    Text(lang.t("and \(diffs.count - shown.count) more", "e mais \(diffs.count - shown.count)"))
+                        .foregroundStyle(Theme.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.top, 2)
                 }
             }
             .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, design: .monospaced))
             .foregroundStyle(Theme.text)
-            .textSelection(.enabled)
-            .padding(10)
+            .padding(4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.warn.opacity(0.1), in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
+            if lab.showsDifferences {
+                Text(lang.t("Each difference is outlined on both sides. Click one, here or on the page, to see where the other side put it.",
+                            "Cada diferença está contornada nos dois lados. Clique numa, aqui ou na página, para ver onde o outro lado a pôs."))
+                    .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    private func row(_ index: Int) -> some View {
+        let diff = diffs[index]
+        let focused = index == focus
+        return Button { lab.focus(index) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(focused && !diff.mineValue.isEmpty ? diff.subject : diff.text)
+                    .fontWeight(focused ? .semibold : .regular)
+                    .fixedSize(horizontal: false, vertical: true)
+                if focused && !diff.mineValue.isEmpty {
+                    Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
+                        GridRow {
+                            Text(usesMine ? lang.t("Your pieces", "Suas peças") : lang.t("Course engine", "Motor do curso"))
+                                .foregroundStyle(Theme.secondary)
+                            Text(diff.mineValue).fixedSize(horizontal: false, vertical: true)
+                        }
+                        GridRow {
+                            Text("WebKit").foregroundStyle(Theme.secondary)
+                            Text(diff.webkitValue).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(focused ? Theme.selection : .clear, in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(lang.t("Shows this difference on the page", "Mostra esta diferença na página"))
     }
 }
 

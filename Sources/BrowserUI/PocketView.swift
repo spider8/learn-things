@@ -102,6 +102,14 @@ private struct AddressBar: View {
             Button { lab.home() } label: { Image(systemName: "house") }
                 .help(lang.t("The Pocket Web's front page", "A capa da Web de bolso"))
                 .accessibilityLabel(lang.t("Home", "Início"))
+            Toggle(isOn: $lab.showsDifferences) {
+                Label(lang.t("Show differences", "Mostrar diferenças"), systemImage: "square.dashed")
+                    .labelStyle(.iconOnly)
+            }
+            .toggleStyle(.button)
+            .disabled(lab.state?.diffs?.isEmpty ?? true)
+            .help(lang.t("Outline where the engine and WebKit disagree, on both sides of the page",
+                         "Contornar onde o motor e o WebKit discordam, nos dois lados da página"))
         }
     }
 }

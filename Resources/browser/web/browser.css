@@ -16,6 +16,13 @@ html, body { margin: 0; background: var(--bg); font: 12px -apple-system, system-
 .sheet { position: relative; background: white; outline: 1px solid var(--line); overflow: hidden; }
 canvas, iframe { display: block; border: 0; }
 .mark { position: absolute; pointer-events: none; outline: 2px solid #0a84ff; background: rgba(10, 132, 255, 0.12); }
+/* As diferenças do WebKit, em laranja sobre o papel branco: um contorno fino em cada região, mais
+   forte na escolhida, e tracejado onde o outro lado pôs a mesma coisa. */
+.diffs { position: absolute; inset: 0; pointer-events: none; }
+.diff { position: absolute; outline: 1.5px solid rgba(230, 92, 0, 0.75); background: rgba(255, 149, 0, 0.08); border-radius: 2px; }
+.diff.focused { outline: 2px solid #e65c00; background: rgba(255, 149, 0, 0.2); }
+.diff.ghost { outline: 1.5px dashed #e65c00; background: none; }
+.diff.point { border-radius: 50%; }
 #crash {
   position: absolute; inset: 0 0 auto 0; margin: 0; padding: 12px; white-space: pre-wrap; color: #c41e3a;
   background: #fff5f5; font: 12px ui-monospace, Menlo, monospace; border-bottom: 1px solid #f3c2c8;

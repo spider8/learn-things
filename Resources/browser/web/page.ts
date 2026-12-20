@@ -15,6 +15,9 @@ type SelectedState = {
   computed: [string, string][];
 };
 
+/* Uma diferença do WebKit como o painel a mostra: sem os retângulos, que só a página desenha. */
+type ShownDifference = { text: string; subject: string; mineValue: string; webkitValue: string };
+
 type BrowserState = {
   url: string;
   title: string;
@@ -25,7 +28,10 @@ type BrowserState = {
   dom: string[];
   boxes: string[];
   lines: BlockLines[];
-  diffs: string[] | null;
+  diffs: ShownDifference[] | null;
+  /* A diferença escolhida, pelo índice em diffs. */
+  focus: number | null;
+  overlay: boolean;
   selected: SelectedState | null;
 };
 
@@ -39,6 +45,8 @@ const __page = (() => {
   const truthSheet = document.getElementById('truth-sheet') as HTMLElement;
   const crashBox = document.getElementById('crash') as HTMLElement;
   const verdict = document.getElementById('verdict') as HTMLElement;
+  const mineDiffs = document.getElementById('mine-diffs') as HTMLElement;
+  const truthDiffs = document.getElementById('truth-diffs') as HTMLElement;
 
   let pages: Pages = {};
   let lang = 'en';
@@ -48,7 +56,11 @@ const __page = (() => {
   let width = 0;
   let rendered: Rendered | null = null;
   let crash: string | null = null;
-  let diffs: string[] | null = null;
+  let diffs: Finding[] | null = null;
+  // A sobreposição: cada diferença contornada nos dois lados. A escolhida ganha também, tracejado,
+  // o lugar que o outro lado deu à mesma coisa.
+  let overlay = true;
+  let focused: number | null = null;
   // O elemento escolhido, pelo caminho de índices desde o html: o mesmo nos dois lados quando as
   // árvores batem, e o que sobrevive a um novo layout.
   let selectedPath: number[] | null = null;
@@ -68,7 +80,9 @@ const __page = (() => {
       dom: rendered ? domLines(rendered.document) : [],
       boxes: rendered ? boxTree(rendered.root) : [],
       lines: rendered ? linesOf(rendered.root) : [],
-      diffs,
+      diffs: diffs && diffs.map(({ text, subject, mineValue, webkitValue }) => ({ text, subject, mineValue, webkitValue })),
+      focus: focused,
+      overlay,
       selected: selectedState(),
       ...extra,
     };
@@ -126,6 +140,7 @@ const __page = (() => {
     url = address;
     html = fetchPage(address);
     selectedPath = null;
+    focused = null;
     layout(true);
   }
 
@@ -138,6 +153,8 @@ const __page = (() => {
   function layout(scrollToTop: boolean) {
     width = paneWidth();
     diffs = null;
+    focused = null;
+    drawDiffs();
     try {
       rendered = render(html, width, P);
       crash = null;
@@ -201,17 +218,21 @@ const __page = (() => {
       const target = event.target as Element | null;
       const link = target?.closest?.('a[href]');
       event.preventDefault();
+      const difference = differenceAt('webkit', event.clientX, event.clientY);
       if (link && !event.altKey) go(link.getAttribute('href') ?? '');
+      else if (difference !== null) focus(difference, false);
       else select(target ? pathOfDom(target.nodeType === 1 ? target : target.parentElement!) : null);
     });
     if (rendered) {
       try {
-        diffs = webkitDifferences(html, webkitTruth(doc, frame.contentWindow, width, WEBKIT_PROPS), P, false, width).errs;
+        diffs = webkitDifferences(html, webkitTruth(doc, frame.contentWindow, width, WEBKIT_PROPS), P, false, width).found;
       } catch (e) {
-        diffs = [failed(e)];
+        const text = failed(e);
+        diffs = [{ text, subject: text, mineValue: '', webkitValue: '', path: null, mineRects: [], webkitRects: [], point: null }];
       }
     }
     setVerdict();
+    drawDiffs();
     if (pendingSelector) selectFirst(pendingSelector);
     mark();
     if (scrollToTop) scrollToFragment();
@@ -275,6 +296,8 @@ const __page = (() => {
 
   function select(path: number[] | null) {
     selectedPath = path;
+    focused = null;
+    drawDiffs();
     mark();
     post();
   }
@@ -321,21 +344,106 @@ const __page = (() => {
     Object.assign(mark.style, { left: r.x + 'px', top: r.y + 'px', width: Math.max(r.width, 2) + 'px', height: Math.max(r.height, 2) + 'px' });
   }
 
+  // Com uma diferença escolhida e desenhada, o contorno dela já mostra o elemento: o azul ficaria
+  // por cima.
   function mark() {
-    const el = selectedPath ? elementAt(selectedPath) : null;
+    const shown = overlay && focused !== null ? null : selectedPath;
+    const el = shown ? elementAt(shown) : null;
     place('mine-mark', el ? rectOf(el) : null);
-    const dom = selectedPath ? domAt(selectedPath) : null;
+    const dom = shown ? domAt(shown) : null;
     const r = dom?.getBoundingClientRect();
     place('truth-mark', r && (r.width || r.height) ? r : null);
+  }
+
+  /* ---------- As diferenças sobre a página ---------- */
+
+  type Side = 'mine' | 'webkit';
+  const own = (f: Finding, side: Side) => (side === 'mine' ? f.mineRects : f.webkitRects);
+  const other = (f: Finding, side: Side) => (side === 'mine' ? f.webkitRects : f.mineRects);
+  const sameRect = (a: number[], b: number[]) => a.every((v, k) => Math.abs(v - b[k]) < 0.5);
+  const POINT = 5;
+
+  function box(layer: HTMLElement, r: number[], kind: string) {
+    const div = document.createElement('div');
+    div.className = 'diff ' + kind;
+    Object.assign(div.style, { left: r[0] + 'px', top: r[1] + 'px', width: Math.max(r[2], 2) + 'px', height: Math.max(r[3], 2) + 'px' });
+    layer.appendChild(div);
+  }
+
+  function dot(layer: HTMLElement, p: number[], kind: string) {
+    box(layer, [p[0] - POINT, p[1] - POINT, POINT * 2, POINT * 2], 'point ' + kind);
+  }
+
+  // Cada região uma vez só: várias diferenças do mesmo elemento (a cor, o alinhamento, a caixa)
+  // caem no mesmo retângulo. A escolhida vem por último, por cima das outras.
+  function drawDiffs() {
+    mineDiffs.replaceChildren();
+    truthDiffs.replaceChildren();
+    if (!overlay || !diffs) return;
+    for (const [layer, side] of [[mineDiffs, 'mine'], [truthDiffs, 'webkit']] as [HTMLElement, Side][]) {
+      const drawn = new Set<string>();
+      diffs.forEach((f, i) => {
+        if (i === focused) return;
+        for (const r of own(f, side)) {
+          const key = r.map(v => Math.round(v * 2)).join(',');
+          if (!drawn.has(key)) { drawn.add(key); box(layer, r, ''); }
+        }
+        if (f.point) dot(layer, f.point, '');
+      });
+      const f = focused === null ? null : diffs[focused];
+      if (!f) continue;
+      for (const r of own(f, side)) box(layer, r, 'focused');
+      for (const r of other(f, side)) if (!own(f, side).some(q => sameRect(q, r))) box(layer, r, 'ghost');
+      if (f.point) dot(layer, f.point, 'focused');
+    }
+  }
+
+  // A diferença sob um ponto de um dos lados: a de menor área, para um elemento dentro de outro
+  // que também difere ser alcançável.
+  function differenceAt(side: Side, x: number, y: number): number | null {
+    if (!overlay || !diffs) return null;
+    let best: number | null = null, smallest = Infinity;
+    diffs.forEach((f, i) => {
+      const areas = own(f, side).filter(r => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]).map(r => r[2] * r[3]);
+      if (f.point && Math.abs(x - f.point[0]) <= POINT && Math.abs(y - f.point[1]) <= POINT) areas.push(0);
+      const area = Math.min(...areas);
+      if (area < smallest) { smallest = area; best = i; }
+    });
+    return best;
+  }
+
+  function focus(index: number | null, reveal: boolean) {
+    const f = index === null ? null : diffs?.[index];
+    focused = f ? index : null;
+    if (f?.path !== null && f?.path !== undefined) selectedPath = f.path ? f.path.split('.').map(Number) : [];
+    drawDiffs();
+    mark();
+    if (f && reveal) revealDifference(f);
+    post();
+  }
+
+  // Pedida pelo painel, a diferença escolhida vem para a vista se estiver fora dela.
+  function revealDifference(f: Finding) {
+    const rects = [...f.mineRects, ...f.webkitRects, ...(f.point ? [[f.point[0], f.point[1], 0, 0]] : [])];
+    if (!rects.length) return;
+    const top = Math.min(...rects.map(r => r[1])) + truthSheet.offsetTop;
+    const bottom = Math.max(...rects.map(r => r[1] + r[3])) + truthSheet.offsetTop;
+    const header = 34;
+    if (top - header < window.scrollY || bottom > window.scrollY + window.innerHeight) {
+      window.scrollTo(0, Math.max(0, top - header - 24));
+    }
   }
 
   canvas.addEventListener('click', event => {
     if (!rendered) return;
     const r = canvas.getBoundingClientRect();
+    const x = event.clientX - r.left, y = event.clientY - r.top;
     try {
-      const el = P.hitTest(rendered.root, Math.floor(event.clientX - r.left), Math.floor(event.clientY - r.top));
+      const el = P.hitTest(rendered.root, Math.floor(x), Math.floor(y));
       const href = P.linkAt(el);
+      const difference = differenceAt('mine', x, y);
       if (href !== null && !event.altKey) go(href);
+      else if (difference !== null) focus(difference, false);
       else select(el ? pathOf(el) : null);
     } catch (e) {
       crash = failed(e);
@@ -493,5 +601,13 @@ const __page = (() => {
     home: () => go(HOME),
     select: (path: number[] | null) => select(path),
     selectFirst,
+    focus: (index: number | null) => focus(index, true),
+    setOverlay(on: boolean) {
+      overlay = on;
+      if (!on) focused = null;
+      drawDiffs();
+      mark();
+      post();
+    },
   };
 })();

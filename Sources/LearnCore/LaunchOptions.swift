@@ -15,7 +15,8 @@ public struct LaunchOptions: Sendable, Equatable {
     /// `-window 1160x680`.
     public var windowSize: CGSize?
     /// `-test starter`, `solution`, `<arquivo>` ou `<n>`: a tela aberta por `-route` já aparece
-    /// em uso. Com ele, o curso grava o progresso à parte.
+    /// em uso. Com ele, o curso grava o progresso à parte. No navegador de bolso, `mistake` liga
+    /// as soluções com um defeito conhecido, para ver as diferenças do WebKit sobre a página.
     public var test: String?
     /// `-anchor <seção>`: o capítulo aberto por `-route` já rolado até ali.
     public var anchor: String?

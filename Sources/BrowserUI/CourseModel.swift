@@ -211,8 +211,20 @@ final class CourseModel {
         }
     }
 
+    /// O defeito de `-test mistake`: uma cascata que não lê `text-align`. Na página de tortura ele
+    /// desalinha só o texto centrado e o da direita, sem empurrar o resto da página, e as diferenças
+    /// ficam poucas e legíveis sobre os dois lados.
+    nonisolated static let launchMistake = (
+        checkpoint: "cascade",
+        find: "if (align?.type === 'ident') style['text-align'] = align.value.toLowerCase() as Style['text-align'];",
+        replace: "",
+        address: "http://pocket.test/torture.html"
+    )
+
     /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
-    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints.
+    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints,
+    /// e `-test mistake` faz o mesmo com um defeito na cascata (`launchMistake`), abre a página de
+    /// tortura e escolhe a primeira diferença do WebKit.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .checkpoint:
@@ -225,15 +237,21 @@ final class CourseModel {
             }
             session.runTests()
         case .pocket:
-            if what == "solution" {
-                for checkpoint in allCheckpoints {
-                    progress.update(checkpoint.id) {
-                        $0.code = checkpoint.solution
-                        $0.solved = true
-                    }
+            guard what == "solution" || what == "mistake" else { return }
+            for checkpoint in allCheckpoints {
+                progress.update(checkpoint.id) {
+                    $0.code = checkpoint.solution
+                    $0.solved = true
                 }
-                lab.myPieces = true
             }
+            if what == "mistake", let cascade = checkpoint(id: Self.launchMistake.checkpoint) {
+                progress.update(cascade.id) {
+                    $0.code = cascade.solution.replacingOccurrences(of: Self.launchMistake.find, with: Self.launchMistake.replace)
+                }
+                progress.setExtra("url", .string(Self.launchMistake.address))
+                lab.focusAtLaunch = true
+            }
+            lab.myPieces = true
         case .overview, .reading:
             break
         }
@@ -296,8 +314,8 @@ extension CourseModel: PieceCourse {
                         "O seu motor lê o HTML como o WebKit lê, dos caracteres à árvore. Abra uma página no Navegador de bolso e veja os tokens e o DOM dela.")
         case .style: t("Your engine gives every element the style WebKit gives it. In the Pocket Browser, click an element and look at the Style tab: the rules that matched, in the order the cascade sorted them.",
                        "O seu motor dá a cada elemento o estilo que o WebKit dá. No Navegador de bolso, clique num elemento e veja a aba Estilo: as regras que casaram, na ordem em que a cascata as pôs.")
-        case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on.",
-                        "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta.")
+        case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on, and a box or a line that lands somewhere else is outlined on both sides.",
+                        "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta, e uma caixa ou uma linha que cai em outro lugar aparece contornada nos dois lados.")
         case .pixels: t("Your engine draws the page, follows its links and goes back and forward on its own. Open the Pocket Browser: every page of the site is drawn by your pieces from the first byte to the last pixel.",
                         "O seu motor desenha a página, segue os links e volta e avança sozinho. Abra o Navegador de bolso: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
         }
