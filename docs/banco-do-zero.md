@@ -63,16 +63,18 @@ O `JSContext` não tem `TextEncoder`: a conversão para UTF-8 vem pronta no moto
 
 ## O curso
 
-Duas partes, 8 peças e 5 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não fez
+Duas partes, 8 peças e 6 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não fez
 são as de referência: dá para começar por qualquer uma.
 
 ### Parte 1: O arquivo
 
-Leituras: *O que um banco promete* (o que falta a um CSV) e *Páginas, e não linhas*.
+Leituras: *O que um banco promete* (o que falta a um CSV), *Bytes, bits e hexadecimal* (o que as
+peças pedem de JavaScript de baixo nível, com um número feito à mão para cada ideia) e *Páginas, e
+não linhas*.
 
 | # | Peça | O que o aluno escreve |
 |---|---|---|
-| 1 | `varint` | inteiros de 1 a 9 bytes, ida e volta |
+| 1 | `varint` | inteiros de 0 a 2⁵³ − 1 em 1 a 8 bytes, ida e volta |
 | 2 | `record` | a linha em bytes: cabeçalho de tipos e valores, com `NULL`, inteiro, real e texto |
 | 3 | `page` | a página de 4 KB: ponteiros crescem de um lado, células do outro; inserir, remover, compactar |
 | 4 | `pager` | ler e gravar páginas com memória limitada: cache, página suja, quem sai quando enche; alocar e liberar páginas pela lista de livres |
@@ -167,4 +169,41 @@ Aprovadas em 19 de dezembro de 2026, com o escopo reduzido às partes 1 e 2:
 
 Tomadas depois, por causa do corte (a conferir no protótipo): sem a parte 3, o Banco de bolso aceita
 um SQL pequeno executado pela referência, para o aluno ver as peças dele trabalhando com comandos de
-verdade; a quinta leitura conta o que as partes 3 e 4 acrescentariam.
+verdade; a última leitura conta o que as partes 3 e 4 acrescentariam.
+
+## Revisão de conteúdo (20 de dezembro)
+
+Uma passada pelas 8 peças e pelas leituras, nos dois idiomas, com três perguntas: o enunciado diz
+tudo o que os testes cobram, os testes cobram tudo o que o enunciado diz, e o que o texto afirma
+sobre o SQLite confere com o `sqlite3` desta máquina ou com a documentação do formato.
+
+- **Testes.** 38 respostas erradas novas (de 45 para 83). 36 delas passavam em todos os testes de
+  antes: um `getVarint` que lia um nono byte de 7 bits, um `removeCell` sem conferir a posição, um
+  `flush` que esvaziava o cache, uma divisão que cortava pelo número de células e não pelos bytes,
+  uma página interna vazia que se juntava à irmã mesmo quando ela podia emprestar um filho. Os
+  testes novos conferem em que página cada célula foi parar, montam à mão árvores de três níveis
+  para a remoção e olham as páginas sujas depois de um comando recusado.
+- **Banco de bolso.** O `DELETE` numa tabela com índice lia o campo `path` do cursor de índice, que
+  o enunciado nunca pediu. Com Minhas peças ligado e um cursor que guardasse a posição de outro
+  jeito, todo `DELETE` falhava. A camada de SQL agora percorre as páginas do índice por conta
+  própria.
+- **Enunciados.** Cada um ganhou a lista do que vem pronto (tipos num bloco de código, funções com
+  uma linha cada), as regras que só os testes sabiam (o cursor novo, o `false` que não suja página,
+  o corte exato da divisão, quando a irmã empresta e quando se junta) e, nas três peças da árvore,
+  um plano numerado no lugar do parágrafo corrido. A primeira dica de cada peça deixou de entregar
+  a resposta.
+- **Leitura nova.** *Bytes, bits e hexadecimal*, antes do varint: byte e hexadecimal, `&`, `|`,
+  `<<` e `>>>` com a armadilha dos 32 bits, big-endian, complemento de dois, `Uint8Array` e
+  `DataView`.
+- **Fatos corrigidos.** A referência lia o nono byte de uma varint como mais 7 bits, e no SQLite
+  ele tem 8: o curso para em 8 bytes e recusa o nono; o SQLite faz busca binária nos ponteiros, as
+  peças do curso olham um por um; o MIDI usa o mesmo esquema de varint e o Protocol Buffers a
+  ordem contrária (o UTF-8 saiu da comparação); um cursor troca de folha umas 25 mil vezes num
+  milhão de linhas, e não "alguns milhares"; só no modo padrão o `VACUUM` é o único jeito de
+  encolher o arquivo; a documentação do formato diz, sim, que só a raiz de uma tabela vazia pode
+  ficar sem células.
+
+O que ficou como estava, de propósito: os testes da remoção conferem que cada chave interna separa
+os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da referência que o
+enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
+Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.

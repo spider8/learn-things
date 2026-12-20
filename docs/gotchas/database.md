@@ -43,6 +43,35 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   mudava a página 1, lia o tronco (que tirava a página 1 do cache) e marcava como suja uma página 1
   relida, sem a mudança. Guarde o objeto e marque esse mesmo objeto.
 
+## Conteúdo e testes
+
+- **O `find` de uma resposta errada não pode ter comentário.** A solução de cada idioma perde os
+  comentários do outro (`// en:`, `// pt:`), e um trecho com comentário só existe num deles: o
+  teste `wrongAnswerFailsSomeTest` falha por não achar o trecho.
+- **O código inicial precisa falhar numa conferência, não numa exceção.** Um teste que lê a página
+  3 logo depois de uma divisão estoura `page(3): the database has 2 pages` com uma peça que ainda
+  não divide. Ponha um `t.expect('pageCount', …)` antes de ler uma página que pode não existir.
+- **Um teste que confere em que página cada célula foi parar usa células do mesmo tamanho**, com a
+  conta no rótulo do passo (`39 × 107 = 4.173 bytes, e a metade é 2.086,5`). Com tamanhos variados
+  ninguém confere a conta de cabeça, nem quem escreveu o teste.
+- **Os ramos raros da remoção não aparecem inserindo e removendo linhas.** Para a irmã que
+  empresta, a que se junta e o pai que se divide, os testes montam a árvore página por página
+  (`grove`, `plant`, `wide`); com `insertRow` e `deleteRow` a árvore quase nunca chega lá.
+- **"Não muda nada" inclui não sujar página.** Um `markDirty` antes do `return false` ou do `throw`
+  passava em todos os testes. O jeito de pegar: `flush()` antes do comando recusado, e depois
+  conferir `isDirty`.
+- **A camada de SQL só usa das peças o que o enunciado pede.** O `DELETE` lia `cursor.path`, um
+  campo privado da referência; no Banco de bolso o cursor pode ser o do aluno. Na dúvida, ligue
+  Minhas peças com uma solução escrita de outro jeito.
+- **Uma regra nova no enunciado pede uma resposta errada que a quebre.** Rode a mutação contra os
+  testes de antes: se ela passa, a regra não estava sendo cobrada.
+- **Os números das leituras saem do `sqlite3`, não da memória.** O `/usr/bin/sqlite3` do macOS cria
+  arquivos com 12 bytes reservados por página, o que muda os limites de overflow; para medir
+  limites, crie o arquivo com o motor do curso e abra com o `sqlite3`.
+- **O tipo do erro só entra no enunciado se o teste olha o nome.** Os testes de posição fora do
+  intervalo aceitam qualquer erro; os de `rewrite`, `insertRow` e `indexInsert` conferem
+  `RangeError`. O enunciado diz "lança um erro" no primeiro caso e `RangeError` no segundo.
+
 ## Verificar
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
