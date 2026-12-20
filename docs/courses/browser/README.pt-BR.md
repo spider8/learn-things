@@ -84,6 +84,12 @@ O laboratório tem voltar, avançar, recarregar, início e uma barra de endereç
 
 O painel da direita tem cinco abas: **Tokens**, **DOM**, **Estilo** (as regras que casam com o elemento escolhido, na ordem da cascata, com a origem e a especificidade, depois os valores declarados e o estilo computado), **Caixas** (cada caixa com x, y, largura e altura) e **Linhas** (as linhas de cada bloco). Quando o motor e o WebKit discordam, as diferenças vêm primeiro, em texto, com o valor de cada lado.
 
+![A aba Estilo com o h1 da página inicial escolhido e contornado nos dois lados: as três regras que casam com ele, com a origem e a especificidade, depois os valores declarados e o estilo computado](../../screenshots/pt-BR/courses/browser/style.png)
+
+![A aba Caixas: a árvore de layout da página inicial, cada caixa com x, y, largura e altura](../../screenshots/pt-BR/courses/browser/boxes.png)
+
+![A aba Linhas: cada bloco da página inicial e as linhas dele, com a posição, o tamanho e o texto de cada uma](../../screenshots/pt-BR/courses/browser/lines.png)
+
 **Referência** e **Minhas peças** trocam o motor. Com **Minhas peças**, cada peça sua que passa em todos os testes entra no lugar da de referência, e um aviso diz quais estão em uso. Se uma delas não compila, o navegador volta para as peças de referência e diz qual arquivo falhou; uma exceção lançada por uma peça sua aparece acima da página.
 
 ### O site de bolso

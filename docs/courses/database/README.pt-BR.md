@@ -76,9 +76,13 @@ Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu 
 
 À direita, **Páginas** é o mapa do arquivo: cada página com o número, o tipo e a tabela ou o índice a que pertence, acesa quando o último comando passou por ela. Escolher uma mostra os 4.096 bytes dela divididos em cabeçalho, ponteiros, espaço livre e células. **Árvore** desenha a árvore da tabela ou do índice que você escolher, com os níveis e as folhas. O inspetor mostra o cabeçalho do arquivo (páginas, páginas livres, contador de mudanças, versão do esquema, cada um com o byte onde mora), a `sqlite_schema` com a página raiz de cada tabela e índice e, numa página escolhida, os bytes em hexadecimal e as células na ordem das chaves.
 
+![A vista Árvore da tabela cliente depois dos comandos de exemplo: a raiz na página 2 sobre quatro folhas, cada uma com os rowids que guarda](../../screenshots/pt-BR/courses/database/tree.png)
+
 **Referência** e **Minhas peças** trocam quem roda os comandos. Com **Minhas peças**, cada peça sua que passa em todos os testes entra no lugar da de referência, e um aviso diz quais estão em uso. Uma peça que não carrega deixa a referência no lugar e o aviso diz qual falhou; um comando que passa de 20 segundos, quase sempre um laço infinito numa peça, é interrompido. Um comando que falha não muda nada no arquivo.
 
 **Conferir com o SQLite** grava uma cópia do arquivo, abre com o `/usr/bin/sqlite3`, roda o `PRAGMA integrity_check` e conta as linhas de cada tabela nos dois bancos. **Exportar…** salva o `.db`, para abrir no Terminal ou em outro programa.
+
+![Conferir com o SQLite depois dos comandos de exemplo: o SQLite 3.54.0 leu todas as páginas, o integrity_check diz ok, e os dois bancos contam 401 clientes](../../screenshots/pt-BR/courses/database/sqlite.png)
 
 ## Leituras
 

@@ -30,6 +30,9 @@
     { "name": "checkpoint", "args": ["-route", "browser/checkpoint:lines", "-test", "starter"], "inspector": true },
     { "name": "tokenizer", "args": ["-route", "browser/checkpoint:tokenizer", "-test", "solution"], "inspector": true },
     { "name": "overview", "args": ["-route", "browser/welcome"], "inspector": true },
-    { "name": "pocket-mine", "args": ["-route", "browser/pocket", "-test", "solution"], "inspector": false }
+    { "name": "pocket-mine", "args": ["-route", "browser/pocket", "-test", "solution"], "inspector": false },
+    { "name": "style", "args": ["-route", "browser/pocket", "-view", "style", "-test", "starter"], "inspector": true },
+    { "name": "boxes", "args": ["-route", "browser/pocket", "-view", "boxes", "-test", "starter"], "inspector": true },
+    { "name": "lines", "args": ["-route", "browser/pocket", "-view", "lines", "-test", "starter"], "inspector": true }
   ]
 }

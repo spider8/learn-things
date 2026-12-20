@@ -35,7 +35,7 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num
 
 Um capítulo é uma coluna estreita de texto com blocos de código no meio. Um bloco com **Executar** vai para o bash numa pasta temporária nova, com os arquivos de exemplo do curso, e a saída, a saída de erro e o código de saída aparecem embaixo dele. **Abrir no Rascunho** copia o bloco para o Rascunho. O painel da direita lista as seções do capítulo e os quatro exercícios dele.
 
-![O guia Receitas: o primeiro pipeline, que acha os cinco IPs que mais acessam o access.log, com os botões Executar e Etapas](../../screenshots/pt-BR/courses/shell/guide.png)
+![O guia Receitas com Etapas aberto no primeiro pipeline, que acha os cinco IPs que mais acessam o access.log: o que sai depois do cut, depois do sort, depois do uniq -c](../../screenshots/pt-BR/courses/shell/guide.png)
 
 **Etapas** roda o último pipeline do bloco um pedaço de cada vez: o primeiro comando sozinho, depois os dois primeiros, e assim por diante, para você ver os dados mudarem de forma a cada `|`. O botão só aparece quando as etapas do código que roda batem com o código da página.
 

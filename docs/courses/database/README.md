@@ -76,9 +76,13 @@ Under each command the log says how many pages it touched, how many it read from
 
 On the right, **Pages** is the map of the file: each page with its number, its kind and the table or index it belongs to, lit when the last command touched it. Picking one shows its 4,096 bytes as header, pointers, free space and cells. **Tree** draws the tree of the table or index you choose, with its levels and leaves. The inspector shows the file header (page count, free pages, change counter, schema cookie, each with its offset), the `sqlite_schema` with the root page of each table and index, and, for a picked page, its bytes in hex and its cells in key order.
 
+![The Tree view of the customer table after the sample commands: the root on page 2 over four leaves, each with the rowids it holds](../../screenshots/courses/database/tree.png)
+
 **Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that passes all its tests replaces the reference one, and a note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
 
 **Check with SQLite** writes a copy of the file, opens it with `/usr/bin/sqlite3`, runs `PRAGMA integrity_check` and counts the rows of each table in both databases. **Export…** saves the `.db`, to open in Terminal or any other program.
+
+![Check with SQLite after the sample commands: SQLite 3.54.0 read every page, integrity_check says ok, and both databases count 401 customers](../../screenshots/courses/database/sqlite.png)
 
 ## Readings
 

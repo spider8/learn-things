@@ -84,6 +84,12 @@ The lab has back, forward, reload, home and an address bar, and the same page tw
 
 The inspector has five tabs: **Tokens**, **DOM**, **Style** (the rules that match the selected element, in cascade order, with origin and specificity, then its declared values and its computed style), **Boxes** (each box with x, y, width and height) and **Lines** (the lines of each block). When the engine and WebKit disagree, the differences come first, in text, with the value on each side.
 
+![The Style tab with the front page's h1 selected and outlined on both sides: the three rules that match it, with origin and specificity, then its declared values and its computed style](../../screenshots/courses/browser/style.png)
+
+![The Boxes tab: the layout tree of the front page, each box with x, y, width and height](../../screenshots/courses/browser/boxes.png)
+
+![The Lines tab: each block of the front page and its lines, with the position, the size and the text of each one](../../screenshots/courses/browser/lines.png)
+
 **Reference** and **My pieces** switch the engine. With **My pieces**, every piece of yours that passes all its tests replaces the reference one, and a note lists which ones are in use. If one of them doesn't compile, the browser goes back to the reference pieces and says which file failed; an exception thrown by one of your pieces appears above the page.
 
 ### The pocket site

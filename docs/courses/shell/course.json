@@ -28,7 +28,7 @@
   ],
   "requirement": { "en": "", "pt": "" },
   "shots": [
-    { "name": "guide", "args": ["-route", "shell/chapter:receitas"], "inspector": true },
+    { "name": "guide", "args": ["-route", "shell/chapter:receitas", "-view", "stages"], "inspector": true },
     { "name": "exercise", "args": ["-route", "shell/exercise:ranking-da-prova", "-test", "starter"], "inspector": true },
     { "name": "predict", "args": ["-route", "shell/exercise:preveja-ordem", "-test", "starter"], "inspector": true },
     { "name": "refactor", "args": ["-route", "shell/exercise:sem-wc", "-test", "starter"], "inspector": true },

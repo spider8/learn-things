@@ -29,6 +29,8 @@
     { "name": "overview", "args": ["-route", "database/welcome", "-test", "solution"], "inspector": true },
     { "name": "pocket-mine", "args": ["-route", "database/pocket", "-scenario", "demo", "-test", "solution"], "inspector": true },
     { "name": "page", "args": ["-route", "database/checkpoint:page", "-test", "solution"], "inspector": true },
-    { "name": "delete", "args": ["-route", "database/checkpoint:delete", "-test", "solution"], "inspector": false }
+    { "name": "delete", "args": ["-route", "database/checkpoint:delete", "-test", "solution"], "inspector": false },
+    { "name": "tree", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "tree", "-test", "starter"], "inspector": true },
+    { "name": "sqlite", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "sqlite", "-test", "starter"], "inspector": true }
   ]
 }
