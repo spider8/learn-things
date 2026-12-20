@@ -764,8 +764,8 @@
   {
     "checkpoint": "blocks",
     "mistake": "duas margens auto não centralizam",
-    "find": "    if (left === 'auto' && right === 'auto') left = right = layoutUnit(Math.max(0, free) / 2);",
-    "replace": "    if (left === 'auto' && right === 'auto') left = right = 0;"
+    "find": "} else if (left === 'auto' && right === 'auto') left = right = layoutUnit(free / 2);",
+    "replace": "} else if (left === 'auto' && right === 'auto') left = right = 0;"
   },
   {
     "checkpoint": "blocks",
@@ -806,14 +806,14 @@
   {
     "checkpoint": "blocks",
     "mistake": "as metades das margens auto sem o corte em 1/64",
-    "find": "left = right = layoutUnit(Math.max(0, free) / 2);",
-    "replace": "left = right = Math.max(0, free) / 2;"
+    "find": "left = right = layoutUnit(free / 2);",
+    "replace": "left = right = free / 2;"
   },
   {
     "checkpoint": "blocks",
     "mistake": "margens auto ficam negativas quando o bloco não cabe",
-    "find": "left = right = layoutUnit(Math.max(0, free) / 2);",
-    "replace": "left = right = layoutUnit(free / 2);"
+    "find": "    if (free <= 0) {",
+    "replace": "    if (false) {"
   },
   {
     "checkpoint": "blocks",
@@ -916,6 +916,24 @@
     "mistake": "num bloco vazio, a margem de baixo entra já somada",
     "find": "pending = joinMargins(joinMargins(joined, after.positive), after.negative);",
     "replace": "pending = joinMargins(joined, marginOf(after));"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a margem esquerda auto fica negativa num bloco que não cabe",
+    "find": "    if (free <= 0) {\n      left = left === 'auto' ? 0 : left;",
+    "replace": "    if (free <= 0 && right === 'auto') {\n      left = left === 'auto' ? 0 : left;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um bloco da largura exata do contêiner ainda divide a sobra",
+    "find": "    if (free <= 0) {\n      left = left === 'auto' ? 0 : left;\n      right",
+    "replace": "    if (free < 0) {\n      left = left === 'auto' ? 0 : left;\n      right"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "a conta de caber inclui a outra margem, como na especificação",
+    "find": "    if (free <= 0) {\n      left = left === 'auto' ? 0 : left;\n      right = right",
+    "replace": "    if (free - (left === 'auto' ? 0 : left) - (right === 'auto' ? 0 : right) <= 0) {\n      left = left === 'auto' ? 0 : left;\n      right = right"
   },
   {
     "checkpoint": "lines",

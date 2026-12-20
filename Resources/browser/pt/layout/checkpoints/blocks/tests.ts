@@ -19,12 +19,18 @@ test("Uma largura fixa, e margens automáticas", (t, P) => {
   t.expect("layoutBlock: '<div style=\"width: 100.02px; margin: 0 auto\">x</div>'", () => blocksIn(P, '<div style="width: 100.02px; margin: 0 auto">x</div>'), ['html 0,0 800×34', 'body 8,8 784×18', 'div 349.984,8 100.016×18']);
   t.expect("layoutBlock: '<div style=\"width: 1000px; margin: 0 auto\">x</div>'", () => blocksIn(P, '<div style="width: 1000px; margin: 0 auto">x</div>'), ['html 0,0 800×34', 'body 8,8 784×18', 'div 8,8 1000×18']);
   t.expect("layoutBlock: '<div style=\"width: 200px; margin-left: auto; margin-right: 50px\">x</div>'", () => blocksIn(P, '<div style="width: 200px; margin-left: auto; margin-right: 50px">x</div>'), ['html 0,0 800×34', 'body 8,8 784×18', 'div 542,8 200×18']);
+  t.expect("layoutBlock: '<div style=\"width: 900px; margin-left: auto; height: 10px\"></div>'", () => blocksIn(P, '<div style="width: 900px; margin-left: auto; height: 10px"></div>'), ['html 0,0 800×26', 'body 8,8 784×10', 'div 8,8 900×10']);
+  t.expect("layoutBlock: '<div style=\"width: 784px; margin-left: auto; margin-right: 30px; height: 10px\"></div>'", () => blocksIn(P, '<div style="width: 784px; margin-left: auto; margin-right: 30px; height: 10px"></div>'), ['html 0,0 800×26', 'body 8,8 784×10', 'div 8,8 784×10']);
+  t.expect("layoutBlock: '<div style=\"width: 783px; margin-left: auto; margin-right: 30px; height: 10px\"></div>'", () => blocksIn(P, '<div style="width: 783px; margin-left: auto; margin-right: 30px; height: 10px"></div>'), ['html 0,0 800×26', 'body 8,8 784×10', 'div -21,8 783×10']);
+  t.expect("layoutBlock: '<div style=\"width: 760px; padding: 0 10px; border: 2px solid; margin-left: auto; margin-right: 5px; height: 10px\"></div>'", () => blocksIn(P, '<div style="width: 760px; padding: 0 10px; border: 2px solid; margin-left: auto; margin-right: 5px; height: 10px"></div>'), ['html 0,0 800×30', 'body 8,8 784×14', 'div 8,8 784×14']);
+  t.expect("layoutBlock: '<div style=\"width: 120%; margin-left: auto; height: 10px\"></div>'", () => blocksIn(P, '<div style="width: 120%; margin-left: auto; height: 10px"></div>'), ['html 0,0 800×26', 'body 8,8 784×10', 'div 8,8 940.797×10']);
 });
 
 test("As margens com que o bloco fica", (t, P) => {
   t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin: 5px auto 7px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin: 5px auto 7px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 5 292 7 292']);
   t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin-left: auto; margin-right: 50px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin-left: auto; margin-right: 50px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 50 0 534']);
   t.expect("layoutBlock, margins: '<div style=\"width: 200px; margin-right: auto; margin-left: 50px\">x</div>'", () => marginsIn(P, '<div style="width: 200px; margin-right: auto; margin-left: 50px">x</div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 534 0 50']);
+  t.expect("layoutBlock, margins: '<div style=\"width: 900px; margin-left: auto; margin-right: 30px; height: 10px\"></div>'", () => marginsIn(P, '<div style="width: 900px; margin-left: auto; margin-right: 30px; height: 10px"></div>'), ['html margin 0 0 0 0', 'body margin 8 8 8 8', 'div margin 0 30 0 0']);
 });
 
 test("Altura", (t, P) => {

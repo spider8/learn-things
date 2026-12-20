@@ -1242,9 +1242,14 @@ function layoutBlock(box: Box, at: { x: number; y: number; width: number }, P: T
   } else {
     content = typeof s.width === 'string' ? layoutUnit((parseFloat(s.width) / 100) * at.width) : s.width;
     const free = at.width - content - sides;
-    // en: With a fixed width, auto margins share what is left: both auto centers the block.
-    // pt: Com largura fixa, margens auto dividem o que sobra: as duas auto centralizam o bloco.
-    if (left === 'auto' && right === 'auto') left = right = layoutUnit(Math.max(0, free) / 2);
+    // en: With a fixed width, auto margins share what is left, and both auto centers the block.
+    // en: A box as wide as its container, or wider, leaves nothing to share: they are 0.
+    // pt: Com largura fixa, margens auto dividem o que sobra, e as duas auto centralizam o bloco.
+    // pt: Uma caixa da largura do contêiner, ou mais larga, não deixa sobra: elas valem 0.
+    if (free <= 0) {
+      left = left === 'auto' ? 0 : left;
+      right = right === 'auto' ? 0 : right;
+    } else if (left === 'auto' && right === 'auto') left = right = layoutUnit(free / 2);
     else if (left === 'auto') left = free - (right as number);
     else if (right === 'auto') right = free - left;
   }
