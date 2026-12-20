@@ -4,7 +4,7 @@ When a program calls `write`, the bytes do not go to the disk. They go to the op
 
 The only way to know that bytes are really on the disk is to ask and wait: `fsync` in Unix, `F_FULLFSYNC` on a Mac, which SQLite uses there. A sync returns when everything written to that file before it has reached storage that survives a power cut. It says nothing about order between two syncs: if a program writes page 7 and then page 3 and the power goes out before the sync, the disk may hold the new page 3 and the old page 7.
 
-Each piece of part 4 counts its syncs, and the Crash screen of the lab is built on this rule. It records every write and every sync of a run, cuts the power after any of them, and offers three outcomes:
+Each piece of part 4 counts its syncs, and the Power Failure screen of the lab is built on this rule. It records every write and every sync of a run, cuts the power after any of them, and offers three outcomes:
 
 ```
 keep    every write before the cut reached the disk
@@ -40,7 +40,7 @@ WAL        append new → sync log                       … later: copy back �
 
 The commit is one sync, at the end of the log, and a crash can only leave a log that ends in the middle of a transaction. Recovery reads frames up to the last commit whose checksums all match and ignores the rest. Nothing is ever written in place before it is safe somewhere else.
 
-## What the Crash screen shows
+## What the Power Failure screen shows
 
 The same three scripts run in both modes: three transfers between accounts on different pages, fifty inserts into a table with an index, and a checkpoint between two transfers. After each cut, the database is opened again with the pieces in use and judged in three ways: the B-trees must be well formed, the index must have exactly as many entries as the table has rows, and the rows must be either the state after the last confirmed transaction or the state after the one in flight, never a mixture.
 

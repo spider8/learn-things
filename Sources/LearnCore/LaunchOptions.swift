@@ -20,13 +20,16 @@ public struct LaunchOptions: Sendable, Equatable {
     /// `-anchor <seção>`: o capítulo aberto por `-route` já rolado até ali.
     public var anchor: String?
     /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do
-    /// TCP, ou o do laboratório de concorrência do SQL.
+    /// TCP, ou o do laboratório de concorrência do SQL. No Banco de dados, `demo` ou `wal` no
+    /// banco de bolso, o roteiro da Queda de energia (`inserts:off` sem log) ou o desafio à mostra.
     public var scenario: String?
-    /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1.
+    /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1; na Queda de
+    /// energia, quantas operações acontecem antes do corte.
     public var step: Int?
-    /// `-view tree`: a vista ou a aba da tela aberta por `-route`. No banco de bolso, `tree` ou
-    /// `sqlite` (o arquivo já conferido com o sqlite3); no navegador de bolso, a aba do inspetor
-    /// (`style` seleciona o primeiro `h1` da página); num capítulo do Shell, `stages` abre em
+    /// `-view tree`: a vista ou a aba da tela aberta por `-route`. No banco de bolso, `tree`,
+    /// `wal` ou `sqlite` (o arquivo já conferido com o sqlite3); na Queda de energia, `all` (todo
+    /// corte), `sqlite`, `lost` ou `torn`; nos Desafios, `all` (todos rodados); no navegador de
+    /// bolso, a aba do inspetor (`style` seleciona o primeiro `h1` da página); num capítulo do Shell, `stages` abre em
     /// Etapas o primeiro pipeline do capítulo, rolado até a seção dele.
     public var view: String?
     /// `-toolchain missing` finge que a ferramenta do curso não existe; no Go, `old` a faz velha

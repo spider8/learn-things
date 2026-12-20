@@ -184,16 +184,17 @@ vez, para ver a árvore crescer sem digitar mil comandos.
 
 ## Queda de energia
 
-Uma tela nova (rota `crash`). Um roteiro pronto (uma transferência entre duas contas, cinquenta
-inserções que dividem páginas, um checkpoint) roda com o disco gravando cada operação: gravar uma
+Uma tela nova (rota `crash`). Um de três roteiros prontos (três transferências entre contas,
+cinquenta inserções que dividem páginas, transferências com um checkpoint no meio) roda com o disco gravando cada operação: gravar uma
 página do banco, acrescentar um quadro ao WAL, `sync` de cada arquivo. A lista de operações aparece
 em ordem; o aluno escolhe depois de qual a energia acaba, se as gravações que ainda não passaram por
 um `sync` se perdem (o cache do disco) e se a última gravação chega só pela metade. O banco reabre
-com a peça de recuperação em uso, e a tela diz, transação por transação, se o que foi confirmado
-está lá e se nada pela metade apareceu, e o `sqlite3` diz se o arquivo está íntegro.
+com as peças em uso, e a tela diz quantas transações tinham sido confirmadas, se o banco reabriu na
+última delas (ou uma à frente, com a que estava a caminho inteira) e se nada pela metade apareceu; o
+`sqlite3` diz se os arquivos estão íntegros.
 
-O mesmo roteiro roda no modo sem log e no modo WAL: no primeiro, quase todo ponto de corte deixa um
-arquivo que o `sqlite3` chama de malformado; no segundo, nenhum. **Todos os pontos** roda cada corte
+O mesmo roteiro roda no modo sem log e no modo WAL: no primeiro, alguns pontos de corte deixam
+árvores quebradas, um índice fora de dia com a tabela ou dinheiro que sumiu; no segundo, nenhum. **Todos os pontos** roda cada corte
 com cada escolha e conta quantos sobrevivem. O disco é um modelo determinístico: nada depende do
 relógio nem da sorte.
 

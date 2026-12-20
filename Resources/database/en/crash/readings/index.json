@@ -2,7 +2,7 @@
   {
     "id": "disco",
     "title": "What the disk promises",
-    "summary": "Write caches and fsync, pages torn in half, the rollback journal against the log, and what the Crash screen does to each mode at every cut point."
+    "summary": "Write caches and fsync, pages torn in half, the rollback journal against the log, and what the Power Failure screen does to each mode at every cut point."
   },
   {
     "id": "leitores",
