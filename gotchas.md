@@ -86,7 +86,9 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   para a seguinte. Duas cópias do SQL abertas juntas disputam o PostgreSQL e uma falha: uma por vez.
 - **Com `-showInspector` na linha de comando, o botão do painel e o ⌥⌘0 não fazem nada.** O
   argumento fica no domínio de argumentos do `UserDefaults`, que vence o que o `@AppStorage` grava.
-  Não é defeito do app. Para encolher a janela sem o painel, abra com `-showInspector NO`.
+  Não é defeito do app. Para encolher a janela sem o painel, abra com `-showInspector NO`. Pelo mesmo
+  motivo, a primeira foto depois de encolher a janela pode sair sem o painel: a janela abre no
+  tamanho gravado, estreita, o painel fecha e o argumento não o reabre. Tire uma foto avulsa antes.
 - **`pkill -x "Learn Things"` não acha nada:** o executável é `LearnThings`. As cópias abertas
   por `open -n` se acumulam e o `captura.sh` fotografa a janela de uma delas, a tela errada, sem
   erro. Na VM, feche com `pkill -f 'Learn Things.app/Contents/MacOS'` e confira que a foto tem o
