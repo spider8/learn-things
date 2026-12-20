@@ -84,6 +84,10 @@ O laboratório tem voltar, avançar, recarregar, início e uma barra de endereç
 
 O painel da direita tem cinco abas: **Tokens**, **DOM**, **Estilo** (as regras que casam com o elemento escolhido, na ordem da cascata, com a origem e a especificidade, depois os valores declarados e o estilo computado), **Caixas** (cada caixa com x, y, largura e altura) e **Linhas** (as linhas de cada bloco). Quando o motor e o WebKit discordam, as diferenças vêm primeiro, em texto, com o valor de cada lado.
 
+Cada diferença também aparece contornada sobre a página, nos dois lados: a caixa, a linha ou o elemento em que os dois discordam. Um clique numa delas, na página ou na lista, escolhe o elemento, mostra o valor de cada lado e desenha tracejado onde o outro lado pôs a mesma coisa. O botão no fim da barra de endereço desliga os contornos quando atrapalham a leitura; com **Igual ao WebKit** não há o que contornar.
+
+![As diferenças sobre a página: uma cascata que não lê text-align deixa à esquerda o texto centrado e o alinhado à direita da página de tortura; cada diferença está contornada nos dois lados, e a escolhida mostra no painel o valor de cada lado](../../screenshots/pt-BR/courses/browser/differences.png)
+
 ![A aba Estilo com o h1 da página inicial escolhido e contornado nos dois lados: as três regras que casam com ele, com a origem e a especificidade, depois os valores declarados e o estilo computado](../../screenshots/pt-BR/courses/browser/style.png)
 
 ![A aba Caixas: a árvore de layout da página inicial, cada caixa com x, y, largura e altura](../../screenshots/pt-BR/courses/browser/boxes.png)

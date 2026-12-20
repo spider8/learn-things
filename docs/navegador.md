@@ -6,9 +6,9 @@ o branch `editor-vim` entrar na `main`.
 
 **Estado em 20 de dezembro de 2026:** as fases 1 e 3 a 7 estão na `main`; a 2, o protótipo, foi
 pulada a pedido ("faça tudo"). As quatro partes têm os doze checkpoints, as oito leituras e o
-Navegador de bolso com tokens, DOM, estilo, caixas e linhas. Ficou de fora a sobreposição das
-diferenças da fase 5: quando o motor e o WebKit discordam, o laboratório conta as diferenças e o inspetor
-as lista em texto, com o valor de cada lado, mas nada pinta a diferença sobre a página.
+Navegador de bolso com tokens, DOM, estilo, caixas e linhas. A sobreposição das diferenças da fase 5,
+que tinha ficado de fora, entrou no mesmo dia: cada diferença do juiz vem com o lugar dela, e a
+página a contorna nos dois lados (veja "O Navegador de bolso").
 
 Este é o nono curso. Nele, o aluno constrói em TypeScript o motor de renderização de um navegador,
 peça por peça, do texto de uma página até os pixels. São eles: tokenizador e árvore do HTML, parser
@@ -157,7 +157,13 @@ O laboratório tem uma barra de endereço e a mesma página aberta duas vezes, l
   saem do mesmo WebKit e da mesma suavização das letras, por isso uma diferença de pixel aponta
   para o layout e não para o desenho.
 - **À direita, o WebKit.** A diferença entre os dois aparece sobreposta, com as caixas que não
-  batem contornadas.
+  batem contornadas. O juiz (`webkitDifferences`) devolve, além do texto, o caminho do elemento,
+  os retângulos de cada lado ou o ponto do clique e o valor de cada lado. A página desenha cada
+  região uma vez, em laranja sobre o papel; um clique numa diferença, na página ou na lista do
+  painel, escolhe o elemento, mostra os dois valores e desenha tracejado o lugar que o outro lado
+  deu à mesma coisa. Um botão no fim da barra de endereço desliga os contornos, e o laboratório
+  lembra a escolha. `-test mistake` abre a página de tortura com uma cascata que não lê
+  `text-align`, para ver e fotografar a sobreposição sem clicar.
 - **Embaixo, ou no painel da direita, a etapa escolhida.** O painel mostra os tokens, o DOM, as
   regras que casaram com o elemento clicado (em ordem, com a especificidade e o vencedor de cada
   propriedade), a árvore de caixas e as linhas.

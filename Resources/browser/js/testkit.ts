@@ -124,7 +124,8 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
     errs.push(text);
     const m = /^([\s\S]*?): mine ([\s\S]*) webkit ([\s\S]*)$/.exec(text);
     found.push({
-      text, subject: m ? m[1] : text, mineValue: m ? m[2] : '', webkitValue: m ? m[3] : '',
+      // Nos valores, um espaço depois de cada vírgula, para as listas de números quebrarem entre eles.
+      text, subject: m ? m[1] : text, mineValue: m ? m[2].replace(/,(?! )/g, ', ') : '', webkitValue: m ? m[3].replace(/,(?! )/g, ', ') : '',
       path: where.path ?? null, mineRects: visible(where.mine ?? []), webkitRects: visible(where.webkit ?? []), point: where.point ?? null,
     });
   };

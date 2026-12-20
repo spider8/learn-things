@@ -314,8 +314,8 @@ extension CourseModel: PieceCourse {
                         "O seu motor lê o HTML como o WebKit lê, dos caracteres à árvore. Abra uma página no Navegador de bolso e veja os tokens e o DOM dela.")
         case .style: t("Your engine gives every element the style WebKit gives it. In the Pocket Browser, click an element and look at the Style tab: the rules that matched, in the order the cascade sorted them.",
                        "O seu motor dá a cada elemento o estilo que o WebKit dá. No Navegador de bolso, clique num elemento e veja a aba Estilo: as regras que casaram, na ordem em que a cascata as pôs.")
-        case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on.",
-                        "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta.")
+        case .layout: t("Your engine puts every box and every word where WebKit puts them. In the Pocket Browser, the Boxes and Lines tabs show the tree and the lines of the page you are on, and a box or a line that lands somewhere else is outlined on both sides.",
+                        "O seu motor põe cada caixa e cada palavra onde o WebKit põe. No Navegador de bolso, as abas Caixas e Linhas mostram a árvore e as linhas da página aberta, e uma caixa ou uma linha que cai em outro lugar aparece contornada nos dois lados.")
         case .pixels: t("Your engine draws the page, follows its links and goes back and forward on its own. Open the Pocket Browser: every page of the site is drawn by your pieces from the first byte to the last pixel.",
                         "O seu motor desenha a página, segue os links e volta e avança sozinho. Abra o Navegador de bolso: cada página do site é desenhada pelas suas peças, do primeiro byte ao último pixel.")
         }

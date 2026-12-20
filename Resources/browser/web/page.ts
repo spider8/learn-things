@@ -344,9 +344,10 @@ const __page = (() => {
     Object.assign(mark.style, { left: r.x + 'px', top: r.y + 'px', width: Math.max(r.width, 2) + 'px', height: Math.max(r.height, 2) + 'px' });
   }
 
-  // Com uma diferença escolhida, o contorno dela já mostra o elemento: o azul ficaria por cima.
+  // Com uma diferença escolhida e desenhada, o contorno dela já mostra o elemento: o azul ficaria
+  // por cima.
   function mark() {
-    const shown = focused === null ? selectedPath : null;
+    const shown = overlay && focused !== null ? null : selectedPath;
     const el = shown ? elementAt(shown) : null;
     place('mine-mark', el ? rectOf(el) : null);
     const dom = shown ? domAt(shown) : null;

@@ -104,6 +104,19 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   motor ignora e o WebKit segue, para os dois lados ficarem iguais à vista.
 - **Página nova do site passa pelo juiz**: `swift tools/browser/conform.swift --site` julga todas,
   nos dois idiomas, e um teste confere que todo link leva a uma página que existe.
+- **A sobreposição das diferenças sai do juiz, não de reler o texto dele.** `webkitDifferences`
+  devolve `found` ao lado de `errs`, com o caminho do elemento e os retângulos de cada lado; o texto
+  de cada diferença não mudou, porque os testes dos checkpoints e o `conform.swift` o leem com
+  expressões regulares. Uma diferença nova no juiz passa por `note(texto, lugar)`, senão aparece na
+  lista e não na página.
+- **Com a sobreposição desligada, a diferença escolhida não pode esconder a marca azul.** A
+  primeira versão escondia a seleção sempre que havia uma diferença escolhida; com os contornos
+  desligados, um clique na lista não mostrava nada na página. A marca azul só sai quando o contorno
+  laranja da escolhida está desenhado no lugar dela.
+- **A foto da sobreposição usa `-test mistake`**: as soluções, com a cascata sem a linha do
+  `text-align` (`CourseModel.launchMistake`), na página de tortura. O defeito desloca só o texto
+  centrado e o da direita; um defeito de margem ou de linha empurra a página inteira, e tudo dali
+  para baixo vira diferença. Um teste confere que a linha ainda existe na solução dos dois idiomas.
 - **A aba DOM escapa as quebras do texto**: o formato do html5lib põe um nó de espaço em várias
   linhas, e o painel o mostraria partido.
 
