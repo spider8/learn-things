@@ -1,7 +1,7 @@
 // A cursor walks a table b-tree in rowid order. The pages come from pager.page(n), and each
 // one is a Page from the page checkpoint; getU32, getVarint and decodeRecord are ready.
 //
-// Interior cell: the left child (4 bytes), then a key (varint), the largest rowid in that child.
+// Interior cell: the left child (4 bytes), then a key (varint): no rowid in that child is above it.
 // Leaf cell: the payload size (varint), the rowid (varint), then the record.
 
 class Cursor {

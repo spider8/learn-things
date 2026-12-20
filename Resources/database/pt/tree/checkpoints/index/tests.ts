@@ -297,6 +297,7 @@ test('Uma folha cheia se divide na metade dos bytes, e a entrada do meio sobe', 
   const { pager, root } = index(t, P, range(2, 36).map(i => key(i, 100)), 'indexInsert de 35 chaves de 114 bytes com o ponteiro, rowids de 2 a 36');
   t.expect('a raiz ainda é uma folha, com 98 bytes livres', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 98]);
   t.do('indexInsert da 36ª: 36 × 114 = 4.104 bytes, e a metade é 2.052', () => P.indexInsert(pager, root, key(37, 100)), () => shot(pager, root));
+  t.expect('pageCount: duas páginas novas', () => pager.pageCount, 4);
   t.expect('página 3: as 18 primeiras, que chegam à metade', () => span(ids(pager, 3)), span(range(2, 19)));
   t.expect('a raiz: a entrada seguinte, e só ela', () => ids(pager, root), [20]);
   t.expect('página 4: o resto', () => span(ids(pager, 4)), span(range(21, 37)));

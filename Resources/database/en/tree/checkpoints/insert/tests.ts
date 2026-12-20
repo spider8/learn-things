@@ -258,6 +258,7 @@ test('A full leaf splits at half the bytes', (t, P) => {
   insertAll(t, P, pager, root, range(1, 38).map(even), 'insert rowids 1 to 38, 107 bytes each with the pointer');
   t.expect('the root is still a leaf, with 22 bytes free', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 22]);
   insertAll(t, P, pager, root, [even(39)], 'insertRow(39): 39 × 107 = 4,173 bytes, and half is 2,086.5');
+  t.expect('pageCount: two new pages', () => pager.pageCount, 4);
   t.expect('page 3: the 20th cell is the one that reaches half (2,140)', () => span(readNode(pager, 3).keys), span(range(1, 20)));
   t.expect('page 4: the rest', () => span(readNode(pager, 4).keys), span(range(21, 39)));
   t.expect('the root: [children, keys]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [20]]);

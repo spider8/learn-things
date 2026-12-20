@@ -297,6 +297,7 @@ test('A full leaf splits at half the bytes, and the middle entry goes up', (t, P
   const { pager, root } = index(t, P, range(2, 36).map(i => key(i, 100)), 'indexInsert 35 keys of 114 bytes with the pointer, rowids 2 to 36');
   t.expect('the root is still a leaf, with 98 bytes free', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 98]);
   t.do('indexInsert the 36th: 36 × 114 = 4,104 bytes, and half is 2,052', () => P.indexInsert(pager, root, key(37, 100)), () => shot(pager, root));
+  t.expect('pageCount: two new pages', () => pager.pageCount, 4);
   t.expect('page 3: the first 18, which reach half', () => span(ids(pager, 3)), span(range(2, 19)));
   t.expect('the root: the next entry, and only it', () => ids(pager, root), [20]);
   t.expect('page 4: the rest', () => span(ids(pager, 4)), span(range(21, 37)));

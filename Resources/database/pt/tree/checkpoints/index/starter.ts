@@ -1,6 +1,7 @@
-// Um índice é uma b-tree de chaves: os valores indexados seguidos do rowid. Dos checkpoints
-// anteriores você tem encodeRecord, decodeRecord, varintLength, putVarint, getVarint, getU32,
-// putU32, PageKind, Page, o pager, e splitPoint, fits e fill do checkpoint da inserção.
+// Um índice é uma b-tree de chaves: os valores indexados seguidos do rowid. Vêm prontos:
+// encodeRecord, decodeRecord, varintLength, putVarint, getVarint, getU32, putU32, PageKind,
+// Page, o pager, e splitPoint, fits e fill, os ajudantes da divisão da tabela. O enunciado diz
+// o que cada um faz.
 
 // Negativo se a vem antes, 0 se são iguais até onde a mais curta vai, positivo se b vem antes.
 function compareKeys(a: Value[], b: Value[]): number {

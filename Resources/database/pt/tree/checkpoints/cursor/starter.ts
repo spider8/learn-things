@@ -1,7 +1,7 @@
 // Um cursor percorre a b-tree de uma tabela na ordem do rowid. As páginas vêm de pager.page(n),
 // e cada uma é uma Page do checkpoint da página; getU32, getVarint e decodeRecord vêm prontos.
 //
-// Célula interna: o filho da esquerda (4 bytes), depois uma chave (varint), o maior rowid nele.
+// Célula interna: o filho da esquerda (4 bytes), depois uma chave (varint): nenhum rowid nele passa dela.
 // Célula de folha: o tamanho do payload (varint), o rowid (varint), depois o registro.
 
 class Cursor {

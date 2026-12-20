@@ -258,6 +258,7 @@ test('Uma folha cheia se divide na metade dos bytes', (t, P) => {
   insertAll(t, P, pager, root, range(1, 38).map(even), 'insere os rowids de 1 a 38, 107 bytes cada com o ponteiro');
   t.expect('a raiz ainda é uma folha, com 22 bytes livres', () => [readNode(pager, root).leaf, pager.page(root).freeSpace()], [true, 22]);
   insertAll(t, P, pager, root, [even(39)], 'insertRow(39): 39 × 107 = 4.173 bytes, e a metade é 2.086,5');
+  t.expect('pageCount: duas páginas novas', () => pager.pageCount, 4);
   t.expect('página 3: a 20ª célula é a que chega à metade (2.140)', () => span(readNode(pager, 3).keys), span(range(1, 20)));
   t.expect('página 4: o resto', () => span(readNode(pager, 4).keys), span(range(21, 39)));
   t.expect('a raiz: [filhos, chaves]', () => [readNode(pager, root).children, readNode(pager, root).keys], [[3, 4], [20]]);

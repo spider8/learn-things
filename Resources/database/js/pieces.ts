@@ -460,8 +460,8 @@ class Pager {
 // pt: Um cursor percorre a b-tree de uma tabela na ordem do rowid. Ele guarda o caminho da raiz
 // pt: até a folha atual: uma página e uma posição por nível.
 
-// en: Interior cell: the left child (4 bytes), then the largest rowid in it (varint).
-// pt: Célula interna: o filho da esquerda (4 bytes), depois o maior rowid dentro dele (varint).
+// en: Interior cell: the left child (4 bytes), then a key (varint): no rowid in it is above the key.
+// pt: Célula interna: o filho da esquerda (4 bytes), depois uma chave (varint): nenhum rowid nele passa dela.
 function interiorKey(cell: Uint8Array): number {
   return getVarint(cell, 4).value;
 }

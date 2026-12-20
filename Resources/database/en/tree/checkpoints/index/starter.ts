@@ -1,7 +1,7 @@
-// An index is a b-tree of keys: the indexed values followed by the rowid. From the earlier
-// checkpoints you have encodeRecord, decodeRecord, varintLength, putVarint, getVarint,
-// getU32, putU32, PageKind, Page, the pager, and splitPoint, fits and fill from the insert
-// checkpoint.
+// An index is a b-tree of keys: the indexed values followed by the rowid. Ready for you:
+// encodeRecord, decodeRecord, varintLength, putVarint, getVarint, getU32, putU32, PageKind,
+// Page, the pager, and splitPoint, fits and fill, the helpers of the table split. The statement
+// says what each one does.
 
 // Negative if a comes first, 0 if they are equal as far as the shorter one goes, positive if b comes first.
 function compareKeys(a: Value[], b: Value[]): number {
