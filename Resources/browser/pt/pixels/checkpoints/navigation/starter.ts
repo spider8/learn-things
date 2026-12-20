@@ -4,9 +4,14 @@ const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 };
 
 // Um caractere como bytes de UTF-8 na forma %XX: utf8Percent('é') é '%C3%A9'.
 function utf8Percent(c: string): string {
-  return Array.from(utf8Bytes(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return utf8Bytes(c).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
 }
 
+// Os bytes de UTF-8 de um caractere. Um código abaixo de 0x80 (128) é um byte só. Acima disso,
+// os bits do código se espalham por dois a quatro bytes, seis bits em cada byte depois do
+// primeiro: code >> 6 descarta os seis bits mais baixos, code & 63 guarda só esses seis (63 é
+// 111111 em binário), e | liga os bits que marcam os bytes: 0xc0, 0xe0 ou 0xf0 no primeiro,
+// 0x80 nos outros.
 function utf8Bytes(c: string): number[] {
   const code = c.codePointAt(0)!;
   if (code < 0x80) return [code];

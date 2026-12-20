@@ -1643,11 +1643,15 @@ function parseURL(input: string, base: URLRecord | null = null): URLRecord | nul
 }
 
 function utf8Percent(c: string): string {
-  return Array.from(utf8Bytes(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return utf8Bytes(c).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
 }
 
-// en: The JavaScriptCore of the app has no TextEncoder: UTF-8 by hand, for one character.
-// pt: O JavaScriptCore do app não tem TextEncoder: UTF-8 à mão, para um caractere.
+// en: The JavaScriptCore of the app has no TextEncoder: UTF-8 by hand, for one character. The
+// en: bits of the code are spread six to a byte after the first: >> 6 drops the six lowest bits,
+// en: & 63 keeps only those six, and | sets the bits that mark each byte.
+// pt: O JavaScriptCore do app não tem TextEncoder: UTF-8 à mão, para um caractere. Os bits do
+// pt: código se espalham seis por byte depois do primeiro: >> 6 descarta os seis bits mais baixos,
+// pt: & 63 guarda só esses seis, e | liga os bits que marcam cada byte.
 function utf8Bytes(c: string): number[] {
   const code = c.codePointAt(0)!;
   if (code < 0x80) return [code];
@@ -1656,10 +1660,10 @@ function utf8Bytes(c: string): number[] {
   return [0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63)];
 }
 
-// en: Adds the segments of `path` to `start`: '.' stays, '..' goes up one, and a path that ends
-// en: in '.' or '..' ends in a directory.
-// pt: Junta os segmentos de `path` a `start`: '.' fica, '..' sobe um, e um caminho que termina em
-// pt: '.' ou '..' termina num diretório.
+// en: Adds the segments of `path` to `start`: '.' adds nothing, '..' takes the last one away, and
+// en: a path that ends in '.' or '..' ends in a directory.
+// pt: Junta os segmentos de `path` a `start`: '.' não acrescenta nada, '..' tira o último, e um
+// pt: caminho que termina em '.' ou '..' termina num diretório.
 function resolvePath(start: string[], path: string, encode: (s: string, extra: RegExp) => string): string[] {
   const out = start.slice();
   const segments = path.replace(/^[\/\\]/, '').split(/[\/\\]/);
