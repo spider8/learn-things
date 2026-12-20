@@ -65,16 +65,15 @@ import LearnCore
 func theWatchdogStopsARunawayEvaluation(_ language: AppLanguage) throws {
     #expect(Watchdog.isAvailable)
     let engine = try GuideEngine(language: language, timeLimit: 0.2)
-    let start = Date()
-    let error = try #require(throws: GuideEngineError.self) {
-        try engine.evaluate("(() => { for (;;) {} })()", as: Int.self)
-    }
-    #expect(Date().timeIntervalSince(start) < 5)
+    // O prazo é tempo de CPU, então o relógio de parede não diz se ele valeu. O laço só
+    // terminaria sozinho em 30 s e devolveria 1: sem o corte, não sai a mensagem do prazo.
+    let runaway = "(() => { const end = Date.now() + 30000; while (Date.now() < end) {} return 1; })()"
+    let error = try #require(throws: GuideEngineError.self) { try engine.evaluate(runaway, as: Int.self) }
     #expect(error.message.hasPrefix(language.t("The diagram took more than", "O diagrama levou mais de")))
 
     // A falha fica guardada: o redesenho seguinte não espera o prazo de novo.
     let count = engine.evaluations
-    #expect(throws: GuideEngineError.self) { try engine.evaluate("(() => { for (;;) {} })()", as: Int.self) }
+    #expect(throws: GuideEngineError.self) { try engine.evaluate(runaway, as: Int.self) }
     #expect(engine.evaluations == count)
 
     // E o motor continua servindo os outros diagramas.

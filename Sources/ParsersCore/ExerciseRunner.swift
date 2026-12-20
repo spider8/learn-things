@@ -116,10 +116,12 @@ public struct TraceResult: Hashable, Sendable {
 ///
 /// O watchdog depende de uma função privada do sistema. Por isso o Swift também conta o tempo:
 /// o JavaScript roda numa fila própria e, se não voltar no prazo mais uma folga, a rodada
-/// termina com "tempo esgotado" do mesmo jeito. Uma rodada nunca fica presa.
+/// termina com "tempo esgotado" do mesmo jeito. Uma rodada nunca fica presa. Os dois prazos
+/// são tempo de CPU da thread do JavaScript, que é o que o watchdog mede.
 public final class ExerciseRunner: @unchecked Sendable {
     public static let timeLimit: TimeInterval = 2.5
-    /// Quanto o Swift espera além do prazo antes de desistir de um contexto que não voltou.
+    /// Quanto tempo de CPU o Swift espera além do prazo antes de desistir de um contexto que não
+    /// voltou.
     static let grace: TimeInterval = 1
     /// Depois de tantos testes com tempo esgotado, os que faltam não rodam: o mesmo laço
     /// faria a rodada inteira custar 2,5 s por teste.
@@ -322,11 +324,19 @@ public final class ExerciseRunner: @unchecked Sendable {
             let answer = Answer()
             let done = DispatchSemaphore(value: 0)
             worker.async { [self] in
+                answer.begin()
                 autoreleasepool { answer.set(call(json, marksField: marksField)) }
                 done.signal()
             }
-            let deadline = DispatchTime.now() + ExerciseRunner.timeLimit + ExerciseRunner.grace
-            guard done.wait(timeout: deadline) == .success else { return .stuck }
+            // O watchdog corta depois de tanto tempo de CPU, não de relógio de parede: com a
+            // máquina carregada, 2,5 s de CPU levam bem mais que 2,5 s. Medida no relógio, a
+            // folga vencia antes do watchdog e um laço que ele ainda ia cortar virava "preso",
+            // pulando os testes seguintes. O teto no relógio só vale se a CPU não puder ser lida.
+            let budget = ExerciseRunner.timeLimit + ExerciseRunner.grace
+            let ceiling = DispatchTime.now() + budget * 10
+            while done.wait(timeout: .now() + .milliseconds(50)) == .timedOut {
+                if answer.cpuUsed >= budget || DispatchTime.now() >= ceiling { return .stuck }
+            }
             guard let text = answer.text, let data = text.data(using: .utf8),
                   let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
             else { return .interrupted }
@@ -347,11 +357,46 @@ public final class ExerciseRunner: @unchecked Sendable {
         }
     }
 
+    /// A resposta do harness e a thread que a calcula, para medir o tempo de CPU dela.
     private final class Answer: @unchecked Sendable {
         private let lock = NSLock()
         private var value: String?
+        private var thread: thread_act_t?
+        private var cpuAtStart: TimeInterval = 0
         var text: String? { lock.withLock { value } }
         func set(_ text: String?) { lock.withLock { value = text } }
+
+        /// Na thread do JavaScript, antes dele começar.
+        func begin() {
+            let thread = pthread_mach_thread_np(pthread_self())
+            let cpu = Self.cpuSeconds(thread) ?? 0
+            lock.withLock {
+                self.thread = thread
+                cpuAtStart = cpu
+            }
+        }
+
+        /// O tempo de CPU que o JavaScript gastou até agora; zero antes de começar.
+        var cpuUsed: TimeInterval {
+            lock.withLock {
+                guard let thread, let now = Self.cpuSeconds(thread) else { return 0 }
+                return now - cpuAtStart
+            }
+        }
+
+        private static func cpuSeconds(_ thread: thread_act_t) -> TimeInterval? {
+            var info = thread_basic_info()
+            var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+            let status = withUnsafeMutablePointer(to: &info) {
+                $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    thread_info(thread, thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
+                }
+            }
+            guard status == KERN_SUCCESS else { return nil }
+            let user = TimeInterval(info.user_time.seconds) + TimeInterval(info.user_time.microseconds) / 1_000_000
+            let system = TimeInterval(info.system_time.seconds) + TimeInterval(info.system_time.microseconds) / 1_000_000
+            return user + system
+        }
     }
 
     private func runSuite(code: String, exercise: Exercise, tests: [ExerciseTest], cancel: CancelFlag, emit: (SuiteEvent) -> Void) {

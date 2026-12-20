@@ -98,37 +98,36 @@ func starterFailsForTheRightReason(_ item: ExerciseCase) async {
     }
     """
     let tests = Array(ex.tests.prefix(2))
-    let started = Date()
     let (results, _) = await outcomes(code, ex, tests: tests, on: freshRunner(language: .en))
     #expect(results.count == 2)
     #expect(results[0].error?.fatal == "timeout")
     #expect(results[0].error?.message.contains("infinite loop") == true)
     #expect(results[1].passed)
-    #expect(Date().timeIntervalSince(started) < ExerciseRunner.timeLimit + 2)
 }
 
 @Test(.timeLimit(.minutes(1))) func aLoopInEveryTestStopsTheSuiteEarly() async {
     let ex = enBook.exercise(id: "hora")!
-    let started = Date()
     let (results, _) = await outcomes("function parse(src: string) { while (true) {} }", ex, on: freshRunner())
     #expect(results.count == ex.tests.count)
     #expect(results.prefix(ExerciseRunner.maxTimeouts).allSatisfy { $0.error?.fatal == "timeout" })
     #expect(results.dropFirst(ExerciseRunner.maxTimeouts).allSatisfy { $0.error?.fatal == "skipped" && !$0.passed })
-    #expect(Date().timeIntervalSince(started) < ExerciseRunner.timeLimit * Double(ExerciseRunner.maxTimeouts) + 2)
 }
 
+/// O laço só termina sozinho depois de 30 s de relógio. Se a rodada esperasse por ele, o
+/// primeiro teste passaria em vez de dar tempo esgotado; e a rodada seguinte, se ficasse atrás
+/// da thread presa, só terminaria depois dos 30 s. Nenhum dos dois depende da carga da máquina.
 @Test(.timeLimit(.minutes(1))) func withoutTheWatchdogTheSuiteStillEnds() async {
     let unguarded = freshRunner(usesWatchdog: false)
     let ex = enBook.exercise(id: "hora")!
-    let loop = "function parse(src: string) { const end = Date.now() + 12000; while (Date.now() < end) {} return true; }"
+    let spin: TimeInterval = 30
+    let loop = "function parse(src: string) { const end = Date.now() + \(Int(spin * 1000)); while (Date.now() < end) {} return true; }"
     let started = Date()
     let (results, _) = await outcomes(loop, ex, tests: Array(ex.tests.prefix(3)), on: unguarded)
     #expect(results.map { $0.error?.fatal } == ["timeout", "skipped", "skipped"])
-    #expect(Date().timeIntervalSince(started) < ExerciseRunner.timeLimit + ExerciseRunner.grace + 1)
 
     let (after, _) = await outcomes(ex.solution, ex, tests: Array(ex.tests.prefix(1)), on: unguarded)
     #expect(after.first?.passed == true)
-    #expect(Date().timeIntervalSince(started) < 8)
+    #expect(Date().timeIntervalSince(started) < spin)
 }
 
 @Test(.timeLimit(.minutes(1))) func traceOfAnInfiniteLoopReportsTheTimeout() async {

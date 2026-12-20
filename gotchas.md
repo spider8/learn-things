@@ -161,8 +161,7 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   de resposta errada é pior, porque o deadlock conta como recusa e o teste passa. A fila custa uns
   3 s por idioma; uma cópia do banco por conexão custaria quase o mesmo e 350 MB cada.
 
-- **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** Os
-  dois testes de prazo do `ExerciseRunnerTests` do Parsers estouram com a máquina carregada, e o
+- **Vários `swift test` ao mesmo tempo (subagentes em worktrees) dão falsos vermelhos.** O
   `everyExperimentRunsCleanly` do Rust às vezes falha porque a pasta de build do cargo em
   `$TMPDIR/LearnThings/rust-cargo-target` é a mesma para todas as cópias. Só o SQL não pode
   rodar em paralelo de jeito nenhum (porta fixa): quem trabalha em paralelo usa
@@ -179,6 +178,16 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   com o que carrega dos arquivos, nos dois idiomas. Mude um caractere num JSON para ver o teste
   falhar, desfaça só esse arquivo (nunca `git checkout -- .`, que leva o trabalho junto), e
   apague o teste e o `legacy…` antes do commit.
+
+- **O prazo do `Watchdog` é tempo de CPU da thread do JavaScript, não relógio de parede.** O
+  JavaScriptCore só corta depois de tantos segundos de CPU; com a máquina carregada (36 `yes` em
+  12 núcleos), os 5 s do Editor viraram 18 s de relógio, e o teste que exigia menos de 15 s
+  falhava. No Parsers era pior, porque o produto errava: a folga do Swift contava no relógio,
+  vencia antes do watchdog e marcava como preso um laço que ele ainda ia cortar, pulando os
+  testes seguintes. Não meça relógio em volta do watchdog: dê ao motor um prazo curto e escreva
+  um laço que termina sozinho (`Date.now()` + 30 s ou mais) e devolve outra coisa, para que um
+  motor que não corta falhe na asserção em vez de travar. Prazo do Swift em volta do JavaScript
+  se mede na CPU da thread (`thread_info`), como o `ExerciseRunner` faz.
 
 - **Duas sessões rodando `SQLCoreTests` ao mesmo tempo brigam pela porta 54319.** Antes de rodar,
   pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,
