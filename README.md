@@ -15,7 +15,7 @@ reading with a lab where your code runs and gets graded by tests:
 | [**Rust**](https://github.com/spider8/learn-rust) | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
 | [**Go**](https://github.com/spider8/learn-go) | Go with the compiler at your side | exercises, predictions, a playground |
 | [**Shell**](https://github.com/spider8/learn-shell) | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
-| [**Database**](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3` |
+| [**Database**](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3`, and power cuts |
 | [**Editor**](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
 | [**Browser**](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
 
@@ -140,8 +140,9 @@ DB* or *script manages tx*).
 
 ![Shell](docs/screenshots/shell.png)
 
-**Database.** The Pocket Database runs SQL on a file your pieces write, shows each page and tree,
-and opens the same file in `/usr/bin/sqlite3` to check it.
+**Database.** The Pocket Database runs SQL on a file your pieces write, shows each page, tree,
+plan and log frame, and opens the same file in `/usr/bin/sqlite3` to check it. Power Failure cuts the
+power after any disk write, and the Challenges hold the whole database to a budget of pages read.
 
 ![Database](docs/screenshots/database.png)
 
@@ -204,7 +205,7 @@ screen without clicking through:
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
 `rust`, `go`, `shell`, `database`, `editor`, `browser`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
-touching your progress. `-view` opens a lab on one of its views: `tree` or `sqlite` in the Pocket
+touching your progress. `-view` opens a lab on one of its views: `tree`, `wal` or `sqlite` in the Pocket
 Database, an inspector tab in the Pocket Browser, `stages` in a Shell chapter. `-search` opens with the search panel showing those results. `-explain`
 stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
 `language`, `ineligible` and `error` show each state where it can't answer.
