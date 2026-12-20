@@ -405,12 +405,12 @@ function elementLabel(el: ElementNode): string {
 
 /* A página montada com as peças de referência: o documento e as folhas (a do navegador e as dos
    <style>), para os testes de seletores e de cascata não dependerem de outras peças do aluno. */
-function pageOf(html: string): { document: DocumentNode; sheets: StyleSheet[] } {
+function pageOf(html: string, agentCss = AGENT_CSS): { document: DocumentNode; sheets: StyleSheet[] } {
   const R = __reference;
   const document = R.buildTree(R.tokenize(html));
   const author = elementsOf(document).filter(el => el.tag === 'style')
     .map(el => ({ origin: 'author' as Origin, rules: R.parseStylesheet(textContent(el)) }));
-  return { document, sheets: [{ origin: 'agent', rules: R.parseStylesheet(AGENT_CSS) }, ...author] };
+  return { document, sheets: [{ origin: 'agent', rules: R.parseStylesheet(agentCss) }, ...author] };
 }
 
 /* Os elementos de `html` que o seletor pega, na ordem do documento. */
@@ -429,7 +429,13 @@ function byId(doc: DocumentNode, id: string): ElementNode {
 /* O valor declarado de cada propriedade pedida, depois da cascata; "—" quando nenhuma regra a
    declara. */
 function declaredIn(P: TestPieces, html: string, id: string, names: string[]): string[] {
-  const page = pageOf(html);
+  return declaredUnder(P, AGENT_CSS, html, id, names);
+}
+
+/* O mesmo, com `agentCss` no lugar da folha do navegador: a AGENT_CSS do curso não tem nenhum
+   !important, e sem isto a posição mais forte da cascata ficava sem teste. */
+function declaredUnder(P: TestPieces, agentCss: string, html: string, id: string, names: string[]): string[] {
+  const page = pageOf(html, agentCss);
   const declared = P.cascade(byId(page.document, id), page.sheets, P);
   return names.map(name => `${name}: ${declared[name] ? cssText(declared[name]) : '—'}`);
 }

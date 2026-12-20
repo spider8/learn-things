@@ -9,6 +9,9 @@ test("Especificidade primeiro, depois a ordem", (t, P) => {
   t.expect("cascade of #a in '<style>#a { color: teal } p.x { color: navy }</style><p id=a class=x>t'", () => declaredIn(P, '<style>#a { color: teal } p.x { color: navy }</style><p id=a class=x>t', 'a', names), ['color: teal']);
   t.expect("cascade of #a in '<style>div p { color: red } p { color: blue }</style><div><p id=a>t</div>'", () => declaredIn(P, '<style>div p { color: red } p { color: blue }</style><div><p id=a>t</div>', 'a', names), ['color: red']);
   t.expect("cascade of #a in '<style>p { color: red }</style><p id=a>t<style>p { color: navy }</style>'", () => declaredIn(P, '<style>p { color: red }</style><p id=a>t<style>p { color: navy }</style>', 'a', names), ['color: navy']);
+  t.expect("cascade of #a in '<style>p, #a { color: red } .x { color: blue }</style><p id=a class=x>t'", () => declaredIn(P, '<style>p, #a { color: red } .x { color: blue }</style><p id=a class=x>t', 'a', names), ['color: red']);
+  t.expect("cascade of #a in '<style>#a { color: red } .x.x.x.x.x.x.x.x.x.x.x { color: blue }</style><p id=a class=x>t'", () => declaredIn(P, '<style>#a { color: red } .x.x.x.x.x.x.x.x.x.x.x { color: blue }</style><p id=a class=x>t', 'a', names), ['color: red']);
+  t.expect("cascade of #a in '<style>p:bogus, p { color: red }</style><p id=a>t'", () => declaredIn(P, '<style>p:bogus, p { color: red }</style><p id=a>t', 'a', names), ['color: —']);
 });
 
 test("Origens e !important", (t, P) => {
@@ -19,6 +22,8 @@ test("Origens e !important", (t, P) => {
   t.expect("cascade of #a in '<style>p { color: red !important } #a { color: blue }</style><p id=a>t'", () => declaredIn(P, '<style>p { color: red !important } #a { color: blue }</style><p id=a>t', 'a', names), ['display: block', 'color: red', 'margin-top: 1em']);
   t.expect("cascade of #a in '<style>p { display: inline }</style><p id=a>t'", () => declaredIn(P, '<style>p { display: inline }</style><p id=a>t', 'a', names), ['display: inline', 'color: —', 'margin-top: 1em']);
   t.expect("cascade of #a in '<style>#a { color: red !important }</style><p id=a style=\"color: blue !important\">t'", () => declaredIn(P, '<style>#a { color: red !important }</style><p id=a style="color: blue !important">t', 'a', names), ['display: block', 'color: blue', 'margin-top: 1em']);
+  t.expect("cascade of #a in '<style>#a { color: red !important }</style><p id=a style=\"color: blue !important\">t', with the browser sheet 'p { color: green !important; display: block }'", () => declaredUnder(P, 'p { color: green !important; display: block }', '<style>#a { color: red !important }</style><p id=a style="color: blue !important">t', 'a', names), ['display: block', 'color: green', 'margin-top: —']);
+  t.expect("cascade of #a in '<style>p { color: red }</style><p id=a>t', with the browser sheet 'p { color: green; display: block }'", () => declaredUnder(P, 'p { color: green; display: block }', '<style>p { color: red }</style><p id=a>t', 'a', names), ['display: block', 'color: red', 'margin-top: —']);
 });
 
 test("Um valor que a propriedade não aceita é pulado", (t, P) => {
@@ -59,6 +64,15 @@ test("em, % e o 1/64 de pixel", (t, P) => {
   t.expect("computeStyle of #a in '<div style=\"font-size: 13px\"><p id=a style=\"font-size: 75%; padding-top: 0.3em\">t</div>'", () => computedIn(P, '<div style="font-size: 13px"><p id=a style="font-size: 75%; padding-top: 0.3em">t</div>', 'a', names), ['font-size: 9.75', 'margin-top: 9.75', 'margin-left: 0', 'padding-top: 2.921875']);
   t.expect("computeStyle of #a in '<h1 id=a>t</h1>'", () => computedIn(P, '<h1 id=a>t</h1>', 'a', names), ['font-size: 32', 'margin-top: 21.4375', 'margin-left: 0', 'padding-top: 0']);
   t.expect("computeStyle of #a in '<h6 id=a>t</h6>'", () => computedIn(P, '<h6 id=a>t</h6>', 'a', names), ['font-size: 10.72', 'margin-top: 24.96875', 'margin-left: 0', 'padding-top: 0']);
+  t.expect("computeStyle of #a in '<p id=a style=\"font-size: 2EM; margin-left: 2EM\">t'", () => computedIn(P, '<p id=a style="font-size: 2EM; margin-left: 2EM">t', 'a', names), ['font-size: 32', 'margin-top: 32', 'margin-left: 64', 'padding-top: 0']);
+});
+
+test("auto, width e height", (t, P) => {
+  const names = ['margin-left', 'margin-right', 'width', 'height'];
+  t.expect("computeStyle of #a in '<p id=a style=\"width: 200px; margin: 0 auto\">t'", () => computedIn(P, '<p id=a style="width: 200px; margin: 0 auto">t', 'a', names), ['margin-left: auto', 'margin-right: auto', 'width: 200', 'height: auto']);
+  t.expect("computeStyle of #a in '<p id=a style=\"width: 50%; height: 2em\">t'", () => computedIn(P, '<p id=a style="width: 50%; height: 2em">t', 'a', names), ['margin-left: 0', 'margin-right: 0', 'width: 50%', 'height: 32']);
+  t.expect("computeStyle of #a in '<p id=a style=\"width: 10.99px; height: 3px\">t'", () => computedIn(P, '<p id=a style="width: 10.99px; height: 3px">t', 'a', names), ['margin-left: 0', 'margin-right: 0', 'width: 10.984375', 'height: 3']);
+  t.expect("computeStyle of #a in '<div style=\"width: 10px\"><p id=a style=\"width: auto\">t</div>'", () => computedIn(P, '<div style="width: 10px"><p id=a style="width: auto">t</div>', 'a', names), ['margin-left: 0', 'margin-right: 0', 'width: auto', 'height: auto']);
 });
 
 test("Cores", (t, P) => {
@@ -67,6 +81,8 @@ test("Cores", (t, P) => {
   t.expect("computeStyle of #a in '<p id=a style=\"color: NAVY; background-color: #ffcc00\">t'", () => computedIn(P, '<p id=a style="color: NAVY; background-color: #ffcc00">t', 'a', names), ['color: rgb(0, 0, 128)', 'background-color: rgb(255, 204, 0)', 'border-top-color: rgb(0, 0, 128)', 'border-top-width: 0']);
   t.expect("computeStyle of #a in '<p id=a style=\"color: red; color: #12345\">t'", () => computedIn(P, '<p id=a style="color: red; color: #12345">t', 'a', names), ['color: rgb(255, 0, 0)', 'background-color: rgba(0, 0, 0, 0)', 'border-top-color: rgb(255, 0, 0)', 'border-top-width: 0']);
   t.expect("computeStyle of #a in '<p id=a style=\"border-top: thick solid blue\">t'", () => computedIn(P, '<p id=a style="border-top: thick solid blue">t', 'a', names), ['color: rgb(0, 0, 0)', 'background-color: rgba(0, 0, 0, 0)', 'border-top-color: rgb(0, 0, 255)', 'border-top-width: 5']);
+  t.expect("computeStyle of #a in '<div style=\"color: red\"><p id=a style=\"color: currentcolor; background-color: currentcolor\">t</div>'", () => computedIn(P, '<div style="color: red"><p id=a style="color: currentcolor; background-color: currentcolor">t</div>', 'a', names), ['color: rgb(255, 0, 0)', 'background-color: rgb(255, 0, 0)', 'border-top-color: rgb(255, 0, 0)', 'border-top-width: 0']);
+  t.expect("computeStyle of #a in '<p id=a style=\"color: green; background-color: currentcolor\">t'", () => computedIn(P, '<p id=a style="color: green; background-color: currentcolor">t', 'a', names), ['color: rgb(0, 128, 0)', 'background-color: rgb(0, 128, 0)', 'border-top-color: rgb(0, 128, 0)', 'border-top-width: 0']);
 });
 
 test("Fontes", (t, P) => {
@@ -78,6 +94,23 @@ test("Fontes", (t, P) => {
   t.expect("computeStyle of #a in '<div style=\"font-weight: bold\"><b id=a>t</b></div>'", () => computedIn(P, '<div style="font-weight: bold"><b id=a>t</b></div>', 'a', names), ['font-family: Times', 'font-weight: 900', 'font-style: normal', 'line-height: normal']);
   t.expect("computeStyle of #a in '<p id=a style=\"font: 10px/150% Georgia\">t'", () => computedIn(P, '<p id=a style="font: 10px/150% Georgia">t', 'a', names), ['font-family: Georgia', 'font-weight: 400', 'font-style: normal', 'line-height: 15']);
   t.expect("computeStyle of #a in '<div style=\"line-height: 1.5\"><p id=a style=\"font-size: 10px\">t</div>'", () => computedIn(P, '<div style="line-height: 1.5"><p id=a style="font-size: 10px">t</div>', 'a', names), ['font-family: Times', 'font-weight: 400', 'font-style: normal', 'line-height: 1.5 × font-size']);
+  t.expect("computeStyle of #a in '<p id=a style=\"font-family: verdana; font-weight: 700\">t'", () => computedIn(P, '<p id=a style="font-family: verdana; font-weight: 700">t', 'a', names), ['font-family: Verdana', 'font-weight: 700', 'font-style: normal', 'line-height: normal']);
+  t.expect("computeStyle of #a in '<p id=a style=\"font-family: \\'Georgia\\', serif\">t'", () => computedIn(P, '<p id=a style="font-family: \'Georgia\', serif">t', 'a', names), ['font-family: Georgia', 'font-weight: 400', 'font-style: normal', 'line-height: normal']);
+  t.expect("computeStyle of #a in '<b><span id=a style=\"font-weight: normal\">t</span></b>'", () => computedIn(P, '<b><span id=a style="font-weight: normal">t</span></b>', 'a', names), ['font-family: Times', 'font-weight: 400', 'font-style: normal', 'line-height: normal']);
+});
+
+test("line-height em px, em e % vira pixels, num float de 32 bits", (t, P) => {
+  const names = ['font-size', 'line-height'];
+  t.expect("computeStyle of #a in '<div style=\"font-size: 10px\"><p id=a style=\"font-size: 20px; line-height: 1.5em\">t</div>'", () => computedIn(P, '<div style="font-size: 10px"><p id=a style="font-size: 20px; line-height: 1.5em">t</div>', 'a', names), ['font-size: 20', 'line-height: 30']);
+  t.expect("computeStyle of #a in '<p id=a style=\"line-height: 20.1px\">t'", () => computedIn(P, '<p id=a style="line-height: 20.1px">t', 'a', names), ['font-size: 16', 'line-height: 20.100000381469727']);
+  t.expect("computeStyle of #a in '<p id=a style=\"line-height: 110%\">t'", () => computedIn(P, '<p id=a style="line-height: 110%">t', 'a', names), ['font-size: 16', 'line-height: 17.600000381469727']);
+  t.expect("computeStyle of #a in '<div style=\"line-height: 110%\"><p id=a style=\"font-size: 32px\">t</div>'", () => computedIn(P, '<div style="line-height: 110%"><p id=a style="font-size: 32px">t</div>', 'a', names), ['font-size: 32', 'line-height: 17.600000381469727']);
+});
+
+test("Palavras-chave em qualquer caixa, e text-align", (t, P) => {
+  const names = ['display', 'text-align', 'font-style', 'border-top-style', 'border-top-width'];
+  t.expect("computeStyle of #a in '<span id=a style=\"display: BLOCK; text-align: RIGHT; font-style: ITALIC; border-style: SOLID\">t</span>'", () => computedIn(P, '<span id=a style="display: BLOCK; text-align: RIGHT; font-style: ITALIC; border-style: SOLID">t</span>', 'a', names), ['display: block', 'text-align: right', 'font-style: italic', 'border-top-style: solid', 'border-top-width: 3']);
+  t.expect("computeStyle of #a in '<div style=\"text-align: center\"><p id=a>t</div>'", () => computedIn(P, '<div style="text-align: center"><p id=a>t</div>', 'a', names), ['display: block', 'text-align: center', 'font-style: normal', 'border-top-style: none', 'border-top-width: 0']);
 });
 
 test("Bordas sem estilo, e display", (t, P) => {

@@ -615,14 +615,16 @@ function parseStylesheet(css: string): Rule[] {
 
   const declarations = (body: CssToken[]): Declaration[] => {
     const out: Declaration[] = [];
-    // en: Split at the semicolons that are not inside parentheses.
-    // pt: Corta nos ponto e vírgulas que não estão dentro de parênteses.
+    // en: Split at the semicolons that are not inside a pair of delimiters, with the same stack
+    // en: of expected closers that skipBlock keeps.
+    // pt: Corta nos ponto e vírgulas que não estão dentro de um par de delimitadores, com a mesma
+    // pt: pilha de fechamentos esperados do skipBlock.
     const parts: CssToken[][] = [[]];
-    let depth = 0;
+    const stack: string[] = [];
     for (const t of body) {
-      if (t.type === '(' || t.type === 'function' || t.type === '[' || t.type === '{') depth++;
-      if (t.type === ')' || t.type === ']' || t.type === '}') depth--;
-      if (t.type === 'semicolon' && depth === 0) parts.push([]);
+      if (closing[t.type]) stack.push(closing[t.type]);
+      else if (t.type === stack[stack.length - 1]) stack.pop();
+      if (t.type === 'semicolon' && !stack.length) parts.push([]);
       else parts[parts.length - 1].push(t);
     }
     for (const part of parts) {
@@ -659,7 +661,9 @@ function parseStylesheet(css: string): Rule[] {
     if (t.type === 'whitespace') { i++; continue; }
     if (t.type === 'at-keyword') {
       // en: At-rules (@media, @font-face) are outside the course: skip to ';' or past the block.
+      // en: A ';' inside parentheses, as in url(a;b), does not end the rule.
       // pt: As regras com @ (@media, @font-face) estão fora do curso: pula até ';' ou o fim do bloco.
+      // pt: Um ';' dentro de parênteses, como em url(a;b), não termina a regra.
       while (i < tokens.length && tokens[i].type !== 'semicolon' && tokens[i].type !== '{') {
         if (tokens[i].type === '(' || tokens[i].type === 'function' || tokens[i].type === '[') skipBlock();
         else i++;
@@ -669,22 +673,13 @@ function parseStylesheet(css: string): Rule[] {
       continue;
     }
     const prelude: CssToken[] = [];
-    while (i < tokens.length && tokens[i].type !== '{') {
-      if (tokens[i].type === '(' || tokens[i].type === 'function' || tokens[i].type === '[') {
-        const start = i;
-        skipBlock();
-        prelude.push(...tokens.slice(start, i));
-      } else {
-        prelude.push(tokens[i++]);
-      }
-    }
+    while (i < tokens.length && tokens[i].type !== '{') prelude.push(tokens[i++]);
     // en: A rule without a block, at the end of the sheet, is dropped.
     // pt: Uma regra sem bloco, no fim da folha, é descartada.
     if (i >= tokens.length) break;
     const start = i + 1;
     skipBlock();
     const end = tokens[i - 1]?.type === '}' && i - 1 >= start ? i - 1 : i;
-    while (prelude[prelude.length - 1]?.type === 'whitespace') prelude.pop();
     rules.push({ prelude, declarations: declarations(tokens.slice(start, end)) });
   }
   return rules;
@@ -1027,7 +1022,6 @@ function computeStyle(el: ElementNode, sheets: StyleSheet[], parent: Style, P: T
     else if (lineHeight.type === 'number') style['line-height'] = { factor: lineHeight.value };
     else if (lineHeight.type === 'percentage') style['line-height'] = f32((lineHeight.value / 100) * em);
     else if (lineHeight.type === 'dimension') style['line-height'] = f32(lineHeight.unit.toLowerCase() === 'em' ? lineHeight.value * em : lineHeight.value);
-    else style['line-height'] = 0;
   }
   const align = get('text-align');
   if (align?.type === 'ident') style['text-align'] = align.value.toLowerCase() as Style['text-align'];
