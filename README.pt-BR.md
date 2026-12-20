@@ -154,10 +154,22 @@ página.
 
 ![Navegador](docs/screenshots/pt-BR/browser.png)
 
+## Baixar
+
+O app está na [release mais recente](https://github.com/spider8/learn-things/releases/latest), num zip para macOS 26
+ou mais novo, em Apple silicon. Mova o **Learn Things** para Aplicativos e abra. Ele é assinado, mas
+não é notarizado pela Apple, então na primeira vez o macOS diz que não conseguiu verificá-lo: feche o
+aviso, abra **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir Mesmo Assim**,
+em Segurança. Ou, antes de abrir pela primeira vez:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Learn Things.app"
+```
+
 ## Requisitos
 
 - macOS 26 ou mais novo, Apple silicon
-- Swift 6.2 (Xcode 26 ou as ferramentas de linha de comando correspondentes)
+- Para compilar: Swift 6.2 (Xcode 26 ou as ferramentas de linha de comando correspondentes)
 - Por curso, conferido quando você o abre, com o comando de instalação na tela:
   - SQL: PostgreSQL 18 do Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` e `cargo` ([rustup](https://rustup.rs))

@@ -155,10 +155,22 @@ lines of the page.
 
 ![Browser](docs/screenshots/browser.png)
 
+## Download
+
+The app is on the [latest release](https://github.com/spider8/learn-things/releases/latest), as a zip for macOS 26
+or later on Apple silicon. Move **Learn Things** to Applications and open it. It is signed but not
+notarized by Apple, so the first time macOS says it could not verify the app: click **Done**, open
+**System Settings › Privacy & Security**, and click **Open Anyway** under Security. Or, before the
+first launch:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Learn Things.app"
+```
+
 ## Requirements
 
 - macOS 26 or later, Apple silicon
-- Swift 6.2 (Xcode 26 or the matching command line tools)
+- To build it: Swift 6.2 (Xcode 26 or the matching command line tools)
 - Per course, checked when you open it, with the install command on screen:
   - SQL: PostgreSQL 18 from Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
