@@ -222,7 +222,7 @@ SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele a
 18. Feito: o sétimo curso, Banco de dados (o spec está em `docs/banco-do-zero.md`). O aluno
     escreve em TypeScript as peças de um banco relacional que grava no formato de arquivo do
     SQLite: varint, registro, página e pager (parte 1), cursor, inserir, remover e índice
-    (parte 2), com cinco leituras. O Banco de bolso roda SQL sobre as peças dele ou as de
+    (parte 2), com seis leituras. O Banco de bolso roda SQL sobre as peças dele ou as de
     referência, mostra o mapa de páginas, cada página em bytes e cada árvore, volta passo a passo
     pelo que o último comando tocou, e confere o arquivo no `/usr/bin/sqlite3`. A mecânica é a
     do TCP: `PieceCore` e `PieceUI` ganharam o que a visão geral dos dois tem igual.
