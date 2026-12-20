@@ -25,7 +25,7 @@ const strip = code => compiler.__tsStrip(code);
 
 function engine() {
   const ctx = vm.createContext({});
-  for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "commands.ts"]) {
+  for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "closer.ts", "commands.ts"]) {
     vm.runInContext(strip(read('database/js/' + file)), ctx, { filename: file });
   }
   // Classes do topo de um script não viram propriedades do objeto global; o var sim.
@@ -249,7 +249,7 @@ function scenarioErrors() {
   console.log('Cenário 5: o que o banco recusa');
   const ctx = engine();
   const db = new ctx.Database(new ctx.Disk(), 16);
-  db.exec('CREATE TABLE t (id INTEGER PRIMARY KEY, n INTEGER, s TEXT)');
+  db.exec('CREATE TABLE t (id INTEGER PRIMARY KEY, n INTEGER, s TEXT) STRICT');
   db.exec("INSERT INTO t VALUES (1, 2, 'a')");
   const refuses = (q, text) => {
     try {
@@ -266,6 +266,92 @@ function scenarioErrors() {
   refuses('SELECT x FROM t', 'no such column');
   refuses('CREATE TABLE t (a INTEGER)', 'already exists');
   refuses('SELEC * FROM t', 'syntax error');
+  refuses('CREATE TABLE u (a VARCHAR(10)) STRICT', 'unknown datatype for u.a: "VARCHAR(10)"');
+  refuses('CREATE TABLE u (a) STRICT', 'missing datatype for u.a');
+}
+
+/* A parte 5: afinidade. O mesmo roteiro roda no banco de bolso e no sqlite3, cada um no seu
+   arquivo: os comandos que um recusa o outro recusa, com a mesma mensagem, e no fim as tabelas
+   têm os mesmos valores, da mesma classe (o -quote separa '42' de 42). */
+function scenarioTypes() {
+  console.log('Cenário 8: afinidade de tipo, tabelas STRICT e comparações');
+  const ctx = engine();
+  const db = new ctx.Database(new ctx.Disk(), 16);
+  const file = join(work, 'types.db');
+  writeFileSync(file, Buffer.from(db.disk.bytes()));
+  const both = q => {
+    let ours = null;
+    let theirs = null;
+    try { db.exec(q); } catch (e) { ours = e.message; }
+    try {
+      execFileSync('/usr/bin/sqlite3', [file, q], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    } catch (e) { theirs = String(e.stderr).trim(); }
+    check(`types: ${q}${ours ? ' recusado' : ''}`, ours === null ? theirs === null : theirs !== null && theirs.endsWith(ours),
+      `nosso ${JSON.stringify(ours)} × SQLite ${JSON.stringify(theirs)}`);
+  };
+  // Cada tipo declarado das regras da documentação, e uma coluna sem tipo.
+  both('CREATE TABLE loose (id INTEGER PRIMARY KEY, i INT, t VARCHAR(20), b BLOB, r DOUBLE PRECISION, n NUMERIC, ' +
+    'f FLOATING POINT, s STRING, c CHARINT, a ANY, d DECIMAL(10, 2), x)');
+  both('CREATE TABLE tight (id INTEGER PRIMARY KEY, i INT, n INTEGER, r REAL, t TEXT, b BLOB, a ANY) STRICT');
+  // Sem o literal 3.0: o JavaScript não separa 3.0 de 3, e numa coluna TEXT o SQLite guarda '3.0' e
+  // o banco de bolso, '3'. A leitura sobre tipos conta essa simplificação.
+  const values = ["'42'", "' 12 '", "'3.0'", "'1e3'", "'.5'", "'5.'", "'+7'", "'0x10'", "'12abc'", "''", "'1e'", "'Infinity'",
+    '42', '-7', '2.5', '-2.25', '0.1', '1e20', '1e-5', 'NULL', "'ação'"];
+  let id = 1;
+  for (const v of values) {
+    both(`INSERT INTO loose VALUES (${id++}, ${Array(11).fill(v).join(', ')})`);
+    for (const column of ['i', 'n', 'r', 't', 'b', 'a']) both(`INSERT INTO tight (id, ${column}) VALUES (${id++}, ${v})`);
+  }
+  both("INSERT INTO loose (id) VALUES ('100')");
+  both("INSERT INTO loose (id) VALUES (' 101 ')");
+  both("INSERT INTO loose (id) VALUES ('x')");
+  both('INSERT INTO loose (id) VALUES (1.5)');
+  both("INSERT INTO tight (id) VALUES ('200')");
+  both("UPDATE loose SET t = 7, i = '8' WHERE id = 1");
+  both("UPDATE tight SET n = 'nove' WHERE id = 3");
+  both('CREATE INDEX loose_t ON loose(t)');
+  both('CREATE INDEX loose_i ON loose(i)');
+  check('types: integrity_check', integrity(file) === 'ok');
+  const ourFile = join(work, 'types-ours.db');
+  writeFileSync(ourFile, Buffer.from(db.disk.bytes()));
+  check('types: integrity_check do nosso arquivo', integrity(ourFile) === 'ok');
+  for (const q of [
+    'SELECT * FROM loose ORDER BY id',
+    'SELECT * FROM tight ORDER BY id',
+    "SELECT id FROM loose WHERE i = '42' ORDER BY id",
+    'SELECT id FROM loose WHERE t = 42 ORDER BY id',
+    'SELECT id FROM loose WHERE t < 5 ORDER BY id',
+    "SELECT id FROM loose WHERE b = '42' ORDER BY id",
+    'SELECT id FROM loose WHERE b = 42 ORDER BY id',
+    "SELECT id FROM loose WHERE x = '42' ORDER BY id",
+    "SELECT id FROM loose WHERE '42' = n ORDER BY id",
+    "SELECT id FROM loose WHERE r > '1' ORDER BY id",
+    "SELECT id FROM loose WHERE id = '5'",
+    "SELECT id FROM tight WHERE a = 42 ORDER BY id",
+    "SELECT id FROM tight WHERE a = '42' ORDER BY id",
+    "SELECT id FROM tight WHERE t = 42 ORDER BY id",
+    'SELECT t, count(*) FROM loose GROUP BY t ORDER BY t',
+    'SELECT t FROM loose ORDER BY t, id',
+  ]) {
+    const ours = db.exec(q).rows;
+    const theirs = sqliteRows(file, q);
+    const differ = ours.findIndex((row, i) => JSON.stringify(row) !== JSON.stringify(theirs[i]));
+    check(`types: ${q} (${ours.length} linhas)`, ours.length === theirs.length && differ < 0,
+      `${ours.length} × ${theirs.length} linhas; a primeira diferente: nosso ${JSON.stringify(ours[differ])} × SQLite ${JSON.stringify(theirs[differ])}`);
+  }
+  for (const q of ["SELECT t FROM loose WHERE t = 42", "SELECT i FROM loose WHERE i > '40'", "SELECT * FROM loose WHERE id = '5'"]) {
+    const plan = sqlitePlan(file, q);
+    check(`types: plano de ${q}`, JSON.stringify(plan) === JSON.stringify(db.exec(q).plan), `nosso ${JSON.stringify(db.exec(q).plan)} × SQLite ${JSON.stringify(plan)}`);
+  }
+  // A volta: uma tabela que o SQLite criou com tipos que o banco de bolso não escreveria.
+  execFileSync('/usr/bin/sqlite3', [file, "CREATE TABLE theirs (k varchar( 8 ), v double, w); INSERT INTO theirs VALUES (1, '2', '3'), ('a', 4, X'')".replace(", X''", ", 'z'")]);
+  const reopened = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(file))), 16);
+  reopened.exec("INSERT INTO theirs VALUES (5, '6.5', '7')");
+  const again = join(work, 'types-again.db');
+  writeFileSync(again, Buffer.from(reopened.disk.bytes()));
+  check('types: integrity_check depois de gravar na tabela do SQLite', integrity(again) === 'ok');
+  check('types: SELECT * FROM theirs', JSON.stringify(reopened.exec('SELECT * FROM theirs').rows) === JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs')),
+    `nosso ${JSON.stringify(reopened.exec('SELECT * FROM theirs').rows)} × SQLite ${JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs'))}`);
 }
 
 /* A parte 3: as mesmas consultas nos dois bancos, com junções, agregações, ordem e LIMIT. Nas de
@@ -387,5 +473,6 @@ scenarioRoundTrip(mixed);
 scenarioErrors();
 scenarioQueries();
 scenarioWAL();
+scenarioTypes();
 console.log(failures === 0 ? `Tudo confere com o SQLite (${work}).` : `${failures} falha(s). Arquivos em ${work}`);
 process.exit(failures === 0 ? 0 : 1);

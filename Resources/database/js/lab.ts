@@ -98,7 +98,7 @@ var __lab = (() => {
     let out: Record<string, unknown>;
     try {
       const r = db.exec(sql, connection);
-      out = { ok: true, columns: r.columns, rows: r.rows.slice(0, 200), total: r.rows.length, message: r.message ?? null, plan: r.plan ?? null };
+      out = { ok: true, columns: r.columns, rows: r.rows.slice(0, 200), total: r.rows.length, message: r.message ?? null, plan: r.plan ?? null, reals: r.reals ?? null };
     } catch (e: any) {
       const known = e instanceof SQLError || e instanceof BusyError;
       out = { ok: false, error: known ? e.message : `${e?.name ?? 'Error'}: ${e?.message ?? e}`, sqlError: known };

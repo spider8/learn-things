@@ -28,7 +28,7 @@ The SQL of part 3 is a small subset. Real SQL adds outer joins, subqueries, `HAV
 
 ## Types
 
-The pocket database knows three types and stores every table as `STRICT`, so SQLite refuses the same wrong values it does. Ordinary SQLite tables are more forgiving: a column has a **type affinity**, a preference, and SQLite converts a value when it can and stores it as it came when it cannot. The text `'42'` in an `INTEGER` column becomes the number 42; the text `'abc'` stays text. Blobs, dates kept as text or numbers, and collations other than the byte order are also left out here.
+Part 5 gives the pocket database SQLite's types: affinity from the declared type, the conversions on the way in and before a comparison, and `STRICT` as an option of each table. What it still leaves out is in the reading of that part: blob values, the difference between 3 and 3.0, `typeof()` and `CAST`, and collations other than the byte order.
 
 ## Where to read more
 

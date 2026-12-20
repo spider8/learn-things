@@ -21,12 +21,13 @@ class Catalog {
 
   // A tabela com esse nome, sem diferenciar maiúsculas. Lança SQLError('no such table: …') quando não há.
   table(name: string): TableInfo {
-    return { name, root: 0, columns: [] }; // TODO
+    return { name, root: 0, columns: [], strict: false }; // TODO
   }
 
   // Uma tabela nova: uma folha vazia para a raiz, uma linha na sqlite_schema, a versão do esquema + 1.
-  createTable(name: string, columns: Column[]): TableInfo {
-    return { name, root: 0, columns }; // TODO
+  // O STRICT vai no fim do SQL dela só quando strict é true.
+  createTable(name: string, columns: Column[], strict: boolean): TableInfo {
+    return { name, root: 0, columns, strict }; // TODO
   }
 
   // Um índice novo numa coluna, com toda linha que a tabela já tem.

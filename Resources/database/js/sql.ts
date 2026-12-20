@@ -16,6 +16,8 @@ const LOCALIZED: [RegExp, string][] = [
   [/^table (.+) already exists$/, 'a tabela $1 já existe'],
   [/^index (.+) already exists$/, 'o índice $1 já existe'],
   [/^(.+) is the rowid: the table is already ordered by it$/, '$1 é o rowid: a tabela já está ordenada por ela'],
+  [/^cannot store (\w+) value in (\w+) column (.+)$/, 'não dá para guardar um valor $1 na coluna $2 $3'],
+  [/^datatype mismatch$/, 'tipo de dado incompatível'],
 ];
 
 function localize(message: string): string {
@@ -33,11 +35,10 @@ class SQLError extends Error {
   }
 }
 
-type ColumnType = 'INTEGER' | 'REAL' | 'TEXT';
-
 interface Column {
   name: string;
-  type: ColumnType;
+  /* O tipo como foi declarado ('INTEGER', 'VARCHAR(20)', 'DOUBLE PRECISION'), ou '' sem tipo. */
+  type: string;
   /* INTEGER PRIMARY KEY: o próprio rowid, guardado como NULL no registro. */
   key: boolean;
 }
@@ -46,7 +47,12 @@ interface TableInfo {
   name: string;
   root: number;
   columns: Column[];
+  /* Criada com STRICT: cada coluna só aceita valores do tipo dela. */
+  strict: boolean;
 }
+
+/* A afinidade de uma coluna: o tipo que ela prefere guardar (checkpoint 17). */
+type Affinity = 'INTEGER' | 'REAL' | 'NUMERIC' | 'TEXT' | 'BLOB';
 
 interface IndexInfo {
   name: string;
@@ -147,7 +153,7 @@ interface SelectStatement {
 }
 
 type Statement =
-  | { kind: 'create-table'; name: string; columns: Column[] }
+  | { kind: 'create-table'; name: string; columns: Column[]; strict: boolean }
   | { kind: 'create-index'; name: string; table: string; column: string }
   | { kind: 'insert'; table: string; columns: string[] | null; rows: Expr[][] }
   | SelectStatement
@@ -189,6 +195,9 @@ function tokenize(sql: string): Token[] {
   tokens.push({ kind: 'end', text: '', at: sql.length, end: sql.length });
   return tokens;
 }
+
+/* Os tipos de uma tabela STRICT. */
+var STRICT_TYPES = ['INT', 'INTEGER', 'REAL', 'TEXT', 'BLOB', 'ANY'];
 
 /* Palavras que não podem ser o apelido de uma coluna ou de uma tabela sem AS. */
 var KEYWORDS = new Set(['FROM', 'WHERE', 'GROUP', 'ORDER', 'LIMIT', 'JOIN', 'INNER', 'ON', 'AND', 'OR', 'NOT', 'AS', 'BY',
@@ -441,25 +450,55 @@ class Parser {
     const columns: Column[] = [];
     do {
       const column = this.name();
-      const type = this.name().toUpperCase();
-      if (type !== 'INTEGER' && type !== 'REAL' && type !== 'TEXT') {
-        throw new SQLError(tr(`unknown datatype for ${name}.${column}: "${type}"`, `tipo desconhecido em ${name}.${column}: "${type}"`));
-      }
+      const type = this.typeName();
       let key = false;
       if (this.accept('PRIMARY')) {
         this.expect('KEY');
-        if (type !== 'INTEGER') throw new SQLError(tr('only an INTEGER column can be the PRIMARY KEY here', 'aqui só uma coluna INTEGER pode ser a PRIMARY KEY'));
+        if (type.toUpperCase() !== 'INTEGER') throw new SQLError(tr('only an INTEGER column can be the PRIMARY KEY here', 'aqui só uma coluna INTEGER pode ser a PRIMARY KEY'));
         if (columns.some(c => c.key)) throw new SQLError(tr(`table "${name}" has more than one primary key`, `a tabela "${name}" tem mais de uma chave primária`));
         key = true;
       }
       if (columns.some(c => c.name.toLowerCase() === column.toLowerCase())) {
         throw new SQLError(tr(`duplicate column name: ${column}`, `coluna repetida: ${column}`));
       }
-      columns.push({ name: column, type: type as ColumnType, key });
+      columns.push({ name: column, type, key });
     } while (this.accept(','));
     this.expect(')');
-    this.accept('STRICT');
-    return { kind: 'create-table', name, columns };
+    const strict = this.accept('STRICT');
+    // Numa tabela STRICT, o tipo é um dos seis que o SQLite conhece, e não pode faltar.
+    if (strict) {
+      for (const c of columns) {
+        if (c.type === '') throw new SQLError(tr(`missing datatype for ${name}.${c.name}`, `falta o tipo de ${name}.${c.name}`));
+        if (!STRICT_TYPES.includes(c.type.toUpperCase())) {
+          throw new SQLError(tr(`unknown datatype for ${name}.${c.name}: "${c.type}"`, `tipo desconhecido em ${name}.${c.name}: "${c.type}"`));
+        }
+      }
+    }
+    return { kind: 'create-table', name, columns, strict };
+  }
+
+  /* O tipo de uma coluna como o SQLite o aceita: zero ou mais palavras, e talvez um ou dois números
+     entre parênteses. VARCHAR(20) e DOUBLE PRECISION são tipos; o número não muda nada. */
+  private typeName(): string {
+    const words: string[] = [];
+    while (this.peek().kind === 'word' && !this.is('PRIMARY')) words.push(this.name());
+    if (words.length === 0) return '';
+    let size = '';
+    if (this.accept('(')) {
+      const sizes = [this.signed()];
+      if (this.accept(',')) sizes.push(this.signed());
+      this.expect(')');
+      size = `(${sizes.join(', ')})`;
+    }
+    return words.join(' ') + size;
+  }
+
+  private signed(): string {
+    const sign = this.accept('-') ? '-' : (this.accept('+'), '');
+    const t = this.peek();
+    if (t.kind !== 'number') this.fail();
+    this.at++;
+    return sign + t.text;
   }
 
   private insert(): Statement {
@@ -571,6 +610,59 @@ function bind(expr: Expr, layout: ColumnRef[]): Expr {
     case 'aggregate':
       return { kind: 'aggregate', fn: expr.fn, arg: expr.arg && bind(expr.arg, layout) };
   }
+}
+
+/* ---------- Afinidade nas comparações ---------- */
+
+/* A afinidade de cada coluna de uma tabela, pelas regras do checkpoint 17. */
+function affinitiesOf(table: TableInfo): Affinity[] {
+  return table.columns.map(c => typeAffinity(c.type, table.strict));
+}
+
+var COMPARISONS = ['=', '<>', '<', '<=', '>', '>='];
+
+/* Uma comparação entre uma coluna e um valor escrito no comando converte o valor pela afinidade da
+   comparação, como o SQLite faz antes de comparar: numa coluna INTEGER, age = '30' vira age = 30, e
+   numa coluna TEXT, code = 30 vira code = '30'. O valor é convertido aqui, uma vez, antes de o
+   planner escolher o acesso; por isso o intervalo de um índice já sai no tipo da coluna. Entre duas
+   colunas, ou entre uma coluna e uma conta, o banco de bolso não converte (o SQLite converte na hora
+   de comparar). `affinities` tem a afinidade de cada posição de coluna, ou null. */
+function foldAffinity(expr: Expr, affinities: (Affinity | null)[]): Expr {
+  const fold = (e: Expr) => foldAffinity(e, affinities);
+  switch (expr.kind) {
+    case 'not': return { kind: 'not', arg: fold(expr.arg) };
+    case 'negate': return { kind: 'negate', arg: fold(expr.arg) };
+    case 'isnull': return { kind: 'isnull', arg: fold(expr.arg), not: expr.not };
+    case 'aggregate': return { kind: 'aggregate', fn: expr.fn, arg: expr.arg && fold(expr.arg) };
+    case 'binary': {
+      const left = fold(expr.left);
+      const right = fold(expr.right);
+      if (!COMPARISONS.includes(expr.op)) return { kind: 'binary', op: expr.op, left, right };
+      const of = (e: Expr) => (e.kind === 'column' ? affinities[e.index] ?? null : null);
+      const affinity = compareAffinity(of(left), of(right));
+      const convert = (e: Expr): Expr => (affinity && e.kind === 'literal' ? { kind: 'literal', value: applyAffinity(e.value, affinity) } : e);
+      return { kind: 'binary', op: expr.op, left: convert(left), right: convert(right) };
+    }
+    default: return expr;
+  }
+}
+
+/* Um número como texto, do jeito do SQLite: o inteiro como está, e o real com 15 algarismos
+   significativos (ou 17, quando 15 não bastam para voltar ao mesmo número), sempre com ponto, e
+   com expoente fora de 0,0001 a 10^17: 2.5, 0.1, 1500.0, 1.0e+20, 1.0e-05. */
+function numberText(n: number): string {
+  if (Number.isSafeInteger(n)) return String(n);
+  if (Number.isNaN(n)) return 'NULL';
+  if (!Number.isFinite(n)) return n > 0 ? 'Inf' : '-Inf';
+  const precision = Number(n.toPrecision(15)) === n ? 15 : 17;
+  const [mantissa, exponent] = n.toExponential(precision - 1).split('e');
+  const e = Number(exponent);
+  const sign = n < 0 ? '-' : '';
+  const digits = mantissa.replace(/[-.]/g, '').replace(/0+$/, '') || '0';
+  if (e < -4 || e >= 17) return `${sign}${digits[0]}.${digits.slice(1) || '0'}e${e < 0 ? '-' : '+'}${String(Math.abs(e)).padStart(2, '0')}`;
+  const whole = e >= 0 ? digits.slice(0, e + 1).padEnd(e + 1, '0') : '0';
+  const fraction = e >= 0 ? digits.slice(e + 1) : '0'.repeat(-e - 1) + digits;
+  return `${sign}${whole}.${fraction || '0'}`;
 }
 
 /* Os termos de um WHERE ligados por AND, cada um por si. */
@@ -872,6 +964,8 @@ interface Built {
   root: Operator;
   columns: string[];
   plan: string[];
+  /* As colunas do resultado que o SQLite mostra como real: 3 numa coluna REAL sai 3.0. */
+  reals: boolean[];
 }
 
 function sourcesOf(select: SelectStatement, catalog: Catalog): Source[] {
@@ -935,14 +1029,17 @@ function collectAggregates(expr: Expr, out: Aggregate[]): void {
 function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): Built {
   const sources = sourcesOf(select, catalog);
   const layout: ColumnRef[] = sources.flatMap(columnsOf);
+  const affinities = sources.flatMap(s => affinitiesOf(s.table));
+  const bound = (e: Expr) => foldAffinity(bind(e, layout), affinities);
   const items = select.items
-    ? select.items.map(item => ({ expr: bind(item.expr, layout), name: item.name }))
+    ? select.items.map(item => ({ expr: bound(item.expr), name: item.name }))
     : layout.map((c, i) => ({ expr: { kind: 'column', table: c.table, name: c.name, index: i } as Expr, name: c.name }));
-  const where = select.where && bind(select.where, layout);
+  const where = select.where && bound(select.where);
   if (hasAggregate(where)) throw new SQLError(tr('misuse of aggregate function in WHERE', 'agregação não pode ir no WHERE'));
-  const on = select.on.map(e => e && bind(e, layout));
-  const groupBy = select.groupBy.map(e => bind(e, layout));
-  const orderBy = select.orderBy.map(o => ({ expr: bindOrder(o.expr, layout, items), desc: o.desc }));
+  const on = select.on.map(e => e && bound(e));
+  const groupBy = select.groupBy.map(bound);
+  const orderBy = select.orderBy.map(o => ({ expr: foldAffinity(bindOrder(o.expr, layout, items), affinities), desc: o.desc }));
+  const reals = items.map(i => isReal(i.expr, affinities));
   const grouped = groupBy.length > 0 || items.some(i => hasAggregate(i.expr)) || orderBy.some(o => hasAggregate(o.expr));
 
   // O que a consulta lê da primeira tabela: as colunas citadas em qualquer lugar, ou todas no *.
@@ -994,7 +1091,19 @@ function buildSelect(select: SelectStatement, catalog: Catalog, pager: Pager): B
   }
   root = new Project(root, outItems.map(i => i.expr), outItems.map(i => i.name));
   if (select.limit !== null) root = new Limit(root, Math.max(select.limit, 0));
-  return { root, columns: outItems.map(i => i.name), plan };
+  return { root, columns: outItems.map(i => i.name), plan, reals };
+}
+
+/* O resultado é real no SQLite: uma coluna REAL (que guarda 3 e devolve 3.0), avg, e uma conta
+   com um real dentro. Os números do JavaScript não separam 3 de 3.0; isto é só para mostrar. */
+function isReal(expr: Expr, affinities: (Affinity | null)[]): boolean {
+  switch (expr.kind) {
+    case 'column': return affinities[expr.index] === 'REAL';
+    case 'negate': return isReal(expr.arg, affinities);
+    case 'aggregate': return expr.fn === 'avg' || (expr.fn !== 'count' && expr.arg !== null && isReal(expr.arg, affinities));
+    case 'binary': return ['+', '-', '*', '/'].includes(expr.op) && (isReal(expr.left, affinities) || isReal(expr.right, affinities));
+    default: return false;
+  }
 }
 
 /* Um termo do ORDER BY pode ser o apelido de uma coluna do resultado. */
@@ -1007,7 +1116,7 @@ function bindOrder(expr: Expr, layout: ColumnRef[], items: { expr: Expr; name: s
 }
 
 /* Roda a consulta até o fim. */
-function runSelect(select: SelectStatement, catalog: Catalog, pager: Pager): { columns: string[]; rows: Row[]; plan: string[] } {
+function runSelect(select: SelectStatement, catalog: Catalog, pager: Pager): { columns: string[]; rows: Row[]; plan: string[]; reals: boolean[] } {
   const built = buildSelect(select, catalog, pager);
   const rows: Row[] = [];
   built.root.open();
@@ -1016,5 +1125,5 @@ function runSelect(select: SelectStatement, catalog: Catalog, pager: Pager): { c
   } finally {
     built.root.close();
   }
-  return { columns: built.columns, rows, plan: built.plan };
+  return { columns: built.columns, rows, plan: built.plan, reals: built.reals };
 }

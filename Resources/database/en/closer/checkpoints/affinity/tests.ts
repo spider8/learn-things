@@ -1,0 +1,195 @@
+// Affinity tests. Every expected value and message was checked against /usr/bin/sqlite3.
+
+// A table as the catalog gives it, from the column list of a CREATE TABLE.
+function table(name: string, text: string, strict: boolean): TableInfo {
+  const statement = parse(`CREATE TABLE ${name} (${text})`);
+  return { name, root: 2, columns: statement.kind === 'create-table' ? statement.columns : [], strict };
+}
+
+function show(v: Value): string {
+  return v === null ? 'NULL' : JSON.stringify(v).replace(/^"|"$/g, "'");
+}
+
+// The message of the error an action throws, or null when it throws nothing.
+function error(action: () => unknown): string | null {
+  try {
+    action();
+    return null;
+  } catch (e: any) {
+    return String(e?.message ?? e);
+  }
+}
+
+// What storeValue keeps in a column, by the column's name.
+function stores(t: TestContext, P: TestPieces, into: TableInfo, column: string, value: Value, expected: Value): void {
+  const position = into.columns.findIndex(c => c.name === column);
+  t.expect(`storeValue(${into.name}, ${column}, ${show(value)})`, () => P.storeValue(into, position, value), expected);
+}
+
+function refuses(t: TestContext, P: TestPieces, into: TableInfo, column: string, value: Value, message: string): void {
+  const position = into.columns.findIndex(c => c.name === column);
+  t.expect(`error of storeValue(${into.name}, ${column}, ${show(value)})`, () => error(() => P.storeValue(into, position, value)), message);
+}
+
+test('The five rules give the affinity of a declared type', (t, P) => {
+  const cases: [string, Affinity][] = [
+    ['INTEGER', 'INTEGER'], ['INT', 'INTEGER'], ['BIGINT', 'INTEGER'], ['UNSIGNED BIG INT', 'INTEGER'], ['INT8', 'INTEGER'],
+    ['VARCHAR(255)', 'TEXT'], ['CHARACTER(20)', 'TEXT'], ['NCHAR(55)', 'TEXT'], ['TEXT', 'TEXT'], ['CLOB', 'TEXT'],
+    ['BLOB', 'BLOB'], ['', 'BLOB'],
+    ['REAL', 'REAL'], ['DOUBLE', 'REAL'], ['DOUBLE PRECISION', 'REAL'], ['FLOAT', 'REAL'],
+    ['NUMERIC', 'NUMERIC'], ['DECIMAL(10, 5)', 'NUMERIC'], ['BOOLEAN', 'NUMERIC'], ['DATE', 'NUMERIC'], ['DATETIME', 'NUMERIC'],
+  ];
+  for (const [type, affinity] of cases) t.expect(`typeAffinity('${type}', false)`, () => P.typeAffinity(type, false), affinity);
+});
+
+test('An earlier rule wins over a later one', (t, P) => {
+  t.expect("typeAffinity('CHARINT', false)", () => P.typeAffinity('CHARINT', false), 'INTEGER');
+  t.expect("typeAffinity('FLOATING POINT', false)", () => P.typeAffinity('FLOATING POINT', false), 'INTEGER');
+  t.expect("typeAffinity('POINT', false)", () => P.typeAffinity('POINT', false), 'INTEGER');
+  t.expect("typeAffinity('TEXTBLOB', false)", () => P.typeAffinity('TEXTBLOB', false), 'TEXT');
+  t.expect("typeAffinity('BLOBDOUBLE', false)", () => P.typeAffinity('BLOBDOUBLE', false), 'BLOB');
+  t.expect("typeAffinity('STRING', false)", () => P.typeAffinity('STRING', false), 'NUMERIC');
+});
+
+test('Case does not matter', (t, P) => {
+  t.expect("typeAffinity('varchar(20)', false)", () => P.typeAffinity('varchar(20)', false), 'TEXT');
+  t.expect("typeAffinity('Integer', false)", () => P.typeAffinity('Integer', false), 'INTEGER');
+  t.expect("typeAffinity('double', false)", () => P.typeAffinity('double', false), 'REAL');
+  t.expect("typeAffinity('blob', false)", () => P.typeAffinity('blob', false), 'BLOB');
+  t.expect("typeAffinity('decimal', false)", () => P.typeAffinity('decimal', false), 'NUMERIC');
+});
+
+test('ANY is NUMERIC without STRICT and BLOB with it', (t, P) => {
+  t.expect("typeAffinity('ANY', false)", () => P.typeAffinity('ANY', false), 'NUMERIC');
+  t.expect("typeAffinity('ANY', true)", () => P.typeAffinity('ANY', true), 'BLOB');
+  t.expect("typeAffinity('any', true)", () => P.typeAffinity('any', true), 'BLOB');
+  t.expect("typeAffinity('INT', true)", () => P.typeAffinity('INT', true), 'INTEGER');
+  t.expect("typeAffinity('INTEGER', true)", () => P.typeAffinity('INTEGER', true), 'INTEGER');
+  t.expect("typeAffinity('REAL', true)", () => P.typeAffinity('REAL', true), 'REAL');
+  t.expect("typeAffinity('TEXT', true)", () => P.typeAffinity('TEXT', true), 'TEXT');
+  t.expect("typeAffinity('BLOB', true)", () => P.typeAffinity('BLOB', true), 'BLOB');
+});
+
+test('TEXT affinity writes numbers as text', (t, P) => {
+  const cases: [Value, Value][] = [
+    [42, '42'], [-7, '-7'], [0, '0'], [2.5, '2.5'], [0.1, '0.1'], [1e20, '1.0e+20'], [1e-5, '1.0e-05'],
+    ['abc', 'abc'], ['', ''], [null, null],
+  ];
+  for (const [value, expected] of cases) {
+    t.expect(`applyAffinity(${show(value)}, 'TEXT')`, () => P.applyAffinity(value, 'TEXT'), expected);
+  }
+});
+
+test('Numeric affinities read numbers out of text', (t, P) => {
+  const cases: [string, number][] = [
+    ['42', 42], ['-7', -7], [' 12 ', 12], ['\t3\n', 3], ['+7', 7], ['2.5', 2.5], ['.5', 0.5], ['5.', 5], ['-.5', -0.5],
+    ['1e3', 1000], ['1E-2', 0.01], ['0012', 12],
+  ];
+  for (const affinity of ['INTEGER', 'REAL', 'NUMERIC'] as Affinity[]) {
+    for (const [text, expected] of cases) {
+      t.expect(`applyAffinity(${JSON.stringify(text)}, '${affinity}')`, () => P.applyAffinity(text, affinity), expected);
+    }
+  }
+});
+
+test('Text that is not a decimal number stays text', (t, P) => {
+  t.expect("applyAffinity('12', 'NUMERIC'), for comparison", () => P.applyAffinity('12', 'NUMERIC'), 12);
+  const texts = ['12abc', 'abc', '0x10', '1e', 'e5', '.', '', '  ', 'Infinity', 'NaN', '1_000', '1 2', '- 5', '12\u00a0'];
+  for (const text of texts) {
+    t.expect(`applyAffinity(${JSON.stringify(text)}, 'NUMERIC')`, () => P.applyAffinity(text, 'NUMERIC'), text);
+  }
+});
+
+test('A number stays a number, and BLOB converts nothing', (t, P) => {
+  t.expect("applyAffinity('42', 'INTEGER'), for comparison", () => P.applyAffinity('42', 'INTEGER'), 42);
+  t.expect("applyAffinity('42', 'BLOB')", () => P.applyAffinity('42', 'BLOB'), '42');
+  t.expect("applyAffinity(' 12 ', 'BLOB')", () => P.applyAffinity(' 12 ', 'BLOB'), ' 12 ');
+  t.expect("applyAffinity(42, 'BLOB')", () => P.applyAffinity(42, 'BLOB'), 42);
+  t.expect("applyAffinity(2.5, 'INTEGER')", () => P.applyAffinity(2.5, 'INTEGER'), 2.5);
+  t.expect("applyAffinity(42, 'REAL')", () => P.applyAffinity(42, 'REAL'), 42);
+  t.expect("applyAffinity(-7, 'NUMERIC')", () => P.applyAffinity(-7, 'NUMERIC'), -7);
+  for (const affinity of ['INTEGER', 'REAL', 'NUMERIC', 'BLOB'] as Affinity[]) {
+    t.expect(`applyAffinity(NULL, '${affinity}')`, () => P.applyAffinity(null, affinity), null);
+  }
+});
+
+test('A number on either side of a comparison makes it NUMERIC', (t, P) => {
+  const cases: [Affinity | null, Affinity | null][] = [
+    ['INTEGER', null], [null, 'REAL'], ['NUMERIC', 'NUMERIC'], ['TEXT', 'INTEGER'], ['BLOB', 'REAL'], ['REAL', 'TEXT'],
+  ];
+  for (const [left, right] of cases) {
+    t.expect(`compareAffinity(${show(left)}, ${show(right)})`, () => P.compareAffinity(left, right), 'NUMERIC');
+  }
+});
+
+test('TEXT against a value converts it; two columns of text do not', (t, P) => {
+  const cases: [Affinity | null, Affinity | null, Affinity | null][] = [
+    ['TEXT', null, 'TEXT'], [null, 'TEXT', 'TEXT'], ['TEXT', 'TEXT', null], ['TEXT', 'BLOB', null], ['BLOB', 'TEXT', null],
+    ['BLOB', null, null], [null, 'BLOB', null], ['BLOB', 'BLOB', null], [null, null, null],
+  ];
+  for (const [left, right, expected] of cases) {
+    t.expect(`compareAffinity(${show(left)}, ${show(right)})`, () => P.compareAffinity(left, right), expected);
+  }
+});
+
+test('Without STRICT, a column converts what it can and keeps the rest', (t, P) => {
+  const reading = table('reading', 'id INTEGER PRIMARY KEY, at INTEGER, temp REAL, label TEXT, raw, price DECIMAL(10, 2)', false);
+  stores(t, P, reading, 'at', '12', 12);
+  stores(t, P, reading, 'at', 'noon', 'noon');
+  stores(t, P, reading, 'temp', '21.5', 21.5);
+  stores(t, P, reading, 'temp', 'n/a', 'n/a');
+  stores(t, P, reading, 'label', 7, '7');
+  stores(t, P, reading, 'label', 7.5, '7.5');
+  stores(t, P, reading, 'raw', '7', '7');
+  stores(t, P, reading, 'raw', 7, 7);
+  stores(t, P, reading, 'price', '3.50', 3.5);
+  stores(t, P, reading, 'price', 'free', 'free');
+  stores(t, P, reading, 'at', null, null);
+});
+
+test('The rowid must be an integer', (t, P) => {
+  const loose = table('reading', 'id INTEGER PRIMARY KEY, at INTEGER', false);
+  stores(t, P, loose, 'id', '5', 5);
+  stores(t, P, loose, 'id', ' 8 ', 8);
+  stores(t, P, loose, 'id', '6.0', 6);
+  stores(t, P, loose, 'id', 9, 9);
+  stores(t, P, loose, 'id', null, null);
+  refuses(t, P, loose, 'id', 'x', 'datatype mismatch');
+  refuses(t, P, loose, 'id', 1.5, 'datatype mismatch');
+  refuses(t, P, loose, 'id', '2.5', 'datatype mismatch');
+  const tight = table('tight', 'id INTEGER PRIMARY KEY, at INTEGER', true);
+  stores(t, P, tight, 'id', '3', 3);
+  refuses(t, P, tight, 'id', 'x', 'datatype mismatch');
+});
+
+test('STRICT converts first, then checks the class', (t, P) => {
+  const tight = table('tight', 'id INTEGER PRIMARY KEY, n INT, i INTEGER, r REAL, t TEXT, a ANY, b BLOB', true);
+  stores(t, P, tight, 'n', '42', 42);
+  stores(t, P, tight, 'i', ' 7 ', 7);
+  stores(t, P, tight, 'r', 3, 3);
+  stores(t, P, tight, 'r', '2.5', 2.5);
+  stores(t, P, tight, 't', 42, '42');
+  stores(t, P, tight, 't', 2.5, '2.5');
+  stores(t, P, tight, 'a', '42', '42');
+  stores(t, P, tight, 'a', 42, 42);
+  for (const column of ['n', 'i', 'r', 't', 'a', 'b']) stores(t, P, tight, column, null, null);
+});
+
+test('STRICT refuses what still does not fit', (t, P) => {
+  const tight = table('tight', 'id INTEGER PRIMARY KEY, n INT, i INTEGER, r REAL, t TEXT, a ANY, b BLOB', true);
+  refuses(t, P, tight, 'n', 'x', 'cannot store TEXT value in INT column tight.n');
+  refuses(t, P, tight, 'i', 1.5, 'cannot store REAL value in INTEGER column tight.i');
+  refuses(t, P, tight, 'i', '1.5', 'cannot store REAL value in INTEGER column tight.i');
+  refuses(t, P, tight, 'r', 'n/a', 'cannot store TEXT value in REAL column tight.r');
+  refuses(t, P, tight, 'b', 1, 'cannot store INT value in BLOB column tight.b');
+  refuses(t, P, tight, 'b', 2.5, 'cannot store REAL value in BLOB column tight.b');
+  refuses(t, P, tight, 'b', 'x', 'cannot store TEXT value in BLOB column tight.b');
+});
+
+test('The message names the type in upper case', (t, P) => {
+  const lower = table('lower', 'n integer, r real, s text', true);
+  stores(t, P, lower, 'n', '5', 5);
+  stores(t, P, lower, 's', 5, '5');
+  refuses(t, P, lower, 'n', 'five', 'cannot store TEXT value in INTEGER column lower.n');
+  refuses(t, P, lower, 'r', 'x', 'cannot store TEXT value in REAL column lower.r');
+});

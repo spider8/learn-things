@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Visão geral: as dezesseis peças em quatro camadas, quais já são suas, e por onde seguir.
+/// Visão geral: as peças em camadas, quais já são suas, e por onde seguir.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -118,6 +118,10 @@ struct OverviewView: View {
                 partCard(.crash)
             }
             GridRow {
+                partCard(.closer)
+                    .gridCellColumns(2)
+            }
+            GridRow {
                 ShortcutCard(
                     course: .database,
                     symbol: "cylinder.split.1x2",
@@ -171,6 +175,9 @@ struct OverviewView: View {
         case .crash: ("bolt.shield", app.t(
             "SQLite's write-ahead log: frames and checksums, recovery after a crash, the checkpoint and snapshots.",
             "O log de escrita antecipada do SQLite: quadros e somas, recuperação depois de uma queda, o checkpoint e os snapshots."))
+        case .closer: ("checklist", app.t(
+            "What the four parts simplified: type affinity, STRICT tables and the conversions SQLite makes before it stores or compares.",
+            "O que as quatro partes simplificaram: afinidade de tipo, tabelas STRICT e as conversões que o SQLite faz antes de guardar ou comparar."))
         }
         return ShortcutCard(
             course: .database,
@@ -188,8 +195,9 @@ struct OverviewView: View {
     }
 }
 
-/// As peças em camadas, como uma depende da outra: a consulta em cima da árvore, a árvore em cima
-/// do arquivo, e o log entre o pager e o disco.
+/// As peças em camadas, como uma depende da outra: o que fica mais perto do SQLite em cima da
+/// consulta, a consulta em cima da árvore, a árvore em cima do arquivo, e o log entre o pager e o
+/// disco.
 private struct PieceMap: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -209,7 +217,7 @@ private struct PieceMap: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                     .foregroundStyle(mine > 0 ? Theme.pass : Theme.secondary)
             }
-            ForEach(Array([DatabasePart.query, .tree, .file, .crash].enumerated()), id: \.element) { index, part in
+            ForEach(Array([DatabasePart.closer, .query, .tree, .file, .crash].enumerated()), id: \.element) { index, part in
                 if index > 0 { arrow }
                 layer(part)
             }

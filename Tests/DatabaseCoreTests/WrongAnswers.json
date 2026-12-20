@@ -535,15 +535,27 @@
   },
   {
     "checkpoint": "catalog",
-    "mistake": "grava o SQL sem STRICT",
-    "find": ".join(', ')}) STRICT`;",
-    "replace": ".join(', ')})`;"
+    "mistake": "junta o tipo e a chave mesmo quando estão vazios",
+    "find": "'PRIMARY KEY' : ''].filter(Boolean).join(' ')",
+    "replace": "'PRIMARY KEY' : ''].join(' ')"
   },
   {
     "checkpoint": "catalog",
     "mistake": "usa no SQL do índice os nomes como vieram, e não os declarados",
     "find": "`CREATE INDEX ${name} ON ${table.name}(${columnName})`",
     "replace": "`CREATE INDEX ${name} ON ${tableName}(${column})`"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "escreve STRICT em toda tabela",
+    "find": "${strict ? ' STRICT' : ''}",
+    "replace": " STRICT"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "tables() devolve toda tabela como STRICT",
+    "find": "columns: statement.columns, strict: statement.strict",
+    "replace": "columns: statement.columns, strict: true"
   },
   {
     "checkpoint": "operators",
@@ -958,5 +970,59 @@
     "mistake": "o checkpoint ignora os leitores",
     "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
     "replace": ""
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "Number() sem conferir a forma do texto",
+    "find": "return NUMERIC_TEXT.test(value) ? Number(value) : value;",
+    "replace": "return isNaN(Number(value)) ? value : Number(value);"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "regra do CHAR antes da regra do INT",
+    "find": "  if (t.includes('INT')) return 'INTEGER';\n  if (t.includes('CHAR') || t.includes('CLOB') || t.includes('TEXT')) return 'TEXT';",
+    "replace": "  if (t.includes('CHAR') || t.includes('CLOB') || t.includes('TEXT')) return 'TEXT';\n  if (t.includes('INT')) return 'INTEGER';"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "ANY de tabela STRICT fica NUMERIC",
+    "find": "if (strict && t === 'ANY') return 'BLOB';",
+    "replace": "if (strict && t === 'ANY') return 'NUMERIC';"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "coluna REAL STRICT recusa inteiros",
+    "find": "(type === 'INT' || type === 'INTEGER' || type === 'REAL')",
+    "replace": "(type === 'INT' || type === 'INTEGER')"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "duas colunas de texto convertem como TEXT",
+    "find": "if (left !== null && right !== null) return null;",
+    "replace": "if (left === 'BLOB' || right === 'BLOB') return null;"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "sem tipo declarado vira NUMERIC",
+    "find": "if (t.includes('BLOB') || t === '') return 'BLOB';",
+    "replace": "if (t.includes('BLOB')) return 'BLOB';"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "rowid aceita real",
+    "find": "!Number.isSafeInteger(rowid)",
+    "replace": "typeof rowid !== 'number'"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "confere a classe antes de converter",
+    "find": "const stored = applyAffinity(value, typeAffinity(column.type, table.strict));\n  if (!table.strict || stored === null) return stored;",
+    "replace": "const stored = table.strict ? value : applyAffinity(value, typeAffinity(column.type, table.strict));\n  if (!table.strict || stored === null) return stored;"
+  },
+  {
+    "checkpoint": "affinity",
+    "mistake": "mensagem com o tipo como foi declarado",
+    "find": "const type = column.type.toUpperCase();",
+    "replace": "const type = column.type;"
   }
 ]

@@ -62,7 +62,8 @@ struct PartContent {
 final class CourseModel {
     let engine: PocketEngine
     private(set) var language: AppLanguage
-    /// As partes na ordem de `DatabasePart.allCases`: o arquivo, a árvore, a consulta e a queda.
+    /// As partes na ordem de `DatabasePart.allCases`: o arquivo, a árvore, a consulta, a queda e
+    /// o que fica mais perto do SQLite.
     private(set) var contents: [PartContent]
     let progress: PieceProgressStore
     let study: CourseStudy
@@ -275,6 +276,11 @@ extension CourseModel: PieceCourse {
                 t("Start the log", "Começar o log"),
                 t("Your database is complete. Cut the power in Power Failure and watch it survive.",
                   "O banco está completo. Corte a energia na Queda de energia e veja ele sobreviver."))
+            case .closer: (
+                t("End of the chapters closer to SQLite. Now write the affinity.", "Fim dos capítulos mais perto do SQLite. Agora é escrever a afinidade."),
+                t("Start the types", "Começar os tipos"),
+                t("Your database converts values the way SQLite does. Insert '42' into an INTEGER column in the Pocket Database.",
+                  "O seu banco converte valores como o SQLite. Insira '42' numa coluna INTEGER no Banco de bolso."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
                              readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : lab)

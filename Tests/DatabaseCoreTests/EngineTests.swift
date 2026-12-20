@@ -137,6 +137,31 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(missing.error?.contains("tabela") == true, "\(missing.error ?? "")")
 }
 
+/// Sem STRICT, a coluna converte o que dá e guarda o resto; com STRICT, o que não cabe é recusado,
+/// na língua do aluno. As peças do aluno fazem o mesmo que a referência, e o SQLite lê o arquivo.
+@Test(arguments: [false, true])
+func affinityConvertsAndStrictRefuses(mine: Bool) async throws {
+    let engine = PocketEngine(sources: sources)
+    #expect(await engine.open(bytes: nil, mine: mine ? minePieces(.pt) : [], language: .pt) == .opened)
+    #expect(try await run(engine, "CREATE TABLE r (id INTEGER PRIMARY KEY, at INTEGER, temp REAL, label VARCHAR(20), raw)", language: .pt).ok)
+    #expect(try await run(engine, "INSERT INTO r VALUES (' 1 ', '12', 21, 7.5, '7'), (2, 'noon', 'n/a', 7, 7)", language: .pt).ok)
+    let rows = try await run(engine, "SELECT * FROM r WHERE at = '12' OR label = 7", language: .pt)
+    #expect(rows.rows == [
+        [.number(1), .number(12), .number(21), .string("7.5"), .string("7")],
+        [.number(2), .string("noon"), .string("n/a"), .string("7"), .number(7)],
+    ])
+    #expect(rows.reals == [false, false, true, false, false])
+
+    #expect(try await run(engine, "CREATE TABLE s (id INTEGER PRIMARY KEY, n INTEGER) STRICT", language: .pt).ok)
+    #expect(try await run(engine, "INSERT INTO s VALUES (1, '42')", language: .pt).ok)
+    let refused = try await run(engine, "INSERT INTO s VALUES (2, 'x')", language: .pt)
+    #expect(refused.sqlError == true)
+    #expect(refused.error?.contains("não dá para guardar um valor TEXT na coluna INTEGER s.n") == true, "\(refused.error ?? "")")
+    let key = try await run(engine, "INSERT INTO r (id) VALUES ('x')", language: .pt)
+    #expect(key.error?.contains("tipo de dado incompatível") == true, "\(key.error ?? "")")
+    #expect(await engine.counts() == ["r": 2, "s": 1])
+}
+
 /// Uma peça do aluno que não compila deixa o laboratório na referência e diz qual foi.
 @Test func brokenStudentPieceFallsBackToTheReference() async throws {
     let engine = PocketEngine(sources: sources)

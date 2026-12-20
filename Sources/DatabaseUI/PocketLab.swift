@@ -362,7 +362,8 @@ final class PocketLab {
 
     /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,
     /// para conferir a tela. `-scenario wal` continua no modo WAL, com uma transação aberta na
-    /// conexão A e a B lendo o snapshot de antes dela.
+    /// conexão A e a B lendo o snapshot de antes dela. `-scenario types` mostra a afinidade: uma
+    /// tabela sem STRICT convertendo o que dá, e uma STRICT recusando o resto.
     static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
         let pt = language == .pt
         let table = pt ? "cliente" : "customer"
@@ -389,6 +390,17 @@ final class PocketLab {
                 ("DELETE FROM \(table) WHERE id < 100", "A"),
                 ("SELECT count(*) FROM \(table)", "B"),
             ]
+        case "types":
+            let reading = pt ? "leitura" : "reading"
+            return [
+                "CREATE TABLE \(reading) (id INTEGER PRIMARY KEY, at INTEGER, temp REAL, label VARCHAR(20), raw)",
+                "INSERT INTO \(reading) VALUES (1, '12', 21, 7, '7'), (2, 'noon', 'n/a', 7.5, 7), (' 3 ', '1e3', '-2.5', 0.1, NULL)",
+                "CREATE TABLE tight (id INTEGER PRIMARY KEY, n INTEGER, r REAL) STRICT",
+                "INSERT INTO tight VALUES (1, '42', 3)",
+                "INSERT INTO tight VALUES (2, 'x', 1)",
+                "SELECT * FROM \(reading) WHERE at = '12' OR label = 7.5",
+                "SELECT * FROM \(reading)",
+            ].map { ($0, "A") }
         default: return nil
         }
     }

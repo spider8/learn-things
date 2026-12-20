@@ -21,12 +21,13 @@ class Catalog {
 
   // The table with this name, ignoring case. Throws SQLError('no such table: …') when there is none.
   table(name: string): TableInfo {
-    return { name, root: 0, columns: [] }; // TODO
+    return { name, root: 0, columns: [], strict: false }; // TODO
   }
 
   // A new table: an empty leaf for its root, a row in sqlite_schema, the schema cookie + 1.
-  createTable(name: string, columns: Column[]): TableInfo {
-    return { name, root: 0, columns }; // TODO
+  // STRICT goes at the end of its SQL only when strict is true.
+  createTable(name: string, columns: Column[], strict: boolean): TableInfo {
+    return { name, root: 0, columns, strict }; // TODO
   }
 
   // A new index on one column, with every row the table already has.

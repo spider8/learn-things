@@ -12,6 +12,6 @@
   {
     "id": "falta",
     "title": "O que falta para um banco de verdade",
-    "summary": "Quatro promessas cumpridas: o que ainda falta depois das quatro partes, de processos que dividem o -shm a páginas de overflow, VACUUM, o resto do SQL e a afinidade de tipo."
+    "summary": "Quatro promessas cumpridas: o que ainda falta depois das quatro partes, de processos que dividem o -shm a páginas de overflow, VACUUM e o resto do SQL."
   }
 ]

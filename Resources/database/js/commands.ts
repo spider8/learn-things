@@ -1,6 +1,7 @@
 /* A camada de comandos do banco de bolso: recebe um comando de texto, abre a transação da conexão,
-   chama as peças e fecha. Não é peça do aluno. As tabelas são STRICT, para o SQLite recusar os
-   mesmos valores que este banco recusa.
+   chama as peças e fecha. Não é peça do aluno. Cada valor gravado passa pelo storeValue do
+   checkpoint 17: converte pela afinidade da coluna e, numa tabela STRICT, recusa o que o SQLite
+   recusaria.
 
    Há dois modos, como no SQLite. Sem log (journal_mode=OFF, o padrão), o flush do fim do comando
    grava as páginas direto no arquivo. Com WAL, cada commit acrescenta quadros ao -wal e o arquivo
@@ -13,6 +14,8 @@ interface Result {
   message?: string;
   /* Como a consulta foi feita, uma linha por tabela, como o EXPLAIN QUERY PLAN do sqlite3. */
   plan?: string[];
+  /* As colunas que o SQLite mostraria como real (3.0), para o console mostrar igual. */
+  reals?: boolean[];
 }
 
 // "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
@@ -223,7 +226,7 @@ class Database {
     switch (s.kind) {
       case 'create-table': {
         this.writeLock(c);
-        const table = catalog.createTable(s.name, s.columns);
+        const table = catalog.createTable(s.name, s.columns, s.strict);
         return { columns: [], rows: [], message: tr(`Created table ${table.name} on page ${table.root}.`, `Tabela ${table.name} criada na página ${table.root}.`) };
       }
       case 'create-index': {
@@ -236,7 +239,7 @@ class Database {
         return this.insert(c, catalog, s.table, s.columns, s.rows);
       case 'select': {
         const r = runSelect(s, catalog, c.pager);
-        return { columns: r.columns, rows: r.rows, plan: r.plan };
+        return { columns: r.columns, rows: r.rows, plan: r.plan, reals: r.reals };
       }
       case 'explain': {
         // O plano sai no campo plan, que o console desenha como o sqlite3.
@@ -272,8 +275,8 @@ class Database {
     return { columns: [], rows: [], message: rowsChanged(rows.length, 'inserted', 'inserida') };
   }
 
-  private insertOne(c: Connection, table: TableInfo, indexes: IndexInfo[], row: Value[], rowid: number | null = null): void {
-    checkTypes(table, row);
+  private insertOne(c: Connection, table: TableInfo, indexes: IndexInfo[], given: Value[], rowid: number | null = null): void {
+    const row = given.map((v, i) => storeValue(table, i, v));
     const key = table.columns.findIndex(col => col.key);
     if (key >= 0 && row[key] !== null) rowid = row[key] as number;
     if (rowid === null) {
@@ -293,7 +296,8 @@ class Database {
     const indexes = catalog.indexes().filter(i => i.table.toLowerCase() === table.name.toLowerCase());
     const source: Source = { table: withRowid, alias: table.name, indexes };
     const layout = columnsOf(source);
-    const bound = where && bind(where, layout);
+    const affinities = affinitiesOf(withRowid);
+    const bound = where && foldAffinity(bind(where, layout), affinities);
     const all = withRowid.columns.map((_, i) => i);
     const access = planAccess(source, conjuncts(bound), all, []);
     let op = accessOperator(c.pager, source, access);
@@ -308,7 +312,7 @@ class Database {
     } finally {
       op.close();
     }
-    return { rows, plan: [access.explain], layout, indexes };
+    return { rows, plan: [access.explain], layout, affinities, indexes };
   }
 
   private delete(c: Connection, catalog: Catalog, name: string, where: Expr | null): Result {
@@ -328,16 +332,15 @@ class Database {
 
   private update(c: Connection, catalog: Catalog, name: string, set: { column: string; expr: Expr }[], where: Expr | null): Result {
     const table = catalog.table(name);
-    const { rows, plan, layout, indexes } = this.matching(c, catalog, table, where);
-    const changes = set.map(s => ({ column: columnIndex(table, s.column), expr: bind(s.expr, layout) }));
+    const { rows, plan, layout, affinities, indexes } = this.matching(c, catalog, table, where);
+    const changes = set.map(s => ({ column: columnIndex(table, s.column), expr: foldAffinity(bind(s.expr, layout), affinities) }));
     const key = table.columns.findIndex(col => col.key);
     const stale = new Set<string>();
     // Primeiro calcula tudo, depois muda: uma linha que mudou não pode ser lida de novo pelo WHERE.
     const planned = rows.map(row => {
       const full = key >= 0 ? row.values : [...row.values, row.rowid];
       const next = row.values.slice();
-      for (const ch of changes) next[ch.column] = evaluate(ch.expr, full);
-      checkTypes(table, next);
+      for (const ch of changes) next[ch.column] = storeValue(table, ch.column, evaluate(ch.expr, full));
       return { row, next };
     });
     for (const { row, next } of planned) {
@@ -408,11 +411,14 @@ class Database {
     let seed = getU32(c.pager.page(1).data, Header.CHANGE_COUNTER) * 7919 + 17;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     const words = ['ana', 'bia', 'caio', 'davi', 'eva', 'fábio', 'gil', 'hugo', 'iara', 'joão', 'lia', 'malu'];
+    // Um valor que a coluna guarda como veio: inteiro para INTEGER e NUMERIC, real para REAL, texto
+    // para TEXT e para as sem tipo. Numa coluna BLOB de uma tabela STRICT só cabe NULL.
+    const kinds = table.columns.map(col => (col.key ? 'KEY' : table.strict && col.type.toUpperCase() === 'BLOB' ? 'NULL' : typeAffinity(col.type, table.strict)));
     for (let k = 0; k < count; k++) {
-      const row = table.columns.map(col =>
-        col.key ? null
-        : col.type === 'INTEGER' ? Math.floor(random() * 10000)
-        : col.type === 'REAL' ? Math.round(random() * 100000) / 100
+      const row = kinds.map(kind =>
+        kind === 'KEY' || kind === 'NULL' ? null
+        : kind === 'INTEGER' || kind === 'NUMERIC' ? Math.floor(random() * 10000)
+        : kind === 'REAL' ? Math.round(random() * 100000) / 100
         : `${words[Math.floor(random() * words.length)]} ${Math.floor(random() * 1000)}`);
       this.insertOne(c, table, indexes, row);
     }
@@ -491,23 +497,4 @@ function columnIndex(table: TableInfo, name: string): number {
   const i = table.columns.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
   if (i < 0) throw new SQLError(tr(`no such column: ${name}`, `a coluna ${name} não existe`));
   return i;
-}
-
-/* Tabelas STRICT: cada valor do tipo da coluna, ou NULL. Um inteiro numa coluna REAL é aceito. */
-function checkTypes(table: TableInfo, row: Value[]): void {
-  table.columns.forEach((column, i) => {
-    const v = row[i];
-    if (column.key) {
-      if (v !== null && !Number.isSafeInteger(v)) throw new SQLError(tr('datatype mismatch', 'tipo de dado incompatível'));
-      return;
-    }
-    const kind = v === null ? null : typeof v === 'string' ? 'TEXT' : Number.isSafeInteger(v) ? 'INTEGER' : 'REAL';
-    const ok = kind === null || kind === column.type || (column.type === 'REAL' && kind === 'INTEGER');
-    if (!ok) {
-      throw new SQLError(tr(
-        `cannot store ${kind} value in ${column.type} column ${table.name}.${column.name}`,
-        `não dá para guardar um valor ${kind} na coluna ${column.type} ${table.name}.${column.name}`,
-      ));
-    }
-  });
 }

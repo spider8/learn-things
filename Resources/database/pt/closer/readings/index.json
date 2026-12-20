@@ -1,0 +1,7 @@
+[
+  {
+    "id": "tipos",
+    "title": "Tipos do jeito do SQLite",
+    "summary": "Classes de armazenamento e afinidade: o que um tipo declarado quer dizer, quando um valor muda na entrada ou antes de uma comparação, o que o STRICT acrescenta, e o que o banco de bolso ainda deixa de fora."
+  }
+]

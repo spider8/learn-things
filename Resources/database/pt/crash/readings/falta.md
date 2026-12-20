@@ -28,7 +28,7 @@ O SQL da parte 3 é um pedaço pequeno. O SQL de verdade acrescenta junções ex
 
 ## Tipos
 
-O banco de bolso conhece três tipos e guarda toda tabela como `STRICT`, então o SQLite recusa os mesmos valores errados que ele. Tabelas comuns do SQLite são mais tolerantes: uma coluna tem uma **afinidade de tipo**, uma preferência, e o SQLite converte o valor quando consegue e guarda como veio quando não consegue. O texto `'42'` numa coluna `INTEGER` vira o número 42; o texto `'abc'` continua texto. Blobs, datas guardadas como texto ou número, e ordenações diferentes da ordem dos bytes também ficam de fora aqui.
+A parte 5 dá ao banco de bolso os tipos do SQLite: a afinidade a partir do tipo declarado, as conversões na entrada e antes de uma comparação, e o `STRICT` como opção de cada tabela. O que ele ainda deixa de fora está na leitura daquela parte: valores blob, a diferença entre 3 e 3.0, `typeof()` e `CAST`, e ordenações (collations) além da ordem dos bytes.
 
 ## Onde ler mais
 

@@ -37,7 +37,7 @@ class Catalog {
       if (type !== 'table' || typeof sql !== 'string') continue;
       const statement = parse(sql);
       if (statement.kind !== 'create-table') continue;
-      out.push({ name: name as string, root: root as number, columns: statement.columns });
+      out.push({ name: name as string, root: root as number, columns: statement.columns, strict: statement.strict });
     }
     return out;
   }
@@ -66,13 +66,18 @@ class Catalog {
     return [...this.tables(), ...this.indexes()].some(t => t.name.toLowerCase() === lower);
   }
 
-  createTable(name: string, columns: Column[]): TableInfo {
+  // en: A column with no type is just its name, and STRICT goes at the end only for a STRICT table:
+  // en: SQLite reads the same text back and gives the table the same rules.
+  // pt: Uma coluna sem tipo é só o nome dela, e o STRICT vai no fim só numa tabela STRICT: o SQLite
+  // pt: lê o mesmo texto de volta e dá à tabela as mesmas regras.
+  createTable(name: string, columns: Column[], strict: boolean): TableInfo {
     if (this.taken(name)) throw new SQLError(`table ${name} already exists`);
     const root = this.pager.allocate();
     root.init(PageKind.TABLE_LEAF);
-    const sql = `CREATE TABLE ${name}(${columns.map(c => `${c.name} ${c.type}${c.key ? ' PRIMARY KEY' : ''}`).join(', ')}) STRICT`;
+    const definitions = columns.map(c => [c.name, c.type, c.key ? 'PRIMARY KEY' : ''].filter(Boolean).join(' '));
+    const sql = `CREATE TABLE ${name}(${definitions.join(', ')})${strict ? ' STRICT' : ''}`;
     this.addRow(['table', name, name, root.number, sql]);
-    return { name, root: root.number, columns };
+    return { name, root: root.number, columns, strict };
   }
 
   createIndex(name: string, tableName: string, column: string): IndexInfo {

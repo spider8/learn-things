@@ -419,7 +419,7 @@ private struct EntryView: View {
                 problem(error + (result.sqlError == true ? "" : lang.t(" Nothing changed in the file.", " Nada mudou no arquivo.")))
             } else {
                 if let columns = result.columns, !columns.isEmpty, let rows = result.rows {
-                    ResultTable(columns: columns, rows: rows, total: result.total ?? rows.count)
+                    ResultTable(columns: columns, rows: rows, total: result.total ?? rows.count, reals: result.reals ?? [])
                 }
                 if let message = result.message {
                     Text(message).foregroundStyle(Theme.secondary)
@@ -472,6 +472,8 @@ private struct ResultTable: View {
     let columns: [String]
     let rows: [[JSONValue]]
     let total: Int
+    /// As colunas que o SQLite mostra como real, com o ponto mesmo sem fração.
+    let reals: [Bool]
     static let shown = 8
 
     var body: some View {
@@ -484,8 +486,9 @@ private struct ResultTable: View {
                     Divider().overlay(Theme.hairline)
                     ForEach(Array(rows.prefix(Self.shown).enumerated()), id: \.offset) { _, row in
                         GridRow {
-                            ForEach(Array(row.enumerated()), id: \.offset) { _, value in
-                                Text(Self.text(value)).foregroundStyle(value == .null ? Theme.tertiary : Theme.text).lineLimit(1)
+                            ForEach(Array(row.enumerated()), id: \.offset) { column, value in
+                                Text(Self.text(value, real: reals.indices.contains(column) && reals[column]))
+                                    .foregroundStyle(value == .null ? Theme.tertiary : Theme.text).lineLimit(1)
                             }
                         }
                     }
@@ -502,11 +505,12 @@ private struct ResultTable: View {
         }
     }
 
-    static func text(_ value: JSONValue) -> String {
+    static func text(_ value: JSONValue, real: Bool) -> String {
         switch value {
         case .null: "NULL"
         case .string(let s): "'\(s)'"
-        case .number(let n): n == n.rounded() && abs(n) < 1e15 ? String(Int(n)) : String(n)
+        case .number(let n) where n == n.rounded() && abs(n) < 1e15: real ? "\(Int(n)).0" : String(Int(n))
+        case .number(let n): String(n)
         case .bool(let b): String(b)
         default: "…"
         }

@@ -12,6 +12,6 @@
   {
     "id": "falta",
     "title": "What a real database adds",
-    "summary": "Four promises kept: what is still missing after the four parts, from processes that share the -shm to overflow pages, VACUUM, the rest of SQL and type affinity."
+    "summary": "Four promises kept: what is still missing after the four parts, from processes that share the -shm to overflow pages, VACUUM and the rest of SQL."
   }
 ]

@@ -11,6 +11,8 @@ public struct CommandResult: Decodable, Sendable, Hashable {
     public let message: String?
     /// Como a consulta foi feita, uma linha por tabela, no formato do EXPLAIN QUERY PLAN.
     public let plan: [String]?
+    /// As colunas que o SQLite mostra como real: 3 numa coluna REAL sai 3.0.
+    public let reals: [Bool]?
     public let error: String?
     /// Um erro do SQL (tabela que não existe, tipo errado), e não uma exceção de uma peça.
     public let sqlError: Bool?

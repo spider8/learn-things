@@ -97,6 +97,7 @@ final class DatabaseHost: CourseHost {
             HelpItem(app.t("Power Failure", "Queda de energia")) { [app] in app.route = .crash },
             HelpItem(app.t("Challenges", "Desafios")) { [app] in app.route = .challenges },
             HelpItem(app.t("SQLite: Database File Format", "SQLite: o formato do arquivo"), url: "https://www.sqlite.org/fileformat2.html", startsGroup: true),
+            HelpItem(app.t("SQLite: Datatypes", "SQLite: tipos de dados"), url: "https://www.sqlite.org/datatype3.html"),
             HelpItem("SQLite: STRICT Tables", url: "https://www.sqlite.org/stricttables.html"),
             HelpItem(app.t("SQLite: Write-Ahead Logging", "SQLite: o WAL"), url: "https://www.sqlite.org/wal.html"),
             HelpItem(app.t("SQLite: The Query Planner", "SQLite: o planner"), url: "https://www.sqlite.org/queryplanner.html"),
