@@ -1,0 +1,12 @@
+[
+  {
+    "id": "plano",
+    "title": "From text to plan",
+    "summary": "Parser, binder, planner and executor; a schema stored as a table on page 1, the schema cookie, and the rules SQLite follows to pick an access when it has no statistics."
+  },
+  {
+    "id": "linhas",
+    "title": "One row at a time",
+    "summary": "Operators that pull rows, the ones that must see everything first, NULL as unknown, three ways to join, how grouping treats NULL, and counting pages to see what a plan costs."
+  }
+]

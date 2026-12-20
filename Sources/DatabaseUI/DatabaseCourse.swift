@@ -15,7 +15,7 @@ public enum DatabaseCourse {
     static func places(_ language: AppLanguage) -> [CoursePlace] {
         let resources = DatabaseSources.resourceDirectory
         let parts = DatabasePart.allCases.flatMap { part in
-            let name = part == .file ? language.t("The File", "O arquivo") : language.t("The Tree", "A árvore")
+            let name = part.title(language)
             let readings = ((try? Reading.loadAll(from: resources, part: part, language: language)) ?? []).map {
                 CoursePlace(route: Route.reading($0.id).key, title: $0.title, place: name, sections: CourseSection.markdown($0.text))
             }

@@ -51,7 +51,7 @@ public struct DatabaseSources: Sendable {
 /// inserir, remover, índice), a consulta (catálogo, operadores, junção, planner) e a queda (WAL,
 /// recuperação, checkpoint, snapshot). As duas primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
-    case file, tree
+    case file, tree, query
 
     /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
     /// na raiz do idioma, de antes de haver outras.
@@ -60,10 +60,19 @@ public enum DatabasePart: String, Sendable, CaseIterable {
         return (self == .file ? base : base.appendingPathComponent(rawValue)).appendingPathComponent(name)
     }
 
+    public func title(_ language: AppLanguage) -> String {
+        switch self {
+        case .file: language.t("The File", "O arquivo")
+        case .tree: language.t("The Tree", "A árvore")
+        case .query: language.t("The Query", "A consulta")
+        }
+    }
+
     /// O arquivo de referência de onde sai a solução de cada checkpoint da parte.
     func reference(in sources: DatabaseSources) -> String {
         switch self {
         case .file, .tree: sources.pieces
+        case .query: sources.query
         }
     }
 }

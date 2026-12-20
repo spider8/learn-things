@@ -496,5 +496,245 @@
     "mistake": "divide pela metade das entradas, não dos bytes",
     "find": "const at = splitPoint(cells);\n  const left = cells.slice(0, at);\n  const middle = cells[at];",
     "replace": "const at = Math.floor(cells.length / 2);\n  const left = cells.slice(0, at);\n  const middle = cells[at];"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "esquece de subir a versão do esquema",
+    "find": "putU32(first.data, Header.SCHEMA_COOKIE, getU32(first.data, Header.SCHEMA_COOKIE) + 1);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "toda linha do esquema ganha o rowid 1",
+    "find": "const rowid = cursor.last() ? cursor.rowid() + 1 : 1;",
+    "replace": "const rowid = 1;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "compara nomes de tabela diferenciando maiúsculas",
+    "find": "const table = this.tables().find(t => t.name.toLowerCase() === name.toLowerCase());",
+    "replace": "const table = this.tables().find(t => t.name === name);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "o índice novo nasce vazio",
+    "find": "for (const key of keys) indexInsert(this.pager, root.number, key);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "lê linhas que não têm SQL",
+    "find": "if (type !== 'index' || typeof sql !== 'string') continue;",
+    "replace": "if (type !== 'index') continue;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "faz da raiz do índice uma folha de tabela",
+    "find": "root.init(PageKind.INDEX_LEAF);",
+    "replace": "root.init(PageKind.TABLE_LEAF);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "grava o SQL sem STRICT",
+    "find": ".join(', ')}) STRICT`;",
+    "replace": ".join(', ')})`;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "usa no SQL do índice os nomes como vieram, e não os declarados",
+    "find": "`CREATE INDEX ${name} ON ${table.name}(${columnName})`",
+    "replace": "`CREATE INDEX ${name} ON ${tableName}(${column})`"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Filter deixa passar o desconhecido",
+    "find": "if (truth(evaluate(this.predicate, row)) === true) return row;",
+    "replace": "if (truth(evaluate(this.predicate, row)) !== false) return row;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "no AND, o desconhecido ganha do falso",
+    "find": "if (x === false || y === false) return 0;",
+    "replace": "if (x === null || y === null) return null;\n    if (x === false || y === false) return 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "no OR, o desconhecido ganha do verdadeiro",
+    "find": "if (x === true || y === true) return 1;",
+    "replace": "if (x === null || y === null) return null;\n    if (x === true || y === true) return 1;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão de inteiros com fração",
+    "find": "return Number.isInteger(x) && Number.isInteger(y) ? Math.trunc(x / y) : x / y;",
+    "replace": "return x / y;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão de inteiros arredondada para baixo",
+    "find": "return Number.isInteger(x) && Number.isInteger(y) ? Math.trunc(x / y) : x / y;",
+    "replace": "return Number.isInteger(x) && Number.isInteger(y) ? Math.floor(x / y) : x / y;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "NOT de desconhecido vira verdadeiro",
+    "find": "return t === null ? null : t ? 0 : 1;",
+    "replace": "return t ? 0 : 1;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Limit pede uma linha a mais ao filho",
+    "find": "if (this.given >= this.count) return null;\n    const row = this.child.next();",
+    "replace": "const row = this.child.next();\n    if (this.given >= this.count) return null;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "DESC ignorado",
+    "find": "if (c !== 0) return this.keys[i].desc ? -c : c;",
+    "replace": "if (c !== 0) return c;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Limit não zera a contagem ao reabrir",
+    "find": "this.given = 0;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "IS NULL ignora o NOT",
+    "find": "return (evaluate(expr.arg, row) === null) !== expr.not ? 1 : 0;",
+    "replace": "return evaluate(expr.arg, row) === null ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "um número igual ao texto com os mesmos dígitos",
+    "find": "case '=': return compareValues(a, b) === 0 ? 1 : 0;",
+    "replace": "case '=': return String(a) === String(b) ? 1 : 0;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "o laço não reabre o lado de dentro",
+    "find": "      this.inner.open();\n    }\n  }",
+    "replace": "    }\n  }"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a tabela de hash guarda NULL como chave",
+    "find": "  if (v === null) return null;\n  return typeof v === 'number' ? 'n' + v : 's' + v;",
+    "replace": "  return typeof v === 'number' ? 'n' + v : 's' + v;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "o número 1 e o texto '1' viram a mesma chave",
+    "find": "return typeof v === 'number' ? 'n' + v : 's' + v;",
+    "replace": "return String(v);"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a junção por hash guarda só a última linha de cada chave",
+    "find": "      if (list) list.push(r);\n      else this.table.set(key, [r]);",
+    "replace": "      this.table.set(key, [r]);"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "sem chave e sem entrada, nenhuma linha",
+    "find": "if (this.keys.length === 0) groups.set('[]', { key: [], states: fresh() });",
+    "replace": ""
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "count(coluna) conta os NULL",
+    "find": "        if (v === null) return;\n        s.count++;",
+    "replace": "        s.count++;\n        if (v === null) return;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "sum de nada dá 0",
+    "find": "case 'sum': return s.count === 0 ? null : s.sum;",
+    "replace": "case 'sum': return s.sum;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "os grupos saem na ordem em que apareceram",
+    "find": "      .sort((a, b) => compareKeys(a.key, b.key))\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "min e max trocados",
+    "find": "(a.fn === 'min' ? compareValues(v, s.best) < 0 : compareValues(v, s.best) > 0)",
+    "replace": "(a.fn === 'min' ? compareValues(v, s.best) > 0 : compareValues(v, s.best) < 0)"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a junção por hash não abre o lado de fora",
+    "find": "    this.inner.close();\n    this.outer.open();",
+    "replace": "    this.inner.close();"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "fica com o primeiro índice criado, e não com o último",
+    "find": "const indexes = [...source.indexes].reverse();",
+    "replace": "const indexes = [...source.indexes];"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "não vira o operador quando o literal está à esquerda",
+    "find": "return { column: term.right.index, op: flip[term.op], value: term.left.value, isNull: false };",
+    "replace": "return { column: term.right.index, op: term.op as Comparison, value: term.left.value, isNull: false };"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "= NULL estreita como IS NULL",
+    "find": "t !== null && (t.value !== null || t.isNull)",
+    "replace": "t !== null"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "um intervalo ganha de uma igualdade",
+    "find": "indexes.find(i => on(position(i)).some(t => t.op === '=')) ?? indexes.find(i => on(position(i)).length > 0)",
+    "replace": "indexes.find(i => on(position(i)).length > 0)"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "no empate, o limite inclusivo ganha",
+    "find": "if (c > 0 || (c === 0 && !b.inclusive)) low = b;",
+    "replace": "if (c > 0) low = b;"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "o índice cobre sem ter o rowid",
+    "find": "const covers = (index: IndexInfo) => needed.every(i => i === key || i === position(index));",
+    "replace": "const covers = (index: IndexInfo) => needed.every(i => i === position(index));"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "ORDER BY DESC também lê o índice em ordem",
+    "find": "orderBy.length > k && !orderBy[k].desc && orderBy[k].expr.kind === 'column'",
+    "replace": "orderBy.length > k && orderBy[k].expr.kind === 'column'"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "o índice de cobertura é usado mesmo com ORDER BY",
+    "find": "const narrow = unsorted ? indexes.find(covers) : undefined;",
+    "replace": "const narrow = indexes.find(covers);"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "a junção não procura pelo rowid",
+    "find": "const byKey = pairs.find(p => p.inner === key);",
+    "replace": "const byKey = pairs.find(p => p.inner === key && false);"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "a junção aceita igualdades dentro de uma tabela só",
+    "find": "    if (a.index < outerWidth && b.index >= outerWidth) pairs.push({ outer: a, inner: b.index - outerWidth });",
+    "replace": "    if (a.index < outerWidth || b.index >= outerWidth) pairs.push({ outer: a, inner: b.index - outerWidth });"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "sem índice, a junção cai no laço em vez do hash",
+    "find": "  if (pairs.length > 0) {\n    const p = pairs[0];",
+    "replace": "  if (pairs.length < 0) {\n    const p = pairs[0];"
   }
 ]

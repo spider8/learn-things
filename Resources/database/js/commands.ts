@@ -133,6 +133,7 @@ class Database {
       if (auto) this.commit(c);
       return result;
     } catch (e) {
+      if (e instanceof SQLError) e.message = localize(e.message);
       // Ocupado antes de escrever: dentro de uma transação, ela continua aberta para leitura.
       if (e instanceof BusyError && !auto && !c.writing) throw e;
       this.rollback(c);

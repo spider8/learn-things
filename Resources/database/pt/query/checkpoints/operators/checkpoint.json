@@ -1,0 +1,33 @@
+{
+  "number": 10,
+  "title": "Operadores",
+  "concept": "linhas uma de cada vez, e o NULL como desconhecido",
+  "role": "filtrar, projetar, ordenar",
+  "chapter": "linhas",
+  "pieces": [
+    "evaluate",
+    "Filter",
+    "Project",
+    "Sort",
+    "Limit"
+  ],
+  "summary": "Uma consulta roda como uma árvore de **operadores**. Todos têm os mesmos três métodos: `open()` se prepara (ou recomeça do início), `next()` devolve a próxima linha ou `null` quando não há mais, e `close()` solta. Um operador só pede linhas ao filho quando o pai dele pede uma.\n\n```\nLimit(2)\n  └ Sort(score DESC)\n      └ Filter(score > 5)\n          └ SCAN person\n```\n\nUma linha é um vetor de valores, e uma expressão chega já **encaixada**: cada coluna é `{ kind: 'column', index }`, a posição do valor dela na linha. `evaluate(expr, row)` dá o valor de uma expressão para uma linha:\n\n| `kind` | valor |\n|---|---|\n| `literal` | `expr.value` |\n| `column` | `row[expr.index]` |\n| `negate` | menos o valor de `arg`; NULL continua NULL |\n| `not` | 0 quando `arg` é verdadeiro, 1 quando é falso, NULL quando é desconhecido |\n| `isnull` | 1 quando `arg` é NULL, 0 nos outros casos; com `not: true`, o contrário. Nunca NULL |\n| `binary` | o operador `op` sobre os valores de `left` e `right` |\n\nNULL quer dizer **desconhecido**, então uma condição tem três valores: verdadeiro (1), falso (0) e desconhecido (NULL). `truth(v)` transforma um valor em `true`, `false` ou `null`. Para os operadores binários:\n\n- `AND`: falso se algum lado é falso, senão desconhecido se algum lado é desconhecido, senão verdadeiro. `OR`: verdadeiro se algum lado é verdadeiro, senão desconhecido se algum é desconhecido, senão falso. Um falso (ou um verdadeiro) ganha de um desconhecido.\n- Qualquer outro operador com NULL de um dos lados dá NULL: `NULL = NULL` é NULL, e não verdadeiro.\n- `=`, `<>`, `<`, `<=`, `>`, `>=` comparam com `compareValues`, a ordem do formato do arquivo (NULL, depois números, depois texto), e dão 1 ou 0. Um número nunca é igual a um texto: `2 = '2'` é 0.\n- `+`, `-`, `*` são a aritmética de sempre. `/` por zero é NULL, e dois inteiros dividem em inteiro, cortado em direção ao zero: `7 / 2` é 3 e `-7 / 2` é -3.\n\nOs quatro operadores:\n\n- `new Filter(child, predicate)` entrega as linhas de `child` cujo predicado é **verdadeiro**: falso e desconhecido descartam a linha.\n- `new Project(child, exprs, names)` entrega, para cada linha de `child`, um valor por expressão.\n- `new Sort(child, keys)` lê **todas** as linhas de `child` no `open()`, ordena pelas chaves (cada uma `{ expr, desc }`, comparadas com `compareValues`; `desc` inverte só aquela chave, então NULL vem primeiro na ordem crescente e por último na decrescente) e depois as entrega. Linhas com chaves iguais ficam na ordem em que chegaram.\n- `new Limit(child, count)` entrega as primeiras `count` linhas e depois `null`, sem chamar `child.next()` quando já tem todas.\n\n`open()` abre o filho, `close()` fecha o filho, e um operador aberto de novo recomeça da primeira linha. `Filter`, `Sort` e `Limit` ficam com as colunas do filho, já postas em `this.columns`.\n\nO que vem pronto para esta peça:\n\n```ts\ntype Row = Value[];\ninterface Operator { readonly columns: ColumnRef[]; open(): void; next(): Row | null; close(): void }\ninterface OrderTerm { expr: Expr; desc: boolean }\n```\n\n- `truth(v)`: `null` para NULL, `v !== 0` para um número, e para um texto o número com que ele começa (`'3 maçãs'` é verdadeiro, `'abc'` falso), como no SQLite.\n- `compareValues(a, b)`: do checkpoint do índice; negativo, zero ou positivo.\n- Nos testes, as linhas vêm de `Rows`, um operador sobre linhas guardadas na memória, que conta os seus `opens`, `pulls` e `closes`.",
+  "hints": [
+    "Comece pelo `evaluate` e um `switch (expr.kind)`. Que casos podem responder antes de olhar o segundo lado, e quais precisam dar NULL assim que um lado é NULL?",
+    "Para `AND` e `OR`, transforme os dois lados em `true`, `false` ou `null` com `truth`, e confira primeiro o valor que ganha: qualquer `false` no `AND`, qualquer `true` no `OR`. Só depois disso um `null` deixa a resposta desconhecida.",
+    "`Filter.next()` é um laço: pede linhas ao filho até uma passar ou o filho devolver `null`. Compare `truth(...)` com `true` exatamente, para o `null` descartar a linha.",
+    "`Sort.open()` esgota o filho num vetor; ordenar objetos que levam a linha e as chaves já calculadas evita calcular as chaves de novo em cada comparação. O `sort` do JavaScript é estável. No `Limit.next()`, confira a contagem antes de chamar `child.next()`."
+  ],
+  "reading": {
+    "title": "Puxar linhas",
+    "text": "Esse formato, todo operador com os mesmos `open`, `next` e `close`, se chama **modelo de iteradores**, ou Volcano, por causa do sistema que o descreveu em 1994. A força dele é que os operadores não se conhecem: um `Filter` funciona do mesmo jeito sobre uma varredura de tabela, um intervalo de índice ou uma junção, e um operador novo cabe em qualquer ponto da árvore.\n\nA outra força é que as linhas fluem sem se acumular. Um `Limit(10)` sobre a varredura de um milhão de linhas lê dez linhas e para; a varredura nunca fica sabendo que havia mais. Só alguns operadores precisam ver tudo antes de responder, e o `Sort` é o mais evidente deles: a primeira linha que sai pode ser a última que entrou.\n\nO próprio SQLite compila a consulta para bytecode de uma pequena máquina virtual em vez de montar objetos, e o PostgreSQL usa este modelo quase como está escrito aqui. A lógica de três valores é a mesma nos dois, e é dela que vem a maior parte das surpresas do SQL: `WHERE x <> 5` não devolve as linhas em que `x` é NULL, porque para elas a resposta é desconhecida, e não verdadeira.",
+    "rules": [
+      "open() começa ou recomeça, next() devolve uma linha ou null, close() solta.",
+      "Filter fica com a linha só quando a condição é verdadeira; desconhecido descarta.",
+      "Comparação ou aritmética com NULL dá NULL; IS NULL nunca dá.",
+      "Falso ganha no AND e verdadeiro ganha no OR, mesmo contra desconhecido.",
+      "Sort lê todas as linhas antes de entregar a primeira.",
+      "Limit nunca pede ao filho uma linha que não vai entregar."
+    ]
+  }
+}

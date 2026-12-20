@@ -71,6 +71,12 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O tipo do erro só entra no enunciado se o teste olha o nome.** Os testes de posição fora do
   intervalo aceitam qualquer erro; os de `rewrite`, `insertRow` e `indexInsert` conferem
   `RangeError`. O enunciado diz "lança um erro" no primeiro caso e `RangeError` no segundo.
+- **Uma peça lança mensagens em inglês, como o SQLite.** O catálogo usava `tr(en, pt)`, e a
+  solução em inglês saía com português dentro (`solutionsKeepOnlyTheirLanguageComments` pega). As
+  mensagens que o aluno escreve ficam em inglês, e o `localize` do `sql.ts` traduz no laboratório.
+- **Cada linha de plano esperada nos testes do planner foi conferida no `sqlite3`.** No empate o
+  SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
+  saíram erradas na primeira versão.
 
 ## Verificar
 

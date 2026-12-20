@@ -55,7 +55,7 @@ class Catalog {
 
   table(name: string): TableInfo {
     const table = this.tables().find(t => t.name.toLowerCase() === name.toLowerCase());
-    if (!table) throw new SQLError(tr(`no such table: ${name}`, `a tabela ${name} não existe`));
+    if (!table) throw new SQLError(`no such table: ${name}`);
     return table;
   }
 
@@ -67,7 +67,7 @@ class Catalog {
   }
 
   createTable(name: string, columns: Column[]): TableInfo {
-    if (this.taken(name)) throw new SQLError(tr(`table ${name} already exists`, `a tabela ${name} já existe`));
+    if (this.taken(name)) throw new SQLError(`table ${name} already exists`);
     const root = this.pager.allocate();
     root.init(PageKind.TABLE_LEAF);
     const sql = `CREATE TABLE ${name}(${columns.map(c => `${c.name} ${c.type}${c.key ? ' PRIMARY KEY' : ''}`).join(', ')}) STRICT`;
@@ -77,11 +77,11 @@ class Catalog {
 
   createIndex(name: string, tableName: string, column: string): IndexInfo {
     const table = this.table(tableName);
-    if (this.taken(name)) throw new SQLError(tr(`index ${name} already exists`, `o índice ${name} já existe`));
+    if (this.taken(name)) throw new SQLError(`index ${name} already exists`);
     const position = table.columns.findIndex(c => c.name.toLowerCase() === column.toLowerCase());
-    if (position < 0) throw new SQLError(tr(`no such column: ${column}`, `a coluna ${column} não existe`));
+    if (position < 0) throw new SQLError(`no such column: ${column}`);
     if (table.columns[position].key) {
-      throw new SQLError(tr(`${column} is the rowid: the table is already ordered by it`, `${column} é o rowid: a tabela já está ordenada por ela`));
+      throw new SQLError(`${column} is the rowid: the table is already ordered by it`);
     }
     const root = this.pager.allocate();
     root.init(PageKind.INDEX_LEAF);

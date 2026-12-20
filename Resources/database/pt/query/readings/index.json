@@ -1,0 +1,12 @@
+[
+  {
+    "id": "plano",
+    "title": "De texto a plano",
+    "summary": "Parser, binder, planner e executor; um esquema guardado como tabela na página 1, a versão do esquema, e as regras que o SQLite segue para escolher um acesso quando não tem estatísticas."
+  },
+  {
+    "id": "linhas",
+    "title": "Uma linha de cada vez",
+    "summary": "Operadores que puxam linhas, os que precisam ver tudo antes, NULL como desconhecido, três jeitos de juntar, como agrupar trata o NULL, e contar páginas para ver quanto um plano custa."
+  }
+]

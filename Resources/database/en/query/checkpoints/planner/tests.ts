@@ -1,0 +1,181 @@
+// Planner tests. The tables and indexes are described by hand, the WHERE and ORDER BY come from
+// the ready parser, and every expected plan line was checked against sqlite3 3.54, except the
+// hash join, whose line is ours.
+
+function columns(text: string): Column[] {
+  const statement = parse(`CREATE TABLE x (${text})`);
+  return statement.kind === 'create-table' ? statement.columns : [];
+}
+
+// customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT, age INTEGER), with indexes on name and,
+// created after it, on age.
+const customer: Source = {
+  table: { name: 'customer', root: 2, columns: columns('id INTEGER PRIMARY KEY, name TEXT, city TEXT, age INTEGER') },
+  alias: 'c',
+  indexes: [
+    { name: 'customer_name', table: 'customer', column: 'name', root: 3 },
+    { name: 'customer_age', table: 'customer', column: 'age', root: 4 },
+  ],
+};
+
+// orders(id INTEGER PRIMARY KEY, person INTEGER, total INTEGER), with an index on person.
+const orders: Source = {
+  table: { name: 'orders', root: 5, columns: columns('id INTEGER PRIMARY KEY, person INTEGER, total INTEGER') },
+  alias: 'o',
+  indexes: [{ name: 'orders_person', table: 'orders', column: 'person', root: 6 }],
+};
+
+function refs(...sources: Source[]): ColumnRef[] {
+  return sources.flatMap(s => s.table.columns.map(c => ({ table: s.alias, name: c.name })));
+}
+
+// The terms of a WHERE, each one bound to the columns of `source`.
+function where(text: string, source: Source = customer): Expr[] {
+  const statement = parse(`SELECT * FROM t WHERE ${text}`);
+  return statement.kind === 'select' ? conjuncts(bind(statement.where!, refs(source))) : [];
+}
+
+function orderBy(text: string, source: Source = customer): OrderTerm[] {
+  const statement = parse(`SELECT * FROM t ORDER BY ${text}`);
+  return statement.kind === 'select' ? statement.orderBy.map(o => ({ expr: bind(o.expr, refs(source)), desc: o.desc })) : [];
+}
+
+// The positions of the named columns: what the query reads from the table.
+function needed(names: string[], source: Source = customer): number[] {
+  return names.map(n => source.table.columns.findIndex(c => c.name === n));
+}
+
+const every = needed(['id', 'name', 'city', 'age']);
+
+// An access with the index by name, to compare with a short literal.
+function brief(access: Access) {
+  return { ...access, index: access.index ? access.index.name : null };
+}
+
+function plan(P: TestPieces, terms: string | null, reads: number[] = every, order: string | null = null) {
+  return brief(P.planAccess(customer, terms ? where(terms) : [], reads, order ? orderBy(order) : []));
+}
+
+const scan = { kind: 'scan', index: null, low: null, high: null, covering: false, ordered: true, explain: 'SCAN c' };
+
+test('With nothing to narrow it, the whole table', (t, P) => {
+  t.expect('no WHERE', () => plan(P, null), scan);
+  t.expect("WHERE city = 'Natal'", () => plan(P, "city = 'Natal'"), scan);
+  t.expect('WHERE age + 1 = 30', () => plan(P, 'age + 1 = 30'), scan);
+  t.expect("WHERE name = 'ana' OR age = 3", () => plan(P, "name = 'ana' OR age = 3"), scan);
+});
+
+test('A rowid equality or range searches the table itself', (t, P) => {
+  const rowid = (low: Bound | null, high: Bound | null, text: string) =>
+    ({ kind: 'rowid', index: null, low, high, covering: false, ordered: true, explain: 'SEARCH c USING INTEGER PRIMARY KEY ' + text });
+  t.expect('WHERE id = 42', () => plan(P, 'id = 42'), rowid({ value: 42, inclusive: true }, { value: 42, inclusive: true }, '(rowid=?)'));
+  t.expect('WHERE id > 10 AND id <= 20', () => plan(P, 'id > 10 AND id <= 20'), rowid({ value: 10, inclusive: false }, { value: 20, inclusive: true }, '(rowid>? AND rowid<?)'));
+  t.expect('WHERE 30 = id', () => plan(P, '30 = id'), rowid({ value: 30, inclusive: true }, { value: 30, inclusive: true }, '(rowid=?)'));
+  t.expect('WHERE 100 < id', () => plan(P, '100 < id'), rowid({ value: 100, inclusive: false }, null, '(rowid>?)'));
+  t.expect('WHERE id < 10 AND id < 7', () => plan(P, 'id < 10 AND id < 7'), rowid(null, { value: 7, inclusive: false }, '(rowid<?)'));
+  t.expect('WHERE id >= 5 AND id > 5', () => plan(P, 'id >= 5 AND id > 5'), rowid({ value: 5, inclusive: false }, null, '(rowid>?)'));
+});
+
+test('The rowid wins over any index', (t, P) => {
+  t.expect("WHERE name = 'ana' AND id = 3", () => plan(P, "name = 'ana' AND id = 3").explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid=?)');
+  t.expect("WHERE age = 20 AND id < 50", () => plan(P, 'age = 20 AND id < 50').explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid<?)');
+});
+
+test('An equality on an indexed column searches the index', (t, P) => {
+  t.expect("SELECT * … WHERE name = 'ana'", () => plan(P, "name = 'ana'"), {
+    kind: 'index', index: 'customer_name', low: { value: 'ana', inclusive: true }, high: { value: 'ana', inclusive: true },
+    covering: false, ordered: true, explain: 'SEARCH c USING INDEX customer_name (name=?)',
+  });
+  t.expect("SELECT * … WHERE age >= 18 AND age < 30", () => plan(P, 'age >= 18 AND age < 30'), {
+    kind: 'index', index: 'customer_age', low: { value: 18, inclusive: true }, high: { value: 30, inclusive: false },
+    covering: false, ordered: true, explain: 'SEARCH c USING INDEX customer_age (age>? AND age<?)',
+  });
+});
+
+test('The index covers the query when it has every column read', (t, P) => {
+  t.expect("SELECT id, name … WHERE name = 'ana'", () => plan(P, "name = 'ana'", needed(['id', 'name'])).explain, 'SEARCH c USING COVERING INDEX customer_name (name=?)');
+  t.expect("SELECT id, name … WHERE name = 'ana': covering", () => plan(P, "name = 'ana'", needed(['id', 'name'])).covering, true);
+  t.expect("SELECT name, age … WHERE name = 'ana'", () => plan(P, "name = 'ana'", needed(['name', 'age'])).explain, 'SEARCH c USING INDEX customer_name (name=?)');
+  t.expect('SELECT id … WHERE age > 60', () => plan(P, 'age > 60', needed(['id', 'age'])).explain, 'SEARCH c USING COVERING INDEX customer_age (age>?)');
+});
+
+test('An equality beats a range, and on a tie the index created last wins', (t, P) => {
+  t.expect("WHERE age > 30 AND name = 'ana'", () => plan(P, "age > 30 AND name = 'ana'").explain, 'SEARCH c USING INDEX customer_name (name=?)');
+  t.expect("WHERE name = 'ana' AND age = 30", () => plan(P, "name = 'ana' AND age = 30").explain, 'SEARCH c USING INDEX customer_age (age=?)');
+  t.expect("WHERE name > 'b' AND age < 9", () => plan(P, "name > 'b' AND age < 9").explain, 'SEARCH c USING INDEX customer_age (age<?)');
+});
+
+test('IS NULL can use an index, = NULL narrows nothing', (t, P) => {
+  t.expect('WHERE name IS NULL', () => plan(P, 'name IS NULL'), {
+    kind: 'index', index: 'customer_name', low: { value: null, inclusive: true }, high: { value: null, inclusive: true },
+    covering: false, ordered: true, explain: 'SEARCH c USING INDEX customer_name (name=?)',
+  });
+  t.expect('WHERE name = NULL', () => plan(P, 'name = NULL'), scan);
+  t.expect('WHERE name IS NOT NULL', () => plan(P, 'name IS NOT NULL'), scan);
+});
+
+test('ORDER BY an indexed column reads the index in order', (t, P) => {
+  t.expect('ORDER BY name', () => plan(P, null, every, 'name'), {
+    kind: 'index', index: 'customer_name', low: null, high: null, covering: false, ordered: true, explain: 'SCAN c USING INDEX customer_name',
+  });
+  t.expect('ORDER BY name, id', () => plan(P, null, every, 'name, id').explain, 'SCAN c USING INDEX customer_name');
+  t.expect('SELECT id, age … ORDER BY age', () => plan(P, null, needed(['id', 'age']), 'age').explain, 'SCAN c USING COVERING INDEX customer_age');
+  t.expect('ORDER BY name DESC', () => plan(P, null, every, 'name DESC'), { ...scan, ordered: false });
+  t.expect('ORDER BY city', () => plan(P, null, every, 'city'), { ...scan, ordered: false });
+  t.expect('ORDER BY name, age', () => plan(P, null, every, 'name, age'), { ...scan, ordered: false });
+  t.expect('ORDER BY id', () => plan(P, null, every, 'id'), scan);
+});
+
+test('A covering index is smaller to read than the table', (t, P) => {
+  t.expect('SELECT name FROM customer', () => plan(P, null, needed(['name'])), {
+    kind: 'index', index: 'customer_name', low: null, high: null, covering: true, ordered: true, explain: 'SCAN c USING COVERING INDEX customer_name',
+  });
+  t.expect('SELECT count(*) FROM customer', () => plan(P, null, []).explain, 'SCAN c USING COVERING INDEX customer_age');
+  t.expect('SELECT id FROM customer', () => plan(P, null, needed(['id'])).explain, 'SCAN c USING COVERING INDEX customer_age');
+  t.expect('SELECT name, age FROM customer', () => plan(P, null, needed(['name', 'age'])), scan);
+  t.expect('SELECT name FROM customer ORDER BY id', () => plan(P, null, needed(['id', 'name']), 'id'), scan);
+});
+
+test('Entries with the same value are already in rowid order', (t, P) => {
+  t.expect("WHERE name = 'ana' ORDER BY id", () => plan(P, "name = 'ana'", every, 'id').ordered, true);
+  t.expect("WHERE name > 'ana' ORDER BY id", () => plan(P, "name > 'ana'", every, 'id').ordered, false);
+  t.expect("WHERE name > 'ana' ORDER BY name", () => plan(P, "name > 'ana'", every, 'name').ordered, true);
+  t.expect('WHERE id > 5 ORDER BY id', () => plan(P, 'id > 5', every, 'id').ordered, true);
+  t.expect('WHERE id > 5 ORDER BY age', () => plan(P, 'id > 5', every, 'age').ordered, false);
+});
+
+// A join plan, with the outside key shown as the position it reads.
+function join(P: TestPieces, inside: Source, outside: Source, on: string | null) {
+  let bound: Expr | null = null;
+  if (on) {
+    const statement = parse(`SELECT * FROM t WHERE ${on}`);
+    if (statement.kind === 'select') bound = bind(statement.where!, refs(outside, inside));
+  }
+  const p = P.planJoin(inside, bound, outside.table.columns.length);
+  return {
+    kind: p.kind, index: p.index ? p.index.name : null,
+    outerKey: p.outerKey && p.outerKey.kind === 'column' ? p.outerKey.index : p.outerKey,
+    innerColumn: p.innerColumn, explain: p.explain,
+  };
+}
+
+test('The inside of a join: by rowid, by index, by hash, or a loop', (t, P) => {
+  t.expect('FROM orders o JOIN customer c ON c.id = o.person', () => join(P, customer, orders, 'c.id = o.person'),
+    { kind: 'rowid', index: null, outerKey: 1, innerColumn: 0, explain: 'SEARCH c USING INTEGER PRIMARY KEY (rowid=?)' });
+  t.expect('FROM customer c JOIN orders o ON o.person = c.id', () => join(P, orders, customer, 'o.person = c.id'),
+    { kind: 'index', index: 'orders_person', outerKey: 0, innerColumn: 1, explain: 'SEARCH o USING INDEX orders_person (person=?)' });
+  t.expect('FROM customer c JOIN orders o ON c.age = o.total', () => join(P, orders, customer, 'c.age = o.total'),
+    { kind: 'hash', index: null, outerKey: 3, innerColumn: 2, explain: 'SEARCH o USING HASH TABLE (total=?)' });
+  t.expect('FROM customer c JOIN orders o ON o.total > c.age', () => join(P, orders, customer, 'o.total > c.age'),
+    { kind: 'loop', index: null, outerKey: null, innerColumn: -1, explain: 'SCAN o' });
+  t.expect('FROM customer c, orders o', () => join(P, orders, customer, null),
+    { kind: 'loop', index: null, outerKey: null, innerColumn: -1, explain: 'SCAN o' });
+});
+
+test('A join uses the best equality in its ON', (t, P) => {
+  t.expect('ON o.total = c.age AND o.person = c.id', () => join(P, orders, customer, 'o.total = c.age AND o.person = c.id').explain, 'SEARCH o USING INDEX orders_person (person=?)');
+  t.expect('ON o.person = c.id AND o.total > 5', () => join(P, orders, customer, 'o.person = c.id AND o.total > 5').kind, 'index');
+  t.expect('ON c.city = o.total AND c.id = o.person', () => join(P, customer, orders, 'c.city = o.total AND c.id = o.person').kind, 'rowid');
+  t.expect('ON o.person = 5', () => join(P, orders, customer, 'o.person = 5').kind, 'loop');
+  t.expect('ON o.person = o.id', () => join(P, orders, customer, 'o.person = o.id').kind, 'loop');
+});

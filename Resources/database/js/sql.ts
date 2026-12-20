@@ -9,6 +9,23 @@ function tr(en: string, pt: string): string {
   return __lang === 'pt' ? pt : en;
 }
 
+// As peças do aluno respondem com as mensagens do SQLite, em inglês; o laboratório as traduz aqui.
+const LOCALIZED: [RegExp, string][] = [
+  [/^no such table: (.+)$/, 'a tabela $1 não existe'],
+  [/^no such column: (.+)$/, 'a coluna $1 não existe'],
+  [/^table (.+) already exists$/, 'a tabela $1 já existe'],
+  [/^index (.+) already exists$/, 'o índice $1 já existe'],
+  [/^(.+) is the rowid: the table is already ordered by it$/, '$1 é o rowid: a tabela já está ordenada por ela'],
+];
+
+function localize(message: string): string {
+  if (__lang !== 'pt') return message;
+  for (const [pattern, pt] of LOCALIZED) {
+    if (pattern.test(message)) return message.replace(pattern, pt);
+  }
+  return message;
+}
+
 class SQLError extends Error {
   constructor(message: string) {
     super(message);
