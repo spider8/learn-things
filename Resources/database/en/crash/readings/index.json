@@ -1,0 +1,17 @@
+[
+  {
+    "id": "disco",
+    "title": "What the disk promises",
+    "summary": "Write caches and fsync, pages torn in half, the rollback journal against the log, and what the Power Failure screen does to each mode at every cut point."
+  },
+  {
+    "id": "leitores",
+    "title": "Many readers, one writer",
+    "summary": "A snapshot as a single number, why the checkpoint waits for the oldest reader, the two ways to be told the database is busy, and what the -shm file does that the pieces leave out."
+  },
+  {
+    "id": "falta",
+    "title": "What a real database adds",
+    "summary": "Four promises kept: what is still missing after the four parts, from processes that share the -shm to overflow pages, VACUUM, the rest of SQL and type affinity."
+  }
+]

@@ -1,0 +1,173 @@
+import Foundation
+import LearnCore
+import Testing
+@testable import DatabaseCore
+
+/// As partes 3 e 4 no laboratório: o SQLite lê o -wal que o banco grava, as consultas devolvem as
+/// mesmas linhas que as dele, duas conexões veem os seus snapshots, a Queda de energia e os
+/// Desafios passam com a referência.
+
+private func run(_ engine: PocketEngine, _ sql: String, on connection: String = "A") async throws -> CommandResult {
+    switch await engine.exec(sql, connection: connection, language: .en) {
+    case .result(let result): return result
+    case let other: throw Failure.unexpected("\(sql): \(other)")
+    }
+}
+
+private enum Failure: Error { case unexpected(String) }
+
+private func opened() async -> PocketEngine {
+    let engine = PocketEngine(sources: sources)
+    _ = await engine.open(bytes: nil, mine: [], language: .en)
+    return engine
+}
+
+@Test func sqliteReadsTheLog() async throws {
+    let engine = await opened()
+    #expect(try await run(engine, "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)").ok)
+    #expect(try await run(engine, ".fill customer 200").ok)
+    #expect(try await run(engine, "PRAGMA journal_mode = WAL").ok)
+    #expect(try await run(engine, ".fill customer 50").ok)
+    #expect(try await run(engine, "UPDATE customer SET balance = balance + 1 WHERE id < 20").ok)
+    #expect(try await run(engine, "DELETE FROM customer WHERE id > 240").ok)
+
+    let overview = try #require(await engine.overview())
+    #expect(overview.isWAL)
+    #expect((overview.frames ?? 0) > 0)
+    #expect(overview.pages.contains { $0.inWal == true })
+    let wal = try #require(await engine.wal())
+    #expect(wal.frames.count == overview.frames)
+    #expect(wal.frames.contains { $0.isCommit })
+
+    let query = "SELECT count(*), sum(balance), min(name) FROM customer"
+    let ours = try await run(engine, query)
+    let bytes = try #require(await engine.bytes())
+    let log = try #require(await engine.walBytes())
+    let report = try await SQLiteCheck.run(bytes: bytes, wal: log, tables: ["customer"], query: query).get()
+    #expect(report.isOK, "\(report.integrity)")
+    #expect(report.counts == (await engine.counts()))
+    guard case .rows(let theirs) = report.query else {
+        Issue.record("o sqlite3 não rodou a consulta: \(String(describing: report.query))")
+        return
+    }
+    #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: true), "\(ours.rows ?? []) × \(theirs)")
+
+    // Depois do checkpoint o log está todo copiado, e o arquivo sozinho já basta.
+    #expect(try await run(engine, "PRAGMA wal_checkpoint").ok)
+    let alone = try await SQLiteCheck.run(bytes: try #require(await engine.bytes()), tables: ["customer"]).get()
+    #expect(alone.isOK)
+    #expect(alone.counts == report.counts)
+}
+
+/// Cada consulta roda nas peças e no sqlite3, e as linhas batem: na ordem quando há ORDER BY.
+@Test func queriesReturnWhatSQLiteReturns() async throws {
+    let engine = await opened()
+    for sql in [
+        "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",
+        ".fill customer 300",
+        "CREATE INDEX customer_name ON customer(name)",
+        "CREATE TABLE visit (id INTEGER PRIMARY KEY, customer INTEGER, amount INTEGER)",
+        "INSERT INTO visit VALUES (1, 4, 10), (2, 4, 25), (3, 9, 7), (4, 300, 1), (5, 301, 99), (6, 150, 12)",
+    ] {
+        #expect(try await run(engine, sql).ok, "\(sql)")
+    }
+    let queries = [
+        "SELECT * FROM customer WHERE id = 42",
+        "SELECT id, name FROM customer WHERE id >= 100 AND id < 110 ORDER BY id DESC",
+        "SELECT name FROM customer WHERE name = 'ana 7'",
+        "SELECT count(*), max(balance) FROM customer WHERE balance > 50",
+        "SELECT c.name, v.amount FROM visit v JOIN customer c ON c.id = v.customer ORDER BY v.amount",
+        "SELECT customer, count(*), sum(amount) FROM visit GROUP BY customer",
+        "SELECT id FROM customer ORDER BY name LIMIT 5",
+        "SELECT v.id, c.id FROM visit v JOIN customer c ON c.balance > v.amount * 9 ORDER BY v.id, c.id LIMIT 30",
+    ]
+    let bytes = try #require(await engine.bytes())
+    for sql in queries {
+        let ours = try await run(engine, sql)
+        #expect(ours.ok, "\(sql): \(ours.error ?? "")")
+        let report = try await SQLiteCheck.run(bytes: bytes, tables: [], query: sql).get()
+        guard case .rows(let theirs) = report.query else {
+            Issue.record("\(sql): \(String(describing: report.query))")
+            continue
+        }
+        #expect(SQLiteCheck.sameRows(ours.rows ?? [], theirs, ordered: sql.contains("ORDER BY")), "\(sql)")
+    }
+}
+
+@Test func twoConnectionsReadTheirOwnSnapshots() async throws {
+    let engine = await opened()
+    #expect(try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY, v TEXT)").ok)
+    #expect(try await run(engine, ".fill t 40").ok)
+    let b = try await run(engine, "SELECT count(*) FROM t", on: "B")
+    #expect(!b.ok, "a conexão B só existe no modo WAL")
+
+    #expect(try await run(engine, "PRAGMA journal_mode = WAL").ok)
+    #expect(try await run(engine, "BEGIN").ok)
+    let deleted = try await run(engine, "DELETE FROM t WHERE id <= 10")
+    #expect(deleted.openA == true)
+    #expect(try await run(engine, "SELECT count(*) FROM t").rows == [[.number(30)]])
+    #expect(try await run(engine, "SELECT count(*) FROM t", on: "B").rows == [[.number(40)]], "B não vê o que A não confirmou")
+
+    let busy = try await run(engine, "INSERT INTO t VALUES (100, 'b')", on: "B")
+    #expect(!busy.ok)
+    #expect(busy.error?.contains("database is locked") == true, "\(busy.error ?? "")")
+
+    #expect(try await run(engine, "COMMIT").ok)
+    #expect(try await run(engine, "SELECT count(*) FROM t", on: "B").rows == [[.number(30)]])
+}
+
+/// Com o log, todo corte sobrevive; sem ele, algum corte nas inserções quebra o arquivo.
+@Test func everyCutSurvivesWithTheLog() async throws {
+    let engine = await opened()
+    for scenario in CrashScenario.allCases {
+        let recording = try #require(await engine.crashRecord(scenario, mode: .wal))
+        #expect(recording.error == nil)
+        #expect(recording.ops.contains { $0.isWAL && $0.isSync })
+        let summary = try #require(await engine.crashAll(language: .en))
+        #expect(summary.survived == summary.total, "\(scenario): \(String(describing: summary.firstFailure))")
+    }
+    let off = try #require(await engine.crashRecord(.inserts, mode: .off))
+    #expect(!off.ops.contains { $0.isWAL })
+    let summary = try #require(await engine.crashAll(language: .pt))
+    let failure = try #require(summary.firstFailure)
+    #expect(summary.survived < summary.total)
+
+    // O corte que quebrou, reaberto e conferido: o veredito diz o que falhou, em português.
+    let verdict = try #require(await engine.crashCut(failure.point, lose: failure.lose, torn: failure.torn, language: .pt))
+    #expect(!verdict.survived)
+    #expect(verdict.outcome == "broken")
+}
+
+/// No meio de um commit com o log, os dois arquivos que sobram passam no integrity_check.
+@Test func aCutInTheLogIsReadableBySQLite() async throws {
+    let engine = await opened()
+    let recording = try #require(await engine.crashRecord(.transfer, mode: .wal))
+    let commit = try #require(recording.commits.dropFirst().first)
+    for point in [commit.after - 1, commit.after] {
+        let verdict = try #require(await engine.crashCut(point, lose: false, torn: true, language: .en))
+        #expect(verdict.survived)
+        let files = try #require(await engine.crashFiles())
+        let report = try await SQLiteCheck.run(bytes: files.db, wal: files.wal, tables: ["account"]).get()
+        #expect(report.isOK, "\(point): \(report.integrity)")
+        #expect(report.counts == ["account": 60])
+    }
+}
+
+@Test func challengesPassWithTheReference() async throws {
+    let engine = await opened()
+    for id in ChallengeID.allCases {
+        let result = try #require(await engine.challenge(id, language: .en))
+        #expect(result.passed, "\(id): \(result.reads) of \(result.budget), correct \(result.correct), \(result.error ?? "")")
+    }
+}
+
+@Test func sqliteQuoteOutputIsParsed() {
+    let rows = SQLiteCheck.parseQuote("1,'it''s, ok',NULL,2.5\n-3,'',X'00',7\n")
+    #expect(rows == [
+        [.number(1), .string("it's, ok"), .null, .number(2.5)],
+        [.number(-3), .string(""), .string("X'00'"), .number(7)],
+    ])
+    #expect(SQLiteCheck.sameRows([[.number(1)], [.number(2)]], [[.number(2)], [.number(1)]], ordered: false))
+    #expect(!SQLiteCheck.sameRows([[.number(1)], [.number(2)]], [[.number(2)], [.number(1)]], ordered: true))
+    #expect(SQLiteCheck.sameRows([[.number(0.1 + 0.2)]], [[.number(0.3)]], ordered: true))
+}

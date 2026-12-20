@@ -496,5 +496,467 @@
     "mistake": "divide pela metade das entradas, não dos bytes",
     "find": "const at = splitPoint(cells);\n  const left = cells.slice(0, at);\n  const middle = cells[at];",
     "replace": "const at = Math.floor(cells.length / 2);\n  const left = cells.slice(0, at);\n  const middle = cells[at];"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "esquece de subir a versão do esquema",
+    "find": "putU32(first.data, Header.SCHEMA_COOKIE, getU32(first.data, Header.SCHEMA_COOKIE) + 1);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "toda linha do esquema ganha o rowid 1",
+    "find": "const rowid = cursor.last() ? cursor.rowid() + 1 : 1;",
+    "replace": "const rowid = 1;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "compara nomes de tabela diferenciando maiúsculas",
+    "find": "const table = this.tables().find(t => t.name.toLowerCase() === name.toLowerCase());",
+    "replace": "const table = this.tables().find(t => t.name === name);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "o índice novo nasce vazio",
+    "find": "for (const key of keys) indexInsert(this.pager, root.number, key);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "lê linhas que não têm SQL",
+    "find": "if (type !== 'index' || typeof sql !== 'string') continue;",
+    "replace": "if (type !== 'index') continue;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "faz da raiz do índice uma folha de tabela",
+    "find": "root.init(PageKind.INDEX_LEAF);",
+    "replace": "root.init(PageKind.TABLE_LEAF);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "grava o SQL sem STRICT",
+    "find": ".join(', ')}) STRICT`;",
+    "replace": ".join(', ')})`;"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "usa no SQL do índice os nomes como vieram, e não os declarados",
+    "find": "`CREATE INDEX ${name} ON ${table.name}(${columnName})`",
+    "replace": "`CREATE INDEX ${name} ON ${tableName}(${column})`"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Filter deixa passar o desconhecido",
+    "find": "if (truth(evaluate(this.predicate, row)) === true) return row;",
+    "replace": "if (truth(evaluate(this.predicate, row)) !== false) return row;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "no AND, o desconhecido ganha do falso",
+    "find": "if (x === false || y === false) return 0;",
+    "replace": "if (x === null || y === null) return null;\n    if (x === false || y === false) return 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "no OR, o desconhecido ganha do verdadeiro",
+    "find": "if (x === true || y === true) return 1;",
+    "replace": "if (x === null || y === null) return null;\n    if (x === true || y === true) return 1;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão de inteiros com fração",
+    "find": "return Number.isInteger(x) && Number.isInteger(y) ? Math.trunc(x / y) : x / y;",
+    "replace": "return x / y;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "divisão de inteiros arredondada para baixo",
+    "find": "return Number.isInteger(x) && Number.isInteger(y) ? Math.trunc(x / y) : x / y;",
+    "replace": "return Number.isInteger(x) && Number.isInteger(y) ? Math.floor(x / y) : x / y;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "NOT de desconhecido vira verdadeiro",
+    "find": "return t === null ? null : t ? 0 : 1;",
+    "replace": "return t ? 0 : 1;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Limit pede uma linha a mais ao filho",
+    "find": "if (this.given >= this.count) return null;\n    const row = this.child.next();",
+    "replace": "const row = this.child.next();\n    if (this.given >= this.count) return null;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "DESC ignorado",
+    "find": "if (c !== 0) return this.keys[i].desc ? -c : c;",
+    "replace": "if (c !== 0) return c;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Limit não zera a contagem ao reabrir",
+    "find": "this.given = 0;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "IS NULL ignora o NOT",
+    "find": "return (evaluate(expr.arg, row) === null) !== expr.not ? 1 : 0;",
+    "replace": "return evaluate(expr.arg, row) === null ? 1 : 0;"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "um número igual ao texto com os mesmos dígitos",
+    "find": "case '=': return compareValues(a, b) === 0 ? 1 : 0;",
+    "replace": "case '=': return String(a) === String(b) ? 1 : 0;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "o laço não reabre o lado de dentro",
+    "find": "      this.inner.open();\n    }\n  }",
+    "replace": "    }\n  }"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a tabela de hash guarda NULL como chave",
+    "find": "  if (v === null) return null;\n  return typeof v === 'number' ? 'n' + v : 's' + v;",
+    "replace": "  return typeof v === 'number' ? 'n' + v : 's' + v;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "o número 1 e o texto '1' viram a mesma chave",
+    "find": "return typeof v === 'number' ? 'n' + v : 's' + v;",
+    "replace": "return String(v);"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a junção por hash guarda só a última linha de cada chave",
+    "find": "      if (list) list.push(r);\n      else this.table.set(key, [r]);",
+    "replace": "      this.table.set(key, [r]);"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "sem chave e sem entrada, nenhuma linha",
+    "find": "if (this.keys.length === 0) groups.set('[]', { key: [], states: fresh() });",
+    "replace": ""
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "count(coluna) conta os NULL",
+    "find": "        if (v === null) return;\n        s.count++;",
+    "replace": "        s.count++;\n        if (v === null) return;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "sum de nada dá 0",
+    "find": "case 'sum': return s.count === 0 ? null : s.sum;",
+    "replace": "case 'sum': return s.sum;"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "os grupos saem na ordem em que apareceram",
+    "find": "      .sort((a, b) => compareKeys(a.key, b.key))\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "min e max trocados",
+    "find": "(a.fn === 'min' ? compareValues(v, s.best) < 0 : compareValues(v, s.best) > 0)",
+    "replace": "(a.fn === 'min' ? compareValues(v, s.best) > 0 : compareValues(v, s.best) < 0)"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "a junção por hash não abre o lado de fora",
+    "find": "    this.inner.close();\n    this.outer.open();",
+    "replace": "    this.inner.close();"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "fica com o primeiro índice criado, e não com o último",
+    "find": "const indexes = [...source.indexes].reverse();",
+    "replace": "const indexes = [...source.indexes];"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "não vira o operador quando o literal está à esquerda",
+    "find": "return { column: term.right.index, op: flip[term.op], value: term.left.value, isNull: false };",
+    "replace": "return { column: term.right.index, op: term.op as Comparison, value: term.left.value, isNull: false };"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "= NULL estreita como IS NULL",
+    "find": "t !== null && (t.value !== null || t.isNull)",
+    "replace": "t !== null"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "um intervalo ganha de uma igualdade",
+    "find": "indexes.find(i => on(position(i)).some(t => t.op === '=')) ?? indexes.find(i => on(position(i)).length > 0)",
+    "replace": "indexes.find(i => on(position(i)).length > 0)"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "no empate, o limite inclusivo ganha",
+    "find": "if (c > 0 || (c === 0 && !b.inclusive)) low = b;",
+    "replace": "if (c > 0) low = b;"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "o índice cobre sem ter o rowid",
+    "find": "const covers = (index: IndexInfo) => needed.every(i => i === key || i === position(index));",
+    "replace": "const covers = (index: IndexInfo) => needed.every(i => i === position(index));"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "ORDER BY DESC também lê o índice em ordem",
+    "find": "orderBy.length > k && !orderBy[k].desc && orderBy[k].expr.kind === 'column'",
+    "replace": "orderBy.length > k && orderBy[k].expr.kind === 'column'"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "o índice de cobertura é usado mesmo com ORDER BY",
+    "find": "const narrow = unsorted ? indexes.find(covers) : undefined;",
+    "replace": "const narrow = indexes.find(covers);"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "a junção não procura pelo rowid",
+    "find": "const byKey = pairs.find(p => p.inner === key);",
+    "replace": "const byKey = pairs.find(p => p.inner === key && false);"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "a junção aceita igualdades dentro de uma tabela só",
+    "find": "    if (a.index < outerWidth && b.index >= outerWidth) pairs.push({ outer: a, inner: b.index - outerWidth });",
+    "replace": "    if (a.index < outerWidth || b.index >= outerWidth) pairs.push({ outer: a, inner: b.index - outerWidth });"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "sem índice, a junção cai no laço em vez do hash",
+    "find": "  if (pairs.length > 0) {\n    const p = pairs[0];",
+    "replace": "  if (pairs.length < 0) {\n    const p = pairs[0];"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a soma passa de 32 bits",
+    "find": "s0 = (s0 + view.getUint32(i, !bigEndian) + s1) >>> 0;",
+    "replace": "s0 = s0 + view.getUint32(i, !bigEndian) + s1;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a ordem dos bytes ao contrário",
+    "find": "s1 = (s1 + view.getUint32(i + 4, !bigEndian) + s0) >>> 0;",
+    "replace": "s1 = (s1 + view.getUint32(i + 4, bigEndian) + s0) >>> 0;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "as duas somas não se alimentam",
+    "find": "s0 = (s0 + view.getUint32(i, !bigEndian) + s1) >>> 0;",
+    "replace": "s0 = (s0 + view.getUint32(i, !bigEndian)) >>> 0;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "todo quadro marcado como commit",
+    "find": "putU32(frame, 4, i === pages.length - 1 ? dbSize : 0);",
+    "replace": "putU32(frame, 4, dbSize);"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "a soma do quadro deixa de fora os 8 primeiros bytes",
+    "find": "sum = walChecksum(frame, 0, 8, sum, wal.bigEndian);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "um sync por quadro",
+    "find": "wal.file.write(Wal.offset(k), frame);",
+    "replace": "wal.file.write(Wal.offset(k), frame);\n    wal.file.sync();"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o cabeçalho é gravado de novo a cada commit",
+    "find": "if (wal.frames === 0) {",
+    "replace": "if (true) {"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o índice começa a contar do quadro errado",
+    "find": "const frame = wal.frames + 1 + i;",
+    "replace": "const frame = wal.frames + i;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "o primeiro quadro não continua a soma do cabeçalho",
+    "find": "let sum = wal.checksum;",
+    "replace": "let sum: [number, number] = wal.frames === 0 ? [0, 0] : wal.checksum;"
+  },
+  {
+    "checkpoint": "wal",
+    "mistake": "os sais trocados nos quadros",
+    "find": "putU32(frame, 8, wal.salt1);",
+    "replace": "putU32(frame, 8, wal.salt2);"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere os sais dos quadros",
+    "find": "if (page === 0 || getU32(frame, 8) !== wal.salt1 || getU32(frame, 12) !== wal.salt2) break;",
+    "replace": "if (page === 0) break;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "fica com quadros depois do último commit",
+    "find": "if (commit !== 0) {",
+    "replace": "if (true) {"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "lê todo log como big-endian",
+    "find": "const bigEndian = magic === WAL_MAGIC_BE;",
+    "replace": "const bigEndian = true;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere a soma do cabeçalho",
+    "find": "if (start[0] !== getU32(header, 24) || start[1] !== getU32(header, 28)) return wal;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "walFind devolve o quadro mais antigo",
+    "find": "for (let i = frames.length - 1; i >= 0; i--) {",
+    "replace": "for (let i = 0; i < frames.length; i++) {"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "walFind ignora o limite",
+    "find": "if (frames[i] <= limit) return frames[i];",
+    "replace": "return frames[i];"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "wal.checksum fica com a soma do cabeçalho",
+    "find": "      wal.checksum = sum;\n      wal.dbSize = commit;",
+    "replace": "      wal.dbSize = commit;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "não confere o tamanho da página",
+    "find": "if (getU32(header, 4) !== WAL_VERSION || getU32(header, 8) !== PAGE_SIZE) return wal;",
+    "replace": "if (getU32(header, 4) !== WAL_VERSION) return wal;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "um commit leva só o próprio quadro para o índice",
+    "find": "      for (const p of pending) {",
+    "replace": "      for (const p of pending.slice(-1)) {"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "copia de novo o que já foi copiado",
+    "find": "if (frame > wal.backfilled) copies.push({ page, frame });",
+    "replace": "if (frame > 0) copies.push({ page, frame });"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "grava na ordem do índice, e não das páginas",
+    "find": "copies.sort((a, b) => a.page - b.page);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "sync mesmo sem nada para copiar",
+    "find": "if (copies.length > 0) disk.sync();",
+    "replace": "disk.sync();"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "backfilled pode voltar",
+    "find": "wal.backfilled = Math.max(wal.backfilled, limit);",
+    "replace": "wal.backfilled = limit;"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça o log com leitores abertos",
+    "find": "if (wal.backfilled >= wal.frames && wal.readers.length === 0) {",
+    "replace": "if (wal.backfilled >= wal.frames) {"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça sem trocar os sais",
+    "find": "    wal.salt1 = (wal.salt1 + 1) >>> 0;\n    wal.salt2 = nextSalt();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "ignora o limite e copia o quadro mais novo de todos",
+    "find": "const frame = walFind(wal, page, limit);",
+    "replace": "const frame = walFind(wal, page, wal.frames);"
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "recomeça sem esvaziar o índice",
+    "find": "    wal.index = new Map();\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "backfill",
+    "mistake": "nunca recomeça o log",
+    "find": "    wal.frames = 0;\n    wal.backfilled = 0;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o leitor não entra na lista",
+    "find": "  wal.readers.push(snapshot);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endRead tira pela marca, e não pelo objeto",
+    "find": "const i = wal.readers.indexOf(snapshot);",
+    "replace": "const i = wal.readers.findIndex(r => r.mark === snapshot.mark);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endRead sem conferir se achou",
+    "find": "if (i >= 0) wal.readers.splice(i, 1);",
+    "replace": "wal.readers.splice(i, 1);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "dois escritores ao mesmo tempo",
+    "find": "if (wal.writer !== null && wal.writer !== snapshot) throw new BusyError();",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "escreve a partir de um snapshot velho",
+    "find": "if (snapshot.mark !== wal.frames) throw new BusyError();",
+    "replace": ""
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o mesmo escritor não pode pedir de novo",
+    "find": "if (wal.writer !== null && wal.writer !== snapshot) throw new BusyError();",
+    "replace": "if (wal.writer !== null) throw new BusyError();"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "endWrite solta o escritor de qualquer um",
+    "find": "if (wal.writer === snapshot) wal.writer = null;",
+    "replace": "wal.writer = null;"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o limite é o leitor mais novo",
+    "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
+    "replace": "if (wal.readers.length > 0) limit = Math.min(limit, wal.readers[wal.readers.length - 1].mark);"
+  },
+  {
+    "checkpoint": "snapshot",
+    "mistake": "o checkpoint ignora os leitores",
+    "find": "for (const r of wal.readers) limit = Math.min(limit, r.mark);",
+    "replace": ""
   }
 ]

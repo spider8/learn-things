@@ -8,10 +8,5 @@
     "id": "indice",
     "title": "An index is another tree",
     "summary": "A key made of the value and the rowid, interior pages that hold entries, two descents per row, what an index costs on every write, and the order of NULL, numbers and text."
-  },
-  {
-    "id": "falta",
-    "title": "What a real database adds",
-    "summary": "Journals and WAL, locks, overflow pages, VACUUM, the planner, and type affinity: what the pocket database leaves out, and where the SQL course shows it in PostgreSQL."
   }
 ]

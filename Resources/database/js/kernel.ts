@@ -81,10 +81,29 @@ function trace(kind: string, fields: Record<string, unknown> = {}): void {
    Um arquivo de páginas de 4 KB, numeradas a partir de 1, guardado em memória. Ler e gravar
    copiam a página inteira, como um disco de verdade, e cada operação é contada. */
 
+/* O que a Queda de energia precisa saber de cada arquivo: as gravações e os sync, em ordem, com
+   os bytes de cada gravação. Fica desligado fora dela. */
+interface FileOp {
+  file: 'db' | 'wal';
+  kind: 'write' | 'sync' | 'truncate';
+  /* Numa gravação do banco, a página; numa do WAL, onde ela começa no arquivo. */
+  page?: number;
+  offset?: number;
+  data?: Uint8Array;
+  size?: number;
+}
+
+var __ops: { list: FileOp[]; on: boolean } = { list: [], on: false };
+
+function recordOp(op: FileOp): void {
+  if (__ops.on) __ops.list.push(op);
+}
+
 class Disk {
   private pages: Uint8Array[] = [];
   reads = 0;
   writes = 0;
+  syncs = 0;
 
   static fromBytes(bytes: Uint8Array): Disk {
     const disk = new Disk();
@@ -115,6 +134,15 @@ class Disk {
     this.writes++;
     trace('write', { page: n });
     this.pages[n - 1] = data.slice();
+    recordOp({ file: 'db', kind: 'write', page: n, data: this.pages[n - 1] });
+  }
+
+  /* Espera as gravações chegarem ao disco de verdade. Aqui é só uma marca: a Queda de energia
+     decide o que se perde entre um sync e outro. */
+  sync(): void {
+    this.syncs++;
+    trace('sync', { file: 'db' });
+    recordOp({ file: 'db', kind: 'sync' });
   }
 
   /* A página como está no disco, sem contar como leitura: é como a tela do laboratório olha. */
@@ -161,4 +189,141 @@ function newFirstPage(): Uint8Array {
   b[100] = 13; // a sqlite_schema começa como uma folha de tabela vazia
   putU16(b, 105, PAGE_SIZE);
   return b;
+}
+
+/* ---------- O arquivo do WAL ----------
+   O -wal do SQLite: um cabeçalho de 32 bytes e quadros de 24 + 4096 bytes, um depois do outro.
+   É um arquivo de bytes, e não de páginas: cresce do tamanho que cada gravação pedir. */
+
+var WAL_HEADER = 32;
+var FRAME_HEADER = 24;
+var FRAME_SIZE = FRAME_HEADER + PAGE_SIZE;
+/* O magic diz a ordem das palavras nas somas: ...83 é big-endian, ...82 little-endian. */
+var WAL_MAGIC_BE = 0x377f0683;
+var WAL_MAGIC_LE = 0x377f0682;
+var WAL_VERSION = 3007000;
+
+class WalFile {
+  private data = new Uint8Array(0);
+  private length = 0;
+  reads = 0;
+  writes = 0;
+  syncs = 0;
+
+  static fromBytes(bytes: Uint8Array): WalFile {
+    const file = new WalFile();
+    file.data = bytes.slice();
+    file.length = bytes.length;
+    return file;
+  }
+
+  get size(): number {
+    return this.length;
+  }
+
+  read(offset: number, length: number): Uint8Array {
+    const out = new Uint8Array(length);
+    if (offset < this.length) out.set(this.data.subarray(offset, Math.min(offset + length, this.length)));
+    return out;
+  }
+
+  write(offset: number, bytes: Uint8Array): void {
+    if (offset > this.length) throw new RangeError(`WalFile.write(${offset}): the file has ${this.length} bytes`);
+    const end = offset + bytes.length;
+    if (end > this.data.length) {
+      const grown = new Uint8Array(Math.max(end, this.data.length * 2, 4 * FRAME_SIZE));
+      grown.set(this.data.subarray(0, this.length));
+      this.data = grown;
+    }
+    this.data.set(bytes, offset);
+    this.length = Math.max(this.length, end);
+    this.writes++;
+    trace('wal-write', { offset, size: bytes.length });
+    recordOp({ file: 'wal', kind: 'write', offset, data: bytes.slice() });
+  }
+
+  sync(): void {
+    this.syncs++;
+    trace('sync', { file: 'wal' });
+    recordOp({ file: 'wal', kind: 'sync' });
+  }
+
+  truncate(size: number): void {
+    this.length = Math.min(size, this.length);
+    recordOp({ file: 'wal', kind: 'truncate', size });
+  }
+
+  bytes(): Uint8Array {
+    return this.data.slice(0, this.length);
+  }
+}
+
+/* O sal de um WAL novo vem daqui, e não do relógio: o mesmo comando dá sempre o mesmo arquivo. */
+var __salt = { seed: 0x5eed1e55 };
+
+function nextSalt(): number {
+  __salt.seed = (Math.imul(__salt.seed, 1103515245) + 12345) >>> 0;
+  return __salt.seed;
+}
+
+/* Lançado quando outra conexão já escreve, ou quando o snapshot de quem quer escrever ficou velho.
+   A mensagem é a do SQLITE_BUSY. */
+class BusyError extends Error {
+  constructor(message = 'database is locked') {
+    super(message);
+    this.name = 'BusyError';
+  }
+}
+
+/* Um leitor: o último quadro que ele enxerga do WAL. 0 quer dizer só o arquivo do banco. */
+interface Snapshot {
+  mark: number;
+}
+
+/* O estado do WAL que as peças da parte 4 leem e mudam. No SQLite boa parte disto mora no -shm,
+   o índice do WAL compartilhado entre processos; aqui fica na memória. */
+class Wal {
+  readonly file: WalFile;
+  /* Do cabeçalho: o número do checkpoint e os dois sais, que todo quadro válido repete. */
+  checkpointSeq = 0;
+  salt1 = 0;
+  salt2 = 0;
+  /* Se as somas são em big-endian, como as que este banco grava. */
+  bigEndian = true;
+  /* O último quadro do último commit inteiro: o mxFrame do SQLite. */
+  frames = 0;
+  /* A soma de verificação depois do quadro `frames` (ou do cabeçalho, sem quadros). */
+  checksum: [number, number] = [0, 0];
+  /* Para cada página, os quadros que a guardam, em ordem crescente. Só quadros de commits inteiros. */
+  index = new Map<number, number[]>();
+  /* Quantas páginas o banco tem depois do último commit. */
+  dbSize = 0;
+  /* Até que quadro o conteúdo já foi copiado de volta para o arquivo do banco. */
+  backfilled = 0;
+  /* Os leitores abertos e o escritor, se houver. */
+  readers: Snapshot[] = [];
+  writer: Snapshot | null = null;
+
+  constructor(file: WalFile = new WalFile()) {
+    this.file = file;
+    this.salt1 = nextSalt();
+    this.salt2 = nextSalt();
+  }
+
+  /* Onde começa o quadro k (contando de 1) no arquivo. */
+  static offset(k: number): number {
+    return WAL_HEADER + (k - 1) * FRAME_SIZE;
+  }
+
+  /* Os 4096 bytes da página guardada no quadro k. Conta como uma leitura. */
+  frameData(k: number): Uint8Array {
+    this.file.reads++;
+    trace('wal-read', { frame: k, page: getU32(this.file.read(Wal.offset(k), 4), 0) });
+    return this.file.read(Wal.offset(k) + FRAME_HEADER, PAGE_SIZE);
+  }
+
+  /* O tamanho do banco gravado no quadro de commit k. */
+  commitSize(k: number): number {
+    return getU32(this.file.read(Wal.offset(k) + 4, 4), 0);
+  }
 }

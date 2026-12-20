@@ -5,7 +5,7 @@ import PieceCore
 import PieceUI
 import SwiftUI
 
-/// Visão geral: as oito peças em duas camadas, quais já são suas, e por onde seguir.
+/// Visão geral: as dezesseis peças em quatro camadas, quais já são suas, e por onde seguir.
 struct OverviewView: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.textScale) private var scale
@@ -96,13 +96,13 @@ struct OverviewView: View {
                 symbol: "checkmark.seal.fill",
                 title: app.t("The database is yours", "O banco é seu"),
                 text: app.t(
-                    "All \(app.allCheckpoints.count) pieces passed every test. Turn on My pieces in the Pocket Database and check the file with SQLite.",
-                    "As \(app.allCheckpoints.count) peças passaram em todos os testes. Ligue Minhas peças no Banco de bolso e confira o arquivo com o SQLite."
+                    "All \(app.allCheckpoints.count) pieces passed every test. Run the Challenges with your pieces: the last one cuts the power at every point.",
+                    "As \(app.allCheckpoints.count) peças passaram em todos os testes. Rode os Desafios com as suas peças: o último corta a energia em todo ponto."
                 ),
                 prominent: true
             ) {
                 app.lab.myPieces = true
-                app.route = .pocket
+                app.route = .challenges
             }
         }
     }
@@ -114,37 +114,70 @@ struct OverviewView: View {
                 partCard(.tree)
             }
             GridRow {
+                partCard(.query)
+                partCard(.crash)
+            }
+            GridRow {
                 ShortcutCard(
                     course: .database,
                     symbol: "cylinder.split.1x2",
                     title: app.t("Pocket Database", "Banco de bolso"),
                     text: app.t(
-                        "Run SQL on a real file and watch which pages each command reads, writes and splits.",
-                        "Rode SQL num arquivo de verdade e veja que páginas cada comando lê, grava e divide."
+                        "Run SQL on a real file and watch which pages each command reads, writes and splits, with its plan and its log.",
+                        "Rode SQL num arquivo de verdade e veja que páginas cada comando lê, grava e divide, com o plano e o log."
                     )
                 ) { app.route = .pocket }
                 .gridCellColumns(2)
+            }
+            GridRow {
+                ShortcutCard(
+                    course: .database,
+                    symbol: "bolt.slash",
+                    title: app.t("Power Failure", "Queda de energia"),
+                    text: app.t(
+                        "Cut the power after any write or sync, with the log off and on, and see what survives.",
+                        "Corte a energia depois de qualquer gravação ou sync, com o log desligado e ligado, e veja o que sobrevive."
+                    )
+                ) { app.route = .crash }
+                ShortcutCard(
+                    course: .database,
+                    symbol: "flag.checkered",
+                    title: app.t("Challenges", "Desafios"),
+                    text: app.t(
+                        "The whole database on 100,000 rows, against a budget of pages read.",
+                        "O banco inteiro sobre 100.000 linhas, contra um limite de páginas lidas."
+                    )
+                ) { app.route = .challenges }
             }
         }
     }
 
     private func partCard(_ part: DatabasePart) -> some View {
-        let file = part == .file
-        let readings = file ? app.fileReadings : app.treeReadings
-        let pieces = (file ? app.fileBook : app.treeBook).checkpoints
+        let content = app.content(part)
+        let pieces = content.book.checkpoints
         let solved = pieces.filter { app.progress.progress($0.id).solved }.count
-        let next = readings.first { !app.progress.isRead($0.id) }
+        let next = content.readings.first { !app.progress.isRead($0.id) }
+        let number = (DatabasePart.allCases.firstIndex(of: part) ?? 0) + 1
+        let (symbol, text): (String, String) = switch part {
+        case .file: ("doc.text", app.t(
+            "Varints, records and pages in SQLite's format, and the pager that keeps them in memory.",
+            "Varints, registros e páginas no formato do SQLite, e o pager que os guarda na memória."))
+        case .tree: ("point.3.filled.connected.trianglepath.dotted", app.t(
+            "The B-tree on those pages: walk it, insert and split, delete, and an index next to the table.",
+            "A árvore B sobre essas páginas: percorrer, inserir e dividir, remover, e um índice ao lado da tabela."))
+        case .query: ("text.magnifyingglass", app.t(
+            "SQL on the trees: the catalog, operators that pull rows, joins and grouping, and a planner that picks the index.",
+            "SQL sobre as árvores: o catálogo, operadores que puxam linhas, junções e agrupamento, e um planner que escolhe o índice."))
+        case .crash: ("bolt.shield", app.t(
+            "SQLite's write-ahead log: frames and checksums, recovery after a crash, the checkpoint and snapshots.",
+            "O log de escrita antecipada do SQLite: quadros e somas, recuperação depois de uma queda, o checkpoint e os snapshots."))
+        }
         return ShortcutCard(
             course: .database,
-            symbol: file ? "doc.text" : "point.3.filled.connected.trianglepath.dotted",
-            title: file
-                ? app.t("Part 1: The File · \(solved) of \(pieces.count)", "Parte 1: O arquivo · \(solved) de \(pieces.count)")
-                : app.t("Part 2: The Tree · \(solved) of \(pieces.count)", "Parte 2: A árvore · \(solved) de \(pieces.count)"),
-            text: file
-                ? app.t("Varints, records and pages in SQLite's format, and the pager that keeps them in memory.",
-                        "Varints, registros e páginas no formato do SQLite, e o pager que os guarda na memória.")
-                : app.t("The B-tree on those pages: walk it, insert and split, delete, and an index next to the table.",
-                        "A árvore B sobre essas páginas: percorrer, inserir e dividir, remover, e um índice ao lado da tabela.")
+            symbol: symbol,
+            title: app.t("Part \(number): \(part.title(.en)) · \(solved) of \(pieces.count)",
+                         "Parte \(number): \(part.title(.pt)) · \(solved) de \(pieces.count)"),
+            text: text
         ) {
             if let next {
                 app.route = .reading(next.id)
@@ -155,7 +188,8 @@ struct OverviewView: View {
     }
 }
 
-/// As peças em camadas: o arquivo embaixo, a árvore em cima, como uma depende da outra.
+/// As peças em camadas, como uma depende da outra: a consulta em cima da árvore, a árvore em cima
+/// do arquivo, e o log entre o pager e o disco.
 private struct PieceMap: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -175,17 +209,15 @@ private struct PieceMap: View {
                     .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                     .foregroundStyle(mine > 0 ? Theme.pass : Theme.secondary)
             }
-            layer(app.t("The tree · part 2", "A árvore · parte 2"), app.treeBook.checkpoints)
-            Image(systemName: "arrow.down")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Theme.tertiary)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-            layer(app.t("The file · part 1", "O arquivo · parte 1"), app.fileBook.checkpoints)
+            ForEach(Array([DatabasePart.query, .tree, .file, .crash].enumerated()), id: \.element) { index, part in
+                if index > 0 { arrow }
+                layer(part)
+            }
+            arrow
             HStack(spacing: 8) {
                 Image(systemName: "internaldrive").foregroundStyle(Theme.tertiary)
-                Text(app.t("4096-byte pages on disk, readable by /usr/bin/sqlite3",
-                           "páginas de 4096 bytes no disco, legíveis pelo /usr/bin/sqlite3"))
+                Text(app.t("4096-byte pages and a -wal on disk, readable by /usr/bin/sqlite3",
+                           "páginas de 4096 bytes e um -wal no disco, legíveis pelo /usr/bin/sqlite3"))
                     .foregroundStyle(Theme.secondary)
             }
             .font(Theme.scaled(12, scale: scale, maxFactor: 1.35))
@@ -196,9 +228,19 @@ private struct PieceMap: View {
         .card()
     }
 
-    private func layer(_ title: String, _ checkpoints: [Checkpoint]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            LabelText(title)
+    private var arrow: some View {
+        Image(systemName: "arrow.down")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Theme.tertiary)
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+    }
+
+    private func layer(_ part: DatabasePart) -> some View {
+        let checkpoints = app.content(part).book.checkpoints
+        let number = (DatabasePart.allCases.firstIndex(of: part) ?? 0) + 1
+        return VStack(alignment: .leading, spacing: 6) {
+            LabelText(app.t("\(part.title(.en)) · part \(number)", "\(part.title(.pt)) · parte \(number)"))
             let columns = width >= 700 ? 4 : 2
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 ForEach(Array(stride(from: 0, to: checkpoints.count, by: columns)), id: \.self) { start in
@@ -293,7 +335,8 @@ struct OverviewInspector: View {
             if let checkpoint = app.checkpoint(id: app.mapPiece) {
                 let saved = app.progress.progress(checkpoint.id)
                 let status = app.status(checkpoint)
-                let readings = app.fileReadings + app.treeReadings
+                let readings = app.allReadings
+                let crash = checkpoint.part == DatabasePart.crash.rawValue
                 VStack(alignment: .leading, spacing: 14) {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {
@@ -337,9 +380,10 @@ struct OverviewInspector: View {
                         .buttonStyle(.borderedProminent)
                         Button {
                             if status == .mine { app.lab.myPieces = true }
-                            app.route = .pocket
+                            app.route = crash ? .crash : .pocket
                         } label: {
-                            Label(app.t("Open Pocket Database", "Abrir o Banco de bolso"), systemImage: "cylinder.split.1x2")
+                            Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia") : app.t("Open Pocket Database", "Abrir o Banco de bolso"),
+                                  systemImage: crash ? "bolt.slash" : "cylinder.split.1x2")
                                 .frame(maxWidth: .infinity)
                         }
                     }

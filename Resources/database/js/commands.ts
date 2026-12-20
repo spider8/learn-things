@@ -1,11 +1,18 @@
-/* A camada de comandos do banco de bolso: um SQL pequeno em cima das peças. Não é peça do aluno;
-   existe para o laboratório e os testes mandarem comandos de verdade às peças dele. As tabelas são
-   STRICT, para o SQLite recusar os mesmos valores que este banco recusa. */
+/* A camada de comandos do banco de bolso: recebe um comando de texto, abre a transação da conexão,
+   chama as peças e fecha. Não é peça do aluno. As tabelas são STRICT, para o SQLite recusar os
+   mesmos valores que este banco recusa.
 
-var __lang: 'en' | 'pt' = 'en';
+   Há dois modos, como no SQLite. Sem log (journal_mode=OFF, o padrão), o flush do fim do comando
+   grava as páginas direto no arquivo. Com WAL, cada commit acrescenta quadros ao -wal e o arquivo
+   do banco só muda num checkpoint; aí as conexões A e B têm cada uma o seu snapshot. */
 
-function tr(en: string, pt: string): string {
-  return __lang === 'pt' ? pt : en;
+interface Result {
+  columns: string[];
+  rows: Value[][];
+  /* O que mudou, para os comandos que não devolvem linhas. */
+  message?: string;
+  /* Como a consulta foi feita, uma linha por tabela, como o EXPLAIN QUERY PLAN do sqlite3. */
+  plan?: string[];
 }
 
 // "1 row inserted." e "3 rows inserted.", "1 linha inserida." e "3 linhas inseridas.".
@@ -13,524 +20,494 @@ function rowsChanged(n: number, en: string, pt: string): string {
   return n === 1 ? tr(`1 row ${en}.`, `1 linha ${pt}.`) : tr(`${n} rows ${en}.`, `${n} linhas ${pt}s.`);
 }
 
-class SQLError extends Error {}
+/* O arquivo como uma conexão o vê no modo WAL: cada página pelo snapshot dela, e o que o pager
+   grava fica guardado até o commit virar quadros. Tem a mesma cara do Disk, e o pager não sabe a
+   diferença. */
+class WalView {
+  readonly pending = new Map<number, Uint8Array>();
+  snapshot: Snapshot = { mark: 0 };
 
-type ColumnType = 'INTEGER' | 'REAL' | 'TEXT';
+  constructor(readonly disk: Disk, readonly wal: Wal) {}
 
-interface Column {
-  name: string;
-  type: ColumnType;
-  /* INTEGER PRIMARY KEY: o próprio rowid, guardado como NULL no registro. */
-  key: boolean;
-}
-
-interface TableInfo {
-  name: string;
-  root: number;
-  columns: Column[];
-}
-
-interface IndexInfo {
-  name: string;
-  table: string;
-  column: string;
-  root: number;
-}
-
-interface Condition {
-  column: string;
-  op: '=' | '<' | '<=' | '>' | '>=';
-  value: Value;
-}
-
-interface Result {
-  columns: string[];
-  rows: Value[][];
-  /* O que mudou, para os comandos que não devolvem linhas. */
-  message?: string;
-  /* Como a consulta foi feita, no formato do EXPLAIN QUERY PLAN do SQLite. */
-  plan?: string;
-}
-
-/* ---------- Tokens ---------- */
-
-interface Token {
-  kind: 'word' | 'number' | 'string' | 'symbol' | 'end';
-  text: string;
-  value?: Value;
-}
-
-function tokenize(sql: string): Token[] {
-  const tokens: Token[] = [];
-  const pattern = /\s+|--[^\n]*|([A-Za-z_][A-Za-z0-9_]*)|(\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|\.\d+)|'((?:[^']|'')*)'|(<=|>=|!=|<>|[(),;*=<>.-])/y;
-  let at = 0;
-  while (at < sql.length) {
-    pattern.lastIndex = at;
-    const m = pattern.exec(sql);
-    if (!m) throw new SQLError(tr(`unrecognized token near "${sql.slice(at, at + 10)}"`, `símbolo desconhecido perto de "${sql.slice(at, at + 10)}"`));
-    at = pattern.lastIndex;
-    if (m[1] !== undefined) tokens.push({ kind: 'word', text: m[1] });
-    else if (m[2] !== undefined) tokens.push({ kind: 'number', text: m[2], value: Number(m[2]) });
-    else if (m[3] !== undefined) tokens.push({ kind: 'string', text: m[0], value: m[3].replace(/''/g, "'") });
-    else if (m[4] !== undefined) tokens.push({ kind: 'symbol', text: m[4] });
-  }
-  tokens.push({ kind: 'end', text: '' });
-  return tokens;
-}
-
-class Parser {
-  private at = 0;
-  private readonly tokens: Token[];
-
-  constructor(sql: string) {
-    this.tokens = tokenize(sql);
+  pageCount(): number {
+    return this.snapshot.mark > 0 ? this.wal.commitSize(this.snapshot.mark) : this.disk.pageCount();
   }
 
-  peek(): Token {
-    return this.tokens[this.at];
+  /* Do log, se um quadro até a marca do snapshot guarda a página, ou então do arquivo do banco. */
+  read(n: number): Uint8Array {
+    const frame = walFind(this.wal, n, this.snapshot.mark);
+    return frame > 0 ? this.wal.frameData(frame) : this.disk.read(n);
   }
 
-  is(word: string): boolean {
-    const t = this.peek();
-    return (t.kind === 'word' || t.kind === 'symbol') && t.text.toUpperCase() === word;
-  }
-
-  accept(word: string): boolean {
-    if (!this.is(word)) return false;
-    this.at++;
-    return true;
-  }
-
-  expect(word: string): void {
-    if (!this.accept(word)) this.fail();
-  }
-
-  name(): string {
-    const t = this.peek();
-    if (t.kind !== 'word') this.fail();
-    this.at++;
-    return t.text;
-  }
-
-  literal(): Value {
-    const negative = this.accept('-');
-    const t = this.peek();
-    if (t.kind === 'number' || (t.kind === 'string' && !negative)) {
-      this.at++;
-      return negative ? -(t.value as number) : (t.value as Value);
-    }
-    if (!negative && this.accept('NULL')) return null;
-    return this.fail();
-  }
-
-  end(): void {
-    this.accept(';');
-    if (this.peek().kind !== 'end') this.fail();
-  }
-
-  fail(): never {
-    const t = this.peek();
-    throw new SQLError(t.kind === 'end'
-      ? tr('incomplete input', 'o comando termina antes da hora')
-      : tr(`near "${t.text}": syntax error`, `perto de "${t.text}": erro de sintaxe`));
+  write(n: number, data: Uint8Array): void {
+    this.pending.set(n, data.slice());
   }
 }
 
-/* ---------- O banco ---------- */
+class Connection {
+  pager: Pager;
+  view: WalView | null = null;
+  snapshot: Snapshot | null = null;
+  /* Dentro de um BEGIN … COMMIT. */
+  explicit = false;
+  /* Tem o direito de escrever nesta transação. */
+  writing = false;
+  /* O WAL como estava no último snapshot: se mudou, o cache do pager ficou velho. */
+  stamp = '';
+
+  constructor(readonly name: string, pager: Pager) {
+    this.pager = pager;
+  }
+}
+
+/* Quantos quadros o WAL junta antes de um checkpoint automático, como o padrão do SQLite. */
+var AUTO_CHECKPOINT = 1000;
 
 class Database {
   readonly disk: Disk;
-  readonly pager: Pager;
+  wal: Wal | null = null;
+  readonly capacity: number;
+  private readonly connections = new Map<string, Connection>();
 
-  constructor(disk: Disk = new Disk(), capacity = 16) {
+  constructor(disk: Disk = new Disk(), capacity = 16, walFile: WalFile | null = null) {
     this.disk = disk;
-    this.pager = new Pager(disk, capacity);
+    this.capacity = capacity;
+    // Os bytes 18 e 19 do cabeçalho valem 2 num banco em modo WAL: o log é lido pela peça de
+    // recuperação antes de qualquer outra coisa.
+    if (disk.pageCount() > 0 && disk.peek(1)[18] === 2) this.wal = walOpen(walFile ?? new WalFile());
+    this.connection('A');
   }
 
-  /* As tabelas e os índices, lidos da sqlite_schema, que mora na b-tree da página 1. */
-  schema(): { tables: TableInfo[]; indexes: IndexInfo[] } {
-    const tables: TableInfo[] = [];
-    const indexes: IndexInfo[] = [];
-    const cursor = new Cursor(this.pager, 1);
-    for (let ok = cursor.first(); ok; ok = cursor.next()) {
-      const [type, name, table, root, sql] = cursor.record() as [string, string, string, number, string];
-      if (type === 'table') tables.push({ name, root, columns: parseColumns(sql) });
-      else if (type === 'index') indexes.push({ name, table, root, column: /\(\s*(\w+)\s*\)\s*$/.exec(sql)![1] });
+  get mode(): 'off' | 'wal' {
+    return this.wal ? 'wal' : 'off';
+  }
+
+  connection(name: string): Connection {
+    let c = this.connections.get(name);
+    if (!c) {
+      if (name !== 'A' && !this.wal) {
+        throw new SQLError(tr(`connection ${name} needs WAL mode: run PRAGMA journal_mode = WAL first`,
+          `a conexão ${name} precisa do modo WAL: rode PRAGMA journal_mode = WAL antes`));
+      }
+      c = new Connection(name, new Pager(this.disk, this.capacity));
+      this.connections.set(name, c);
     }
-    return { tables, indexes };
+    return c;
   }
 
-  exec(sql: string): Result {
-    const p = new Parser(sql);
-    let result: Result;
-    if (p.accept('CREATE')) {
-      result = p.accept('TABLE') ? this.createTable(p) : (p.expect('INDEX'), this.createIndex(p));
-    } else if (p.accept('INSERT')) {
-      result = this.insert(p);
-    } else if (p.accept('SELECT')) {
-      result = this.select(p);
-    } else if (p.accept('DELETE')) {
-      result = this.delete(p);
-    } else if (p.accept('EXPLAIN')) {
-      p.expect('QUERY');
-      p.expect('PLAN');
-      p.expect('SELECT');
-      const plan = this.select(p, true).plan!;
-      result = { columns: ['plan'], rows: [[plan]], plan };
-    } else if (p.accept('.')) {
-      result = this.dotCommand(p);
+  /* A conexão está no meio de um BEGIN … COMMIT. */
+  inTransaction(name: string): boolean {
+    return this.connections.get(name)?.explicit ?? false;
+  }
+
+  exec(sql: string, name = 'A'): Result {
+    const statement = parse(sql);
+    const c = this.connection(name);
+    switch (statement.kind) {
+      case 'begin':
+        if (c.explicit) throw new SQLError(tr('cannot start a transaction within a transaction', 'já há uma transação aberta'));
+        this.begin(c);
+        c.explicit = true;
+        return { columns: [], rows: [], message: tr('Transaction started.', 'Transação aberta.') };
+      case 'commit':
+        if (!c.explicit) throw new SQLError(tr('cannot commit - no transaction is active', 'não há transação aberta para o COMMIT'));
+        try {
+          this.commit(c);
+        } catch (e) {
+          this.rollback(c);
+          throw e;
+        }
+        return { columns: [], rows: [], message: tr('Committed.', 'Transação confirmada.') };
+      case 'rollback':
+        if (!c.explicit) throw new SQLError(tr('cannot rollback - no transaction is active', 'não há transação aberta para o ROLLBACK'));
+        this.rollback(c);
+        return { columns: [], rows: [], message: tr('Rolled back: nothing from the transaction was written.', 'Desfeita: nada da transação foi gravado.') };
+      case 'pragma':
+        if (c.explicit) throw new SQLError(tr('cannot change this inside a transaction', 'isso não muda dentro de uma transação'));
+        return this.pragma(c, statement.name, statement.value);
+    }
+    const auto = !c.explicit;
+    if (auto) this.begin(c);
+    try {
+      const result = this.run(c, statement);
+      if (auto) this.commit(c);
+      return result;
+    } catch (e) {
+      if (e instanceof SQLError) e.message = localize(e.message);
+      // Ocupado antes de escrever: dentro de uma transação, ela continua aberta para leitura.
+      if (e instanceof BusyError && !auto && !c.writing) throw e;
+      this.rollback(c);
+      if (!auto && e instanceof SQLError) {
+        throw new SQLError(e.message + tr(' The whole transaction was rolled back.', ' A transação inteira foi desfeita.'));
+      }
+      throw e;
+    }
+  }
+
+  /* Esquece o estado de todas as conexões, como se o programa reabrisse o arquivo. É o que o
+     laboratório faz depois de um comando interrompido pelo prazo. */
+  reset(): void {
+    for (const c of this.connections.values()) this.rollback(c);
+    if (this.wal) {
+      this.wal.readers = [];
+      this.wal.writer = null;
+    }
+  }
+
+  /* ---------- Transações ---------- */
+
+  private begin(c: Connection): void {
+    if (!this.wal) return;
+    const snapshot = beginRead(this.wal);
+    const stamp = `${this.wal.salt1}:${this.wal.frames}`;
+    if (!c.view || c.stamp !== stamp) {
+      c.view = new WalView(this.disk, this.wal);
+      c.view.snapshot = snapshot;
+      c.pager = new Pager(c.view as unknown as Disk, this.capacity);
+    }
+    c.view.snapshot = snapshot;
+    c.snapshot = snapshot;
+    c.stamp = stamp;
+  }
+
+  /* Antes do primeiro comando que escreve na transação. */
+  private writeLock(c: Connection): void {
+    if (this.wal && !c.writing) {
+      beginWrite(this.wal, c.snapshot!);
+      c.writing = true;
+    }
+  }
+
+  private commit(c: Connection): void {
+    c.explicit = false;
+    if (!this.wal) {
+      const before = this.disk.writes;
+      c.pager.flush();
+      if (this.disk.writes > before) this.disk.sync();
+      return;
+    }
+    const wal = this.wal;
+    if (c.writing) {
+      c.pager.flush();
+      const pages = [...c.view!.pending.entries()].sort((a, b) => a[0] - b[0]).map(([page, data]) => ({ page, data }));
+      c.view!.pending.clear();
+      walAppend(wal, pages, c.pager.pageCount);
+      endWrite(wal, c.snapshot!);
+      c.writing = false;
+    }
+    endRead(wal, c.snapshot!);
+    c.snapshot = null;
+    c.stamp = `${wal.salt1}:${wal.frames}`;
+    if (wal.frames >= AUTO_CHECKPOINT) walCheckpoint(wal, this.disk, checkpointLimit(wal));
+  }
+
+  private rollback(c: Connection): void {
+    c.explicit = false;
+    if (this.wal) {
+      if (c.writing && c.snapshot) endWrite(this.wal, c.snapshot);
+      if (c.snapshot) endRead(this.wal, c.snapshot);
+      c.view = null;
+      c.stamp = '';
     } else {
-      p.fail();
+      // O pager só grava no flush: o que o comando mudou está no cache, e o cache vai embora.
+      c.pager = new Pager(this.disk, this.capacity);
     }
-    this.pager.flush();
-    return result;
+    c.writing = false;
+    c.snapshot = null;
   }
 
-  private table(name: string): TableInfo {
-    const table = this.schema().tables.find(t => t.name.toLowerCase() === name.toLowerCase());
-    if (!table) throw new SQLError(tr(`no such table: ${name}`, `a tabela ${name} não existe`));
-    return table;
-  }
+  /* ---------- Comandos ---------- */
 
-  private addToSchema(row: Value[]): void {
-    const cursor = new Cursor(this.pager, 1);
-    const rowid = cursor.last() ? cursor.rowid() + 1 : 1;
-    insertRow(this.pager, 1, rowid, row);
-    const first = this.pager.page(1);
-    putU32(first.data, Header.SCHEMA_COOKIE, getU32(first.data, Header.SCHEMA_COOKIE) + 1);
-    this.pager.markDirty(first);
-  }
-
-  private createTable(p: Parser): Result {
-    const name = p.name();
-    const { tables, indexes } = this.schema();
-    if ([...tables, ...indexes].some(t => t.name.toLowerCase() === name.toLowerCase())) {
-      throw new SQLError(tr(`table ${name} already exists`, `a tabela ${name} já existe`));
-    }
-    p.expect('(');
-    const columns: Column[] = [];
-    do {
-      const column = p.name();
-      const type = p.name().toUpperCase();
-      if (type !== 'INTEGER' && type !== 'REAL' && type !== 'TEXT') {
-        throw new SQLError(tr(`unknown datatype for ${name}.${column}: "${type}"`, `tipo desconhecido em ${name}.${column}: "${type}"`));
+  private run(c: Connection, s: Statement): Result {
+    const catalog = new Catalog(c.pager);
+    switch (s.kind) {
+      case 'create-table': {
+        this.writeLock(c);
+        const table = catalog.createTable(s.name, s.columns);
+        return { columns: [], rows: [], message: tr(`Created table ${table.name} on page ${table.root}.`, `Tabela ${table.name} criada na página ${table.root}.`) };
       }
-      let key = false;
-      if (p.accept('PRIMARY')) {
-        p.expect('KEY');
-        if (type !== 'INTEGER') throw new SQLError(tr('only an INTEGER column can be the PRIMARY KEY here', 'aqui só uma coluna INTEGER pode ser a PRIMARY KEY'));
-        if (columns.some(c => c.key)) throw new SQLError(tr(`table "${name}" has more than one primary key`, `a tabela "${name}" tem mais de uma chave primária`));
-        key = true;
+      case 'create-index': {
+        this.writeLock(c);
+        const index = catalog.createIndex(s.name, s.table, s.column);
+        return { columns: [], rows: [], message: tr(`Created index ${index.name} on page ${index.root}.`, `Índice ${index.name} criado na página ${index.root}.`) };
       }
-      if (columns.some(c => c.name.toLowerCase() === column.toLowerCase())) {
-        throw new SQLError(tr(`duplicate column name: ${column}`, `coluna repetida: ${column}`));
+      case 'insert':
+        this.writeLock(c);
+        return this.insert(c, catalog, s.table, s.columns, s.rows);
+      case 'select': {
+        const r = runSelect(s, catalog, c.pager);
+        return { columns: r.columns, rows: r.rows, plan: r.plan };
       }
-      columns.push({ name: column, type: type as ColumnType, key });
-    } while (p.accept(','));
-    p.expect(')');
-    p.accept('STRICT');
-    p.end();
-
-    const root = this.pager.allocate();
-    root.init(PageKind.TABLE_LEAF);
-    const sql = `CREATE TABLE ${name}(${columns.map(c => `${c.name} ${c.type}${c.key ? ' PRIMARY KEY' : ''}`).join(', ')}) STRICT`;
-    this.addToSchema(['table', name, name, root.number, sql]);
-    return { columns: [], rows: [], message: tr(`Created table ${name} on page ${root.number}.`, `Tabela ${name} criada na página ${root.number}.`) };
-  }
-
-  private createIndex(p: Parser): Result {
-    const name = p.name();
-    p.expect('ON');
-    const table = this.table(p.name());
-    p.expect('(');
-    const column = p.name();
-    p.expect(')');
-    p.end();
-    const { tables, indexes } = this.schema();
-    if ([...tables, ...indexes].some(t => t.name.toLowerCase() === name.toLowerCase())) {
-      throw new SQLError(tr(`index ${name} already exists`, `o índice ${name} já existe`));
+      case 'explain': {
+        // O plano sai no campo plan, que o console desenha como o sqlite3.
+        return { columns: [], rows: [], plan: buildSelect(s.select, catalog, c.pager).plan };
+      }
+      case 'update':
+        this.writeLock(c);
+        return this.update(c, catalog, s.table, s.set, s.where);
+      case 'delete':
+        this.writeLock(c);
+        return this.delete(c, catalog, s.table, s.where);
+      case 'fill':
+        this.writeLock(c);
+        return this.fill(c, catalog, s.table, s.count);
+      default:
+        throw new SQLError(tr('not a statement this database runs', 'não é um comando que este banco roda'));
     }
-    const position = this.columnIndex(table, column);
-    if (table.columns[position].key) {
-      throw new SQLError(tr(`${column} is the rowid: the table is already ordered by it`, `${column} é o rowid: a tabela já está ordenada por ela`));
-    }
-    const root = this.pager.allocate();
-    root.init(PageKind.INDEX_LEAF);
-    const info: IndexInfo = { name, table: table.name, column: table.columns[position].name, root: root.number };
-    this.fillIndex(table, info);
-    this.addToSchema(['index', name, table.name, root.number, `CREATE INDEX ${name} ON ${table.name}(${info.column})`]);
-    return { columns: [], rows: [], message: tr(`Created index ${name} on page ${root.number}.`, `Índice ${name} criado na página ${root.number}.`) };
   }
 
-  private fillIndex(table: TableInfo, index: IndexInfo): void {
-    const position = this.columnIndex(table, index.column);
-    const cursor = new Cursor(this.pager, table.root);
-    const keys: Value[][] = [];
-    for (let ok = cursor.first(); ok; ok = cursor.next()) keys.push([cursor.record()[position], cursor.rowid()]);
-    for (const key of keys) indexInsert(this.pager, index.root, key);
-  }
-
-  private columnIndex(table: TableInfo, name: string): number {
-    const i = table.columns.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
-    if (i < 0) throw new SQLError(tr(`no such column: ${name}`, `a coluna ${name} não existe`));
-    return i;
-  }
-
-  private insert(p: Parser): Result {
-    p.expect('INTO');
-    const table = this.table(p.name());
-    let order = table.columns.map((_, i) => i);
-    if (p.accept('(')) {
-      order = [];
-      do order.push(this.columnIndex(table, p.name())); while (p.accept(','));
-      p.expect(')');
-    }
-    p.expect('VALUES');
-    const rows: Value[][] = [];
-    do {
-      p.expect('(');
-      const given: Value[] = [];
-      do given.push(p.literal()); while (p.accept(','));
-      p.expect(')');
-      if (given.length !== order.length) {
-        throw new SQLError(tr(`${given.length} values for ${order.length} columns`, `${given.length} valores para ${order.length} colunas`));
+  private insert(c: Connection, catalog: Catalog, name: string, columns: string[] | null, given: Expr[][]): Result {
+    const table = catalog.table(name);
+    const order = columns ? columns.map(n => columnIndex(table, n)) : table.columns.map((_, i) => i);
+    const rows = given.map(values => {
+      if (values.length !== order.length) {
+        throw new SQLError(tr(`${values.length} values for ${order.length} columns`, `${values.length} valores para ${order.length} colunas`));
       }
       const row: Value[] = table.columns.map(() => null);
-      order.forEach((column, k) => (row[column] = given[k]));
-      rows.push(row);
-    } while (p.accept(','));
-    p.end();
-    for (const row of rows) this.insertOne(table, row);
+      order.forEach((column, k) => (row[column] = evaluate(values[k], [])));
+      return row;
+    });
+    const indexes = catalog.indexes().filter(i => i.table.toLowerCase() === table.name.toLowerCase());
+    for (const row of rows) this.insertOne(c, table, indexes, row);
     return { columns: [], rows: [], message: rowsChanged(rows.length, 'inserted', 'inserida') };
   }
 
-  private insertOne(table: TableInfo, row: Value[]): void {
-    let rowid: number | null = null;
-    table.columns.forEach((column, i) => {
-      const v = row[i];
-      if (column.key) {
-        if (v !== null && !Number.isSafeInteger(v)) throw new SQLError(tr('datatype mismatch', 'tipo de dado incompatível'));
-        rowid = v as number | null;
-        row[i] = null;
-        return;
-      }
-      const kind = v === null ? null : typeof v === 'string' ? 'TEXT' : Number.isSafeInteger(v) ? 'INTEGER' : 'REAL';
-      const ok = kind === null || kind === column.type || (column.type === 'REAL' && kind === 'INTEGER');
-      if (!ok) {
-        throw new SQLError(tr(
-          `cannot store ${kind} value in ${column.type} column ${table.name}.${column.name}`,
-          `não dá para guardar um valor ${kind} na coluna ${column.type} ${table.name}.${column.name}`,
-        ));
-      }
-    });
+  private insertOne(c: Connection, table: TableInfo, indexes: IndexInfo[], row: Value[], rowid: number | null = null): void {
+    checkTypes(table, row);
+    const key = table.columns.findIndex(col => col.key);
+    if (key >= 0 && row[key] !== null) rowid = row[key] as number;
     if (rowid === null) {
-      const cursor = new Cursor(this.pager, table.root);
+      const cursor = new Cursor(c.pager, table.root);
       rowid = cursor.last() ? cursor.rowid() + 1 : 1;
     }
-    insertRow(this.pager, table.root, rowid, row);
-    for (const index of this.schema().indexes.filter(i => i.table === table.name)) {
-      indexInsert(this.pager, index.root, [row[this.columnIndex(table, index.column)], rowid]);
-    }
+    const stored = row.map((v, i) => (i === key ? null : v));
+    insertRow(c.pager, table.root, rowid, stored);
+    for (const index of indexes) indexInsert(c.pager, index.root, [row[columnIndex(table, index.column)], rowid]);
   }
 
-  private where(p: Parser, table: TableInfo): Condition[] {
-    const conditions: Condition[] = [];
-    if (!p.accept('WHERE')) return conditions;
-    do {
-      const column = table.columns[this.columnIndex(table, p.name())].name;
-      const op = ['=', '<=', '>=', '<', '>'].find(o => p.accept(o)) as Condition['op'] | undefined;
-      if (!op) p.fail();
-      conditions.push({ column, op, value: p.literal() });
-    } while (p.accept('AND'));
-    return conditions;
-  }
-
-  /* As linhas que passam no WHERE, com rowid, e o plano usado para achá-las. */
-  private matching(table: TableInfo, conditions: Condition[]): { rows: { rowid: number; values: Value[] }[]; plan: string } {
-    const columnOf = (name: string) => this.columnIndex(table, name);
-    const keyColumn = table.columns.find(c => c.key)?.name;
-    const passes = (rowid: number, values: Value[]) => conditions.every(c => {
-      const v = c.column === keyColumn ? rowid : values[columnOf(c.column)];
-      // Como no SQL, uma comparação com NULL nunca é verdadeira.
-      if (v === null || c.value === null) return false;
-      const cmp = compareValues(v, c.value);
-      return c.op === '=' ? cmp === 0 : c.op === '<' ? cmp < 0 : c.op === '<=' ? cmp <= 0 : c.op === '>' ? cmp > 0 : cmp >= 0;
-    });
+  /* As linhas que passam no WHERE, com o rowid, pelo acesso que o planner escolher. Numa tabela sem
+     INTEGER PRIMARY KEY, uma coluna escondida leva o rowid. */
+  private matching(c: Connection, catalog: Catalog, table: TableInfo, where: Expr | null) {
+    const hidden = !table.columns.some(col => col.key);
+    const withRowid: TableInfo = hidden ? { ...table, columns: [...table.columns, { name: 'rowid', type: 'INTEGER', key: true }] } : table;
+    const indexes = catalog.indexes().filter(i => i.table.toLowerCase() === table.name.toLowerCase());
+    const source: Source = { table: withRowid, alias: table.name, indexes };
+    const layout = columnsOf(source);
+    const bound = where && bind(where, layout);
+    const all = withRowid.columns.map((_, i) => i);
+    const access = planAccess(source, conjuncts(bound), all, []);
+    let op = accessOperator(c.pager, source, access);
+    if (bound) op = new Filter(op, bound);
+    const key = withRowid.columns.findIndex(col => col.key);
     const rows: { rowid: number; values: Value[] }[] = [];
-    const bounds = (column: string) => conditions.filter(c => c.column === column && c.value !== null);
-
-    // Pelo rowid: a própria tabela está ordenada por ele.
-    const onKey = keyColumn ? bounds(keyColumn).filter(c => typeof c.value === 'number') : [];
-    if (onKey.length > 0) {
-      const { low, high, plan } = range(onKey, 'rowid');
-      const cursor = new Cursor(this.pager, table.root);
-      for (let ok = low === null ? cursor.first() : (cursor.seek(Math.ceil(low as number)), cursor.valid); ok; ok = cursor.next()) {
-        const rowid = cursor.rowid();
-        if (high !== null && rowid > (high as number)) break;
-        const values = cursor.record();
-        if (passes(rowid, values)) rows.push({ rowid, values });
+    op.open();
+    try {
+      for (let row = op.next(); row; row = op.next()) {
+        rows.push({ rowid: row[key] as number, values: hidden ? row.slice(0, -1) : row });
       }
-      return { rows, plan: `SEARCH ${table.name} USING INTEGER PRIMARY KEY ${plan}` };
+    } finally {
+      op.close();
     }
-
-    // Por um índice: as entradas estão ordenadas pelo valor, e cada uma leva ao rowid da linha.
-    const index = this.schema().indexes.find(i => i.table === table.name && bounds(i.column).length > 0);
-    if (index) {
-      const { low, high, plan } = range(bounds(index.column), index.column);
-      const cursor = new IndexCursor(this.pager, index.root);
-      // NULL vem antes de tudo; sem limite de baixo, a busca começa depois deles.
-      for (let ok = cursor.seek(low === null ? [] : [low]) || cursor.valid; ok; ok = cursor.next()) {
-        const [value, rowid] = cursor.key() as [Value, number];
-        if (value === null) continue;
-        if (high !== null && compareValues(value, high) > 0) break;
-        const table_ = new Cursor(this.pager, table.root);
-        table_.seek(rowid);
-        const values = table_.record();
-        if (passes(rowid, values)) rows.push({ rowid, values });
-      }
-      return { rows, plan: `SEARCH ${table.name} USING INDEX ${index.name} ${plan}` };
-    }
-
-    const cursor = new Cursor(this.pager, table.root);
-    for (let ok = cursor.first(); ok; ok = cursor.next()) {
-      const values = cursor.record();
-      if (passes(cursor.rowid(), values)) rows.push({ rowid: cursor.rowid(), values });
-    }
-    return { rows, plan: `SCAN ${table.name}` };
+    return { rows, plan: [access.explain], layout, indexes };
   }
 
-  private select(p: Parser, explainOnly = false): Result {
-    const wanted: string[] = [];
-    if (!p.accept('*')) {
-      do wanted.push(p.name()); while (p.accept(','));
-    }
-    p.expect('FROM');
-    const table = this.table(p.name());
-    const conditions = this.where(p, table);
-    let limit = Infinity;
-    if (p.accept('LIMIT')) limit = p.literal() as number;
-    p.end();
-
-    const columns = wanted.length > 0 ? wanted.map(w => table.columns[this.columnIndex(table, w)].name) : table.columns.map(c => c.name);
-    if (explainOnly) return { columns, rows: [], plan: this.matching(table, conditions).plan };
-    const { rows, plan } = this.matching(table, conditions);
-    const picked = columns.map(name => this.columnIndex(table, name));
-    return {
-      columns,
-      rows: rows.slice(0, limit).map(r => picked.map(i => (table.columns[i].key ? r.rowid : r.values[i]))),
-      plan,
-    };
-  }
-
-  private delete(p: Parser): Result {
-    p.expect('FROM');
-    const table = this.table(p.name());
-    const conditions = this.where(p, table);
-    p.end();
-    const { rows, plan } = this.matching(table, conditions);
-    const indexes = this.schema().indexes.filter(i => i.table === table.name);
+  private delete(c: Connection, catalog: Catalog, name: string, where: Expr | null): Result {
+    const table = catalog.table(name);
+    const { rows, plan, indexes } = this.matching(c, catalog, table, where);
     const stale = new Set<string>();
     for (const row of rows) {
-      deleteRow(this.pager, table.root, row.rowid);
+      deleteRow(c.pager, table.root, row.rowid);
       for (const index of indexes) {
         if (stale.has(index.name)) continue;
-        const key = [row.values[this.columnIndex(table, index.column)], row.rowid];
-        if (!this.removeFromIndexLeaf(index, key)) stale.add(index.name);
+        if (!this.removeFromIndexLeaf(c, index, [row.values[columnIndex(table, index.column)], row.rowid])) stale.add(index.name);
       }
     }
-    // Tirar uma entrada de uma página interna do índice, ou a última de uma folha, fica fora
-    // deste curso: nesses casos o índice é refeito do zero.
-    for (const index of indexes) if (stale.has(index.name)) this.rebuildIndex(table, index);
+    for (const index of indexes) if (stale.has(index.name)) this.rebuildIndex(c, table, index);
     return { columns: [], rows: [], plan, message: rowsChanged(rows.length, 'deleted', 'removida') };
+  }
+
+  private update(c: Connection, catalog: Catalog, name: string, set: { column: string; expr: Expr }[], where: Expr | null): Result {
+    const table = catalog.table(name);
+    const { rows, plan, layout, indexes } = this.matching(c, catalog, table, where);
+    const changes = set.map(s => ({ column: columnIndex(table, s.column), expr: bind(s.expr, layout) }));
+    const key = table.columns.findIndex(col => col.key);
+    const stale = new Set<string>();
+    // Primeiro calcula tudo, depois muda: uma linha que mudou não pode ser lida de novo pelo WHERE.
+    const planned = rows.map(row => {
+      const full = key >= 0 ? row.values : [...row.values, row.rowid];
+      const next = row.values.slice();
+      for (const ch of changes) next[ch.column] = evaluate(ch.expr, full);
+      checkTypes(table, next);
+      return { row, next };
+    });
+    for (const { row, next } of planned) {
+      deleteRow(c.pager, table.root, row.rowid);
+      for (const index of indexes) {
+        if (!stale.has(index.name) && !this.removeFromIndexLeaf(c, index, [row.values[columnIndex(table, index.column)], row.rowid])) stale.add(index.name);
+      }
+    }
+    for (const { row, next } of planned) {
+      const rowid = key >= 0 ? (next[key] as number) : row.rowid;
+      if (key >= 0 && !Number.isSafeInteger(rowid)) throw new SQLError(tr('datatype mismatch', 'tipo de dado incompatível'));
+      insertRow(c.pager, table.root, rowid, next.map((v, i) => (i === key ? null : v)));
+      for (const index of indexes) if (!stale.has(index.name)) indexInsert(c.pager, index.root, [next[columnIndex(table, index.column)], rowid]);
+    }
+    for (const index of indexes) if (stale.has(index.name)) this.rebuildIndex(c, table, index);
+    return { columns: [], rows: [], plan, message: rowsChanged(rows.length, 'updated', 'alterada') };
   }
 
   /* Tira a entrada de uma folha do índice quando ela não é a última da folha. Falso quando isso
      não basta. Desce pelas páginas aqui mesmo, e não com o IndexCursor: como o cursor guarda a
      posição é assunto de quem o escreveu, e no laboratório ele pode ser o do aluno. */
-  private removeFromIndexLeaf(index: IndexInfo, key: Value[]): boolean {
-    let page = this.pager.page(index.root);
+  private removeFromIndexLeaf(c: Connection, index: IndexInfo, key: Value[]): boolean {
+    let page = c.pager.page(index.root);
     for (;;) {
       let i = 0;
       while (i < page.cellCount && compareKeys(indexKey(page, i), key) < 0) i++;
       if (i < page.cellCount && compareKeys(indexKey(page, i), key) === 0) {
         if (!page.isLeaf || page.cellCount === 1) return false;
-        this.pager.markDirty(page);
+        c.pager.markDirty(page);
         page.removeCell(i);
         return true;
       }
       if (page.isLeaf) return false;
-      page = this.pager.page(i < page.cellCount ? getU32(page.cell(i), 0) : page.rightChild);
+      page = c.pager.page(i < page.cellCount ? getU32(page.cell(i), 0) : page.rightChild);
     }
   }
 
-  private rebuildIndex(table: TableInfo, index: IndexInfo): void {
+  /* Tirar uma entrada de uma página interna do índice, ou a última de uma folha, fica fora deste
+     curso: nesses casos o índice é refeito do zero. */
+  private rebuildIndex(c: Connection, table: TableInfo, index: IndexInfo): void {
     const pages: number[] = [];
     const walk = (n: number) => {
-      const page = this.pager.page(n);
+      const page = c.pager.page(n);
       if (n !== index.root) pages.push(n);
       if (page.isLeaf) return;
       for (let i = 0; i < page.cellCount; i++) walk(getU32(page.cell(i), 0));
       walk(page.rightChild);
     };
     walk(index.root);
-    for (const n of pages) this.pager.free(n);
-    const root = this.pager.page(index.root);
+    for (const n of pages) c.pager.free(n);
+    const root = c.pager.page(index.root);
     root.init(PageKind.INDEX_LEAF);
-    this.pager.markDirty(root);
-    this.fillIndex(table, index);
+    c.pager.markDirty(root);
+    const position = columnIndex(table, index.column);
+    const cursor = new Cursor(c.pager, table.root);
+    const keys: Value[][] = [];
+    for (let ok = cursor.first(); ok; ok = cursor.next()) keys.push([tableRow(table, cursor.rowid(), cursor.record())[position], cursor.rowid()]);
+    for (const key of keys) indexInsert(c.pager, index.root, key);
   }
 
   /* .fill <tabela> <n>: n linhas de exemplo, para ver a árvore crescer. */
-  private dotCommand(p: Parser): Result {
-    const command = p.name().toLowerCase();
-    if (command !== 'fill') throw new SQLError(tr(`unknown command: .${command}`, `comando desconhecido: .${command}`));
-    const table = this.table(p.name());
-    const count = p.literal();
-    p.end();
-    if (!Number.isSafeInteger(count) || (count as number) < 1 || (count as number) > 100000) {
+  private fill(c: Connection, catalog: Catalog, name: string, count: number): Result {
+    const table = catalog.table(name);
+    if (count < 1 || count > 100000) {
       throw new SQLError(tr('.fill takes a number of rows from 1 to 100,000', '.fill recebe um número de linhas de 1 a 100.000'));
     }
-    let seed = getU32(this.pager.page(1).data, Header.CHANGE_COUNTER) * 7919 + 17;
+    const indexes = catalog.indexes().filter(i => i.table.toLowerCase() === table.name.toLowerCase());
+    let seed = getU32(c.pager.page(1).data, Header.CHANGE_COUNTER) * 7919 + 17;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
     const words = ['ana', 'bia', 'caio', 'davi', 'eva', 'fábio', 'gil', 'hugo', 'iara', 'joão', 'lia', 'malu'];
-    for (let k = 0; k < (count as number); k++) {
-      const row = table.columns.map(c =>
-        c.key ? null
-        : c.type === 'INTEGER' ? Math.floor(random() * 10000)
-        : c.type === 'REAL' ? Math.round(random() * 100000) / 100
+    for (let k = 0; k < count; k++) {
+      const row = table.columns.map(col =>
+        col.key ? null
+        : col.type === 'INTEGER' ? Math.floor(random() * 10000)
+        : col.type === 'REAL' ? Math.round(random() * 100000) / 100
         : `${words[Math.floor(random() * words.length)]} ${Math.floor(random() * 1000)}`);
-      this.insertOne(table, row);
+      this.insertOne(c, table, indexes, row);
     }
     return { columns: [], rows: [], message: rowsChanged(count, 'inserted', 'inserida') };
   }
+
+  /* ---------- PRAGMA ---------- */
+
+  private pragma(c: Connection, name: string, value: string | null): Result {
+    const one = (column: string, v: Value): Result => ({ columns: [column], rows: [[v]] });
+    switch (name) {
+      case 'journal_mode':
+        if (value === null || value === this.mode) return one('journal_mode', this.mode);
+        if (value === 'wal') return this.toWal(c);
+        if (value === 'off' || value === 'delete') return this.toOff(c);
+        throw new SQLError(tr(`journal_mode here is OFF or WAL, not ${value.toUpperCase()}`, `journal_mode aqui é OFF ou WAL, e não ${value.toUpperCase()}`));
+      case 'wal_checkpoint': {
+        if (!this.wal) return { columns: ['busy', 'log', 'checkpointed'], rows: [[0, -1, -1]] };
+        const log = this.wal.frames;
+        const limit = checkpointLimit(this.wal);
+        walCheckpoint(this.wal, this.disk, limit);
+        // busy é 0 no modo PASSIVE, o padrão: um leitor no caminho só faz o checkpoint parar antes.
+        return { columns: ['busy', 'log', 'checkpointed'], rows: [[0, log, limit]] };
+      }
+      default:
+        throw new SQLError(tr(`unknown pragma: ${name}`, `pragma desconhecido: ${name}`));
+    }
+  }
+
+  private others(c: Connection): Connection[] {
+    return [...this.connections.values()].filter(o => o !== c);
+  }
+
+  /* Liga o WAL: os bytes 18 e 19 do cabeçalho passam a 2, gravados ainda sem log. */
+  private toWal(c: Connection): Result {
+    const page = c.pager.page(1);
+    page.data[18] = 2;
+    page.data[19] = 2;
+    c.pager.markDirty(page);
+    c.pager.flush();
+    this.disk.sync();
+    this.wal = new Wal(new WalFile());
+    this.connections.clear();
+    this.connection('A');
+    return { columns: ['journal_mode'], rows: [['wal']] };
+  }
+
+  /* Desliga o WAL: grava os bytes 18 e 19 de volta a 1, copia tudo para o arquivo e esquece o log. */
+  private toOff(c: Connection): Result {
+    const wal = this.wal!;
+    if (this.others(c).some(o => o.explicit)) {
+      throw new SQLError(tr('another connection has a transaction open', 'outra conexão tem uma transação aberta'));
+    }
+    this.begin(c);
+    try {
+      this.writeLock(c);
+      const page = c.pager.page(1);
+      page.data[18] = 1;
+      page.data[19] = 1;
+      c.pager.markDirty(page);
+      this.commit(c);
+    } catch (e) {
+      this.rollback(c);
+      throw e;
+    }
+    walCheckpoint(wal, this.disk, wal.frames);
+    wal.file.truncate(0);
+    this.wal = null;
+    this.connections.clear();
+    this.connection('A');
+    return { columns: ['journal_mode'], rows: [['off']] };
+  }
 }
 
-/* As colunas de volta a partir do CREATE TABLE guardado na sqlite_schema. */
-function parseColumns(sql: string): Column[] {
-  const inside = sql.slice(sql.indexOf('(') + 1, sql.lastIndexOf(')'));
-  return inside.split(',').map(part => {
-    const [name, type, primary] = part.trim().split(/\s+/);
-    return { name, type: type.toUpperCase() as ColumnType, key: (primary ?? '').toUpperCase() === 'PRIMARY' };
+function columnIndex(table: TableInfo, name: string): number {
+  const i = table.columns.findIndex(c => c.name.toLowerCase() === name.toLowerCase());
+  if (i < 0) throw new SQLError(tr(`no such column: ${name}`, `a coluna ${name} não existe`));
+  return i;
+}
+
+/* Tabelas STRICT: cada valor do tipo da coluna, ou NULL. Um inteiro numa coluna REAL é aceito. */
+function checkTypes(table: TableInfo, row: Value[]): void {
+  table.columns.forEach((column, i) => {
+    const v = row[i];
+    if (column.key) {
+      if (v !== null && !Number.isSafeInteger(v)) throw new SQLError(tr('datatype mismatch', 'tipo de dado incompatível'));
+      return;
+    }
+    const kind = v === null ? null : typeof v === 'string' ? 'TEXT' : Number.isSafeInteger(v) ? 'INTEGER' : 'REAL';
+    const ok = kind === null || kind === column.type || (column.type === 'REAL' && kind === 'INTEGER');
+    if (!ok) {
+      throw new SQLError(tr(
+        `cannot store ${kind} value in ${column.type} column ${table.name}.${column.name}`,
+        `não dá para guardar um valor ${kind} na coluna ${column.type} ${table.name}.${column.name}`,
+      ));
+    }
   });
-}
-
-/* O intervalo que as condições de uma coluna permitem, e como o SQLite o escreve no plano. */
-function range(conditions: Condition[], column: string): { low: Value; high: Value; plan: string } {
-  let low: Value = null;
-  let high: Value = null;
-  const parts: string[] = [];
-  for (const c of conditions) {
-    if (c.op === '=' || c.op === '>' || c.op === '>=') {
-      if (low === null || compareValues(c.value, low) > 0) low = c.value;
-    }
-    if (c.op === '=' || c.op === '<' || c.op === '<=') {
-      if (high === null || compareValues(c.value, high) < 0) high = c.value;
-    }
-  }
-  if (conditions.some(c => c.op === '=')) parts.push(`${column}=?`);
-  else {
-    if (conditions.some(c => c.op === '>' || c.op === '>=')) parts.push(`${column}>?`);
-    if (conditions.some(c => c.op === '<' || c.op === '<=')) parts.push(`${column}<?`);
-  }
-  return { low, high, plan: `(${parts.join(' AND ')})` };
 }

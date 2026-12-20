@@ -29,31 +29,35 @@ public final class PocketEngine: @unchecked Sendable {
     public static let cachePages = 16
 
     public let pieces: PieceRunner
-    private let kernel: PieceScript
-    private let piecesScript: PieceScript
-    private let commands: PieceScript
+    /// O motor sem o laboratório, na ordem em que carrega: o núcleo, as peças, o SQL pronto e os
+    /// comandos, e por fim a lista das peças que o aluno troca.
+    private let engineScripts: [PieceScript]
     private let lab: PieceScript
     private var context: JSContext?
     private var watchdog: Watchdog?
 
     public init(sources: DatabaseSources, timeLimit: TimeInterval = 20) {
         self.timeLimit = timeLimit
-        kernel = PieceScript(name: "kernel", source: sources.kernel)
-        piecesScript = PieceScript(name: "pieces", source: sources.pieces)
-        commands = PieceScript(name: "commands", source: sources.commands)
+        engineScripts = [
+            PieceScript(name: "kernel", source: sources.kernel),
+            PieceScript(name: "pieces", source: sources.pieces),
+            PieceScript(name: "sql", source: sources.sql),
+            PieceScript(name: "query", source: sources.query),
+            PieceScript(name: "wal", source: sources.wal),
+            PieceScript(name: "commands", source: sources.commands),
+            PieceScript(name: "reference", source: sources.reference),
+        ]
         lab = PieceScript(name: "lab", source: sources.lab)
-        pieces = PieceRunner(sucrase: sources.sucrase,
-                             references: [kernel, piecesScript, PieceScript(name: "reference", source: sources.reference)],
-                             harness: sources.harness)
+        pieces = PieceRunner(sucrase: sources.sucrase, references: engineScripts, harness: sources.harness)
     }
 
-    /// Abre um banco novo sobre `bytes` (ou um arquivo vazio), com as peças do aluno em `mine` no
-    /// lugar das de referência.
-    public func open(bytes: Data?, mine: [MinePiece], language: AppLanguage) async -> PocketOpening {
-        await pieces.perform { self.load(bytes: bytes, mine: mine, language: language) }
+    /// Abre um banco novo sobre `bytes` (ou um arquivo vazio) e o `-wal` dele, se houver, com as
+    /// peças do aluno em `mine` no lugar das de referência.
+    public func open(bytes: Data?, wal: Data? = nil, mine: [MinePiece], language: AppLanguage) async -> PocketOpening {
+        await pieces.perform { self.load(bytes: bytes, wal: wal, mine: mine, language: language) }
     }
 
-    private func load(bytes: Data?, mine: [MinePiece], language: AppLanguage) -> PocketOpening {
+    private func load(bytes: Data?, wal: Data?, mine: [MinePiece], language: AppLanguage) -> PocketOpening {
         context = nil
         guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else {
             return .failed(language.t("the engine failed to load: \(EngineFailure.noContext)", "o motor não carregou: \(EngineFailure.noContext)"))
@@ -62,7 +66,7 @@ public final class PocketEngine: @unchecked Sendable {
         watchdog.arm(seconds: timeLimit)
         defer { watchdog.disarm() }
         do {
-            for script in [kernel, piecesScript, commands, lab] { try pieces.load(script, into: ctx) }
+            for script in engineScripts + [lab] { try pieces.load(script, into: ctx) }
         } catch {
             return .failed(language.t("the engine failed to load: \(error)", "o motor não carregou: \(error)"))
         }
@@ -72,11 +76,11 @@ public final class PocketEngine: @unchecked Sendable {
 
         if let refused = install(mine, into: ctx, watchdog: watchdog, language: language) {
             // Uma peça que não carrega não leva o laboratório junto: ele segue com a referência.
-            let reference = load(bytes: bytes, mine: [], language: language)
+            let reference = load(bytes: bytes, wal: wal, mine: [], language: language)
             return reference == .opened ? .compileFailed(refused) : reference
         }
 
-        _ = call("open", in: ctx, [typedArray(bytes, in: ctx), Self.cachePages])
+        _ = call("open", in: ctx, [typedArray(bytes, in: ctx), typedArray(wal, in: ctx), Self.cachePages])
         if watchdog.fired {
             return .failed(language.t("opening the database took too long", "abrir o banco passou do prazo"))
         }
@@ -120,16 +124,17 @@ public final class PocketEngine: @unchecked Sendable {
         return nil
     }
 
-    public func exec(_ sql: String, language: AppLanguage) async -> PocketOutcome {
-        await pieces.perform { self.run(sql, language: language) }
+    /// Roda um comando pela conexão `connection` ("A" ou "B"; a B só existe no modo WAL).
+    public func exec(_ sql: String, connection: String = "A", language: AppLanguage) async -> PocketOutcome {
+        await pieces.perform { self.run(sql, connection: connection, language: language) }
     }
 
-    private func run(_ sql: String, language: AppLanguage) -> PocketOutcome {
+    private func run(_ sql: String, connection: String, language: AppLanguage) -> PocketOutcome {
         guard let ctx = context, let watchdog else {
             return .failed(language.t("the database is not open", "o banco não está aberto"))
         }
         watchdog.arm(seconds: timeLimit)
-        let value = call("exec", in: ctx, [sql, language.rawValue])
+        let value = call("exec", in: ctx, [sql, language.rawValue, connection])
         watchdog.disarm()
         if watchdog.fired {
             ctx.exception = nil
@@ -150,23 +155,65 @@ public final class PocketEngine: @unchecked Sendable {
     public func overview() async -> FileOverview? { await decode("overview") }
     public func page(_ n: Int) async -> PageDetail? { await decode("page", [n]) }
     public func tree(_ root: Int) async -> TreeNode? { await decode("tree", [root]) }
+    public func wal() async -> WalOverview? { await decode("wal") }
+
+    // MARK: Queda de energia
+
+    /// Roda o roteiro anotando cada operação de disco, com as peças em uso.
+    public func crashRecord(_ scenario: CrashScenario, mode: JournalMode) async -> CrashRecording? {
+        await decode("crashRecord", [scenario.rawValue, mode.rawValue])
+    }
+
+    /// A energia acaba depois de `point` operações do roteiro gravado.
+    public func crashCut(_ point: Int, lose: Bool, torn: Bool, language: AppLanguage) async -> CrashVerdict? {
+        await decode("crashCut", [point, lose, torn, language.rawValue])
+    }
+
+    /// Todo ponto de corte com cada escolha do disco.
+    public func crashAll(language: AppLanguage) async -> CrashSummary? {
+        await decode("crashAll", [language.rawValue])
+    }
+
+    /// Os dois arquivos do último corte, para conferir com o SQLite.
+    public func crashFiles() async -> (db: Data, wal: Data?)? {
+        await pieces.perform {
+            guard let ctx = self.context, let db = self.call("crashBytes", in: ctx).flatMap({ Self.data(of: $0, in: ctx) }) else { return nil }
+            let wal = self.call("crashWAL", in: ctx).flatMap { $0.isNull ? nil : Self.data(of: $0, in: ctx) }
+            return (db, wal)
+        }
+    }
+
+    // MARK: Desafios
+
+    public func challenge(_ id: ChallengeID, language: AppLanguage) async -> ChallengeResult? {
+        await decode("challenge", [id.rawValue, language.rawValue], timeLimit: 120)
+    }
 
     /// Quantas linhas cada tabela tem, contadas pelas peças em uso.
     public func counts() async -> [String: Int] { await decode("counts") ?? [:] }
 
     /// O arquivo inteiro, para gravar ou conferir com o SQLite.
-    public func bytes() async -> Data? {
+    public func bytes() async -> Data? { await data("bytes") }
+
+    /// O `-wal`, quando o banco está no modo WAL e o arquivo tem alguma coisa.
+    public func walBytes() async -> Data? { await data("walBytes") }
+
+    private func data(_ name: String) async -> Data? {
         await pieces.perform {
-            guard let ctx = self.context, let value = self.call("bytes", in: ctx) else { return nil }
+            guard let ctx = self.context, let value = self.call(name, in: ctx), !value.isNull else { return nil }
             return Self.data(of: value, in: ctx)
         }
     }
 
-    private func decode<T: Decodable & Sendable>(_ name: String, _ args: [Int] = []) async -> T? {
+    /// Chama uma função do laboratório e decodifica o JSON que ela devolve. Com as peças do aluno,
+    /// uma delas pode não terminar: o prazo vale aqui também.
+    private func decode<T: Decodable & Sendable>(_ name: String, _ args: [any Sendable] = [], timeLimit: TimeInterval? = nil) async -> T? {
         await pieces.perform {
-            guard let ctx = self.context else { return nil }
-            let value = self.call(name, in: ctx, args)
-            if ctx.exception != nil {
+            guard let ctx = self.context, let watchdog = self.watchdog else { return nil }
+            watchdog.arm(seconds: timeLimit ?? self.timeLimit)
+            let value = self.call(name, in: ctx, args.map { $0 as Any })
+            watchdog.disarm()
+            if watchdog.fired || ctx.exception != nil {
                 ctx.exception = nil
                 return nil
             }

@@ -18,8 +18,8 @@ struct PocketView: View {
                 ScreenHeader(
                     title: lang.t("Pocket Database", "Banco de bolso"),
                     subtitle: lang.t(
-                        "A file in SQLite's format. Every command goes through the pieces and lights up the pages it touched.",
-                        "Um arquivo no formato do SQLite. Cada comando passa pelas peças e acende as páginas que tocou."
+                        "A file in SQLite's format. Every command goes through the pieces and lights up the pages it touched, in the file and in the log.",
+                        "Um arquivo no formato do SQLite. Cada comando passa pelas peças e acende as páginas que tocou, no arquivo e no log."
                     ),
                     stacksBelow: 700
                 ) { PocketControls() }
@@ -72,23 +72,15 @@ struct PocketControls: View {
     }
 
     @ViewBuilder private func content(_ mine: Binding<Bool>) -> some View {
-        Picker(lang.t("Pieces", "Peças"), selection: mine) {
-            Text(lang.t("Reference", "Referência")).tag(false)
-            Text(lang.t("My pieces", "Minhas peças")).tag(true)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .help(lang.t("Run the commands with the reference pieces or with the ones you wrote",
-                     "Rodar os comandos com as peças de referência ou com as que você escreveu"))
+        PiecesPicker()
         HStack(spacing: 8) {
             Button {
                 Task { await lab.checkWithSQLite() }
             } label: {
                 Label(lang.t("Check with SQLite", "Conferir com o SQLite"), systemImage: "checkmark.seal")
             }
-            .help(lang.t("Open this file with /usr/bin/sqlite3 and run PRAGMA integrity_check",
-                         "Abrir este arquivo com o /usr/bin/sqlite3 e rodar PRAGMA integrity_check"))
+            .help(lang.t("Open this file (and its -wal) with /usr/bin/sqlite3, run PRAGMA integrity_check and the last query",
+                         "Abrir este arquivo (e o -wal) com o /usr/bin/sqlite3, rodar PRAGMA integrity_check e a última consulta"))
             Menu {
                 Button(lang.t("Export…", "Exportar…")) { Task { await lab.export() } }
                 Divider()
@@ -105,9 +97,29 @@ struct PocketControls: View {
     }
 }
 
+/// Referência ou Minhas peças: vale para o Banco de bolso, a Queda de energia e os Desafios.
+struct PiecesPicker: View {
+    @Environment(PocketLab.self) private var lab
+    @Environment(\.appLanguage) private var lang
+
+    var body: some View {
+        @Bindable var lab = lab
+        Picker(lang.t("Pieces", "Peças"), selection: $lab.myPieces) {
+            Text(lang.t("Reference", "Referência")).tag(false)
+            Text(lang.t("My pieces", "Minhas peças")).tag(true)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .disabled(lab.running)
+        .help(lang.t("Run with the reference pieces or with the ones you wrote",
+                     "Rodar com as peças de referência ou com as que você escreveu"))
+    }
+}
+
 /// O que o laboratório precisa dizer antes de tudo: uma peça do aluno que não carregou, o motor
 /// que falhou, o resultado da conferência com o SQLite.
-private struct Notices: View {
+struct Notices: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -129,9 +141,12 @@ private struct Notices: View {
                      : lang.t("Your pieces in use: \(mine.joined(separator: ", ")). The rest is the reference.",
                               "Suas peças em uso: \(mine.joined(separator: ", ")). O resto é a referência."))
             }
-            if let check = lab.check { CheckNote(check: check) }
+            if showCheck, let check = lab.check { CheckNote(check: check) }
         }
     }
+
+    /// A conferência com o SQLite só aparece no Banco de bolso.
+    var showCheck = true
 
     private func note(symbol: String, color: Color, text: String) -> some View {
         Label {
@@ -178,11 +193,17 @@ private struct CheckNote: View {
                     }
                     ForEach(report.counts.keys.sorted(), id: \.self) { table in
                         let theirs = report.counts[table] ?? -1
-                        let mine = ours[table] ?? -1
+                        let mine = ours.counts[table] ?? -1
                         Text(theirs == mine
                              ? "\(table): " + lang.count(theirs, "row", "rows", "linha", "linhas") + lang.t(" in both", " nos dois")
                              : lang.t("\(table): SQLite counts \(theirs) rows, your database \(mine)", "\(table): o SQLite conta \(theirs) linhas, o seu banco \(mine)"))
                             .foregroundStyle(theirs == mine ? Theme.secondary : Theme.fail)
+                    }
+                    if let sql = ours.query, let rows = report.query { queryLine(sql, rows, ours) }
+                    if ours.transactionOpen {
+                        Text(lang.t("A transaction is still open: SQLite sees only what was committed.",
+                                    "Uma transação ainda está aberta: o SQLite só vê o que foi confirmado."))
+                            .foregroundStyle(Theme.tertiary)
                     }
                 }
             }
@@ -195,9 +216,63 @@ private struct CheckNote: View {
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
     }
 
-    private func countsAgree(_ report: SQLiteCheck.Report, _ ours: [String: Int]) -> Bool {
-        report.counts.allSatisfy { ours[$0.key] == $0.value }
+    @ViewBuilder private func queryLine(_ sql: String, _ rows: SQLiteCheck.QueryRows, _ ours: PocketLab.Ours) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(sql).font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced()).lineLimit(2)
+            switch rows {
+            case .failed(let message):
+                Text(lang.t("SQLite did not run it: \(message)", "O SQLite não rodou: \(message)")).foregroundStyle(Theme.fail)
+            case .rows(let theirs):
+                Text(queryText(theirs, ours)).foregroundStyle(queryAgrees(theirs, ours) ? Theme.secondary : Theme.fail)
+            }
+        }
     }
+
+    private func queryText(_ theirs: [[JSONValue]], _ ours: PocketLab.Ours) -> String {
+        if theirs.count != ours.total {
+            return lang.t("SQLite returns \(theirs.count) rows, your database \(ours.total)",
+                          "O SQLite devolve \(theirs.count) linhas, o seu banco \(ours.total)")
+        }
+        let order = ours.ordered ? lang.t(" in the same order", " na mesma ordem") : ""
+        if ours.total > ours.rows.count {
+            return queryAgrees(theirs, ours)
+                ? lang.t("\(ours.total) rows in both; the first \(ours.rows.count) are the same\(order)",
+                         "\(ours.total) linhas nos dois; as \(ours.rows.count) primeiras são as mesmas\(order)")
+                : lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+        }
+        guard queryAgrees(theirs, ours) else {
+            return lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+        }
+        switch ours.total {
+        case 0: return lang.t("no rows in either", "nenhuma linha nos dois")
+        case 1: return lang.t("the same row in both", "a mesma linha nos dois")
+        default: return lang.t("the same \(ours.total) rows in both\(order)", "as mesmas \(ours.total) linhas nos dois\(order)")
+        }
+    }
+
+    /// Com mais de 200 linhas o banco só manda as primeiras: na ordem elas se comparam com as do
+    /// SQLite; sem ordem, só o número de linhas.
+    private func queryAgrees(_ theirs: [[JSONValue]], _ ours: PocketLab.Ours) -> Bool {
+        guard theirs.count == ours.total else { return false }
+        if ours.total > ours.rows.count {
+            return !ours.ordered || SQLiteCheck.sameRows(ours.rows, Array(theirs.prefix(ours.rows.count)), ordered: true)
+        }
+        return SQLiteCheck.sameRows(ours.rows, theirs, ordered: ours.ordered)
+    }
+
+    private func countsAgree(_ report: SQLiteCheck.Report, _ ours: PocketLab.Ours) -> Bool {
+        report.counts.allSatisfy { ours.counts[$0.key] == $0.value }
+            && (report.query.map { rows in
+                if case .rows(let theirs) = rows { return queryAgrees(theirs, ours) }
+                return false
+            } ?? true)
+    }
+}
+
+/// As linhas do plano como o `sqlite3` desenha o EXPLAIN QUERY PLAN.
+func queryPlanText(_ lines: [String]) -> String {
+    (["QUERY PLAN"] + lines.enumerated().map { i, line in (i == lines.count - 1 ? "`--" : "|--") + line })
+        .joined(separator: "\n")
 }
 
 // MARK: Console
@@ -242,6 +317,18 @@ private struct Console: View {
                     }
                 }
                 HStack(spacing: 8) {
+                    if lab.overview.isWAL {
+                        Picker(lang.t("Connection", "Conexão"), selection: $lab.connection) {
+                            Text("A").tag("A")
+                            Text("B").tag("B")
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .help(lang.t("The connection that runs the command: each one sees its own snapshot of the log",
+                                     "A conexão que roda o comando: cada uma vê o seu snapshot do log"))
+                        .accessibilityLabel(lang.t("Connection", "Conexão"))
+                    }
                     TextField(lang.t("A command, like SELECT * FROM …", "Um comando, como SELECT * FROM …"), text: $lab.input, axis: .vertical)
                         .textFieldStyle(.plain)
                         .font(Theme.scaled(13, scale: scale, maxFactor: 1.4).monospaced())
@@ -279,8 +366,8 @@ private struct Console: View {
                         "Um arquivo vazio: uma página, o cabeçalho do arquivo e a sqlite_schema vazia."))
                 .foregroundStyle(Theme.text)
             Text(lang.t(
-                "Commands: CREATE TABLE (STRICT, with INTEGER, REAL and TEXT), CREATE INDEX on one column, INSERT, SELECT and DELETE with WHERE on equality or a range, joined by AND, LIMIT, EXPLAIN QUERY PLAN, and .fill <table> <n> for sample rows.",
-                "Comandos: CREATE TABLE (STRICT, com INTEGER, REAL e TEXT), CREATE INDEX numa coluna, INSERT, SELECT e DELETE com WHERE de igualdade ou intervalo, ligados por AND, LIMIT, EXPLAIN QUERY PLAN, e .fill <tabela> <n> para linhas de exemplo."
+                "Commands: CREATE TABLE and CREATE INDEX on one column; INSERT, UPDATE and DELETE; SELECT with WHERE, JOIN … ON, GROUP BY with count, sum, min, max and avg, ORDER BY and LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT and ROLLBACK; PRAGMA journal_mode = WAL and PRAGMA wal_checkpoint; and .fill <table> <n> for sample rows.",
+                "Comandos: CREATE TABLE e CREATE INDEX numa coluna; INSERT, UPDATE e DELETE; SELECT com WHERE, JOIN … ON, GROUP BY com count, sum, min, max e avg, ORDER BY e LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT e ROLLBACK; PRAGMA journal_mode = WAL e PRAGMA wal_checkpoint; e .fill <tabela> <n> para linhas de exemplo."
             ))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -298,6 +385,12 @@ private struct EntryView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("›").foregroundStyle(Theme.tertiary)
+                if entry.connection != "A" || entry.ranInWAL {
+                    Text(entry.connection)
+                        .font(Theme.label(9.5, scale: scale))
+                        .foregroundStyle(entry.connection == "A" ? TokenPalette.type : Theme.warn)
+                        .help(lang.t("Ran on connection \(entry.connection)", "Rodou na conexão \(entry.connection)"))
+                }
                 Text(entry.sql)
                     .foregroundStyle(Theme.text)
                     .textSelection(.enabled)
@@ -331,8 +424,8 @@ private struct EntryView: View {
                 if let message = result.message {
                     Text(message).foregroundStyle(Theme.secondary)
                 }
-                if let plan = result.plan {
-                    Text(plan)
+                if let plan = result.plan, !plan.isEmpty {
+                    Text(queryPlanText(plan))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
                         .foregroundStyle(TokenPalette.type)
                         .textSelection(.enabled)
@@ -353,6 +446,12 @@ private struct EntryView: View {
             lang.t("\(r.writes) written", r.writes == 1 ? "1 gravada" : "\(r.writes) gravadas"),
         ]
         if splits > 0 { parts.append(lang.count(splits, "split", "splits", "divisão", "divisões")) }
+        if r.mode == .wal, let frames = r.frames {
+            parts.append(lang.t("\(frames) frames in the log", frames == 1 ? "1 quadro no log" : "\(frames) quadros no log"))
+        }
+        if r.connection == "A" ? r.openA == true : r.openB == true {
+            parts.append(lang.t("transaction open", "transação aberta"))
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -428,6 +527,9 @@ private struct FilePanel: View {
                 Picker(lang.t("View", "Ver"), selection: $lab.view) {
                     Text(lang.t("Pages", "Páginas")).tag(PocketLab.View.map)
                     Text(lang.t("Tree", "Árvore")).tag(PocketLab.View.tree)
+                    if lab.overview.isWAL {
+                        Text(lang.t("Log", "Log")).tag(PocketLab.View.wal)
+                    }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -457,6 +559,7 @@ private struct FilePanel: View {
                     switch lab.view {
                     case .map: PageMap()
                     case .tree: TreeView()
+                    case .wal: WalView()
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -472,9 +575,11 @@ private struct FilePanel: View {
 
     private var summary: String {
         let o = lab.overview
-        return lang.count(o.pageCount, "page", "pages", "página", "páginas")
+        let file = lang.count(o.pageCount, "page", "pages", "página", "páginas")
             + lang.t(" · \(o.pageCount * 4) KB · \(o.freeCount) free · change \(o.changeCounter)",
                      " · \(o.pageCount * 4) KB · \(o.freeCount) \(o.freeCount == 1 ? "livre" : "livres") · mudança \(o.changeCounter)")
+        guard o.isWAL else { return file }
+        return file + " · " + lang.t("WAL, \(o.frames ?? 0) frames", "WAL, \(o.frames ?? 0) quadros")
     }
 }
 
@@ -489,7 +594,7 @@ private struct PageMap: View {
         VStack(alignment: .leading, spacing: 12) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 76 * min(scale, 1.3), maximum: 116), spacing: 6)], spacing: 6) {
                 ForEach(lab.overview.pages) { page in
-                    PageTile(page: page, selected: lab.selectedPage == page.n,
+                    PageTile(page: page, inWal: page.inWal == true, selected: lab.selectedPage == page.n,
                              touched: touched.all.contains(page.n), current: touched.current == page.n) {
                         lab.selectedPage = lab.selectedPage == page.n ? nil : page.n
                     }
@@ -538,6 +643,7 @@ private struct PageTile: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     let page: PageInfo
+    let inWal: Bool
     let selected: Bool
     let touched: Bool
     let current: Bool
@@ -552,6 +658,11 @@ private struct PageTile: View {
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.3, weight: .bold).monospacedDigit())
                         .foregroundStyle(Theme.text)
                     Spacer(minLength: 0)
+                    if inWal {
+                        Text("WAL")
+                            .font(Theme.label(8.5, scale: scale))
+                            .foregroundStyle(TokenPalette.type)
+                    }
                     Circle().fill(color).frame(width: 7, height: 7)
                 }
                 Text(page.owner ?? lang.t("free", "livre"))
@@ -579,13 +690,15 @@ private struct PageTile: View {
         }
         .buttonStyle(.plain)
         .help(lang.t("Page \(page.n): \(page.pageKind.name(lang)), \(page.cells) cells, \(page.used) of 4096 bytes used",
-                     "Página \(page.n): \(page.pageKind.name(lang)), \(page.cells) células, \(page.used) de 4096 bytes usados"))
+                     "Página \(page.n): \(page.pageKind.name(lang)), \(page.cells) células, \(page.used) de 4096 bytes usados")
+              + (inWal ? lang.t("; the newest version is in the log", "; a versão mais nova está no log") : ""))
         .accessibilityLabel(lang.t("Page \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")", "Página \(page.n), \(page.pageKind.name(lang)), \(page.owner ?? "")"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
 private struct Legend: View {
+    @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
 
@@ -600,6 +713,12 @@ private struct Legend: View {
             HStack(spacing: 5) {
                 RoundedRectangle(cornerRadius: 2).strokeBorder(Theme.warn, lineWidth: 2).frame(width: 10, height: 10)
                 Text(lang.t("touched by the last command", "tocada pelo último comando"))
+            }
+            if lab.overview.isWAL {
+                HStack(spacing: 5) {
+                    Text("WAL").font(Theme.label(8.5, scale: scale)).foregroundStyle(TokenPalette.type)
+                    Text(lang.t("newest version in the log", "versão mais nova no log"))
+                }
             }
         }
         .font(Theme.scaled(11, scale: scale, maxFactor: 1.35))
@@ -685,6 +804,14 @@ private struct StepBar: View {
         case "evict": return lang.t("drops page \(n) from the cache to make room", "tira a página \(n) do cache para abrir espaço")
         case "allocate": return lang.t("allocates page \(n)", "aloca a página \(n)")
         case "free": return lang.t("frees page \(n) to the free list", "libera a página \(n) para a lista de livres")
+        case "wal-read": return lang.t("reads page \(n) from frame \(e.frame ?? 0) of the log", "lê a página \(n) do quadro \(e.frame ?? 0) do log")
+        case "wal-write":
+            if let frame = e.writtenFrame {
+                return lang.t("appends page \(n) to the log as frame \(frame)", "acrescenta a página \(n) ao log como quadro \(frame)")
+            }
+            return lang.t("writes the log header", "grava o cabeçalho do log")
+        case "sync": return e.file == "wal" ? lang.t("syncs the log to the disk", "faz sync do log no disco")
+            : lang.t("syncs the database file to the disk", "faz sync do arquivo do banco no disco")
         case "split":
             let into = (e.into ?? []).map(String.init).joined(separator: lang.t(" and ", " e "))
             return e.root == true

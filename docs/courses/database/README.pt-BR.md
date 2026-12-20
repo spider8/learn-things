@@ -1,13 +1,14 @@
 <h1 align="center">Banco do zero</h1>
 
-<p align="center"><em>da varint à B-tree, num arquivo que o SQLite abre</em></p>
+<p align="center"><em>da varint ao planner e ao log, num arquivo que o SQLite abre</em></p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Português</strong></p>
 
 <p align="center">
-Você escreve a metade de baixo de um banco de dados relacional, peça por peça, em TypeScript:<br>
-os bytes de uma linha, a página de 4 KB, o pager, a B+tree da tabela e um índice.<br>
-O arquivo que as suas peças gravam é um banco SQLite de verdade, e o <code>/usr/bin/sqlite3</code> confere.
+Você escreve um banco de dados relacional, peça por peça, em TypeScript:<br>
+os bytes de uma linha, a página de 4 KB, o pager, a B+tree e o índice, os operadores e o planner<br>
+que rodam SQL em cima deles, e o log que sobrevive a uma queda de energia.<br>
+Os arquivos que as suas peças gravam são um banco SQLite de verdade, e o <code>/usr/bin/sqlite3</code> confere.
 </p>
 
 <p align="center">
@@ -23,12 +24,14 @@ Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num
 
 ## O que tem dentro
 
-- **8 checkpoints** com 122 testes, em duas partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Você escreve cada peça em TypeScript, dentro do app.
-- **6 leituras**, três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.
-- **Banco de bolso:** um console de SQL pequeno sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo e a árvore da tabela.
-- **Minhas peças:** um seletor faz o Banco de bolso rodar com as peças que você escreveu no lugar das de referência.
-- **Conferir com o SQLite:** abre o mesmo arquivo no `sqlite3` que vem no macOS, roda o `PRAGMA integrity_check` e compara quantas linhas cada tabela tem.
-- **32 dicas**, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.
+- **16 checkpoints** com 208 testes, em quatro partes. Parte 1, o arquivo: varint, registro, página e pager. Parte 2, a árvore: cursor, inserir, remover e índice. Parte 3, a consulta: catálogo, operadores, junção e planner. Parte 4, a queda: WAL, recuperação, checkpoint e snapshot. Você escreve cada peça em TypeScript, dentro do app.
+- **10 leituras**, duas ou três por parte, do que um banco promete ao que um banco de verdade tem além deste curso.
+- **Banco de bolso:** um console de SQL sobre um arquivo no formato do SQLite. Depois de cada comando ele mostra o plano e, passo a passo, que páginas foram lidas, gravadas, divididas e liberadas, e desenha as páginas do arquivo, a árvore da tabela e os quadros do `-wal`.
+- **Queda de energia:** um roteiro roda enquanto o disco anota cada gravação e cada sync; você corta a energia depois de qualquer uma delas e reabre os arquivos, com o log desligado e ligado.
+- **Desafios:** o banco inteiro sobre 100.000 linhas contra um limite de páginas lidas, e todo corte de energia de três roteiros.
+- **Minhas peças:** um seletor faz os laboratórios rodarem com as peças que você escreveu no lugar das de referência.
+- **Conferir com o SQLite:** abre o mesmo arquivo, e o `-wal` dele, no `sqlite3` que vem no macOS, roda o `PRAGMA integrity_check`, compara quantas linhas cada tabela tem e as linhas da última consulta.
+- **64 dicas**, quatro por checkpoint, uma de cada vez, e a peça de referência a um clique, depois de uma confirmação.
 - **Português do Brasil e inglês:** leituras, enunciados, comentários do código inicial, dicas e mensagens dos testes existem nos dois.
 
 ## As peças
@@ -51,6 +54,24 @@ A parte 2 monta a B+tree em cima dessas páginas.
 | 7 | `deleteRow` | tirar uma linha; a folha que esvazia sai da árvore e a página vai para a lista de livres, e toda folha fica na mesma profundidade |
 | 8 | `compareKeys`, `indexInsert`, `IndexCursor` | a ordem entre `NULL`, números e texto, e uma B-tree de índice com chaves (valor, rowid) que guarda entradas também nas páginas internas |
 
+A parte 3 roda SQL sobre as árvores. O parser e o binder vêm prontos; você escreve o que lê o esquema, o que move as linhas e o que escolhe o caminho.
+
+| # | Peça | O que você escreve |
+| --- | --- | --- |
+| 9 | `Catalog` | o esquema lido da `sqlite_schema` na página 1, tabelas e índices pelo nome, e os novos gravados ali com a versão do esquema somando um |
+| 10 | `evaluate`, `Filter`, `Project`, `Sort`, `Limit` | expressões com a lógica de três valores do SQL, e operadores que puxam uma linha de cada vez; o `Sort` precisa ver todas antes |
+| 11 | `NestedLoopJoin`, `HashJoin`, `GroupBy` | uma junção que busca na tabela de dentro para cada linha de fora, uma que lê cada lado uma vez por uma tabela de hash, e o agrupamento com `count`, `sum`, `min`, `max` e `avg` |
+| 12 | `planAccess`, `planJoin` | as regras do SQLite sem estatísticas: o rowid, depois um índice com igualdade, depois um intervalo, depois a varredura; e que lado da junção fica dentro |
+
+A parte 4 põe um log de escrita antecipada entre o pager e o disco, no formato `-wal` do próprio SQLite.
+
+| # | Peça | O que você escreve |
+| --- | --- | --- |
+| 13 | `walChecksum`, `walAppend` | o cabeçalho de 32 bytes, quadros de 24 bytes mais uma página, a soma que corre de quadro em quadro, e um commit que é um sync no fim do log |
+| 14 | `walOpen`, `walFind` | a recuperação: ler quadros enquanto sais e somas batem, parar no último commit inteiro, e achar a cópia mais nova de uma página |
+| 15 | `walCheckpoint` | copiar as páginas confirmadas de volta para o arquivo do banco, fazer o sync dele e recomeçar o log com sais novos |
+| 16 | `beginRead`, `endRead`, `beginWrite`, `endWrite`, `checkpointLimit` | um snapshot como um número de quadro, um escritor de cada vez, o `database is locked`, e um checkpoint que para no leitor mais antigo |
+
 Um checkpoint tem uma leitura curta com as regras da peça, um enunciado que lista o que vem pronto e o que os testes cobram, um editor de TypeScript e os testes. **Testar** (⌘↩) roda tudo. Cada teste é uma lista de passos; um passo que falha mostra o valor esperado e o obtido, e uma exceção aponta a linha do seu arquivo.
 
 ![Checkpoint Página com a solução de referência: o editor, os testes passando, os passos do primeiro teste e a página desenhada por área](../../screenshots/pt-BR/courses/database/page.png)
@@ -59,15 +80,16 @@ No checkpoint Página, cada passo desenha a página como uma barra com as quatro
 
 ![Checkpoint Remover: os passos de um teste e a árvore que ele montou, uma raiz sobre as folhas](../../screenshots/pt-BR/courses/database/delete.png)
 
-**Ver no laboratório** abre o Banco de bolso com as suas peças ligadas.
+**Ver no laboratório** abre o Banco de bolso com as suas peças ligadas; na parte 4, abre a Queda de energia.
 
 ## Banco de bolso
 
-Um console à esquerda e o arquivo à direita. Os comandos são um SQL pequeno, que um código pronto roda em cima das peças:
+Um console à esquerda e o arquivo à direita. Os comandos são um SQL que roda nas peças:
 
 - `CREATE TABLE`, `STRICT`, com colunas `INTEGER`, `REAL` e `TEXT`, e `CREATE INDEX` de uma coluna
-- `INSERT`, `SELECT` e `DELETE`, com `WHERE` de `=`, `<`, `<=`, `>` e `>=` ligados por `AND`, e `LIMIT` no `SELECT`
-- `EXPLAIN QUERY PLAN`, com as mesmas palavras do SQLite: `SEARCH cliente USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX` ou `SCAN`
+- `INSERT`, `UPDATE` e `DELETE`; `SELECT` com `WHERE`, `JOIN … ON`, `GROUP BY` com `count`, `sum`, `min`, `max` e `avg`, `ORDER BY` e `LIMIT`
+- `EXPLAIN QUERY PLAN`, com as mesmas palavras do SQLite: `SEARCH cliente USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX`, `SCAN`, `USE TEMP B-TREE FOR ORDER BY`; todo `SELECT` mostra o plano
+- `BEGIN`, `COMMIT` e `ROLLBACK`, `PRAGMA journal_mode = WAL` e `PRAGMA wal_checkpoint`
 - `.fill <tabela> <n>`, que insere de 1 a 100.000 linhas de exemplo de uma vez, para ver a árvore crescer
 
 Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu do disco, quantas gravou e quantas dividiu. A barra de passos percorre o mesmo comando um evento por vez: a página já estava no cache, foi lida do disco, saiu do cache para abrir espaço, foi alocada, dividida ou liberada. O pager guarda 16 páginas na memória, então uma tabela grande mostra leituras de verdade.
@@ -80,9 +102,39 @@ Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu 
 
 **Referência** e **Minhas peças** trocam quem roda os comandos. Com **Minhas peças**, cada peça sua que passa em todos os testes entra no lugar da de referência, e um aviso diz quais estão em uso. Uma peça que não carrega deixa a referência no lugar e o aviso diz qual falhou; um comando que passa de 20 segundos, quase sempre um laço infinito numa peça, é interrompido. Um comando que falha não muda nada no arquivo.
 
-**Conferir com o SQLite** grava uma cópia do arquivo, abre com o `/usr/bin/sqlite3`, roda o `PRAGMA integrity_check` e conta as linhas de cada tabela nos dois bancos. **Exportar…** salva o `.db`, para abrir no Terminal ou em outro programa.
+No modo WAL, uma terceira vista, **Log**, lista o `-wal` quadro a quadro: a página que cada um guarda, os quadros de commit com o tamanho do banco, as somas, e se o quadro é a cópia mais nova, se já foi copiado de volta ou se ficou fora do último commit. A linha do cabeçalho mostra os sais e quantos checkpoints houve; as marcas mostram até onde vai o último commit, até onde o checkpoint já copiou e onde termina o snapshot de cada leitor. No mapa de páginas, uma página cuja versão mais nova está no log avisa. Um seletor ao lado da linha de comando escolhe a conexão **A** ou **B**: um `BEGIN` e um `DELETE` na A, depois um `SELECT` na B, mostram a B ainda lendo o snapshot dela, e uma escrita na B enquanto a A escreve responde `database is locked`.
+
+![A vista Log depois do exemplo com WAL: seis quadros com as páginas e as somas, o quadro do commit, e a conexão B contando as linhas do snapshot dela](../../screenshots/pt-BR/courses/database/wal.png)
+
+**Conferir com o SQLite** grava uma cópia do arquivo, e do `-wal` quando ele tem quadros, abre com o `/usr/bin/sqlite3`, roda o `PRAGMA integrity_check`, conta as linhas de cada tabela nos dois bancos e roda de novo o último `SELECT` para comparar as linhas, na ordem quando ele tem `ORDER BY`. **Exportar…** salva o `.db`, e o `-wal` ao lado, para abrir no Terminal ou em outro programa.
 
 ![Conferir com o SQLite depois dos comandos de exemplo: o SQLite 3.54.0 leu todas as páginas, o integrity_check diz ok, e os dois bancos contam 401 clientes](../../screenshots/pt-BR/courses/database/sqlite.png)
+
+## Queda de energia
+
+Três roteiros, cada um rodando enquanto o disco anota cada operação: três transferências entre contas em páginas diferentes, cinquenta inserções numa tabela com índice, e uma transferência, uma inserção, um checkpoint e mais uma transferência. O roteiro aparece comando por comando, com as operações de disco de cada um em fichas embaixo dele (`db p5` grava a página 5 do arquivo, `wal 3·p5` acrescenta o quadro 3 com a página 5, `sync wal`), e uma marca onde cada commit voltou para quem pediu. Clicar numa ficha, ou no controle deslizante, corta a energia logo depois dela.
+
+O disco é um modelo: uma gravação espera num cache até o próximo sync do arquivo dela, e quando a energia acaba o cache **chega ao disco**, **se perde**, ou chega com a **última gravação pela metade**. Os arquivos são refeitos como ficariam, reabertos com as peças em uso e julgados: toda árvore inteira e em ordem, o índice com uma entrada por linha, e as linhas no estado depois da última transação confirmada ou depois da que estava a caminho, nunca uma mistura. **Conferir com o SQLite** abre os mesmos dois arquivos no `sqlite3`.
+
+Com **Sem log**, as páginas vão direto para o arquivo, e alguns cortes o quebram. Com **WAL**, todo corte sobrevive. **Cortar em todo ponto** tenta todos eles com os três destinos do cache, conta quantos sobrevivem e leva ao primeiro que não sobreviveu.
+
+![Queda de energia, cinquenta inserções sem log: as operações de cada inserção, o veredito do corte escolhido, e todos os cortes, com o primeiro que quebrou o índice](../../screenshots/pt-BR/courses/database/crash.png)
+
+## Desafios
+
+Cinco desafios rodam o banco inteiro com as peças em uso. Cada consulta abre um arquivo de 100.000 clientes montado uma vez com a referência, com o cache vazio, então toda página lida conta, e as linhas dela são comparadas com as da referência.
+
+| Desafio | Consulta | Limite |
+| --- | --- | --- |
+| Uma linha pela chave | `SELECT * FROM customer WHERE id = 77777` | 4 páginas |
+| Uma linha pelo nome | `SELECT id, city FROM customer WHERE name = 'client 31337'` | 8 páginas |
+| As dez primeiras | `SELECT * FROM customer ORDER BY id LIMIT 10` | 4 páginas |
+| Visitas e lojas | `SELECT v.id, s.id FROM visit v JOIN store s ON s.city = v.city` | as duas tabelas uma vez, mais uma página |
+| Sobreviver a todo corte | os três roteiros da Queda de energia com WAL, em todo ponto de corte | nenhum corte pode quebrar |
+
+Os limites são páginas, e não tempo: as mesmas peças leem as mesmas páginas em qualquer Mac. O inspetor mostra o plano que o seu planner escolheu.
+
+![Desafios com as soluções de referência: os cinco passaram, com as páginas lidas contra cada limite, e o plano da junção no inspetor](../../screenshots/pt-BR/courses/database/challenges.png)
 
 ## Leituras
 
@@ -93,30 +145,39 @@ Embaixo de cada comando, o registro diz quantas páginas ele tocou, quantas leu 
 | 1 | Páginas, e não linhas | por que um banco lê em blocos, o cabeçalho do arquivo, as quatro áreas de uma página, uma linha em bytes |
 | 2 | Por que uma B+tree | páginas internas largas, linhas só nas folhas, divisões que fazem a árvore crescer por cima, o que a remoção faz |
 | 2 | Índice é outra árvore | uma chave feita do valor e do rowid, duas descidas por linha, o que um índice custa em cada escrita |
-| 2 | O que falta para um banco de verdade | journal e WAL, travas, páginas de overflow, `VACUUM`, o planner e a afinidade de tipos |
+| 3 | De texto a plano | parser, binder, planner e executor, o esquema como tabela na página 1, e as regras que o SQLite segue sem estatísticas |
+| 3 | Uma linha de cada vez | operadores que puxam linhas, os que precisam ver tudo antes, `NULL` como desconhecido, três jeitos de juntar, contar páginas |
+| 4 | O que o disco garante | caches de escrita e `fsync`, páginas rasgadas, o journal de rollback contra o log, o que a Queda de energia faz em cada corte |
+| 4 | Muitos leitores, um escritor | um snapshot como um número, por que o checkpoint espera o leitor mais antigo, o `database is locked`, e o que o `-shm` acrescenta |
+| 4 | O que falta para um banco de verdade | processos que dividem o `-shm`, páginas de overflow, `VACUUM`, o resto do SQL e a afinidade de tipos |
 
 Onde o assunto encosta no curso de SQL, a leitura aponta para o capítulo dele sobre o PostgreSQL em vez de repetir.
 
 ## Visão geral
 
-O curso abre num mapa das oito peças em duas camadas, a árvore em cima do arquivo e, embaixo das duas, as páginas de 4.096 bytes que o `sqlite3` lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.
+O curso abre num mapa das dezesseis peças em quatro camadas, a consulta em cima da árvore, a árvore em cima do arquivo, o log embaixo deles e, embaixo de tudo, as páginas de 4.096 bytes e o `-wal` que o `sqlite3` lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.
 
-![Visão geral do Banco de dados: o mapa das oito peças em duas camadas e a peça escolhida no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
+![Visão geral do Banco de dados: o mapa das dezesseis peças em quatro camadas e a peça escolhida no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
 
 ## O que fica de fora
 
-Linhas maiores que uma página (o limite é 4.061 bytes numa tabela e 1.002 numa chave de índice), inteiros acima de 2^53 − 1, a fusão de páginas meio vazias, o `VACUUM`, o log de transações e o lado da consulta: parser de SQL, junções e planner. A última leitura conta o que a maior parte disso acrescentaria e onde o curso de SQL mostra cada coisa no PostgreSQL. O formato permite cada uma dessas escolhas, por isso o SQLite lê os arquivos que o curso grava.
+Linhas maiores que uma página (o limite é 4.061 bytes numa tabela e 1.002 numa chave de índice), inteiros acima de 2^53 − 1, a fusão de páginas meio vazias, o `VACUUM`, o arquivo `-shm` que deixa processos separados dividirem o log (as duas conexões moram num programa só), estatísticas para o planner, subconsultas, `OUTER JOIN`, `HAVING` e a afinidade de tipos. O parser e o binder de SQL vêm prontos, em vez de serem peças. A última leitura conta o que a maior parte disso acrescentaria e onde o curso de SQL mostra cada coisa no PostgreSQL. O formato permite cada uma dessas escolhas, por isso o SQLite lê os arquivos que o curso grava.
 
 ## Como é conferido
 
 Os testes do Banco de dados no `swift test` conferem que:
 
 - nos dois idiomas, cada solução de referência passa em todos os testes do checkpoint, e o código inicial falha num valor esperado, e não numa exceção;
-- 83 respostas erradas plausíveis, de 6 a 16 por checkpoint, falham em pelo menos um teste nos dois idiomas;
+- 160 respostas erradas plausíveis, de 6 a 16 por checkpoint, falham em pelo menos um teste nos dois idiomas;
 - um laço infinito estoura o prazo só do teste em que roda;
 - todo passo que desenha uma página ou uma árvore tem a forma que a tela espera;
 - o arquivo que a referência grava passa no `integrity_check` do `/usr/bin/sqlite3` com as mesmas contagens de linhas, e as oito soluções, carregadas como peças suas, gravam o mesmo arquivo que a referência, byte a byte;
 - o Banco de bolso abre um arquivo que o `sqlite3` gravou e o mantém válido depois de escrever nele, e um comando que falha ou é interrompido deixa o arquivo como estava;
+- o `sqlite3` lê o `-wal` que a referência grava, com as mesmas contagens e as mesmas linhas numa consulta, e continua satisfeito depois de um checkpoint;
+- oito consultas, com intervalos, um índice, agrupamento, ordenação e junções, devolvem as mesmas linhas nas peças e no `sqlite3`;
+- a conexão B lê o snapshot dela enquanto a A tem uma transação aberta, e um segundo escritor recebe `database is locked`;
+- com o log, todo corte dos três roteiros da Queda de energia sobrevive, e um corte no meio de um commit deixa arquivos que o `sqlite3` lê como ok; sem log, algum corte das inserções quebra;
+- os cinco Desafios passam com as peças de referência;
 - os dois idiomas têm os mesmos checkpoints, dicas, regras, testes e capítulos, o mesmo código inicial e a mesma solução fora os comentários, nenhum português no texto em inglês e nenhum inglês na prosa em português.
 
 Três scripts de Node rodam as mesmas peças fora do app:
@@ -124,6 +185,7 @@ Três scripts de Node rodam as mesmas peças fora do app:
 ```bash
 node tools/database/check.mjs varint
 node tools/database/check.mjs tree/insert --lang pt -v
+node tools/database/check.mjs crash/recovery
 ```
 
 ```bash
@@ -134,12 +196,12 @@ node tools/database/wrong.mjs
 node tools/database/conform.mjs
 ```
 
-O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial; os da parte 2 começam com `tree/`. O `wrong.mjs` aplica cada resposta errada e confere que algum teste a pega. O `conform.mjs` roda cinco cenários contra o `/usr/bin/sqlite3`, com milhares de inserções e remoções embaralhadas, linhas largas, um arquivo que o SQLite gravou e os comandos que o banco recusa, e confere o `integrity_check` e o resultado das mesmas consultas nos dois.
+O `check.mjs` roda os testes de um checkpoint contra a solução e contra o código inicial; os das partes seguintes começam com `tree/`, `query/` ou `crash/`. O `wrong.mjs` aplica cada resposta errada e confere que algum teste a pega. O `conform.mjs` roda sete cenários contra o `/usr/bin/sqlite3`, com milhares de inserções e remoções embaralhadas, linhas largas, um arquivo que o SQLite gravou, os comandos que o banco recusa, consultas com junção e agrupamento, e um arquivo no modo WAL, e confere o `integrity_check` e o resultado das mesmas consultas nos dois.
 
 ## Como é construído
 
-- [`Resources/database/js`](../../../Resources/database/js): `kernel.ts` (o disco, o UTF-8, o cabeçalho do arquivo), `pieces.ts` (as peças de referência, um trecho por checkpoint), `commands.ts` (o SQL pequeno) e `lab.ts` (o que o Banco de bolso lê do arquivo).
+- [`Resources/database/js`](../../../Resources/database/js): `kernel.ts` (o disco com o cache de escrita e os syncs, o UTF-8, o cabeçalho do arquivo), `pieces.ts` (as peças de referência das partes 1 e 2, um trecho por checkpoint), `sql.ts` (o parser e o binder), `query.ts` (as peças da parte 3), `wal.ts` (as peças da parte 4), `commands.ts` (as conexões e as transações) e `lab.ts` (o que o Banco de bolso, a Queda de energia e os Desafios leem).
 - [`Resources/database/en`](../../../Resources/database/en) e [`pt`](../../../Resources/database/pt): o `checkpoint.json`, o `starter.ts` e o `tests.ts` de cada checkpoint, e as leituras.
-- [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): o motor em JavaScriptCore por trás do Banco de bolso e a conferência com o `sqlite3`.
-- [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): a Visão geral, o Banco de bolso e o inspetor dele, os desenhos da página e da árvore.
+- [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): o motor em JavaScriptCore por trás dos laboratórios e a conferência com o `sqlite3`.
+- [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): a Visão geral, o Banco de bolso e o inspetor dele, a vista do log, a Queda de energia, os Desafios, os desenhos da página e da árvore.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI): as telas de checkpoint, de testes e de leitura que este curso divide com o TCP, o Editor de texto e o Navegador.

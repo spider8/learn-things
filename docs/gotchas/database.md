@@ -71,6 +71,25 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O tipo do erro só entra no enunciado se o teste olha o nome.** Os testes de posição fora do
   intervalo aceitam qualquer erro; os de `rewrite`, `insertRow` e `indexInsert` conferem
   `RangeError`. O enunciado diz "lança um erro" no primeiro caso e `RangeError` no segundo.
+- **Uma peça lança mensagens em inglês, como o SQLite.** O catálogo usava `tr(en, pt)`, e a
+  solução em inglês saía com português dentro (`solutionsKeepOnlyTheirLanguageComments` pega). As
+  mensagens que o aluno escreve ficam em inglês, e o `localize` do `sql.ts` traduz no laboratório.
+- **Cada linha de plano esperada nos testes do planner foi conferida no `sqlite3`.** No empate o
+  SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
+  saíram erradas na primeira versão.
+
+## Telas
+
+- **Controles de cabeçalho precisam de uma variante empilhada de verdade.** A Queda de energia
+  tinha um `ViewThatFits` cuja segunda opção punha os mesmos quatro controles `fixedSize` numa
+  `HStack` dentro de uma `VStack`: na janela mínima nada cabia, e a tela inteira ficava mais
+  larga que a janela, cortada à direita. Cada opção do `ViewThatFits` tem de ser mais estreita
+  que a anterior (peças numa linha, roteiro e modo na outra, depois um por linha). Fotografe na
+  janela mínima (`-window 100x100`) com a barra lateral e o painel abertos.
+- **O laboratório da Queda de energia e os Desafios dividem o motor do Banco de bolso.** O
+  desafio da queda grava os roteiros e apaga a gravação no fim; por isso o `CrashLab` grava de
+  novo quando um corte volta `nil`, e tudo o que mostra resultado se refaz quando
+  `PocketLab.generation` muda (outras peças, outro idioma).
 
 ## Verificar
 

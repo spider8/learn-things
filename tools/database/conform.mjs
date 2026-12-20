@@ -25,11 +25,11 @@ const strip = code => compiler.__tsStrip(code);
 
 function engine() {
   const ctx = vm.createContext({});
-  for (const file of ["kernel.ts", "pieces.ts", "commands.ts"]) {
+  for (const file of ["kernel.ts", "pieces.ts", "sql.ts", "query.ts", "wal.ts", "commands.ts"]) {
     vm.runInContext(strip(read('database/js/' + file)), ctx, { filename: file });
   }
   // Classes do topo de um script não viram propriedades do objeto global; o var sim.
-  vm.runInContext('var __api = { Database, Disk, Header, getU32 };', ctx);
+  vm.runInContext('var __api = { Database, Disk, WalFile, Header, getU32 };', ctx);
   return ctx.__api;
 }
 
@@ -60,6 +60,52 @@ function rng(seed) {
 const sql = v => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v.replace(/'/g, "''")}'`);
 const canonical = rows => rows.map(r => JSON.stringify(r)).sort();
 const same = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+/* Linha a linha, com os números reais comparados com folga: o sum() do SQLite soma com
+   compensação (Kahan-Babuska-Neumaier), e a soma simples erra na 12ª casa. */
+function close(a, b) {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  return a === b;
+}
+function sameRows(a, b, ordered) {
+  if (a.length !== b.length) return false;
+  const key = r => JSON.stringify(r.map(v => (typeof v === 'number' ? Number(v.toPrecision(10)) : v)));
+  const x = ordered ? a : [...a].sort((p, q) => (key(p) < key(q) ? -1 : 1));
+  const y = ordered ? b : [...b].sort((p, q) => (key(p) < key(q) ? -1 : 1));
+  return x.every((row, i) => row.length === y[i].length && row.every((v, j) => close(v, y[i][j])));
+}
+
+/* As linhas do SQLite como listas, na ordem das colunas: o -json junta colunas de mesmo nome. */
+function sqliteRows(file, query) {
+  const out = execFileSync('/usr/bin/sqlite3', ['-batch', '-quote', '-noheader', file, query], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  return out.split('\n').filter(line => line.length > 0).map(line => {
+    const values = [];
+    for (let at = 0; at < line.length; ) {
+      if (line[at] === "'") {
+        let end = at + 1;
+        let text = '';
+        while (end < line.length) {
+          if (line[end] === "'" && line[end + 1] === "'") { text += "'"; end += 2; }
+          else if (line[end] === "'") break;
+          else text += line[end++];
+        }
+        values.push(text);
+        at = end + 2;
+      } else {
+        const end = line.indexOf(',', at) < 0 ? line.length : line.indexOf(',', at);
+        const raw = line.slice(at, end);
+        values.push(raw === 'NULL' ? null : Number(raw));
+        at = end + 1;
+      }
+    }
+    return values;
+  });
+}
+
+function sqlitePlan(file, query) {
+  return execFileSync('/usr/bin/sqlite3', [file, 'EXPLAIN QUERY PLAN ' + query], { encoding: 'utf8' })
+    .trim().split('\n').slice(1).map(line => line.replace(/^[\s|`-]+/, ''));
+}
 
 /* As linhas de uma consulta nossa como objetos, para comparar com o -json do SQLite. */
 function ours(db, query) {
@@ -155,8 +201,9 @@ function scenarioWide() {
   compare('wide-empty', ctx, db, ['SELECT * FROM nota']);
   for (let k = 0; k < 500; k++) db.exec(`INSERT INTO nota VALUES ('de novo ${k}', ${k})`);
   compare('wide-refilled', ctx, db, ['SELECT * FROM nota']);
-  const free = ctx.getU32(db.pager.page(1).data, ctx.Header.FREELIST_COUNT);
-  check(`wide: a lista de livres devolveu páginas (${free} livres, ${db.pager.pageCount} no arquivo)`, free < db.pager.pageCount);
+  const pager = db.connection('A').pager;
+  const free = ctx.getU32(pager.page(1).data, ctx.Header.FREELIST_COUNT);
+  check(`wide: a lista de livres devolveu páginas (${free} livres, ${pager.pageCount} no arquivo)`, free < pager.pageCount);
 }
 
 function scenarioAppend() {
@@ -172,7 +219,7 @@ function scenarioAppend() {
     'SELECT count FROM (SELECT 1 AS count) WHERE 0',
   ].slice(0, 2));
   const plan = db.exec("EXPLAIN QUERY PLAN SELECT id FROM evento WHERE tipo = 'x'").plan;
-  check(`append: plano "${plan}"`, plan === 'SEARCH evento USING INDEX evento_tipo (tipo=?)');
+  check(`append: plano "${plan}"`, JSON.stringify(plan) === JSON.stringify(['SEARCH evento USING COVERING INDEX evento_tipo (tipo=?)']));
 }
 
 /* A volta: o SQLite muda o arquivo e o nosso banco lê. */
@@ -221,10 +268,124 @@ function scenarioErrors() {
   refuses('SELEC * FROM t', 'syntax error');
 }
 
+/* A parte 3: as mesmas consultas nos dois bancos, com junções, agregações, ordem e LIMIT. Nas de
+   uma tabela só (fora as simplificações que a leitura conta), o plano é o mesmo também. */
+function scenarioQueries() {
+  console.log('Cenário 6: consultas da parte 3, linhas e planos');
+  const ctx = engine();
+  const db = new ctx.Database(new ctx.Disk(), 16);
+  const random = rng(7);
+  db.exec('CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, city TEXT, balance REAL, age INTEGER)');
+  db.exec('CREATE TABLE orders (id INTEGER PRIMARY KEY, cid INTEGER, total INTEGER, note TEXT)');
+  db.exec('CREATE TABLE plain (a INTEGER, b TEXT)');
+  const cities = ['Recife', 'Natal', 'Belém', null, 'Porto'];
+  for (let i = 1; i <= 800; i++) {
+    const name = random() < 0.05 ? 'NULL' : `'n${Math.floor(random() * 300)}'`;
+    const city = cities[Math.floor(random() * 5)];
+    db.exec(`INSERT INTO customer VALUES (${i * 3}, ${name}, ${sql(city)}, ${Math.round(random() * 100000) / 100}, ${random() < 0.1 ? 'NULL' : Math.floor(random() * 80)})`);
+  }
+  for (let i = 1; i <= 1500; i++) db.exec(`INSERT INTO orders VALUES (${i}, ${Math.floor(random() * 900) * 3}, ${Math.floor(random() * 500)}, ${random() < 0.3 ? 'NULL' : "'x'"})`);
+  for (let i = 1; i <= 50; i++) db.exec(`INSERT INTO plain VALUES (${Math.floor(random() * 10)}, 'b${i % 7}')`);
+  db.exec('CREATE INDEX customer_name ON customer(name)');
+  db.exec('CREATE INDEX customer_age ON customer(age)');
+  db.exec('CREATE INDEX orders_cid ON orders(cid)');
+  db.exec('DELETE FROM orders WHERE id > 1400');
+  db.exec("UPDATE customer SET balance = balance * 2 WHERE city = 'Natal'");
+  db.exec('UPDATE orders SET total = total + 1 WHERE cid < 30');
+  const file = join(work, 'queries.db');
+  writeFileSync(file, Buffer.from(db.disk.bytes()));
+  check('queries: integrity_check', integrity(file) === 'ok');
+  // [consulta, o plano tem de ser igual ao do SQLite]
+  const queries = [
+    ['SELECT * FROM customer WHERE id = 42', true],
+    ['SELECT * FROM customer WHERE id > 100 AND id <= 200', true],
+    ['SELECT * FROM customer WHERE 30 = id', true],
+    ["SELECT * FROM customer WHERE name = 'n17'", true],
+    ["SELECT id, name FROM customer WHERE name = 'n17'", true],
+    ["SELECT id FROM customer WHERE name > 'n290'", true],
+    ["SELECT name FROM customer WHERE name >= 'n10' AND name < 'n11'", true],
+    ['SELECT * FROM customer WHERE name IS NULL', true],
+    ['SELECT name FROM customer', true],
+    ['SELECT count(*) FROM customer', true],
+    ['SELECT * FROM customer ORDER BY id', true],
+    ['SELECT id, name FROM customer ORDER BY name LIMIT 20', true],
+    ['SELECT * FROM customer ORDER BY name, id LIMIT 20', true],
+    ["SELECT * FROM customer WHERE name = 'n5' ORDER BY id", true],
+    ['SELECT * FROM customer ORDER BY balance LIMIT 10', true],
+    ['SELECT * FROM customer WHERE age = 20 AND name = \'n3\'', true],
+    ['SELECT * FROM customer WHERE id < 30 AND age > 5', true],
+    ['SELECT * FROM customer WHERE age > 70 OR balance < 10', true],
+    ['SELECT * FROM customer WHERE NOT (age > 10)', true],
+    ['SELECT id, age / 7, age * 2 + 1, -age FROM customer WHERE id < 40', true],
+    ['SELECT id, balance / 0 FROM customer WHERE id < 10', true],
+    ['SELECT a, b FROM plain WHERE a = 3', true],
+    ['SELECT city, count(*), sum(balance), min(age), max(age), avg(age) FROM customer GROUP BY city', true],
+    ['SELECT city, count(*) AS n FROM customer GROUP BY city ORDER BY n DESC', false],
+    ['SELECT count(age), count(*), sum(age) FROM customer WHERE id < 0', true],
+    ['SELECT b, count(*) FROM plain GROUP BY b', true],
+    ['SELECT * FROM customer ORDER BY id DESC LIMIT 5', false],
+    ['SELECT c.name, o.total FROM orders o JOIN customer c ON c.id = o.cid WHERE o.total > 450', false],
+    ['SELECT c.city, count(*), sum(o.total) FROM customer c JOIN orders o ON o.cid = c.id GROUP BY c.city', false],
+    ['SELECT o.id, p.a FROM orders o JOIN plain p ON p.a = o.total WHERE o.id < 200', false],
+    ['SELECT o.id, c.name FROM orders o JOIN customer c ON c.id = o.cid ORDER BY c.name, o.id LIMIT 15', false],
+    ['SELECT count(*) FROM orders o, plain p WHERE o.id < 5', false],
+  ];
+  for (const [q, planToo] of queries) {
+    const ours = db.exec(q);
+    const theirs = sqliteRows(file, q);
+    check(`queries: ${q} (${ours.rows.length} linhas)`, sameRows(ours.rows, theirs, /ORDER BY/.test(q)),
+      `nosso ${ours.rows.length}: ${JSON.stringify(ours.rows.slice(0, 2))} × SQLite ${theirs.length}: ${JSON.stringify(theirs.slice(0, 2))}`);
+    if (planToo) {
+      const plan = sqlitePlan(file, q);
+      check(`queries: plano de ${q}`, JSON.stringify(plan) === JSON.stringify(ours.plan), `nosso ${JSON.stringify(ours.plan)} × SQLite ${JSON.stringify(plan)}`);
+    }
+  }
+}
+
+/* A parte 4: o -wal que nós gravamos, o SQLite recupera; o que o SQLite grava, nós recuperamos. */
+function scenarioWAL() {
+  console.log('Cenário 7: o WAL nos dois sentidos');
+  const ctx = engine();
+  const db = new ctx.Database(new ctx.Disk(), 16);
+  db.exec('CREATE TABLE acct (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)');
+  db.exec('CREATE INDEX acct_owner ON acct(owner)');
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('.fill acct 2000');
+  for (let k = 0; k < 20; k++) {
+    db.exec('BEGIN');
+    db.exec(`UPDATE acct SET balance = balance - 10 WHERE id = ${k * 37 + 1}`);
+    db.exec(`UPDATE acct SET balance = balance + 10 WHERE id = ${k * 53 + 2}`);
+    db.exec('COMMIT');
+  }
+  db.exec('DELETE FROM acct WHERE id > 1800');
+  const file = join(work, 'ours-wal.db');
+  writeFileSync(file, Buffer.from(db.disk.bytes()));
+  writeFileSync(file + '-wal', Buffer.from(db.wal.file.bytes()));
+  check(`wal: o banco não mudou (${db.wal.frames} quadros no WAL)`, db.wal.frames > 0);
+  check('wal: integrity_check com o nosso -wal', integrity(file) === 'ok');
+  for (const q of ['SELECT * FROM acct', 'SELECT sum(balance), count(*) FROM acct']) {
+    check(`wal: ${q}`, sameRows(db.exec(q).rows, sqliteRows(file, q), false));
+  }
+
+  const theirs = join(work, 'theirs-wal.db');
+  execFileSync('/usr/bin/sqlite3', [theirs, '.dbconfig no_ckpt_on_close on', 'PRAGMA page_size=4096', 'PRAGMA journal_mode=WAL',
+    'CREATE TABLE z (id INTEGER PRIMARY KEY, v TEXT) STRICT', 'CREATE INDEX z_v ON z(v)',
+    "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000) INSERT INTO z SELECT i, 'v' || (i * 7 % 1000) FROM n",
+    'DELETE FROM z WHERE id % 3 = 0', "UPDATE z SET v = 'mudou' WHERE id % 11 = 0"]);
+  const recovered = new ctx.Database(ctx.Disk.fromBytes(new Uint8Array(readFileSync(theirs))), 16,
+    ctx.WalFile.fromBytes(new Uint8Array(readFileSync(theirs + '-wal'))));
+  check(`wal: recuperamos o -wal do SQLite (${recovered.wal.frames} quadros, little-endian)`, recovered.mode === 'wal' && !recovered.wal.bigEndian);
+  for (const q of ['SELECT * FROM z', "SELECT id FROM z WHERE v = 'mudou'"]) {
+    check(`wal: ${q} depois de recuperar`, sameRows(recovered.exec(q).rows, sqliteRows(theirs, q), false));
+  }
+}
+
 const mixed = scenarioMixed();
 scenarioWide();
 scenarioAppend();
 scenarioRoundTrip(mixed);
 scenarioErrors();
+scenarioQueries();
+scenarioWAL();
 console.log(failures === 0 ? `Tudo confere com o SQLite (${work}).` : `${failures} falha(s). Arquivos em ${work}`);
 process.exit(failures === 0 ? 0 : 1);

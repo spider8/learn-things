@@ -1,0 +1,30 @@
+{
+  "number": 14,
+  "title": "Recovery",
+  "concept": "reading the log back after a crash",
+  "role": "recover",
+  "chapter": "disco",
+  "pieces": [
+    "walOpen",
+    "walFind"
+  ],
+  "summary": "When a program opens a database in WAL mode, it knows nothing about the log but its bytes. The last program may have crashed in the middle of a frame, or synced half a transaction, or left frames from an older log past the end of the new one. `walOpen(file)` reads the log from the start and keeps exactly the transactions that were committed whole.\n\n```\nheader ok   frame 1   frame 2 (commit)   frame 3   frame 4 (commit)   frame 5   frame 6 — torn\n            └── transaction 1 ─────┘     └── transaction 2 ─────┘     └ no commit: left out\n```\n\n`walOpen(file)` returns a `new Wal(file)` filled in from the file:\n\n1. The header must be all there (32 bytes), have one of the two magics, version `WAL_VERSION`, page size `PAGE_SIZE`, and a checksum (bytes 24 and 28) equal to `walChecksum` of its first 24 bytes from `[0, 0]`. If any of that fails, the log is empty: return the `Wal` as it came.\n2. The magic says the byte order of the checksums: `WAL_MAGIC_BE` (`0x377f0683`) is big-endian, `WAL_MAGIC_LE` (`0x377f0682`) little-endian; `sqlite3` on a Mac writes little-endian logs, and every other number in the file is big-endian either way. From the header come `bigEndian`, `checkpointSeq`, `salt1` and `salt2`, and the header checksum starts the running sum and becomes `wal.checksum`.\n3. Then frames `k = 1, 2, …` while a whole frame fits in the file. A frame is **valid** when its page number is not 0, its two salts equal the header's, and its checksum (first 8 bytes, then the page, continuing the running sum) equals the one stored at 16 and 20. The first frame that is not valid ends the log: nothing after it counts, not even valid frames.\n4. A valid frame waits for its commit. When a valid frame has a non-zero commit field, its transaction is whole: every waiting frame goes into `wal.index`, and `wal.frames` becomes `k`, `wal.checksum` the running sum after `k`, and `wal.dbSize` the commit field. Frames still waiting when the log ends are left out.\n\n`walFind(wal, page, limit)` returns the newest frame that holds `page` among frames `1` to `limit`, or 0 when there is none and the page must come from the database file. A reader passes its own limit: what the log looked like when it began.\n\nWhat comes ready for this piece:\n\n- `walChecksum` and `walAppend`, from the last checkpoint.\n- `file.size` and `file.read(offset, length)`, and `getU32`.\n- `WAL_HEADER`, `FRAME_HEADER`, `FRAME_SIZE`, `PAGE_SIZE`, `WAL_MAGIC_BE`, `WAL_MAGIC_LE`, `WAL_VERSION`, `Wal.offset(k)`.",
+  "hints": [
+    "Check the header in the order of the list and `return wal` at the first thing wrong. Only set the fields of the `Wal` once the header checksum matched.",
+    "Keep two sums apart in your head: the running sum, which moves with every valid frame, and `wal.checksum`, which only moves at a commit. They are the same variable only when the log ends on a commit.",
+    "A list of `{ page, frame }` waiting for a commit does the job: push every valid frame, and at a commit move them all into `wal.index` and empty the list.",
+    "For `walFind`, the list in `wal.index` is in increasing order, so walk it from the end and return the first frame that is not above `limit`."
+  ],
+  "reading": {
+    "title": "Trust nothing past the first bad frame",
+    "text": "Recovery cannot ask anyone what happened. It has the bytes, and it has to decide, from them alone, which transactions were committed. The rules make that decision safe in every case a crash can produce.\n\nA frame cut in half fails its checksum. A frame from an older log fails its salts, since every restart changes them. A frame that was written but whose commit never made it waits forever and is dropped. And because each checksum continues the one before, a valid frame after a bad one cannot pass either: once one frame is wrong, the log has no way to say where the next good one starts.\n\nNotice what recovery does not do: it does not copy anything into the database file. The log stays as it is, the in-memory index points into it, and reads find the newest pages there. SQLite rebuilds the same index, its -shm file, the same way when it is missing.",
+    "rules": [
+      "A header that fails any check means an empty log.",
+      "The magic says the byte order of the checksums.",
+      "A frame counts only with matching salts and a matching running sum.",
+      "The first bad frame ends the log.",
+      "Frames after the last commit are left out.",
+      "walFind looks only up to the limit it is given."
+    ]
+  }
+}

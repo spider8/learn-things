@@ -18,16 +18,33 @@ final class PocketLab {
         let outcome: PocketOutcome
         /// O comando rodou com as peças do aluno.
         let mine: Bool
+        let connection: String
+
+        var ranInWAL: Bool {
+            if case .result(let result) = outcome { return result.mode == .wal }
+            return false
+        }
     }
 
     enum View: String, Hashable {
-        case map, tree
+        case map, tree, wal
     }
 
     enum Check: Hashable {
         case running
-        case done(SQLiteCheck.Report, ours: [String: Int])
+        case done(SQLiteCheck.Report, ours: Ours)
         case failed(String)
+    }
+
+    /// O lado do banco de bolso numa conferência: as contagens e, se houve, a última consulta.
+    struct Ours: Hashable {
+        let counts: [String: Int]
+        let query: String?
+        let rows: [[JSONValue]]
+        let total: Int
+        let ordered: Bool
+        /// Alguma conexão estava no meio de uma transação: o SQLite só vê o que foi confirmado.
+        let transactionOpen: Bool
     }
 
     let engine: PocketEngine
@@ -61,6 +78,12 @@ final class PocketLab {
     /// A página do passo à mostra, para a figura do mapa quando nenhuma foi escolhida.
     private(set) var stepPage: PageDetail?
     private(set) var check: Check?
+    /// A conexão que roda o próximo comando: a B só existe no modo WAL.
+    var connection = "A"
+    /// O arquivo -wal quadro a quadro, para a vista do log.
+    private(set) var wal = WalOverview.empty
+    /// Muda a cada vez que o motor reabre: a Queda de energia e os Desafios refazem o que tinham.
+    private(set) var generation = 0
 
     private var nextID = 0
     private var launchStep: Int?
@@ -71,11 +94,13 @@ final class PocketLab {
         self.language = language
         launchStep = launch.step
         launchView = launch.view
-        if let scenario = launch.scenario, scenario == "demo" { demo = true }
+        demo = launch.scenario
     }
 
-    private var demo = false
-    /// `-view tree` abre a árvore da tabela; `-view sqlite` já confere o arquivo com o sqlite3.
+    /// `-scenario demo` ou `-scenario wal`: o roteiro que roda ao abrir.
+    private var demo: String?
+    /// `-view tree` abre a árvore da tabela; `-view wal`, o log; `-view sqlite` já confere o arquivo
+    /// com o sqlite3.
     private var launchView: String?
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
@@ -116,9 +141,12 @@ final class PocketLab {
     func loadIfNeeded() async {
         guard !opened else { return }
         await open(bytes: nil)
-        if demo {
-            demo = false
-            for sql in Self.demoScript(language) { await run(sql) }
+        if let script = demo.flatMap({ Self.demoScript($0, language) }) {
+            demo = nil
+            for (sql, name) in script {
+                connection = name
+                await run(sql)
+            }
             if let launchStep { step = launchStep }
         }
         let requested = launchView
@@ -127,6 +155,7 @@ final class PocketLab {
         case "tree":
             treeRoot = overview.schema.first { !$0.isIndex }?.name ?? treeRoot
             view = .tree
+        case "wal" where overview.isWAL: view = .wal
         case "sqlite": await checkWithSQLite()
         default: break
         }
@@ -143,6 +172,8 @@ final class PocketLab {
         case .failed(let message): failure = message
         }
         opened = failure == nil
+        generation += 1
+        connection = "A"
         await refresh()
     }
 
@@ -174,9 +205,9 @@ final class PocketLab {
         guard !text.isEmpty, !running else { return }
         if !opened { await open(bytes: nil) }
         running = true
-        let outcome = await engine.exec(text, language: language)
+        let outcome = await engine.exec(text, connection: connection, language: language)
         running = false
-        history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil))
+        history.append(Entry(id: nextID, sql: text, outcome: outcome, mine: myPieces && refused == nil, connection: connection))
         nextID += 1
         if sql == nil { input = "" }
         step = nil
@@ -190,6 +221,11 @@ final class PocketLab {
 
     private func refresh() async {
         overview = await engine.overview() ?? .empty
+        wal = await engine.wal() ?? .empty
+        if !overview.isWAL {
+            connection = "A"
+            if view == .wal { view = .map }
+        }
         if treeRoot == nil || !overview.schema.contains(where: { $0.name == treeRoot }) {
             treeRoot = overview.schema.first { !$0.isIndex }?.name ?? overview.schema.first?.name
         }
@@ -225,20 +261,39 @@ final class PocketLab {
 
     // MARK: SQLite e exportar
 
+    /// A última consulta que deu certo, para rodar de novo no SQLite.
+    private var lastQuery: (sql: String, result: CommandResult)? {
+        for entry in history.reversed() {
+            guard case .result(let result) = entry.outcome, result.ok, result.columns?.isEmpty == false, result.rows != nil else { continue }
+            let upper = entry.sql.uppercased()
+            guard upper.hasPrefix("SELECT") else { continue }
+            return (entry.sql, result)
+        }
+        return nil
+    }
+
     func checkWithSQLite() async {
         guard let bytes = await engine.bytes() else { return }
         check = .running
+        let walData = await engine.walBytes()
         let tables = overview.schema.filter { !$0.isIndex }.map(\.name)
-        let ours = await engine.counts()
-        switch await SQLiteCheck.run(bytes: bytes, tables: tables) {
+        let query = lastQuery
+        let ours = Ours(counts: await engine.counts(), query: query?.sql, rows: query?.result.rows ?? [],
+                        total: query?.result.total ?? 0,
+                        ordered: query.map { $0.sql.uppercased().contains("ORDER BY") } ?? false,
+                        transactionOpen: overview.openA == true || overview.openB == true)
+        switch await SQLiteCheck.run(bytes: bytes, wal: walData, tables: tables, query: query?.sql) {
         case .success(let report): check = .done(report, ours: ours)
         case .failure(.missingTool): check = .failed(t("/usr/bin/sqlite3 was not found on this Mac.", "O /usr/bin/sqlite3 não foi encontrado neste Mac."))
         case .failure(.failed(let message)): check = .failed(message)
         }
     }
 
+    /// Grava o arquivo e, no modo WAL com quadros, o -wal ao lado, com o mesmo nome e `-wal` no fim:
+    /// é assim que o sqlite3 o acha.
     func export() async {
         guard let bytes = await engine.bytes() else { return }
+        let walData = await engine.walBytes()
         let panel = NSSavePanel()
         panel.nameFieldStringValue = t("pocket.db", "bolso.db")
         panel.allowedContentTypes = [UTType(filenameExtension: "db") ?? .data]
@@ -246,12 +301,19 @@ final class PocketLab {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try bytes.write(to: url)
+            let walURL = URL(fileURLWithPath: url.path + "-wal")
+            if let walData {
+                try walData.write(to: walURL)
+            } else if FileManager.default.fileExists(atPath: walURL.path) {
+                // Um -wal velho ao lado faria o sqlite3 ler páginas que não são deste arquivo.
+                try FileManager.default.removeItem(at: walURL)
+            }
         } catch {
             check = .failed(t("Could not save: \(error.localizedDescription)", "Não deu para salvar: \(error.localizedDescription)"))
         }
     }
 
-    /// Os comandos que aparecem como sugestão: do banco vazio ao índice.
+    /// Os comandos que aparecem como sugestão: do banco vazio ao índice, ao plano e ao log.
     func suggestions() -> [String] {
         let tables = overview.schema.filter { !$0.isIndex }
         guard let table = tables.first else {
@@ -260,14 +322,19 @@ final class PocketLab {
         }
         let name = table.name
         let text = Self.textColumn(table.sql)
+        if overview.isWAL {
+            let open = connection == "A" ? overview.openA == true : overview.openB == true
+            return [open ? "COMMIT" : "BEGIN", ".fill \(name) 20", "SELECT count(*) FROM \(name)", "PRAGMA wal_checkpoint"]
+        }
         var out = [".fill \(name) 300", "SELECT * FROM \(name) WHERE id = 42"]
         if let text {
             if !overview.schema.contains(where: { $0.isIndex && $0.table == name }) {
                 out.append("CREATE INDEX \(name)_\(text) ON \(name)(\(text))")
             }
-            out.append("SELECT id, \(text) FROM \(name) WHERE \(text) = 'ana 7'")
+            out.append("EXPLAIN QUERY PLAN SELECT id FROM \(name) WHERE \(text) = 'ana 7'")
         }
-        out.append("DELETE FROM \(name) WHERE id < 150")
+        out.append("SELECT count(*) FROM \(name)")
+        out.append("PRAGMA journal_mode = WAL")
         return out
     }
 
@@ -282,23 +349,35 @@ final class PocketLab {
     }
 
     /// `-scenario demo`: o laboratório já aberto com uma tabela, um índice e algumas consultas,
-    /// para conferir a tela.
-    static func demoScript(_ language: AppLanguage) -> [String] {
-        if language == .pt {
-            return [
-                "CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL)",
-                ".fill cliente 400",
-                "CREATE INDEX cliente_nome ON cliente(nome)",
-                "SELECT * FROM cliente WHERE id = 42",
-                "INSERT INTO cliente VALUES (1000, 'nova cliente', 10.5)",
-            ]
-        }
-        return [
+    /// para conferir a tela. `-scenario wal` continua no modo WAL, com uma transação aberta na
+    /// conexão A e a B lendo o snapshot de antes dela.
+    static func demoScript(_ name: String, _ language: AppLanguage) -> [(String, String)]? {
+        let pt = language == .pt
+        let table = pt ? "cliente" : "customer"
+        let base = pt ? [
+            "CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, saldo REAL)",
+            ".fill cliente 400",
+            "CREATE INDEX cliente_nome ON cliente(nome)",
+            "SELECT * FROM cliente WHERE id = 42",
+            "INSERT INTO cliente VALUES (1000, 'nova cliente', 10.5)",
+        ] : [
             "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)",
             ".fill customer 400",
             "CREATE INDEX customer_name ON customer(name)",
             "SELECT * FROM customer WHERE id = 42",
             "INSERT INTO customer VALUES (1000, 'new customer', 10.5)",
         ]
+        switch name {
+        case "demo": return base.map { ($0, "A") }
+        case "wal":
+            return base.map { ($0, "A") } + [
+                ("PRAGMA journal_mode = WAL", "A"),
+                (".fill \(table) 30", "A"),
+                ("BEGIN", "A"),
+                ("DELETE FROM \(table) WHERE id < 100", "A"),
+                ("SELECT count(*) FROM \(table)", "B"),
+            ]
+        default: return nil
+        }
     }
 }

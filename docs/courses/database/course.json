@@ -3,10 +3,10 @@
   "standalone": false,
   "title": { "en": "Build Your Database", "pt": "Banco do zero" },
   "tagline": {
-    "en": "a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format",
-    "pt": "um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite"
+    "en": "a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format",
+    "pt": "um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite"
   },
-  "description": "Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, in SQLite's real file format. A native macOS course.",
+  "description": "Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, query operators, joins and a planner, and a write-ahead log that survives power cuts, in SQLite's real file format. A native macOS course.",
   "topics": [
     "macos",
     "swiftui",
@@ -22,7 +22,10 @@
     "file-format",
     "typescript",
     "javascriptcore",
-    "relational-database"
+    "relational-database",
+    "query-planner",
+    "write-ahead-log",
+    "crash-recovery"
   ],
   "requirement": { "en": "", "pt": "" },
   "shots": [
@@ -31,6 +34,9 @@
     { "name": "page", "args": ["-route", "database/checkpoint:page", "-test", "solution"], "inspector": true },
     { "name": "delete", "args": ["-route", "database/checkpoint:delete", "-test", "solution"], "inspector": false },
     { "name": "tree", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "tree", "-test", "starter"], "inspector": true },
-    { "name": "sqlite", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "sqlite", "-test", "starter"], "inspector": true }
+    { "name": "sqlite", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "sqlite", "-test", "starter"], "inspector": true },
+    { "name": "wal", "args": ["-route", "database/pocket", "-scenario", "wal", "-view", "wal", "-test", "starter"], "inspector": true },
+    { "name": "crash", "args": ["-route", "database/crash", "-scenario", "inserts:off", "-step", "2", "-view", "all", "-test", "starter"], "inspector": true },
+    { "name": "challenges", "args": ["-route", "database/challenges", "-scenario", "join", "-view", "all", "-test", "solution"], "inspector": true }
   ]
 }

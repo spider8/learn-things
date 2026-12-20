@@ -1,11 +1,12 @@
 # Banco relacional do zero
 
 Proposta de 15 de dezembro de 2026. Aprovada em 19 de dezembro com um corte: só as partes 1 e 2
-(o arquivo e a árvore). A consulta e as transações ficam para depois, se ele pedir.
+(o arquivo e a árvore). As partes 3 e 4 (a consulta e a queda) foram pedidas em 20 de dezembro e
+estão desenhadas abaixo, com as decisões tomadas para elas no fim.
 
-Um curso novo em que o aluno constrói a parte de baixo de um banco de dados relacional, peça por
-peça, em TypeScript: dos bytes de uma linha até uma tabela com índice, guardadas em B+trees dentro
-de um arquivo. É o irmão do TCP: cada peça tem enunciado, código inicial e testes, e a peça pronta troca a
+Um curso em que o aluno constrói um banco de dados relacional, peça por peça, em TypeScript: dos
+bytes de uma linha até uma tabela com índice, guardadas em B+trees dentro de um arquivo; depois a
+consulta que roda em cima delas e o log que faz o arquivo sobreviver a uma queda de energia. É o irmão do TCP: cada peça tem enunciado, código inicial e testes, e a peça pronta troca a
 de referência num laboratório onde o banco inteiro roda.
 
 O que o curso tem de próprio: **o arquivo que o banco do aluno grava é um arquivo SQLite de
@@ -63,7 +64,7 @@ O `JSContext` não tem `TextEncoder`: a conversão para UTF-8 vem pronta no moto
 
 ## O curso
 
-Duas partes, 8 peças e 6 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não fez
+Quatro partes, 16 peças e 10 leituras. Cada peça usa só as anteriores, e as que o aluno ainda não fez
 são as de referência: dá para começar por qualquer uma.
 
 ### Parte 1: O arquivo
@@ -81,9 +82,8 @@ não linhas*.
 
 ### Parte 2: A árvore
 
-Leituras: *Por que uma B+tree*, *Índice é outra árvore* e *O que falta para um banco de verdade*
-(consulta, transações, queda de energia: o que cada uma acrescentaria, e onde o curso de SQL mostra
-isso no PostgreSQL).
+Leituras: *Por que uma B+tree* e *Índice é outra árvore*. (Até 20 de dezembro esta parte terminava
+com *O que falta para um banco de verdade*; a leitura mudou para o fim da parte 4, com o mesmo id.)
 
 | # | Peça | O que o aluno escreve |
 |---|---|---|
@@ -94,8 +94,61 @@ isso no PostgreSQL).
 
 **Simplificações, ditas na tela onde aparecem:** uma linha cabe numa página (sem páginas de
 overflow: até 4.061 bytes na tabela e 1.002 no índice), inteiros até 2⁵³ − 1, sem fusão de páginas
-meio vazias, sem `VACUUM`, sem log de transações (o arquivo é gravado inteiro a cada comando, e a
-última leitura diz o que isso custa).
+meio vazias, sem `VACUUM`. Sem log, o `flush` grava as páginas direto no arquivo; a parte 4 mostra o
+que isso custa numa queda e acrescenta o log.
+
+### Parte 3: A consulta
+
+Leituras: *De texto a plano* (do SQL à árvore de comando, o catálogo que mora no próprio arquivo, e
+o planner que escolhe por onde ler contando páginas) e *Uma linha de cada vez* (o modelo de
+iteradores, a lógica de três valores do `NULL`, junções e agrupamento).
+
+| # | Peça | O que o aluno escreve |
+|---|---|---|
+| 9 | `catalog` | o `CREATE TABLE` e o `CREATE INDEX` como linhas da `sqlite_schema`: alocar a raiz, gravar a linha, subir a versão do esquema, e ler as colunas de volta do SQL guardado |
+| 10 | `operators` | `evaluate` com a lógica de três valores, e os iteradores `Filter`, `Project`, `Sort` e `Limit`, todos com `open`, `next` e `close` |
+| 11 | `join` | junção por laço (`NestedLoopJoin`) e por tabela de hash (`HashJoin`), e o agrupamento (`GroupBy`) com `count`, `sum`, `min`, `max` e `avg` |
+| 12 | `planner` | `planAccess`: varrer, buscar pelo rowid ou usar um índice (e quando o índice cobre a consulta e quando ele dispensa a ordenação); `planJoin`: rowid, índice, hash ou laço para a tabela de dentro |
+
+O parser vem pronto (`sql.ts`): tokens, comandos e expressões por precedência, devolvendo uma árvore
+que as peças recebem já com cada coluna trocada pela posição dela na linha. Os acessos que as peças
+de leitura fazem (varrer pelo `Cursor`, um intervalo de rowid, um intervalo de índice pelo
+`IndexCursor`, uma busca por linha) também vêm prontos: o planner escolhe, eles executam.
+
+**O SQL que o banco entende a partir daqui:** `CREATE TABLE`, `CREATE INDEX`, `INSERT`, `SELECT`
+(colunas e expressões, `JOIN … ON`, `WHERE` com `AND`, `OR`, `NOT`, `IS NULL`, comparações e
+aritmética, `GROUP BY` com as cinco agregações, `ORDER BY` com `ASC` e `DESC`, `LIMIT`), `UPDATE`,
+`DELETE`, `EXPLAIN QUERY PLAN`, e na parte 4 `BEGIN`, `COMMIT`, `ROLLBACK` e dois `PRAGMA`.
+
+**Simplificações da parte 3:** junções só internas e na ordem do `FROM` (o SQLite reordena); sem
+subconsultas, `HAVING`, `DISTINCT`, junção externa e funções além das cinco agregações; comparações
+entre tipos pela ordem do formato (`NULL`, números, texto), sem as conversões de afinidade; `ORDER BY
+… DESC` sempre ordena, porque o cursor não anda para trás; o planner segue regras na ordem do
+SQLite sem estatísticas, e não estima custo.
+
+### Parte 4: A queda
+
+Leituras: *O que o disco garante* (cache de escrita, `fsync`, página cortada ao meio, journal de
+rollback contra WAL), *Muitos leitores, um escritor* (snapshots, o único escritor, por que o
+checkpoint para no leitor mais antigo) e *O que falta para um banco de verdade* (a leitura que
+fechava a parte 2, reescrita: o que ainda falta depois das quatro partes).
+
+| # | Peça | O que o aluno escreve |
+|---|---|---|
+| 13 | `wal` | a soma de verificação do WAL (palavras de 32 bits, big-endian ou little-endian) e `walAppend`: o cabeçalho de 32 bytes, um quadro de 24 + 4.096 bytes por página, o último marcado como commit, e o `sync` no fim |
+| 14 | `recovery` | `walOpen`: ler o WAL depois de uma queda, conferir cabeçalho, sal e soma de cada quadro, e ficar só até o último commit inteiro; `walFind`: o quadro mais novo de uma página até um limite |
+| 15 | `backfill` | `walCheckpoint`: copiar as páginas do WAL de volta para o arquivo do banco até um limite, `sync` no banco, e recomeçar o WAL quando tudo foi copiado e ninguém lê |
+| 16 | `snapshot` | `beginRead`, `endRead`, `beginWrite`, `endWrite` e `checkpointLimit`: cada leitor vê o banco de quando começou, só um escreve, o segundo recebe "database is locked", e o checkpoint não passa do leitor mais antigo |
+
+O WAL é o do SQLite, byte a byte: o `sqlite3` abre o banco com o `-wal` que o aluno gravou e recupera
+o mesmo que a peça de recuperação recupera, e a peça de recuperação lê um WAL que o próprio `sqlite3`
+gravou. O índice do WAL (o `-shm` do SQLite) fica na memória; o `sqlite3` o refaz a partir do `-wal`.
+
+**Simplificações da parte 4:** um processo só, com as conexões dentro dele; o checkpoint copia até
+onde pode e recomeça o WAL quando tudo foi copiado (os modos `PASSIVE` e `RESTART` juntos); dentro de
+uma transação explícita, um comando que falha desfaz a transação inteira, e não só o comando; o
+modo sem log continua existindo, porque é o que as partes 1 e 2 usam e porque é ele que a tela Queda
+de energia quebra.
 
 ## O Banco de bolso
 
@@ -115,6 +168,51 @@ vez, para ver a árvore crescer sem digitar mil comandos.
   `integrity_check` e compara o resultado da mesma consulta nos dois bancos.
 - **Exportar…** grava o `.db`, para abrir no Terminal ou em outro programa.
 
+### O que o Banco de bolso ganha com as partes 3 e 4
+
+- **O SQL da parte 3**, executado pelas peças `catalog`, `operators`, `join` e `planner` (do aluno
+  com Minhas peças ligado). O plano aparece em linhas, como o `EXPLAIN QUERY PLAN` do `sqlite3`.
+- **Conferir com o SQLite** passa a rodar também a última consulta no `sqlite3` e comparar as linhas
+  (na ordem, quando há `ORDER BY`; como conjunto, quando não há), e leva o `-wal` junto do arquivo.
+- **`PRAGMA journal_mode = WAL`** liga o log; `PRAGMA journal_mode = OFF` copia tudo de volta e
+  desliga; `PRAGMA wal_checkpoint` copia o que dá. O mapa marca as páginas que têm versão mais nova
+  no WAL, e uma terceira vista, **WAL**, lista os quadros: página, commit, sal, soma, e quais já foram
+  copiados de volta.
+- **Duas conexões, A e B**, no modo WAL: um seletor no console escolhe quem roda o comando. `BEGIN`
+  numa e `INSERT` na outra mostram o snapshot; dois escritores mostram o "database is locked".
+- **Exportar…** grava também o `-wal` ao lado, quando ele tem quadros.
+
+## Queda de energia
+
+Uma tela nova (rota `crash`). Um de três roteiros prontos (três transferências entre contas,
+cinquenta inserções que dividem páginas, transferências com um checkpoint no meio) roda com o disco gravando cada operação: gravar uma
+página do banco, acrescentar um quadro ao WAL, `sync` de cada arquivo. A lista de operações aparece
+em ordem; o aluno escolhe depois de qual a energia acaba, se as gravações que ainda não passaram por
+um `sync` se perdem (o cache do disco) e se a última gravação chega só pela metade. O banco reabre
+com as peças em uso, e a tela diz quantas transações tinham sido confirmadas, se o banco reabriu na
+última delas (ou uma à frente, com a que estava a caminho inteira) e se nada pela metade apareceu; o
+`sqlite3` diz se os arquivos estão íntegros.
+
+O mesmo roteiro roda no modo sem log e no modo WAL: no primeiro, alguns pontos de corte deixam
+árvores quebradas, um índice fora de dia com a tabela ou dinheiro que sumiu; no segundo, nenhum. **Todos os pontos** roda cada corte
+com cada escolha e conta quantos sobrevivem. O disco é um modelo determinístico: nada depende do
+relógio nem da sorte.
+
+## Desafios
+
+Outra tela nova (rota `challenges`). O banco inteiro, com as peças do aluno, contra um orçamento de
+páginas lidas, que é determinístico, e não de tempo. Cada desafio monta os dados com a referência,
+esvazia o cache e mede só a parte do aluno:
+
+1. **Uma linha entre 100 mil**: `WHERE id = …` em até 4 páginas lidas (cursor e planner).
+2. **Pelo nome**: a mesma busca por uma coluna com índice, em até 8.
+3. **Os dez primeiros**: `ORDER BY id LIMIT 10` sem ler a tabela toda (o planner dispensa a ordenação
+   e o `Limit` para de pedir linhas).
+4. **Uma junção que lê cada tabela uma vez**: uma junção por igualdade sem índice, em até as páginas
+   das duas tabelas mais uma (a junção por hash, escolhida pelo planner).
+5. **Sobreviver a todos os pontos**: o roteiro da Queda de energia, em todo ponto de corte, com o WAL,
+   a recuperação e o checkpoint do aluno.
+
 ## Como é construído
 
 - `DatabaseCore` e `DatabaseUI`, curso `database` no fim do `CourseID` (⌃⌘7), título "Database" e
@@ -123,8 +221,11 @@ vez, para ver a árvore crescer sem digitar mil comandos.
   e o `CodeUI` fizeram com Rust, Go e Shell. O TCP passa a usá-la sem mudar de aparência; a fita e
   "Ver na rede" viram encaixes que cada curso preenche. Copiar deixaria duas versões do painel de
   testes na mesma janela.
-- O motor fica em `Resources/database/js`: as peças de referência, a camada de comandos e o disco,
-  que é um vetor de páginas em memória com o registro de cada leitura e gravação. O passo a passo do
+- O motor fica em `Resources/database/js`: o disco (`kernel.ts`), que é um vetor de páginas em
+  memória com o registro de cada leitura, gravação e `sync`, e o arquivo do WAL; as peças de
+  referência, uma parte por arquivo (`pieces.ts` para as partes 1 e 2, `query.ts`, `wal.ts`); o
+  parser e a execução prontos (`sql.ts`); a camada de comandos (`commands.ts`); e o que as telas
+  perguntam (`lab.ts`). O passo a passo do
   Banco de bolso lê esse registro; nada é animado à mão.
 - O SQLite entra pela biblioteca do sistema (`import SQLite3`), no app e nos testes. Nada a instalar.
 - Os testes do repositório conferem, além do que o TCP já cobra (soluções, respostas erradas,
@@ -150,12 +251,23 @@ Cada uma fecha com a suíte verde, conferência na VM, commit e push.
 5. **Parte 2** (`cursor`, `insert`, `delete`, `index`) e a árvore no Banco de bolso.
 6. **Fechamento.** READMEs, capturas, `PLANO.md`, gotchas e os textos que dizem "seis cursos".
 
+As partes 3 e 4, pedidas em 20 de dezembro, sem pausa entre as fases (cada uma fecha com `swift
+build`, testes e commit; a VM no fim, com todas as telas novas):
+
+7. **Motor.** `sql.ts` (parser e execução), as oito peças de referência em `query.ts` e `wal.ts`, o
+   disco com `sync` e registro de operações, e a camada de comandos refeita em cima das peças,
+   conferida contra o `sqlite3` (resultados, planos, WAL nos dois sentidos).
+8. **Parte 3**: os quatro checkpoints, as duas leituras e as respostas erradas.
+9. **Parte 4**: os quatro checkpoints, as três leituras (a última reescrita) e as respostas erradas.
+10. **Telas**: o Banco de bolso (plano, WAL, conexões, conferência da consulta), Queda de energia e
+    Desafios, com argumentos de abertura para cada estado.
+11. **Fechamento**: página do curso, READMEs, gotchas, e a conferência na VM.
+
 ## Fora do escopo
 
-As partes 3 e 4 da proposta original, que podem virar uma continuação: parser do SQL, catálogo como
-peça, operadores, junções, planner, log de transações (WAL), recuperação, leitores simultâneos e as
-telas Queda de energia e Desafios. Também: servidor, vários processos no mesmo arquivo, `VACUUM`,
-páginas de overflow e LSM.
+Servidor, vários processos no mesmo arquivo (e com eles o `-shm` e os locks de arquivo), `VACUUM`,
+páginas de overflow, LSM, o journal de rollback como peça (a leitura o explica; a peça é o WAL),
+junção externa, subconsultas e estatísticas para o planner (`ANALYZE`).
 
 ## Decisões
 
@@ -169,7 +281,47 @@ Aprovadas em 19 de dezembro de 2026, com o escopo reduzido às partes 1 e 2:
 
 Tomadas depois, por causa do corte (a conferir no protótipo): sem a parte 3, o Banco de bolso aceita
 um SQL pequeno executado pela referência, para o aluno ver as peças dele trabalhando com comandos de
-verdade; a última leitura conta o que as partes 3 e 4 acrescentariam.
+verdade; a última leitura conta o que as partes 3 e 4 acrescentariam. Com as partes 3 e 4, as duas mudaram: o SQL passa
+pelas peças da parte 3, e a última leitura fecha o curso.
+
+### Partes 3 e 4 (20 de dezembro)
+
+1. **O parser vem pronto; o catálogo é peça.** A proposta tinha os dois. Ler SQL é escrever um
+   parser por precedência, que o curso de Parsers ensina a fundo (Pratt), e a sintaxe do SQL é mais
+   ruído do que ideia. O catálogo é o que faz um arquivo ser um banco: o esquema guardado como linhas
+   da própria `sqlite_schema` e relido pelo SQL que o criou, que é o que o SQLite faz ao abrir.
+2. **Quatro peças por parte**, como nas partes 1 e 2. A proposta tinha cinco na parte 3 e duas na
+   parte 4; a parte 4 ficou com quatro porque o WAL tem quatro ideias que se separam bem (gravar,
+   recuperar, copiar de volta, isolar), cada uma com o seu teste contra o `sqlite3`.
+3. **Junção por hash, e não o índice automático do SQLite.** O SQLite, sem índice na coluna, monta
+   um índice temporário (`AUTOMATIC COVERING INDEX`). A tabela de hash ensina a mesma coisa (ler a
+   tabela de dentro uma vez só) com metade do código; a linha do plano é nossa e a leitura diz isso.
+4. **A ordem das tabelas é a do `FROM`.** Reordenar junções é o assunto mais caro de um planner e
+   pediria estatísticas. O planner do curso escolhe o acesso de cada tabela, o método de cada junção
+   e se a ordenação pode ser dispensada; nos planos de uma tabela só, as linhas saem iguais às do
+   `sqlite3`, e um teste confere isso.
+5. **WAL, e não o journal de rollback.** O `sqlite3` recupera o nosso WAL (provado antes da
+   proposta), e o mesmo mecanismo dá o commit atômico e os leitores que não esperam o escritor. O
+   journal de rollback fica na leitura *O que o disco garante*.
+6. **O WAL grava as somas em big-endian e lê as duas ordens.** O SQLite grava na ordem da máquina (no
+   Mac, little-endian, magic `0x377f0682`); o formato aceita as duas. Gravar em big-endian mantém o
+   curso inteiro numa ordem só; ler as duas deixa a recuperação abrir um WAL que o `sqlite3` gravou.
+7. **O modo sem log continua sendo o padrão.** As partes 1 e 2 e o Banco de bolso que já existe
+   gravam direto no arquivo, e mudar isso mudaria o que o aluno vê nas peças já feitas. O WAL liga
+   com o mesmo `PRAGMA` do SQLite, e a Queda de energia compara os dois modos lado a lado.
+8. **Conexões no mesmo programa.** Duas conexões no console mostram o snapshot e o escritor único
+   sem processos nem locks de arquivo. O teste do repositório roda o mesmo roteiro com duas conexões
+   do SQLite de verdade e compara.
+9. **O disco da Queda de energia é um modelo.** Cada gravação vai para um cache e só fica no disco
+   com `sync`; um corte pode perder o que não passou por `sync` e rasgar a última gravação. É o modelo
+   que o SQLite assume do sistema de arquivos, sem relógio nem sorte, e assim cada ponto de corte dá
+   sempre o mesmo resultado.
+10. **Desafios por páginas lidas, não por tempo.** Tempo depende da máquina; páginas lidas, não. O
+    orçamento de cada desafio é o que a solução de referência lê com folga pequena, e uma solução
+    que funciona mas lê demais (a junção por laço, a ordenação desnecessária) passa do orçamento.
+11. **A última leitura muda de parte.** *O que falta para um banco de verdade* fechava a parte 2
+    contando o que as partes 3 e 4 trariam; agora fecha o curso, com o mesmo id (o progresso e os
+    marcadores guardam o id), e conta o que ainda fica de fora.
 
 ## Revisão de conteúdo (20 de dezembro)
 

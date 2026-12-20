@@ -15,7 +15,7 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 | [**Rust**](https://github.com/spider8/learn-rust/blob/main/README.pt-BR.md) | Rust com o compilador ao lado | exercícios, previsões, um rascunho com Cargo |
 | [**Go**](https://github.com/spider8/learn-go/blob/main/README.pt-BR.md) | Go com o compilador ao lado | exercícios, previsões, um rascunho |
 | [**Shell**](https://github.com/spider8/learn-shell/blob/main/README.pt-BR.md) | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
-| [**Banco de dados**](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3` |
+| [**Banco de dados**](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3`, e quedas de energia |
 | [**Editor de texto**](https://github.com/spider8/build-your-editor/blob/main/README.pt-BR.md) | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim | Editor de bolso, exportável como uma página HTML só |
 | [**Navegador**](https://github.com/spider8/build-your-browser/blob/main/README.pt-BR.md) | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit | Navegador de bolso, ao lado do WebKit, num site que vem com o app |
 
@@ -139,7 +139,9 @@ script controla a transação*).
 ![Shell](docs/screenshots/pt-BR/shell.png)
 
 **Banco de dados.** O Banco de bolso roda SQL num arquivo que as suas peças escrevem, mostra cada
-página e cada árvore, e abre o mesmo arquivo no `/usr/bin/sqlite3` para conferir.
+página, árvore, plano e quadro do log, e abre o mesmo arquivo no `/usr/bin/sqlite3` para conferir. A
+Queda de energia corta a energia depois de qualquer gravação, e os Desafios cobram do banco inteiro um
+limite de páginas lidas.
 
 ![Banco de dados](docs/screenshots/pt-BR/database.png)
 
@@ -203,7 +205,7 @@ tela sem clicar até ela:
 `-route` recebe `library`, `review`, `weak` (pontos fracos), `history`, `notes` ou um curso (`tcp`, `sql`,
 `parsers`, `rust`, `go`, `shell`, `database`, `editor`, `browser`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
-inicial sem mexer no seu progresso. `-view` abre uma tela numa das vistas dela: `tree` ou `sqlite`
+inicial sem mexer no seu progresso. `-view` abre uma tela numa das vistas dela: `tree`, `wal` ou `sqlite`
 no Banco de bolso, uma aba do inspetor no Navegador de bolso, `stages` num capítulo do Shell. `-search` abre com o painel da busca mostrando aqueles
 resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma resposta pronta, e `off`,
 `not-ready`, `language`, `ineligible` e `error` mostram cada estado em que ele não responde.

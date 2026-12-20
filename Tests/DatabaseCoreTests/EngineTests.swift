@@ -27,7 +27,7 @@ private func exercise(_ engine: PocketEngine) async throws {
     #expect(try await run(engine, "CREATE INDEX customer_name ON customer(name)").ok)
     let byID = try await run(engine, "SELECT * FROM customer WHERE id = 42")
     #expect(byID.total == 1)
-    #expect(byID.plan?.contains("INTEGER PRIMARY KEY") == true)
+    #expect(byID.plan?.contains { $0.contains("INTEGER PRIMARY KEY") } == true)
     #expect(byID.events.contains { $0.kind == "hit" || $0.kind == "miss" })
     let deleted = try await run(engine, "DELETE FROM customer WHERE id < 300")
     #expect(deleted.ok)

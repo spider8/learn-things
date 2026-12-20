@@ -2,17 +2,23 @@ import Foundation
 import LearnCore
 import PieceCore
 
-/// Os fontes do motor: o sucrase, o núcleo pronto, as peças de referência, a camada de comandos e
-/// o laboratório, todos em TypeScript.
+/// Os fontes do motor: o sucrase, o núcleo pronto, as peças de referência, o SQL pronto, a camada
+/// de comandos e o laboratório, todos em TypeScript.
 public struct DatabaseSources: Sendable {
     public let sucrase: String
-    /// O disco, o UTF-8 e o cabeçalho do arquivo: o que não é peça do aluno.
+    /// O disco, o arquivo do WAL, o UTF-8 e o cabeçalho do arquivo: o que não é peça do aluno.
     public let kernel: String
-    /// As oito peças de referência, cortadas pelos marcadores `Checkpoint N`.
+    /// As peças de referência das partes 1 e 2, cortadas pelos marcadores `Checkpoint N` (1 a 8).
     public let pieces: String
+    /// O parser, o encaixe dos nomes, os acessos às árvores e a montagem de uma consulta.
+    public let sql: String
+    /// As peças de referência da parte 3 (9 a 12).
+    public let query: String
+    /// As peças de referência da parte 4 (13 a 16).
+    public let wal: String
     /// A lista das peças que o aluno troca, em `__reference`.
     public let reference: String
-    /// O SQL pequeno do laboratório, em cima das peças.
+    /// Os comandos do laboratório, em cima das peças: transações, conexões e os dois modos.
     public let commands: String
     /// O que a tela do laboratório pergunta ao banco.
     public let lab: String
@@ -27,6 +33,9 @@ public struct DatabaseSources: Sendable {
             sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
             kernel: try read("kernel.ts"),
             pieces: try read("pieces.ts"),
+            sql: try read("sql.ts"),
+            query: try read("query.ts"),
+            wal: try read("wal.ts"),
             reference: try read("reference.ts"),
             commands: try read("commands.ts"),
             lab: try read("lab.ts"),
@@ -38,22 +47,42 @@ public struct DatabaseSources: Sendable {
     public static var resourceDirectory: URL { LearnResources.directory(for: .database) }
 }
 
-/// As duas partes do curso: o arquivo (varint, registro, página, pager) e a árvore (cursor,
-/// inserir, remover, índice). As peças das duas estão no mesmo `pieces.ts`, numeradas de 1 a 8.
+/// As quatro partes do curso: o arquivo (varint, registro, página, pager), a árvore (cursor,
+/// inserir, remover, índice), a consulta (catálogo, operadores, junção, planner) e a queda (WAL,
+/// recuperação, checkpoint, snapshot). As duas primeiras dividem o `pieces.ts`.
 public enum DatabasePart: String, Sendable, CaseIterable {
-    case file, tree
+    case file, tree, query, crash
 
-    /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`.
+    /// Onde ficam `checkpoints/` e `readings/` da parte dentro de `<lang>/`. A primeira parte mora
+    /// na raiz do idioma, de antes de haver outras.
     func folder(_ name: String, in resources: URL, language: AppLanguage) -> URL {
         let base = resources.appendingPathComponent(language.rawValue)
-        return (self == .file ? base : base.appendingPathComponent("tree")).appendingPathComponent(name)
+        return (self == .file ? base : base.appendingPathComponent(rawValue)).appendingPathComponent(name)
+    }
+
+    public func title(_ language: AppLanguage) -> String {
+        switch self {
+        case .file: language.t("The File", "O arquivo")
+        case .tree: language.t("The Tree", "A árvore")
+        case .query: language.t("The Query", "A consulta")
+        case .crash: language.t("The Crash", "A queda")
+        }
+    }
+
+    /// O arquivo de referência de onde sai a solução de cada checkpoint da parte.
+    func reference(in sources: DatabaseSources) -> String {
+        switch self {
+        case .file, .tree: sources.pieces
+        case .query: sources.query
+        case .crash: sources.wal
+        }
     }
 }
 
 public extension CheckpointBook {
     static func load(from resources: URL, sources: DatabaseSources, part: DatabasePart, language: AppLanguage) throws -> CheckpointBook {
         try load(folder: part.folder("checkpoints", in: resources, language: language), part: part.rawValue, badge: "Checkpoint",
-                 reference: sources.pieces, language: language)
+                 reference: part.reference(in: sources), language: language)
     }
 
     static func items(from resources: URL, part: DatabasePart, language: AppLanguage) throws -> [CourseItem] {
