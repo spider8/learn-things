@@ -88,7 +88,7 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     let json = """
         {"url":"http://pocket.test/index.html","title":"A Web de bolso","canBack":true,"canForward":false,"crash":null,
          "tokens":["<p>"],"dom":["<html>"],"boxes":["html  0, 0  400 × 300"],
-         "lines":[{"block":"p","lines":["8, 8  100 × 18  \\"Oi\\""]}],"diffs":null,
+         "lines":[{"block":"p","lines":["8, 8  100 × 18  \\"Oi\\""]}],"diffs":null,"focus":null,"overlay":true,
          "selected":{"label":"p.lead","rules":[{"origin":"agent","selector":"p","specificity":"0,0,1","declarations":["margin-top: 1em"]}],
                      "declared":["margin-top: 1em"],"computed":[["display","block"]]}}
         """
@@ -97,4 +97,27 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     #expect(state.diffs == nil)
     #expect(state.selected?.rules.first?.specificity == "0,0,1")
     #expect(state.selected?.computed.first == ["display", "block"])
+}
+
+@Test func pageStateDecodesTheDifferences() throws {
+    let json = """
+        {"url":"http://pocket.test/torture.html","title":"Torture page","canBack":false,"canForward":false,"crash":null,
+         "tokens":[],"dom":[],"boxes":[],"lines":[],"focus":0,"overlay":false,"selected":null,
+         "diffs":[{"text":"style p@1.14 text-align: mine start webkit center","subject":"style p@1.14 text-align",
+                   "mineValue":"start","webkitValue":"center"}]}
+        """
+    let state = try JSONDecoder().decode(PageState.self, from: Data(json.utf8))
+    #expect(state.focus == 0 && !state.overlay)
+    #expect(state.diffs?.first?.webkitValue == "center")
+}
+
+/// `-test mistake` tira uma linha da solução da cascata. Se a linha mudar, o laboratório abriria
+/// sem diferença nenhuma, e a captura que mostra a sobreposição sairia igual à das soluções.
+@Test(arguments: AppLanguage.allCases)
+func launchMistakeBreaksTheCascade(language: AppLanguage) throws {
+    let mistake = CourseModel.launchMistake
+    let cascade = try #require(checkpoint(mistake.checkpoint, language))
+    #expect(cascade.solution.components(separatedBy: mistake.find).count == 2)
+    let site = try BrowserSources.site(from: resources, language: language)
+    #expect(site[String(mistake.address.split(separator: "/").last!)] != nil)
 }

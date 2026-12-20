@@ -211,8 +211,20 @@ final class CourseModel {
         }
     }
 
+    /// O defeito de `-test mistake`: uma cascata que não lê `text-align`. Na página de tortura ele
+    /// desalinha só o texto centrado e o da direita, sem empurrar o resto da página, e as diferenças
+    /// ficam poucas e legíveis sobre os dois lados.
+    nonisolated static let launchMistake = (
+        checkpoint: "cascade",
+        find: "if (align?.type === 'ident') style['text-align'] = align.value.toLowerCase() as Style['text-align'];",
+        replace: "",
+        address: "http://pocket.test/torture.html"
+    )
+
     /// `-test starter`, `-test solution` ou `-test <arquivo.ts>` na linha de comando. No
-    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints.
+    /// laboratório, `-test solution` liga as peças do aluno com as soluções de todos os checkpoints,
+    /// e `-test mistake` faz o mesmo com um defeito na cascata (`launchMistake`), abre a página de
+    /// tortura e escolhe a primeira diferença do WebKit.
     private func runAtLaunch(_ what: String) {
         switch route {
         case .checkpoint:
@@ -225,15 +237,21 @@ final class CourseModel {
             }
             session.runTests()
         case .pocket:
-            if what == "solution" {
-                for checkpoint in allCheckpoints {
-                    progress.update(checkpoint.id) {
-                        $0.code = checkpoint.solution
-                        $0.solved = true
-                    }
+            guard what == "solution" || what == "mistake" else { return }
+            for checkpoint in allCheckpoints {
+                progress.update(checkpoint.id) {
+                    $0.code = checkpoint.solution
+                    $0.solved = true
                 }
-                lab.myPieces = true
             }
+            if what == "mistake", let cascade = checkpoint(id: Self.launchMistake.checkpoint) {
+                progress.update(cascade.id) {
+                    $0.code = cascade.solution.replacingOccurrences(of: Self.launchMistake.find, with: Self.launchMistake.replace)
+                }
+                progress.setExtra("url", .string(Self.launchMistake.address))
+                lab.focusAtLaunch = true
+            }
+            lab.myPieces = true
         case .overview, .reading:
             break
         }

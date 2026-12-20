@@ -68,6 +68,51 @@ private func judge(patch: String = "") async throws -> Report {
     #expect(!report.differences.isEmpty)
 }
 
+/// Cada diferença vem também com o lugar dela, para o laboratório desenhar sobre a página: uma
+/// cascata que não lê `text-align` desloca o texto centrado, e a caixa em linha que andou tem um
+/// retângulo em cada lado, em lugares diferentes.
+@Test func judgeSaysWhereEachDifferenceIs() async throws {
+    struct Finding: Decodable {
+        let text: String
+        let subject: String
+        let mineValue: String
+        let webkitValue: String
+        let path: String?
+        let mineRects: [[Double]]
+        let webkitRects: [[Double]]
+    }
+    struct Found: Decodable {
+        let errs: [String]
+        let found: [Finding]
+        let clean: Int
+    }
+    let text = try await run("""
+        (function () {
+          const P = Object.assign({}, __reference);
+          const computeStyle = P.computeStyle;
+          P.computeStyle = (el, sheets, parent, Q) => ({ ...computeStyle(el, sheets, parent, Q), 'text-align': 'left' });
+          const errs = [], found = [];
+          let clean = 0;
+          for (const c of WEBKIT_CASES) {
+            const out = webkitDifferences(c.html, c.truth, P);
+            errs.push(...out.errs);
+            found.push(...out.found);
+            clean += webkitDifferences(c.html, c.truth, __reference).found.length;
+          }
+          return JSON.stringify({ errs, found, clean });
+        })()
+        """)
+    let report = try JSONDecoder().decode(Found.self, from: Data(text.utf8))
+    #expect(report.clean == 0)
+    #expect(report.found.map(\.text) == report.errs)
+    let styles = report.found.filter { $0.subject.hasSuffix(" text-align") }
+    #expect(!styles.isEmpty)
+    #expect(styles.allSatisfy { $0.mineValue == "start" && $0.path != nil && !$0.webkitRects.isEmpty })
+    let moved = report.found.filter { $0.text.hasPrefix("inline ") }
+    #expect(!moved.isEmpty)
+    #expect(moved.allSatisfy { $0.mineRects.count == 1 && $0.webkitRects.count == 1 && $0.mineRects[0] != $0.webkitRects[0] })
+}
+
 private struct Suites: Decodable {
     let tokens: Int
     let trees: Int
