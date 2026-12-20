@@ -212,6 +212,7 @@ const __page = (() => {
       }
     }
     setVerdict();
+    if (pendingSelector) selectFirst(pendingSelector);
     mark();
     if (scrollToTop) scrollToFragment();
     post();
@@ -276,6 +277,15 @@ const __page = (() => {
     selectedPath = path;
     mark();
     post();
+  }
+
+  // O primeiro elemento que casa com o seletor, no lado do WebKit. Pedido antes de a página
+  // terminar de carregar, espera por ela (`-view style` na linha de comando).
+  let pendingSelector: string | null = null;
+  function selectFirst(selector: string) {
+    const el = frame.contentDocument?.querySelector(selector);
+    pendingSelector = el ? null : selector;
+    if (el) select(pathOfDom(el));
   }
 
   // Os retângulos de um elemento no motor: o bloco inteiro, ou, em linha, os pedaços nas linhas.
@@ -482,5 +492,6 @@ const __page = (() => {
     reload: () => { if (url) show(url); },
     home: () => go(HOME),
     select: (path: number[] | null) => select(path),
+    selectFirst,
   };
 })();

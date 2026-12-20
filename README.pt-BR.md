@@ -203,7 +203,8 @@ tela sem clicar até ela:
 `-route` recebe `library`, `review`, `weak` (pontos fracos), `history`, `notes` ou um curso (`tcp`, `sql`,
 `parsers`, `rust`, `go`, `shell`, `database`, `editor`, `browser`) e, depois de uma barra, a rota daquele curso. `-anchor` rola o
 capítulo aberto por `-route` até uma seção. `-test` roda um exercício com a solução ou o código
-inicial sem mexer no seu progresso. `-search` abre com o painel da busca mostrando aqueles
+inicial sem mexer no seu progresso. `-view` abre uma tela numa das vistas dela: `tree` ou `sqlite`
+no Banco de bolso, uma aba do inspetor no Navegador de bolso, `stages` num capítulo do Shell. `-search` abre com o painel da busca mostrando aqueles
 resultados. `-explain` faz as vezes do modelo do Mac: `fake` escreve uma resposta pronta, e `off`,
 `not-ready`, `language`, `ineligible` e `error` mostram cada estado em que ele não responde.
 

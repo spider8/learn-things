@@ -68,6 +68,8 @@ final class PocketLab {
     /// O que está escrito na barra de endereço; segue a página até o aluno digitar.
     var address = ""
     var tab: Tab = .dom
+    /// O elemento a selecionar quando a página contar que está de pé (`-view style`).
+    @ObservationIgnored var selectAtLaunch: String?
 
     /// Os comandos que a vista manda à página.
     @ObservationIgnored var send: ((String) -> Void)?
@@ -145,6 +147,10 @@ final class PocketLab {
             }
         }
         state = next
+        if let selector = selectAtLaunch {
+            selectAtLaunch = nil
+            send?("__page.selectFirst(\(PieceRunner.jsString(selector)))")
+        }
     }
 
     // MARK: Ações

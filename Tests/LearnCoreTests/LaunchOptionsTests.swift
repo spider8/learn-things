@@ -19,13 +19,14 @@ struct LaunchOptionsTests {
         #expect(launch.windowSize == nil)
         #expect(launch.test == nil)
         #expect(launch.step == nil)
+        #expect(launch.view == nil)
         #expect(launch.explain == nil)
     }
 
     @Test func readsEveryOption() {
         let launch = options([
             "route": "sql/exercise:estoque-baixo", "lang": "PT", "appearance": "dark-hc", "window": "1160x680",
-            "test": "solution", "anchor": "c01-e3", "scenario": "roteamento", "step": "40",
+            "test": "solution", "anchor": "c01-e3", "scenario": "roteamento", "step": "40", "view": "tree",
             "toolchain": "missing", "shellcheck": "missing", "explain": "fake",
         ])
         #expect(launch.route == "sql/exercise:estoque-baixo")
@@ -36,6 +37,7 @@ struct LaunchOptionsTests {
         #expect(launch.anchor == "c01-e3")
         #expect(launch.scenario == "roteamento")
         #expect(launch.step == 40)
+        #expect(launch.view == "tree")
         #expect(launch.toolchain == "missing")
         #expect(launch.shellcheck == "missing")
         #expect(launch.explain == "fake")

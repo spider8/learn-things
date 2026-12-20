@@ -50,6 +50,11 @@ struct CodeBlock: View {
         }
         .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous).strokeBorder(Theme.hairline))
+        .task(id: app?.stagesAtLaunch) {
+            guard runsExamples, let app, app.stagesAtLaunch == example else { return }
+            app.stagesAtLaunch = nil
+            showStages(app)
+        }
     }
 
     private var codeSize: CGFloat { max(size * 0.76, Theme.minimumSize + 1) }

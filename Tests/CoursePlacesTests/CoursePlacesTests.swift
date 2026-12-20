@@ -65,3 +65,26 @@ struct CoursePlacesTests {
         #expect(items.filter { !$0.sections.isEmpty }.isEmpty)
     }
 }
+
+/// O que `-view` abre nos cursos que o aceitam, para as capturas das páginas dos cursos.
+@MainActor
+struct LaunchViewTests {
+    /// `-view stages` no capítulo de receitas do Shell: o primeiro pipeline de cada idioma é o
+    /// mesmo, de cinco etapas, e a seção dele existe para a leitura rolar até ela.
+    @Test(arguments: [AppLanguage.en, .pt])
+    func shellStagesFindsTheFirstPipeline(_ language: AppLanguage) throws {
+        let engine = CourseSpec.shell.language
+        let chapter = try #require(try engine.loadCourse(language).chapter(id: "receitas"))
+        let found = try #require(CodeUI.CourseModel.firstPipeline(in: chapter.text, engine: engine))
+        #expect(found.example.pipeline?.stages.count == 5)
+        let heading = try #require(found.heading)
+        #expect(CourseSection.anchors(chapter.text)[heading] != nil)
+    }
+
+    /// As abas que `-view` aceita no navegador de bolso.
+    @Test func browserTabsByName() {
+        for name in ["tokens", "dom", "style", "boxes", "lines"] {
+            #expect(BrowserUI.PocketLab.Tab(rawValue: name) != nil, "\(name)")
+        }
+    }
+}

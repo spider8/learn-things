@@ -70,10 +70,13 @@ final class PocketLab {
         self.progress = progress
         self.language = language
         launchStep = launch.step
+        launchView = launch.view
         if let scenario = launch.scenario, scenario == "demo" { demo = true }
     }
 
     private var demo = false
+    /// `-view tree` abre a árvore da tabela; `-view sqlite` já confere o arquivo com o sqlite3.
+    private var launchView: String?
 
     func t(_ en: String, _ pt: String) -> String { language.t(en, pt) }
 
@@ -117,6 +120,15 @@ final class PocketLab {
             demo = false
             for sql in Self.demoScript(language) { await run(sql) }
             if let launchStep { step = launchStep }
+        }
+        let requested = launchView
+        launchView = nil
+        switch requested {
+        case "tree":
+            treeRoot = overview.schema.first { !$0.isIndex }?.name ?? treeRoot
+            view = .tree
+        case "sqlite": await checkWithSQLite()
+        default: break
         }
     }
 

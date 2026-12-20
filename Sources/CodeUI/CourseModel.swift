@@ -113,6 +113,10 @@ package final class CourseModel {
     /// O título escolhido no painel de um capítulo; a leitura rola até ele.
     var readingJump: String?
 
+    /// O bloco que abre já em Etapas (`-view stages`), assim que houver com o que rodar.
+    var stagesAtLaunch: CodeExample?
+    @ObservationIgnored private var pendingStages: CodeExample?
+
     /// Pedido de confirmação para zerar o progresso, vindo do menu do app.
     var confirmingReset = false
 
@@ -149,7 +153,27 @@ package final class CourseModel {
         // `-anchor <título>` abre o capítulo já rolado até essa seção.
         readingJump = launch.anchor
         playground.app = self
+        if launch.view == "stages" { findFirstPipeline() }
         Task { await findToolchain() }
+    }
+
+    /// `-view stages`: o primeiro pipeline do capítulo aberto, e a seção dele para a leitura rolar.
+    private func findFirstPipeline() {
+        guard let chapter = currentChapter, let found = Self.firstPipeline(in: chapter.text, engine: engine) else { return }
+        pendingStages = found.example
+        readingJump = found.heading
+    }
+
+    /// O primeiro bloco que roda e termina num pipeline, com o título da seção em que está.
+    static func firstPipeline(in text: String, engine: any CodeLanguage) -> (example: CodeExample, heading: String?)? {
+        var heading: String?
+        for block in MarkdownText.blocks(text) {
+            if case .heading(let text) = block { heading = text }
+            guard case .code(let info, let body) = block else { continue }
+            let example = engine.example(info: info, body: body)
+            if example.runnable, example.pipeline != nil { return (example, heading) }
+        }
+        return nil
     }
 
     /// Procura a ferramenta. `-toolchain missing` finge que ela não existe, para ver as telas de
@@ -173,6 +197,10 @@ package final class CourseModel {
         case .missing(let outdated):
             toolchainState = .missing(outdated: outdated)
             runner = nil
+        }
+        if runner != nil, let pending = pendingStages {
+            pendingStages = nil
+            stagesAtLaunch = pending
         }
         if let test = launch.test {
             runAtLaunch(test)

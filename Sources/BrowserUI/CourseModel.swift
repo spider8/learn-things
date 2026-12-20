@@ -184,6 +184,11 @@ final class CourseModel {
         }
         if case .reading = route { readingJump = launch.anchor }
         lab.course = self
+        // `-view style` abre o inspetor nessa aba; o Estilo precisa de um elemento escolhido.
+        if let tab = launch.view.flatMap(PocketLab.Tab.init(rawValue:)) {
+            lab.tab = tab
+            if tab == .style { lab.selectAtLaunch = "h1" }
+        }
         if let test = launch.test { runAtLaunch(test) }
     }
 

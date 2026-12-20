@@ -204,7 +204,8 @@ screen without clicking through:
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
 `rust`, `go`, `shell`, `database`, `editor`, `browser`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
-touching your progress. `-search` opens with the search panel showing those results. `-explain`
+touching your progress. `-view` opens a lab on one of its views: `tree` or `sqlite` in the Pocket
+Database, an inspector tab in the Pocket Browser, `stages` in a Shell chapter. `-search` opens with the search panel showing those results. `-explain`
 stands in for the on-device model: `fake` streams a canned answer, and `off`, `not-ready`,
 `language`, `ineligible` and `error` show each state where it can't answer.
 

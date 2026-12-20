@@ -24,6 +24,11 @@ public struct LaunchOptions: Sendable, Equatable {
     public var scenario: String?
     /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1.
     public var step: Int?
+    /// `-view tree`: a vista ou a aba da tela aberta por `-route`. No banco de bolso, `tree` ou
+    /// `sqlite` (o arquivo já conferido com o sqlite3); no navegador de bolso, a aba do inspetor
+    /// (`style` seleciona o primeiro `h1` da página); num capítulo do Shell, `stages` abre em
+    /// Etapas o primeiro pipeline do capítulo, rolado até a seção dele.
+    public var view: String?
     /// `-toolchain missing` finge que a ferramenta do curso não existe; no Go, `old` a faz velha
     /// demais.
     public var toolchain: String?
@@ -46,6 +51,7 @@ public struct LaunchOptions: Sendable, Equatable {
         scenario = defaults.string(forKey: "scenario")
         // Como o laboratório do TCP sempre leu: um `-step` que não é número vale 0.
         step = defaults.object(forKey: "step") != nil ? defaults.integer(forKey: "step") : nil
+        view = defaults.string(forKey: "view")
         toolchain = defaults.string(forKey: "toolchain")
         shellcheck = defaults.string(forKey: "shellcheck")
         search = defaults.string(forKey: "search")
