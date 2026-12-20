@@ -21,6 +21,13 @@ test("O texto fica acima dos blocos, e o texto seguinte acima do anterior", (t, 
   t.expect("hitTest: '<p id=a style=\"line-height: 2px; font-size: 30px; margin: 30px 0\">Big</p><p id=b>next</p>'", () => hitsIn(P, '<p id=a style="line-height: 2px; font-size: 30px; margin: 30px 0">Big</p><p id=b>next</p>', [[15,20],[15,40],[300,40],[300,31]]), ['15,20 p#a', '15,40 p#a', '300,40 body', '300,31 p#a']);
 });
 
+test("Um clique é um pixel inteiro, e a caixa acaba antes da borda do fim", (t, P) => {
+  t.expect("hitTest: '<p id=a style=\"margin: 0; height: 10.5px\"></p><p id=b style=\"margin: 0; height: 20px\"></p>'", () => hitsIn(P, '<p id=a style="margin: 0; height: 10.5px"></p><p id=b style="margin: 0; height: 20px"></p>', [[100,17],[100,18],[100,38],[100,39]]), ['100,17 p#a', '100,18 p#b', '100,38 p#b', '100,39 html']);
+  t.expect("hitTest: '<div id=d style=\"margin-left: 10.5px; width: 20.25px; height: 20px\"></div>'", () => hitsIn(P, '<div id=d style="margin-left: 10.5px; width: 20.25px; height: 20px"></div>', [[17,10],[18,10],[38,10],[39,10]]), ['17,10 body', '18,10 div#d', '38,10 div#d', '39,10 body']);
+  t.expect("hitTest: '<p id=a style=\"margin: 0\">a</p>'", () => hitsIn(P, '<p id=a style="margin: 0">a</p>', [[791,10],[792,10],[100,25],[100,26]]), ['791,10 p#a', '792,10 html', '100,25 p#a', '100,26 html']);
+  t.expect("hitTest: '<p id=a style=\"margin: 0; height: 10.5px\"></p><div id=e></div>'", () => hitsIn(P, '<p id=a style="margin: 0; height: 10.5px"></p><div id=e></div>', [[100,17],[100,18],[100,19]]), ['100,17 p#a', '100,18 p#a', '100,19 html']);
+});
+
 test("O link acima do elemento", (t, P) => {
   t.expect("hitTest: '<p id=p><a id=l href=\"two.html\">a <b id=b>bold</b> link</a> text'", () => hitsIn(P, '<p id=p><a id=l href="two.html">a <b id=b>bold</b> link</a> text', [[10,24],[25,24],[60,24],[90,24],[300,24]]), ['10,24 a#l → two.html', '25,24 b#b → two.html', '60,24 a#l → two.html', '90,24 p#p', '300,24 p#p']);
 });

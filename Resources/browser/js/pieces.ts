@@ -1638,12 +1638,12 @@ function parseURL(input: string, base: URLRecord | null = null): URLRecord | nul
 }
 
 function utf8Percent(c: string): string {
-  return Array.from(new TextEncoderLite(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return Array.from(utf8Bytes(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
 }
 
 // en: The JavaScriptCore of the app has no TextEncoder: UTF-8 by hand, for one character.
 // pt: O JavaScriptCore do app não tem TextEncoder: UTF-8 à mão, para um caractere.
-function TextEncoderLite(c: string): number[] {
+function utf8Bytes(c: string): number[] {
   const code = c.codePointAt(0)!;
   if (code < 0x80) return [code];
   if (code < 0x800) return [0xc0 | (code >> 6), 0x80 | (code & 63)];
@@ -1670,7 +1670,7 @@ function resolvePath(start: string[], path: string, encode: (s: string, extra: R
       out.push(encode(raw, /["#<>?`{}]/));
     }
   });
-  return out.length ? out : [''];
+  return out;
 }
 
 function serializeURL(url: URLRecord): string {

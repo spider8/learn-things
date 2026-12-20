@@ -1134,6 +1134,12 @@
     "replace": "box.children.forEach(child => { if (child.kind === 'block') collect(child); });"
   },
   {
+    "checkpoint": "paint",
+    "mistake": "o texto sai com a cor do bloco, e não com a do pedaço",
+    "find": "text: f.text, font: f.font, color: f.color });",
+    "replace": "text: f.text, font: f.font, color: box.style.color });"
+  },
+  {
     "checkpoint": "hitTest",
     "mistake": "texto pertence ao bloco",
     "find": "          return holder?.kind === 'element' ? holder : element;",
@@ -1180,6 +1186,24 @@
     "mistake": "href vazio não conta",
     "find": "    if (el.tag === 'a' && el.attrs.href !== undefined) return el.attrs.href;",
     "replace": "    if (el.tag === 'a' && el.attrs.href) return el.attrs.href;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "o clique é só o canto do pixel, e não o quadrado inteiro",
+    "find": "r.x < x + 1 && x < r.x + r.width && r.y < y + 1 && y < r.y + r.height;",
+    "replace": "r.x <= x && x < r.x + r.width && r.y <= y && y < r.y + r.height;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "a borda do fim da caixa conta como dentro",
+    "find": "r.x < x + 1 && x < r.x + r.width && r.y < y + 1 && y < r.y + r.height;",
+    "replace": "r.x < x + 1 && x <= r.x + r.width && r.y < y + 1 && y <= r.y + r.height;"
+  },
+  {
+    "checkpoint": "hitTest",
+    "mistake": "uma caixa de altura zero no meio de um pixel recebe o clique",
+    "find": "if (box.width > 0 && box.height > 0 && inside(box)) return blocks[b].element;",
+    "replace": "if (inside(box)) return blocks[b].element;"
   },
   {
     "checkpoint": "navigation",
@@ -1234,5 +1258,101 @@
     "mistake": "voltar passa do começo",
     "find": "    if (this.index > 0) this.index--;",
     "replace": "    this.index--;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "tabulação e quebra de linha no meio do endereço ficam",
+    "find": "let rest = input.replace(/^[\\u0000-\\u0020]+|[\\u0000-\\u0020]+$/g, '').replace(/[\\t\\n\\r]/g, '');",
+    "replace": "let rest = input.replace(/^[\\u0000-\\u0020]+|[\\u0000-\\u0020]+$/g, '');"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "uma porta que não é número é aceita",
+    "find": "const m = /^([^:]*)(?::(\\d*))?$/.exec(authority);",
+    "replace": "const m = /^([^:]*)(?::(\\d*))?/.exec(authority);"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "http:page.html não é relativo ao endereço base de mesmo esquema",
+    "find": "const relative = !scheme || (base !== null && base.scheme === name && !/^[\\/\\\\]{2}/.test(rest));",
+    "replace": "const relative = !scheme;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "as barras a mais depois do esquema viram parte do caminho",
+    "find": "rest = rest.replace(/^[\\/\\\\]*/, '');",
+    "replace": "rest = rest.replace(/^[\\/\\\\]{0,2}/, '');"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "a contrabarra não vale como barra no caminho",
+    "find": "const segments = path.replace(/^[\\/\\\\]/, '').split(/[\\/\\\\]/);",
+    "replace": "const segments = path.replace(/^[\\/]/, '').split(/[\\/]/);"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um .. no fim do caminho não deixa um diretório",
+    "find": "out.pop();\n      if (last) out.push('');",
+    "replace": "out.pop();"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "a referência vazia perde a consulta da base",
+    "find": "return { ...base, path: base.path.slice(), query: q >= 0 ? query : base.query, fragment };",
+    "replace": "return { ...base, path: base.path.slice(), query, fragment };"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um ? sozinho mantém a consulta da base",
+    "find": "return { ...base, path: base.path.slice(), query: q >= 0 ? query : base.query, fragment };",
+    "replace": "return { ...base, path: base.path.slice(), query: query || base.query, fragment };"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "a referência vazia herda o fragmento da base",
+    "find": "return { ...base, path: base.path.slice(), query: q >= 0 ? query : base.query, fragment };",
+    "replace": "return { ...base, path: base.path.slice(), query: q >= 0 ? query : base.query, fragment: fragment ?? base.fragment };"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um caminho relativo herda a consulta da base",
+    "find": "return { ...base, path: resolvePath(start, rest, encode), query, fragment };",
+    "replace": "return { ...base, path: resolvePath(start, rest, encode), query: query ?? base.query, fragment };"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um esquema desconhecido é resolvido como a própria base",
+    "find": "if (!(name in DEFAULT_PORTS)) return null;",
+    "replace": "if (!(name in DEFAULT_PORTS)) return base ? { ...base } : null;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "a consulta é codificada com o conjunto do caminho",
+    "find": "query = encode(rest.slice(q + 1), /[\"#<>']/);\n      rest = rest.slice(0, q);\n    }\n    return {",
+    "replace": "query = encode(rest.slice(q + 1), /[\"#<>?`{}]/);\n      rest = rest.slice(0, q);\n    }\n    return {"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "o caminho não codifica as chaves",
+    "find": "out.push(encode(raw, /[\"#<>?`{}]/));",
+    "replace": "out.push(encode(raw, /[\"#<>?`]/));"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "back no começo devolve null em vez do endereço atual",
+    "find": "if (this.index > 0) this.index--;\n    return this.current;",
+    "replace": "if (this.index <= 0) return null;\n    this.index--;\n    return this.current;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "forward no fim devolve null em vez do endereço atual",
+    "find": "if (this.index < this.entries.length - 1) this.index++;\n    return this.current;",
+    "replace": "if (this.index >= this.entries.length - 1) return null;\n    this.index++;\n    return this.current;"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um ? logo depois do host entra no host",
+    "find": "const end = rest.search(/[\\/\\\\?]/);",
+    "replace": "const end = rest.search(/[\\/\\\\]/);"
   }
 ]

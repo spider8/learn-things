@@ -662,15 +662,15 @@ function resolved(P: TestPieces, input: string, base: string | null = null): str
 }
 
 /* Uma sequência de passos num History novo ("visit a", "back", "forward"), e o estado depois de
-   cada um: o endereço atual e se dá para voltar e avançar. */
+   cada um: o endereço atual e se dá para voltar e avançar. back e forward devolvem o endereço
+   atual; quando devolvem outra coisa, ela aparece ao lado. */
 function historyAfter(P: TestPieces, steps: string[]): string[] {
   const h = new P.History();
   return steps.map(step => {
     const [op, arg] = step.split(' ');
-    if (op === 'visit') h.visit(arg);
-    else if (op === 'back') h.back();
-    else h.forward();
-    return `${step}: ${h.current}${h.canGoBack ? ' ←' : ''}${h.canGoForward ? ' →' : ''}`;
+    const returned = op === 'visit' ? (h.visit(arg), h.current) : op === 'back' ? h.back() : h.forward();
+    const wrong = returned === h.current ? '' : ` (returned ${returned})`;
+    return `${step}: ${h.current}${h.canGoBack ? ' ←' : ''}${h.canGoForward ? ' →' : ''}${wrong}`;
   });
 }
 

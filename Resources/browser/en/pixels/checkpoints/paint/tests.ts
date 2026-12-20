@@ -6,6 +6,7 @@ test("Text is drawn on its baseline, in its font and color", (t, P) => {
   t.expect("paint: '<p>hello'", () => paintedIn(P, '<p>hello'), ['text "hello" 8,30 16px Times rgb(0, 0, 0)']);
   t.expect("paint: '<p style=\"color: blue\">a <b>b</b> <i>c</i>'", () => paintedIn(P, '<p style="color: blue">a <b>b</b> <i>c</i>'), ['text "a " 8,30 16px Times rgb(0, 0, 255)', 'text "b" 19.102,30 700 16px Times rgb(0, 0, 255)', 'text " " 28,30 16px Times rgb(0, 0, 255)', 'text "c" 32,30 italic 16px Times rgb(0, 0, 255)']);
   t.expect("paint: '<p style=\"font: 20px Helvetica\">x<br>y'", () => paintedIn(P, '<p style="font: 20px Helvetica">x<br>y'), ['text "x" 8,38.4 20px Helvetica rgb(0, 0, 0)', 'text "y" 8,61.4 20px Helvetica rgb(0, 0, 0)']);
+  t.expect("paint: '<p style=\"color: blue\">a <span style=\"color: red\">b</span> c'", () => paintedIn(P, '<p style="color: blue">a <span style="color: red">b</span> c'), ['text "a " 8,30 16px Times rgb(0, 0, 255)', 'text "b" 19.102,30 16px Times rgb(255, 0, 0)', 'text " " 27.102,30 16px Times rgb(0, 0, 255)', 'text "c" 31.102,30 16px Times rgb(0, 0, 255)']);
 });
 
 test("A background fills the border box", (t, P) => {

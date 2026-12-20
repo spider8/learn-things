@@ -4,10 +4,10 @@ const DEFAULT_PORTS: Record<string, number> = { http: 80, https: 443 };
 
 // A character as UTF-8 bytes in %XX form: utf8Percent('é') is '%C3%A9'.
 function utf8Percent(c: string): string {
-  return Array.from(TextEncoderLite(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
+  return Array.from(utf8Bytes(c)).map(b => '%' + b.toString(16).toUpperCase().padStart(2, '0')).join('');
 }
 
-function TextEncoderLite(c: string): number[] {
+function utf8Bytes(c: string): number[] {
   const code = c.codePointAt(0)!;
   if (code < 0x80) return [code];
   if (code < 0x800) return [0xc0 | (code >> 6), 0x80 | (code & 63)];
