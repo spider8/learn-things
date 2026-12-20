@@ -38,6 +38,8 @@ struct ChapterView: View {
                                 MarkdownExample(info: info, source: body, size: 17 * scale,
                                                 minimumWidth: pane.width(upTo: Theme.wideWidth * scale, margins: margin * 2))
                                     .environment(\.runsExamples, true)
+                                    // O id que `stagesJump` procura para rolar até o bloco.
+                                    .id(app.engine.example(info: info, body: body))
                             case .table(let source):
                                 MarkdownText(text: source, size: 17, design: .serif)
                                     .wideBlock(minimum: Theme.measure * scale)
@@ -84,11 +86,19 @@ struct ChapterView: View {
                 }
                 app.readingJump = nil
             }
+            .onChange(of: app.stagesJump) { _, example in
+                guard let example else { return }
+                // O bloco fica dentro da seção que talvez ainda espere para rolar: ele vence.
+                app.readingJump = nil
+                proxy.scrollTo(example, anchor: .top)
+                app.stagesJump = nil
+            }
             .task {
                 // Um pedido feito antes de a página existir (`-anchor`, ou um clique que trocou de
                 // capítulo): espera o texto montar e rola.
-                guard let heading = app.readingJump else { return }
+                guard app.readingJump != nil else { return }
                 try? await Task.sleep(for: .milliseconds(250))
+                guard let heading = app.readingJump else { return }
                 proxy.scrollTo(heading, anchor: .top)
                 app.readingJump = nil
             }
@@ -179,7 +189,7 @@ struct ChapterView: View {
 
 /// Divide o Markdown do capítulo em trechos de prosa, tabelas e blocos de código ou diagrama, para
 /// só a prosa ficar presa à coluna de leitura.
-private enum ChapterSegment {
+enum ChapterSegment {
     case prose(String, startsWithHeading: Bool, endsWithHeading: Bool)
     case code(info: String, body: String)
     case table(String)

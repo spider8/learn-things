@@ -57,6 +57,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **Etapas do pipeline** saem do último comando de nível de topo do bloco (`PipelineTrace`, em
   `Pipeline.swift`). O teste confere que a última etapa dá a mesma saída que o bloco inteiro; o
   botão só aparece quando as etapas do código que roda batem com as do que aparece.
+- **`-view stages` rola até o bloco, não só até o título da seção.** O primeiro pipeline pode
+  estar bem abaixo do título (`argumentos`, `robustez`): rolando só até ele, as etapas abriam
+  fora da janela e a foto saía sem elas. O título leva a leitura à seção na hora; quando as
+  etapas chegam, `stagesJump` rola até o bloco, que na página tem o próprio exemplo como id.
+  Um `-view` que abre algo no meio da página rola até essa coisa, e a foto confere que ela aparece.
 
 ## Dois idiomas
 

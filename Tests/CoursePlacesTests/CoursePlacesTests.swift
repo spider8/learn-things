@@ -81,6 +81,24 @@ struct LaunchViewTests {
         #expect(CourseSection.anchors(chapter.text)[heading] != nil)
     }
 
+    /// Depois de as etapas aparecerem, a leitura rola até o bloco, que ela acha pelo exemplo: em
+    /// todo capítulo com pipeline, ele é um dos blocos de código que a página desenha. Rolar só
+    /// até o título deixava as etapas fora da janela em `argumentos` e `robustez`.
+    @Test(arguments: [AppLanguage.en, .pt])
+    func shellStagesBlockIsOnThePage(_ language: AppLanguage) throws {
+        let engine = CourseSpec.shell.language
+        var withPipeline = 0
+        for chapter in try engine.loadCourse(language).chapters {
+            guard let found = CodeUI.CourseModel.firstPipeline(in: chapter.text, engine: engine) else { continue }
+            let blocks = CodeUI.ChapterSegment.parse(chapter.text).compactMap { segment in
+                if case .code(let info, let body) = segment { engine.example(info: info, body: body) } else { nil }
+            }
+            #expect(blocks.contains(found.example), "\(chapter.id)")
+            withPipeline += 1
+        }
+        #expect(withPipeline > 0)
+    }
+
     /// As abas que `-view` aceita no navegador de bolso.
     @Test func browserTabsByName() {
         for name in ["tokens", "dom", "style", "boxes", "lines"] {
