@@ -109,7 +109,7 @@ The second part puts an application on top of the stack. Five chapters cover the
 | 5 | `ChunkedBody` | a body in chunks, without knowing its size up front |
 | 6 | `HTTPConnection` | one TCP connection, one request, a handler, and the response |
 
-There is no real socket here: the bytes the server reads come out of your `Reassembler`, and the bytes it writes leave through your `TCPSender`. A malformed request gets a 400, and a handler that breaks gets a 500.
+The sequence is inspired by boot.dev's [Learn the HTTP Protocol in Go](https://www.boot.dev/courses/learn-http-protocol-golang), which builds an HTTP/1.1 server from scratch in Go; the course credits it in its first chapter and in the Help menu. There is no real socket here: the bytes the server reads come out of your `Reassembler`, and the bytes it writes leave through your `TCPSender`. A malformed request gets a 400, and a handler that breaks gets a 500.
 
 ![HTTP Client after GET /stream/5: the request, the raw chunked response, and the five chunks and the trailer that ana read](../../screenshots/courses/tcp/http-client.png)
 

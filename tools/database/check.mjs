@@ -2,17 +2,17 @@
 // em pieces.ts) e contra o código inicial. A solução precisa passar em tudo; o código inicial,
 // falhar em quase tudo.
 //
-//   node tools/database/check.mjs reassembler            resumo
-//   node tools/database/check.mjs reassembler -v         passos de cada teste
-//   node tools/database/check.mjs reassembler arquivo.ts testa um arquivo qualquer no lugar do aluno
-//   node tools/database/check.mjs tree/insert           um checkpoint da parte 2, a árvore
+//   node tools/database/check.mjs varint                 resumo
+//   node tools/database/check.mjs varint -v              passos de cada teste
+//   node tools/database/check.mjs varint arquivo.ts      testa um arquivo qualquer no lugar do aluno
+//   node tools/database/check.mjs tree/insert            um checkpoint da parte 2, a árvore
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-// O conteúdo do curso, em Resources/tcp.
+// O conteúdo do curso, em Resources/database.
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../Resources/database');
 const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 
