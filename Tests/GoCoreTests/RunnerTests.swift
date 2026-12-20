@@ -208,9 +208,9 @@ func TestZero(t *testing.T) {
         #expect(first.location == SourceLocation(file: "dobro.go", line: 5, column: nil))
     }
 
-    @Test(.enabled(if: toolchain != nil)) func stopsEndlessTests() async throws {
-        let clock = ContinuousClock()
-        let start = clock.now
+    /// O prazo de 3 s de cada teste é de relógio e corta o laço; o tempo total não é medido aqui, porque a compilação
+    /// demora o que a máquina deixar. Um prazo que não corta prende a rodada, e o limite do teste acusa.
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func stopsEndlessTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: """
         package main
 
@@ -227,7 +227,6 @@ func TestZero(t *testing.T) {
             return
         }
         #expect(results.allSatisfy { $0.outcome == .timedOut })
-        #expect(clock.now - start < .seconds(30))
     }
 
     @Test(.enabled(if: toolchain != nil)) func vetBlocksTests() async throws {

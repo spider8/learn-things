@@ -14,7 +14,9 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         #expect(!result.timedOut)
     }
 
-    /// O prazo mata o grupo inteiro: o `sleep` de dentro do pipeline não segura a rodada.
+    /// O prazo mata o grupo inteiro: o `sleep` de dentro do pipeline não segura a rodada. Os limites de tempo daqui
+    /// ficam longe do que se mede e perto dos 30 s do `sleep`: o defeito espera o `sleep` inteiro, e uma máquina
+    /// carregada atrasa a rodada em segundos, não em dezenas.
     @Test(.timeLimit(.minutes(1))) func timeoutKillsTheWholeGroup() async throws {
         let clock = ContinuousClock()
         let start = clock.now
@@ -22,7 +24,7 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
                                                  environment: environment,
                                                  timeout: .milliseconds(500))
         #expect(result.timedOut)
-        #expect(clock.now - start < .seconds(4))
+        #expect(clock.now - start < .seconds(15))
         #expect(!result.stdout.contains("nunca"))
     }
 
@@ -33,7 +35,7 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
         let result = try await ProcessRunner.run(bash, arguments: ["-c", "sleep 30 & echo pronto"],
                                                  environment: environment)
         #expect(result.stdout == "pronto\n")
-        #expect(clock.now - start < .seconds(2))
+        #expect(clock.now - start < .seconds(15))
     }
 
     @Test func outputLimitStopsEndlessPrinting() async throws {
@@ -67,6 +69,6 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
     @Test func doesNotWaitForGrandchildren() async throws {
         let result = try await ProcessRunner.run(URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", "sleep 30 & echo pronto"])
         #expect(result.stdout == "pronto\n")
-        #expect(result.duration < .seconds(5))
+        #expect(result.duration < .seconds(15))
     }
 }

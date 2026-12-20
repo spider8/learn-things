@@ -188,6 +188,10 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   um laço que termina sozinho (`Date.now()` + 30 s ou mais) e devolve outra coisa, para que um
   motor que não corta falhe na asserção em vez de travar. Prazo do Swift em volta do JavaScript
   se mede na CPU da thread (`thread_info`), como o `ExerciseRunner` faz.
+  Em volta de um processo (compilador, teste do Rust ou do Go), não meça o total: a compilação
+  leva o que a máquina deixar. Confira o desfecho (`.timedOut`) e deixe o `.timeLimit` do teste
+  pegar o prazo que não corta; um limite de relógio, quando precisar, fica perto do tempo que o
+  defeito gastaria (os 30 s de um `sleep`), não do tempo normal.
 
 - **Duas sessões rodando `SQLCoreTests` ao mesmo tempo brigam pela porta 54319.** Antes de rodar,
   pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,

@@ -81,10 +81,10 @@ import LearnCore
         #expect(outcome.process?.timedOut == true || outcome.process?.truncated == true)
     }
 
-    @Test(.enabled(if: toolchain != nil)) func stopsEndlessTests() async throws {
+    /// O prazo de 3 s de cada teste é de relógio e corta o laço; o tempo total não é medido aqui, porque a compilação
+    /// demora o que a máquina deixar. Um prazo que não corta prende a rodada, e o limite do teste acusa.
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func stopsEndlessTests() async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
-        let clock = ContinuousClock()
-        let start = clock.now
         let outcome = await runner!.test(exercise, code: """
         fn contar_ate(n: u32) -> u32 {
             let mut c = 0;
@@ -97,7 +97,6 @@ import LearnCore
             return
         }
         #expect(results.allSatisfy { $0.outcome == .timedOut })
-        #expect(clock.now - start < .seconds(20))
     }
 
     @Test(.enabled(if: toolchain != nil)) func readsAssertions() async throws {
