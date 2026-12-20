@@ -6,6 +6,7 @@
 //   node tools/database/check.mjs varint -v              passos de cada teste
 //   node tools/database/check.mjs varint arquivo.ts      testa um arquivo qualquer no lugar do aluno
 //   node tools/database/check.mjs tree/insert            um checkpoint da parte 2, a árvore
+//   node tools/database/check.mjs query/planner          da parte 3; crash/wal, da parte 4
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -32,12 +33,14 @@ vm.runInContext('var self = this;', compiler);
 vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
-/* "tree/insert" mora em Resources/database/<lang>/tree/checkpoints/insert. As duas partes têm a
-   solução no mesmo pieces.ts, numerada de 1 a 8. */
-const isTree = id.startsWith('tree/');
-const folder = isTree ? ['tree', 'checkpoints', id.slice(5)] : ['checkpoints', id];
+/* "tree/insert" mora em Resources/database/<lang>/tree/checkpoints/insert; "varint", sem parte, na
+   raiz do idioma. As partes 1 e 2 têm a solução em pieces.ts (1 a 8), a 3 em query.ts (9 a 12) e a 4
+   em wal.ts (13 a 16). */
+const [part, name] = id.includes('/') ? id.split('/') : [null, id];
+const folder = part ? [part, 'checkpoints', name] : ['checkpoints', name];
 const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
-const reference = read('js/pieces.ts');
+const reference = read('js/' + (meta.number <= 8 ? 'pieces.ts' : meta.number <= 12 ? 'query.ts' : 'wal.ts'));
+const ENGINE = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'commands.ts', 'reference.ts'];
 
 /* O mesmo recorte que o app mostra como solução. */
 function solution(number) {
@@ -57,9 +60,7 @@ function wrapUser(js, names) {
 
 function suite(label, code) {
   const ctx = vm.createContext({});
-  vm.runInContext(strip(read('js/kernel.ts')), ctx, { filename: 'kernel.ts' });
-  vm.runInContext(strip(reference), ctx, { filename: 'pieces.ts' });
-  vm.runInContext(strip(read('js/reference.ts')), ctx, { filename: 'reference.ts' });
+  for (const file of ENGINE) vm.runInContext(strip(read('js/' + file)), ctx, { filename: file });
   vm.runInContext(strip(read('../shared/js/harness.ts')), ctx, { filename: 'harness.ts' });
   vm.runInContext('(function(){' + strip(read(lang, ...folder, 'tests.ts')) + '\n})();', ctx, { filename: 'tests.ts' });
   vm.runInContext('var __user = [];', ctx);

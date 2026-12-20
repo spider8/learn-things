@@ -32,18 +32,22 @@ const strip = code => {
   return stripped.get(code);
 };
 
-const reference = read('js/pieces.ts');
-const engine = ['js/kernel.ts', 'js/pieces.ts', 'js/reference.ts', '../shared/js/harness.ts'].map(f => [f, strip(read(f))]);
+const engine = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'commands.ts', 'reference.ts']
+  .map(f => ['js/' + f, strip(read('js/' + f))])
+  .concat([['../shared/js/harness.ts', strip(read('../shared/js/harness.ts'))]]);
 
-/* "record" mora em <lang>/checkpoints/record; "cursor", em <lang>/tree/checkpoints/cursor. */
+/* "record" mora em <lang>/checkpoints/record; "cursor", em <lang>/tree/checkpoints/cursor; as
+   partes 3 e 4, em query/ e crash/. */
 function folder(id) {
-  if (existsSync(join(root, 'en', 'checkpoints', id))) return ['checkpoints', id];
-  if (existsSync(join(root, 'en', 'tree', 'checkpoints', id))) return ['tree', 'checkpoints', id];
+  for (const part of [[], ['tree'], ['query'], ['crash']]) {
+    if (existsSync(join(root, 'en', ...part, 'checkpoints', id))) return [...part, 'checkpoints', id];
+  }
   throw new Error(`o checkpoint ${id} não existe`);
 }
 
-/* O mesmo recorte do check.mjs e do app. */
+/* O mesmo recorte do check.mjs e do app, no arquivo de referência da parte. */
 function solution(number) {
+  const reference = read('js/' + (number <= 8 ? 'pieces.ts' : number <= 12 ? 'query.ts' : 'wal.ts'));
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
   if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);

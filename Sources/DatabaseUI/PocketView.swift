@@ -331,8 +331,8 @@ private struct EntryView: View {
                 if let message = result.message {
                     Text(message).foregroundStyle(Theme.secondary)
                 }
-                if let plan = result.plan {
-                    Text(plan)
+                if let plan = result.plan, !plan.isEmpty {
+                    Text(Self.planText(plan))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospaced())
                         .foregroundStyle(TokenPalette.type)
                         .textSelection(.enabled)
@@ -342,6 +342,12 @@ private struct EntryView: View {
                     .foregroundStyle(Theme.tertiary)
             }
         }
+    }
+
+    /// As linhas do plano como o `sqlite3` desenha o EXPLAIN QUERY PLAN.
+    static func planText(_ lines: [String]) -> String {
+        (["QUERY PLAN"] + lines.enumerated().map { i, line in (i == lines.count - 1 ? "`--" : "|--") + line })
+            .joined(separator: "\n")
     }
 
     private func stats(_ r: CommandResult) -> String {
