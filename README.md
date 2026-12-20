@@ -9,15 +9,19 @@ reading with a lab where your code runs and gets graded by tests:
 
 | Course | What you build or practice | Lab |
 |---|---|---|
-| **TCP** | a TCP/IP stack and an HTTP client, piece by piece, in TypeScript | Pocket Network, Sender, Challenges |
-| **SQL** | SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL | runnable examples, plan and concurrency labs |
-| **Parsers** | grammars and the main parsing techniques, from recursive descent to Earley | animated diagrams, parsing bench, scanner library |
-| **Rust** | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
-| **Go** | Go with the compiler at your side | exercises, predictions, a playground |
-| **Shell** | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
-| **Database** | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3` |
-| **Editor** | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
-| **Browser** | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
+| [**TCP**](https://github.com/spider8/build-your-tcp) | a TCP/IP stack and an HTTP server, piece by piece, in TypeScript | Pocket Network, Sender, Challenges |
+| [**SQL**](https://github.com/spider8/learn-sql) | SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL | runnable examples, plan and concurrency labs |
+| [**Parsers**](https://github.com/spider8/parsers) | grammars and the main parsing techniques, from recursive descent to Earley | animated diagrams, parsing bench, scanner library |
+| [**Rust**](https://github.com/spider8/learn-rust) | Rust with the compiler at your side | exercises, predictions, a Cargo playground |
+| [**Go**](https://github.com/spider8/learn-go) | Go with the compiler at your side | exercises, predictions, a playground |
+| [**Shell**](https://github.com/spider8/learn-shell) | shell scripts, from `printf` to functions | exercises, pipelines step by step, a playground |
+| [**Database**](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3` |
+| [**Editor**](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
+| [**Browser**](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
+
+Each course has a page of its own, in its own repository, with what it covers in detail: click
+its name. The text of those pages lives in [`docs/courses`](docs/courses) and is published by
+`tools/landing/publish.sh`.
 
 The first time, the app opens on **All Courses**, with each course's progress and the next item
 to solve. After that it reopens where you left off: the last course you had open, on the screen
@@ -229,6 +233,7 @@ Sources/
 Resources/<course>/   course content, in en/ and pt/
 tools/<course>/       content tooling (translation checks, generators)
 docs/gotchas/         per-course lessons: what cost time and the rule that avoids it
+docs/courses/<course>/   each course's own page (en and pt), published to its repository by tools/landing
 ```
 
 ## License

@@ -1,0 +1,39 @@
+{
+  "repo": "build-your-tcp",
+  "standalone": true,
+  "title": { "en": "Build Your TCP", "pt": "TCP do zero" },
+  "tagline": {
+    "en": "a TCP/IP stack and an HTTP/1.1 server on top of it, piece by piece, in TypeScript",
+    "pt": "uma pilha TCP/IP e um servidor HTTP/1.1 em cima dela, peça por peça, em TypeScript"
+  },
+  "description": "Build your own TCP/IP stack from scratch in TypeScript: ARP, router, sliding window, retransmission, then an HTTP/1.1 server, on a simulated network.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "build-your-own-x",
+    "from-scratch",
+    "tcp",
+    "tcp-ip",
+    "networking",
+    "computer-networks",
+    "network-simulation",
+    "http",
+    "http-server",
+    "arp",
+    "routing",
+    "sliding-window",
+    "cs144",
+    "typescript",
+    "javascriptcore"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "overview", "args": ["-route", "tcp/welcome"], "inspector": true },
+    { "name": "checkpoint", "args": ["-route", "tcp/checkpoint:reassembler", "-test", "solution"], "inspector": true },
+    { "name": "network-loss", "args": ["-route", "tcp/network", "-scenario", "perda", "-step", "36"], "inspector": true },
+    { "name": "sender", "args": ["-route", "tcp/sender", "-scenario", "perda", "-step", "64"], "inspector": true },
+    { "name": "challenges", "args": ["-route", "tcp/challenges", "-test", "solution"], "inspector": false },
+    { "name": "http-client", "args": ["-route", "tcp/http-client", "-scenario", "http-chunked"], "inspector": true }
+  ]
+}

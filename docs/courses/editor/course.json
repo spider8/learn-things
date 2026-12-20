@@ -1,0 +1,23 @@
+{
+  "repo": "build-your-editor",
+  "standalone": false,
+  "title": { "en": "Build Your Editor", "pt": "Editor do zero" },
+  "tagline": {
+    "en": "a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim",
+    "pt": "um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim"
+  },
+  "description": "Build your own Vim-like text editor from scratch in TypeScript: piece table, gap buffer, motions, operators, text objects, undo, dot, tested against real Vim.",
+  "topics": [
+    "macos", "swiftui", "learning", "build-your-own-x", "from-scratch",
+    "vim", "vi", "text-editor", "build-your-own-text-editor", "modal-editing",
+    "vim-motions", "text-objects", "piece-table", "gap-buffer", "data-structures",
+    "typescript", "javascriptcore", "webkit", "undo-redo", "tutorial"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "overview", "args": ["-route", "editor/welcome"], "inspector": true },
+    { "name": "gap", "args": ["-route", "editor/checkpoint:gap", "-test", "solution"], "inspector": true },
+    { "name": "operators", "args": ["-route", "editor/checkpoint:operators", "-test", "starter"], "inspector": false },
+    { "name": "challenge", "args": ["-route", "editor/pocket", "-scenario", "challenge", "-step", "5"], "inspector": true }
+  ]
+}

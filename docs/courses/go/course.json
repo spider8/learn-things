@@ -1,0 +1,38 @@
+{
+  "repo": "learn-go",
+  "standalone": true,
+  "title": { "en": "Learn Go", "pt": "Aprenda Go" },
+  "tagline": {
+    "en": "Go from the first program to goroutines, mutexes and generics, graded by `go test`",
+    "pt": "Go do primeiro programa a goroutines, mutexes e genéricos, corrigido pelo `go test`"
+  },
+  "description": "Learn Go (golang) in a native macOS app: 17 chapters with runnable examples and 76 exercises graded by go test, with compiler errors explained.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "go",
+    "golang",
+    "learn-go",
+    "go-tutorial",
+    "exercises",
+    "programming-exercises",
+    "interactive-learning",
+    "compiler-errors",
+    "goroutines",
+    "concurrency",
+    "generics",
+    "education"
+  ],
+  "requirement": {
+    "en": "This course also needs Go 1.25 or later: `brew install go`, or the official installer from [go.dev/dl](https://go.dev/dl/).",
+    "pt": "Este curso também precisa do Go 1.25 ou mais novo: `brew install go`, ou o instalador oficial de [go.dev/dl](https://go.dev/dl/)."
+  },
+  "shots": [
+    { "name": "memory-diagram", "args": ["-route", "go/chapter:ponteiros"], "inspector": true },
+    { "name": "make-it-compile", "args": ["-route", "go/exercise:assinatura-errada", "-test", "starter"], "inspector": true },
+    { "name": "failing-tests", "args": ["-route", "go/exercise:porta", "-test", "starter"], "inspector": false },
+    { "name": "predict", "args": ["-route", "go/exercise:append-compartilhado", "-test", "starter"], "inspector": false },
+    { "name": "playground", "args": ["-route", "go/playground", "-test", "solution"], "inspector": true }
+  ]
+}

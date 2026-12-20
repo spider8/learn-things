@@ -1,0 +1,37 @@
+{
+  "repo": "learn-shell",
+  "standalone": true,
+  "title": { "en": "Learn Shell", "pt": "Aprenda shell" },
+  "tagline": {
+    "en": "shell scripts on the Mac's bash, from `printf` to `trap`, and guides to grep, sed and awk",
+    "pt": "scripts de shell no bash do Mac, do `printf` ao `trap`, e guias de grep, sed e awk"
+  },
+  "description": "Learn shell scripting by running it: bash on macOS, guides to grep, sed and awk, and 76 exercises whose tests run your script. A native macOS course.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "bash",
+    "shell",
+    "shell-script",
+    "bash-scripting",
+    "shell-scripting",
+    "grep",
+    "sed",
+    "awk",
+    "command-line",
+    "unix",
+    "regex",
+    "shellcheck",
+    "exercises",
+    "interactive-learning"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "guide", "args": ["-route", "shell/chapter:receitas"], "inspector": true },
+    { "name": "exercise", "args": ["-route", "shell/exercise:ranking-da-prova", "-test", "starter"], "inspector": true },
+    { "name": "predict", "args": ["-route", "shell/exercise:preveja-ordem", "-test", "starter"], "inspector": true },
+    { "name": "refactor", "args": ["-route", "shell/exercise:sem-wc", "-test", "starter"], "inspector": true },
+    { "name": "playground", "args": ["-route", "shell/playground", "-test", "solution"], "inspector": true }
+  ]
+}

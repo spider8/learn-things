@@ -1,0 +1,34 @@
+{
+  "repo": "build-your-database",
+  "standalone": false,
+  "title": { "en": "Build Your Database", "pt": "Banco do zero" },
+  "tagline": {
+    "en": "a relational database, from varints to B-trees and indexes, in TypeScript, in SQLite's file format",
+    "pt": "um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite"
+  },
+  "description": "Build your own database from scratch in TypeScript: varints, records, pages, a pager, B+tree and index, in SQLite's real file format. A native macOS course.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "build-your-own-x",
+    "from-scratch",
+    "database",
+    "sqlite",
+    "b-tree",
+    "btree",
+    "database-internals",
+    "storage-engine",
+    "file-format",
+    "typescript",
+    "javascriptcore",
+    "relational-database"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "overview", "args": ["-route", "database/welcome", "-test", "solution"], "inspector": true },
+    { "name": "pocket-mine", "args": ["-route", "database/pocket", "-scenario", "demo", "-test", "solution"], "inspector": true },
+    { "name": "page", "args": ["-route", "database/checkpoint:page", "-test", "solution"], "inspector": true },
+    { "name": "delete", "args": ["-route", "database/checkpoint:delete", "-test", "solution"], "inspector": false }
+  ]
+}

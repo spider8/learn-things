@@ -1,0 +1,37 @@
+{
+  "repo": "parsers",
+  "standalone": true,
+  "title": { "en": "Learn Parsers", "pt": "Parsers na prática" },
+  "tagline": {
+    "en": "grammars and the main parsing techniques, from recursive descent to Earley, with 25 parsers to write in TypeScript",
+    "pt": "gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley, com 25 parsers para escrever em TypeScript"
+  },
+  "description": "Learn how parsers work by writing them: recursive descent, Pratt, LR, PEG and Earley, with interactive diagrams and 25 TypeScript exercises. A macOS app.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "parser",
+    "parsing",
+    "parsers",
+    "compilers",
+    "grammar",
+    "ebnf",
+    "recursive-descent",
+    "pratt-parser",
+    "lr-parser",
+    "peg",
+    "earley-parser",
+    "typescript",
+    "javascriptcore",
+    "interactive-tutorial"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "pratt-lab", "args": ["-route", "parsers/chapter:pratt", "-anchor", "demo-pratt"], "inspector": false },
+    { "name": "earley", "args": ["-route", "parsers/chapter:generalizados", "-anchor", "demo-earley"], "inspector": false },
+    { "name": "exercise", "args": ["-route", "parsers/exercise:json", "-test", "solution"], "inspector": true },
+    { "name": "grammar", "args": ["-route", "parsers/grammar"], "inspector": true },
+    { "name": "bench", "args": ["-route", "parsers/bench"], "inspector": true }
+  ]
+}

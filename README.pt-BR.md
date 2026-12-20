@@ -9,15 +9,19 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 
 | Curso | O que você constrói ou pratica | Laboratório |
 |---|---|---|
-| **TCP** | uma pilha TCP/IP e um cliente HTTP, peça por peça, em TypeScript | Rede de bolso, Emissor, Desafios |
-| **SQL** | SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade | exemplos que rodam, laboratórios de plano e de concorrência |
-| **Parsers** | gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley | diagramas animados, bancada de parsing, biblioteca do scanner |
-| **Rust** | Rust com o compilador ao lado | exercícios, previsões, um rascunho com Cargo |
-| **Go** | Go com o compilador ao lado | exercícios, previsões, um rascunho |
-| **Shell** | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
-| **Banco de dados** | um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3` |
-| **Editor de texto** | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim | Editor de bolso, exportável como uma página HTML só |
-| **Navegador** | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit | Navegador de bolso, ao lado do WebKit, num site que vem com o app |
+| [**TCP**](https://github.com/spider8/build-your-tcp/blob/main/README.pt-BR.md) | uma pilha TCP/IP e um servidor HTTP, peça por peça, em TypeScript | Rede de bolso, Emissor, Desafios |
+| [**SQL**](https://github.com/spider8/learn-sql/blob/main/README.pt-BR.md) | SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade | exemplos que rodam, laboratórios de plano e de concorrência |
+| [**Parsers**](https://github.com/spider8/parsers/blob/main/README.pt-BR.md) | gramáticas e as principais técnicas de parsing, da descida recursiva ao Earley | diagramas animados, bancada de parsing, biblioteca do scanner |
+| [**Rust**](https://github.com/spider8/learn-rust/blob/main/README.pt-BR.md) | Rust com o compilador ao lado | exercícios, previsões, um rascunho com Cargo |
+| [**Go**](https://github.com/spider8/learn-go/blob/main/README.pt-BR.md) | Go com o compilador ao lado | exercícios, previsões, um rascunho |
+| [**Shell**](https://github.com/spider8/learn-shell/blob/main/README.pt-BR.md) | scripts de shell, do `printf` às funções | exercícios, pipelines passo a passo, um rascunho |
+| [**Banco de dados**](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees e índices, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3` |
+| [**Editor de texto**](https://github.com/spider8/build-your-editor/blob/main/README.pt-BR.md) | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim | Editor de bolso, exportável como uma página HTML só |
+| [**Navegador**](https://github.com/spider8/build-your-browser/blob/main/README.pt-BR.md) | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit | Navegador de bolso, ao lado do WebKit, num site que vem com o app |
+
+Cada curso tem uma página própria, no repositório dele, com o que ele cobre em detalhe: clique no
+nome. O texto dessas páginas mora em [`docs/courses`](docs/courses) e é publicado por
+`tools/landing/publish.sh`.
 
 Na primeira vez, o app abre em **Todos os cursos**, com o progresso de cada um e o próximo item a
 resolver. Depois, reabre onde você parou: no último curso aberto, na tela em que você estava, ou
@@ -228,6 +232,7 @@ Sources/
 Resources/<curso>/    conteúdo do curso, em en/ e pt/
 tools/<curso>/        ferramentas de conteúdo (conferência de tradução, geradores)
 docs/gotchas/         o que custou tempo em cada curso e a regra que evita repetir
+docs/courses/<curso>/    a página de cada curso (en e pt), publicada no repositório dele por tools/landing
 ```
 
 ## Licença

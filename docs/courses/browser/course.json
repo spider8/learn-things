@@ -1,0 +1,35 @@
+{
+  "repo": "build-your-browser",
+  "standalone": false,
+  "title": { "en": "Build Your Browser", "pt": "Navegador do zero" },
+  "tagline": {
+    "en": "a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit",
+    "pt": "um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit"
+  },
+  "description": "Build your own browser engine from scratch in TypeScript: HTML parser, CSS cascade, layout, line breaking and painting, checked against WebKit. macOS app.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "build-your-own-x",
+    "from-scratch",
+    "browser",
+    "browser-engine",
+    "rendering-engine",
+    "html-parser",
+    "css",
+    "css-parser",
+    "layout-engine",
+    "webkit",
+    "typescript",
+    "javascriptcore",
+    "html5lib"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "checkpoint", "args": ["-route", "browser/checkpoint:lines", "-test", "starter"], "inspector": true },
+    { "name": "tokenizer", "args": ["-route", "browser/checkpoint:tokenizer", "-test", "solution"], "inspector": true },
+    { "name": "overview", "args": ["-route", "browser/welcome"], "inspector": true },
+    { "name": "pocket-mine", "args": ["-route", "browser/pocket", "-test", "solution"], "inspector": false }
+  ]
+}

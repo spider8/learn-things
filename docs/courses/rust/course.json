@@ -1,0 +1,41 @@
+{
+  "repo": "learn-rust",
+  "standalone": true,
+  "title": { "en": "Learn Rust", "pt": "Aprenda Rust" },
+  "tagline": {
+    "en": "Rust with the compiler at your side, from ownership to async and unsafe",
+    "pt": "Rust com o compilador ao lado, de ownership a async e unsafe"
+  },
+  "description": "Learn Rust on macOS with rustc at your side: 25 chapters of runnable examples, 121 exercises graded by tests, compiler-error predictions, a Cargo playground.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "rust",
+    "rust-lang",
+    "learn-rust",
+    "rust-tutorial",
+    "rust-exercises",
+    "rustc",
+    "cargo",
+    "ownership",
+    "borrow-checker",
+    "lifetimes",
+    "compiler-errors",
+    "programming-exercises",
+    "interactive-learning",
+    "playground"
+  ],
+  "requirement": {
+    "en": "This course also needs `rustc` and `cargo`, installed with [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`.",
+    "pt": "Este curso precisa também do `rustc` e do `cargo`, instalados pelo [rustup](https://rustup.rs): `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`."
+  },
+  "shots": [
+    { "name": "memory", "args": ["-route", "rust/chapter:colecoes", "-anchor", "Vec"], "inspector": false },
+    { "name": "failing-test", "args": ["-route", "rust/exercise:forno", "-test", "starter"], "inspector": false },
+    { "name": "make-it-compile", "args": ["-route", "rust/exercise:nota-e-push", "-test", "starter"], "inspector": true },
+    { "name": "predict", "args": ["-route", "rust/exercise:tupla-movida", "-test", "starter"], "inspector": true },
+    { "name": "refactor", "args": ["-route", "rust/exercise:sem-clone", "-test", "starter"], "inspector": true },
+    { "name": "playground", "args": ["-route", "rust/playground", "-test", "solution"], "inspector": true }
+  ]
+}

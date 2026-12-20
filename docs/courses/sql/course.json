@@ -1,0 +1,26 @@
+{
+  "repo": "learn-sql",
+  "standalone": true,
+  "title": { "en": "Learn SQL", "pt": "SQL a fundo" },
+  "tagline": {
+    "en": "SQL from the relational model to indexes, plans and concurrency, on a real PostgreSQL",
+    "pt": "SQL do modelo relacional a índices, planos e concorrência, num PostgreSQL de verdade"
+  },
+  "description": "Learn SQL on a real PostgreSQL 18: 33 chapters, 1,451 runnable examples, graded exercises, EXPLAIN plans and a concurrency lab, in a native macOS app.",
+  "topics": [
+    "macos", "swiftui", "learning", "sql", "postgresql", "postgres", "database", "learn-sql",
+    "sql-tutorial", "sql-exercises", "explain-analyze", "query-planner", "query-optimization",
+    "indexing", "mvcc", "transactions", "isolation-levels", "concurrency", "interactive-learning", "swift"
+  ],
+  "requirement": {
+    "en": "This course also needs PostgreSQL 18 from Homebrew (`brew install postgresql@18`); until it is installed, the course says how to install it, with Copy the Command and Try Again.",
+    "pt": "Este curso também precisa do PostgreSQL 18 do Homebrew (`brew install postgresql@18`); enquanto ele não está instalado, o curso diz como instalar, com Copiar o comando e Tentar de novo."
+  },
+  "shots": [
+    { "name": "guide-exercise", "args": ["-route", "sql/chapter:c05", "-anchor", "c05-e4"], "inspector": true },
+    { "name": "exercise", "args": ["-route", "sql/exercise:pedidos-por-cliente", "-test", "starter"], "inspector": true },
+    { "name": "plan", "args": ["-route", "sql/plan"], "inspector": true },
+    { "name": "concurrency", "args": ["-route", "sql/concurrency", "-scenario", "venda", "-test", "4"], "inspector": true },
+    { "name": "schema", "args": ["-route", "sql/schema", "-test", "diagram"], "inspector": false }
+  ]
+}
