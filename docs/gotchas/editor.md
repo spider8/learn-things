@@ -34,9 +34,10 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Lista fechada se confere inteira.** Um leitor de comandos sem `:`, `,`, `%`, `[` ou `'` passava
   em tudo: a amostra do Vim não toca em toda tecla. O enunciado lista as palavras da gramática, e
   um teste lê uma por uma.
-- **Meio emoji numa foto derruba o teste inteiro só no app.** Uma célula do gap buffer com metade
-  de um par substituto passa no Node e volta como `nil` no Swift, porque o JSON não decodifica. Teste
-  com emoji não desenha a figura e compara com `===`, sem mostrar o pedaço.
+- **Meio emoji numa foto derrubava o teste inteiro só no app.** Uma célula do gap buffer com metade
+  de um par substituto passava no Node e voltava como `nil` no Swift, porque o `JSONDecoder` recusa um
+  `\ud83d` solto. O `withReference` do harness agora dobra a barra, e a tela mostra o código. Uma ponte
+  nova entre JavaScript e Swift precisa do mesmo cuidado.
 - **Parâmetro que nenhum teste distingue sai da peça.** `backWord` tinha `stop` e `backEndWord`
   tinha `eol`, copiados do Vim e sempre `false` no curso: quem os ignorava passava, e o enunciado
   não tinha como explicá-los. O `key` do `operatorRange` saiu pelo mesmo motivo. O `empty` do `endWord` ficou, porque a peça 14 usa, e ganhou teste.

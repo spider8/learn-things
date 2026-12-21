@@ -17,7 +17,7 @@ rodar o comando         d, c, p, i...<Esc>, o que for
 depois do comando       se o texto mudou, empilhar uma mudança
 ```
 
-Um comando no modo Inserção só termina no `<Esc>`, então `cwazul<Esc>` faz uma mudança, e não cinco. Um comando que não mudou nada, como `w` ou `y`, não empilha nada, e o `u` nunca para nele.
+Um comando no modo Inserção só termina no `<Esc>`, então `cwazul<Esc>` faz uma mudança, e não cinco. Um comando que não mudou nada, como `w` ou `y`, não empilha nada, e o `u` nunca para nele. O Vim tem exceções: um `dh` na coluna 0 não apaga nada, e mesmo assim deixa um passo que o `u` gasta sem mudar o texto. O editor do curso não o copia.
 
 Cada mudança é uma fotografia: o texto inteiro antes e depois. Isso torna o `u` e o `<C-r>` triviais de aplicar, trocar o texto por um ou pelo outro, e deixa uma pergunta para o editor: onde pôr o cursor. O Vim responde a partir das linhas que mudaram, com regras que custaram ao curso algumas rodadas contra o Vim de verdade para bater; a camada de referência cuida delas, e a peça do histórico fica pequena.
 

@@ -192,3 +192,16 @@ func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
     #expect(documents.first?.text.contains("Write Counter") == true)
     #expect(documents.first?.text.contains("Keep a number") == false)
 }
+
+/// Metade de um emoji numa foto é um `\\ud83d` solto, que o JSONDecoder recusa. O teste passa e a foto
+/// mostra o código; uma barra que já estava no texto continua igual.
+@Test func halfAnEmojiInASnapshotDoesNotStopTheRun() async throws {
+    let code = Counter.reference.replacingOccurrences(of: "return this.n;", with: #"return (this.n ? "\ud83d|\\ud83d|😀" : 0) as any;"#)
+    let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
+    guard case .ran(let results) = await Counter.runner.test(checkpoint, code: code, language: .en) else {
+        Issue.record("os testes não rodaram")
+        return
+    }
+    #expect(results.map(\.name) == ["Starts at zero", "Counts"])
+    #expect(results[1].steps.compactMap(\.snap).first == .object(["n": .string(#"\ud83d|\ud83d|😀"#)]))
+}

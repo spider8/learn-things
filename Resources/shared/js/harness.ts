@@ -208,7 +208,9 @@ var __tests = (() => {
     for (const step of mine.steps) {
       if (step.snap !== undefined) step.ref = refSnaps[k++];
     }
-    return JSON.stringify(mine);
+    /* Meio par substituto (metade de um emoji) sai como \\ud83d, que o JSONDecoder do Swift recusa e
+       levaria o checkpoint inteiro. Com a barra dobrada, a tela mostra o código. */
+    return JSON.stringify(mine).replace(/\\(?:u(d[89a-f][0-9a-f]{2})|.)/g, (all, half) => (half ? '\\\\u' + half : all));
   }
 
   /* As duas metades de uma vez, para as ferramentas do Node. */

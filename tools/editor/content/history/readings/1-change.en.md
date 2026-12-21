@@ -17,7 +17,7 @@ run the command       d, c, p, i...<Esc>, whatever it was
 after the command     if the text is different, push one change
 ```
 
-A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one change and not five. A command that changed nothing, like `w` or `y`, pushes nothing, and `u` never stops on it.
+A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one change and not five. A command that changed nothing, like `w` or `y`, pushes nothing, and `u` never stops on it. Vim has exceptions: a `dh` in column 0 deletes nothing and still leaves a step, which `u` uses up without changing the text. The editor in this course does not copy that.
 
 Each change is a snapshot: the whole text before and after. That makes `u` and `<C-r>` trivial to apply, replace the text with one or the other, and leaves one question for the editor: where to put the cursor. Vim answers it from the lines that changed, with rules that took the course a few rounds against the real Vim to match; the reference layer keeps them, so the history piece stays small.
 
