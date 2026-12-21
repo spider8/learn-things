@@ -17,7 +17,7 @@ From ownership and borrowing to traits, lifetimes, threads, async and unsafe, wi
   <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF?logo=swift&logoColor=white" alt="SwiftUI, Liquid Glass">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on programming courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on programming courses in one macOS app.
 
 ![The Try without panicking exercise: the Rust file in the editor, its three tests not run yet, and the prompt and hints in the inspector](../../screenshots/rust.png)
 

@@ -18,7 +18,7 @@ Every piece is checked against WebKit, Safari's engine, which opens the same pag
   <img src="https://img.shields.io/badge/WebKit-WKWebView-8E8E93?logo=safari&logoColor=white" alt="WebKit">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![Pocket Browser: the course engine and WebKit draw the front page of the pocket site side by side, with the DOM tab open in the inspector](../../screenshots/browser.png)
 
@@ -160,5 +160,5 @@ swift tools/browser/fonts.swift --check
 
 - [`Resources/browser`](../../../Resources/browser): the statements, starter code and tests in `en/` and `pt/`, the pocket site in `site/`, the lab page in `web/`, and in `js/` the reference pieces, the shared kernel, the pocket fonts and the recorded cases.
 - [`Sources/BrowserCore`](../../../Sources/BrowserCore) loads those sources and builds the lab page; [`Sources/BrowserUI`](../../../Sources/BrowserUI) has the Overview, the Pocket Browser and its inspector.
-- [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI) are shared with the TCP, Database and Editor courses: TypeScript stripped of its types and run in JavaScriptCore, with a one-second limit per test, and the checkpoint screen.
+- [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI) are shared with the TCP, Database, Editor and 3D Projection courses: TypeScript stripped of its types and run in JavaScriptCore, with a one-second limit per test, and the checkpoint screen.
 - [`tools/browser`](../../../tools/browser): the Node and Swift scripts above.

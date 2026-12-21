@@ -1,6 +1,6 @@
 ## Get it
 
-{{title}} is one of the nine courses of [Learn Things]({{home}}), a native macOS app. The courses share one window, and with it the study history, search across every course, bookmarks and notes, and a daily review of the exercises and questions in SQL, Parsers, Rust, Go and Shell. The course and its code live in that repository.
+{{title}} is one of the ten courses of [Learn Things]({{home}}), a native macOS app. The courses share one window, and with it the study history, search across every course, bookmarks and notes, and a daily review of the exercises and questions in SQL, Parsers, Rust, Go and Shell. The course and its code live in that repository.
 
 **Download** the app from the [latest release]({{home}}/releases/latest): macOS 26 or later, on Apple silicon. The app is signed but not notarized by Apple, so the first time macOS refuses to open it: open **System Settings › Privacy & Security** and click **Open Anyway**, which asks for an administrator's password once. The release notes have the steps.{{requirement}}
 

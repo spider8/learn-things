@@ -18,7 +18,7 @@ Cada peça é conferida com o WebKit, o motor do Safari, que abre as mesmas pág
   <img src="https://img.shields.io/badge/WebKit-WKWebView-8E8E93?logo=safari&logoColor=white" alt="WebKit">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![Navegador de bolso: o motor do curso e o WebKit desenham lado a lado a capa do site de bolso, com a aba DOM aberta no painel da direita](../../screenshots/pt-BR/browser.png)
 
@@ -160,5 +160,5 @@ O `tools/browser/suites.mjs` filtra as suítes do html5lib e do WPT, a partir de
 
 - [`Resources/browser`](../../../Resources/browser): os enunciados, os códigos iniciais e os testes em `en/` e `pt/`, o site de bolso em `site/`, a página do laboratório em `web/`, e em `js/` as peças de referência, o núcleo comum, as fontes de bolso e os casos gravados.
 - [`Sources/BrowserCore`](../../../Sources/BrowserCore) carrega esses arquivos e monta a página do laboratório; [`Sources/BrowserUI`](../../../Sources/BrowserUI) tem a Visão geral, o Navegador de bolso e o painel dele.
-- [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI) são divididos com os cursos de TCP, Banco de dados e Editor de texto: o TypeScript sem os tipos rodando no JavaScriptCore, com um segundo de prazo por teste, e a tela do checkpoint.
+- [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI) são divididos com os cursos de TCP, Banco de dados, Editor de texto e Projeção 3D: o TypeScript sem os tipos rodando no JavaScriptCore, com um segundo de prazo por teste, e a tela do checkpoint.
 - [`tools/browser`](../../../tools/browser): os scripts em Node e em Swift acima.

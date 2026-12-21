@@ -18,7 +18,7 @@ The files your pieces write are a real SQLite database, and <code>/usr/bin/sqlit
   <img src="https://img.shields.io/badge/SQLite-file%20format-003B57?logo=sqlite&logoColor=white" alt="SQLite file format">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![Pocket Database: the commands and their results on the left, the map of the file's pages and the layout of one page on the right](../../screenshots/database.png)
 
@@ -230,4 +230,4 @@ node tools/database/conform.mjs
 - [`Resources/database/en`](../../../Resources/database/en) and [`pt`](../../../Resources/database/pt): each checkpoint's `checkpoint.json`, `starter.ts` and `tests.ts`, and the readings.
 - [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): the JavaScriptCore engine behind the labs, the `sqlite3` check, and the mapped `-shm`, byte locks and `sqlite3` process of Two Processes.
 - [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): the overview, the Pocket Database and its inspector, the log view, Power Failure, Two Processes, the Challenges, the page and tree drawings.
-- [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI): the checkpoint, test and reading screens this course shares with TCP, Editor and Browser.
+- [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI): the checkpoint, test and reading screens this course shares with TCP, Editor, Browser and 3D Projection.

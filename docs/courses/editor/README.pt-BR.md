@@ -19,7 +19,7 @@ Cada peça é testada contra o que o Vim de verdade faz, e o editor pronto é um
   <img src="https://img.shields.io/badge/conferido%20com-Vim%209.1-019733?logo=vim&logoColor=white" alt="Conferido com o Vim 9.1">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![O Editor de bolso rodando com as peças do aluno, com o modo, o registrador sem nome, a piece table, o desfazer e as últimas teclas no painel ao lado](../../screenshots/pt-BR/editor.png)
 
@@ -141,4 +141,4 @@ roda os testes de um checkpoint contra a solução e o código inicial. O `wrong
 - [`Resources/editor/js`](../../../Resources/editor/js): `kernel.ts` (as posições, o documento, a linha de comando e o laço que leva cada tecla às peças), `pieces.ts` (as 16 peças de referência), `vimcases.ts` (os resultados gravados do Vim) e `testkit.ts`.
 - [`Resources/editor/web`](../../../Resources/editor/web): a página, o CSS e o `page.ts`, que lê o teclado e pinta.
 - [`tools/editor/content`](../../../tools/editor/content): onde os checkpoints e os capítulos são escritos, com os dois idiomas lado a lado; o `split.mjs` gera `Resources/editor/en` e `pt`.
-- [`Sources/EditorCore`](../../../Sources/EditorCore) monta a página com as peças do aluno e carrega o desafio final; [`Sources/EditorUI`](../../../Sources/EditorUI) tem a Visão geral, o Editor de bolso e o painel dele. As telas dos checkpoints e o executor vêm do [`PieceCore`](../../../Sources/PieceCore) e do [`PieceUI`](../../../Sources/PieceUI), que o TCP, o Banco de dados e o Navegador também usam.
+- [`Sources/EditorCore`](../../../Sources/EditorCore) monta a página com as peças do aluno e carrega o desafio final; [`Sources/EditorUI`](../../../Sources/EditorUI) tem a Visão geral, o Editor de bolso e o painel dele. As telas dos checkpoints e o executor vêm do [`PieceCore`](../../../Sources/PieceCore) e do [`PieceUI`](../../../Sources/PieceUI), que o TCP, o Banco de dados, o Navegador e a Projeção 3D também usam.

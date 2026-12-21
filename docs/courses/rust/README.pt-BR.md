@@ -17,7 +17,7 @@ De ownership e empréstimos a traits, lifetimes, threads, async e unsafe, com um
   <img src="https://img.shields.io/badge/SwiftUI-Liquid%20Glass-0A84FF?logo=swift&logoColor=white" alt="SwiftUI, Liquid Glass">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos de programação num app de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos de programação num app de macOS.
 
 ![O exercício Tentar sem pânico: o arquivo Rust no editor, os três testes ainda sem rodar, e o enunciado e as dicas no painel](../../screenshots/pt-BR/rust.png)
 

@@ -18,7 +18,7 @@ Os arquivos que as suas peças gravam são um banco SQLite de verdade, e o <code
   <img src="https://img.shields.io/badge/SQLite-formato%20de%20arquivo-003B57?logo=sqlite&logoColor=white" alt="Formato de arquivo do SQLite">
 </p>
 
-Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![Banco de bolso: os comandos e os resultados à esquerda, o mapa das páginas do arquivo e a divisão de uma página à direita](../../screenshots/pt-BR/database.png)
 
@@ -230,4 +230,4 @@ O `check.mjs` roda os testes de um checkpoint contra a solução e contra o cód
 - [`Resources/database/en`](../../../Resources/database/en) e [`pt`](../../../Resources/database/pt): o `checkpoint.json`, o `starter.ts` e o `tests.ts` de cada checkpoint, e as leituras.
 - [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): o motor em JavaScriptCore por trás dos laboratórios, a conferência com o `sqlite3`, e o `-shm` mapeado, as travas de byte e o processo do `sqlite3` de Dois processos.
 - [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): a Visão geral, o Banco de bolso e o inspetor dele, a vista do log, a Queda de energia, Dois processos, os Desafios, os desenhos da página e da árvore.
-- [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI): as telas de checkpoint, de testes e de leitura que este curso divide com o TCP, o Editor de texto e o Navegador.
+- [`Sources/PieceCore`](../../../Sources/PieceCore) e [`Sources/PieceUI`](../../../Sources/PieceUI): as telas de checkpoint, de testes e de leitura que este curso divide com o TCP, o Editor de texto, o Navegador e a Projeção 3D.

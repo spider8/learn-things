@@ -2,7 +2,7 @@
 # Publica a página de cada curso no repositório dele: gera com landing.mjs, troca o conteúdo da
 # main por README.md, README.pt-BR.md e LICENSE, e acerta descrição, site (a página do curso no
 # site do tools/site) e tópicos no GitHub.
-#   tools/landing/publish.sh              os nove cursos
+#   tools/landing/publish.sh              todos os cursos
 #   tools/landing/publish.sh tcp sql      só esses
 # Repositório que não existe é criado, público. Num curso que já foi app (standalone), a main de
 # antes ganha a tag standalone-final na primeira vez, para o código antigo continuar à mão.
@@ -21,7 +21,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 courses=("$@")
-[ ${#courses[@]} -gt 0 ] || courses=(tcp sql parsers rust go shell database editor browser)
+[ ${#courses[@]} -gt 0 ] || courses=(tcp sql parsers rust go shell database editor browser projection)
 
 for course in "${courses[@]}"; do
   json="docs/courses/$course/course.json"

@@ -18,9 +18,9 @@ reading with a lab where your code runs and gets graded by tests:
 | [**Database**](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3`, and power cuts |
 | [**Editor**](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
 | [**Browser**](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
-| [**3D Projection**](docs/projecao-3d.md) | a TypeScript engine that projects points and faces into SVG | Pocket Projector, with a camera, a globe and a CPU ⇄ RAM board |
+| [**3D Projection**](https://github.com/spider8/build-your-3d-projection) | a TypeScript engine that projects points and faces into SVG | Pocket Projector, with a camera, a globe and a CPU ⇄ RAM board |
 
-Each of the first nine courses has a page of its own, in its own repository, with what it covers in detail: click
+Each course has a page of its own, in its own repository, with what it covers in detail: click
 its name. The text of those pages lives in [`docs/courses`](docs/courses) and is published by
 `tools/landing/publish.sh`. The [website](https://spider8.github.io/learn-things/) is built from
 the same text by `tools/site/site.mjs` and published by `tools/site/publish.sh`.

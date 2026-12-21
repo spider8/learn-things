@@ -19,7 +19,7 @@ Every piece is tested against what the real Vim does, and the finished editor is
   <img src="https://img.shields.io/badge/checked%20against-Vim%209.1-019733?logo=vim&logoColor=white" alt="Checked against Vim 9.1">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![The Pocket Editor running on the student's own pieces, with the mode, the unnamed register, the piece table, undo and the last keys in the side panel](../../screenshots/editor.png)
 
@@ -141,4 +141,4 @@ runs a checkpoint's tests against its solution and its starter code. `wrong.mjs`
 - [`Resources/editor/js`](../../../Resources/editor/js): `kernel.ts` (positions, the document, the command line and the loop that takes each key to the pieces), `pieces.ts` (the 16 reference pieces), `vimcases.ts` (the recorded Vim results) and `testkit.ts`.
 - [`Resources/editor/web`](../../../Resources/editor/web): the page, its CSS and `page.ts`, which reads the keyboard and paints.
 - [`tools/editor/content`](../../../tools/editor/content): where the checkpoints and chapters are written, both languages side by side; `split.mjs` generates `Resources/editor/en` and `pt`.
-- [`Sources/EditorCore`](../../../Sources/EditorCore) builds the page with the student's pieces and loads the final challenge; [`Sources/EditorUI`](../../../Sources/EditorUI) has the Overview, the Pocket Editor and its panel. The checkpoint screens and the runner come from [`PieceCore`](../../../Sources/PieceCore) and [`PieceUI`](../../../Sources/PieceUI), shared with TCP, Database and Browser.
+- [`Sources/EditorCore`](../../../Sources/EditorCore) builds the page with the student's pieces and loads the final challenge; [`Sources/EditorUI`](../../../Sources/EditorUI) has the Overview, the Pocket Editor and its panel. The checkpoint screens and the runner come from [`PieceCore`](../../../Sources/PieceCore) and [`PieceUI`](../../../Sources/PieceUI), shared with TCP, Database, Browser and 3D Projection.

@@ -17,7 +17,7 @@ Depois você escreve 25 parsers em TypeScript, de um horário a um interpretador
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript no JavaScriptCore">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app só de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app só de macOS.
 
 ![O capítulo LR e LALR: a barra lateral do curso com os capítulos e os módulos de exercícios, a ficha do capítulo e o código do analisador LR, e o painel com o índice da página e os dois diagramas do capítulo](../../screenshots/pt-BR/parsers.png)
 

@@ -17,7 +17,7 @@ e os laboratórios mostram o planner e duas transações concorrentes por dentro
   <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![Capítulo 5, JOINs a fundo: um exemplo executável com o resultado, e as seções e os exercícios do capítulo no painel](../../screenshots/pt-BR/sql.png)
 

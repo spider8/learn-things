@@ -24,11 +24,11 @@ const prefix = (lang) => (lang === 'en' ? '' : 'pt/');
 const t = {
   en: {
     other: 'Português', otherLang: 'pt-BR', download: 'Download', source: 'Source on GitHub',
-    tagline: 'Nine hands-on programming courses in one native macOS app.',
-    lead: 'Build a TCP stack, a database, a Vim-like editor and a browser engine piece by piece, or learn SQL, parsers, Rust, Go and shell. Each course pairs reading with a lab where your code runs and is graded by tests.',
+    tagline: 'Ten hands-on programming courses in one native macOS app.',
+    lead: 'Build a TCP stack, a database, a Vim-like editor, a browser engine and a small 3D engine piece by piece, or learn SQL, parsers, Rust, Go and shell. Each course pairs reading with a lab where your code runs and is graded by tests.',
     meta: 'macOS 26 or later · Apple silicon · free and open source (MIT)',
     courses: 'The courses', shared: 'In every course', install: 'Install',
-    coursePage: 'Course page on GitHub', allCourses: 'All courses', partOf: 'One of the nine courses of Learn Things.',
+    coursePage: 'Course page on GitHub', allCourses: 'All courses', partOf: 'One of the ten courses of Learn Things.',
     installSteps: [
       `Download the zip from the <a href="${RELEASE}">latest release</a> and open it.`,
       'Move <strong>Learn Things</strong> to Applications.',
@@ -41,11 +41,11 @@ const t = {
   },
   pt: {
     other: 'English', otherLang: 'en', download: 'Baixar', source: 'Código no GitHub',
-    tagline: 'Nove cursos práticos de programação num app nativo de macOS.',
-    lead: 'Construa peça por peça uma pilha TCP, um banco de dados, um editor no estilo do Vim e um motor de navegador, ou aprenda SQL, parsers, Rust, Go e shell. Cada curso junta leitura e um laboratório em que o seu código roda e é corrigido por testes.',
+    tagline: 'Dez cursos práticos de programação num app nativo de macOS.',
+    lead: 'Construa peça por peça uma pilha TCP, um banco de dados, um editor no estilo do Vim, um motor de navegador e um pequeno motor 3D, ou aprenda SQL, parsers, Rust, Go e shell. Cada curso junta leitura e um laboratório em que o seu código roda e é corrigido por testes.',
     meta: 'macOS 26 ou mais novo · Apple silicon · livre e de código aberto (MIT)',
     courses: 'Os cursos', shared: 'Em todos os cursos', install: 'Instalar',
-    coursePage: 'Página do curso no GitHub', allCourses: 'Todos os cursos', partOf: 'Um dos nove cursos do Learn Things.',
+    coursePage: 'Página do curso no GitHub', allCourses: 'Todos os cursos', partOf: 'Um dos dez cursos do Learn Things.',
     installSteps: [
       `Baixe o zip da <a href="${RELEASE}">release mais recente</a> e abra.`,
       'Mova o <strong>Learn Things</strong> para Aplicativos.',

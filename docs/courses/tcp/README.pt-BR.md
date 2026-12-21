@@ -17,7 +17,7 @@ Depois escreve por cima dela um servidor HTTP/1.1, da linha de pedido às respos
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript no JavaScriptCore">
 </p>
 
-Faz parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Faz parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![Rede de bolso no cenário Perda no meio: ana, bia, r1 e web no mapa, a lista de eventos embaixo e o estado da conexão de ana no painel](../../screenshots/pt-BR/tcp.png)
 

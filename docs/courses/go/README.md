@@ -17,7 +17,7 @@ From the first program to goroutines, mutexes and generics, with the compiler's 
   <img src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white" alt="Go 1.25+">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![The exercise Withdrawals without a negative balance, solved: a thousand goroutines withdraw from one balance and both tests pass](../../screenshots/go.png)
 

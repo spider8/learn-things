@@ -17,7 +17,7 @@ with <code>/bin/bash</code> 3.2 and the BSD tools in <code>/usr/bin</code>, the 
   <img src="https://img.shields.io/badge/bash-3.2-4EAA25?logo=gnubash&logoColor=white" alt="bash 3.2">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![The Arrays chapter: a runnable example with its Run button, the chapter list in the sidebar and the chapter's sections and exercises in the panel](../../screenshots/shell.png)
 

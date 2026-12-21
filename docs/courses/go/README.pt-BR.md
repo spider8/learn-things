@@ -17,7 +17,7 @@ Do primeiro programa a goroutines, mutexes e genéricos, com os erros do compila
   <img src="https://img.shields.io/badge/Go-1.25%2B-00ADD8?logo=go&logoColor=white" alt="Go 1.25+">
 </p>
 
-Parte do [Learn Things](../../../README.pt-BR.md), nove cursos práticos num app de macOS.
+Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app de macOS.
 
 ![O exercício Saque sem saldo negativo, resolvido: mil goroutines sacam do mesmo saldo e os dois testes passam](../../screenshots/pt-BR/go.png)
 

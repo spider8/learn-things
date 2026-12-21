@@ -18,9 +18,10 @@ leitura e um laboratório em que o seu código roda e é corrigido por testes:
 | [**Banco de dados**](https://github.com/spider8/build-your-database/blob/main/README.pt-BR.md) | um banco relacional, das varints às B-trees, ao planner e ao log, em TypeScript, no formato de arquivo do SQLite | Banco de bolso, conferido com o `sqlite3`, e quedas de energia |
 | [**Editor de texto**](https://github.com/spider8/build-your-editor/blob/main/README.pt-BR.md) | um editor parecido com o Vim, do buffer de texto aos operadores, movimentos e objetos de texto, em TypeScript, conferido com o Vim | Editor de bolso, exportável como uma página HTML só |
 | [**Navegador**](https://github.com/spider8/build-your-browser/blob/main/README.pt-BR.md) | um motor de navegador, do tokenizador de HTML à cascata, à quebra de linhas, à pintura e aos links, em TypeScript, conferido com o WebKit | Navegador de bolso, ao lado do WebKit, num site que vem com o app |
-| [**Projeção 3D**](docs/projecao-3d.md) | um motor em TypeScript que projeta pontos e faces em SVG | Projetor de bolso, com câmera, globo e uma placa CPU ⇄ RAM |
+| [**Projeção 3D**](https://github.com/spider8/build-your-3d-projection/blob/main/README.pt-BR.md) | um motor em TypeScript que projeta pontos e faces em SVG | Projetor de bolso, com câmera, globo e uma placa CPU ⇄ RAM |
 
-Os primeiros nove cursos têm páginas próprias, nos repositórios deles, com o conteúdo de cada um em detalhe. O texto dessas páginas mora em [`docs/courses`](docs/courses) e é publicado por
+Cada curso tem uma página própria, no repositório dele, com o conteúdo em detalhe: clique no nome.
+O texto dessas páginas mora em [`docs/courses`](docs/courses) e é publicado por
 `tools/landing/publish.sh`. O [site](https://spider8.github.io/learn-things/pt/) sai do mesmo texto,
 gerado por `tools/site/site.mjs` e publicado por `tools/site/publish.sh`.
 

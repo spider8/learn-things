@@ -2,7 +2,7 @@
 // a partir de docs/courses/<curso>/. O texto do curso mora só aqui; o repositório do curso
 // recebe uma cópia gerada, com os links relativos trocados por endereços do learn-things.
 //
-//   node tools/landing/landing.mjs check           confere os nove cursos
+//   node tools/landing/landing.mjs check           confere todos os cursos
 //   node tools/landing/landing.mjs build           gera build/landing/<repo>/
 //   node tools/landing/landing.mjs build tcp sql   só esses
 //   node tools/landing/landing.mjs shots tcp       os argumentos de cada captura, um por linha
@@ -17,7 +17,7 @@ const HOME = `https://github.com/${OWNER}/learn-things`;
 const BLOB = `${HOME}/blob/main/`;
 const TREE = `${HOME}/tree/main/`;
 const RAW = `https://raw.githubusercontent.com/${OWNER}/learn-things/main/`;
-export const COURSES = ['tcp', 'sql', 'parsers', 'rust', 'go', 'shell', 'database', 'editor', 'browser'];
+export const COURSES = ['tcp', 'sql', 'parsers', 'rust', 'go', 'shell', 'database', 'editor', 'browser', 'projection'];
 const LANGS = { en: 'README.md', pt: 'README.pt-BR.md' };
 
 const courseDir = (id) => join(root, 'docs/courses', id);

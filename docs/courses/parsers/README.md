@@ -17,7 +17,7 @@ Then you write 25 parsers in TypeScript, from a clock time to a mini-language in
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript on JavaScriptCore">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![The LR and LALR chapter: the course sidebar with chapters and exercise modules, the chapter's fact card and LR driver code, and the inspector with the page outline and the chapter's two diagrams](../../screenshots/parsers.png)
 

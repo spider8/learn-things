@@ -17,7 +17,7 @@ Then you write an HTTP/1.1 server on top of it, from the request line to chunked
   <img src="https://img.shields.io/badge/TypeScript-JavaScriptCore-3178C6?logo=typescript&logoColor=white" alt="TypeScript on JavaScriptCore">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![Pocket Network in the Mid-stream loss scenario: ana, bia, r1 and web on the map, the event list below, and the state of ana's connection in the inspector](../../screenshots/tcp.png)
 

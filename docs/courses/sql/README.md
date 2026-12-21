@@ -17,7 +17,7 @@ and the labs show the planner and two concurrent transactions from the inside.
   <img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18">
 </p>
 
-Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS app.
+Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS app.
 
 ![Chapter 5, JOINs in depth: a runnable example with its result, and the chapter's sections and exercises in the panel](../../screenshots/sql.png)
 
