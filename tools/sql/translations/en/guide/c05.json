@@ -1081,12 +1081,12 @@
   "en": "Exercise 17"
  },
  "c05-6/25:title": {
-  "src": "ac196f8a3684",
-  "en": "Customers who bought peripherals and never reviewed one"
+  "src": "e84fb80d58d4",
+  "en": "Customers who bought furniture and never reviewed any"
  },
  "c05-6/25:task": {
-  "src": "704959b64ec6",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who bought at least one product in the <strong>Periféricos</strong> (peripherals) category (<code>categoria_id = 4</code>) and who <strong>never reviewed any peripheral</strong>.</p>",
+  "src": "fd76c3bd3966",
+  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who bought at least one product in the <strong>Móveis</strong> (furniture) category (<code>categoria_id = 9</code>) and who <strong>never reviewed any furniture</strong>.</p>",
   "allow": "portuguese"
  },
  "c05-6/25:hints/0": {
@@ -1094,8 +1094,8 @@
   "en": "An <code>EXISTS</code> for the purchase (orders → items → products) and a <code>NOT EXISTS</code> for the review."
  },
  "c05-6/25:hints/1": {
-  "src": "050baef10866",
-  "en": "Both subqueries need to join with <code>produtos</code> to filter <code>categoria_id = 4</code>."
+  "src": "37da6a757a08",
+  "en": "Both subqueries need to join with <code>produtos</code> to filter <code>categoria_id = 9</code>."
  },
  "c05-6/25/x0:html": {
   "src": "2e0504b8dd02",

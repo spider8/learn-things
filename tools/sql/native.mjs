@@ -1184,6 +1184,161 @@ LEFT JOIN ped ON ped.cliente_id = c.id
 LEFT JOIN pag ON pag.cliente_id = c.id
 LEFT JOIN av  ON av.cliente_id  = c.id;`,
   },
+  // c31-e9: com TOP (2), um LIMIT 2 comum dava o mesmo resultado; empatados em primeiro, só WITH TIES serve
+  {
+    find: "TOP (2) WITH TIES nome, salario",
+    replace: "TOP (1) WITH TIES nome, salario",
+  },
+  {
+    find: "FETCH FIRST 2 ROWS WITH TIES;",
+    replace: "FETCH FIRST 1 ROW WITH TIES;",
+  },
+  {
+    find: "Os dois atendentes com 4.800 empatam no topo, então <code>TOP (2)</code> sozinho já os pegaria; mas se o segundo valor tivesse empatados, <code>WITH TIES</code> os traria também. Um <code>LIMIT 2</code> daria o mesmo resultado <em>hoje</em> e um diferente quando entrar outro atendente com o mesmo salário.",
+    replace: "Os dois atendentes que ganham 4.800 empatam no menor salário, e <code>WITH TIES</code> traz os dois, embora a consulta peça uma linha. Um <code>LIMIT 1</code> devolveria só um deles, e o banco nem promete qual.",
+  },
+  {
+    find: "<code>rank() OVER (ORDER BY salario) &lt;= 2</code>",
+    replace: "<code>rank() OVER (ORDER BY salario) = 1</code>",
+  },
+  // a collation padrão é a C.UTF-8 embutida, não a C
+  {
+    find: "Repare também que o <code>COLLATE \"C\"</code> deste banco ordena por bytes: o PostgreSQL deixa você escolher collation por coluna, por expressão e por banco, sem depender da instalação.",
+    replace: "Repare também que o PostgreSQL deixa você escolher a collation por banco, por coluna e por expressão. A deste banco é a <code>C.UTF-8</code> embutida no servidor, que ordena pelo código de cada caractere e não depende do sistema operacional.",
+  },
+  // c31-e23: de outubro em diante todo pagamento tem pago_em, e o filtro não fazia diferença
+  {
+    find: "WHERE p.criado_em &gt;= '2025-10-01' GROUP BY mes ORDER BY mes;",
+    replace: "WHERE p.criado_em &gt;= '2025-09-01' GROUP BY mes ORDER BY mes;",
+  },
+  {
+    find: `WHERE p.criado_em &gt;= '2025-10-01'
+GROUP BY 1
+ORDER BY 1;`,
+    replace: `WHERE p.criado_em &gt;= '2025-09-01'
+GROUP BY 1
+ORDER BY 1;`,
+  },
+  // c18-e10 e e11: com uma linha só, que atendia à condição, a resposta sem a guarda passava
+  {
+    find: "debite 300 da conta do Bruno (<code>id = 2</code>) apenas se o saldo for suficiente, e devolva <code>id</code> e o <code>saldo</code> resultante.",
+    replace: "debite 300 da conta do Bruno (<code>id = 2</code>, saldo 500) e 300 da conta da Carla (<code>id = 3</code>, saldo 250), cada uma <strong>apenas se o saldo dela for suficiente</strong>, e devolva <code>id</code> e o <code>saldo</code> resultante das contas debitadas.",
+  },
+  {
+    find: `WHERE id = 2 AND saldo &gt;= 300
+RETURNING id, saldo;`,
+    replace: `WHERE id IN (2, 3) AND saldo &gt;= 300
+RETURNING id, saldo;`,
+  },
+  {
+    find: "mas por erro (<code>23514</code>), que aborta a transação.",
+    replace: "mas por erro (<code>23514</code>), que aborta a transação: a conta da Carla derrubaria também o débito do Bruno.",
+  },
+  {
+    find: "A tela de estoque leu o item <code>CAD-002</code> com <code>quantidade = 4</code> e <code>versao = 1</code>. O usuário vendeu 3 unidades. Escreva o <code>UPDATE</code> otimista que grava a nova quantidade (calculada no banco a partir da atual), incrementa a versão e só se aplica se ninguém mexeu no item desde a leitura.",
+    replace: "A tela de estoque leu dois itens: <code>CAD-002</code> com <code>versao = 1</code> e <code>CAN-001</code> com <code>versao = 2</code>. O usuário vendeu 3 unidades de cada um. Escreva um único <code>UPDATE</code> otimista que grava a nova quantidade (calculada no banco a partir da atual), incrementa a versão e só se aplica aos itens em que ninguém mexeu desde a leitura.",
+  },
+  {
+    find: "A condição de versão vai no <code>WHERE</code>; <code>versao = versao + 1</code> no <code>SET</code>.",
+    replace: "A condição de versão vai no <code>WHERE</code>, junto com o <code>sku</code> de cada item: <code>(sku, versao) IN (…)</code> compara os dois de uma vez. <code>versao = versao + 1</code> vai no <code>SET</code>.",
+  },
+  {
+    find: `WHERE sku = 'CAD-002' AND versao = 1
+RETURNING sku, quantidade, versao;`,
+    replace: `WHERE (sku, versao) IN (('CAD-002', 1), ('CAN-001', 2))
+RETURNING sku, quantidade, versao;`,
+  },
+  {
+    find: "Com a versão checada, tanto faz gravar <code>quantidade = 1</code> (valor calculado na tela) ou <code>quantidade - 3</code>: se a versão bateu, ninguém mexeu na linha.",
+    replace: "Só <code>CAD-002</code> volta. <code>CAN-001</code> já está na versão 3: alguém o alterou depois da leitura, e a aplicação percebe pela falta da linha, relê o item e decide de novo. Com a versão checada, tanto faz gravar a quantidade calculada na tela ou <code>quantidade - 3</code>: se a versão bateu, ninguém mexeu na linha.",
+  },
+  // c05-e17: em Periféricos, tirar o filtro de categoria não mudava o resultado
+  {
+    find: "Clientes que compraram periféricos e nunca avaliaram",
+    replace: "Clientes que compraram móveis e nunca avaliaram",
+  },
+  {
+    find: "da categoria <strong>Periféricos</strong> (<code>categoria_id = 4</code>) e que <strong>nunca avaliaram nenhum periférico</strong>.",
+    replace: "da categoria <strong>Móveis</strong> (<code>categoria_id = 9</code>) e que <strong>nunca avaliaram nenhum móvel</strong>.",
+  },
+  {
+    find: "filtrar <code>categoria_id = 4</code>.",
+    replace: "filtrar <code>categoria_id = 9</code>.",
+  },
+  {
+    find: "WHERE p.cliente_id = c.id AND pr.categoria_id = 4)",
+    replace: "WHERE p.cliente_id = c.id AND pr.categoria_id = 9)",
+  },
+  {
+    find: "WHERE a.cliente_id = c.id AND pr.categoria_id = 4);",
+    replace: "WHERE a.cliente_id = c.id AND pr.categoria_id = 9);",
+  },
+  // c30-e10, c27-e10 e c26-e4: a verificação não via o que a tarefa pede
+  {
+    find: "       (SELECT payload FROM outbox WHERE agregado_id = 108 AND tipo = 'pedido.cancelado') AS payload;",
+    replace: `       (SELECT count(*) FROM pedidos WHERE status = 'cancelado') AS cancelados,
+       (SELECT jsonb_agg(jsonb_build_array(agregado, agregado_id, criado_em, payload) ORDER BY agregado_id)
+          FROM outbox WHERE tipo = 'pedido.cancelado') AS eventos;`,
+  },
+  {
+    find: "SELECT policyname, permissive, cmd, roles::text, qual FROM pg_policies WHERE tablename = 'tickets' ORDER BY policyname;",
+    replace: `SELECT policyname, permissive, cmd, roles::text, qual,
+       (SELECT count(*) || ' apagados, até o ' || max(id) FROM tickets WHERE apagado_em IS NOT NULL) AS tickets
+FROM pg_policies WHERE tablename = 'tickets' ORDER BY policyname;`,
+  },
+  {
+    find: "SELECT id, nome, cidade, uf, indicado_por FROM clientes WHERE id IN (4, 100) ORDER BY id;",
+    replace: `SELECT id, nome, cidade, uf, indicado_por,
+       (SELECT check_option FROM information_schema.views
+        WHERE table_schema = current_schema() AND table_name = 'v_clientes_sp') AS check_option,
+       (SELECT count(*) FROM v_clientes_sp) AS na_view
+FROM clientes WHERE id IN (4, 100) ORDER BY id;`,
+  },
+  // c15-e4: a escala do exemplo não era a de 10 vezes
+  {
+    find: "(200 mil loops em vez de 18 mil)",
+    replace: "(200 mil loops em vez de 20 mil)",
+  },
+  // c16: o que o plano e o pg_trgm mostram de fato
+  {
+    find: "Os três primeiros nomes que você verá no plano contam a história:",
+    replace: "As condições dos três planos contam a história:",
+  },
+  {
+    find: "(<code>\"123\"</code>, <code>\"234\"</code>, <code>\"34@\"</code>…)",
+    replace: "(<code>\"123\"</code>, <code>\"234\"</code>, <code>\"exe\"</code>…; a pontuação, como o <code>@</code>, só separa palavras)",
+  },
+  {
+    find: "<code>Sort Method: top-N heapsort  Memory: 17kB</code>",
+    replace: "<code>Sort Method: top-N heapsort  Memory: 25kB</code>",
+  },
+  // outros capítulos também têm uma tabela importacao
+  {
+    find: "FROM pg_class WHERE relname = 'importacao';",
+    replace: "FROM pg_class WHERE oid = 'importacao'::regclass;",
+  },
+  {
+    find: "(hierarquias como <code>categorias.pai_id</code>), que com",
+    replace: "(hierarquias como <code>categorias.pai_id</code>), além das de outros capítulos do curso, que com",
+  },
+  // c16-e6: a dica dizia que dava para fazer parcial e a explicação dizia que não
+  {
+    find: "também falha pelo mesmo motivo: o predicado do índice não é implicado pelo da consulta. Quando a consulta é fixa, o índice tem que seguir a consulta, letra por letra. O índice completo guarda as 120 mil linhas para atender 1% delas; se a ferramenta permitir uma view,",
+    replace: "também falha pelo mesmo motivo: o predicado do índice não é implicado pelo da consulta. Quando a consulta é fixa, o índice tem que seguir a consulta, letra por letra, inclusive no predicado: com <code>WHERE coalesce(canal, 'desconhecido') = 'desconhecido'</code> o parcial é aceito, e guarda só 1% das 120 mil linhas do completo. Se a ferramenta permitir uma view,",
+  },
+  {
+    find: "é bem mais barato.</p>",
+    replace: "é ainda mais simples.</p>",
+  },
+  // c16-e16: a resposta era true com ou sem os filtros
+  {
+    find: "tem alguma venda com <code>total</code> acima de 400?",
+    replace: "tem alguma venda com <code>total</code> acima de 480?",
+  },
+  {
+    find: "WHERE usuario_id = 42 AND total &gt; 400) AS tem;",
+    replace: "WHERE usuario_id = 42 AND total &gt; 480) AS tem;",
+  },
 ];
 
 export function adapt(html) {

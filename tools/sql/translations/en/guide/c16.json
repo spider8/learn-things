@@ -279,7 +279,7 @@
   "en": "EXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234;       -- int = int\nEXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234::bigint; -- int = bigint: integer_ops family, ok\nEXPLAIN (COSTS OFF) SELECT * FROM vendas WHERE id = 1234.0;     -- int becomes numeric: Seq Scan"
  },
  "c16-2/22:html": {
-  "src": "54456cc808d3",
+  "src": "c6bd86ce0a10",
   "en": "<p>The three conditions you'll see in the plans tell the story: <code>Index Cond: (id = 1234)</code>, then <code>Index Cond: (id = '1234'::bigint)</code> (there is an <code>int4 = int8</code> operator in the B-tree integer family) and finally <code>Filter: ((id)::numeric = 1234.0)</code>. In an application, this happens when the driver sends the parameter typed as <code>numeric</code> or <code>float8</code>, or when a prepared statement declares the wrong type:</p>"
  },
  "c16-2/23:title": {
@@ -573,8 +573,8 @@
   "en": "An expression index on <code>(coalesce(canal, 'desconhecido'))</code> does it. You can make it partial too."
  },
  "c16-3/29/x0:html": {
-  "src": "ad1b1ba31fe5",
-  "en": "<p>The partial index <code>WHERE canal IS NULL</code> is ideal for the rewritten query (<code>WHERE canal IS NULL</code>), but the planner's implication prover doesn't reason through functions, so it gets ignored. Expression indexes match by syntactic equality of the expression. Making this index partial with <code>WHERE canal IS NULL</code>, to keep it small, fails for the same reason: the index predicate is not implied by the query's. When the query is fixed, the index has to follow the query to the letter. The full index stores all 120 thousand rows to serve 1% of them; if the tool allows a view, <code>WHERE canal IS NULL</code> plus the partial index is much cheaper.</p>"
+  "src": "c549a8d3b757",
+  "en": "<p>The partial index <code>WHERE canal IS NULL</code> is ideal for the rewritten query (<code>WHERE canal IS NULL</code>), but the planner's implication prover doesn't reason through functions, so it gets ignored. Expression indexes match by syntactic equality of the expression. Making this index partial with <code>WHERE canal IS NULL</code>, to keep it small, fails for the same reason: the index predicate is not implied by the query's. When the query is fixed, the index has to follow the query to the letter, predicate included: with <code>WHERE coalesce(canal, 'desconhecido') = 'desconhecido'</code> the partial index is accepted, and it stores just 1% of the full index's 120 thousand rows. If the tool allows a view, <code>WHERE canal IS NULL</code> plus the partial index is simpler still.</p>"
  },
  "c16-3/30:num": {
   "src": "f2a01a932e34",
@@ -593,8 +593,8 @@
   "en": "A B-tree doesn't help with a leading wildcard. The <code>pg_trgm</code> extension is installed."
  },
  "c16-3/30/x0:html": {
-  "src": "c26b5e58bbd0",
-  "en": "<p>The trigram GIN extracts the pattern's trigrams (<code>\"123\"</code>, <code>\"234\"</code>, <code>\"34@\"</code>…) and intersects the lists of rows that contain all of them; the <code>Recheck Cond</code> checks the actual <code>LIKE</code>. Patterns with fewer than three fixed characters produce no useful trigrams and fall back to reading everything. An index on <code>reverse(email)</code> would also handle the suffix, but it would require changing the query, which is fixed here.</p>"
+  "src": "4746e0b9a520",
+  "en": "<p>The trigram GIN extracts the pattern's trigrams (<code>\"123\"</code>, <code>\"234\"</code>, <code>\"exe\"</code>…; punctuation such as <code>@</code> only separates words) and intersects the lists of rows that contain all of them; the <code>Recheck Cond</code> checks the actual <code>LIKE</code>. Patterns with fewer than three fixed characters produce no useful trigrams and fall back to reading everything. An index on <code>reverse(email)</code> would also handle the suffix, but it would require changing the query, which is fixed here.</p>"
  },
  "c16-4:title": {
   "src": "787e13c1473f",
@@ -1211,8 +1211,8 @@
   "en": "Does it exist or not"
  },
  "c16-7/24:task": {
-  "src": "837111f24835",
-  "en": "<p>Answer with a boolean column <code>tem</code>: does user 42 have any sale with <code>total</code> above 400? Write the query so that it stops at the first sale found.</p>"
+  "src": "ddd69a88478b",
+  "en": "<p>Answer with a boolean column <code>tem</code>: does user 42 have any sale with <code>total</code> above 480? Write the query so that it stops at the first sale found.</p>"
  },
  "c16-7/24/x0:html": {
   "src": "0125a2449b74",
@@ -1283,8 +1283,8 @@
   "en": "FKs without a supporting index"
  },
  "c16-8/8:html": {
-  "src": "c1301329eebe",
-  "en": "<p>The test is: the first <code>n</code> columns of some index (where <code>n</code> is the number of columns in the FK) contain the FK's columns. <code>indkey</code> is an <code>int2vector</code> indexed from zero, hence the <code>[0:n-1]</code> slice. The FKs of <code>devolucoes</code> show up, along with some from the <code>loja</code> database (hierarchies such as <code>categorias.pai_id</code>), which don't matter with so few rows. Not every FK needs an index: if the parent is never deleted and nobody joins from the parent to the children, the index is cost without benefit. But that's the exception.</p>"
+  "src": "1d13bf9213bc",
+  "en": "<p>The test is: the first <code>n</code> columns of some index (where <code>n</code> is the number of columns in the FK) contain the FK's columns. <code>indkey</code> is an <code>int2vector</code> indexed from zero, hence the <code>[0:n-1]</code> slice. The FKs of <code>devolucoes</code> show up, along with some from the <code>loja</code> database (hierarchies such as <code>categorias.pai_id</code>), plus those from other chapters of the course, which don't matter with so few rows. Not every FK needs an index: if the parent is never deleted and nobody joins from the parent to the children, the index is cost without benefit. But that's the exception.</p>"
  },
  "c16-8/9:text": {
   "src": "8347df6efeec",
@@ -1431,8 +1431,8 @@
   "en": "Top-N with an index: reads 10 entries"
  },
  "c16-9/4:html": {
-  "src": "e277a29944cb",
-  "en": "<p><code>Sort Method: top-N heapsort  Memory: 17kB</code> in the first; <code>Index Scan Backward</code> under the <code>Limit</code> in the second, with about ten buffers. The treacherous case is top-N <em>with a filter</em>. The planner may choose to walk the sort-order index and filter along the way, betting that it will find N rows early. If the filter is rare, the bet turns out expensive:</p>"
+  "src": "be8b3b371243",
+  "en": "<p><code>Sort Method: top-N heapsort  Memory: 25kB</code> in the first; <code>Index Scan Backward</code> under the <code>Limit</code> in the second, with about ten buffers. The treacherous case is top-N <em>with a filter</em>. The planner may choose to walk the sort-order index and filter along the way, betting that it will find N rows early. If the filter is rare, the bet turns out expensive:</p>"
  },
  "c16-9/5:title": {
   "src": "a944944d5817",
