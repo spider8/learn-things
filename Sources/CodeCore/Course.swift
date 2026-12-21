@@ -48,7 +48,10 @@ public struct Exercise: Identifiable, Hashable, Sendable {
     public let testSource: String
     public let tests: [TestCase]
     /// Palavras que o código do aluno não pode usar, como `clone` num exercício de refatorar.
-    public let forbidden: [Forbidden]
+    public let forbidden: [WordRule]
+    /// O que o código do aluno precisa ter, quando os testes não percebem a falta: o
+    /// `set -euo pipefail` que o enunciado manda manter.
+    public let required: [WordRule]
     /// Só nos de previsão.
     public let prediction: Prediction?
     /// Os arquivos de exemplo do curso que vão para a pasta de cada teste.
@@ -58,7 +61,8 @@ public struct Exercise: Identifiable, Hashable, Sendable {
 
     public init(id: String, chapter: String, language: AppLanguage, fileName: String, title: String, concept: String,
                 kind: Kind, summary: String, hints: [String], starter: String, solution: String, testSource: String,
-                tests: [TestCase], forbidden: [Forbidden], prediction: Prediction?, data: [String], options: [String: JSONValue]) {
+                tests: [TestCase], forbidden: [WordRule] = [], required: [WordRule] = [], prediction: Prediction? = nil,
+                data: [String] = [], options: [String: JSONValue] = [:]) {
         self.id = id
         self.chapter = chapter
         self.language = language
@@ -73,6 +77,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         self.testSource = testSource
         self.tests = tests
         self.forbidden = forbidden
+        self.required = required
         self.prediction = prediction
         self.data = data
         self.options = options
@@ -90,11 +95,12 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         case refactor
     }
 
-    /// Uma palavra proibida no código do aluno. Comentários e textos entre aspas não contam.
-    public struct Forbidden: Hashable, Sendable, Decodable {
+    /// Uma palavra que o código do aluno não pode ter, ou que precisa ter. Comentários e textos entre
+    /// aspas não contam.
+    public struct WordRule: Hashable, Sendable, Decodable {
         /// Uma palavra inteira: `clone` pega `.clone()`, mas não `clonar`.
         public let word: String
-        /// Por que não pode, numa frase.
+        /// Por que não pode, ou por que precisa, numa frase.
         public let reason: String
 
         public init(word: String, reason: String) {
@@ -103,11 +109,12 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Onde o código do aluno usou uma palavra proibida.
+    /// Uma palavra proibida que o código do aluno usa, ou uma obrigatória que ele não tem.
     public struct Violation: Hashable, Sendable {
         public let word: String
         public let reason: String
-        public let line: Int
+        /// Onde está a palavra proibida; `nil` quando a violação é a falta de uma obrigatória.
+        public let line: Int?
     }
 
     /// Um programa, as respostas possíveis e o que ele faz de verdade.
@@ -164,6 +171,15 @@ public struct Exercise: Identifiable, Hashable, Sendable {
             }
         }
         return out
+    }
+
+    /// As palavras obrigatórias que não aparecem no código.
+    public func missing(inCleaned clean: String) -> [Violation] {
+        guard !required.isEmpty else { return [] }
+        let lines = clean.split(separator: "\n")
+        return required
+            .filter { rule in !lines.contains { Self.containsWord(rule.word, in: $0) } }
+            .map { Violation(word: $0.word, reason: $0.reason, line: nil) }
     }
 
     static func containsWord(_ word: String, in line: Substring) -> Bool {
@@ -450,6 +466,7 @@ public struct Course: Sendable {
             testSource: format.testsAreCode ? testSource : "",
             tests: tests,
             forbidden: meta.forbidden ?? [],
+            required: meta.required ?? [],
             prediction: predicts ? meta.prediction : nil,
             data: meta.data ?? [],
             options: options
@@ -487,12 +504,13 @@ public struct Course: Sendable {
         let kind: Exercise.Kind
         let summary: String
         let hints: [String]
-        let forbidden: [Exercise.Forbidden]?
+        let forbidden: [Exercise.WordRule]?
+        let required: [Exercise.WordRule]?
         let prediction: Exercise.Prediction?
         let data: [String]?
 
         enum CodingKeys: String, CodingKey, CaseIterable {
-            case title, file, concept, kind, summary, hints, forbidden, prediction, data
+            case title, file, concept, kind, summary, hints, forbidden, required, prediction, data
         }
     }
 

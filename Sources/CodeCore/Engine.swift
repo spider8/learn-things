@@ -68,6 +68,14 @@ public extension CodeLanguage {
     func violations(of exercise: Exercise, in code: String) -> [Exercise.Violation] {
         exercise.forbidden.isEmpty ? [] : exercise.violations(inCleaned: withoutCommentsAndStrings(code))
     }
+
+    /// Uma rodada em que tudo passou ainda é recusada quando falta uma palavra obrigatória. Isso vem
+    /// depois dos testes para o aluno ver primeiro o erro do compilador ou o teste que falha.
+    func requiring(_ exercise: Exercise, in code: String, _ outcome: SuiteOutcome) -> SuiteOutcome {
+        guard !exercise.required.isEmpty, case .ran(let results, _) = outcome, results.allSatisfy(\.passed) else { return outcome }
+        let missing = exercise.missing(inCleaned: withoutCommentsAndStrings(code))
+        return missing.isEmpty ? outcome : .rejected(missing)
+    }
 }
 
 /// O resultado da procura pela ferramenta da linguagem.

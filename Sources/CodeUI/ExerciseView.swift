@@ -277,7 +277,8 @@ private struct ExerciseHeader: View {
         } else if session.running {
             Pill(text: app.spec.runningPill(app.language), color: Theme.secondary, symbol: "circle.dotted")
         } else if session.finishedOnce, let violations = session.violations {
-            Pill(text: app.t("Uses ", "Usa ") + violations[0].word, color: Theme.fail, symbol: "nosign")
+            Pill(text: (violations[0].line == nil ? app.t("Missing ", "Falta ") : app.t("Uses ", "Usa ")) + violations[0].word,
+                 color: Theme.fail, symbol: "nosign")
         } else if session.finishedOnce, !session.compiles {
             Pill(text: app.spec.rejectedPill(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
         } else if session.allPassed || (!session.finishedOnce && saved.solved) {

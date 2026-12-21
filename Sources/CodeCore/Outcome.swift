@@ -108,7 +108,8 @@ public enum SuiteOutcome: Sendable {
     /// Não compilou (ou a sintaxe foi recusada, ou o verificador que roda antes dos testes
     /// reclamou): nenhum teste rodou.
     case compileFailed([Diagnostic])
-    /// O código usa o que o exercício proíbe; nem chega a rodar.
+    /// O código usa o que o exercício proíbe, e nem chegou a rodar; ou passou em tudo sem usar o que
+    /// ele exige.
     case rejected([Exercise.Violation])
     /// O app não conseguiu rodar (sem compilador, disco cheio): não é culpa do código do aluno.
     case failed(String)

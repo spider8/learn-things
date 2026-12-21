@@ -73,7 +73,7 @@ import LearnCore
         }
         for exercise in course[language].exercises {
             var parts = [exercise.title, exercise.concept, exercise.summary] + exercise.hints
-            parts += exercise.tests.map(\.title) + exercise.forbidden.map(\.reason)
+            parts += exercise.tests.map(\.title) + exercise.forbidden.map(\.reason) + exercise.required.map(\.reason)
             if let prediction = exercise.prediction {
                 parts += prediction.options.map(\.label) + [prediction.explanation]
             }

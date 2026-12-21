@@ -24,17 +24,10 @@ struct ExerciseInspector: View {
                             .padding(.top, 2)
                     }
                     if !exercise.forbidden.isEmpty {
-                        VStack(alignment: .leading, spacing: 8) {
-                            LabelText(app.t("Without", "Sem usar"))
-                            ForEach(exercise.forbidden, id: \.word) { rule in
-                                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                    Image(systemName: "nosign").foregroundStyle(Theme.fail).accessibilityHidden(true)
-                                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: max(13 * min(scale, 1.5), Theme.minimumSize)))
-                                        .foregroundStyle(Theme.prose)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
+                        rules(exercise.forbidden, title: app.t("Without", "Sem usar"), symbol: "nosign", color: Theme.fail)
+                    }
+                    if !exercise.required.isEmpty {
+                        rules(exercise.required, title: app.t("Must have", "Precisa ter"), symbol: "checkmark.circle", color: Theme.secondary)
                     }
                     if !exercise.data.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {
@@ -73,6 +66,20 @@ struct ExerciseInspector: View {
                     proxy.scrollTo(hintID(shown - 1), anchor: .bottom)
                 } else {
                     withAnimation(.smooth) { proxy.scrollTo(hintID(shown - 1), anchor: .bottom) }
+                }
+            }
+        }
+    }
+
+    private func rules(_ rules: [Exercise.WordRule], title: String, symbol: String, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LabelText(title)
+            ForEach(rules, id: \.word) { rule in
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
+                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: max(13 * min(scale, 1.5), Theme.minimumSize)))
+                        .foregroundStyle(Theme.prose)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

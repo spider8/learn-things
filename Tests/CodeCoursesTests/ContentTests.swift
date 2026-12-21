@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import CodeCore
 import LearnCore
+import ShellCore
 
 /// O conteúdo de cada curso, nos dois idiomas, carrega e tem o que o app precisa para mostrá-lo.
 @Suite struct Content {
@@ -114,4 +115,20 @@ import LearnCore
         }
         #expect((parsed > 0) == course.hasMemoryDiagrams)
     }
+}
+
+/// Uma palavra obrigatória só é cobrada depois que os testes passam, e não vale num comentário.
+@Test func requiredWordsAreCheckedAfterTheTests() {
+    let test = TestCase(title: "a")
+    let exercise = Exercise(id: "x", chapter: "c", language: .en, fileName: "x.sh", title: "", concept: "", kind: .fix, summary: "",
+                            hints: [], starter: "", solution: "", testSource: "", tests: [test], required: [.init(word: "set -e", reason: "why")])
+    func missing(_ code: String, _ outcome: TestResult.Outcome) -> [String]? {
+        let run = SuiteOutcome.ran([TestResult(index: 0, test: test, outcome: outcome)], warnings: [])
+        guard case .rejected(let missing) = ShellLanguage().requiring(exercise, in: code, run) else { return nil }
+        #expect(missing.allSatisfy { $0.line == nil })
+        return missing.map(\.word)
+    }
+    #expect(missing("set -e\necho", .passed) == nil)
+    #expect(missing("# set -e\necho", .passed) == ["set -e"])
+    #expect(missing("# set -e\necho", .failed) == nil)
 }

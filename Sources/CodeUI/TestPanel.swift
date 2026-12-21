@@ -23,19 +23,25 @@ struct TestPanel: View {
             if let violations = session.violations {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(session.app.spec.notEvenRun(lang) + lang.t(
-                            ": this exercise asks you to reach the same result without what is listed below. Comments and quoted strings don't count.",
-                            ": este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam."))
+                        Text(violations.contains { $0.line == nil }
+                            ? lang.t("The tests pass, but the code is missing something this exercise asks you to use. Comments and quoted strings don't count.",
+                                     "Os testes passam, mas falta no código algo que este exercício pede para usar. Comentários e textos entre aspas não contam.")
+                            : session.app.spec.notEvenRun(lang) + lang.t(
+                                ": this exercise asks you to reach the same result without what is listed below. Comments and quoted strings don't count.",
+                                ": este exercício pede para chegar ao mesmo resultado sem o que está abaixo. Comentários e textos entre aspas não contam."))
                             .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
                             .foregroundStyle(Theme.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(violations, id: \.self) { violation in
-                            Notice(symbol: "nosign", color: Theme.fail, title: lang.t("Line \(violation.line) uses \(violation.word)", "A linha \(violation.line) usa \(violation.word)")) {
+                            Notice(symbol: "nosign", color: Theme.fail, title: violation.line.map { lang.t("Line \($0) uses \(violation.word)", "A linha \($0) usa \(violation.word)") }
+                                       ?? lang.t("Missing \(violation.word)", "Falta \(violation.word)")) {
                                 VStack(alignment: .leading, spacing: 6) {
                                     MarkdownText(text: violation.reason, size: 13)
-                                    Button(lang.t("Go to Line \(violation.line)", "Ir para a linha \(violation.line)")) { onReveal(violation.line) }
-                                        .buttonStyle(.link)
-                                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                                    if let line = violation.line {
+                                        Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
+                                            .buttonStyle(.link)
+                                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                                    }
                                 }
                             }
                         }

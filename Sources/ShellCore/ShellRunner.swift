@@ -117,7 +117,8 @@ public actor ShellRunner: CodeRunner {
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return .ran(results, warnings: [])
+        let outcome = SuiteOutcome.ran(results, warnings: [])
+        return enforcing ? ShellLanguage().requiring(exercise, in: code, outcome) : outcome
     }
 
     static func runTest(_ test: TestCase, index: Int, code: String, fileName: String, files: [String: String],

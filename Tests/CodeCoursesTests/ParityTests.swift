@@ -50,6 +50,7 @@ import LearnCore
             #expect(a.hints.count == b.hints.count, "\(a.id): dicas")
             #expect(a.data.count == b.data.count, "\(a.id): arquivos de dados")
             #expect(a.forbidden.map(\.word) == b.forbidden.map(\.word), "\(a.id): palavras proibidas")
+            #expect(a.required.map(\.word) == b.required.map(\.word), "\(a.id): palavras obrigatórias")
             #expect(a.prediction?.options.map(\.id) == b.prediction?.options.map(\.id), "\(a.id): opções")
             #expect(a.prediction?.answer == b.prediction?.answer, "\(a.id): resposta")
             if let errorCode = course.errorCode {

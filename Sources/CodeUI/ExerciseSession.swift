@@ -126,8 +126,13 @@ final class ExerciseSession {
             return app.spec.rejectedSummary(errors.filter { $0.level == .error }.count)(app.language)
         }
         if let violations {
-            let words = Set(violations.map(\.word)).sorted().joined(separator: t(" and ", " e "))
-            return t("The code uses \(words), which this exercise forbids.", "O código usa \(words), que este exercício proíbe.")
+            func words(_ list: [Exercise.Violation]) -> String {
+                Set(list.map(\.word)).sorted().joined(separator: t(" and ", " e "))
+            }
+            let used = violations.filter { $0.line != nil }
+            return used.isEmpty
+                ? t("The code is missing \(words(violations)), which this exercise requires.", "Falta \(words(violations)) no código, que este exercício exige.")
+                : t("The code uses \(words(used)), which this exercise forbids.", "O código usa \(words(used)), que este exercício proíbe.")
         }
         if failure != nil { return t("The tests did not run.", "Os testes não rodaram.") }
         if allPassed {
@@ -290,7 +295,7 @@ final class ExerciseSession {
         guard let tested = testedCode, Self.lineCount(tested) == Self.lineCount(code) else { return [] }
         let file = exercise.fileName
         if let violations {
-            return violations.map { LineMark(line: $0.line, message: $0.reason, severity: .error) }
+            return violations.compactMap { v in v.line.map { LineMark(line: $0, message: v.reason, severity: .error) } }
         }
         if let errors = compileErrors {
             return errors.compactMap { d in d.line(in: file).map { LineMark(line: $0, message: d.message, severity: d.level == .error ? .error : .warning) } }

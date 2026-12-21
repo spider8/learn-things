@@ -72,7 +72,7 @@ public actor RustRunner: CodeRunner {
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return .ran(results, warnings: diagnostics.filter { $0.level == .warning })
+        return RustLanguage().requiring(exercise, in: code, .ran(results, warnings: diagnostics.filter { $0.level == .warning }))
     }
 
     static func runTest(_ binary: URL, index: Int, test: TestCase, module: String, in dir: URL, language: AppLanguage) async -> TestResult {
