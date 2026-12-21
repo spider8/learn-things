@@ -53,7 +53,7 @@ Dentro da pilha, é muito mais fácil trabalhar com o número **absoluto**: come
 
 O **FIN** fecha um sentido só. Quando ana manda o FIN, ela diz “não mando mais nada”, mas continua recebendo o que web tiver para mandar. Como o SYN, o FIN ocupa um número de sequência para poder ser reconhecido e retransmitido.
 
-A conexão termina quando os dois lados mandaram FIN e os dois FINs foram reconhecidos. No Handshake, web lê os 24 bytes, vê que o fluxo de entrada terminou, fecha o seu lado e manda o próprio FIN. O `ack 2` de ana fecha a conta. No caminho, o app mostra os estados: FIN_WAIT para quem fechou primeiro, CLOSE_WAIT para quem ainda não fechou, LAST_ACK quando falta o último ack, e CLOSED. A rede de bolso simplifica o fim: não há TIME_WAIT.
+A conexão termina quando os dois lados mandaram FIN e os dois FINs foram reconhecidos. No Handshake, web lê os 24 bytes, vê que o fluxo de entrada terminou, fecha o seu lado e manda o próprio FIN. O `ack 2` de ana fecha a conta. No caminho, o app mostra os estados: FIN_WAIT para quem fechou primeiro, CLOSE_WAIT para quem ainda não fechou, LAST_ACK quando falta o último ack, e CLOSED. Antes disso aparecem LISTEN (web esperando), SYN_SENT (ana mandou o SYN), SYN_RCVD (web respondeu com o dela) e ESTABLISHED. A rede de bolso simplifica o fim: não há TIME_WAIT, e FIN_WAIT junta os dois estados que a RFC 9293 separa, FIN-WAIT-1, antes do ack do FIN, e FIN-WAIT-2, depois.
 
 Existe ainda o jeito brusco: o **RST**. Quem recebe marca erro nos dois fluxos da conexão, sem esperar nada.
 

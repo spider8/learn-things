@@ -53,7 +53,7 @@ Inside the stack, working with **absolute** sequence numbers is far cleaner: the
 
 **FIN** closes only one direction. When ana sends FIN, it says "I have nothing more to send," while continuing to receive whatever web sends. Like SYN, FIN consumes one sequence number so it can be acknowledged and retransmitted.
 
-The connection ends when both sides have sent FIN and both FINs have been acknowledged. In Handshake, web reads the 24 bytes, sees its inbound stream finished, closes its outbound stream, and sends its own FIN. ana's `ack 2` settles the account. Along the way, the app shows the states: FIN_WAIT for the side that closed first, CLOSE_WAIT for the side that has not closed yet, LAST_ACK when only the final ack remains, and CLOSED. The pocket network simplifies teardown by omitting TIME_WAIT.
+The connection ends when both sides have sent FIN and both FINs have been acknowledged. In Handshake, web reads the 24 bytes, sees its inbound stream finished, closes its outbound stream, and sends its own FIN. ana's `ack 2` settles the account. Along the way, the app shows the states: FIN_WAIT for the side that closed first, CLOSE_WAIT for the side that has not closed yet, LAST_ACK when only the final ack remains, and CLOSED. Before those come LISTEN (web waiting), SYN_SENT (ana has sent its SYN), SYN_RCVD (web has answered with its own), and ESTABLISHED. The pocket network simplifies teardown: there is no TIME_WAIT, and FIN_WAIT merges the two states RFC 9293 keeps apart, FIN-WAIT-1, before the FIN is acked, and FIN-WAIT-2, after.
 
 There is also the abrupt exit: **RST**. Receiving it marks an error on both streams immediately, without waiting.
 

@@ -6,13 +6,13 @@ A pilha que você escreve entrega bytes íntegros e em ordem, e isso é o coraç
 
 A janela do receptor protege a fila de quem recebe. Nada nela protege a rede do meio: um roteador com a fila cheia descarta datagramas, e o emissor não tem como saber quanto cabe no caminho. Por isso o emissor de verdade guarda uma segunda janela, a de **congestionamento**, e respeita sempre a menor das duas.
 
-Ela começa pequena, com poucos segmentos (o Linux usa 10), e cresce no **slow start**: cada ack de um segmento inteiro soma um segmento à janela, então ela dobra a cada ida e volta. Passado um limite, o crescimento fica linear, um segmento por ida e volta. Quando aparece sinal de perda, a janela cai pela metade. Subir devagar e descer rápido se chama **AIMD** (*additive increase, multiplicative decrease*), e é o que deixa várias conexões dividirem um enlace sem que uma engula as outras.
+Ela começa pequena, com poucos segmentos (o Linux usa 10), e cresce no **slow start**: cada ack de um segmento inteiro soma um segmento à janela, então ela dobra a cada ida e volta. Passado um limite, o crescimento fica linear, um segmento por ida e volta. Quando aparece sinal de perda, a janela cai pela metade. Essa é a receita clássica, a do Reno (RFC 5681); Linux, Windows e macOS usam hoje o CUBIC (RFC 9438), que corta para 70% e volta a crescer por uma curva cúbica. Subir devagar e descer rápido se chama **AIMD** (*additive increase, multiplicative decrease*), e é o que deixa várias conexões dividirem um enlace sem que uma engula as outras.
 
-O sinal de perda mais rápido é a **retransmissão rápida** (*fast retransmit*). Três acks repetidos seguidos querem dizer que três segmentos chegaram depois de um buraco, e o emissor retransmite o que falta na hora, sem esperar o RTO. Se mesmo assim o temporizador vence, a situação é pior: a janela de congestionamento volta a um segmento e o slow start recomeça.
+O sinal de perda mais rápido é a **retransmissão rápida** (*fast retransmit*). Três acks repetidos seguidos querem dizer que três segmentos chegaram depois de um buraco. Um ou dois podem ser só segmentos que trocaram de ordem no caminho; com três, o emissor aposta em perda e retransmite o que falta na hora, sem esperar o RTO. Se mesmo assim o temporizador vence, a situação é pior: a janela de congestionamento volta a um segmento e o slow start recomeça.
 
 ## Checksum
 
-O TCP calcula um **checksum** de 16 bits sobre o cabeçalho, os dados e um pseudocabeçalho com os endereços IP de origem e destino. Quem recebe refaz a conta e descarta o segmento se ela não bate; para o emissor, é como se ele tivesse se perdido. O IP e o Ethernet têm os seus, cada um para o próprio envelope. Na rede de bolso os cabeçalhos são objetos e o fio nunca troca um bit: ele só perde quadros inteiros.
+O TCP calcula um **checksum** de 16 bits sobre o cabeçalho, os dados e um pseudocabeçalho com os endereços IP de origem e destino. Quem recebe refaz a conta e descarta o segmento se ela não bate; para o emissor, é como se ele tivesse se perdido. O IPv4 tem o seu, só para o próprio cabeçalho (o IPv6 não tem nenhum), e o Ethernet tem um CRC do quadro inteiro, refeito a cada enlace. O do TCP é o que vale de ponta a ponta. Na rede de bolso os cabeçalhos são objetos e o fio nunca troca um bit: ele só perde quadros inteiros.
 
 ## MSS e Nagle
 
@@ -52,4 +52,4 @@ O cabeçalho TCP tem espaço para até 40 bytes de opções, quase todas combina
 
 ## Para ver
 
-Abra a Rede de bolso no cenário Perda no meio e veja onde um TCP de verdade agiria diferente: o segundo de espera, que com o RTO medido cairia para uma fração disso, e o ack repetido, que com SACK já diria que o 2001 chegou.
+Abra a Rede de bolso no cenário Perda no meio e veja onde um TCP de verdade agiria diferente: o segundo de espera, que com o RTO medido e o mínimo de 200 ms do Linux cairia para uma fração disso, e o ack repetido, que com SACK já diria que o 2001 chegou.

@@ -18,7 +18,7 @@ r1    eth2        172.16.0.1      02:00:00:00:00:21
 web   eth0        192.168.7.10    02:00:00:00:00:10
 ```
 
-Notice that r1 has three IP addresses and three MACs — one pair per interface. A router does not have "an" address: it has one on each network it connects.
+Notice that r1 has three IP addresses and three MACs, one pair per interface. A router does not have "an" address: it has one on each network it connects.
 
 ## On my network or not?
 
@@ -46,7 +46,7 @@ ana knows the next hop's IP, but Ethernet delivers only by MAC. ARP bridges the 
 
 While waiting for the reply, the datagram sits in an interface queue. Afterward, the IP–MAC pair stays cached for 30 s, so subsequent frames leave immediately: ana's later segments take 21 ms to reach web, compared to 63 ms for the initial SYN.
 
-The pocket network's LAN is a **hub**: every frame reaches everyone plugged into it. bia receives ana's request and learns ana's MAC for free, because our interface learns from every ARP frame it hears. (RFC 826 is stricter: non-target hosts only update entries they already had rather than inserting new ones; this stack follows CS 144 and caches all of them.) Frames addressed to another MAC reach bia and are ignored. Meanwhile r1's reply goes unicast to ana, so bia does not learn r1's MAC from it: in the Routing scenario, ana still has to ask for 10.0.0.1 even after bia already asked.
+The pocket network's LAN is a **hub**: every frame reaches everyone plugged into it. bia receives ana's request and learns ana's MAC for free, because our interface learns from every ARP frame it hears. (RFC 826 is stricter: non-target hosts only update entries they already had rather than inserting new ones; this stack follows CS 144 and caches all of them.) Frames addressed to another MAC reach bia and are ignored. That is what happens to r1's reply: it passes by bia, but it is addressed to ana's MAC, and bia's interface discards the frame without reading the ARP inside. So bia does not learn r1's MAC. The same holds the other way around: in the Routing scenario, ana still has to ask for 10.0.0.1 even after bia already asked.
 
 An unanswered request lives for 5 s. After that, the interface gives up, drops the waiting datagrams, and asks again on the next send.
 
@@ -62,7 +62,7 @@ destination       iface   next hop
 192.168.7.0/24    eth1    direct
 ```
 
-Destination 192.168.7.10 matches three entries: /0 (which matches everything), /16, and /24. The **longest prefix** wins — /24 — because it is the most specific: /16 describes a broad block, while /24 describes this exact subnet. Insertion order does not matter, and r1's table is intentionally out of order. A router that stops at the first matching entry sends web's traffic out eth2 to the ISP.
+Destination 192.168.7.10 matches three entries: /0 (which matches everything), /16, and /24. The **longest prefix** wins, the /24, because it is the most specific: /16 describes a broad block, while /24 describes this exact subnet. Insertion order does not matter, and r1's table is intentionally out of order. A router that stops at the first matching entry sends web's traffic out eth2 to the ISP.
 
 By contrast, 8.8.8.8 matches only /0. r1 sends it out eth2, and ARP asks for the MAC of 172.16.0.2 (the next hop), not 8.8.8.8. Nobody replies, so ana's SYN waits in r1's queue until the ARP request expires.
 
