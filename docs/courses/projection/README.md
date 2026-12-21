@@ -70,7 +70,7 @@ In step 11, two equal boxes sit at different depths. In the orthographic project
 
 ## Checkpoints
 
-A checkpoint opens with its statement and the starter code in a TypeScript editor. The statement says what already exists, the functions to write with their inputs and outputs, and what will change on screen. **Test** (⌘↩) runs every test; the one that fails shows the expected value and the actual one. In the isometric checkpoint the test is also a drawing: the arrows of the point, the place where the sum ends, where your piece put it, and whether the first difference is in `u` or in `v`.
+A checkpoint opens with its statement and the starter code in a TypeScript editor with suggestions after a dot. The statement says what already exists, the functions to write with their inputs and outputs, and what will change on screen. **Test** (⌘↩) runs every test; the one that fails shows the expected value and the actual one. In the isometric checkpoint the test is also a drawing: the arrows of the point, the place where the sum ends, where your piece put it, and whether the first difference is in `u` or in `v`.
 
 ![The isometric checkpoint with the starter code: the first test fails, and the picture shows the X arrow, the expected place and the point the piece returned](../../screenshots/courses/projection/checkpoint.png)
 

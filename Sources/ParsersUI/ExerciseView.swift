@@ -32,7 +32,7 @@ struct ExerciseView: View {
             }
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
+                CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            focusLine: focusLine, revealLine: revealLine)
                     .frame(minHeight: 200, idealHeight: 420)
                     .background(Theme.panel)
@@ -46,6 +46,7 @@ struct ExerciseView: View {
             if session.justSolved { SolvedBanner().padding(.top, 70).transition(.move(edge: .top).combined(with: .opacity)) }
         }
         .motionSafeAnimation(.easeOut(duration: 0.25), value: session.justSolved)
+        .task(id: session.exercise.id) { await session.completer.warmUp() }
         .task(id: session.justSolved) {
             guard session.justSolved else { return }
             try? await Task.sleep(for: .seconds(3))

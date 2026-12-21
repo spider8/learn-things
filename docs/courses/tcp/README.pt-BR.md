@@ -42,7 +42,7 @@ Clicar numa peça a abre no painel da direita: o que você escreve, o capítulo 
 
 ## Construa sua pilha
 
-Cada checkpoint traz o enunciado com o contrato, um editor com destaque de TypeScript e a lista de testes. **Testar** (⌘↩) roda os testes. Cada teste é uma sequência de passos ("faz isto, confere aquilo"), e quando um passo falha o app mostra o valor esperado, o obtido e a linha do seu arquivo. Quando o código não compila ou um teste falha, **Explicar** pede ao modelo do próprio Mac que diga o que deu errado.
+Cada checkpoint traz o enunciado com o contrato, um editor com destaque de TypeScript e sugestões depois do ponto, e a lista de testes. **Testar** (⌘↩) roda os testes. Cada teste é uma sequência de passos ("faz isto, confere aquilo"), e quando um passo falha o app mostra o valor esperado, o obtido e a linha do seu arquivo. Quando o código não compila ou um teste falha, **Explicar** pede ao modelo do próprio Mac que diga o que deu errado.
 
 ![Checkpoint do Reassembler com os testes passando e a fita de bytes acima dos passos](../../screenshots/pt-BR/courses/tcp/checkpoint.png)
 

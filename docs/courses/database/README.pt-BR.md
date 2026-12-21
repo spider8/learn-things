@@ -81,7 +81,7 @@ A parte 5 traz o banco para mais perto do que o SQLite faz: converter valores pe
 | 18 | `renameTable`, `renameColumn`, `addColumn`, `dropColumn` | o `ALTER TABLE` como edição do texto do `CREATE TABLE` na `sqlite_schema`, pelos tokens; linhas antigas que terminam antes e leem o `DEFAULT`, convertido pela afinidade da coluna; e o `DROP COLUMN`, a única forma que regrava linhas |
 | 19 | `shmAppend`, `shmFind`, `shmWriteHeader`, `shmReadHeader`, `shmBeginRead` | o `-shm` no formato do SQLite: uma tabela de hash de página para quadro em cada bloco de 32 KB, um cabeçalho gravado duas vezes para que os leitores não precisem de trava, e marcas de leitura seguras com travas em bytes do arquivo |
 
-Um checkpoint tem uma leitura curta com as regras da peça, um enunciado que lista o que vem pronto e o que os testes cobram, um editor de TypeScript e os testes. **Testar** (⌘↩) roda tudo. Cada teste é uma lista de passos; um passo que falha mostra o valor esperado e o obtido, e uma exceção aponta a linha do seu arquivo.
+Um checkpoint tem uma leitura curta com as regras da peça, um enunciado que lista o que vem pronto e o que os testes cobram, um editor de TypeScript com sugestões depois do ponto e os testes. **Testar** (⌘↩) roda tudo. Cada teste é uma lista de passos; um passo que falha mostra o valor esperado e o obtido, e uma exceção aponta a linha do seu arquivo.
 
 ![Checkpoint Página com a solução de referência: o editor, os testes passando, os passos do primeiro teste e a página desenhada por área](../../screenshots/pt-BR/courses/database/page.png)
 

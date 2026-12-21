@@ -81,7 +81,7 @@ A linha de comando (`:w`, `:q`, `:wq`, `:x`, `:q!`) e o lugar onde o cursor para
 
 ## Checkpoints
 
-Cada checkpoint tem o enunciado (em 10 deles, com a lista do que vem pronto para a peça), dicas que se abrem uma de cada vez, um editor de TypeScript com o seu arquivo e os testes. **Testar** (⌘↩) roda os testes. Cada teste é uma lista de passos, e quando um passo falha o painel mostra o valor esperado, o obtido e a linha do seu arquivo.
+Cada checkpoint tem o enunciado (em 10 deles, com a lista do que vem pronto para a peça), dicas que se abrem uma de cada vez, um editor de TypeScript com o seu arquivo e sugestões depois do ponto, e os testes. **Testar** (⌘↩) roda os testes. Cada teste é uma lista de passos, e quando um passo falha o painel mostra o valor esperado, o obtido e a linha do seu arquivo.
 
 ![O checkpoint Gap buffer com todos os testes passando e o buraco desenhado célula por célula, na sua peça e na de referência](../../screenshots/pt-BR/courses/editor/gap.png)
 

@@ -1,6 +1,7 @@
 import Foundation
 import JavaScriptCore
 import LearnCore
+import os
 
 /// Um arquivo do aluno. `name` vira `user/<name>.ts` nas mensagens de erro.
 public struct SourceFile: Hashable, Sendable {
@@ -86,6 +87,8 @@ public final class PieceRunner: @unchecked Sendable {
     private var compiler: JSContext?
     private var cache: [String: String] = [:]
     private var names: [String]?
+    /// Um por idioma: as telas dos checkpoints dividem as declarações já lidas.
+    let completers = OSAllocatedUnfairLock<[AppLanguage: TypeScriptCompleter]>(initialState: [:])
 
     public init(sucrase: String, references: [PieceScript], harness: String) {
         self.sucrase = sucrase

@@ -10,6 +10,7 @@ import ParsersCore
 final class ExerciseSession {
     let exercise: Exercise
     private unowned let app: CourseModel
+    @ObservationIgnored let completer: TypeScriptCompleter
 
     var code: String {
         didSet {
@@ -54,6 +55,7 @@ final class ExerciseSession {
     init(exercise: Exercise, app: CourseModel) {
         self.exercise = exercise
         self.app = app
+        completer = exercise.completer(app.sources, language: app.language)
         let saved = app.progress.progress(exercise.id)
         code = saved.code ?? exercise.starter
         tryInput = saved.tryInput ?? exercise.sample

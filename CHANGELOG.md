@@ -7,6 +7,12 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Added
+
+- TCP, Parsers, Database, Editor, Browser and 3D Projection: suggestions after a dot in the
+  TypeScript editor. Type `s.` and a list shows the methods with an explanation of each one. Tab or
+  Return accepts, Esc closes, and ⌃Space opens the list again.
+
 ### Changed
 
 - All ten courses: a full review of the content, in both languages. Technical errors and imprecise

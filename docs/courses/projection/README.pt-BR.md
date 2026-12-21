@@ -70,7 +70,7 @@ Na etapa 11, duas caixas iguais ficam a profundidades diferentes. Na projeção 
 
 ## Checkpoints
 
-O checkpoint abre com o enunciado e o código inicial num editor de TypeScript. O enunciado diz o que já existe, as funções a escrever com as entradas e saídas, e o que vai mudar na tela. **Testar** (⌘↩) roda todos os testes; o que falha mostra o valor esperado e o obtido. No checkpoint da isométrica o teste também é um desenho: as setas do ponto, o lugar onde a soma termina, onde a sua peça o pôs, e se a primeira diferença está em `u` ou em `v`.
+O checkpoint abre com o enunciado e o código inicial num editor de TypeScript com sugestões depois do ponto. O enunciado diz o que já existe, as funções a escrever com as entradas e saídas, e o que vai mudar na tela. **Testar** (⌘↩) roda todos os testes; o que falha mostra o valor esperado e o obtido. No checkpoint da isométrica o teste também é um desenho: as setas do ponto, o lugar onde a soma termina, onde a sua peça o pôs, e se a primeira diferença está em `u` ou em `v`.
 
 ![O checkpoint da isométrica com o código inicial: o primeiro teste falha, e o desenho mostra a seta X, o lugar esperado e o ponto que a peça devolveu](../../screenshots/pt-BR/courses/projection/checkpoint.png)
 

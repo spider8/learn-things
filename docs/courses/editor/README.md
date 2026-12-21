@@ -81,7 +81,7 @@ The command line (`:w`, `:q`, `:wq`, `:x`, `:q!`) and where the cursor lands aft
 
 ## Checkpoints
 
-Each checkpoint has the statement (in 10 of them with a list of what comes ready for the piece), hints that unlock one at a time, a TypeScript editor with your file, and the tests. **Test** (⌘↩) runs them. Every test is a list of steps, and when a step fails the panel shows the expected and actual values and the line of your file.
+Each checkpoint has the statement (in 10 of them with a list of what comes ready for the piece), hints that unlock one at a time, a TypeScript editor with your file and suggestions after a dot, and the tests. **Test** (⌘↩) runs them. Every test is a list of steps, and when a step fails the panel shows the expected and actual values and the line of your file.
 
 ![The Gap buffer checkpoint with every test passing and the gap drawn cell by cell, yours next to the reference](../../screenshots/courses/editor/gap.png)
 

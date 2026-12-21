@@ -38,12 +38,14 @@ package final class CheckpointSession {
     }
     var selectedStep: Int?
 
+    @ObservationIgnored package let completer: TypeScriptCompleter
     @ObservationIgnored private var runTask: Task<Void, Never>?
     @ObservationIgnored private var autoRun: Task<Void, Never>?
 
     package init(checkpoint: Checkpoint, app: any PieceCourse) {
         self.checkpoint = checkpoint
         self.app = app
+        completer = app.pieces.completer(app.language)
         code = app.progress.progress(checkpoint.id).code ?? checkpoint.starter
     }
 

@@ -73,7 +73,7 @@ The step-by-step diagrams have a player (start, previous, play, next) and a sent
 
 ![The Full JSON exercise solved: the TypeScript editor with the parser, the 61 tests passed below it, and the inspector with the task and the grammar as syntax diagrams](../../screenshots/courses/parsers/exercise.png)
 
-- **Editor** with TypeScript highlighting, line numbers and the error line marked. **Test** (⌘↩) runs every test; with **Run on edit** on, they run again whenever the code changes.
+- **Editor** with TypeScript highlighting, line numbers, the methods suggested after a dot, and the error line marked. **Test** (⌘↩) runs every test; with **Run on edit** on, they run again whenever the code changes.
 - **Tests** shows, for each input, whether the parser should accept it (and with what value) or reject it with a `ParseError` at a given position, next to what your parser did. **Failures only** filters the list, and a failed test opens in **Try it** or jumps to its line.
 - **Try it** runs your parser on any input and draws every rule call as a box under the characters it consumed, one row per level of nesting. The player replays the calls one by one, and clicking a box shows its call stack, what it returned and the line that called it.
 - **Console** collects `console.log` output, grouped by test and by Try it.

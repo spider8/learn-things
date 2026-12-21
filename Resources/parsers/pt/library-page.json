@@ -67,6 +67,10 @@
    "text": "Anote o tipo para deixar claro o que são: <code>let s: Scanner;</code> ou <code>let ts: TokenStream;</code>."
   },
   {
+   "title": "Sugestões",
+   "text": "Ao digitar <code>s.</code> ou <code>ts.</code>, o editor lista os métodos com a explicação de cada um. Continue digitando para filtrar e use <kbd>↑</kbd> e <kbd>↓</kbd> para escolher. <kbd>Tab</kbd> ou <kbd>↩</kbd> aceita, <kbd>Esc</kbd> fecha. A lista só aparece quando o editor sabe o tipo do que vem antes do ponto."
+  },
+  {
    "title": "Regras do jogo",
    "text": "Declare <code>function parse(src)</code>. Cada teste roda num escopo novo. Funções declaradas no início da linha (<code>function nome() {}</code>) aparecem na árvore de chamadas e são vigiadas contra recursão à esquerda. Limites: 2,5 s por teste, 2.500 níveis de recursão e 500 mil chamadas. <code>console.log</code> vai para a aba Console."
   },
@@ -76,7 +80,7 @@
   },
   {
    "title": "Atalhos",
-   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> roda os testes. <kbd>⌃</kbd> + <kbd>Espaço</kbd> abre as sugestões. <kbd>⌘</kbd> + <kbd>[</kbd> e <kbd>]</kbd> voltam e avançam entre telas."
   }
  ]
 }

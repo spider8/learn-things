@@ -81,7 +81,7 @@ Part 5 brings the database closer to what SQLite does: converting values by a co
 | 18 | `renameTable`, `renameColumn`, `addColumn`, `dropColumn` | `ALTER TABLE` as an edit of the `CREATE TABLE` text in `sqlite_schema`, by tokens; old rows that end early and read the `DEFAULT`, converted by the column's affinity; and `DROP COLUMN`, the only form that rewrites rows |
 | 19 | `shmAppend`, `shmFind`, `shmWriteHeader`, `shmReadHeader`, `shmBeginRead` | the `-shm` in SQLite's format: a hash table from page to frame in each 32 KB block, a header written twice so readers need no lock, and read marks held with locks on bytes of the file |
 
-A checkpoint has a short reading with the piece's rules, a spec that lists what comes ready and what the tests expect, a TypeScript editor and the tests. **Test** (⌘↩) runs them. Each test is a list of steps; a failed step shows the expected value and the actual one, and an exception points to the line of your file.
+A checkpoint has a short reading with the piece's rules, a spec that lists what comes ready and what the tests expect, a TypeScript editor with suggestions after a dot, and the tests. **Test** (⌘↩) runs them. Each test is a list of steps; a failed step shows the expected value and the actual one, and an exception points to the line of your file.
 
 ![Page checkpoint with the reference solution loaded: the editor, the tests passing, the steps of the first test, and the page drawn by area](../../screenshots/courses/database/page.png)
 

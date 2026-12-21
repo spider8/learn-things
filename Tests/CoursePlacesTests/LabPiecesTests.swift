@@ -15,7 +15,7 @@ import Testing
 struct LabPiecesTests {
     /// `-test solution` no laboratório: as soluções como peças do aluno e Minhas peças ligado, com o
     /// progresso num arquivo temporário.
-    private static func withSolutions<T>(_ make: (LaunchOptions) throws -> T) throws -> T {
+    static func withSolutions<T>(_ make: (LaunchOptions) throws -> T) throws -> T {
         let suite = "LabPiecesTests-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }

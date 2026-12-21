@@ -61,6 +61,6 @@ let package = Package(
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
     ]
 )

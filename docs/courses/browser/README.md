@@ -56,7 +56,7 @@ The subset is stated on screen. HTML without forms, tables, images, scripts or f
 
 ## Checkpoints
 
-A checkpoint opens with its statement and the starter code in a TypeScript editor. The statement ends with what comes ready for that piece (the types and the helper functions), and the four largest pieces (`tokenizer`, `tree`, `cascade` and `navigation`) come with a plan of attack in the order of the tests. **Test** (⌘↩) runs every test; a test is a list of steps, and the one that fails shows the expected value, the actual one and the line in your file. Each checkpoint has five hints, shown one at a time, and the solution is a click away, after a confirmation.
+A checkpoint opens with its statement and the starter code in a TypeScript editor with suggestions after a dot. The statement ends with what comes ready for that piece (the types and the helper functions), and the four largest pieces (`tokenizer`, `tree`, `cascade` and `navigation`) come with a plan of attack in the order of the tests. **Test** (⌘↩) runs every test; a test is a list of steps, and the one that fails shows the expected value, the actual one and the line in your file. Each checkpoint has five hints, shown one at a time, and the solution is a click away, after a confirmation.
 
 ![The Lines checkpoint with the starter code: the first test fails and shows the three lines WebKit makes of a sentence in a block 120 pixels wide](../../screenshots/courses/browser/checkpoint.png)
 

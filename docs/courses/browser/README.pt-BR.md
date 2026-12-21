@@ -56,7 +56,7 @@ O subconjunto está dito na tela. HTML sem formulários, tabelas, imagens, scrip
 
 ## Checkpoints
 
-O checkpoint abre com o enunciado e o código inicial num editor de TypeScript. O enunciado termina com o que vem pronto para aquela peça (os tipos e as funções de apoio), e as quatro peças maiores (`tokenizer`, `tree`, `cascade` e `navigation`) trazem um plano de ataque na ordem dos testes. **Testar** (⌘↩) roda todos os testes; um teste é uma lista de passos, e o que falha mostra o valor esperado, o obtido e a linha no seu arquivo. Cada checkpoint tem cinco dicas, que aparecem uma de cada vez, e a solução está a um clique, depois de uma confirmação.
+O checkpoint abre com o enunciado e o código inicial num editor de TypeScript com sugestões depois do ponto. O enunciado termina com o que vem pronto para aquela peça (os tipos e as funções de apoio), e as quatro peças maiores (`tokenizer`, `tree`, `cascade` e `navigation`) trazem um plano de ataque na ordem dos testes. **Testar** (⌘↩) roda todos os testes; um teste é uma lista de passos, e o que falha mostra o valor esperado, o obtido e a linha no seu arquivo. Cada checkpoint tem cinco dicas, que aparecem uma de cada vez, e a solução está a um clique, depois de uma confirmação.
 
 ![O checkpoint Linhas com o código inicial: o primeiro teste falha e mostra as três linhas que o WebKit faz de uma frase num bloco de 120 pixels de largura](../../screenshots/pt-BR/courses/browser/checkpoint.png)
 

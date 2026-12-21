@@ -43,5 +43,8 @@ extension EditorLanguage {
     private static let style = EditingStyle(indent: "  ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
 
     static let typeScript = EditorLanguage(editing: style, highlight: { TypeScriptHighlighter.highlight($0) })
+    static func typeScript(_ completer: TypeScriptCompleter) -> EditorLanguage {
+        EditorLanguage(editing: style, complete: { completer.complete($0, at: $1, requested: $2) }, highlight: typeScript.highlight)
+    }
     static let ebnf = EditorLanguage(editing: style, highlight: Highlighter.ebnf)
 }

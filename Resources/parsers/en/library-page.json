@@ -67,6 +67,10 @@
    "text": "Annotate their type so it's clear what they hold: <code>let s: Scanner;</code> or <code>let ts: TokenStream;</code>."
   },
   {
+   "title": "Suggestions",
+   "text": "When you type <code>s.</code> or <code>ts.</code>, the editor lists the methods with an explanation of each one. Keep typing to filter, and use <kbd>↑</kbd> and <kbd>↓</kbd> to choose. <kbd>Tab</kbd> or <kbd>↩</kbd> accepts, <kbd>Esc</kbd> closes. The list only appears when the editor knows the type of what comes before the dot."
+  },
+  {
    "title": "Ground rules",
    "text": "Declare <code>function parse(src)</code>. Each test runs in a fresh scope. Functions declared at the start of a line (<code>function name() {}</code>) appear in the call tree and are watched for left recursion. Limits: 2.5 s per test, 2,500 recursion levels, and 500k calls. <code>console.log</code> goes to the Console tab."
   },
@@ -76,7 +80,7 @@
   },
   {
    "title": "Shortcuts",
-   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens."
+   "text": "<kbd>⌘</kbd> + <kbd>↩</kbd> runs the tests. <kbd>⌃</kbd> + <kbd>Space</kbd> opens the suggestions. <kbd>⌘</kbd> + <kbd>[</kbd> and <kbd>]</kbd> navigate back and forward between screens."
   }
  ]
 }

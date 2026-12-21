@@ -25,7 +25,7 @@ package struct CheckpointView: View {
             }
             Divider().overlay(Theme.hairline)
             VSplitView {
-                CodeEditor(text: $session.code, language: .typeScript, palette: CodePalette.editor, marks: session.marks,
+                CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            revealLine: revealLine) { session.runTests() }
                     .frame(minHeight: 220)
                     .background(Theme.panel)
@@ -37,6 +37,7 @@ package struct CheckpointView: View {
         .toolbar { actions }
         .focusedSceneValue(\.exerciseMenu, session.menu)
         .task { await session.loadNames() }
+        .task { await session.completer.warmUp() }
         .onChange(of: session.resultText) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
         }

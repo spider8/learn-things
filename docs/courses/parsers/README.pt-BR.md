@@ -73,7 +73,7 @@ Os diagramas passo a passo têm um reprodutor (início, passo anterior, reproduz
 
 ![O exercício JSON completo resolvido: o editor de TypeScript com o parser, os 61 testes aprovados embaixo dele, e o painel com a tarefa e a gramática em diagramas de sintaxe](../../screenshots/pt-BR/courses/parsers/exercise.png)
 
-- **Editor** com realce de TypeScript, números de linha e a linha do erro marcada. **Testar** (⌘↩) roda todos os testes; com **Rodar ao editar** ligado, eles rodam de novo a cada mudança no código.
+- **Editor** com realce de TypeScript, números de linha, sugestão de métodos depois do ponto e a linha do erro marcada. **Testar** (⌘↩) roda todos os testes; com **Rodar ao editar** ligado, eles rodam de novo a cada mudança no código.
 - **Testes** mostra, para cada entrada, se o parser deve aceitá-la (e com que valor) ou rejeitá-la com um `ParseError` numa certa posição, ao lado do que o seu parser fez. **Só as falhas** filtra a lista, e um teste que falhou abre no **Experimentar** ou pula para a linha dele.
 - **Experimentar** roda o seu parser com qualquer entrada e desenha cada chamada de regra como uma caixa embaixo dos caracteres que ela consumiu, uma faixa por nível de aninhamento. O reprodutor refaz as chamadas uma a uma, e o clique numa caixa mostra a pilha de chamadas, o que ela devolveu e a linha que a chamou.
 - **Console** junta a saída de `console.log`, separada por teste e pelo Experimentar.

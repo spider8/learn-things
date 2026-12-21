@@ -1,0 +1,118 @@
+import Foundation
+import os
+
+/// O autocomplete do TypeScript: lê o código do aluno e as declarações do curso e diz o que cabe
+/// depois do ponto. Quando não sabe o tipo, não sugere nada: uma lista errada ensinaria errado.
+public final class TypeScriptCompleter: Sendable {
+    /// Um texto com declarações que valem no código do aluno.
+    public struct Library: Sendable {
+        let text: String
+        let showsDocs: Bool
+
+        /// `showsDocs` é falso para os scripts do curso, com os comentários só em português.
+        public init(_ text: String, showsDocs: Bool = false) {
+            self.text = text
+            self.showsDocs = showsDocs
+        }
+    }
+
+    private let language: AppLanguage
+    private let courseLibraries: [Library]
+    private let files = OSAllocatedUnfairLock<[TSSource]?>(initialState: nil)
+
+    /// Em `libraries`, o que vem antes vale mais. As declarações da própria linguagem entram no fim.
+    public init(language: AppLanguage, libraries: [Library]) {
+        self.language = language
+        courseLibraries = libraries
+    }
+
+    /// Lê as declarações do curso antes da primeira pergunta.
+    public func warmUp() async { await Task.detached(priority: .utility) { _ = self.libraries() }.value }
+
+    private func libraries() -> [TSSource] {
+        files.withLock { cached in
+            if let cached { return cached }
+            let builtins = (try? String(contentsOf: LearnResources.typeScriptBuiltins(language), encoding: .utf8)) ?? ""
+            let read = (courseLibraries + [Library(builtins, showsDocs: true)]).enumerated().map { i, library in
+                TSSource(id: i + 1, text: library.text, isLibrary: true, showsDocs: library.showsDocs)
+            }
+            cached = read
+            return read
+        }
+    }
+
+    public func complete(_ text: String, at caret: Int, requested: Bool) -> CompletionList? {
+        let source = TSSource(id: 0, text: text, isLibrary: false)
+        let tokens = source.tokens
+        guard caret >= 0, caret <= tokens.text.length, !isInsideLiteral(tokens, caret) else { return nil }
+
+        // O símbolo que acaba no cursor ou o contém é a palavra começada; `after` é o seguinte a ele.
+        let next = tokens.all.firstIndex { $0.end >= caret } ?? tokens.count
+        let word = tokens[next].flatMap { $0.kind == .word && $0.start < caret ? $0 : nil }
+        if word == nil, let token = tokens[next], token.kind == .number, token.start < caret { return nil }
+        let before = word != nil ? next - 1 : (tokens[next].map { $0.end == caret && $0.start < caret ? next : next - 1 } ?? next - 1)
+        let start = word?.start ?? caret
+        let range = NSRange(location: start, length: caret - start)
+        let prefix = tokens.text.substring(with: range)
+        let isCalled = isFollowedByCall(tokens.text, word?.end ?? caret)
+
+        let resolver = TSResolver(files: [source] + libraries())
+        var items: [CompletionItem]
+        if tokens.isMark(before, ".") || tokens.isMark(before, "?.") {
+            let type = resolver.ending(source, at: before - 1)
+            // `private` só se alcança de dentro da própria classe.
+            let owner: String? = if case .named(let name, _) = resolver.resolve(type) { name } else if case .typeOf(let name) = resolver.resolve(type) { name } else { nil }
+            let inside = owner != nil && resolver.enclosingClass(source, before) == owner
+            items = resolver.members(of: type, inside: inside)
+                .filter { !$0.isQuoted && !$0.name.hasPrefix("__") }
+                .map { item($0.name, $0.isMethod ? .method : .property, $0.signature, $0.doc, $0.type, isCalled: isCalled) }
+        } else {
+            guard requested else { return nil }
+            items = resolver.names(after: before).map { found in
+                if let binding = found.binding {
+                    return item(found.name, binding.isFunction ? .function : .variable, binding.signature, binding.doc, binding.type, isCalled: isCalled)
+                }
+                return item(found.name, .type, found.declaration?.signature ?? found.name, found.declaration?.doc ?? "", nil, isCalled: true)
+            }
+        }
+        items = Self.filter(items, prefix)
+        // Já está escrito: o Enter tem de voltar a abrir uma linha.
+        if items.count == 1, items[0].insertion == prefix { return nil }
+        return items.isEmpty ? nil : CompletionList(range: range, items: items)
+    }
+
+    private func item(_ name: String, _ kind: CompletionItem.Kind, _ signature: String, _ doc: String, _ type: TSType?, isCalled: Bool) -> CompletionItem {
+        guard kind == .method || kind == .function, !isCalled else {
+            return CompletionItem(name: name, kind: kind, signature: signature, doc: doc)
+        }
+        let takesNothing = if case .function(let f)? = type { f.parameters.isEmpty } else { false }
+        let length = (name as NSString).length
+        return CompletionItem(name: name, kind: kind, signature: signature, doc: doc, insertion: name + "()", caret: length + (takesNothing ? 2 : 1))
+    }
+
+    /// Primeiro quem começa com o que foi digitado, sem ligar para maiúsculas; depois quem o contém.
+    private static func filter(_ items: [CompletionItem], _ prefix: String) -> [CompletionItem] {
+        guard !prefix.isEmpty else { return items }
+        let typed = prefix.lowercased()
+        let starting = items.filter { $0.name.lowercased().hasPrefix(typed) }
+        return starting + items.filter { !$0.name.lowercased().hasPrefix(typed) && $0.name.lowercased().contains(typed) }
+    }
+
+    private func isFollowedByCall(_ text: NSString, _ i: Int) -> Bool {
+        i < text.length && text.character(at: i) == 0x28
+    }
+
+    private func isInsideLiteral(_ tokens: TSTokens, _ caret: Int) -> Bool {
+        let text = tokens.text
+        func isLineComment(_ r: NSRange) -> Bool { text.substring(with: NSRange(location: r.location, length: min(2, r.length))) == "//" }
+        // Um comentário de linha vai até o fim dela, e o cursor no fim ainda está nele.
+        if tokens.comments.contains(where: { $0.location < caret && (caret < NSMaxRange($0) || (caret == NSMaxRange($0) && isLineComment($0))) }) { return true }
+        return tokens.literals.contains { $0.location < caret && caret < NSMaxRange($0) }
+            || tokens.literals.contains { r in
+                // Sem quem o feche, o texto ainda está sendo digitado.
+                guard caret == NSMaxRange(r) else { return false }
+                let first = text.character(at: r.location), last = text.character(at: NSMaxRange(r) - 1)
+                return first == 0x2F ? false : r.length < 2 || first != last && first != 0x7D
+            }
+    }
+}

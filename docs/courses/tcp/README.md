@@ -42,7 +42,7 @@ Clicking a piece opens it in the inspector: what you write, the chapter that exp
 
 ## Build Your Stack
 
-Each checkpoint has the statement with the contract, a TypeScript editor with syntax highlighting, and the test list. **Run Tests** (⌘↩) runs them. A test is a list of steps ("do this, check that"), and when a step fails the app shows the expected value, the actual one, and the line in your file. When the code does not compile or a test fails, **Explain** asks the Mac's on-device model what went wrong.
+Each checkpoint has the statement with the contract, a TypeScript editor with syntax highlighting and suggestions after a dot, and the test list. **Run Tests** (⌘↩) runs them. A test is a list of steps ("do this, check that"), and when a step fails the app shows the expected value, the actual one, and the line in your file. When the code does not compile or a test fails, **Explain** asks the Mac's on-device model what went wrong.
 
 ![Reassembler checkpoint with its tests passing and the byte tape above the steps](../../screenshots/courses/tcp/checkpoint.png)
 

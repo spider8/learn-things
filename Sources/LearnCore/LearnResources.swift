@@ -23,6 +23,11 @@ public enum LearnResources {
         root.appendingPathComponent("shared/js/sucrase.js")
     }
 
+    /// O que a própria linguagem traz (textos, listas, mapas), para o autocomplete.
+    static func typeScriptBuiltins(_ language: AppLanguage) -> URL {
+        root.appendingPathComponent("shared/ts/builtins.\(language.rawValue).d.ts")
+    }
+
     /// O conteúdo de um curso num idioma: `Resources/<curso>/<en|pt>`.
     public static func content(_ course: CourseID, _ language: AppLanguage) -> URL {
         directory(for: course).appendingPathComponent(language.rawValue)
