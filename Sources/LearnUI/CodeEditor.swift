@@ -6,9 +6,12 @@ import SwiftUI
 public struct EditorLanguage: Sendable {
     public let editing: EditingStyle
     public let highlight: @Sendable (String) -> [HighlightSpan]
+    /// O autocomplete; nil nas linguagens que não têm.
+    public let complete: Completer?
 
-    public init(editing: EditingStyle, highlight: @escaping @Sendable (String) -> [HighlightSpan]) {
+    public init(editing: EditingStyle, complete: Completer? = nil, highlight: @escaping @Sendable (String) -> [HighlightSpan]) {
         self.editing = editing
+        self.complete = complete
         self.highlight = highlight
     }
 }
