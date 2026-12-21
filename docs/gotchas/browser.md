@@ -234,3 +234,19 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   minúsculas", e o laboratório é o Navegador de bolso, não o Pocket Browser.
 - **A pasta de rascunho é dividida entre agentes da mesma sessão.** Dois revisores com um `m1.json`
   cada um se atropelam: cada um trabalha numa subpasta própria.
+
+## A segunda revisão (21 de dezembro)
+
+- **Uma linha só existe com texto ou `<br>`.** `<p><b></b></p>` é um bloco vazio, e as margens
+  passam por ele (`hasLines`). As 500 páginas aleatórias nunca têm um elemento em linha vazio.
+- **`inherit` numa propriedade que tem valor derivado se confere à parte.** A largura e a cor da
+  borda caíam no valor de quem não declarou nada (3px, a `color`), e `font-size: 0` é um token
+  `number`, não uma dimensão.
+- **O atalho vale inteiro ou não vale.** `margin: 5px blue` não muda lado nenhum, e
+  `border: inherit` herda os três valores dos quatro lados.
+- **A margem do `html` desloca a caixa dele.** Quem a aplica é o `render` do `kernel.ts`, porque a
+  peça `blocks` recebe em `at.y` onde a caixa da borda começa.
+- **O padrão de URL codifica o `^` no caminho** (`%5E`), e o WebKit também; os casos do WPT que
+  cabem no curso não têm um `^` no caminho.
+- **As regras do painel Estilo saem ordenadas pela cascata**, e não na ordem das folhas: é o que o
+  texto debaixo da lista diz.

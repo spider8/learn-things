@@ -266,8 +266,10 @@ function webkitDifferences(html: string, t: any, P: TestPieces, treeOnly = false
         b.children.forEach(visit);
       };
       visit(r.root);
-      if (rects.length) {
-        mineTexts.push(rects);
+      // Como na foto do WebKit, um texto de largura zero (fonte de tamanho 0) não conta.
+      const wide = rects.filter(q => q[2] > 0);
+      if (wide.length) {
+        mineTexts.push(wide);
         textPaths.push(parentPath(box.node));
       }
     }

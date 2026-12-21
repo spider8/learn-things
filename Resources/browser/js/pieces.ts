@@ -785,10 +785,10 @@ function matches(el: ElementNode, selector: Selector): boolean {
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
-// en: The declared value of each property, after the cascade: origin and importance first, then
+// en: The value of each property that wins the cascade: origin and importance first, then
 // en: specificity, then the order in the sheet. The style attribute counts as its own origin.
 // en: P has the pieces in use, so the selectors and the parser are the student's when they exist.
-// pt: O valor declarado de cada propriedade, depois da cascata: primeiro origem e importância,
+// pt: O valor de cada propriedade que vence a cascata: primeiro origem e importância,
 // pt: depois especificidade, depois a ordem na folha. O atributo style conta como uma origem própria.
 // pt: P tem as peças em uso, e assim os seletores e o parser são os do aluno quando existem.
 function cascade(el: ElementNode, sheets: StyleSheet[], P: TestPieces): Record<string, CssToken[]> {
@@ -842,8 +842,14 @@ function cascade(el: ElementNode, sheets: StyleSheet[], P: TestPieces): Record<s
 // pt: Atalhos viram as propriedades longas. margin: 1px 2px é cima e baixo 1px, lados 2px.
 function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][] {
   const words = value.filter(t => t.type !== 'whitespace');
+  // en: inherit and initial go alone and reach every longhand; next to other words, or with one word
+  // en: the longhand does not take, the whole shorthand is not valid.
+  // pt: inherit e initial vêm sozinhos e chegam a todas as propriedades longas; junto de outras
+  // pt: palavras, ou com uma palavra que a propriedade longa não aceita, o atalho inteiro é inválido.
+  const wide = words.some(t => t.type === 'ident' && ['inherit', 'initial'].includes(t.value.toLowerCase()));
+  if (wide && words.length > 1) return [];
   const four = (prefix: string, suffix = '') => {
-    if (words.length < 1 || words.length > 4) return [];
+    if (words.length < 1 || words.length > 4 || !words.every(w => valid(`${prefix}-top${suffix}`, [w]))) return [];
     const [a, b = a, c = a, d = b] = words;
     return SIDES.map((side, k) => [`${prefix}-${side}${suffix}`, [[a, b, c, d][k]]] as [string, CssToken[]]);
   };
@@ -859,7 +865,8 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
     let width: CssToken = { type: 'ident', value: 'medium' };
     let style: CssToken = { type: 'ident', value: 'none' };
     let color: CssToken = { type: 'ident', value: 'currentcolor' };
-    for (const w of words) {
+    if (wide) width = style = color = words[0];
+    else for (const w of words) {
       if (valid('border-top-width', [w])) width = w;
       else if (valid('border-top-style', [w])) style = w;
       else if (valid('border-top-color', [w])) color = w;
@@ -876,6 +883,7 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
       ['font-weight', [{ type: 'ident', value: 'normal' }]],
       ['line-height', [{ type: 'ident', value: 'normal' }]],
     ];
+    if (wide) return ['font-style', 'font-weight', 'line-height', 'font-size', 'font-family'].map(n => [n, words]);
     let k = 0;
     while (k < words.length && !valid('font-size', [words[k]])) {
       const w = words[k++];
@@ -953,11 +961,14 @@ function computeStyle(el: ElementNode, sheets: StyleSheet[], parent: Style, P: T
   const size = get('font-size');
   if (size?.type === 'dimension') style['font-size'] = size.unit.toLowerCase() === 'em' ? size.value * parent['font-size'] : size.value;
   else if (size?.type === 'percentage') style['font-size'] = (size.value / 100) * parent['font-size'];
+  else if (size?.type === 'number') style['font-size'] = 0;
   const em = style['font-size'];
   const length = (t: CssToken): number => {
     if (t.type === 'dimension') return layoutUnit(t.unit.toLowerCase() === 'em' ? t.value * em : t.value);
     return 0;
   };
+
+  const inherits = (name: string) => !!declared[name] && keywordOf(declared[name]) === 'inherit';
 
   const display = get('display');
   if (display?.type === 'ident') style.display = display.value.toLowerCase() as Style['display'];
@@ -976,14 +987,14 @@ function computeStyle(el: ElementNode, sheets: StyleSheet[], parent: Style, P: T
     if (width) {
       const named: Record<string, number> = { thin: 1, medium: 3, thick: 5 };
       style[`border-${side}-width`] = width.type === 'ident' ? named[width.value.toLowerCase()] : length(width);
-    } else if (style[`border-${side}-style`] !== 'none') {
+    } else if (!inherits(`border-${side}-width`)) {
       style[`border-${side}-width`] = 3;
     }
     // en: A border without a style has no width, whatever was declared.
     // pt: Uma borda sem estilo não tem largura, seja qual for a declarada.
     if (style[`border-${side}-style`] === 'none') style[`border-${side}-width`] = 0;
     const borderColor = get(`border-${side}-color`);
-    style[`border-${side}-color`] = (borderColor && parseColor([borderColor])) || style.color;
+    if (!inherits(`border-${side}-color`)) style[`border-${side}-color`] = (borderColor && parseColor([borderColor])) || style.color;
   }
   for (const name of ['width', 'height'] as const) {
     const v = get(name);
@@ -1180,6 +1191,14 @@ function holdsText(box: Box): boolean {
   return box.children.length > 0 && box.children.every(c => c.kind !== 'block' && c.kind !== 'anonymous');
 }
 
+// en: Whether a block of text has something to put on a line: a text or a <br>. Empty elements, as
+// en: in <p><b></b></p>, make none.
+// pt: Se um bloco de texto tem algo para pôr numa linha: um texto ou um <br>. Elementos vazios, como
+// pt: em <p><b></b></p>, não fazem linha nenhuma.
+function hasLines(box: Box): boolean {
+  return box.children.some(c => c.kind === 'text' || c.kind === 'break' || hasLines(c));
+}
+
 // en: A block that has nothing in it, no border and no padding lets the margins above and below
 // en: it touch: they collapse through it.
 // pt: Um bloco sem nada dentro, sem borda e sem preenchimento deixa as margens de cima e de baixo
@@ -1187,7 +1206,7 @@ function holdsText(box: Box): boolean {
 function isEmptyBlock(box: Box): boolean {
   if (edge(box, 'top') || edge(box, 'bottom')) return false;
   if (box.style.height !== 'auto' && box.style.height !== 0) return false;
-  if (holdsText(box)) return false;
+  if (holdsText(box)) return !hasLines(box);
   return box.children.every(isEmptyBlock);
 }
 
@@ -1422,7 +1441,7 @@ function layoutInline(block: Box, x: number, y: number, width: number, P: TestPi
   for (const line of lines) {
     const top = y + stacked;
     // en: The line is as tall as the strut (the block's own font) and every piece of text on it.
-    // pt: A linha é tão alta quanto o suporte (a fonte do próprio bloco) e cada texto que há nela.
+    // pt: A linha é tão alta quanto o strut (a fonte do próprio bloco) e cada texto que há nela.
     let above = strut.above;
     let below = strut.below;
     for (const item of line.items) {
@@ -1470,11 +1489,11 @@ function layoutInline(block: Box, x: number, y: number, width: number, P: TestPi
 
 /* ---------- Checkpoint 10 ---------- */
 
-// en: What to draw, in order: for each block its background, then its borders, then its children;
-// en: in a block of text, each line's inline backgrounds and then its text. Later items cover
+// en: What to draw, in order, in two passes over the blocks: first the background and the borders
+// en: of each one, then, line by line, the inline backgrounds and the text. Later items cover
 // en: earlier ones.
-// pt: O que desenhar, em ordem: de cada bloco o fundo, depois as bordas, depois os filhos; num
-// pt: bloco de texto, os fundos dos elementos em linha de cada linha e depois o texto. Um item de
+// pt: O que desenhar, em ordem, em duas passadas pelos blocos: primeiro o fundo e as bordas de
+// pt: cada um, depois, linha por linha, os fundos dos elementos em linha e o texto. Um item de
 // pt: depois cobre os de antes.
 function paint(root: Box): DisplayItem[] {
   const out: DisplayItem[] = [];
@@ -1613,7 +1632,7 @@ function parseURL(input: string, base: URLRecord | null = null): URLRecord | nul
     const authority = end < 0 ? rest : rest.slice(0, end);
     rest = end < 0 ? '' : rest.slice(end);
     const m = /^([^:]*)(?::(\d*))?$/.exec(authority);
-    if (!m || !m[1] || /[\s<>^|%]/.test(m[1])) return null;
+    if (!m || !m[1] || /[\s<>[\]^|%@]/.test(m[1])) return null;
     const port = m[2] ? Number(m[2]) : null;
     if (port !== null && port > 65535) return null;
     const q = rest.indexOf('?');
@@ -1676,7 +1695,7 @@ function resolvePath(start: string[], path: string, encode: (s: string, extra: R
     } else if (seg === '.') {
       if (last) out.push('');
     } else {
-      out.push(encode(raw, /["#<>?`{}]/));
+      out.push(encode(raw, /["#<>?^`{}]/));
     }
   });
   return out;

@@ -5,8 +5,12 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 // Atalhos viram as propriedades longas. margin: 1px 2px é cima e baixo 1px, lados 2px.
 function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][] {
   const words = value.filter(t => t.type !== 'whitespace');
+  // inherit e initial vêm sozinhos e chegam a todas as propriedades longas; junto de outras
+  // palavras, ou com uma palavra que a propriedade longa não aceita, o atalho inteiro é inválido.
+  const wide = words.some(t => t.type === 'ident' && ['inherit', 'initial'].includes(t.value.toLowerCase()));
+  if (wide && words.length > 1) return [];
   const four = (prefix: string, suffix = '') => {
-    if (words.length < 1 || words.length > 4) return [];
+    if (words.length < 1 || words.length > 4 || !words.every(w => valid(`${prefix}-top${suffix}`, [w]))) return [];
     const [a, b = a, c = a, d = b] = words;
     return SIDES.map((side, k) => [`${prefix}-${side}${suffix}`, [[a, b, c, d][k]]] as [string, CssToken[]]);
   };
@@ -20,7 +24,8 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
     let width: CssToken = { type: 'ident', value: 'medium' };
     let style: CssToken = { type: 'ident', value: 'none' };
     let color: CssToken = { type: 'ident', value: 'currentcolor' };
-    for (const w of words) {
+    if (wide) width = style = color = words[0];
+    else for (const w of words) {
       if (valid('border-top-width', [w])) width = w;
       else if (valid('border-top-style', [w])) style = w;
       else if (valid('border-top-color', [w])) color = w;
@@ -36,6 +41,7 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
       ['font-weight', [{ type: 'ident', value: 'normal' }]],
       ['line-height', [{ type: 'ident', value: 'normal' }]],
     ];
+    if (wide) return ['font-style', 'font-weight', 'line-height', 'font-size', 'font-family'].map(n => [n, words]);
     let k = 0;
     while (k < words.length && !valid('font-size', [words[k]])) {
       const w = words[k++];
@@ -85,7 +91,7 @@ function valid(name: string, value: CssToken[]): boolean {
   return false;
 }
 
-// O valor declarado de cada propriedade do elemento, depois da cascata. As folhas vêm em ordem: a
+// O valor de cada propriedade que vence a cascata no elemento. As folhas vêm em ordem: a
 // do navegador, depois as do autor; o atributo style é uma origem própria. P tem as peças em uso:
 // chame P.parseSelectors, P.matches e P.parseStylesheet, e as suas é que rodam.
 function cascade(el: ElementNode, sheets: StyleSheet[], P: TestPieces): Record<string, CssToken[]> {
