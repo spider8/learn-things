@@ -27,6 +27,12 @@ test("At 60°: half of the direct share", (t, P) => {
   t.expect("shade([0, 0, 1], [0, 1, 1], 0)", () => near(P.shade([0, 0, 1], [0, 1, 1], 0), 0.707107), 0.707107);
 });
 
+test("A wall lit from the side", (t, P) => {
+  t.expect("the light comes straight at the wall: shade([1, 0, 0], [1, 0, 0], 0.2)", () => near(P.shade([1, 0, 0], [1, 0, 0], 0.2), 1), 1);
+  t.expect("30° from the normal: 0.2 + 0.8 × 0.866: shade([0, 1, 0], [0, 0.866025, 0.5], 0.2)", () => near(P.shade([0, 1, 0], [0, 0.866025, 0.5], 0.2), 0.89282), 0.89282);
+  t.expect("the opposite wall gets only the ambient share: shade([-1, 0, 0], [1, 0, 1], 0.2)", () => near(P.shade([-1, 0, 0], [1, 0, 1], 0.2), 0.2), 0.2);
+});
+
 test("Longer vectors, the same tone", (t, P) => {
   t.expect("shade([0, 0, 5], [0, 0, 9], 0.2)", () => near(P.shade([0, 0, 5], [0, 0, 9], 0.2), 1), 1);
   t.expect("shade([0, 0, 40], [0, 8.66025, 5], 0.2)", () => near(P.shade([0, 0, 40], [0, 8.66025, 5], 0.2), 0.6), 0.6);
@@ -36,5 +42,7 @@ test("The vector stays as it was", (t, P) => {
   const v = [3, 0, 4];
   t.expect("normalize(v)", () => near(P.normalize(v), [0.6, 0, 0.8]), [0.6, 0, 0.8]);
   t.expect("v after the call: v", () => near(v, [3, 0, 4]), [3, 0, 4]);
+  const zero = [0, 0, 0];
+  t.expect("a copy, not the same list: normalize(zero) === zero", () => near(P.normalize(zero) === zero, false), false);
   t.expect("all ambient: every face at full brightness: shade([0, 0, 1], [0, 0, -1], 1)", () => near(P.shade([0, 0, 1], [0, 0, -1], 1), 1), 1);
 });

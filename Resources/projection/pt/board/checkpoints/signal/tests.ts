@@ -21,6 +21,12 @@ test("Antes do começo e depois do fim", (t, P) => {
   t.expect("pointAt(route, -5)", () => near(P.pointAt(route, -5), [0, 0, 0]), [0, 0, 0]);
 });
 
+test("Uma rota no alto, longe da origem", (t, P) => {
+  const route = [[5, 5, 10], [5, 5, 30]];
+  t.expect("um quarto da subida: pointAt(route, 5)", () => near(P.pointAt(route, 5), [5, 5, 15]), [5, 5, 15]);
+  t.expect("o primeiro ponto da rota, não o do mundo: pointAt(route, -5)", () => near(P.pointAt(route, -5), [5, 5, 10]), [5, 5, 10]);
+});
+
 test("Velocidade constante, também na esquina", (t, P) => {
   const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
   t.expect("signal(route, 10, 1.5).position", () => near(P.signal(route, 10, 1.5).position, [15, 0, 0]), [15, 0, 0]);
@@ -39,6 +45,13 @@ test("A volta, e de novo", (t, P) => {
   t.expect("signal(route, 10, 9)", () => near(P.signal(route, 10, 9), { position: [30, 20, 0], lit: 1 }), { position: [30, 20, 0], lit: 1 });
   t.expect("de volta ao começo, que acende por sua vez: signal(route, 10, 14)", () => near(P.signal(route, 10, 14), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
   t.expect("signal(route, 10, 15.5).position", () => near(P.signal(route, 10, 15.5).position, [15, 0, 0]), [15, 0, 0]);
+  t.expect("duas idas e voltas completas são 28 s: signal(route, 10, 29.5)", () => near(P.signal(route, 10, 29.5), { position: [15, 0, 0], lit: 0 }), { position: [15, 0, 0], lit: 0 });
+});
+
+test("Segundos negativos valem como zero", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("signal(route, 10, -3)", () => near(P.signal(route, 10, -3), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
+  t.expect("signal(route, 10, -9)", () => near(P.signal(route, 10, -9), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
 });
 
 test("O mesmo segundo, a mesma resposta", (t, P) => {

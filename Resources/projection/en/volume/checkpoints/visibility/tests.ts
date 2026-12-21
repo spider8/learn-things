@@ -32,6 +32,8 @@ test("Facing, turned away and edge-on", (t, P) => {
   t.expect("isFacing([0, 0, 6], [1, 1, 1])", () => near(P.isFacing([0, 0, 6], [1, 1, 1]), true), true);
   t.expect("isFacing([0, 0, -6], [1, 1, 1])", () => near(P.isFacing([0, 0, -6], [1, 1, 1]), false), false);
   t.expect("edge-on: the product is zero: isFacing([1, -1, 0], [1, 1, 1])", () => near(P.isFacing([1, -1, 0], [1, 1, 1]), false), false);
+  t.expect("edge-on too: what is left over is only rounding: isFacing([0.1, 0.2, -0.3], [1, 1, 1])", () => near(P.isFacing([0.1, 0.2, -0.3], [1, 1, 1]), false), false);
+  t.expect("a tiny face turned to the eye still faces it: isFacing([0, 0, 0.001], [1, 1, 1])", () => near(P.isFacing([0, 0, 0.001], [1, 1, 1]), true), true);
 });
 
 test("A box seen from above shows three faces", (t, P) => {

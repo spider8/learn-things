@@ -19,6 +19,7 @@ test("Atravessa: termina na interseção", (t, P) => {
 test("As pontas mantêm a ordem", (t, P) => {
   t.expect("clipSegment([6, 3, 2], [0, 0, -1], 1)", () => near(P.clipSegment([6, 3, 2], [0, 0, -1], 1), [[6, 3, 2], [4, 2, 1]]), [[6, 3, 2], [4, 2, 1]]);
   t.expect("outro plano próximo: clipSegment([0, 0, 0], [0, 8, 4], 2)", () => near(P.clipSegment([0, 0, 0], [0, 8, 4], 2), [[0, 4, 2], [0, 8, 4]]), [[0, 4, 2], [0, 8, 4]]);
+  t.expect("a ponta na profundidade 1 está atrás deste plano: clipSegment([0, 8, 4], [0, 2, 1], 2)", () => near(P.clipSegment([0, 8, 4], [0, 2, 1], 2), [[0, 8, 4], [0, 4, 2]]), [[0, 8, 4], [0, 4, 2]]);
 });
 
 test("Um canto atrás: o triângulo ganha um canto", (t, P) => {
@@ -31,6 +32,15 @@ test("Dois cantos atrás: um triângulo menor", (t, P) => {
 
 test("Inteiro à frente: o mesmo polígono", (t, P) => {
   t.expect("clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1)", () => near(P.clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]);
+});
+
+test("Cantos exatamente sobre o plano ficam", (t, P) => {
+  t.expect("em cima do plano conta como à frente: clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 6]], 1)", () => near(P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 6]], 1), [[0, 0, 1], [4, 0, 1], [4, 3, 6]]), [[0, 0, 1], [4, 0, 1], [4, 3, 6]]);
+});
+
+test("Uma face contra outro plano próximo", (t, P) => {
+  t.expect("clipPolygon([[0, 0, 4], [4, 0, 4], [2, 0, 0]], 2)", () => near(P.clipPolygon([[0, 0, 4], [4, 0, 4], [2, 0, 0]], 2), [[0, 0, 4], [4, 0, 4], [3, 0, 2], [1, 0, 2]]), [[0, 0, 4], [4, 0, 4], [3, 0, 2], [1, 0, 2]]);
+  t.expect("à frente do olho, mas mais perto que o plano: clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 1.5]], 2)", () => near(P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 1.5]], 2), []), []);
 });
 
 test("Recortar primeiro, dividir depois", (t, P) => {

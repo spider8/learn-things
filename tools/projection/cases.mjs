@@ -48,6 +48,12 @@ export const cases = {
       ['P.toPanel([10, 10], view, { width: 400, height: 400 })', '[20, 120]', ['scale 2, 200 left over above and below', 'escala 2, sobram 200 em cima e embaixo']],
       ['P.toDrawing([20, 120], view, { width: 400, height: 400 })', '[10, 10]'],
     ]),
+    test('The points it receives stay as they were', 'Os pontos que recebe ficam como estavam', [
+      'const p = [100, 50], q = [500, 200];',
+      [`P.toPanel(p, VIEW, ${WIDE})`, '[280, 50]'],
+      [`P.toDrawing(q, VIEW, ${WIDE})`, '[320, 200]'],
+      ['[p, q]', '[[100, 50], [500, 200]]', ['the two points after the calls', 'os dois pontos depois das chamadas']],
+    ]),
   ],
 
   line: [
@@ -180,6 +186,7 @@ export const cases = {
       ['P.isoToScreen([40, 40, 0], [40, 40, 0], 4, [320, 110])', '[320, 110]', ['the center lands on the origin', 'o centro cai na origem']],
       ['P.isoToScreen([50, 40, 0], [40, 40, 0], 4, [320, 110])', '[354.641016, 130]'],
       ['P.isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0])', '[34.641016, 0]'],
+      ['P.isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110])', '[320, 70]', ['the center has a height too: 10 above it, times 4', 'o centro também tem altura: 10 acima dele, vezes 4']],
     ]),
   ],
 
@@ -272,6 +279,8 @@ export const cases = {
       ['P.isFacing([0, 0, 6], [1, 1, 1])', 'true'],
       ['P.isFacing([0, 0, -6], [1, 1, 1])', 'false'],
       ['P.isFacing([1, -1, 0], [1, 1, 1])', 'false', ['edge-on: the product is zero', 'de perfil: o produto é zero']],
+      ['P.isFacing([0.1, 0.2, -0.3], [1, 1, 1])', 'false', ['edge-on too: what is left over is only rounding', 'também de perfil: o que sobra é só arredondamento']],
+      ['P.isFacing([0, 0, 0.001], [1, 1, 1])', 'true', ['a tiny face turned to the eye still faces it', 'uma face minúscula virada para o olho continua de frente']],
     ]),
     test('A box seen from above shows three faces', 'Uma caixa vista de cima mostra três faces', [
       'const shape = P.box(2, 3, 5);',
@@ -312,6 +321,11 @@ export const cases = {
       ['P.shade([0, 0, 1], [0, 0.866025, 0.5], 0.2)', '0.6', ['0.2 + 0.8 × 0.5', '0,2 + 0,8 × 0,5']],
       ['P.shade([0, 0, 1], [0, 1, 1], 0)', '0.707107'],
     ]),
+    test('A wall lit from the side', 'Uma parede iluminada de lado', [
+      ['P.shade([1, 0, 0], [1, 0, 0], 0.2)', '1', ['the light comes straight at the wall', 'a luz vem de frente para a parede']],
+      ['P.shade([0, 1, 0], [0, 0.866025, 0.5], 0.2)', '0.89282', ['30° from the normal: 0.2 + 0.8 × 0.866', 'a 30° da normal: 0,2 + 0,8 × 0,866']],
+      ['P.shade([-1, 0, 0], [1, 0, 1], 0.2)', '0.2', ['the opposite wall gets only the ambient share', 'a parede oposta fica só com a parcela ambiente']],
+    ]),
     test('Longer vectors, the same tone', 'Vetores mais longos, o mesmo tom', [
       ['P.shade([0, 0, 5], [0, 0, 9], 0.2)', '1'],
       ['P.shade([0, 0, 40], [0, 8.66025, 5], 0.2)', '0.6'],
@@ -320,6 +334,8 @@ export const cases = {
       'const v = [3, 0, 4];',
       ['P.normalize(v)', '[0.6, 0, 0.8]'],
       ['v', '[3, 0, 4]', ['v after the call', 'v depois da chamada']],
+      'const zero = [0, 0, 0];',
+      ['P.normalize(zero) === zero', 'false', ['a copy, not the same list', 'uma cópia, não a mesma lista']],
       ['P.shade([0, 0, 1], [0, 0, -1], 1)', '1', ['all ambient: every face at full brightness', 'tudo ambiente: toda face com o brilho máximo']],
     ]),
   ],
@@ -416,6 +432,7 @@ export const cases = {
     test('The ends keep their order', 'As pontas mantêm a ordem', [
       ['P.clipSegment([6, 3, 2], [0, 0, -1], 1)', '[[6, 3, 2], [4, 2, 1]]'],
       ['P.clipSegment([0, 0, 0], [0, 8, 4], 2)', '[[0, 4, 2], [0, 8, 4]]', ['another near plane', 'outro plano próximo']],
+      ['P.clipSegment([0, 8, 4], [0, 2, 1], 2)', '[[0, 8, 4], [0, 4, 2]]', ['the end at depth 1 is behind this plane', 'a ponta na profundidade 1 está atrás deste plano']],
     ]),
     test('One corner behind: the triangle gains a corner', 'Um canto atrás: o triângulo ganha um canto', [
       ['P.clipPolygon([[0, 0, 3], [4, 0, 3], [2, 0, -1]], 1)', '[[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]'],
@@ -425,6 +442,13 @@ export const cases = {
     ]),
     test('All in front: the same polygon', 'Inteiro à frente: o mesmo polígono', [
       ['P.clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1)', '[[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]'],
+    ]),
+    test('Corners exactly on the plane stay', 'Cantos exatamente sobre o plano ficam', [
+      ['P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 6]], 1)', '[[0, 0, 1], [4, 0, 1], [4, 3, 6]]', ['on the plane counts as in front', 'em cima do plano conta como à frente']],
+    ]),
+    test('A face against another near plane', 'Uma face contra outro plano próximo', [
+      ['P.clipPolygon([[0, 0, 4], [4, 0, 4], [2, 0, 0]], 2)', '[[0, 0, 4], [4, 0, 4], [3, 0, 2], [1, 0, 2]]'],
+      ['P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 1.5]], 2)', '[]', ['in front of the eye, but closer than the plane', 'à frente do olho, mas mais perto que o plano']],
     ]),
     test('Clip first, divide afterwards', 'Recortar primeiro, dividir depois', [
       'const visible = P.clipSegment([0, 0, -1], [6, 3, 2], 1) ?? [];',
@@ -450,6 +474,11 @@ export const cases = {
       ['P.pointAt(route, 999)', '[30, 40, 0]'],
       ['P.pointAt(route, -5)', '[0, 0, 0]'],
     ]),
+    test('A route up in the air, away from the origin', 'Uma rota no alto, longe da origem', [
+      'const route = [[5, 5, 10], [5, 5, 30]];',
+      ['P.pointAt(route, 5)', '[5, 5, 15]', ['a quarter of the way up', 'um quarto da subida']],
+      ['P.pointAt(route, -5)', '[5, 5, 10]', ['the first point of the route, not of the world', 'o primeiro ponto da rota, não o do mundo']],
+    ]),
     test('Constant speed, around the corner too', 'Velocidade constante, também na esquina', [
       'const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];',
       ['P.signal(route, 10, 1.5).position', '[15, 0, 0]'],
@@ -466,6 +495,12 @@ export const cases = {
       ['P.signal(route, 10, 9)', '{ position: [30, 20, 0], lit: 1 }'],
       ['P.signal(route, 10, 14)', '{ position: [0, 0, 0], lit: 0 }', ['back at the start, which lights up in turn', 'de volta ao começo, que acende por sua vez']],
       ['P.signal(route, 10, 15.5).position', '[15, 0, 0]'],
+      ['P.signal(route, 10, 29.5)', '{ position: [15, 0, 0], lit: 0 }', ['two full round trips are 28 s', 'duas idas e voltas completas são 28 s']],
+    ]),
+    test('Negative seconds count as zero', 'Segundos negativos valem como zero', [
+      'const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];',
+      ['P.signal(route, 10, -3)', '{ position: [0, 0, 0], lit: 0 }'],
+      ['P.signal(route, 10, -9)', '{ position: [0, 0, 0], lit: 0 }'],
     ]),
     test('The same second, the same answer', 'O mesmo segundo, a mesma resposta', [
       'const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];',

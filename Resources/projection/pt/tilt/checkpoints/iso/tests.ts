@@ -36,4 +36,5 @@ test("O centro sai antes da projeção", (t, P) => {
   t.expect("o centro cai na origem: isoToScreen([40, 40, 0], [40, 40, 0], 4, [320, 110])", () => near(P.isoToScreen([40, 40, 0], [40, 40, 0], 4, [320, 110]), [320, 110]), [320, 110]);
   t.expect("isoToScreen([50, 40, 0], [40, 40, 0], 4, [320, 110])", () => near(P.isoToScreen([50, 40, 0], [40, 40, 0], 4, [320, 110]), [354.641016, 130]), [354.641016, 130]);
   t.expect("isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0])", () => near(P.isoToScreen([10, 0, 0], [0, 10, 0], 2, [0, 0]), [34.641016, 0]), [34.641016, 0]);
+  t.expect("o centro também tem altura: 10 acima dele, vezes 4: isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110])", () => near(P.isoToScreen([40, 40, 15], [40, 40, 5], 4, [320, 110]), [320, 70]), [320, 70]);
 });
