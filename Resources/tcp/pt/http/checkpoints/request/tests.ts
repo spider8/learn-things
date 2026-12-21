@@ -135,9 +135,13 @@ test('Content-Length 0', (t, P) => {
 });
 
 test('Content-Length que não é número', (t, P) => {
-  const data = 'POST /echo HTTP/1.1\r\nContent-Length: cinco\r\n\r\nhello';
-  const p = open(t, P);
-  t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
+  /* Só dígitos valem: parseInt leria 5 em '5abc', e Number aceitaria '-5' e '+5'. Dois campos
+     diferentes viram a lista '5, 6', que também não é um tamanho. */
+  for (const field of ['cinco', '5abc', '-5', '+5', '5\r\nContent-Length: 6']) {
+    const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\nhello';
+    const p = open(t, P);
+    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERRO);
+  }
 });
 
 test('Linha de pedido malformada', (t, P) => {

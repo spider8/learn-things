@@ -118,6 +118,20 @@ test('Window limits what can be sent', (t, P) => {
   inFlight(t, c, 4);
 });
 
+test('The window shrinks with data in flight', (t, P) => {
+  const c = open(t, P, 4242);
+  connect(t, c, 8);
+  write(t, c, 'abcdefghijklmnopqrst');
+  push(t, c, ["seq 1 'abcdefgh'"]);
+  /* 8 bytes are already in flight and the window is now 3: nothing else fits until the acks catch up. */
+  receive(t, c, 1, 3);
+  push(t, c, []);
+  inFlight(t, c, 8);
+  receive(t, c, 9, 3);
+  push(t, c, ["seq 9 'ijk'"]);
+  inFlight(t, c, 3);
+});
+
 test('At most MAX_PAYLOAD_SIZE bytes per segment', (t, P) => {
   const c = open(t, P, 40000);
   connect(t, c, 2500);

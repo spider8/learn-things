@@ -165,6 +165,20 @@ test('seqno igual ao ISN sem SYN', (t, P) => {
   stream(t, c, { peek: 'abc' });
 });
 
+test('Um SYN depois do primeiro não muda o ISN', (t, P) => {
+  const c = open(t, P, 4000);
+  receive(t, c, { seqno: 100, SYN: true });
+  receive(t, c, { seqno: 101, payload: 'abc' });
+  /* O SYN repetido é uma retransmissão; o outro, com outro número, é de uma conexão antiga ou forjado. */
+  receive(t, c, { seqno: 100, SYN: true });
+  send(t, c, 104, 3997);
+  receive(t, c, { seqno: 900, SYN: true });
+  send(t, c, 104, 3997);
+  receive(t, c, { seqno: 104, payload: 'de' });
+  send(t, c, 106, 3995);
+  stream(t, c, { peek: 'abcde' });
+});
+
 test('FIN', (t, P) => {
   const c = open(t, P, 4000);
   receive(t, c, { seqno: 7, SYN: true, FIN: true });
