@@ -70,3 +70,23 @@ fn case_5() {
     let loaded = TaskBoard::import(&q.export());
     assert_eq!(loaded, Ok(q));
 }
+
+/// The largest u32 never becomes an ID: there would be no next one
+#[test]
+fn case_6() {
+    assert_eq!(TaskBoard::import("1| |a\n4294967295| |b"), Err(2));
+    let mut b = TaskBoard::import("4294967293| |a").unwrap();
+    assert_eq!(b.add("b"), Some(4294967294));
+    assert_eq!(b.add("c"), None);
+    assert_eq!(TaskBoard::import(&b.export()), Ok(b));
+}
+
+/// Malformed lines are refused, and the next ID follows the largest one
+#[test]
+fn case_7() {
+    for bad in ["hello", "1|x", "a| |t", "0| |t"] {
+        assert_eq!(TaskBoard::import(bad), Err(1), "bad = {bad}");
+    }
+    let mut b = TaskBoard::import("5| |a\n2|x|b").unwrap();
+    assert_eq!(b.add("c"), Some(6));
+}

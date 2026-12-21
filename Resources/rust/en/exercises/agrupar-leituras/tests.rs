@@ -3,7 +3,7 @@ use super::*;
 /// Groups duplicates and sorts by name
 #[test]
 fn case_1() {
-    assert_eq!(group(&[("Sol", 12), ("Lua", -3), ("Sol", 8)]), vec![("Lua".into(), -3), ("Sol".into(), 20)]);
+    assert_eq!(group(&[("Sol", 12), ("Moon", -3), ("Sol", 8)]), vec![("Moon".into(), -3), ("Sol".into(), 20)]);
 }
 
 /// Empty input

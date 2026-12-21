@@ -55,5 +55,17 @@
     "filesAfter": {
       "cópia de hoje.txt": "ana 8.5 7.0 9.0\n"
     }
+  },
+  {
+    "name": "O original não existe: nada de anunciar",
+    "args": [
+      "sumiu.txt"
+    ],
+    "stdout": "",
+    "stderr": "sumiu.txt",
+    "status": 1,
+    "absent": [
+      "sumiu.txt.bak"
+    ]
   }
 ]

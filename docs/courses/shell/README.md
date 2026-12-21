@@ -95,7 +95,7 @@ The Learn Things test suite checks, in English and in Portuguese, that:
 
 - the reference solution of each of the 58 exercises with tests passes them all, and prints nothing on standard error where the test expects nothing there;
 - each starter script fails: a **Fix it** may not even parse, and then its first error has an explanation; a **Refactor** is rejected for its forbidden word and passes the tests when that check is off;
-- 174 plausible wrong answers per language, spread over all 58 exercises, fail at least one test or are rejected, with the same file names in both languages;
+- 178 plausible wrong answers per language, spread over all 58 exercises, fail at least one test or are rejected, with the same file names in both languages;
 - the right answer to each of the 18 predictions is what bash prints for that script, and the right answer's position varies;
 - each of the 259 chapter examples does what its opening line says (exit status 0 and nothing on standard error, a failure, or the quoted error), and the last stage of every pipeline prints the same as the whole block;
 - a syntax error stops the run with the right line, runtime errors point at their line, and a script that never ends is stopped with its whole process group;

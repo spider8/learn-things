@@ -35,3 +35,11 @@ fn case_4() {
     let words: Vec<&str> = r.top_words.iter().map(|(w, _)| w.as_str()).collect();
     assert_eq!(words, ["cherry", "fig", "grape", "kiwi", "lemon", "mango", "pear", "plum"]);
 }
+
+/// Punctuation only leaves the ends of a word
+#[test]
+fn case_5() {
+    let r = analyze("(well-known) well-known!", 5);
+    assert_eq!(r.words, 2);
+    assert_eq!(r.top_words, vec![("well-known".into(), 2)]);
+}

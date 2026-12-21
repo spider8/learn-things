@@ -55,5 +55,17 @@
     "filesAfter": {
       "today's copy.txt": "ann 8.5 7.0 9.0\n"
     }
+  },
+  {
+    "name": "The original does not exist: nothing to announce",
+    "args": [
+      "gone.txt"
+    ],
+    "stdout": "",
+    "stderr": "gone.txt",
+    "status": 1,
+    "absent": [
+      "gone.txt.bak"
+    ]
   }
 ]

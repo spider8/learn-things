@@ -70,3 +70,23 @@ fn caso_5() {
     let lido = QuadroTarefas::importar(&q.exportar());
     assert_eq!(lido, Ok(q));
 }
+
+/// O maior u32 não vira ID: não sobraria um próximo
+#[test]
+fn caso_6() {
+    assert_eq!(QuadroTarefas::importar("1| |a\n4294967295| |b"), Err(2));
+    let mut q = QuadroTarefas::importar("4294967293| |a").unwrap();
+    assert_eq!(q.adicionar("b"), Some(4294967294));
+    assert_eq!(q.adicionar("c"), None);
+    assert_eq!(QuadroTarefas::importar(&q.exportar()), Ok(q));
+}
+
+/// Linhas malformadas são recusadas, e o próximo ID segue o maior
+#[test]
+fn caso_7() {
+    for ruim in ["oi", "1|x", "a| |t", "0| |t"] {
+        assert_eq!(QuadroTarefas::importar(ruim), Err(1), "ruim = {ruim}");
+    }
+    let mut q = QuadroTarefas::importar("5| |a\n2|x|b").unwrap();
+    assert_eq!(q.adicionar("c"), Some(6));
+}

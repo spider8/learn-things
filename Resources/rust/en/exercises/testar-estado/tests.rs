@@ -33,3 +33,10 @@ fn case_4() {
 fn case_5() {
     check_pop(|v| v.pop().or(Some(0)));
 }
+
+/// Catches returning the wrong item
+#[test]
+#[should_panic]
+fn case_6() {
+    check_pop(|v| { let x = v.first().copied(); v.pop(); x });
+}

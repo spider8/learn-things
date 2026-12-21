@@ -8,6 +8,12 @@
     "`grep -c` prints `0` when it finds nothing, but it also ends with status 1, and `set -e` ends the script.",
     "Tell bash that, there, finding nothing is a valid answer: `n=$(grep -c \",$region,\" sales.csv || true)`. Careful with `|| echo 0`: `grep -c` has already printed the zero."
   ],
+  "required": [
+    {
+      "word": "set -euo pipefail",
+      "reason": "the point is to make the script work with it on."
+    }
+  ],
   "data": [
     "sales.csv"
   ]

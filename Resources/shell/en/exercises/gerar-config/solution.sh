@@ -8,7 +8,7 @@ if [ -e "$file" ]; then
   echo "already exists: $file" >&2
   exit 1
 fi
-cat > "$file" <<END
+cat > "$file" <<END || exit 1
 [$1]
 port = $2
 log = /var/log/$1.log

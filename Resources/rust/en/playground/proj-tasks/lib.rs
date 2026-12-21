@@ -19,7 +19,7 @@ impl TaskBoard {
         let clean = clean.trim();
         if clean.is_empty() { return None; }
         let id = self.next_id;
-        self.next_id += 1;
+        self.next_id = id.checked_add(1)?;
         self.items.push(Task { id, done: false, title: clean.to_string() });
         Some(id)
     }
@@ -59,7 +59,7 @@ impl TaskBoard {
             let p: Vec<&str> = line.splitn(3, '|').collect();
             if p.len() != 3 { return Err(n); }
             let id: u32 = p[0].trim().parse().map_err(|_| n)?;
-            if id == 0 || items.iter().any(|t: &Task| t.id == id) { return Err(n); }
+            if id == 0 || id == u32::MAX || items.iter().any(|t: &Task| t.id == id) { return Err(n); }
             let done = match p[1] { "x" => true, " " => false, _ => return Err(n) };
             let title = p[2].trim();
             if title.is_empty() { return Err(n); }

@@ -10,6 +10,7 @@ fn caso_1() {
 #[test]
 fn caso_2() {
     assert_eq!(ler_leitura("Sol"), Err(ErroLinha::SemVirgula));
+    assert_eq!(ler_leitura("  "), Err(ErroLinha::SemVirgula));
 }
 
 /// Nome vazio tem prioridade sobre número inválido

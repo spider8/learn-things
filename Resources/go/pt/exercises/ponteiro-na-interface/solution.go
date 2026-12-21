@@ -15,8 +15,12 @@ func (l *Lampada) Alternar() {
 	l.Acesa = !l.Acesa
 }
 
-// Ligar alterna o interruptor.
+// Acionamentos conta quantas vezes Ligar foi chamada.
+var Acionamentos int
+
+// Ligar alterna o interruptor e conta o acionamento.
 func Ligar(i Interruptor) {
+	Acionamentos++
 	i.Alternar()
 }
 

@@ -33,3 +33,10 @@ fn caso_4() {
 fn caso_5() {
     verificar_retirada(|v| v.pop().or(Some(0)));
 }
+
+/// Detecta o retorno do item errado
+#[test]
+#[should_panic]
+fn caso_6() {
+    verificar_retirada(|v| { let x = v.first().copied(); v.pop(); x });
+}

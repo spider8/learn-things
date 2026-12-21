@@ -7,6 +7,12 @@
     "O `grep -c` imprime `0` quando não acha nada, mas também termina com o código 1, e o `set -e` encerra o script.",
     "Diga ao bash que, ali, não achar é uma resposta válida: `n=$(grep -c \",$regiao,\" vendas.csv || true)`. Cuidado com `|| echo 0`: o `grep -c` já imprimiu o zero."
   ],
+  "required": [
+    {
+      "word": "set -euo pipefail",
+      "reason": "o ponto é o script funcionar com ele ligado."
+    }
+  ],
   "data": [
     "vendas.csv"
   ]

@@ -23,3 +23,9 @@ fn caso_3() {
 fn caso_4() {
     assert_eq!(resumo(&[("A", 50)], 0, 10), (Vec::<String>::new(), None));
 }
+
+/// As duas pontas da faixa entram
+#[test]
+fn caso_5() {
+    assert_eq!(resumo(&[("A", 0), ("B", 10)], 0, 10), (vec!["A: 0".into(), "B: 10".into()], Some("B")));
+}

@@ -1,0 +1,24 @@
+use std::collections::BTreeMap;
+
+fn relatorio(texto: &str) -> Result<Vec<(String, i64)>, usize> {
+    let mut totais: BTreeMap<&str, i64> = BTreeMap::new();
+    for (i, linha) in texto.lines().enumerate() {
+        let numero = i + 1;
+        let linha = linha.trim();
+        if linha.is_empty() {
+            continue;
+        }
+        let (nome, resto) = linha.split_once(',').ok_or(numero)?;
+        let nome = nome.trim();
+        if nome.is_empty() {
+            return Err(numero);
+        }
+        let valor: i32 = resto.trim().parse().unwrap_or(0);
+        *totais.entry(nome).or_insert(0) += i64::from(valor);
+    }
+    Ok(totais.into_iter().map(|(k, v)| (k.to_string(), v)).collect())
+}
+
+fn main() {
+    println!("{:?}", relatorio("Sol,12\n\nLua,-3\nSol,8"));
+}

@@ -35,3 +35,11 @@ fn caso_4() {
     let palavras: Vec<&str> = r.principais.iter().map(|(p, _)| p.as_str()).collect();
     assert_eq!(palavras, ["caju", "figo", "kiwi", "limão", "manga", "pera", "romã", "uva"]);
 }
+
+/// A pontuação só sai das pontas da palavra
+#[test]
+fn caso_5() {
+    let r = analisar("(bem-vindo) bem-vindo!", 5);
+    assert_eq!(r.palavras, 2);
+    assert_eq!(r.principais, vec![("bem-vindo".into(), 2)]);
+}

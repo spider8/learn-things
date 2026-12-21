@@ -15,8 +15,12 @@ func (l *Lamp) Toggle() {
 	l.On = !l.On
 }
 
-// TurnOn toggles the switch.
+// Presses counts how many times TurnOn was called.
+var Presses int
+
+// TurnOn toggles the switch and counts the press.
 func TurnOn(s Switch) {
+	Presses++
 	s.Toggle()
 }
 

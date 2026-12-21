@@ -6,5 +6,5 @@ fn report(text: &str) -> Result<Vec<(String, i64)>, usize> {
 }
 
 fn main() {
-    println!("{:?}", report("Sol,12\n\nLua,-3\nSol,8"));
+    println!("{:?}", report("Sol,12\n\nMoon,-3\nSol,8"));
 }

@@ -18,6 +18,7 @@ fn caso_2() {
 fn caso_3() {
     assert_eq!(escapar_string("\u{0}x\u{1f}"), "\"\\u0000x\\u001f\"");
     assert_eq!(escapar_string("ação"), "\"ação\"");
+    assert_eq!(escapar_string("\u{8}\u{c}\u{7f}"), "\"\\u0008\\u000c\u{7f}\"");
 }
 
 /// Nenhum caractere abaixo de U+0020 sai cru

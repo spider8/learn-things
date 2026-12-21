@@ -1,0 +1,6 @@
+#!/bin/bash
+# For each region in the arguments, shows how many sales it had in sales.csv.
+for region in "$@"; do
+  n=$(grep -c ",$region," sales.csv)
+  echo "$region: $n"
+done

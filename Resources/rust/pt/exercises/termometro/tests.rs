@@ -38,3 +38,10 @@ fn impossivel() {
 fn zero_absoluto() {
     assert!(Temperatura::de_celsius(-273.15).is_some());
 }
+
+/// NaN não é temperatura
+#[test]
+fn nao_e_numero() {
+    assert!(Temperatura::de_celsius(f64::NAN).is_none());
+    assert!(Temperatura::de_fahrenheit(f64::NAN).is_none());
+}

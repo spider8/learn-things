@@ -2,7 +2,7 @@
   "title": "Who has the method",
   "concept": "pointer receiver methods and interfaces",
   "kind": "fix",
-  "summary": "`Lamp` has the `Toggle` method, with a pointer receiver, and `TurnOn` takes any `Switch`. The `NewLitLamp` function doesn't compile on the line that passes the lamp.\n\nMake it compile without changing the receiver of `Toggle`.",
+  "summary": "`Lamp` has the `Toggle` method, with a pointer receiver, and `TurnOn` takes any `Switch`. The `NewLitLamp` function doesn't compile on the line that passes the lamp.\n\nMake it compile without changing the receiver of `Toggle`. The lamp is still lit by `TurnOn`, which counts each press.",
   "hints": [
     "The compiler says `method Toggle has pointer receiver`: the one that has the method is `*Lamp`, not `Lamp`.",
     "Pass the address: `TurnOn(&l)`."

@@ -23,3 +23,9 @@ fn case_3() {
 fn case_4() {
     assert_eq!(summary(&[("A", 50)], 0, 10), (Vec::<String>::new(), None));
 }
+
+/// Both ends of the range are included
+#[test]
+fn case_5() {
+    assert_eq!(summary(&[("A", 0), ("B", 10)], 0, 10), (vec!["A: 0".into(), "B: 10".into()], Some("B")));
+}

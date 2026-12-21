@@ -18,6 +18,7 @@ fn case_2() {
 fn case_3() {
     assert_eq!(escape_string("\u{0}x\u{1f}"), "\"\\u0000x\\u001f\"");
     assert_eq!(escape_string("café"), "\"café\"");
+    assert_eq!(escape_string("\u{8}\u{c}\u{7f}"), "\"\\u0008\\u000c\u{7f}\"");
 }
 
 /// No character below U+0020 comes out raw

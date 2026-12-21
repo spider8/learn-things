@@ -75,3 +75,21 @@ fn case_6() {
     assert_eq!(b.balance("Bia"), Some(i64::MAX));
     assert_eq!(b.history().len(), 2);
 }
+
+/// Withdrawals and transfers follow the same rules, and a refusal changes nothing
+#[test]
+fn case_7() {
+    let mut b = Bank::new();
+    b.open("Ana");
+    b.open("Bia");
+    b.deposit("Ana", 100).unwrap();
+    b.deposit("Bia", 100).unwrap();
+    assert_eq!(b.withdraw("Ana", 101), Err(BankError::InsufficientFunds));
+    assert_eq!(b.withdraw("Ghost", 1), Err(BankError::AccountNotFound));
+    assert_eq!(b.deposit("Ghost", 1), Err(BankError::AccountNotFound));
+    for cents in [0, -50] {
+        assert_eq!(b.transfer("Ana", "Bia", cents), Err(BankError::InvalidAmount));
+    }
+    assert_eq!((b.balance("Ana"), b.balance("Bia")), (Some(100), Some(100)));
+    assert_eq!(b.history().len(), 2);
+}

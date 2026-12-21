@@ -52,7 +52,8 @@ fn case_4() {
         let files = (0..count).map(|n| (format!("{n}.txt"), "x".into())).collect();
         let handles = spawn_batches(files, workers);
         assert!(handles.len() <= workers, "{count} files, {workers} workers: {} threads", handles.len());
-        let total: usize = handles.into_iter().map(|h| h.join().unwrap().1.len()).sum();
-        assert_eq!(total, count);
+        let sizes: Vec<usize> = handles.into_iter().map(|h| h.join().unwrap().1.len()).collect();
+        assert!(!sizes.contains(&0), "empty batch in {sizes:?}");
+        assert_eq!(sizes.iter().sum::<usize>(), count);
     }
 }

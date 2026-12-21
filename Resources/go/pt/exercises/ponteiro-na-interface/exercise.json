@@ -2,7 +2,7 @@
   "title": "Quem tem o método",
   "concept": "métodos com receptor ponteiro e interfaces",
   "kind": "fix",
-  "summary": "`Lampada` tem o método `Alternar`, com receptor por ponteiro, e `Ligar` recebe qualquer `Interruptor`. A função `NovaLigada` não compila na linha em que passa a lâmpada.\n\nFaça compilar sem mudar o receptor de `Alternar`.",
+  "summary": "`Lampada` tem o método `Alternar`, com receptor por ponteiro, e `Ligar` recebe qualquer `Interruptor`. A função `NovaLigada` não compila na linha em que passa a lâmpada.\n\nFaça compilar sem mudar o receptor de `Alternar`. A lâmpada continua sendo acesa por `Ligar`, que conta cada acionamento.",
   "hints": [
     "O compilador diz `method Alternar has pointer receiver`: quem tem o método é `*Lampada`, e não `Lampada`.",
     "Passe o endereço: `Ligar(&l)`."

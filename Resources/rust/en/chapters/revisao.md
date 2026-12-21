@@ -1,6 +1,6 @@
 ## One station per line
 
-You receive readings like `Sol,12` and `Lua,-3`. A station can appear several times. The final report needs totals by name in alphabetical order or the number of the first invalid line. Before writing code, decide which parts of the data must stay alive.
+You receive readings like `Sol,12` and `Moon,-3`. A station can appear several times. The final report needs totals by name in alphabetical order or the number of the first invalid line. Before writing code, decide which parts of the data must stay alive.
 
 The exercises here are independent. Each revisits one decision in the same report. Try each without hints before comparing your solution with the reference.
 
@@ -46,7 +46,7 @@ fn read(line: &str) -> Result<(&str, i32), Error> {
 }
 
 fn main() {
-    for line in ["Sol,12", " ,x", "Lua,1,2", "Sol"] {
+    for line in ["Sol,12", " ,x", "Moon,1,2", "Sol"] {
         println!("{:?}", read(line));
     }
 }
@@ -63,7 +63,7 @@ use std::collections::BTreeMap;
 
 fn main() {
     let mut totals = BTreeMap::new();
-    for (name, n) in [("Sol", 12), ("Lua", -3), ("Sol", 8)] {
+    for (name, n) in [("Sol", 12), ("Moon", -3), ("Sol", 8)] {
         *totals.entry(name).or_insert(0_i64) += i64::from(n);
     }
     for (name, total) in totals {

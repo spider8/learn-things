@@ -18,6 +18,8 @@ fn caso_2() {
 fn caso_3() {
     assert_eq!(avaliar("-5 + 8"), Ok(3.0));
     assert_eq!(avaliar("-(2 + 3) * 2"), Ok(-10.0));
+    assert_eq!(avaliar("2 * -3"), Ok(-6.0));
+    assert_eq!(avaliar("2 - -3"), Ok(5.0));
 }
 
 /// Divisão por zero

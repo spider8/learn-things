@@ -10,6 +10,7 @@ fn case_1() {
 #[test]
 fn case_2() {
     assert_eq!(parse_reading("Sol"), Err(LineError::MissingComma));
+    assert_eq!(parse_reading("  "), Err(LineError::MissingComma));
 }
 
 /// Empty name beats invalid number
@@ -21,7 +22,7 @@ fn case_3() {
 /// Extra comma or out-of-range i32
 #[test]
 fn case_4() {
-    for s in ["Lua,1,2", "Lua,3000000000", "Lua,"] {
+    for s in ["Moon,1,2", "Moon,3000000000", "Moon,"] {
         assert_eq!(parse_reading(s), Err(LineError::InvalidNumber));
     }
 }

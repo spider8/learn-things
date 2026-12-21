@@ -38,3 +38,10 @@ fn impossible() {
 fn absolute_zero() {
     assert!(Temperature::from_celsius(-273.15).is_some());
 }
+
+/// NaN is not a temperature
+#[test]
+fn not_a_number() {
+    assert!(Temperature::from_celsius(f64::NAN).is_none());
+    assert!(Temperature::from_fahrenheit(f64::NAN).is_none());
+}

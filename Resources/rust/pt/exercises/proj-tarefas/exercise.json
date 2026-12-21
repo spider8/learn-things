@@ -2,10 +2,10 @@
   "title": "Projeto · Gerenciador de tarefas",
   "concept": "CRUD em memória e serialização textual",
   "kind": "write",
-  "summary": "Implemente `QuadroTarefas` para gerenciar tarefas com ID crescente (começando em 1, nunca reutilizado após remoções). Métodos: `new()`, `adicionar(&mut self, titulo: &str) -> Option<u32>` (troca cada `|`, `\\n` e `\\r` por um espaço, tira os espaços das pontas e ignora o título que fica vazio), `concluir(&mut self, id: u32) -> bool`, `remover(&mut self, id: u32) -> bool`, `pendentes(&self) -> Vec<&Tarefa>`, `exportar(&self) -> String` (uma linha por tarefa: `id|x|titulo` ou `id| |titulo`) e `importar(texto: &str) -> Result<Self, usize>` (lê linhas não vazias, devolve `Err(linha_1_based)` se inválida e ajusta o próximo ID para `max_id + 1`).\n\nToda tarefa aceita por `adicionar` tem de voltar igual de `importar(&exportar())`: mesmo ID, mesmo estado e o título já normalizado.",
+  "summary": "Implemente `QuadroTarefas` para gerenciar tarefas com ID crescente (começando em 1, nunca reutilizado após remoções). Métodos: `new()`, `adicionar(&mut self, titulo: &str) -> Option<u32>` (troca cada `|`, `\\n` e `\\r` por um espaço, tira os espaços das pontas e ignora o título que fica vazio), `concluir(&mut self, id: u32) -> bool`, `remover(&mut self, id: u32) -> bool`, `pendentes(&self) -> Vec<&Tarefa>`, `exportar(&self) -> String` (uma linha por tarefa: `id|x|titulo` ou `id| |titulo`) e `importar(texto: &str) -> Result<Self, usize>` (lê linhas não vazias, devolve `Err(linha_1_based)` se inválida e ajusta o próximo ID para `max_id + 1`). O ID `u32::MAX` não pode existir, porque não sobraria um próximo: em `importar` ele torna a linha inválida, e `adicionar` devolve `None` quando só restar ele.\n\nToda tarefa aceita por `adicionar` tem de voltar igual de `importar(&exportar())`: mesmo ID, mesmo estado e o título já normalizado.",
   "hints": [
-    "Guarde `proximo_id: u32` inicializado em `1` e incremente a cada adição válida.",
+    "Guarde `proximo_id: u32` inicializado em `1` e incremente a cada adição válida. `checked_add(1)?` devolve `None` em vez de estourar quando os IDs acabam.",
     "Uma quebra de linha dentro do título partiria a tarefa em duas linhas na exportação. `titulo.replace(['|', '\\n', '\\r'], \" \")` troca os três caracteres de uma vez.",
-    "Em `importar`, use `splitn(3, '|')`, aceite `\"x\"` (concluída) ou `\" \"` (pendente), rejeite ID 0 ou duplicado e calcule `proximo_id` como o maior ID + 1."
+    "Em `importar`, use `splitn(3, '|')`, aceite `\"x\"` (concluída) ou `\" \"` (pendente), rejeite ID 0, `u32::MAX` ou duplicado e calcule `proximo_id` como o maior ID + 1."
   ]
 }

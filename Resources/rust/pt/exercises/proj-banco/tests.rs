@@ -75,3 +75,21 @@ fn caso_6() {
     assert_eq!(b.saldo("Bia"), Some(i64::MAX));
     assert_eq!(b.historico().len(), 2);
 }
+
+/// Saque e transferência seguem as mesmas regras, e uma recusa não muda nada
+#[test]
+fn caso_7() {
+    let mut b = Banco::new();
+    b.abrir("Ana");
+    b.abrir("Bia");
+    b.depositar("Ana", 100).unwrap();
+    b.depositar("Bia", 100).unwrap();
+    assert_eq!(b.sacar("Ana", 101), Err(ErroBanco::SaldoInsuficiente));
+    assert_eq!(b.sacar("Fantasma", 1), Err(ErroBanco::ContaInexistente));
+    assert_eq!(b.depositar("Fantasma", 1), Err(ErroBanco::ContaInexistente));
+    for centavos in [0, -50] {
+        assert_eq!(b.transferir("Ana", "Bia", centavos), Err(ErroBanco::ValorInvalido));
+    }
+    assert_eq!((b.saldo("Ana"), b.saldo("Bia")), (Some(100), Some(100)));
+    assert_eq!(b.historico().len(), 2);
+}

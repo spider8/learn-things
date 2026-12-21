@@ -30,6 +30,6 @@
     "expect": {
       "output": "/etc/hosts\n"
     },
-    "explanation": "An absolute path already says where it is from the root, so `join` drops the base and keeps only the argument. It is what `cd /etc/hosts` would do from `/var/log`. `join` doesn't add text together, so you get neither `/var/log/etc/hosts` nor a double slash, and no error to warn you. To stay inside `base`, pass a relative path: `\"etc/hosts\"`. And if the argument comes from outside the program, check it with `is_absolute()` first."
+    "explanation": "An absolute path already says where it is from the root, so `join` drops the base and keeps only the argument. It is like running `cd /etc` from `/var/log`: where you were doesn't matter. `join` doesn't add text together, so you get neither `/var/log/etc/hosts` nor a double slash, and no error to warn you. To stay inside `base`, pass a relative path: `\"etc/hosts\"`. And if the argument comes from outside the program, check it with `is_absolute()` first."
   }
 }

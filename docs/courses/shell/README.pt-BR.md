@@ -95,7 +95,7 @@ Os testes do Learn Things conferem, em inglês e em português, que:
 
 - a solução de referência de cada um dos 58 exercícios com testes passa em todos, e não escreve nada na saída de erro onde o teste não espera nada ali;
 - cada script inicial falha: um **Conserte** pode nem passar pela sintaxe, e então o primeiro erro dele tem explicação; um **Refatore** é recusado pela palavra proibida e passa nos testes quando essa checagem está desligada;
-- 174 respostas erradas plausíveis por idioma, espalhadas pelos 58 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 178 respostas erradas plausíveis por idioma, espalhadas pelos 58 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
 - a resposta certa de cada uma das 18 previsões é o que o bash imprime para aquele script, e a posição da resposta certa varia;
 - cada um dos 259 exemplos dos capítulos faz o que a linha de abertura diz (código 0 e nada na saída de erro, uma falha, ou o erro citado), e a última etapa de todo pipeline imprime o mesmo que o bloco inteiro;
 - um erro de sintaxe para a rodada na linha certa, erros durante a execução apontam a linha deles, e um script que nunca termina é interrompido junto com todo o grupo de processos;

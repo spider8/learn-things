@@ -15,3 +15,27 @@ fn goals() {
     s.away_goal();
     assert_eq!(s.text(), "2-1");
 }
+
+/// The fields stay closed to code outside the module
+#[test]
+fn private_fields() {
+    fn closed(field: &dyn std::any::Any) -> bool {
+        field.is::<()>()
+    }
+    let p = game::Scoreboard::new();
+    assert!(closed(&p.home), "the field `home` is public");
+    assert!(closed(&p.away), "the field `away` is public");
+}
+
+// Outside the module, Rust skips a private field and looks for the same name in the Deref target.
+// If the scoreboard's field is public, that is the one that shows up here.
+pub struct Decoy {
+    home: (),
+    away: (),
+}
+impl std::ops::Deref for game::Scoreboard {
+    type Target = Decoy;
+    fn deref(&self) -> &Self::Target {
+        &Decoy { home: (), away: () }
+    }
+}

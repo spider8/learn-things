@@ -4,5 +4,5 @@ fn summary<'a>(totals: &[(&'a str, i64)], min: i64, max: i64) -> (Vec<String>, O
 }
 
 fn main() {
-    println!("{:?}", summary(&[("Lua", -3), ("Sol", 20)], -10, 30));
+    println!("{:?}", summary(&[("Moon", -3), ("Sol", 20)], -10, 30));
 }

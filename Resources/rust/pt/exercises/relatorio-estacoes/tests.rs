@@ -37,3 +37,10 @@ fn caso_6() {
     let saida: Vec<String> = relatorio(&texto).unwrap().into_iter().map(|(n, _)| n).collect();
     assert_eq!(saida, ["Ceres", "Io", "Lua", "Marte", "Sol", "Terra", "Titã", "Vênus"]);
 }
+
+/// Um número que não se lê também é linha inválida
+#[test]
+fn caso_7() {
+    assert_eq!(relatorio("Sol,1\nMarte,x"), Err(2));
+    assert_eq!(relatorio("Marte,3000000000"), Err(1));
+}

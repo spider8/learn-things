@@ -27,3 +27,10 @@ fn caso_3() {
     let regras: Vec<Box<dyn Regra>> = vec![Box::new(Half), Box::new(DescontoFixo(10))];
     assert_eq!(aplicar_todas(100, &regras), 40);
 }
+
+/// A divisão arredonda o que sobra a pagar, e não o desconto
+#[test]
+fn caso_4() {
+    let regras: Vec<Box<dyn Regra>> = vec![Box::new(DescontoPercentual(10))];
+    assert_eq!(aplicar_todas(99, &regras), 89);
+}

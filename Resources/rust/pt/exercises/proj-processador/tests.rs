@@ -52,7 +52,8 @@ fn caso_4() {
         let files = (0..quantos).map(|n| (format!("{n}.txt"), "x".into())).collect();
         let handles = iniciar_lotes(files, workers);
         assert!(handles.len() <= workers, "{quantos} arquivos, {workers} workers: {} threads", handles.len());
-        let total: usize = handles.into_iter().map(|h| h.join().unwrap().1.len()).sum();
-        assert_eq!(total, quantos);
+        let tamanhos: Vec<usize> = handles.into_iter().map(|h| h.join().unwrap().1.len()).collect();
+        assert!(!tamanhos.contains(&0), "lote vazio em {tamanhos:?}");
+        assert_eq!(tamanhos.iter().sum::<usize>(), quantos);
     }
 }

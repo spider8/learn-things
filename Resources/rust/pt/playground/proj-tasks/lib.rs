@@ -19,7 +19,7 @@ impl QuadroTarefas {
         let limpo = limpo.trim();
         if limpo.is_empty() { return None; }
         let id = self.proximo_id;
-        self.proximo_id += 1;
+        self.proximo_id = id.checked_add(1)?;
         self.itens.push(Tarefa { id, feita: false, titulo: limpo.to_string() });
         Some(id)
     }
@@ -59,7 +59,7 @@ impl QuadroTarefas {
             let p: Vec<&str> = linha.splitn(3, '|').collect();
             if p.len() != 3 { return Err(n); }
             let id: u32 = p[0].trim().parse().map_err(|_| n)?;
-            if id == 0 || itens.iter().any(|t: &Tarefa| t.id == id) { return Err(n); }
+            if id == 0 || id == u32::MAX || itens.iter().any(|t: &Tarefa| t.id == id) { return Err(n); }
             let feita = match p[1] { "x" => true, " " => false, _ => return Err(n) };
             let titulo = p[2].trim();
             if titulo.is_empty() { return Err(n); }

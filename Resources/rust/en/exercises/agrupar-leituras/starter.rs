@@ -6,5 +6,5 @@ fn group(readings: &[(&str, i32)]) -> Vec<(String, i64)> {
 }
 
 fn main() {
-    println!("{:?}", group(&[("Sol", 12), ("Lua", -3), ("Sol", 8)]));
+    println!("{:?}", group(&[("Sol", 12), ("Moon", -3), ("Sol", 8)]));
 }

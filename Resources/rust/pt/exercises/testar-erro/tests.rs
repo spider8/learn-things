@@ -75,3 +75,17 @@ fn caso_5() {
         }
     });
 }
+
+/// Detecta erro errado para texto que não é número
+#[test]
+#[should_panic]
+fn caso_6() {
+    verificar_porta(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("vazio"); }
+        match s.parse::<u16>() {
+            Ok(0) | Err(_) => Err("faixa"),
+            Ok(n) => Ok(n),
+        }
+    });
+}

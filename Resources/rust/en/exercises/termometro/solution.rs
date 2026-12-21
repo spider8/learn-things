@@ -7,10 +7,11 @@ mod weather {
 
     impl Temperature {
         pub fn from_celsius(degrees: f64) -> Option<Temperature> {
-            if degrees < ABSOLUTE_ZERO {
-                None
-            } else {
+            // Every comparison with NaN is false: it falls into None with what is too cold.
+            if degrees >= ABSOLUTE_ZERO {
                 Some(Temperature { celsius: degrees })
+            } else {
+                None
             }
         }
 

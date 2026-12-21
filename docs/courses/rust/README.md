@@ -120,7 +120,7 @@ swift test --filter RustCoreTests
 ```
 
 - every exercise's solution passes all its tests, and its starter code doesn't: an **Implement** compiles and fails, a **Make it compile** doesn't compile and its first error is the code the exercise names (and any hint that says "E0xxx says…" names an error rustc really gives), a **Refactor** starts with a forbidden word;
-- 137 wrong but plausible answers per language, for 92 exercises, each fail at least one test or are rejected, with the same file names in both languages;
+- 153 wrong but plausible answers per language, for 92 exercises, each fail at least one test or are rejected, with the same file names in both languages;
 - the right answer to every **Predict** is what rustc does with the program: the same error code, the same output or a panic;
 - every chapter example does what its tag says (runs cleanly, fails with the error code it names, panics, or warns), and an error on line N of a block is reported on line N;
 - every playground experiment runs cleanly, and every `Cargo.toml` in them is the course's default manifest;

@@ -27,3 +27,10 @@ fn case_3() {
     let rules: Vec<Box<dyn Rule>> = vec![Box::new(Half), Box::new(FlatDiscount(10))];
     assert_eq!(apply_all(100, &rules), 40);
 }
+
+/// The division rounds what is left to pay, not the discount
+#[test]
+fn case_4() {
+    let rules: Vec<Box<dyn Rule>> = vec![Box::new(PercentDiscount(10))];
+    assert_eq!(apply_all(99, &rules), 89);
+}

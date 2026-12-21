@@ -48,5 +48,18 @@
     "absent": [
       "loja.conf"
     ]
+  },
+  {
+    "name": "A pasta não existe: não anuncia",
+    "args": [
+      "sem-pasta/loja",
+      "8080"
+    ],
+    "stdout": "",
+    "stderr": "sem-pasta/loja.conf",
+    "status": 1,
+    "absent": [
+      "sem-pasta/loja.conf"
+    ]
   }
 ]

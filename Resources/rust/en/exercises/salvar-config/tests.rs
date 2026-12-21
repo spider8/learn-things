@@ -30,3 +30,14 @@ fn case_3() {
     let missing = std::env::temp_dir().join("learnrust-does-not-exist-99999.ini");
     assert!(load_config(&missing).is_err());
 }
+
+/// Each pair is written as key=value, one per line
+#[test]
+fn case_4() {
+    let p = std::env::temp_dir().join(format!("learnrust-cfg-4-{}.ini", std::process::id()));
+    let data = BTreeMap::from([("a".to_string(), "1".to_string()), ("b".to_string(), "2".to_string())]);
+    save_config(&p, &data).unwrap();
+    let raw = fs::read_to_string(&p).unwrap();
+    let _ = fs::remove_file(&p);
+    assert_eq!(raw.lines().collect::<Vec<_>>(), ["a=1", "b=2"]);
+}

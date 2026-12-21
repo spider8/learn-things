@@ -48,5 +48,18 @@
     "absent": [
       "shop.conf"
     ]
+  },
+  {
+    "name": "The folder does not exist: no announcement",
+    "args": [
+      "no-folder/shop",
+      "8080"
+    ],
+    "stdout": "",
+    "stderr": "no-folder/shop.conf",
+    "status": 1,
+    "absent": [
+      "no-folder/shop.conf"
+    ]
   }
 ]

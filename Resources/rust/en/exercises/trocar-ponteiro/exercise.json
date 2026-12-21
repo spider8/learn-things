@@ -7,5 +7,11 @@
     "Check `if i >= slice.len() || j >= slice.len() { return false; }` before any `unsafe`.",
     "With both indices within the length, `ptr.add(i)` and `ptr.add(j)` point to valid, aligned elements, which is what `std::ptr::swap` requires. It even accepts two equal pointers; the one that forbids overlap is `ptr::swap_nonoverlapping`."
   ],
-  "file": "safe_swap"
+  "file": "safe_swap",
+  "required": [
+    {
+      "word": "as_mut_ptr",
+      "reason": "the exercise is to swap through raw pointers, not with `slice::swap`."
+    }
+  ]
 }

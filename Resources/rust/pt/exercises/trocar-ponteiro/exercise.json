@@ -6,5 +6,11 @@
   "hints": [
     "Verifique `if i >= itens.len() || j >= itens.len() { return false; }` antes de qualquer `unsafe`.",
     "Com os dois índices dentro do comprimento, `ptr.add(i)` e `ptr.add(j)` apontam para elementos válidos e alinhados, que é o que `std::ptr::swap` exige. Ela até aceita dois ponteiros iguais; quem proíbe sobreposição é `ptr::swap_nonoverlapping`."
+  ],
+  "required": [
+    {
+      "word": "as_mut_ptr",
+      "reason": "o exercício é trocar por ponteiros crus, e não com `slice::swap`."
+    }
   ]
 }

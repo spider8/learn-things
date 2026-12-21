@@ -2,11 +2,11 @@
   "title": "Project · Task manager",
   "concept": "in-memory CRUD and text serialization",
   "kind": "write",
-  "summary": "Implement `TaskBoard` to manage tasks with strictly increasing IDs (starting at 1, never reused after deletions). Methods: `new()`, `add(&mut self, title: &str) -> Option<u32>` (replaces each `|`, `\\n` and `\\r` with a space, trims the ends and rejects a title that ends up blank), `complete(&mut self, id: u32) -> bool`, `remove(&mut self, id: u32) -> bool`, `pending(&self) -> Vec<&Task>`, `export(&self) -> String` (one line per task: `id|x|title` or `id| |title`) and `import(text: &str) -> Result<Self, usize>` (parses non-blank lines, returns `Err(line_1_based)` on invalid input and sets next ID to `max_id + 1`).\n\nEvery task `add` accepts must come back unchanged from `import(&export())`: same ID, same state and the already normalized title.",
+  "summary": "Implement `TaskBoard` to manage tasks with strictly increasing IDs (starting at 1, never reused after deletions). Methods: `new()`, `add(&mut self, title: &str) -> Option<u32>` (replaces each `|`, `\\n` and `\\r` with a space, trims the ends and rejects a title that ends up blank), `complete(&mut self, id: u32) -> bool`, `remove(&mut self, id: u32) -> bool`, `pending(&self) -> Vec<&Task>`, `export(&self) -> String` (one line per task: `id|x|title` or `id| |title`) and `import(text: &str) -> Result<Self, usize>` (parses non-blank lines, returns `Err(line_1_based)` on invalid input and sets next ID to `max_id + 1`). The ID `u32::MAX` cannot exist, because there would be no next one: in `import` it makes the line invalid, and `add` returns `None` when it is the only one left.\n\nEvery task `add` accepts must come back unchanged from `import(&export())`: same ID, same state and the already normalized title.",
   "hints": [
-    "Store `next_id: u32` initialized to `1` and increment it on every valid addition.",
+    "Store `next_id: u32` initialized to `1` and increment it on every valid addition. `checked_add(1)?` returns `None` instead of overflowing when the IDs run out.",
     "A line break inside the title would split the task into two lines on export. `title.replace(['|', '\\n', '\\r'], \" \")` replaces all three characters at once.",
-    "In `import`, use `splitn(3, '|')`, accept `\"x\"` (done) or `\" \"` (pending), reject ID 0 or duplicate IDs and set `next_id` to max ID + 1."
+    "In `import`, use `splitn(3, '|')`, accept `\"x\"` (done) or `\" \"` (pending), reject ID 0, `u32::MAX` or duplicate IDs and set `next_id` to max ID + 1."
   ],
   "file": "task_manager"
 }

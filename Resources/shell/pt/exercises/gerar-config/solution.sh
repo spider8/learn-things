@@ -8,7 +8,7 @@ if [ -e "$arquivo" ]; then
   echo "já existe: $arquivo" >&2
   exit 1
 fi
-cat > "$arquivo" <<FIM
+cat > "$arquivo" <<FIM || exit 1
 [$1]
 porta = $2
 log = /var/log/$1.log

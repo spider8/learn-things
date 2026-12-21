@@ -75,3 +75,17 @@ fn case_5() {
         }
     });
 }
+
+/// Catches the wrong error for non-numeric text
+#[test]
+#[should_panic]
+fn case_6() {
+    check_port(|s| {
+        let s = s.trim();
+        if s.is_empty() { return Err("empty"); }
+        match s.parse::<u16>() {
+            Ok(0) | Err(_) => Err("range"),
+            Ok(n) => Ok(n),
+        }
+    });
+}

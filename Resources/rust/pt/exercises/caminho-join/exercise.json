@@ -29,6 +29,6 @@
     "expect": {
       "output": "/etc/hosts\n"
     },
-    "explanation": "Um caminho absoluto já diz onde fica a partir da raiz, então `join` descarta a base e fica só com ele. É o que `cd /etc/hosts` faria estando em `/var/log`. `join` não é uma soma de textos, por isso não sai nem `/var/log/etc/hosts` nem uma barra dupla, e não há erro nenhum para avisar. Para ficar dentro de `base`, passe um caminho relativo: `\"etc/hosts\"`. E, se o argumento vem de fora do programa, confira com `is_absolute()` antes."
+    "explanation": "Um caminho absoluto já diz onde fica a partir da raiz, então `join` descarta a base e fica só com ele. É como `cd /etc` estando em `/var/log`: não importa onde você estava. `join` não é uma soma de textos, por isso não sai nem `/var/log/etc/hosts` nem uma barra dupla, e não há erro nenhum para avisar. Para ficar dentro de `base`, passe um caminho relativo: `\"etc/hosts\"`. E, se o argumento vem de fora do programa, confira com `is_absolute()` antes."
   }
 }
