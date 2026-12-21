@@ -1,0 +1,15 @@
+package main
+
+// MinMax returns the smaller and the larger of two numbers.
+func MinMax(a, b int) (int, int) {
+	if a < b {
+		return a, b
+	}
+	return b, a
+}
+
+// Spread returns the distance between the smaller and the larger of the two numbers.
+func Spread(a, b int) int {
+	_, high := MinMax(a, b)
+	return high - a
+}
