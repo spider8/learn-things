@@ -30,6 +30,6 @@
     "expect": {
       "output": "2\n"
     },
-    "explanation": "`Box<dyn Trait>` stores one pointer to the data and one to the vtable: always twice the size of a plain `Box<T>`."
+    "explanation": "`Box<i32>` is a single pointer, because the compiler knows there is an `i32` on the other side. In `Box<dyn Speak>` that information is gone, so it travels along: one pointer to the data and another to the vtable, 16 bytes against 8 on a 64-bit machine. If you picked 1, you thought every `Box` has the same size; if you picked 3, you may have remembered `String` and `Vec`, which carry a pointer, `len` and `cap`. No value is ever created: `size_of` answers from the type alone."
   }
 }

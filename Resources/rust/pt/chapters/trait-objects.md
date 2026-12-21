@@ -36,7 +36,7 @@ fn main() {
 
 ## O ponteiro gordo (`data` + `vtable`)
 
-Um ponteiro comum como `Box<i32>` ocupa 1 palavra de memória (8 bytes em 64 bits). Já `Box<dyn Forma>` ocupa **2 palavras** (16 bytes): um ponteiro para os dados no heap e um ponteiro para a *vtable* daquele tipo concreto.
+Um ponteiro comum como `Box<i32>` ocupa 1 palavra de memória (8 bytes em 64 bits). Já `Box<dyn Forma>` ocupa **2 palavras** (16 bytes): um ponteiro para os dados no heap e um ponteiro para a *vtable* daquele tipo concreto. Há uma vtable por par de tipo e trait, no executável, e não uma por valor: ela traz o endereço de cada método, o tamanho e o alinhamento do tipo e a função que o descarta, que é como o `Box` sabe quanto liberar.
 
 ```memoria
 main
@@ -51,7 +51,7 @@ Por causa desse ponteiro duplo, `&dyn Trait` e `Box<dyn Trait>` têm tamanho con
 
 ## Compatibilidade com `dyn` (`E0038`)
 
-Nem toda trait pode virar `dyn Trait`. Se um método devolve `Self` por valor ou recebe parâmetros genéricos (`fn ler<T>(&self, x: T)`), o compilador não tem como preencher uma entrada fixa na *vtable* e recusa com `E0038`.
+Nem toda trait pode virar `dyn Trait`. Se um método devolve `Self` por valor, recebe parâmetros genéricos (`fn ler<T>(&self, x: T)`), é `async` ou não tem `self` (`fn novo() -> i32`), o compilador não tem como preencher uma entrada fixa na *vtable* e recusa com `E0038`.
 
 ```rust,compile_fail,E0038
 trait Clonavel {

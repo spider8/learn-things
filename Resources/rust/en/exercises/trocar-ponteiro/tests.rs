@@ -22,5 +22,6 @@ fn case_3() {
     let mut v = [1, 2];
     assert!(!safe_swap(&mut v, 0, 2));
     assert!(!safe_swap(&mut v, 5, 1));
+    assert!(!safe_swap(&mut v, 5, 5));
     assert_eq!(v, [1, 2]);
 }

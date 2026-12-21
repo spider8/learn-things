@@ -1,5 +1,5 @@
-fn trocar<T>(fatia: &mut [T], i: usize, j: usize) -> bool {
-    let _ = (fatia, i, j);
+fn trocar<T>(itens: &mut [T], i: usize, j: usize) -> bool {
+    let _ = (itens, i, j);
     false
 }
 

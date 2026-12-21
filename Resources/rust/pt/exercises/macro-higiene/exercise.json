@@ -29,6 +29,6 @@
     "expect": {
       "output": "3 16\n"
     },
-    "explanation": "`macro_rules!` é higiênica: o `x = 10` dentro da macro é uma variável diferente do `x = 3` de `main`. O argumento `$v` ainda se refere ao `x` do chamador (3), então `y = 3 * 2 + 10 = 16` e `x` continua `3`."
+    "explanation": "`macro_rules!` é higiênica: o `x = 10` de dentro da macro é outra variável, que só o corpo da macro enxerga. O argumento `$v` veio de `main`, então continua sendo o `x` de lá, que vale 3: `3 * 2 + 10` dá 16, e o `x` de `main` nunca muda. Numa macro de C, que só cola texto, os dois `x` seriam o mesmo dentro do bloco, e a conta daria `10 * 2 + 10`, os 30 da terceira opção."
   }
 }

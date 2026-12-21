@@ -22,7 +22,7 @@
   {
     "id": "E0063",
     "title": "Falta um campo da struct",
-    "text": "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..outra` no fim para copiar os campos que faltam de outra instância."
+    "text": "Toda instância de uma struct precisa dar valor a todos os campos. Acrescente o campo que a mensagem cita, ou use `..outra` no fim para tirar os que faltam de outra instância (os que não são `Copy` são movidos)."
   },
   {
     "id": "E0072",
@@ -42,12 +42,12 @@
   {
     "id": "E0277",
     "title": "O tipo não implementa a trait pedida",
-    "text": "Algum código exige uma capacidade (somar, imprimir com `{}`, comparar, converter um erro) que o tipo não tem. Para imprimir uma struct, use `{:?}` com `#[derive(Debug)]` ou implemente `fmt::Display`; para somar tipos diferentes, converta um deles com `as`. Com o `?`, a função precisa devolver `Result` ou `Option`, e o erro precisa ter um `From` para o tipo de erro dela."
+    "text": "Algum código exige uma capacidade (somar, imprimir com `{}`, comparar, converter um erro) que o tipo não tem. Para imprimir uma struct, use `{:?}` com `#[derive(Debug)]` ou implemente `fmt::Display`; para somar tipos diferentes, converta um deles com `as`. Com o `?`, a função precisa devolver `Result` ou `Option`, e o erro precisa ter um `From` para o tipo de erro dela. Numa thread, o que a closure leva precisa ser `Send`: troque `Rc` por `Arc`."
   },
   {
     "id": "E0282",
     "title": "O compilador não conseguiu deduzir o tipo",
-    "text": "Não há informação suficiente para inferir o tipo, como num `let v = Vec::new();` que nunca recebe nada, ou num `parse()` sem destino. Anote o tipo: `let v: Vec<i32> = Vec::new();` ou `\"42\".parse::<i32>()`."
+    "text": "Não há informação suficiente para inferir o tipo, como num `let v = Vec::new();` que nunca recebe nada. Anote o tipo: `let v: Vec<i32> = Vec::new();`. O E0283 e o E0284 são da mesma família: aparecem num `collect()` ou num `parse()` sem destino, e se resolvem com `let v: Vec<_> = …` ou `\"42\".parse::<i32>()`."
   },
   {
     "id": "E0308",
@@ -82,7 +82,7 @@
   {
     "id": "E0425",
     "title": "Nome não encontrado",
-    "text": "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou, ou função de outro módulo sem `use`."
+    "text": "O nome não existe neste escopo: erro de digitação, variável declarada dentro de um bloco `{}` que já fechou ou criada dentro de uma macro, ou função de outro módulo sem `use`."
   },
   {
     "id": "E0499",
@@ -107,7 +107,7 @@
   {
     "id": "E0596",
     "title": "Empréstimo mutável de algo imutável",
-    "text": "Para emprestar com `&mut`, a variável dona precisa ser `let mut`, e um parâmetro precisa ser declarado como `&mut T`."
+    "text": "Para emprestar com `&mut`, a variável dona precisa ser `let mut`, e um parâmetro precisa ser declarado como `&mut T`. Uma closure que altera o que capturou também precisa de `let mut` para ser chamada."
   },
   {
     "id": "E0597",

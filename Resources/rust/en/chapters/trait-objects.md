@@ -1,6 +1,6 @@
 ## Static dispatch and dynamic dispatch
 
-When you write `fn show<T: Summary>(item: &T)` (or `item: &impl Summary`), the compiler generates a specialized copy of the function for each concrete type. That is **static dispatch**: fast and zero overhead, yet a `Vec<T>` can hold only one concrete type `T` at a time.
+When you write `fn show<T: Summary>(item: &T)` (or `item: &impl Summary`), the compiler generates a specialized copy of the function for each concrete type. That is **static dispatch**: fast, with no extra pointer, but a `Vec<T>` can hold only one concrete type `T` at a time.
 
 To store different types in the same collection — such as buttons, charts and labels on one screen — we use a **trait object**: `&dyn Summary` or `Box<dyn Summary>`. The concrete method is looked up at run time through a function table (*vtable*).
 
@@ -36,7 +36,7 @@ fn main() {
 
 ## The fat pointer (`data` + `vtable`)
 
-A thin pointer like `Box<i32>` takes 1 machine word (8 bytes on 64-bit). `Box<dyn Shape>` takes **2 words** (16 bytes): a pointer to the data on the heap and a pointer to that concrete type's *vtable*.
+A thin pointer like `Box<i32>` takes 1 machine word (8 bytes on 64-bit). `Box<dyn Shape>` takes **2 words** (16 bytes): a pointer to the data on the heap and a pointer to that concrete type's *vtable*. There is one vtable per pair of type and trait, in the executable, not one per value: it holds the address of each method, the size and alignment of the type and the function that drops it, which is how the `Box` knows how much to free.
 
 ```memoria
 main
@@ -51,7 +51,7 @@ Because of this fat pointer, `&dyn Trait` and `Box<dyn Trait>` have a fixed size
 
 ## Dyn compatibility (`E0038`)
 
-Not every trait can become `dyn Trait`. If a method returns `Self` by value or takes generic type parameters (`fn read<T>(&self, x: T)`), the compiler cannot build a fixed *vtable* entry and rejects it with `E0038`.
+Not every trait can become `dyn Trait`. If a method returns `Self` by value, takes generic type parameters (`fn read<T>(&self, x: T)`), is `async` or has no `self` (`fn new() -> i32`), the compiler cannot build a fixed *vtable* entry and rejects it with `E0038`.
 
 ```rust,compile_fail,E0038
 trait Clonable {

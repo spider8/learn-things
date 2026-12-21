@@ -22,7 +22,7 @@
   {
     "id": "E0063",
     "title": "A struct field is missing",
-    "text": "Every instance of a struct has to give a value to every field. Add the field the message names, or end with `..other` to copy the missing fields from another instance."
+    "text": "Every instance of a struct has to give a value to every field. Add the field the message names, or end with `..other` to take the missing ones from another instance (those that aren't `Copy` are moved)."
   },
   {
     "id": "E0072",
@@ -42,12 +42,12 @@
   {
     "id": "E0277",
     "title": "The type does not implement the required trait",
-    "text": "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type."
+    "text": "Some code needs an ability (adding, printing with `{}`, comparing, converting an error) that the type doesn't have. To print a struct, use `{:?}` with `#[derive(Debug)]` or implement `fmt::Display`; to add different number types, convert one of them with `as`. With `?`, the function has to return `Result` or `Option`, and the error needs a `From` into the function's error type. With a thread, whatever the closure takes along has to be `Send`: use `Arc` instead of `Rc`."
   },
   {
     "id": "E0282",
     "title": "The compiler could not infer the type",
-    "text": "There isn't enough information to infer the type, as in a `let v = Vec::new();` that never receives anything, or a `parse()` with no target. Annotate the type: `let v: Vec<i32> = Vec::new();` or `\"42\".parse::<i32>()`."
+    "text": "There isn't enough information to infer the type, as in a `let v = Vec::new();` that never receives anything. Annotate the type: `let v: Vec<i32> = Vec::new();`. E0283 and E0284 are from the same family: they show up on a `collect()` or a `parse()` with no target, and the fix is `let v: Vec<_> = …` or `\"42\".parse::<i32>()`."
   },
   {
     "id": "E0308",
@@ -82,7 +82,7 @@
   {
     "id": "E0425",
     "title": "Name not found",
-    "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed, or a function from another module without `use`."
+    "text": "The name doesn't exist in this scope: a typo, a variable declared inside a `{}` block that has already closed or created inside a macro, or a function from another module without `use`."
   },
   {
     "id": "E0499",
@@ -107,7 +107,7 @@
   {
     "id": "E0596",
     "title": "Mutable borrow of something immutable",
-    "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`."
+    "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`. A closure that changes what it captured also needs `let mut` to be called."
   },
   {
     "id": "E0597",

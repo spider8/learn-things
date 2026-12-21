@@ -21,8 +21,7 @@ where
                 res_b = Some(v);
             }
         }
-        if let (Some(va), Some(vb)) = (res_a.as_ref(), res_b.as_ref()) {
-            let _ = (va, vb);
+        if res_a.is_some() && res_b.is_some() {
             return (res_a.unwrap(), res_b.unwrap());
         }
     }

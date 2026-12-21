@@ -2,7 +2,7 @@
   "title": "A future nobody awaited",
   "concept": "calling an async fn",
   "kind": "predict",
-  "summary": "The `async` function is called inside `main`, but its return value is dropped without `.await` or `poll`. What gets printed?",
+  "summary": "The `async` function is called inside `main`, but its return value just sits in `_fut`, without `.await` or `poll`. What gets printed?",
   "hints": [
     "When does the body of an `async fn` start running in Rust?"
   ],
@@ -30,6 +30,6 @@
     "expect": {
       "output": "end\n"
     },
-    "explanation": "In Rust, futures are lazy: calling an `async fn` only builds the state machine. Without an executor polling it (or `.await`), its body never runs."
+    "explanation": "Calling an `async fn` only builds the state machine; the body runs when someone calls `poll`, directly or through an `.await`. Here nobody does, and `_fut` is dropped at the end of `main` without ever starting. In JavaScript `inside` would come first, because an `async` function starts running at the call itself; that is what makes the first option tempting. And there is no error: an idle future is a value like any other. Without the `_fut`, the compiler would warn that futures do nothing unless you `.await` or poll them."
   }
 }
