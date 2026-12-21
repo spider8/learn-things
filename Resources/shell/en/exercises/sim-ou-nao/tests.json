@@ -41,5 +41,27 @@
     "stdout": "",
     "stderr": "please answer y or n",
     "status": 2
+  },
+  {
+    "name": "Y confirms",
+    "stdin": "Y\n",
+    "stdout": "confirmed\n"
+  },
+  {
+    "name": "yes confirms",
+    "stdin": "yes\n",
+    "stdout": "confirmed\n"
+  },
+  {
+    "name": "n cancels with 1",
+    "stdin": "n\n",
+    "stdout": "cancelled\n",
+    "status": 1
+  },
+  {
+    "name": "No cancels with 1",
+    "stdin": "No\n",
+    "stdout": "cancelled\n",
+    "status": 1
   }
 ]

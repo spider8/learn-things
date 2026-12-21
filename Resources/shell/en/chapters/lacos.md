@@ -8,7 +8,7 @@ for fruit in apple banana "passion fruit"; do
 done
 ```
 
-The list follows the usual rules: the quotes keep `passion fruit` as a single word. The most common list in a script is the arguments, and there the right form is `"$@"`, quoted, for the reason from the previous chapter:
+The list follows the usual rules: the quotes keep `passion fruit` as a single word. The most common list in a script is the arguments, and there the right form is `"$@"`, quoted, for the reason shown in the chapter on arguments:
 
 ```bash
 set -- grades.txt "summer trip.jpg" sales.csv
@@ -60,7 +60,7 @@ done
 echo
 ```
 
-Leaving `$(seq ...)` unquoted is on purpose: word splitting is what separates the numbers. You will also see `{1..5}`, which bash expands to `1 2 3 4 5`; it only takes numbers written out, not variables.
+Leaving `$(seq ...)` unquoted is on purpose: word splitting is what separates the numbers. You will also see `{1..5}`, which bash expands to `1 2 3 4 5`; it only takes numbers written out, not variables. Be careful with `seq` when the limit can be zero: on macOS, `seq 1 0` counts backwards and prints `1` and `0`, while `for (( ))` makes no pass at all.
 
 ## while read: a file line by line
 
@@ -74,6 +74,8 @@ while IFS= read -r line; do
 done < grades.txt
 echo "$n lines"
 ```
+
+`read` also fails when the last line does not end with a line break, and the loop silently drops it, even though it is already in the variable. If the file may come like that, accept the leftover too: `while IFS= read -r line || [ -n "$line" ]; do`.
 
 With more than one name, `read` splits each line into fields, as in the chapter on variables:
 

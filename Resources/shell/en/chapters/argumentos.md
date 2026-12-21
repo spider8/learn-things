@@ -102,6 +102,6 @@ fi
 echo "reading $1"
 ```
 
-`if` and `[ ]` are the subject of the next chapter; for now, read the first line as "if the number of arguments is zero". The brackets in `[lines]` are the convention for "optional", and `$0` shows the name the script was called with, so the message stays right if someone renames the file.
+`if` and `[ ]` are the subject of the next chapter; for now, read the `if` line as "if the number of arguments is zero". The brackets in `[lines]` are the convention for "optional", and `$0` shows the name the script was called with, so the message stays right if someone renames the file.
 
 The message goes to standard error so it does not get mixed into the result for someone using the script in a pipeline, and status 2 lets the caller tell "missing argument" apart from "the file does not exist", which is usually 1.

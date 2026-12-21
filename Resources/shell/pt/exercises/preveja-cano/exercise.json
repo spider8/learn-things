@@ -30,6 +30,6 @@
     "expect": {
       "stdout": "n=0\n"
     },
-    "explanation": "O `while` está depois de um `|`, e cada parte do pipeline roda numa cópia do shell. As três voltas somaram 1 ao `n` da cópia, que acabou junto com o pipeline. O `echo` roda no script, onde `n` continua 0. Com `done < <(printf ...)`, o laço rodaria no script e o resultado seria `n=3`; no zsh também, porque ele roda a última parte do pipeline no próprio shell."
+    "explanation": "O `while` está depois de um `|`, e cada parte do pipeline roda numa cópia do shell. As três voltas somaram 1 ao `n` da cópia, que acabou junto com o pipeline. O `echo` roda no script, onde `n` continua 0. Com `done < <(printf ...)`, o laço rodaria no script e o resultado seria `n=3`. No zsh, este mesmo script imprime `n=3`, porque ele roda a última parte do pipeline no próprio shell."
   }
 }

@@ -31,6 +31,6 @@
     "expect": {
       "stdout": "n=0\n"
     },
-    "explanation": "The `while` comes after a `|`, and each part of a pipeline runs in a copy of the shell. The three passes added 1 to the copy's `n`, and the copy ended along with the pipeline. `echo` runs in the script, where `n` is still 0. With `done < <(printf ...)`, the loop would run in the script and the result would be `n=3`; in zsh too, because zsh runs the last part of a pipeline in the shell itself."
+    "explanation": "The `while` comes after a `|`, and each part of a pipeline runs in a copy of the shell. The three passes added 1 to the copy's `n`, and the copy ended along with the pipeline. `echo` runs in the script, where `n` is still 0. With `done < <(printf ...)`, the loop would run in the script and the result would be `n=3`. In zsh, this same script prints `n=3`, because zsh runs the last part of a pipeline in the shell itself."
   }
 }

@@ -89,5 +89,14 @@
     "stderr": "erro:",
     "status": 2,
     "name": "Sem argumento é erro"
+  },
+  {
+    "args": [
+      "-5"
+    ],
+    "stdout": "",
+    "stderr": "erro:",
+    "status": 2,
+    "name": "Nota negativa é erro"
   }
 ]

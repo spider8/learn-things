@@ -91,6 +91,8 @@ fi
 if (( total % 2 == 1 )); then echo "$total é ímpar"; fi
 ```
 
+Um número que começa com zero é a armadilha daqui: nas contas, o bash o lê em base 8. `070` vale 56, e `08` dá `value too great for base`, porque 8 não é dígito dessa base. Quando o número vem de fora, como o mês de uma data, `10#$mes` força a base 10: `(( 10#$mes > 6 ))`.
+
 Prefira `(( ))` para números e `[[ ]]` ou `[ ]` para texto e arquivos. Assim cada comparação diz, pela forma, que tipo de valor ela espera.
 
 ## && e ||

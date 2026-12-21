@@ -44,7 +44,9 @@ O `%-8s` ocupa 8 colunas alinhado à esquerda; `%5s`, 5 colunas à direita. Quan
 
 Um cuidado com acentos: no bash 3.2 a largura conta bytes, não letras. Um `ç` ou um `é` ocupam dois bytes, e a coluna com eles sai uma posição mais curta.
 
-> Prefira o `printf` quando a saída precisa sair exata. O `echo` muda de comportamento entre shells e sistemas (o `-n` e o `-e` não são iguais em todo lugar), e o `printf` é o mesmo em todos.
+> Prefira o `printf` quando a saída precisa sair exata. O `echo` muda de comportamento entre shells e sistemas (o `-n` e o `-e` não são iguais em todo lugar), e no `printf` os formatos básicos valem em todos.
+
+Só o separador de casas muda, com o idioma. Os números aqui usam ponto porque o app roda em inglês; num Terminal em português, `printf '%.2f' 3.14` dá `invalid number`, porque ele espera `3,14`. Com `export LC_NUMERIC=C` no começo do script, o ponto vale em qualquer máquina.
 
 ## Um arquivo de script
 

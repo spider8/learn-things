@@ -19,5 +19,15 @@
       "ERROR"
     ],
     "stdout": "4\n"
+  },
+  {
+    "name": "Only the level, not part of the message",
+    "args": [
+      "INFO"
+    ],
+    "files": {
+      "app.log": "2026-12-13 09:00:00 INFO server started\n2026-12-13 09:01:00 WARN user=bia action=search INFORMATION missing\n2026-12-13 09:02:00 ERROR user=zeca action=upload\n2026-12-13 09:03:00 INFO user=zeca action=login\n"
+    },
+    "stdout": "2\n"
   }
 ]

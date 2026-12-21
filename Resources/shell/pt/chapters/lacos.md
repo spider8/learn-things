@@ -8,7 +8,7 @@ for fruta in maçã banana "fruta do conde"; do
 done
 ```
 
-A lista segue as regras de sempre: as aspas mantêm `fruta do conde` como uma palavra só. A lista mais comum num script é a dos argumentos, e aí a forma certa é `"$@"`, com aspas, pelo motivo do capítulo anterior:
+A lista segue as regras de sempre: as aspas mantêm `fruta do conde` como uma palavra só. A lista mais comum num script é a dos argumentos, e aí a forma certa é `"$@"`, com aspas, pelo motivo que o capítulo de argumentos mostrou:
 
 ```bash
 set -- notas.txt "minhas férias.jpg" vendas.csv
@@ -60,7 +60,7 @@ done
 echo
 ```
 
-O `$(seq ...)` sem aspas é de propósito: a divisão em palavras é que separa os números. Você também vai ver `{1..5}`, que o bash expande para `1 2 3 4 5`; ele só aceita números escritos direto, e não variáveis.
+O `$(seq ...)` sem aspas é de propósito: a divisão em palavras é que separa os números. Você também vai ver `{1..5}`, que o bash expande para `1 2 3 4 5`; ele só aceita números escritos direto, e não variáveis. Cuidado com o `seq` quando o limite pode ser zero: no macOS, `seq 1 0` conta para trás e imprime `1` e `0`, enquanto o `for (( ))` não dá volta nenhuma.
 
 ## while read: um arquivo linha a linha
 
@@ -74,6 +74,8 @@ while IFS= read -r linha; do
 done < notas.txt
 echo "$n linhas"
 ```
+
+O `read` também falha quando a última linha não termina com uma quebra de linha, e o laço a perde calado, embora ela já esteja na variável. Se o arquivo pode vir assim, aceite também a sobra: `while IFS= read -r linha || [ -n "$linha" ]; do`.
 
 Com mais de um nome, o `read` divide cada linha em campos, como no capítulo de variáveis:
 
