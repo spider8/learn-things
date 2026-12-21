@@ -18,7 +18,7 @@ fmt.Println(total)
 
 The right answer would be 100000, and it almost never is. `total++` looks like a single operation, but it is three: read the value, add one, write it back. Two goroutines read 41 at the same time, both write 42, and an increment disappears. Run it a few times: the number changes on every run.
 
-This is called a **data race**: two goroutines access the same variable at the same time, and at least one of them writes. The result isn't just a wrong number. The Go memory model says that a program with a race has no guaranteed behavior at all.
+This is called a **data race**: two goroutines access the same variable at the same time, and at least one of them writes. And the damage can go beyond a wrong number. With a value that takes up more than one word of memory, like a slice, a string or an interface, a read can get half of the old value and half of the new one. The Go memory model warns that this can corrupt the program's memory, and treats every race as a bug.
 
 ## The race detector
 
@@ -35,7 +35,9 @@ Previous write at 0x00c000012345 by goroutine 7:
   ...
 ```
 
-The detector needs cgo, and so a C compiler: on the Mac, the one in Apple's Command Line Tools. The exercises in this chapter run with `-race` when those are installed. Without them, the tests use many goroutines fighting over the same data, which almost always makes a race show up in the result.
+The detector only reports a race that happens in that run: a test that passes with `-race` doesn't prove the code has none. On the Mac it comes ready with Go; on Linux and Windows it also needs a C compiler.
+
+In this app, the exercises in this chapter run with `-race` when Apple's Command Line Tools are installed. Without them, the tests use many goroutines fighting over the same data, which almost always makes a race show up in the result.
 
 ## sync.Mutex
 
@@ -97,7 +99,7 @@ wg.Wait()
 fmt.Println(visits.Value("home"))
 ```
 
-The `defer c.mu.Unlock()` right after `Lock` guarantees the lock is released on any exit from the function, including a `return` in the middle or a panic. Forgetting an `Unlock` hangs the program forever on the next attempt.
+The `defer c.mu.Unlock()` right after `Lock` guarantees the lock is released on any exit from the function, including a `return` in the middle or a panic. Forgetting an `Unlock` hangs the program forever on the next attempt. The same happens if a method that already holds the lock calls another one that locks the same mutex: the lock doesn't recognize who is holding it, and the goroutine waits for itself.
 
 Notice too that the read in `Value` locks. Reading without the lock while another goroutine writes is also a race.
 
