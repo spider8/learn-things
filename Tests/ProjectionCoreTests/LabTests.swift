@@ -91,6 +91,23 @@ struct ProjectorTests {
         #expect(lab.guided.step == 11 && lab.guided.globe.stage == 0)
     }
 
+    /// Uma closure de `change` que lê o laboratório lê a mesma cena que está mudando. Com o acesso
+    /// exclusivo do Swift isso derruba o processo, por isso o teste roda num processo à parte.
+    @Test func readingTheLabInsideAChangeDoesNotCrash() async {
+        await #expect(processExitsWith: .success) {
+            await MainActor.run {
+                let lab = PocketLab()
+                for guided in [true, false] {
+                    let step = lab.scene(guided: guided).step
+                    lab.change(guided: guided) { scene in
+                        if lab.scene(guided: guided).step == step { scene.plane.a = [200, 120] }
+                    }
+                    precondition(lab.scene(guided: guided).plane.a == [200, 120])
+                }
+            }
+        }
+    }
+
     @Test func theSceneSurvivesSavingAndLoading() {
         let store = Self.store()
         let lab = PocketLab()

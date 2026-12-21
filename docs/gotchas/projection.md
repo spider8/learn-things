@@ -41,6 +41,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `subtract` errado entortava as setas e o aluno não sabia onde olhar.
 - **A cena guiada e a do laboratório livre são separadas.** `PocketLab.guided` e `PocketLab.free`.
   Com uma cena só, avançar no percurso desfazia a placa que o aluno tinha deixado no projetor.
+- **Dentro de `lab.change { scene in … }`, leia `scene`, e não `step`, `stage` ou `lab`.** O
+  `change` passava a própria cena à closure, e ler o laboratório ali era acesso duplo ao mesmo
+  valor: o Swift abortava, e um clique nas etapas 1 a 3 ou uma pinça fechavam o app. Hoje a closure
+  recebe uma cópia, gravada no fim (teste: `readingTheLabInsideAChangeDoesNotCrash`), e o que se lê
+  do laboratório ali dentro é a cena de antes.
 - **Entrar numa etapa liga o que as anteriores construíram** (`LabScene.enter`): da 9 em diante
   as faces de costas somem, da 10 em diante a pintura é a de luz. Sem isso, quem pula direto
   para a câmera vê uma caixa de arame e não entende a etapa.

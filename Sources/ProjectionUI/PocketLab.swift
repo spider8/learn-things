@@ -30,8 +30,13 @@ final class PocketLab {
 
     func scene(guided: Bool) -> LabScene { guided ? self.guided : free }
 
+    /// A closure muda uma cópia, e a cena é gravada depois. Com `edit(&self.guided)`, ler o
+    /// laboratório dentro dela (um `step` da view, por exemplo) era acesso duplo à mesma cena, e o
+    /// Swift derrubava o app. Lá dentro o laboratório ainda mostra a cena de antes da mudança.
     func change(guided: Bool, _ edit: (inout LabScene) -> Void) {
-        if guided { edit(&self.guided) } else { edit(&free) }
+        var scene = scene(guided: guided)
+        edit(&scene)
+        if guided { self.guided = scene } else { free = scene }
     }
 
     // Só o que o aluno escolheu é gravado. Ao voltar, o motor refaz a geometria.

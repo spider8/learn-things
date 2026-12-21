@@ -48,6 +48,8 @@ features and the last one for fixes.
   open, the next time it is shown, as the Pocket Database already did.
 - Database: *Check with SQLite* no longer repeats the last query after a later command changed the
   table; it compares the counts only, so a correct file is no longer reported as different.
+- 3D Projection: clicking the drawing in steps 1 to 3 of the Pocket Projector, or pinching to zoom,
+  no longer closes the app.
 
 ## [0.2.0] - 2026-12-20
 

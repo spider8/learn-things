@@ -216,7 +216,7 @@ struct PocketView: View {
         guard (0...640).contains(p.x), (0...400).contains(p.y) else { return }
         if stage == 0, step <= 3 {
             change { scene in
-                if step == 1 || scene.plane.a.isEmpty { scene.plane.a = [Double(p.x), Double(p.y)] }
+                if scene.step == 1 || scene.plane.a.isEmpty { scene.plane.a = [Double(p.x), Double(p.y)] }
                 else if scene.plane.b.isEmpty { scene.plane.b = [Double(p.x), Double(p.y)] }
             }
             return
@@ -308,7 +308,7 @@ struct PocketView: View {
         let start = pinch ?? (stage > 0 ? scene.globe.zoom : scene.camera.perspective ? scene.camera.distance : scene.camera.zoom)
         pinch = start
         change { scene in
-            if stage > 0 { scene.globe.zoom = min(2.5, max(0.5, start * magnification)) }
+            if scene.globe.stage > 0 { scene.globe.zoom = min(2.5, max(0.5, start * magnification)) }
             else if scene.camera.perspective { scene.camera.distance = min(900, max(scene.step == 11 ? 200 : 40, start / magnification)) }
             else { scene.camera.zoom = min(4, max(0.4, start * magnification)) }
         }
