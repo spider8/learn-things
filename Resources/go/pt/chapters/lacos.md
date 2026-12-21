@@ -127,7 +127,7 @@ fmt.Println()
 
 Quando o número da volta não interessa, a variável pode ficar de fora, como no segundo laço. O `i` tem o tipo do número que vem depois do `range`: com `range 4`, é um `int`.
 
-O `range` também percorre slices, mapas e canais, que vêm em capítulos próprios. O mais comum deles, por enquanto, é o texto.
+O `range` também percorre slices, mapas, canais e certas funções, que vêm em capítulos próprios. O mais comum deles, por enquanto, é o texto.
 
 ## Percorrer um texto
 

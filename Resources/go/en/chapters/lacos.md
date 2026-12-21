@@ -127,7 +127,7 @@ fmt.Println()
 
 When the iteration number doesn't matter, you can leave the variable out, as in the second loop. `i` has the type of the number after `range`: with `range 4`, it is an `int`.
 
-`range` also walks over slices, maps and channels, which come in chapters of their own. The most common one, for now, is text.
+`range` also walks over slices, maps, channels and certain functions, which come in chapters of their own. The most common one, for now, is text.
 
 ## Walking through a string
 

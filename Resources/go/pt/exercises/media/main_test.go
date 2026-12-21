@@ -12,7 +12,7 @@ func TestComDecimais(t *testing.T) {
 	confira(t, "MediaDeTres(7, 8, 10)", MediaDeTres(7, 8, 10), 25.0/3)
 }
 
-// Meio ponto também conta
-func TestMeioPonto(t *testing.T) {
-	confira(t, "MediaDeTres(1, 2, 2)", MediaDeTres(1, 2, 2), 5.0/3)
+// Outra média quebrada
+func TestOutraQuebrada(t *testing.T) {
+	confira(t, "MediaDeTres(2, 3, 3)", MediaDeTres(2, 3, 3), 8.0/3)
 }

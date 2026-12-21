@@ -2,7 +2,7 @@
 
 Go nasceu no Google, entre 2007 e 2009, das mãos de Robert Griesemer, Rob Pike e Ken Thompson. O incômodo que os moveu era prático: programas grandes em C++ levavam muitos minutos para compilar, e o código de equipes grandes ficava difícil de ler porque cada pessoa usava um pedaço diferente de uma linguagem enorme.
 
-A resposta foi uma linguagem com poucas peças. A especificação inteira cabe numa tarde de leitura, há uma única forma de escrever um laço (`for`) e uma única formatação aceita para o código. Em troca dessa contenção, Go entrega:
+A resposta foi uma linguagem com poucas peças. A especificação inteira cabe numa tarde de leitura, há uma única palavra para os laços (`for`) e uma única formatação aceita para o código. Em troca dessa contenção, Go entrega:
 
 - **Compilação rápida.** Projetos inteiros compilam em segundos, e o compilador é rápido o bastante para você rodá-lo a cada pequena mudança.
 - **Um executável só.** O resultado da compilação é um arquivo que roda sozinho, sem máquina virtual nem bibliotecas para instalar junto.
@@ -41,7 +41,7 @@ fmt.Println(40 + 2)
 
 ## Do texto ao executável
 
-Go é uma linguagem **compilada**: antes de rodar, o código inteiro é lido, conferido e traduzido para instruções da máquina. Uma linguagem interpretada, como Python ou JavaScript, faz essa tradução enquanto o programa roda, linha a linha.
+Go é uma linguagem **compilada**: antes de rodar, o código inteiro é lido, conferido e traduzido para instruções da máquina. Em linguagens interpretadas, como Python, quem executa o seu código é outro programa, o interpretador, que faz esse trabalho enquanto tudo já está rodando.
 
 ```text
 $ go build -o ola .      # compila a pasta atual num executável chamado ola
@@ -52,13 +52,13 @@ $ go run .               # compila num lugar temporário e roda em seguida
 Olá, Gopher!
 ```
 
-Compilar antes tem duas consequências que você vai sentir o tempo todo. A primeira é velocidade: o programa compilado roda sem ninguém traduzindo nada, perto da velocidade de C, e bem mais rápido que linguagens interpretadas. A segunda é que muitos erros aparecem **antes** de o programa rodar. Uma função chamada com o tipo errado de argumento nunca chega a executar: o compilador recusa o programa e diz onde está o problema.
+Compilar antes tem duas consequências que você vai sentir o tempo todo. A primeira é velocidade: o programa compilado roda sem ninguém no meio do caminho, e costuma ser bem mais rápido que o mesmo programa numa linguagem interpretada. A segunda é que muitos erros aparecem **antes** de o programa rodar. Uma função chamada com o tipo errado de argumento nunca chega a executar: o compilador recusa o programa e diz onde está o problema.
 
 O executável carrega junto um pequeno *runtime*, o código do Go que cuida do coletor de lixo e das goroutines. É por isso que um "olá mundo" em Go ocupa uns 2 MB, mas também é por isso que ele roda em qualquer Mac da mesma arquitetura sem instalar nada.
 
 ## Um compilador exigente
 
-Em Go, algumas coisas que outras linguagens só avisam são **erros**. Uma variável declarada e nunca usada impede a compilação:
+Em Go, algumas coisas que outras linguagens só avisam são **erros**. Uma variável declarada dentro de uma função e nunca usada impede a compilação:
 
 ```go,compile_fail,erro:declared and not used
 total := 10

@@ -136,6 +136,17 @@ average := 7.9
 fmt.Println(int(average))
 ```
 
+Dividing two integers gives an integer too, with the decimal part cut off, and `%` gives the remainder. To keep the decimal places, convert **before** dividing:
+
+```go
+liters, bottles := 7, 2
+fmt.Println(liters/bottles, liters%bottles)
+fmt.Println(float64(liters) / float64(bottles))
+fmt.Println(-7/2, -7%2)
+```
+
+The cut always goes toward zero, and the remainder takes the sign of the number being divided: `-7/2` is `-3`, and `-7%2` is `-1`. That is why the test for an odd number is `n%2 != 0`, not `n%2 == 1`.
+
 It looks like red tape, but each conversion you write is a place where you decided what happens to the decimal places or to a value that doesn't fit. In languages that convert on their own, that decision is hidden and shows up as a strange bug months later.
 
 ## Constants

@@ -20,7 +20,7 @@ func Notice(name string, seats int) {
 Notice("Go Workshop", 3)
 ```
 
-A call has to pass exactly the arguments the function declares, no more and no less. Go has no optional parameters and no default values: what the signature says is what the call writes.
+A call has to pass exactly the arguments the function declares, no more and no less. Go has no optional parameters and no default values: what the signature says is what the call writes. (Functions like `fmt.Println`, which take any number of arguments, are declared in a special way, shown in the chapter on slices.)
 
 ```go,compile_fail,erro:not enough arguments in call to Area
 func Area(width, height int) int {
@@ -151,7 +151,7 @@ Reset
 
 When `Reset` returns, its space goes away, and the `x` in `main` was never touched. For a function to change a caller's value, the simplest way is to return the new value and let the caller assign it: `x = Double(x)`. The other way is to pass the address of the variable, a pointer, which has its own chapter.
 
-This rule holds for every type, including the bigger ones, like the structs in the next chapter. It is why a Go function never changes your variables by surprise: if it didn't receive a pointer, it works on a copy.
+This rule holds for every type, including the bigger ones, like the structs in the next chapter. It is why a Go function never replaces the value of one of your variables by surprise: without the variable's address, all it has is a copy. Watch out for two types that come later, slices and maps. Their copy is small and points to the same data, so the function can change the elements you see.
 
 ## Functions are values
 
@@ -208,7 +208,7 @@ fmt.Println(area)
 
 ## defer
 
-A `defer` before a call postpones that call until the surrounding function finishes, whether by a `return` or by reaching the end of its body:
+A `defer` before a call postpones that call until the surrounding function finishes, whether by a `return`, by reaching the end of its body or by a panic, a topic for the chapter on errors:
 
 ```go
 func Task() {

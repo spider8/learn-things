@@ -114,6 +114,15 @@ s := "ação"
 fmt.Println(len(s), len([]rune(s)), utf8.RuneCountInString(s))
 ```
 
+Uma runa nem sempre é o que o leitor enxerga como um caractere. Alguns emojis são um desenho só na tela, feito de várias runas:
+
+```go
+familia := "👨‍👩‍👧"
+fmt.Println(len(familia), utf8.RuneCountInString(familia))
+```
+
+São três pessoas e dois caracteres invisíveis que as juntam: cinco runas, em 18 bytes. Para texto comum em português, contar runas costuma bastar.
+
 O capítulo sobre laços mostra o `for range` sobre um texto, que anda de runa em runa e é o jeito comum de percorrer letras.
 
 ## Juntar e transformar
@@ -129,7 +138,7 @@ fmt.Println(strings.Repeat("=", 10))
 fmt.Println(strings.ReplaceAll("a-b-c", "-", "/"))
 ```
 
-Para converter entre texto e número, use o pacote `strconv`. Uma conversão `string(65)` não faz o que parece: ela cria o texto com a runa de número 65, `"A"`, e o `go vet` avisa sobre isso.
+Para converter entre texto e número, use o pacote `strconv`. O `strconv.Itoa` escreve um número como texto; o caminho de volta, `strconv.Atoi`, pode falhar, e fica para o capítulo de erros. Uma conversão `string(65)` não faz o que parece: ela cria o texto com a runa de número 65, `"A"`, e o `go vet` avisa sobre isso.
 
 ```go
 n := 42
