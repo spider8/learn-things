@@ -27,7 +27,7 @@ struct ExerciseInspector: View {
                         rules(exercise.forbidden, title: app.t("Without", "Sem usar"), symbol: "nosign", color: Theme.fail)
                     }
                     if !exercise.required.isEmpty {
-                        rules(exercise.required, title: app.t("Must have", "Precisa ter"), symbol: "checkmark.circle", color: Theme.secondary)
+                        rules(exercise.required, title: app.t("Must have", "Precisa ter"), symbol: "asterisk", color: Theme.secondary)
                     }
                     if !exercise.data.isEmpty {
                         VStack(alignment: .leading, spacing: 2) {

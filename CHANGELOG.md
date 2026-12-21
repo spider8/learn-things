@@ -27,6 +27,7 @@ features and the last one for fixes.
 - Database: a first `CREATE TABLE` of almost 4,000 letters failed instead of moving to a page of its
   own, and the type affinity and ALTER TABLE checkpoints opened the wrong lab.
 - Text Editor: half an emoji in a test stopped the whole checkpoint from running.
+- Browser: the outline of a selected block grew with the text that overflows it.
 - Database: an index cursor that had reached the end could start moving again.
 - Text Editor: `ci(` in an empty `f()` typed at the cursor instead of between the parentheses.
 - Go: *average of three* refused a correct answer because of rounding.

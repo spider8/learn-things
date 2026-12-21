@@ -315,25 +315,28 @@ const __page = (() => {
 
   // Os retângulos de um elemento no motor: o bloco inteiro, ou, em linha, os pedaços nas linhas.
   function rectOf(el: ElementNode): { x: number; y: number; width: number; height: number } | null {
-    const rects: { x: number; y: number; width: number; height: number }[] = [];
+    type Rect = { x: number; y: number; width: number; height: number };
+    // Um bloco tem a caixa dele, como no getBoundingClientRect: o texto que vaza não a alarga.
+    const blocks: Rect[] = [], parts: Rect[] = [];
     const inside = (n: DomNode | null | undefined): boolean => {
       for (let p: ParentNode | null = n?.parent ?? null; p; p = p.parent) if (p === el) return true;
       return false;
     };
     const walk = (box: Box) => {
-      if (box.node === el && box.kind === 'block') rects.push(box);
+      if (box.node === el && box.kind === 'block') blocks.push(box);
       for (const line of box.lines) {
-        for (const r of line.inlines) if (r.box.node === el) rects.push(r);
+        for (const r of line.inlines) if (r.box.node === el) parts.push(r);
         for (const f of line.fragments) {
           if (inside(f.box.node as DomNode)) {
             const m = fontMetrics(f.font);
-            rects.push({ x: f.x, y: f.baseline - m.ascent, width: f.width, height: m.ascent + m.descent });
+            parts.push({ x: f.x, y: f.baseline - m.ascent, width: f.width, height: m.ascent + m.descent });
           }
         }
       }
       box.children.forEach(walk);
     };
     if (rendered) walk(rendered.root);
+    const rects = blocks.length ? blocks : parts;
     if (!rects.length) return null;
     const x = Math.min(...rects.map(r => r.x)), y = Math.min(...rects.map(r => r.y));
     return { x, y, width: Math.max(...rects.map(r => r.x + r.width)) - x, height: Math.max(...rects.map(r => r.y + r.height)) - y };

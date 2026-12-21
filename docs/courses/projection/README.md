@@ -80,7 +80,7 @@ Each checkpoint has three hints, shown one at a time, and the solution sits behi
 
 ## Pocket Projector
 
-The lab opens on the whole board. Drag to orbit, Shift-drag to slide sideways, pinch to zoom; the arrows, `+` and `−` do the same from the keyboard, and `1`, `2`, `3` and `0` go to the top, side and isometric views and reset. The controls choose between orthographic and perspective, the field of view, the distance, the painting (wire, one color, three tones or light) and the layers: grid, axes, vertices, labels, normals, faces, outlines and light.
+The lab opens on the whole board. Drag to orbit, Shift-drag to slide sideways, pinch to zoom; the arrows, `+` and `−` do the same from the keyboard, and `1`, `2`, `3` and `0` go to the top, side and isometric views and reset. The controls choose between orthographic and perspective, the field of view, the distance, the painting (wireframe, one color, three tones or light) and the layers: grid, axes, vertices, labels, normals, faces, outlines and light.
 
 Click a vertex and the inspector follows it from its own box to the panel, one transformation at a time: local, world, camera, projection, screen, panel. The signal has a clock with pause, speed and frame-by-frame steps. Moving the camera doesn't touch it, because the signal travels in the world: 137 units at 32 per second.
 

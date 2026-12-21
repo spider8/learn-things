@@ -135,7 +135,7 @@ struct Controls: View {
 
     @ViewBuilder private var painting: some View {
         Picker(t("Painting", "Pintura"), selection: bind(\.volume.style)) {
-            Text(t("Wire", "Arame")).tag(0)
+            Text(t("Wireframe", "Arame")).tag(0)
             Text(t("One color", "Uma cor")).tag(1)
             Text(t("Three tones", "Três tons")).tag(2)
             Text(t("Light", "Luz")).tag(3)
