@@ -24,10 +24,12 @@ want          a coluna desejada, para j e k
 modo          normal ou inserção
 pendente      as teclas de um comando ainda não terminado, como d2
 registrador   o que o último d, c ou y levou
+última busca  o último f, t, F ou T, para o ; e a ,
+últ. mudança  o comando e o que ele digitou, para o .
 histórico     as mudanças para desfazer e refazer
 ```
 
-Toda peça deste curso lê uma parte disso e muda outra. `cursorMotion` lê o texto e o cursor e devolve um cursor novo. `insertKey` muda o texto. A parte 3 acrescenta as teclas pendentes e o registrador, e a parte 4 o histórico.
+Toda peça deste curso lê uma parte disso e muda outra. `cursorMotion` lê o texto e o cursor e devolve um cursor novo. `insertKey` muda o texto. A parte 3 acrescenta as teclas pendentes, a última busca e o registrador, e a parte 4 o histórico e a última mudança.
 
 ## Num terminal
 

@@ -83,12 +83,13 @@ test('A text larger than the whole array still fits', (t, P) => {
 
 test('An emoji takes two cells', (t, P) => {
   let b: any = null;
-  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => inside(b));
+  // No picture here: half an emoji in a cell is not a character that can be drawn.
+  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => null);
   t.expect('the gap', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
   t.expect('length', () => b.length, 2);
-  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => inside(b));
+  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => null);
   t.expect('length', () => b.length, 4);
-  t.expect('slice(0, 4)', () => b.slice(0, 4), '😀👍');
+  t.expect("slice(0, 4) === '😀👍'", () => b.slice(0, 4) === '😀👍', true);
 });
 
 test('Typing a long text grows the array only a few times', (t, P) => {

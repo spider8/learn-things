@@ -3,7 +3,7 @@ summary: Por que um u desfaz um cwazul<Esc> inteiro, como o editor transforma co
 
 ## O que um u desfaz
 
-Digite `cwazul<Esc>` em `cor = verde`. O texto passou por seis estados: a palavra apagada, depois `a`, `az`, `azu`, `azul`, e o cursor voltando um passo. Aperte `u` uma vez, e `verde` volta. Nem `azu`, nem uma palavra vazia: o comando inteiro some, porque para quem digitou foi uma coisa só.
+Digite `cwazul<Esc>` em `cor = verde`. O editor passou por seis estados: a palavra apagada, depois `a`, `az`, `azu`, `azul`, e o cursor voltando um passo. Aperte `u` uma vez, e `verde` volta. Nem `azu`, nem uma palavra vazia: o comando inteiro some, porque para quem digitou foi uma coisa só.
 
 Essa é a ideia desta parte. A unidade do desfazer, e do repetir, é a **mudança**: um comando, da primeira tecla até o fim do que ele digitou.
 

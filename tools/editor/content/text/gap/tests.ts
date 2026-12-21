@@ -84,12 +84,14 @@ test(T('A text larger than the whole array still fits', 'Um texto maior que o ar
 
 test(T('An emoji takes two cells', 'Um emoji ocupa duas células'), (t, P) => {
   let b: any = null;
-  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => inside(b));
+  // en: No picture here: half an emoji in a cell is not a character that can be drawn.
+  // pt: Sem figura aqui: meio emoji numa célula não é um caractere que dê para desenhar.
+  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => null);
   t.expect(T('the gap', 'o buraco'), () => gapOf(b), { gapStart: 2, gapEnd: 6 });
   t.expect('length', () => b.length, 2);
-  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => inside(b));
+  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => null);
   t.expect('length', () => b.length, 4);
-  t.expect('slice(0, 4)', () => b.slice(0, 4), '😀👍');
+  t.expect("slice(0, 4) === '😀👍'", () => b.slice(0, 4) === '😀👍', true);
 });
 
 test(T('Typing a long text grows the array only a few times', 'Digitar um texto longo faz o array crescer poucas vezes'), (t, P) => {

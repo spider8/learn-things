@@ -15,19 +15,31 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   pegou três `/* en: ... pt: ... */`.
 - **Rode `node tools/editor/check.mjs`, `wrong.mjs` e `challenge.mjs` antes do `swift test`.**
   Levam menos de um segundo e cinco segundos; o `check` confere solução, código inicial e a forma
-  de cada falha, e o `wrong` as 77 respostas erradas, nos dois idiomas.
+  de cada falha, e o `wrong` as 109 respostas erradas, nos dois idiomas.
 - **Teste de desempenho por tempo não pega uma busca linear.** No V8, o `rowOf` linear em 20 mil
   linhas cabia em 100 ms. O teste conta as leituras de `starts` com um `Proxy`: no máximo 40 por
   chamada.
-- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 1.943
+- **Um caso do Vim não substitui um teste direto.** Os testes das peças levam uma amostra de 2.080
   casos, 8 por comando, e 12 respostas erradas passavam por ela: gap que cresce sem dobrar, pedaço
   de `added` aumentado fora do fim, tabulação cortada antes de expandir, `N%` arredondado para
   baixo, `dotKeys` mudando a mudança guardada. Cada regra do enunciado tem um teste direto e uma
   entrada no `WrongAnswers.json`; para achar as que faltam, escreva a resposta errada e veja se
   passa.
+- **Texto de exemplo sem o caso vazio esconde um erro do editor.** O `ci(` em `f()` digitava no
+  lugar do cursor, e não entre os parênteses: nenhum dos 16 textos do `conform.mjs` tinha um par
+  vazio. O 17º (`f() "" {}`) tem. Ao acrescentar um comando, junte um texto em que ele não cobre
+  nada.
+- **O `VimEngineTests` do modo Vim do app também lê o `vimcases.ts`.** Depois de um
+  `conform.mjs --write`, rode-o junto com o `EditorCoreTests`.
+- **Lista fechada se confere inteira.** Um leitor de comandos sem `:`, `,`, `%`, `[` ou `'` passava
+  em tudo: a amostra do Vim não toca em toda tecla. O enunciado lista as palavras da gramática, e
+  um teste lê uma por uma.
+- **Meio emoji numa foto derruba o teste inteiro só no app.** Uma célula do gap buffer com metade
+  de um par substituto passa no Node e volta como `nil` no Swift, porque o JSON não decodifica. Teste
+  com emoji não desenha a figura e compara com `===`, sem mostrar o pedaço.
 - **Parâmetro que nenhum teste distingue sai da peça.** `backWord` tinha `stop` e `backEndWord`
   tinha `eol`, copiados do Vim e sempre `false` no curso: quem os ignorava passava, e o enunciado
-  não tinha como explicá-los. O `empty` do `endWord` ficou, porque a peça 14 usa, e ganhou teste.
+  não tinha como explicá-los. O `key` do `operatorRange` saiu pelo mesmo motivo. O `empty` do `endWord` ficou, porque a peça 14 usa, e ganhou teste.
 - **O que o aluno não escreveu numa peça não pode ser cobrado nela.** O teste da peça 6 rodava
   `dd`, que pedia um movimento `_` que o enunciado nem citava. O `_` foi para o `kernel.ts`
   (`lineMotion`), e o teste de operadores da peça 6 usa só os nove movimentos dela.
