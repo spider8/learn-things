@@ -35,7 +35,7 @@ final class VimStatusBar: NSView {
     var language: AppLanguage = .en
     private let mode = NSTextField(labelWithString: ""), message = NSTextField(labelWithString: ""), pending = NSTextField(labelWithString: "")
     private lazy var height = heightAnchor.constraint(equalToConstant: 0)
-    private let edge: NSColor
+    private let edge: NSColor, background: NSColor?
     private var isBlank = false {
         didSet { if isBlank != oldValue { needsDisplay = true } }
     }
@@ -43,6 +43,7 @@ final class VimStatusBar: NSView {
     init(palette: EditorPalette, isQuiet: Bool) {
         self.isQuiet = isQuiet
         edge = palette.gutterEdge ?? .separatorColor
+        background = palette.background
         super.init(frame: .zero)
         clipsToBounds = true
         isHidden = true
@@ -104,6 +105,11 @@ final class VimStatusBar: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        // O fundo é o do código: sem foco, o espaço reservado parece uma linha vazia do editor.
+        if let background {
+            background.setFill()
+            bounds.fill()
+        }
         guard !isBlank else { return }
         edge.setFill()
         NSRect(x: 0, y: bounds.maxY - 1, width: bounds.width, height: 1).fill()

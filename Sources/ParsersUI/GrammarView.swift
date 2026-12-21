@@ -8,6 +8,7 @@ struct GrammarView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @Environment(\.pane) private var pane
 
     var body: some View {
@@ -69,7 +70,8 @@ struct GrammarView: View {
         let defaultGrammar = CalcGrammar.source(for: app.language)
         // Uma gramática maior que o espaço de sempre empurra a borda, até metade da janela.
         let lines = CGFloat(progress.grammar.split(separator: "\n", omittingEmptySubsequences: false).count)
-        let height = max(210, min((lines + 2) * 16, pane.size.height / 2 / scale)) * scale
+        let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: 13 * scale) : 0
+        let height = max(210, min((lines + 2) * 16, pane.size.height / 2 / scale)) * scale + vimBar
         return VStack(alignment: .leading, spacing: 8) {
             CodeEditor(text: $progress.grammar, language: .ebnf, palette: CodePalette.editor, marks: marks(analysis))
                 // A mesma quantidade de linhas à vista em qualquer tamanho de texto.
