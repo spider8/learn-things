@@ -118,6 +118,20 @@ test('A janela limita o que sai', (t, P) => {
   inFlight(t, c, 4);
 });
 
+test('A janela encolhe com dados no ar', (t, P) => {
+  const c = open(t, P, 4242);
+  connect(t, c, 8);
+  write(t, c, 'abcdefghijklmnopqrst');
+  push(t, c, ["seq 1 'abcdefgh'"]);
+  /* Já há 8 bytes no ar e a janela agora é 3: não cabe mais nada até os acks alcançarem. */
+  receive(t, c, 1, 3);
+  push(t, c, []);
+  inFlight(t, c, 8);
+  receive(t, c, 9, 3);
+  push(t, c, ["seq 9 'ijk'"]);
+  inFlight(t, c, 3);
+});
+
 test('No máximo MAX_PAYLOAD_SIZE bytes por segmento', (t, P) => {
   const c = open(t, P, 40000);
   connect(t, c, 2500);

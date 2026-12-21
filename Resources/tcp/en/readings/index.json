@@ -12,7 +12,7 @@
   {
     "id": "conexao",
     "title": "A full connection",
-    "summary": "SYN, data, cumulative acks, and FIN — and why sequence numbers on the wire wrap at 2³²."
+    "summary": "SYN, data, cumulative acks, and FIN, and why sequence numbers on the wire wrap at 2³²."
   },
   {
     "id": "perda",

@@ -63,6 +63,15 @@ test('Invalid character in the name', (t, P) => {
   parse(t, open(t, P), ': no name\r\n\r\n', ERROR);
 });
 
+test('The symbols allowed in a name', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, "X_1!#$%&'*+-.^`|~: ok\r\n", { n: 23, done: false });
+  get(t, h, "x_1!#$%&'*+-.^`|~", 'ok');
+  /* A non-ASCII byte and a parenthesis cannot appear in a name. */
+  parse(t, open(t, P), 'Caf\xE9: a\r\n', ERROR);
+  parse(t, open(t, P), 'X(1): a\r\n', ERROR);
+});
+
 test('Case-insensitive names', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'Content-Type: text/html\r\n', { n: 25, done: false });

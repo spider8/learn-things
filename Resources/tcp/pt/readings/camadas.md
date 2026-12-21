@@ -16,7 +16,7 @@ Cada envelope tem nome próprio. O TCP monta **segmentos**, o IP monta **datagra
 Os três envelopes têm alcances diferentes, e é isso que faz a separação valer a pena.
 
 - O quadro Ethernet só existe dentro de um enlace. O quadro de ana vai até r1 e acaba ali. Para seguir pela wan, r1 monta um quadro novo, com o MAC da eth1 como origem e o de web como destino.
-- O datagrama IP vai de ponta a ponta, de 10.0.0.2 até 192.168.7.10. r1 lê o endereço de destino, tira 1 do TTL e põe o datagrama no quadro novo. Mais nada muda.
+- O datagrama IP vai de ponta a ponta, de 10.0.0.2 até 192.168.7.10. r1 lê o endereço de destino, tira 1 do TTL e põe o datagrama no quadro novo. No cabeçalho IPv4 de verdade há também um checksum, que cobre o TTL e por isso é refeito a cada salto; o resto não muda.
 - O segmento TCP só é aberto nas pontas. r1 não olha porta, número de sequência nem janela: para ele, o segmento é carga.
 
 Essa divisão explica por que o roteador é simples e o TCP é complicado. Quem está no meio só precisa saber para onde mandar. Garantir que os bytes chegam inteiros e em ordem fica para as duas pontas, que são as únicas que sabem o que está sendo transmitido.

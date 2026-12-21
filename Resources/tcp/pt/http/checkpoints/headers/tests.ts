@@ -63,6 +63,15 @@ test('Caractere inválido no nome', (t, P) => {
   parse(t, open(t, P), ': sem nome\r\n\r\n', ERRO);
 });
 
+test('Os símbolos permitidos no nome', (t, P) => {
+  const h = open(t, P);
+  parse(t, h, "X_1!#$%&'*+-.^`|~: ok\r\n", { n: 23, done: false });
+  get(t, h, "x_1!#$%&'*+-.^`|~", 'ok');
+  /* Um byte fora do ASCII e um parêntese não entram num nome. */
+  parse(t, open(t, P), 'T\xEDtulo: a\r\n', ERRO);
+  parse(t, open(t, P), 'X(1): a\r\n', ERRO);
+});
+
 test('Nomes sem diferença de maiúsculas', (t, P) => {
   const h = open(t, P);
   parse(t, h, 'Content-Type: text/html\r\n', { n: 25, done: false });

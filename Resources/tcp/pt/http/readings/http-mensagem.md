@@ -15,7 +15,7 @@ O **alvo** costuma ser um caminho com consulta, `/notes?tag=tcp`, a *origin-form
 
 ## Os campos
 
-Depois da linha de pedido vem uma linha por campo. O nome é um *token*: letras, dígitos e alguns símbolos, sem espaço. O valor vai depois dos dois-pontos, e o espaço em volta dele não conta. Nomes não diferenciam maiúsculas, e um campo repetido equivale a uma lista separada por vírgulas.
+Depois da linha de pedido vem uma linha por campo. O nome é um *token*: letras, dígitos e alguns símbolos, sem espaço. O valor vai depois dos dois-pontos, e o espaço em volta dele não conta. Nomes não diferenciam maiúsculas, e um campo repetido equivale a uma lista separada por vírgulas. A exceção conhecida é o `Set-Cookie`, das respostas, que não pode ser juntado.
 
 Um campo é obrigatório no HTTP/1.1: o `Host`. Com ele, um servidor num único IP atende vários sites, porque sabe qual foi pedido. A RFC 9112 manda responder 400 a um pedido HTTP/1.1 sem `Host`; o nosso servidor deixa essa regra de fora, porque os testes ficam mais curtos sem ela, e ela é um bom exercício depois.
 
@@ -31,7 +31,7 @@ Uma regra aparentemente pequena da RFC 9112, seção 5.1, diz que não pode have
 
 Entre o cliente e a aplicação costuma haver um proxy reverso, e os dois leem o mesmo fluxo de bytes. Se o proxy entende `Content-Length : 40` como um campo e a aplicação o ignora, eles discordam sobre onde o corpo acaba. Os bytes que o proxy acha que são corpo, a aplicação lê como um segundo pedido, que nunca passou pelas regras do proxy. Foi assim que pedidos "contrabandeados" contornaram autenticação em sistemas reais.
 
-A defesa é rejeitar tudo o que for ambíguo em vez de adivinhar. Pelo mesmo motivo, um pedido com `Content-Length` e `Transfer-Encoding` ao mesmo tempo deve ser tratado como erro, e dois `Content-Length` diferentes também.
+A defesa é rejeitar tudo o que for ambíguo em vez de adivinhar. Pelo mesmo motivo, um pedido com `Content-Length` e `Transfer-Encoding` ao mesmo tempo deve ser tratado como erro: a RFC ainda deixa o servidor seguir só o `Transfer-Encoding`, mas o obriga a fechar a conexão depois de responder. Dois `Content-Length` diferentes são sempre erro.
 
 ## O tamanho do corpo
 

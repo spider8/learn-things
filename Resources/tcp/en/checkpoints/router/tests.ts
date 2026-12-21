@@ -110,7 +110,7 @@ test('Route with next hop', (t, P) => {
   sent(t, lab, [`eth1: IPv4 10.0.0.5→10.20.5.5 ttl=63 → ${macOf('172.16.0.9')}`]);
 });
 
-/* Three nested routes — /8 containing /16 containing /24 — each on a different interface. */
+/* Three nested routes (/8 containing /16 containing /24), each on a different interface. */
 function nested(t: TestContext, P: TestPieces, longestFirst: boolean): void {
   const lab = open(t, P);
   neighbor(t, lab, 1, '172.16.0.9');
@@ -152,6 +152,17 @@ test('Non-byte-aligned prefix', (t, P) => {
     `eth1: IPv4 10.0.0.5→172.31.255.254 ttl=63 → ${macOf('172.31.255.254')}`,
     `eth1: IPv4 10.0.0.5→172.16.0.7 ttl=63 → ${macOf('172.16.0.7')}`,
   ]);
+});
+
+test('Prefix bits past the length do not count', (t, P) => {
+  const lab = open(t, P, 2);
+  /* 172.16.3.4/16 is the same route as 172.16.0.0/16: only the top 16 bits are compared. */
+  addRoute(t, lab, '172.16.3.4', 16, null, 1);
+  neighbor(t, lab, 1, '172.16.200.9');
+  arrive(t, lab, 0, datagram('10.0.0.5', '172.16.200.9'));
+  arrive(t, lab, 0, datagram('10.0.0.5', '172.17.3.4'));
+  route(t, lab);
+  sent(t, lab, [`eth1: IPv4 10.0.0.5→172.16.200.9 ttl=63 → ${macOf('172.16.200.9')}`]);
 });
 
 test('Default route (/0)', (t, P) => {

@@ -125,6 +125,10 @@ test('Client closes without sending anything', (t, P) => {
   const s = open(t, P);
   t.do('end()', () => s.conn.end());
   check(t, s, { calls: [], out: '', closes: 1 });
+  /* The connection is already closed: neither another end() nor a late request changes anything. */
+  t.do('end()', () => s.conn.end());
+  receive(t, s, GET);
+  check(t, s, { calls: [], out: '', closes: 1 });
 });
 
 test('Nothing after closing', (t, P) => {

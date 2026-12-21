@@ -51,6 +51,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("receiver", "aceita dados antes do SYN", "if (!msg.SYN) return;", ""),
     .init("receiver", "wrap sem dar a volta", "return (zeroPoint + (n % TWO_32)) % TWO_32;", "return zeroPoint + n;"),
     .init("receiver", "ack sem contar o SYN", "wrap(this.stream.bytesPushed() + 1 + ", "wrap(this.stream.bytesPushed() + "),
+    .init("receiver", "todo SYN troca o ISN", "if (this.isn === null) {\n      if (!msg.SYN) return;\n      this.isn = msg.seqno;\n    }", "if (msg.SYN) this.isn = msg.seqno;\n    if (this.isn === null) return;"),
 
     .init("sender", "janela zero trava o emissor", "this.acked + Math.max(this.window, 1)", "this.acked + this.window"),
     .init("sender", "dobra o RTO na sondagem de janela zero", "if (this.window > 0) {", "{"),
@@ -60,6 +61,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("sender", "FIN sem espaço na janela", "this.input.isFinished() && room > msg.payload.length", "this.input.isFinished()"),
     .init("sender", "segmento maior que o máximo", "Math.min(MAX_PAYLOAD_SIZE, room)", "room"),
     .init("sender", "o RTO nunca volta ao inicial", "this.rto = this.initialRTO;", ""),
+    .init("sender", "janela que encolhe vira espaço negativo", "while (this.next < rightEdge && !this.finSent) {", "while (this.next !== rightEdge && !this.finSent) {"),
 
     .init("interface", "repete o pedido ARP a cada datagrama", "if (this.requested.has(nextHop)) return;", ""),
     .init("interface", "aceita quadro de outro destino", "if (frame.dst !== this.mac && frame.dst !== BROADCAST) return;", ""),
@@ -69,29 +71,36 @@ private let wrongAnswers: [WrongAnswer] = [
           "this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });",
           "if (arp.op === 'reply') this.arpCache.set(arp.senderIp, { mac: arp.senderMac, age: 0 });"),
     .init("interface", "guarda para sempre o que ninguém respondeu", "this.waiting.delete(ip);", ""),
+    .init("interface", "um pedido vencido derruba os outros", "this.requested.delete(ip);\n      this.waiting.delete(ip);", "this.requested.clear();\n      this.waiting.clear();"),
 
     .init("router", "a primeira rota que casa", "hit && (!best || r.length > best.length)", "hit && !best"),
     .init("router", "não desconta o TTL", "dgram.ttl -= 1;", ""),
     .init("router", "encaminha com TTL 1", "dgram.ttl <= 1", "dgram.ttl <= 0"),
     .init("router", "a rota padrão /0 não casa", "r.length === 0 || ", ""),
     .init("router", "ignora o próximo salto", "best.nextHop ?? dgram.dst", "dgram.dst"),
+    .init("router", "compara o destino com o prefixo sem máscara", "(dst ^ r.prefix) >>> (32 - r.length) === 0", "dst - (dst % 2 ** (32 - r.length)) === r.prefix"),
 
     .init("requestline", "aceita método minúsculo", "if (!/^[A-Z]+$/.test(method))", "if (method === '')"),
     .init("requestline", "aceita HTTP/1.0", "if (version !== 'HTTP/1.1')", "if (!version.startsWith('HTTP/'))"),
     .init("requestline", "não consome o CRLF", "consumed: end + 2 }", "consumed: end }"),
     .init("requestline", "guarda a versão com o prefixo", "version: '1.1' }", "version }"),
     .init("requestline", "aceita partes demais", "if (parts.length !== 3)", "if (parts.length < 3)"),
+    .init("requestline", "aceita alvo vazio", "if (target === '') throw new Error('empty request target');", ""),
 
     .init("headers", "aceita espaço antes dos dois-pontos", "if (!TOKEN.test(name))", "if (name.trim() === '')"),
     .init("headers", "get diferencia maiúsculas", "return this.fields.get(name.toLowerCase());", "return this.fields.get(name);"),
     .init("headers", "campo repetido substitui o anterior", "old === undefined ? value : old + ', ' + value", "value"),
     .init("headers", "linha vazia não consome o CRLF", "return { n: 2, done: true };", "return { n: 0, done: true };"),
     .init("headers", "valor sem tirar os espaços", "this.set(name, line.slice(colon + 1).trim());", "this.set(name, line.slice(colon + 1));"),
+    .init("headers", "nome só com letras, dígitos e hífen", "/^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/", "/^[A-Za-z0-9-]+$/"),
+    .init("headers", "nome aceita quase qualquer caractere", "/^[A-Za-z0-9!#$%&'*+\\-.^_`|~]+$/", "/^[^\\s:@]+$/"),
 
     .init("request", "ignora o Content-Length", "if (done) this.state = this.contentLength() > 0 ? 'body' : 'done';", "if (done) this.state = 'done';"),
     .init("request", "o corpo engole o buffer inteiro", "const take = this.buffer.slice(0, missing);", "const take = this.buffer;"),
     .init("request", "aceita corpo maior que o anunciado", "if (this.state === 'done' && this.buffer.length > 0) throw new Error('body longer than Content-Length');", ""),
     .init("request", "um passo por push", "while (this.state !== 'done') {", "for (let i = 0; i < 1 && this.state !== 'done'; i++) {"),
+    .init("request", "Content-Length com parseInt", "if (!/^\\d+$/.test(value)) throw", "if (Number.isNaN(parseInt(value))) throw"),
+    .init("request", "Content-Length com sinal", "if (!/^\\d+$/.test(value)) throw", "if (!Number.isInteger(Number(value))) throw"),
 
     .init("response", "frase de status sempre OK", "(REASONS[code] ?? '')", "'OK'"),
     .init("response", "cabeçalhos sem a linha vazia", "this.out.push(text + CRLF);", "this.out.push(text);"),
@@ -109,6 +118,7 @@ private let wrongAnswers: [WrongAnswer] = [
     .init("server", "pedido cortado fecha calado", "if (this.received > 0) return this.fail(400, 'Bad Request');", ""),
     .init("server", "continua depois de responder", "if (this.finished || data.length === 0) return;", "if (data.length === 0) return;"),
     .init("server", "responde antes do pedido completo", "if (!this.parser.done()) return;", ""),
+    .init("server", "end sem dados não marca como fechado", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.close();", "if (this.received > 0) return this.fail(400, 'Bad Request');\n    this.out.close();"),
 ]
 
 @Test func everyCheckpointHasWrongAnswers() {

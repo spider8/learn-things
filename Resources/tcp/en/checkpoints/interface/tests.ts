@@ -177,6 +177,20 @@ test('Drops waiting datagrams when request expires', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→192.168.7.12 ttl=64 → ${GW_MAC}`]);
 });
 
+test('Each request has its own deadline', (t, P) => {
+  const w = open(t, P);
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  tick(t, w, 3000);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, `ARP request from ${ME_IP}: who has ${PEER_IP}? → ${BROADCAST}`]);
+  /* The request for the gateway expires at 5 s; the one for 10.0.0.3 left 3 s later and still stands. */
+  tick(t, w, 2000);
+  send(t, w, datagram(ME_IP, PEER_IP, 9), PEER_IP);
+  sent(t, w, []);
+  recv(t, w, arpReply(PEER_MAC, PEER_IP));
+  sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=64 → ${PEER_MAC}`, `IPv4 ${ME_IP}→${PEER_IP} ttl=9 → ${PEER_MAC}`]);
+});
+
 test('Cache entries expire after 30 s', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpReply(GW_MAC, GW_IP));

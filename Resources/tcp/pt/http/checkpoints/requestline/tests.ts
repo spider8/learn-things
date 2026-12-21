@@ -60,6 +60,8 @@ test('Partes de mais', (t, P) => {
 
 test('Dois espaços seguidos', (t, P) => {
   parse(t, P, 'GET  / HTTP/1.1\r\n', ERRO);
+  /* São três partes, mas a do meio, o alvo, está vazia. */
+  parse(t, P, 'GET  HTTP/1.1\r\n', ERRO);
 });
 
 test('Método em minúsculas', (t, P) => {

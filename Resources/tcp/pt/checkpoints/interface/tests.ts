@@ -177,6 +177,20 @@ test('Desiste dos datagramas quando o pedido vence', (t, P) => {
   sent(t, w, [`IPv4 ${ME_IP}→192.168.7.12 ttl=64 → ${GW_MAC}`]);
 });
 
+test('Cada pedido tem o seu prazo', (t, P) => {
+  const w = open(t, P);
+  send(t, w, datagram(ME_IP, '192.168.7.10'), GW_IP);
+  tick(t, w, 3000);
+  send(t, w, datagram(ME_IP, PEER_IP), PEER_IP);
+  sent(t, w, [ASK_GW, `ARP pedido de ${ME_IP}: quem tem ${PEER_IP}? → ${BROADCAST}`]);
+  /* O pedido pelo gateway vence aos 5 s; o de 10.0.0.3 saiu 3 s depois e continua valendo. */
+  tick(t, w, 2000);
+  send(t, w, datagram(ME_IP, PEER_IP, 9), PEER_IP);
+  sent(t, w, []);
+  recv(t, w, arpReply(PEER_MAC, PEER_IP));
+  sent(t, w, [`IPv4 ${ME_IP}→${PEER_IP} ttl=64 → ${PEER_MAC}`, `IPv4 ${ME_IP}→${PEER_IP} ttl=9 → ${PEER_MAC}`]);
+});
+
 test('O cache vale 30 s', (t, P) => {
   const w = open(t, P);
   recv(t, w, arpReply(GW_MAC, GW_IP));

@@ -155,6 +155,17 @@ test('Prefixo que não acaba num byte inteiro', (t, P) => {
   ]);
 });
 
+test('Os bits do prefixo além do tamanho não contam', (t, P) => {
+  const lab = open(t, P, 2);
+  /* 172.16.3.4/16 é a mesma rota que 172.16.0.0/16: só os 16 primeiros bits são comparados. */
+  addRoute(t, lab, '172.16.3.4', 16, null, 1);
+  neighbor(t, lab, 1, '172.16.200.9');
+  arrive(t, lab, 0, datagram('10.0.0.5', '172.16.200.9'));
+  arrive(t, lab, 0, datagram('10.0.0.5', '172.17.3.4'));
+  route(t, lab);
+  sent(t, lab, [`eth1: IPv4 10.0.0.5→172.16.200.9 ttl=63 → ${macOf('172.16.200.9')}`]);
+});
+
 test('Rota padrão (/0)', (t, P) => {
   const lab = open(t, P, 3);
   addRoute(t, lab, '0.0.0.0', 0, '192.168.1.254', 2);

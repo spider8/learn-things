@@ -135,9 +135,13 @@ test('Content-Length 0', (t, P) => {
 });
 
 test('Content-Length that is not a number', (t, P) => {
-  const data = 'POST /echo HTTP/1.1\r\nContent-Length: five\r\n\r\nhello';
-  const p = open(t, P);
-  t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
+  /* Only digits count: parseInt would read 5 from '5abc', and Number would accept '-5' and '+5'.
+     Two different fields become the list '5, 6', which is not a length either. */
+  for (const field of ['five', '5abc', '-5', '+5', '5\r\nContent-Length: 6']) {
+    const data = 'POST /echo HTTP/1.1\r\nContent-Length: ' + field + '\r\n\r\nhello';
+    const p = open(t, P);
+    t.expect(`push(${JSON.stringify(data)})`, () => attempt(() => p.push(data)), ERROR);
+  }
 });
 
 test('Malformed request line', (t, P) => {

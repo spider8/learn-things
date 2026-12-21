@@ -36,7 +36,7 @@ Um bloqueio sobrou: o do próprio TCP. Se um segmento se perde, o `Reassembler` 
 
 ## HTTP/3: trocar o TCP
 
-O HTTP/3 (RFC 9114) roda sobre o **QUIC** (RFC 9000), que roda sobre o UDP. O QUIC refaz o que o TCP fazia: números de sequência, acks, retransmissão, controle de congestionamento. Mas cada fluxo tem a sua ordem, e uma perda só atrasa o fluxo a que o pacote pertencia. A cifra TLS 1.3 vem dentro do próprio protocolo, e uma conexão a um servidor já visitado pode mandar dados já no primeiro pacote.
+O HTTP/3 (RFC 9114) roda sobre o **QUIC** (RFC 9000), que roda sobre o UDP. O QUIC refaz o que o TCP fazia: números de sequência, acks, retransmissão, controle de congestionamento. Mas cada fluxo tem a sua ordem, e uma perda só atrasa os fluxos que tinham dados naquele pacote. A cifra TLS 1.3 vem dentro do próprio protocolo, e uma conexão a um servidor já visitado pode mandar dados já no primeiro pacote.
 
 O motivo de construir isso sobre o UDP, em vez de mudar o TCP, é prático: o TCP mora no sistema operacional, e roteadores e firewalls pelo caminho conhecem o formato dele e estranham mudanças, coisas que levam anos para atualizar. O UDP já passa por eles, o QUIC é cifrado quase por inteiro e não dá ao caminho nada para mexer, e ele roda dentro do próprio aplicativo, que se atualiza em semanas.
 

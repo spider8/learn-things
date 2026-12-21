@@ -16,7 +16,7 @@ Each envelope has its own name. TCP builds **segments**, IP builds **datagrams**
 The three envelopes have different scopes, and that is what makes the separation worthwhile.
 
 - An Ethernet frame exists only on a single link. ana's frame travels to r1 and ends there. To continue across the wan, r1 builds a brand-new frame with eth1's MAC as source and web's MAC as destination.
-- An IP datagram travels end to end, from 10.0.0.2 to 192.168.7.10. r1 reads the destination address, subtracts 1 from TTL, and places the datagram inside the new frame. Nothing else changes.
+- An IP datagram travels end to end, from 10.0.0.2 to 192.168.7.10. r1 reads the destination address, subtracts 1 from TTL, and places the datagram inside the new frame. A real IPv4 header also has a checksum, which covers the TTL and so is recomputed at every hop; the rest does not change.
 - A TCP segment is opened only at the endpoints. r1 never looks at ports, sequence numbers, or window sizes: to r1, the segment is opaque payload.
 
 This split explains why the router is simple and TCP is intricate. Nodes in the middle only need to know where to forward. Guaranteeing that bytes arrive intact and in order belongs to the two endpoints, the only ones that know what is being transmitted.

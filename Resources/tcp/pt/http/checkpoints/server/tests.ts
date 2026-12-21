@@ -125,6 +125,10 @@ test('Cliente fecha sem mandar nada', (t, P) => {
   const s = open(t, P);
   t.do('end()', () => s.conn.end());
   check(t, s, { calls: [], out: '', closes: 1 });
+  /* A conexão já fechou: nem outro end() nem um pedido atrasado mudam nada. */
+  t.do('end()', () => s.conn.end());
+  receive(t, s, GET);
+  check(t, s, { calls: [], out: '', closes: 1 });
 });
 
 test('Nada depois de fechar', (t, P) => {

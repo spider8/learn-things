@@ -60,6 +60,8 @@ test('Too many parts', (t, P) => {
 
 test('Two spaces in a row', (t, P) => {
   parse(t, P, 'GET  / HTTP/1.1\r\n', ERROR);
+  /* There are three parts, but the middle one, the target, is empty. */
+  parse(t, P, 'GET  HTTP/1.1\r\n', ERROR);
 });
 
 test('Lowercase method', (t, P) => {

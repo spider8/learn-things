@@ -179,6 +179,13 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   modificador não mexe em nada, para a cor do sistema continuar valendo. Só se vê com o
   sistema da VM no escuro; `-appearance dark` sozinho mostra o mesmo defeito.
 
+- **Antes de fortalecer um teste, veja se a variação não é equivalente à solução.** No `TCPSender`,
+  calcular a borda da janela a partir de `next` quando nada está pendente passa em tudo porque, sem
+  pendentes, `next` e `acked` são iguais. Na `NetworkInterface`, não apagar o pedido respondido
+  também não muda nada: ele vence bem antes da entrada do cache.
+- **Uma janela que encolhe só pega erro se sobrar dado o bastante.** `slice(0, -5)` sobre 4 bytes
+  dá vazio e o erro passa; o teste escreve 20 bytes para o espaço negativo mandar alguma coisa.
+
 ## Dois idiomas
 
 - **O idioma inicial sai de `Locale.preferredLanguages` (`AppLanguage.resolve`), e dá para

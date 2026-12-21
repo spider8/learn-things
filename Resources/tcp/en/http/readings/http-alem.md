@@ -36,7 +36,7 @@ One kind of blocking remained: TCP's own. If a segment is lost, the `Reassembler
 
 ## HTTP/3: replacing TCP
 
-HTTP/3 (RFC 9114) runs over **QUIC** (RFC 9000), which runs over UDP. QUIC rebuilds what TCP did: sequence numbers, acks, retransmission, congestion control. But each stream has its own order, and a loss delays only the stream the packet belonged to. TLS 1.3 encryption is built into the protocol itself, and a connection to a server visited before can carry data in its very first packet.
+HTTP/3 (RFC 9114) runs over **QUIC** (RFC 9000), which runs over UDP. QUIC rebuilds what TCP did: sequence numbers, acks, retransmission, congestion control. But each stream has its own order, and a loss delays only the streams that had data in that packet. TLS 1.3 encryption is built into the protocol itself, and a connection to a server visited before can carry data in its very first packet.
 
 The reason to build this on UDP, instead of changing TCP, is practical. TCP lives in the operating system, and the routers and firewalls along the way know its format and object to changes; all of these take years to update. UDP already gets through them, QUIC is almost entirely encrypted and gives the path nothing to tamper with, and it runs inside the application itself, which can update in weeks.
 
