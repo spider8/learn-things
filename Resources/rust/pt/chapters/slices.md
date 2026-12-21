@@ -4,8 +4,8 @@ Imagine uma função que acha a primeira palavra de um texto. Com o que vimos at
 
 ```rust
 fn fim_da_primeira(texto: &String) -> usize {
-    for (i, letra) in texto.bytes().enumerate() {
-        if letra == b' ' {
+    for (i, byte) in texto.bytes().enumerate() {
+        if byte == b' ' {
             return i;
         }
     }
@@ -53,8 +53,8 @@ O tipo de uma slice de texto é `&str`. Com ele, a primeira palavra vira uma fun
 
 ```rust,compile_fail,E0502
 fn primeira_palavra(texto: &String) -> &str {
-    for (i, letra) in texto.bytes().enumerate() {
-        if letra == b' ' {
+    for (i, byte) in texto.bytes().enumerate() {
+        if byte == b' ' {
             return &texto[..i];
         }
     }

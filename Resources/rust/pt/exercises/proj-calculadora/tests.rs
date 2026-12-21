@@ -33,3 +33,18 @@ fn caso_5() {
         assert_eq!(avaliar(bad), Err(ErroCalc::SintaxeInvalida), "bad = {bad}");
     }
 }
+
+/// Operadores da mesma precedência agrupam da esquerda para a direita
+#[test]
+fn caso_6() {
+    assert_eq!(avaliar("10 - 3 - 2"), Ok(5.0));
+    assert_eq!(avaliar("24 / 4 / 2"), Ok(3.0));
+}
+
+/// Sobras e números malformados também são erro de sintaxe
+#[test]
+fn caso_7() {
+    for ruim in ["2 + 3)", ")", "1.2.3", "5 é 2"] {
+        assert_eq!(avaliar(ruim), Err(ErroCalc::SintaxeInvalida), "ruim = {ruim}");
+    }
+}

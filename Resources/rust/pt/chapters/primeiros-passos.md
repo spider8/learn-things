@@ -1,6 +1,6 @@
 ## Por que Rust
 
-Rust é uma linguagem de sistemas: compila para código de máquina, não tem coletor de lixo e dá controle sobre onde cada valor mora na memória, como C e C++. A diferença está no que o compilador confere. Antes de gerar o executável, ele prova que o programa não lê memória já liberada, não escreve em memória que outra parte do código está lendo e não compartilha dados entre threads de um jeito que dê corrida. Essas são as causas da maior parte das falhas de segurança em software escrito em C e C++, e em Rust elas viram erro de compilação.
+Rust é uma linguagem de sistemas: compila para código de máquina, não tem coletor de lixo e dá controle sobre onde cada valor mora na memória, como C e C++. A diferença está no que o compilador confere. Antes de gerar o executável, ele prova que o programa não lê memória já liberada, não escreve em memória que outra parte do código está lendo e não compartilha dados entre threads de um jeito que dê corrida. Essas são as causas da maior parte das falhas de segurança em software escrito em C e C++, e em Rust elas viram erro de compilação. A exceção é o código marcado com `unsafe`, em que a responsabilidade passa a ser de quem escreve; ele fica para o último capítulo.
 
 A versão 1.0 saiu em 2015, nascida na Mozilla. Hoje a linguagem é mantida por uma comunidade aberta e pela Rust Foundation, e aparece em lugares onde erro de memória custa caro: navegadores, o núcleo do Linux, o Android, serviços de nuvem e ferramentas de linha de comando que você talvez já use.
 
@@ -77,8 +77,10 @@ A macro `format!` aceita os mesmos marcadores, mas em vez de imprimir ela devolv
 ```rust
 let nome = "Bia";
 let saudacao = format!("Olá, {nome}!");
-println!("{saudacao} ({} caracteres)", saudacao.len());
+println!("{saudacao} ({} bytes)", saudacao.len());
 ```
+
+O `len` conta os **bytes** do texto, não as letras: o `á` de `Olá` ocupa dois. O capítulo de slices volta a esse assunto.
 
 Existem também `print!`, que não pula linha no fim, e `eprintln!`, que escreve na saída de erro.
 

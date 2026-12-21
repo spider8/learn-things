@@ -30,6 +30,6 @@
     "expect": {
       "output": "24\n"
     },
-    "explanation": "`pontos` passa por 3, 6, 9 e 12. Só no 12 a condição `pontos > 10` é verdadeira, e o `break` leva `12 * 2`, que é o valor do `loop` inteiro e vai para `total`. Quem marcou 20 parou no 10, mas 10 nunca aparece: os pontos sobem de 3 em 3."
+    "explanation": "`pontos` passa por 3, 6, 9 e 12. Só no 12 a condição `pontos > 10` é verdadeira, e o `break` leva `12 * 2`, que é o valor do `loop` inteiro e vai para `total`. Quem marcou 20 parou no 10, mas 10 nunca aparece: os pontos sobem de 3 em 3. E quem marcou 12 parou na volta certa, mas esqueceu que o `break` leva a expressão ao lado dele, não o `pontos`."
   }
 }

@@ -5,6 +5,7 @@ use super::*;
 fn case_1() {
     let r = analyze("Rust, rust!\nClean code — rust.", 2);
     assert_eq!(r.lines, 2);
+    assert_eq!(r.chars, 30);
     assert_eq!(r.words, 5);
     assert_eq!(r.top_words, vec![("rust".into(), 3), ("clean".into(), 1)]);
 }
@@ -25,4 +26,12 @@ fn case_3() {
     let r2 = analyze("a b c", 0);
     assert_eq!(r2.words, 3);
     assert!(r2.top_words.is_empty());
+}
+
+/// A tie comes out in alphabetical order, not in the map's order
+#[test]
+fn case_4() {
+    let r = analyze("plum pear fig cherry kiwi mango lemon grape", 8);
+    let words: Vec<&str> = r.top_words.iter().map(|(w, _)| w.as_str()).collect();
+    assert_eq!(words, ["cherry", "fig", "grape", "kiwi", "lemon", "mango", "pear", "plum"]);
 }

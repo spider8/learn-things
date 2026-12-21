@@ -1,6 +1,6 @@
 {
   "title": "The missed case",
-  "concept": "boundaries and assert_eq!",
+  "concept": "tests at the boundaries",
   "kind": "predict",
   "summary": "A room with 10 seats is full. The function should refuse another person. What do these checks detect?",
   "hints": [
@@ -30,6 +30,6 @@
     "expect": {
       "output": "true\n"
     },
-    "explanation": "Both tests pass despite the defect. The rule fails exactly at 10. Add `assert!(!accepts(10))` to expose the mistake."
+    "explanation": "The function is wrong: with 10 seats taken it still lets someone in. Even so, both assertions pass, because 9 and 11 give the same answer with `<` and with `<=`; that is why there is no panic, and the program goes on to print `true`. Only 10 separates the two rules. If you picked `false`, you read the intention, not the code. Add `assert!(!accepts(10))` to expose the mistake."
   }
 }

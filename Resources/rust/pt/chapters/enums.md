@@ -178,7 +178,7 @@ fn main() {
 }
 ```
 
-O bloco do `else` precisa sair dali, com `return`, `break` ou `continue`: depois do `let else`, `primeiro` tem de existir.
+O bloco do `else` precisa sair dali, com `return`, `break`, `continue` ou um `panic!`: depois do `let else`, `primeiro` tem de existir.
 
 ## Métodos de Option
 

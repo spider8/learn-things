@@ -33,7 +33,7 @@ fn tokenizar(entrada: &str) -> Result<Vec<Token>, String> {
                 let n: f64 = entrada[inicio..i].parse().map_err(|_| "número inválido".to_string())?;
                 out.push(Token::Num(n));
             }
-            c => return Err(format!("caractere inesperado: {}", c as char)),
+            _ => return Err(format!("entrada inesperada: {}", entrada[i..].chars().next().unwrap())),
         }
     }
     Ok(out)
@@ -43,6 +43,10 @@ fn main() {
     println!("{:?}", tokenizar("(2 + 3) * 4.5"));
 }
 ```
+
+O laço anda byte a byte, e só avança por bytes ASCII. Por isso `i` está sempre no começo de um caractere, e `entrada[i..]` nunca corta uma letra ao meio na hora de montar o erro.
+
+Na avaliação, operadores da mesma precedência agrupam da esquerda para a direita: `10 - 3 - 2` é `(10 - 3) - 2`, ou seja, 5. Uma função que lê o primeiro termo e chama a si mesma para o resto calcula `10 - (3 - 2)`; um laço que acumula o resultado acerta.
 
 Separar a análise léxica da avaliação deixa os testes muito mais claros: um erro de divisão por zero nunca se confunde com um parêntese sem fechar.
 
@@ -118,7 +122,7 @@ fn main() {
 }
 ```
 
-Manter o próximo ID crescendo mesmo após remoções evita reaproveitar identificadores antigos por acidente.
+Manter o próximo ID crescendo mesmo após remoções evita reaproveitar identificadores antigos por acidente. Este formato não guarda o próximo ID: ao importar, ele recomeça do maior que está no arquivo mais um, e o ID de uma última tarefa removida antes de salvar volta a ser usado. Se isso importar, grave o contador numa linha própria.
 
 ## 5. Processador paralelo de arquivos
 

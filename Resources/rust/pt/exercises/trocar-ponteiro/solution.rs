@@ -1,13 +1,13 @@
-fn trocar<T>(fatia: &mut [T], i: usize, j: usize) -> bool {
-    if i >= fatia.len() || j >= fatia.len() {
+fn trocar<T>(itens: &mut [T], i: usize, j: usize) -> bool {
+    if i >= itens.len() || j >= itens.len() {
         return false;
     }
     if i == j {
         return true;
     }
-    let ptr = fatia.as_mut_ptr();
-    // SAFETY: `i` e `j` são menores que `fatia.len()` e distintos entre si,
-    // logo ambos os ponteiros são válidos, alinhados e não se sobrepõem.
+    let ptr = itens.as_mut_ptr();
+    // SAFETY: `i` e `j` são menores que `itens.len()`, logo os dois ponteiros
+    // são válidos para leitura e escrita e estão alinhados.
     unsafe {
         std::ptr::swap(ptr.add(i), ptr.add(j));
     }

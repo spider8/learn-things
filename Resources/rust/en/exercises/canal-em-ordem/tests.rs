@@ -21,11 +21,11 @@ fn case_2() {
     assert!(receive(rx).is_empty());
 }
 
-/// Rendezvous send
+/// On a channel with no queue, every message arrives after a wait
 #[test]
 fn case_3() {
     let (tx, rx) = mpsc::sync_channel(0);
-    let h = std::thread::spawn(move || tx.send(7));
-    assert_eq!(receive(rx), [7]);
-    h.join().unwrap().unwrap();
+    let h = std::thread::spawn(move || (0..100).all(|n| tx.send(n).is_ok()));
+    assert_eq!(receive(rx), (0..100).collect::<Vec<_>>());
+    assert!(h.join().unwrap());
 }

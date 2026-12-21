@@ -20,7 +20,7 @@ fn main() {
 }
 ```
 
-Cada fragmento tem um especificador: `$x:expr` (expressão), `$n:ident` (identificador), `$t:ty` (tipo) ou `$tok:tt` (árvore de tokens). Macros declarativas são **higiênicas**: uma variável criada dentro da macro (como `m` acima) não colide com uma variável de mesmo nome no código de quem chamou.
+Cada fragmento tem um especificador: `$x:expr` (expressão), `$n:ident` (identificador), `$t:ty` (tipo) ou `$tok:tt` (árvore de tokens). Macros declarativas são **higiênicas**: uma variável criada dentro da macro (como `m` acima) não colide com uma variável de mesmo nome no código de quem chamou. A higiene vale para variáveis locais; uma função ou um tipo declarado pela macro fica visível com o nome que ela escreveu.
 
 Para gerar código complexo a partir de structs e enums (como `#[derive(Serialize)]`), existem também as **macros procedurais**, escritas em um crate separado com `proc-macro = true` no `Cargo.toml`.
 
@@ -34,9 +34,11 @@ Um bloco `unsafe` **não desliga** o borrow checker. Ele apenas libera cinco ope
 
 - Desreferenciar ponteiros crus (`*const T` e `*mut T`).
 - Chamar funções ou métodos marcados como `unsafe fn` (incluindo FFI em C).
-- Acessar ou modificar variáveis `static mut`.
+- Acessar ou modificar variáveis `static mut` (na edição 2024, criar uma referência a uma delas é recusado por padrão; prefira `Mutex` ou um tipo atômico).
 - Implementar uma `unsafe trait` (como `Send` ou `Sync`).
 - Ler campos de uma `union`.
+
+Nessas operações, quem garante as regras é você. Quebrá-las é **comportamento indefinido** (*undefined behavior*): o compilador otimiza supondo que isso nunca acontece, e o programa pode funcionar hoje, dar outro resultado amanhã ou corromper memória longe dali. Não há pânico para avisar.
 
 Tentar desreferenciar um ponteiro cru fora de `unsafe` falha na compilação com `E0133`:
 
@@ -62,10 +64,10 @@ heap
 ```
 
 ```rust
-fn dividir_mut(fatia: &mut [i32], meio: usize) -> (&mut [i32], &mut [i32]) {
-    assert!(meio <= fatia.len());
-    let ptr = fatia.as_mut_ptr();
-    let len = fatia.len();
+fn dividir_mut(itens: &mut [i32], meio: usize) -> (&mut [i32], &mut [i32]) {
+    assert!(meio <= itens.len());
+    let ptr = itens.as_mut_ptr();
+    let len = itens.len();
     // SAFETY: `meio <= len`, portanto as duas metades estão dentro da alocação
     // original e apontam para intervalos disjuntos da memória.
     unsafe {
@@ -77,7 +79,7 @@ fn dividir_mut(fatia: &mut [i32], meio: usize) -> (&mut [i32], &mut [i32]) {
 }
 
 fn main() {
-    let mut dados = [10, 20, 30, 40];
+    let mut dados = vec![10, 20, 30, 40];
     let (esq, dir) = dividir_mut(&mut dados, 2);
     esq[0] += 1;
     dir[1] += 5;
@@ -85,4 +87,4 @@ fn main() {
 }
 ```
 
-Quem chama `dividir_mut` não precisa escrever `unsafe`: a assinatura da função garante que as duas referências mutáveis devolvidas nunca apontam para o mesmo elemento.
+Quem chama `dividir_mut` não precisa escrever `unsafe`: a assinatura da função garante que as duas referências mutáveis devolvidas nunca apontam para o mesmo elemento. A biblioteca padrão já oferece essa função, `split_at_mut`; em código de verdade, use a dela.

@@ -17,7 +17,7 @@ fn caso_1() {
 #[test]
 fn caso_2() {
     let p = std::env::temp_dir().join(format!("learnrust-cfg-2-{}.ini", std::process::id()));
-    fs::write(&p, "# comentario\n\n  mode = dark  \ninvalid\n").unwrap();
+    fs::write(&p, "# comentario\n# tema=claro\n\n  mode = dark  \ninvalid\n").unwrap();
     let loaded = ler_config(&p).unwrap();
     let _ = fs::remove_file(&p);
     assert_eq!(loaded.get("mode").map(String::as_str), Some("dark"));

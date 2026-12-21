@@ -1,6 +1,6 @@
 {
   "title": "O resto de outro",
-  "concept": "..outra move os campos que não são Copy",
+  "concept": "a sintaxe ..outra",
   "kind": "predict",
   "summary": "O segundo pedido é criado a partir do primeiro com `..primeiro`. Depois, o programa ainda lê dois campos do primeiro. Quais campos foram copiados e quais foram movidos?",
   "hints": [

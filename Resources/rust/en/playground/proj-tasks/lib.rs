@@ -15,7 +15,7 @@ impl TaskBoard {
     pub fn new() -> Self { Self { items: Vec::new(), next_id: 1 } }
 
     pub fn add(&mut self, title: &str) -> Option<u32> {
-        let clean = title.replace('|', " ");
+        let clean = title.replace(['|', '\n', '\r'], " ");
         let clean = clean.trim();
         if clean.is_empty() { return None; }
         let id = self.next_id;
@@ -78,7 +78,7 @@ mod tests {
     fn round_trip() {
         let mut q = TaskBoard::new();
         let a = q.add("Write tests").unwrap();
-        q.add("Run clippy");
+        q.add("Run clippy\nand fix it");
         q.complete(a);
         let reloaded = TaskBoard::import(&q.export()).unwrap();
         assert_eq!(reloaded, q);

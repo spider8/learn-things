@@ -106,7 +106,7 @@ Each thread gets a clone of `tx`. `rx.iter()` yields each message and ends when 
 
 The other way is for several threads to use the same value. Two pieces make that safe:
 
-- `Mutex<T>` lets one thread at a time touch the value. `lock()` waits for its turn and returns exclusive access, which releases the lock when it goes out of scope.
+- `Mutex<T>` lets one thread at a time touch the value. `lock()` waits for its turn and returns exclusive access, which releases the lock when it goes out of scope. The `unwrap` after it covers a single case: if a thread panicked while holding the lock, the `Mutex` becomes *poisoned* and `lock()` returns `Err`.
 - `Arc<T>` is `Rc` for threads: the owner count uses atomic operations, which don't get mixed up when two threads count at the same time.
 
 ```rust
@@ -164,7 +164,9 @@ fn main() {
 }
 ```
 
-This is what is called *fearless concurrency*: the classic threading bugs, like two writes at the same time or data freed while another thread is using it, become compile errors.
+A `RefCell` sits halfway: it can move to another thread, but it can't be shared, because its check isn't atomic either. Across threads, `Mutex` plays its role.
+
+This is what is called *fearless concurrency*: two writes at the same time, or data freed while another thread is using it, become compile errors. What the compiler can't see is the logic: a deadlock, or a result that depends on which thread got there first, is still your problem.
 
 ## Summary
 

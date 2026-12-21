@@ -1,6 +1,6 @@
 ## What `async fn` actually does
 
-In Rust, calling an `async fn` does **not** run its body right away. It returns a value implementing `std::future::Future`: a lazy state machine that only makes progress when an executor polls it (or when another async function `.await`s it).
+In Rust, calling an `async fn` does **not** run its body right away. It returns a value implementing `std::future::Future`: a lazy state machine that only makes progress when an executor polls it (or when another async function `.await`s it). The diagram follows an `async fn` that takes `n = 3`, waits once and returns twice the number:
 
 ```memoria
 --- created (not yet polled)
@@ -8,14 +8,14 @@ main
   fut: State::Start  n = 3
 --- 1st poll() -> Pending
 main
-  fut: State::Waiting  n = 2
+  fut: State::Waiting  n = 3
 --- 2nd poll() -> Ready(6)
 main
   fut: State::Done
   result: 6
 ```
 
-The standard library defines the `Future` trait and `async`/`await` syntax while leaving the runtime choice (such as **Tokio**) outside `std`. Even so, you can run simple futures with an eight-line executor using `std` alone:
+The standard library defines the `Future` trait and `async`/`await` syntax while leaving the runtime choice (such as **Tokio**) outside `std`. Even so, you can run simple futures with a tiny executor of a few lines, using `std` alone:
 
 ```rust,playground
 use std::future::Future;
@@ -84,6 +84,8 @@ fn main() {
 }
 ```
 
+The `Pin` in the signature answers a problem. Between one `.await` and the next, the future of an `async fn` keeps its local variables inside itself, and one of them may be a reference to another. If the future were moved after it started, that reference would point to the old address. `Pin<&mut F>` is the guarantee that the value won't leave its place anymore, and that is why `poll` only accepts a future like that. `pin!` pins the future on the stack; `Box::pin`, on the heap. Types with no reference to themselves, like `Countdown`, are `Unpin`: for them `Pin` restricts nothing, and `self.0 -= 1` compiles.
+
 ## Async concurrency with Tokio
 
 For networking, timers and thousands of concurrent tasks in production, the ecosystem uses **Tokio**. In a Cargo project, add `tokio = { version = "1", features = ["full"] }` to `Cargo.toml`:
@@ -104,7 +106,7 @@ async fn main() {
 ```
 
 - `tokio::join!` drives several futures concurrently on the same task until all complete.
-- `tokio::spawn` schedules an independent task that can run on another worker thread (requires `Send + 'static`).
+- `tokio::spawn` schedules an independent task that can run on another worker thread (requires `Send + 'static`). An `Rc` held across an `.await` is enough for the future to stop being `Send`.
 - `tokio::select!` waits for the first future to finish and cancels the rest.
 
 > Golden rule: never call `std::thread::sleep` or heavy blocking I/O inside an `async fn`. That stalls the executor's worker thread. Use `tokio::time::sleep` or offload blocking work with `tokio::task::spawn_blocking`.

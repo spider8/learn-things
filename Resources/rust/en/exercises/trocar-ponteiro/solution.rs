@@ -6,8 +6,8 @@ fn safe_swap<T>(slice: &mut [T], i: usize, j: usize) -> bool {
         return true;
     }
     let ptr = slice.as_mut_ptr();
-    // SAFETY: `i` and `j` are both less than `slice.len()` and distinct,
-    // so both pointers are valid, aligned and non-overlapping.
+    // SAFETY: `i` and `j` are both less than `slice.len()`, so both pointers
+    // are valid for reads and writes, and aligned.
     unsafe {
         std::ptr::swap(ptr.add(i), ptr.add(j));
     }

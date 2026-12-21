@@ -1,6 +1,6 @@
 ## O que `async fn` realmente faz
 
-Em Rust, chamar uma função `async fn` **não executa** o corpo dela imediatamente. Ela devolve um valor que implementa a trait `std::future::Future`: uma máquina de estados preguiçosa que só avança quando um executor chama `poll` (ou quando alguém faz `.await`).
+Em Rust, chamar uma função `async fn` **não executa** o corpo dela imediatamente. Ela devolve um valor que implementa a trait `std::future::Future`: uma máquina de estados preguiçosa que só avança quando um executor chama `poll` (ou quando alguém faz `.await`). O desenho acompanha uma `async fn` que recebe `n = 3`, espera uma vez e devolve o dobro:
 
 ```memoria
 --- criada (ainda não rodou)
@@ -8,7 +8,7 @@ main
   fut: Estado::Inicio  n = 3
 --- 1º poll() -> Pending
 main
-  fut: Estado::Aguardando  n = 2
+  fut: Estado::Aguardando  n = 3
 --- 2º poll() -> Ready(6)
 main
   fut: Estado::Concluido
@@ -84,6 +84,8 @@ fn main() {
 }
 ```
 
+O `Pin` na assinatura responde a um problema. Entre um `.await` e outro, o futuro de uma `async fn` guarda as variáveis locais dentro de si, e uma delas pode ser uma referência a outra. Se ele fosse movido depois de começar, essa referência apontaria para o endereço antigo. `Pin<&mut F>` é a garantia de que o valor não sai mais do lugar, e por isso `poll` só aceita um futuro assim. O `pin!` fixa o futuro na pilha; `Box::pin`, no heap. Tipos sem referência a si mesmos, como `Contagem`, são `Unpin`: neles o `Pin` não restringe nada, e o `self.0 -= 1` compila.
+
 ## Concorrência assíncrona com Tokio
 
 Para rede, temporizadores e milhares de tarefas concorrentes em produção, o ecossistema usa o **Tokio**. Num projeto Cargo, adicione `tokio = { version = "1", features = ["full"] }` em `Cargo.toml`:
@@ -104,7 +106,7 @@ async fn main() {
 ```
 
 - `tokio::join!` avança vários futuros concorrentemente na mesma tarefa e espera todos terminarem.
-- `tokio::spawn` agenda uma tarefa independente que pode rodar em outra thread do *pool* (exige `Send + 'static`).
+- `tokio::spawn` agenda uma tarefa independente que pode rodar em outra thread do *pool* (exige `Send + 'static`). Um `Rc` que atravessa um `.await` já basta para o futuro deixar de ser `Send`.
 - `tokio::select!` espera o primeiro futuro que ficar pronto e cancela os demais.
 
 > Regra de ouro: nunca chame `std::thread::sleep` nem I/O bloqueante pesado dentro de uma `async fn`. Isso trava a thread inteira do executor. Use `tokio::time::sleep` ou mova trabalho bloqueante para `tokio::task::spawn_blocking`.

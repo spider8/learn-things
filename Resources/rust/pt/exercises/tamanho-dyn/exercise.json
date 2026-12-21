@@ -1,6 +1,6 @@
 {
   "title": "O peso do dyn",
-  "concept": "ponteiro gordo de Box<dyn Trait>",
+  "concept": "tamanho de Box<dyn Trait>",
   "kind": "predict",
   "summary": "Compare o tamanho na pilha de `Box<dyn Falar>` com o de `Box<i32>`.",
   "hints": [
@@ -29,6 +29,6 @@
     "expect": {
       "output": "2\n"
     },
-    "explanation": "`Box<dyn Trait>` guarda um ponteiro para os dados e outro para a vtable: sempre o dobro de um `Box<T>` comum."
+    "explanation": "`Box<i32>` é um ponteiro só, porque o compilador sabe que do outro lado há um `i32`. Em `Box<dyn Falar>` essa informação se perdeu, então ela viaja junto: um ponteiro para os dados e outro para a vtable, 16 bytes contra 8 numa máquina de 64 bits. Quem marcou 1 pensou que todo `Box` tem o mesmo tamanho; quem marcou 3 talvez tenha lembrado do `String` e do `Vec`, que levam ponteiro, `len` e `cap`. Nenhum valor chega a ser criado: `size_of` responde só pelo tipo."
   }
 }

@@ -1,6 +1,6 @@
 {
   "title": "Escopo curto",
-  "concept": "o resultado vale o tempo do mais curto",
+  "concept": "lifetime 'a em duas entradas",
   "kind": "predict",
   "summary": "Ao rodar, a palavra mais longa seria a de fora do bloco, que ainda vale no `println!`. O que acontece?",
   "hints": [

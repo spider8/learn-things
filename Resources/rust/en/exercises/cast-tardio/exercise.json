@@ -1,6 +1,6 @@
 {
   "title": "When to convert?",
-  "concept": "integer division before a cast",
+  "concept": "division and as",
   "kind": "predict",
   "summary": "Both expressions return `f64`. Do they preserve the same fraction?",
   "hints": [
@@ -30,6 +30,6 @@
     "expect": {
       "output": "3.0 3.5\n"
     },
-    "explanation": "Integer division discards the fraction. Casting that result preserves the 3. The second division already uses floating point."
+    "explanation": "In `(x / 2) as f64`, the parentheses do the division first, between two integers: 7 / 2 gives 3, and the fraction is already gone when `as` arrives; it only turns 3 into 3.0. In `x as f64 / 2.0`, the conversion comes first, the division is between `f64`s and gives 3.5. Picking `3.5 3.5` assumes that the type asked for at the end changes the math at the beginning. `as` only acts on the value it receives."
   }
 }

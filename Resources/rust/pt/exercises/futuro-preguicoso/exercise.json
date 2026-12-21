@@ -1,8 +1,8 @@
 {
   "title": "Um futuro que ninguém esperou",
-  "concept": "execução preguiçosa de async fn",
+  "concept": "chamar uma async fn",
   "kind": "predict",
-  "summary": "A função `async` é chamada dentro de `main`, mas o valor devolvido é descartado sem `.await` nem `poll`. O que aparece na saída?",
+  "summary": "A função `async` é chamada dentro de `main`, mas o valor devolvido fica parado em `_fut`, sem `.await` nem `poll`. O que aparece na saída?",
   "hints": [
     "Quando o corpo de uma `async fn` começa a rodar em Rust?"
   ],
@@ -29,6 +29,6 @@
     "expect": {
       "output": "fim\n"
     },
-    "explanation": "Em Rust, futuros são preguiçosos: chamar uma `async fn` só constrói a máquina de estados. Sem um executor chamando `poll` (ou `.await`), o corpo nunca roda."
+    "explanation": "Chamar uma `async fn` só constrói a máquina de estados; o corpo roda quando alguém chama `poll`, direto ou por um `.await`. Aqui ninguém chama, e `_fut` é descartado no fim do `main` sem ter começado. Em JavaScript sairia `dentro` primeiro, porque uma função `async` começa a rodar na própria chamada; daí a tentação da primeira opção. E não há erro: um futuro parado é um valor como outro qualquer. Sem o `_fut`, o compilador avisaria que futuros não fazem nada até receberem `.await` ou `poll`."
   }
 }

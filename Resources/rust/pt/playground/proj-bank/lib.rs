@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum ErroBanco { ValorInvalido, ContaInexistente, SaldoInsuficiente, MesmaConta }
+pub enum ErroBanco { ValorInvalido, ContaInexistente, SaldoInsuficiente, MesmaConta, Estouro }
 
 pub struct Banco {
     contas: BTreeMap<String, i64>,
@@ -29,8 +29,8 @@ impl Banco {
     pub fn depositar(&mut self, conta: &str, centavos: i64) -> Result<i64, ErroBanco> {
         if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
         let s = self.contas.get_mut(conta).ok_or(ErroBanco::ContaInexistente)?;
-        *s += centavos;
-        let novo = *s;
+        let novo = s.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
+        *s = novo;
         self.log.push(format!("+{} em {conta}", formatar_reais(centavos)));
         Ok(novo)
     }
@@ -39,10 +39,11 @@ impl Banco {
         if centavos <= 0 { return Err(ErroBanco::ValorInvalido); }
         if de == para { return Err(ErroBanco::MesmaConta); }
         let origem = self.contas.get(de).copied().ok_or(ErroBanco::ContaInexistente)?;
-        if !self.contas.contains_key(para) { return Err(ErroBanco::ContaInexistente); }
+        let destino = self.contas.get(para).copied().ok_or(ErroBanco::ContaInexistente)?;
         if origem < centavos { return Err(ErroBanco::SaldoInsuficiente); }
-        *self.contas.get_mut(de).unwrap() -= centavos;
-        *self.contas.get_mut(para).unwrap() += centavos;
+        let creditado = destino.checked_add(centavos).ok_or(ErroBanco::Estouro)?;
+        self.contas.insert(de.to_string(), origem - centavos);
+        self.contas.insert(para.to_string(), creditado);
         self.log.push(format!("{de} -> {para}: {}", formatar_reais(centavos)));
         Ok(())
     }
@@ -67,5 +68,16 @@ mod tests {
         assert_eq!(b.transferir("Ana", "Ghost", 500), Err(ErroBanco::ContaInexistente));
         assert_eq!(b.transferir("Ana", "Bia", 3_500), Ok(()));
         assert_eq!(b.saldos(), vec![("Ana", 6_500), ("Bia", 3_500)]);
+    }
+
+    #[test]
+    fn estouro_nao_muda_saldos() {
+        let mut b = Banco::new();
+        b.abrir("Ana");
+        b.abrir("Bia");
+        b.depositar("Ana", 100).unwrap();
+        b.depositar("Bia", i64::MAX).unwrap();
+        assert_eq!(b.transferir("Ana", "Bia", 1), Err(ErroBanco::Estouro));
+        assert_eq!(b.saldos(), vec![("Ana", 100), ("Bia", i64::MAX)]);
     }
 }

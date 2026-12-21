@@ -1,6 +1,6 @@
 {
   "title": "Quarto da fila",
-  "concept": "get devolve Option, o índice entra em pânico",
+  "concept": "get e índice em Vec",
   "kind": "predict",
   "summary": "A fila tem três pessoas, nas posições 0, 1 e 2. O programa pede a posição 3 de dois jeitos.",
   "hints": [

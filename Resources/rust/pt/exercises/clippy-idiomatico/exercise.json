@@ -2,7 +2,7 @@
   "title": "No estilo do Clippy",
   "concept": "is_empty e sem clone desnecessário",
   "kind": "refactor",
-  "summary": "Refatore `primeiro_nao_vazio` seguindo os avisos clássicos do Clippy: troque `.len() == 0` por `.is_empty()` e elimine `.clone()` desnecessário devolvendo uma fatia emprestada `&str` com `trim()`.",
+  "summary": "Refatore `primeiro_nao_vazio` seguindo os avisos clássicos do Clippy: troque `.len() == 0` por `.is_empty()` e elimine `.clone()` desnecessário devolvendo uma slice emprestada `&str` com `trim()`.",
   "hints": [
     "Use `is_empty()` em vez de `len() == 0` e trabalhe direto com `&str` sem `clone()`.",
     "`itens.iter().map(|s| s.trim()).find(|s| !s.is_empty())` resolve sem alocar."

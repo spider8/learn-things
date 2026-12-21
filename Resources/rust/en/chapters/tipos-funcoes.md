@@ -16,7 +16,7 @@ println!("{population} {byte} {mask}");
 println!("u8 goes from {} to {}", u8::MIN, u8::MAX);
 ```
 
-Numbers with a decimal point are `f64` (the default) and `f32`. A `bool` is `true` or `false`. And a `char` holds a whole Unicode character, in single quotes, and takes up 4 bytes; accented letters and emoji fit in a `char`:
+Numbers with a decimal point are `f64` (the default) and `f32`. A `bool` is `true` or `false`. And a `char` holds one **Unicode scalar value**, in single quotes, and takes up 4 bytes. An accented letter like `é` and most emoji fit in a `char`; some symbols that look like one, such as flags, are sequences of several:
 
 ```rust
 let average = 7.5;          // f64
@@ -66,7 +66,7 @@ println!("{}", grade.round() as i32); // 9: rounds first
 println!("{}", 300_i32 as u8);        // 44: keeps only the low 8 bits
 ```
 
-`as` never fails, and that is why it can lose information: from a float to an integer it drops the fractional part, and from a large integer to a small one it throws away the bits that do not fit. When the conversion loses nothing, prefer `u32::from(age)`, which only compiles in those cases. And integer division gives an integer: `7 / 2` is `3`. To get `3.5`, convert before dividing.
+`as` never fails, and that is why it can lose information: from a float to an integer it drops the fractional part and stops at the limit of the type (`300.0 as u8` is `255`), and from a large integer to a small one it throws away the bits that do not fit. When the conversion loses nothing, prefer `u32::from(age)`, which only compiles in those cases. And integer division gives an integer: `7 / 2` is `3`. To get `3.5`, convert before dividing.
 
 ## Tuples and arrays
 

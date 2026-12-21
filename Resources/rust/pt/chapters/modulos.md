@@ -98,11 +98,11 @@ mod medidas {
     }
 }
 
-use medidas::comprimento::cm_para_polegadas;
+use medidas::comprimento;
 
 fn main() {
     let mut tamanhos = HashMap::new();
-    tamanhos.insert("tela", cm_para_polegadas(33.0));
+    tamanhos.insert("tela", comprimento::cm_para_polegadas(33.0));
 
     let mut texto = String::new();
     write!(texto, "{:.1} polegadas", tamanhos["tela"]).unwrap();
@@ -110,7 +110,7 @@ fn main() {
 }
 ```
 
-Para funções, o costume é trazer o módulo e escrever `comprimento::cm_para_polegadas(…)`, que deixa claro de onde a função vem. Para tipos, como `HashMap`, traz-se o próprio tipo. `as` dá outro nome ao que foi trazido; `as _` traz uma trait só para usar os métodos dela, sem ocupar um nome (o `write!` num `String` precisa da trait `Write`, e traits são o próximo capítulo). Vários itens do mesmo lugar cabem num `use` só: `use std::collections::{HashMap, HashSet};`.
+Para funções, o costume é trazer o módulo, como no exemplo: `comprimento::cm_para_polegadas(…)` deixa claro de onde a função vem. Um `use` da própria função também compila. Para tipos, como `HashMap`, traz-se o próprio tipo. `as` dá outro nome ao que foi trazido; `as _` traz uma trait só para usar os métodos dela, sem ocupar um nome (o `write!` num `String` precisa da trait `Write`, e traits são o próximo capítulo). Vários itens do mesmo lugar cabem num `use` só: `use std::collections::{HashMap, HashSet};`.
 
 ## Structs com campos privados
 

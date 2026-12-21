@@ -147,4 +147,6 @@ Ao escrever o tipo de um parâmetro, pergunte o que a função faz com o valor:
 - Altera, mas quem chamou continua dono? `&mut T`.
 - Guarda o valor, devolve ou o consome? `T`, com a posse.
 
+Uma `&T` é `Copy`: passar a mesma referência a duas funções copia o ponteiro, e ela continua valendo. Uma `&mut T` não é, porque duas cópias dela seriam dois escritores.
+
 E quando o compilador recusar um empréstimo, antes de recorrer a `.clone()`, veja se dá para reordenar o código para que a referência termine de ser usada antes da alteração. Na maior parte das vezes, dá.

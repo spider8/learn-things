@@ -1,6 +1,6 @@
 {
   "title": "How many owners",
-  "concept": "Rc counts the owners",
+  "concept": "Rc::strong_count",
   "kind": "predict",
   "summary": "Three variables point to the same text, and two of them stop existing along the way. Which counts does the program print?",
   "hints": [

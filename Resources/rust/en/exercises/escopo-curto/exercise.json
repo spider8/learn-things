@@ -1,6 +1,6 @@
 {
   "title": "Short scope",
-  "concept": "the result lasts as long as the shorter one",
+  "concept": "lifetime 'a on two inputs",
   "kind": "predict",
   "file": "short_scope",
   "summary": "At run time, the longer word would be the one outside the block, which is still valid at the `println!`. What happens?",

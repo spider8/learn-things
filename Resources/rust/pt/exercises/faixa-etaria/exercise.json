@@ -1,6 +1,6 @@
 {
   "title": "Faixas que se cruzam",
-  "concept": "o primeiro braço que serve",
+  "concept": "match com faixas",
   "kind": "predict",
   "summary": "As faixas deste `match` se cruzam: 17 cabe em `0..=17` e também em `13..=19`. O que o programa faz com 17?\n\nO `&'static str` no retorno é o tipo de um texto entre aspas; o capítulo de lifetimes explica o `'static`.",
   "hints": [

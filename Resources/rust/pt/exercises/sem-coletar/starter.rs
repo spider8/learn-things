@@ -1,6 +1,6 @@
 fn primeiro(v: &[i32]) -> Option<i32> {
-    let all: Vec<_> = v.iter().copied().filter(|x| x % 7 == 0).collect();
-    all.first().copied()
+    let todos: Vec<_> = v.iter().copied().filter(|x| x % 7 == 0).collect();
+    todos.first().copied()
 }
 
 fn main() {

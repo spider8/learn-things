@@ -90,7 +90,7 @@
   {
     "id": "cmp-string-build",
     "category": "compare",
-    "title": "Building text: format! vs push_str",
+    "title": "Building text: format! vs write!",
     "summary": "Compares allocating every step against reusing a pre-sized buffer.",
     "profile": "release"
   },
@@ -141,7 +141,7 @@
     "id": "proj-tasks",
     "category": "projects",
     "title": "Project: Task manager",
-    "summary": "CRUD commands over `stdin` with round-trip text persistence."
+    "summary": "CRUD commands over `stdin`, with a round trip through the text format the board would be saved in."
   },
   {
     "id": "proj-parallel",

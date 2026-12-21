@@ -20,11 +20,10 @@ impl Bank {
     }
 
     fn open(&mut self, account: &str) -> bool {
-        let name = account.trim();
-        if name.is_empty() || self.accounts.contains_key(name) {
+        if account.trim().is_empty() || self.accounts.contains_key(account) {
             return false;
         }
-        self.accounts.insert(name.to_string(), 0);
+        self.accounts.insert(account.to_string(), 0);
         true
     }
 

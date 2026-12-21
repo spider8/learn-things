@@ -30,6 +30,6 @@
     "expect": {
       "output": "3 16\n"
     },
-    "explanation": "`macro_rules!` is hygienic: the `x = 10` inside the macro is distinct from `x = 3` in `main`. The argument `$v` still refers to the caller's `x` (3), so `y = 3 * 2 + 10 = 16` and `x` remains `3`."
+    "explanation": "`macro_rules!` is hygienic: the `x = 10` inside the macro is another variable, which only the macro's body can see. The argument `$v` came from `main`, so it is still the `x` over there, which holds 3: `3 * 2 + 10` is 16, and the `x` in `main` never changes. In a C macro, which only pastes text, both `x`s would be the same inside the block, and the result would be `10 * 2 + 10`, the 30 in the third option."
   }
 }

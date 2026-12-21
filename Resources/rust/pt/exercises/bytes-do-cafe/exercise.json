@@ -25,6 +25,6 @@
     "expect": {
       "output": "5 4 2\n"
     },
-    "explanation": "O corte começa no início do `é`. Ele é um valor escalar Unicode e ocupa dois bytes. `len` conta bytes e `chars` percorre os valores escalares."
+    "explanation": "`len` conta **bytes**, e o `é` ocupa dois em UTF-8: 3 + 2 = 5. `chars` percorre valores escalares, e são 4. O corte `s[3..]` também é em bytes: começa logo depois de `caf`, que é o início do `é`, e leva os dois bytes dele. Quem esperava 4 em `len` contou letras. O pânico só viria se o corte caísse no meio do `é`, como em `s[4..]`."
   }
 }

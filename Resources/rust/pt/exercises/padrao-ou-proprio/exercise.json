@@ -1,6 +1,6 @@
 {
   "title": "Padrão ou próprio",
-  "concept": "o método da implementação vence o padrão",
+  "concept": "métodos padrão numa trait",
   "kind": "predict",
   "summary": "A trait tem uma saudação padrão, e um dos tipos escreve a sua. `struct Ana;` é uma struct sem campos, e `Ana` sozinho é o valor dela. O que sai?",
   "hints": [

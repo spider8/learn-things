@@ -44,3 +44,15 @@ fn case_3() {
     assert!(spawn_batches(vec![], 4).is_empty());
     assert_eq!(process_parallel(vec![("a.txt".into(), "hi".into())], 0).len(), 1);
 }
+
+/// A division with a remainder does not exceed the number of workers
+#[test]
+fn case_4() {
+    for (count, workers) in [(5, 2), (7, 3), (2, 4)] {
+        let files = (0..count).map(|n| (format!("{n}.txt"), "x".into())).collect();
+        let handles = spawn_batches(files, workers);
+        assert!(handles.len() <= workers, "{count} files, {workers} workers: {} threads", handles.len());
+        let total: usize = handles.into_iter().map(|h| h.join().unwrap().1.len()).sum();
+        assert_eq!(total, count);
+    }
+}

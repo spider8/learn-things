@@ -147,4 +147,6 @@ When you write the type of a parameter, ask what the function does with the valu
 - Changes it, but the caller stays the owner? `&mut T`.
 - Stores it, returns it or consumes it? `T`, with ownership.
 
+A `&T` is `Copy`: passing the same reference to two functions copies the pointer, and it stays valid. A `&mut T` is not, because two copies of it would be two writers.
+
 And when the compiler rejects a borrow, before you reach for `.clone()`, see whether you can reorder the code so that the reference is done being used before the change. Most of the time, you can.

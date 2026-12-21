@@ -1,6 +1,6 @@
 {
   "title": "Overlapping ranges",
-  "concept": "the first arm that fits",
+  "concept": "match with ranges",
   "kind": "predict",
   "file": "age_group",
   "summary": "The ranges in this `match` overlap: 17 fits in `0..=17` and also in `13..=19`. What does the program do with 17?\n\nThe `&'static str` in the return type is the type of a string literal; the lifetimes chapter explains the `'static`.",

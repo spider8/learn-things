@@ -1,6 +1,6 @@
 {
   "title": "Stops at the first error",
-  "concept": "? leaves the function",
+  "concept": "the ? operator in a loop",
   "kind": "predict",
   "file": "first_error",
   "summary": "The list has a text in the middle that is not a number. What does the program print?",

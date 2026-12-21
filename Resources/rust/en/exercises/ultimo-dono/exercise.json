@@ -30,6 +30,6 @@
     "expect": {
       "output": "true false\n"
     },
-    "explanation": "The `Some(Rc)` in `b` keeps 7 alive. The temporary from `print!` is gone when `drop(b)` removes the last strong owner."
+    "explanation": "`upgrade` returns an `Option<Rc<i32>>`, and `b` keeps that `Rc`: it is a real owner. That is why 7 survives `drop(a)`, and the first answer is `true`. The `Rc` that this check creates inside `print!` goes away at the end of the statement. Then `drop(b)` takes the last owner, and the second one is `false`. If you picked `false false`, you treated `b` as another weak reference; if you picked `true true`, you expected `w` itself to keep the value."
   }
 }

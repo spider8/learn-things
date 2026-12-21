@@ -1,6 +1,6 @@
 {
   "title": "Número como condição",
-  "concept": "o if só aceita bool",
+  "concept": "if e tipos",
   "kind": "predict",
   "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e escolha o que acontece **antes** de compilar.",
   "hints": [

@@ -1,6 +1,6 @@
 {
   "title": "When map runs",
-  "concept": "iterators are lazy",
+  "concept": "map and what consumes the iterator",
   "kind": "predict",
   "summary": "The `map` prints a line for each item it doubles. In what order do the lines appear?",
   "hints": [

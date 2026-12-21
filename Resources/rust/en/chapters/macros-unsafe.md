@@ -20,7 +20,7 @@ fn main() {
 }
 ```
 
-Each capture uses a fragment specifier: `$x:expr` (expression), `$n:ident` (identifier), `$t:ty` (type) or `$tok:tt` (token tree). Declarative macros are **hygienic**: a local binding created inside a macro (such as `m` above) never collides with a caller variable of the same name.
+Each capture uses a fragment specifier: `$x:expr` (expression), `$n:ident` (identifier), `$t:ty` (type) or `$tok:tt` (token tree). Declarative macros are **hygienic**: a local binding created inside a macro (such as `m` above) never collides with a caller variable of the same name. Hygiene covers local variables; a function or type declared by the macro is visible under the name it wrote.
 
 For complex code generation on structs and enums (such as `#[derive(Serialize)]`), Rust also supports **procedural macros**, written in a separate crate with `proc-macro = true` in `Cargo.toml`.
 
@@ -34,9 +34,11 @@ An `unsafe` block does **not** turn off the borrow checker. It only unlocks five
 
 - Dereferencing raw pointers (`*const T` and `*mut T`).
 - Calling `unsafe fn` functions or methods (including C FFI).
-- Accessing or modifying `static mut` variables.
+- Accessing or modifying `static mut` variables (in the 2024 edition, creating a reference to one is denied by default; prefer a `Mutex` or an atomic type).
 - Implementing an `unsafe trait` (such as `Send` or `Sync`).
 - Reading fields of a `union`.
+
+In these operations, you are the one who upholds the rules. Breaking them is **undefined behavior**: the compiler optimizes on the assumption that it never happens, and the program may work today, give another result tomorrow or corrupt memory somewhere else. There is no panic to warn you.
 
 Dereferencing a raw pointer outside `unsafe` fails to compile with `E0133`:
 
@@ -77,7 +79,7 @@ fn split_mut(slice: &mut [i32], mid: usize) -> (&mut [i32], &mut [i32]) {
 }
 
 fn main() {
-    let mut data = [10, 20, 30, 40];
+    let mut data = vec![10, 20, 30, 40];
     let (left, right) = split_mut(&mut data, 2);
     left[0] += 1;
     right[1] += 5;
@@ -85,4 +87,4 @@ fn main() {
 }
 ```
 
-Callers of `split_mut` never write `unsafe`: the function's contract guarantees the two returned mutable slices never alias the same element.
+Callers of `split_mut` never write `unsafe`: the function's contract guarantees the two returned mutable slices never alias the same element. The standard library already provides this function, `split_at_mut`; in real code, use that one.

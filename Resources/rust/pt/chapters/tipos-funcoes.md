@@ -16,7 +16,7 @@ println!("{populacao} {byte} {mascara}");
 println!("u8 vai de {} a {}", u8::MIN, u8::MAX);
 ```
 
-Os números com vírgula são `f64` (o padrão) e `f32`. O `bool` é `true` ou `false`. E o `char` guarda um caractere Unicode inteiro, entre aspas simples, ocupando 4 bytes; letras acentuadas e emojis cabem num `char`:
+Os números com vírgula são `f64` (o padrão) e `f32`. O `bool` é `true` ou `false`. E o `char` guarda um **valor escalar Unicode**, entre aspas simples, ocupando 4 bytes. Uma letra acentuada como `é` e a maioria dos emojis cabem num `char`; alguns desenhos que parecem um só, como as bandeiras, são sequências de vários:
 
 ```rust
 let media = 7.5;            // f64
@@ -66,7 +66,7 @@ println!("{}", nota.round() as i32); // 9: arredonda antes
 println!("{}", 300_i32 as u8);       // 44: guarda só os 8 bits de baixo
 ```
 
-O `as` nunca falha, e por isso pode perder informação: de decimal para inteiro ele corta a parte decimal, e de um inteiro grande para um pequeno ele descarta os bits que não cabem. Quando a conversão não perde nada, prefira `u32::from(idade)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
+O `as` nunca falha, e por isso pode perder informação: de decimal para inteiro ele corta a parte decimal e para no limite do tipo (`300.0 as u8` é `255`), e de um inteiro grande para um pequeno ele descarta os bits que não cabem. Quando a conversão não perde nada, prefira `u32::from(idade)`, que só compila nesses casos. E divisão entre inteiros dá inteiro: `7 / 2` é `3`. Para ter `3.5`, converta antes de dividir.
 
 ## Tuplas e arrays
 

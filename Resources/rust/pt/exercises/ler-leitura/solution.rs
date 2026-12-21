@@ -6,13 +6,13 @@ enum ErroLinha {
 }
 
 fn ler_leitura(linha: &str) -> Result<(&str, i32), ErroLinha> {
-    let (name, raw) = linha.split_once(',').ok_or(ErroLinha::SemVirgula)?;
-    let name = name.trim();
-    if name.is_empty() {
+    let (nome, resto) = linha.split_once(',').ok_or(ErroLinha::SemVirgula)?;
+    let nome = nome.trim();
+    if nome.is_empty() {
         return Err(ErroLinha::NomeVazio);
     }
-    let n = raw.trim().parse::<i32>().map_err(|_| ErroLinha::NumeroInvalido)?;
-    Ok((name, n))
+    let n = resto.trim().parse::<i32>().map_err(|_| ErroLinha::NumeroInvalido)?;
+    Ok((nome, n))
 }
 
 fn main() {

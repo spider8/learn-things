@@ -101,7 +101,7 @@ Tying everything to the same `'a` "just to be safe" would make the function stri
 The first programs in this course returned references without any `'a`, like `first_word(text: &str) -> &str`. The compiler applies three rules, called *lifetime elision*, that cover the common cases:
 
 1. Each parameter that is a reference gets its own lifetime.
-2. If there is exactly one reference among the parameters, the output gets its lifetime.
+2. If there is exactly one lifetime among the parameters, as when only one of them is a reference, the output gets that lifetime.
 3. In a method with `&self` or `&mut self`, the output gets the lifetime of `self`.
 
 If the output still has no lifetime after the rules, you get E0106, and you write it yourself. That is what happened with `longest`: two input references, and no rule decides.

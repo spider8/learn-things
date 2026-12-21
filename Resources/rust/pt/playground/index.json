@@ -90,7 +90,7 @@
   {
     "id": "cmp-string-build",
     "category": "compare",
-    "title": "Montar texto: format! vs push_str",
+    "title": "Montar texto: format! vs write!",
     "summary": "Compara custo de alocar em cada passo versus reutilizar um buffer.",
     "profile": "release"
   },
@@ -98,7 +98,7 @@
     "id": "cmp-clone-borrow",
     "category": "compare",
     "title": "Clonar vs emprestar &str",
-    "summary": "Mostra o impacto de clonar textos em comparação a trabalhar com fatias.",
+    "summary": "Mostra o impacto de clonar textos em comparação a trabalhar com slices.",
     "profile": "release"
   },
   {
@@ -141,7 +141,7 @@
     "id": "proj-tasks",
     "category": "projects",
     "title": "Projeto: Gerenciador de tarefas",
-    "summary": "Comandos CRUD via `stdin` e persistência em arquivo temporário."
+    "summary": "Comandos CRUD via `stdin`, com ida e volta pelo formato de texto em que o quadro seria salvo."
   },
   {
     "id": "proj-parallel",

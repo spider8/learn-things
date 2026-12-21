@@ -44,3 +44,15 @@ fn caso_3() {
     assert!(iniciar_lotes(vec![], 4).is_empty());
     assert_eq!(processar_em_paralelo(vec![("a.txt".into(), "hi".into())], 0).len(), 1);
 }
+
+/// Uma divisão com resto não passa do número de workers
+#[test]
+fn caso_4() {
+    for (quantos, workers) in [(5, 2), (7, 3), (2, 4)] {
+        let files = (0..quantos).map(|n| (format!("{n}.txt"), "x".into())).collect();
+        let handles = iniciar_lotes(files, workers);
+        assert!(handles.len() <= workers, "{quantos} arquivos, {workers} workers: {} threads", handles.len());
+        let total: usize = handles.into_iter().map(|h| h.join().unwrap().1.len()).sum();
+        assert_eq!(total, quantos);
+    }
+}
