@@ -40,5 +40,17 @@
       "vazia/Makefile": ""
     },
     "stdout": ""
+  },
+  {
+    "name": "Mais de um ponto no nome",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/notas.final.txt": "",
+      "docs/v2.capa.png": "",
+      "docs/leia.txt": ""
+    },
+    "stdout": "   2 txt\n   1 png\n"
   }
 ]

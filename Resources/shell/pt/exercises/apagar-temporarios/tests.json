@@ -62,5 +62,37 @@
     "filesAfter": {
       "cache/manter.txt": "não apague\n"
     }
+  },
+  {
+    "name": "Um nome com apóstrofo",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/copo d'água.tmp": "x\n",
+      "cache/e.tmp": "x\n"
+    },
+    "absent": [
+      "cache/copo d'água.tmp",
+      "cache/e.tmp"
+    ]
+  },
+  {
+    "name": "Pasta .tmp e .tmp no meio do nome ficam",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/velho.tmp/manter.txt": "y\n",
+      "cache/lista.tmp.txt": "z\n",
+      "cache/f.tmp": "x\n"
+    },
+    "filesAfter": {
+      "cache/velho.tmp/manter.txt": "y\n",
+      "cache/lista.tmp.txt": "z\n"
+    },
+    "absent": [
+      "cache/f.tmp"
+    ]
   }
 ]

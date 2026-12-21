@@ -40,5 +40,17 @@
       "empty/Makefile": ""
     },
     "stdout": ""
+  },
+  {
+    "name": "More than one dot in the name",
+    "args": [
+      "docs"
+    ],
+    "files": {
+      "docs/notes.final.txt": "",
+      "docs/v2.cover.png": "",
+      "docs/read.txt": ""
+    },
+    "stdout": "   2 txt\n   1 png\n"
   }
 ]

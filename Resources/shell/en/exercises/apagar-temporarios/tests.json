@@ -62,5 +62,37 @@
     "filesAfter": {
       "cache/keep.txt": "do not delete\n"
     }
+  },
+  {
+    "name": "A name with an apostrophe",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/mom's cake.tmp": "x\n",
+      "cache/e.tmp": "x\n"
+    },
+    "absent": [
+      "cache/mom's cake.tmp",
+      "cache/e.tmp"
+    ]
+  },
+  {
+    "name": "A .tmp folder and .tmp mid-name stay",
+    "args": [
+      "cache"
+    ],
+    "files": {
+      "cache/old.tmp/keep.txt": "y\n",
+      "cache/list.tmp.txt": "z\n",
+      "cache/f.tmp": "x\n"
+    },
+    "filesAfter": {
+      "cache/old.tmp/keep.txt": "y\n",
+      "cache/list.tmp.txt": "z\n"
+    },
+    "absent": [
+      "cache/f.tmp"
+    ]
   }
 ]
