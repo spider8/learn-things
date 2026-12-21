@@ -50,7 +50,7 @@ Num **Faça compilar**, o arquivo já começa quebrado. Os testes só rodam depo
 
 ![Implemente: o exercício Ler uma porta com o código inicial, cinco testes falhando e o esperado e o obtido do primeiro](../../screenshots/pt-BR/courses/go/failing-tests.png)
 
-Num **Implemente**, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. **Explicar**, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Os três exercícios do capítulo Mutexes compilam com o detector de corridas (`-race`) quando as Command Line Tools estão instaladas. Sem elas, os testes disparam centenas de goroutines sobre o mesmo dado, e a corrida aparece no resultado mesmo assim.
+Num **Implemente**, você escreve as funções até todos os testes passarem. Um teste que falha mostra o que ele conferiu, o valor esperado e o obtido; um pânico mostra a linha do seu arquivo; o que o seu código imprimiu fica junto do teste. **Explicar**, ao lado de um erro ou de um teste que falhou, pede ao modelo do próprio Mac uma explicação em palavras simples. Os três exercícios do capítulo Mutexes compilam com o detector de corridas (`-race`), que aponta a linha em que duas goroutines tocam no mesmo dado sem trava.
 
 ![Preveja: o exercício Dois append, um array, respondido errado, com a resposta certa, a explicação e o que o Go imprimiu](../../screenshots/pt-BR/courses/go/predict.png)
 
@@ -96,7 +96,7 @@ A suíte de testes do Learn Things compila todos os arquivos Go do curso com o `
 
 - a solução de referência de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro tem explicação, um **Refatore** usa a palavra proibida;
 - uma dica que cita o compilador ou o `go vet` cita a mensagem que o código inicial recebe de fato;
-- 82 respostas erradas plausíveis por idioma, em 56 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
+- 83 respostas erradas plausíveis por idioma, em 56 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
 - a resposta certa de cada **Preveja** é o que o Go faz com o programa (a mesma saída, o mesmo erro ou o mesmo pânico), e a resposta certa não fica sempre na mesma posição;
 - todo exemplo dos capítulos faz o que o bloco diz: roda, não compila com o erro citado, entra em pânico ou recebe um aviso do `go vet`;
 - os erros de um exemplo apontam a linha que aparece no bloco, mesmo depois de o app tirar declarações de dentro do `main`;

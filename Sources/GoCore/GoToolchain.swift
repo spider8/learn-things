@@ -70,8 +70,8 @@ public struct GoToolchain: CodeToolchain, Equatable {
 
     /// O ambiente dos processos do `go`: a pasta dele à frente do PATH do sistema, nada de
     /// baixar outra versão nem módulos (tudo roda sem internet) e sem cgo, que pediria um
-    /// compilador de C.
-    public static func environment(for go: URL, race: Bool = false) -> [String: String] {
+    /// compilador de C. No macOS o `-race` funciona assim mesmo: desde o Go 1.20 ele não usa cgo.
+    public static func environment(for go: URL) -> [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = go.deletingLastPathComponent().path + ":/usr/bin:/bin:/usr/sbin:/sbin"
         env["GOTOOLCHAIN"] = "local"
@@ -79,18 +79,14 @@ public struct GoToolchain: CodeToolchain, Equatable {
         env["GOFLAGS"] = ""
         env["GOWORK"] = "off"
         env["GO111MODULE"] = "on"
-        // O detector de corridas precisa de cgo e do clang das Command Line Tools.
-        env["CGO_ENABLED"] = race ? "1" : "0"
+        env["CGO_ENABLED"] = "0"
         env["GOTRACEBACK"] = "single"
         env["TERM"] = "dumb"
         for key in ["GOOS", "GOARCH", "GOEXPERIMENT", "GODEBUG", "GOMAXPROCS"] { env.removeValue(forKey: key) }
         return env
     }
 
-    /// O `-race` precisa de cgo, e o cgo, do clang das Command Line Tools.
-    public static var raceAvailable: Bool { SystemTools.hasDeveloperTools }
-
-    public func environment(race: Bool = false) -> [String: String] { Self.environment(for: go, race: race) }
+    public func environment() -> [String: String] { Self.environment(for: go) }
 
     /// Compara "1.27.5" com "1.25": negativo, zero ou positivo.
     public static func compare(_ a: String, _ b: String) -> Int {

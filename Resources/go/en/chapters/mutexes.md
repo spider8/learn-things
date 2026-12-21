@@ -37,7 +37,7 @@ Previous write at 0x00c000012345 by goroutine 7:
 
 The detector only reports a race that happens in that run: a test that passes with `-race` doesn't prove the code has none. On the Mac it comes ready with Go; on Linux and Windows it also needs a C compiler.
 
-In this app, the exercises in this chapter run with `-race` when Apple's Command Line Tools are installed. Without them, the tests use many goroutines fighting over the same data, which almost always makes a race show up in the result.
+In this app, the exercises in this chapter run with `-race`. It only reports a race that happens in that run, so the tests set many goroutines fighting over the same data.
 
 ## sync.Mutex
 

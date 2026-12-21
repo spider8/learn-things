@@ -53,11 +53,8 @@ public actor GoRunner: CodeRunner {
         let compile: ProcessResult
         do {
             var arguments = ["test", "-c", "-o", binary.path]
-            // Sem clang, os testes rodam sem o detector: os de corrida são escritos para falhar
-            // quase sempre mesmo assim, com milhares de goroutines disputando o mesmo dado.
-            let race = exercise.options["race"]?.bool == true && GoToolchain.raceAvailable
-            if race { arguments.append("-race") }
-            compile = try await go(arguments + ["."], in: dir, race: race)
+            if exercise.options["race"]?.bool == true { arguments.append("-race") }
+            compile = try await go(arguments + ["."], in: dir)
         } catch {
             return .failed(t("Could not open go at \(toolchain.go.path): ", "Não deu para abrir o go em \(toolchain.go.path): ") + error.localizedDescription)
         }
@@ -80,7 +77,7 @@ public actor GoRunner: CodeRunner {
             for await result in group { all.append(result) }
             return all.sorted { $0.index < $1.index }
         }
-        return .ran(results, warnings: [])
+        return GoLanguage().requiring(exercise, in: code, .ran(results, warnings: []))
     }
 
     static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, in dir: URL,
@@ -210,12 +207,12 @@ public actor GoRunner: CodeRunner {
             .write(to: dir.appendingPathComponent("go.mod"), atomically: true, encoding: .utf8)
     }
 
-    private func go(_ arguments: [String], in dir: URL, race: Bool = false) async throws -> ProcessResult {
+    private func go(_ arguments: [String], in dir: URL) async throws -> ProcessResult {
         try await ProcessRunner.run(
             toolchain.go,
             arguments: arguments,
             in: dir,
-            environment: toolchain.environment(race: race),
+            environment: toolchain.environment(),
             timeout: Self.compileTimeLimit,
             outputLimit: 1024 * 1024
         )

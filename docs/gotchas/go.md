@@ -91,16 +91,14 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   poucos outros; `copylocks` (mutex copiado) fica de fora. Um exercício de consertar que dependa
   desse aviso passaria direto: o mutex copiado só aparece nos exemplos (`go,aviso`), que rodam o
   `go vet` inteiro.
-- **`-race` precisa de clang.** Sem as Command Line Tools, o `/usr/bin/clang` é um atalho que
-  abre o instalador da Apple. `GoToolchain.raceAvailable` olha o clang de verdade; sem ele, os
-  exercícios marcados com `race` rodam sem o detector. Por isso os testes de mutex disparam
-  centenas de goroutines no mesmo dado, para a corrida aparecer no resultado mesmo assim. Uma
-  resposta só com a leitura sem trava
-  (`Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`) passa sem o
-  detector: os testes do pacote rodam no Mac, que tem clang.
+- **`-race` não precisa de clang no Mac.** Com `CGO_ENABLED=0` ele compila e acusa a corrida sem as
+  Command Line Tools (conferido no Go 1.27.5). O app chegou a desligar o detector sem elas; hoje todo
+  exercício com `race` usa o detector. Só ele pega a leitura sem trava de
+  `Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`.
 - **Trava solta entre conferir e gravar não é corrida de dados.** O `-race` não a acusa, e um
   teste com um saldo só passava em quase metade das vezes. O `saque` repete a disputa pelo
-  último saque em dez mil contas.
+  último saque em dez mil contas; com o detector, que muda o ritmo das goroutines, a resposta errada
+  falhou em 12 de 12 execuções, e sem ele passou em 5 de 40.
 - **Um binário com `-race` espera 1 s antes de sair quando falhou.** Num laço de repetições de um
   teste, conte esse segundo; ele não quer dizer que o teste está lento.
 - **Palavra proibida pode ter mais de um símbolo:** `for {` pega o laço sem condição e
