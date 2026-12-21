@@ -120,7 +120,7 @@ echo '<b>um</b> e <b>dois</b>' | grep -o '<b>[^<]*</b>'
 grep -o 'user=[^ ]*' app.log | head -3
 ```
 
-Algumas linguagens têm repetições preguiçosas, como `.*?`. Nem a básica nem a estendida têm; o `[^x]*` é o que funciona no `grep`, no `sed` e no `awk`.
+Algumas linguagens têm repetições preguiçosas, como `.*?`. Nem a básica nem a estendida têm. O `grep` do macOS até aceita `.*?`, mas o `sed` da mesma máquina recusa com `repetition-operator operand invalid`; o `[^x]*` é o que funciona no `grep`, no `sed` e no `awk`, em qualquer sistema.
 
 ## Escapar o que é especial
 

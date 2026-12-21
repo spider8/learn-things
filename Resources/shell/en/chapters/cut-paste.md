@@ -20,6 +20,8 @@ Fields always come out in file order, not in the order you asked for. `-f3,1` is
 cut -d, -f3,1 sales.csv | head -3
 ```
 
+`cut` knows nothing about CSV quotes: in `"Smith, Ann",30`, the comma inside the quotes separates too, and every field after it shifts by one. `awk -F,` and `read` with `IFS=,` have the same limit. They are fine for simple files, like the ones in this course; for a CSV with quotes, use a program that really parses CSV.
+
 A line without the separator comes out whole, as if it were a single field. In a config file, comments and blank lines go straight through. `-s` drops the lines that don't have the separator:
 
 ```bash

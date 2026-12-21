@@ -136,7 +136,7 @@ grep -L ERROR app.log access.log notas.txt
 grep -rn --include='*.sh' TODO projeto | sort
 ```
 
-Dê sempre a pasta ao `-r`. Sem ela, o `grep` do Linux (GNU) procura na pasta atual, e o do macOS fica esperando a entrada padrão.
+Dê sempre a pasta ao `-r`. Sem ela, o `grep` procura na pasta atual, com tudo o que houver dentro; se é isso mesmo que você quer, escreva `.`, e quem lê o script não precisa adivinhar.
 
 ## O código de saída, -q e -m
 

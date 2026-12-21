@@ -16,7 +16,7 @@ printf 'eva\nAnn\nbruno\nZoé\nann\n' | LC_ALL=C sort | paste -s -d' ' -
 
 ## Numbers: -n and -h
 
-In text order, `10` comes before `9`, because `1` comes before `9`. `-n` compares the number at the start of the line, sign and decimals included:
+In text order, `10` comes before `9`, because `1` comes before `9`. `-n` compares the number at the start of the line, sign and decimals included. The decimal separator is the one of the system's language: in a Terminal set to Portuguese or German, `1.5` isn't read as one and a half, and the order comes out wrong. `LC_ALL=C sort -n` fixes it:
 
 ```bash
 printf '10\n9\n100\n2\n' | sort | paste -s -d' ' -

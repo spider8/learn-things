@@ -25,5 +25,15 @@
       "network.conf": "# Network\nport = 80\nhost = 0.0.0.0\n"
     },
     "stdout": ""
+  },
+  {
+    "name": "Only the exact title opens the block",
+    "args": [
+      "two.conf"
+    ],
+    "files": {
+      "two.conf": "# Database backup\ndatabase = old\n\n# Database\ndatabase = shop\n\nport = 80\n"
+    },
+    "stdout": "# Database\ndatabase = shop\n\n"
   }
 ]
