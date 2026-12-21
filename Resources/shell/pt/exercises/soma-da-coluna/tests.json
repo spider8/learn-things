@@ -64,5 +64,15 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "Um número com letra não é coluna",
+    "args": [
+      "vendas.csv",
+      "4x"
+    ],
+    "stdout": "",
+    "stderr": "soma-da-coluna.sh: coluna inválida: 4x",
+    "status": 2
   }
 ]

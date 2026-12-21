@@ -61,7 +61,7 @@ leste=$(grep -c ,Leste, vendas.csv)
 echo "Leste: $leste"
 ```
 
-Quando "não achou" é uma resposta válida, diga isso ao bash. `|| true` aceita a falha naquele ponto, e um `if` já é um teste, que o `set -e` deixa em paz:
+Quando "não achou" é uma resposta válida, diga isso ao bash. `|| true` aceita a falha naquele ponto, e um `if` já é um teste, que o `set -e` deixa em paz. O `|| true` tem um preço: ele também engole os erros de verdade, como o código 2 do `grep` quando o arquivo não existe. Para aceitar só o "não achou", que é o código 1, escreva `|| [ $? -eq 1 ]` no fim da atribuição, fora do `$( )`:
 
 ```bash
 set -euo pipefail
@@ -72,11 +72,11 @@ if grep -q ,Norte, vendas.csv; then
 fi
 ```
 
-Outros dois casos para conhecer. No bash 4.1 em diante, `(( n++ ))` com `n` valendo 0 dá o código 1 (a expressão vale zero) e encerra o script; `n=$((n + 1))` nunca falha. E com `pipefail`, `comando | head -n 1` pode falhar quando o `head` fecha o cano antes de o primeiro comando terminar: ele recebe o sinal SIGPIPE e termina com 141.
+Outros dois casos para conhecer. `(( n++ ))` com `n` valendo 0 dá o código 1, porque a expressão vale zero, e do bash 4.1 em diante isso encerra o script. O 3.2 do macOS segue adiante, então o defeito só aparece em outra máquina; `n=$((n + 1))` funciona em todas. E com `pipefail`, `comando | head -n 1` pode falhar quando o `head` fecha o cano antes de o primeiro comando terminar: ele recebe o sinal SIGPIPE e termina com 141.
 
 ## Limpar ao sair: trap e mktemp
 
-Um script que cria arquivos temporários precisa apagá-los ao terminar, inclusive quando termina por um erro no meio. `trap 'comandos' EXIT` registra comandos que o bash roda na saída do script, seja qual for o motivo. E o `mktemp` cria o arquivo temporário com um nome que nenhum outro processo está usando:
+Um script que cria arquivos temporários precisa apagá-los ao terminar, inclusive quando termina por um erro no meio. `trap 'comandos' EXIT` registra comandos que o bash roda na saída do script: no fim normal, num erro ou num Ctrl-C. Só um `kill -9` não dá essa chance. E o `mktemp` cria o arquivo temporário com um nome que nenhum outro processo está usando:
 
 ```bash
 temporario=$(mktemp "${TMPDIR:-/tmp}/relatorio.XXXXXX")
@@ -169,7 +169,7 @@ erro() {
 [ $# -ge 1 ] || uso
 csv=$1
 quantas=${2:-3}
-numero='^[0-9]+$'
+numero='^[1-9][0-9]*$'
 [[ $quantas =~ $numero ]] || uso
 [ -r "$csv" ] || erro "não consigo ler $csv"
 command -v awk > /dev/null || erro "precisa do awk"
@@ -181,6 +181,7 @@ regioes=()
 while IFS= read -r regiao; do
   regioes+=("$regiao")
 done < <(tail -n +2 "$csv" | cut -d, -f2 | sort -u)
+[ ${#regioes[@]} -gt 0 ] || erro "nenhuma venda em $csv"
 
 total_de() {
   awk -F, -v r="$1" '$2 == r { soma += $4 } END { print soma + 0 }' "$csv"
