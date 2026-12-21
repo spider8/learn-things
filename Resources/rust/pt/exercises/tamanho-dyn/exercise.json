@@ -1,6 +1,6 @@
 {
   "title": "O peso do dyn",
-  "concept": "ponteiro gordo de Box<dyn Trait>",
+  "concept": "tamanho de Box<dyn Trait>",
   "kind": "predict",
   "summary": "Compare o tamanho na pilha de `Box<dyn Falar>` com o de `Box<i32>`.",
   "hints": [

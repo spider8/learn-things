@@ -29,6 +29,6 @@
     "expect": {
       "output": "1 9\n"
     },
-    "explanation": "`u8` implementa `Copy`, então o array também implementa. A alteração afeta apenas `b`, mesmo com 4096 elementos."
+    "explanation": "`u8` é `Copy`, então `[u8; 4096]` também é: `let mut b = a` copia os 4096 bytes, e daí em diante são dois arrays. Mudar `b[0]` não toca em `a`. Esperar o E0382 é natural, porque com um `Vec` haveria um move; o que decide é o tipo ser `Copy`, não o tamanho. Os dois mudarem juntos também não acontece: para isso `b` teria de ser uma referência a `a`."
   }
 }

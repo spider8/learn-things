@@ -31,6 +31,6 @@
     "expect": {
       "output": "24\n"
     },
-    "explanation": "`points` goes through 3, 6, 9 and 12. Only at 12 is the condition `points > 10` true, and the `break` carries `12 * 2`, which becomes the value of the whole `loop` and goes into `total`. If you picked 20, you stopped at 10, but 10 never shows up: the points go up 3 at a time."
+    "explanation": "`points` goes through 3, 6, 9 and 12. Only at 12 is the condition `points > 10` true, and the `break` carries `12 * 2`, which becomes the value of the whole `loop` and goes into `total`. If you picked 20, you stopped at 10, but 10 never shows up: the points go up 3 at a time. And if you picked 12, you stopped at the right iteration but forgot that `break` carries the expression next to it, not `points`."
   }
 }

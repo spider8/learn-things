@@ -1,6 +1,6 @@
 {
   "title": "Um futuro que ninguém esperou",
-  "concept": "execução preguiçosa de async fn",
+  "concept": "chamar uma async fn",
   "kind": "predict",
   "summary": "A função `async` é chamada dentro de `main`, mas o valor devolvido é descartado sem `.await` nem `poll`. O que aparece na saída?",
   "hints": [

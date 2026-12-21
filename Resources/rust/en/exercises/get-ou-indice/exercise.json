@@ -1,6 +1,6 @@
 {
   "title": "Fourth in line",
-  "concept": "get returns an Option, the index panics",
+  "concept": "get and indexing on a Vec",
   "kind": "predict",
   "file": "fourth_in_line",
   "summary": "The queue has three people, at positions 0, 1 and 2. The program asks for position 3 in two ways.",

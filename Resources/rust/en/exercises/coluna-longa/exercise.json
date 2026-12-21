@@ -1,6 +1,6 @@
 {
   "title": "Does it fit?",
-  "concept": "minimum width in format!",
+  "concept": "width in format!",
   "kind": "predict",
   "summary": "The word has four letters. What does a width of 3 do to it?",
   "hints": [
@@ -30,6 +30,6 @@
     "expect": {
       "output": "[Rust]\n"
     },
-    "explanation": "Width specifies the minimum space. A longer value takes as much room as it needs and stays intact."
+    "explanation": "The 3 in `{:>3}` is the **minimum** space, not a limit. `Rust` is already longer than 3, so there is no room to fill with blanks and the text comes out whole. If you picked `[Rus]` or `[ust]`, you were thinking of cutting; that is what precision does, with a dot: `{:.3}` prints `Rus`."
   }
 }

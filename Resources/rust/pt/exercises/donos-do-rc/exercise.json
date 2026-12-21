@@ -1,6 +1,6 @@
 {
   "title": "Quantos donos",
-  "concept": "Rc conta os donos",
+  "concept": "Rc::strong_count",
   "kind": "predict",
   "summary": "Três variáveis apontam para o mesmo texto, e duas deixam de existir no caminho. Quais contagens o programa imprime?",
   "hints": [

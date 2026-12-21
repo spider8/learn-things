@@ -1,6 +1,6 @@
 {
   "title": "O empréstimo já acabou?",
-  "concept": "o empréstimo dura até o último uso",
+  "concept": "duração de um empréstimo",
   "kind": "predict",
   "summary": "O programa cria uma referência para dentro do `Vec` e depois acrescenta um item. No capítulo, um código parecido deu E0502. Leia com atenção a ordem das linhas.",
   "hints": [

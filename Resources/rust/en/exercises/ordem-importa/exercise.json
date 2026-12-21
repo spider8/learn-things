@@ -1,6 +1,6 @@
 {
   "title": "Is the borrow over yet?",
-  "concept": "a borrow lasts until the last use",
+  "concept": "how long a borrow lasts",
   "kind": "predict",
   "file": "borrow_order",
   "summary": "The program creates a reference into the `Vec` and then adds an item. In the chapter, similar code gave E0502. Read the order of the lines carefully.",

@@ -1,6 +1,6 @@
 {
   "title": "Para no primeiro erro",
-  "concept": "o ? sai da função",
+  "concept": "o operador ? num laço",
   "kind": "predict",
   "summary": "A lista tem um texto que não é número no meio. O que o programa imprime?",
   "hints": [

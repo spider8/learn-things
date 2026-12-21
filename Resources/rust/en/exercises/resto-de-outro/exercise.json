@@ -1,6 +1,6 @@
 {
   "title": "The rest from another",
-  "concept": "..other moves the fields that are not Copy",
+  "concept": "the ..other syntax",
   "kind": "predict",
   "file": "struct_update",
   "summary": "The second order is created from the first with `..first`. After that, the program still reads two fields of the first one. Which fields were copied and which were moved?",

@@ -1,6 +1,6 @@
 {
   "title": "The weight of dyn",
-  "concept": "fat pointer for Box<dyn Trait>",
+  "concept": "size of Box<dyn Trait>",
   "kind": "predict",
   "summary": "Compare the stack size of `Box<dyn Speak>` with `Box<i32>`.",
   "hints": [

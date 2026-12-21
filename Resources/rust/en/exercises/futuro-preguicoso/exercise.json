@@ -1,6 +1,6 @@
 {
   "title": "A future nobody awaited",
-  "concept": "lazy execution of async fn",
+  "concept": "calling an async fn",
   "kind": "predict",
   "summary": "The `async` function is called inside `main`, but its return value is dropped without `.await` or `poll`. What gets printed?",
   "hints": [

@@ -1,6 +1,6 @@
 {
   "title": "Quando o map roda",
-  "concept": "iteradores são preguiçosos",
+  "concept": "map e quem consome o iterador",
   "kind": "predict",
   "summary": "O `map` imprime uma linha para cada item que dobra. Em que ordem as linhas aparecem?",
   "hints": [

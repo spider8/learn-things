@@ -1,6 +1,6 @@
 {
   "title": "Default or its own",
-  "concept": "the implementation's method wins over the default",
+  "concept": "default methods in a trait",
   "kind": "predict",
   "file": "greeting",
   "summary": "The trait has a default greeting, and one of the types writes its own. `struct Ana;` is a struct with no fields, and `Ana` on its own is its value. What is printed?",

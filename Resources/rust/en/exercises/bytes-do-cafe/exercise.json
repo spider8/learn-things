@@ -26,6 +26,6 @@
     "expect": {
       "output": "5 4 2\n"
     },
-    "explanation": "The slice starts at the beginning of `é`. It is one Unicode scalar value encoded in two bytes. `len` counts bytes and `chars` visits scalar values."
+    "explanation": "`len` counts **bytes**, and `é` takes two in UTF-8: 3 + 2 = 5. `chars` visits scalar values, and there are 4. The slice `s[3..]` is in bytes too: it starts right after `caf`, which is the beginning of `é`, and takes both of its bytes. If you expected `len` to be 4, you counted letters. A panic would only happen if the cut fell in the middle of `é`, as in `s[4..]`."
   }
 }

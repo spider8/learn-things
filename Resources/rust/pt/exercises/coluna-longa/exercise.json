@@ -1,6 +1,6 @@
 {
   "title": "Cabe na coluna?",
-  "concept": "largura mínima em format!",
+  "concept": "largura em format!",
   "kind": "predict",
   "summary": "A palavra tem quatro letras. O que a largura 3 faz com ela?",
   "hints": [
@@ -29,6 +29,6 @@
     "expect": {
       "output": "[Rust]\n"
     },
-    "explanation": "A largura define o espaço mínimo. Um valor maior ocupa o espaço necessário e permanece inteiro."
+    "explanation": "O 3 em `{:>3}` é o espaço **mínimo**, não um limite. `Rust` já passa de 3, então não sobra espaço para completar com brancos e o texto sai inteiro. Quem marcou `[Rus]` ou `[ust]` pensou num corte; para cortar existe a precisão, com ponto: `{:.3}` imprime `Rus`."
   }
 }

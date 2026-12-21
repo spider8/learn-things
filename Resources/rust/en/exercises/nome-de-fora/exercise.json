@@ -30,6 +30,6 @@
     "expect": {
       "output": "6 4\n"
     },
-    "explanation": "The second `let` creates a local binding. The first still holds 4 and becomes visible again after the block."
+    "explanation": "The second `let` creates **another** variable `x` that exists only inside the braces: it holds 4 + 2 and goes away at the `}`. The outer `x` never changed, it was only hidden, and it shows up again with its 4. You would get `6 6` if the block did `x = x + 2`, without `let`; but then the outer `x` would have to be `mut`, and without that it wouldn't compile."
   }
 }

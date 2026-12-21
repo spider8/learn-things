@@ -1,6 +1,6 @@
 ## Why Rust
 
-Rust is a systems language: it compiles to machine code, has no garbage collector, and gives you control over where each value lives in memory, like C and C++. The difference is in what the compiler checks. Before it produces an executable, it proves that the program never reads memory that has already been freed, never writes to memory that another part of the code is reading, and never shares data between threads in a way that causes a data race. These are the causes of most security bugs in software written in C and C++, and in Rust they become compile errors.
+Rust is a systems language: it compiles to machine code, has no garbage collector, and gives you control over where each value lives in memory, like C and C++. The difference is in what the compiler checks. Before it produces an executable, it proves that the program never reads memory that has already been freed, never writes to memory that another part of the code is reading, and never shares data between threads in a way that causes a data race. These are the causes of most security bugs in software written in C and C++, and in Rust they become compile errors. The exception is code marked `unsafe`, where the responsibility moves to whoever writes it; that is left for the last chapter.
 
 Version 1.0 came out in 2015, born at Mozilla. Today the language is maintained by an open community and by the Rust Foundation, and it shows up where memory bugs are expensive: browsers, the Linux kernel, Android, cloud services, and command-line tools you may already use.
 
@@ -77,8 +77,10 @@ The `format!` macro takes the same placeholders, but instead of printing, it ret
 ```rust
 let name = "Ben";
 let greeting = format!("Hello, {name}!");
-println!("{greeting} ({} characters)", greeting.len());
+println!("{greeting} ({} bytes)", greeting.len());
 ```
+
+`len` counts the **bytes** of the text, not its letters: an accented letter such as `é` takes two. The chapter on slices comes back to this.
 
 There are also `print!`, which does not add a newline at the end, and `eprintln!`, which writes to standard error.
 

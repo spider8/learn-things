@@ -1,6 +1,6 @@
 {
   "title": "Quando converter?",
-  "concept": "divisão inteira antes do cast",
+  "concept": "divisão e as",
   "kind": "predict",
   "summary": "As duas expressões devolvem `f64`. Elas preservam a mesma fração?",
   "hints": [
@@ -29,6 +29,6 @@
     "expect": {
       "output": "3.0 3.5\n"
     },
-    "explanation": "A divisão de inteiros descarta a fração. Converter o resultado preserva o 3. A segunda divisão já usa ponto flutuante."
+    "explanation": "Em `(x / 2) as f64`, os parênteses fazem a conta primeiro, entre dois inteiros: 7 / 2 dá 3, e a fração já se perdeu quando o `as` chega; ele só transforma 3 em 3.0. Em `x as f64 / 2.0`, a conversão vem antes, a divisão é entre `f64` e dá 3.5. Marcar `3.5 3.5` é supor que o tipo pedido no fim muda a conta do começo. O `as` age só sobre o valor que recebe."
   }
 }

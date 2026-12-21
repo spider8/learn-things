@@ -1,6 +1,6 @@
 {
   "title": "The missed case",
-  "concept": "boundaries and assert_eq!",
+  "concept": "tests at the boundaries",
   "kind": "predict",
   "summary": "A room with 10 seats is full. The function should refuse another person. What do these checks detect?",
   "hints": [

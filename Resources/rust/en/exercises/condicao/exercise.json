@@ -1,6 +1,6 @@
 {
   "title": "A number as a condition",
-  "concept": "if only accepts bool",
+  "concept": "if and types",
   "kind": "predict",
   "file": "condition",
   "summary": "In many languages, a nonzero number counts as true. Read the program and pick what happens **before** compiling it.",

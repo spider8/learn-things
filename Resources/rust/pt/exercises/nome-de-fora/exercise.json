@@ -29,6 +29,6 @@
     "expect": {
       "output": "6 4\n"
     },
-    "explanation": "O segundo `let` cria um nome local. O primeiro continua guardando 4 e volta a ficar visível depois do bloco."
+    "explanation": "O segundo `let` cria **outra** variável `x`, que só existe dentro das chaves: ela vale 4 + 2 e some no `}`. O `x` de fora nunca mudou, só ficou escondido, e volta a aparecer com o 4. Sairia `6 6` se o bloco fizesse `x = x + 2`, sem `let`; mas aí o `x` de fora precisaria ser `mut`, e sem isso não compilaria."
   }
 }
