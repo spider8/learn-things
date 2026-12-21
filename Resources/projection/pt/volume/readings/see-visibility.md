@@ -28,7 +28,7 @@ dot([0, 0, -6], [1, 1, 1]); // -6: a base está de costas
 dot([1, -1, 0], [1, 1, 1]); // 0: de perfil
 ```
 
-O sinal é a resposta. Positivo quer dizer que as duas setas apontam para o mesmo lado, e a face encara o olho. Negativo quer dizer lados opostos. Zero quer dizer canto reto: a face está de perfil e viraria um risco. A peça `isFacing` desenha só o caso positivo, com uma folga minúscula, porque depois de senos e raízes um zero raramente chega como zero exato.
+O sinal é a resposta. Positivo quer dizer que as duas setas apontam para o mesmo lado, e a face encara o olho. Negativo quer dizer lados opostos. Zero quer dizer ângulo reto: a face está de perfil e viraria um risco. A peça `isFacing` desenha só o caso positivo, com uma folga minúscula, porque depois de senos e raízes um zero raramente chega como zero exato.
 
 Esconder as faces que não passam nesse teste é o **descarte de faces de costas**. Numa caixa sozinha ele resolve tudo: das seis faces sobram o tampo e duas paredes, e as três nunca se cobrem.
 
@@ -46,6 +46,8 @@ Com mais de uma peça na cena, faces de frente de peças diferentes podem se cob
 
 Um número por peça é pouco para peças de tamanhos muito diferentes. A cena de duas peças do laboratório mostra isso: uma barra comprida e um cubo pequeno parado na frente de uma das pontas dela. O centro da barra fica no meio dela, mais perto do olho que o centro do cubo. O pintor conclui que o cubo está atrás, pinta o cubo primeiro e a barra por cima.
 
-O conserto é dividir a barra. Cada pedaço tem o próprio centro, o pedaço que passa atrás do cubo fica com uma profundidade maior que a dele, e a ordem sai certa. Por isso este curso combina os limites da cena: caixas separadas umas das outras, torres em que cada peça declara o andar em que está, e câmera sempre acima do chão. Motores maiores guardam a profundidade de cada pixel para não depender de ordem nenhuma, e isso fica fora do que construímos aqui.
+Dá para conferir com o produto escalar. O centro da barra é `(0, −7, 17)`, e o produto dele com `(1, 1, 1)` é 10. O do cubo é `(−77, 37, 15)`, e o produto é −25. Quanto maior o produto, mais perto do olho. O painel mostra o mesmo número com o sinal trocado, para que crescer queira dizer afastar: profundidade −10 para a barra e 25 para o cubo.
+
+O conserto é dividir a barra. Cada pedaço tem o próprio centro, o pedaço que passa atrás do cubo fica com profundidade 65, maior que os 25 dele, e a ordem sai certa. Por isso este curso combina os limites da cena: caixas separadas umas das outras, torres em que cada peça declara o andar em que está, e câmera sempre acima do chão. Motores maiores guardam a profundidade de cada pixel para não depender de ordem nenhuma, e isso fica fora do que construímos aqui.
 
 O par de produtos desta etapa volta logo. O escalar mede a luz na etapa 9 e as coordenadas da câmera na etapa 10, e decide no globo qual metade da esfera está virada para você.

@@ -32,6 +32,8 @@ test("De frente, de costas e de perfil", (t, P) => {
   t.expect("isFacing([0, 0, 6], [1, 1, 1])", () => near(P.isFacing([0, 0, 6], [1, 1, 1]), true), true);
   t.expect("isFacing([0, 0, -6], [1, 1, 1])", () => near(P.isFacing([0, 0, -6], [1, 1, 1]), false), false);
   t.expect("de perfil: o produto é zero: isFacing([1, -1, 0], [1, 1, 1])", () => near(P.isFacing([1, -1, 0], [1, 1, 1]), false), false);
+  t.expect("também de perfil: o que sobra é só arredondamento: isFacing([0.1, 0.2, -0.3], [1, 1, 1])", () => near(P.isFacing([0.1, 0.2, -0.3], [1, 1, 1]), false), false);
+  t.expect("uma face minúscula virada para o olho continua de frente: isFacing([0, 0, 0.001], [1, 1, 1])", () => near(P.isFacing([0, 0, 0.001], [1, 1, 1]), true), true);
 });
 
 test("Uma caixa vista de cima mostra três faces", (t, P) => {

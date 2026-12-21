@@ -16,7 +16,7 @@
   ],
   "reading": {
     "title": "The light does not know where the eye is",
-    "text": "The tone of a face depends on two arrows, its normal and the direction of the light, and both live in the world. The eye is not part of the calculation. That is why turning the view with the light still changes no tone at all, and turning the light with the view still changes all of them.\n\nThe three fixed tones fool you while the scene stands still, because they were chosen for one light only. The real calculation costs one dot product per face and answers to any light.",
+    "text": "The tone of a face depends on two arrows, its normal and the direction of the light, and both live in the world. The eye is not part of the calculation. That is why turning the view with the light still changes no tone at all, and turning the light around the box with the view still changes the walls. The top keeps its tone, because the light neither rises nor falls.\n\nThe three fixed tones fool you while the scene stands still, because they were chosen for one light only. The real calculation costs one dot product per face and answers to any light.",
     "rules": [
       "Normalize before the dot product: only at length 1 is it the cosine.",
       "A vector of length zero comes back as it is, with no division by zero.",

@@ -43,7 +43,7 @@ const tone = ambient + (1 - ambient) * Math.max(0, cosine);
 
 With ambient 0.2, a facing face gets 0.2 + 0.8 × 1 = 1, a face at 60° gets 0.2 + 0.8 × 0.5 = 0.6, and one turned away gets 0.2. The tone never leaves the range between the ambient share and 1. Take the control to 1 in the lab and every face looks the same: the silhouette again. Take it to 0 and the shadow goes black.
 
-The app uses the tone to darken the color of the part, multiplying each of its channels. A color `(126, 151, 242)` with tone 0.6 becomes `(76, 91, 145)`.
+The tone multiplies each channel of the color of the part: `(126, 151, 242)` with tone 0.6 becomes `(76, 91, 145)`. The lab then brightens the result by 15%, only to keep the drawing from looking dull. It is an adjustment of appearance, the same for every face, and not part of the light calculation.
 
 ## Turning the light, turning the view
 

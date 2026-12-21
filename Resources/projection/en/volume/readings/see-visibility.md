@@ -46,6 +46,8 @@ With more than one part in the scene, facing faces of different parts can cover 
 
 One number per part is not much for parts of very different sizes. The scene with two parts in the lab shows it: a long bar and a small cube standing in front of one of its ends. The center of the bar is in its middle, closer to the eye than the center of the cube. The painter concludes that the cube is behind, paints the cube first and the bar over it.
 
-The fix is to split the bar. Each piece has its own center, the piece that passes behind the cube gets a depth larger than the cube has, and the order comes out right. That is why this course agrees on the limits of the scene: boxes apart from each other, towers in which each part declares the floor it is on, and a camera always above the ground. Larger engines store the depth of every pixel so as not to depend on any order, and that stays outside what we build here.
+The dot product lets you check. The center of the bar is `(0, −7, 17)`, and its product with `(1, 1, 1)` is 10. The center of the cube is `(−77, 37, 15)`, and the product is −25. The larger the product, the closer to the eye. The panel shows the same number with the sign flipped, so that growing means moving away: depth −10 for the bar and 25 for the cube.
+
+The fix is to split the bar. Each piece has its own center, the piece that passes behind the cube gets a depth of 65, larger than the 25 of the cube, and the order comes out right. That is why this course agrees on the limits of the scene: boxes apart from each other, towers in which each part declares the floor it is on, and a camera always above the ground. Larger engines store the depth of every pixel so as not to depend on any order, and that stays outside what we build here.
 
 The pair of products of this step comes back soon. The dot product measures light in step 9 and the camera coordinates in step 10, and on the globe it decides which half of the sphere is turned toward you.

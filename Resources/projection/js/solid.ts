@@ -277,7 +277,7 @@ function lightDirection(volume: VolumeState): Vec3 {
   return [ring * x, ring * y, height];
 }
 
-/* O brilho fixo de cada face na pintura de três tons: base, tampa e as paredes alternadas. */
+/* O brilho fixo de cada face na pintura de três tons: base, tampo e as paredes alternadas. */
 const FIXED_TONES = [0.6, 1.12, 0.9, 0.7, 0.9, 0.7];
 
 function drawSolid(sketch: Sketch, state: SolidState): void {
@@ -325,7 +325,7 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
       const border = chosen ? c.focus : style === 0 || layers.outlines ? c.ink : fill;
       sketch.area(outline, fill, border, chosen ? 3 : 1.5).pick = { kind: 'face', part: index, index: f };
 
-      // O que está desenhado sobre a tampa da peça aparece junto com ela.
+      // O que está desenhado sobre o tampo da peça aparece junto com ela.
       if (f !== 1 || !facing[f]) continue;
       for (const decal of piece.decals) {
         if (decal.closed) {
@@ -527,7 +527,7 @@ function traceBox(sketch: Sketch, solid: Box): void {
   const vertices = sketch.section(sketch.t('Vertices', 'Vértices'));
   solid.vertices.forEach((vertex, i) => vertices.push({ label: String(i), value: sketch.v(vertex, 0) }));
   const faces = sketch.section(sketch.t('Faces, by corner index', 'Faces, pelos índices dos cantos'));
-  const names = [sketch.t('bottom', 'base'), sketch.t('top', 'tampa')];
+  const names = [sketch.t('base', 'base'), sketch.t('top', 'tampo')];
   solid.faces.forEach((face, i) => faces.push({ label: names[i] ?? sketch.t('wall ', 'parede ') + (i - 1), value: face.join(' → ') }));
 }
 

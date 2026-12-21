@@ -16,7 +16,7 @@
   ],
   "reading": {
     "title": "The position is an answer, not a memory",
-    "text": "There are two ways to move a point. One adds a small step every frame and stores where the point is. The other asks \"where is it at instant `t`?\" and computes the answer from scratch. Only the second can pause, jump and go back without keeping a history, and only it moves the same on a 60 and on a 120 frames per second display.\n\nThat is why `lerp` takes `t` and has no state. The same idea closes the course: the signal between the CPU and the RAM will be a function of the clock.",
+    "text": "There are two ways to move a point. One adds a small step every frame and stores where the point is. The other asks \"where is it at instant `t`?\" and computes the answer from scratch. Only the second can pause, jump and go back without keeping a history, and only it moves the same on a display running at 60 frames per second and on one running at 120.\n\nThat is why `lerp` takes `t` and has no state. The same idea closes the course: the signal between the CPU and the RAM will be a function of the clock.",
     "rules": [
       "`lerp(a, b, t)` is `a + (b - a) * t`: the start plus a fraction of the step.",
       "A point uses the same `t` on every coordinate.",

@@ -10,7 +10,7 @@ A diferença entre a terceira e a quarta é a diferença entre decorar uma respo
 
 Segure uma folha de papel perto de uma lâmpada. De frente para a lâmpada ela fica clara. Incline a folha e ela escurece, porque o mesmo feixe de luz se espalha por uma área maior. De perfil, a luz passa de raspão e a folha não recebe nada.
 
-O que manda é o ângulo entre duas setas: a normal da face, da etapa 8, e a direção que vai da face até a luz. Quando as duas coincidem, luz total. Em canto reto, nenhuma. A conta que vale 1 no primeiro caso e 0 no segundo já existe: é o produto escalar, desde que as duas setas tenham comprimento 1. Nessa condição ele é o **cosseno** do ângulo entre elas, o mesmo cosseno da etapa 4.
+O que manda é o ângulo entre duas setas: a normal da face, da etapa 8, e a direção que vai da face até a luz. Quando as duas coincidem, luz total. Em ângulo reto, nenhuma. A conta que vale 1 no primeiro caso e 0 no segundo já existe: é o produto escalar, desde que as duas setas tenham comprimento 1. Nessa condição ele é o **cosseno** do ângulo entre elas, o mesmo cosseno da etapa 4.
 
 ```ts
 dot([0, 0, 1], [0, 0, 1]);         // 1: de frente
@@ -43,7 +43,7 @@ const tone = ambient + (1 - ambient) * Math.max(0, cosine);
 
 Com ambiente 0,2, uma face de frente fica com 0,2 + 0,8 × 1 = 1, uma face a 60° fica com 0,2 + 0,8 × 0,5 = 0,6, e uma de costas fica com 0,2. O tom nunca sai do intervalo entre a parcela ambiente e 1. Leve o controle a 1 no laboratório e todas as faces ficam iguais: a silhueta de novo. Leve a 0 e a sombra fica preta.
 
-O app usa o tom para escurecer a cor da peça, multiplicando cada canal dela. Uma cor `(126, 151, 242)` com tom 0,6 vira `(76, 91, 145)`.
+O tom multiplica cada canal da cor da peça: `(126, 151, 242)` com tom 0,6 vira `(76, 91, 145)`. O laboratório ainda clareia o resultado em 15%, só para o desenho não ficar apagado. É um ajuste de aparência, igual para todas as faces, e não faz parte da conta da luz.
 
 ## Girar a luz, girar a vista
 

@@ -30,6 +30,12 @@
     "replace": "return [q[0] / scale - left, q[1] / scale - top];"
   },
   {
+    "checkpoint": "plane",
+    "mistake": "toPanel altera o ponto que recebeu",
+    "find": "return [left + p[0] * scale, top + p[1] * scale];",
+    "replace": "p[0] = left + p[0] * scale;\n  p[1] = top + p[1] * scale;\n  return p;"
+  },
+  {
     "checkpoint": "line",
     "mistake": "subtrai ao contrário",
     "find": "return b.map((value, i) => value - a[i]);",
@@ -132,6 +138,12 @@
     "replace": "projectIso(point)"
   },
   {
+    "checkpoint": "iso",
+    "mistake": "o centro perde só x e y",
+    "find": "projectIso(subtract(point, center))",
+    "replace": "projectIso([point[0] - center[0], point[1] - center[1], point[2]])"
+  },
+  {
     "checkpoint": "diamond",
     "mistake": "cantos em ziguezague",
     "find": "    [side, side, 0],\n    [0, side, 0],",
@@ -216,6 +228,18 @@
     "replace": "depths[j] - depths[i] || j - i"
   },
   {
+    "checkpoint": "visibility",
+    "mistake": "compara com zero, sem folga para o arredondamento",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return dot(normal, toEye) > 0;"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "folga grande demais: uma face quase de perfil some",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return dot(normal, toEye) > 0.01;"
+  },
+  {
     "checkpoint": "light",
     "mistake": "não normaliza antes do produto",
     "find": "const cosine = dot(normalize(normal), normalize(toLight));",
@@ -238,6 +262,18 @@
     "mistake": "o vetor nulo vira NaN",
     "find": "return size === 0 ? v.slice() : v.map(value => value / size);",
     "replace": "return v.map(value => value / size);"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "o vetor nulo volta sem cópia",
+    "find": "size === 0 ? v.slice()",
+    "replace": "size === 0 ? v"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "só olha a altura da luz, como se toda face fosse o tampo",
+    "find": "dot(normalize(normal), normalize(toLight))",
+    "replace": "normalize(normal)[2] * normalize(toLight)[2]"
   },
   {
     "checkpoint": "camera",
@@ -348,6 +384,24 @@
     "replace": "if (a[2] >= near && b[2] < near) kept.push(crossing(a, b, near));"
   },
   {
+    "checkpoint": "clip",
+    "mistake": "o plano próximo fica preso em 1 no segmento",
+    "find": "const bInside = b[2] >= near;",
+    "replace": "const bInside = b[2] >= 1;"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "o canto do polígono sobre o plano é jogado fora",
+    "find": "if (a[2] >= near) kept.push(a);",
+    "replace": "if (a[2] > near) kept.push(a);"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "o plano próximo fica preso em 1 no polígono",
+    "find": "if (a[2] >= near) kept.push(a);\n    if (a[2] >= near !== b[2] >= near) kept.push(crossing(a, b, near));",
+    "replace": "if (a[2] >= 1) kept.push(a);\n    if (a[2] >= 1 !== b[2] >= 1) kept.push(crossing(a, b, 1));"
+  },
+  {
     "checkpoint": "signal",
     "mistake": "esquece a velocidade",
     "find": "const travelled = (Math.max(0, seconds) * speed) % (2 * total);",
@@ -382,5 +436,29 @@
     "mistake": "cada trecho leva o mesmo tempo",
     "find": "if (left <= stretch && stretch > 0) return lerpPoint(route[i - 1], route[i], left / stretch);\n    left -= stretch;",
     "replace": "if (left <= 35 && stretch > 0) return lerpPoint(route[i - 1], route[i], left / 35);\n    left -= 35;"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "o ponto da rota perde a altura",
+    "find": "return lerpPoint(route[i - 1], route[i], left / stretch);",
+    "replace": "return [...lerpPoint(route[i - 1].slice(0, 2), route[i].slice(0, 2), left / stretch), 0];"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "antes do começo devolve a origem do mundo",
+    "find": "let left = Math.max(0, distance);",
+    "replace": "if (distance < 0) return [0, 0, 0];\n  let left = distance;"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "segundos negativos perdem o sinal",
+    "find": "Math.max(0, seconds) * speed",
+    "replace": "Math.abs(seconds) * speed"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "só desconta uma volta",
+    "find": "const travelled = (Math.max(0, seconds) * speed) % (2 * total);",
+    "replace": "const gone = Math.max(0, seconds) * speed;\n  const travelled = gone >= 2 * total ? gone - 2 * total : gone;"
   }
 ]

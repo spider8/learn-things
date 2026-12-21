@@ -59,8 +59,8 @@ function radians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-// en: A step of length 1 at that angle. On screen v grows downward, so a positive angle goes down.
-// pt: Um passo de comprimento 1 naquele ângulo. Na tela v cresce para baixo, então um ângulo
+// en: A step of length 1 at that angle. The screen grows downward, so a positive angle goes down.
+// pt: Um passo de comprimento 1 naquele ângulo. A tela cresce para baixo, então um ângulo
 // pt: positivo desce.
 function direction(degrees: number): Vec2 {
   const angle = radians(degrees);

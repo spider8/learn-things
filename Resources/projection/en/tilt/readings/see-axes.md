@@ -16,9 +16,9 @@ Screen angles are measured from the direction "to the right", and they grow turn
 
 How far right and how far down does a step of length 1 along the X arrow go? A drawing is enough to find out.
 
-Take a triangle with three equal sides, of side 2. Its three corners measure 60°. Cut it in half with a line from the top corner to the middle of the base. Each half is a triangle with a right corner, a 60° corner and a 30° corner, which is half of the top corner. The slanted side still measures 2. The base was cut in half and measures 1. The cut, by the theorem of Pythagoras, measures the square root of 2² − 1² = 3, about 1.732.
+Take a triangle with three equal sides, of side 2. Its three angles measure 60°. Cut it in half with a line from the top corner to the middle of the base. Each half is a triangle with a right angle, a 60° angle and a 30° angle, which is half of the angle at the top. The slanted side still measures 2. The base was cut in half and measures 1. The cut, by the Pythagorean theorem, measures the square root of 2² − 1² = 3, about 1.732.
 
-Lay that half down with its 30° corner at the origin: the slanted side is the step, the side of length √3 is how far it goes across, and the side of length 1 is how far it goes down. For a step of length 1 instead of 2, divide everything by 2: √3/2 across, about 0.866, and 1/2 down.
+Lay that half down with its 30° angle at the origin: the slanted side is the step, the side of length √3 is how far it goes across, and the side of length 1 is how far it goes down. For a step of length 1 instead of 2, divide everything by 2: √3/2 across, about 0.866, and 1/2 down.
 
 ## Sine and cosine
 

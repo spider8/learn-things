@@ -14,7 +14,7 @@ A step along Z is worth `(0, −1)`: upward, and on screen upward is minus. Fift
 
 ## The formula
 
-Now collect the three arrows by coordinate, with x, y and z in place of the numbers:
+To keep the three numbers of the world apart from the two of the screen, the screen ones get letters of their own from here on: **u** grows to the right and **v** grows downward. Collect the three arrows by coordinate, with x, y and z in place of the numbers:
 
 ```ts
 const u = (x * Math.sqrt(3)) / 2 - (y * Math.sqrt(3)) / 2;
@@ -23,7 +23,7 @@ const v = x / 2 + y / 2 - z;
 
 Factoring out what repeats, it becomes `u = (x - y) * Math.sqrt(3) / 2` and `v = (x + y) / 2 - z`. Each part tells a piece of the story. The `x - y` says X and Y pull to opposite sides. The `x + y` says the two go down together. The `- z` says height goes up.
 
-The name of this projection is **isometric**, "of equal measure": one unit along any of the three axes takes the same length on screen, 1. That is why you can measure an isometric drawing with a ruler.
+The name of this projection is **isometric**, "of equal measure": one unit along any of the three axes takes the same length on screen, 1. That is why you can measure an isometric drawing with a ruler, as long as you measure along the axes. In any other direction the ruler misleads you, and step 6 shows two equal diagonals that come out with different sizes.
 
 ## A table of weights
 

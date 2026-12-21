@@ -49,7 +49,7 @@ struct IsoPicture: View {
             Text("u = " + number(steps[0].x) + " " + number(steps[1].x, signed: true) + " = " + number(expected.x))
             Text("v = " + number(steps[0].y) + " " + number(steps[1].y, signed: true) + " " + number(steps[2].y, signed: true) + " = " + number(expected.y))
             if let actual, actual.count == 2, let verdict {
-                Text(language.t("Your piece gave (", "A sua peça deu (") + number(actual[0]) + "; " + number(actual[1]) + "). " + verdict)
+                Text(language.t("Your piece gave (", "A sua peça deu (") + number(actual[0]) + language.t(", ", "; ") + number(actual[1]) + "). " + verdict)
                     .foregroundStyle(Theme.fail).fixedSize(horizontal: false, vertical: true)
             }
         }

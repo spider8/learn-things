@@ -6,7 +6,7 @@ The lab starts with the height at zero on purpose. The box is there, whole, flat
 
 ## Eight corners
 
-A box of width 2, depth 3 and height 5 starts with its base. Take the square of side 1, stretch it by 2 along X and by 3 along Y, and put zero for the height. Then copy the four corners with 5 for the height:
+In 3D, a corner like these is called a **vertex**, and the list of them is the field `vertices`. A box of width 2, depth 3 and height 5 starts with its base. Take the square of side 1, stretch it by 2 along X and by 3 along Y, and put zero for the height. Then copy the four corners with 5 for the height:
 
 ```ts
 box(2, 3, 5).vertices;
@@ -27,7 +27,7 @@ const faces = [[0, 3, 2, 1], [4, 5, 6, 7]];
 for (const [i, j] of ringEdges(4)) faces.push([i, j, j + 4, i + 4]);
 ```
 
-That makes six faces: the base, the top and four walls. Each corner shows up in exactly three of them, and the borders, counted without repeating, give twelve edges. Points in one list and faces by indices in another: this structure is the **mesh**, and every 3D program stores solids this way.
+That makes six faces: the base, the top and four walls. Each corner shows up in exactly three of them, and the borders, counted without repeating, give twelve edges. Points in one list and faces by indices in another: this structure is the **mesh**, and it is how almost every 3D program stores what it is going to draw.
 
 ## The direction of each face
 

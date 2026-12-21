@@ -19,6 +19,7 @@ test("Crossing: it ends at the intersection", (t, P) => {
 test("The ends keep their order", (t, P) => {
   t.expect("clipSegment([6, 3, 2], [0, 0, -1], 1)", () => near(P.clipSegment([6, 3, 2], [0, 0, -1], 1), [[6, 3, 2], [4, 2, 1]]), [[6, 3, 2], [4, 2, 1]]);
   t.expect("another near plane: clipSegment([0, 0, 0], [0, 8, 4], 2)", () => near(P.clipSegment([0, 0, 0], [0, 8, 4], 2), [[0, 4, 2], [0, 8, 4]]), [[0, 4, 2], [0, 8, 4]]);
+  t.expect("the end at depth 1 is behind this plane: clipSegment([0, 8, 4], [0, 2, 1], 2)", () => near(P.clipSegment([0, 8, 4], [0, 2, 1], 2), [[0, 8, 4], [0, 4, 2]]), [[0, 8, 4], [0, 4, 2]]);
 });
 
 test("One corner behind: the triangle gains a corner", (t, P) => {
@@ -31,6 +32,15 @@ test("Two corners behind: a smaller triangle", (t, P) => {
 
 test("All in front: the same polygon", (t, P) => {
   t.expect("clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1)", () => near(P.clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]);
+});
+
+test("Corners exactly on the plane stay", (t, P) => {
+  t.expect("on the plane counts as in front: clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 6]], 1)", () => near(P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 6]], 1), [[0, 0, 1], [4, 0, 1], [4, 3, 6]]), [[0, 0, 1], [4, 0, 1], [4, 3, 6]]);
+});
+
+test("A face against another near plane", (t, P) => {
+  t.expect("clipPolygon([[0, 0, 4], [4, 0, 4], [2, 0, 0]], 2)", () => near(P.clipPolygon([[0, 0, 4], [4, 0, 4], [2, 0, 0]], 2), [[0, 0, 4], [4, 0, 4], [3, 0, 2], [1, 0, 2]]), [[0, 0, 4], [4, 0, 4], [3, 0, 2], [1, 0, 2]]);
+  t.expect("in front of the eye, but closer than the plane: clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 1.5]], 2)", () => near(P.clipPolygon([[0, 0, 1], [4, 0, 1], [4, 3, 1.5]], 2), []), []);
 });
 
 test("Clip first, divide afterwards", (t, P) => {

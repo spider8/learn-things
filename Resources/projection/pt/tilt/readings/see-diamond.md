@@ -13,7 +13,7 @@ O terceiro número de todos é zero: o quadrado está deitado no chão. A lista 
 
 Projete um canto por vez, como o laboratório faz. A origem cai em (0; 0). O canto `(100, 0, 0)` cai em (86,6; 50), para a direita e para baixo. O canto `(100, 100, 0)` andou o mesmo tanto em X e em Y, então cai bem embaixo da origem, em (0; 100). E `(0, 100, 0)` cai em (−86,6; 50).
 
-Na tela os quatro lados continuam medindo 100, porque na isométrica uma unidade ao longo de um eixo ocupa uma unidade na tela. Os cantos é que mudaram: no mundo todos medem 90°, e na tela dois medem 120° e dois medem 60°. As diagonais, iguais no mundo, ficaram diferentes: a que vai de lado a lado mede 173,2 na tela, e a que desce da origem mede 100. Uma figura de quatro lados iguais e cantos assim é um **losango**. Todo quadrado no chão vira um losango na isométrica, e é pelos losangos que você reconhece o chão num desenho desse tipo.
+Na tela os quatro lados continuam medindo 100, porque na isométrica uma unidade ao longo de um eixo ocupa uma unidade na tela. Os cantos é que mudaram: no mundo todos medem 90°, e na tela dois medem 120° e dois medem 60°. As diagonais, iguais no mundo, ficaram diferentes: a que vai de lado a lado mede 173,2 na tela, e a que desce da origem mede 100. Uma figura de quatro lados iguais e cantos assim é um **losango**. Todo quadrado no chão com os lados ao longo de X e de Y vira um losango assim na isométrica, e é pelos losangos que você reconhece o chão num desenho desse tipo.
 
 ## A ordem da borda
 

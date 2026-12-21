@@ -107,7 +107,7 @@ struct Controls: View {
         case 8:
             Toggle(t("Hide faces turned away", "Esconder as faces de costas"), isOn: bind(\.volume.cull))
             Toggle(t("Paint the faces", "Pintar as faces"), isOn: bind(\.volume.filled))
-            Toggle(t("Reverse the corner order of the top face", "Inverter a ordem dos cantos da tampa"), isOn: bind(\.volume.reverse))
+            Toggle(t("Reverse the corner order of the top face", "Inverter a ordem dos cantos do tampo"), isOn: bind(\.volume.reverse))
             Divider()
             Toggle(t("Two pieces: a bar and a cube", "Duas peças: uma barra e um cubo"), isOn: bind(\.volume.pair))
             if scene.volume.pair { Toggle(t("Split the bar in four", "Dividir a barra em quatro"), isOn: bind(\.volume.split)) }

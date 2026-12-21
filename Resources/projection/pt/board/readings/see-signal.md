@@ -1,6 +1,6 @@
 ## A cena inteira
 
-Olhe para a placa e conte o que é seu. A placa verde é uma caixa larga e baixa. A CPU é uma caixa em cima dela, e a RAM é outra, com os módulos empilhados como caixas menores. Cada canto passou por `toCamera`, pelo recorte e por uma das duas projeções. As faces de costas foram descartadas pelo sinal de um produto escalar, as peças foram pintadas da mais distante à mais próxima, e o tom de cada face saiu de `shade`. Não sobrou nenhuma peça de referência no caminho.
+Olhe para a placa e conte o que é seu. A placa verde é uma caixa larga e baixa. A CPU é uma caixa em cima dela, e a RAM é outra, com os módulos em cima, como caixas menores. Cada canto passou por `toCamera`, pelo recorte e por uma das duas projeções. As faces de costas foram descartadas pelo sinal de um produto escalar, as peças foram pintadas da mais distante à mais próxima, e o tom de cada face saiu de `shade`. Se as doze peças anteriores já passaram nos testes, não sobrou nenhuma de referência no caminho.
 
 Falta uma coisa se mexer. Um sinal vai sair da CPU, correr por uma trilha até a RAM, acendê-la e voltar. E ele precisa fazer isso direito mesmo com você girando a câmera, pausando e voltando o tempo.
 
@@ -52,4 +52,4 @@ Repare no que `signal` recebe: a rota, a velocidade e os segundos. Não há câm
 
 Girar a câmera durante a viagem muda onde o sinal aparece na tela, e não muda onde ele está na placa nem quando chega. Pausar é o relógio parar de andar. Avançar quadro a quadro é somar uma fração fixa de segundo. Voltar o tempo é pedir um número menor, e o sinal reaparece onde esteve, porque a mesma pergunta dá sempre a mesma resposta. Diminuir a velocidade da simulação mexe no relógio, e não na conta.
 
-É a ideia da etapa 3, um ponto entre A e B calculado a partir de `t`, com o motor inteiro construído em volta dela. Daqui em diante o laboratório é seu: escolha um vértice e siga os números dele do espaço local até o painel, troque qualquer peça pela de referência para comparar, e exporte o quadro que estiver na tela como um SVG, feito só de pontos que as suas funções calcularam.
+É a ideia da etapa 3, um ponto entre A e B calculado a partir de `t`, com o motor inteiro construído em volta dela. Daqui em diante o laboratório é seu: escolha um vértice e siga os números dele do espaço local até o painel, troque qualquer peça pela de referência para comparar, e exporte o quadro que estiver na tela como um SVG, com os pontos que as suas funções calcularam.

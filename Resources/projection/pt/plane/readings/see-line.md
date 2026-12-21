@@ -27,7 +27,7 @@ Subtrair um ponto dele mesmo dá `(0, 0)`: o passo de quem não saiu do lugar.
 
 ## O caminho direto
 
-As duas pernas somam 240 + 70 = 310 unidades. O segmento que liga A a B direto é mais curto, e dá para saber quanto sem medir na tela. As pernas se encontram num canto reto, então as duas e o segmento formam um triângulo retângulo, e para ele vale o teorema de **Pitágoras**: o quadrado do lado maior é a soma dos quadrados dos outros dois.
+As duas pernas somam 240 + 70 = 310 unidades. O segmento que liga A a B direto é mais curto, e dá para saber quanto sem medir na tela. As pernas se encontram num ângulo reto, então as duas e o segmento formam um triângulo retângulo, e para ele vale o teorema de **Pitágoras**: o quadrado do lado maior é a soma dos quadrados dos outros dois.
 
 ```ts
 const squares = 240 * 240 + 70 * 70; // 57600 + 4900 = 62500

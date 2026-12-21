@@ -40,3 +40,10 @@ test("Outro viewBox", (t, P) => {
   t.expect("escala 2, sobram 200 em cima e embaixo: toPanel([10, 10], view, { width: 400, height: 400 })", () => near(P.toPanel([10, 10], view, { width: 400, height: 400 }), [20, 120]), [20, 120]);
   t.expect("toDrawing([20, 120], view, { width: 400, height: 400 })", () => near(P.toDrawing([20, 120], view, { width: 400, height: 400 }), [10, 10]), [10, 10]);
 });
+
+test("Os pontos que recebe ficam como estavam", (t, P) => {
+  const p = [100, 50], q = [500, 200];
+  t.expect("toPanel(p, VIEW, { width: 1000, height: 400 })", () => near(P.toPanel(p, VIEW, { width: 1000, height: 400 }), [280, 50]), [280, 50]);
+  t.expect("toDrawing(q, VIEW, { width: 1000, height: 400 })", () => near(P.toDrawing(q, VIEW, { width: 1000, height: 400 }), [320, 200]), [320, 200]);
+  t.expect("os dois pontos depois das chamadas: [p, q]", () => near([p, q], [[100, 50], [500, 200]]), [[100, 50], [500, 200]]);
+});
