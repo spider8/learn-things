@@ -22,7 +22,7 @@
   {
     "id": "fim-inesperado",
     "title": "O arquivo acabou antes da hora",
-    "text": "Algo foi aberto e não foi fechado: um `if` sem `fi`, um `for` ou `while` sem `done`, um `case` sem `esac`, uma `{` sem `}`, uma aspa sem par ou um here-document sem a linha do delimitador. A linha do erro é a última do arquivo; o problema está antes."
+    "text": "Algo foi aberto e não foi fechado: um `if` sem `fi`, um `for` ou `while` sem `done`, um `case` sem `esac`, uma `{` sem `}`, uma aspa sem par ou um here-document sem a linha do delimitador. `unexpected end of file` aponta para a última linha do arquivo, e o problema está antes. Se a mensagem é `looking for matching`, a linha dela é onde abriu a última aspa sem par, e a que você esqueceu pode estar antes."
   },
   {
     "id": "nao-definida",
@@ -47,7 +47,7 @@
   {
     "id": "operador-unario",
     "title": "Faltou um lado da comparação",
-    "text": "Uma variável vazia e sem aspas some de dentro do `[ ]`: `[ $x = a ]` vira `[ = a ]`. Com aspas, ela continua lá, vazia: `[ \"$x\" = a ]`."
+    "text": "Uma variável vazia e sem aspas some de dentro do `[ ]`: `[ $x = a ]` vira `[ = a ]`. Já o `binary operator expected` costuma ser o contrário: um valor com espaço vira duas palavras, como em `[ -f $arquivo ]`. As aspas resolvem os dois: `[ \"$x\" = a ]`."
   },
   {
     "id": "colchete",
@@ -67,7 +67,7 @@
   {
     "id": "operando",
     "title": "Conta incompleta",
-    "text": "A expressão dentro de `$(( ))` está faltando um número, quase sempre porque uma variável estava vazia: `$(( $x + 1 ))` com `x` vazio vira `$((  + 1 ))`. Dentro de `$(( ))`, use o nome sem `$`: `$(( x + 1 ))` trata vazio como zero."
+    "text": "Na expressão dentro de `$(( ))` falta um número, quase sempre porque uma variável estava vazia: `$(( $x * 2 ))` com `x` vazio vira `$((  * 2 ))`. Dentro de `$(( ))`, use o nome sem `$`: `$(( x * 2 ))` trata vazio como zero. Se a mensagem é `syntax error in expression`, veja se falta um operador entre dois números."
   },
   {
     "id": "redirecionamento",
@@ -107,7 +107,7 @@
   {
     "id": "sem-arquivo",
     "title": "Arquivo ou pasta não existe",
-    "text": "O caminho não existe a partir da pasta atual. Confira a grafia (maiúsculas contam) e se o nome tem espaços: sem aspas, `meu arquivo.txt` vira dois nomes."
+    "text": "O caminho não existe a partir da pasta atual. Confira a grafia (no Linux, maiúsculas contam; no Mac, em geral, não) e se o nome tem espaços: sem aspas, `meu arquivo.txt` vira dois nomes."
   },
   {
     "id": "permissao",

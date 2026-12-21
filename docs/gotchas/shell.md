@@ -20,6 +20,13 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `PATH`: um exemplo que funciona no Terminal pode não funcionar no app.
 - **O `tr` BSD entende acentos em UTF-8** com esse `LANG`, então contar palavras do poema
   funciona; com `LANG=C` não funcionaria.
+- **O texto do capítulo roda em inglês, e o Terminal do aluno pode estar em português.** Lá,
+  `printf '%.2f' 3.14` dá `invalid number`, `awk` lê `18.90` como 18 e `sort -n` erra a ordem dos
+  decimais. O texto recomenda `LC_NUMERIC=C` ou `LC_ALL=C`; prove com `LC_ALL=pt_BR.UTF-8`.
+- **Comportamento do BSD que a memória erra.** `find -size -1M` só acha arquivos vazios (arredonda
+  para cima na unidade), `-mtime +30` quer 31 dias completos, `seq 1 0` conta para trás, `head -n 0`
+  é erro, `grep -r` sem pasta procura na atual, o glob `[a-z]` do bash pega maiúsculas, e o
+  `xargs` para num apóstrofo. Rode antes de escrever.
 
 ## Corretor e exemplos
 
@@ -54,6 +61,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **A posição da resposta certa nas previsões varia** (`answerPositionsVary`). Para reordenar,
   mude a ordem das opções nos dois idiomas e mantenha os `id`: o progresso guarda o `id`, e a
   paridade compara a ordem.
+- **Um `refactor` "sem laço" proíbe `while` e `until`.** Só com `while` na lista, `until ! read`
+  passava. O enunciado cita tudo o que é proibido.
 - **Etapas do pipeline** saem do último comando de nível de topo do bloco (`PipelineTrace`, em
   `Pipeline.swift`). O teste confere que a última etapa dá a mesma saída que o bloco inteiro; o
   botão só aparece quando as etapas do código que roda batem com as do que aparece.
