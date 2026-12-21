@@ -41,5 +41,27 @@
     "stdout": "",
     "stderr": "responda s ou n",
     "status": 2
+  },
+  {
+    "name": "S confirma",
+    "stdin": "S\n",
+    "stdout": "confirmado\n"
+  },
+  {
+    "name": "sim confirma",
+    "stdin": "sim\n",
+    "stdout": "confirmado\n"
+  },
+  {
+    "name": "n cancela com 1",
+    "stdin": "n\n",
+    "stdout": "cancelado\n",
+    "status": 1
+  },
+  {
+    "name": "Não cancela com 1",
+    "stdin": "Não\n",
+    "stdout": "cancelado\n",
+    "status": 1
   }
 ]

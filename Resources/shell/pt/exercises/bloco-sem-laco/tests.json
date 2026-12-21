@@ -25,5 +25,15 @@
       "rede.conf": "# Rede\nporta = 80\nhost = 0.0.0.0\n"
     },
     "stdout": ""
+  },
+  {
+    "name": "Só o título exato abre o bloco",
+    "args": [
+      "dois.conf"
+    ],
+    "files": {
+      "dois.conf": "# Banco de dados antigo\nbanco = velho\n\n# Banco de dados\nbanco = loja\n\nporta = 80\n"
+    },
+    "stdout": "# Banco de dados\nbanco = loja\n\n"
   }
 ]

@@ -52,7 +52,7 @@ echo "índices: ${!fila[*]}"
 
 As aspas em `unset 'fila[0]'` impedem que o `[0]` seja lido como um glob, caso exista um arquivo chamado `fila0`.
 
-Um pedaço da lista sai com a mesma sintaxe do pedaço de texto do capítulo anterior, `${a[@]:início:tamanho}`, contando em itens:
+Um pedaço da lista sai com a mesma sintaxe do pedaço de texto do capítulo de expansões, `${a[@]:início:tamanho}`, contando em itens:
 
 ```bash
 semana=(dom seg ter qua qui sex sab)
@@ -65,7 +65,7 @@ done
 echo
 ```
 
-Do bash 4.3 em diante, `${semana[-1]}` é o último item. No 3.2, um índice negativo dá `bad array subscript`; a conta com `${#semana[@]}-1` funciona em todos.
+Do bash 4.3 em diante, `${semana[-1]}` é o último item. No 3.2, um índice negativo dá `bad array subscript`; a conta com `${#semana[@]}-1` funciona em todos, desde que a lista não tenha buracos. Depois de um `unset`, use `${semana[@]: -1}`, com o espaço antes do `-`: ele pega o último item que existe.
 
 ## Arrays a partir de um comando
 

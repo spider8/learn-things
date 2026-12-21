@@ -28,7 +28,7 @@ Sem as aspas, se a pasta atual tiver um `.jpg`, o shell troca o glob pelo nome d
 
 ## Pelo tipo, pelo tamanho e pela data
 
-`-type f` fica só com arquivos comuns, e `-type d`, só com pastas. `-size` compara o tamanho: `+10k` é mais de 10 KiB, `-1M` é menos de 1 MiB. Sem unidade, o número conta blocos de 512 bytes, o que quase nunca é o que você quer:
+`-type f` fica só com arquivos comuns, e `-type d`, só com pastas. `-size` compara o tamanho, arredondado para cima na unidade que você escreveu: `+10k` é mais de 10 KiB. O arredondamento pega quem escreve `-1M` esperando "menos de 1 MiB": um arquivo de 2 bytes já conta como 1 MiB, e só os vazios passam. Use uma unidade menor, como `-1024k`. Sem unidade, o número conta blocos de 512 bytes, o que quase nunca é o que você quer:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -40,7 +40,7 @@ echo "=========="
 find fotos -type f -size +10k
 ```
 
-`-mtime` olha a data da última modificação, em dias: `+30` é há mais de 30 dias, `-1`, nas últimas 24 horas. `-newer arq` fica com o que foi modificado depois de `arq`. As duas fotos de 2025 tiveram a data mudada com `touch -t` quando a pasta foi criada:
+`-mtime` olha a data da última modificação, em dias: a fração de dia é descartada, então `+30` é há 31 dias completos ou mais, e `-1`, nas últimas 24 horas. `-newer arq` fica com o que foi modificado depois de `arq`. As duas fotos de 2025 tiveram a data mudada com `touch -t` quando a pasta foi criada:
 
 ```bash
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -144,7 +144,7 @@ Muitos comandos não leem nomes de arquivo da entrada; querem os nomes como argu
 find fotos -type f -size +10k | xargs wc -c
 ```
 
-O problema é como ele separa a entrada: em qualquer espaço ou quebra de linha. Um nome com espaço vira vários argumentos, e o comando procura arquivos que não existem:
+O problema é como ele separa a entrada: em qualquer espaço ou quebra de linha, e ainda dá sentido especial a aspas, apóstrofos e barras invertidas. Um nome como `copo d'água.jpg` para tudo com `unterminated quote`. Um nome com espaço vira vários argumentos, e o comando procura arquivos que não existem:
 
 ```bash,falha,erro:No such file or directory
 #| mkdir -p fotos/2025 fotos/2026/natal fotos/lixo
@@ -163,6 +163,8 @@ A saída é separar os nomes por um caractere que nenhum nome de arquivo pode te
 #| head -c 30000 /dev/zero > fotos/2026/video.mov
 find fotos -name '*.jpg' -print0 | xargs -0 ls
 ```
+
+Quando a lista vem vazia, o `xargs` do macOS não chama o comando, e o do Linux (GNU) chama uma vez, sem argumento nenhum. Num script que roda nos dois, `xargs -r` pede o comportamento do macOS.
 
 `-n 2` passa no máximo dois argumentos por chamada. `-I {}` chama o comando uma vez por linha, com `{}` trocado pela linha inteira, em qualquer posição. `-J %`, que só existe no BSD, põe todos os argumentos de uma vez no lugar do `%`, útil quando eles não vão no fim, como no `mv`. `-P 4` roda até quatro chamadas ao mesmo tempo:
 
@@ -213,8 +215,8 @@ Nunca escreva `for f in $(find ...)`: o resultado do `$( )` é quebrado nos espa
 find pasta                          tudo, recursivamente
 -name '*.jpg'  -iname '*.jpg'       pelo nome (glob entre aspas)
 -type f  -type d                    arquivos, pastas
--size +10k  -size -1M               maior que 10 KiB, menor que 1 MiB
--mtime +30  -mtime -1               há mais de 30 dias, últimas 24 horas
+-size +10k  -size -1024k            maior que 10 KiB, menor que 1 MiB
+-mtime +30  -mtime -1               há 31 dias ou mais, últimas 24 horas
 -newer arq                          modificado depois de arq
 -maxdepth n  -mindepth n            profundidade (logo após a pasta)
 a b                                 os dois (e)

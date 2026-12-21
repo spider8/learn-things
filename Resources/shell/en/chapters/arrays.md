@@ -52,7 +52,7 @@ echo "indexes: ${!queue[*]}"
 
 The quotes in `unset 'queue[0]'` keep `[0]` from being read as a glob, in case there is a file called `queue0`.
 
-A slice of the list uses the same syntax as a slice of text from the previous chapter, `${a[@]:start:length}`, counting in items:
+A slice of the list uses the same syntax as a slice of text from the chapter on expansions, `${a[@]:start:length}`, counting in items:
 
 ```bash
 week=(sun mon tue wed thu fri sat)
@@ -65,7 +65,7 @@ done
 echo
 ```
 
-From bash 4.3 on, `${week[-1]}` is the last item. In 3.2, a negative index gives `bad array subscript`; the arithmetic with `${#week[@]}-1` works everywhere.
+From bash 4.3 on, `${week[-1]}` is the last item. In 3.2, a negative index gives `bad array subscript`; the arithmetic with `${#week[@]}-1` works everywhere, as long as the list has no gaps. After an `unset`, use `${week[@]: -1}`, with the space before the `-`: it takes the last item that exists.
 
 ## Arrays from a command
 

@@ -20,6 +20,8 @@ Os campos saem sempre na ordem do arquivo, não na ordem em que você pediu. `-f
 cut -d, -f3,1 vendas.csv | head -3
 ```
 
+O `cut` não conhece as aspas do CSV: em `"Lima, Ana",30`, a vírgula de dentro das aspas também separa, e os campos seguintes andam uma posição. O `awk -F,` e o `read` com `IFS=,` têm o mesmo limite. Eles servem para arquivos simples, como os deste curso; para um CSV com aspas, use um programa que leia CSV de verdade.
+
 Uma linha sem o separador sai inteira, como se fosse um campo só. Num arquivo de configuração, os comentários e as linhas vazias passam direto. `-s` descarta as linhas que não têm o separador:
 
 ```bash

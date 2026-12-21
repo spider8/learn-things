@@ -5,8 +5,8 @@
   "kind": "write",
   "summary": "Use `printf` to print this table, with the name in 10 columns aligned left, one space, and the price in 7 columns aligned right:\n\n```text\nitem         price\npen           2.50\nnotebook     18.90\nbackpack    129.00\n```",
   "hints": [
-    "The template `'%-10s %7s\\n'` makes one line: `%-10s` takes 10 columns on the left, `%7s` takes 7 on the right.",
-    "`printf` reuses the template while there are arguments left: a single `printf` prints all four lines, with eight arguments.",
+    "In the `printf` template, the number between `%` and `s` is the column width. With a `-` before the number, the text sits on the left; without it, on the right.",
+    "`printf` reuses the template while there are arguments left: a template that makes one line, with one `%` for the name, one for the price and a `\\n` at the end, prints all four lines with eight arguments.",
     "Pass the prices as text (`%s`), so they come out exactly as `2.50`."
   ]
 }

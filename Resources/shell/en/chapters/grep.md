@@ -136,7 +136,7 @@ grep -L ERROR app.log access.log grades.txt
 grep -rn --include='*.sh' TODO project | sort
 ```
 
-Always give `-r` a folder. Without one, Linux's (GNU) `grep` searches the current folder, and the macOS one sits waiting on standard input.
+Always give `-r` a folder. Without one, `grep` searches the current folder and everything in it; if that is what you want, write `.`, so whoever reads the script doesn't have to guess.
 
 ## The exit status, -q and -m
 

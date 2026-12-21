@@ -26,7 +26,7 @@ echo "file:   ${path##*/}"
 echo "folder: ${path%/*}"
 ```
 
-`${path##*/}` removes the longest piece ending in a `/`, leaving the file name. `${path%/*}` removes the shortest piece starting at a `/`, leaving the folder. They do the same as the `basename` and `dirname` commands, without starting a program for each path.
+`${path##*/}` removes the longest piece ending in a `/`, leaving the file name. `${path%/*}` removes the shortest piece starting at a `/`, leaving the folder. They do the same as the `basename` and `dirname` commands, without starting a program for each path. They differ when there is no slash at all: for `notes.txt`, `dirname` answers `.`, the current folder, and `${path%/*}` gives back the whole `notes.txt`, because it found nothing to remove.
 
 Once you have the name, the difference between one symbol and two shows up when there is more than one dot:
 
@@ -49,6 +49,8 @@ for file in *.txt; do
 done
 ls
 ```
+
+`mv` does not warn you when the new name already exists: it writes over it, and the old file is gone. In a real script, check first with `[ -e "$new" ]`. And if a name may start with a hyphen, write `mv -- "$file" "$new"`: the `--` says the options are over, and what follows is a file name.
 
 ## Replacing part of the value
 
@@ -120,7 +122,7 @@ For the zeros, `printf` with `%02d` works in every version; for the step, `seq 0
 
 ## Globs
 
-The file name patterns you have already used with `for` have three pieces. `*` matches any run of characters, including none. `?` matches exactly one character. `[abc]` matches one character from the list, `[a-z]` one from the range, and `[!abc]` any one that is not in it.
+The file name patterns you have already used with `for` have three pieces. `*` matches any run of characters, including none. `?` matches exactly one character. `[abc]` matches one character from the list, `[a-z]` one from the range, and `[!abc]` any one that is not in it. The range follows the language's sort order, and in macOS bash `[a-z]` also matches almost every uppercase letter; for lowercase only, use `[[:lower:]]`.
 
 ```bash
 #| mkdir photos && cd photos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .hidden.jpg

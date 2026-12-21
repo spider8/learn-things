@@ -91,6 +91,8 @@ fi
 if (( total % 2 == 1 )); then echo "$total is odd"; fi
 ```
 
+A number that starts with zero is the trap here: in arithmetic, bash reads it in base 8. `070` is 56, and `08` gives `value too great for base`, because 8 is not a digit in that base. When the number comes from outside, like the month of a date, `10#$month` forces base 10: `(( 10#$month > 6 ))`.
+
 Prefer `(( ))` for numbers and `[[ ]]` or `[ ]` for text and files. That way each comparison says, by its shape, what kind of value it expects.
 
 ## && and ||

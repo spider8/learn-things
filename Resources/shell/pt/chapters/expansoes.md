@@ -2,7 +2,7 @@
 
 Antes de rodar um comando, o bash troca cada `$nome` pelo valor. Com chaves, ele pode fazer mais do que trocar: medir o valor, cortar um pedaço, substituir um trecho. Tudo isso acontece dentro do próprio bash, sem chamar outro programa, e por isso é rápido mesmo dentro de um laço.
 
-`${#nome}` é o tamanho do valor, em letras. `${nome:início:tamanho}` é um pedaço dele, contando do zero:
+`${#nome}` é o tamanho do valor, em caracteres. `${nome:início:tamanho}` é um pedaço dele, contando do zero:
 
 ```bash
 data=2026-11-02
@@ -26,7 +26,7 @@ echo "arquivo: ${caminho##*/}"
 echo "pasta:   ${caminho%/*}"
 ```
 
-`${caminho##*/}` tira o maior pedaço que termina numa `/`, e sobra o nome do arquivo. `${caminho%/*}` tira o menor pedaço que começa numa `/`, e sobra a pasta. Fazem o mesmo que os comandos `basename` e `dirname`, sem rodar um programa para cada caminho.
+`${caminho##*/}` tira o maior pedaço que termina numa `/`, e sobra o nome do arquivo. `${caminho%/*}` tira o menor pedaço que começa numa `/`, e sobra a pasta. Fazem o mesmo que os comandos `basename` e `dirname`, sem rodar um programa para cada caminho. A diferença aparece sem barra nenhuma: com `notas.txt`, o `dirname` responde `.`, a pasta atual, e `${caminho%/*}` devolve `notas.txt` inteiro, porque não achou o que tirar.
 
 Com o nome em mãos, a diferença entre um símbolo e dois aparece quando há mais de um ponto:
 
@@ -49,6 +49,8 @@ for arquivo in *.txt; do
 done
 ls
 ```
+
+O `mv` não avisa quando o nome novo já existe: ele passa por cima, e o arquivo antigo some. Num script de verdade, teste antes com `[ -e "$novo" ]`. E, se um nome pode começar com hífen, escreva `mv -- "$arquivo" "$novo"`: o `--` diz que acabaram as opções, e o que vem depois é nome de arquivo.
 
 ## Trocar um trecho
 
@@ -120,7 +122,7 @@ Para os zeros, o `printf` com `%02d` funciona em todas as versões; para o passo
 
 ## Globs
 
-Os padrões de nome de arquivo, que você já usou no `for`, têm três peças. `*` casa com qualquer sequência de caracteres, inclusive nenhuma. `?` casa com exatamente um caractere. `[abc]` casa com um caractere da lista, `[a-z]` com um do intervalo, e `[!abc]` com qualquer um que não esteja nela.
+Os padrões de nome de arquivo, que você já usou no `for`, têm três peças. `*` casa com qualquer sequência de caracteres, inclusive nenhuma. `?` casa com exatamente um caractere. `[abc]` casa com um caractere da lista, `[a-z]` com um do intervalo, e `[!abc]` com qualquer um que não esteja nela. O intervalo segue a ordem do idioma, e no bash do macOS `[a-z]` também pega quase todas as maiúsculas; para só minúsculas, use `[[:lower:]]`.
 
 ```bash
 #| mkdir fotos && cd fotos && touch a1.jpg a2.jpg b1.jpg b10.jpg c1.png .oculta.jpg

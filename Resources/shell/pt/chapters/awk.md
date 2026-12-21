@@ -55,6 +55,8 @@ awk '{ printf "%-6s %5.1f\n", $1, ($2 + $3 + $4) / 3 }' notas.txt
 
 `%-6s` é um texto com 6 posições, alinhado à esquerda; `%5.1f`, um número com 5 posições e uma casa depois do ponto. As contas no `awk` já são com decimais, sem a limitação do `$(( ))` do shell.
 
+Há uma armadilha fora do app, que roda em inglês: num Terminal em português, o `awk` do macOS espera vírgula nas casas. Ele lê `18.90` como 18 e segue em frente, sem erro, com a conta errada. `LC_ALL=C awk ...` faz o ponto valer.
+
 ## Filtrar linhas: regex e condições
 
 O padrão pode ser uma regex, como no `grep`, ou qualquer condição: comparações com `==`, `!=`, `<`, `>=`, combinadas com `&&`, `||` e `!`. `~` testa se um campo casa com uma regex, e `!~`, se não casa. A regex do `awk` é a estendida, a do `grep -E`; no `awk` do macOS, intervalos como `{3}` funcionam, mas `awk`s mais antigos, como o mawk de algumas distribuições Linux, os tratavam como texto:
@@ -124,7 +126,7 @@ END {
 
 ## Variáveis do shell: -v
 
-O programa está entre aspas simples, então o shell não troca `$regiao` pelo valor: o `awk` recebe `$regiao` do jeito que foi escrito. No exemplo, entre as aspas duplas do `awk`, ele é só um texto, e nenhuma região se chama `$regiao`. Nada dá erro; só não sai nada. O jeito certo é `-v nome=valor`, que cria uma variável do `awk` antes de ele começar:
+O programa está entre aspas simples, então o shell não troca `$regiao` pelo valor: o `awk` recebe `$regiao` do jeito que foi escrito. No exemplo, entre as aspas duplas do `awk`, ele é só um texto, e nenhuma região se chama `$regiao`. Nada dá erro; só não sai nada. O jeito certo é `-v nome=valor`, que cria uma variável do `awk` antes de ele começar. Só as barras invertidas mudam no caminho: `-v` lê `\t` como um tab, e `\\` como uma barra só:
 
 ```bash
 regiao=Sul

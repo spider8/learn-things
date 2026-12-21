@@ -5,7 +5,7 @@
   "kind": "write",
   "summary": "The script receives a line on standard input. Print that line inside square brackets, exactly as it came: with the spaces at the start, in the middle and at the end, the backslashes and any `*`.\n\nWith the input `  Ann   Smith  `, the output is:\n\n```text\n[  Ann   Smith  ]\n```",
   "hints": [
-    "To read the line without `read` changing it, use `IFS= read -r line`.",
+    "On its own, `read` changes the line in two ways: it strips the spaces at both ends and interprets the backslashes. The chapter shows what to put before and after `read` to turn each one off.",
     "When printing, put the variable in double quotes: `echo \"[$line]\"`. Without quotes, the spaces collapse and the `*` turns into file names."
   ]
 }

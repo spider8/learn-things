@@ -25,5 +25,15 @@
       "calendar.txt": "meeting about pencil-case stock 2026-03-15 at 2pm\nroom 3-B, extension 12-34\n"
     },
     "stdout": "meeting about pencil-case stock 03/15/2026 at 2pm\nroom 3-B, extension 12-34\n"
+  },
+  {
+    "name": "Hyphenated numbers that aren't dates",
+    "args": [
+      "order.txt"
+    ],
+    "files": {
+      "order.txt": "order 10-20-30 delivered on 2026-04-09\n"
+    },
+    "stdout": "order 10-20-30 delivered on 04/09/2026\n"
   }
 ]

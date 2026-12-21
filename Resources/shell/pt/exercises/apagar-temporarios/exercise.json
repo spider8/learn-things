@@ -2,7 +2,7 @@
   "title": "Apagar os temporários",
   "concept": "find -delete, ou -print0 com xargs -0",
   "kind": "fix",
-  "summary": "Este script devia apagar todos os arquivos `.tmp` dentro da pasta recebida como argumento, em qualquer subpasta, sem mexer em mais nada:\n\n```text\n$ bash apagar-temporarios.sh cache\n```\n\nCom nomes simples ele funciona. Mas um arquivo chamado `relatório final.tmp` continua lá, e o `rm` reclama de arquivos que não existem. Conserte.",
+  "summary": "Este script devia apagar todos os arquivos `.tmp` dentro da pasta recebida como argumento, em qualquer subpasta, sem mexer em mais nada:\n\n```text\n$ bash apagar-temporarios.sh cache\n```\n\nCom nomes simples ele funciona. Mas um arquivo chamado `relatório final.tmp` continua lá, e o `rm` reclama de arquivos que não existem. Conserte para qualquer nome, com espaço ou com apóstrofo, e só para arquivos que terminam em `.tmp`: uma pasta `velho.tmp` fica, e `lista.tmp.txt` também.",
   "hints": [
     "Rode só o `find` e depois o `find ... | xargs echo` para ver os argumentos que o `rm` recebe.",
     "O `xargs` separa a entrada nos espaços. `find -print0` com `xargs -0` separa pelo byte nulo.",

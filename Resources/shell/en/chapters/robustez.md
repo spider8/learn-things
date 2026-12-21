@@ -61,7 +61,7 @@ east=$(grep -c ,East, sales.csv)
 echo "East: $east"
 ```
 
-When "found nothing" is a valid answer, tell bash so. `|| true` accepts the failure at that point, and an `if` is already a test, which `set -e` leaves alone:
+When "found nothing" is a valid answer, tell bash so. `|| true` accepts the failure at that point, and an `if` is already a test, which `set -e` leaves alone. `|| true` has a price: it also swallows real errors, like `grep`'s status 2 when the file does not exist. To accept only "found nothing", which is status 1, write `|| [ $? -eq 1 ]` at the end of the assignment, outside the `$( )`:
 
 ```bash
 set -euo pipefail
@@ -72,11 +72,11 @@ if grep -q ,North, sales.csv; then
 fi
 ```
 
-Two more cases worth knowing. From bash 4.1 on, `(( n++ ))` with `n` at 0 returns status 1 (the expression is zero) and ends the script; `n=$((n + 1))` never fails. And with `pipefail`, `command | head -n 1` can fail when `head` closes the pipe before the first command is done: that command gets the SIGPIPE signal and ends with 141.
+Two more cases worth knowing. `(( n++ ))` with `n` at 0 returns status 1, because the expression is zero, and from bash 4.1 on that ends the script. The 3.2 on macOS carries on, so the bug only shows up on another machine; `n=$((n + 1))` works on all of them. And with `pipefail`, `command | head -n 1` can fail when `head` closes the pipe before the first command is done: that command gets the SIGPIPE signal and ends with 141.
 
 ## Cleaning up on exit: trap and mktemp
 
-A script that creates temporary files has to delete them when it ends, including when it ends because of an error halfway through. `trap 'commands' EXIT` registers commands that bash runs when the script exits, whatever the reason. And `mktemp` creates the temporary file with a name no other process is using:
+A script that creates temporary files has to delete them when it ends, including when it ends because of an error halfway through. `trap 'commands' EXIT` registers commands that bash runs when the script exits: at its normal end, on an error or on Ctrl-C. Only a `kill -9` gives it no chance. And `mktemp` creates the temporary file with a name no other process is using:
 
 ```bash
 tmp=$(mktemp "${TMPDIR:-/tmp}/report.XXXXXX")
@@ -169,7 +169,7 @@ die() {
 [ $# -ge 1 ] || usage
 csv=$1
 count=${2:-3}
-number='^[0-9]+$'
+number='^[1-9][0-9]*$'
 [[ $count =~ $number ]] || usage
 [ -r "$csv" ] || die "cannot read $csv"
 command -v awk > /dev/null || die "awk is required"
@@ -181,6 +181,7 @@ regions=()
 while IFS= read -r region; do
   regions+=("$region")
 done < <(tail -n +2 "$csv" | cut -d, -f2 | sort -u)
+[ ${#regions[@]} -gt 0 ] || die "no sales in $csv"
 
 total_for() {
   awk -F, -v r="$1" '$2 == r { sum += $4 } END { print sum + 0 }' "$csv"

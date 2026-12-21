@@ -44,7 +44,9 @@ printf '%05.1f\n' 3.14159
 
 One catch with accented letters: in bash 3.2 the width counts bytes, not letters. An `é` or a `ç` takes two bytes, and a column holding one comes out one position short.
 
-> Prefer `printf` when the output has to be exact. `echo` behaves differently across shells and systems (`-n` and `-e` are not the same everywhere), and `printf` is the same in all of them.
+> Prefer `printf` when the output has to be exact. `echo` behaves differently across shells and systems (`-n` and `-e` are not the same everywhere), and the basic formats of `printf` work in all of them.
+
+Only the decimal separator changes, with the language. Numbers here use a point because the app runs in English; in a Terminal set to Portuguese or German, `printf '%.2f' 3.14` gives `invalid number`, because it expects `3,14`. With `export LC_NUMERIC=C` at the top of the script, the point works on any machine.
 
 ## A script file
 

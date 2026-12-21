@@ -55,6 +55,8 @@ awk '{ printf "%-6s %5.1f\n", $1, ($2 + $3 + $4) / 3 }' grades.txt
 
 `%-6s` is text 6 positions wide, aligned left; `%5.1f`, a number 5 positions wide with one digit after the point. Arithmetic in `awk` already handles decimals, without the limits of the shell's `$(( ))`.
 
+There's a trap outside the app, which runs in English: in a Terminal set to Portuguese or German, macOS `awk` expects a comma before the decimals. It reads `18.90` as 18 and carries on, with no error and the wrong result. `LC_ALL=C awk ...` makes the point work.
+
 ## Filtering lines: regexes and conditions
 
 The pattern can be a regex, as in `grep`, or any condition: comparisons with `==`, `!=`, `<`, `>=`, combined with `&&`, `||` and `!`. `~` checks whether a field matches a regex, and `!~` whether it doesn't. `awk` regexes are extended ones, like `grep -E`; in macOS `awk`, intervals such as `{3}` work, but older `awk`s, like the mawk on some Linux distributions, treated them as plain text:
@@ -124,7 +126,7 @@ END {
 
 ## Shell variables: -v
 
-The program is in single quotes, so the shell doesn't replace `$region` with its value: `awk` gets `$region` exactly as written. In the example, inside `awk`'s double quotes, it's just text, and no region is called `$region`. Nothing fails; nothing comes out either. The right way is `-v name=value`, which creates an `awk` variable before it starts:
+The program is in single quotes, so the shell doesn't replace `$region` with its value: `awk` gets `$region` exactly as written. In the example, inside `awk`'s double quotes, it's just text, and no region is called `$region`. Nothing fails; nothing comes out either. The right way is `-v name=value`, which creates an `awk` variable before it starts. Only backslashes change on the way in: `-v` reads `\t` as a tab, and `\\` as a single backslash:
 
 ```bash
 region=South

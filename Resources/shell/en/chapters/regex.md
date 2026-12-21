@@ -120,7 +120,7 @@ echo '<b>one</b> and <b>two</b>' | grep -o '<b>[^<]*</b>'
 grep -o 'user=[^ ]*' app.log | head -3
 ```
 
-Some languages have lazy repetitions, like `.*?`. Neither basic nor extended does; `[^x]*` is what works in `grep`, `sed` and `awk`.
+Some languages have lazy repetitions, like `.*?`. Neither basic nor extended does. The macOS `grep` happens to accept `.*?`, but `sed` on the same machine refuses it with `repetition-operator operand invalid`; `[^x]*` is what works in `grep`, `sed` and `awk`, on any system.
 
 ## Escaping what's special
 

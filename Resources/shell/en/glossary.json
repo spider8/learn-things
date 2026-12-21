@@ -22,7 +22,7 @@
   {
     "id": "fim-inesperado",
     "title": "The file ended too soon",
-    "text": "Something was opened and never closed: an `if` without `fi`, a `for` or `while` without `done`, a `case` without `esac`, a `{` without `}`, an unpaired quote, or a here-document without its delimiter line. The error points at the last line; the problem is earlier."
+    "text": "Something was opened and never closed: an `if` without `fi`, a `for` or `while` without `done`, a `case` without `esac`, a `{` without `}`, an unpaired quote, or a here-document without its delimiter line. `unexpected end of file` points at the last line, and the problem is earlier. If the message says `looking for matching`, its line is where the last unpaired quote opened, and the one you forgot may be earlier."
   },
   {
     "id": "nao-definida",
@@ -47,7 +47,7 @@
   {
     "id": "operador-unario",
     "title": "One side of the comparison is missing",
-    "text": "An empty, unquoted variable vanishes from inside `[ ]`: `[ $x = a ]` becomes `[ = a ]`. With quotes it stays there, empty: `[ \"$x\" = a ]`."
+    "text": "An empty, unquoted variable vanishes from inside `[ ]`: `[ $x = a ]` becomes `[ = a ]`. `binary operator expected` is usually the opposite: a value with a space turns into two words, as in `[ -f $file ]`. Quotes fix both: `[ \"$x\" = a ]`."
   },
   {
     "id": "colchete",
@@ -67,7 +67,7 @@
   {
     "id": "operando",
     "title": "Incomplete arithmetic",
-    "text": "The expression inside `$(( ))` is missing a number, usually because a variable was empty: `$(( $x + 1 ))` with an empty `x` becomes `$((  + 1 ))`. Inside `$(( ))`, use the bare name: `$(( x + 1 ))` treats empty as zero."
+    "text": "The expression inside `$(( ))` is missing a number, usually because a variable was empty: `$(( $x * 2 ))` with an empty `x` becomes `$((  * 2 ))`. Inside `$(( ))`, use the bare name: `$(( x * 2 ))` treats empty as zero. If the message is `syntax error in expression`, check for a missing operator between two numbers."
   },
   {
     "id": "redirecionamento",
@@ -107,7 +107,7 @@
   {
     "id": "sem-arquivo",
     "title": "No such file or directory",
-    "text": "The path doesn't exist from the current folder. Check the spelling (case matters) and whether the name has spaces: without quotes, `my file.txt` turns into two names."
+    "text": "The path doesn't exist from the current folder. Check the spelling (case matters on Linux, and usually doesn't on a Mac) and whether the name has spaces: without quotes, `my file.txt` turns into two names."
   },
   {
     "id": "permissao",

@@ -64,5 +64,15 @@
     "stdout": "",
     "stderr": "usage:",
     "status": 2
+  },
+  {
+    "name": "A number with a letter is not a column",
+    "args": [
+      "sales.csv",
+      "4x"
+    ],
+    "stdout": "",
+    "stderr": "column-sum.sh: invalid column: 4x",
+    "status": 2
   }
 ]

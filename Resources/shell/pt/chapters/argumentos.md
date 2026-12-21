@@ -102,6 +102,6 @@ fi
 echo "lendo $1"
 ```
 
-O `if` e o `[ ]` são assunto do próximo capítulo; por ora, leia a primeira linha como "se o número de argumentos é zero". Os colchetes em `[linhas]` são a convenção para "opcional", e o `$0` mostra o nome com que o script foi chamado, então a mensagem continua certa se alguém renomear o arquivo.
+O `if` e o `[ ]` são assunto do próximo capítulo; por ora, leia a linha do `if` como "se o número de argumentos é zero". Os colchetes em `[linhas]` são a convenção para "opcional", e o `$0` mostra o nome com que o script foi chamado, então a mensagem continua certa se alguém renomear o arquivo.
 
 A mensagem vai para a saída de erro para não se misturar com o resultado de quem usa o script num pipeline, e o código 2 deixa quem chamou distinguir "faltou argumento" de "o arquivo não existe", que costuma ser 1.

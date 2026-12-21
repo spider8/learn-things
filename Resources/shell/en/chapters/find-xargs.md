@@ -28,7 +28,7 @@ Without the quotes, if the current folder has a `.jpg` in it, the shell swaps th
 
 ## By type, size and date
 
-`-type f` keeps only regular files, and `-type d`, only folders. `-size` compares the size: `+10k` is more than 10 KiB, `-1M` is less than 1 MiB. With no unit, the number counts 512-byte blocks, which is almost never what you want:
+`-type f` keeps only regular files, and `-type d`, only folders. `-size` compares the size, rounded up in the unit you wrote: `+10k` is more than 10 KiB. The rounding catches whoever writes `-1M` expecting "less than 1 MiB": a 2-byte file already counts as 1 MiB, and only empty ones pass. Use a smaller unit, like `-1024k`. With no unit, the number counts 512-byte blocks, which is almost never what you want:
 
 ```bash
 #| mkdir -p photos/2025 photos/2026/christmas photos/trash
@@ -40,7 +40,7 @@ echo "=========="
 find photos -type f -size +10k
 ```
 
-`-mtime` looks at the last modification date, in days: `+30` is more than 30 days ago, `-1`, within the last 24 hours. `-newer file` keeps what was modified after `file`. The two 2025 photos had their dates changed with `touch -t` when the folder was created:
+`-mtime` looks at the last modification date, in days: fractions of a day are dropped, so `+30` is 31 full days ago or more, and `-1`, within the last 24 hours. `-newer file` keeps what was modified after `file`. The two 2025 photos had their dates changed with `touch -t` when the folder was created:
 
 ```bash
 #| mkdir -p photos/2025 photos/2026/christmas photos/trash
@@ -144,7 +144,7 @@ Many commands don't read file names from their input; they want the names as arg
 find photos -type f -size +10k | xargs wc -c
 ```
 
-The problem is how it splits the input: on any space or line break. A name with a space turns into several arguments, and the command looks for files that don't exist:
+The problem is how it splits the input: on any space or line break, and it also gives special meaning to quotes, apostrophes and backslashes. A name like `mom's cake.jpg` stops everything with `unterminated quote`. A name with a space turns into several arguments, and the command looks for files that don't exist:
 
 ```bash,falha,erro:No such file or directory
 #| mkdir -p photos/2025 photos/2026/christmas photos/trash
@@ -163,6 +163,8 @@ The way out is to separate the names with a character no file name can contain, 
 #| head -c 30000 /dev/zero > photos/2026/video.mov
 find photos -name '*.jpg' -print0 | xargs -0 ls
 ```
+
+When the list comes in empty, macOS `xargs` doesn't call the command, and the Linux (GNU) one calls it once, with no arguments at all. In a script that runs on both, `xargs -r` asks for the macOS behavior.
 
 `-n 2` passes at most two arguments per call. `-I {}` calls the command once per line, with `{}` replaced by the whole line, anywhere in the command. `-J %`, which only exists on BSD, puts all the arguments at once where the `%` is, handy when they don't go at the end, as with `mv`. `-P 4` runs up to four calls at the same time:
 
@@ -213,8 +215,8 @@ Never write `for f in $(find ...)`: the result of `$( )` gets split on spaces, a
 find folder                         everything, recursively
 -name '*.jpg'  -iname '*.jpg'       by name (glob in quotes)
 -type f  -type d                    files, folders
--size +10k  -size -1M               over 10 KiB, under 1 MiB
--mtime +30  -mtime -1               over 30 days ago, last 24 hours
+-size +10k  -size -1024k            over 10 KiB, under 1 MiB
+-mtime +30  -mtime -1               31 days ago or more, last 24 hours
 -newer file                         modified after file
 -maxdepth n  -mindepth n            depth (right after the folder)
 a b                                 both (and)

@@ -54,5 +54,14 @@
     "stdout": "",
     "stderr": "usage:",
     "status": 2
+  },
+  {
+    "name": "Part of the key does not count",
+    "args": [
+      "data"
+    ],
+    "stdout": "",
+    "stderr": "key not found: data",
+    "status": 1
   }
 ]

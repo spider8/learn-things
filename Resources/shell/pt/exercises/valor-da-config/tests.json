@@ -54,5 +54,14 @@
     "stdout": "",
     "stderr": "uso:",
     "status": 2
+  },
+  {
+    "name": "Um pedaço da chave não conta",
+    "args": [
+      "banc"
+    ],
+    "stdout": "",
+    "stderr": "chave não encontrada: banc",
+    "status": 1
   }
 ]

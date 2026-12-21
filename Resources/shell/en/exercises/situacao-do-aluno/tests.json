@@ -89,5 +89,14 @@
     "stderr": "error:",
     "status": 2,
     "name": "No argument is an error"
+  },
+  {
+    "args": [
+      "-5"
+    ],
+    "stdout": "",
+    "stderr": "error:",
+    "status": 2,
+    "name": "A negative grade is an error"
   }
 ]
