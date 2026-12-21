@@ -7,6 +7,8 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
 ### Fixed
 
 - Piece courses (TCP, Database, Editor, Browser and 3D Projection): a correct piece could be stopped
@@ -109,7 +111,8 @@ and Portuguese.
 - Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
   error* with the on-device model.
 
-[Unreleased]: https://github.com/spider8/learn-things/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/spider8/learn-things/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/spider8/learn-things/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/spider8/learn-things/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/spider8/learn-things/releases/tag/v0.1.0

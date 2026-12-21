@@ -262,6 +262,6 @@ SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele a
     Rede Lab sem comandos novos e desligado por padrão (⌥⌘V). Antes dele, cada editor ganhou o
     próprio histórico de desfazer.
 25. Feito: versões e publicação. O app segue o SemVer, com o `CHANGELOG.md` no formato Keep a
-    Changelog, e cada versão sai no GitHub Releases como um zip (0.1.0, 0.2.0 e 0.3.0, de 20 e 21
+    Changelog, e cada versão sai no GitHub Releases como um zip (0.1.0 a 0.3.1, de 20 e 21
     de dezembro de 2026). Cada curso tem uma página (`docs/courses`, publicada no repositório dele
     por `tools/landing`), e o site no GitHub Pages sai delas e do README (`tools/site`).
