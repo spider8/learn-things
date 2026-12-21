@@ -285,3 +285,34 @@ func prattLoopDemoShowsEveryLiveCall(_ language: AppLanguage) throws {
     #expect(error.steps.last?.kind == .error)
     #expect(error.error?.at == 2)
 }
+
+/// O capítulo avisa que o esboço de Earley tropeça em regras vazias: tropeça mesmo, e só nelas.
+@Test(arguments: AppLanguage.allCases)
+func earleySketchFailsOnEmptyRulesAsTheChapterSays(_ language: AppLanguage) throws {
+    let blocks = try #require(loadGuide(language).chapter(id: "generalizados")).blocks
+    let code = try #require(blocks.lazy.compactMap { if case .code(let snippet) = $0 { snippet.text } else { nil } }.first)
+    let results = try runGuideJS(code: code, inputs: ["n + n + n", "n +", ""], """
+    const same = (set, item) => set.some((it) => Object.keys(it).every((k) => it[k] === item[k]));
+    const earley = new Function("contem", "contains", code + "\\nreturn earley;")(same, same);
+    const sums = { S: [["S", "+", "S"], ["n"]] };
+    const empty = { S: [["A", "B", "A"]], A: [[]], B: [[]] };
+    inputs.map((src) => String(src ? earley(sums, "S", src.split(" ")) : earley(empty, "S", [])));
+    """)
+    #expect(results == ["true", "false", "false"], "\(language)")
+}
+
+/// "`1 2 +` devolve 1 e ignora o resto, `1 )` prende o laço": as duas falhas citadas em shunting-yard.
+@Test(arguments: AppLanguage.allCases)
+func shuntingYardFormMishandlesBadInputAsTheChapterSays(_ language: AppLanguage) throws {
+    let results = try runGuideJS(code: prattCode(language, after: "g-shunting-yard-sem-recursao"), inputs: ["1 2 +", "1 )"], """
+    inputs.map((src) => {
+      const toks = src.split(" ");
+      let i = 0, built = 0;
+      const node = () => { if (++built > 100) throw new Error("preso"); return "x"; };
+      const run = new Function("peek", "next", "at", "bin", "un", code + "\\nreturn shuntingYard();");
+      try { return String(run(() => toks[i] ?? "", () => toks[i++] ?? "", (x) => toks[i] === x, node, node)); }
+      catch (e) { return e.message; }
+    });
+    """)
+    #expect(results == ["1", "preso"], "\(language)")
+}

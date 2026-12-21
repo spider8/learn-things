@@ -54,7 +54,7 @@
      "rd",
      "pratt"
     ],
-    "note": "Descida recursiva para declarações e comandos, com Pratt nas expressões. É a combinação de GCC, Clang, V8, Go e rustc, e a que dá mais controle sobre mensagens de erro e recuperação."
+    "note": "Descida recursiva para declarações e comandos, com Pratt ou um parente (precedence climbing, pilha de operadores) nas expressões. É a combinação de GCC, Clang, V8, Go e rustc, e a que dá mais controle sobre mensagens de erro e recuperação."
    },
    "dsl": {
     "rows": [
@@ -75,7 +75,7 @@
      "lr",
      "ll"
     ],
-    "note": "Geradores LR (Bison, Menhir, Lemon) e LL verificam a gramática e acusam ambiguidade antes de o parser existir. O arquivo da gramática serve de documentação."
+    "note": "Geradores LR (Bison, Menhir, Lemon) e LL verificam a gramática e acusam conflitos antes de o parser existir. O arquivo da gramática serve de documentação."
    },
    "editor": {
     "rows": [

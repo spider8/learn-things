@@ -1,7 +1,7 @@
 /*
- * Playground library: ParseError, Scanner, and TokenStream.
+ * Course library: ParseError, Scanner, and TokenStream.
  *
- * Written in TypeScript and compiled to JavaScript; runs inside the sandbox
+ * Written in TypeScript and compiled to JavaScript; runs on JavaScriptCore
  * alongside your parser. The types here document the full API.
  *
  * The core idea fits in one sentence: a cursor is just an index (pos) over the

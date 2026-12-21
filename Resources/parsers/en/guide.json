@@ -42,7 +42,7 @@
       "<h4><span>1</span>To the machine, it is a row of characters</h4> <p>The line is 31 characters long. Nothing in it marks where a name ends, nor that the parentheses group anything. A space counts just as much as a letter.</p>",
       "<h4><span>2</span>The lexer groups characters into tokens</h4> <p>Reading left to right, the lexer recognizes simple patterns: consecutive letters form a word, consecutive digits form a number. Each group becomes a token with a type. <code>let</code> is a keyword, <code>total</code> is an identifier.</p>",
       "<h4><span>3</span>Whitespace steps aside</h4> <p>Spaces and comments served to separate tokens and are no longer needed. The parser receives a clean list of 11 tokens. From here on, nothing looks at individual characters.</p>",
-      "<h4><span>4</span>The parser uncovers the hierarchy</h4> <p>Following the grammar, the parser discovers that the line is a declaration, that its initial value is a multiplication, and that the right-hand side is an addition. The addition sits deeper in the tree because the parentheses told it to be evaluated first.</p>",
+      "<h4><span>4</span>The parser uncovers the hierarchy</h4> <p>Following the grammar, the parser discovers that the line is a declaration and that its initial value is a multiplication whose right-hand side is an addition. The addition sits deeper in the tree because the parentheses told it to be evaluated first.</p>",
       "<h4><span>5</span>The tree is what moves forward</h4> <p>The parentheses, the <code>=</code>, and the semicolon do not appear as nodes. They have already done their job of determining the tree’s shape. The tree shown follows a simplified ESTree format.</p>"
      ]
     },
@@ -54,7 +54,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Almost every front end splits the job into two stages. The <strong>lexer</strong> (or scanner, or tokenizer) uses regular rules—the kind a regular expression can handle. The <strong>parser</strong> handles what regex cannot reach: nesting and recursion. In the Chomsky hierarchy, the first works with regular languages (type 3) and the second with context-free languages (type 2). Splitting them keeps the grammar smaller and makes the parser faster, because it decides by looking at whole tokens.</p>",
+     "html": "<p>Almost every front end splits the job into two stages. The <strong>lexer</strong> (or scanner, or tokenizer) uses regular rules, the kind a regular expression can handle. The <strong>parser</strong> handles what regex cannot reach: nesting and recursion. In the Chomsky hierarchy, the first works with regular languages (type 3) and the second with context-free languages (type 2). Splitting them keeps the grammar smaller and makes the parser faster, because it decides by looking at whole tokens.</p>",
      "note": false
     },
     {
@@ -296,7 +296,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A grammar is <strong>ambiguous</strong> when some input has more than one tree. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two operators, and the possible trees can produce different results: <code>8 - 4 - 2</code> evaluates to 2 one way and 6 the other.</p>",
+     "html": "<p>A grammar is <strong>ambiguous</strong> when some input has more than one tree. The naive grammar <code>E → E op E | num</code> is ambiguous for any expression with two or more operators, and the possible trees can produce different results: <code>8 - 4 - 2</code> evaluates to 2 one way and 6 the other.</p>",
      "note": false
     },
     {
@@ -1435,7 +1435,7 @@
     {
      "type": "uses",
      "label": "Where it’s used",
-     "html": "CPython up to version 3.8 (the pgen generator), Coco/R, JavaCC. ANTLR extended the idea with LL(*) and ALL(*), which use variable-length lookahead and accept much more natural grammars."
+     "html": "CPython up to version 3.8 (the pgen generator). Coco/R and JavaCC do the same LL(1) analysis, but generate one function per rule, as recursive descent, instead of a table. ANTLR extended the idea with LL(*) and ALL(*), which use variable-length lookahead and accept much more natural grammars."
     }
    ]
   },
@@ -6923,7 +6923,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>With longest match, <code>3!==6</code> becomes <code>3</code>, <code>!=</code>, <code>=</code>, <code>6</code>, not a factorial followed by an equality; the implementation above answers that it expected an operand and got <code>=</code>. The same happens with <code>a--b</code> and with the <code>&gt;&gt;</code> that closes two generics. No binding-power table fixes a token that was cut wrong.</p>",
+     "html": "<p>With longest match, <code>3!==6</code> becomes <code>3</code>, <code>!=</code>, <code>=</code>, <code>6</code>, not a factorial followed by an equality; the implementation above answers that it expected an operand and got <code>=</code>. The same happens with <code>a--b</code> in languages that have a <code>--</code> token, and with the <code>&gt;&gt;</code> that closes two generics. No binding-power table fixes a token that was cut wrong.</p>",
      "note": false
     },
     {
@@ -11050,7 +11050,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Dijkstra’s shunting-yard algorithm, from 1961. One loop and two stacks: <code>out</code> holds finished operands and <code>ops</code>, operators waiting for a right side. The decision is the usual comparison, made between the new operator and the top of <code>ops</code>. The price shows in the details: a state variable to tell unary minus from binary, the <code>(</code> marker inside the stack, and no check for malformed input; <code>1 2 +</code> goes through without complaint, and validating it takes more state. At heart it is Pratt with the stack in plain view: each live call to <code>parseExpr</code> holds a <code>left</code> and a <code>minBp</code>, the same two items as <code>out</code> and <code>ops</code>.</p>",
+     "html": "<p>Dijkstra’s shunting-yard algorithm, from 1961. One loop and two stacks: <code>out</code> holds finished operands and <code>ops</code>, operators waiting for a right side. The decision is the usual comparison, made between the new operator and the top of <code>ops</code>. The price shows in the details: a state variable to tell unary minus from binary, the <code>(</code> marker inside the stack, and no check for malformed input: <code>1 2 +</code> returns 1 and ignores the rest, <code>1 )</code> traps the loop forever, and validating takes more state. At heart it is Pratt with the stack in plain view: each live call to <code>parseExpr</code> holds a <code>left</code> and a <code>minBp</code>, the same two items as <code>out</code> and <code>ops</code>.</p>",
      "note": false
     },
     {
@@ -11362,7 +11362,7 @@
     },
     {
      "type": "prose",
-     "html": "<ul> <li><strong>Ladder of levels:</strong> CPython’s PEG grammar, jlox from Crafting Interpreters, the JavaScript specification (<code>AdditiveExpression</code>, <code>MultiplicativeExpression</code>), and most tutorials.</li> <li><strong>Precedence climbing:</strong> many handwritten compilers. Clang (<code>ParseRHSOfBinaryExpression</code>), <code>go/parser</code> (<code>parseBinaryExpr</code>), TypeScript (<code>parseBinaryExpressionRest</code>), and V8.</li> <li><strong>Pratt, in any of forms C through F:</strong> rust-analyzer (<code>expr_bp</code>), JSLint, clox, the Desmos calculator, and Prism, Ruby’s new parser.</li> <li><strong>Shunting-yard:</strong> formula evaluators and calculators, and GCC’s binary-expression parser, which uses an explicit stack.</li> </ul>",
+     "html": "<ul> <li><strong>Ladder of levels:</strong> CPython’s PEG grammar, jlox from Crafting Interpreters, the JavaScript specification (<code>AdditiveExpression</code>, <code>MultiplicativeExpression</code>), and most tutorials.</li> <li><strong>Precedence climbing:</strong> many handwritten compilers. Clang (<code>ParseRHSOfBinaryExpression</code>), <code>go/parser</code> (<code>parseBinaryExpr</code>), TypeScript (<code>parseBinaryExpressionRest</code>), rustc (<code>parse_expr_assoc</code>), and V8.</li> <li><strong>Pratt, in any of forms C through F:</strong> rust-analyzer (<code>expr_bp</code>), JSLint, clox, the Desmos calculator, and Prism, Ruby’s new parser.</li> <li><strong>Shunting-yard:</strong> formula evaluators and calculators, and GCC’s binary-expression parser, which uses an explicit stack.</li> </ul>",
      "note": false
     },
     {
@@ -11405,7 +11405,7 @@
     {
      "type": "uses",
      "label": "Where it’s used",
-     "html": "rust-analyzer, JSLint, clox, Prism (Ruby), and the Desmos calculator. Clang, Go, TypeScript, and V8 use precedence climbing for binary expressions, which is Pratt restricted to binary operators."
+     "html": "rust-analyzer, JSLint, clox, Prism (Ruby), and the Desmos calculator. Clang, Go, TypeScript, rustc, and V8 use precedence climbing for binary expressions, which is Pratt restricted to binary operators."
     },
     {
      "type": "heading",
@@ -11790,7 +11790,7 @@
     },
     {
      "type": "prose",
-     "html": "<ul> <li><strong>LR(0)</strong> reduces without looking at the next token. Almost no real grammar fits.</li> <li><strong>SLR(1)</strong> reduces by <code>A → α</code> only when the next token is in FOLLOW(A). This is the table in the diagram.</li> <li><strong>LALR(1)</strong> computes more precise lookaheads for each state while keeping the same number of states as LR(0). It is the default in yacc and Bison.</li> <li><strong>Canonical LR(1)</strong> is the most powerful with one token of lookahead, at the cost of many more states. Today it is practical: Menhir generates LR(1), and Bison offers the IELR variant.</li> </ul>",
+     "html": "<ul> <li><strong>LR(0)</strong> reduces without looking at the next token. Almost no real grammar fits.</li> <li><strong>SLR(1)</strong> reduces by <code>A → α</code> only when the next token is in FOLLOW(A). This is the table in the diagram.</li> <li><strong>LALR(1)</strong> computes more precise lookaheads for each state while keeping the same number of states as LR(0). It is the default in yacc and Bison.</li> <li><strong>Canonical LR(1)</strong> is the most powerful with one token of lookahead, at the cost of many more states. Modern generators merge states without giving up that power: Menhir uses Pager’s algorithm, and Bison offers IELR.</li> </ul>",
      "note": false
     },
     {
@@ -11863,7 +11863,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>With no declarations at all, yacc resolves shift/reduce conflicts in favor of shift. By coincidence, that is the right answer for the dangling else, since shifting <code>else</code> binds it to the nearest <code>if</code>.</p>",
+     "html": "<p>With no declarations at all, yacc resolves shift/reduce conflicts in favor of shift. The Bison manual justifies the choice with the dangling else: shifting <code>else</code> binds it to the nearest <code>if</code>, which is the convention. In other conflicts the same default can hide a mistake in the grammar, which is why the generator warns.</p>",
      "note": false
     },
     {
@@ -11938,7 +11938,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Naive backtracking can take exponential time, because the same rule is re-evaluated at the same position over and over. <strong>Packrat parsing</strong> caches the result of each (rule, position) pair. Since the number of pairs is bounded, runtime returns to linear—at the cost of memory proportional to the input size.</p>",
+     "html": "<p>Naive backtracking can take exponential time, because the same rule is re-evaluated at the same position over and over. <strong>Packrat parsing</strong> caches the result of each (rule, position) pair. There are at most rules × positions pairs, and each is computed only once. With the grammar fixed, the runtime is linear again, at the cost of memory proportional to the input size.</p>",
      "note": false
     },
     {
@@ -12219,7 +12219,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>A combinator is a function that takes parsers and returns a new parser. You start with tiny parsers that match a single token, and build the rest using sequence, choice, and repetition operations. The result is a recursive-descent parser assembled by function composition. The grammar becomes ordinary code in the host language—no generator and no build step.</p>",
+     "html": "<p>A combinator is a function that takes parsers and returns a new parser. You start with tiny parsers that match a single token, and build the rest using sequence, choice, and repetition operations. The result is a recursive-descent parser assembled by function composition. The grammar becomes ordinary code in the host language, with no generator and no build step.</p>",
      "note": false
     },
     {
@@ -12562,7 +12562,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>Half a dozen building blocks are enough to write the expression grammar. The <code>foldLeft</code> function turns the list <code>[a, [[\"+\", b], [\"+\", c]]]</code> into the tree <code>(a + b) + c</code>—the same loop trick used in recursive descent.</p>",
+     "html": "<p>Half a dozen building blocks are enough to write the expression grammar. The <code>foldLeft</code> function turns the list <code>[a, [[\"+\", b], [\"+\", c]]]</code> into the tree <code>(a + b) + c</code>, the same loop trick used in recursive descent.</p>",
      "note": false
     },
     {
@@ -12778,7 +12778,7 @@
       "Context sensitivity is natural: the next parser can be chosen based on the value returned by the previous one."
      ],
      "cons": [
-      "They inherit the limits of recursive descent. Left recursion loops forever, and backtracking can get expensive.",
+      "They inherit the limits of recursive descent. Left recursion loops forever, and backtracking can get expensive. Another endless loop: <code>many</code> over a parser that matches without consuming anything.",
       "There is no static grammar analysis. Conflicts and dead alternatives go unnoticed.",
       "Slower than handwritten or generated parsers because of closures and allocations.",
       "Good error messages depend on library design. Parsec became famous for solving this by limiting backtracking to points explicitly marked with <code>try</code>."
@@ -12819,7 +12819,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>The previous techniques require the grammar to fit into a restricted class. Generalized algorithms accept <strong>any</strong> context-free grammar and, when the input is ambiguous, return all possible trees—usually packed into a structure called a parse forest. The price is a cubic worst case.</p>",
+     "html": "<p>The previous techniques require the grammar to fit into a restricted class. Generalized algorithms accept <strong>any</strong> context-free grammar and, when the input is ambiguous, return all possible trees, usually packed into a structure called a parse forest. The price is a cubic worst case.</p>",
      "note": false
     },
     {
@@ -13281,7 +13281,7 @@
      "cons": [
       "Slower than LL and LR even when linear, due to per-token overhead.",
       "Returns a parse forest. Choosing a single tree is left for later.",
-      "Empty rules and tree construction have subtle edge cases that trip up naive implementations."
+      "Empty rules and tree construction have subtle edge cases that trip up naive implementations. The sketch above is one of them: with <code>S → A B A</code>, <code>A → ε</code>, and <code>B → ε</code>, it rejects the empty input. The usual fix is to advance the dot at prediction time when the nonterminal can be empty."
      ]
     },
     {
@@ -13310,6 +13310,11 @@
     {
      "type": "prose",
      "html": "<p>A benchmark published in 2026, which implemented six generalized algorithms in Rust on top of the same data structures, measured the GLR family at a median of three times the runtime of LR(1) on deterministic grammars, with low variance, and recommended it as the default choice for software engineering tools.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>The cubic worst case comes with a condition. In Tomita’s original algorithm, the exponent grows with the longest rule in the grammar: <code>O(n^(p+1))</code> for <code>p</code> symbols on the right-hand side, as Mark Johnson showed in 1989. Variants that split each reduction into two-symbol steps, such as BRNGLR, guarantee <code>O(n³)</code>.</p>",
      "note": false
     },
     {
@@ -13553,7 +13558,12 @@
     },
     {
      "type": "prose",
-     "html": "<p>A <strong>resilient</strong> parser goes further: it never throws and always returns a tree covering the entire file. Handwritten LL parsers have an edge here. Code is usually typed top to bottom and left to right—the exact order in which the parser descends—so an incomplete construct becomes a large node with a missing piece. Tree-sitter and Lezer achieve the same effect using GLR machinery: they try skipping the current token or inserting a missing one in parallel, keeping whichever attempt makes more progress.</p>",
+     "html": "<p>The loop stops before the <code>}</code> so the enclosing block can close. At file level there is no enclosing block: there, the caller has to discard a stray <code>}</code>, or the parser stays stuck on the same token.</p>",
+     "note": false
+    },
+    {
+     "type": "prose",
+     "html": "<p>A <strong>resilient</strong> parser goes further: it never throws and always returns a tree covering the entire file. Handwritten LL parsers have an edge here. Code is usually typed top to bottom and left to right, the exact order in which the parser descends, so an incomplete construct becomes a large node with a missing piece. Tree-sitter and Lezer achieve the same effect using GLR machinery: they try skipping the current token or inserting a missing one in parallel, keeping whichever attempt makes more progress.</p>",
      "note": false
     },
     {
@@ -13586,7 +13596,7 @@
     },
     {
      "type": "prose",
-     "html": "<p>V8 does not always parse everything up front. Most functions on a web page never run during initial load, so a <strong>preparser</strong> scans their bodies only to check syntax and record variables, without building an AST. Full parsing happens the first time a function is actually called. Fully parsing and compiling code that may never execute costs startup time and memory—the exact overhead the V8 team cites as the reason.</p>",
+     "html": "<p>V8 does not always parse everything up front. Most functions on a web page never run during initial load, so a <strong>preparser</strong> scans their bodies only to check syntax and record variables, without building an AST. Full parsing happens the first time a function is actually called. Fully parsing and compiling code that may never execute costs startup time and memory, and that is the overhead the V8 team cites as the reason.</p>",
      "note": false
     },
     {
@@ -13602,7 +13612,7 @@
     },
     {
      "type": "prose",
-     "html": "<ul> <li>In C, <code>a * b;</code> is either a multiplication or a pointer declaration, depending on whether <code>a</code> is a type. The lexer has to consult the symbol table—a workaround known as the <em>lexer hack</em>.</li> <li>In JavaScript, <code>/</code> either starts a regular expression or means division depending on the preceding token. Automatic semicolon insertion relies on line breaks that a lexer would normally discard.</li> <li>In Python, indentation turns into <code>INDENT</code> and <code>DEDENT</code> tokens emitted by a lexer that maintains a stack of indentation levels.</li> </ul>",
+     "html": "<ul> <li>In C, <code>a * b;</code> is either a multiplication or a pointer declaration, depending on whether <code>a</code> is a type. The lexer has to consult the symbol table, a workaround known as the <em>lexer hack</em>.</li> <li>In JavaScript, <code>/</code> either starts a regular expression or means division, depending on context. The preceding token is not always enough: after <code>)</code> there is a regex in <code>if (x) /re/.test(y)</code> and a division in <code>(x) / 2</code>. Automatic semicolon insertion relies on line breaks that a lexer would normally discard.</li> <li>In Python, indentation turns into <code>INDENT</code> and <code>DEDENT</code> tokens emitted by a lexer that maintains a stack of indentation levels.</li> </ul>",
      "note": false
     },
     {
@@ -13684,7 +13694,7 @@
           "tone": null
          },
          {
-          "html": "<span class=\"n\">no</span>, loops forever",
+          "html": "<span class=\"n\">no</span>, becomes an endless loop",
           "header": false,
           "tone": "bad"
          },
@@ -13997,7 +14007,7 @@
    "blocks": [
     {
      "type": "prose",
-     "html": "<p>A 2021 survey examined implementations of the ten most popular languages in the RedMonk rankings and found a handwritten parser in eight of them. The exceptions were Ruby and Python. Since then, Ruby has switched too: Prism—a handwritten recursive-descent parser in C structured as one large Pratt parser—became the default parser in Ruby 3.4.</p>",
+     "html": "<p>A 2021 survey examined implementations of the ten most popular languages in the RedMonk rankings and found a handwritten parser in eight of them. The exceptions were Ruby and Python. Since then, Ruby has switched too: Prism, a handwritten recursive-descent parser in C structured as one large Pratt parser, became the default parser in Ruby 3.4.</p>",
      "note": false
     },
     {
@@ -14118,7 +14128,7 @@
          "tone": null
         },
         {
-         "html": "handwritten recursive descent, Pratt for expressions",
+         "html": "handwritten recursive descent; for expressions, precedence climbing in rustc and Pratt in rust-analyzer",
          "header": false,
          "tone": null
         },

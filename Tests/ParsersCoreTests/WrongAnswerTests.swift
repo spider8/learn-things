@@ -27,7 +27,7 @@ private let ptTrailingComma = "{ if (s.check(']')) break; itens.push(elemento())
 private let enTrailingComma = "{ if (s.check(']')) break; items.push(element()); }"
 
 private let wrongAnswers: [WrongAnswer] = [
-    // English (53 mutations across all 25 exercises)
+    // English (74 mutations across all 25 exercises)
     wrong(.en, "hora", "accepts trailing garbage", "s.expectEnd();", ""),
     wrong(.en, "hora", "digit with repetition", "s.expect(/[0-9]/, 'a digit');", "s.expect(/[0-9]+/, 'a digit');"),
     wrong(.en, "literais", "false returns true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -81,8 +81,29 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.en, "mini", "names cannot start with _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.en, "panico", "discards only one token", "      sync();", "      ts.next();"),
     wrong(.en, "panico", "does not stop at next statement", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
+    wrong(.en, "potencia", "accepts .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.en, "potencia", "accepts two decimal points", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]+(\.[0-9]+)*"#),
+    wrong(.en, "operadores", "minus takes the whole sum", "return -parseExpr(8);", "return -parseExpr(6);"),
+    wrong(.en, "operadores", "! takes the comparison", "return !parseExpr(8);", "return !parseExpr(4);"),
+    wrong(.en, "operadores", "== at the level of <", "'==': 4, '!=': 4,", "'==': 5, '!=': 5,"),
+    wrong(.en, "operadores", "|| always returns a boolean", "return a || b;", "return !!(a || b);"),
+    wrong(.en, "operadores", "&& always returns a boolean", "return a && b;", "return !!(a && b);"),
+    wrong(.en, "posfixo", "names without capitals", "[A-Za-z_][A-Za-z0-9_]*", "[a-z_][a-z0-9_]*"),
+    wrong(.en, "pratt-led", "call binds weaker than ^", "LED['('] = { lbp: 40,", "LED['('] = { lbp: 28,"),
+    wrong(.en, "pratt-led", "index binds weaker than ^", "LED['['] = { lbp: 40,", "LED['['] = { lbp: 28,"),
+    wrong(.en, "pratt-led", "member binds weaker than ^", "LED['.'] = { lbp: 40,", "LED['.'] = { lbp: 28,"),
+    wrong(.en, "pratt-led", "first argument is not a whole expression", "parts.push(parseExpr(0));          //", "parts.push(parseExpr(11));          //"),
+    wrong(.en, "calculadora", "accepts .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.en, "json", "only refuses line breaks and tabs", "if (c < ' ')", #"if (/[\n\r\t]/.test(c))"#),
+    wrong(.en, "json", "refuses DEL and U+2028", "if (c < ' ')", #"if (c < ' ' || /[\u007f\u2028]/.test(c))"#),
+    wrong(.en, "sql", "LIMIT 0 becomes null", "orderBy, limit };", "orderBy, limit: limit || null };"),
+    wrong(.en, "sql", "names can start with _", "[A-Za-z][A-Za-z0-9_]*", "[A-Za-z_][A-Za-z0-9_]*"),
+    wrong(.en, "regex", "^ is special anywhere in the class", "if (s.check(']')) s.error(", #"if (s.check(/[\]^]/)) s.error("#),
+    wrong(.en, "regex", "\\d inside the class means 0-9", #"if (s.match('\\')) return s.next();"#, #"if (s.match('\\')) return s.match('d') ? '0' : s.next();"#),
+    wrong(.en, "mini", "&& always evaluates both sides", "if (n.op === '&&') return evalExpr(n.a, env) && evalExpr(n.b, env);", "if (n.op === '&&') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a && b; }"),
+    wrong(.en, "mini", "|| always evaluates both sides", "if (n.op === '||') return evalExpr(n.a, env) || evalExpr(n.b, env);", "if (n.op === '||') { const a = evalExpr(n.a, env), b = evalExpr(n.b, env); return a || b; }"),
 
-    // Portuguese (53 mutations across all 25 exercises)
+    // Portuguese (74 mutations across all 25 exercises)
     wrong(.pt, "hora", "aceita lixo depois da hora", "s.expectEnd();", ""),
     wrong(.pt, "hora", "dígito com repetição", "s.expect(/[0-9]/, 'um dígito');", "s.expect(/[0-9]+/, 'um dígito');"),
     wrong(.pt, "literais", "false devolve true", "s.expect('false'); return false;", "s.expect('false'); return true;"),
@@ -136,6 +157,27 @@ private let wrongAnswers: [WrongAnswer] = [
     wrong(.pt, "mini", "nome não pode começar com _", "/[A-Za-z_][A-Za-z0-9_]*/", "/[A-Za-z][A-Za-z0-9_]*/"),
     wrong(.pt, "panico", "descarta só um token", "      sincroniza();", "      ts.next();"),
     wrong(.pt, "panico", "não para na próxima instrução", "if (ts.check('kw', 'let') || ts.check('kw', 'print')) return;", ""),
+    wrong(.pt, "potencia", "aceita .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.pt, "potencia", "aceita dois pontos decimais", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]+(\.[0-9]+)*"#),
+    wrong(.pt, "operadores", "o menos pega a soma inteira", "return -parseExpr(8);", "return -parseExpr(6);"),
+    wrong(.pt, "operadores", "o ! pega a comparação", "return !parseExpr(8);", "return !parseExpr(4);"),
+    wrong(.pt, "operadores", "== no nível de <", "'==': 4, '!=': 4,", "'==': 5, '!=': 5,"),
+    wrong(.pt, "operadores", "|| devolve sempre booleano", "return a || b;", "return !!(a || b);"),
+    wrong(.pt, "operadores", "&& devolve sempre booleano", "return a && b;", "return !!(a && b);"),
+    wrong(.pt, "posfixo", "nome sem maiúsculas", "[A-Za-z_][A-Za-z0-9_]*", "[a-z_][a-z0-9_]*"),
+    wrong(.pt, "pratt-led", "chamada mais fraca que ^", "LED['('] = { lbp: 40,", "LED['('] = { lbp: 28,"),
+    wrong(.pt, "pratt-led", "índice mais fraco que ^", "LED['['] = { lbp: 40,", "LED['['] = { lbp: 28,"),
+    wrong(.pt, "pratt-led", "membro mais fraco que ^", "LED['.'] = { lbp: 40,", "LED['.'] = { lbp: 28,"),
+    wrong(.pt, "pratt-led", "primeiro argumento não é uma expressão inteira", "parts.push(parseExpr(0));          //", "parts.push(parseExpr(11));          //"),
+    wrong(.pt, "calculadora", "aceita .5", #"[0-9]+(\.[0-9]+)?"#, #"[0-9]*\.?[0-9]+"#),
+    wrong(.pt, "json", "só recusa quebra de linha e tab", "if (c < ' ')", #"if (/[\n\r\t]/.test(c))"#),
+    wrong(.pt, "json", "recusa DEL e U+2028", "if (c < ' ')", #"if (c < ' ' || /[\u007f\u2028]/.test(c))"#),
+    wrong(.pt, "sql", "LIMIT 0 vira null", "orderBy, limit };", "orderBy, limit: limit || null };"),
+    wrong(.pt, "sql", "nome pode começar com _", "[A-Za-z][A-Za-z0-9_]*", "[A-Za-z_][A-Za-z0-9_]*"),
+    wrong(.pt, "regex", "^ é especial em qualquer lugar da classe", "if (s.check(']')) s.error(", #"if (s.check(/[\]^]/)) s.error("#),
+    wrong(.pt, "regex", "\\d dentro da classe vira 0-9", #"if (s.match('\\')) return s.next();"#, #"if (s.match('\\')) return s.match('d') ? '0' : s.next();"#),
+    wrong(.pt, "mini", "&& avalia sempre os dois lados", "if (n.op === '&&') return avalia(n.a, amb) && avalia(n.b, amb);", "if (n.op === '&&') { const a = avalia(n.a, amb), b = avalia(n.b, amb); return a && b; }"),
+    wrong(.pt, "mini", "|| avalia sempre os dois lados", "if (n.op === '||') return avalia(n.a, amb) || avalia(n.b, amb);", "if (n.op === '||') { const a = avalia(n.a, amb), b = avalia(n.b, amb); return a || b; }"),
 ]
 
 @Test(arguments: AppLanguage.allCases)
