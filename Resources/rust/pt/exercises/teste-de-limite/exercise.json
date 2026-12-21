@@ -29,6 +29,6 @@
     "expect": {
       "output": "true\n"
     },
-    "explanation": "Os dois testes passam mesmo com o defeito. A regra falha exatamente em 10. Acrescente `assert!(!accepts(10))` para expor o erro."
+    "explanation": "A função está errada: com 10 lugares ocupados ela ainda aceita gente. Mesmo assim as duas asserções passam, porque 9 e 11 dão a mesma resposta com `<` e com `<=`; por isso não há pânico, e o programa chega a imprimir `true`. Só o 10 separa as duas regras. Quem marcou `false` leu a intenção, não o código. Acrescente `assert!(!accepts(10))` para expor o erro."
   }
 }

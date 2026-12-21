@@ -29,6 +29,6 @@
     "expect": {
       "output": "true false\n"
     },
-    "explanation": "`b` guarda um `Some(Rc)`, mantendo o 7 vivo. O temporário do `print!` já terminou quando `drop(b)` remove o último dono forte."
+    "explanation": "`upgrade` devolve um `Option<Rc<i32>>`, e `b` guarda esse `Rc`: ele é um dono de verdade. Por isso o 7 sobrevive ao `drop(a)`, e a primeira resposta é `true`. O `Rc` que essa consulta cria dentro do `print!` morre no fim da instrução. O `drop(b)` leva então o último dono, e a segunda dá `false`. Quem marcou `false false` tratou `b` como outra referência fraca; quem marcou `true true` esperou que o próprio `w` segurasse o valor."
   }
 }

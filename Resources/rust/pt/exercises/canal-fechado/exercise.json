@@ -29,6 +29,6 @@
     "expect": {
       "output": "Some(7) None\n"
     },
-    "explanation": "A primeira leitura retira o 7 da fila. Com a fila vazia e todos os remetentes descartados, `recv` devolve um erro e `ok` o converte em `None`."
+    "explanation": "Descartar o remetente fecha o canal, mas não joga fora o que já estava na fila: a primeira leitura recebe o 7. Na segunda, a fila está vazia e ninguém mais pode enviar; em vez de esperar para sempre, `recv` devolve `Err`, e o `ok()` o transforma em `None`. Receber tira a mensagem da fila, por isso não sai `Some(7)` duas vezes. O pânico só viria com um `unwrap` no lugar do `ok`."
   }
 }

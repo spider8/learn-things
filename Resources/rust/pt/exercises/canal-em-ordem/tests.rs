@@ -21,11 +21,11 @@ fn caso_2() {
     assert!(receber(rx).is_empty());
 }
 
-/// Envio com encontro direto
+/// Num canal sem fila, cada mensagem chega depois de uma espera
 #[test]
 fn caso_3() {
     let (tx, rx) = mpsc::sync_channel(0);
-    let h = std::thread::spawn(move || tx.send(7));
-    assert_eq!(receber(rx), [7]);
-    h.join().unwrap().unwrap();
+    let h = std::thread::spawn(move || (0..100).all(|n| tx.send(n).is_ok()));
+    assert_eq!(receber(rx), (0..100).collect::<Vec<_>>());
+    assert!(h.join().unwrap());
 }

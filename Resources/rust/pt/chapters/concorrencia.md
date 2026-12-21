@@ -106,7 +106,7 @@ Cada thread ganha um clone do `tx`. O `rx.iter()` entrega cada mensagem e termin
 
 O outro jeito é várias threads usarem o mesmo valor. Duas peças fazem isso com segurança:
 
-- `Mutex<T>` deixa uma thread de cada vez mexer no valor. `lock()` espera a vez e devolve um acesso exclusivo, que libera a trava quando sai de escopo.
+- `Mutex<T>` deixa uma thread de cada vez mexer no valor. `lock()` espera a vez e devolve um acesso exclusivo, que libera a trava quando sai de escopo. O `unwrap` depois dele trata de um caso só: se uma thread entrou em pânico com a trava na mão, o `Mutex` fica *envenenado* e o `lock()` devolve `Err`.
 - `Arc<T>` é o `Rc` para threads: a contagem de donos é feita com operações atômicas, que não se embaralham quando duas threads contam ao mesmo tempo.
 
 ```rust
@@ -164,7 +164,9 @@ fn main() {
 }
 ```
 
-É o que se chama de *concorrência sem medo*: os erros clássicos de threads, como duas escritas ao mesmo tempo ou um dado liberado enquanto outra thread o usa, viram erros de compilação.
+Um `RefCell` fica no meio do caminho: pode mudar de thread, mas não ser compartilhado, porque a conferência dele também não é atômica. Entre threads, quem faz o papel dele é o `Mutex`.
+
+É o que se chama de *concorrência sem medo*: duas escritas ao mesmo tempo ou um dado liberado enquanto outra thread o usa viram erros de compilação. O que o compilador não vê é a lógica: um deadlock, ou uma conta que depende de qual thread chegou primeiro, continua sendo problema seu.
 
 ## Resumo
 

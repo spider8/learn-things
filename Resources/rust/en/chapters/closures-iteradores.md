@@ -56,7 +56,7 @@ fn main() {
 }
 ```
 
-The keyword `move` before the bars makes the closure take ownership of everything it uses, even if it only reads it. You use it when the closure is going to outlive the function that created it, as with a thread in the next chapter.
+The keyword `move` before the bars makes the closure take ownership of everything it uses, even if it only reads it. You use it when the closure is going to outlive the function that created it, as in the chapter on threads. A `Copy` value is copied in: with `move`, a `clicks += 1` would change the closure's copy, and the `clicks` outside would stay at 0.
 
 ## Closures as parameters
 
@@ -64,7 +64,9 @@ To take a closure, a function says what kind of call it accepts, with one of the
 
 - `Fn`: can be called many times and doesn't change what it captured;
 - `FnMut`: can be called many times and changes what it captured;
-- `FnOnce`: can be called once, because it consumes what it captured.
+- `FnOnce`: can be called at least once, even if it consumes what it captured.
+
+Each one also accepts the ones before it: asking for `FnOnce` takes any closure, and asking for `Fn` takes only those that change and consume nothing. When you write a function, ask for the least it needs: if it calls the closure just once, `FnOnce`.
 
 ```rust,playground
 fn apply_twice(f: impl Fn(i32) -> i32, x: i32) -> i32 {
@@ -115,7 +117,7 @@ A `Vec` gives you three iterators, which match the three kinds of `for` from the
 
 ## Adapters and consumers
 
-The methods of `Iterator` fall into two groups. **Adapters** turn one iterator into another: `map` changes each item, `filter` lets only some through, `enumerate` pairs each item with its position, `rev` reverses, `take(n)` stops after `n`, `skip(n)` skips `n`, `zip` walks alongside another iterator. **Consumers** go all the way to the end and give you a result: `sum`, `count`, `max`, `min`, `collect` (which gathers the items into a collection), `find`, `any`, `all`.
+The methods of `Iterator` fall into two groups. **Adapters** turn one iterator into another: `map` changes each item, `filter` lets only some through, `enumerate` pairs each item with its position, `rev` reverses, `take(n)` stops after `n`, `skip(n)` skips `n`, `zip` walks alongside another iterator. **Consumers** ask for the items and give you a result. `sum`, `count`, `max`, `min` and `collect` (which gathers the items into a collection) go all the way to the end; `find`, `any` and `all` stop as soon as they know the answer.
 
 ```rust
 fn main() {
@@ -189,12 +191,12 @@ fn main() {
 
 ## Loop or iterator?
 
-Both compile to equally fast code: the compiler takes the chain apart and generates the same loop you would have written, without bounds checks. The choice is about reading. A short chain that says what you want (*the prices above 20, counted*) is usually clearer than a `for` with helper variables. A loop with several special cases may be clearer as a loop.
+Compiled with optimizations, both usually give equivalent code: the compiler takes the chain apart and generates a loop like the one you would have written. And since there is no index, there is no index to check on every turn, which a loop with `v[i]` may have to do. The choice is about reading. A short chain that says what you want (*the prices above 20, counted*) is usually clearer than a `for` with helper variables. A loop with several special cases may be clearer as a loop.
 
 ## Summary
 
 - `|x| x + 1` is a closure; it sees and captures the variables around the place where it was written, by `&`, `&mut` or ownership (`move`).
 - `Fn`, `FnMut` and `FnOnce` say how a closure can be called; `impl Fn(i32) -> i32` takes one.
 - An iterator has `next`, which returns an `Option`. `iter`, `iter_mut` and `into_iter` give `&T`, `&mut T` and `T`.
-- Adapters (`map`, `filter`, `enumerate`, `zip`…) build; consumers (`sum`, `count`, `collect`, `any`…) walk through.
+- Adapters (`map`, `filter`, `enumerate`, `zip`…) build; consumers (`sum`, `count`, `collect`, `any`…) ask for the items.
 - Nothing runs until a consumer asks. `collect` needs the type of the collection.

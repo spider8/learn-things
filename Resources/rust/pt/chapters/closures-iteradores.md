@@ -56,7 +56,7 @@ fn main() {
 }
 ```
 
-A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como numa thread, no próximo capítulo.
+A palavra `move` antes das barras faz a closure tomar a posse de tudo o que usa, mesmo que só leia. É o que se usa quando a closure vai viver mais que a função que a criou, como no capítulo de threads. Um valor `Copy` é copiado para dentro: com `move`, um `cliques += 1` mudaria a cópia da closure, e o `cliques` de fora continuaria em 0.
 
 ## Closures como parâmetro
 
@@ -64,7 +64,9 @@ Para receber uma closure, a função diz que tipo de chamada ela aceita, com uma
 
 - `Fn`: pode ser chamada várias vezes e não altera o que capturou;
 - `FnMut`: pode ser chamada várias vezes e altera o que capturou;
-- `FnOnce`: pode ser chamada uma vez, porque consome o que capturou.
+- `FnOnce`: pode ser chamada ao menos uma vez, mesmo que consuma o que capturou.
+
+Cada uma aceita também as anteriores: quem pede `FnOnce` recebe qualquer closure, e quem pede `Fn` só recebe as que não alteram nem consomem nada. Ao escrever uma função, peça o mínimo de que ela precisa: se chama a closure uma vez só, `FnOnce`.
 
 ```rust,playground
 fn aplicar_duas_vezes(f: impl Fn(i32) -> i32, x: i32) -> i32 {
@@ -115,7 +117,7 @@ Um `Vec` dá três iteradores, que correspondem aos três jeitos do `for` do cap
 
 ## Adaptadores e consumidores
 
-Os métodos de `Iterator` se dividem em dois grupos. Os **adaptadores** transformam um iterador em outro: `map` muda cada item, `filter` deixa passar só alguns, `enumerate` junta a posição, `rev` inverte, `take(n)` para depois de `n`, `skip(n)` pula `n`, `zip` anda junto com outro iterador. Os **consumidores** percorrem até o fim e dão um resultado: `sum`, `count`, `max`, `min`, `collect` (que junta os itens numa coleção), `find`, `any`, `all`.
+Os métodos de `Iterator` se dividem em dois grupos. Os **adaptadores** transformam um iterador em outro: `map` muda cada item, `filter` deixa passar só alguns, `enumerate` junta a posição, `rev` inverte, `take(n)` para depois de `n`, `skip(n)` pula `n`, `zip` anda junto com outro iterador. Os **consumidores** pedem os itens e dão um resultado. `sum`, `count`, `max`, `min` e `collect` (que junta os itens numa coleção) vão até o fim; `find`, `any` e `all` param assim que sabem a resposta.
 
 ```rust
 fn main() {
@@ -189,12 +191,12 @@ fn main() {
 
 ## Laço ou iterador?
 
-Os dois compilam para código igualmente rápido: o compilador desmonta o encadeamento e gera o mesmo laço que você escreveria, sem verificar índices. A escolha é de leitura. Um encadeamento curto, que diz o que se quer (*os preços acima de 20, contados*), costuma ser mais claro que um `for` com variáveis de apoio. Um laço com vários casos especiais pode ser mais claro como laço.
+Compilados com otimização, os dois costumam dar código equivalente: o compilador desmonta o encadeamento e gera um laço como o que você escreveria. E, como não há índice, não há índice para conferir a cada volta, o que um laço com `v[i]` pode ter de fazer. A escolha é de leitura. Um encadeamento curto, que diz o que se quer (*os preços acima de 20, contados*), costuma ser mais claro que um `for` com variáveis de apoio. Um laço com vários casos especiais pode ser mais claro como laço.
 
 ## Resumo
 
 - `|x| x + 1` é uma closure; ela enxerga e captura as variáveis de onde foi escrita, por `&`, `&mut` ou posse (`move`).
 - `Fn`, `FnMut` e `FnOnce` dizem como uma closure pode ser chamada; `impl Fn(i32) -> i32` recebe uma.
 - Um iterador tem `next`, que devolve `Option`. `iter`, `iter_mut` e `into_iter` dão `&T`, `&mut T` e `T`.
-- Adaptadores (`map`, `filter`, `enumerate`, `zip`…) montam; consumidores (`sum`, `count`, `collect`, `any`…) percorrem.
+- Adaptadores (`map`, `filter`, `enumerate`, `zip`…) montam; consumidores (`sum`, `count`, `collect`, `any`…) pedem os itens.
 - Nada roda até um consumidor pedir. `collect` precisa do tipo da coleção.

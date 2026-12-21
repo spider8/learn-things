@@ -30,6 +30,6 @@
     "expect": {
       "output": "Some(7) None\n"
     },
-    "explanation": "The first read removes 7 from the queue. Once the queue is empty and all senders are gone, `recv` returns an error and `ok` converts it to `None`."
+    "explanation": "Dropping the sender closes the channel, but it doesn't throw away what was already queued: the first read gets the 7. On the second, the queue is empty and nobody can send anymore; instead of waiting forever, `recv` returns `Err`, and `ok()` turns it into `None`. Receiving takes the message out of the queue, so you don't get `Some(7)` twice. A panic would only come from an `unwrap` in place of `ok`."
   }
 }
