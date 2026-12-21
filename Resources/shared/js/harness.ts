@@ -31,6 +31,9 @@ interface TestRun {
 
 type TestBody = (t: TestContext, P: TestPieces) => void;
 
+/* O teste já rodado com a peça do aluno, à espera das fotos da referência. */
+interface Mine extends TestRun { body: TestBody }
+
 /* Lançado para encerrar o teste na primeira verificação que falha. */
 class TestStop {}
 
@@ -169,7 +172,9 @@ var __tests = (() => {
     };
   }
 
-  function run(index: number, exports: Record<string, any>[], own: string[], language?: string): string {
+  /* A metade do aluno. O app chama runMine e withReference em separado, para a referência não
+     gastar o prazo da peça do aluno. */
+  function runMine(index: number, exports: Record<string, any>[], own: string[], language?: string): Mine {
     if (language) setLang(language);
     const { name, body } = tests[index];
     logs = [];
@@ -187,7 +192,11 @@ var __tests = (() => {
         step.at = locate(e);
       }
     }
+    return { name, body, passed: passed && tCtx.steps.every(s => s.ok), steps: tCtx.steps, logs };
+  }
 
+  /* O mesmo teste com a referência: junta as fotos dela aos passos do aluno e devolve o resultado. */
+  function withReference({ body, ...mine }: Mine): string {
     const shadow = new TestContext(true);
     try {
       body(shadow, REF);
@@ -196,15 +205,18 @@ var __tests = (() => {
     }
     const refSnaps = shadow.steps.filter(s => s.snap !== undefined).map(s => s.snap);
     let k = 0;
-    for (const step of tCtx.steps) {
+    for (const step of mine.steps) {
       if (step.snap !== undefined) step.ref = refSnaps[k++];
     }
-
-    const result: TestRun = { name, passed: passed && tCtx.steps.every(s => s.ok), steps: tCtx.steps, logs };
-    return JSON.stringify(result);
+    return JSON.stringify(mine);
   }
 
-  return { test, run, setLang, same, show, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
+  /* As duas metades de uma vez, para as ferramentas do Node. */
+  function run(index: number, exports: Record<string, any>[], own: string[], language?: string): string {
+    return withReference(runMine(index, exports, own, language));
+  }
+
+  return { test, run, runMine, withReference, setLang, same, show, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
 })();
 
 var test = __tests.test;

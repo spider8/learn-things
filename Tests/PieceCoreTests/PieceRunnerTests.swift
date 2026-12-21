@@ -74,6 +74,27 @@ private func run(_ code: String, language: AppLanguage = .en) async throws -> [T
     return results
 }
 
+/// Cada teste roda com a peça do aluno e com a de referência. As duas levam 0,6 s aqui: juntas
+/// passam do prazo de 1 s, e o teste passa porque o prazo é de cada uma.
+@Test func referenceDoesNotSpendTheStudentsTimeLimit() async throws {
+    let slow = Counter.reference.replacingOccurrences(
+        of: "private n = 0;",
+        with: "private n = 0;\n  constructor() { const end = Date.now() + 600; while (Date.now() < end) {} }"
+    )
+    #expect(slow != Counter.reference)
+    let runner = PieceRunner(
+        sucrase: try String(contentsOf: LearnResources.sucrase, encoding: .utf8),
+        references: [PieceScript(name: "counter", source: slow), PieceScript(name: "pieces", source: Counter.pieces)],
+        harness: try String(contentsOf: LearnResources.pieceHarness, encoding: .utf8)
+    )
+    let checkpoint = try #require(try Counter.book(.en).checkpoints.first)
+    guard case .ran(let results) = await runner.test(checkpoint, code: slow, language: .en) else {
+        Issue.record("os testes não rodaram")
+        return
+    }
+    #expect(results.map(\.outcome) == [.passed, .passed])
+}
+
 @Test(arguments: AppLanguage.allCases)
 func bookCutsTheSolutionInTheLanguage(language: AppLanguage) throws {
     let checkpoint = try #require(try Counter.book(language).checkpoints.first)

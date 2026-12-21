@@ -339,13 +339,13 @@ test('Linhas que precisam de uma página cada', (t, P) => {
 
 test('Uma linha grande entre pequenas divide a folha em três', (t, P) => {
   const { pager, root } = empty(t, P);
-  const small: [number, Value[]][] = Array.from({ length: 1000 }, (_, i) => [2 * (i + 1), ['s']]);
-  insertAll(t, P, pager, root, small, 'inserir 1.000 linhas de poucos bytes, rowids 2, 4, …, 2000');
-  insertAll(t, P, pager, root, [[1001, ['b'.repeat(4000)]]], 'insertRow(1001, um texto de 4.000 bytes), no meio de uma folha cheia');
+  const small: [number, Value[]][] = Array.from({ length: 300 }, (_, i) => [2 * (i + 1), ['s'.repeat(20)]]);
+  insertAll(t, P, pager, root, small, 'inserir 300 linhas de uns 25 bytes, rowids 2, 4, …, 600');
+  insertAll(t, P, pager, root, [[229, ['b'.repeat(4000)]]], 'insertRow(229, um texto de 4.000 bytes), no meio de uma folha');
   const s = shape(pager, root);
   t.expect('problems', () => s.problems, []);
   t.expect('as folhas estão todas na mesma profundidade', () => s.depths.length, 1);
-  t.expect('as linhas', () => same(rows(P, pager, root), sorted([...small, [1001, ['b'.repeat(4000)]]])), true);
+  t.expect('as linhas', () => same(rows(P, pager, root), sorted([...small, [229, ['b'.repeat(4000)]]])), true);
 });
 
 test('Três partes: cada página cheia antes de começar a próxima', (t, P) => {

@@ -229,6 +229,15 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   pegar o prazo que não corta; um limite de relógio, quando precisar, fica perto do tempo que o
   defeito gastaria (os 30 s de um `sleep`), não do tempo normal.
 
+- **O JavaScriptCore dentro de um processo nosso roda sem JIT, e a CPU de um teste varia mais de
+  3 vezes.** Um laço que leva 50 ms com JIT leva 1,1 s no app e no `swift test`: sem a permissão
+  `com.apple.security.cs.allow-jit` na assinatura, não há JIT. O perfil do Node, que tem JIT,
+  aponta o lugar errado; use `node --jitless --cpu-prof`. E o prazo ser de CPU não protege da
+  máquina cheia: no começo da suíte, um teste do `insert` que gasta 0,2 s sozinho chegou a 0,75 s.
+  O `PieceRunner` contava no mesmo prazo de 1 s a peça do aluno e a de referência, e a solução
+  certa caía por tempo de vez em quando. Agora cada metade tem o seu prazo. Mantenha a metade
+  do aluno em até uns 250 ms com a referência.
+
 - **Duas sessões rodando `SQLCoreTests` ao mesmo tempo brigam pela porta 54319.** Antes de rodar,
   pegue `mkdir ~/Learn/.sql-tests-lock` (com o nome da sessão em `owner`) e apague a pasta no fim,
   como a trava da VM. Se a pasta existe, rode `--skip SQLCoreTests` e deixe o SQL para depois.

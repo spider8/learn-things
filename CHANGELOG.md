@@ -7,6 +7,13 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Piece courses (TCP, Database, Editor, Browser and 3D Projection): a correct piece could be stopped
+  for running over one second when the Mac was busy, because the reference solution that runs beside
+  it used the same second. Now each one has its own. Seen in checkpoint 6 of the Database course, the
+  insert.
+
 ## [0.3.0] - 2026-12-21
 
 ### Added

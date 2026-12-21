@@ -71,7 +71,9 @@ public struct PieceScript: Sendable {
 /// as mesmas peças (a rede de bolso do TCP) usa `perform`, e lá dentro `strip`, `compiled`,
 /// `exportedNames`, `wrap` e `compileError`.
 public final class PieceRunner: @unchecked Sendable {
-    /// Prazo de cada teste de peça; com a referência, nenhum passa de alguns milissegundos.
+    /// Prazo de CPU de cada teste, só para a peça do aluno. O JavaScriptCore roda aqui sem JIT: com a
+    /// referência, o teste mais pesado (a árvore de três níveis do Banco de dados) leva uns 250 ms, e
+    /// mais que o dobro disso com a máquina cheia.
     public static let testTimeLimit: TimeInterval = 1
 
     private let sucrase: String

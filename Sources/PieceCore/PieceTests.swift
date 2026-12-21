@@ -142,10 +142,17 @@ extension PieceRunner {
 
         for index in names.indices {
             let (context, watchdog) = loaded
-            let run = context.objectForKeyedSubscript("__tests").objectForKeyedSubscript("run")!
+            let tests = context.objectForKeyedSubscript("__tests")!
+            // Um prazo para cada metade: a referência não gasta o da peça do aluno.
             watchdog.arm(seconds: Self.testTimeLimit)
-            let value = run.call(withArguments: [index, context.objectForKeyedSubscript("__user") as Any, own, language.rawValue])
+            let mine = tests.invokeMethod("runMine", withArguments: [index, context.objectForKeyedSubscript("__user") as Any, own, language.rawValue])
             watchdog.disarm()
+            var value: JSValue?
+            if !watchdog.fired, context.exception == nil {
+                watchdog.arm(seconds: Self.testTimeLimit)
+                value = tests.invokeMethod("withReference", withArguments: [mine as Any])
+                watchdog.disarm()
+            }
 
             if watchdog.fired {
                 results.append(TestResult(index: index, name: names[index], outcome: .timedOut, steps: [], logs: []))

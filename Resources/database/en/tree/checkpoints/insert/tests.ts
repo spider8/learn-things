@@ -339,13 +339,13 @@ test('Rows that need a page each', (t, P) => {
 
 test('A big row between small ones splits the leaf in three', (t, P) => {
   const { pager, root } = empty(t, P);
-  const small: [number, Value[]][] = Array.from({ length: 1000 }, (_, i) => [2 * (i + 1), ['s']]);
-  insertAll(t, P, pager, root, small, 'insert 1,000 rows of a few bytes, rowids 2, 4, …, 2000');
-  insertAll(t, P, pager, root, [[1001, ['b'.repeat(4000)]]], 'insertRow(1001, a text of 4,000 bytes), in the middle of a full leaf');
+  const small: [number, Value[]][] = Array.from({ length: 300 }, (_, i) => [2 * (i + 1), ['s'.repeat(20)]]);
+  insertAll(t, P, pager, root, small, 'insert 300 rows of about 25 bytes, rowids 2, 4, …, 600');
+  insertAll(t, P, pager, root, [[229, ['b'.repeat(4000)]]], 'insertRow(229, a text of 4,000 bytes), in the middle of a leaf');
   const s = shape(pager, root);
   t.expect('problems', () => s.problems, []);
   t.expect('the leaves all have the same depth', () => s.depths.length, 1);
-  t.expect('the rows', () => same(rows(P, pager, root), sorted([...small, [1001, ['b'.repeat(4000)]]])), true);
+  t.expect('the rows', () => same(rows(P, pager, root), sorted([...small, [229, ['b'.repeat(4000)]]])), true);
 });
 
 test('Three parts: each page full before the next one starts', (t, P) => {
