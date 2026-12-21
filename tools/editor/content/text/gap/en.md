@@ -4,9 +4,9 @@ role: the buffer Emacs uses
 
 Inserting into the middle of a string copies everything after it. Typing a paragraph in the middle of a long file would copy the rest of the file once per key. A **gap buffer** keeps an empty stretch, the gap, right where the edits happen: typing fills the gap one cell at a time, and the rest of the text does not move.
 
-`chars` holds the text and the gap in one array. The gap goes from `gapStart` to `gapEnd`, end excluded, and its cells hold `''`. A new buffer has the gap after the text, `capacity` cells long. `moveGap(at)` moves the gap so it starts at `at`: the characters that are in its way are copied to its other side, one by one. `insert` moves the gap and fills it. `delete` moves the gap to `from` and widens it over the deleted characters, without copying anything.
+`chars` holds the text and the gap in one array, one unit of the string per cell: an emoji, whose `length` is 2, takes two cells. The gap goes from `gapStart` to `gapEnd`, end excluded, and its cells hold `''`. A new buffer has the gap after the text, `capacity` cells long. `moveGap(at)` moves the gap so it starts at `at`: the characters that are in its way are copied to its other side, one by one. `insert` moves the gap and fills it. `delete` moves the gap to `from` and widens it over the deleted characters, without copying anything.
 
-When the gap is too small for an insert, the array must grow, and it must grow **in proportion**: at least double, so that typing a long text copies each character only a constant number of times on average. `length` and `slice` skip the gap: position `i` of the text is `chars[i]` before the gap and `chars[i + gap size]` after it.
+When the gap is too small for an insert, the array must grow, and it must grow **in proportion**: at least double, and more when the inserted text alone is larger than that, so that typing a long text copies each character only a constant number of times on average. `length` and `slice` skip the gap: position `i` of the text is `chars[i]` before the gap and `chars[i + gap size]` after it.
 
 The tests picture the array with the gap shaded, after each step.
 
@@ -14,6 +14,7 @@ The tests picture the array with the gap shaded, after each step.
 - `length` is `chars.length` minus the size of the gap, `gapEnd - gapStart`.
 - To move the gap left by one: `gapStart--`, `gapEnd--`, and the character at the new `gapStart` goes to the new `gapEnd`. To the right, the other way around. Repeat until `gapStart` is `at`.
 - To grow, rebuild `chars` as the part before `gapEnd`, then the new empty cells, then the part from `gapEnd` on, and add the new cells to `gapEnd`.
+- `text.split('')` cuts a string unit by unit; `for (const ch of text)` and `Array.from` cut by code point and would give an emoji a single cell.
 - In `slice`, the gap size is the same for every position: compute it once.
 
 ## Reading: Where you type next

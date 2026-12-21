@@ -24,6 +24,7 @@ test('i, a, I and A choose where typing starts', (t, P) => {
   check(t, P, line, at(0, 2), 'i', (d, c) => P.startInsert(d, c, 'i'), { cursor: at(0, 2) });
   check(t, P, line, at(0, 2), 'a', (d, c) => P.startInsert(d, c, 'a'), { cursor: at(0, 3) });
   check(t, P, line, at(0, 3), 'I', (d, c) => P.startInsert(d, c, 'I'), { cursor: at(0, 2) });
+  check(t, P, ['   '], at(0, 0), 'I', (d, c) => P.startInsert(d, c, 'I'), { cursor: at(0, 3) });
   check(t, P, line, at(0, 0), 'A', (d, c) => P.startInsert(d, c, 'A'), { cursor: at(0, 4) });
   check(t, P, [''], at(0, 0), 'a', (d, c) => P.startInsert(d, c, 'a'), { cursor: at(0, 0) });
 });
@@ -38,7 +39,8 @@ test('A typed character goes before the cursor', (t, P) => {
   check(t, P, ['um'], at(0, 1), 'x', (d, c) => P.insertKey(d, c, 'x'), { lines: ['uxm'], cursor: at(0, 2) });
   check(t, P, ['um'], at(0, 2), 'ç', (d, c) => P.insertKey(d, c, 'ç'), { lines: ['umç'], cursor: at(0, 3) });
   check(t, P, ['um'], at(0, 0), '<Tab>', (d, c) => P.insertKey(d, c, '<Tab>'), { lines: ['\tum'], cursor: at(0, 1) });
-  check(t, P, ['um'], at(0, 1), '<Del>, a key Insert mode ignores', (d, c) => P.insertKey(d, c, '<Del>'), { lines: ['um'], cursor: at(0, 1) });
+  check(t, P, ['um'], at(0, 1), '<Del>, which this course ignores', (d, c) => P.insertKey(d, c, '<Del>'), { lines: ['um'], cursor: at(0, 1) });
+  check(t, P, ['um'], at(0, 1), '<Left>, which this course ignores', (d, c) => P.insertKey(d, c, '<Left>'), { lines: ['um'], cursor: at(0, 1) });
 });
 
 test('<CR> splits the line at the cursor', (t, P) => {

@@ -40,6 +40,7 @@ test('moveGap leva o que está no caminho para o outro lado', (t, P) => {
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
   t.do('moveGap(2)', () => { try { b.moveGap(2); } catch {} }, () => inside(b));
   t.expect('o buraco', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
+  t.expect('as células do buraco', () => b.chars.slice(b.gapStart, b.gapEnd), ['', '', '', '']);
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
 });
 
@@ -70,6 +71,24 @@ test('Um buraco cheio faz o array no mínimo dobrar', (t, P) => {
   t.expect('chars.length é pelo menos 2 × 4', () => b.chars.length >= 8, true);
   t.expect('gapStart', () => b.gapStart, 7);
   t.expect('chars.length - (gapEnd - gapStart)', () => b.chars.length - (b.gapEnd - b.gapStart), 7);
+});
+
+test('Um texto maior que o array inteiro ainda cabe', (t, P) => {
+  let b: any = null;
+  t.do("new GapBuffer('ab', 1)", () => { b = new P.GapBuffer('ab', 1); }, () => inside(b));
+  t.do("insert(1, 'um dois tres')", () => { try { b.insert(1, 'um dois tres'); } catch {} }, () => inside(b));
+  t.expect('slice(0, 14)', () => b.slice(0, 14), 'aum dois tresb');
+  t.expect('length', () => b.length, 14);
+});
+
+test('Um emoji ocupa duas células', (t, P) => {
+  let b: any = null;
+  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => inside(b));
+  t.expect('o buraco', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
+  t.expect('length', () => b.length, 2);
+  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => inside(b));
+  t.expect('length', () => b.length, 4);
+  t.expect('slice(0, 4)', () => b.slice(0, 4), '😀👍');
 });
 
 test('Digitar um texto longo faz o array crescer poucas vezes', (t, P) => {

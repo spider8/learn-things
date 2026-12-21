@@ -1,10 +1,10 @@
 # Piece table
-concept: o texto como uma lista de pedaços de duas strings que nunca mudam, só crescem
+concept: o texto como uma lista de pedaços de duas strings: uma nunca muda, a outra só cresce
 role: o buffer que o editor usa
 
 Uma **piece table** nunca muda o texto que abriu. Ela guarda duas strings: `original`, o arquivo como foi lido, e `added`, tudo o que foi digitado depois, que só cresce no fim. O texto que você vê é uma lista de **pedaços**, cada um apontando para um trecho de uma das duas strings: `{ source, start, length }`.
 
-Abrir `'um dois tres'` dá um pedaço só, o original inteiro. Digitar `' e'` depois de `um` acrescenta `' e'` em `added` e divide aquele pedaço em três: `um` do original, ` e` de `added`, e o resto do original. Apagar nunca tira caracteres de nenhuma das duas strings: só corta os pedaços que tocam o trecho, ficando com o que está fora dele, de um lado ou dos dois.
+Abrir `'um dois tres'` dá um pedaço só, o original inteiro. Digitar `' e'` depois de `um` acrescenta `' e'` em `added` e divide aquele pedaço em três: `um` do original, ` e` de `added`, e o resto do original. Apagar nunca tira caracteres de nenhuma das duas strings: só corta os pedaços que tocam o trecho, ficando com o que está fora dele, de um lado ou dos dois. Um pedaço sem nada fora do trecho sai da lista: nenhum pedaço tem tamanho 0.
 
 Escreva `length`, `insert`, `delete` e `slice`. Dois detalhes importam. Um arquivo vazio não tem pedaço nenhum, e uma inserção vazia não muda nada. E digitar várias letras em sequência precisa **aumentar o último pedaço** em vez de fazer um pedaço por tecla: quando a inserção cai no fim de um pedaço de `added` que termina exatamente onde `added` termina, esse pedaço só fica mais longo.
 

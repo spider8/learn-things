@@ -1,10 +1,10 @@
 # Piece table
-concept: the text as a list of pieces of two strings that never change, only grow
+concept: the text as a list of pieces of two strings: one never changes, the other only grows
 role: the buffer the editor uses
 
 A **piece table** never changes the text it opened. It keeps two strings: `original`, the file as it was read, and `added`, everything typed since, which only grows at its end. The text you see is a list of **pieces**, each one pointing at a stretch of one of the two strings: `{ source, start, length }`.
 
-Opening `'um dois tres'` gives a single piece, the whole original. Typing `' e'` after `um` appends `' e'` to `added` and splits that piece in three: `um` from the original, ` e` from `added`, and the rest of the original. Deleting never removes characters from either string: it only cuts the pieces that touch the range, keeping what is outside it, on one side or on both.
+Opening `'um dois tres'` gives a single piece, the whole original. Typing `' e'` after `um` appends `' e'` to `added` and splits that piece in three: `um` from the original, ` e` from `added`, and the rest of the original. Deleting never removes characters from either string: it only cuts the pieces that touch the range, keeping what is outside it, on one side or on both. A piece with nothing outside the range leaves the list: no piece has length 0.
 
 Write `length`, `insert`, `delete` and `slice`. Two details matter. An empty file has no pieces at all, and an empty insert changes nothing. And typing several letters in a row must **grow the last piece** instead of making one piece per key: when the insert lands at the end of an `added` piece that ends exactly where `added` ends, that piece just gets longer.
 

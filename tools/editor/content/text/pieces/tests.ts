@@ -130,6 +130,22 @@ test(T('delete inside one piece leaves two', 'delete dentro de um pedaço deixa 
   t.expect('slice(1, 3)', () => p.slice(1, 3), 'be');
 });
 
+test(T('A piece that is deleted whole leaves the list', 'Um pedaço apagado inteiro sai da lista'), (t, P) => {
+  let p: any = null;
+  t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
+    p = new P.PieceTable('um dois tres');
+    try { p.insert(2, ' e'); } catch {}
+  }, () => inside(p));
+  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, [
+    { source: 'original', start: 0, length: 2 },
+    { source: 'original', start: 2, length: 10 },
+  ]);
+  t.do('delete(0, 12)', () => { try { p.delete(0, 12); } catch {} }, () => inside(p));
+  t.expect('pieces', () => p.pieces, []);
+  t.expect('length', () => p.length, 0);
+});
+
 test(T('The editor runs on your piece table', 'O editor roda na sua piece table'), (t, P) => {
   checkVim(t, P, vimCases(c => c.group === 'ops' || c.group === 'insert' || c.group === 'put'), words, 'pieces');
 });

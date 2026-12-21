@@ -16,6 +16,7 @@ test('Uma tecla de caractere é o próprio nome', (t, P) => {
   t.expect("keyName({ key: '$' })", () => P.keyName(press('$')), '$');
   t.expect("keyName({ key: ' ' })", () => P.keyName(press(' ')), ' ');
   t.expect("keyName({ key: 'ç' })", () => P.keyName(press('ç')), 'ç');
+  t.expect("keyName({ key: '©', altKey: true }), o Option já trocou o caractere", () => P.keyName(press('©', { altKey: true })), '©');
 });
 
 test('Teclas com nome usam a notação do Vim', (t, P) => {
@@ -39,6 +40,8 @@ test('Control faz <C-x>, e Ctrl-[ é Escape', (t, P) => {
 
 test('O que o editor ignora', (t, P) => {
   t.expect("keyName({ key: 'c', metaKey: true }), o Command é do app", () => P.keyName(press('c', { metaKey: true })), null);
+  t.expect("keyName({ key: 'ArrowLeft', metaKey: true })", () => P.keyName(press('ArrowLeft', { metaKey: true })), null);
+  t.expect("keyName({ key: 'ArrowLeft', ctrlKey: true })", () => P.keyName(press('ArrowLeft', { ctrlKey: true })), null);
   t.expect("keyName({ key: 'Dead' }), a tecla morta espera a próxima", () => P.keyName(press('Dead')), null);
   t.expect("keyName({ key: 'Shift' })", () => P.keyName(press('Shift')), null);
   t.expect("keyName({ key: 'F5' })", () => P.keyName(press('F5')), null);

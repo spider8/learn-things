@@ -44,6 +44,15 @@ test('j e k guardam a coluna desejada', (t, P) => {
   motion(t, P, ['abc', ''], at(0, 2), 'j', null, { to: at(1, 0), kind: 'linewise' });
 });
 
+test('A coluna desejada que cada movimento deixa', (t, P) => {
+  const lines = ['abcdef', 'ab', 'abcdef'];
+  const want = (at: Pos, key: string, before: number): number | undefined =>
+    P.cursorMotion(openEditor(P, lines, at).doc, at, { key, count: null, want: before, op: null, arg: null, last: null })?.want;
+  t.expect("j passando por 'ab', querendo 4", () => want(at(0, 4), 'j', 4), 4);
+  t.expect('h da coluna 3, querendo 5', () => want(at(0, 3), 'h', 5), 2);
+  t.expect('$, o fim de qualquer linha', () => want(at(1, 0), '$', 0), Infinity);
+});
+
 test('0, ^ e $ andam pela linha', (t, P) => {
   motion(t, P, ['  um dois'], at(0, 5), '0', null, { to: at(0, 0), kind: 'exclusive' });
   motion(t, P, ['  um dois'], at(0, 5), '^', null, { to: at(0, 2), kind: 'exclusive' });
@@ -51,6 +60,7 @@ test('0, ^ e $ andam pela linha', (t, P) => {
   motion(t, P, ['   '], at(0, 0), '^', null, { to: at(0, 2), kind: 'exclusive' });
   motion(t, P, [''], at(0, 0), '$', null, { to: at(0, 0), kind: 'inclusive' });
   motion(t, P, ['um', 'dois'], at(0, 0), '$', 2, { to: at(1, 3), kind: 'inclusive' });
+  motion(t, P, ['um', 'dois'], at(1, 0), '$', 2, null);
 });
 
 test('gg e G vão para uma linha, no primeiro não branco', (t, P) => {
@@ -59,6 +69,7 @@ test('gg e G vão para uma linha, no primeiro não branco', (t, P) => {
   motion(t, P, lines, at(0, 0), 'G', 2, { to: at(1, 2), kind: 'linewise' });
   motion(t, P, lines, at(2, 0), 'gg', null, { to: at(0, 0), kind: 'linewise' });
   motion(t, P, lines, at(0, 0), 'gg', 9, { to: at(2, 0), kind: 'linewise' });
+  motion(t, P, ['a', '   '], at(0, 0), 'G', null, { to: at(1, 2), kind: 'linewise' });
 });
 
 test('O cursor anda como o do Vim', (t, P) => {
