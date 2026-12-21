@@ -132,6 +132,8 @@ public struct CodeEditor: NSViewRepresentable {
         editor.textContainerInset = NSSize(width: 6, height: 10)
         editor.isEditable = editable
         editor.style = language.editing
+        editor.completion.complete = language.complete
+        editor.completion.language = context.environment.appLanguage
         editor.delegate = context.coordinator
         editor.onRun = { [weak coordinator = context.coordinator] in coordinator?.parent.onRun?() }
         editor.onAppearanceChange = { [weak coordinator = context.coordinator] in coordinator?.rehighlight() }
@@ -193,6 +195,8 @@ public struct CodeEditor: NSViewRepresentable {
         guard let tv = c.textView else { return }
         tv.isEditable = editable
         tv.style = language.editing
+        tv.completion.complete = language.complete
+        if !editable || language.complete == nil { tv.completion.close() }
         if c.document != document {
             c.document = document
             c.load(text)
@@ -202,6 +206,7 @@ public struct CodeEditor: NSViewRepresentable {
         c.setVim(vimMode && editable)
         c.gutter?.isRelative = relativeLineNumbers
         let language = context.environment.appLanguage
+        tv.completion.language = language
         if c.statusBar?.language != language {
             c.statusBar?.language = language
             tv.vim?.refresh()
@@ -265,6 +270,7 @@ public struct CodeEditor: NSViewRepresentable {
                 tv.replaceCharacters(in: all, with: text)
                 tv.didChangeText()
             } else {
+                tv.completion.close()
                 tv.string = text
                 rehighlight()
             }
@@ -274,6 +280,7 @@ public struct CodeEditor: NSViewRepresentable {
         /// Outro arquivo no mesmo editor: o desfazer não pode trazer de volta o texto do anterior.
         func load(_ text: String) {
             guard let tv = textView else { return }
+            tv.completion.close()
             tv.string = text
             tv.undoManager?.removeAllActions()
             tv.setSelectedRange(NSRange(location: 0, length: 0))

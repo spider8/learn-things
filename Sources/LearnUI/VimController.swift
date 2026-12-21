@@ -63,6 +63,8 @@ import LearnCore
             if e.modifierFlags.contains(.shift) { textView.window?.selectPreviousKeyView(textView) } else { textView.window?.selectNextKeyView(textView) }
             return true
         }
+        // O ⌥Esc abre o autocomplete, e só no modo Inserir.
+        if e.keyCode == kVK_Escape, e.modifierFlags.contains(.option), textView.completion.complete != nil { return !isInserting }
         guard let k = translate(e) else { return !isInserting }
         return deliver(k)
     }
@@ -195,6 +197,7 @@ import LearnCore
     // MARK: o que se vê
 
     func refresh() {
+        if !isInserting { textView.completion.close() }
         statusBar.show(engine, focused: isFocused)
         gutter?.needsDisplay = true
         textView.insertionPointColor = isInserting ? insertionColor : .clear
