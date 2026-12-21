@@ -269,20 +269,20 @@
   "en": "Exercise 4"
  },
  "c08-2/13:title": {
-  "src": "bd94714cdc42",
-  "en": "Price position within the category"
+  "src": "fc6a48ea7313",
+  "en": "Salary position within the department"
  },
  "c08-2/13:task": {
-  "src": "234004ae2263",
-  "en": "<p>For each product, show <code>categoria_id</code>, <code>nome</code>, <code>preco</code> and <code>posicao</code>: the price's position within the category, from most to least expensive, <strong>with no gaps</strong> in the numbering when there are ties.</p>"
+  "src": "89d5994c206c",
+  "en": "<p>For each employee, show <code>departamento</code>, <code>nome</code>, <code>salario</code> and <code>posicao</code>: the salary's position within the department, from lowest to highest, <strong>with no gaps</strong> in the numbering when there are ties.</p>"
  },
  "c08-2/13:hints/0": {
   "src": "7aff3c361475",
   "en": "“No gaps” is <code>dense_rank()</code>."
  },
  "c08-2/13/x0:html": {
-  "src": "4311cce6e28b",
-  "en": "<p>In category 13, Fundação and Neuromancer have different prices (69.90 and 64.90), but in other situations ties are common (“round” prices). With <code>rank()</code>, a tie for second place would make the next product fourth; with <code>dense_rank()</code>, it is third. Neither is “the right one”: it depends on whether the number means “how many are ahead of me” (<code>rank</code>) or “how many distinct prices are higher” (<code>dense_rank</code>).</p>",
+  "src": "a515a22b5d0e",
+  "en": "<p>In Operações, Júlia and Kleber both earn 4,800.00 and share position 1. With <code>dense_rank()</code>, Laura, who comes next, gets 2; with <code>rank()</code>, it would be 3. Neither is “the right one”: it depends on whether the number means “how many people come before me” (<code>rank</code>) or “how many distinct salaries come before mine” (<code>dense_rank</code>).</p>",
   "allow": "portuguese"
  },
  "c08-2/14:num": {

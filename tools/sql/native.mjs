@@ -34,7 +34,7 @@ export const adaptations = [
   // ---- c12: money e lc_monetary ----
   {
     find: '(neste banco, <code>C</code>, que mostra <code>$</code>)',
-    replace: '(neste banco, <code>en_US.UTF-8</code>, que mostra <code>$</code> e separa os milhares com vírgula)',
+    replace: '(neste banco, <code>C</code>, que mostra <code>$</code> e separa os milhares com vírgula)',
   },
 
   // ---- c14: bloom e estatísticas cumulativas ----
@@ -875,6 +875,314 @@ export const corrections = [
   {
     find: "execução massivamente paralela e, nos dois primeiros, separação total entre armazenamento (barato, em object storage) e computação (cobrada por uso).",
     replace: "execução massivamente paralela e separação entre armazenamento (barato, em object storage) e computação (cobrada por uso), que no Redshift vale para os nós RA3 e o Redshift Serverless.",
+  },
+  // ---- Revisão de dezembro de 2026, conferida rodando o SQL no 18.7 ----
+  // remissões a capítulos e seções
+  {
+    find: "ficam mais simples e mais baratas com <code>lead()</code>/<code>lag()</code> (capítulo 7)",
+    replace: "ficam mais simples e mais baratas com <code>lead()</code>/<code>lag()</code> (capítulo 8)",
+  },
+  {
+    find: "você precisa de <code>WITH RECURSIVE</code> (capítulo 8)",
+    replace: "você precisa de <code>WITH RECURSIVE</code> (capítulo 7)",
+  },
+  {
+    find: "fatal para um <code>ALTER TABLE</code>, como a seção 7 mostra",
+    replace: "fatal para um <code>ALTER TABLE</code>, como a seção 8 mostra",
+  },
+  {
+    find: "o laboratório da seção 7 mostra a diferença ao vivo",
+    replace: "o laboratório da seção 8 mostra a diferença ao vivo",
+  },
+  {
+    find: "A seção 7 mostra a receita para evitar isso: <code>NOT VALID</code>",
+    replace: "A seção 8 mostra a receita para evitar isso: <code>NOT VALID</code>",
+  },
+  {
+    find: "E lembre do capítulo 31: sequências não voltam",
+    replace: "E lembre do capítulo 18: sequências não voltam",
+  },
+  // c02-x66 e x67: os setups dos outros capítulos vivem no mesmo banco e também dependem de clientes
+  {
+    find: "o <code>CASCADE</code> removeu a view e as <em>constraints</em> de FK de <code>pedidos</code> e <code>avaliacoes</code> que apontavam para clientes, mas não as tabelas <code>pedidos</code> e <code>avaliacoes</code>.",
+    replace: "o <code>CASCADE</code> removeu a view e as <em>constraints</em> de FK de <code>pedidos</code> e <code>avaliacoes</code> que apontavam para clientes, mas não as tabelas <code>pedidos</code> e <code>avaliacoes</code>. (Os objetos dos schemas <code>c12</code> e <code>c21</code> que aparecem na lista são de outros capítulos do curso, que usam as mesmas tabelas da loja.)",
+  },
+  {
+    find: "é o caso das FKs de <code>pedidos</code> e <code>avaliacoes</code>.",
+    replace: "é o caso das FKs de <code>pedidos</code> e <code>avaliacoes</code>, e também dos objetos que outros capítulos do curso criaram sobre <code>clientes</code>, nos schemas <code>c12</code> e <code>c21</code>.",
+  },
+  // c01 e c16: o limite do hashed SubPlan inclui hash_mem_multiplier
+  {
+    find: "que precisa caber em <code>work_mem</code>; se não couber, a subconsulta é reexecutada",
+    replace: "que precisa caber em <code>work_mem</code> × <code>hash_mem_multiplier</code>; se não couber, a subconsulta é reexecutada",
+  },
+  {
+    find: "(hashed, se couber em <code>work_mem</code>; linha a linha, se não)",
+    replace: "(hashed, se couber em <code>work_mem</code> × <code>hash_mem_multiplier</code>; linha a linha, se não)",
+  },
+  // c18, c20 e c30: a espera do retry acontecia com a conexão do pool ainda presa
+  {
+    find: `      if (!RETRYABLE.has(err.code) || attempt &gt;= maxAttempts) throw err;
+      const base = 10 * 2 ** attempt;           // 20, 40, 80, 160 ms...
+      await new Promise((r) =&gt; setTimeout(r, base / 2 + Math.random() * base));
+    } finally {
+      client.release();
+    }
+`,
+    replace: `      if (!RETRYABLE.has(err.code) || attempt &gt;= maxAttempts) throw err;
+    } finally {
+      client.release();                         // a espera abaixo não segura a conexão
+    }
+    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...
+    await new Promise((r) =&gt; setTimeout(r, base / 2 + Math.random() * base));
+`,
+  },
+  {
+    find: `      await new Promise((r) =&gt; setTimeout(r, 1000 + Math.random() * 2000));
+    } finally {
+      await c.query('RESET lock_timeout').catch(() =&gt; {});
+      c.release();
+    }
+`,
+    replace: `    } finally {
+      await c.query('RESET lock_timeout').catch(() =&gt; {});
+      c.release();
+    }
+    await new Promise((r) =&gt; setTimeout(r, 1000 + Math.random() * 2000));   // já sem a conexão
+`,
+  },
+  {
+    find: `      await new Promise((ok) =&gt; setTimeout(ok, Math.random() * 20 * 2 ** i));   // backoff com jitter
+    } finally {
+      client.release(quebrada);   // com erro, o pool descarta a conexão em vez de reaproveitá-la
+    }
+`,
+    replace: `    } finally {
+      client.release(quebrada);   // com erro, o pool descarta a conexão em vez de reaproveitá-la
+    }
+    await new Promise((ok) =&gt; setTimeout(ok, Math.random() * 20 * 2 ** i));   // backoff com jitter, já sem a conexão
+`,
+  },
+  // exercícios cujos dados não tinham o caso que o enunciado cobra (cliente sem pedido, faixa vazia, empate), e a resposta errada passava
+  {
+    find: "Reescreva-a para devolver, para os clientes que têm pedidos, <code>cliente_id</code>, <code>itens</code> (número de linhas em <code>itens_pedido</code>) e <code>total_pago</code> (soma de <code>pagamentos.valor</code>; clientes só com pedidos pendentes aparecem com 0).",
+    replace: "Reescreva-a para devolver, para <strong>todos os clientes</strong>, <code>cliente_id</code>, <code>itens</code> (número de linhas em <code>itens_pedido</code>) e <code>total_pago</code> (soma de <code>pagamentos.valor</code>). Quem nunca comprou aparece com 0 nas duas colunas.",
+  },
+  {
+    find: "Junte as duas por <code>cliente_id</code> e use <code>COALESCE(total, 0)</code> para quem não tem pagamento.",
+    replace: "Parta de <code>clientes</code>, junte cada subconsulta com <code>LEFT JOIN</code> e use <code>COALESCE(…, 0)</code> para quem não tem linhas nela.",
+  },
+  {
+    find: `SELECT it.cliente_id, it.itens, COALESCE(pg.total, 0) AS total_pago
+FROM it LEFT JOIN pg ON pg.cliente_id = it.cliente_id;`,
+    replace: `SELECT c.id AS cliente_id, COALESCE(it.itens, 0) AS itens, COALESCE(pg.total, 0) AS total_pago
+FROM clientes c
+LEFT JOIN it ON it.cliente_id = c.id
+LEFT JOIN pg ON pg.cliente_id = c.id;`,
+  },
+  {
+    find: "(quantos desses indicados têm pelo menos um pedido) e <code>receita_indicados</code> (soma de <code>pagamentos.valor</code> com <code>pago_em</code> preenchido, de todos os pedidos dos indicados; 0 se nenhum).",
+    replace: "(quantos desses indicados fizeram pelo menos um pedido em <strong>dezembro de 2025</strong>) e <code>receita_indicados</code> (soma de <code>pagamentos.valor</code> com <code>pago_em</code> preenchido, dos pedidos que os indicados fizeram nesse mês; 0 se nenhum).",
+  },
+  {
+    find: "ajudam a contar só os indicados com pedidos;",
+    replace: "ajudam a contar só os indicados com pedidos no mês;",
+  },
+  {
+    find: `  WHERE pg.pago_em IS NOT NULL
+  GROUP BY p.cliente_id
+), compradores AS (
+  SELECT DISTINCT cliente_id FROM pedidos
+)
+SELECT ind.nome AS indicador`,
+    replace: `  WHERE pg.pago_em IS NOT NULL
+    AND p.criado_em &gt;= '2025-12-01' AND p.criado_em &lt; '2026-01-01'
+  GROUP BY p.cliente_id
+), compradores AS (
+  SELECT DISTINCT cliente_id FROM pedidos
+  WHERE criado_em &gt;= '2025-12-01' AND criado_em &lt; '2026-01-01'
+)
+SELECT ind.nome AS indicador`,
+  },
+  {
+    find: "faria <code>count(*)</code> contar pedidos em vez de indicados.",
+    replace: "faria <code>count(*)</code> contar pedidos em vez de indicados. E os <code>LEFT JOIN</code>s são o que mantém na lista quem indicou alguém que não comprou em dezembro.",
+  },
+  {
+    find: "(<code>'até 10k'</code>: 0 a 10000; <code>'10k-20k'</code>: 10000 a 20000; <code>'acima de 20k'</code>: 20000 a 1000000, todas semiabertas)",
+    replace: "(<code>'abaixo de 2,5k'</code>: 0 a 2500; <code>'2,5k a 12,5k'</code>: 2500 a 12500; <code>'de 12,5k em diante'</code>: 12500 a 1000000, todas semiabertas)",
+  },
+  {
+    find: "<code>FROM (VALUES ('até 10k', 0, 10000), …) AS f(faixa, de, ate) LEFT JOIN funcionarios …</code>",
+    replace: "<code>FROM (VALUES ('abaixo de 2,5k', 0, 2500), …) AS f(faixa, de, ate) LEFT JOIN funcionarios …</code>",
+  },
+  {
+    find: "FROM (VALUES ('até 10k', 0, 10000), ('10k-20k', 10000, 20000), ('acima de 20k', 20000, 1000000))",
+    replace: "FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))",
+  },
+  {
+    find: "garante que todas apareçam, mesmo vazias. Repare que um salário exatamente de 10.000 ou 20.000 cai numa faixa só, graças ao intervalo semiaberto.",
+    replace: "garante que todas apareçam, mesmo vazias, como a primeira. Repare que os salários de exatamente 2.500 e 12.500 caem numa faixa só, graças ao intervalo semiaberto; com <code>BETWEEN</code>, seriam contados duas vezes.",
+  },
+  {
+    find: "criados em cada semana do <strong>último trimestre de 2025</strong>.",
+    replace: "criados em cada semana do <strong>fim de 2025 e da virada do ano</strong>.",
+  },
+  {
+    find: "gere todas as semanas de <code>2025-09-29</code> a <code>2025-12-29</code>.",
+    replace: "gere todas as semanas de <code>2025-09-29</code> a <code>2026-01-05</code>.",
+  },
+  {
+    find: "Série de <code>date '2025-09-29'</code> a <code>date '2025-12-29'</code>",
+    replace: "Série de <code>date '2025-09-29'</code> a <code>date '2026-01-05'</code>",
+  },
+  {
+    find: "generate_series(date '2025-09-29', date '2025-12-29', interval '1 week')",
+    replace: "generate_series(date '2025-09-29', date '2026-01-05', interval '1 week')",
+  },
+  {
+    find: "<p>Para cada cliente com pedidos, mostre <code>cliente_id</code>, <code>pedidos</code>, <code>unidades</code> (soma de <code>quantidade</code>) e <code>avaliacoes</code> (quantas avaliações ele escreveu, 0 se nenhuma).",
+    replace: "<p>Para cada cliente, <strong>inclusive os que nunca compraram</strong>, mostre <code>cliente_id</code>, <code>pedidos</code>, <code>unidades</code> (soma de <code>quantidade</code>) e <code>avaliacoes</code> (quantas avaliações ele escreveu), com 0 onde não houver nada.",
+  },
+  {
+    find: "Agregue avaliações por cliente numa subconsulta e unidades por pedido em outra, antes de juntar.",
+    replace: "Agregue avaliações por cliente numa subconsulta e unidades por pedido em outra, antes de juntar. Parta de <code>clientes</code>, para não perder quem não tem pedidos.",
+  },
+  {
+    find: `SELECT u.cliente_id, u.pedidos, u.unidades, COALESCE(a.avaliacoes, 0) AS avaliacoes
+FROM u LEFT JOIN a ON a.cliente_id = u.cliente_id;`,
+    replace: `SELECT c.id AS cliente_id,
+       COALESCE(u.pedidos, 0) AS pedidos,
+       COALESCE(u.unidades, 0) AS unidades,
+       COALESCE(a.avaliacoes, 0) AS avaliacoes
+FROM clientes c
+LEFT JOIN u ON u.cliente_id = c.id
+LEFT JOIN a ON a.cliente_id = c.id;`,
+  },
+  {
+    find: "cada CTE entrega exatamente uma linha por <code>cliente_id</code>, e só então",
+    replace: "cada CTE entrega no máximo uma linha por <code>cliente_id</code>, e só então",
+  },
+  {
+    find: "<p>Para cada cliente que tem pedidos, mostre <code>cliente_id</code>, o total dos itens de todos os seus pedidos",
+    replace: "<p>Para cada cliente, <strong>inclusive os que nunca compraram</strong>, mostre <code>cliente_id</code>, o total dos itens de todos os seus pedidos",
+  },
+  {
+    find: "Clientes sem nenhum pagamento aparecem com <code>total_pago</code> nulo (é o que o <code>LEFT JOIN</code> produz naturalmente).",
+    replace: "Quem não tem pedidos aparece com os dois totais nulos (é o que o <code>LEFT JOIN</code> produz naturalmente).",
+  },
+  {
+    find: "pagamentos por cliente em outra; só então junte as duas.",
+    replace: "pagamentos por cliente em outra; só então junte cada uma a <code>clientes</code>.",
+  },
+  {
+    find: `SELECT it.cliente_id, it.total_itens, pg.total_pago
+FROM (SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS total_itens
+      FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
+      GROUP BY p.cliente_id) it
+LEFT JOIN (SELECT p.cliente_id, sum(g.valor) AS total_pago
+           FROM pagamentos g JOIN pedidos p ON p.id = g.pedido_id
+           GROUP BY p.cliente_id) pg ON pg.cliente_id = it.cliente_id;`,
+    replace: `SELECT c.id AS cliente_id, it.total_itens, pg.total_pago
+FROM clientes c
+LEFT JOIN (SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS total_itens
+           FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id
+           GROUP BY p.cliente_id) it ON it.cliente_id = c.id
+LEFT JOIN (SELECT p.cliente_id, sum(g.valor) AS total_pago
+           FROM pagamentos g JOIN pedidos p ON p.id = g.pedido_id
+           GROUP BY p.cliente_id) pg ON pg.cliente_id = c.id;`,
+  },
+  {
+    find: "<span class=\"x-ex-title\">Calendário de fevereiro</span>",
+    replace: "<span class=\"x-ex-title\">Calendário de maio</span>",
+  },
+  {
+    find: "Mostre todos os dias de <strong>fevereiro de 2025</strong>",
+    replace: "Mostre todos os dias de <strong>maio de 2025</strong>",
+  },
+  {
+    find: "(zero nos dias sem pedido). Colunas: <code>dia</code> (tipo <code>date</code>)",
+    replace: "(zero nos dias sem pedido, ou só com cancelados). Colunas: <code>dia</code> (tipo <code>date</code>)",
+  },
+  {
+    find: `generate_series(timestamp '2025-02-01', timestamp '2025-02-28', interval '1 day') AS d
+LEFT JOIN pedidos p
+       ON p.criado_em &gt;= d`,
+    replace: `generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d
+LEFT JOIN pedidos p
+       ON p.criado_em &gt;= d`,
+  },
+  {
+    find: "(<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-02-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-02-28')</code>)",
+    replace: "(<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-05-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-05-31')</code>)",
+  },
+  {
+    find: "<span class=\"x-ex-title\">Posição de preço na categoria</span>",
+    replace: "<span class=\"x-ex-title\">Posição salarial no departamento</span>",
+  },
+  {
+    find: "<p>Para cada produto, mostre <code>categoria_id</code>, <code>nome</code>, <code>preco</code> e <code>posicao</code>: a posição do preço dentro da categoria, do mais caro para o mais barato, <strong>sem buracos</strong> na numeração quando houver empate.</p>",
+    replace: "<p>Para cada funcionário, mostre <code>departamento</code>, <code>nome</code>, <code>salario</code> e <code>posicao</code>: a posição do salário dentro do departamento, do menor para o maior, <strong>sem buracos</strong> na numeração quando houver empate.</p>",
+  },
+  {
+    find: `SELECT categoria_id, nome, preco,
+       dense_rank() OVER (PARTITION BY categoria_id ORDER BY preco DESC) AS posicao
+FROM produtos;`,
+    replace: `SELECT departamento, nome, salario,
+       dense_rank() OVER (PARTITION BY departamento ORDER BY salario) AS posicao
+FROM funcionarios;`,
+  },
+  {
+    find: "Na categoria 13, Fundação e Neuromancer têm preços diferentes (69,90 e 64,90), mas em outras situações empates são comuns (preços “redondos”). Com <code>rank()</code>, um empate em segundo lugar faria o próximo produto ser o quarto; com <code>dense_rank()</code>, ele é o terceiro. Nenhum dos dois é “o certo”: depende de o número significar “quantos estão na minha frente” (<code>rank</code>) ou “quantos preços distintos são maiores” (<code>dense_rank</code>).",
+    replace: "Em Operações, Júlia e Kleber ganham 4.800,00 e dividem a posição 1. Com <code>dense_rank()</code>, Laura, a seguinte, é a 2; com <code>rank()</code>, seria a 3. Nenhum dos dois é “o certo”: depende de o número significar “quantas pessoas estão antes de mim” (<code>rank</code>) ou “quantos salários distintos vêm antes do meu” (<code>dense_rank</code>).",
+  },
+  {
+    find: "<code>'até 100'</code> (de 0 a 100)",
+    replace: "<code>'até 199'</code> (de 0 a 199)",
+  },
+  {
+    find: "<code>'100 a 1000'</code> (acima de 100 até 1000) e <code>'acima de 1000'</code>, conte",
+    replace: "<code>'199 a 10999'</code> (acima de 199 até 10999) e <code>'acima de 10999'</code>, conte",
+  },
+  {
+    find: "conte quantos produtos há em cada faixa. Limites: faixa inclui",
+    replace: "conte quantos produtos há em cada faixa (zero, se não houver nenhum). Limites: a faixa inclui",
+  },
+  {
+    find: "<code>FROM (VALUES ('até 100', 0, 100), …) AS f(faixa, minimo, maximo)</code>",
+    replace: "<code>FROM (VALUES ('até 199', 0, 199), …) AS f(faixa, minimo, maximo)</code>",
+  },
+  {
+    find: "FROM (VALUES ('até 100', 0, 100), ('100 a 1000', 100, 1000), ('acima de 1000', 1000, 1000000000))",
+    replace: "FROM (VALUES ('até 199', 0, 199), ('199 a 10999', 199, 10999), ('acima de 10999', 10999, 1000000000))",
+  },
+  {
+    find: "garante que uma faixa vazia aparece com zero, o que",
+    replace: "garante que uma faixa vazia, como a última, aparece com zero, o que",
+  },
+  {
+    find: "<p>Para cada cliente que tem pedidos, mostre <code>id</code>, quantidade de pedidos (<code>pedidos</code>), soma dos pagamentos com <code>pago_em</code> preenchido (<code>total_pago</code>, 0 se não houver) e quantidade de avaliações que ele escreveu (<code>avaliacoes</code>, 0 se nenhuma).",
+    replace: "<p>Para cada cliente, <strong>inclusive os que nunca compraram</strong>, mostre <code>id</code>, quantidade de pedidos (<code>pedidos</code>), soma dos pagamentos com <code>pago_em</code> preenchido (<code>total_pago</code>) e quantidade de avaliações que ele escreveu (<code>avaliacoes</code>), com 0 onde não houver nada.",
+  },
+  {
+    find: "Use <code>LEFT JOIN</code> e <code>coalesce(…, 0)</code> para pagamentos e avaliações.",
+    replace: "Parta de <code>clientes</code> e use <code>LEFT JOIN</code> e <code>coalesce(…, 0)</code> para as três.",
+  },
+  {
+    find: `SELECT ped.cliente_id AS id, ped.pedidos,
+       coalesce(pag.total, 0) AS total_pago,
+       coalesce(av.n, 0) AS avaliacoes
+FROM ped
+LEFT JOIN pag ON pag.cliente_id = ped.cliente_id
+LEFT JOIN av  ON av.cliente_id  = ped.cliente_id;`,
+    replace: `SELECT c.id,
+       coalesce(ped.pedidos, 0) AS pedidos,
+       coalesce(pag.total, 0) AS total_pago,
+       coalesce(av.n, 0) AS avaliacoes
+FROM clientes c
+LEFT JOIN ped ON ped.cliente_id = c.id
+LEFT JOIN pag ON pag.cliente_id = c.id
+LEFT JOIN av  ON av.cliente_id  = c.id;`,
   },
 ];
 

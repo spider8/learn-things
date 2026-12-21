@@ -674,12 +674,12 @@
   "en": "Items and payments per customer, without fan-out"
  },
  "c07-4/17:task": {
-  "src": "3b8bcecb410a",
-  "en": "<p>For each customer who has orders, show <code>cliente_id</code>, the item total across all their orders (<code>total_itens</code>, the sum of <code>quantidade * preco_unitario</code>) and the total paid (<code>total_pago</code>, the sum of <code>pagamentos.valor</code>, counting every payment, with or without <code>pago_em</code>). Customers with no payment at all appear with a null <code>total_pago</code> (which is what the <code>LEFT JOIN</code> naturally produces).</p>"
+  "src": "a7ad3ee5d035",
+  "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show <code>cliente_id</code>, the item total across all their orders (<code>total_itens</code>, the sum of <code>quantidade * preco_unitario</code>) and the total paid (<code>total_pago</code>, the sum of <code>pagamentos.valor</code>, counting every payment, with or without <code>pago_em</code>). Customers without orders appear with both totals null (which is what the <code>LEFT JOIN</code> naturally produces).</p>"
  },
  "c07-4/17:hints/0": {
-  "src": "078a80c7aa17",
-  "en": "Aggregate items per customer in one derived table and payments per customer in another; only then join the two."
+  "src": "15a0df33bd39",
+  "en": "Aggregate items per customer in one derived table and payments per customer in another; only then join each one to <code>clientes</code>."
  },
  "c07-4/17:hints/1": {
   "src": "59fd53e57587",
@@ -1543,20 +1543,20 @@
   "en": "Exercise 27"
  },
  "c07-8/16:title": {
-  "src": "b3a6d1d25ccc",
-  "en": "February calendar"
+  "src": "f1842de33b47",
+  "en": "May calendar"
  },
  "c07-8/16:task": {
-  "src": "aa8dfbedc14e",
-  "en": "<p>Show every day of <strong>February 2025</strong> with the number of non-canceled orders on each day (zero on days without orders). Columns: <code>dia</code> (type <code>date</code>) and <code>pedidos</code>, sorted by <code>dia</code>.</p>"
+  "src": "2299ebc93026",
+  "en": "<p>Show every day of <strong>May 2025</strong> with the number of non-canceled orders on each day (zero on days with no orders, or only canceled ones). Columns: <code>dia</code> (type <code>date</code>) and <code>pedidos</code>, sorted by <code>dia</code>.</p>"
  },
  "c07-8/16:hints/0": {
   "src": "5a08423be513",
   "en": "The status condition goes in the <code>ON</code> of the <code>LEFT JOIN</code>, not in the <code>WHERE</code> (remember chapter 4)."
  },
  "c07-8/16/x0:html": {
-  "src": "b4f1f5d9e194",
-  "en": "<p>With <code>p.status &lt;&gt; 'cancelado'</code> in the <code>WHERE</code>, the days without orders (which arrive with a null <code>p.status</code>) would be discarded, and the calendar would have holes again. An alternative is to generate the days with recursion (<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-02-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-02-28')</code>): same result, more code.</p>"
+  "src": "ea39c01ed196",
+  "en": "<p>With <code>p.status &lt;&gt; 'cancelado'</code> in the <code>WHERE</code>, the days without orders (which arrive with a null <code>p.status</code>) would be discarded, and the calendar would have holes again. An alternative is to generate the days with recursion (<code>WITH RECURSIVE dias(d) AS (SELECT date '2025-05-01' UNION ALL SELECT d + 1 FROM dias WHERE d &lt; '2025-05-31')</code>): same result, more code.</p>"
  },
  "c07-8/17:num": {
   "src": "61cba2ad62bf",

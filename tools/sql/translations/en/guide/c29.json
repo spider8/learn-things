@@ -1336,8 +1336,8 @@
   "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>).</p>"
  },
  "c29-9/9/x0:html": {
-  "src": "cd2650351347",
-  "en": "<p><code>%L</code> puts the name in single quotes as a literal; the third argument <code>true</code> makes the next <code>nextval</code> return <code>last_value + 1</code>. In practice, add some headroom (<code>last_value + 1000</code>) to cover inserts that happen between generating the script and the switchover. A null <code>last_value</code> means <code>nextval</code> has never been called. And remember chapter 31: sequences don't go back on <code>ROLLBACK</code>, so gaps in ids are normal and don't indicate data loss.</p>"
+  "src": "8f736089e61c",
+  "en": "<p><code>%L</code> puts the name in single quotes as a literal; the third argument <code>true</code> makes the next <code>nextval</code> return <code>last_value + 1</code>. In practice, add some headroom (<code>last_value + 1000</code>) to cover inserts that happen between generating the script and the switchover. A null <code>last_value</code> means <code>nextval</code> has never been called. And remember chapter 18: sequences don't go back on <code>ROLLBACK</code>, so gaps in ids are normal and don't indicate data loss.</p>"
  },
  "c29-9/10:title": {
   "src": "2000136fb590",

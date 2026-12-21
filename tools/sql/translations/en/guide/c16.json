@@ -1492,8 +1492,8 @@
   "en": "NOT IN with a list that may contain NULL"
  },
  "c16-9/17/0:html": {
-  "src": "e1cce45b8ee2",
-  "en": "<p><code>x NOT IN (1, 2, NULL)</code> is never true: <code>x &lt;&gt; NULL</code> is <code>NULL</code>, and the <code>AND</code> of everything becomes <code>NULL</code>. With a subquery (<code>NOT IN (SELECT col …)</code>) it's worse: besides the <code>NULL</code> trap, the planner can't turn it into an anti-join and falls back to a plan with a <code>SubPlan</code> (hashed, if it fits in <code>work_mem</code>; row by row, if not). Use <code>NOT EXISTS</code>, which becomes a <code>Hash Anti Join</code> and has the semantics you expect. For arrays, <code>&lt;&gt; ALL($1)</code> has the same problem with a <code>NULL</code> inside the array.</p>"
+  "src": "ec5c5076372c",
+  "en": "<p><code>x NOT IN (1, 2, NULL)</code> is never true: <code>x &lt;&gt; NULL</code> is <code>NULL</code>, and the <code>AND</code> of everything becomes <code>NULL</code>. With a subquery (<code>NOT IN (SELECT col …)</code>) it's worse: besides the <code>NULL</code> trap, the planner can't turn it into an anti-join and falls back to a plan with a <code>SubPlan</code> (hashed, if it fits in <code>work_mem</code> × <code>hash_mem_multiplier</code>; row by row, if not). Use <code>NOT EXISTS</code>, which becomes a <code>Hash Anti Join</code> and has the semantics you expect. For arrays, <code>&lt;&gt; ALL($1)</code> has the same problem with a <code>NULL</code> inside the array.</p>"
  },
  "c16-9/18:num": {
   "src": "25266529ac63",

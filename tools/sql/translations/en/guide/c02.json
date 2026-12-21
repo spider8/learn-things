@@ -1712,16 +1712,16 @@
   "en": "CREATE VIEW v_clientes_sp AS SELECT id, nome FROM clientes WHERE uf = 'SP';\nDROP TABLE clientes CASCADE;\n-- the child tables are still there, but with no FK to clientes\nSELECT count(*) AS pedidos_ainda_existem FROM pedidos;\nSELECT conrelid::regclass AS tabela, conname FROM pg_constraint\nWHERE contype = 'f' AND conname LIKE '%cliente_id%';"
  },
  "c02-12/15:html": {
-  "src": "58f1d97ef5a1",
-  "en": "<p>Read the <code>NOTICE</code>: <code>CASCADE</code> removed the view and the FK <em>constraints</em> on <code>pedidos</code> and <code>avaliacoes</code> that pointed to clientes, but not the <code>pedidos</code> and <code>avaliacoes</code> tables. They still have their <code>cliente_id</code> columns, now with no referential integrity at all. In a real environment, this would go unnoticed until someone spotted orders from customers who don't exist. Always read the <code>NOTICE</code> list (the example runs in a rolled-back transaction: nothing was lost).</p>"
+  "src": "adaa207a0ecb",
+  "en": "<p>Read the <code>NOTICE</code>: <code>CASCADE</code> removed the view and the FK <em>constraints</em> on <code>pedidos</code> and <code>avaliacoes</code> that pointed to clientes, but not the <code>pedidos</code> and <code>avaliacoes</code> tables. (The objects from the <code>c12</code> and <code>c21</code> schemas in the list belong to other chapters of the course, which use the same store tables.) They still have their <code>cliente_id</code> columns, now with no referential integrity at all. In a real environment, this would go unnoticed until someone spotted orders from customers who don't exist. Always read the <code>NOTICE</code> list (the example runs in a rolled-back transaction: nothing was lost).</p>"
  },
  "c02-12/16:title": {
   "src": "aaf4b5672deb",
   "en": "Who depends on clientes?"
  },
  "c02-12/17:html": {
-  "src": "8330e09ef32e",
-  "en": "<p>The <code>deptype</code> says how each dependency behaves on <code>DROP</code>. <code>n</code> (normal): the dependent blocks the object's <code>DROP</code>, unless <code>CASCADE</code> is used; that is the case for the FKs on <code>pedidos</code> and <code>avaliacoes</code>. <code>a</code> (automatic): the dependent goes along without needing <code>CASCADE</code>, like the table's own constraints. <code>i</code> (internal): it is part of the object's implementation, like the composite type every table has. The self-referencing FK appears twice because it depends on <code>clientes</code> in two roles: as the owning table and as the referenced table.</p>"
+  "src": "436e335ba1d4",
+  "en": "<p>The <code>deptype</code> says how each dependency behaves on <code>DROP</code>. <code>n</code> (normal): the dependent blocks the object's <code>DROP</code>, unless <code>CASCADE</code> is used; that is the case for the FKs on <code>pedidos</code> and <code>avaliacoes</code>, and also for the objects that other chapters of the course created on top of <code>clientes</code>, in the <code>c12</code> and <code>c21</code> schemas. <code>a</code> (automatic): the dependent goes along without needing <code>CASCADE</code>, like the table's own constraints. <code>i</code> (internal): it is part of the object's implementation, like the composite type every table has. The self-referencing FK appears twice because it depends on <code>clientes</code> in two roles: as the owning table and as the referenced table.</p>"
  },
  "c02-12/18:num": {
   "src": "8a0f7bbbeccf",

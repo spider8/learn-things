@@ -1242,8 +1242,8 @@
   "en": "NOT IN is also worse for the planner"
  },
  "c01-8/24/0:html": {
-  "src": "d19623d36b91",
-  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subconsulta)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>"
+  "src": "4676c374070d",
+  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subconsulta)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code> × <code>hash_mem_multiplier</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>"
  },
  "c01-8/25:text": {
   "src": "d9538aebc28f",

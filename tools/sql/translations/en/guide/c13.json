@@ -1034,16 +1034,16 @@
   "en": "Undo the fan-out"
  },
  "c13-5/26:task": {
-  "src": "72d7bc9590b5",
-  "en": "<p>For each customer who has orders, show the <code>id</code>, the number of orders (<code>pedidos</code>), the sum of payments with <code>pago_em</code> filled in (<code>total_pago</code>, 0 if there are none) and the number of reviews they wrote (<code>avaliacoes</code>, 0 if none).</p>"
+  "src": "bab6a5915c5c",
+  "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show the <code>id</code>, the number of orders (<code>pedidos</code>), the sum of payments with <code>pago_em</code> filled in (<code>total_pago</code>) and the number of reviews they wrote (<code>avaliacoes</code>), with 0 wherever there is nothing.</p>"
  },
  "c13-5/26:hints/0": {
   "src": "8974328fdec7",
   "en": "Three 1:N relations from the customer: orders, payments (via orders) and reviews. Aggregate each one by <code>cliente_id</code> before joining."
  },
  "c13-5/26:hints/1": {
-  "src": "6b6c0b8c264c",
-  "en": "Use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for payments and reviews."
+  "src": "40ead9b63400",
+  "en": "Start from <code>clientes</code> and use <code>LEFT JOIN</code> and <code>coalesce(…, 0)</code> for all three."
  },
  "c13-5/26/x0:html": {
   "src": "2f4f22cb336f",

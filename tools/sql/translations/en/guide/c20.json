@@ -100,8 +100,8 @@
   "en": "The locks of a SELECT"
  },
  "c20-1/6:html": {
-  "src": "488db957df5b",
-  "en": "<p>The <code>SELECT</code> took <code>AccessShareLock</code> on the table and on the PK index used for the lookup. These locks are held until the end of the <strong>transaction</strong>, not the statement: a transaction that ran a <code>SELECT</code> an hour ago and is sitting idle (<em>idle in transaction</em>) still holds <code>AccessShareLock</code>. That's harmless for other <code>SELECT</code>s and <code>UPDATE</code>s, and fatal for an <code>ALTER TABLE</code>, as section 7 shows.</p>"
+  "src": "f4e7da376b27",
+  "en": "<p>The <code>SELECT</code> took <code>AccessShareLock</code> on the table and on the PK index used for the lookup. These locks are held until the end of the <strong>transaction</strong>, not the statement: a transaction that ran a <code>SELECT</code> an hour ago and is sitting idle (<em>idle in transaction</em>) still holds <code>AccessShareLock</code>. That's harmless for other <code>SELECT</code>s and <code>UPDATE</code>s, and fatal for an <code>ALTER TABLE</code>, as section 8 shows.</p>"
  },
  "c20-1/7:title": {
   "src": "b1cff41d3cdf",
@@ -252,8 +252,8 @@
   "en": "CREATE INDEX: SHARE on the table"
  },
  "c20-2/5:html": {
-  "src": "9c7ebc9398f8",
-  "en": "<p><code>ShareLock</code> on the table (nobody writes while the index is being built) and <code>AccessExclusiveLock</code> on the new index, which doesn't exist for anyone yet. On a 500 GB table, that's hours without an <code>INSERT</code>. The alternative, <code>CREATE INDEX CONCURRENTLY</code>, can't run inside a transaction, so it can't be inspected here; the lab in section 7 shows the difference live.</p>"
+  "src": "f6b2394b7264",
+  "en": "<p><code>ShareLock</code> on the table (nobody writes while the index is being built) and <code>AccessExclusiveLock</code> on the new index, which doesn't exist for anyone yet. On a 500 GB table, that's hours without an <code>INSERT</code>. The alternative, <code>CREATE INDEX CONCURRENTLY</code>, can't run inside a transaction, so it can't be inspected here; the lab in section 8 shows the difference live.</p>"
  },
  "c20-2/6:title": {
   "src": "f34fee99dd05",
@@ -268,8 +268,8 @@
   "en": "FK: a lock on both tables"
  },
  "c20-2/9:html": {
-  "src": "e6a1f7c6ee23",
-  "en": "<p>The FK takes <code>ShareRowExclusiveLock</code> on <code>filhos</code> <strong>and</strong> on <code>pais</code>, and also scans all of <code>filhos</code> to validate the existing rows. During validation, nobody writes to either table. (The <code>DROP CONSTRAINT</code> at the start also left an <code>AccessExclusiveLock</code> on <code>filhos</code> and on <code>pais</code>, which show up in the list because they were taken before the savepoint; the <code>RowShareLock</code> on <code>pais</code> is taken by the <code>ALTER TABLE</code> itself for the validation query, an anti-join that doesn't lock any row.) Section 7 shows the recipe to avoid this: <code>NOT VALID</code> and then <code>VALIDATE</code>.</p>"
+  "src": "152dcfa96bb4",
+  "en": "<p>The FK takes <code>ShareRowExclusiveLock</code> on <code>filhos</code> <strong>and</strong> on <code>pais</code>, and also scans all of <code>filhos</code> to validate the existing rows. During validation, nobody writes to either table. (The <code>DROP CONSTRAINT</code> at the start also left an <code>AccessExclusiveLock</code> on <code>filhos</code> and on <code>pais</code>, which show up in the list because they were taken before the savepoint; the <code>RowShareLock</code> on <code>pais</code> is taken by the <code>ALTER TABLE</code> itself for the validation query, an anti-join that doesn't lock any row.) Section 8 shows the recipe to avoid this: <code>NOT VALID</code> and then <code>VALIDATE</code>.</p>"
  },
  "c20-2/10:text": {
   "src": "aeef2cfb0f64",
@@ -1041,8 +1041,8 @@
   "en": "TypeScript"
  },
  "c20-8/9:text": {
-  "src": "d6d73660ed6d",
-  "en": "// Migration runner with lock_timeout and retry\nasync function migrar(pool: Pool, ddl: string, tentativas = 20) {\n  for (let i = 1; i <= tentativas; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === tentativas) throw e;   // lock_not_available\n      await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n  }\n}"
+  "src": "9095c8d86d68",
+  "en": "// Migration runner with lock_timeout and retry\nasync function migrar(pool: Pool, ddl: string, tentativas = 20) {\n  for (let i = 1; i <= tentativas; i++) {\n    const c = await pool.connect();\n    try {\n      await c.query(\"SET lock_timeout = '2s'\");\n      await c.query(ddl);\n      return;\n    } catch (e: any) {\n      if (e.code !== '55P03' || i === tentativas) throw e;   // lock_not_available\n    } finally {\n      await c.query('RESET lock_timeout').catch(() => {});\n      c.release();\n    }\n    await new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));   // connection already released\n  }\n}"
  },
  "c20-8/10:text": {
   "src": "21b2f3d2d785",

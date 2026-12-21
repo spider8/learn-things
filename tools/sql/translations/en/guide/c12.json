@@ -2005,8 +2005,8 @@
   "en": "The money type"
  },
  "c12-10/14/0:html": {
-  "src": "fa2dcb34a74c",
-  "en": "<p>PostgreSQL has a <code>money</code> type. Avoid it: its input and output format depends on <code>lc_monetary</code> (in this database, <code>en_US.UTF-8</code>, which shows <code>$</code> and separates thousands with a comma), so the same dump restored on a server with another locale changes meaning; it has a fixed scale defined by the locale, does not store the currency, and division and multiplication by non-integers round in unobvious ways. <code>numeric</code> with a currency column, or a <code>bigint</code> of minimal units, are the serious choices.</p>"
+  "src": "78bdb7263b20",
+  "en": "<p>PostgreSQL has a <code>money</code> type. Avoid it: its input and output format depends on <code>lc_monetary</code> (in this database, <code>C</code>, which shows <code>$</code> and separates thousands with a comma), so the same dump restored on a server with another locale changes meaning; it has a fixed scale defined by the locale, does not store the currency, and division and multiplication by non-integers round in unobvious ways. <code>numeric</code> with a currency column, or a <code>bigint</code> of minimal units, are the serious choices.</p>"
  },
  "c12-10/15:num": {
   "src": "8c0688772ff6",
