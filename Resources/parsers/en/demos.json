@@ -54,7 +54,7 @@
      "rd",
      "pratt"
     ],
-    "note": "Recursive descent for declarations and statements, with Pratt for expressions. That is the combination used by GCC, Clang, V8, Go, and rustc, and the one that gives the most control over error messages and recovery."
+    "note": "Recursive descent for declarations and statements, with Pratt or a relative (precedence climbing, an operator stack) for expressions. That is the combination used by GCC, Clang, V8, Go, and rustc, and the one that gives the most control over error messages and recovery."
    },
    "dsl": {
     "rows": [
@@ -75,7 +75,7 @@
      "lr",
      "ll"
     ],
-    "note": "LR generators (Bison, Menhir, Lemon) and LL generators check the grammar and catch ambiguity before the parser even runs. The grammar file doubles as documentation."
+    "note": "LR generators (Bison, Menhir, Lemon) and LL generators check the grammar and report conflicts before the parser even runs. The grammar file doubles as documentation."
    },
    "editor": {
     "rows": [

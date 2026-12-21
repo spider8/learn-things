@@ -39,7 +39,7 @@ func bookLoads(_ language: AppLanguage) {
     let book = book(for: language)
     #expect(book.exercises.count == 25)
     #expect(book.modules.count == 6)
-    #expect(book.exercises.reduce(0) { $0 + $1.tests.count } == 690)
+    #expect(book.exercises.reduce(0) { $0 + $1.tests.count } == 711)
     #expect(book.reference.count == 9)
 }
 

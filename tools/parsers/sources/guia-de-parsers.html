@@ -778,7 +778,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       </figure>
 
       <h3>Ambiguidade, precedência e associatividade</h3>
-      <p>Uma gramática é <strong>ambígua</strong> quando algum texto tem mais de uma árvore. A gramática ingênua <code>E → E op E | num</code> é ambígua para qualquer expressão com dois operadores, e as árvores possíveis podem dar resultados diferentes: <code>8 - 4 - 2</code> vale 2 de um jeito e 6 do outro.</p>
+      <p>Uma gramática é <strong>ambígua</strong> quando algum texto tem mais de uma árvore. A gramática ingênua <code>E → E op E | num</code> é ambígua para qualquer expressão com dois operadores ou mais, e as árvores possíveis podem dar resultados diferentes: <code>8 - 4 - 2</code> vale 2 de um jeito e 6 do outro.</p>
 
       <figure class="fig" id="demo-amb">
         <div class="fig-head">
@@ -1069,7 +1069,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
           </ul>
         </div>
       </div>
-      <p class="uses"><b>Onde aparece</b> CPython até a versão 3.8 (gerador pgen), Coco/R, JavaCC. O ANTLR ampliou a ideia com LL(*) e ALL(*), que usam lookahead de tamanho variável e aceitam gramáticas bem mais naturais.</p>
+      <p class="uses"><b>Onde aparece</b> CPython até a versão 3.8 (gerador pgen). Coco/R e JavaCC fazem a mesma análise LL(1), mas geram uma função por regra, em descida recursiva, no lugar da tabela. O ANTLR ampliou a ideia com LL(*) e ALL(*), que usam lookahead de tamanho variável e aceitam gramáticas bem mais naturais.</p>
     </section>
 
     <!-- ============================================================ -->
@@ -1599,7 +1599,7 @@ footer.end { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--ru
       <h4>Pós-fixos fracos demais</h4>
       <p>Chamada, índice e membro abaixo dos prefixos fazem <code>-f(x)</code> virar <code>(-f)(x)</code> e <code>!a.b</code> virar <code>(!a).b</code>. Eles ficam no topo da tabela.</p>
       <h4>O lexer decide antes do parser</h4>
-      <p>Com o maior casamento, <code>3!==6</code> vira <code>3</code>, <code>!=</code>, <code>=</code>, <code>6</code>, e não um fatorial seguido de igualdade; a implementação acima responde que esperava um operando e encontrou <code>=</code>. O mesmo acontece com <code>a--b</code> e com o <code>&gt;&gt;</code> que fecha dois genéricos. Nenhuma tabela de forças conserta um token cortado errado.</p>
+      <p>Com o maior casamento, <code>3!==6</code> vira <code>3</code>, <code>!=</code>, <code>=</code>, <code>6</code>, e não um fatorial seguido de igualdade; a implementação acima responde que esperava um operando e encontrou <code>=</code>. O mesmo acontece com <code>a--b</code> nas linguagens que têm o token <code>--</code>, e com o <code>&gt;&gt;</code> que fecha dois genéricos. Nenhuma tabela de forças conserta um token cortado errado.</p>
       <h4>Quebra de linha antes de um led</h4>
       <p>Em linguagens sem ponto e vírgula obrigatório, um <code>a</code> seguido de <code>(b)</code> na linha de baixo é uma chamada ou são dois comandos? O laço não sabe. A saída comum é o lexer marcar os tokens que vêm depois de uma quebra de linha e os leds de <code>(</code> e <code>[</code> recusarem esses tokens, ou o lexer inserir os terminadores, como faz o Go.</p>
       <h4>Mesma abertura, duas leituras</h4>
@@ -1866,7 +1866,7 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
   <span class="c-kw">while</span> (ops.length) <span class="c-fn">reduce</span>();
   <span class="c-kw">return</span> out[<span class="c-num">0</span>];
 }</code></pre>
-      <p>O algoritmo do pátio de manobras, de Dijkstra, de 1961. Um laço e duas pilhas: <code>out</code> guarda os operandos prontos e <code>ops</code>, os operadores à espera do lado direito. A decisão é a comparação de sempre, feita entre o operador novo e o topo de <code>ops</code>. O preço aparece nos detalhes: uma variável de estado para separar o menos unário do binário, o marcador <code>(</code> dentro da pilha e nenhuma checagem de entrada malformada; <code>1 2 +</code> passa sem reclamação, e validar pede mais estado. No fundo é Pratt com a pilha à mostra: cada chamada viva de <code>parseExpr</code> guarda um <code>left</code> e um <code>minBp</code>, os mesmos dois itens de <code>out</code> e <code>ops</code>.</p>
+      <p>O algoritmo do pátio de manobras, de Dijkstra, de 1961. Um laço e duas pilhas: <code>out</code> guarda os operandos prontos e <code>ops</code>, os operadores à espera do lado direito. A decisão é a comparação de sempre, feita entre o operador novo e o topo de <code>ops</code>. O preço aparece nos detalhes: uma variável de estado para separar o menos unário do binário, o marcador <code>(</code> dentro da pilha e nenhuma checagem de entrada malformada: <code>1 2 +</code> devolve 1 e ignora o resto, <code>1 )</code> prende o laço para sempre, e validar pede mais estado. No fundo é Pratt com a pilha à mostra: cada chamada viva de <code>parseExpr</code> guarda um <code>left</code> e um <code>minBp</code>, os mesmos dois itens de <code>out</code> e <code>ops</code>.</p>
       <h4>As sete lado a lado</h4>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -1887,7 +1887,7 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
       <h4>Onde cada uma aparece</h4>
       <ul>
         <li><strong>Escada de níveis:</strong> a gramática PEG do CPython, o jlox do Crafting Interpreters, a especificação do JavaScript (<code>AdditiveExpression</code>, <code>MultiplicativeExpression</code>) e a maioria dos tutoriais.</li>
-        <li><strong>Precedence climbing:</strong> muitos compiladores escritos à mão. Clang (<code>ParseRHSOfBinaryExpression</code>), o <code>go/parser</code> (<code>parseBinaryExpr</code>), o TypeScript (<code>parseBinaryExpressionRest</code>) e o V8.</li>
+        <li><strong>Precedence climbing:</strong> muitos compiladores escritos à mão. Clang (<code>ParseRHSOfBinaryExpression</code>), o <code>go/parser</code> (<code>parseBinaryExpr</code>), o TypeScript (<code>parseBinaryExpressionRest</code>), o rustc (<code>parse_expr_assoc</code>) e o V8.</li>
         <li><strong>Pratt, em qualquer das formas C a F:</strong> rust-analyzer (<code>expr_bp</code>), o JSLint, o clox, a calculadora Desmos e o Prism, o parser novo do Ruby.</li>
         <li><strong>Shunting-yard:</strong> avaliadores de fórmulas e calculadoras, e o parser de expressões binárias do GCC, que usa uma pilha explícita.</li>
       </ul>
@@ -1928,7 +1928,7 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
           </ul>
         </div>
       </div>
-      <p class="uses"><b>Onde aparece</b> rust-analyzer, JSLint, clox, Prism (Ruby), a calculadora Desmos. Clang, Go, TypeScript e V8 usam para expressões binárias o precedence climbing, que é Pratt restrito a binários.</p>
+      <p class="uses"><b>Onde aparece</b> rust-analyzer, JSLint, clox, Prism (Ruby), a calculadora Desmos. Clang, Go, TypeScript, rustc e V8 usam para expressões binárias o precedence climbing, que é Pratt restrito a binários.</p>
 
       <h3>Leituras sobre Pratt</h3>
       <ul class="refs">
@@ -1994,7 +1994,7 @@ NUD.num = (t) =&gt; <span class="c-fn">Number</span>(t);
         <li><strong>LR(0)</strong> reduz sem olhar o próximo token. Quase nenhuma gramática real cabe.</li>
         <li><strong>SLR(1)</strong> reduz por <code>A → α</code> só quando o próximo token está em FOLLOW(A). É a tabela do diagrama.</li>
         <li><strong>LALR(1)</strong> calcula lookaheads mais precisos para cada estado, mantendo o mesmo número de estados do LR(0). É o padrão do yacc e do Bison.</li>
-        <li><strong>LR(1) canônico</strong> é o mais poderoso com um token de lookahead, ao custo de muito mais estados. Hoje é viável: Menhir gera LR(1) e o Bison oferece a variante IELR.</li>
+        <li><strong>LR(1) canônico</strong> é o mais poderoso com um token de lookahead, ao custo de muito mais estados. Geradores modernos fundem estados sem perder esse poder: o Menhir usa o algoritmo de Pager, e o Bison oferece o IELR.</li>
       </ul>
 
       <h3>Conflitos</h3>
@@ -2025,7 +2025,7 @@ expr : expr '+' expr
      | '(' expr ')'
      | NUM
      ;</code></pre>
-      <p>Sem declaração nenhuma, o yacc resolve shift/reduce a favor do shift. Por coincidência é a resposta certa para o else pendente, já que empilhar o <code>else</code> o liga ao <code>if</code> mais próximo.</p>
+      <p>Sem declaração nenhuma, o yacc resolve shift/reduce a favor do shift. O manual do Bison justifica a escolha pelo else pendente: empilhar o <code>else</code> o liga ao <code>if</code> mais próximo, que é a convenção. Em outros conflitos, o mesmo padrão pode esconder um erro da gramática, por isso o gerador avisa.</p>
 
       <div class="pc">
         <div class="pro">
@@ -2086,7 +2086,7 @@ expr : expr '+' expr
       </figure>
 
       <h3>Packrat: memória em troca de tempo</h3>
-      <p>O backtracking ingênuo pode custar tempo exponencial, porque a mesma regra é reavaliada na mesma posição várias vezes. O <strong>packrat parsing</strong> guarda o resultado de cada par (regra, posição). O número de pares é finito, então o tempo volta a ser linear, pago com memória proporcional ao tamanho da entrada.</p>
+      <p>O backtracking ingênuo pode custar tempo exponencial, porque a mesma regra é reavaliada na mesma posição várias vezes. O <strong>packrat parsing</strong> guarda o resultado de cada par (regra, posição). Existem no máximo regras × posições pares, e cada um é calculado uma vez só. Com a gramática fixa, o tempo volta a ser linear, pago com memória proporcional ao tamanho da entrada.</p>
 <pre><code><span class="c-kw">const</span> memo = <span class="c-kw">new</span> <span class="c-fn">Map</span>();
 
 <span class="c-kw">function</span> <span class="c-fn">aplicar</span>(regra, pos) {
@@ -2222,7 +2222,7 @@ expr : expr '+' expr
         <div class="con">
           <h4>Desvantagens</h4>
           <ul>
-            <li>Herdam os limites da descida recursiva. Recursão à esquerda entra em laço infinito, e o backtracking pode sair caro.</li>
+            <li>Herdam os limites da descida recursiva. Recursão à esquerda entra em laço infinito, e o backtracking pode sair caro. Outro laço infinito: <code>many</code> sobre um parser que casa sem consumir nada.</li>
             <li>Não há análise da gramática. Conflitos e alternativas mortas passam despercebidos.</li>
             <li>Mais lentos que parsers escritos à mão ou gerados, por causa das closures e das alocações.</li>
             <li>Boas mensagens de erro dependem do desenho da biblioteca. O Parsec ficou conhecido por resolver isso limitando o backtracking a pontos marcados com <code>try</code>.</li>
@@ -2309,7 +2309,7 @@ expr : expr '+' expr
           <ul>
             <li>Mais lento que LL e LR mesmo quando é linear, por causa do trabalho por token.</li>
             <li>Devolve uma floresta. Escolher uma árvore fica para depois.</li>
-            <li>Regras vazias e a construção da árvore têm sutilezas que derrubam implementações ingênuas.</li>
+            <li>Regras vazias e a construção da árvore têm sutilezas que derrubam implementações ingênuas. O esboço acima é uma delas: com <code>S → A B A</code>, <code>A → ε</code> e <code>B → ε</code>, ele recusa a entrada vazia. O conserto usual é avançar o ponto já na previsão quando o não-terminal pode ser vazio.</li>
           </ul>
         </div>
       </div>
@@ -2359,6 +2359,7 @@ expr : expr '+' expr
       </figure>
 
       <p>Um benchmark publicado em 2026, que implementou seis algoritmos generalizados em Rust sobre as mesmas estruturas de dados, mediu a família GLR com mediana de três vezes o tempo de um LR(1) em gramáticas determinísticas, com pouca variação, e a apontou como escolha padrão para ferramentas de engenharia de software.</p>
+      <p>O pior caso cúbico tem uma condição. No algoritmo original de Tomita, o expoente cresce com a maior regra da gramática: <code>O(n^(p+1))</code> para <code>p</code> símbolos do lado direito, como mostrou Mark Johnson em 1989. Variantes que dividem cada redução em passos de dois símbolos, como o BRNGLR, garantem <code>O(n³)</code>.</p>
       <div class="pc">
         <div class="pro">
           <h4>Vantagens do GLR</h4>
@@ -2429,6 +2430,7 @@ expr : expr '+' expr
     <span class="c-kw">return</span> { type: <span class="c-str">"Error"</span> };
   }
 }</code></pre>
+      <p>O laço para antes do <code>}</code> para que o bloco em volta possa fechar. No nível do arquivo não há bloco em volta: ali, quem chama precisa descartar um <code>}</code> solto, ou o parser fica preso no mesmo token.</p>
       <p>Um parser <strong>resiliente</strong> vai além: nunca lança exceção e sempre devolve uma árvore que cobre o arquivo inteiro. Parsers LL escritos à mão levam vantagem aqui. O código costuma ser digitado de cima para baixo e da esquerda para a direita, na mesma ordem em que o parser desce, então uma construção incompleta vira um nó grande com um pedaço faltando. Tree-sitter e Lezer chegam ao mesmo resultado com a maquinaria do GLR: tentam em paralelo pular o token atual ou inserir um token ausente e ficam com a tentativa que avança mais.</p>
 
       <h3>Árvores sem perda e edição incremental</h3>
@@ -2448,7 +2450,7 @@ expr : expr '+' expr
       <p>Linguagens reais raramente são livres de contexto de ponta a ponta:</p>
       <ul>
         <li>Em C, <code>a * b;</code> é uma multiplicação ou a declaração de um ponteiro, conforme <code>a</code> seja ou não um tipo. O lexer precisa consultar a tabela de símbolos, um arranjo conhecido como <em>lexer hack</em>.</li>
-        <li>Em JavaScript, <code>/</code> começa uma expressão regular ou é uma divisão, conforme o token anterior. A inserção automática de ponto e vírgula depende de quebras de linha que o lexer normalmente descartaria.</li>
+        <li>Em JavaScript, <code>/</code> começa uma expressão regular ou é uma divisão, conforme o contexto. O token anterior nem sempre basta: depois de <code>)</code>, há uma regex em <code>if (x) /re/.test(y)</code> e uma divisão em <code>(x) / 2</code>. A inserção automática de ponto e vírgula depende de quebras de linha que o lexer normalmente descartaria.</li>
         <li>Em Python, a indentação vira tokens <code>INDENT</code> e <code>DEDENT</code> gerados pelo lexer, que mantém uma pilha de níveis.</li>
       </ul>
       <p>Esses casos pesam a favor dos parsers escritos à mão, em que uma exceção à gramática custa poucas linhas.</p>
@@ -2505,7 +2507,7 @@ expr : expr '+' expr
             <tr><th>V8</th><td>descida recursiva à mão</td><td>pré-parser para funções adiadas</td></tr>
             <tr><th>TypeScript</th><td>descida recursiva à mão</td><td>o mesmo parser serve o compilador e o editor</td></tr>
             <tr><th>Go</th><td>descida recursiva à mão</td><td>yacc até a 1.5; a troca na 1.6 deixou a análise 18% mais rápida</td></tr>
-            <tr><th>rustc, rust-analyzer</th><td>descida recursiva à mão, Pratt nas expressões</td><td>o rust-analyzer produz uma árvore sem perda</td></tr>
+            <tr><th>rustc, rust-analyzer</th><td>descida recursiva à mão; nas expressões, precedence climbing no rustc e Pratt no rust-analyzer</td><td>o rust-analyzer produz uma árvore sem perda</td></tr>
             <tr><th>CPython</th><td>PEG gerado (pegen)</td><td>LL(1) até a 3.8; PEG por padrão na 3.9; parser antigo removido na 3.10</td></tr>
             <tr><th>Ruby (CRuby)</th><td>Prism: descida recursiva à mão</td><td>LALR com yacc, Bison e depois Lrama até a 3.3</td></tr>
             <tr><th>PostgreSQL, MySQL</th><td>LALR(1) com Bison</td><td>a gramática SQL é o arquivo <code>.y</code></td></tr>

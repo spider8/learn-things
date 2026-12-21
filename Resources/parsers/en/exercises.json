@@ -244,7 +244,7 @@
    "summary": "Braces <code>{ ... }</code> mean “zero or more times”; in code, a <code>while</code> loop. Recognize binary numbers and return their decimal value.",
    "grammar": "(* { x } repeats x zero or more times *)\nbinary = bit { bit } ;\nbit    = \"0\" | \"1\" ;",
    "returns": "The value in decimal, as a <code>number</code>. <code>\"101\"</code> → <code>5</code>.",
-   "theory": "<p><code>bit { bit }</code> is “one bit, then zero or more bits” — that is, <b>one or more</b>. Repetition becomes a loop whose condition is the FIRST set of what repeats: <code>while (s.check(/[01]/))</code>.</p><p>This is the first exercise with a <b>semantic value</b>: besides recognizing input, each function returns something. <code>bit()</code> returns 0 or 1; <code>binary()</code> accumulates <code>v = v * 2 + bit()</code>. This is how parsers build results: each rule hands a value back to its caller.</p>",
+   "theory": "<p><code>bit { bit }</code> is “one bit, then zero or more bits”, that is, <b>one or more</b>. Repetition becomes a loop whose condition is the FIRST set of what repeats: <code>while (s.check(/[01]/))</code>.</p><p>This is the first exercise with a <b>semantic value</b>: besides recognizing input, each function returns something. <code>bit()</code> returns 0 or 1; <code>binary()</code> accumulates <code>v = v * 2 + bit()</code>. This is how parsers build results: each rule hands a value back to its caller.</p>",
    "hints": [
     "Have <code>bit()</code> return a number: <code>s.expect(/[01]/, 'a bit') === '1' ? 1 : 0</code>.",
     "In <code>binary()</code>, read the first bit outside the loop (it is required) and the rest inside the <code>while</code>.",
@@ -996,7 +996,7 @@
     }
    ],
    "nivel": 2,
-   "mundo": "LR-family parser generators, like Yacc and Bison, handle left recursion with no trouble — and even prefer it. For top-down parsers it is fatal. It is one of the practical differences between the two families.",
+   "mundo": "LR-family parser generators, like Yacc and Bison, handle left recursion with no trouble, and even prefer it. For top-down parsers it is fatal. It is one of the practical differences between the two families.",
    "links": [
     [
      "Crafting Interpreters: Parsing Expressions",
@@ -1308,6 +1308,16 @@
      "in": "",
      "reject": true,
      "pos": 0
+    },
+    {
+     "in": ".5",
+     "reject": true,
+     "pos": 0
+    },
+    {
+     "in": "1.2.3",
+     "reject": true,
+     "pos": 3
     }
    ],
    "nivel": 3,
@@ -1484,6 +1494,42 @@
      "out": true,
      "outShort": "true",
      "outPretty": "true"
+    },
+    {
+     "in": "-1 + 2",
+     "out": 1,
+     "outShort": "1",
+     "outPretty": "1"
+    },
+    {
+     "in": "!0 < 2",
+     "out": true,
+     "outShort": "true",
+     "outPretty": "true"
+    },
+    {
+     "in": "!2 == 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "1 == 2 < 3",
+     "out": false,
+     "outShort": "false",
+     "outPretty": "false"
+    },
+    {
+     "in": "0 || 5",
+     "out": 5,
+     "outShort": "5",
+     "outPretty": "5"
+    },
+    {
+     "in": "2 && 3",
+     "out": 3,
+     "outShort": "3",
+     "outPretty": "3"
     },
     {
      "in": "1 < 2 < 3",
@@ -1906,6 +1952,17 @@
      },
      "outShort": "{ index: { op: \"!\", arg: { id: \"y\" } }, of: { call: { id: \"f\" }, args: [{ op: \"-\", arg: { id: \"x\" } }] } }",
      "outPretty": "{\n  index: { op: \"!\", arg: { id: \"y\" } },\n  of: { call: { id: \"f\" }, args: [{ op: \"-\", arg: { id: \"x\" } }] }\n}"
+    },
+    {
+     "in": "A.bC",
+     "out": {
+      "member": "bC",
+      "of": {
+       "id": "A"
+      }
+     },
+     "outShort": "{ member: \"bC\", of: { id: \"A\" } }",
+     "outPretty": "{ member: \"bC\", of: { id: \"A\" } }"
     },
     {
      "in": "a.",
@@ -2629,6 +2686,30 @@
      "outPretty": "\"(. _x1 y_2)\""
     },
     {
+     "in": "2 ^ f(x)",
+     "out": "(^ 2 (call f x))",
+     "outShort": "\"(^ 2 (call f x))\"",
+     "outPretty": "\"(^ 2 (call f x))\""
+    },
+    {
+     "in": "2 ^ a[i]",
+     "out": "(^ 2 (idx a i))",
+     "outShort": "\"(^ 2 (idx a i))\"",
+     "outPretty": "\"(^ 2 (idx a i))\""
+    },
+    {
+     "in": "2 ^ a.b",
+     "out": "(^ 2 (. a b))",
+     "outShort": "\"(^ 2 (. a b))\"",
+     "outPretty": "\"(^ 2 (. a b))\""
+    },
+    {
+     "in": "f(1 + 2)",
+     "out": "(call f (+ 1 2))",
+     "outShort": "\"(call f (+ 1 2))\"",
+     "outPretty": "\"(call f (+ 1 2))\""
+    },
+    {
      "in": "a.",
      "reject": true,
      "pos": 2
@@ -3249,6 +3330,11 @@
      "in": "2 * ",
      "reject": true,
      "pos": 4
+    },
+    {
+     "in": ".5",
+     "reject": true,
+     "pos": 0
     }
    ],
    "nivel": 3,
@@ -3472,6 +3558,12 @@
      "outPretty": "1"
     },
     {
+     "in": "\" \"",
+     "out": " ",
+     "outShort": "\" \"",
+     "outPretty": "\" \""
+    },
+    {
      "in": "{\"a\":1,}",
      "reject": true
     },
@@ -3621,6 +3713,10 @@
     },
     {
      "in": "{,}",
+     "reject": true
+    },
+    {
+     "in": "\"a\u0001b\"",
      "reject": true
     }
    ],
@@ -4207,6 +4303,18 @@
      "outPretty": "{\n  select: [\"order_id\", \"by_1\"],\n  from: \"limits\",\n  where: null,\n  orderBy: [],\n  limit: null\n}"
     },
     {
+     "in": "SELECT * FROM t LIMIT 0",
+     "out": {
+      "select": "*",
+      "from": "t",
+      "where": null,
+      "orderBy": [],
+      "limit": 0
+     },
+     "outShort": "{ select: \"*\", from: \"t\", where: null, orderBy: [], limit: 0 }",
+     "outPretty": "{ select: \"*\", from: \"t\", where: null, orderBy: [], limit: 0 }"
+    },
+    {
      "in": "SELECT FROM t",
      "reject": true,
      "pos": 7
@@ -4228,7 +4336,8 @@
     },
     {
      "in": "SELECT * FROM t WHERE a = ",
-     "reject": true
+     "reject": true,
+     "pos": 26
     },
     {
      "in": "SELECT * FROM t LIMIT x",
@@ -4315,6 +4424,11 @@
      "pos": 31
     },
     {
+     "in": "SELECT _id FROM t",
+     "reject": true,
+     "pos": 7
+    },
+    {
      "in": "SELECT * FROM t WHERE a @ 1",
      "reject": true,
      "pos": 24
@@ -4339,8 +4453,8 @@
    ],
    "summary": "Regular expressions also have a grammar, and a parser behind them. The curious detail: in <code>ab|c*</code>, concatenation has <b>no operator</b>; it is just one thing after another. Turn the pattern into a tree.",
    "grammar": "(* special: ( ) [ ] | * + ? . \\ ^ $   Everything else is literal, including space *)\nregex   = alt ;\nalt     = concat { \"|\" concat } ;\nconcat  = { repeat } ;\nrepeat  = atom [ \"*\" | \"+\" | \"?\" ] ;\natom    = \"(\" alt \")\" | class | \".\" | \"\\\" any | literal ;\nclass   = \"[\" [ \"^\" ] range { range } \"]\" ;\nrange   = cchar [ \"-\" cchar ] ;\ncchar   = \"\\\" any | ? any character except ] and \\ ? ;\nliteral = ? any character that is not special ? ;\nany     = ? any character ? ;",
-   "returns": "A tree with these nodes:<pre class=\"src\">a        → { lit: \"a\" }\n.        → { dot: true }\n[a-z_]   → { class: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }\n[^0-9]   → { class: [[\"0\", \"9\"]], neg: true }\nx*       → { rep: X, quant: \"*\" }      // also \"+\" and \"?\"\nab       → { seq: [A, B] }\na|b      → { alt: [A, B] }</pre>Parentheses only group: <code>(a)</code> is <code>{ lit: \"a\" }</code>. A sequence of <b>one</b> item is the item itself, and the empty sequence is <code>{ seq: [] }</code>; the same holds for <code>alt</code> with a single option. The escape <code>\\d</code> means <code>[0-9]</code>; any other <code>\\x</code> is the literal <code>x</code>. In <code>[z-a]</code> the range is reversed: reject it.",
-   "theory": "<p>The precedence ladder is the usual one, with three rungs: <code>alt</code> (the <code>|</code>, weakest), <code>concat</code>, and <code>repeat</code> (the quantifier, strongest). That is why <code>ab*</code> repeats only <code>b</code>, and <code>a|bc</code> is <code>a</code> <i>or</i> <code>bc</code>. It is <code>expr → term → factor</code> under different names.</p><p>The new twist is in <code>concat = { repeat }</code>: there is no symbol between items for the loop to consume. The loop’s question shifts from “did an operator show up?” to <b>“can the next character start an atom?”</b>. It is often easier to answer from the other side, using what can come <i>after</i> a concatenation—the <b>FOLLOW</b> set: here, <code>|</code>, <code>)</code>, or the end of input.</p><pre class=\"src\">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) items.push(repeat());</pre><p>The quantifier is a <b>postfix</b> operator, like in the chains exercise, except at most one per atom: in <code>a**</code>, the second <code>*</code> has nothing to repeat, and the error surfaces when <code>atom</code> runs straight into it.</p><p>Finally, the class <code>[...]</code> is a small language inside the larger one, with its own rules: inside it, <code>.</code>, <code>*</code>, and <code>(</code> are ordinary characters. That is why regex parsers read character by character without a separate lexer: what a character means depends on where the parser is.</p>",
+   "returns": "A tree with these nodes:<pre class=\"src\">a        → { lit: \"a\" }\n.        → { dot: true }\n[a-z_]   → { class: [[\"a\", \"z\"], [\"_\", \"_\"]], neg: false }\n[^0-9]   → { class: [[\"0\", \"9\"]], neg: true }\nx*       → { rep: X, quant: \"*\" }      // also \"+\" and \"?\"\nab       → { seq: [A, B] }\na|b      → { alt: [A, B] }</pre>Parentheses only group: <code>(a)</code> is <code>{ lit: \"a\" }</code>. A sequence of <b>one</b> item is the item itself, and the empty sequence is <code>{ seq: [] }</code>; the same holds for <code>alt</code> with a single option. The escape <code>\\d</code> means <code>[0-9]</code>; any other <code>\\x</code> is the literal <code>x</code>. A class makes no exception: <code>[\\d]</code> is just the letter <code>d</code>. In <code>[z-a]</code> the range is reversed: reject it.",
+   "theory": "<p>The precedence ladder is the usual one, with three rungs: <code>alt</code> (the <code>|</code>, weakest), <code>concat</code>, and <code>repeat</code> (the quantifier, strongest). That is why <code>ab*</code> repeats only <code>b</code>, and <code>a|bc</code> is <code>a</code> <i>or</i> <code>bc</code>. It is <code>expr → term → factor</code> under different names.</p><p>The new twist is in <code>concat = { repeat }</code>: there is no symbol between items for the loop to consume. The loop’s question shifts from “did an operator show up?” to <b>“can the next character start an atom?”</b>. It is often easier to answer from the other side, using what can come <i>after</i> a concatenation, the <b>FOLLOW</b> set: here, <code>|</code>, <code>)</code>, or the end of input.</p><pre class=\"src\">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) items.push(repeat());</pre><p>The quantifier is a <b>postfix</b> operator, like in the chains exercise, except at most one per atom: in <code>a**</code>, the second <code>*</code> has nothing to repeat, and the error surfaces when <code>atom</code> runs straight into it.</p><p>Finally, the class <code>[...]</code> is a small language inside the larger one, with its own rules: inside it, <code>.</code>, <code>*</code>, and <code>(</code> are ordinary characters. That is why regex parsers read character by character without a separate lexer: what a character means depends on where the parser is.</p>",
    "hints": [
     "<code>concat()</code>: collect <code>repeat()</code> into an array while the next character is not <code>|</code>, <code>)</code>, or the end of input. <code>repeat()</code>: read an <code>atom()</code> and then <code>s.match(/[*+?]/)</code>.",
     "In <code>atom()</code>, handle in this order: <code>(</code>, <code>[</code>, <code>.</code>, <code>\\</code>. Then, if the character is one that cannot appear unescaped on its own (<code>* + ? ] ^ $</code>), call <code>s.error(...)</code>. Anything left is a literal: <code>{ lit: s.next() }</code>.",
@@ -4916,6 +5030,38 @@
      "outPretty": "{ alt: [{ seq: [] }, { lit: \"a\" }] }"
     },
     {
+     "in": "[\\d]",
+     "out": {
+      "class": [
+       [
+        "d",
+        "d"
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ class: [[\"d\", \"d\"]], neg: false }",
+     "outPretty": "{ class: [[\"d\", \"d\"]], neg: false }"
+    },
+    {
+     "in": "[a^]",
+     "out": {
+      "class": [
+       [
+        "a",
+        "a"
+       ],
+       [
+        "^",
+        "^"
+       ]
+      ],
+      "neg": false
+     },
+     "outShort": "{ class: [[\"a\", \"a\"], [\"^\", \"^\"]], neg: false }",
+     "outPretty": "{ class: [[\"a\", \"a\"], [\"^\", \"^\"]], neg: false }"
+    },
+    {
      "in": "(",
      "reject": true,
      "pos": 1
@@ -5407,7 +5553,7 @@
    ],
    "summary": "The final boss: a small, complete language with block-scoped variables, <code>if/else</code>, <code>while</code>, <code>print</code>, and comments. This time the parser builds a tree and an interpreter executes it.",
    "grammar": "(* comments start with # and run to the end of the line;\n   number is as in the calculator; ident is not: here it may also\n   start with \"_\", and reserved words are not ident *)\nprogram = { stmt } ;\nstmt    = \"let\" ident \"=\" expr \";\"\n        | ident \"=\" expr \";\"\n        | \"print\" expr { \",\" expr } \";\"\n        | if_stmt\n        | \"while\" \"(\" expr \")\" block\n        | block ;\nif_stmt = \"if\" \"(\" expr \")\" block [ \"else\" ( if_stmt | block ) ] ;\nblock   = \"{\" { stmt } \"}\" ;\nexpr    = or ;\nor      = and { \"||\" and } ;\nand     = eq { \"&&\" eq } ;\neq      = rel { ( \"==\" | \"!=\" ) rel } ;\nrel     = add [ ( \"<=\" | \">=\" | \"<\" | \">\" ) add ] ;\nadd     = mul { ( \"+\" | \"-\" ) mul } ;\nmul     = unary { ( \"*\" | \"/\" | \"%\" ) unary } ;\nunary   = ( \"-\" | \"!\" ) unary | primary ;\nprimary = number | string | \"true\" | \"false\" | ident | \"(\" expr \")\" ;\nstring  = '\"' { ? any character except quotes ? } '\"' ;\nident   = ( letter | \"_\" ) { letter | digit | \"_\" } ;\nletter  = \"a\"..\"z\" | \"A\"..\"Z\" ;\ndigit   = \"0\"..\"9\" ;",
-   "returns": "An array of strings with the program’s output: each <code>print</code> produces one line with values converted via <code>String()</code> and separated by spaces. <code>print 1, \"a\";</code> → <code>[\"1 a\"]</code>. Operators follow JavaScript (<code>+</code> concatenates strings, <code>==</code> is <code>===</code>). Reading or assigning an undeclared variable throws <code>ParseError</code>, pointing at the name. The tests check the <b>position</b> of several errors: the start of the token that does not fit.",
+   "returns": "An array of strings with the program’s output: each <code>print</code> produces one line with values converted via <code>String()</code> and separated by spaces. <code>print 1, \"a\";</code> → <code>[\"1 a\"]</code>. Operators follow JavaScript (<code>+</code> concatenates strings, <code>==</code> is <code>===</code>, and <code>&amp;&amp;</code> and <code>||</code> evaluate the right side only when they need it). Reading or assigning an undeclared variable throws <code>ParseError</code>, pointing at the name. The tests check the <b>position</b> of several errors: the start of the token that does not fit.",
    "theory": "<p>So far every function returned a value during the parse. With <code>while</code> that does not work: the loop body has to run many times, while the source text is read only once. The way out is to split into two phases: the parser builds an <b>abstract syntax tree</b> (AST), and an <b>interpreter</b> walks the tree as many times as needed.</p><p>The AST shape is up to you; only the output is checked. One suggestion: <code>{ k: 'let', name, e }</code>, <code>{ k: 'while', cond, body }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Two grammar choices deserve attention. Braced blocks <code>{ }</code> are <b>required</b> on <code>if</code> and <code>while</code>, which eliminates the <i>dangling else</i> ambiguity. And a statement starting with a name can only be an assignment; that is why <code>x + 1;</code> is a syntax error.</p><p>Names have their own rule: unlike the calculator, an <code>ident</code> here may start with <code>_</code>, so <code>let _x = 1; print _x;</code> prints <code>1</code>. In the calculator, <code>_x</code> is an unexpected character.</p>",
    "hints": [
     "The starter code’s lexer already recognizes keywords, numbers, strings, identifiers, operators, and comments. Start with statements.",
@@ -5612,6 +5758,14 @@
      "outPretty": "[\"end\"]"
     },
     {
+     "in": "print false && x, true || x;",
+     "out": [
+      "false true"
+     ],
+     "outShort": "[\"false true\"]",
+     "outPretty": "[\"false true\"]"
+    },
+    {
      "in": "print 1",
      "reject": true,
      "pos": 7
@@ -5732,7 +5886,7 @@
    "summary": "Up to now the parser gave up on the first error. A real compiler keeps going and reports <b>all</b> of them at once, and an editor needs to understand the rest of the file while you are still typing. Make the parser record the error, realign itself, and keep going.",
    "grammar": "(* spaces may appear between tokens; the lexer is already provided *)\nprogram = { stmt } ;\nstmt    = \"let\" name \"=\" expr \";\"\n        | \"print\" expr \";\" ;\nexpr    = term { ( \"+\" | \"-\" ) term } ;\nterm    = number | name | \"(\" expr \")\" ;",
    "returns": "Always an object, <b>without throwing</b> <code>ParseError</code>:<pre class=\"src\">{ ok: 2, errors: [8, 21] }</pre><code>ok</code> is how many statements were recognized without error. <code>errors</code> holds the position where each invalid statement tripped, <b>one per statement</b>, in order of appearance. In the Try It tab, those positions are highlighted in the input.<br><br>The synchronization rule: after an error, discard tokens until you <b>pass a</b> <code>;</code> or until the next token is <code>let</code> or <code>print</code> (without consuming it), whichever comes first.",
-   "theory": "<p>The oldest and most widely used technique is called <b>panic mode</b>. Upon hitting an error, the parser does not try to guess what you meant: it throws tokens away until it finds a point where it knows its bearings again—a <b>synchronization token</b>—and resumes from there.</p><p>With exceptions, this fits in a few lines. The <b>statement</b> is the unit of recovery: the <code>try/catch</code> lives in the loop that reads statements, and a <code>ParseError</code> thrown deep inside an expression unwinds the call stack straight back up to it. The <code>catch</code> records the position, calls <code>sync()</code>, and the loop keeps going.</p><p>Choosing the synchronization tokens is the delicate part. The natural candidates are tokens that <b>end</b> a statement (<code>;</code>) and tokens that <b>start</b> the next one (<code>let</code>, <code>print</code>). The first alone is not enough: in <code>let a = 1 let b = 2;</code> a <code>;</code> is missing, and skipping to the next <code>;</code> would swallow the entire second statement, which is valid.</p><p>Two things to watch for. One error per statement: without synchronizing, the same mistake triggers a <b>cascade</b> of bogus errors, one for every leftover token. And <b>guarantee progress</b>: every iteration of the loop must consume at least one token, or the parser stays stuck on the same error forever. Here that comes for free: either <code>stmt()</code> consumed <code>let</code> or <code>print</code> before failing, or the token was not the start of a statement at all, in which case <code>sync()</code> discards it.</p>",
+   "theory": "<p>The oldest and most widely used technique is called <b>panic mode</b>. Upon hitting an error, the parser does not try to guess what you meant: it throws tokens away until it finds a point where it knows its bearings again, a <b>synchronization token</b>, and resumes from there.</p><p>With exceptions, this fits in a few lines. The <b>statement</b> is the unit of recovery: the <code>try/catch</code> lives in the loop that reads statements, and a <code>ParseError</code> thrown deep inside an expression unwinds the call stack straight back up to it. The <code>catch</code> records the position, calls <code>sync()</code>, and the loop keeps going.</p><p>Choosing the synchronization tokens is the delicate part. The natural candidates are tokens that <b>end</b> a statement (<code>;</code>) and tokens that <b>start</b> the next one (<code>let</code>, <code>print</code>). The first alone is not enough: in <code>let a = 1 let b = 2;</code> a <code>;</code> is missing, and skipping to the next <code>;</code> would swallow the entire second statement, which is valid.</p><p>Two things to watch for. One error per statement: without synchronizing, the same mistake triggers a <b>cascade</b> of bogus errors, one for every leftover token. And <b>guarantee progress</b>: every iteration of the loop must consume at least one token, or the parser stays stuck on the same error forever. Here that comes for free: either <code>stmt()</code> consumed <code>let</code> or <code>print</code> before failing, or the token was not the start of a statement at all, in which case <code>sync()</code> discards it.</p>",
    "hints": [
     "In <code>parse</code>’s loop: <code>try { stmt(); r.ok++; } catch (e) { ... }</code>. In the <code>catch</code>, rethrow if it is not a <code>ParseError</code>; otherwise, <code>r.errors.push(e.pos)</code> and <code>sync()</code>.",
     "<code>sync()</code> is a <code>while (!ts.eof())</code> loop with three cases, in this order: <code>ts.match('op', ';')</code> consumes and returns; <code>ts.check('kw', 'let')</code> or <code>ts.check('kw', 'print')</code> returns without consuming; otherwise, <code>ts.next()</code>.",

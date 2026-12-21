@@ -1,8 +1,8 @@
 /*
- * Biblioteca do playground: ParseError, Scanner e TokenStream.
+ * Biblioteca do curso: ParseError, Scanner e TokenStream.
  *
- * Escrita em TypeScript e compilada para JavaScript; roda dentro do Web Worker,
- * junto com o seu parser. Os tipos daqui alimentam o autocompletar do editor.
+ * Escrita em TypeScript e compilada para JavaScript; roda no JavaScriptCore,
+ * junto com o seu parser. Os tipos daqui documentam a API inteira.
  *
  * A ideia central cabe numa frase: um cursor é só um índice (pos) sobre a
  * entrada, e toda a análise se resume a OLHAR o que vem a seguir sem mexer
@@ -24,7 +24,7 @@ interface Token {
 /** O que check, match e expect aceitam: um texto literal ou uma RegExp. */
 type Pattern = string | RegExp;
 
-/** @internal Fornecidas pelo playground: anotam o cursor atual para a árvore de chamadas. */
+/** @internal Fornecidas pelo app: anotam o cursor atual para a árvore de chamadas. */
 declare function __track(cursor: object): number;
 /** @internal */
 declare function __cursorPos(): number | undefined;
@@ -73,7 +73,7 @@ class Scanner {
   /** @param src o texto a analisar */
   constructor(src: string) {
     this.src = String(src);
-    this.__id = __track(this); // o playground anota o cursor para desenhar o trace
+    this.__id = __track(this); // o app anota o cursor para desenhar o trace
   }
 
   /** Chegou ao fim do texto? */

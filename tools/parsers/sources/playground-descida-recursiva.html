@@ -1197,10 +1197,10 @@ function descreveToken(t) {
 }
 </script>
 <script type="text/plain" id="src-scanner-ts">/*
- * Biblioteca do playground: ParseError, Scanner e TokenStream.
+ * Biblioteca do curso: ParseError, Scanner e TokenStream.
  *
- * Escrita em TypeScript e compilada para JavaScript; roda dentro do Web Worker,
- * junto com o seu parser. Os tipos daqui alimentam o autocompletar do editor.
+ * Escrita em TypeScript e compilada para JavaScript; roda no JavaScriptCore,
+ * junto com o seu parser. Os tipos daqui documentam a API inteira.
  *
  * A ideia central cabe numa frase: um cursor é só um índice (pos) sobre a
  * entrada, e toda a análise se resume a OLHAR o que vem a seguir sem mexer
@@ -1222,7 +1222,7 @@ interface Token {
 /** O que check, match e expect aceitam: um texto literal ou uma RegExp. */
 type Pattern = string | RegExp;
 
-/** @internal Fornecidas pelo playground: anotam o cursor atual para a árvore de chamadas. */
+/** @internal Fornecidas pelo app: anotam o cursor atual para a árvore de chamadas. */
 declare function __track(cursor: object): number;
 /** @internal */
 declare function __cursorPos(): number | undefined;
@@ -1271,7 +1271,7 @@ class Scanner {
   /** @param src o texto a analisar */
   constructor(src: string) {
     this.src = String(src);
-    this.__id = __track(this); // o playground anota o cursor para desenhar o trace
+    this.__id = __track(this); // o app anota o cursor para desenhar o trace
   }
 
   /** Chegou ao fim do texto? */
@@ -2665,7 +2665,7 @@ function primario(): number {
 `,
   tests: [A('2^3^2', 512), A('-2^2', -4), A('(-2)^2', 4), A('2^-1', 0.5), A('--3', 3), A(' 1 + 2 * 3 ', 7), A('2 ^ 3 ^ 0', 2), A('-(1+2)*3', -9), A('4^0.5', 2), A('1.5 * 2', 3), A('2*-3', -6), A('10 / 4', 2.5),
     A('2^3^2^0', 8), A('(2^3)^2', 64), A('-2^-2', -0.25), A('8 - 2 - 1', 5),
-    N('2^', 2), N('1 2', 2), N('2^^3', 2), N('- '), N('1.+2', 1), N('( 1 + 2', 7), N('2 ^', 3), N('()', 1), N('1 +* 2', 3), N('', 0)],
+    N('2^', 2), N('1 2', 2), N('2^^3', 2), N('- '), N('1.+2', 1), N('( 1 + 2', 7), N('2 ^', 3), N('()', 1), N('1 +* 2', 3), N('', 0), N('.5', 0), N('1.2.3', 3)],
 },
 /* ------------------------------------------------------------------ 11 */
 {
@@ -2843,6 +2843,7 @@ function aplica(op: string, a: any, b: any): Valor {
     A('2 > 1 ? 10 : 20', 10), A('false ? 1 : false ? 2 : 3', 3), A('true ? false ? 1 : 2 : 3', 2), A('1 != 2', true), A('(1 + 2) * 3 % 5', 4), A('8 / 2 / 2', 2),
     A('true ? 1 : false ? 2 : 3', 1), A('1 < 2 == true', true), A('2 == 2 > 1', false), A('1 == true', false), A('0 != false', true),
     A('(1 < 2) < 3', true), A('7 % 4 % 2', 1), A('2 - -2', 4), A('!(1 > 2) && !false', true),
+    A('-1 + 2', 1), A('!0 < 2', true), A('!2 == 3', false), A('1 == 2 < 3', false), A('0 || 5', 5), A('2 && 3', 3),
     N('1 < 2 < 3'), N('1 >= 2 > 3'), N('1 +', 3), N('? 1 : 2', 0), N('true ? 1', 8), N('true ? 1 2', 9), N('1 = 1', 2), N('1 2', 2), N('(1', 2), N('1 <> 2', 3), N('&& true', 0), N('', 0),
   ],
 },
@@ -3003,7 +3004,7 @@ function nome(): string {
     A('(-a).b', PF.mem(PF.un('-', PF.id('a')), 'b')), A('!f(x)', PF.un('!', PF.call(PF.id('f'), PF.id('x')))), A('--a', PF.un('-', PF.un('-', PF.id('a')))),
     A('f(g(x),h.y)', PF.call(PF.id('f'), PF.call(PF.id('g'), PF.id('x')), PF.mem(PF.id('h'), 'y'))), A('a[b[c]]', PF.idx(PF.id('a'), PF.idx(PF.id('b'), PF.id('c')))),
     A('(a)(b)', PF.call(PF.id('a'), PF.id('b'))), A('_x1.y_2', PF.mem(PF.id('_x1'), 'y_2')), A('a[-1].b', PF.mem(PF.idx(PF.id('a'), PF.un('-', PF.num(1))), 'b')),
-    A('f(-x)[!y]', PF.idx(PF.call(PF.id('f'), PF.un('-', PF.id('x'))), PF.un('!', PF.id('y')))),
+    A('f(-x)[!y]', PF.idx(PF.call(PF.id('f'), PF.un('-', PF.id('x'))), PF.un('!', PF.id('y')))), A('A.bC', PF.mem(PF.id('A'), 'bC')),
     N('a.', 2), N('.a', 0), N('a..b', 2), N('a[', 2), N('a[]', 2), N('a[1', 3), N('f(', 2), N('f(,)', 2), N('f(1,)', 4), N('f(1', 3),
     N('a b', 1), N('a.1', 2), N('1.5', 2), N('', 0), N('a.(b)', 2), N('f)(', 1), N('-', 1), N('a!', 1), N('a[1]]', 4), N('a.b.', 4),
   ],
@@ -3674,6 +3675,7 @@ function parseExpr(minBp: number): string {
     A('f (x)', '(call f x)'), A('a[i + 1] * 2', '(* (idx a (+ i 1)) 2)'), A('a[b[c]]', '(idx a (idx b c))'), A('a.b.c', '(. (. a b) c)'),
     A('a.b[0](x).c', '(. (call (idx (. a b) 0) x) c)'), A('-f(x)', '(- (call f x))'), A('f(g(x), -y)', '(call f (call g x) (- y))'),
     A('(a + b).c', '(. (+ a b) c)'), A('m[0]!', '((idx m 0) !)'), A('_x1.y_2', '(. _x1 y_2)'),
+    A('2 ^ f(x)', '(^ 2 (call f x))'), A('2 ^ a[i]', '(^ 2 (idx a i))'), A('2 ^ a.b', '(^ 2 (. a b))'), A('f(1 + 2)', '(call f (+ 1 2))'),
     N('a.', 2), N('a.1', 2), N('f(1,)', 4), N('a[1', 3), N('f(1 2)', 4), N('.a', 0), N('a[]', 2), N('f(', 2), N('!x', 0), N('a b', 2),
   ],
 },
@@ -4239,7 +4241,7 @@ function primario(): number {
     A('abs(-x) ^ 2', 9), A('-x^2', -9), A('min(max(1, 2), 10 / 4)', 2), A('e ^ 0', 1), A('10 - 4 - 3', 3), A('2 ^ 3 ^ 2', 512), A('  3.5*  2 ', 7), A('max(sqrt(16), abs(-2) * 3)', 6),
     A('hypot() + 1', 1), A('2 ^ -1', 0.5), A('(x + y) * (x - y)', -7),
     N('1 + @', 4), N('2 3', 2), N('max(1 2)', 6), N('sqrt(1,)', 7), N('foo(', 4), N('3.x', 1), N('z + 1', 0), N('1 + nope(2)', 4), N('()', 1), N('', 0),
-    N('x_1 + 1', 0), N('_x + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4),
+    N('x_1 + 1', 0), N('_x + 1', 0), N('x2', 0), N('toString', 0), N('constructor(1)', 0), N('sqrt + 1', 0), N('pi(2)', 0), N('max(1,,2)', 6), N('2 * ', 4), N('.5', 0),
   ],
 },
 /* ------------------------------------------------------------------ 20 */
@@ -4411,10 +4413,10 @@ function numero(): number {
   tests: [
     J('{"a":1}'), J('[1,2,{"b":[true,false,null]}]'), J('"hello"'), J(R`"esc: \" \\ \/ \b \f \n \r \t"`), J(R`"\u00e9\u4e2d\u0041"`),
     J(R`{"emoji":"\ud83d\ude00"}`), J(R`"\u00E9 \u00e9"`), J('"caf\u00e9 \u4e2d\u6587"'), J('-0.5e+3'), J('1E2'), J('0'), J(' { "x" : [ ] , "y" : { } } '), J('{"nested":{"deep":{"deeper":[[[]]]}}}'),
-    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('{"__proto__":1}'), J('{"a":{"__proto__":{"b":[2]}},"__proto__":null}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'),
+    J('123.456e-2'), J('\n\t[ 1 ,\r\n 2 ]\n'), J('[-0, 10, 2.5E-3]'), J('{"a":1,"a":2}'), J('{"":0," ":1}'), J('{"__proto__":1}'), J('{"a":{"__proto__":{"b":[2]}},"__proto__":null}'), J('""'), J('[[],{},"",0,null]'), J('1.0e+0'), J('"\u007f\u2028"'),
     J('{"a":1,}'), J('[1,2,]'), J("{'a':1}"), J("'abc'"), J('01'), J('1.'), J('.5'), J('+1'), J('"abc'), J('"tab\there"'), J('[1 2]'), J('{"a" 1}'),
     J('tru'), J('nul'), J('nulll'), J(R`"\x41"`), J(R`"\u12G4"`), J(R`"\u00e"`), J('"\\'), J('['), J('{"a":1}}'), J(''), J('-'), J('1e'), J('NaN'), J('[1,,2]'), J('{1:2}'), J('"line\nbreak"'), J('[] []'),
-    J('{"a":}'), J('[01]'), J('\f[]'), J('\u00a0[]'), J('{"a":1 "b":2}'), J('[1,2'), J('-01'), J('2.e3'), J('{,}'),
+    J('{"a":}'), J('[01]'), J('\f[]'), J('\u00a0[]'), J('{"a":1 "b":2}'), J('[1,2'), J('-01'), J('2.e3'), J('{,}'), J('"a\u0001b"'),
   ],
 },
 /* ------------------------------------------------------------------ 21 */
@@ -4690,12 +4692,13 @@ function operando(): Operando {
     A("SELECT a FROM t WHERE 'x' <= nome AND 10 > idade", Q({ select: ['a'], where: AND(cmp('<=', qs('x'), qc('nome')), cmp('>', qn(10), qc('idade'))) })),
     A('SELECT a, b , c FROM t ORDER BY b desc , a ASC limit 3 ;', Q({ select: ['a', 'b', 'c'], orderBy: [{ col: 'b', dir: 'DESC' }, { col: 'a', dir: 'ASC' }], limit: 3 })),
     A('SELECT order_id, by_1 FROM limits', Q({ select: ['order_id', 'by_1'], from: 'limits' })),
-    N('SELECT FROM t', 7), N('SELECT * FROM', 13), N('SELECT a, FROM t', 10), N('SELECT * FROM t WHERE', 21), N('SELECT * FROM t WHERE a = '),
+    A('SELECT * FROM t LIMIT 0', Q({ limit: 0 })),
+    N('SELECT FROM t', 7), N('SELECT * FROM', 13), N('SELECT a, FROM t', 10), N('SELECT * FROM t WHERE', 21), N('SELECT * FROM t WHERE a = ', 26),
     N('SELECT * FROM t LIMIT x', 22), N("SELECT * FROM t WHERE a = 'abc"), N('SELECT * FROM t ORDER a', 22), N('SELECT * FROM t WHERE a = 1 b = 2', 28),
     N('SELECT * FROM select', 14), N('SELECT * FROM t WHERE a IS 1', 27), N('SELECT * FROM t;;', 16), N('SELECT * FROM t WHERE a < b < c', 28),
     N('SELECT * FROM t LIMIT 5 WHERE a = 1', 24), N('SELECT * FROM t WHERE (a = 1', 28),
     N('SELECT 1 FROM t', 7), N('SELECT * FROM t WHERE a = (1)', 26), N('SELECT *, a FROM t', 8), N('SELECT * FROM t WHERE a', 23), N('SELECT * FROM t ORDER BY', 24),
-    N('SELECT * FROM t LIMIT', 21), N('SELECT * FROM t WHERE a = 1 AND', 31), N('SELECT * FROM t WHERE a @ 1', 24), N('', 0),
+    N('SELECT * FROM t LIMIT', 21), N('SELECT * FROM t WHERE a = 1 AND', 31), N('SELECT _id FROM t', 7), N('SELECT * FROM t WHERE a @ 1', 24), N('', 0),
   ],
 },
 /* ------------------------------------------------------------------ 22 */
@@ -4720,7 +4723,7 @@ qualquer = ? qualquer caractere ? ;`,
 [^0-9]   → { classe: [["0", "9"]], neg: true }
 x*       → { rep: X, quant: "*" }      // também "+" e "?"
 ab       → { seq: [A, B] }
-a|b      → { alt: [A, B] }</pre>Parênteses só agrupam: <code>(a)</code> é <code>{ lit: "a" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\d</code> vale <code>[0-9]</code>; qualquer outro <code>\x</code> é o literal <code>x</code>. Em <code>[z-a]</code> a faixa está invertida: rejeite.`,
+a|b      → { alt: [A, B] }</pre>Parênteses só agrupam: <code>(a)</code> é <code>{ lit: "a" }</code>. Uma sequência de <b>um</b> item é o próprio item, e a sequência vazia é <code>{ seq: [] }</code>; o mesmo vale para <code>alt</code> com uma opção só. O escape <code>\d</code> vale <code>[0-9]</code>; qualquer outro <code>\x</code> é o literal <code>x</code>. Dentro da classe não há exceção: <code>[\d]</code> é só a letra <code>d</code>. Em <code>[z-a]</code> a faixa está invertida: rejeite.`,
   theory: R`<p>A escada de precedência é a de sempre, com três degraus: <code>alt</code> (o <code>|</code>, o mais fraco), <code>concat</code> e <code>repet</code> (o quantificador, o mais forte). Por isso <code>ab*</code> repete só o <code>b</code>, e <code>a|bc</code> é <code>a</code> <i>ou</i> <code>bc</code>. É <code>expr → termo → fator</code> com outros nomes.</p><p>A novidade está em <code>concat = { repet }</code>: não existe um símbolo entre os itens para o laço consumir. A pergunta do laço deixa de ser “veio o operador?” e passa a ser <b>“o próximo caractere pode começar um átomo?”</b>. Costuma ser mais fácil responder pelo avesso, com o que vem <i>depois</i> de uma concatenação, o conjunto <b>FOLLOW</b>: aqui, <code>|</code>, <code>)</code> ou o fim da entrada.</p><pre class="src">while (!s.eof() &amp;&amp; !s.check(/[|)]/)) itens.push(repet());</pre><p>O quantificador é um operador <b>pós-fixo</b>, como no exercício das cadeias, mas no máximo um por átomo: em <code>a**</code>, o segundo <code>*</code> não tem o que repetir, e o erro aparece quando <code>atomo</code> dá de cara com ele.</p><p>Por fim, a classe <code>[...]</code> é uma pequena linguagem dentro da outra, com regras próprias: lá dentro <code>.</code>, <code>*</code> e <code>(</code> são caracteres comuns. É por isso que parsers de regex leem caractere a caractere, sem lexer separado: o significado de um caractere depende de onde o parser está.</p>`,
   hints: [
     R`<code>concat()</code>: junte <code>repet()</code> num array enquanto o próximo caractere não for <code>|</code>, <code>)</code> ou o fim. <code>repet()</code>: leia um <code>atomo()</code> e depois <code>s.match(/[*+?]/)</code>.`,
@@ -4864,6 +4867,7 @@ function cchar(): string {
     A(R`[\]]`, RX.cl([']'])), A('[.*+(]', RX.cl(['.', '*', '+', '('])), A('[-a]', RX.cl(['-', 'a'])), A(R`[a\-z]`, RX.cl(['a', '-', 'z'])),
     A('(a|b)?c+', RX.seq(RX.rep(RX.alt(RX.l('a'), RX.l('b')), '?'), RX.rep(RX.l('c'), '+'))), A('((a))', RX.l('a')), A('a-b', RX.seq(RX.l('a'), RX.l('-'), RX.l('b'))),
     A(' a', RX.seq(RX.l(' '), RX.l('a'))), A('(a|b)(c|d)', RX.seq(RX.alt(RX.l('a'), RX.l('b')), RX.alt(RX.l('c'), RX.l('d')))), A('(|a)', RX.alt(RX.seq(), RX.l('a'))),
+    A(R`[\d]`, RX.cl(['d'])), A('[a^]', RX.cl(['a', '^'])),
     N('(', 1), N(')', 0), N('(a', 2), N('a)', 1), N('*', 0), N('a**', 2), N('a|*', 2), N('(*a)', 1), N('[', 1), N('[]', 1), N('[^]', 2), N('[a', 2),
     N('[a-]', 3), N('[z-a]'), N('\\', 1), N('a+?', 2), N('a?*', 2), N('^a', 0), N('a$', 1), N('a]', 1), N('(a|b', 4), N('a(?)', 2),
   ],
@@ -5100,7 +5104,7 @@ texto     = '"' { ? qualquer caractere exceto aspas ? } '"' ;
 ident     = ( letra | "_" ) { letra | digito | "_" } ;
 letra     = "a".."z" | "A".."Z" ;
 digito    = "0".."9" ;`,
-  returns: R`Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. <code>print 1, "a";</code> → <code>["1 a"]</code>. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.`,
+  returns: R`Um array de strings com a saída do programa: cada <code>print</code> gera uma linha com os valores convertidos por <code>String()</code> e separados por espaço. <code>print 1, "a";</code> → <code>["1 a"]</code>. Operadores seguem o JavaScript (<code>+</code> concatena texto, <code>==</code> é <code>===</code>, e <code>&amp;&amp;</code> e <code>||</code> só avaliam o lado direito quando precisam dele). Ler ou atribuir uma variável não declarada lança <code>ParseError</code>, apontando o nome. Os testes conferem a <b>posição</b> de vários erros: o início do token que não se encaixa.`,
   theory: R`<p>Até agora cada função devolvia um valor durante o parse. Com <code>while</code> isso não funciona: o corpo do laço precisa rodar várias vezes, e o texto é lido uma vez só. A saída é separar duas fases: o parser constrói uma <b>árvore sintática</b> (AST) e um <b>interpretador</b> percorre a árvore quantas vezes for preciso.</p><p>O formato da AST é livre; só a saída é verificada. Uma sugestão: <code>{ k: 'let', nome, e }</code>, <code>{ k: 'while', cond, corpo }</code>, <code>{ k: 'bin', op, a, b }</code>.</p><p>Duas decisões da gramática merecem atenção. Blocos <code>{ }</code> são <b>obrigatórios</b> em <code>if</code> e <code>while</code>, o que elimina a ambiguidade do <i>dangling else</i>. E uma instrução que começa com um nome só pode ser atribuição; por isso <code>x + 1;</code> é erro de sintaxe.</p><p>Os nomes têm regra própria: ao contrário da calculadora, aqui um <code>ident</code> pode começar com <code>_</code>, então <code>let _x = 1; print _x;</code> imprime <code>1</code>. Na calculadora, <code>_x</code> é um caractere inesperado.</p>`,
   hints: [
     R`O lexer do código inicial já reconhece palavras reservadas, números, textos, nomes, operadores e comentários. Comece pelas instruções.`,
@@ -5456,6 +5460,7 @@ while (n < 10) {
     A('let a = 1; if (a == 1) { let a = 2; a = a + 1; print a; } print a;', ['3', '1']),
     A('let _x=1; print _x;', ['1']),
     A('if (false) { print 1; } else if (false) { print 2; } print "fim";', ['fim']),
+    A('print false && x, true || x;', ['false true']),
     N('print 1', 7), N('let = 5;', 4), N('if x { }', 3), N('let x = true; if x { print 1; }', 17), N('while (true) print 1;', 13), N('let x = 1; x + 1;', 13), N('{ print 1;', 10),
     N('print "abc;'), N('let if = 3;', 4), N('print (1 + 2;', 12), N('else { }', 0), N('print 1 < 2 < 3;'), N('x = 1;', 0), N('print y;', 6), N('let x = 1 let y = 2;', 10),
     N('1 + 2;', 0), N('print ;', 6), N('let x = 1; { let y = 2; } print y;', 32), N('if (true) { print 1; } else print 2;', 28), N('print 1 @ 2;', 8),

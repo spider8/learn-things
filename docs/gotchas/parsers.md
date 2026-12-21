@@ -264,3 +264,9 @@ regra que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todo
   `screencapture -l <janela>`, faça cópia de `progresso.json` e `progress-en.json` (em
   `LearnThings/parsers`) antes de pôr o progresso de demonstração e devolva depois (confira o
   md5). Não desligue a VM nem troque a tela; feche só o Learn Things.
+- **Código do guia que falha de propósito precisa dizer onde.** Os esboços de Earley e de
+  shunting-yard têm limites citados no texto, e `GuideTests` roda os dois para provar que falham
+  assim. Se consertar um esboço, mude a frase junto.
+- **Respostas que só mudam a precedência costumam dar o mesmo número.** `-7 * 2` vale igual nas
+  duas leituras. Ao testar um exercício que devolve valor, escolha entradas em que a leitura
+  errada dá outro resultado, como `-1 + 2` ou `1 == 2 < 3`.
