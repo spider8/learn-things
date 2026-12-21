@@ -111,3 +111,13 @@ import LearnCore
         #expect(SQLText.split(s.joined(separator: ";\n")).count == 4)
     }
 }
+
+/// Uma palavra que o enunciado proíbe conta no código, e não num comentário ou num texto.
+@Test func bannedPhrasesAreFoundOnlyInTheCode() {
+    #expect(SQLText.used(["DISTINCT", "GROUP BY"], in: "select distinct a from t group\n  by a") == ["DISTINCT", "GROUP BY"])
+    #expect(SQLText.used(["DISTINCT", "GROUP BY"], in: "SELECT 'distinct' -- group by\nFROM t") == [])
+    #expect(SQLText.used(["(SELECT"], in: "SELECT ( select 1)") == ["(SELECT"])
+    #expect(SQLText.used(["(SELECT"], in: "SELECT max(a) FROM t") == [])
+    #expect(SQLText.used(["@>", "ANY"], in: "SELECT 1 WHERE tags @> x") == ["@>"])
+    #expect(SQLText.used(["ANY"], in: "SELECT company FROM t") == [])
+}

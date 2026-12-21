@@ -89,7 +89,8 @@ public struct GuideExample: Decodable, Sendable, Hashable, Identifiable {
     public let continueOnError: Bool
 }
 
-/// Um exercício do guia. `check` diz como corrigir: result (compara com a solução), script
+/// Um exercício do guia. `forbid` são os nós que o plano não pode ter ou, no result, o que o SQL da
+/// resposta não pode usar. `check` diz como corrigir: result (compara com a solução), script
 /// (estado depois de `verify`), plan (nós do EXPLAIN de `target`), error (SQLSTATE esperado) ou
 /// none (aberto, sem correção).
 public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {

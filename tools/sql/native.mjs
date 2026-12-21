@@ -1809,6 +1809,52 @@ const pool = new Pool();
 
 // VULNERÁVEL`,
   },
+  // O que o enunciado proíbe e o resultado não mostra
+  {
+    find: '<div class="x-ex" id="c01-e3" data-check="result"',
+    replace: '<div class="x-ex" id="c01-e3" data-check="result" data-forbid="@>|ANY"',
+  },
+  {
+    find: '<div class="x-ex" id="c01-e12" data-check="result"',
+    replace: '<div class="x-ex" id="c01-e12" data-check="result" data-forbid="DISTINCT|GROUP BY"',
+  },
+  {
+    find: '<div class="x-ex" id="c04-e9" data-check="result"',
+    replace: '<div class="x-ex" id="c04-e9" data-check="result" data-forbid="(SELECT"',
+  },
+  {
+    find: '<div class="x-ex" id="c08-e1" data-check="result"',
+    replace: '<div class="x-ex" id="c08-e1" data-check="result" data-forbid="(SELECT"',
+  },
+  {
+    find: '<div class="x-ex" id="c08-e2" data-check="result"',
+    replace: '<div class="x-ex" id="c08-e2" data-check="result" data-forbid="(SELECT"',
+  },
+  {
+    find: '<div class="x-ex" id="c14-e6" data-check="result"',
+    replace: '<div class="x-ex" id="c14-e6" data-check="result" data-forbid="LIKE"',
+  },
+  {
+    find: '<div class="x-ex" id="c16-e10" data-check="result"',
+    replace: '<div class="x-ex" id="c16-e10" data-check="result" data-forbid="OFFSET"',
+  },
+  {
+    find: '<div class="x-ex" id="c21-e17" data-check="result"',
+    replace: '<div class="x-ex" id="c21-e17" data-check="result" data-forbid="WHERE|CASE"',
+  },
+  {
+    find: '<div class="x-ex" id="c33-e2" data-check="result"',
+    replace: '<div class="x-ex" id="c33-e2" data-check="result" data-forbid="relnatts"',
+  },
+  {
+    find: '<div class="x-ex" id="c33-e23" data-check="result"',
+    replace: '<div class="x-ex" id="c33-e23" data-check="result" data-forbid="decodifica_tupla|tuple_data_split"',
+  },
+  // c22-e13: o congelamento de página inteira do PostgreSQL 16
+  {
+    find: 'o <code>VACUUM</code> comum só congela tuplas mais velhas que <code>vacuum_freeze_min_age</code> (50 milhões de transações).',
+    replace: 'o <code>VACUUM</code> comum congela tuplas mais velhas que <code>vacuum_freeze_min_age</code> (50 milhões de transações). Desde o PostgreSQL 16 ele também congela a página inteira quando limpar tuplas mortas já gravou uma imagem completa dela no WAL, o que não aconteceu aqui.',
+  },
 ];
 
 export function adapt(html) {

@@ -605,6 +605,35 @@ enum WrongAnswers {
     /// Exercícios do guia cuja correção já aceitou uma resposta errada, ou que foram reescritos e
     /// precisam provar que ainda recusam o erro provável.
     static let guide: [String: [String]] = [
+        "c01-e3": [
+            "SELECT id, nome FROM produtos WHERE 'premium' = ANY (tags);",
+            "SELECT id, nome FROM produtos WHERE tags @> ARRAY['premium'];",
+        ],
+        "c01-e12": [
+            "SELECT DISTINCT status FROM pedidos;",
+            "SELECT status FROM pedidos GROUP BY status;",
+        ],
+        "c04-e9": [
+            "SELECT metodo, sum(valor) AS total, round(100 * sum(valor) / (SELECT sum(valor) FROM pagamentos WHERE pago_em IS NOT NULL), 1) AS pct FROM pagamentos WHERE pago_em IS NOT NULL GROUP BY metodo;",
+        ],
+        "c08-e1": [
+            "SELECT nome, departamento, salario, (SELECT max(x.salario) FROM funcionarios x WHERE x.departamento = f.departamento) AS maior_do_depto FROM funcionarios f;",
+        ],
+        "c08-e2": [
+            "SELECT uf, count(*) AS clientes, round(100.0 * count(*) / (SELECT count(*) FROM clientes WHERE uf IS NOT NULL), 1) AS pct FROM clientes WHERE uf IS NOT NULL GROUP BY uf;",
+        ],
+        "c14-e6": [
+            "SELECT count(*) AS n FROM usuarios WHERE email LIKE 'usuario9%';",
+        ],
+        "c16-e10": [
+            "SELECT id, criado_em, total FROM vendas ORDER BY criado_em, id LIMIT 10 OFFSET (SELECT count(*) FROM vendas WHERE (criado_em, id) <= (SELECT criado_em, id FROM vendas WHERE id = 50001));",
+        ],
+        "c21-e17": [
+            "SELECT id, CASE WHEN estoque <> 0 THEN 1000 / estoque END AS razao FROM produtos;",
+        ],
+        "c33-e2": [
+            "SELECT relname, relnatts AS colunas FROM pg_class WHERE relname IN ('pg_class', 'pg_attribute', 'pg_type', 'pg_proc') AND relnamespace = 'pg_catalog'::regnamespace;",
+        ],
         // O próprio xmin (que nunca é visível) e o xmax no lugar de xmin − 1.
         "c18-e19": [
             """

@@ -933,8 +933,8 @@
   "en": "The <code>pg_visibility</code> extension has a summary function."
  },
  "c22-6/13/x0:html": {
-  "src": "60267da95346",
-  "en": "<p>All 5,200 pages are all-visible (the setup ran <code>VACUUM</code>), but none is all-frozen: a regular <code>VACUUM</code> only freezes tuples older than <code>vacuum_freeze_min_age</code> (50 million transactions). <code>VACUUM (FREEZE)</code> would freeze everything. For tables that are loaded once and only read, freezing right after the load avoids a heavy rewrite in the future, when the anti-wraparound vacuum comes around.</p>"
+  "src": "1493cbf27bc0",
+  "en": "<p>All 5,200 pages are all-visible (the setup ran <code>VACUUM</code>), but none is all-frozen: a regular <code>VACUUM</code> freezes tuples older than <code>vacuum_freeze_min_age</code> (50 million transactions). Since PostgreSQL 16 it also freezes a whole page when clearing out dead tuples has already written a full image of it to the WAL, which did not happen here. <code>VACUUM (FREEZE)</code> would freeze everything. For tables that are loaded once and only read, freezing right after the load avoids a heavy rewrite in the future, when the anti-wraparound vacuum comes around.</p>"
  },
  "c22-6/14:num": {
   "src": "9de7c5678468",

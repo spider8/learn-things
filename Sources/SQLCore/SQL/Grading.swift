@@ -314,7 +314,16 @@ public enum GuideGrader {
             if let e = s.error {
                 return GuideVerdict(ok: false, reason: language.t("Error in reference solution: \(e.message)", "Erro na solução de referência: \(e.message)"), user: u)
             }
-            return compare(u, s, ex, prefix: "", names: ex.names, language: language)
+            // O resultado certo ainda pode ter vindo do que o enunciado proíbe. Vale o último comando,
+            // o que devolve a resposta: um EXPLAIN de estudo antes dele não conta.
+            let used = SQLText.used(ex.forbid, in: SQLText.split(code).last?.text ?? "")
+            let verdict = compare(u, s, ex, prefix: "", names: ex.names, language: language)
+            guard verdict.ok, !used.isEmpty else { return verdict }
+            let list = used.map { "\"\($0)\"" }.joined(separator: language.t(" and ", " e "))
+            return GuideVerdict(ok: false, reason: language.t(
+                "The result is right, but the exercise asks for an answer without \(list).",
+                "O resultado está certo, mas o exercício pede uma resposta sem \(list)."
+            ), user: u, expected: verdict.expected)
         case .script:
             let u = try run(code + "\n;\n" + ex.verify)
             if let e = u.error {

@@ -177,6 +177,17 @@ public enum SQLText {
             .replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
     }
 
+    /// As expressões de `banned` que o SQL usa, fora de comentários e de textos entre aspas simples.
+    /// `GROUP BY` casa com qualquer espaço no meio e em qualquer caixa, e `(SELECT` com `( select`.
+    public static func used(_ banned: [String], in sql: String) -> [String] {
+        let plain = code(sql).replacingOccurrences(of: #"'[^']*'"#, with: "''", options: .regularExpression)
+        return banned.filter { phrase in
+            let tokens = phrase.matches(of: /\w+|[^\w\s]+/).map { NSRegularExpression.escapedPattern(for: String($0.output)) }
+            let start = phrase.first?.isLetter == true ? #"\b"# : "", end = phrase.last?.isLetter == true ? #"\b"# : ""
+            return plain.range(of: start + tokens.joined(separator: #"\s*"#) + end, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+    }
+
     /// O código sem comentários e com cada sequência de espaços fora de literais virando um
     /// espaço só. Dois scripts com o mesmo `code` só diferem em comentários e diagramação: é o que
     /// garante que o SQL do inglês é o mesmo do português. O corpo entre `$$` conta como código.
