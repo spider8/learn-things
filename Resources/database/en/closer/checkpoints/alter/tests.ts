@@ -309,3 +309,31 @@ test('DROP COLUMN refuses the key, the last column and an indexed column', (t, P
   t.expect('schema cookie, unchanged', () => cookie(pager), 3);
   t.expect('pages waiting for the flush: none', () => dirtyPages(pager), []);
 });
+
+test('A comma inside the parentheses of a type does not end the definition', (t, P) => {
+  const pager = emptyFile();
+  t.do("book(id INTEGER PRIMARY KEY, price DECIMAL(10, 2), title TEXT) with one row", () => {
+    tableWithText(pager, 'book', 'CREATE TABLE book(id INTEGER PRIMARY KEY, price DECIMAL(10, 2), title TEXT)');
+    insertRow(pager, 2, 1, [null, 9.5, 'sql']);
+  });
+  t.do("addColumn(pager, 'book', 'tax DECIMAL(4, 1) DEFAULT 0')", () => P.addColumn(pager, 'book', 'tax DECIMAL(4, 1) DEFAULT 0'));
+  t.expect('the CREATE TABLE', () => sqlOf(pager, 'book'), 'CREATE TABLE book(id INTEGER PRIMARY KEY, price DECIMAL(10, 2), title TEXT, tax DECIMAL(4, 1) DEFAULT 0)');
+  t.do("dropColumn(pager, 'book', 'price')", () => P.dropColumn(pager, 'book', 'price'));
+  t.expect('the CREATE TABLE', () => sqlOf(pager, 'book'), 'CREATE TABLE book(id INTEGER PRIMARY KEY, title TEXT, tax DECIMAL(4, 1) DEFAULT 0)');
+  t.expect('the record of row 1', () => records(pager, 2), [[1, null, 'sql']]);
+});
+
+test('An index that spells the column in another case still counts', (t, P) => {
+  const pager = emptyFile();
+  t.do('person(id INTEGER PRIMARY KEY, city TEXT) and the index CREATE INDEX person_city ON PERSON(CITY), as SQLite keeps it', () => {
+    table(pager, 'person', 'id INTEGER PRIMARY KEY, city TEXT', [[null, 'Natal']]);
+    const root = pager.allocate();
+    root.init(PageKind.INDEX_LEAF);
+    pager.markDirty(root);
+    indexInsert(pager, root.number, ['Natal', 1]);
+    insertRow(pager, 1, 2, ['index', 'person_city', 'person', root.number, 'CREATE INDEX person_city ON PERSON(CITY)']);
+  });
+  t.expect("error of dropColumn(pager, 'person', 'city')", () => error(() => P.dropColumn(pager, 'person', 'city')), 'error in index person_city after drop column: no such column: city');
+  t.do("renameColumn(pager, 'person', 'city', 'town')", () => P.renameColumn(pager, 'person', 'city', 'town'));
+  t.expect('the CREATE INDEX of person_city', () => sqlOf(pager, 'person_city'), 'CREATE INDEX person_city ON PERSON(town)');
+});

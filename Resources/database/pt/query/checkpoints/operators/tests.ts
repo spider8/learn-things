@@ -45,6 +45,7 @@ test('Aritmética como o SQLite faz', (t, P) => {
   t.expect('1 / 0', () => ev('1 / 0'), null);
   t.expect('-a, a = 5', () => ev('-a'), -5);
   t.expect('a - b, a = 5, b = NULL', () => ev('a - b'), null);
+  t.expect('-b, b = NULL', () => ev('-b'), null);
   t.expect('a * 1.5, a = 5', () => ev('a * 1.5'), 7.5);
 });
 
@@ -150,4 +151,26 @@ test('close() chega ao filho', (t, P) => {
     drain(new P.Sort(b, [{ expr: expr('n', names), desc: false }]));
   });
   t.expect('vezes que as linhas foram fechadas', () => b.closes >= 1, true);
+});
+
+test('Num Filter, todo número menos o zero é verdadeiro, não só o 1', (t, P) => {
+  const names = ['id', 'score'];
+  const rows = source(names, [[1, 9], [2, 0], [3, null], [4, 1], [5, -2.5]]);
+  t.expect('linhas de Filter(score)', () => drain(new P.Filter(rows, expr('score', names))), [[1, 9], [4, 1], [5, -2.5]]);
+});
+
+test('open() recomeça mesmo sem um close()', (t, P) => {
+  const n = expr('n', ['n']);
+  const sort = new P.Sort(source(['n'], [[3], [1], [2]]), [{ expr: n, desc: false }]);
+  t.do('sort.open(), um next(), e nenhum close()', () => {
+    sort.open();
+    sort.next();
+  });
+  t.expect('linhas do mesmo Sort aberto de novo', () => drain(sort), [[1], [2], [3]]);
+  const limit = new P.Limit(source(['n'], [[3], [1], [2]]), 2);
+  t.do('limit.open(), um next(), e nenhum close()', () => {
+    limit.open();
+    limit.next();
+  });
+  t.expect('linhas do mesmo Limit(2) aberto de novo', () => drain(limit), [[3], [1]]);
 });

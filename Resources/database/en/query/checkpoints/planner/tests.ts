@@ -1,6 +1,6 @@
 // Planner tests. The tables and indexes are described by hand, the WHERE and ORDER BY come from
-// the ready parser, and every expected plan line was checked against sqlite3 3.54, except the
-// hash join, whose line is ours.
+// the ready parser, and every expected plan line was checked against sqlite3 3.54, except where
+// a comment says the course decides otherwise.
 
 function columns(text: string): Column[] {
   const statement = parse(`CREATE TABLE x (${text})`);
@@ -78,6 +78,7 @@ test('A rowid equality or range searches the table itself', (t, P) => {
 
 test('The rowid wins over any index', (t, P) => {
   t.expect("WHERE name = 'ana' AND id = 3", () => plan(P, "name = 'ana' AND id = 3").explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid=?)');
+  // The course's rule: sqlite3 uses both, customer_age (age=? AND rowid<?).
   t.expect("WHERE age = 20 AND id < 50", () => plan(P, 'age = 20 AND id < 50').explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid<?)');
 });
 
@@ -178,4 +179,10 @@ test('A join uses the best equality in its ON', (t, P) => {
   t.expect('ON c.city = o.total AND c.id = o.person', () => join(P, customer, orders, 'c.city = o.total AND c.id = o.person').kind, 'rowid');
   t.expect('ON o.person = 5', () => join(P, orders, customer, 'o.person = 5').kind, 'loop');
   t.expect('ON o.person = o.id', () => join(P, orders, customer, 'o.person = o.id').kind, 'loop');
+});
+
+// sqlite3 searches the table by rowid here too, and finds nothing; the course's rule asks for a number.
+test('A text against the rowid is not a range', (t, P) => {
+  t.expect("WHERE id = 'ana'", () => plan(P, "id = 'ana'"), scan);
+  t.expect("WHERE id > 'a' AND id < 9", () => plan(P, "id > 'a' AND id < 9").explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid<?)');
 });

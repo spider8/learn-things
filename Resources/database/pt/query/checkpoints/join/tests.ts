@@ -158,3 +158,19 @@ test('GroupBy lê a entrada uma vez, no open()', (t, P) => {
   t.do('group.close()', () => group.close());
   t.expect('linhas do mesmo GroupBy aberto de novo', () => drain(group), [[null, 1], ['Natal', 2], ['Recife', 3]]);
 });
+
+// Uma junção acima abre esta de novo para cada linha de fora, sem close() no meio.
+test('open() recomeça uma junção mesmo sem um close()', (t, P) => {
+  const hash = new P.HashJoin(people(), orders(), expr('p.id', both), expr('person', layout('o', ['id', 'person', 'total'])));
+  const loop = new P.NestedLoopJoin(people(), orders(), expr('p.id = o.person', both));
+  const rows = [[1, 'ana', 11, 1, 20], [2, 'bia', 10, 2, 50], [2, 'bia', 12, 2, 5]];
+  t.do('open() e dois next() em cada junção', () => {
+    for (const join of [hash, loop]) {
+      join.open();
+      join.next();
+      join.next();
+    }
+  });
+  t.expect('linhas do mesmo HashJoin aberto de novo', () => drain(hash), rows);
+  t.expect('linhas do mesmo NestedLoopJoin aberto de novo', () => drain(loop), rows);
+});
