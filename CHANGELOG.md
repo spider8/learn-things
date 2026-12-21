@@ -7,6 +7,25 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Changed
+
+- All ten courses: a full review of the content, in both languages. Technical errors and imprecise
+  claims were corrected against the real tools and the specifications, statements now say what their
+  tests ask for, and simplifications made by the course are named as such.
+- All ten courses: stricter tests. Plausible wrong answers that used to pass are now refused, so a
+  piece or an exercise you had already passed may fail if you run its tests again.
+- Go: the channels chapter ends with a section on `context`.
+
+### Fixed
+
+- Browser: the reference engine now agrees with WebKit on margins through empty blocks, `inherit` in
+  borders, invalid shorthands, the margin of `html` and invalid hosts, and the Style panel lists the
+  rules in cascade order.
+- Database: an index cursor that had reached the end could start moving again.
+- Text Editor: `ci(` in an empty `f()` typed at the cursor instead of between the parentheses.
+- Go: *average of three* refused a correct answer because of rounding.
+- Rust: the bank project in the Playground overflowed on very large deposits.
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed
