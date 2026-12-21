@@ -24,8 +24,8 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos de progr
 ## O que tem dentro
 
 - **25 capítulos**, de *Olá, compilador* a *Macros e Unsafe Rust*: variáveis, tipos e expressões, ownership, empréstimos, slices, structs, enums e `match`, `Vec`, `String` e `HashMap`, erros com `Result`, módulos, genéricos e traits, lifetimes, closures e iteradores, `Box`, `Rc` e `Weak`, mutabilidade interior, threads, escrita de testes, uma revisão cumulativa, projetos práticos, arquivos e JSON, trait objects, `async`/`await` e Tokio, macros e `unsafe`.
-- **179 blocos de Rust** nos capítulos. 132 têm **Executar**, 38 não compilam de propósito e têm **Compilar**, e 9 são só para ler. 24 desenhos da pilha e do heap, em 15 capítulos.
-- **121 exercícios** de quatro tipos: 23 **Faça compilar**, 56 **Implemente**, 29 **Preveja** e 13 **Refatore**. Os 92 corrigidos por testes somam 353 testes.
+- **180 blocos de Rust** nos capítulos. 133 têm **Executar**, 38 não compilam de propósito e têm **Compilar**, e 9 são só para ler. 24 desenhos da pilha e do heap, em 15 capítulos.
+- **121 exercícios** de quatro tipos: 23 **Faça compilar**, 56 **Implemente**, 29 **Preveja** e 13 **Refatore**. Os 92 corrigidos por testes somam 359 testes.
 - **Rascunho:** um projeto de um ou mais arquivos, rodado com o rustc ou com o Cargo, em Depuração ou Release, com entrada padrão, rustfmt e Clippy. Ele abre qualquer exemplo dos capítulos e vem com 24 experimentos, 7 deles projetos Cargo.
 - **28 erros do compilador explicados** em português, do E0004 ao E0716, ao lado da mensagem do próprio rustc e do texto do `rustc --explain`.
 
@@ -120,7 +120,7 @@ swift test --filter RustCoreTests
 ```
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro é o código que o exercício cita (e toda dica que diz "O E0xxx diz…" cita um erro que o rustc dá mesmo), um **Refatore** começa com uma palavra proibida;
-- 111 respostas erradas mas plausíveis por idioma, de 75 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 137 respostas erradas mas plausíveis por idioma, de 92 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo código de erro, a mesma saída ou um pânico;
 - cada exemplo dos capítulos faz o que a marca dele diz (roda limpo, falha com o código de erro que cita, entra em pânico ou dá aviso), e um erro na linha N de um bloco aparece na linha N;
 - cada experimento do Rascunho roda limpo, e todo `Cargo.toml` deles é o manifesto padrão do curso;

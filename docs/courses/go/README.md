@@ -24,8 +24,8 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 ## What's inside
 
 - **17 chapters**, from *Hello, Go* to *Enums*, by way of variables, formatting, conditionals, functions, loops, structs, interfaces, errors, slices, maps, pointers, packages, goroutines and channels, mutexes and generics.
-- **185 examples that run on the page**: 143 that compile and run, 29 that fail to compile on purpose, 11 that end in a panic or a deadlock and 2 that `go vet` complains about. Another 9 blocks are drawings of the stack and the heap.
-- **76 exercises** of four kinds: 38 **Implement**, 15 **Make it compile**, 20 **Predict** and 3 **Refactor**. The 56 that you write code for carry 184 tests between them.
+- **192 examples that run on the page**: 148 that compile and run, 30 that fail to compile on purpose, 12 that end in a panic or a deadlock and 2 that `go vet` complains about. Another 9 blocks are drawings of the stack and the heap.
+- **76 exercises** of four kinds: 38 **Implement**, 15 **Make it compile**, 20 **Predict** and 3 **Refactor**. The 56 that you write code for carry 186 tests between them.
 - **35 explained errors**: the messages you meet most often from the compiler, `go vet` and the runtime come with a short explanation next to the original text.
 - **Playground**: a `main.go` of your own, with 5 sample programs to start from.
 - **English and Brazilian Portuguese**, with the same ids in both. The English side translates the code as well: function names, test names, comments and what the programs print.
@@ -96,7 +96,7 @@ The Learn Things test suite compiles every Go file in the course with the `go` i
 
 - each exercise's reference solution passes every test, and the starter code doesn't: an **Implement** compiles and fails, a **Make it compile** doesn't compile and its first error has an explanation, a **Refactor** uses the forbidden word;
 - a hint that quotes the compiler or `go vet` quotes the message the starter code really gets;
-- 62 plausible wrong answers per language, across 40 exercises, compile and then fail at least one test or are rejected for a forbidden word, with the same files in both languages;
+- 82 plausible wrong answers per language, across 56 exercises, compile and then fail at least one test or are rejected for a forbidden word, with the same files in both languages;
 - the right answer of each **Predict** is what Go does with the program (the same output, the same error or the same panic), and the right answer is not always in the same position;
 - every chapter example does what its block says: runs, fails to compile with the quoted error, panics, or gets a `go vet` warning;
 - errors in an example point at the line shown in the block, even after the app moved declarations out of `main`;

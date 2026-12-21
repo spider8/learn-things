@@ -24,8 +24,8 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 ## O que tem dentro
 
 - **17 capítulos**, de *Olá, Go* até *Enums*, passando por variáveis, formatação, condicionais, funções, laços, structs, interfaces, erros, slices, mapas, ponteiros, pacotes, goroutines e canais, mutexes e genéricos.
-- **185 exemplos que rodam na página**: 143 que compilam e rodam, 29 que não compilam de propósito, 11 que terminam em pânico ou em deadlock e 2 de que o `go vet` reclama. Outros 9 blocos são desenhos da pilha e do heap.
-- **76 exercícios** de quatro tipos: 38 **Implemente**, 15 **Faça compilar**, 20 **Preveja** e 3 **Refatore**. Os 56 em que você escreve código somam 184 testes.
+- **192 exemplos que rodam na página**: 148 que compilam e rodam, 30 que não compilam de propósito, 12 que terminam em pânico ou em deadlock e 2 de que o `go vet` reclama. Outros 9 blocos são desenhos da pilha e do heap.
+- **76 exercícios** de quatro tipos: 38 **Implemente**, 15 **Faça compilar**, 20 **Preveja** e 3 **Refatore**. Os 56 em que você escreve código somam 186 testes.
 - **35 erros explicados**: as mensagens mais comuns do compilador, do `go vet` e do runtime trazem uma explicação curta ao lado do texto original.
 - **Rascunho**: um `main.go` só seu, com 5 programas de exemplo para começar.
 - **Português do Brasil e inglês**, com os mesmos ids nos dois. O lado em inglês traduz também o código: nomes de funções, nomes dos testes, comentários e o que os programas imprimem.
@@ -96,7 +96,7 @@ A suíte de testes do Learn Things compila todos os arquivos Go do curso com o `
 
 - a solução de referência de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro tem explicação, um **Refatore** usa a palavra proibida;
 - uma dica que cita o compilador ou o `go vet` cita a mensagem que o código inicial recebe de fato;
-- 62 respostas erradas plausíveis por idioma, em 40 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
+- 82 respostas erradas plausíveis por idioma, em 56 exercícios, compilam e depois falham em pelo menos um teste ou são recusadas por uma palavra proibida, com os mesmos arquivos nos dois idiomas;
 - a resposta certa de cada **Preveja** é o que o Go faz com o programa (a mesma saída, o mesmo erro ou o mesmo pânico), e a resposta certa não fica sempre na mesma posição;
 - todo exemplo dos capítulos faz o que o bloco diz: roda, não compila com o erro citado, entra em pânico ou recebe um aviso do `go vet`;
 - os erros de um exemplo apontam a linha que aparece no bloco, mesmo depois de o app tirar declarações de dentro do `main`;

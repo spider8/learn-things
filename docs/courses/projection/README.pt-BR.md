@@ -24,12 +24,12 @@ Parte do [Learn Things](../../../README.pt-BR.md), dez cursos práticos num app 
 
 ## O que tem dentro
 
-- **13 checkpoints em cinco partes, com 97 testes.** São 31 funções ao todo, de `toPanel` a `signal`, escritas dentro do app. As peças que você ainda não escreveu são as de referência, então toda cena funciona desde o primeiro minuto.
+- **13 checkpoints em cinco partes, com 103 testes.** São 31 funções ao todo, de `toPanel` a `signal`, escritas dentro do app. As peças que você ainda não escreveu são as de referência, então toda cena funciona desde o primeiro minuto.
 - **Um percurso guiado**, com uma cena por checkpoint: marcar um ponto, inclinar os eixos, erguer uma caixa, girar a luz, andar em volta com a câmera. Cada etapa tem uma aposta para fazer antes de mexer nos controles, e a conta com os números que você escolheu.
 - **Projetor de bolso:** a placa pronta, com CPU, RAM e o sinal entre as duas. Orbite, clique num vértice ou numa face para seguir os números, troque peças e exporte o quadro em SVG.
 - **Do mapa ao globo:** quatro estágios, abertos na etapa da câmera, que reaproveitam as suas peças numa esfera.
 - **14 capítulos** que explicam o porquê com contas feitas passo a passo, de *Um ponto são dois números* a *Um sinal que depende só do relógio*.
-- **64 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
+- **77 respostas erradas:** erros plausíveis, cada um pego por pelo menos um teste, nos dois idiomas.
 - **Inglês e português do Brasil:** enunciados, dicas, testes, capítulos e apostas existem nos dois.
 
 Não é preciso saber álgebra linear para começar. A matriz só ganha nome na etapa 5, depois de cada um dos seis pesos dela ter sido uma seta na tela.
@@ -115,7 +115,7 @@ O motor pinta partes inteiras da mais distante à mais próxima, o algoritmo do 
 Os valores esperados nos testes são contas feitas à mão ou propriedades que valem para qualquer câmera; nenhum sai da referência. O `swift test` confere, em inglês e em português, que:
 
 - a solução de cada checkpoint passa em todos os testes, e o código inicial falha numa conferência, não numa exceção nem por tempo;
-- cada uma das 64 respostas erradas falha em pelo menos um teste, entre elas o Z invertido, graus usados como radianos, cantos na ordem errada e a divisão antes do recorte;
+- cada uma das 77 respostas erradas falha em pelo menos um teste, entre elas o Z invertido, graus usados como radianos, cantos na ordem errada e a divisão antes do recorte;
 - a câmera a 45° e 35,264° reproduz o desenho isométrico, olhar direto para baixo funciona, e dobrar a profundidade divide o tamanho por dois só na perspectiva;
 - no globo, o produto escalar bate com a fórmula por extenso, e nem o antípoda nem o centro dividem por zero;
 - nenhuma coordenada inválida chega ao desenho ou ao SVG, e o sinal depende só do tempo da simulação;

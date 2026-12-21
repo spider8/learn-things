@@ -24,12 +24,12 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **13 checkpoints in five parts, with 97 tests.** You write 31 functions in all, from `toPanel` to `signal`, inside the app. The pieces you haven't written yet are the reference ones, so every scene works from the first minute.
+- **13 checkpoints in five parts, with 103 tests.** You write 31 functions in all, from `toPanel` to `signal`, inside the app. The pieces you haven't written yet are the reference ones, so every scene works from the first minute.
 - **A guided path**, one scene per checkpoint: mark a point, tilt the axes, raise a box, turn a light, walk around with a camera. Each step has a guess to make before you touch the controls, and the math with the numbers you chose.
 - **Pocket Projector:** the finished board, with a CPU, a RAM and the signal between them. Orbit it, click a vertex or a face to follow its numbers, swap pieces, and export the frame as SVG.
 - **From map to globe:** four stages, opened from the camera step, that reuse your pieces on a sphere.
 - **14 chapters** that explain the why with worked numbers, from *A point is two numbers* to *A signal that depends only on the clock*.
-- **64 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
+- **77 wrong answers:** plausible mistakes, each one caught by at least one test, in both languages.
 - **English and Brazilian Portuguese:** statements, hints, tests, chapters and guess cards exist in both.
 
 You need no linear algebra to start. The matrix gets its name in step 5, after each of its six weights has been an arrow on screen.
@@ -115,7 +115,7 @@ The engine paints whole parts from far to near, the painter's algorithm, so boxe
 The expected values in the tests are worked out by hand or are properties that hold for any camera; none comes from the output of the reference. `swift test` checks, in English and in Portuguese, that:
 
 - every checkpoint's solution passes all its tests, and its starter code fails on an expectation, not on an exception or a timeout;
-- each of the 64 wrong answers fails at least one test, among them a flipped Z, degrees used as radians, corners in the wrong order and dividing before clipping;
+- each of the 77 wrong answers fails at least one test, among them a flipped Z, degrees used as radians, corners in the wrong order and dividing before clipping;
 - the camera at 45° and 35.264° reproduces the isometric drawing, looking straight down works, and doubling the depth halves the size only in perspective;
 - on the globe, the dot product matches the formula written out, and neither the antipode nor the center divides by zero;
 - no invalid coordinate reaches the drawing or the SVG, and the signal depends only on the simulation time;

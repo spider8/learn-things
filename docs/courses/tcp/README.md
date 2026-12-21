@@ -23,7 +23,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 ## What's inside
 
-- **12 checkpoints with 165 tests**, in two parts. **Build Your Stack** has 6 pieces and 91 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 6 pieces and 74 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, three hints, and the reference solution.
+- **12 checkpoints with 170 tests**, in two parts. **Build Your Stack** has 6 pieces and 95 tests: the byte queue, the reassembler, the receiver, the sender, the network interface with ARP, and the router. **Build HTTP** has 6 pieces and 75 tests that turn the stack into a web server. You write every piece in TypeScript inside the app, and each one has a reading, three hints, and the reference solution.
 - **Pocket Network:** two computers on one LAN (`ana` and `bia`), a router (`r1`), a server (`web`), and an ISP that never answers. The engine runs everything on a virtual clock, frame by frame, in 4 lesson scenarios.
 - **My pieces:** a switch swaps the reference pieces for yours, each in the last version that passed its tests. The network runs your code, and when it breaks, the app names the piece and the line.
 - **Sender & Retransmission:** the same connection from the sending side, with a sequence diagram, a tcptrace-style time × sequence chart, and the sender window.
@@ -120,7 +120,7 @@ The **HTTP Client** sends a request from `ana` and shows it next to the raw resp
 The `TCPCoreTests` target of Learn Things has 76 tests, most of them run once per language, that check:
 
 - every checkpoint's reference solution passes all its tests, and its starter code fails on an expectation rather than an exception, in both parts;
-- 62 plausible wrong answers, 4 to 8 per checkpoint, each fail at least one test in each language;
+- 72 plausible wrong answers, 4 to 9 per checkpoint, each fail at least one test in each language;
 - an infinite loop times out only the test it runs in, and a syntax error or an exception points at the student's line;
 - the four scenarios and the four challenges run with every solution loaded as student files, the reference wins every challenge, and a sender that never resets its RTO misses the Lossy link deadline;
 - the reference server answers every HTTP Client request with the expected status, the student's pieces replace the reference ones inside the server, and the client's parser reports truncated bodies and broken chunks;

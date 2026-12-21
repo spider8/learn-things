@@ -7,7 +7,7 @@
 <p align="center">
 A course on how parsers work, in a native macOS app. Fifteen chapters go from grammars<br>
 to recursive descent, Pratt, LR, PEG and Earley, with 19 interactive diagrams, most of them running a real parser on your input.<br>
-Then you write 25 parsers in TypeScript, from a clock time to a mini-language interpreter, and 690 tests grade them as you type.
+Then you write 25 parsers in TypeScript, from a clock time to a mini-language interpreter, and 711 tests grade them as you type.
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@ Part of [Learn Things](../../../README.md), ten hands-on courses in one macOS ap
 
 - **15 chapters** in four sidebar groups: Fundamentals (what a parser does, grammars, the two families), Techniques (recursive descent, table-driven LL(1), Pratt, LR and LALR, PEG and packrat, combinators, Earley and GLR), Build your parser (errors and recovery) and Reference (comparison, who uses what, a glossary of 12 terms, and 22 sources).
 - **19 interactive diagrams** inside the chapters. Most run the technique on the guide's own engine: you pick or type an input and see what the parser does with it, step by step where there are steps.
-- **25 exercises in 6 modules**, with 690 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
+- **25 exercises in 6 modules**, with 711 tests and 3 hints each. You write the parser in TypeScript in the app's editor; it runs on JavaScriptCore, with no Node and no server.
 - **Grammar:** `calc.gram`, a five-rule calculator grammar in EBNF that you can edit, analyzed as you type and drawn as syntax diagrams.
 - **Parsing bench:** one expression parsed by recursive descent, Pratt or LR(1), rewound step by step.
 - **Scanner library:** the reference for the `Scanner`, `TokenStream` and `ParseError` objects every exercise uses, with a lab that runs the methods on a text.

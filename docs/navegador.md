@@ -22,7 +22,7 @@ estudo bateu com o WebKit em 300 páginas aleatórias, com 32.132 palavras e 3.1
 
 ## Por que só o motor de renderização
 
-A rede já tem seu curso: o cliente HTTP é uma peça do TCP. Escrever um motor de JavaScript seria
+A rede já tem seu curso: o de TCP, que vai do byte a um servidor HTTP. Escrever um motor de JavaScript seria
 outro curso inteiro. O que nenhum curso do app ensina é como o CSS vira caixas e o texto vira
 linhas, e é esse o assunto. A leitura final aponta o que falta para um navegador de verdade e em
 que curso cada parte já aparece.

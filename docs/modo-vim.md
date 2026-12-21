@@ -31,7 +31,7 @@ O motor não importa o AppKit, e os testes dele usam um texto de mentira.
 
 ## Como é conferido
 
-`VimEngineTests` compara o motor com o Vim deste Mac em 1.429 casos (`VimCases.json`) e com os 1.943
+`VimEngineTests` compara o motor com o Vim deste Mac em 1.429 casos (`VimCases.json`) e com os 2.080
 do curso Editor de texto (`Resources/editor/js/vimcases.ts`). `tools/vim/cases.py` gera os casos, e
 também sorteia outros: `VIM_CASES=sorteio.json swift test --filter Vim`.
 
