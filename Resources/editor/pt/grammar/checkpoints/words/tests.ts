@@ -49,6 +49,8 @@ test('forwardWord vai ao começo da próxima palavra', (t, P) => {
   walk(t, P, ['um', 'dois'], at(0, 0), 'forwardWord(w, 1, false, false)', w => P.forwardWord(w, 1, false, false), at(1, 0), true);
   walk(t, P, ['um', '', 'dois'], at(0, 0), 'forwardWord(w, 2, false, false)', w => P.forwardWord(w, 2, false, false), at(2, 0), true);
   walk(t, P, ['um dois', 'tres'], at(0, 3), 'forwardWord(w, 1, false, true)', w => P.forwardWord(w, 1, false, true), at(0, 7), true);
+  walk(t, P, ['um'], at(0, 0), 'forwardWord(w, 1, false, false)', w => P.forwardWord(w, 1, false, false), at(0, 2), true);
+  walk(t, P, ['um'], at(0, 1), 'forwardWord(w, 1, false, false)', w => P.forwardWord(w, 1, false, false), at(0, 2), false);
 });
 
 test('backWord vai ao começo desta palavra ou da anterior', (t, P) => {
@@ -56,6 +58,7 @@ test('backWord vai ao começo desta palavra ou da anterior', (t, P) => {
   walk(t, P, ['um dois'], at(0, 3), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), true);
   walk(t, P, ['foo.bar'], at(0, 5), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 4), true);
   walk(t, P, ['um', 'dois'], at(1, 0), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), true);
+  walk(t, P, ['um', '', 'dois'], at(2, 0), 'backWord(w, 2, false)', w => P.backWord(w, 2, false), at(0, 0), true);
   walk(t, P, ['um'], at(0, 0), 'backWord(w, 1, false)', w => P.backWord(w, 1, false), at(0, 0), false);
 });
 
@@ -80,6 +83,19 @@ test('wordMotion transforma as caminhadas em movimentos', (t, P) => {
   motion(t, P, ['um dois tres'], at(0, 9), 'b', { to: at(0, 8), kind: 'exclusive' });
   motion(t, P, ['um dois tres'], at(0, 9), 'ge', { to: at(0, 6), kind: 'inclusive' });
   motion(t, P, ['um dois tres'], at(0, 0), 'w', { to: at(0, 8), kind: 'exclusive' }, { count: 2 });
+  motion(t, P, ['foo.bar x'], at(0, 8), 'gE', { to: at(0, 6), kind: 'inclusive' });
+  motion(t, P, ['um.dois'], at(0, 5), 'gE', { to: at(0, 0), kind: 'inclusive' });
+});
+
+test('ok diz se o movimento tinha para onde ir', (t, P) => {
+  const ok = (key: string, col: number, op: string | null): boolean | undefined =>
+    P.wordMotion(openEditor(P, ['um dois'], at(0, col)).doc, at(0, col), { key, count: null, want: col, op, arg: null, last: null })?.ok;
+  t.expect('w no último caractere do texto', () => ok('w', 6, null), false);
+  t.expect('dw no mesmo lugar', () => ok('w', 6, 'd'), true);
+  t.expect('e no último caractere do texto', () => ok('e', 6, null), false);
+  t.expect('w na primeira palavra', () => ok('w', 0, null), true);
+  t.expect('b na coluna 0', () => ok('b', 0, null), false);
+  t.expect('db na coluna 0', () => ok('b', 0, 'd'), false);
 });
 
 test('cw é ce, e dw para no fim da linha', (t, P) => {

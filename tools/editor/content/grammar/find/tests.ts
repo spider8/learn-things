@@ -47,6 +47,7 @@ test(T('; repeats the last search, and , reverses it', '; repete a última busca
 test(T('; after t does not stay put', '; depois de t não fica parado'), (t, P) => {
   find(t, P, ['a.b.c'], at(0, 0), ';', { to: at(0, 2), kind: 'inclusive' }, { last: { key: 't', ch: '.' } });
   find(t, P, ['a.b.c'], at(0, 4), ';', { to: at(0, 2), kind: 'exclusive' }, { last: { key: 'T', ch: '.' } });
+  find(t, P, ['a.b.c.d'], at(0, 0), ';', { to: at(0, 2), kind: 'inclusive' }, { count: 2, last: { key: 't', ch: '.' } });
 });
 
 test(T('% jumps to the matching bracket', '% pula para o par do parêntese'), (t, P) => {
@@ -54,6 +55,7 @@ test(T('% jumps to the matching bracket', '% pula para o par do parêntese'), (t
   find(t, P, ['f(a, (b))'], at(0, 7), '%', { to: at(0, 5), kind: 'inclusive' });
   find(t, P, ['f(a, (b))'], at(0, 0), '%', { to: at(0, 8), kind: 'inclusive' });
   find(t, P, ['if {', '  x', '}'], at(0, 3), '%', { to: at(2, 0), kind: 'inclusive' });
+  find(t, P, ['v[a[0]]'], at(0, 1), '%', { to: at(0, 6), kind: 'inclusive' });
   find(t, P, ['abc'], at(0, 0), '%', null);
 });
 

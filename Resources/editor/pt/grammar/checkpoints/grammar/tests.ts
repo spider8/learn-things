@@ -72,12 +72,29 @@ test('i e a depois de um operador começam um objeto de texto', (t, P) => {
   reads(t, P, 'diz', invalid);
 });
 
+test('Toda palavra da gramática é conhecida', (t, P) => {
+  const read = (keys: string): string => {
+    const parsed = P.parseCommand(P.parseKeys(keys));
+    if (parsed.status !== 'done') return `${keys} ${parsed.status}`;
+    const c = parsed.command;
+    return [c.op, c.motion ?? c.action].filter(Boolean).join(' ');
+  };
+  const each = (keys: string): string[] => keys.split(' ').map(read);
+  t.expect('os movimentos', () => each('h j k l 0 ^ $ G gg w W b B e E ge gE ; , %'), 'h j k l 0 ^ $ G gg w W b B e E ge gE ; , %'.split(' '));
+  t.expect('as ações', () => each('i a I A o O p P u <C-r> . :'), 'i a I A o O p P u <C-r> . :'.split(' '));
+  t.expect('os atalhos: x X D C s S Y', () => each('x X D C s S Y'), ['d l', 'd h', 'd $', 'c $', 'c l', 'c _', 'y _']);
+  t.expect('os objetos depois de di', () => each('diw diW dip di" di\' di`'), ['d iw', 'd iW', 'd ip', 'd i"', "d i'", 'd i`']);
+  t.expect('os parênteses depois de da', () => each('da( da) dab da[ da] da{ da} daB da<lt> da>'), ['d a(', 'd a(', 'd a(', 'd a[', 'd a[', 'd a{', 'd a{', 'd a{', 'd a<', 'd a<']);
+});
+
 test('Atalhos, <Esc> e teclas desconhecidas', (t, P) => {
   reads(t, P, 'x', done(null, 'd', 'l'));
   reads(t, P, '3x', done(3, 'd', 'l'));
   reads(t, P, 'D', done(null, 'd', '$'));
   reads(t, P, 'Y', done(null, 'y', '_'));
   reads(t, P, 'd2<Esc>', { status: 'cancel' });
+  reads(t, P, 'f<Esc>', { status: 'cancel' });
+  reads(t, P, '<Esc>', { status: 'cancel' });
   reads(t, P, 'Q', invalid);
   reads(t, P, 'dQ', invalid);
 });

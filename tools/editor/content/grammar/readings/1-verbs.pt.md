@@ -25,7 +25,7 @@ c        cw    ce    c$    cj    cf,   ciw   ci"   cap
 y        yw    ye    y$    yj    yf,   yiw   yi"   yap
 ```
 
-Aprenda um movimento novo e você tem três comandos novos; escreva um operador novo e todo movimento que você conhece funciona com ele. O código funciona do mesmo jeito. Com a parte 3 pronta, acrescentar o `gu` seria uma função, e ela funcionaria na hora com `w`, `$`, `i"` e todo o resto.
+Aprenda um movimento novo e você tem três comandos novos; escreva um operador novo e todo movimento que você conhece funciona com ele. O código funciona do mesmo jeito. Com a parte 3 pronta, acrescentar o `gu` pediria uma função e as duas teclas no leitor de comandos, e ele funcionaria na hora com `w`, `$`, `i"` e todo o resto.
 
 ## Como um comando roda
 

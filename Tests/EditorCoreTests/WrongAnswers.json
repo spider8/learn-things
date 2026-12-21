@@ -60,6 +60,30 @@
     "replace": ""
   },
   {
+    "checkpoint": "gap",
+    "mistake": "cresce o dobro mesmo quando o texto não cabe",
+    "find": "const extra = Math.max(text.length, this.chars.length);",
+    "replace": "const extra = this.chars.length;"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "insert corta por code point",
+    "find": "for (const ch of text.split('')) this.chars",
+    "replace": "for (const ch of text) this.chars"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "o construtor corta por code point",
+    "find": "this.chars = text.split('')",
+    "replace": "this.chars = Array.from(text)"
+  },
+  {
+    "checkpoint": "gap",
+    "mistake": "mover para a direita deixa lixo no buraco",
+    "find": "this.chars[this.gapEnd] = '';\n      this.gapStart++;",
+    "replace": "this.gapStart++;"
+  },
+  {
     "checkpoint": "pieces",
     "mistake": "digitar em sequência faz um pedaço por tecla",
     "find": "piece.start + piece.length === start",
@@ -94,6 +118,12 @@
     "mistake": "aumenta um pedaço de added que não é o fim de added",
     "find": "piece.source === 'added' && piece.start + piece.length === start",
     "replace": "piece.source === 'added'"
+  },
+  {
+    "checkpoint": "pieces",
+    "mistake": "delete até o fim de um pedaço deixa um vazio",
+    "find": "if (b > to) kept.push",
+    "replace": "if (b >= to) kept.push"
   },
   {
     "checkpoint": "lineIndex",
@@ -144,6 +174,24 @@
     "replace": "  ArrowLeft: '<Left>',"
   },
   {
+    "checkpoint": "keys",
+    "mistake": "Option anula a tecla",
+    "find": "if (e.metaKey || e.key === 'Dead') return null;",
+    "replace": "if (e.metaKey || e.altKey || e.key === 'Dead') return null;"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "Command com uma seta ainda anda",
+    "find": "if (e.metaKey || e.key === 'Dead') return null;",
+    "replace": "if ((e.metaKey && !(e.key in NAMED_KEYS)) || e.key === 'Dead') return null;"
+  },
+  {
+    "checkpoint": "keys",
+    "mistake": "Control com uma seta vira a seta",
+    "find": "if (e.ctrlKey) {",
+    "replace": "if (e.ctrlKey && !(e.key in NAMED_KEYS)) {"
+  },
+  {
     "checkpoint": "cursor",
     "mistake": "j esquece a coluna desejada",
     "find": "return at(row, columnFor(doc, row, m.want), 'linewise', m.want);",
@@ -168,6 +216,24 @@
     "replace": ": 0;"
   },
   {
+    "checkpoint": "cursor",
+    "mistake": "$ deseja a própria coluna",
+    "find": "'inclusive', Infinity)",
+    "replace": "'inclusive')"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "G numa linha só de brancos passa do último caractere",
+    "find": "return at(row, firstNonBlankFixed(doc, row), 'linewise');",
+    "replace": "return at(row, doc.firstNonBlank(row), 'linewise');"
+  },
+  {
+    "checkpoint": "cursor",
+    "mistake": "2$ na última linha não falha",
+    "find": "if (n > 1 && pos.row >= last) return null;",
+    "replace": ""
+  },
+  {
     "checkpoint": "insert",
     "mistake": "a numa linha vazia passa do fim",
     "find": "return { row: cursor.row, col: length === 0 ? 0 : cursor.col + 1 };",
@@ -190,6 +256,18 @@
     "mistake": "<Esc> não volta",
     "find": "return { row: cursor.row, col: Math.max(0, cursor.col - 1) };",
     "replace": "return cursor;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "as setas são digitadas como texto",
+    "find": "if (ch.length !== 1) return cursor;",
+    "replace": "if (key === '<Del>') return cursor;"
+  },
+  {
+    "checkpoint": "insert",
+    "mistake": "I numa linha de brancos para no último",
+    "find": "return { row: cursor.row, col: doc.firstNonBlank(cursor.row) };",
+    "replace": "return { row: cursor.row, col: Math.max(0, Math.min(doc.firstNonBlank(cursor.row), length - 1)) };"
   },
   {
     "checkpoint": "view",
@@ -228,6 +306,18 @@
     "replace": "rows.push(left === 0 ? expanded.slice(0, view.width) : line.slice(left, left + view.width));"
   },
   {
+    "checkpoint": "view",
+    "mistake": "a linha logo abaixo da janela não rola",
+    "find": "cursor.row >= top + view.height",
+    "replace": "cursor.row > top + view.height"
+  },
+  {
+    "checkpoint": "view",
+    "mistake": "a coluna logo depois da janela não rola",
+    "find": "x >= left + view.width",
+    "replace": "x > left + view.width"
+  },
+  {
     "checkpoint": "words",
     "mistake": "o ponto é caractere de palavra",
     "find": "c === 95 || c >= 0xc0",
@@ -256,6 +346,24 @@
     "mistake": "endWord atravessa a linha vazia mesmo com empty",
     "find": "if (w.col === 0 && w.doc.isEmptyLine(w.row) && empty) {",
     "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "w no fim do texto diz que deu certo",
+    "find": "ok: ok || m.op !== null",
+    "replace": "ok: true"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "gE anda como ge",
+    "find": "m.key === 'W' || m.key === 'B' || m.key === 'E' || m.key === 'gE'",
+    "replace": "m.key === 'W' || m.key === 'B' || m.key === 'E'"
+  },
+  {
+    "checkpoint": "words",
+    "mistake": "2b termina na linha vazia",
+    "find": "if (emptyLine) continue;",
+    "replace": "if (emptyLine) return true;"
   },
   {
     "checkpoint": "find",
@@ -288,6 +396,18 @@
     "replace": "Math.floor((count * doc.lineCount()) / 100)"
   },
   {
+    "checkpoint": "find",
+    "mistake": "2; pula o achado colado também",
+    "find": "&& n === 1) stop = false;",
+    "replace": ") stop = false;"
+  },
+  {
+    "checkpoint": "find",
+    "mistake": "% esquece os colchetes",
+    "find": "const PAIRS = '()[]{}';",
+    "replace": "const PAIRS = '(){}';"
+  },
+  {
     "checkpoint": "grammar",
     "mistake": "as contagens se somam",
     "find": "(before ?? 1) * (after ?? 1)",
@@ -318,6 +438,42 @@
     "replace": ""
   },
   {
+    "checkpoint": "grammar",
+    "mistake": "os dois-pontos ficam de fora",
+    "find": "'.', ':'",
+    "replace": "'.'"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "; , e % ficam de fora",
+    "find": ", ';', ',', '%'",
+    "replace": ""
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "as aspas simples ficam de fora",
+    "find": "\"'\": \"'\", '`': '`',",
+    "replace": ""
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "os colchetes ficam de fora",
+    "find": "'[': '[', ']': '[', ",
+    "replace": ""
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "f<Esc> procura o <Esc>",
+    "find": "if (keys.includes('<Esc>')) return { status: 'cancel' };",
+    "replace": "if (keys[keys.length - 1] === '<Esc>' && !'ftFT'.includes(keys[keys.length - 2] ?? '')) return { status: 'cancel' };"
+  },
+  {
+    "checkpoint": "grammar",
+    "mistake": "<Esc> sozinho é inválido",
+    "find": "if (keys.includes('<Esc>')) return { status: 'cancel' };",
+    "replace": "if (keys.length > 1 && keys.includes('<Esc>')) return { status: 'cancel' };"
+  },
+  {
     "checkpoint": "ranges",
     "mistake": "inclusivo sem o último caractere",
     "find": "if (inclusive) end = { row: end.row, col: Math.min(end.col + 1, doc.lineLength(end.row)) };",
@@ -340,6 +496,12 @@
     "mistake": "trecho vazio não é null",
     "find": "if (!inclusive && samePos(start, end)) return null;",
     "replace": ""
+  },
+  {
+    "checkpoint": "ranges",
+    "mistake": "brancos no fim da última linha impedem o d de pegar as linhas",
+    "find": "/^[ \\t]*$/.test(doc.line(end.row).slice(end.col))",
+    "replace": "end.col >= doc.lineLength(end.row)"
   },
   {
     "checkpoint": "operators",
@@ -399,6 +561,36 @@
     "checkpoint": "textobjects",
     "mistake": "ap nunca pega as linhas em branco de antes",
     "find": "if (!whiteInFront && !white(end) && around) while (start > 0 && white(start - 1)) start--;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "2i\" deixa as aspas de fora",
+    "find": "if (!around && count < 2) start++;",
+    "replace": "if (!around) start++;"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "2i\" leva a primeira aspa e esquece a última",
+    "find": "const kind: Kind = around || count > 1 ? 'inclusive' : 'exclusive';",
+    "replace": "const kind: Kind = around ? 'inclusive' : 'exclusive';"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "a aspa escapada antes do cursor abre a string",
+    "find": "if (n % 2 === 1) col -= n;\n      else if (line[col] === quote) break;",
+    "replace": "if (line[col] === quote) break;"
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "i{ no recuo procura a chave de fora",
+    "find": "if (open === '{') while (w.inIndent(1)) if (w.inc() !== 0) break;",
+    "replace": ""
+  },
+  {
+    "checkpoint": "textobjects",
+    "mistake": "ap sobre linhas em branco leva as de depois também",
+    "find": "if (i === 0 && whiteInFront && around) break;",
     "replace": ""
   },
   {

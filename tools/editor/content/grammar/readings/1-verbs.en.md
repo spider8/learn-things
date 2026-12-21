@@ -25,7 +25,7 @@ c        cw    ce    c$    cj    cf,   ciw   ci"   cap
 y        yw    ye    y$    yj    yf,   yiw   yi"   yap
 ```
 
-Learn one new motion and you have three new commands; write one new operator and every motion you know works with it. The code works the same way. Once part 3 is done, adding `gu` would be one function, and it would immediately work with `w`, `$`, `i"` and everything else.
+Learn one new motion and you have three new commands; write one new operator and every motion you know works with it. The code works the same way. Once part 3 is done, adding `gu` would take one function and the two keys in the command reader, and it would immediately work with `w`, `$`, `i"` and everything else.
 
 ## How a command runs
 

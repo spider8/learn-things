@@ -34,7 +34,7 @@ Each line has its own rule. The first two belong to the word motions, in piece 9
 
 ## Empty ranges
 
-Some commands cover nothing: `dh` in column 0, `x` on an empty line, `di(` in `()`. Vim treats them differently by operator, and the tests check each case against it. `d` leaves the text and the register alone. `c` enters Insert mode without deleting anything. `y` puts an empty text in the register.
+Some commands cover nothing: `dh` in column 0, `x` on an empty line, `di(` in `()`. Vim treats them differently by operator, and the tests check each case against it. `d` leaves the text and the register alone. `c` enters Insert mode without deleting anything, so `ci(` in `f()` types between the brackets. `y` puts an empty text in the register.
 
 ## What the register remembers
 
@@ -56,6 +56,7 @@ d, c over characters    the start of the range
 dd                      the first non-blank of the line that moved up
 y                       the start of the range (yy keeps the column)
 p of characters         the last character put
+                        (the first, when they span lines)
 p of lines              the first non-blank of the first line put
 ```
 

@@ -22,10 +22,12 @@ test('iw is the word under the cursor, aw takes a blank with it', (t, P) => {
   object(t, P, ['um  dois'], at(0, 2), 'iw', { start: at(0, 2), to: at(0, 3), kind: 'inclusive' });
   object(t, P, ['um  dois tres'], at(0, 2), 'aw', { start: at(0, 2), to: at(0, 7), kind: 'inclusive' });
   object(t, P, ['um dois tres'], at(0, 0), 'iw', { start: at(0, 0), to: at(0, 6), kind: 'inclusive' }, 3);
+  object(t, P, ['um dois tres'], at(0, 0), 'aw', { start: at(0, 0), to: at(0, 7), kind: 'inclusive' }, 2);
 });
 
 test('aw at the end of a line takes the blanks before', (t, P) => {
   object(t, P, ['um dois'], at(0, 4), 'aw', { start: at(0, 2), to: at(0, 6), kind: 'inclusive' });
+  object(t, P, ['um dois.'], at(0, 4), 'aw', { start: at(0, 2), to: at(0, 6), kind: 'inclusive' });
   object(t, P, ['  um'], at(0, 2), 'aw', { start: at(0, 2), to: at(0, 3), kind: 'inclusive' });
   object(t, P, ['foo.bar'], at(0, 5), 'iW', { start: at(0, 0), to: at(0, 6), kind: 'inclusive' });
 });
@@ -37,6 +39,8 @@ test('Quotes: the one before the cursor and the next', (t, P) => {
   object(t, P, ['"a" "b"'], at(0, 3), 'i"', { start: at(0, 3), to: at(0, 4), kind: 'exclusive' });
   object(t, P, ['x = "um" + "dois"'], at(0, 7), 'i"', { start: at(0, 5), to: at(0, 7), kind: 'exclusive' });
   object(t, P, ['say "a\\"b"'], at(0, 6), 'i"', { start: at(0, 5), to: at(0, 9), kind: 'exclusive' });
+  object(t, P, ['say "a\\"b"'], at(0, 8), 'i"', { start: at(0, 5), to: at(0, 9), kind: 'exclusive' });
+  object(t, P, ['x "um"  y'], at(0, 4), 'i"', { start: at(0, 2), to: at(0, 5), kind: 'inclusive' }, 2);
   object(t, P, ['sem aspas'], at(0, 0), 'i"', null);
 });
 
@@ -45,6 +49,8 @@ test('Brackets nest', (t, P) => {
   object(t, P, ['f(a, (b), c)'], at(0, 3), 'i(', { start: at(0, 2), to: at(0, 10), kind: 'inclusive' });
   object(t, P, ['f(a, (b), c)'], at(0, 3), 'a(', { start: at(0, 1), to: at(0, 11), kind: 'inclusive' });
   object(t, P, ['f(a, (b), c)'], at(0, 6), 'i(', { start: at(0, 2), to: at(0, 10), kind: 'inclusive' }, 2);
+  object(t, P, ['if {', '  { a }', '}'], at(1, 0), 'i{', { start: at(1, 3), to: at(1, 5), kind: 'inclusive' });
+  object(t, P, ['f()'], at(0, 0), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
   object(t, P, ['f()'], at(0, 1), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
 });
 
@@ -66,6 +72,9 @@ test('A paragraph is a run of lines with text', (t, P) => {
   object(t, P, text, at(2, 0), 'ip', { start: at(2, 0), to: at(2, 0), kind: 'linewise' });
   object(t, P, text, at(3, 0), 'ap', { start: at(2, 0), to: at(3, 0), kind: 'linewise' });
   object(t, P, ['um', '', 'dois', 'tres'], at(1, 0), 'ap', { start: at(1, 0), to: at(3, 0), kind: 'linewise' });
+  object(t, P, ['', 'um', '', 'x'], at(0, 0), 'ap', { start: at(0, 0), to: at(1, 0), kind: 'linewise' });
+  object(t, P, text, at(0, 0), 'ip', { start: at(0, 0), to: at(2, 0), kind: 'linewise' }, 2);
+  object(t, P, text, at(0, 0), 'ap', null, 3);
 });
 
 test('Text objects take what they take in Vim', (t, P) => {

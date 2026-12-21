@@ -15,6 +15,8 @@ Um `Walker` é uma posição que anda um caractere por vez e pode ficar no fim d
 
 Por último, `wordMotion` monta os movimentos: `w W` são exclusivos, `e E ge gE` inclusivos, `b B` exclusivos. Duas exceções do Vim moram aqui. O `cw` numa palavra muda até o fim dela, como o `ce` (com `stop`, então no último caractere muda só aquele). E um movimento que termina no fim de uma linha volta um caractere e vira inclusivo, e é assim que `dw` na última palavra de uma linha a apaga sem levar a quebra.
 
+O `ok` de cada movimento é o que a caminhada dele devolveu. Quando é `false`, o editor apita e larga o comando, mas o cursor fica aonde a caminhada chegou: `w` na última palavra do texto termina no último caractere dela. A exceção são o `w` e o `e` (e o `W` e o `E`) com um operador esperando: eles sempre respondem `ok: true`, e por isso `dw` nessa última palavra a apaga. Já `db` no começo do texto falha.
+
 O que vem pronto para esta peça:
 
 - `new Walker(doc, pos)` cria o `Walker`. `w.row`, `w.col` e `w.pos` dizem onde ele está, e `w.doc` é o documento em que anda.
@@ -30,7 +32,7 @@ O que vem pronto para esta peça:
 - Em `wordMotion`, o `cw` vira `ce` só quando o cursor está sobre um não branco. Depois, se o walker andou para a frente e está onde `w.char()` é `''`, volte uma coluna e faça o movimento inclusivo.
 
 ## Reading: O que o Vim chama de palavra
-O `:help word` define numa frase: uma sequência de letras, dígitos e sublinhados, ou uma sequência de outros caracteres não brancos. O que conta como letra vem da opção `iskeyword`, e é por isso que o `w` para em lugares diferentes em tipos de arquivo diferentes. Este curso fixa em letras, dígitos, `_` e letras acentuadas.
+O `:help word` define numa frase: uma sequência de letras, dígitos e sublinhados, ou uma sequência de outros caracteres não brancos. O que conta como letra abaixo do código 256 vem da opção `iskeyword`, e é por isso que o `w` para em lugares diferentes em tipos de arquivo diferentes. Este curso fixa em letras, dígitos, `_` e tudo de `0xC0` para cima. Isso está certo para as letras acentuadas e é uma aproximação para o resto: o Vim põe as aspas curvas, os travessões e o `…` junto da pontuação, e dá classes próprias aos emojis e aos caracteres chineses.
 
 As caminhadas são traduções próximas do código do Vim, com valores de retorno e tudo, porque é nos casos de borda que um editor que parece o Vim deixa de se comportar como ele: uma palavra no fim do arquivo, uma linha vazia entre dois parágrafos, uma contagem que fica sem palavras. Os dois últimos testes rodam movimentos de palavra gravados do Vim de verdade, sozinhos e com operadores, nos textos de exemplo do curso.
 
@@ -41,4 +43,5 @@ O `cw` é uma exceção que vem do Vi. Mudar uma palavra era para mudar a palavr
 - O fim de uma linha conta como branco, e uma linha vazia conta como palavra.
 - `w` e `b` são exclusivos; `e` e `ge` são inclusivos.
 - `cw` sobre um não branco é `ce`.
+- `ok` diz se a caminhada tinha para onde ir; `w` e `e` com um operador sempre dão certo.
 - Um movimento que cai no fim de uma linha volta um passo e vira inclusivo.

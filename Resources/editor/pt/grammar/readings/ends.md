@@ -31,7 +31,7 @@ Cada linha tem a sua regra. As duas primeiras são dos movimentos de palavra, na
 
 ## Trechos vazios
 
-Alguns comandos não cobrem nada: `dh` na coluna 0, `x` numa linha vazia, `di(` em `()`. O Vim os trata de jeito diferente conforme o operador, e os testes conferem cada caso com ele. O `d` deixa o texto e o registrador em paz. O `c` entra no modo Inserção sem apagar nada. O `y` põe um texto vazio no registrador.
+Alguns comandos não cobrem nada: `dh` na coluna 0, `x` numa linha vazia, `di(` em `()`. O Vim os trata de jeito diferente conforme o operador, e os testes conferem cada caso com ele. O `d` deixa o texto e o registrador em paz. O `c` entra no modo Inserção sem apagar nada, e assim `ci(` em `f()` digita entre os parênteses. O `y` põe um texto vazio no registrador.
 
 ## O que o registrador guarda
 
@@ -53,6 +53,7 @@ d, c sobre caracteres    o começo do trecho
 dd                       o primeiro não branco da linha que subiu
 y                        o começo do trecho (yy mantém a coluna)
 p de caracteres          o último caractere colado
+                         (o primeiro, se passam de uma linha)
 p de linhas              o primeiro não branco da primeira linha colada
 ```
 

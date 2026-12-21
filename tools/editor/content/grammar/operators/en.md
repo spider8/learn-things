@@ -22,16 +22,17 @@ type Register = {
 - `doc.offset(pos)`, `doc.lineStart(row)` and `doc.lineEnd(row)`, as in piece 7.
 - `doc.buffer.slice(from, to)`: the text between two positions, `to` excluded.
 - `doc.insert(at, text)` and `doc.delete(from, to)`, as in piece 7.
+- `firstNonBlankFixed(doc, row)`: the column of the first non-blank, or of the last character on a line of only blanks.
 - `Pos` is that of piece 6, and `Range` that of piece 12.
 
 ## Hints
 - `doc.lineStart(row)` and `doc.lineEnd(row)` give the offsets of a line without its newline; `doc.buffer.slice(from, to)` reads the text between offsets.
 - To delete lines `first` to `last` with their newlines: if there is a line after them, delete up to `doc.lineStart(last + 1)`; else if there is one before, delete from `doc.lineEnd(first - 1)`; else only their text, which leaves one empty line.
-- `firstNonBlankFixed(doc, row)`, from piece 6's reference, gives the column of the first non-blank of a line.
+- The cursor after `dd` and after putting lines comes from `firstNonBlankFixed`, asked about the row the line has once the text changed.
 - Putting lines after the last line: insert at `doc.length` a newline followed by the text without its last newline.
 
 ## Reading: One register
-Vim has dozens of registers: `"a` to `"z` for you to name, `"0` with the last yank, `"1` to `"9` with the last deletes, `"+` for the system clipboard. They all work the same way, and the unnamed register `""` is the one every `d`, `c`, `y` and `p` uses unless told otherwise. This course keeps only that one.
+Vim has dozens of registers: `"a` to `"z` for you to name, `"0` with the last yank, `"1` to `"9` with the last deletes of a line or more (`"-` keeps the smaller ones), `"+` for the system clipboard. They all work the same way, and the unnamed register `""` is the one every `d`, `c`, `y` and `p` uses unless told otherwise. This course keeps only that one.
 
 The `linewise` flag is what makes `ddp` swap two lines and `yyP` duplicate one: a register of lines is put as lines, between two lines, whatever the column of the cursor. A register of characters is put inside the line.
 
