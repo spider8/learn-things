@@ -1890,8 +1890,8 @@
   "en": "How many xids in one transaction?"
  },
  "c21-11/17:task": {
-  "src": "315b27e536fd",
-  "en": "<p>In the checker's transaction, update product 1 (<code>SET estoque = estoque</code>), create a <code>SAVEPOINT</code>, update product 2 the same way and then count how many distinct <code>xmin</code> values there are between rows 1 and 2 of <code>produtos</code>. One column (<code>xids</code>), one row.</p>"
+  "src": "b5b70696c28c",
+  "en": "<p>In the checker's transaction, update products 1 and 3 (<code>SET estoque = estoque</code>), create a <code>SAVEPOINT</code>, update product 2 the same way and then count how many distinct <code>xmin</code> values there are among rows 1, 2 and 3 of <code>produtos</code>. One column (<code>xids</code>), one row.</p>"
  },
  "c21-11/17:hints/0": {
   "src": "3eb4ec440996",

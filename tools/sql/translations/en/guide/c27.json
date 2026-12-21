@@ -360,8 +360,8 @@
   "en": "has_* functions, information_schema and aclexplode"
  },
  "c27-3/13:sql": {
-  "src": "f96e1c23b308",
-  "en": "-- 1. A one-off question: can this role do this?\nSELECT r AS role,\n       has_table_privilege(r, 'c27.documentos', 'SELECT') AS ler_docs,\n       has_table_privilege(r, 'c27.documentos', 'DELETE') AS apagar_docs,\n       has_table_privilege(r, 'c27.credenciais', 'SELECT') AS ler_credenciais\nFROM unnest(ARRAY['c27_app', 'c27_intruso', 'c27_dono']) r;\n\n-- 2. The standard SQL view (only objects you can see)\nSELECT grantee, table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privilegios\nFROM information_schema.table_privileges\nWHERE table_schema = 'c27' AND grantee LIKE 'c27%'\nGROUP BY grantee, table_name ORDER BY table_name, grantee;\n\n-- 3. The raw ACL, decoded\nSELECT c.relname, a.grantor::regrole, a.grantee::regrole, a.privilege_type, a.is_grantable\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.relname = 'documentos'\nORDER BY a.grantee::regrole::text, a.privilege_type;"
+  "src": "cd849d16bb2b",
+  "en": "-- 1. A one-off question: can this role do this?\nSELECT r AS role,\n       has_table_privilege(r, 'c27.documentos', 'SELECT') AS ler_docs,\n       has_table_privilege(r, 'c27.documentos', 'DELETE') AS apagar_docs,\n       has_table_privilege(r, 'c27.credenciais', 'SELECT') AS ler_credenciais\nFROM unnest(ARRAY['c27_app', 'c27_intruso', 'c27_dono']) r;\n\n-- 2. The standard SQL view (only objects you can see)\nSELECT grantee, table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privilegios\nFROM information_schema.table_privileges\nWHERE table_schema = 'c27' AND grantee LIKE 'c27%'\nGROUP BY grantee, table_name ORDER BY table_name, grantee;\n\n-- 3. The raw ACL, decoded\nSELECT c.relname, a.grantor::regrole, a.grantee::regrole, a.privilege_type, a.is_grantable\nFROM pg_class c, aclexplode(c.relacl) a\nWHERE c.oid = 'documentos'::regclass\nORDER BY a.grantee::regrole::text, a.privilege_type;"
  },
  "c27-3/14:html": {
   "src": "b9c312798751",
@@ -610,8 +610,8 @@
   "en": "FORCE ROW LEVEL SECURITY applies to the owner"
  },
  "c27-5/19:sql": {
-  "src": "b84cf129b809",
-  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nALTER TABLE documentos FORCE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos            -- no TO: applies to everyone (PUBLIC)\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_dono;\nSELECT count(*) AS dono_sem_tenant FROM documentos;\nSET LOCAL app.tenant_id = '1';\nSELECT count(*) AS dono_tenant_1 FROM documentos;\n\nRESET ROLE;\nSELECT current_user, count(*) AS superusuario FROM documentos;\n\nSELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = 'documentos';"
+  "src": "382adec7b575",
+  "en": "ALTER TABLE documentos ENABLE ROW LEVEL SECURITY;\nALTER TABLE documentos FORCE ROW LEVEL SECURITY;\nCREATE POLICY por_tenant ON documentos            -- no TO: applies to everyone (PUBLIC)\n  USING (tenant_id = nullif(current_setting('app.tenant_id', true), '')::int);\n\nSET ROLE c27_dono;\nSELECT count(*) AS dono_sem_tenant FROM documentos;\nSET LOCAL app.tenant_id = '1';\nSELECT count(*) AS dono_tenant_1 FROM documentos;\n\nRESET ROLE;\nSELECT current_user, count(*) AS superusuario FROM documentos;\n\nSELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'documentos'::regclass;"
  },
  "c27-5/20:html": {
   "src": "f50d853d4929",
@@ -782,8 +782,8 @@
   "en": "Vulnerable search"
  },
  "c27-6/4:html": {
-  "src": "f70e26156ddf",
-  "en": "<p>The second call closes the <code>LIKE</code> quote, appends a <code>UNION</code> with the credentials table (read with the owner's privileges, because the function is <code>SECURITY DEFINER</code>) and comments out the rest with <code>--</code>. The pinned <code>search_path</code> does not help at all here: the problem is a different one. Deleting through this path does not work, because <code>RETURN QUERY EXECUTE</code> requires every statement in the text to return rows and rejects a <code>; DELETE FROM c27.documentos; --</code>. In a plain <code>EXECUTE</code>, without <code>RETURN QUERY</code> and without parameters, the same text would run both statements.</p>"
+  "src": "e7de915c1719",
+  "en": "<p>The second call closes the <code>LIKE</code> quote, appends a <code>UNION</code> with the credentials table (read with the owner's privileges, because the function is <code>SECURITY DEFINER</code>) and comments out the rest with <code>--</code>. The pinned <code>search_path</code> does not help at all here: the problem is a different one. Deleting through this path does not work, because <code>RETURN QUERY EXECUTE</code> requires every statement in the text to return rows and rejects a <code>; DELETE FROM c27.documentos; --</code>. In a plain <code>EXECUTE</code>, without <code>RETURN QUERY</code>, the same text would run both statements.</p>"
  },
  "c27-6/5:title": {
   "src": "c1546e242e8a",
@@ -810,8 +810,8 @@
   "en": "TypeScript"
  },
  "c27-6/9:text": {
-  "src": "740de4487630",
-  "en": "import { Pool } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('coluna inválida');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using."
+  "src": "06a77379a363",
+  "en": "import { Pool, escapeIdentifier } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('coluna inválida');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using."
  },
  "c27-6/10:html": {
   "src": "096b78f562b1",

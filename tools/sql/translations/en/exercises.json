@@ -827,8 +827,8 @@
   "en": "Two weeks with no sales"
  },
  "ex/janela-7-dias:tests/1/detail": {
-  "src": "632d418d07f3",
-  "en": "The orders from March 10 to 23 are canceled: on the 24th, the window only sees the day itself."
+  "src": "0e22a1ccbe86",
+  "en": "The orders from March 10 to 23 are canceled: on the 25th, the window only sees the day itself."
  },
  "ex/janela-7-dias:tests/2/name": {
   "src": "2b1e3936c3f3",
@@ -1923,8 +1923,8 @@
   "en": "Partial index"
  },
  "ex/indice-parcial:summary": {
-  "src": "6c69238a3e57",
-  "en": "<p>Of the 120,000 sales, only the 3,000 most recent are <code>pendente</code>. The queue processor runs this query nonstop:</p><pre class=\"q\">SELECT id, usuario_id, total, criado_em\nFROM vendas\nWHERE status = 'pendente'\nORDER BY criado_em\nLIMIT 50;</pre><p>Today the plan walks <code>vendas_criado_em_idx</code> from the first sale of 2025, discarding 117,000 rows until it finds the pending ones. Create an index that knows only the pending sales and with which the query needs neither a <code>Filter</code> nor a <code>Sort</code>.</p>"
+  "src": "69f76bdbada7",
+  "en": "<p>Of the 120,000 sales, only 2,869 are <code>pendente</code>, all of them among the 3,000 most recent. The queue processor runs this query nonstop:</p><pre class=\"q\">SELECT id, usuario_id, total, criado_em\nFROM vendas\nWHERE status = 'pendente'\nORDER BY criado_em\nLIMIT 50;</pre><p>Today the plan walks <code>vendas_criado_em_idx</code> from the first sale of 2025, discarding 117,000 rows until it finds the pending ones. Create an index that knows only the pending sales and with which the query needs neither a <code>Filter</code> nor a <code>Sort</code>.</p>"
  },
  "ex/indice-parcial:hints/0": {
   "src": "a7b9dad4d7e4",

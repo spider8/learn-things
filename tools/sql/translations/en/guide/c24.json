@@ -116,8 +116,8 @@
   "en": "<ul>\n  <li><code>Sort</code>: there's no way to know which row is the smallest without seeing them all.</li>\n  <li><code>Hash</code> (the build side of a Hash Join): the hash table must be complete before the first probe.</li>\n  <li><code>HashAggregate</code>: a group is only complete at the end.</li>\n  <li><code>Bitmap Index Scan</code>: the whole bitmap before the first heap page.</li>\n</ul>"
  },
  "c24-2/2:html": {
-  "src": "d1e98238eeca",
-  "en": "<p>These nodes <strong>materialize</strong> and break the pipeline. (The <code>Materialize</code> node, despite its name, isn't on the list: it passes each row on as soon as it reads it and keeps a copy for rereads.) In <code>EXPLAIN</code>, the cost has two parts: <code>cost=startup..total</code>. The <em>startup</em> is the cost up to the first row; the total, up to the last. In a node that materializes, the startup is almost equal to its child's total.</p>"
+  "src": "4d17e743295d",
+  "en": "<p>These nodes <strong>materialize</strong> and break the pipeline. (The <code>Materialize</code> node, despite its name, isn't on the list: it passes each row on as soon as it reads it and keeps a copy for rereads.) In <code>EXPLAIN</code>, the cost has two parts: <code>cost=startup..total</code>. The <em>startup</em> is the cost up to the first row; the total, up to the last. In a node that materializes, the startup already includes the child's total cost: in a <code>Hash</code> the two are equal; in a <code>Sort</code> the startup is much higher, because it adds the price of sorting.</p>"
  },
  "c24-2/3:title": {
   "src": "aa0f17371153",

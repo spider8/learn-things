@@ -332,8 +332,8 @@
   "en": "Same number of rows, opposite correlation"
  },
  "c14-2/6:sql": {
-  "src": "0f74a4e6f5da",
-  "en": "CREATE INDEX ix_usuario ON eventos (usuario_id);\n\nSELECT attname, correlation FROM pg_stats\nWHERE tablename = 'eventos' AND attname IN ('id', 'usuario_id', 'criado_em');\n\n-- 2000 physically contiguous rows\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE id BETWEEN 1 AND 2000;\n\n-- 2000 rows spread across the table\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200;"
+  "src": "76427c14bcb8",
+  "en": "CREATE INDEX ix_usuario ON eventos (usuario_id);\n\nSELECT attname, correlation FROM pg_stats\nWHERE schemaname = 'c14' AND tablename = 'eventos' AND attname IN ('id', 'usuario_id', 'criado_em');\n\n-- 2000 physically contiguous rows\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE id BETWEEN 1 AND 2000;\n\n-- 2000 rows spread across the table\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT * FROM eventos WHERE usuario_id BETWEEN 1 AND 200;"
  },
  "c14-2/7:html": {
   "src": "28bb178cb230",

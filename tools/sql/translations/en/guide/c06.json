@@ -333,8 +333,8 @@
   "en": "<code>COALESCE(ca.pai_id, ca.id)</code> is the grouping expression for the category."
  },
  "c06-3/10/x0:html": {
-  "src": "d7a57d1382df",
-  "en": "<p>This goes up exactly one level in the hierarchy: Notebooks (3) becomes Computadores (2), not Eletrônicos (1). To group by the root of a hierarchy of variable depth, you need <code>WITH RECURSIVE</code> (chapter 8) or a materialized column with the path (<code>ltree</code>).</p>",
+  "src": "d4751af9bf93",
+  "en": "<p>This goes up exactly one level in the hierarchy: Notebooks (3) becomes Computadores (2), not Eletrônicos (1). To group by the root of a hierarchy of variable depth, you need <code>WITH RECURSIVE</code> (chapter 7) or a materialized column with the path (<code>ltree</code>).</p>",
   "allow": "portuguese"
  },
  "c06-4:title": {
@@ -1156,20 +1156,20 @@
   "en": "Customers, orders, items and reviews"
  },
  "c06-11/5:task": {
-  "src": "50edfbc0e636",
-  "en": "<p>For each customer with orders, show <code>cliente_id</code>, <code>pedidos</code>, <code>unidades</code> (sum of <code>quantidade</code>) and <code>avaliacoes</code> (how many reviews they wrote, 0 if none). The numbers must match each table taken on its own.</p>"
+  "src": "066e72a87244",
+  "en": "<p>For each customer, <strong>including those who never bought anything</strong>, show <code>cliente_id</code>, <code>pedidos</code>, <code>unidades</code> (sum of <code>quantidade</code>) and <code>avaliacoes</code> (how many reviews they wrote), with 0 wherever there is nothing. The numbers must match each table taken on its own.</p>"
  },
  "c06-11/5:hints/0": {
   "src": "042e4eb20b61",
   "en": "Three granularities: orders and units come from orders/items; reviews come from another child table of customers."
  },
  "c06-11/5:hints/1": {
-  "src": "83bb5226a4d1",
-  "en": "Aggregate reviews per customer in one subquery and units per order in another, before joining."
+  "src": "65333300be08",
+  "en": "Aggregate reviews per customer in one subquery and units per order in another, before joining. Start from <code>clientes</code>, so you don't lose customers without orders."
  },
  "c06-11/5/x0:html": {
-  "src": "7ee0dc29655f",
-  "en": "<p>Joining everything at once, each review would be repeated for every item bought and each item for every review written: <code>unidades</code> and <code>avaliacoes</code> would come out multiplied by each other, and only <code>count(DISTINCT)</code> would save the counts (not the sum of units). The rule that always works: each CTE delivers exactly one row per <code>cliente_id</code>, and only then do the results meet.</p>"
+  "src": "0b6771869e03",
+  "en": "<p>Joining everything at once, each review would be repeated for every item bought and each item for every review written: <code>unidades</code> and <code>avaliacoes</code> would come out multiplied by each other, and only <code>count(DISTINCT)</code> would save the counts (not the sum of units). The rule that always works: each CTE delivers at most one row per <code>cliente_id</code>, and only then do the results meet.</p>"
  },
  "c06-12:title": {
   "src": "19485e2f5f3e",

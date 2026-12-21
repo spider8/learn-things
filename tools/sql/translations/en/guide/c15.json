@@ -426,8 +426,8 @@
   "en": "You can write the numbers as literals, or get them with SQL: the loops are the customers that pass the filter; the total is the join's rows."
  },
  "c15-3/13/x0:html": {
-  "src": "0520c5fa2fed",
-  "en": "<p>2000 loops, 4134 rows. The question this number answers is “how many more times did the inner side of a nested loop run than the planner predicted?”. The planner expected about 200 executions; there were 2000, 10 times more. With 2000 it is acceptable; the same error at scale (200 thousand loops instead of 18 thousand) is how millisecond queries turn into minute-long queries.</p>"
+  "src": "00c685564558",
+  "en": "<p>2000 loops, 4134 rows. The question this number answers is “how many more times did the inner side of a nested loop run than the planner predicted?”. The planner expected about 200 executions; there were 2000, 10 times more. With 2000 it is acceptable; the same error at scale (200 thousand loops instead of 20 thousand) is how millisecond queries turn into minute-long queries.</p>"
  },
  "c15-3/14:num": {
   "src": "846513e669a2",

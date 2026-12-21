@@ -1286,8 +1286,8 @@
   "en": "Customers from the dirty spreadsheet"
  },
  "c11-7/16:task": {
-  "src": "ecdb65fbbff4",
-  "en": "<p>Build the customer list from <code>planilhao_sujo</code>, one row per <code>cliente_email</code>, with the rule “the data from the most recent order wins” (highest <code>data_pedido</code>; on a tie, highest <code>pedido_id</code>; on a tie within the order, highest <code>sku</code>). Columns: <code>email</code>, <code>nome</code>, <code>cidade</code>, <code>uf</code>.</p>"
+  "src": "c7fc5c01b1c1",
+  "en": "<p>Build the customer list from <code>planilhao_sujo</code>, one row per <code>cliente_email</code>, with the rule “the data from the most recent order wins” (highest <code>data_pedido</code>; on a tie, highest <code>pedido_id</code>; on a tie within the order, highest <code>sku</code>). Also show the order and the <code>sku</code> of the winning row. Columns: <code>email</code>, <code>nome</code>, <code>cidade</code>, <code>uf</code>, <code>pedido_id</code>, <code>sku</code>.</p>"
  },
  "c11-7/16:hints/0": {
   "src": "4ec48a3609e4",

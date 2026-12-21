@@ -1295,20 +1295,20 @@
   "en": "Price ranges with VALUES"
  },
  "c09-7/16:task": {
-  "src": "fc7fb0389bae",
-  "en": "<p>Using a <code>VALUES</code> table with the ranges <code>'até 100'</code> (from 0 to 100), <code>'100 a 1000'</code> (above 100 up to 1000) and <code>'acima de 1000'</code>, count how many products there are in each range. Bounds: a range includes prices greater than the minimum and less than or equal to the maximum. Columns: <code>faixa</code>, <code>produtos</code>.</p>"
+  "src": "ac8462ef6191",
+  "en": "<p>Using a <code>VALUES</code> table with the ranges <code>'até 199'</code> (from 0 to 199), <code>'199 a 10999'</code> (above 199 up to 10999) and <code>'acima de 10999'</code>, count how many products there are in each range (zero if there are none). Bounds: a range includes prices greater than the minimum and less than or equal to the maximum. Columns: <code>faixa</code>, <code>produtos</code>.</p>"
  },
  "c09-7/16:hints/0": {
-  "src": "4a5e9b9bf798",
-  "en": "<code>FROM (VALUES ('até 100', 0, 100), …) AS f(faixa, minimo, maximo)</code>; use a large number (or a <code>NULL</code> handled in the <code>ON</code>) as the maximum of the last range."
+  "src": "f6b5c5dd8f95",
+  "en": "<code>FROM (VALUES ('até 199', 0, 199), …) AS f(faixa, minimo, maximo)</code>; use a large number (or a <code>NULL</code> handled in the <code>ON</code>) as the maximum of the last range."
  },
  "c09-7/16:hints/1": {
   "src": "3d163b10f794",
   "en": "Join with <code>produtos</code> on <code>preco &gt; minimo AND preco &lt;= maximo</code>."
  },
  "c09-7/16/x0:html": {
-  "src": "56618ca2070f",
-  "en": "<p>The <code>LEFT JOIN</code> starting from the <code>VALUES</code> guarantees that an empty range appears with zero, which a <code>GROUP BY CASE …</code> over <code>produtos</code> would not do. In the next chapter we will see <em>ranges</em> (<code>numrange(0, 100, '(]')</code>), which express the bounds more safely than minimum/maximum pairs.</p>"
+  "src": "bb7afc6cda2e",
+  "en": "<p>The <code>LEFT JOIN</code> starting from the <code>VALUES</code> guarantees that an empty range, like the last one, appears with zero, which a <code>GROUP BY CASE …</code> over <code>produtos</code> would not do. In the next chapter we will see <em>ranges</em> (<code>numrange(0, 100, '(]')</code>), which express the bounds more safely than minimum/maximum pairs.</p>"
  },
  "c09-7/17:num": {
   "src": "7b2ad5d56360",

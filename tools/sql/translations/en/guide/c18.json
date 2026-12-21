@@ -1113,16 +1113,16 @@
   "en": "Atomic withdrawal"
  },
  "c18-6/23:task": {
-  "src": "92d34318b3be",
-  "en": "<p>Write <strong>a single statement</strong> that debits 300 from Bruno's account (<code>id = 2</code>) only if the balance is sufficient, and returns <code>id</code> and the resulting <code>saldo</code>.</p>"
+  "src": "19d335d3516d",
+  "en": "<p>Write <strong>a single statement</strong> that debits 300 from Bruno's account (<code>id = 2</code>, balance 500) and 300 from Carla's account (<code>id = 3</code>, balance 250), each <strong>only if its own balance is sufficient</strong>, and returns the <code>id</code> and the resulting <code>saldo</code> of the accounts that were debited.</p>"
  },
  "c18-6/23:hints/0": {
   "src": "22818e5debbd",
   "en": "Condition in the <code>WHERE</code>, math in the <code>SET</code>, and <code>RETURNING</code>."
  },
  "c18-6/23/x0:html": {
-  "src": "4b4f9a648849",
-  "en": "<p>Even without the guard, the <code>CHECK (saldo &gt;= 0)</code> would prevent a negative balance, but through an error (<code>23514</code>), which aborts the transaction. The guard in the <code>WHERE</code> turns “insufficient funds” into a normal result (zero rows), which the application handles without an exception and without losing the rest of the transaction. The <code>CHECK</code> stays there as a safety net.</p>"
+  "src": "b29c506c8cc5",
+  "en": "<p>Even without the guard, the <code>CHECK (saldo &gt;= 0)</code> would prevent a negative balance, but through an error (<code>23514</code>), which aborts the transaction: Carla's account would take Bruno's debit down with it. The guard in the <code>WHERE</code> turns “insufficient funds” into a normal result (zero rows), which the application handles without an exception and without losing the rest of the transaction. The <code>CHECK</code> stays there as a safety net.</p>"
  },
  "c18-6/24:num": {
   "src": "1cea257ee243",
@@ -1133,16 +1133,16 @@
   "en": "Optimistic version"
  },
  "c18-6/24:task": {
-  "src": "1db04cbe7581",
-  "en": "<p>The inventory screen read item <code>CAD-002</code> with <code>quantidade = 4</code> and <code>versao = 1</code>. The user sold 3 units. Write the optimistic <code>UPDATE</code> that saves the new quantity (computed in the database from the current one), increments the version and only applies if nobody touched the item since it was read. Return <code>sku</code>, <code>quantidade</code>, <code>versao</code>.</p>"
+  "src": "ceaa4db4eafa",
+  "en": "<p>The inventory screen read two items: <code>CAD-002</code> with <code>versao = 1</code> and <code>CAN-001</code> with <code>versao = 2</code>. The user sold 3 units of each. Write a single optimistic <code>UPDATE</code> that saves the new quantity (computed in the database from the current one), increments the version and only applies to the items nobody has touched since they were read. Return <code>sku</code>, <code>quantidade</code>, <code>versao</code>.</p>"
  },
  "c18-6/24:hints/0": {
-  "src": "d430c8c760ce",
-  "en": "The version condition goes in the <code>WHERE</code>; <code>versao = versao + 1</code> in the <code>SET</code>."
+  "src": "461f8e695098",
+  "en": "The version condition goes in the <code>WHERE</code>, together with each item's <code>sku</code>: <code>(sku, versao) IN (…)</code> compares both at once. <code>versao = versao + 1</code> goes in the <code>SET</code>."
  },
  "c18-6/24/x0:html": {
-  "src": "04c8a9a16a84",
-  "en": "<p>With the version checked, it makes no difference whether you write <code>quantidade = 1</code> (value computed on the screen) or <code>quantidade - 3</code>: if the version matched, nobody touched the row. Computing in the database is the more robust form because it stays correct even if someone forgets the version check somewhere else in the code. A variant without an extra column uses <code>xmin</code> as the version (<code>WHERE … AND xmin = '1234'</code>), but <code>xmin</code> changes with any update, including to irrelevant columns, and doesn't survive a dump and restore.</p>"
+  "src": "cc1f70df06c6",
+  "en": "<p>Only <code>CAD-002</code> comes back. <code>CAN-001</code> is already at version 3: someone changed it after the read, and the application notices from the missing row, rereads the item and decides again. With the version checked, it makes no difference whether you write the quantity computed on the screen or <code>quantidade - 3</code>: if the version matched, nobody touched the row. Computing in the database is the more robust form because it stays correct even if someone forgets the version check somewhere else in the code. A variant without an extra column uses <code>xmin</code> as the version (<code>WHERE … AND xmin = '1234'</code>), but <code>xmin</code> changes with any update, including to irrelevant columns, and doesn't survive a dump and restore.</p>"
  },
  "c18-6/25:num": {
   "src": "2d52d196a987",
@@ -1173,12 +1173,12 @@
   "en": "A transfer in a single statement"
  },
  "c18-6/26:task": {
-  "src": "2d9d40a6b43c",
-  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that transfers 150 from Ana (1) to Carla (3): it debits only if Ana has the funds, credits only if the debit happened, records in <code>transferencias</code> only if the credit happened, and returns <code>de</code>, <code>para</code>, <code>valor</code> of the recorded row.</p>"
+  "src": "ef2dfbb03db7",
+  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that collects, for Ana (1), 300 from Bruno (2) and 300 from Carla (3): each of them is debited only if they have the funds, Ana receives the sum of what was actually debited, and <code>transferencias</code> gets one row (<code>de</code>, <code>para</code>, <code>valor</code>) per debit made. The checker compares the balances and the transfers.</p>"
  },
  "c18-6/26:hints/0": {
-  "src": "9c111a04ed32",
-  "en": "Three chained CTEs: <code>debito</code>, <code>credito</code> (with <code>WHERE EXISTS (SELECT 1 FROM debito)</code>) and the <code>INSERT … SELECT … FROM credito RETURNING …</code>."
+  "src": "db22fd2d8320",
+  "en": "Three chained parts: <code>debito</code> with <code>RETURNING id</code>, <code>credito</code> adding <code>300 * (SELECT count(*) FROM debito)</code>, and the <code>INSERT … SELECT … FROM debito</code>."
  },
  "c18-6/26/x0:html": {
   "src": "85697d49029e",
@@ -1681,8 +1681,8 @@
   "en": "TypeScript"
  },
  "c18-10/2:text": {
-  "src": "8337d292efbe",
-  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n      const base = 10 * 2 ** attempt;           // 20, 40, 80, 160 ms...\n      await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n    } finally {\n      client.release();\n    }\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('não pode sair do plantão');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});"
+  "src": "5cd3d426a1b9",
+  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n    } finally {\n      client.release();                         // the wait below does not hold the connection\n    }\n    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...\n    await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('não pode sair do plantão');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});"
  },
  "c18-10/3:label": {
   "src": "f270bd9cc0b8",

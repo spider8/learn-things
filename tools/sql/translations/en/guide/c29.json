@@ -833,7 +833,7 @@
  },
  "c29-6/5:html": {
   "src": "690a069802fb",
-  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, puts the traffic behind it). And the long transaction holds back the database's <em>xmin horizon</em>: VACUUM removes nothing newer than the start of the dump.</p>"
+  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, put the traffic behind them). And the long transaction holds back the database's <em>xmin horizon</em>: VACUUM removes nothing newer than the start of the dump.</p>"
  },
  "c29-6/6:title": {
   "src": "603470fa24f0",
@@ -1332,12 +1332,12 @@
   "en": "A sequence adjustment script"
  },
  "c29-9/9:task": {
-  "src": "f914b11457ba",
-  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>).</p>"
+  "src": "af9ac43601c7",
+  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>"
  },
  "c29-9/9/x0:html": {
-  "src": "cd2650351347",
-  "en": "<p><code>%L</code> puts the name in single quotes as a literal; the third argument <code>true</code> makes the next <code>nextval</code> return <code>last_value + 1</code>. In practice, add some headroom (<code>last_value + 1000</code>) to cover inserts that happen between generating the script and the switchover. A null <code>last_value</code> means <code>nextval</code> has never been called. And remember chapter 31: sequences don't go back on <code>ROLLBACK</code>, so gaps in ids are normal and don't indicate data loss.</p>"
+  "src": "8f736089e61c",
+  "en": "<p><code>%L</code> puts the name in single quotes as a literal; the third argument <code>true</code> makes the next <code>nextval</code> return <code>last_value + 1</code>. In practice, add some headroom (<code>last_value + 1000</code>) to cover inserts that happen between generating the script and the switchover. A null <code>last_value</code> means <code>nextval</code> has never been called. And remember chapter 18: sequences don't go back on <code>ROLLBACK</code>, so gaps in ids are normal and don't indicate data loss.</p>"
  },
  "c29-9/10:title": {
   "src": "2000136fb590",
@@ -1386,5 +1386,9 @@
  "c29-10/2:html": {
   "src": "ae8a476b1046",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Documentation: Reliability and the Write-Ahead Log</a> and <a href=\"https://www.postgresql.org/docs/current/pgwalinspect.html\">pg_walinspect</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/warm-standby.html\">Documentation: Log-Shipping Standby Servers</a> (streaming, slots, synchronous replication) and <a href=\"https://www.postgresql.org/docs/current/logical-replication.html\">Logical Replication</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/continuous-archiving.html\">Documentation: Continuous Archiving and Point-in-Time Recovery</a>.</li>\n  <li><a href=\"https://patroni.readthedocs.io/\">Patroni documentation</a> and the <a href=\"https://pgbackrest.org/user-guide.html\">pgBackRest user guide</a>.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 5 (replication, lag and read guarantees).</li>\n</ul>"
+ },
+ "c29-9/9:starter": {
+  "src": "15688f15f21a",
+  "en": "CREATE SEQUENCE c29.protocolos;\n\n-- your query:\n"
  }
 }

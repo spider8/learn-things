@@ -704,8 +704,8 @@
   "en": "A well-formed business error"
  },
  "c25-6/3:html": {
-  "src": "021fd6ed47d9",
-  "en": "<p>The page shows the message, the <code>DETAIL</code> and the <code>HINT</code> separately, exactly as <code>node-postgres</code> delivers them in <code>err.message</code>, <code>err.detail</code> and <code>err.hint</code>. The <code>ERRCODE</code> is what the application should inspect, never the message text (which can be translated with <code>lc_messages</code>).</p>",
+  "src": "3c8df4628862",
+  "en": "<p>The app shows the message, the <code>DETAIL</code> and the <code>HINT</code> separately, exactly as <code>node-postgres</code> delivers them in <code>err.message</code>, <code>err.detail</code> and <code>err.hint</code>. The <code>ERRCODE</code> is what the application should inspect, never the message text (which can be translated with <code>lc_messages</code>).</p>",
   "allow": "code"
  },
  "c25-6/4:html": {
@@ -1034,8 +1034,8 @@
   "en": "CREATE FUNCTION tg_normaliza_movimento() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  NEW.descricao := lower(btrim(NEW.descricao));\n  IF NEW.descricao LIKE 'teste%' THEN\n    RETURN NULL;              -- discards the row without an error\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER normaliza BEFORE INSERT OR UPDATE ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_normaliza_movimento();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nVALUES (2, 15, '  PIX Recebido '), (2, 1, 'TESTE de integração'), (3, -5, 'Tarifa ');\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE id > 6 ORDER BY id;"
  },
  "c25-9/8:html": {
-  "src": "d934fd23a0a6",
-  "en": "<p>The <code>INSERT</code> received three rows and wrote two, and the page's counter shows <code>INSERT 0 2</code>. For whoever wrote the <code>INSERT</code> in the application, the row simply vanished. It's the shortest example of why triggers are “hidden logic”.</p>"
+  "src": "12426b290afc",
+  "en": "<p>The <code>INSERT</code> received three rows and wrote two, and the result shows <code>INSERT 0 2</code>. For whoever wrote the <code>INSERT</code> in the application, the row simply vanished. It's the shortest example of why triggers are “hidden logic”.</p>"
  },
  "c25-9/9:text": {
   "src": "fb0199a99ead",
@@ -1268,8 +1268,8 @@
   "en": "Constraint triggers: validating at COMMIT"
  },
  "c25-10/25:html": {
-  "src": "532face13a17",
-  "en": "<p>Some rules only make sense at the end of the transaction: in double-entry bookkeeping, the sum of an operation's entries must be zero, but each individual <code>INSERT</code> leaves the sum nonzero. A <code>CREATE CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code> is an <code>AFTER ROW</code> trigger whose firing is held until <code>COMMIT</code>. Since the page's examples end in <code>ROLLBACK</code>, we use <code>SET CONSTRAINTS ALL IMMEDIATE</code> to force the check right away:</p>"
+  "src": "908206132772",
+  "en": "<p>Some rules only make sense at the end of the transaction: in double-entry bookkeeping, the sum of an operation's entries must be zero, but each individual <code>INSERT</code> leaves the sum nonzero. A <code>CREATE CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED</code> is an <code>AFTER ROW</code> trigger whose firing is held until <code>COMMIT</code>. Since the guide's examples end in <code>ROLLBACK</code>, we use <code>SET CONSTRAINTS ALL IMMEDIATE</code> to force the check right away:</p>"
  },
  "c25-10/26:title": {
   "src": "62ae5ab5b93f",

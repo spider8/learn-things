@@ -628,6 +628,596 @@ enum WrongAnswers {
             WHERE c.uf IS NOT NULL GROUP BY c.uf ORDER BY pct DESC, uf DESC;
             """,
         ],
+        // Quem nunca comprou sumia sem que a correção percebesse: INNER JOIN no lugar do LEFT.
+        "c05-e12": [
+            """
+            WITH it AS (
+              SELECT p.cliente_id, count(*) AS itens
+              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id GROUP BY p.cliente_id
+            ), pg AS (
+              SELECT p.cliente_id, sum(g.valor) AS total
+              FROM pedidos p JOIN pagamentos g ON g.pedido_id = p.id GROUP BY p.cliente_id
+            )
+            SELECT it.cliente_id, it.itens, COALESCE(pg.total, 0) AS total_pago
+            FROM it LEFT JOIN pg ON pg.cliente_id = it.cliente_id;
+            """,
+            """
+            WITH it AS (
+              SELECT p.cliente_id, count(*) AS itens
+              FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id GROUP BY p.cliente_id
+            ), pg AS (
+              SELECT p.cliente_id, sum(g.valor) AS total
+              FROM pedidos p JOIN pagamentos g ON g.pedido_id = p.id GROUP BY p.cliente_id
+            )
+            SELECT c.id AS cliente_id, it.itens, pg.total AS total_pago
+            FROM clientes c LEFT JOIN it ON it.cliente_id = c.id LEFT JOIN pg ON pg.cliente_id = c.id;
+            """,
+        ],
+        // Sem os LEFT JOIN, some quem só indicou quem não comprou em dezembro; com count(*), todo indicado vira comprador.
+        "c05-e15": [
+            """
+            WITH receita AS (
+              SELECT p.cliente_id, sum(pg.valor) AS valor
+              FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id
+              WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01'
+              GROUP BY p.cliente_id
+            )
+            SELECT ind.nome AS indicador, count(*) AS indicados, count(*) AS indicados_compradores,
+                   COALESCE(sum(r.valor), 0) AS receita_indicados
+            FROM clientes ind JOIN clientes c ON c.indicado_por = ind.id
+            LEFT JOIN receita r ON r.cliente_id = c.id
+            GROUP BY ind.id, ind.nome;
+            """,
+            """
+            WITH receita AS (
+              SELECT p.cliente_id, sum(pg.valor) AS valor
+              FROM pedidos p JOIN pagamentos pg ON pg.pedido_id = p.id
+              WHERE pg.pago_em IS NOT NULL AND p.criado_em >= '2025-12-01' AND p.criado_em < '2026-01-01'
+              GROUP BY p.cliente_id
+            )
+            SELECT ind.nome AS indicador, count(*) AS indicados, count(r.cliente_id) AS indicados_compradores,
+                   sum(r.valor) AS receita_indicados
+            FROM clientes ind JOIN clientes c ON c.indicado_por = ind.id
+            JOIN receita r ON r.cliente_id = c.id
+            GROUP BY ind.id, ind.nome;
+            """,
+        ],
+        // Quem só avaliou, sem nunca ter comprado móvel, não entra: o EXISTS da compra tinha de fazer diferença.
+        "c05-e17": [
+            """
+            SELECT c.id, c.nome FROM clientes c
+            WHERE EXISTS (SELECT 1 FROM pedidos p WHERE p.cliente_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM avaliacoes a JOIN produtos pr ON pr.id = a.produto_id
+                              WHERE a.cliente_id = c.id AND pr.categoria_id = 9);
+            """,
+            """
+            SELECT DISTINCT c.id, c.nome
+            FROM clientes c
+            JOIN pedidos p ON p.cliente_id = c.id
+            JOIN itens_pedido i ON i.pedido_id = p.id
+            JOIN produtos pr ON pr.id = i.produto_id AND pr.categoria_id = 9;
+            """,
+        ],
+        // A faixa vazia sumia, e o BETWEEN contava duas vezes quem está no limite.
+        "c05-e22": [
+            """
+            SELECT f.faixa, count(fu.id) AS funcionarios
+            FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
+                 AS f(faixa, de, ate)
+            JOIN funcionarios fu ON fu.salario >= f.de AND fu.salario < f.ate
+            GROUP BY f.faixa;
+            """,
+            """
+            SELECT f.faixa, count(fu.id) AS funcionarios
+            FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
+                 AS f(faixa, de, ate)
+            LEFT JOIN funcionarios fu ON fu.salario BETWEEN f.de AND f.ate
+            GROUP BY f.faixa;
+            """,
+            """
+            SELECT f.faixa, count(*) AS funcionarios
+            FROM (VALUES ('abaixo de 2,5k', 0, 2500), ('2,5k a 12,5k', 2500, 12500), ('de 12,5k em diante', 12500, 1000000))
+                 AS f(faixa, de, ate)
+            LEFT JOIN funcionarios fu ON fu.salario >= f.de AND fu.salario < f.ate
+            GROUP BY f.faixa;
+            """,
+        ],
+        // Só as semanas com pedidos.
+        "c05-e28": [
+            """
+            SELECT date_trunc('week', criado_em)::date AS semana, count(*) AS pedidos
+            FROM pedidos WHERE criado_em >= '2025-09-29' AND criado_em < '2026-01-12'
+            GROUP BY 1 ORDER BY 1;
+            """,
+        ],
+        "c06-e25": [
+            """
+            WITH u AS (
+              SELECT p.cliente_id, count(*) AS pedidos, sum(n.unidades) AS unidades
+              FROM pedidos p
+              JOIN (SELECT pedido_id, sum(quantidade) AS unidades FROM itens_pedido GROUP BY pedido_id) n ON n.pedido_id = p.id
+              GROUP BY p.cliente_id
+            ), a AS (SELECT cliente_id, count(*) AS avaliacoes FROM avaliacoes GROUP BY cliente_id)
+            SELECT u.cliente_id, u.pedidos, u.unidades, COALESCE(a.avaliacoes, 0) AS avaliacoes
+            FROM u LEFT JOIN a ON a.cliente_id = u.cliente_id;
+            """,
+        ],
+        // Nenhum Pix pendente passava do maior Pix pago, e esquecer o filtro de dentro dava no mesmo.
+        "c07-e3": [
+            """
+            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+
+            SELECT id, metodo, valor
+            FROM pagamentos
+            WHERE pago_em IS NOT NULL
+              AND valor > (SELECT max(valor) FROM pagamentos
+                           WHERE metodo = 'pix');
+            """,
+            """
+            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+
+            SELECT id, metodo, valor
+            FROM pagamentos
+            WHERE valor > (SELECT max(valor) FROM pagamentos
+                           WHERE metodo = 'pix' AND pago_em IS NOT NULL);
+            """,
+        ],
+        "c07-e12": [
+            """
+            SELECT it.cliente_id, it.total_itens, pg.total_pago
+            FROM (SELECT p.cliente_id, sum(i.quantidade * i.preco_unitario) AS total_itens
+                  FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id GROUP BY p.cliente_id) it
+            LEFT JOIN (SELECT p.cliente_id, sum(g.valor) AS total_pago
+                       FROM pagamentos g JOIN pedidos p ON p.id = g.pedido_id GROUP BY p.cliente_id) pg
+                   ON pg.cliente_id = it.cliente_id;
+            """,
+        ],
+        // O status no WHERE, que o enunciado manda evitar, e o cancelado contado.
+        "c07-e27": [
+            """
+            SELECT d::date AS dia, count(p.id) AS pedidos
+            FROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d
+            LEFT JOIN pedidos p ON p.criado_em >= d AND p.criado_em < d + interval '1 day'
+            WHERE p.status <> 'cancelado' OR p.status IS NULL
+            GROUP BY d ORDER BY d;
+            """,
+            """
+            SELECT d::date AS dia, count(p.id) AS pedidos
+            FROM generate_series(timestamp '2025-05-01', timestamp '2025-05-31', interval '1 day') AS d
+            LEFT JOIN pedidos p ON p.criado_em >= d AND p.criado_em < d + interval '1 day'
+            GROUP BY d ORDER BY d;
+            """,
+        ],
+        // rank pula depois do empate; row_number nem empata.
+        "c08-e4": [
+            """
+            SELECT departamento, nome, salario,
+                   rank() OVER (PARTITION BY departamento ORDER BY salario) AS posicao
+            FROM funcionarios;
+            """,
+            """
+            SELECT departamento, nome, salario,
+                   row_number() OVER (PARTITION BY departamento ORDER BY salario) AS posicao
+            FROM funcionarios;
+            """,
+        ],
+        "c09-e16": [
+            """
+            SELECT f.faixa, count(p.id) AS produtos
+            FROM (VALUES ('até 199', 0, 199), ('199 a 10999', 199, 10999), ('acima de 10999', 10999, 1000000000))
+                 AS f(faixa, minimo, maximo)
+            JOIN produtos p ON p.preco > f.minimo AND p.preco <= f.maximo
+            GROUP BY f.faixa;
+            """,
+            """
+            SELECT f.faixa, count(p.id) AS produtos
+            FROM (VALUES ('até 199', 0, 199), ('199 a 10999', 199, 10999), ('acima de 10999', 10999, 1000000000))
+                 AS f(faixa, minimo, maximo)
+            LEFT JOIN produtos p ON p.preco >= f.minimo AND p.preco < f.maximo
+            GROUP BY f.faixa;
+            """,
+        ],
+        // Nenhum cliente mudava de dados entre pedidos: sem o DESC da data, ou sem o sku, dava no mesmo.
+        "c11-e16": [
+            """
+            SELECT DISTINCT ON (cliente_email)
+                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
+                   pedido_id, sku
+            FROM planilhao_sujo
+            ORDER BY cliente_email, data_pedido, pedido_id DESC, sku DESC;
+            """,
+            """
+            SELECT DISTINCT ON (cliente_email)
+                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
+                   pedido_id, sku
+            FROM planilhao_sujo
+            ORDER BY cliente_email, data_pedido DESC, pedido_id DESC, sku;
+            """,
+        ],
+        // Sem uma raiz que fosse folha, o INNER JOIN passava.
+        "c12-e7": [
+            """
+            INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);
+
+            SELECT n.nome, count(a.id) AS profundidade
+            FROM cat_nested n
+            JOIN cat_nested a ON a.lft < n.lft AND a.rgt > n.rgt
+            WHERE n.rgt = n.lft + 1
+            GROUP BY n.id, n.nome;
+            """,
+        ],
+        // Só o produto 23 era conferido: fechar a vigência de todos passava.
+        "c12-e21": [
+            """
+            UPDATE precos_hist
+            SET vigencia = tstzrange(lower(vigencia), '2025-10-01 00:00-03')
+            WHERE upper_inf(vigencia);
+            INSERT INTO precos_hist VALUES (23, 279.00, '[2025-10-01 00:00-03,)');
+            """,
+        ],
+        // Só havia o funcionário 8, e esquecer o filtro passava.
+        "c12-e22": [
+            """
+            INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
+
+            SELECT d.data_ref,
+                   (SELECT salario FROM salarios_bitemporal s
+                     WHERE s.valido @> d.data_ref
+                       AND s.registrado @> timestamptz '2025-03-01 12:00-03') AS em_marco,
+                   (SELECT salario FROM salarios_bitemporal s
+                     WHERE s.valido @> d.data_ref AND upper_inf(s.registrado)) AS hoje
+            FROM (VALUES (date '2025-01-20'), (date '2025-02-20')) AS d(data_ref);
+            """,
+        ],
+        // Sem um tenant sem pedidos, o INNER JOIN e o count(*) passavam.
+        "c12-e25": [
+            """
+            INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+            SELECT t.nome AS tenant, count(p.id) AS pedidos, coalesce(sum(p.total), 0) AS total
+            FROM tenants t
+            JOIN mt_pedidos p ON p.tenant_id = t.id
+            GROUP BY t.id, t.nome;
+            """,
+            """
+            INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+            SELECT t.nome AS tenant, count(*) AS pedidos, coalesce(sum(p.total), 0) AS total
+            FROM tenants t
+            LEFT JOIN mt_pedidos p ON p.tenant_id = t.id
+            GROUP BY t.id, t.nome;
+            """,
+        ],
+        // Na data antiga nenhuma assinatura estava por começar, e só olhar o fim passava.
+        "c13-e15": [
+            """
+            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
+            FROM assinaturas
+            WHERE fim > '2025-04-30';
+            """,
+            """
+            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
+            FROM assinaturas
+            WHERE inicio <= '2025-04-30' AND fim >= '2025-04-30';
+            """,
+        ],
+        // Não há pedido antes de 2025: num trimestre inicial, faltar o limite de baixo passava.
+        "c13-e18": [
+            """
+            SELECT count(*) AS pedidos FROM pedidos WHERE criado_em < '2025-03-01';
+            """,
+        ],
+        "c13-e21": [
+            """
+            WITH ped AS (SELECT cliente_id, count(*) AS pedidos FROM pedidos GROUP BY cliente_id),
+                 pag AS (SELECT p.cliente_id, sum(pg.valor) AS total
+                         FROM pagamentos pg JOIN pedidos p ON p.id = pg.pedido_id
+                         WHERE pg.pago_em IS NOT NULL GROUP BY p.cliente_id),
+                 av  AS (SELECT cliente_id, count(*) AS n FROM avaliacoes GROUP BY cliente_id)
+            SELECT ped.cliente_id AS id, ped.pedidos, coalesce(pag.total, 0) AS total_pago, coalesce(av.n, 0) AS avaliacoes
+            FROM ped LEFT JOIN pag ON pag.cliente_id = ped.cliente_id LEFT JOIN av ON av.cliente_id = ped.cliente_id;
+            """,
+        ],
+        // Sem o valor mínimo, ou sem o usuário, a resposta era true do mesmo jeito.
+        "c16-e16": [
+            "SELECT EXISTS (SELECT 1 FROM vendas WHERE usuario_id = 42) AS tem;",
+            "SELECT EXISTS (SELECT 1 FROM vendas WHERE total > 480) AS tem;",
+        ],
+        // Sem a guarda do saldo, a conta da Carla ia a -50 e o CHECK recusava tudo.
+        "c18-e10": [
+            """
+            UPDATE contas SET saldo = saldo - 300
+            WHERE id IN (2, 3)
+            RETURNING id, saldo;
+            """,
+            """
+            UPDATE contas SET saldo = greatest(saldo - 300, 0)
+            WHERE id IN (2, 3)
+            RETURNING id, saldo;
+            """,
+        ],
+        // CAN-001 mudou depois da leitura: sem a versão no WHERE, a venda é gravada por cima.
+        "c18-e11": [
+            """
+            UPDATE estoque
+            SET quantidade = quantidade - 3, versao = versao + 1
+            WHERE sku IN ('CAD-002', 'CAN-001')
+            RETURNING sku, quantidade, versao;
+            """,
+        ],
+        // Com saldo de sobra, transferir sem a guarda passava.
+        "c18-e13": [
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3)
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            SELECT id, 1, 300 FROM debito;
+            """,
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3) AND saldo >= 300
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 600
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            SELECT id, 1, 300 FROM debito;
+            """,
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3) AND saldo >= 300
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            VALUES (2, 1, 300), (3, 1, 300);
+            """,
+        ],
+        // Os tipos eram os mesmos sem o filtro pelo cliente.
+        "c21-e19": [
+            """
+            DEALLOCATE ALL;
+            PREPARE pedidos_do_cliente(int) AS
+              SELECT id, status FROM pedidos;
+            """,
+            """
+            DEALLOCATE ALL;
+            PREPARE pedidos_do_cliente(int) AS
+              SELECT id, status FROM pedidos WHERE cliente_id = 1;
+            """,
+        ],
+        // Com duas linhas, contar xmin sem o DISTINCT também dava 2.
+        "c21-e23": [
+            """
+            UPDATE produtos SET estoque = estoque WHERE id IN (1, 3);
+            SAVEPOINT s;
+            UPDATE produtos SET estoque = estoque WHERE id = 2;
+            SELECT count(xmin::text) AS xids FROM produtos WHERE id IN (1, 2, 3);
+            """,
+        ],
+        // Quem não esvazia a memtable passava, porque o verificador já a esvaziava.
+        "c23-e17": [
+            """
+            CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$
+              INSERT INTO memtable (k, v, seq, tombstone)
+              SELECT DISTINCT ON (k) k, v, seq, op = 'del'
+              FROM lsm_wal
+              ORDER BY k, seq DESC;
+            $$;
+            """,
+        ],
+        // Sem o CHECK OPTION, ou sem o filtro de SP, o cadastro do enunciado passava igual.
+        "c26-e4": [
+            """
+            CREATE VIEW v_clientes_sp AS
+            SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP';
+            INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
+            UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;
+            """,
+            """
+            CREATE VIEW v_clientes_sp AS
+            SELECT id, nome, email, cidade, uf, criado_em FROM clientes;
+            INSERT INTO v_clientes_sp VALUES (100, 'Rita Melo', 'rita@email.com', 'Santos', 'SP', '2025-10-01');
+            UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;
+            """,
+        ],
+        // Só o pedido pendente era apagado: um trigger sem a condição passava.
+        "c26-e6": [
+            """
+            CREATE VIEW v_carrinho AS
+            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
+            FROM itens_pedido GROUP BY pedido_id;
+
+            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              RETURN OLD;
+            END $$;
+
+            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
+            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+
+            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            """,
+            """
+            CREATE VIEW v_carrinho AS
+            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
+            FROM itens_pedido GROUP BY pedido_id;
+
+            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              IF (SELECT status FROM pedidos WHERE id = OLD.pedido_id) <> 'pendente' THEN
+                RETURN NULL;
+              END IF;
+              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              RETURN OLD;
+            END $$;
+
+            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
+            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+
+            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            """,
+        ],
+        // Só a policy era conferida; os tickets podiam ficar como estavam, ou todos apagados.
+        "c27-e10": [
+            """
+            ALTER TABLE tickets ADD COLUMN apagado_em timestamptz;
+            CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
+              USING (apagado_em IS NULL);
+            """,
+            """
+            ALTER TABLE tickets ADD COLUMN apagado_em timestamptz;
+            CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
+              USING (apagado_em IS NULL);
+            UPDATE tickets SET apagado_em = now();
+            """,
+        ],
+        // Todas as sequências do capítulo já tinham sido usadas.
+        "c29-e14": [
+            """
+            CREATE SEQUENCE c29.protocolos;
+
+            SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando
+            FROM pg_sequences
+            WHERE schemaname = 'c29'
+            ORDER BY sequencename;
+            """,
+        ],
+        // Sem WHERE, a loja inteira era cancelada e o evento do 108 saía certo.
+        "c30-e10": [
+            """
+            WITH mudou AS (
+              UPDATE pedidos SET status = 'cancelado'
+              RETURNING id, old.status AS status_anterior
+            )
+            INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em)
+            SELECT 'pedido', id, 'pedido.cancelado',
+                   jsonb_build_object('pedido_id', id, 'status_anterior', status_anterior),
+                   '2025-11-03 12:30-03'
+            FROM mudou;
+            """,
+            """
+            WITH mudou AS (
+              UPDATE pedidos SET status = 'cancelado'
+              WHERE id = 108
+              RETURNING id, old.status AS status_anterior
+            )
+            INSERT INTO outbox (agregado, agregado_id, tipo, payload, criado_em)
+            SELECT 'pedido', id, 'pedido.cancelado',
+                   jsonb_build_object('pedido_id', id, 'status_anterior', status_anterior),
+                   now()
+            FROM mudou;
+            """,
+        ],
+        // LIMIT sem WITH TIES perde quem empatou.
+        "c31-e9": [
+            """
+            SELECT nome, salario FROM funcionarios
+            WHERE departamento = 'Operações' ORDER BY salario LIMIT 1;
+            """,
+        ],
+        // O pagamento ainda não feito não entra: pago_em IS NOT NULL faz parte do ON.
+        "c31-e23": [
+            """
+            SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos,
+                   coalesce(sum(pg.valor), 0) AS pago,
+                   string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos
+            FROM pedidos p
+            LEFT JOIN pagamentos pg ON pg.pedido_id = p.id
+            WHERE p.criado_em >= '2025-09-01'
+            GROUP BY 1
+            ORDER BY 1;
+            """,
+            """
+            SELECT to_char(p.criado_em, 'YYYY-MM') AS mes, count(DISTINCT p.id) AS pedidos,
+                   coalesce(sum(pg.valor), 0) AS pago,
+                   string_agg(DISTINCT pg.metodo, ',' ORDER BY pg.metodo) AS metodos
+            FROM pedidos p
+            LEFT JOIN pagamentos pg ON pg.pedido_id = p.id
+            WHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL
+            GROUP BY 1
+            ORDER BY 1;
+            """,
+        ],
+        // Por receita não havia empate, e row_number() passava.
+        "c32-e13": [
+            """
+            WITH t AS (
+              SELECT d.trimestre, d.nome_dia, count(DISTINCT f.pedido_id) AS pedidos
+              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              GROUP BY 1, 2
+            ), r AS (
+              SELECT trimestre, nome_dia, pedidos,
+                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
+                     row_number() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              FROM t
+            )
+            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            """,
+            """
+            WITH t AS (
+              SELECT d.trimestre, d.nome_dia, count(*) AS pedidos
+              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              GROUP BY 1, 2
+            ), r AS (
+              SELECT trimestre, nome_dia, pedidos,
+                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
+                     rank() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              FROM t
+            )
+            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            """,
+        ],
+        // Por receita não havia empate, e row_number() passava.
+        "c32-e19": [
+            """
+            SELECT regiao, cliente_id, pedidos
+            FROM (
+              SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos,
+                     row_number() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) AS pos
+              FROM fato_vendas f
+              JOIN dim_cliente c ON c.cliente_key = f.cliente_key
+              WHERE c.regiao IS NOT NULL
+              GROUP BY c.regiao, c.cliente_id
+            ) t
+            WHERE pos = 1;
+            """,
+        ],
+        // Só o estado final era conferido: carregar o ano inteiro de uma vez passava.
+        "c32-e22": [
+            """
+            CREATE TABLE agg_categoria_mes (
+              ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL,
+              PRIMARY KEY (ano_mes, categoria_raiz)
+            );
+            INSERT INTO agg_categoria_mes
+            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
+            FROM fato_vendas f
+            JOIN dim_data d    ON d.data_key = f.data_key
+            JOIN dim_produto p ON p.produto_key = f.produto_key
+            GROUP BY 1, 2;
+            INSERT INTO agg_categoria_mes
+            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
+            FROM fato_vendas f
+            JOIN dim_data d    ON d.data_key = f.data_key
+            JOIN dim_produto p ON p.produto_key = f.produto_key
+            WHERE d.ano_mes >= (SELECT max(ano_mes) FROM agg_categoria_mes)
+            GROUP BY 1, 2
+            ON CONFLICT (ano_mes, categoria_raiz) DO UPDATE SET receita = EXCLUDED.receita;
+            """,
+        ],
     ]
 }
 

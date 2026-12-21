@@ -356,8 +356,8 @@
   "en": "Now the horizon has advanced. VACUUM prunes the HOT chain: 1 live version, the root line pointer becomes a redirect, and 19 line pointers become free."
  },
  "lab/c19-lab6/1:note": {
-  "src": "6828e946d20c",
-  "en": "A, in READ COMMITTED, read and then sat idle. Panel: A is idle in transaction, with no backend_xid and no backend_xmin. It holds nothing."
+  "src": "207991bf3793",
+  "en": "A, in READ COMMITTED, read and then sat idle. Panel: A is idle in transaction, with no backend_xid and no backend_xmin. It isn't holding back the horizon; all it holds is the table's AccessShareLock."
  },
  "lab/c19-lab6/3:note": {
   "src": "22bcbda3a716",

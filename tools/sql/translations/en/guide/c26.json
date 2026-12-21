@@ -389,8 +389,8 @@
   "en": "DELETE through an aggregated view"
  },
  "c26-4/4:task": {
-  "src": "77aefc103a83",
-  "en": "<p>Create the view <code>v_carrinho</code> with <code>pedido_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total</code> (the sum of <code>quantidade * preco_unitario</code>), grouped by order. Write an <code>INSTEAD OF DELETE</code> trigger that, when a row of the view is deleted, deletes the order's items <strong>only if</strong> the order is <code>'pendente'</code>; otherwise, it raises an exception. Then delete, through the view, the cart of order 29 (which is pending).</p>"
+  "src": "24e8bdd5e7c1",
+  "en": "<p>Create the view <code>v_carrinho</code> with <code>pedido_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total</code> (the sum of <code>quantidade * preco_unitario</code>), grouped by order. Write an <code>INSTEAD OF DELETE</code> trigger that, when a row of the view is deleted, deletes the order's items <strong>only if</strong> the order is <code>'pendente'</code>; otherwise, it raises an exception. Then delete, through the view, the cart of order 29 (which is pending). The checker also tries to delete the cart of order 28, which isn't.</p>"
  },
  "c26-4/4:hints/0": {
   "src": "e2bc9f8c2c6f",

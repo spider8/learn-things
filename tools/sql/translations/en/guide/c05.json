@@ -617,8 +617,8 @@
   "en": "Self-join or window function?"
  },
  "c05-4/17/0:html": {
-  "src": "4d5d33973b20",
-  "en": "<p>Questions such as “each customer's next order” or “the difference from the previous order” are simpler and cheaper with <code>lead()</code>/<code>lag()</code> (chapter 7): one sort and one pass, instead of a join that can be quadratic per customer. The self-join is still necessary when you want <em>all</em> the pairs that satisfy a condition, not just the immediate neighbor.</p>"
+  "src": "91766f7d96f1",
+  "en": "<p>Questions such as “each customer's next order” or “the difference from the previous order” are simpler and cheaper with <code>lead()</code>/<code>lag()</code> (chapter 8): one sort and one pass, instead of a join that can be quadratic per customer. The self-join is still necessary when you want <em>all</em> the pairs that satisfy a condition, not just the immediate neighbor.</p>"
  },
  "c05-4/18:num": {
   "src": "31d774355b16",
@@ -857,16 +857,16 @@
   "en": "Fix the per-customer report"
  },
  "c05-5/20:task": {
-  "src": "b531e1b05905",
-  "en": "<p>The starter query inflates the total paid. Rewrite it to return, for the customers who have orders, <code>cliente_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total_pago</code> (the sum of <code>pagamentos.valor</code>; customers with only pending orders appear with 0).</p>"
+  "src": "d69b66174044",
+  "en": "<p>The starter query inflates the total paid. Rewrite it to return, for <strong>every customer</strong>, <code>cliente_id</code>, <code>itens</code> (the number of rows in <code>itens_pedido</code>) and <code>total_pago</code> (the sum of <code>pagamentos.valor</code>). Customers who never bought anything appear with 0 in both columns.</p>"
  },
  "c05-5/20:hints/0": {
   "src": "3548c66cd7c7",
   "en": "Aggregate items per customer in one subquery and payments per customer in another."
  },
  "c05-5/20:hints/1": {
-  "src": "1c08374052e6",
-  "en": "Join the two on <code>cliente_id</code> and use <code>COALESCE(total, 0)</code> for those with no payment."
+  "src": "0947f000f0b6",
+  "en": "Start from <code>clientes</code>, attach each subquery with a <code>LEFT JOIN</code>, and use <code>COALESCE(…, 0)</code> for customers with no rows in it."
  },
  "c05-5/20/x0:html": {
   "src": "973c5415a1b3",
@@ -925,20 +925,20 @@
   "en": "Customers who referred buyers"
  },
  "c05-5/23:task": {
-  "src": "b52a4d78d0b8",
-  "en": "<p>For each customer who referred someone, show <code>indicador</code> (name), <code>indicados</code> (how many customers they referred), <code>indicados_compradores</code> (how many of those referred customers have at least one order) and <code>receita_indicados</code> (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in, over all orders of the referred customers; 0 if none).</p>"
+  "src": "f85419a8e328",
+  "en": "<p>For each customer who referred someone, show <code>indicador</code> (name), <code>indicados</code> (how many customers they referred), <code>indicados_compradores</code> (how many of those referred customers placed at least one order in <strong>December 2025</strong>) and <code>receita_indicados</code> (the sum of <code>pagamentos.valor</code> with <code>pago_em</code> filled in, over the orders those customers placed in that month; 0 if none).</p>"
  },
  "c05-5/23:hints/0": {
   "src": "a49351bb7b08",
   "en": "Self-join <code>clientes</code> (referrer → referred). The revenue must be pre-aggregated <strong>per customer</strong> before it enters the join."
  },
  "c05-5/23:hints/1": {
-  "src": "32448ea34b5f",
-  "en": "<code>count(*) FILTER (WHERE …)</code> or <code>count(r.cliente_id)</code> help count only the referred customers with orders; chapter 6 covers <code>FILTER</code> in detail."
+  "src": "3ee77c0b4112",
+  "en": "<code>count(*) FILTER (WHERE …)</code> or <code>count(r.cliente_id)</code> help count only the referred customers with orders that month; chapter 6 covers <code>FILTER</code> in detail."
  },
  "c05-5/23/x0:html": {
-  "src": "f2c74d2f8e8a",
-  "en": "<p>After the self-join, the granularity is “one referred customer”. The two <code>LEFT JOIN</code>s that follow are 1:1 with the referred customer (each CTE has one row per customer), so no value is replicated and the sums per referrer come out right. Joining <code>pedidos</code> and <code>pagamentos</code> directly instead of the CTEs would make <code>count(*)</code> count orders instead of referred customers.</p>"
+  "src": "e1073e687124",
+  "en": "<p>After the self-join, the granularity is “one referred customer”. The two <code>LEFT JOIN</code>s that follow are 1:1 with the referred customer (each CTE has one row per customer), so no value is replicated and the sums per referrer come out right. Joining <code>pedidos</code> and <code>pagamentos</code> directly instead of the CTEs would make <code>count(*)</code> count orders instead of referred customers. And the <code>LEFT JOIN</code>s are what keeps in the list anyone who referred a customer who bought nothing in December.</p>"
  },
  "c05-6:title": {
   "src": "bc2cd0d865d3",
@@ -1081,12 +1081,12 @@
   "en": "Exercise 17"
  },
  "c05-6/25:title": {
-  "src": "ac196f8a3684",
-  "en": "Customers who bought peripherals and never reviewed one"
+  "src": "e84fb80d58d4",
+  "en": "Customers who bought furniture and never reviewed any"
  },
  "c05-6/25:task": {
-  "src": "704959b64ec6",
-  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who bought at least one product in the <strong>Periféricos</strong> (peripherals) category (<code>categoria_id = 4</code>) and who <strong>never reviewed any peripheral</strong>.</p>",
+  "src": "fd76c3bd3966",
+  "en": "<p>List the <code>id</code> and <code>nome</code> of the customers who bought at least one product in the <strong>Móveis</strong> (furniture) category (<code>categoria_id = 9</code>) and who <strong>never reviewed any furniture</strong>.</p>",
   "allow": "portuguese"
  },
  "c05-6/25:hints/0": {
@@ -1094,8 +1094,8 @@
   "en": "An <code>EXISTS</code> for the purchase (orders → items → products) and a <code>NOT EXISTS</code> for the review."
  },
  "c05-6/25:hints/1": {
-  "src": "050baef10866",
-  "en": "Both subqueries need to join with <code>produtos</code> to filter <code>categoria_id = 4</code>."
+  "src": "37da6a757a08",
+  "en": "Both subqueries need to join with <code>produtos</code> to filter <code>categoria_id = 9</code>."
  },
  "c05-6/25/x0:html": {
   "src": "2e0504b8dd02",
@@ -1307,12 +1307,12 @@
   "en": "Employees in the same salary band"
  },
  "c05-7/20:task": {
-  "src": "f5d287cacd71",
-  "en": "<p>Using a salary band table written with <code>VALUES</code> (<code>'até 10k'</code>: 0 to 10000; <code>'10k-20k'</code>: 10000 to 20000; <code>'acima de 20k'</code>: 20000 to 1000000, all half-open), count the employees in each band, <strong>including bands with zero</strong>. Columns: <code>faixa</code>, <code>funcionarios</code>.</p>"
+  "src": "bacf419156d0",
+  "en": "<p>Using a salary band table written with <code>VALUES</code> (<code>'abaixo de 2,5k'</code>: 0 to 2500; <code>'2,5k a 12,5k'</code>: 2500 to 12500; <code>'de 12,5k em diante'</code>: 12500 to 1000000, all half-open), count the employees in each band, <strong>including bands with zero</strong>. Columns: <code>faixa</code>, <code>funcionarios</code>.</p>"
  },
  "c05-7/20/x0:html": {
-  "src": "6213246530fb",
-  "en": "<p><code>VALUES</code> with column aliases works like an inline temporary table, great for small, one-off dimensions. The <code>LEFT JOIN</code> starting from the bands guarantees they all appear, even empty ones. Notice that a salary of exactly 10,000 or 20,000 falls into a single band, thanks to the half-open interval.</p>"
+  "src": "135bfe23a1de",
+  "en": "<p><code>VALUES</code> with column aliases works like an inline temporary table, great for small, one-off dimensions. The <code>LEFT JOIN</code> starting from the bands guarantees they all appear, even empty ones like the first. Notice that the salaries of exactly 2,500 and 12,500 fall into a single band, thanks to the half-open interval; with <code>BETWEEN</code> they would be counted twice.</p>"
  },
  "c05-7/21:num": {
   "src": "1a5d98ccd399",
@@ -1564,12 +1564,12 @@
   "en": "Orders per week, with no holes"
  },
  "c05-9/13:task": {
-  "src": "1b32787bd46f",
-  "en": "<p>Show how many orders were created in each week of the <strong>last quarter of 2025</strong>. Weeks start on Monday (<code>date_trunc('week', …)</code>); generate every week from <code>2025-09-29</code> to <code>2025-12-29</code>. Columns: <code>semana</code> (<code>date</code>) and <code>pedidos</code> (zero when there are none). Sort by <code>semana</code>.</p>"
+  "src": "35f84436b453",
+  "en": "<p>Show how many orders were created in each week at the <strong>end of 2025 and the turn of the year</strong>. Weeks start on Monday (<code>date_trunc('week', …)</code>); generate every week from <code>2025-09-29</code> to <code>2026-01-05</code>. Columns: <code>semana</code> (<code>date</code>) and <code>pedidos</code> (zero when there are none). Sort by <code>semana</code>.</p>"
  },
  "c05-9/13:hints/0": {
-  "src": "754b3cc42190",
-  "en": "A series from <code>date '2025-09-29'</code> to <code>date '2025-12-29'</code> with a step of <code>interval '1 week'</code>."
+  "src": "b14efc079511",
+  "en": "A series from <code>date '2025-09-29'</code> to <code>date '2026-01-05'</code> with a step of <code>interval '1 week'</code>."
  },
  "c05-9/13:hints/1": {
   "src": "97d5eef84daf",
