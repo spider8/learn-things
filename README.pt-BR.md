@@ -2,7 +2,7 @@
 
 [Site](https://spider8.github.io/learn-things/pt/) · [English](README.md)
 
-![Todos os cursos: os nove cursos e o progresso de cada um](docs/screenshots/pt-BR/library.png)
+![Todos os cursos: a lista e o progresso de cada um](docs/screenshots/pt-BR/library.png)
 
 Um app nativo de macOS com dez cursos práticos de programação numa janela só. Cada curso junta
 leitura e um laboratório em que o seu código roda e é corrigido por testes:
@@ -63,7 +63,7 @@ mostra a sequência numa linha, com o que você fez hoje. Zerar um curso não ap
 
 ## Marcadores e notas
 
-![Marcadores e notas: telas e seções marcadas e anotadas em oito dos nove cursos](docs/screenshots/pt-BR/notes.png)
+![Marcadores e notas: telas e seções marcadas e anotadas em oito cursos](docs/screenshots/pt-BR/notes.png)
 
 Qualquer tela de um curso (um capítulo, uma leitura, um exercício, um checkpoint) pode ter um
 marcador, para voltar a ela, e uma anotação, um texto simples seu. O botão de marcador na barra do
@@ -170,6 +170,8 @@ página.
 ![Navegador](docs/screenshots/pt-BR/browser.png)
 
 **Projeção 3D.** Marque um ponto no percurso guiado e acompanhe as contas em 13 checkpoints. Na câmera, abra **Do mapa ao globo**. No **Projetor de bolso**, arraste para orbitar, selecione um vértice ou uma face e exporte o quadro em SVG.
+
+![Projeção 3D](docs/screenshots/pt-BR/projection.png)
 
 ## Baixar
 

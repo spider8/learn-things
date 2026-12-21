@@ -2,7 +2,7 @@
 
 [Website](https://spider8.github.io/learn-things/) · [Português](README.pt-BR.md)
 
-![All Courses: the nine courses and their progress](docs/screenshots/library.png)
+![All Courses: the courses and their progress](docs/screenshots/library.png)
 
 A native macOS app with ten hands-on programming courses in one window. Each course pairs
 reading with a lab where your code runs and gets graded by tests:
@@ -65,7 +65,7 @@ you did today. Resetting a course doesn't erase its history.
 
 ## Bookmarks and notes
 
-![Bookmarks and Notes: bookmarked and annotated pages and sections from eight of the nine courses](docs/screenshots/notes.png)
+![Bookmarks and Notes: bookmarked and annotated pages and sections from eight courses](docs/screenshots/notes.png)
 
 Any course page (a chapter, a reading, an exercise, a checkpoint) can have a bookmark, to come back
 to it, and a note, plain text of your own. The bookmark button in the course toolbar opens both;
@@ -171,6 +171,8 @@ lines of the page.
 ![Browser](docs/screenshots/browser.png)
 
 **3D Projection.** Mark a point on the guided path and follow the math through 13 checkpoints. In the camera step, open **From map to globe**. In the **Pocket Projector**, drag to orbit, select a vertex or face and export the frame as SVG.
+
+![3D Projection](docs/screenshots/projection.png)
 
 ## Download
 

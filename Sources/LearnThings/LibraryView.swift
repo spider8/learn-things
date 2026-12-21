@@ -131,8 +131,8 @@ private struct CoursesPage: View {
                     .fixedSize()
                     .help(library.t("Language of the courses and the app", "Idioma dos cursos e do app"))
                 }
-                Text(library.t("Nine courses, each with its own lab: read, run, get graded by tests.",
-                               "Nove cursos, cada um com o seu laboratório: leia, rode, seja corrigido por testes."))
+                Text(library.t("Every course has its own lab: read, run, get graded by tests.",
+                               "Cada curso tem o seu laboratório: leia, rode, seja corrigido por testes."))
                     .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
