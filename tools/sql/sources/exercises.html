@@ -2639,7 +2639,7 @@ ORDER BY dia;
 `,
   tests: [
     { n: 'Banco original' },
-    { n: 'Duas semanas sem vendas', d: 'Os pedidos de 10 a 23 de março são cancelados: no dia 24, a janela só enxerga o próprio dia.', setup: "UPDATE pedidos SET status = 'cancelado' WHERE criado_em >= '2025-03-10' AND criado_em < '2025-03-24';" },
+    { n: 'Duas semanas sem vendas', d: 'Os pedidos de 10 a 23 de março são cancelados: no dia 25, a janela só enxerga o próprio dia.', setup: "UPDATE pedidos SET status = 'cancelado' WHERE criado_em >= '2025-03-10' AND criado_em < '2025-03-24';" },
     { n: 'Dois pedidos no mesmo dia', d: 'O pedido 2 passa para o mesmo dia do pedido 1: continua sendo uma linha por dia.', setup: "UPDATE pedidos SET criado_em = (SELECT criado_em FROM pedidos WHERE id = 1) + interval '2 hours' WHERE id = 2;" },
     { n: 'Sete dias seguidos de venda', d: 'Sete pedidos novos, um por dia, de 1º a 7 de janeiro de 2026: no dia 7, a janela pega exatamente os sete.', setup: "INSERT INTO pedidos SELECT 240 + g, 1, timestamptz '2026-01-01 10:00-03' + (g - 1) * interval '1 day', 'entregue', NULL FROM generate_series(1, 7) g; INSERT INTO itens_pedido SELECT 240 + g, 4, g, 100.00 FROM generate_series(1, 7) g;" },
   ],

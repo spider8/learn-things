@@ -800,6 +800,32 @@ enum WrongAnswers {
             GROUP BY f.faixa;
             """,
         ],
+        // Nenhum cliente mudava de dados entre pedidos: sem o DESC da data, ou sem o sku, dava no mesmo.
+        "c11-e16": [
+            """
+            SELECT DISTINCT ON (cliente_email)
+                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
+                   pedido_id, sku
+            FROM planilhao_sujo
+            ORDER BY cliente_email, data_pedido, pedido_id DESC, sku DESC;
+            """,
+            """
+            SELECT DISTINCT ON (cliente_email)
+                   cliente_email AS email, cliente_nome AS nome, cliente_cidade AS cidade, cliente_uf AS uf,
+                   pedido_id, sku
+            FROM planilhao_sujo
+            ORDER BY cliente_email, data_pedido DESC, pedido_id DESC, sku;
+            """,
+        ],
+        // Só o produto 23 era conferido: fechar a vigência de todos passava.
+        "c12-e21": [
+            """
+            UPDATE precos_hist
+            SET vigencia = tstzrange(lower(vigencia), '2025-10-01 00:00-03')
+            WHERE upper_inf(vigencia);
+            INSERT INTO precos_hist VALUES (23, 279.00, '[2025-10-01 00:00-03,)');
+            """,
+        ],
         // None
         "c13-e21": [
             """
@@ -837,6 +863,39 @@ enum WrongAnswers {
             SET quantidade = quantidade - 3, versao = versao + 1
             WHERE sku IN ('CAD-002', 'CAN-001')
             RETURNING sku, quantidade, versao;
+            """,
+        ],
+        // Os tipos eram os mesmos sem o filtro pelo cliente.
+        "c21-e19": [
+            """
+            DEALLOCATE ALL;
+            PREPARE pedidos_do_cliente(int) AS
+              SELECT id, status FROM pedidos;
+            """,
+            """
+            DEALLOCATE ALL;
+            PREPARE pedidos_do_cliente(int) AS
+              SELECT id, status FROM pedidos WHERE cliente_id = 1;
+            """,
+        ],
+        // Com duas linhas, contar xmin sem o DISTINCT também dava 2.
+        "c21-e23": [
+            """
+            UPDATE produtos SET estoque = estoque WHERE id IN (1, 3);
+            SAVEPOINT s;
+            UPDATE produtos SET estoque = estoque WHERE id = 2;
+            SELECT count(xmin::text) AS xids FROM produtos WHERE id IN (1, 2, 3);
+            """,
+        ],
+        // Quem não esvazia a memtable passava, porque o verificador já a esvaziava.
+        "c23-e17": [
+            """
+            CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE sql AS $$
+              INSERT INTO memtable (k, v, seq, tombstone)
+              SELECT DISTINCT ON (k) k, v, seq, op = 'del'
+              FROM lsm_wal
+              ORDER BY k, seq DESC;
+            $$;
             """,
         ],
         // Sem o CHECK OPTION, ou sem o filtro de SP, o cadastro do enunciado passava igual.

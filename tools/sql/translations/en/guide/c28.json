@@ -865,8 +865,8 @@
   "en": "Deep dive"
  },
  "c28-4/20:title": {
-  "src": "2030bef098b9",
-  "en": "FKs on partitioned tables and FKs to large tables"
+  "src": "108efcab00af",
+  "en": "FKs between large tables: validation and DELETEs"
  },
  "c28-4/20/0:html": {
   "src": "a24086486187",
@@ -1089,8 +1089,8 @@
   "en": "<p>A regular <code>CREATE INDEX</code> requests <code>SHARE</code> (you saw it in exercise 1): reads go through, writes stop until the index is ready. <code>CREATE INDEX CONCURRENTLY</code> (CIC) swaps that for <code>SHARE UPDATE EXCLUSIVE</code>, which coexists with writes, at the cost of more work:</p>"
  },
  "c28-6/1:html": {
-  "src": "bd7d1694c020",
-  "en": "<ol>\n  <li>It registers the index in the catalog as invalid and not ready (<code>indisvalid = false</code>, <code>indisready = false</code>) and commits. From then on, new transactions know the index exists (and avoid HOT updates that would break it), but don't insert into it yet.</li>\n  <li>It waits for every transaction that could write to the table without seeing the new index to finish. Then it scans the table, builds the index with a snapshot and sets <code>indisready = true</code>: from then on, every write maintains the index.</li>\n  <li>It waits again, does a second scan to include the rows written during the first one, and sets <code>indisvalid = true</code>.</li>\n</ol>"
+  "src": "9ada677d01d6",
+  "en": "<ol>\n  <li>It registers the index in the catalog as invalid and not ready (<code>indisvalid = false</code>, <code>indisready = false</code>) and commits. From then on, new transactions know the index exists (and avoid HOT updates that would break it), but don't insert into it yet.</li>\n  <li>It waits for every transaction that could write to the table without seeing the new index to finish. Then it scans the table, builds the index with a snapshot and sets <code>indisready = true</code>: from then on, every write maintains the index.</li>\n  <li>It waits again, does a second scan to include the rows written during the first one, waits for the transactions whose snapshot predates that scan (they might not find in the index a row they can still see) and sets <code>indisvalid = true</code>.</li>\n</ol>"
  },
  "c28-6/2:html": {
   "src": "a7884bb1d959",

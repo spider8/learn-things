@@ -1577,8 +1577,8 @@
   "en": "Recovery after a crash"
  },
  "c23-8/37:task": {
-  "src": "606508fdc720",
-  "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recuperar()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function and compares the memtable.</p>"
+  "src": "92f8399d084d",
+  "en": "<p>The memtable lives in memory; in a crash it is lost, and the WAL exists to rebuild it. Create the function <code>lsm_recuperar()</code> (returning <code>void</code>) that empties <code>memtable</code> and rebuilds it from <code>lsm_wal</code>: for each key, the operation with the highest <code>seq</code>, with <code>tombstone = true</code> when the operation is <code>'del'</code>. The checker simulates the crash by wiping the memtable, calls your function twice in a row (repeating the recovery must not change anything) and compares the memtable.</p>"
  },
  "c23-8/37:hints/0": {
   "src": "f8bc42a49466",

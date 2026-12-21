@@ -1339,6 +1339,162 @@ FROM clientes WHERE id IN (4, 100) ORDER BY id;`,
     find: "WHERE usuario_id = 42 AND total &gt; 400) AS tem;",
     replace: "WHERE usuario_id = 42 AND total &gt; 480) AS tem;",
   },
+  // c17-x6: a conta 3 já era do Sul, e o UPDATE não trocava de partição
+  {
+    find: `SELECT tableoid::regclass, id, regiao FROM contas WHERE id = 3;
+UPDATE contas SET regiao = 'sul', uf = 'RS' WHERE id = 3
+`,
+    replace: `SELECT tableoid::regclass, id, regiao FROM contas WHERE id = 4;
+UPDATE contas SET regiao = 'sul', uf = 'RS' WHERE id = 4
+`,
+  },
+  // c17-x14: nenhum evento tinha esses instantes, e o join voltava vazio
+  {
+    find: `timestamptz '2025-03-10 10:00:00-03'),
+             (timestamptz '2025-07-01 00:00:48-03')`,
+    replace: `timestamptz '2025-03-01 00:02:56-03'),
+             (timestamptz '2025-07-01 00:05:12-03')`,
+  },
+  // c21-e19: um PREPARE que ignora o parâmetro tinha os mesmos tipos
+  {
+    find: `SELECT name, parameter_types::text, result_types::text
+FROM pg_prepared_statements
+WHERE prepare_time`,
+    replace: `SELECT name, parameter_types::text, result_types::text,
+       statement LIKE '%$1%' AS usa_o_parametro
+FROM pg_prepared_statements
+WHERE prepare_time`,
+  },
+  // c21-e23: com duas linhas, contar sem DISTINCT dava o mesmo 2
+  {
+    find: "atualize o produto 1 (<code>SET estoque = estoque</code>), crie um <code>SAVEPOINT</code>, atualize o produto 2 da mesma forma e então conte quantos <code>xmin</code> distintos existem entre as linhas 1 e 2 de <code>produtos</code>.",
+    replace: "atualize os produtos 1 e 3 (<code>SET estoque = estoque</code>), crie um <code>SAVEPOINT</code>, atualize o produto 2 da mesma forma e então conte quantos <code>xmin</code> distintos existem entre as linhas 1, 2 e 3 de <code>produtos</code>.",
+  },
+  {
+    find: `UPDATE produtos SET estoque = estoque WHERE id = 1;
+SAVEPOINT s;`,
+    replace: `UPDATE produtos SET estoque = estoque WHERE id IN (1, 3);
+SAVEPOINT s;`,
+  },
+  {
+    find: "AS xids FROM produtos WHERE id IN (1, 2);",
+    replace: "AS xids FROM produtos WHERE id IN (1, 2, 3);",
+  },
+  // c22-q4: no 18 o anel passa de 1 MB, como a seção mostra
+  {
+    find: "um anel de poucas centenas de KB reaproveitado em círculo",
+    replace: "um anel pequeno (pouco mais de 1 MB na seção acima) reaproveitado em círculo",
+  },
+  // c23-e17: uma função que não esvazia a memtable passava, porque o verificador já a esvaziava
+  {
+    find: "O verificador simula o crash apagando a memtable, chama sua função e compara a memtable.",
+    replace: "O verificador simula o crash apagando a memtable, chama sua função duas vezes seguidas (repetir a recuperação não pode mudar nada) e compara a memtable.",
+  },
+  {
+    find: `DELETE FROM memtable;
+SELECT lsm_recuperar();
+SELECT k, v, seq`,
+    replace: `DELETE FROM memtable;
+SELECT lsm_recuperar();
+SELECT lsm_recuperar();
+SELECT k, v, seq`,
+  },
+  // c24-2: no próprio exemplo o Sort tem startup de 25 mil sobre um filho de 3 mil
+  {
+    find: "Num nó que materializa, o startup é quase igual ao total do filho.",
+    replace: "Num nó que materializa, o startup já inclui o custo total do filho: no <code>Hash</code> os dois são iguais; no <code>Sort</code> o startup é bem maior, porque soma o preço de ordenar.",
+  },
+  // c28: o quadro nunca falava de tabela particionada
+  {
+    find: "FK em tabela particionada e FK para tabela grande",
+    replace: "FK entre tabelas grandes: a validação e os DELETEs",
+  },
+  // c28-6: faltava a última espera do CIC, a que prende o índice pronto
+  {
+    find: "faz uma segunda varredura para incluir as linhas escritas durante a primeira, e marca <code>indisvalid = true</code>.",
+    replace: "faz uma segunda varredura para incluir as linhas escritas durante a primeira, espera as transações com snapshot anterior a ela (que poderiam não achar no índice uma linha que ainda enxergam) e marca <code>indisvalid = true</code>.",
+  },
+  // c30: o resumo dizia que se resolve sozinho, mas a consulta única volta vazia nessa corrida
+  {
+    find: "Retry concorrente espera no índice único e resolve sozinho.</li>",
+    replace: "Retry concorrente espera no índice único; se a resposta vier vazia, repita só a busca.</li>",
+  },
+  // c33: dois índices únicos nas mesmas colunas são redundantes entre si
+  {
+    find: "Índices únicos nunca são redundantes: eles são constraints.",
+    replace: "Um índice único só é redundante diante de outro índice único nas mesmas colunas, porque também garante a unicidade.",
+  },
+  // os esquemas dos outros capítulos têm tabelas com os mesmos nomes: filtrar por relname trazia as deles
+  {
+    find: "FROM pg_class WHERE relname IN ('cache_cep', 'rascunho', 'eventos')",
+    replace: "FROM pg_class WHERE oid IN ('cache_cep'::regclass, 'rascunho'::regclass, 'eventos'::regclass)",
+  },
+  {
+    find: "FROM pg_class WHERE relname IN ('eventos', 'eventos_gin_ops', 'eventos_gin_path');",
+    replace: "FROM pg_class WHERE oid IN ('eventos'::regclass, 'eventos_gin_ops'::regclass, 'eventos_gin_path'::regclass);",
+  },
+  {
+    find: "WHERE tablename = 'eventos' AND attname IN ('id', 'usuario_id', 'criado_em');",
+    replace: "WHERE schemaname = 'c14' AND tablename = 'eventos' AND attname IN ('id', 'usuario_id', 'criado_em');",
+  },
+  {
+    find: "FROM pg_class WHERE relname = 'eventos';",
+    replace: "FROM pg_class WHERE oid = 'eventos'::regclass;",
+  },
+  {
+    find: "FROM pg_class WHERE relname = 'leituras';",
+    replace: "FROM pg_class WHERE oid = 'leituras'::regclass;",
+    times: 2,
+  },
+  {
+    find: "FROM pg_class WHERE relname IN ('vendas', 'mv_vendas_dia', 'mv_vendas_dia_pk');",
+    replace: "FROM pg_class WHERE oid IN ('vendas'::regclass, 'mv_vendas_dia'::regclass, 'mv_vendas_dia_pk'::regclass);",
+  },
+  {
+    find: "WHERE c.relname = 'documentos'",
+    replace: "WHERE c.oid = 'documentos'::regclass",
+  },
+  {
+    find: "FROM pg_class WHERE relname = 'documentos';",
+    replace: "FROM pg_class WHERE oid = 'documentos'::regclass;",
+  },
+  // c27-6: EXECUTE com USING também aceita várias instruções, como o capítulo 26 já diz
+  {
+    find: "sem <code>RETURN QUERY</code> e sem parâmetros, o mesmo texto",
+    replace: "sem <code>RETURN QUERY</code>, o mesmo texto",
+  },
+  // c10-7: a ordem não muda (a resposta da 11 também tem a palavra); o que cai é a nota
+  {
+    find: "Troque <code>'A'</code> por <code>'D'</code> e veja a ordem mudar.",
+    replace: "Troque <code>'A'</code> por <code>'D'</code>: a nota dele cai de 0,6687 para 0,3040. Ele continua em primeiro, mas por pouco, porque também tem a palavra na resposta.",
+  },
+  // c11-e16: nenhum cliente do planilhão mudava de dados entre pedidos, e a regra invertida passava
+  {
+    find: "</code>). Colunas: <code>email</code>, <code>nome</code>, <code>cidade</code>, <code>uf</code>.</p></div>",
+    replace: "</code>). Mostre também o pedido e o <code>sku</code> da linha que venceu. Colunas: <code>email</code>, <code>nome</code>, <code>cidade</code>, <code>uf</code>, <code>pedido_id</code>, <code>sku</code>.</p></div>",
+  },
+  {
+    find: `cliente_cidade AS cidade, cliente_uf AS uf
+FROM planilhao_sujo`,
+    replace: `cliente_cidade AS cidade, cliente_uf AS uf,
+       pedido_id, sku
+FROM planilhao_sujo`,
+  },
+  // c12-e21: fechar a vigência de todos os produtos passava, porque só o 23 era conferido
+  {
+    find: "SELECT preco, lower(vigencia) AS inicio, upper(vigencia) AS fim FROM precos_hist WHERE produto_id = 23 ORDER BY lower(vigencia);",
+    replace: "SELECT produto_id, preco, lower(vigencia) AS inicio, upper(vigencia) AS fim FROM precos_hist ORDER BY produto_id, lower(vigencia);",
+  },
+  // c13-2: a raiz e cinco níveis de resposta, contados como o exercício seguinte conta
+  {
+    find: "A thread do comentário 1 tem cinco níveis, e",
+    replace: "A thread do comentário 1 tem cinco níveis de resposta, e",
+  },
+  // c19-lab6: ela ainda segura o AccessShareLock da tabela, como mostra o c19-lab4
+  {
+    find: "sem backend_xmin. Não segura nada.",
+    replace: "sem backend_xmin. Não segura o horizonte, só o AccessShareLock da tabela.",
+  },
 ];
 
 export function adapt(html) {

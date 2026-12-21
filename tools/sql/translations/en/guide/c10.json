@@ -609,8 +609,8 @@
   "en": "The two classes, side by side"
  },
  "c10-5/4:sql": {
-  "src": "68bfa9de88bc",
-  "en": "CREATE INDEX eventos_gin_ops  ON eventos USING gin (doc);\nCREATE INDEX eventos_gin_path ON eventos USING gin (doc jsonb_path_ops);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class WHERE relname IN ('eventos', 'eventos_gin_ops', 'eventos_gin_path');\n\n-- Containment: both work; the planner picks the smaller one\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc @> '{\"flags\": [\"fraude\"]}';\n\n-- Key existence: only jsonb_ops works\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc ? 'flags';"
+  "src": "f9389f6b0aeb",
+  "en": "CREATE INDEX eventos_gin_ops  ON eventos USING gin (doc);\nCREATE INDEX eventos_gin_path ON eventos USING gin (doc jsonb_path_ops);\n\nSELECT relname, pg_size_pretty(pg_relation_size(oid)) AS tamanho\nFROM pg_class WHERE oid IN ('eventos'::regclass, 'eventos_gin_ops'::regclass, 'eventos_gin_path'::regclass);\n\n-- Containment: both work; the planner picks the smaller one\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc @> '{\"flags\": [\"fraude\"]}';\n\n-- Key existence: only jsonb_ops works\nEXPLAIN (COSTS OFF) SELECT count(*) FROM eventos WHERE doc ? 'flags';"
  },
  "c10-5/5:html": {
   "src": "5e0731689718",
@@ -1040,8 +1040,8 @@
   "en": "Ranking with weights and ts_headline"
  },
  "c10-7/13:html": {
-  "src": "e612c84f0261",
-  "en": "<p>FAQ 11 has “cartão” in the question (weight A) and comes first; the others only have the word in the answer (weight B). Change <code>'A'</code> to <code>'D'</code> and watch the order change. <code>ts_headline</code> is expensive (it reprocesses the original text); apply it only to the rows you are going to display, after the <code>LIMIT</code>, in an outer layer.</p>",
+  "src": "8aa707cadce6",
+  "en": "<p>FAQ 11 has “cartão” in the question (weight A) and comes first; the others only have the word in the answer (weight B). Change <code>'A'</code> to <code>'D'</code>: its score drops from 0.6687 to 0.3040. It still comes first, but only just, because the word is in its answer too. <code>ts_headline</code> is expensive (it reprocesses the original text); apply it only to the rows you are going to display, after the <code>LIMIT</code>, in an outer layer.</p>",
   "allow": "portuguese"
  },
  "c10-7/14:text": {

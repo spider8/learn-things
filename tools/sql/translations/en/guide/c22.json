@@ -1097,8 +1097,8 @@
   "en": "A nightly job runs <code>SELECT * FROM eventos_2024</code> (200 GB) on a server with <code>shared_buffers = 32GB</code>. The next morning, the cache of the hot tables is…"
  },
  "c22-7/18:why": {
-  "src": "fd02400cfd44",
-  "en": "<p>Seq scans go through the pool, but tables larger than a quarter of it use the <code>BAS_BULKREAD</code> strategy: a ring of a few hundred KB reused in a circle. The OS page cache, on the other hand, has no such protection, and may well have been swept by the 200 GB, which makes the first reads in the morning slower.</p>"
+  "src": "c043f6076b04",
+  "en": "<p>Seq scans go through the pool, but tables larger than a quarter of it use the <code>BAS_BULKREAD</code> strategy: a small ring (a little over 1 MB in the section above) reused in a circle. The OS page cache, on the other hand, has no such protection, and may well have been swept by the 200 GB, which makes the first reads in the morning slower.</p>"
  },
  "c22-7/18:options/A": {
   "src": "2d12537af9be",

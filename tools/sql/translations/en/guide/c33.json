@@ -3042,8 +3042,8 @@
   "en": "Indexes covered by others"
  },
  "c33-10/11:html": {
-  "src": "112f66d39e81",
-  "en": "<p>Before dropping, check <code>pg_stat_user_indexes.idx_scan</code> (on a real server, after enough time collecting statistics) and whether the “redundant” index is guaranteeing something beyond lookups, such as an <code>indoption</code> ordering (<code>DESC</code>) the larger one lacks, or an <code>INCLUDE</code>. Unique indexes are never redundant: they are constraints.</p>"
+  "src": "db24fc243b77",
+  "en": "<p>Before dropping, check <code>pg_stat_user_indexes.idx_scan</code> (on a real server, after enough time collecting statistics) and whether the “redundant” index is guaranteeing something beyond lookups, such as an <code>indoption</code> ordering (<code>DESC</code>) the larger one lacks, or an <code>INCLUDE</code>. A unique index is only redundant next to another unique index on the same columns, because it also enforces uniqueness.</p>"
  },
  "c33-10/12:text": {
   "src": "530878a5e3a8",

@@ -827,8 +827,8 @@
   "en": "Two weeks with no sales"
  },
  "ex/janela-7-dias:tests/1/detail": {
-  "src": "632d418d07f3",
-  "en": "The orders from March 10 to 23 are canceled: on the 24th, the window only sees the day itself."
+  "src": "0e22a1ccbe86",
+  "en": "The orders from March 10 to 23 are canceled: on the 25th, the window only sees the day itself."
  },
  "ex/janela-7-dias:tests/2/name": {
   "src": "2b1e3936c3f3",

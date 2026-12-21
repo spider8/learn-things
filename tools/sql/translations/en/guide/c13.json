@@ -304,8 +304,8 @@
   "en": "Two levels of LEFT JOIN"
  },
  "c13-2/14:html": {
-  "src": "a7774c0968c3",
-  "en": "<p>The thread of comment 1 has five levels, and comments 5, 6 and 7 simply don't show up. The naive “fix” is to add more joins, and the depth becomes a limit of the code again. The fix is a recursive CTE (or another tree model), as the modeling patterns chapter details.</p>"
+  "src": "a02569826abc",
+  "en": "<p>The thread of comment 1 has five levels of replies, and comments 5, 6 and 7 simply don't show up. The naive “fix” is to add more joins, and the depth becomes a limit of the code again. The fix is a recursive CTE (or another tree model), as the modeling patterns chapter details.</p>"
  },
  "c13-2/15:num": {
   "src": "f2a01a932e34",
