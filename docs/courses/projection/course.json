@@ -1,0 +1,39 @@
+{
+  "repo": "build-your-3d-projection",
+  "standalone": false,
+  "title": { "en": "Build Your 3D Projection", "pt": "Projeção 3D do zero" },
+  "tagline": {
+    "en": "a small 3D engine, from a point on the panel to the isometric view, faces, light, a camera, perspective and clipping, in TypeScript, drawn as SVG",
+    "pt": "um pequeno motor 3D, de um ponto na tela à vista isométrica, às faces, à luz, à câmera, à perspectiva e ao recorte, em TypeScript, desenhado em SVG"
+  },
+  "description": "Build a small 3D projection engine from scratch in TypeScript: isometric view, visible faces, light, camera, perspective and near-plane clipping, drawn as SVG. macOS app.",
+  "topics": [
+    "macos",
+    "swiftui",
+    "learning",
+    "build-your-own-x",
+    "from-scratch",
+    "3d",
+    "3d-engine",
+    "computer-graphics",
+    "isometric",
+    "perspective-projection",
+    "orthographic-projection",
+    "camera",
+    "linear-algebra",
+    "vector-math",
+    "svg",
+    "typescript",
+    "javascriptcore"
+  ],
+  "requirement": { "en": "", "pt": "" },
+  "shots": [
+    { "name": "path", "args": ["-route", "projection/welcome", "-view", "5", "-test", "starter"], "inspector": true },
+    { "name": "checkpoint", "args": ["-route", "projection/checkpoint:iso", "-test", "starter"], "inspector": true },
+    { "name": "clipping", "args": ["-route", "projection/checkpoint:clip", "-test", "solution"], "inspector": true },
+    { "name": "camera", "args": ["-route", "projection/welcome", "-view", "10", "-test", "starter"], "inspector": true },
+    { "name": "perspective", "args": ["-route", "projection/welcome", "-view", "11", "-test", "starter"], "inspector": true },
+    { "name": "globe", "args": ["-route", "projection/welcome", "-view", "10", "-step", "3", "-test", "starter"], "inspector": true },
+    { "name": "pocket-mine", "args": ["-route", "projection/pocket", "-test", "solution"], "inspector": true }
+  ]
+}
