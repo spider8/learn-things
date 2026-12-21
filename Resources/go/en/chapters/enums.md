@@ -17,7 +17,7 @@ var s Status = Shipped
 fmt.Println(s == Shipped)
 ```
 
-Inside a `const` block, `iota` is 0 on the first line and goes up by one on each line. Lines without a value repeat the expression of the line before, so `Paid` is `iota` again, now worth 1, and so on. They are all of type `Status`, because the first line states the type and the others inherit it.
+Inside a `const` block, `iota` is 0 at the first constant and goes up by one on each line of constants; blank lines and comments don't count. Lines without a value repeat the expression of the line before, so `Paid` is `iota` again, now worth 1, and so on. They are all of type `Status`, because the first line states the type and the others inherit it.
 
 ## A type of your own protects you
 
@@ -144,6 +144,8 @@ fmt.Println(Read, Write, Execute, mine)
 fmt.Println(mine.Has(Write), mine.Has(Execute))
 ```
 
+This `Has` works for one option at a time. With a combination, `mine.Has(Write | Execute)`, it returns `true` if **either** of the two is on, not only when both are.
+
 ## Checking a value from outside
 
 An enum that arrives as text (from a configuration file, from a command line) needs to be converted and validated. A map from the text to the value, and an error for whatever isn't in it, covers the case (in a real program, the map would live in a package variable, created only once):
@@ -202,5 +204,3 @@ func Next(t TrafficLight) TrafficLight {
 fmt.Println(Next(Red))
 fmt.Println(Next(TrafficLight(5)))
 ```
-
-With that, Go's enums cover what you expect from them: a set of names with a type of their own, printed meaningfully, converted with validation and handled without leaving a case out.

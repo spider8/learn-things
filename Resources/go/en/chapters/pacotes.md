@@ -77,7 +77,7 @@ func main() {
 }
 ```
 
-The `go 1.25` line states the minimum language version the module uses. The exercises in this app are a module called `exercicio`, with `go 1.25`.
+The `go 1.25` line states the minimum language version the module uses. `go mod init` picks the number based on the Go you have installed, so on your machine it may be different. The exercises in this app are a module called `exercicio`, with `go 1.25`.
 
 ## Dependencies
 
@@ -94,7 +94,7 @@ Versions follow semantic versioning (`v1.6.0`: major, minor, patch), and a new m
 
 ## internal
 
-A package inside a folder called `internal` can only be imported by code in the parent folder of `internal`. It is the way to split a module into several packages without the inner ones becoming part of its public interface:
+A package inside a folder called `internal` can only be imported by code in the parent folder of `internal` or below it. It is the way to split a module into several packages without the inner ones becoming part of its public interface:
 
 ```text
 shop/
@@ -105,7 +105,7 @@ shop/
 
 ## Initialization order
 
-Before `main`, each package initializes its package-level variables and runs its `init` functions, in the order they appear. Imported packages initialize before the packages that import them:
+Before `main`, each package initializes its package-level variables and then runs its `init` functions, in the order they appear. The exception is a variable that uses another one declared further down: it waits for that one. Imported packages initialize before the packages that import them:
 
 ```go
 var version = load()
@@ -163,7 +163,7 @@ func TestWithDiscount(t *testing.T) {
 }
 ```
 
-Adding a case means adding a line. That is how the tests for this app's exercises are written, with the `check` function in place of the `if` with `t.Errorf`.
+Adding a case means adding a line. The tests for this app's exercises use the `check` function in place of the `if` with `t.Errorf` and, in general, one function per situation instead of a table, so that each one shows up in the list with its own title.
 
 ```text
 $ go test ./...              # every package in the module

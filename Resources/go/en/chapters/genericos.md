@@ -48,7 +48,7 @@ func Max[T any](a, b T) T {
 fmt.Println(Max(3, 8))
 ```
 
-Not every type has `>`: a map, for example, doesn't. To compare with `<` and `>`, the standard library has the `cmp.Ordered` constraint, which brings together numbers and strings:
+Not every type has `>`: a map, for example, doesn't. To compare with `<` and `>`, the standard library has the `cmp.Ordered` constraint, which brings together integers, floating-point numbers and strings:
 
 ```go
 func Max[T cmp.Ordered](a, b T) T {
@@ -61,6 +61,8 @@ func Max[T cmp.Ordered](a, b T) T {
 fmt.Println(Max(3, 8), Max(2.5, -1.0))
 fmt.Println(Max("apple", "banana"))
 ```
+
+This function has been built into the language since Go 1.21: `max(3, 8)` and `min(3, 8)` accept the same types, with no import.
 
 ## A constraint of your own
 
