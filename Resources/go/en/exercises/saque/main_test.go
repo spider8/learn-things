@@ -31,3 +31,28 @@ func TestRace(t *testing.T) {
 	check(t, "accepted withdrawals", accepted.Load(), int64(500))
 	check(t, "the final balance", a.Balance(), 0)
 }
+
+// Several requests for the last withdrawal, many times
+func TestLastWithdrawal(t *testing.T) {
+	wrong := 0
+	for range 10_000 {
+		a := &Account{balance: 10}
+		var accepted atomic.Int64
+		var wg sync.WaitGroup
+		start := make(chan struct{})
+		for range 8 {
+			wg.Go(func() {
+				<-start
+				if a.Withdraw(10) {
+					accepted.Add(1)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		if accepted.Load() != 1 {
+			wrong++
+		}
+	}
+	check(t, "in ten thousand accounts with money for just one withdrawal, how many didn't accept exactly one", wrong, 0)
+}

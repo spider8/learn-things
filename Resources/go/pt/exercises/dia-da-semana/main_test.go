@@ -27,6 +27,7 @@ func TestFmt(t *testing.T) {
 
 // Fora da lista
 func TestInvalido(t *testing.T) {
+	confira(t, "Dia(7).String()", Dia(7).String(), "Dia(7)")
 	confira(t, "Dia(9).String()", Dia(9).String(), "Dia(9)")
 	confira(t, "Dia(-1).String()", Dia(-1).String(), "Dia(-1)")
 }

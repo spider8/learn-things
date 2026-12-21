@@ -27,6 +27,7 @@ func TestFmt(t *testing.T) {
 
 // Outside the list
 func TestInvalid(t *testing.T) {
+	check(t, "Day(7).String()", Day(7).String(), "Day(7)")
 	check(t, "Day(9).String()", Day(9).String(), "Day(9)")
 	check(t, "Day(-1).String()", Day(-1).String(), "Day(-1)")
 }

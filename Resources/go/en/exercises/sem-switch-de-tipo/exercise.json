@@ -5,7 +5,8 @@
   "summary": "`Area` takes an `any` and figures out, with a type switch, how to compute the area of each shape. It works, but every new shape forces a change to that `switch`, and a forgotten type falls into the `return 0` without any warning from the compiler.\n\nRewrite it without `switch` and without `any`: declare a `Shape` interface with the method `Area() float64`, give that method to `Rectangle` and to `Circle`, and make `Area` take a `Shape`. The tests still call `Area(Rectangle{...})` and `Area(Circle{...})`.",
   "forbidden": [
     { "word": "switch", "reason": "each shape computes its own area in a method." },
-    { "word": "any", "reason": "the parameter of Area should be an interface that says what the function needs." }
+    { "word": "any", "reason": "the parameter of Area should be an interface that says what the function needs." },
+    { "word": "interface{}", "reason": "the parameter of Area should be an interface that says what the function needs." }
   ],
   "hints": [
     "Start with the interface: `type Shape interface { Area() float64 }`.",

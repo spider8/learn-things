@@ -31,3 +31,28 @@ func TestCorrida(t *testing.T) {
 	confira(t, "saques aceitos", aceitos.Load(), int64(500))
 	confira(t, "o saldo final", c.Saldo(), 0)
 }
+
+// Vários pedidos para o último saque, muitas vezes
+func TestUltimoSaque(t *testing.T) {
+	erradas := 0
+	for range 10_000 {
+		c := &Conta{saldo: 10}
+		var aceitos atomic.Int64
+		var wg sync.WaitGroup
+		largada := make(chan struct{})
+		for range 8 {
+			wg.Go(func() {
+				<-largada
+				if c.Sacar(10) {
+					aceitos.Add(1)
+				}
+			})
+		}
+		close(largada)
+		wg.Wait()
+		if aceitos.Load() != 1 {
+			erradas++
+		}
+	}
+	confira(t, "em dez mil contas com saldo para um saque só, quantas não aceitaram exatamente um", erradas, 0)
+}
