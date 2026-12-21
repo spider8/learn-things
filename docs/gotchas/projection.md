@@ -25,7 +25,7 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **A ordem de pintura é por peça, com torres e níveis.** Ordenar todas as caixas pelo centro
   falha de um jeito que se vê: os contatos baixos ao lado da CPU eram cobertos pela parede dela.
   A regra é o chão primeiro, depois cada torre da mais distante à mais próxima, de baixo para
-  cima (`paintSequence`). O que fica sobre a tampa de uma peça (trilhas, contatos, furos) é
+  cima (`paintSequence`). O que fica sobre o tampo de uma peça (trilhas, contatos, furos) é
   desenho plano pintado junto com ela, e não uma caixa. Uma peça nova na placa precisa da torre
   e do nível certos, ou de ser um desenho plano.
 - **`cos 90°` não é zero.** Dá 6 × 10⁻¹⁷, às vezes negativo. Um lugar sobre a borda do globo
@@ -78,6 +78,14 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   (`>` no lugar de `>=`) passava em tudo até existir o caso de um segmento deitado sobre o
   plano próximo. Ao acrescentar uma peça, escreva os enganos em `WrongAnswers.json` antes de dar
   os testes por prontos e rode `node tools/projection/wrong.mjs`.
+- **O tom que aparece não é o tom de `shade`.** Na luz calculada, `solid.ts` multiplica o
+  resultado por 1,15 antes de pintar. O número do painel é o de `shade`; a cor na tela é 15% mais
+  clara. Um texto que cite a cor final precisa dizer isso.
+- **Um termo por coisa:** a face de cima é "tampo" e "top", a de baixo é "base" nos dois idiomas;
+  90° é "ângulo reto" e "right angle"; u e v são os números da tela e só valem da etapa 5 em diante.
+- **O polígono recortado pode repetir um canto.** Com um canto sobre o plano e o vizinho atrás, a
+  referência guarda o canto e também a interseção, que cai no mesmo lugar. No desenho não se vê;
+  não escreva um teste que exija ou proíba a repetição.
 - **Os cartões de aposta (`guide.json`) têm a mesma resposta nos dois idiomas**, e o teste de
   paridade confere. Não troque a ordem das opções num idioma só.
 - **Para olhar as cenas sem abrir o app:** `node tools/projection/render.mjs <pasta>` grava um
