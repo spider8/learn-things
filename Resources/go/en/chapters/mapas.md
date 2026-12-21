@@ -125,7 +125,7 @@ For an independent copy, use `maps.Clone`.
 
 ## Which types can be keys
 
-The key has to be of a type that is **comparable** with `==`: numbers, strings, `bool`, pointers, arrays and structs made only of those types. Slices, maps and functions aren't comparable and can't be keys:
+The key has to be of a type that is **comparable** with `==`: numbers, strings, `bool`, pointers, channels, arrays and structs made only of those types. An interface works too, but storing in it a value that can't be compared, like a slice, is a panic. Slices, maps and functions aren't comparable and can't be keys:
 
 ```go,compile_fail,erro:invalid map key type
 visits := map[[]string]int{}
@@ -164,6 +164,17 @@ fmt.Println(sales)
 
 `append` on a `nil` slice works, so the map of slices needs no special care. The map of maps needs the `if`.
 
+Structs need care of a different kind. Reading a field straight from the map works, but changing just that field doesn't compile:
+
+```go,compile_fail,erro:cannot assign to struct field
+type Product struct{ Price, Quantity int }
+
+stock := map[string]Product{"coffee": {Price: 12, Quantity: 3}}
+stock["coffee"].Quantity = 2
+```
+
+A map element can move when the map grows, so Go doesn't let you change a piece of it. Take the struct out, change it and store it back: `p := stock["coffee"]`, `p.Quantity = 2`, `stock["coffee"] = p`.
+
 ## Maps and goroutines
 
-A map can't be used by two goroutines at the same time when one of them writes. The runtime detects this and ends the program with `concurrent map writes`, a fatal error that not even `recover` catches. The chapter on mutexes shows how to protect a shared map.
+A map can't be used by two goroutines at the same time when one of them writes. When the runtime notices, it ends the program with `concurrent map writes` or `concurrent map read and map write`, fatal errors that not even `recover` catches. But it doesn't always notice, and then the map can silently end up with wrong data. The chapter on mutexes shows how to protect a shared map.

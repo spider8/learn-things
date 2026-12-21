@@ -75,7 +75,7 @@ heap
   a: [7 0 4 10]
 ```
 
-A capacidade de `meio` é 3, e não 2: ela vai do começo da janela até o fim do array por baixo.
+A capacidade de `meio` é 3, e não 2: ela vai do começo da janela até o fim do array por baixo. Por isso `meio[:3]` é válido, e volta a mostrar o 10.
 
 ## make e o valor zero
 
@@ -152,6 +152,20 @@ heap
 ```
 
 O segundo `append` escreveu 9 na mesma posição em que o primeiro tinha escrito 4. A regra que evita isso: depois de `append`, use só a slice que ele devolveu, e não a original.
+
+Com um pedaço de outra slice, nem isso basta. O pedaço tem capacidade sobrando, e o `append` escreve por cima do que vem depois dele. Um terceiro número ao fatiar, `s[i:j:k]`, limita a capacidade a `k-i`, e o `append` é obrigado a copiar:
+
+```go
+notas := []int{7, 9, 4, 10}
+duas := append(notas[:2], 0)
+fmt.Println(notas, duas)
+
+notas = []int{7, 9, 4, 10}
+duas = append(notas[:2:2], 0)
+fmt.Println(notas, duas)
+```
+
+No primeiro caso, o 4 de `notas` virou 0. No segundo, `notas` ficou intacta.
 
 ## Percorrer com range
 

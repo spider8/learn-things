@@ -125,7 +125,7 @@ Para uma cópia independente, use `maps.Clone`.
 
 ## Que tipos podem ser chave
 
-A chave tem de ser de um tipo **comparável** com `==`: números, textos, `bool`, ponteiros, arrays e structs feitas só desses tipos. Slices, mapas e funções não são comparáveis e não podem ser chave:
+A chave tem de ser de um tipo **comparável** com `==`: números, textos, `bool`, ponteiros, canais, arrays e structs feitas só desses tipos. Uma interface também serve, mas guardar nela um valor que não se compara, como uma slice, é um pânico. Slices, mapas e funções não são comparáveis e não podem ser chave:
 
 ```go,compile_fail,erro:invalid map key type
 visitas := map[[]string]int{}
@@ -164,6 +164,17 @@ fmt.Println(vendas)
 
 O `append` numa slice `nil` funciona, e por isso o mapa de slices não precisa de cuidado especial. O mapa de mapas precisa do `if`.
 
+Com structs, há outro cuidado. Ler um campo direto do mapa funciona, mas mudar só esse campo não compila:
+
+```go,compile_fail,erro:cannot assign to struct field
+type Produto struct{ Preco, Quantidade int }
+
+estoque := map[string]Produto{"café": {Preco: 12, Quantidade: 3}}
+estoque["café"].Quantidade = 2
+```
+
+O elemento de um mapa pode mudar de lugar quando o mapa cresce, e por isso o Go não deixa mexer num pedaço dele. Tire a struct, altere e grave de volta: `p := estoque["café"]`, `p.Quantidade = 2`, `estoque["café"] = p`.
+
 ## Mapas e goroutines
 
-Um mapa não pode ser usado por duas goroutines ao mesmo tempo quando uma delas escreve. O runtime detecta isso e encerra o programa com `concurrent map writes`, um erro fatal que nem `recover` pega. O capítulo sobre mutexes mostra como proteger um mapa compartilhado.
+Um mapa não pode ser usado por duas goroutines ao mesmo tempo quando uma delas escreve. Quando o runtime percebe, encerra o programa com `concurrent map writes` ou `concurrent map read and map write`, erros fatais que nem `recover` pega. Mas ele nem sempre percebe, e aí o mapa pode ficar com dados errados em silêncio. O capítulo sobre mutexes mostra como proteger um mapa compartilhado.

@@ -20,7 +20,7 @@ Mudar `*p` mudou `x`, porque os dois são o mesmo lugar. O `*` tem dois papéis 
 
 ## Por que existem
 
-Em Go, tudo é passado por **valor**: uma função recebe uma cópia do argumento. Isso é ótimo para raciocinar (a função não mexe no que você passou), mas às vezes você quer exatamente isso:
+Em Go, tudo é passado por **valor**: uma função recebe uma cópia do argumento. Isso é ótimo para raciocinar (a função não mexe no que você passou), mas às vezes você quer justamente que ela mexa:
 
 ```go
 func Dobrar(n int) {
@@ -110,7 +110,7 @@ conta.Depositar(50)
 fmt.Println(conta.Saldo)
 ```
 
-Repare que `conta.Depositar(50)` funcionou sem `&`: quando a variável é endereçável, o Go pega o endereço sozinho para chamar um método de ponteiro.
+Repare que `conta.Depositar(50)` funcionou sem `&`: o Go pega o endereço sozinho para chamar um método de ponteiro. Para isso, o valor precisa ser **endereçável**, ou seja, ter um lugar fixo de onde tirar o endereço: uma variável, um campo dela ou um elemento de slice. O elemento de um mapa e o resultado de uma função não têm, e ali a chamada não compila.
 
 A regra prática: se algum método do tipo precisa de ponteiro, faça **todos** com ponteiro. Misturar confunde quem lê e quebra a implementação de interfaces, como mostra a próxima seção.
 

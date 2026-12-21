@@ -20,7 +20,7 @@ Changing `*p` changed `x`, because both are the same place. The `*` has two role
 
 ## Why they exist
 
-In Go, everything is passed by **value**: a function receives a copy of the argument. That is great for reasoning (the function doesn't touch what you passed), but sometimes that is exactly what you want:
+In Go, everything is passed by **value**: a function receives a copy of the argument. That is great for reasoning (the function doesn't touch what you passed), but sometimes you want it to do just that:
 
 ```go
 func Double(n int) {
@@ -110,7 +110,7 @@ account.Deposit(50)
 fmt.Println(account.Balance)
 ```
 
-Notice that `account.Deposit(50)` worked without `&`: when the variable is addressable, Go takes the address on its own to call a pointer method.
+Notice that `account.Deposit(50)` worked without `&`: Go takes the address on its own to call a pointer method. For that, the value has to be **addressable**, which means it has a fixed place whose address can be taken: a variable, one of its fields or a slice element. A map element and the result of a function don't have one, and there the call doesn't compile.
 
 The rule of thumb: if any method of the type needs a pointer, make **all** of them use a pointer. Mixing them confuses readers and breaks interface implementation, as the next section shows.
 
