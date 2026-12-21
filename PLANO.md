@@ -8,6 +8,9 @@ e os checkpoints do TCP, os exemplos que rodam no banco do SQL, os diagramas ani
 do Parsers, a previsão e o Rascunho com Cargo do Rust), a tela dele continua. O que os cursos
 fazem do mesmo jeito passa a ser uma peça só.
 
+A mescla terminou na etapa 12. Hoje o app tem dez cursos; as etapas seguintes contam as funções
+e os cursos que vieram depois dela.
+
 Decidido com o Anderson em 13 de dezembro de 2026:
 
 - **Nome** Learn Things, pasta `~/Learn/learn-things`, bundle `local.learn.learn-things`.
@@ -27,16 +30,19 @@ Decidido com o Anderson em 13 de dezembro de 2026:
 LearnCore        sem interface: idioma, cursos (CourseID), opções da linha de comando
                  (LaunchOptions), recursos e progresso em disco, JSONValue, watchdog, texto rico
                  dos guias, desenho de memória, tipos de realce, o estilo de edição de cada
-                 linguagem e o realce de TypeScript (TCP e Parsers)
+                 linguagem, o realce de TypeScript e o motor do modo Vim (LearnCore/Vim)
 <X>Core          motor de cada curso, sem interface, quase como era no app dele
-                 (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore)
+                 (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore,
+                 ProjectionCore)
 CodeCore         o modelo dos cursos de programação (curso, capítulo, exercício, previsão,
                  testes, diagnóstico, rodada), o ProcessRunner e os protocolos do motor
                  (CodeLanguage, CodeToolchain, CodeRunner)
-PieceCore        a mecânica dos cursos de peças (TCP, Banco de dados, Editor de texto e Navegador): checkpoint
-                 e livro de checkpoints, leitura, o executor dos testes em TypeScript com a
-                 referência na sombra (PieceRunner e o harness em shared/js), o relatório de
-                 erro e o formato do arquivo de progresso
+PieceCore        a mecânica dos cursos de peças (TCP, Banco de dados, Editor de texto, Navegador e
+                 Projeção 3D): checkpoint e livro de checkpoints, leitura, o executor dos testes
+                 em TypeScript com a referência na sombra (PieceRunner e o harness em
+                 shared/js), o relatório de erro, o formato do arquivo de progresso e a última
+                 versão de cada peça que passou em todos os testes, a que os laboratórios rodam
+                 em "Minhas peças"
 RustCore, GoCore, ShellCore   só a linguagem de cada um: formato, realce, exemplos,
                  glossário, a ferramenta e quem compila, roda e testa (e o Cargo, o pipeline)
 LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus que um curso
@@ -47,11 +53,13 @@ LearnUI          o contrato de curso (CourseHost), o seletor de curso, os menus 
                  ações, atalho), o editor de código (cada curso dá a linguagem e a paleta,
                  feita do tema dele), o texto dos guias (MarkdownText do TCP e dos de
                  programação, RichTextView do HTML do SQL e do Parsers; cada curso dá o bloco
-                 de código e, no HTML, o RichTextStyle dele)
+                 de código e, no HTML, o RichTextStyle dele), e as teclas e a faixa do modo Vim
+                 (VimController, VimStatusBar)
 <X>UI            as telas de cada curso, como eram (TCPUI, SQLUI, ParsersUI), e o que o
                  tema do curso tem de seu (DatabaseUI: o Banco de bolso, o mapa de páginas e a árvore;
                  EditorUI: o Editor de bolso num WKWebView e as figuras do gap buffer e da piece table;
-                 BrowserUI: o Navegador de bolso, com o motor do aluno e o WebKit lado a lado, e o inspetor)
+                 BrowserUI: o Navegador de bolso, com o motor do aluno e o WebKit lado a lado, e o inspetor;
+                 ProjectionUI: o Projetor de bolso, com a placa que gira e o mapa que vira globo)
 CodeUI           as telas comuns dos cursos de programação: capítulo, exercício, previsão,
                  painel de testes, o que o tema deles tem de seu, barra lateral, Visão geral,
                  Rascunho de um arquivo
@@ -74,8 +82,8 @@ de cada uma; os commits da etapa dizem qual e por quê. O editor de código e o 
 um só para os seis cursos, no `LearnUI`; cada curso estende o `Theme` com o que tem de seu
 (a cor de destaque, o trilho, o título das telas) e só onde o valor difere.
 
-O que mais de um curso lê do disco fica em `Resources/shared`: hoje, o sucrase que tira os tipos
-do TypeScript no TCP e no Parsers.
+O que mais de um curso lê do disco fica em `Resources/shared/js`: o sucrase, que tira os tipos do
+TypeScript no Parsers e nos cursos de peças, e o `harness.ts`, que roda os testes de peça.
 
 ## O contrato de um curso
 
@@ -125,8 +133,9 @@ seu na primeira abertura, como o app antigo fazia.
 ## Dependências por curso
 
 O app abre sempre. Cada curso confere o que precisa quando é aberto e mostra o que falta com o
-comando de instalação: Rust (`rustc`), Go (`go` 1.25+), SQL (PostgreSQL 18 do Homebrew); TCP,
-Parsers e Shell usam o que vem no macOS. A `libpq` é aberta com `dlopen` quando o servidor do
+comando de instalação: Rust (`rustc`), Go (`go` 1.25+), SQL (PostgreSQL 18 do Homebrew). Os
+outros usam o que vem no macOS: o Banco de dados confere o arquivo no `/usr/bin/sqlite3`, e o
+Navegador e o Editor de texto usam o WebKit. A `libpq` é aberta com `dlopen` quando o servidor do
 SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele aberto já serve.
 
 ## Etapas
@@ -226,3 +235,33 @@ SQL sobe: o app compila e abre sem o PostgreSQL, e o que for instalado com ele a
     referência, mostra o mapa de páginas, cada página em bytes e cada árvore, volta passo a passo
     pelo que o último comando tocou, e confere o arquivo no `/usr/bin/sqlite3`. A mecânica é a
     do TCP: `PieceCore` e `PieceUI` ganharam o que a visão geral dos dois tem igual.
+19. Feito: o oitavo curso, Editor de texto (o spec está em `docs/editor-vim.md`), um editor como o
+    Vim a partir do buffer de texto: quatro partes, 16 peças e 8 leituras. O Editor de bolso roda
+    num `WKWebView` com as peças do aluno ou as de referência, e o Vim de verdade é o juiz das
+    peças (`tools/editor/conform.mjs`).
+20. Feito: o nono curso, Navegador (o spec está em `docs/navegador-do-zero.md`), um motor de
+    renderização sem rede e sem JavaScript: quatro partes e 12 peças, do tokenizador de HTML à
+    cascata do CSS, às caixas, às linhas, à pintura e aos cliques. O WebKit é o juiz, nos casos
+    gravados dos testes (com os do html5lib-tests e do WPT) e ao vivo no Navegador de bolso, que
+    mostra as duas páginas lado a lado num site que vem no app e marca cada diferença.
+21. Feito: o Banco de dados inteiro. A parte 3 (a consulta: catálogo, operadores, junções e
+    planner), a 4 (a queda: log de escrita antecipada, recuperação, checkpoints e snapshots) e a 5
+    (mais perto do SQLite: afinidade de tipos, `ALTER TABLE` e o índice compartilhado `-shm`)
+    levaram o curso a 19 peças e 13 leituras. Laboratórios novos: Queda de energia, Desafios e
+    Dois processos, em que este banco e o `/usr/bin/sqlite3` abrem o mesmo arquivo. Os specs da
+    parte 5 estão em `docs/banco-do-zero-{tipos,alter,processos}.md`.
+22. Feito: "Minhas peças" passou a rodar, em todo laboratório de peças, a última versão de cada
+    peça que passou em todos os testes, não o código do editor. Mexer numa peça não quebra mais o
+    laboratório no meio do caminho.
+23. Feito: o décimo curso, Projeção 3D (o spec está em `docs/projecao-3d.md`), um motor em
+    TypeScript que leva pontos 3D a SVG: 13 peças, do plano de desenho à vista isométrica, às
+    caixas com faces escondidas e luz, e à câmera com perspectiva e recorte. Cada etapa começa
+    com uma aposta no que o desenho vai fazer. O Projetor de bolso gira a placa, mostra os números
+    de vértices e faces, exporta o quadro em SVG e, a partir da câmera, leva do mapa ao globo.
+24. Feito: o modo Vim em todo editor de código (o spec está em `docs/modo-vim.md`), portado do
+    Rede Lab sem comandos novos e desligado por padrão (⌥⌘V). Antes dele, cada editor ganhou o
+    próprio histórico de desfazer.
+25. Feito: versões e publicação. O app segue o SemVer, com o `CHANGELOG.md` no formato Keep a
+    Changelog, e cada versão sai no GitHub Releases como um zip (0.1.0, 0.2.0 e 0.3.0, de 20 e 21
+    de dezembro de 2026). Cada curso tem uma página (`docs/courses`, publicada no repositório dele
+    por `tools/landing`), e o site no GitHub Pages sai delas e do README (`tools/site`).
