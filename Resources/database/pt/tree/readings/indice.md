@@ -47,7 +47,7 @@ QUERY PLAN
 
 `SEARCH` quer dizer que a consulta não lê a tabela inteira; `USING INDEX` diz por qual árvore ela passa primeiro. Sem o índice, a mesma consulta diz `SCAN cliente`. O console do laboratório escreve a mesma linha, porque faz a mesma escolha.
 
-Quando um índice tem todas as colunas que a consulta pede, o SQLite pula a segunda descida e diz `USING COVERING INDEX`. O banco de bolso sempre lê a linha, mas as páginas que ele toca ficam à vista no laboratório depois de cada comando.
+Quando um índice tem todas as colunas que a consulta pede, o SQLite pula a segunda descida e diz `USING COVERING INDEX`. O planner da parte 3 faz a mesma escolha, e o laboratório mostra as páginas que cada comando tocou, então dá para ver a diferença.
 
 ## Quanto custa um índice
 

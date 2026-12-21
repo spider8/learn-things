@@ -14,11 +14,11 @@ A (marca 2) lê a página 2 → quadro 1     a página 7 → arquivo do banco
 B (marca 4) lê a página 2 → quadro 3     a página 7 → quadro 4
 ```
 
-Os dois leitores dividem o mesmo arquivo e o mesmo índice de quadros. O que separa as visões deles é um único número cada, e é por isso que tirar um snapshot é tão barato. No laboratório, `BEGIN` na conexão A e um `INSERT` na conexão B mostram isso: o `SELECT` de A continua com a contagem velha até o `COMMIT` dela.
+Os dois leitores dividem o mesmo arquivo e o mesmo índice de quadros. O que separa as visões deles é um único número cada, e é por isso que tirar um snapshot é tão barato. No laboratório, `BEGIN` na conexão A e um `INSERT` na conexão B mostram isso: o `SELECT` de A continua com a contagem velha até o `COMMIT` dela. O laboratório tira o snapshot no `BEGIN`; o SQLite espera a primeira leitura depois dele, então um `INSERT` entre o `BEGIN` de A e o primeiro `SELECT` de A aparece lá e não aqui.
 
 ## Por que o checkpoint espera
 
-Um leitor que não acha uma página na parte dele do log a lê do arquivo do banco. Isso só está certo se o arquivo do banco ainda guarda uma versão da página pelo menos tão velha quanto a marca do leitor. Um checkpoint que copiasse o quadro 4 para o arquivo do banco mudaria a página 7 debaixo do leitor A, que precisa ver a versão de antes.
+Um leitor que não acha uma página na parte dele do log a lê do arquivo do banco. Isso só está certo se o arquivo do banco não guarda uma versão da página mais nova do que a marca do leitor. Um checkpoint que copiasse o quadro 4 para o arquivo do banco mudaria a página 7 debaixo do leitor A, que precisa ver a versão de antes.
 
 Então um checkpoint só copia até a marca mais antiga entre os leitores abertos, e só recomeça o log quando ninguém o está lendo. Um leitor que fica aberto por muito tempo segura o log: ele cresce, e cada leitura procura num índice mais comprido. O SQLite tem o mesmo comportamento e o mesmo conselho: mantenha as transações de leitura curtas.
 

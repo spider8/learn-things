@@ -34,14 +34,16 @@ O catálogo desta parte sobe a versão a cada `createTable` e `createIndex`. Um 
 
 ## Regras no lugar de estatísticas
 
-O planner precisa escolher um acesso para cada tabela sem lê-la. As regras dele são palpites simples sobre quantas páginas cada acesso lê:
+O planner precisa escolher um acesso para cada tabela sem lê-la. As regras dele são palpites simples sobre quantas páginas cada acesso lê, do melhor para o pior:
 
 - Um intervalo de rowids é um seek na própria tabela: três ou quatro páginas, depois as linhas do intervalo, em ordem.
 - Uma igualdade numa coluna com índice é um seek no índice e depois uma busca por entrada: as entradas são poucas, mas cada busca são três ou quatro páginas.
 - Um intervalo num índice pode ser um punhado de entradas ou metade da tabela.
 - A tabela inteira é toda folha, mas lida em ordem, sem mais nada.
 
-O SQLite sem estatísticas as classifica exatamente nessa ordem, e desempata a favor do índice criado por último. Os testes do planner foram escritos contra o que o `EXPLAIN QUERY PLAN` imprime no SQLite 3.54, linha a linha, então a mesma consulta dá o mesmo plano aqui e lá. Algumas escolhas são simplificadas, e a conferência lista quais: o SQLite consegue andar num índice de trás para frente num `ORDER BY … DESC`, consegue pular a ordenação de um `GROUP BY` quando as linhas já chegam em ordem, e pode mudar a ordem das tabelas numa junção. O banco de bolso sempre ordena, sempre agrupa com uma ordenação, e mantém a ordem do FROM.
+Essa ordem é a simplificação do curso. O SQLite estima um custo para cada acesso mesmo sem estatísticas. Quando a consulta usa uma coluna só, ou um índice só, os dois concordam: as linhas que os testes esperam foram comparadas com o que o `EXPLAIN QUERY PLAN` imprime no SQLite 3.54, e o desempate também, que fica com o índice criado por último.
+
+Eles se separam quando duas coisas competem. Em `WHERE age = 20 AND id < 50`, o curso lê o intervalo de rowids, e o SQLite usa o índice de `age` para os dois termos, `(age=? AND rowid<?)`, já que as entradas de uma mesma idade estão na ordem do rowid. Com um `ORDER BY` em outra coluna, o SQLite pode abrir mão de um intervalo para não ordenar. O resto também é mais simples aqui: o SQLite consegue andar num índice de trás para frente num `ORDER BY … DESC`, consegue pular a ordenação de um `GROUP BY` quando as linhas já chegam em ordem, e pode mudar a ordem das tabelas numa junção. O banco de bolso sempre ordena, sempre agrupa com uma ordenação, e mantém a ordem do FROM.
 
 ## O que o plano não vê
 

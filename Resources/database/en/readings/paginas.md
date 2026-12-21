@@ -16,7 +16,7 @@ offset  size  what
     28     4  how many pages the file has
     32     4  first page of the free list (part 1, pager)
     36     4  how many pages are free
-    40     4  schema cookie: grows when a table or index is created
+    40     4  schema cookie: grows on every change to the schema
     56     4  text encoding: 1, UTF-8
 ```
 

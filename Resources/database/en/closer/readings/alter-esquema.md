@@ -26,7 +26,7 @@ row 1, written before:  03 00 13 | 61 6e 61       [NULL, 'ana']      reads as  1
 row 2, written after:   04 00 13 09 | 62 69 61    [NULL, 'bia', 1]   reads as  2, 'bia', 1
 ```
 
-When a record ends before a column, the value is the column's DEFAULT, and the DEFAULT is in the schema text, not in the row. The file format calls this schema format 2: rows of the same table with different numbers of values. New files use format 4, which includes it, in SQLite since 2012 and in this course.
+When a record ends before a column, the value is the column's DEFAULT, and the DEFAULT is in the schema text, not in the row. The file header has a number for this, the schema format: 2 allows rows of the same table with different numbers of values, and 3 allows the missing ones to have a DEFAULT other than NULL. New files use format 4, which includes both, in SQLite since 2012 and in this course.
 
 The rules of `ADD COLUMN` all follow from those old rows. The new column cannot be the `PRIMARY KEY` or `UNIQUE`, since the old rows would need a value or an index entry right now. It cannot be `NOT NULL` with a NULL default, since the old rows would read NULL. Its default must be a constant, since it is read later, possibly many times. The default goes through the column's affinity like an inserted value, so `TEXT DEFAULT 3` reads as `'3'`. In a `STRICT` table with rows, the converted default must fit the column's type, or an old row would read a value the table could never store; SQLite checks this only when there are rows, and this course does the same.
 
