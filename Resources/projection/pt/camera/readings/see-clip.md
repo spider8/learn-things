@@ -46,6 +46,6 @@ Depois do recorte, toda profundidade que chega à divisão vale pelo menos `near
 
 ## Três perguntas diferentes
 
-Agora o motor faz três perguntas sobre visibilidade, e vale não misturá-las. A da etapa 8, por face: ela está virada para o olho? A resposta sai do sinal de um produto escalar com a normal. A do pintor, entre peças: qual está na frente de qual? A resposta sai da ordem das profundidades. E a desta etapa, por ponto: ele está diante da câmera? A resposta sai da comparação com `near`.
+Agora o motor faz três perguntas sobre visibilidade, e vale não misturá-las. A da etapa 8, por face: ela está virada para o olho? A resposta sai do sinal de um produto escalar com a normal. Na perspectiva a outra seta desse produto já não é a mesma para todas as faces, como o `(1, 1, 1)` da isométrica: ela vai de um ponto da face até o olho, e o laboratório a refaz para cada uma. A do pintor, entre peças: qual está na frente de qual? A resposta sai da ordem das profundidades. E a desta etapa, por ponto: ele está diante da câmera? A resposta sai da comparação com `near`.
 
 Uma face pode passar numa e falhar em outra. O globo da etapa 10 tinha uma quarta pergunta com cara parecida, a do lado de trás da esfera, e ela também era do primeiro tipo: um sinal, e não uma distância até a câmera.

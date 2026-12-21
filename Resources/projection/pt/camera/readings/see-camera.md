@@ -6,7 +6,7 @@ A matemática já está toda nas suas mãos. Uma câmera são um ponto e três s
 
 ## Três direções
 
-Fique de pé diante da cena. Você tem um lugar, o **olho**, e três direções que são suas: a sua direita, o seu alto e a sua frente. As três têm comprimento 1 e formam cantos retos entre si. Esse trio é a **base** da câmera, e ele é escrito em coordenadas do mundo.
+Fique de pé diante da cena. Você tem um lugar, o **olho**, e três direções que são suas: a sua direita, o seu alto e a sua frente. As três têm comprimento 1 e formam ângulos retos entre si. Esse trio é a **base** da câmera, e ele é escrito em coordenadas do mundo.
 
 De frente para o eixo Y, com o olho na altura do chão, a base é fácil de ler: a direita é `(1, 0, 0)`, ao longo de X; o alto é `(0, 0, 1)`, ao longo de Z; e a frente é `(0, −1, 0)`, contra o eixo Y, porque você está olhando para a origem a partir do lado dos Y positivos.
 

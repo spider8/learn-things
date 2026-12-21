@@ -1,6 +1,6 @@
 ## A point partway along
 
-The segment from A to B has two ends and an infinity of points between them. One number is enough to pick one: what fraction of the way has been walked. Zero is the start, one is the arrival, a half is the middle. That number is usually called `t`.
+The segment from A to B has two ends and infinitely many points between them. One number is enough to pick one: what fraction of the way has been walked. Zero is the start, one is the arrival, a half is the middle. That number is usually called `t`.
 
 In the lab, the `t` bar moves the point P along the segment. The three small marks sit at a quarter, half and three quarters of the way, so you can check the arithmetic against the drawing.
 
@@ -39,7 +39,7 @@ So far you are the one choosing `t`. For the point to move on its own, swap your
 
 There is another way to animate, which looks simpler: on every frame, add a little to the position. It has two flaws. The first is that the speed starts to depend on how many frames the display draws per second. The second is that the position becomes a memory: to go back two seconds you would have to undo each addition, or to have stored the path.
 
-An example with numbers: adding 2 units per frame, a 60 frames per second display covers 120 units in one second, and a 120 frames one covers 240. With the clock, both ask where the point is at second 1 and get the same answer; the faster display only asks more often.
+An example with numbers: adding 2 units per frame, a display running at 60 frames per second covers 120 units in one second, and one running at 120 covers 240. With the clock, both ask where the point is at second 1 and get the same answer; the faster display only asks more often.
 
 Computing the position from the instant has neither. Pausing is stopping the clock. Going back is asking for a smaller `t`. Jumping to the end is asking for `t = 1`. The same question always gets the same answer, and that is why the pieces of this step keep nothing between one call and the next.
 

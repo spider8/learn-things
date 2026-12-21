@@ -18,14 +18,14 @@
   },
   {
     "id": "line",
-    "question": "To go from A to B you walk 30 to the right and 40 down. How long is the direct path?",
+    "question": "To go from A to B you walk 30 to the right and 40 down. How long is the straight path?",
     "options": [
       "70",
       "50",
       "35"
     ],
     "answer": 1,
-    "why": "The two steps make a right corner, and the direct path is the long side of that triangle: √(30² + 40²) = 50. Mark A and B and see the same math with your own numbers.",
+    "why": "The two steps make a right angle, and the straight path is the long side of that triangle: √(30² + 40²) = 50. Mark A and B and see the same math with your own numbers.",
     "try": [
       "Mark A with one click and B with another.",
       "Show only the horizontal step, then the vertical one, then the segment.",
@@ -111,7 +111,7 @@
       "None"
     ],
     "answer": 1,
-    "why": "The top falls exactly on the bottom: each upper corner shares its place with the one below, and the labels become 0/4, 1/5, 2/6 and 3/7. Raise the height and watch each pair split vertically.",
+    "why": "The top falls exactly on the base: each upper corner shares its place with the one below, and the labels become 0/4, 1/5, 2/6 and 3/7. Raise the height and watch each pair split vertically.",
     "try": [
       "Raise the height little by little.",
       "Click a top vertex and follow the math: only z changes in the world, only v changes on screen.",
@@ -146,9 +146,9 @@
       "Only the tone on top changes"
     ],
     "answer": 1,
-    "why": "Brightness depends on the angle between the face and the light, and neither one moved. Turning the view only changes which faces show. Turning the light does the opposite: same faces, new tones.",
+    "why": "Brightness depends on the angle between the face and the light, and neither one moved. Turning the view only changes which faces show. Turning the light does the opposite: same faces, new tones on the walls.",
     "try": [
-      "Go through the four paintings: wire, one flat color, three fixed tones and computed light.",
+      "Go through the four paints: wireframe, one flat color, three fixed tones and computed light.",
       "Turn the light while the view stays still.",
       "Take ambient light to 0 and then to 1.",
       "Turn the view while the light stays still and click a face to read its brightness."
@@ -182,7 +182,7 @@
       "A quarter"
     ],
     "answer": 1,
-    "why": "Similar triangles: size on screen equals f × size / depth, and doubling the depth halves it. In the orthographic projection depth does not even enter the math.",
+    "why": "Similar triangles: size on screen equals f × size / depth, and doubling the depth halves it. The far box in this scene is not twice as far: read the two depths in the numbers and do the same division. In the orthographic projection depth does not even enter the math.",
     "try": [
       "Switch between orthographic and perspective using the same camera.",
       "Bring the camera closer: the near box grows faster than the far one.",

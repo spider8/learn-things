@@ -46,6 +46,6 @@ After clipping, every depth that reaches the division is at least `near`. The re
 
 ## Three different questions
 
-The engine now asks three questions about visibility, and it pays not to mix them. The one from step 8, per face: is it turned toward the eye? The answer comes from the sign of a dot product with the normal. The painter's, between parts: which one is in front of which? The answer comes from the order of the depths. And the one from this step, per point: is it in front of the camera? The answer comes from the comparison with `near`.
+The engine now asks three questions about visibility, and it pays not to mix them. The one from step 8, per face: is it turned toward the eye? The answer comes from the sign of a dot product with the normal. In perspective, the other arrow in that product is no longer the same for every face, like the `(1, 1, 1)` of the isometric view: it goes from a point on the face to the eye, and the lab works it out again for each one. The painter's, between parts: which one is in front of which? The answer comes from the order of the depths. And the one from this step, per point: is it in front of the camera? The answer comes from the comparison with `near`.
 
 A face can pass one and fail another. The globe of step 10 had a fourth question that looked similar, the one about the far side of the sphere, and it was also of the first kind: a sign, not a distance to the camera.

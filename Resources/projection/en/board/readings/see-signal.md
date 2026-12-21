@@ -1,6 +1,6 @@
 ## The whole scene
 
-Look at the board and count what is yours. The green board is a wide, low box. The CPU is a box on top of it, and the RAM is another, with its modules stacked as smaller boxes. Every corner went through `toCamera`, through clipping and through one of the two projections. The faces turned away were discarded by the sign of a dot product, the parts were painted from the farthest to the nearest, and the tone of each face came from `shade`. No reference piece is left along the way.
+Look at the board and count what is yours. The green board is a wide, low box. The CPU is a box on top of it, and the RAM is another, with its modules on top, as smaller boxes. Every corner went through `toCamera`, through clipping and through one of the two projections. The faces turned away were discarded by the sign of a dot product, the parts were painted from the farthest to the nearest, and the tone of each face came from `shade`. If the twelve earlier pieces already pass their tests, no reference piece is left along the way.
 
 One thing still has to move. A signal will leave the CPU, run along a trace to the RAM, light it up and come back. And it has to do that properly even while you turn the camera, pause and wind the time back.
 
@@ -52,4 +52,4 @@ Notice what `signal` receives: the route, the speed and the seconds. There is no
 
 Turning the camera during the trip changes where the signal shows on screen, and does not change where it is on the board or when it arrives. Pausing is the clock no longer moving. Stepping frame by frame is adding a fixed fraction of a second. Winding the time back is asking for a smaller number, and the signal reappears where it was, because the same question always gets the same answer. Slowing the simulation down changes the clock, not the calculation.
 
-It is the idea of step 3, a point between A and B computed from `t`, with the whole engine built around it. From here on the lab is yours: pick a vertex and follow its numbers from local space to the panel, swap any piece for the reference one to compare, and export the frame on screen as an SVG, made only of points your functions computed.
+It is the idea of step 3, a point between A and B computed from `t`, with the whole engine built around it. From here on the lab is yours: pick a vertex and follow its numbers from local space to the panel, swap any piece for the reference one to compare, and export the frame on screen as an SVG, with the points your functions computed.

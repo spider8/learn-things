@@ -13,7 +13,7 @@ u = cx + escala × λ
 v = cy − escala × φ
 ```
 
-Com escala 100, A fica 52,4 à direita do centro, porque 30° são 0,524 radiano, e B fica 261,8. Nesse mapa os meridianos são retas em pé, afastadas a mesma distância do equador até o polo. Na Terra eles se encontram nos polos, e esse é o erro que o globo vai corrigir.
+Com a escala 50 do laboratório, A fica 26,2 à direita do centro, porque 30° são 0,524 radiano, e B fica 130,9. Nesse mapa os meridianos são retas em pé, afastadas a mesma distância do equador até o polo. Na Terra eles se encontram nos polos, e esse é o erro que o globo vai corrigir.
 
 Para isso cada lugar vira uma direção a partir do centro da esfera. Vista de lado, a latitude dá duas medidas: a altura, sen φ, e o raio do paralelo, cos φ. A 60° de latitude o paralelo tem metade do raio do equador. Vista de cima, a longitude gira em volta desse círculo menor:
 
@@ -37,7 +37,7 @@ const cosc = dot(p, toEye);
 
 Com R = 100, o produto de A com a direita é 0,5, e A cai em (cx + 50; cy). O de B também é 0,5, e B cai no mesmo lugar. Dois lugares a 120° um do outro ocupam o mesmo pixel. O que os separa é o terceiro produto: +0,866 para A e −0,866 para B. Esse número é o cosseno do ângulo entre o lugar e o centro da vista.
 
-Para olhar de outro ponto, com o centro da vista em λ₀ e φ₀, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente do globo. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
+Para olhar de outro ponto, com o centro da vista em λ₀ e φ₀, os três vetores saem da mesma `cameraBasis` da placa, com um cuidado. O trio geográfico, Greenwich, leste e norte, é de mão direita, e o mundo desenhado da placa é de mão esquerda. O app troca as duas primeiras componentes, pondo o leste em X e Greenwich em Y, e com isso `cameraBasis(λ₀, φ₀)` devolve a direita, o alto e a frente de quem olha o globo. A frente vai do observador para a esfera, e `toEye` é ela com os três sinais trocados. Escrito por extenso, o terceiro produto é a fórmula que os livros de cartografia trazem pronta:
 
 ```text
 cosc = sen φ₀ sen φ + cos φ₀ cos φ cos(λ − λ₀)

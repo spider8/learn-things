@@ -6,7 +6,7 @@ O laboratório começa com a altura em zero de propósito. A caixa está lá, in
 
 ## Oito cantos
 
-Uma caixa de largura 2, profundidade 3 e altura 5 começa pela base. Pegue o quadrado de lado 1, estique por 2 ao longo de X e por 3 ao longo de Y, e ponha zero na altura. Depois copie os quatro cantos com 5 na altura:
+O nome de um canto desses, em 3D, é **vértice**, e a lista deles é o campo `vertices`. Uma caixa de largura 2, profundidade 3 e altura 5 começa pela base. Pegue o quadrado de lado 1, estique por 2 ao longo de X e por 3 ao longo de Y, e ponha zero na altura. Depois copie os quatro cantos com 5 na altura:
 
 ```ts
 box(2, 3, 5).vertices;
@@ -27,7 +27,7 @@ const faces = [[0, 3, 2, 1], [4, 5, 6, 7]];
 for (const [i, j] of ringEdges(4)) faces.push([i, j, j + 4, i + 4]);
 ```
 
-São seis faces: a base, o tampo e quatro paredes. Cada canto aparece em exatamente três delas, e as bordas, contadas sem repetir, dão doze arestas. Pontos numa lista e faces por índices em outra: essa estrutura é a **malha**, e todo programa de 3D guarda os sólidos assim.
+São seis faces: a base, o tampo e quatro paredes. Cada canto aparece em exatamente três delas, e as bordas, contadas sem repetir, dão doze arestas. Pontos numa lista e faces por índices em outra: essa estrutura é a **malha**, e é assim que quase todo programa de 3D guarda o que vai desenhar.
 
 ## O sentido de cada face
 

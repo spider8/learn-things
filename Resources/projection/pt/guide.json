@@ -25,7 +25,7 @@
       "35"
     ],
     "answer": 1,
-    "why": "Os dois passos formam um canto reto, e o caminho direto é o lado maior desse triângulo: √(30² + 40²) = 50. Marque A e B e veja a mesma conta com os seus números.",
+    "why": "Os dois passos formam um ângulo reto, e o caminho direto é o lado maior desse triângulo: √(30² + 40²) = 50. Marque A e B e veja a mesma conta com os seus números.",
     "try": [
       "Marque A com um clique e B com outro.",
       "Mostre só o passo horizontal, depois o vertical, depois o segmento.",
@@ -111,10 +111,10 @@
       "Nenhum"
     ],
     "answer": 1,
-    "why": "A tampa cai exatamente sobre a base: cada canto de cima divide o lugar com o de baixo, e os rótulos viram 0/4, 1/5, 2/6 e 3/7. Suba a altura e veja cada par se separar na vertical.",
+    "why": "O tampo cai exatamente sobre a base: cada canto de cima divide o lugar com o de baixo, e os rótulos viram 0/4, 1/5, 2/6 e 3/7. Suba a altura e veja cada par se separar na vertical.",
     "try": [
       "Suba a altura aos poucos.",
-      "Clique num vértice da tampa e siga as contas: só z muda no mundo, só v muda na tela.",
+      "Clique num vértice do tampo e siga as contas: só z muda no mundo, só v muda na tela.",
       "Leia as seis faces nas contas: cada uma é uma lista de quatro índices."
     ],
     "name": "Malha: vértices e faces por índices"
@@ -143,10 +143,10 @@
     "options": [
       "Sim, todas mudam",
       "Não: o tom fica preso à face",
-      "Só o tom da tampa muda"
+      "Só o tom do tampo muda"
     ],
     "answer": 1,
-    "why": "O brilho depende do ângulo entre a face e a luz, e nenhuma das duas se mexeu. Girar a vista só troca quais faces aparecem. Girar a luz faz o contrário: as mesmas faces, tons novos.",
+    "why": "O brilho depende do ângulo entre a face e a luz, e nenhuma das duas se mexeu. Girar a vista só troca quais faces aparecem. Girar a luz faz o contrário: as mesmas faces, e tons novos nas paredes.",
     "try": [
       "Passe pelas quatro pinturas: arame, uma cor só, três tons fixos e luz calculada.",
       "Gire a luz com a vista parada.",
@@ -182,7 +182,7 @@
       "Um quarto"
     ],
     "answer": 1,
-    "why": "Triângulos semelhantes: o tamanho na tela é f × tamanho / profundidade, e dobrar a profundidade divide por dois. Na ortográfica a profundidade nem entra na conta.",
+    "why": "Triângulos semelhantes: o tamanho na tela é f × tamanho / profundidade, e dobrar a profundidade divide por dois. A caixa de longe desta cena não está duas vezes mais longe: leia as duas profundidades nas contas e faça a mesma divisão. Na ortográfica a profundidade nem entra na conta.",
     "try": [
       "Alterne entre ortográfica e perspectiva com a mesma câmera.",
       "Aproxime a câmera: a caixa de perto cresce mais depressa que a de longe.",

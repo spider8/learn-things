@@ -13,7 +13,7 @@ u = cx + scale × λ
 v = cy − scale × φ
 ```
 
-At scale 100, A sits 52.4 to the right of the center, because 30° is 0.524 radians, and B sits 261.8 away. On this map the meridians are upright lines, the same distance apart from the equator to the pole. On Earth they meet at the poles, and that is the error the globe will fix.
+At the scale of 50 the lab uses, A sits 26.2 to the right of the center, because 30° is 0.524 radians, and B sits 130.9 away. On this map the meridians are upright lines, the same distance apart from the equator to the pole. On Earth they meet at the poles, and that is the error the globe will fix.
 
 For that, each place becomes a direction from the center of the sphere. Seen from the side, the latitude gives two measures: the height, sin φ, and the radius of the parallel, cos φ. At 60° of latitude the parallel has half the radius of the equator. Seen from above, the longitude turns around that smaller circle:
 
@@ -37,7 +37,7 @@ const cosc = dot(p, toEye);
 
 With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). The one of B is also 0.5, and B lands on the same place. Two places 120° apart take up the same pixel. What separates them is the third product: +0.866 for A and −0.866 for B. That number is the cosine of the angle between the place and the center of the view.
 
-To look from another point, with the center of the view at λ₀ and φ₀, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of the globe. Written out in full, the third product is the formula cartography books give ready-made:
+To look from another point, with the center of the view at λ₀ and φ₀, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
 
 ```text
 cosc = sin φ₀ sin φ + cos φ₀ cos φ cos(λ − λ₀)

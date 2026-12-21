@@ -16,9 +16,9 @@ Os ângulos da tela são medidos a partir da direção "para a direita", e cresc
 
 Um passo de comprimento 1 ao longo da seta de X anda quanto para a direita e quanto para baixo? Dá para descobrir com um desenho.
 
-Pegue um triângulo de três lados iguais, com lado 2. Os três cantos dele medem 60°. Corte-o ao meio com uma linha do canto de cima até o meio da base. Cada metade é um triângulo com um canto reto, um canto de 60° e um canto de 30°, que é a metade do canto de cima. O lado inclinado continua medindo 2. A base foi cortada ao meio e mede 1. O corte, pelo teorema de Pitágoras, mede a raiz de 2² − 1² = 3, cerca de 1,732.
+Pegue um triângulo de três lados iguais, com lado 2. Os três ângulos dele medem 60°. Corte-o ao meio com uma linha do canto de cima até o meio da base. Cada metade é um triângulo com um ângulo reto, um de 60° e um de 30°, que é a metade do ângulo de cima. O lado inclinado continua medindo 2. A base foi cortada ao meio e mede 1. O corte, pelo teorema de Pitágoras, mede a raiz de 2² − 1² = 3, cerca de 1,732.
 
-Deite essa metade com o canto de 30° na origem: o lado inclinado é o passo, o lado de comprimento √3 é quanto ele anda para o lado e o lado de comprimento 1 é quanto ele desce. Para um passo de comprimento 1 em vez de 2, divida tudo por 2: √3/2 para o lado, cerca de 0,866, e 1/2 para baixo.
+Deite essa metade com o ângulo de 30° na origem: o lado inclinado é o passo, o lado de comprimento √3 é quanto ele anda para o lado e o lado de comprimento 1 é quanto ele desce. Para um passo de comprimento 1 em vez de 2, divida tudo por 2: √3/2 para o lado, cerca de 0,866, e 1/2 para baixo.
 
 ## Seno e cosseno
 

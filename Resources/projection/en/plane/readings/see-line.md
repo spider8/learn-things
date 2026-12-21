@@ -27,7 +27,7 @@ Subtracting a point from itself gives `(0, 0)`: the step of someone who never le
 
 ## The straight path
 
-The two legs add up to 240 + 70 = 310 units. The segment that joins A to B directly is shorter, and you can tell by how much without measuring on screen. The legs meet at a right angle, so the two of them and the segment form a right triangle, and for it the theorem of **Pythagoras** holds: the square of the longest side is the sum of the squares of the other two.
+The two legs add up to 240 + 70 = 310 units. The segment that joins A to B directly is shorter, and you can tell by how much without measuring on screen. The legs meet at a right angle, so the two of them and the segment form a right triangle, and for it the **Pythagorean theorem** holds: the square of the longest side is the sum of the squares of the other two.
 
 ```ts
 const squares = 240 * 240 + 70 * 70; // 57600 + 4900 = 62500

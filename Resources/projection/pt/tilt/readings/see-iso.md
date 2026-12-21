@@ -14,7 +14,7 @@ Um passo em Z vale `(0, −1)`: para cima, e na tela para cima é menos. Quinze 
 
 ## A fórmula
 
-Agora junte as três setas por coordenada, com x, y e z no lugar dos números:
+Para não confundir os três números do mundo com os dois da tela, daqui em diante os da tela têm letras próprias: **u** cresce para a direita e **v** cresce para baixo. Junte as três setas por coordenada, com x, y e z no lugar dos números:
 
 ```ts
 const u = (x * Math.sqrt(3)) / 2 - (y * Math.sqrt(3)) / 2;
@@ -23,7 +23,7 @@ const v = x / 2 + y / 2 - z;
 
 Pondo em evidência o que se repete, fica `u = (x - y) * Math.sqrt(3) / 2` e `v = (x + y) / 2 - z`. Cada pedaço conta uma parte da história. O `x - y` diz que X e Y puxam para lados opostos. O `x + y` diz que os dois descem juntos. O `- z` diz que a altura sobe.
 
-O nome dessa projeção é **isométrica**, "de mesma medida": uma unidade ao longo de qualquer um dos três eixos ocupa o mesmo comprimento na tela, 1. É por isso que dá para medir um desenho isométrico com a régua.
+O nome dessa projeção é **isométrica**, "de mesma medida": uma unidade ao longo de qualquer um dos três eixos ocupa o mesmo comprimento na tela, 1. É por isso que dá para medir com a régua num desenho isométrico, desde que ao longo dos eixos. Fora deles a medida engana, e a etapa 6 mostra duas diagonais iguais que saem com tamanhos diferentes.
 
 ## Uma tabela de pesos
 
