@@ -180,7 +180,7 @@ Where a subject touches the SQL course, the reading points to its chapter on Pos
 
 The course opens on a map of the nineteen pieces in five layers: on top, the part closer to SQLite (types, `ALTER TABLE` and the shared index), over the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the `-wal` that `sqlite3` can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.
 
-![Database overview: the map of the nineteen pieces in five layers, with affinity, ALTER TABLE and the -shm on top, and the selected piece in the inspector](../../screenshots/courses/database/overview.png)
+![Database overview: the map of the nineteen pieces in five layers, with affinity, ALTER TABLE and the shared index on top, and Varint, the selected piece, in the inspector](../../screenshots/courses/database/overview.png)
 
 ## What it leaves out
 

@@ -180,7 +180,7 @@ Onde o assunto encosta no curso de SQL, a leitura aponta para o capítulo dele s
 
 O curso abre num mapa das dezenove peças em cinco camadas: em cima, a parte mais perto do SQLite (tipos, `ALTER TABLE` e o índice compartilhado), sobre a consulta, a consulta em cima da árvore, a árvore em cima do arquivo, o log embaixo deles e, embaixo de tudo, as páginas de 4.096 bytes e o `-wal` que o `sqlite3` lê. Cada peça aparece como sua (passa em todos os testes), em construção ou ainda de referência. Escolher uma mostra, no inspetor, o que você escreve nela, o capítulo, quantos testes passam e um botão para abri-la.
 
-![Visão geral do Banco de dados: o mapa das dezenove peças em cinco camadas, com a afinidade, o ALTER TABLE e o -shm em cima, e a peça escolhida no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
+![Visão geral do Banco de dados: o mapa das dezenove peças em cinco camadas, com a afinidade, o ALTER TABLE e o índice compartilhado em cima, e a Varint, a peça escolhida, no inspetor](../../screenshots/pt-BR/courses/database/overview.png)
 
 ## O que fica de fora
 
