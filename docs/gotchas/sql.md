@@ -73,6 +73,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   setup seguinte as corrigia e o exercício c16-e23 aceitava a resposta vazia. Regra:
   `StoreDatabase.statements(ofSetup:schema:)` troca o `ANALYZE` nu por um que só passa pelo
   schema do capítulo e por `public`.
+- **Os schemas dos capítulos dividem o mesmo banco e repetem nomes de tabela** (`eventos` está em
+  oito). `pg_class` ou `pg_stats` filtrado só por `relname`/`tablename` traz também as linhas dos
+  outros capítulos. Regra: `oid = 'eventos'::regclass`, ou `schemaname` junto.
 - **O texto de origem descreve o PGlite, não este servidor.** `standalone backend`, `fsync = off`,
   "sem lz4", "timeouts não disparam", "uma conexão só": tudo falso aqui. Regra: a troca é feita em
   `adaptations`, em `tools/sql/native.mjs`, cada trecho com a contagem exata de ocorrências;
@@ -94,6 +97,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   maior para a menor", mas a solução não tinha `ORDER BY` e a correção ignorava a ordem; MG e RS
   empatam. Regra: o enunciado diz o desempate, a solução ordena por ele, e a resposta errada que
   prova isso vai em `WrongAnswers.guide` (`plausibleWrongGuideAnswersAreRejected`).
+- **Um exercício só cobra a regra que os dados dele exercitam.** `DISTINCT ON … data DESC` passava
+  sem o `DESC` porque nenhum cliente mudava entre pedidos, e um `UPDATE` sem o `WHERE` do produto
+  passava porque o `verify` só olhava aquele produto. Regra: rode a solução sem cada cláusula do
+  enunciado; se ainda passar, mostre a linha que decidiu ou faça o `verify` olhar a tabela toda.
 - **O laboratório de concorrência muda `loja` de verdade (COMMIT).** Ele devolve os valores no fim
   do roteiro e ao recomeçar; ao sair, o `applicationShouldTerminate` do Learn Things chama o
   `prepareToQuit` do curso, que espera esse restauro (`concurrencyLab.finish()`) antes de parar o
