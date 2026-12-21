@@ -66,7 +66,7 @@ fn main() {
 
 Now the function works for any type that can be compared, and only for those: calling it with a list of a type that does not implement `PartialOrd` is a compile error at the call site.
 
-Generics cost nothing at run time. The compiler generates a copy of the function for each type you use, `largest` for `i32`, for `char` and for `&str`, as if you had written them by hand.
+Generics cost nothing at run time. The compiler generates a copy of the function for each type you use, `largest` for `i32`, for `char` and for `&str`, as if you had written them by hand. The price is paid earlier: compiling takes longer and the executable grows.
 
 Structs and enums can be generic too, and you have already used several: `Vec<T>`, `Option<T>`, `Result<T, E>`, `HashMap<K, V>`.
 

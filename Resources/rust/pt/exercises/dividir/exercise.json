@@ -6,6 +6,13 @@
   "hints": [
     "Qual divisor torna a divisão impossível? Confira esse caso antes de calcular o quociente e escolha entre `None` e `Some`.",
     "Em `somar`, use `match` em uma tupla com as duas entradas. Qual padrão garante que você tem dois números para somar?",
-    "Para `ou_zero`, `unwrap_or` permite definir o valor que entra quando falta o número."
+    "Para `ou_zero`, `unwrap_or` permite definir o valor que entra quando falta o número.",
+    "Depois de resolver, conheça `a.checked_div(b)`: ele já devolve `Option` e cobre também `i32::MIN / -1`, cujo resultado não cabe num `i32`."
+  ],
+  "forbidden": [
+    {
+      "word": "unwrap",
+      "reason": "trate o `None` com `match` ou `unwrap_or`: o `unwrap` entra em pânico quando falta o valor."
+    }
   ]
 }

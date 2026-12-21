@@ -98,11 +98,11 @@ mod measures {
     }
 }
 
-use measures::length::cm_to_inches;
+use measures::length;
 
 fn main() {
     let mut sizes = HashMap::new();
-    sizes.insert("screen", cm_to_inches(33.0));
+    sizes.insert("screen", length::cm_to_inches(33.0));
 
     let mut text = String::new();
     write!(text, "{:.1} inches", sizes["screen"]).unwrap();
@@ -110,7 +110,7 @@ fn main() {
 }
 ```
 
-For functions, the convention is to bring in the module and write `length::cm_to_inches(…)`, which makes it clear where the function comes from. For types, like `HashMap`, you bring in the type itself. `as` gives what you brought in another name; `as _` brings in a trait only to use its methods, without taking up a name (`write!` on a `String` needs the `Write` trait, and traits are the next chapter). Several items from the same place fit in a single `use`: `use std::collections::{HashMap, HashSet};`.
+For functions, the convention is to bring in the module, as in the example: `length::cm_to_inches(…)` makes it clear where the function comes from. A `use` of the function itself compiles too. For types, like `HashMap`, you bring in the type itself. `as` gives what you brought in another name; `as _` brings in a trait only to use its methods, without taking up a name (`write!` on a `String` needs the `Write` trait, and traits are the next chapter). Several items from the same place fit in a single `use`: `use std::collections::{HashMap, HashSet};`.
 
 ## Structs with private fields
 

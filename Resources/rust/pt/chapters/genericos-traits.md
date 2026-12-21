@@ -66,7 +66,7 @@ fn main() {
 
 Agora a função serve para qualquer tipo comparável, e só para eles: chamá-la com uma lista de um tipo que não implementa `PartialOrd` é um erro de compilação no lugar da chamada.
 
-Genéricos não custam nada ao rodar. O compilador gera uma cópia da função para cada tipo usado, `maior` para `i32`, para `char` e para `&str`, como se você as tivesse escrito à mão.
+Genéricos não custam nada ao rodar. O compilador gera uma cópia da função para cada tipo usado, `maior` para `i32`, para `char` e para `&str`, como se você as tivesse escrito à mão. O preço aparece antes: compilar demora mais e o executável cresce.
 
 Structs e enums também podem ser genéricos, e você já usou vários: `Vec<T>`, `Option<T>`, `Result<T, E>`, `HashMap<K, V>`.
 
@@ -267,7 +267,7 @@ fn main() {
     let p = Ponto { x: 1, y: -2 };
     println!("{p}");
     let texto = p.to_string();
-    println!("{} letras", texto.len());
+    println!("{} bytes", texto.len());
 }
 ```
 

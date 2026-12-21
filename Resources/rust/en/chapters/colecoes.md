@@ -88,7 +88,7 @@ for c in word.chars() {
 println!();
 ```
 
-`chars()` goes over the letters, each one a `char` of up to 4 bytes. `bytes()` goes over the bytes. To join text, there are three tools:
+`chars()` goes over the characters, each one a `char`, which takes 1 to 4 bytes in the text. `bytes()` goes over the bytes. To join text, there are three tools:
 
 ```rust
 let mut greeting = String::from("good");

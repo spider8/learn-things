@@ -88,7 +88,7 @@ for c in palavra.chars() {
 println!();
 ```
 
-`chars()` percorre as letras, cada uma um `char` de até 4 bytes. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
+`chars()` percorre os caracteres, cada um um `char`, que no texto ocupa de 1 a 4 bytes. `bytes()` percorre os bytes. Para juntar textos, há três ferramentas:
 
 ```rust
 let mut saudacao = String::from("bom");

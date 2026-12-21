@@ -6,5 +6,11 @@
   "hints": [
     "O E0004 diz qual variante ficou de fora e em qual `match`.",
     "Acrescente um braço `Entrega::Bicicleta => …` em cada função."
+  ],
+  "forbidden": [
+    {
+      "word": "_",
+      "reason": "escreva o braço de `Bicicleta`: com `_`, a próxima variante nova passaria sem aviso."
+    }
   ]
 }

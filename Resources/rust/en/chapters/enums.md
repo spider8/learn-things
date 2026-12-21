@@ -178,7 +178,7 @@ fn main() {
 }
 ```
 
-The `else` block has to leave, with `return`, `break` or `continue`: after the `let else`, `first` must exist.
+The `else` block has to leave, with `return`, `break`, `continue` or a `panic!`: after the `let else`, `first` must exist.
 
 ## Option methods
 

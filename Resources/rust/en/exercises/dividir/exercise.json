@@ -7,6 +7,13 @@
   "hints": [
     "Which divisor makes division impossible? Check for it before computing the quotient and choose between `None` and `Some`.",
     "In `add`, use `match` on a tuple of the two inputs. Which pattern gives you two numbers to add?",
-    "For `or_zero`, use `unwrap_or` to supply a fallback when the number is missing."
+    "For `or_zero`, use `unwrap_or` to supply a fallback when the number is missing.",
+    "Once you have solved it, meet `a.checked_div(b)`: it already returns an `Option`, and it also covers `i32::MIN / -1`, whose result doesn't fit in an `i32`."
+  ],
+  "forbidden": [
+    {
+      "word": "unwrap",
+      "reason": "handle the `None` with `match` or `unwrap_or`: `unwrap` panics when the value is missing."
+    }
   ]
 }

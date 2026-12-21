@@ -101,7 +101,7 @@ Ligar tudo ao mesmo `'a` "por garantia" deixaria a função mais restrita que o 
 Os primeiros programas deste curso devolveram referências sem nenhum `'a`, como `primeira_palavra(texto: &str) -> &str`. O compilador aplica três regras, chamadas de *elisão*, que cobrem os casos comuns:
 
 1. Cada parâmetro que é referência ganha o seu lifetime.
-2. Se há exatamente uma referência entre os parâmetros, a saída ganha o lifetime dela.
+2. Se há exatamente um lifetime entre os parâmetros, como quando só um deles é referência, a saída ganha esse lifetime.
 3. Num método com `&self` ou `&mut self`, a saída ganha o lifetime de `self`.
 
 Se depois das regras a saída continua sem lifetime, é o E0106, e você escreve. Foi o que aconteceu com `mais_longo`: duas referências de entrada, nenhuma regra decide.

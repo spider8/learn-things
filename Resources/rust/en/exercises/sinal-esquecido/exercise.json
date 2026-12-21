@@ -7,5 +7,11 @@
   "hints": [
     "E0004 says which variant was left out and in which `match`.",
     "Add a `Delivery::Bicycle => …` arm to each function."
+  ],
+  "forbidden": [
+    {
+      "word": "_",
+      "reason": "write the arm for `Bicycle`: with `_`, the next new variant would slip through without a warning."
+    }
   ]
 }
