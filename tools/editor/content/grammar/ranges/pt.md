@@ -4,13 +4,13 @@ role: onde um comando termina
 
 Um operador trabalha no texto entre o cursor e aonde o movimento vai, mas "entre" precisa de uma resposta precisa, e o tipo do movimento a dá. Um movimento **exclusivo** deixa o fim de fora: `dw` apaga até o começo da próxima palavra, sem incluí-lo. Um movimento **inclusivo** pega o último caractere: `de` apaga o fim da palavra também. Um movimento **por linha** pega linhas inteiras, esteja o cursor onde estiver nelas: `dj` apaga esta linha e a próxima.
 
-Escreva `operatorRange(doc, from, m, op, key)`. Ordene as duas pontas primeiro, já que `db` anda para trás. Devolva `{ kind: 'lines', first, last, start }` para linhas inteiras, ou `{ kind: 'chars', start, end }` com o `end` de fora, como no `slice`. O `end` de um movimento inclusivo é uma coluna depois do último caractere dele. `start` é a ponta de antes, e é onde o cursor vai depois de um `y`.
+Escreva `operatorRange(doc, from, m, op)`, em que `m` é o movimento e `op` é `'d'`, `'c'` ou `'y'`. Ordene as duas pontas primeiro, já que `db` anda para trás. Devolva `{ kind: 'lines', first, last, start }` para linhas inteiras, ou `{ kind: 'chars', start, end }` com o `end` de fora, como no `slice`. O `end` de um movimento inclusivo é uma coluna depois do último caractere dele. `start` é a ponta de antes, e é onde o cursor vai depois de um `y`.
 
 O Vim ajusta dois casos. O primeiro está no `:help exclusive`: um movimento exclusivo que termina na **coluna 0 de uma linha seguinte** para no fim da linha de cima, e a quebra não é apagada. É o que acontece com `db` na coluna 0: ele apaga a palavra da linha de cima, e as duas linhas continuam separadas. Se o trecho também começa no primeiro não branco ou antes, ele vira por linha, e é assim que `dw` numa linha vazia leva a linha inteira. O segundo é a regra do Vi, no `:help d`: um `d` que atravessa várias linhas, começa no primeiro não branco ou antes e termina no fim de uma linha (ou com só brancos depois) apaga as linhas inteiras.
 
 Nenhum dos dois é o que segura o `dw` na última palavra de uma linha. Esse movimento nem chega à linha de baixo: com um operador esperando, a caminhada da peça 9 para no fim da linha.
 
-Um trecho exclusivo sem nada dentro, com o cursor e o fim no mesmo lugar, não é trecho nenhum: devolva `null`, e `d` e `c` não fazem nada. Isso acontece com `dh` na coluna 0.
+Um trecho exclusivo sem nada dentro, com o cursor e o fim no mesmo lugar, não é trecho nenhum: devolva `null`, e nada é apagado (o `c` ainda entra no modo Inserção). Isso acontece com `dh` na coluna 0.
 
 O que vem pronto para esta peça:
 

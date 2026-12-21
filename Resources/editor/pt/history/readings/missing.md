@@ -20,7 +20,7 @@ Uma janela sobre um texto é a tela inteira deste curso. Várias janelas são v�
 
 ## Unicode, de verdade
 
-O curso conta um caractere por unidade de uma string do JavaScript. Isso quebra em três lugares. Um emoji são duas unidades, então o cursor pararia no meio dele. Uma letra com acento combinado são duas unidades que aparecem como um caractere só. E muitos caracteres chineses, japoneses e coreanos ocupam duas colunas na tela. Um editor de verdade anda por **grupos de grafemas**, que o `Intl.Segmenter` acha no JavaScript, e mede a largura deles na tela. Cada peça que anda uma coluna (o cursor, as caminhadas, o `layoutScreen`) andaria um grupo. O Vim faz isso no `mbyte.c`.
+O curso conta um caractere por unidade de uma string do JavaScript. Isso quebra em três lugares. Um emoji são duas unidades ou mais, então o cursor pararia no meio dele. Uma letra com acento combinado são duas unidades que aparecem como um caractere só. E muitos caracteres chineses, japoneses e coreanos ocupam duas colunas na tela. Um editor de verdade anda por **grupos de grafemas**, que o `Intl.Segmenter` acha no JavaScript, e mede a largura deles na tela. Cada peça que anda uma coluna (o cursor, as caminhadas, o `layoutScreen`) andaria um grupo. O Vim faz parte disso, no `mbyte.c`: anda por code point, levando junto os acentos combinados, e sabe que caracteres ocupam duas colunas. Um emoji formado de vários, como uma família, ainda são várias paradas para o cursor dele, e um `x` nele apaga uma pessoa.
 
 ## Arquivos grandes
 

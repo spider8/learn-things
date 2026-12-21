@@ -22,10 +22,12 @@ test('iw é a palavra sob o cursor, aw leva um branco junto', (t, P) => {
   object(t, P, ['um  dois'], at(0, 2), 'iw', { start: at(0, 2), to: at(0, 3), kind: 'inclusive' });
   object(t, P, ['um  dois tres'], at(0, 2), 'aw', { start: at(0, 2), to: at(0, 7), kind: 'inclusive' });
   object(t, P, ['um dois tres'], at(0, 0), 'iw', { start: at(0, 0), to: at(0, 6), kind: 'inclusive' }, 3);
+  object(t, P, ['um dois tres'], at(0, 0), 'aw', { start: at(0, 0), to: at(0, 7), kind: 'inclusive' }, 2);
 });
 
 test('aw no fim da linha pega os brancos de antes', (t, P) => {
   object(t, P, ['um dois'], at(0, 4), 'aw', { start: at(0, 2), to: at(0, 6), kind: 'inclusive' });
+  object(t, P, ['um dois.'], at(0, 4), 'aw', { start: at(0, 2), to: at(0, 6), kind: 'inclusive' });
   object(t, P, ['  um'], at(0, 2), 'aw', { start: at(0, 2), to: at(0, 3), kind: 'inclusive' });
   object(t, P, ['foo.bar'], at(0, 5), 'iW', { start: at(0, 0), to: at(0, 6), kind: 'inclusive' });
 });
@@ -37,6 +39,8 @@ test('Aspas: a de antes do cursor e a seguinte', (t, P) => {
   object(t, P, ['"a" "b"'], at(0, 3), 'i"', { start: at(0, 3), to: at(0, 4), kind: 'exclusive' });
   object(t, P, ['x = "um" + "dois"'], at(0, 7), 'i"', { start: at(0, 5), to: at(0, 7), kind: 'exclusive' });
   object(t, P, ['say "a\\"b"'], at(0, 6), 'i"', { start: at(0, 5), to: at(0, 9), kind: 'exclusive' });
+  object(t, P, ['say "a\\"b"'], at(0, 8), 'i"', { start: at(0, 5), to: at(0, 9), kind: 'exclusive' });
+  object(t, P, ['x "um"  y'], at(0, 4), 'i"', { start: at(0, 2), to: at(0, 5), kind: 'inclusive' }, 2);
   object(t, P, ['sem aspas'], at(0, 0), 'i"', null);
 });
 
@@ -45,6 +49,8 @@ test('Os parênteses se aninham', (t, P) => {
   object(t, P, ['f(a, (b), c)'], at(0, 3), 'i(', { start: at(0, 2), to: at(0, 10), kind: 'inclusive' });
   object(t, P, ['f(a, (b), c)'], at(0, 3), 'a(', { start: at(0, 1), to: at(0, 11), kind: 'inclusive' });
   object(t, P, ['f(a, (b), c)'], at(0, 6), 'i(', { start: at(0, 2), to: at(0, 10), kind: 'inclusive' }, 2);
+  object(t, P, ['if {', '  { a }', '}'], at(1, 0), 'i{', { start: at(1, 3), to: at(1, 5), kind: 'inclusive' });
+  object(t, P, ['f()'], at(0, 0), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
   object(t, P, ['f()'], at(0, 1), 'i(', { start: at(0, 2), to: at(0, 2), kind: 'exclusive' });
 });
 
@@ -66,6 +72,9 @@ test('Um parágrafo é uma sequência de linhas com texto', (t, P) => {
   object(t, P, text, at(2, 0), 'ip', { start: at(2, 0), to: at(2, 0), kind: 'linewise' });
   object(t, P, text, at(3, 0), 'ap', { start: at(2, 0), to: at(3, 0), kind: 'linewise' });
   object(t, P, ['um', '', 'dois', 'tres'], at(1, 0), 'ap', { start: at(1, 0), to: at(3, 0), kind: 'linewise' });
+  object(t, P, ['', 'um', '', 'x'], at(0, 0), 'ap', { start: at(0, 0), to: at(1, 0), kind: 'linewise' });
+  object(t, P, text, at(0, 0), 'ip', { start: at(0, 0), to: at(2, 0), kind: 'linewise' }, 2);
+  object(t, P, text, at(0, 0), 'ap', null, 3);
 });
 
 test('Os objetos de texto pegam o que pegam no Vim', (t, P) => {

@@ -22,16 +22,17 @@ type Register = {
 - `doc.offset(pos)`, `doc.lineStart(row)` e `doc.lineEnd(row)`, como na peça 7.
 - `doc.buffer.slice(from, to)`: o texto entre duas posições, com `to` de fora.
 - `doc.insert(at, text)` e `doc.delete(from, to)`, como na peça 7.
+- `firstNonBlankFixed(doc, row)`: a coluna do primeiro não branco, ou a do último caractere numa linha só de brancos.
 - `Pos` é o da peça 6, e `Range` o da peça 12.
 
 ## Hints
 - `doc.lineStart(row)` e `doc.lineEnd(row)` dão as posições de uma linha sem a quebra dela; `doc.buffer.slice(from, to)` lê o texto entre posições.
 - Para apagar as linhas de `first` a `last` com as quebras: se há uma linha depois delas, apague até `doc.lineStart(last + 1)`; senão, se há uma antes, apague a partir de `doc.lineEnd(first - 1)`; senão, só o texto delas, o que deixa uma linha vazia.
-- `firstNonBlankFixed(doc, row)`, da referência da peça 6, dá a coluna do primeiro não branco de uma linha.
+- O cursor depois do `dd` e depois de colar linhas vem do `firstNonBlankFixed`, chamado com a linha em que ele fica depois de o texto mudar.
 - Colar linhas depois da última linha: insira em `doc.length` uma quebra seguida do texto sem a última quebra dele.
 
 ## Reading: Um registrador
-O Vim tem dezenas de registradores: `"a` a `"z` para você dar nome, `"0` com a última cópia, `"1` a `"9` com as últimas remoções, `"+` para a área de transferência do sistema. Todos funcionam do mesmo jeito, e o registrador sem nome `""` é o que todo `d`, `c`, `y` e `p` usa se ninguém disser outro. Este curso fica só com ele.
+O Vim tem dezenas de registradores: `"a` a `"z` para você dar nome, `"0` com a última cópia, `"1` a `"9` com as últimas remoções de uma linha ou mais (as menores vão para o `"-`), `"+` para a área de transferência do sistema. Todos funcionam do mesmo jeito, e o registrador sem nome `""` é o que todo `d`, `c`, `y` e `p` usa se ninguém disser outro. Este curso fica só com ele.
 
 O indicador `linewise` é o que faz `ddp` trocar duas linhas e `yyP` duplicar uma: um registrador de linhas é colado como linhas, entre duas linhas, seja qual for a coluna do cursor. Um registrador de caracteres é colado dentro da linha.
 

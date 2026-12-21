@@ -396,12 +396,15 @@ class Editor {
         return this.beep();
       }
       saved = before(object.to, object.start) ? object.to : object.start;
-      range = this.P.operatorRange(this.doc, object.start, { to: object.to, kind: object.kind, want: this.want, ok: true }, cmd.op, cmd.motion!);
+      // O operador trabalha a partir do começo do objeto, mesmo num vazio: ci( em f() digita entre os
+      // parênteses, esteja o cursor onde estiver.
+      this.cursor = object.start;
+      range = this.P.operatorRange(this.doc, object.start, { to: object.to, kind: object.kind, want: this.want, ok: true }, cmd.op);
     } else {
       const m = this.motion(cmd);
       if (!m) return;
       saved = before(m.to, this.cursor) ? m.to : this.cursor;
-      range = this.P.operatorRange(this.doc, this.cursor, m, cmd.op, cmd.motion!);
+      range = this.P.operatorRange(this.doc, this.cursor, m, cmd.op);
     }
     if (!range) {
       // Região vazia (dh na coluna 0): o d não muda o texto, mas deixa um passo no desfazer, como

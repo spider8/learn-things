@@ -19,7 +19,8 @@ Guarde o texto inteiro num array só, com um trecho vazio, o buraco, onde a últ
 
 ```
 u m _ _ _ _ d o i s
-    ^gapStart ^gapEnd
+    ^       ^ gapEnd
+    gapStart
 ```
 
 Digitar escreve no buraco e anda o `gapStart` uma célula: nada mais se move. Levar o ponto de edição para outro lugar move o buraco, o que copia os caracteres entre o lugar antigo e o novo. Quando o buraco enche, o array dobra, e na média cada caractere é copiado só umas poucas vezes, por mais que você digite.
@@ -57,7 +58,7 @@ piece table       achar o pedaço   0                      contar quebras
 
 Achar o pedaço é a parte que a tabela esconde. A piece table desta parte guarda os pedaços num array, e achar o de uma posição é percorrê-lo desde o começo: barato enquanto os pedaços são poucos, mais caro a cada edição num lugar novo, que acrescenta um ou dois. É por isso que o VS Code os guarda numa árvore balanceada, onde a busca custa o logaritmo do número de pedaços.
 
-As peças desta parte constroem as três últimas. O editor do curso roda na piece table com o índice das linhas por cima, e você pode trocar pelas outras no Editor de bolso enquanto digita.
+As três primeiras peças desta parte constroem todas estas menos a string única, e a quarta acrescenta o índice. O editor do curso roda na piece table com o índice das linhas por cima, e você pode trocar pelas outras no Editor de bolso enquanto digita.
 
 ## Experimente
 

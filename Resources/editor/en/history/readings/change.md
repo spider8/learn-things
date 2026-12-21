@@ -1,6 +1,6 @@
 ## What one u takes back
 
-Type `cwazul<Esc>` on `cor = verde`. The text went through six states: the word deleted, then `a`, `az`, `azu`, `azul`, and the cursor stepping back. Press `u` once, and `verde` is back. Not `azu`, not an empty word: the whole command is gone, because to the person who typed it, it was one thing.
+Type `cwazul<Esc>` on `cor = verde`. The editor went through six states: the word deleted, then `a`, `az`, `azu`, `azul`, and the cursor stepping back. Press `u` once, and `verde` is back. Not `azu`, not an empty word: the whole command is gone, because to the person who typed it, it was one thing.
 
 That is the idea of this part. The unit of undo, and of repeat, is the **change**: one command, from its first key to the end of what it typed.
 

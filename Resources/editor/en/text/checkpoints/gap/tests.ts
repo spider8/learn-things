@@ -40,6 +40,7 @@ test('moveGap carries what is in the way to the other side', (t, P) => {
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
   t.do('moveGap(2)', () => { try { b.moveGap(2); } catch {} }, () => inside(b));
   t.expect('the gap', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
+  t.expect('the cells of the gap', () => b.chars.slice(b.gapStart, b.gapEnd), ['', '', '', '']);
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
 });
 
@@ -70,6 +71,25 @@ test('A full gap makes the array at least twice as big', (t, P) => {
   t.expect('chars.length is at least 2 × 4', () => b.chars.length >= 8, true);
   t.expect('gapStart', () => b.gapStart, 7);
   t.expect('chars.length - (gapEnd - gapStart)', () => b.chars.length - (b.gapEnd - b.gapStart), 7);
+});
+
+test('A text larger than the whole array still fits', (t, P) => {
+  let b: any = null;
+  t.do("new GapBuffer('ab', 1)", () => { b = new P.GapBuffer('ab', 1); }, () => inside(b));
+  t.do("insert(1, 'um dois tres')", () => { try { b.insert(1, 'um dois tres'); } catch {} }, () => inside(b));
+  t.expect('slice(0, 14)', () => b.slice(0, 14), 'aum dois tresb');
+  t.expect('length', () => b.length, 14);
+});
+
+test('An emoji takes two cells', (t, P) => {
+  let b: any = null;
+  // No picture here: half an emoji in a cell is not a character that can be drawn.
+  t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => null);
+  t.expect('the gap', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
+  t.expect('length', () => b.length, 2);
+  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => null);
+  t.expect('length', () => b.length, 4);
+  t.expect("slice(0, 4) === '😀👍'", () => b.slice(0, 4) === '😀👍', true);
 });
 
 test('Typing a long text grows the array only a few times', (t, P) => {

@@ -15,6 +15,8 @@ A `Walker` is a position that moves one character at a time and can stand on the
 
 Last, `wordMotion` builds the motions: `w W` are exclusive, `e E ge gE` inclusive, `b B` exclusive. Two of Vim's exceptions live here. `cw` on a word changes to its end, like `ce` (with `stop`, so on the last character it changes just that one). And a motion that ends on the end of a line moves back one character and becomes inclusive, which is how `dw` on the last word of a line deletes it without taking the newline.
 
+The `ok` of each motion is what its walk returned. When it is `false`, the editor beeps and drops the command, but the cursor stays where the walk got to: `w` on the last word of the text ends on its last character. The exception is `w` and `e` (and `W` and `E`) with an operator waiting: they always answer `ok: true`, so `dw` on that last word deletes it. `db` at the start of the text still fails.
+
 What comes ready for this piece:
 
 - `new Walker(doc, pos)` makes the `Walker`. `w.row`, `w.col` and `w.pos` say where it is, and `w.doc` is the document it walks on.
@@ -30,7 +32,7 @@ What comes ready for this piece:
 - In `wordMotion`, `cw` becomes `ce` only when the cursor is on a non-blank. Then, if the walker moved forward and stands where `w.char()` is `''`, take one column back and make the motion inclusive.
 
 ## Reading: What Vim calls a word
-`:help word` defines it in one sentence: a sequence of letters, digits and underscores, or a sequence of other non-blank characters. What counts as a letter comes from the `iskeyword` option, which is why `w` stops at different places in different file types. This course fixes it to letters, digits, `_` and accented letters.
+`:help word` defines it in one sentence: a sequence of letters, digits and underscores, or a sequence of other non-blank characters. What counts as a letter below code 256 comes from the `iskeyword` option, which is why `w` stops at different places in different file types. This course fixes it to letters, digits, `_` and everything from `0xC0` up. That is right for accented letters and an approximation for the rest: Vim puts curly quotes, dashes and `…` with the punctuation, and gives emoji and Chinese characters classes of their own.
 
 The walks are close ports of Vim's code, return values and all, because the corner cases are where an editor that looks like Vim stops behaving like it: a word at the end of the file, an empty line between two paragraphs, a count that runs out of words. The last two tests run word motions recorded from the real Vim, alone and with operators, on the course's sample texts.
 
@@ -41,4 +43,5 @@ The walks are close ports of Vim's code, return values and all, because the corn
 - The end of a line counts as a blank, and an empty line counts as a word.
 - `w` and `b` are exclusive; `e` and `ge` are inclusive.
 - `cw` on a non-blank is `ce`.
+- `ok` says whether the walk had where to go; `w` and `e` with an operator always succeed.
 - A motion that lands on the end of a line steps back and becomes inclusive.

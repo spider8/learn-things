@@ -67,8 +67,8 @@ struct PocketInspector: View {
                     .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
                     .textSelection(.enabled)
             } else {
-                Text(lang.t("Empty: d, c and y put text here, p and P take it out.",
-                            "Vazio: d, c e y põem texto aqui, p e P tiram."))
+                Text(lang.t("Empty: d, c and y put text here, p and P put a copy in the text.",
+                            "Vazio: d, c e y põem texto aqui, p e P colam uma cópia no texto."))
                     .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
             }
@@ -280,7 +280,7 @@ private struct KeyTape: View {
     }
 
     private func describe(_ key: PageState.Key) -> String {
-        if key.beep { return lang.t("beep: not a command here", "apito: não é comando aqui") }
+        if key.beep { return lang.t("beep: the command could not run", "apito: o comando não pôde rodar") }
         if !key.pending.isEmpty { return lang.t("waiting: \(key.pending)", "esperando: \(key.pending)") }
         switch key.mode {
         case "insert": return lang.t("Insert mode", "modo Inserção")

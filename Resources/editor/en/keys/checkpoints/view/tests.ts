@@ -39,6 +39,8 @@ test('The window scrolls down only as far as the cursor needs', (t, P) => {
   t.expect('view.top', () => screen.view?.top, 3);
   t.expect('rows', () => screen.rows, ['linha 3', 'linha 4', 'linha 5']);
   t.expect('cursor', () => screen.cursor, at(2, 0));
+  const next = layout(t, P, numbered(10), { top: 0, left: 0, width: 10, height: 3 }, at(3, 0));
+  t.expect('view.top, one line past the window', () => next.view?.top, 1);
 });
 
 test('The window scrolls up to the cursor', (t, P) => {
@@ -54,6 +56,8 @@ test('A long line scrolls sideways', (t, P) => {
   t.expect('view.left', () => screen.view?.left, 3);
   t.expect('rows', () => screen.rows, ['defghijklm', '']);
   t.expect('cursor', () => screen.cursor, at(0, 9));
+  const next = layout(t, P, ['abcdefghijklmnop'], { top: 0, left: 0, width: 10, height: 1 }, at(0, 10));
+  t.expect('view.left, one column past the window', () => next.view?.left, 1);
   const back = layout(t, P, ['abcdefghijklmnop', 'xy'], { top: 0, left: 8, width: 10, height: 2 }, at(1, 1));
   t.expect('view.left, back to the cursor', () => back.view?.left, 1);
 });

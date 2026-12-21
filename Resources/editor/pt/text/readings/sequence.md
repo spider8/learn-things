@@ -15,7 +15,7 @@ Que bytes formam que caracteres é assunto da codificação. Quase todo arquivo 
 
 Uma linha é o que fica entre duas quebras. O editor desenha linhas, o cursor anda por linhas, e `dd` apaga uma linha, mas no arquivo uma linha é só uma sequência de bytes que por acaso termina num 10.
 
-Essa convenção tem dois casos de borda que todo editor precisa decidir. Um arquivo vazio tem uma linha vazia: o Vim a mostra, e o cursor fica nela. E um arquivo cujo último byte é uma quebra não tem uma linha vazia depois dela. O POSIX define uma linha como caracteres seguidos de uma quebra, então a quebra do fim pertence à última linha, e o Vim a esconde: guarda um indicador, escreve a quebra de volta ao gravar, e nunca mostra uma linha para ela.
+Essa convenção tem dois casos de borda que todo editor precisa decidir. Um arquivo vazio tem uma linha vazia: o Vim a mostra, e o cursor fica nela. E um arquivo cujo último byte é uma quebra não tem uma linha vazia depois dela. O POSIX define uma linha como caracteres seguidos de uma quebra, então a quebra do fim pertence à última linha, e o Vim a esconde: guarda um indicador de que o arquivo tinha uma, e nunca mostra uma linha para ela.
 
 Este curso guarda o mesmo indicador. `openText` tira a quebra final e se lembra dela, e o texto que o buffer guarda é o que fica entre as quebras:
 
@@ -25,9 +25,11 @@ arquivo   'um\ndois'       texto 'um\ndois'   finalNewline false
 arquivo   ''               texto ''           finalNewline false
 ```
 
+Ao gravar, os dois diferem. Este curso escreve de volta o que leu, então o arquivo do meio continua sem a quebra. O Vim, com a opção `fixendofline` ligada por padrão, acrescenta a que falta.
+
 ## O que o JavaScript chama de caractere
 
-Uma string do JavaScript não é uma sequência de bytes, e também não é bem uma sequência de caracteres: é uma sequência de unidades de 16 bits, o UTF-16. `'ç'.length` é 1, mas um emoji é 2, e um `e` seguido de um acento combinado também é 2, mesmo que a tela mostre um caractere só.
+Uma string do JavaScript não é uma sequência de bytes, e também não é bem uma sequência de caracteres: é uma sequência de unidades de 16 bits, o UTF-16. `'ç'.length` é 1, mas `'😀'.length` é 2 (alguns emojis são ainda mais longos), e um `e` seguido de um acento combinado também é 2, mesmo que a tela mostre um caractere só.
 
 O curso vai pelo caminho simples e diz isso: um caractere é uma unidade da string. Os acentos do português digitados num teclado brasileiro chegam como uma unidade cada, então `ação` funciona. Um emoji faria o cursor parar no meio dele, e o último capítulo diz o que um editor de verdade faz a respeito.
 
@@ -48,4 +50,4 @@ As posições contam o texto do jeito que o `slice` conta uma string, com cada q
 
 ## Experimente
 
-Abra o Editor de bolso, troque o buffer para Linhas e digite algumas palavras. O painel da direita conta as strings do array. Aperte `o` para abrir uma linha, depois `<Esc>` e `u`: a linha some, e o array volta a ser o que era.
+Abra o Editor de bolso, troque o buffer para Linhas, aperte `i` e digite algumas palavras. O painel da direita conta as strings do array. Aperte `<Esc>`, depois `o` para abrir uma linha, e então `<Esc>` e `u`: a linha some, e o array volta a ser o que era.

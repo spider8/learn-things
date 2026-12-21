@@ -54,8 +54,8 @@ struct OverviewView: View {
                     .tracking(-0.4)
                     .foregroundStyle(Theme.text)
                 Text(app.t(
-                    "A Vim-like editor, from the text buffer up. You write the pieces in TypeScript, and every test is checked against what the real Vim does.",
-                    "Um editor como o Vim, a partir do buffer de texto. Você escreve as peças em TypeScript, e cada teste confere com o que o Vim de verdade faz."
+                    "A Vim-like editor, from the text buffer up. You write the pieces in TypeScript, and the tests compare your editor with what the real Vim does.",
+                    "Um editor como o Vim, a partir do buffer de texto. Você escreve as peças em TypeScript, e os testes comparam o seu editor com o que o Vim de verdade faz."
                 ))
                     .font(Theme.scaled(16, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)

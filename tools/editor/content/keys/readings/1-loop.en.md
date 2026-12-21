@@ -27,10 +27,12 @@ want          the wanted column, for j and k
 mode          normal or insert
 pending       the keys of a command not yet finished, like d2
 register      what the last d, c or y took
+last search   the last f, t, F or T, for ; and ,
+last change   the command and what it typed, for .
 history       the changes to undo and redo
 ```
 
-Every piece of this course reads some of it and changes some of it. `cursorMotion` reads the text and the cursor and returns a new cursor. `insertKey` changes the text. Part 3 adds the pending keys and the register, and part 4 the history.
+Every piece of this course reads some of it and changes some of it. `cursorMotion` reads the text and the cursor and returns a new cursor. `insertKey` changes the text. Part 3 adds the pending keys, the last search and the register, and part 4 the history and the last change.
 
 ## In a terminal
 

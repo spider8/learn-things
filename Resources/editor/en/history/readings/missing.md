@@ -20,7 +20,7 @@ One window over one text is the whole screen of this course. Several windows mea
 
 ## Unicode, for real
 
-The course counts one character per unit of a JavaScript string. That breaks in three places. An emoji is two units, so the cursor would stop in the middle of it. A letter with a combining accent is two units that draw as one character. And many CJK characters take two columns on the screen. A real editor moves by **grapheme clusters**, which `Intl.Segmenter` can find in JavaScript, and measures their width on the screen. Each piece that steps by one column (the cursor, the walks, `layoutScreen`) would step by one cluster instead. Vim does this in `mbyte.c`.
+The course counts one character per unit of a JavaScript string. That breaks in three places. An emoji is two units or more, so the cursor would stop in the middle of it. A letter with a combining accent is two units that draw as one character. And many CJK characters take two columns on the screen. A real editor moves by **grapheme clusters**, which `Intl.Segmenter` can find in JavaScript, and measures their width on the screen. Each piece that steps by one column (the cursor, the walks, `layoutScreen`) would step by one cluster instead. Vim goes part of the way, in `mbyte.c`: it moves by code point, taking the combining accents along, and knows which characters are two columns wide. An emoji joined from several, like a family, is still several stops for its cursor, and `x` on it deletes one person.
 
 ## Large files
 

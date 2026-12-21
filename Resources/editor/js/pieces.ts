@@ -769,7 +769,7 @@ function parseCommand(keys: string[]): Parsed {
 
 /* ---------- Checkpoint 12 ---------- */
 
-function operatorRange(doc: Doc, from: Pos, m: Motion, op: string, key: string): Range | null {
+function operatorRange(doc: Doc, from: Pos, m: Motion, op: string): Range | null {
   let start = from;
   let end = m.to;
   if (before(end, start)) [start, end] = [end, start];

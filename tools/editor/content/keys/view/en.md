@@ -6,7 +6,7 @@ The text can have a thousand lines and lines of any length; the screen shows a w
 
 Write `layoutScreen(doc, view, cursor)`. First scroll, **only as much as the cursor needs**: if the cursor is above the window, the window starts at its line; if it is below, the window ends at its line; the same sideways with `left` and `width`. A window that already holds the cursor stays where it is. Then build `rows`: for each line of the window, the part of the line between `left` and `left + width`, and `'~'` for lines after the end of the text, as Vim draws them. Return the window after scrolling, the rows, and where the cursor is on them, counted from the top left corner of the window.
 
-Tabs make the screen and the line disagree. A tab takes the screen up to the next multiple of 4, so in `a\tb` the `b` is on screen column 4, not 2. Write `screenColumn(line, col)` first, which gives the screen column of a column of the line, and use it for the cursor; in `rows`, each tab becomes as many spaces as it takes. A column past the end of the line, which Insert mode allows, is just one more screen column per column.
+Tabs make the screen and the line disagree. A tab takes the screen up to the next multiple of 4, so in `a\tb` the `b` is on screen column 4, not 2. Write `screenColumn(line, col)` first, which gives the screen column of a column of the line, and use it for the cursor; in `rows`, each tab becomes as many spaces as it takes. The column right after the last character, which Insert mode allows, is the next screen column.
 
 The page paints exactly what this returns, and does nothing else: no scrolling of its own and no measuring of text. That is why it can be tested here, without a browser.
 
@@ -26,7 +26,7 @@ Kilo's main loop is three lines: refresh the screen, wait for a key, process it.
 
 In a terminal, painting means writing escape sequences: `\x1b[H` takes the cursor to the top, and each row is written over the last one. Here it means replacing the text of a `<pre>` on the page. The computation in between is the same, and it is this piece.
 
-Vim has a setting for how early it scrolls, `scrolloff`, which keeps some lines of context around the cursor; with the default of zero, one step out of the window scrolls it only as far as needed, as this piece does. The differences are in the jumps: after a long jump such as `500G`, Vim puts the cursor line in the middle of the window, and sideways it moves half a screen at a time. Wrapping long lines is the other big decision, and this course leaves it out: a long line scrolls sideways.
+Vim has a setting for how early it scrolls, `scrolloff`, which keeps some lines of context around the cursor; with it at zero, one step out of the window scrolls it only as far as needed, as this piece does. Zero is the built-in default, and what the Vim of macOS uses; elsewhere, the `defaults.vim` that Vim loads when you have no `vimrc` sets it to 5. The differences are in the jumps: after a long jump such as `500G`, Vim puts the cursor line in the middle of the window, and sideways it moves half a screen at a time. Tabs differ too: Vim's are 8 columns wide by default, and in Normal mode it shows the cursor on the last column of a tab, not the first. Wrapping long lines is the other big decision, and this course leaves it out: a long line scrolls sideways.
 
 ## Rules
 - Scroll only as much as it takes for the cursor to fit; otherwise the window stays.

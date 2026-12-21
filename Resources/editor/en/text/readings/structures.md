@@ -16,7 +16,8 @@ Keep the whole text in one array, with an empty stretch, the gap, where the last
 
 ```
 u m _ _ _ _ d o i s
-    ^gapStart ^gapEnd
+    ^       ^ gapEnd
+    gapStart
 ```
 
 Typing writes into the gap and moves `gapStart` one cell: nothing else moves. Moving the edit point somewhere else moves the gap, which copies the characters between the old place and the new one. When the gap is full the array doubles, so on average each character is copied only a few times however much you type.
@@ -54,7 +55,7 @@ piece table       find the piece   0                      count newlines
 
 Finding the piece is the part the table hides. The piece table of this part keeps its pieces in an array, and finding the one for a position means walking it from the start: cheap while the pieces are few, dearer with every edit in a new place, which adds one or two. That is why VS Code keeps them in a balanced tree, where the search costs the logarithm of the number of pieces.
 
-The pieces of this part build the last three. The editor of the course runs on the piece table with the line index on top, and you can switch it to the others in the Pocket Editor while you type.
+The first three pieces of this part build all of these but the single string, and the fourth adds the index. The editor of the course runs on the piece table with the line index on top, and you can switch it to the others in the Pocket Editor while you type.
 
 ## Try it
 

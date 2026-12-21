@@ -1,14 +1,14 @@
 {
   "number": 3,
   "title": "Piece table",
-  "concept": "the text as a list of pieces of two strings that never change, only grow",
+  "concept": "the text as a list of pieces of two strings: one never changes, the other only grows",
   "role": "the buffer the editor uses",
   "chapter": "structures",
   "pieces": [
     "PieceTable"
   ],
   "view": "pieces",
-  "summary": "A **piece table** never changes the text it opened. It keeps two strings: `original`, the file as it was read, and `added`, everything typed since, which only grows at its end. The text you see is a list of **pieces**, each one pointing at a stretch of one of the two strings: `{ source, start, length }`.\n\nOpening `'um dois tres'` gives a single piece, the whole original. Typing `' e'` after `um` appends `' e'` to `added` and splits that piece in three: `um` from the original, ` e` from `added`, and the rest of the original. Deleting never removes characters from either string: it only cuts the pieces that touch the range, keeping what is outside it, on one side or on both.\n\nWrite `length`, `insert`, `delete` and `slice`. Two details matter. An empty file has no pieces at all, and an empty insert changes nothing. And typing several letters in a row must **grow the last piece** instead of making one piece per key: when the insert lands at the end of an `added` piece that ends exactly where `added` ends, that piece just gets longer.\n\nThe tests picture the two strings, with the pieces under them.",
+  "summary": "A **piece table** never changes the text it opened. It keeps two strings: `original`, the file as it was read, and `added`, everything typed since, which only grows at its end. The text you see is a list of **pieces**, each one pointing at a stretch of one of the two strings: `{ source, start, length }`.\n\nOpening `'um dois tres'` gives a single piece, the whole original. Typing `' e'` after `um` appends `' e'` to `added` and splits that piece in three: `um` from the original, ` e` from `added`, and the rest of the original. Deleting never removes characters from either string: it only cuts the pieces that touch the range, keeping what is outside it, on one side or on both. A piece with nothing outside the range leaves the list: no piece has length 0.\n\nWrite `length`, `insert`, `delete` and `slice`. Two details matter. An empty file has no pieces at all, and an empty insert changes nothing. And typing several letters in a row must **grow the last piece** instead of making one piece per key: when the insert lands at the end of an `added` piece that ends exactly where `added` ends, that piece just gets longer.\n\nThe tests picture the two strings, with the pieces under them.",
   "hints": [
     "`length` is the sum of the piece lengths. `slice` walks the pieces, keeping a running position, and takes from each one the part that falls inside `from` and `to`.",
     "In `insert`, walk the pieces subtracting their lengths while `at` is past the end of the current piece. You stop with the piece index and an offset inside it: `0`, the whole length, or something in between.",
