@@ -265,7 +265,7 @@ build`, testes e commit; a VM no fim, com todas as telas novas):
 
 ## Fora do escopo
 
-Servidor, vários processos no mesmo arquivo (e com eles o `-shm` e os locks de arquivo), `VACUUM`,
+Servidor, espera por trava (busy timeout, travas que bloqueiam) entre processos, `VACUUM`,
 páginas de overflow, LSM, o journal de rollback como peça (a leitura o explica; a peça é o WAL),
 junção externa, subconsultas e estatísticas para o planner (`ANALYZE`). Dos tipos, ficam de fora os
 valores blob, `typeof()`, `CAST` e as ordenações além de `BINARY`; a afinidade e o `STRICT` entraram
@@ -362,4 +362,6 @@ os filhos, e não o valor exato dela; e uma peça pode chamar um ajudante da ref
 enunciado não lista (o `split` na inserção, por exemplo), porque as peças rodam no mesmo contexto.
 Esconder os ajudantes por checkpoint é uma mudança no `PieceCore`, fora deste curso.
 
-Os tipos além do STRICT básico (checkpoint 17, parte 5): [banco-do-zero-tipos.md](banco-do-zero-tipos.md).
+Os tipos além do STRICT básico, na parte 5 (checkpoint 17): [banco-do-zero-tipos.md](banco-do-zero-tipos.md).
+O ALTER TABLE, na parte 5 (checkpoint 18), tem o próprio desenho em [banco-do-zero-alter.md](banco-do-zero-alter.md).
+Vários processos no mesmo arquivo, com o `-shm` e as travas de byte: [banco-do-zero-processos.md](banco-do-zero-processos.md).

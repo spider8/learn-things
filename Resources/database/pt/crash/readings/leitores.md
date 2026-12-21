@@ -30,6 +30,6 @@ Há um caso mais sutil. O leitor A começou na marca 2, alguém fez commit dos q
 
 ## O que as peças não fazem
 
-Todas as conexões aqui moram num programa só, então a lista de leitores e o escritor podem ser campos simples do `Wal`. As conexões do SQLite costumam ser processos separados, e elas dividem esse estado por um pequeno arquivo mapeado na memória, o `-shm`, com travas em bytes dele no lugar de campos. As regras são as mesmas; o encanamento é o que este curso deixa de fora.
+Todas as conexões aqui moram num programa só, então a lista de leitores e o escritor podem ser campos simples do `Wal`. As conexões do SQLite costumam ser processos separados, e elas dividem esse estado por um pequeno arquivo mapeado na memória, o `-shm`, com travas em bytes dele no lugar de campos. As regras são as mesmas, e a parte 5 monta o encanamento: o `-shm` no formato do SQLite, dividido com um `sqlite3` de verdade em outro processo.
 
 O PostgreSQL também dá um snapshot para cada transação, mas guarda versões velhas de linhas na própria tabela em vez de versões velhas de páginas num log, e deixa vários escritores trabalharem ao mesmo tempo, conferindo conflitos linha a linha. O curso de SQL mostra isso nos capítulos 18 e 19.

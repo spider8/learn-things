@@ -3,5 +3,15 @@
     "id": "tipos",
     "title": "Tipos do jeito do SQLite",
     "summary": "Classes de armazenamento e afinidade: o que um tipo declarado quer dizer, quando um valor muda na entrada ou antes de uma comparação, o que o STRICT acrescenta, e o que o banco de bolso ainda deixa de fora."
+  },
+  {
+    "id": "alter-esquema",
+    "title": "Mudar o esquema no lugar",
+    "summary": "Um nome de coluna que mora só no texto do CREATE TABLE, a edição desse texto pelos tokens, o registro que termina antes e lê o DEFAULT, por que o DROP COLUMN é o que regrava linhas, e como o PostgreSQL faz com um catálogo próprio."
+  },
+  {
+    "id": "processos",
+    "title": "Dois processos, um arquivo",
+    "summary": "O que processos separados conseguem dividir, o -shm byte a byte, o cabeçalho gravado duas vezes, as marcas dos leitores, os nove bytes de trava, e como o checkpoint e o recomeço do log esperam os leitores."
   }
 ]

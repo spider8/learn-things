@@ -1,0 +1,247 @@
+{
+  "setup": [
+    "CREATE TABLE account (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER)",
+    "INSERT INTO account VALUES (1, 'ana', 100), (2, 'bia', 100), (3, 'caio', 100)",
+    "PRAGMA journal_mode = WAL"
+  ],
+  "scenarios": [
+    {
+      "id": "readers",
+      "title": "Um leitor que não espera",
+      "summary": "Este banco segura uma transação de leitura aberta enquanto o sqlite3 grava e faz checkpoint. A marca de leitura dele mantém o snapshot vivo e para o checkpoint antes do fim.",
+      "steps": [
+        {
+          "who": "sqlite3",
+          "sql": "INSERT INTO account VALUES (4, 'davi', 100)",
+          "note": "O sqlite3 faz o commit de uma quarta conta. Os quadros dele vão para o fim do -wal, e as entradas no índice e o cabeçalho vão para o -shm, que este app também mapeou.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "BEGIN",
+          "note": "Este banco começa uma transação de leitura. Lê o cabeçalho no -shm e pega uma marca de leitura no último quadro: READ 1 agora está travada compartilhada por este processo.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "SELECT count(*), sum(balance) FROM account",
+          "note": "Ele vê a linha do sqlite3: as páginas vêm de quadros que o sqlite3 gravou, achados pela tabela de hash no -shm.",
+          "expect": [
+            "4|400"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "INSERT INTO account VALUES (5, 'eva', 100)",
+          "note": "O sqlite3 faz o commit de uma quinta conta enquanto este banco ainda está lendo.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "SELECT count(*), sum(balance) FROM account",
+          "note": "Ainda quatro. A marca deste banco é mais velha que o commit do sqlite3, e ele nunca lê quadros além da marca.",
+          "expect": [
+            "4|400"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA wal_checkpoint",
+          "note": "O sqlite3 tenta copiar o log para o arquivo do banco. Ocupado 0, quadros no log, quadros copiados: ele parou na marca deste banco, porque READ 1 está travada.",
+          "expect": [
+            "0|2|1"
+          ]
+        },
+        {
+          "who": "engine",
+          "sql": "COMMIT",
+          "note": "A transação de leitura termina, e READ 1 é solta.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "SELECT count(*), sum(balance) FROM account",
+          "note": "Uma transação nova pega uma marca nova, e vê a quinta linha.",
+          "expect": [
+            "5|500"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA wal_checkpoint",
+          "note": "Ninguém segura a marca velha agora, então o checkpoint copia todos os quadros.",
+          "expect": [
+            "0|2|2"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA integrity_check",
+          "note": "O sqlite3 confere cada página do arquivo, com quadros dos dois processos nele.",
+          "expect": [
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "writers",
+      "title": "Um escritor por vez",
+      "summary": "Os dois processos querem escrever. A trava de escrita no byte 120 do -shm deixa um entrar; o outro ouve database is locked na hora, nos dois sentidos.",
+      "steps": [
+        {
+          "who": "engine",
+          "sql": "BEGIN",
+          "note": "Este banco começa uma transação.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "UPDATE account SET balance = balance - 10 WHERE id = 1",
+          "note": "A primeira escrita trava o byte 120 do -shm, WRITE, exclusiva. Ele a segura até o COMMIT.",
+          "expect": []
+        },
+        {
+          "who": "sqlite3",
+          "sql": "UPDATE account SET balance = balance + 10 WHERE id = 2",
+          "note": "O sqlite3 também quer escrever. Tenta a trava WRITE, não consegue, e desiste na hora: o laboratório não põe busy timeout.",
+          "expect": [
+            "Error: database is locked"
+          ]
+        },
+        {
+          "who": "engine",
+          "sql": "COMMIT",
+          "note": "O commit acrescenta os quadros, atualiza o índice e o cabeçalho no -shm, e solta WRITE.",
+          "expect": []
+        },
+        {
+          "who": "sqlite3",
+          "sql": "UPDATE account SET balance = balance + 10 WHERE id = 2",
+          "note": "Agora o sqlite3 consegue a trava. Ele lê do -wal a página que este banco gravou, e muda outra linha nela.",
+          "expect": []
+        },
+        {
+          "who": "sqlite3",
+          "sql": "BEGIN IMMEDIATE",
+          "note": "O sqlite3 pega a trava WRITE primeiro e a segura: BEGIN IMMEDIATE já começa como escritor.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "INSERT INTO account VALUES (4, 'davi', 0)",
+          "note": "Desta vez é este banco que é recusado, com o mesmo erro.",
+          "expect": [
+            "database is locked"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "INSERT INTO account VALUES (4, 'davi', 0); COMMIT",
+          "note": "O sqlite3 faz o commit e solta a trava.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "SELECT * FROM account",
+          "note": "Toda mudança está aqui: a deste banco, depois as duas do sqlite3, lidas de quadros que cada processo gravou.",
+          "expect": [
+            "1|ana|90",
+            "2|bia|110",
+            "3|caio|100",
+            "4|davi|0"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA integrity_check",
+          "note": "O arquivo está inteiro.",
+          "expect": [
+            "ok"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "restart",
+      "title": "O log recomeça",
+      "summary": "Um escritor com snapshot velho é recusado. Quando o checkpoint copiou tudo e ninguém lê o log, o próximo escritor recomeça o -wal do quadro 1, com sais novos.",
+      "steps": [
+        {
+          "who": "engine",
+          "sql": "BEGIN",
+          "note": "Este banco começa uma transação de leitura.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "SELECT balance FROM account WHERE id = 3",
+          "note": "Ele lê a linha do snapshot dele.",
+          "expect": [
+            "100"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "UPDATE account SET balance = balance + 1 WHERE id = 3",
+          "note": "O sqlite3 faz o commit de uma mudança nessa linha.",
+          "expect": []
+        },
+        {
+          "who": "engine",
+          "sql": "UPDATE account SET balance = 0 WHERE id = 3",
+          "note": "Este banco agora quer escrever, mas o snapshot dele é mais velho que o commit mais novo. Ele consegue a trava WRITE, vê que o cabeçalho mudou, solta, e recusa: construiria sobre uma página velha.",
+          "expect": [
+            "database is locked"
+          ]
+        },
+        {
+          "who": "engine",
+          "sql": "ROLLBACK",
+          "note": "A transação termina. O próximo comando começa do commit mais novo.",
+          "expect": []
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA wal_checkpoint",
+          "note": "Sem leitor no caminho, o sqlite3 copia o log para o arquivo do banco. O backfill agora é igual aos quadros do log.",
+          "expect": [
+            "0|1|1"
+          ]
+        },
+        {
+          "who": "engine",
+          "sql": "UPDATE account SET balance = 0 WHERE id = 3",
+          "note": "Este banco escreve. Tudo foi copiado e ninguém lê o log, então ele recomeça o -wal no quadro 1, com sais novos, e a mudança do sqlite3 na linha 3 é sobrescrita por esta.",
+          "expect": []
+        },
+        {
+          "who": "sqlite3",
+          "sql": "SELECT * FROM account",
+          "note": "O sqlite3 lê o log novo: o cabeçalho no -shm tem sais novos, e os quadros que este banco gravou batem com eles.",
+          "expect": [
+            "1|ana|100",
+            "2|bia|100",
+            "3|caio|0"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA wal_checkpoint",
+          "note": "O log novo vai para o arquivo.",
+          "expect": [
+            "0|2|2"
+          ]
+        },
+        {
+          "who": "sqlite3",
+          "sql": "PRAGMA integrity_check",
+          "note": "O arquivo está inteiro.",
+          "expect": [
+            "ok"
+          ]
+        }
+      ]
+    }
+  ]
+}

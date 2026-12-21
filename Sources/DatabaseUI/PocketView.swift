@@ -366,8 +366,8 @@ private struct Console: View {
                         "Um arquivo vazio: uma página, o cabeçalho do arquivo e a sqlite_schema vazia."))
                 .foregroundStyle(Theme.text)
             Text(lang.t(
-                "Commands: CREATE TABLE and CREATE INDEX on one column; INSERT, UPDATE and DELETE; SELECT with WHERE, JOIN … ON, GROUP BY with count, sum, min, max and avg, ORDER BY and LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT and ROLLBACK; PRAGMA journal_mode = WAL and PRAGMA wal_checkpoint; and .fill <table> <n> for sample rows.",
-                "Comandos: CREATE TABLE e CREATE INDEX numa coluna; INSERT, UPDATE e DELETE; SELECT com WHERE, JOIN … ON, GROUP BY com count, sum, min, max e avg, ORDER BY e LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT e ROLLBACK; PRAGMA journal_mode = WAL e PRAGMA wal_checkpoint; e .fill <tabela> <n> para linhas de exemplo."
+                "Commands: CREATE TABLE and CREATE INDEX on one column; ALTER TABLE to rename a table or a column, add one or drop one; INSERT, UPDATE and DELETE; SELECT with WHERE, JOIN … ON, GROUP BY with count, sum, min, max and avg, ORDER BY and LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT and ROLLBACK; PRAGMA journal_mode = WAL and PRAGMA wal_checkpoint; and .fill <table> <n> for sample rows.",
+                "Comandos: CREATE TABLE e CREATE INDEX numa coluna; ALTER TABLE para renomear uma tabela ou uma coluna, acrescentar uma ou remover uma; INSERT, UPDATE e DELETE; SELECT com WHERE, JOIN … ON, GROUP BY com count, sum, min, max e avg, ORDER BY e LIMIT; EXPLAIN QUERY PLAN; BEGIN, COMMIT e ROLLBACK; PRAGMA journal_mode = WAL e PRAGMA wal_checkpoint; e .fill <tabela> <n> para linhas de exemplo."
             ))
             .foregroundStyle(Theme.secondary)
             .fixedSize(horizontal: false, vertical: true)

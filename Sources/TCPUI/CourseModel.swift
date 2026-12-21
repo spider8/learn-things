@@ -127,6 +127,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .tcp, language: next))
             progress.lastRoute = route.key
+            Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
 
         lab.reload(books: [content.book, content.httpBook], scenarios: content.scenarios, challenges: content.challenges, language: next)
@@ -187,6 +188,7 @@ final class CourseModel {
         // `-anchor <título>` opens the reading already scrolled to that section.
         if case .reading = route { readingJump = launch.anchor }
         if let test = launch.test { runAtLaunch(test) }
+        Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
     /// Everything the course shows that depends on the language, read from `<lang>/`.
@@ -224,9 +226,7 @@ final class CourseModel {
             session.runTests()
         case .network, .sender, .challenges, .httpClient:
             if what == "solution" {
-                for checkpoint in allCheckpoints {
-                    progress.update(checkpoint.id) { $0.code = checkpoint.solution }
-                }
+                installSolutions()
                 lab.myPieces = true
             }
             if route == .challenges { Task { await challenges.runAll() } }

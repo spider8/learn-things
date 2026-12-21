@@ -42,6 +42,18 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Um objeto `Page` não sobrevive a outra leitura do pager.** Com cache de uma página, `allocate`
   mudava a página 1, lia o tronco (que tirava a página 1 do cache) e marcava como suja uma página 1
   relida, sem a mudança. Guarde o objeto e marque esse mesmo objeto.
+- **As peças ignoram os bytes reservados (byte 20).** O `/usr/bin/sqlite3` do macOS cria arquivos
+  com 12 bytes reservados no fim de cada página; uma página refeita do zero num desses arquivos põe
+  células ali, e o `integrity_check` diz `Offset 4088 out of range 1945..4080`. Por isso os
+  cenários em que o SQLite escreve começam pelo arquivo vazio do curso. Consertar é ensinar a peça
+  `page` a ler o byte 20; não foi feito.
+- **Um registro pode ter menos valores do que a tabela tem colunas.** Depois de um `ADD COLUMN`, as
+  linhas antigas terminam antes, e só o `tableRow` completa com o `DEFAULT`. Quem lê uma coluna de
+  um registro cru (`record()[posição]`) recebe `undefined`: o `createIndex` lia assim e indexava
+  `undefined` nas linhas antigas.
+- **O SQLite só confere o tipo do `DEFAULT` quando a tabela tem linhas.** Numa tabela vazia,
+  `ADD COLUMN c INTEGER DEFAULT 'x'` passa, e o erro só aparece no `INSERT` que usa o padrão. Um
+  teste de recusa com tabela vazia passava no nosso e falhava no `sqlite3`.
 
 ## Conteúdo e testes
 
@@ -78,7 +90,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
   saíram erradas na primeira versão.
 - **Um real redondo não existe no JavaScript.** `3.0` e `3` são o mesmo número, e o SQLite os
-  trata diferente: numa coluna TEXT ele guarda `'3.0'`, e o STRICT diz `REAL value`. O cenário 8
+  trata diferente: numa coluna TEXT ele guarda `'3.0'`, e o STRICT diz `REAL value`. O cenário 9
   do `conform.mjs` falhou cinco vezes só por causa de um `3.0`. Os testes e os cenários de tipos
   usam reais com parte fracionária (`-2.25`), e a leitura `tipos` diz a simplificação.
 - **Mudar o que um `CREATE TABLE` sem `STRICT` faz muda testes antigos.** O cenário 5 do
@@ -107,6 +119,31 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   guarda as peças com que abriu (`openedWith`), e o `loadIfNeeded`, que toda tela do laboratório
   chama ao aparecer, reabre o mesmo arquivo quando elas mudaram. Para conferir na tela, mude uma
   peça resolvida e volte à Queda de energia sem tocar em Referência e Minhas peças.
+- **Conferir com o SQLite só compara a consulta que ainda vale.** Ele rodava de novo o último
+  `SELECT`, mesmo com um `INSERT` ou um `ALTER TABLE` depois dela, e o `sqlite3` acusava "não as
+  mesmas" num arquivo certo (achado ao tirar uma coluna na VM). Hoje um comando que deu certo
+  depois da consulta deixa a conferência só com as contagens; `DatabaseLabCheckTests` cobra.
+
+## Dois processos
+
+- **Travas POSIX são do processo.** Duas conexões no mesmo processo nunca se bloqueiam, e fechar
+  qualquer descritor do arquivo solta todas as travas dele. Por isso o outro lado de Dois
+  processos é sempre o `/usr/bin/sqlite3` num subprocesso, e nunca o `import SQLite3` dentro do app.
+- **O `sqlite3` da Apple cria bancos com 12 bytes reservados por página** (é compilado com
+  `SQLITE_HAS_CODEC`). O motor do curso não lida com isso: o banco de Dois processos nasce do
+  nosso motor e só depois o `sqlite3` o abre.
+- **`Process.waitUntilExit()` travou numa tarefa do pool cooperativo** depois de o `sqlite3` já ter
+  saído, e o teste ficou parado para sempre. O `SQLiteShell` usa `posix_spawn` com
+  `POSIX_SPAWN_CLOEXEC_DEFAULT` e o próprio `waitpid`: o fim é deste código, e o filho não herda
+  descritores do app.
+- **A ordem com o `sqlite3` vem de um marcador, nunca de tempo.** Cada comando vai seguido de
+  `.print @@learn-things-N@@`, e a leitura para nele; `.timeout 0` faz toda trava ocupada virar
+  `Error: database is locked` na hora (no modo `-batch` o erro sai sem "Runtime error near line").
+- **Um `@Observable` chama o `didSet` de uma propriedade atribuída no `init`.** O `ProcessesLab`
+  tinha `scenarioID` com `didSet` que recomeçava a rodada; o `-scenario` no `init` disparava uma
+  segunda rodada no passo 0 que vencia a do `-step`. Troca de roteiro agora passa pelo `sync()`.
+- O `-shm` é mapeado com `mmap` e entregue ao JavaScript sem cópia; no macOS o `mmap` é coerente
+  com `pread` e `pwrite`, então o que o `sqlite3` grava aparece na hora para a peça.
 
 ## Verificar
 
@@ -114,6 +151,8 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   com o código inicial, nos dois idiomas; `node tools/database/wrong.mjs` roda as respostas
   erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em oito
   cenários, com `integrity_check`.
+- `-route database/processes -scenario writers -step 3` abre Dois processos com três passos
+  rodados; os testes de `ProcessTests.swift` rodam os três roteiros contra o `sqlite3` de verdade.
 - No app, `-route database/pocket -scenario demo` abre o Banco de bolso com uma tabela, um
   índice e alguns comandos já rodados, e `-test solution` liga Minhas peças com as soluções.
   `-scenario types` roda a afinidade: uma tabela sem `STRICT` convertendo, e uma `STRICT`
@@ -124,3 +163,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   que conta como uso e acende a tela. Rode o `fotos.sh` em primeiro plano: em segundo plano o
   `vmpal_exec` mata o processo quando termina. Para a janela de 2200×1300 caber, a tela da VM
   precisa ser fixa e maior (`2560x1440@1x`); devolva `window` no fim.
+- **O `vmpal_send_files` não sobrescreve: um zip com o mesmo nome chega como `nome 2.zip`.**
+  Descompactar o nome fixo abre o app velho, e uma rodada inteira de capturas mostrou texto que já
+  tinha mudado. Apague o zip da mesa da VM depois de descompactar, ou abra sempre o mais novo.

@@ -194,6 +194,21 @@ test('createIndex puts in every row the table already has', (t, P) => {
   t.expect('catalog.indexes()', () => catalog.indexes(), [{ name: 'person_name', table: 'person', column: 'name', root: 3 }]);
 });
 
+test('createIndex reads old rows through tableRow', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do("person(id INTEGER PRIMARY KEY, name TEXT) with rows 1 'bia' and 2 'caio', by the reference", () => {
+    new Catalog(pager).createTable('person', columns('id INTEGER PRIMARY KEY, name TEXT'), true);
+    insertRow(pager, 2, 1, [null, 'bia']);
+    insertRow(pager, 2, 2, [null, 'caio']);
+  });
+  t.do("the reference addColumn adds 'age INTEGER DEFAULT 30': rows 1 and 2 keep two values", () => addColumn(pager, 'person', 'age INTEGER DEFAULT 30'));
+  t.do("insert row 3 [NULL, 'ana', 41] with the reference insertRow", () => insertRow(pager, 2, 3, [null, 'ana', 41]));
+  t.do("catalog.createIndex('person_age', 'person', 'age')", () => catalog.createIndex('person_age', 'person', 'age'));
+  t.expect('pages in the file: the index root is page 3', () => pager.pageCount, 3);
+  t.expect('keys of the index: the old rows read the default, 30', () => indexKeys(pager, 3), [[30, 1], [30, 2], [41, 3]]);
+});
+
 test('createIndex refuses what it cannot index', (t, P) => {
   const pager = emptyFile(P);
   const catalog = new P.Catalog(pager);

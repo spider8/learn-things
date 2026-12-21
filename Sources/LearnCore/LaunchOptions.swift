@@ -22,10 +22,12 @@ public struct LaunchOptions: Sendable, Equatable {
     public var anchor: String?
     /// `-scenario roteamento`: o cenário do laboratório de rede ou do cliente HTTP do
     /// TCP, ou o do laboratório de concorrência do SQL. No Banco de dados, `demo` ou `wal` no
-    /// banco de bolso, o roteiro da Queda de energia (`inserts:off` sem log) ou o desafio à mostra.
+    /// banco de bolso, o roteiro da Queda de energia (`inserts:off` sem log), o desafio à mostra ou
+    /// o roteiro de Dois processos (`readers`, `writers`, `restart`).
     public var scenario: String?
     /// `-step 40`: o passo do laboratório de rede do TCP, contado a partir de 1; na Queda de
-    /// energia, quantas operações acontecem antes do corte.
+    /// energia, quantas operações acontecem antes do corte; em Dois processos, quantos passos já
+    /// rodaram ao abrir.
     public var step: Int?
     /// `-view tree`: a vista ou a aba da tela aberta por `-route`. No banco de bolso, `tree`,
     /// `wal` ou `sqlite` (o arquivo já conferido com o sqlite3); na Queda de energia, `all` (todo

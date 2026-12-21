@@ -81,6 +81,11 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `HTTPMessage.parse(_:answering:)` precisa saber o método do pedido: sem ele, um
   `Content-Length: 231` sem nenhum byte depois vira "corpo incompleto". Rota nova no `webApp`
   passa pelo `respond` ou confere `head` antes de escrever o corpo.
+- **A rede, os desafios e o Cliente HTTP rodam só as peças que passaram (`NetworkLab.mine`).**
+  Rodavam toda peça começada (`started`), com o código do editor: uma edição pela metade derrubava
+  a rede, e um desafio contava como vencido com uma peça que não passava nos testes. "Em
+  construção" no mapa continua sendo a peça começada que ainda não passou; o que roda é a
+  regra do `gotchas.md` (Progresso).
 
 ## Testando o curso por fora
 

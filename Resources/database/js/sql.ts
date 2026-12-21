@@ -18,6 +18,13 @@ const LOCALIZED: [RegExp, string][] = [
   [/^(.+) is the rowid: the table is already ordered by it$/, '$1 é o rowid: a tabela já está ordenada por ela'],
   [/^cannot store (\w+) value in (\w+) column (.+)$/, 'não dá para guardar um valor $1 na coluna $2 $3'],
   [/^datatype mismatch$/, 'tipo de dado incompatível'],
+  [/^there is already another table or index with this name: (.+)$/, 'já existe outra tabela ou índice com o nome $1'],
+  [/^duplicate column name: (.+)$/, 'coluna repetida: $1'],
+  [/^Cannot add a PRIMARY KEY column$/, 'não dá para acrescentar uma coluna PRIMARY KEY'],
+  [/^type mismatch on DEFAULT$/, 'o DEFAULT não é do tipo da coluna'],
+  [/^cannot drop PRIMARY KEY column: (.+)$/, 'não dá para remover a coluna PRIMARY KEY $1'],
+  [/^cannot drop column (.+): no other columns exist$/, 'não dá para remover a coluna $1: ela é a única da tabela'],
+  [/^error in index (.+) after drop column: no such column: (.+)$/, 'o índice $1 usa a coluna $2: remova o índice antes'],
 ];
 
 function localize(message: string): string {
@@ -41,6 +48,9 @@ interface Column {
   type: string;
   /* INTEGER PRIMARY KEY: o próprio rowid, guardado como NULL no registro. */
   key: boolean;
+  /* O DEFAULT, quando a coluna tem um. É o valor de uma linha gravada antes de um ALTER TABLE ADD
+     COLUMN, que não tem o campo, e de um INSERT que não cita a coluna. */
+  default?: Value;
 }
 
 interface TableInfo {
@@ -164,7 +174,12 @@ type Statement =
   | { kind: 'commit' }
   | { kind: 'rollback' }
   | { kind: 'pragma'; name: string; value: string | null }
-  | { kind: 'fill'; table: string; count: number };
+  | { kind: 'fill'; table: string; count: number }
+  | { kind: 'rename-table'; table: string; to: string }
+  | { kind: 'rename-column'; table: string; column: string; to: string }
+  /* A definição da coluna como foi escrita: o SQLite a copia para o CREATE TABLE guardado. */
+  | { kind: 'add-column'; table: string; definition: string }
+  | { kind: 'drop-column'; table: string; column: string };
 
 /* ---------- Tokens ---------- */
 
@@ -390,6 +405,8 @@ class Parser {
         this.expect(')');
         s = { kind: 'create-index', name, table, column };
       }
+    } else if (this.accept('ALTER')) {
+      s = this.alterTable();
     } else if (this.accept('INSERT')) {
       s = this.insert();
     } else if (this.accept('SELECT')) {
@@ -461,7 +478,8 @@ class Parser {
       if (columns.some(c => c.name.toLowerCase() === column.toLowerCase())) {
         throw new SQLError(tr(`duplicate column name: ${column}`, `coluna repetida: ${column}`));
       }
-      columns.push({ name: column, type, key });
+      const value = this.accept('DEFAULT') ? this.defaultValue() : undefined;
+      columns.push(value === undefined ? { name: column, type, key } : { name: column, type, key, default: value });
     } while (this.accept(','));
     this.expect(')');
     const strict = this.accept('STRICT');
@@ -481,7 +499,7 @@ class Parser {
      entre parênteses. VARCHAR(20) e DOUBLE PRECISION são tipos; o número não muda nada. */
   private typeName(): string {
     const words: string[] = [];
-    while (this.peek().kind === 'word' && !this.is('PRIMARY')) words.push(this.name());
+    while (this.peek().kind === 'word' && !this.is('PRIMARY') && !this.is('DEFAULT')) words.push(this.name());
     if (words.length === 0) return '';
     let size = '';
     if (this.accept('(')) {
@@ -499,6 +517,48 @@ class Parser {
     if (t.kind !== 'number') this.fail();
     this.at++;
     return sign + t.text;
+  }
+
+  /* O valor de um DEFAULT: um número com ou sem sinal, um texto ou NULL. */
+  private defaultValue(): Value {
+    const sign = this.accept('-') ? -1 : (this.accept('+'), 1);
+    const t = this.peek();
+    if (t.kind === 'number') {
+      this.at++;
+      return sign * (t.value as number);
+    }
+    if (sign === 1 && t.kind === 'string') {
+      this.at++;
+      return t.value as Value;
+    }
+    if (sign === 1 && this.accept('NULL')) return null;
+    throw new SQLError(tr('Cannot add a column with non-constant default', 'o DEFAULT precisa ser um valor: um número, um texto ou NULL'));
+  }
+
+  /* ALTER TABLE: RENAME TO, RENAME COLUMN, ADD COLUMN e DROP COLUMN, com a palavra COLUMN opcional
+     como no SQLite. O ADD guarda o texto da definição até o fim do comando: quem confere a
+     definição é o parser do CREATE TABLE, quando ela já estiver dentro dele. */
+  private alterTable(): Statement {
+    this.expect('TABLE');
+    const table = this.name();
+    if (this.accept('RENAME')) {
+      if (this.accept('TO')) return { kind: 'rename-table', table, to: this.name() };
+      this.accept('COLUMN');
+      const column = this.name();
+      this.expect('TO');
+      return { kind: 'rename-column', table, column, to: this.name() };
+    }
+    if (this.accept('DROP')) {
+      this.accept('COLUMN');
+      return { kind: 'drop-column', table, column: this.name() };
+    }
+    this.expect('ADD');
+    this.accept('COLUMN');
+    const first = this.peek();
+    if (first.kind === 'end' || first.text === ';') this.fail();
+    let last = first;
+    while (this.peek().kind !== 'end' && !(this.peek().kind === 'symbol' && this.peek().text === ';')) last = this.tokens[this.at++];
+    return { kind: 'add-column', table, definition: this.sql.slice(first.at, last.end) };
   }
 
   private insert(): Statement {
@@ -709,9 +769,16 @@ function truth(v: Value): boolean | null {
 /* ---------- Os acessos às árvores ---------- */
 
 /* A linha de uma tabela: os valores do registro, com o rowid no lugar da coluna INTEGER PRIMARY KEY
-   (que o registro guarda como NULL), e NULL nas colunas que o registro não tem. */
+   (que o registro guarda como NULL). Um registro gravado antes de um ALTER TABLE ADD COLUMN é mais
+   curto que a tabela: o campo que falta vale o DEFAULT da coluna, ou NULL. O DEFAULT é o texto do
+   esquema, então passa pela afinidade da coluna como um valor inserido: DEFAULT '7' numa coluna
+   INTEGER se lê 7. */
 function tableRow(table: TableInfo, rowid: number, values: Value[]): Row {
-  return table.columns.map((c, i) => (c.key ? rowid : i < values.length ? values[i] : null));
+  return table.columns.map((c, i) => {
+    if (c.key) return rowid;
+    if (i < values.length) return values[i];
+    return c.default === undefined ? null : applyAffinity(c.default, typeAffinity(c.type, table.strict));
+  });
 }
 
 function columnsOf(source: Source): ColumnRef[] {

@@ -1,0 +1,54 @@
+## A name lives in one place
+
+Rename a column in a spreadsheet and every cell under it keeps its value; only the header changes. A SQLite table works the same way, for the same reason: a record holds its values by position, and nothing in a row says which column a value belongs to. The names exist in exactly one place in the whole file, the `sql` column of the table's row in `sqlite_schema`.
+
+```
+type   name      tbl_name  rootpage  sql
+table  customer  customer  2         CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT) STRICT
+index  cust_city customer  3         CREATE INDEX cust_city ON customer(city)
+```
+
+So `ALTER TABLE customer RENAME COLUMN city TO town` is an edit of two strings, the table's and the index's, and `RENAME TO client` an edit of the table's row and of the rows of its indexes. The root pages stay, the trees stay, and a table of a million rows is renamed as fast as an empty one.
+
+The edit is done on tokens, the same ones the parser reads. A search and replace of `city` would also change `cust_city`, a column called `city_code` and a DEFAULT `'city'`. SQLite tokenizes the stored statement, finds the one token that is the name, and swaps exactly those bytes of the text. Renaming a table also puts the new name in double quotes, `CREATE TABLE "client"(…)`, so that any name, even one with a space, parses back.
+
+## A row that ends early
+
+Adding a column cannot be free in the same way, it seems: every row needs one more value. SQLite's answer is that it does not. A record starts with a header that lists one serial type per value, and the header has its own length, so a reader always knows how many values a record holds. A row written before the `ADD COLUMN` simply has fewer.
+
+```
+CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT) STRICT
+INSERT INTO customer VALUES (1, 'ana')
+ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0
+INSERT INTO customer VALUES (2, 'bia', 1)
+
+row 1, written before:  03 00 13 | 61 6e 61       [NULL, 'ana']      reads as  1, 'ana', 0
+row 2, written after:   04 00 13 09 | 62 69 61    [NULL, 'bia', 1]   reads as  2, 'bia', 1
+```
+
+When a record ends before a column, the value is the column's DEFAULT, and the DEFAULT is in the schema text, not in the row. The file format calls this schema format 2: rows of the same table with different numbers of values. New files use format 4, which includes it, in SQLite since 2012 and in this course.
+
+The rules of `ADD COLUMN` all follow from those old rows. The new column cannot be the `PRIMARY KEY` or `UNIQUE`, since the old rows would need a value or an index entry right now. It cannot be `NOT NULL` with a NULL default, since the old rows would read NULL. Its default must be a constant, since it is read later, possibly many times. The default goes through the column's affinity like an inserted value, so `TEXT DEFAULT 3` reads as `'3'`. In a `STRICT` table with rows, the converted default must fit the column's type, or an old row would read a value the table could never store; SQLite checks this only when there are rows, and this course does the same.
+
+## The one that pays
+
+`DROP COLUMN` is the exception. Values are found by position, so removing the second of four columns moves the third and the fourth one place back in every record that has them. SQLite reads every row and writes it again without the value, inside the ALTER, which on a large table takes as long as copying it.
+
+```
+before:  [NULL, 'ana', 'Natal', 31]     CREATE TABLE customer(id …, name TEXT, city TEXT, age INTEGER)
+after:   [NULL, 'ana', 31]              CREATE TABLE customer(id …, name TEXT, age INTEGER)
+```
+
+The refusals protect the rest of the schema. The `INTEGER PRIMARY KEY` is the rowid itself; the only column of a table would leave a table with none; and a column an index uses would leave an index whose statement no longer parses. SQLite checks that last one by parsing the schema again after the edit, which is why its message reads `error in index cust_city after drop column: no such column: city`.
+
+## Telling the other connections
+
+Every ALTER changes the schema, and every change to the schema adds one to the cookie at byte 40 of the header, exactly as a `CREATE` does. A connection that read the schema before compares its copy of the cookie with the file's, sees the difference and parses `sqlite_schema` again; without that, it would keep looking for a column by its old name. The change counter at byte 24 goes up with the commit, as for any write.
+
+## In the Pocket Database
+
+Create a table and fill it, `CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)` and `.fill customer 300`, then run `ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0` and an `INSERT` with a value for it. In **Pages**, the cells of the old rows still show three values and the new one four, while a `SELECT` shows four for all of them. `DROP COLUMN` says how many rows it rewrote, and **Check with SQLite** opens the result in `sqlite3`.
+
+## The other way: PostgreSQL
+
+PostgreSQL keeps one row per column in the catalog table `pg_attribute`, each with a number, and a stored row refers to its columns by that number. That changes the costs. Dropping a column only marks it as dropped in the catalog, and the old values stay in the rows until each one is written again. Since version 11, adding a column with a constant default stores the default in the catalog, as SQLite stores it in the text, and no row is rewritten. The SQL course shows which forms of ALTER TABLE rewrite a table in PostgreSQL, and which lock each one takes, in chapter 2.

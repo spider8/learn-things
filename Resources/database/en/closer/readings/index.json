@@ -3,5 +3,15 @@
     "id": "tipos",
     "title": "Types the SQLite way",
     "summary": "Storage classes and affinity: what a declared type means, when a value changes on the way in or before a comparison, what STRICT adds, and what the pocket database still leaves out."
+  },
+  {
+    "id": "alter-esquema",
+    "title": "Changing a schema in place",
+    "summary": "A column name that lives only in the CREATE TABLE text, editing that text by tokens, the record that ends early and reads the DEFAULT, why DROP COLUMN is the one that rewrites rows, and how PostgreSQL does it with a catalog of its own."
+  },
+  {
+    "id": "processos",
+    "title": "Two processes, one file",
+    "summary": "What separate processes can share, the -shm byte by byte, the header written twice, read marks, the nine lock bytes, and how a checkpoint and a restart of the log wait for the readers."
   }
 ]

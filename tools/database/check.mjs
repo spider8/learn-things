@@ -6,7 +6,8 @@
 //   node tools/database/check.mjs varint -v              passos de cada teste
 //   node tools/database/check.mjs varint arquivo.ts      testa um arquivo qualquer no lugar do aluno
 //   node tools/database/check.mjs tree/insert            um checkpoint da parte 2, a árvore
-//   node tools/database/check.mjs query/planner          da parte 3; crash/wal, da 4; closer/affinity, da 5
+//   node tools/database/check.mjs query/planner          da parte 3; crash/wal, da parte 4
+//   node tools/database/check.mjs closer/affinity        da parte 5; closer/alter e closer/shm também
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -34,16 +35,17 @@ vm.runInContext(read('../shared/js/sucrase.js'), compiler);
 const strip = code => compiler.__tsStrip(code);
 
 /* "tree/insert" mora em Resources/database/<lang>/tree/checkpoints/insert; "varint", sem parte, na
-   raiz do idioma. As partes 1 e 2 têm a solução em pieces.ts (1 a 8), a 3 em query.ts (9 a 12), a 4
-   em wal.ts (13 a 16) e a 5 em closer.ts (17 em diante). */
+   raiz do idioma. A solução de cada checkpoint é o trecho do marcador dele no arquivo de referência
+   que o tem: pieces.ts (1 a 8), query.ts (9 a 12), wal.ts (13 a 16), closer.ts (17), alter.ts (18),
+   shm.ts (19). */
 const [part, name] = id.includes('/') ? id.split('/') : [null, id];
 const folder = part ? [part, 'checkpoints', name] : ['checkpoints', name];
 const meta = JSON.parse(read(lang, ...folder, 'checkpoint.json'));
-const reference = read('js/' + (meta.number <= 8 ? 'pieces.ts' : meta.number <= 12 ? 'query.ts' : meta.number <= 16 ? 'wal.ts' : 'closer.ts'));
-const ENGINE = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'closer.ts', 'commands.ts', 'reference.ts'];
+const ENGINE = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'closer.ts', 'alter.ts', 'shm.ts', 'commands.ts', 'processes.ts', 'reference.ts'];
 
 /* O mesmo recorte que o app mostra como solução. */
 function solution(number) {
+  const reference = ENGINE.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
   if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);

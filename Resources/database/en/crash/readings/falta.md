@@ -6,7 +6,7 @@ The file you build opens in `sqlite3`, with its log, and the plans match the one
 
 ## More than one process
 
-The connections of the lab live in one program and share the `Wal` object. SQLite's connections are usually different processes that share nothing but the files. They coordinate through the `-shm` file, mapped into the memory of every process, which holds the index of frames and the marks of the readers, and through locks on single bytes of it. A process that dies holding a lock releases it, because the operating system drops its locks.
+The connections of the lab live in one program and share the `Wal` object. SQLite's connections are usually different processes that share nothing but the files. They coordinate through the `-shm` file, mapped into the memory of every process, which holds the index of frames and the marks of the readers, and through locks on single bytes of it. A process that dies holding a lock releases it, because the operating system drops its locks. Part 5 writes this index, and the Two Processes screen shares a file with `sqlite3`.
 
 The same machinery gives SQLite a **busy timeout**: instead of failing at once with `database is locked`, a connection can wait a few milliseconds and try again. Most programs set one.
 

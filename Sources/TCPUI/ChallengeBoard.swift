@@ -6,7 +6,7 @@ import PieceCore
 import PieceUI
 import TCPCore
 
-/// Challenge results: each runs with the student's started pieces and once with the reference stack
+/// Challenge results: each runs with the student's passing pieces and once with the reference stack
 /// for comparison.
 @MainActor
 @Observable
@@ -66,7 +66,7 @@ final class ChallengeBoard {
         if reference[challenge.id] == nil, case .finished(let sim) = await runner.run(scenario: challenge.id, language: lang) {
             reference[challenge.id] = challenge.verdict(sim, language: lang)
         }
-        let files = lab.started.map { SourceFile(name: $0.id, code: progress.progress($0.id).code ?? $0.starter) }
+        let files = lab.mine.map(\.file)
         let outcome: Outcome = switch await runner.run(scenario: challenge.id, files: files, language: lang) {
         case .finished(let sim):
             .verdict(challenge.verdict(sim, language: lang))

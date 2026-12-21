@@ -1,6 +1,6 @@
 // The catalog keeps the schema inside the file: one row of sqlite_schema (the table whose root
 // is page 1) per table or index, [type, name, tbl_name, rootpage, sql]. Ready: Cursor,
-// insertRow, indexInsert, parse, SQLError, getU32, putU32, Header and PageKind.
+// insertRow, indexInsert, tableRow, parse, SQLError, getU32, putU32, Header and PageKind.
 
 class Catalog {
   readonly pager: Pager;

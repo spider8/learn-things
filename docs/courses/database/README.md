@@ -24,14 +24,15 @@ Part of [Learn Things](../../../README.md), nine hands-on courses in one macOS a
 
 ## What's inside
 
-- **17 checkpoints** with 224 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity. You write each piece in TypeScript inside the app.
-- **11 readings**, one to three per part, from what a database promises to what a real one adds beyond this course.
+- **19 checkpoints** with 256 tests, in five parts. Part 1, the file: varint, record, page and pager. Part 2, the tree: cursor, insert, delete and index. Part 3, the query: catalog, operators, join and planner. Part 4, the crash: WAL, recovery, checkpoint and snapshot. Part 5, closer to SQLite: type affinity, ALTER TABLE and the shared index. You write each piece in TypeScript inside the app.
+- **13 readings**, one to three per part, from what a database promises to what a real one adds beyond this course.
 - **Pocket Database:** a SQL console over a file in SQLite's format. After each command it shows the plan, which pages were read, written, split and freed, step by step, and draws the file's pages, the table's tree and the frames of the `-wal`.
 - **Power Failure:** a script runs while the disk notes every write and sync; you cut the power after any of them and reopen the files, with the log off and on.
+- **Two Processes:** this database and `/usr/bin/sqlite3` open one file at the same time; three scripts run step by step and show the locks, the `-shm` header, the read marks and the log after each step.
 - **Challenges:** the whole database on 100,000 rows against a budget of pages read, and every power cut of three scripts.
-- **My pieces:** a switch runs the labs on the pieces you wrote instead of the reference ones.
+- **My pieces:** a switch runs the labs on the pieces you wrote instead of the reference ones, each in the last version that passed its tests.
 - **Check with SQLite:** opens the same file, and its `-wal`, in the `sqlite3` that ships with macOS, runs `PRAGMA integrity_check`, compares the row count of every table and the rows of the last query.
-- **64 hints**, four per checkpoint, shown one at a time, and the reference piece one click away, after a confirmation.
+- **76 hints**, four per checkpoint, shown one at a time, and the reference piece one click away, after a confirmation.
 - **English and Brazilian Portuguese:** readings, specs, starter code comments, hints and test messages exist in both.
 
 ## The pieces
@@ -72,11 +73,13 @@ Part 4 puts a write-ahead log between the pager and the disk, in SQLite's own `-
 | 15 | `walCheckpoint` | copy the committed pages back into the database file, sync it, and restart the log with new salts |
 | 16 | `beginRead`, `endRead`, `beginWrite`, `endWrite`, `checkpointLimit` | a snapshot as one frame number, one writer at a time, `database is locked`, and a checkpoint that stops at the oldest reader |
 
-Part 5 brings the pocket database closer to SQLite. It also extends the `Catalog` of checkpoint 9, which now keeps each declared type as written and whether the table is `STRICT`.
+Part 5 brings the database closer to what SQLite does: converting values by a column's declared type, changing a schema in place, and letting separate processes share the log, the way SQLite's connections do. It also extends the `Catalog` of checkpoint 9, which now keeps each declared type as written and whether the table is `STRICT`.
 
 | # | Piece | What you write |
 | --- | --- | --- |
 | 17 | `typeAffinity`, `applyAffinity`, `compareAffinity`, `storeValue` | a column's affinity from its declared type by SQLite's five rules, the conversions on the way in and before a comparison, the integer rowid, and what a `STRICT` table refuses |
+| 18 | `renameTable`, `renameColumn`, `addColumn`, `dropColumn` | `ALTER TABLE` as an edit of the `CREATE TABLE` text in `sqlite_schema`, by tokens; old rows that end early and read the `DEFAULT`, converted by the column's affinity; and `DROP COLUMN`, the only form that rewrites rows |
+| 19 | `shmAppend`, `shmFind`, `shmWriteHeader`, `shmReadHeader`, `shmBeginRead` | the `-shm` in SQLite's format: a hash table from page to frame in each 32 KB block, a header written twice so readers need no lock, and read marks held with locks on bytes of the file |
 
 A checkpoint has a short reading with the piece's rules, a spec that lists what comes ready and what the tests expect, a TypeScript editor and the tests. **Test** (⌘↩) runs them. Each test is a list of steps; a failed step shows the expected value and the actual one, and an exception points to the line of your file.
 
@@ -86,13 +89,14 @@ In the Page checkpoint, every step draws the page as a bar of its four areas, he
 
 ![Delete checkpoint: the steps of a test and the tree it built, a root over its leaves](../../screenshots/courses/database/delete.png)
 
-**Try in lab** opens the Pocket Database with your pieces switched on; in part 4 it opens Power Failure.
+**Try in lab** opens the Pocket Database with your pieces switched on; in part 4 it opens Power Failure, and in part 5 Two Processes.
 
 ## Pocket Database
 
 A console on the left and the file on the right. The commands are a SQL that runs on the pieces:
 
 - `CREATE TABLE` with any declared type, as SQLite takes it (`VARCHAR(20)`, `DECIMAL(10, 2)` or none), converting values by the column's affinity, or `STRICT`, with `INT`, `INTEGER`, `REAL`, `TEXT`, `BLOB` and `ANY`; and `CREATE INDEX` on one column
+- `ALTER TABLE` with `RENAME TO`, `RENAME COLUMN`, `ADD COLUMN` (with a constant `DEFAULT`) and `DROP COLUMN`
 - `INSERT`, `UPDATE` and `DELETE`; `SELECT` with `WHERE`, `JOIN … ON`, `GROUP BY` with `count`, `sum`, `min`, `max` and `avg`, `ORDER BY` and `LIMIT`
 - `EXPLAIN QUERY PLAN`, in the same words SQLite uses: `SEARCH customer USING INTEGER PRIMARY KEY (rowid=?)`, `USING INDEX`, `SCAN`, `USE TEMP B-TREE FOR ORDER BY`; every `SELECT` shows its plan
 - `BEGIN`, `COMMIT` and `ROLLBACK`, `PRAGMA journal_mode = WAL` and `PRAGMA wal_checkpoint`
@@ -106,7 +110,7 @@ On the right, **Pages** is the map of the file: each page with its number, its k
 
 ![The Tree view of the customer table after the sample commands: the root on page 2 over four leaves, each with the rowids it holds](../../screenshots/courses/database/tree.png)
 
-**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that passes all its tests replaces the reference one, and a note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
+**Reference** and **My pieces** switch who runs the commands. With **My pieces**, every piece of yours that has passed all its tests replaces the reference one, in the last version that passed: editing a piece never breaks the lab halfway, and the new code goes in once it passes again. A note says which of yours are in use. A piece that does not load leaves the reference in place and says which one failed; a command that runs for 20 seconds, usually an infinite loop in a piece, is stopped. A command that fails changes nothing in the file.
 
 In WAL mode, a third view, **Log**, lists the `-wal` frame by frame: the page each one holds, the commit frames with the database size, the checksums, and whether the frame is the newest copy, already copied back, or outside the last commit. The header line shows the salts and the checkpoint count; the marks show how far the last commit goes, how far the checkpoint has copied, and where each reader's snapshot ends. On the page map, a page whose newest version is in the log says so. A picker next to the command line chooses connection **A** or **B**: a `BEGIN` and a `DELETE` on A, then a `SELECT` on B, shows B still reading its snapshot, and a write on B while A writes answers `database is locked`.
 
@@ -125,6 +129,16 @@ The disk is a model: a write waits in a cache until the next sync of its file, a
 With **No log**, the pages go straight into the file, and some cuts break it. With **WAL**, every cut survives. **Cut at every point** tries all of them with the three fates of the cache, counts how many survive, and jumps to the first one that did not.
 
 ![Power Failure, fifty inserts with no log: the operations of each insert, the verdict for the chosen cut, and every cut tried, with the first one that broke the index](../../screenshots/courses/database/crash.png)
+
+## Two Processes
+
+One database file, opened at the same time by two processes: this database, running on the pieces, and `/usr/bin/sqlite3`, the one in macOS. They agree on nothing but SQLite's format. Both map the same `-shm` into memory and take POSIX locks on its bytes, and neither waits for a lock: a refusal is `database is locked` at once.
+
+Three scripts run a step at a time: **a reader that does not wait** keeps its snapshot while `sqlite3` writes, and stops `sqlite3`'s checkpoint at its read mark; **one writer at a time** turns each process away while the other holds the write lock; **the log starts over** refuses a writer with an old snapshot, then restarts the `-wal` with new salts that `sqlite3` reads. Every script ends with `PRAGMA integrity_check` in `sqlite3`. Clicking a step runs the script up to it; going back starts both processes over on a new file and repeats the steps before, so the same steps always give the same files. After the script, a command line runs your own SQL in either process.
+
+On the right, after each step: the nine lock bytes with who holds each one, shared or exclusive; the two copies of the `-shm` header; the backfill and the five read marks; and the frames of the `-wal`, copied or not. With **My pieces**, this database finds pages, writes the header and takes its read mark with your code.
+
+![Two Processes, a reader that does not wait: this database holds read mark 1 while sqlite3 commits, and sqlite3's checkpoint stops at that mark](../../screenshots/courses/database/processes.png)
 
 ## Challenges
 
@@ -157,25 +171,27 @@ The budgets are pages, not time: the same pieces read the same pages on any Mac.
 | 4 | Many readers, one writer | a snapshot as one number, why the checkpoint waits for the oldest reader, `database is locked`, and what the `-shm` adds |
 | 4 | What a real database adds | processes that share the `-shm`, overflow pages, `VACUUM` and the rest of SQL |
 | 5 | Types the SQLite way | storage classes and affinity, conversions on the way in and before a comparison, what `STRICT` adds, and what the pocket database leaves out |
+| 5 | Changing a schema in place | a column name that lives only in the `CREATE TABLE` text, editing it by tokens, the record that ends early, why `DROP COLUMN` rewrites, and PostgreSQL's catalog |
+| 5 | Two processes, one file | what processes can share, the `-shm` byte by byte, the header written twice, read marks, the nine lock bytes, a checkpoint and a restart that wait for readers |
 
 Where a subject touches the SQL course, the reading points to its chapter on PostgreSQL instead of repeating it.
 
 ## Overview
 
-The course opens on a map of the seventeen pieces in five layers, the types on top of the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the `-wal` that `sqlite3` can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.
+The course opens on a map of the nineteen pieces in five layers: on top, the part closer to SQLite (types, `ALTER TABLE` and the shared index), over the query, the query on top of the tree, the tree on top of the file, the log under them, and under all the 4,096-byte pages and the `-wal` that `sqlite3` can read. Each piece is marked as yours (it passes every test), in progress, or still the reference. Picking one shows, in the inspector, what you write in it, its chapter, how many tests pass, and a button to open it.
 
-![Database overview: the map of the seventeen pieces in five layers, and the selected piece in the inspector](../../screenshots/courses/database/overview.png)
+![Database overview: the map of the nineteen pieces in five layers, with affinity, ALTER TABLE and the -shm on top, and the selected piece in the inspector](../../screenshots/courses/database/overview.png)
 
 ## What it leaves out
 
-Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key), integers past 2^53 − 1, merging half-empty pages, `VACUUM`, the `-shm` file that lets separate processes share the log (the two connections live in one program), statistics for the planner, subqueries, `OUTER JOIN`, `HAVING`, blob values, the difference between 3 and 3.0, `typeof()`, `CAST` and collations. The SQL parser and binder come ready instead of being pieces. The last reading covers what most of these would add, and where the SQL course shows them in PostgreSQL. The format allows each of these choices, so SQLite reads the files the course writes.
+Rows larger than a page (up to 4,061 bytes in a table and 1,002 in an index key), integers past 2^53 − 1, merging half-empty pages, `VACUUM`, waiting for a lock (a busy timeout) between processes, statistics for the planner, subqueries, `OUTER JOIN`, `HAVING`, blob values, the difference between 3 and 3.0, `typeof()`, `CAST` and collations. The SQL parser and binder come ready instead of being pieces. The last reading covers what most of these would add, and where the SQL course shows them in PostgreSQL. The format allows each of these choices, so SQLite reads the files the course writes.
 
 ## How it's checked
 
 The Database tests in `swift test` check that:
 
 - in both languages, every reference solution passes all of its checkpoint's tests, and the starter code fails on an expected value, not on an exception;
-- 171 plausible wrong answers, 6 to 16 per checkpoint, each fail at least one test in both languages;
+- 210 plausible wrong answers, 6 to 20 per checkpoint, each fail at least one test in both languages;
 - an infinite loop times out only the test it runs in;
 - every step that draws a page or a tree has the shape the screen expects;
 - the file the reference writes passes `integrity_check` in `/usr/bin/sqlite3` with the same row counts, and the eight solutions loaded as your pieces write the same file as the reference, byte for byte;
@@ -184,7 +200,9 @@ The Database tests in `swift test` check that:
 - eight queries, with ranges, an index, grouping, ordering and joins, return the same rows in the pieces and in `sqlite3`;
 - a table without `STRICT` converts values by affinity as `sqlite3` does, a `STRICT` one refuses what does not fit, in the student's language, and the solutions loaded as your pieces do the same;
 - connection B reads its snapshot while A has a transaction open, and a second writer gets `database is locked`;
+- this database and `/usr/bin/sqlite3` share one file in WAL mode: each Two Processes script prints what it says in both languages with a valid `-shm` header after every step, a read mark holds `sqlite3`'s checkpoint back, the write lock is seen from the other process, the log starts over with salts `sqlite3` reads, and the scripts run the same with the solutions as your pieces;
 - with the log, every cut of the three Power Failure scripts survives, and a cut in the middle of a commit leaves files `sqlite3` reads as ok; with no log, some cut of the inserts breaks;
+- the four forms of `ALTER TABLE` leave a file `sqlite3` reads as ok, with the same rows, old rows read the `DEFAULT`, and a refused `ALTER` leaves the file as it was;
 - the five Challenges pass with the reference pieces;
 - both languages have the same checkpoints, hints, rules, tests and chapters, the same starter and solution code apart from comments, no Portuguese in the English text and no English in the Portuguese prose.
 
@@ -204,12 +222,12 @@ node tools/database/wrong.mjs
 node tools/database/conform.mjs
 ```
 
-`check.mjs` runs a checkpoint's tests against the solution and the starter code; ids after part 1 start with `tree/`, `query/`, `crash/` or `closer/`. `wrong.mjs` applies every wrong answer and confirms a test catches it. `conform.mjs` runs eight scenarios against `/usr/bin/sqlite3`, with thousands of shuffled inserts and deletes, wide rows, a file SQLite wrote, the commands the database refuses, queries with joins and grouping, a file in WAL mode, and values stored and compared under every affinity, in tables with and without `STRICT`, and checks `integrity_check` and the result of the same queries in both.
+`check.mjs` runs a checkpoint's tests against the solution and the starter code; ids after part 1 start with `tree/`, `query/`, `crash/` or `closer/`. `wrong.mjs` applies every wrong answer and confirms a test catches it. `conform.mjs` runs nine scenarios against `/usr/bin/sqlite3`, with thousands of shuffled inserts and deletes, wide rows, a file SQLite wrote, the commands the database refuses, queries with joins and grouping, a file in WAL mode, `ALTER TABLE` in both directions, with the schema text and the refusals compared letter by letter, and values stored and compared under every affinity, in tables with and without `STRICT`, and checks `integrity_check` and the result of the same queries in both.
 
 ## How it's built
 
-- [`Resources/database/js`](../../../Resources/database/js): `kernel.ts` (the disk with its write cache and syncs, UTF-8, the file header), `pieces.ts` (the reference pieces of parts 1 and 2, one section per checkpoint), `sql.ts` (the parser and binder), `query.ts` (the pieces of part 3), `wal.ts` (the pieces of part 4), `closer.ts` (the pieces of part 5), `commands.ts` (the connections and transactions) and `lab.ts` (what the Pocket Database, Power Failure and the Challenges read).
+- [`Resources/database/js`](../../../Resources/database/js): `kernel.ts` (the disk with its write cache and syncs, UTF-8, the file header), `pieces.ts` (the reference pieces of parts 1 and 2, one section per checkpoint), `sql.ts` (the parser and binder), `query.ts` (the pieces of part 3), `wal.ts` (the pieces of part 4), `closer.ts`, `alter.ts` and `shm.ts` (the pieces of part 5), `commands.ts` (the connections and transactions), `processes.ts` (this database as one process among others) and `lab.ts` (what the Pocket Database, Power Failure and the Challenges read).
 - [`Resources/database/en`](../../../Resources/database/en) and [`pt`](../../../Resources/database/pt): each checkpoint's `checkpoint.json`, `starter.ts` and `tests.ts`, and the readings.
-- [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): the JavaScriptCore engine behind the labs and the `sqlite3` check.
-- [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): the overview, the Pocket Database and its inspector, the log view, Power Failure, the Challenges, the page and tree drawings.
+- [`Sources/DatabaseCore`](../../../Sources/DatabaseCore): the JavaScriptCore engine behind the labs, the `sqlite3` check, and the mapped `-shm`, byte locks and `sqlite3` process of Two Processes.
+- [`Sources/DatabaseUI`](../../../Sources/DatabaseUI): the overview, the Pocket Database and its inspector, the log view, Power Failure, Two Processes, the Challenges, the page and tree drawings.
 - [`Sources/PieceCore`](../../../Sources/PieceCore) and [`Sources/PieceUI`](../../../Sources/PieceUI): the checkpoint, test and reading screens this course shares with TCP, Editor and Browser.

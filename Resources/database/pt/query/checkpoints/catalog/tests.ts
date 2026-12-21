@@ -194,6 +194,21 @@ test('createIndex põe no índice toda linha que a tabela já tem', (t, P) => {
   t.expect('catalog.indexes()', () => catalog.indexes(), [{ name: 'person_name', table: 'person', column: 'name', root: 3 }]);
 });
 
+test('createIndex lê as linhas antigas pelo tableRow', (t, P) => {
+  const pager = emptyFile(P);
+  const catalog = new P.Catalog(pager);
+  t.do("person(id INTEGER PRIMARY KEY, name TEXT) com as linhas 1 'bia' e 2 'caio', pela referência", () => {
+    new Catalog(pager).createTable('person', columns('id INTEGER PRIMARY KEY, name TEXT'), true);
+    insertRow(pager, 2, 1, [null, 'bia']);
+    insertRow(pager, 2, 2, [null, 'caio']);
+  });
+  t.do("o addColumn de referência acrescenta 'age INTEGER DEFAULT 30': as linhas 1 e 2 seguem com dois valores", () => addColumn(pager, 'person', 'age INTEGER DEFAULT 30'));
+  t.do("inserir a linha 3 [NULL, 'ana', 41] com o insertRow de referência", () => insertRow(pager, 2, 3, [null, 'ana', 41]));
+  t.do("catalog.createIndex('person_age', 'person', 'age')", () => catalog.createIndex('person_age', 'person', 'age'));
+  t.expect('páginas no arquivo: a raiz do índice é a página 3', () => pager.pageCount, 3);
+  t.expect('chaves do índice: as linhas antigas leem o padrão, 30', () => indexKeys(pager, 3), [[30, 1], [30, 2], [41, 3]]);
+});
+
 test('createIndex recusa o que não dá para indexar', (t, P) => {
   const pager = emptyFile(P);
   const catalog = new P.Catalog(pager);

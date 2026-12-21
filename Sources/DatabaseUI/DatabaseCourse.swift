@@ -28,6 +28,7 @@ public enum DatabaseCourse {
         return [CoursePlace(route: Route.overview.key, title: language.t("Overview", "Visão geral"))] + parts + [
             CoursePlace(route: Route.pocket.key, title: language.t("Pocket Database", "Banco de bolso"), place: lab),
             CoursePlace(route: Route.crash.key, title: language.t("Power Failure", "Queda de energia"), place: lab),
+            CoursePlace(route: Route.processes.key, title: language.t("Two Processes", "Dois processos"), place: lab),
             CoursePlace(route: Route.challenges.key, title: language.t("Challenges", "Desafios"), place: lab),
         ]
     }
@@ -95,11 +96,13 @@ final class DatabaseHost: CourseHost {
             },
             HelpItem(app.t("Pocket Database", "Banco de bolso")) { [app] in app.route = .pocket },
             HelpItem(app.t("Power Failure", "Queda de energia")) { [app] in app.route = .crash },
+            HelpItem(app.t("Two Processes", "Dois processos")) { [app] in app.route = .processes },
             HelpItem(app.t("Challenges", "Desafios")) { [app] in app.route = .challenges },
             HelpItem(app.t("SQLite: Database File Format", "SQLite: o formato do arquivo"), url: "https://www.sqlite.org/fileformat2.html", startsGroup: true),
             HelpItem(app.t("SQLite: Datatypes", "SQLite: tipos de dados"), url: "https://www.sqlite.org/datatype3.html"),
             HelpItem("SQLite: STRICT Tables", url: "https://www.sqlite.org/stricttables.html"),
             HelpItem(app.t("SQLite: Write-Ahead Logging", "SQLite: o WAL"), url: "https://www.sqlite.org/wal.html"),
+            HelpItem(app.t("SQLite: The WAL-Index Format", "SQLite: o formato do -shm"), url: "https://www.sqlite.org/walformat.html"),
             HelpItem(app.t("SQLite: The Query Planner", "SQLite: o planner"), url: "https://www.sqlite.org/queryplanner.html"),
             HelpItem("CMU 15-445: Database Systems", url: "https://15445.courses.cs.cmu.edu/"),
         ]
@@ -115,6 +118,7 @@ private struct DatabaseRoot: View {
             .environment(app)
             .environment(app.lab)
             .environment(app.crash)
+            .environment(app.processes)
             .environment(app.challenges)
     }
 }
@@ -181,6 +185,7 @@ struct ContentView: View {
         case .overview: OverviewView()
         case .pocket: PocketView()
         case .crash: CrashView()
+        case .processes: ProcessesView()
         case .challenges: ChallengesView()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
@@ -199,6 +204,7 @@ struct ContentView: View {
         case .overview: OverviewInspector()
         case .pocket: PocketInspector()
         case .crash: CrashInspector()
+        case .processes: ProcessesInspector()
         case .challenges: ChallengesInspector()
         case .checkpoint:
             if let checkpoint = app.currentCheckpoint {
@@ -287,6 +293,7 @@ struct ContentView: View {
         case .overview: (app.t("Database", "Banco de dados"), app.t("Overview", "Visão geral"), nil)
         case .pocket: (app.t("Lab", "Laboratório"), app.t("Pocket Database", "Banco de bolso"), nil)
         case .crash: (app.t("Lab", "Laboratório"), app.t("Power Failure", "Queda de energia"), nil)
+        case .processes: (app.t("Lab", "Laboratório"), app.t("Two Processes", "Dois processos"), nil)
         case .challenges: (app.t("Lab", "Laboratório"), app.t("Challenges", "Desafios"), nil)
         case .checkpoint:
             (partName, app.currentCheckpoint.map { "\($0.number) · \($0.title)" } ?? "", nil)
@@ -364,6 +371,10 @@ struct Sidebar: View {
                         SidebarLabel(title: app.t("Power Failure", "Queda de energia"), symbol: "bolt.slash")
                     }
                     .id(Route.crash)
+                    NavigationLink(value: Route.processes) {
+                        SidebarLabel(title: app.t("Two Processes", "Dois processos"), symbol: "square.on.square.dashed")
+                    }
+                    .id(Route.processes)
                     NavigationLink(value: Route.challenges) {
                         SidebarLabel(title: app.t("Challenges", "Desafios"), symbol: "flag.checkered")
                     }

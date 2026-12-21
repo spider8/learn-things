@@ -7,8 +7,8 @@ import Testing
 @Test(arguments: AppLanguage.allCases)
 func checkpointsLoadInOrder(language: AppLanguage) {
     let parts = books[language]!
-    #expect(parts.map { $0.checkpoints.map(\.id) } == [["varint", "record", "page", "pager"], ["cursor", "insert", "delete", "index"], ["catalog", "operators", "join", "planner"], ["wal", "recovery", "backfill", "snapshot"], ["affinity"]])
-    #expect(allCheckpoints(language).map(\.number) == Array(1...17))
+    #expect(parts.map { $0.checkpoints.map(\.id) } == [["varint", "record", "page", "pager"], ["cursor", "insert", "delete", "index"], ["catalog", "operators", "join", "planner"], ["wal", "recovery", "backfill", "snapshot"], ["affinity", "alter", "shm"]])
+    #expect(allCheckpoints(language).map(\.number) == Array(1...19))
     for checkpoint in allCheckpoints(language) {
         #expect(!checkpoint.solution.isEmpty, "\(checkpoint.id)")
         #expect(!checkpoint.solution.contains("---------- Checkpoint"), "\(checkpoint.id)")

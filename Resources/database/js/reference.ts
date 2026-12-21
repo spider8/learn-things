@@ -1,7 +1,8 @@
 /* As peças que o aluno escreve, com a referência de cada uma. Roda depois de kernel.ts, pieces.ts,
-   sql.ts, query.ts, wal.ts, closer.ts e commands.ts, e antes do harness, que as troca pelas do
-   aluno; o nome de cada uma é também o que o arquivo do aluno exporta. var, e não const: o Swift e
-   o harness leem __reference como propriedade do objeto global. */
+   sql.ts, query.ts, wal.ts, closer.ts, alter.ts, shm.ts, commands.ts e processes.ts, e antes do
+   harness, que as troca pelas do aluno; o nome de cada uma é também o que o arquivo do aluno
+   exporta. var, e não const: o Swift e o harness leem __reference como propriedade do objeto
+   global. */
 
 type TestPieces = {
   varintLength: typeof varintLength;
@@ -42,6 +43,15 @@ type TestPieces = {
   applyAffinity: typeof applyAffinity;
   compareAffinity: typeof compareAffinity;
   storeValue: typeof storeValue;
+  renameTable: typeof renameTable;
+  renameColumn: typeof renameColumn;
+  addColumn: typeof addColumn;
+  dropColumn: typeof dropColumn;
+  shmAppend: typeof shmAppend;
+  shmFind: typeof shmFind;
+  shmWriteHeader: typeof shmWriteHeader;
+  shmReadHeader: typeof shmReadHeader;
+  shmBeginRead: typeof shmBeginRead;
 };
 
 var __reference: TestPieces = {
@@ -50,4 +60,6 @@ var __reference: TestPieces = {
   Catalog, evaluate, Filter, Project, Sort, Limit, NestedLoopJoin, HashJoin, GroupBy, planAccess, planJoin,
   walChecksum, walAppend, walOpen, walFind, walCheckpoint, beginRead, endRead, beginWrite, endWrite, checkpointLimit,
   typeAffinity, applyAffinity, compareAffinity, storeValue,
+  renameTable, renameColumn, addColumn, dropColumn,
+  shmAppend, shmFind, shmWriteHeader, shmReadHeader, shmBeginRead,
 };

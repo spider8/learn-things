@@ -7,7 +7,7 @@
   {
     "id": "leitores",
     "title": "Many readers, one writer",
-    "summary": "A snapshot as a single number, why the checkpoint waits for the oldest reader, the two ways to be told the database is busy, and what the -shm file does that the pieces leave out."
+    "summary": "A snapshot as a single number, why the checkpoint waits for the oldest reader, the two ways to be told the database is busy, and what the -shm file does, which part 5 builds."
   },
   {
     "id": "falta",

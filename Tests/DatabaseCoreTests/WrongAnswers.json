@@ -546,18 +546,6 @@
     "replace": "`CREATE INDEX ${name} ON ${tableName}(${column})`"
   },
   {
-    "checkpoint": "catalog",
-    "mistake": "escreve STRICT em toda tabela",
-    "find": "${strict ? ' STRICT' : ''}",
-    "replace": " STRICT"
-  },
-  {
-    "checkpoint": "catalog",
-    "mistake": "tables() devolve toda tabela como STRICT",
-    "find": "columns: statement.columns, strict: statement.strict",
-    "replace": "columns: statement.columns, strict: true"
-  },
-  {
     "checkpoint": "operators",
     "mistake": "Filter deixa passar o desconhecido",
     "find": "if (truth(evaluate(this.predicate, row)) === true) return row;",
@@ -972,6 +960,24 @@
     "replace": ""
   },
   {
+    "checkpoint": "catalog",
+    "mistake": "createIndex lê o registro cru e não completa a linha curta",
+    "find": "keys.push([tableRow(table, cursor.rowid(), cursor.record())[position], cursor.rowid()]);",
+    "replace": "keys.push([cursor.record()[position], cursor.rowid()]);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "escreve STRICT em toda tabela",
+    "find": "${strict ? ' STRICT' : ''}",
+    "replace": " STRICT"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "tables() devolve toda tabela como STRICT",
+    "find": "columns: statement.columns, strict: statement.strict",
+    "replace": "columns: statement.columns, strict: true"
+  },
+  {
     "checkpoint": "affinity",
     "mistake": "Number() sem conferir a forma do texto",
     "find": "return NUMERIC_TEXT.test(value) ? Number(value) : value;",
@@ -1024,5 +1030,233 @@
     "mistake": "mensagem com o tipo como foi declarado",
     "find": "const type = column.type.toUpperCase();",
     "replace": "const type = column.type;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO grava o nome novo sem aspas",
+    "find": "const quoted = quoteName(to, true);",
+    "replace": "const quoted = to;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO troca o nome no CREATE INDEX por busca e troca",
+    "find": "entry.values[4] = replaceToken(sql, indexToken(sql, 'ON'), quoted);",
+    "replace": "entry.values[4] = sql.replace(old, quoted);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO leva também as tabelas cujo nome começa igual",
+    "find": "if (!sameName(owner, old)) continue;\n    entry.values[2] = to;",
+    "replace": "if (typeof owner !== 'string' || !owner.toLowerCase().startsWith(old.toLowerCase())) continue;\n    entry.values[2] = to;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME TO aceita o próprio nome em outra caixa",
+    "find": "if ([...catalog.tables(), ...catalog.indexes()].some(o => sameName(o.name, to))) {",
+    "replace": "if ([...catalog.tables(), ...catalog.indexes()].some(o => sameName(o.name, to) && !sameName(o.name, old))) {"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN troca o nome por busca e troca em todo o texto",
+    "find": "entry.values[4] = write(sql, definition.name);",
+    "replace": "entry.values[4] = sql.split(old).join(to);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN sobe a versão do esquema a cada linha regravada",
+    "find": "      entry.values[4] = write(sql, token);\n    }\n    rewriteEntry(pager, entry);",
+    "replace": "      entry.values[4] = write(sql, token);\n    }\n    rewriteEntry(pager, entry);\n    raiseCookie(pager);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN recusa mudar só a caixa do próprio nome",
+    "find": "info.columns.some((c, i) => i !== position && sameName(c.name, to))",
+    "replace": "info.columns.some(c => sameName(c.name, to))"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "RENAME COLUMN nunca põe aspas",
+    "find": "quoteName(to, sql[token.at] === '\"')",
+    "replace": "to"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN normaliza os espaços da definição",
+    "find": "entry.values[4] = `${sql.slice(0, close)}, ${definition}${sql.slice(close)}`;",
+    "replace": "entry.values[4] = `${sql.slice(0, close)}, ${definition.replace(/\\s+/g, ' ')}${sql.slice(close)}`;"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN confere o DEFAULT mesmo com a tabela vazia",
+    "find": "if (value !== null && new Cursor(pager, info.root).first()) {",
+    "replace": "if (value !== null) {"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN recusa um DEFAULT de outro tipo mesmo sem STRICT",
+    "find": "storeValue({ ...info, columns: [column] }, 0, value);",
+    "replace": "storeValue({ ...info, strict: true, columns: [column] }, 0, value);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN esquece a versão do esquema",
+    "find": "  rewriteEntry(pager, entry);\n  raiseCookie(pager);\n}",
+    "replace": "  rewriteEntry(pager, entry);\n}"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN não recusa a PRIMARY KEY",
+    "find": "if (column.key) throw new SQLError('Cannot add a PRIMARY KEY column');",
+    "replace": ""
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN só edita o texto e não regrava as linhas",
+    "find": "  for (const row of rows) {\n    row.values.splice(position, 1);",
+    "replace": "  for (const row of rows.slice(0, 0)) {\n    row.values.splice(position, 1);"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN conta também as linhas que terminam antes da coluna",
+    "find": "if (position < values.length) rows.push({ rowid: cursor.rowid(), values });",
+    "replace": "rows.push({ rowid: cursor.rowid(), values });"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN da primeira coluna deixa a vírgula",
+    "find": "[list[0].start, list[1].start]",
+    "replace": "[list[0].start, list[0].end]"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "DROP COLUMN não confere os índices",
+    "find": "if (index) throw new SQLError(",
+    "replace": "if (index && false) throw new SQLError("
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "ADD COLUMN confere a classe do DEFAULT sem converter",
+    "find": "    } catch {\n      throw new SQLError('type mismatch on DEFAULT');\n    }",
+    "replace": "    } catch {\n      throw new SQLError('type mismatch on DEFAULT');\n    }\n    if (info.strict && column.type.toUpperCase() === 'TEXT' && typeof value !== 'string') throw new SQLError('type mismatch on DEFAULT');"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "escreve por cima de uma vaga ocupada",
+    "find": "  while (getU16LE(bytes, SHM_HASH + 2 * slot) !== 0) slot = (slot + 1) & (SHM_SLOTS - 1);\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "o hash da página é o resto por 8192, e não a conta do SQLite",
+    "find": "let slot = (page * 383) & (SHM_SLOTS - 1);\n  while",
+    "replace": "let slot = page % SHM_SLOTS;\n  while"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não limpa o bloco no primeiro quadro dele",
+    "find": "if (position === 1) bytes.fill(0, list);",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "limpa o bloco inteiro, cabeçalho junto",
+    "find": "if (position === 1) bytes.fill(0, list);",
+    "replace": "if (position === 1) bytes.fill(0);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "guarda a página uma posição adiante",
+    "find": "putU32LE(bytes, list + 4 * (position - 1), page);",
+    "replace": "putU32LE(bytes, list + 4 * position, page);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "a lista do bloco 0 começa no byte 0, por cima do cabeçalho",
+    "find": "const list = block === 0 ? SHM_HEADER : 0;\n  const bytes = shm.block(block);\n  const position",
+    "replace": "const list = 0;\n  const bytes = shm.block(block);\n  const position"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "devolve o primeiro quadro achado, o mais velho",
+    "find": "if (frame >= min && frame <= max && frame > found && getU32LE(bytes, list + 4 * (position - 1)) === page) found = frame;",
+    "replace": "if (frame >= min && frame <= max && getU32LE(bytes, list + 4 * (position - 1)) === page) return frame;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "confia na vaga sem conferir a página na lista",
+    "find": "frame > found && getU32LE(bytes, list + 4 * (position - 1)) === page) found = frame;",
+    "replace": "frame > found) found = frame;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "ignora o min",
+    "find": "if (frame >= min && frame <= max && frame > found",
+    "replace": "if (frame <= max && frame > found"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "olha só o bloco do max",
+    "find": "block >= shmBlockOf(Math.max(min, 1)); block--",
+    "replace": "block >= shmBlockOf(max); block--"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "grava a primeira cópia antes da segunda",
+    "find": "  bytes.set(h, 48);\n  bytes.set(h, 0);",
+    "replace": "  bytes.set(h, 0);\n  bytes.set(h, 48);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "grava os sais em little-endian",
+    "find": "putU32(h, 32, header.salt1);\n  putU32(h, 36, header.salt2);",
+    "replace": "putU32LE(h, 32, header.salt1);\n  putU32LE(h, 36, header.salt2);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "soma o cabeçalho em big-endian",
+    "find": "const sum = walChecksum(h, 0, 40, [0, 0], false);\n  putU32LE(h, 40, sum[0]);",
+    "replace": "const sum = walChecksum(h, 0, 40, [0, 0], true);\n  putU32LE(h, 40, sum[0]);"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não compara as duas cópias",
+    "find": "  for (let i = 0; i < 48; i++) {\n    if (bytes[48 + i] !== h[i]) return null;\n  }\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não confere a soma ao ler",
+    "find": "  if (sum[0] !== getU32LE(h, 40) || sum[1] !== getU32LE(h, 44)) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "aceita um cabeçalho que nunca foi gravado",
+    "find": "  if (h[12] === 0) return null;\n",
+    "replace": ""
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "nunca usa a marca 0",
+    "find": "if (getU32LE(bytes, ShmInfo.BACKFILL) === frames) {",
+    "replace": "if (false) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "muda uma marca com a trava compartilhada",
+    "find": "if (shm.locks.exclusive(WAL_READ_LOCK(i))) {",
+    "replace": "if (shm.locks.shared(WAL_READ_LOCK(i))) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não aceita uma marca igual ao log",
+    "find": "if (m >= mark && m <= frames) {",
+    "replace": "if (m >= mark && m < frames) {"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "sobe todas as marcas livres, e não só uma",
+    "find": "        mark = frames;\n        break;",
+    "replace": "        mark = frames;"
   }
 ]

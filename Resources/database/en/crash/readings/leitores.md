@@ -30,6 +30,6 @@ There is a subtler case. Reader A began at mark 2, someone committed frames 3 an
 
 ## What the pieces do not do
 
-All connections here live in one program, so the list of readers and the writer can be plain fields of the `Wal`. SQLite's connections are usually separate processes, and they share this state through a small file mapped into memory, the `-shm`, with locks on bytes of it instead of fields. The rules are the same; the plumbing is what this course leaves out.
+All connections here live in one program, so the list of readers and the writer can be plain fields of the `Wal`. SQLite's connections are usually separate processes, and they share this state through a small file mapped into memory, the `-shm`, with locks on bytes of it instead of fields. The rules are the same, and part 5 builds the plumbing: the `-shm` in SQLite's format, shared with a real `sqlite3` in another process.
 
 PostgreSQL gives every transaction a snapshot too, but keeps old versions of rows in the table itself instead of old versions of pages in a log, and lets several writers work at once, checking for conflicts row by row. The SQL course shows it in chapters 18 and 19.

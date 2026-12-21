@@ -90,11 +90,13 @@ class Catalog {
     }
     const root = this.pager.allocate();
     root.init(PageKind.INDEX_LEAF);
-    // en: The rows already in the table enter the index: [value, rowid] for each one.
-    // pt: As linhas que a tabela já tem entram no índice: [valor, rowid] para cada uma.
+    // en: The rows already in the table enter the index: [value, rowid] for each one. tableRow
+    // en: fills in a field that an old, shorter record does not have.
+    // pt: As linhas que a tabela já tem entram no índice: [valor, rowid] para cada uma. O tableRow
+    // pt: completa o campo que um registro antigo, mais curto, não tem.
     const keys: Value[][] = [];
     const cursor = new Cursor(this.pager, table.root);
-    for (let ok = cursor.first(); ok; ok = cursor.next()) keys.push([cursor.record()[position], cursor.rowid()]);
+    for (let ok = cursor.first(); ok; ok = cursor.next()) keys.push([tableRow(table, cursor.rowid(), cursor.record())[position], cursor.rowid()]);
     for (const key of keys) indexInsert(this.pager, root.number, key);
     const columnName = table.columns[position].name;
     this.addRow(['index', name, table.name, root.number, `CREATE INDEX ${name} ON ${table.name}(${columnName})`]);

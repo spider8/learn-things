@@ -37,6 +37,7 @@
     { "name": "sqlite", "args": ["-route", "database/pocket", "-scenario", "demo", "-view", "sqlite", "-test", "starter"], "inspector": true },
     { "name": "wal", "args": ["-route", "database/pocket", "-scenario", "wal", "-view", "wal", "-test", "starter"], "inspector": true },
     { "name": "crash", "args": ["-route", "database/crash", "-scenario", "inserts:off", "-step", "2", "-view", "all", "-test", "starter"], "inspector": true },
+    { "name": "processes", "args": ["-route", "database/processes", "-scenario", "readers", "-step", "6", "-test", "starter"], "inspector": true },
     { "name": "challenges", "args": ["-route", "database/challenges", "-scenario", "join", "-view", "all", "-test", "solution"], "inspector": true }
   ]
 }

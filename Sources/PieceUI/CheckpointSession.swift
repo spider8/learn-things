@@ -202,11 +202,12 @@ package final class CheckpointSession {
             selectedStep = selectedTest.flatMap(defaultStep)
         }
 
+        // O código que rodou, não o do editor: o aluno pode ter digitado enquanto os testes rodavam.
         let solved = allPassed
-        app.progress.update(checkpoint.id) {
-            $0.solved = $0.solved || solved
-            $0.passed = passedCount
-            $0.total = total
+        if let testedCode {
+            app.progress.update(checkpoint.id) {
+                $0.record(run: testedCode, passed: passedCount, total: total, allPassed: solved)
+            }
         }
         if solved { app.study.record(.solved, checkpoint.id) }
     }

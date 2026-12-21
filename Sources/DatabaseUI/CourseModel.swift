@@ -16,6 +16,8 @@ enum Route: Hashable {
     case crash
     /// Os Desafios: o banco inteiro contra um orçamento de páginas lidas.
     case challenges
+    /// Dois processos: este motor e o sqlite3 no mesmo arquivo, com o -shm e as travas.
+    case processes
     case checkpoint(String)
     case reading(String)
 
@@ -25,6 +27,7 @@ enum Route: Hashable {
         case .pocket: "pocket"
         case .crash: "crash"
         case .challenges: "challenges"
+        case .processes: "processes"
         case .checkpoint(let id): Checkpoint.route(id)
         case .reading(let id): Reading.route(id)
         }
@@ -36,6 +39,7 @@ enum Route: Hashable {
         case "pocket": self = .pocket
         case "crash": self = .crash
         case "challenges": self = .challenges
+        case "processes": self = .processes
         default:
             if key.hasPrefix("checkpoint:") {
                 self = .checkpoint(String(key.dropFirst("checkpoint:".count)))
@@ -70,6 +74,7 @@ final class CourseModel {
     let lab: PocketLab
     let crash: CrashLab
     let challenges: ChallengesLab
+    let processes: ProcessesLab
 
     private let resources: URL
     private let sources: DatabaseSources
@@ -104,15 +109,6 @@ final class CourseModel {
         allReadings.first { $0.id == id }
     }
 
-    /// As peças do aluno que passaram em todos os testes, prontas para o laboratório.
-    var minePieces: [MinePiece] {
-        allCheckpoints.compactMap { checkpoint in
-            let saved = progress.progress(checkpoint.id)
-            guard saved.solved, let code = saved.code else { return nil }
-            return MinePiece(file: SourceFile(name: checkpoint.id, code: code), names: checkpoint.pieces)
-        }
-    }
-
     func setLanguage(_ next: AppLanguage) {
         guard next != language, let loaded = try? Self.load(resources: resources, sources: sources, language: next) else { return }
         sessions.values.forEach { $0.cancelPending() }
@@ -122,6 +118,7 @@ final class CourseModel {
         if !isEphemeralProgress {
             progress.switchFile(to: PieceProgressStore.defaultURL(for: .database, language: next))
             progress.lastRoute = route.key
+            Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
         }
         lab.reload(language: next)
     }
@@ -160,6 +157,7 @@ final class CourseModel {
         lab = PocketLab(engine: engine, progress: progress, language: initialLanguage, launch: launch)
         crash = CrashLab(pocket: lab, launch: launch)
         challenges = ChallengesLab(pocket: lab, launch: launch)
+        processes = ProcessesLab(pocket: lab, sources: sources, launch: launch)
 
         let saved = (requested ?? progress.lastRoute).flatMap(Route.init(key:))
         switch saved {
@@ -170,6 +168,7 @@ final class CourseModel {
         lab.course = self
         if case .reading = route { readingJump = launch.anchor }
         if let test = launch.test { runAtLaunch(test) }
+        Task { if await confirmSolvedPieces() { await lab.refreshPieces() } }
     }
 
     /// O laboratório lembra se está com as peças do aluno.
@@ -198,7 +197,7 @@ final class CourseModel {
             session.runTests()
         case .pocket:
             if what == "solution" { useSolutions() }
-        case .crash, .challenges:
+        case .crash, .challenges, .processes:
             if what == "solution" { useSolutions() }
         case .overview, .reading:
             break
@@ -208,12 +207,7 @@ final class CourseModel {
     /// `-test solution` fora de um checkpoint: as soluções de todos os checkpoints como peças do
     /// aluno, e Minhas peças ligado.
     private func useSolutions() {
-        for checkpoint in allCheckpoints {
-            progress.update(checkpoint.id) {
-                $0.code = checkpoint.solution
-                $0.solved = true
-            }
-        }
+        installSolutions()
         lab.myPieces = true
     }
 
@@ -254,6 +248,9 @@ extension CourseModel: PieceCourse {
         let powerFailure = PieceAction(title: t("Open Power Failure", "Abrir a Queda de energia"), symbol: "bolt.slash") {
             self.route = .crash
         }
+        let twoProcesses = PieceAction(title: t("Open Two Processes", "Abrir Dois processos"), symbol: "square.on.square.dashed") {
+            self.route = .processes
+        }
         return contents.map { content in
             let (end, start, finished): (String, String, String) = switch content.part {
             case .file: (
@@ -277,13 +274,14 @@ extension CourseModel: PieceCourse {
                 t("Your database is complete. Cut the power in Power Failure and watch it survive.",
                   "O banco está completo. Corte a energia na Queda de energia e veja ele sobreviver."))
             case .closer: (
-                t("End of the chapters closer to SQLite. Now write the affinity.", "Fim dos capítulos mais perto do SQLite. Agora é escrever a afinidade."),
-                t("Start the types", "Começar os tipos"),
-                t("Your database converts values the way SQLite does. Insert '42' into an INTEGER column in the Pocket Database.",
-                  "O seu banco converte valores como o SQLite. Insira '42' numa coluna INTEGER no Banco de bolso."))
+                t("End of the chapters closer to SQLite. Now write the affinity, the ALTER TABLE and the -shm.",
+                  "Fim dos capítulos mais perto do SQLite. Agora é escrever a afinidade, o ALTER TABLE e o -shm."),
+                t("Start building", "Começar as peças"),
+                t("Your database converts values the way SQLite does, your ALTER TABLE runs in the Pocket Database, and your -shm in Two Processes, beside sqlite3.",
+                  "O seu banco converte valores como o SQLite, o seu ALTER TABLE roda no Banco de bolso, e o seu -shm em Dois processos, ao lado do sqlite3."))
             }
             return PiecePart(book: content.book, readings: content.readings, readingsTitle: content.part.title(language),
-                             readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : lab)
+                             readingsEnd: end, startLabel: start, finished: finished, lab: content.part == .crash ? powerFailure : content.part == .closer ? twoProcesses : lab)
         }
     }
 
@@ -291,6 +289,17 @@ extension CourseModel: PieceCourse {
     func openReading(_ id: String) { route = .reading(id) }
 
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
+        if checkpoint.part == DatabasePart.closer.rawValue {
+            return PieceAction(
+                title: t("Try in lab", "Ver no laboratório"),
+                menuTitle: t("Try in Two Processes", "Ver em Dois processos"),
+                symbol: "square.on.square.dashed",
+                help: t("Share the file with sqlite3 using your pieces", "Dividir o arquivo com o sqlite3 usando as suas peças")
+            ) {
+                self.lab.myPieces = true
+                self.route = .processes
+            }
+        }
         if checkpoint.part == DatabasePart.crash.rawValue {
             return PieceAction(
                 title: t("Try in lab", "Ver no laboratório"),

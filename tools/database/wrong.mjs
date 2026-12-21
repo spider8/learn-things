@@ -32,7 +32,8 @@ const strip = code => {
   return stripped.get(code);
 };
 
-const engine = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'closer.ts', 'commands.ts', 'reference.ts']
+const files = ['kernel.ts', 'pieces.ts', 'sql.ts', 'query.ts', 'wal.ts', 'closer.ts', 'alter.ts', 'shm.ts', 'commands.ts', 'processes.ts', 'reference.ts'];
+const engine = files
   .map(f => ['js/' + f, strip(read('js/' + f))])
   .concat([['../shared/js/harness.ts', strip(read('../shared/js/harness.ts'))]]);
 
@@ -47,7 +48,7 @@ function folder(id) {
 
 /* O mesmo recorte do check.mjs e do app, no arquivo de referência da parte. */
 function solution(number) {
-  const reference = read('js/' + (number <= 8 ? 'pieces.ts' : number <= 12 ? 'query.ts' : number <= 16 ? 'wal.ts' : 'closer.ts'));
+  const reference = files.map(f => read('js/' + f)).find(text => new RegExp(`/\\* -+ Checkpoint ${number} -+ \\*/\\n`).test(text)) ?? '';
   const marks = [...reference.matchAll(/\/\* -+ Checkpoint (\d+) -+ \*\/\n/g)];
   const i = marks.findIndex(m => Number(m[1]) === number);
   if (i < 0) throw new Error('a referência não tem o Checkpoint ' + number);

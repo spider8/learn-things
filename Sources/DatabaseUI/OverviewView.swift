@@ -119,7 +119,15 @@ struct OverviewView: View {
             }
             GridRow {
                 partCard(.closer)
-                    .gridCellColumns(2)
+                ShortcutCard(
+                    course: .database,
+                    symbol: "square.on.square.dashed",
+                    title: app.t("Two Processes", "Dois processos"),
+                    text: app.t(
+                        "This database and /usr/bin/sqlite3 on one file at once: locks, read marks and the -shm, step by step.",
+                        "Este banco e o /usr/bin/sqlite3 num arquivo só ao mesmo tempo: travas, marcas de leitura e o -shm, passo a passo."
+                    )
+                ) { app.route = .processes }
             }
             GridRow {
                 ShortcutCard(
@@ -175,9 +183,9 @@ struct OverviewView: View {
         case .crash: ("bolt.shield", app.t(
             "SQLite's write-ahead log: frames and checksums, recovery after a crash, the checkpoint and snapshots.",
             "O log de escrita antecipada do SQLite: quadros e somas, recuperação depois de uma queda, o checkpoint e os snapshots."))
-        case .closer: ("checklist", app.t(
-            "What the four parts simplified: type affinity, STRICT tables and the conversions SQLite makes before it stores or compares.",
-            "O que as quatro partes simplificaram: afinidade de tipo, tabelas STRICT e as conversões que o SQLite faz antes de guardar ou comparar."))
+        case .closer: ("tablecells", app.t(
+            "SQLite's type affinity, its ALTER TABLE by editing the stored schema, and the -shm that lets separate processes share the log.",
+            "A afinidade de tipo do SQLite, o ALTER TABLE dele editando o esquema guardado, e o -shm que deixa processos separados dividirem o log."))
         }
         return ShortcutCard(
             course: .database,
@@ -195,9 +203,9 @@ struct OverviewView: View {
     }
 }
 
-/// As peças em camadas, como uma depende da outra: o que fica mais perto do SQLite em cima da
-/// consulta, a consulta em cima da árvore, a árvore em cima do arquivo, e o log entre o pager e o
-/// disco.
+/// As peças em camadas, como uma depende da outra: o que fica mais perto do SQLite (tipos, esquema e
+/// -shm) em cima da consulta, a consulta em cima da árvore, a árvore em cima do arquivo, e o log
+/// entre o pager e o disco.
 private struct PieceMap: View {
     @Environment(CourseModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -345,6 +353,7 @@ struct OverviewInspector: View {
                 let status = app.status(checkpoint)
                 let readings = app.allReadings
                 let crash = checkpoint.part == DatabasePart.crash.rawValue
+                let closer = checkpoint.part == DatabasePart.closer.rawValue
                 VStack(alignment: .leading, spacing: 14) {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {
@@ -388,10 +397,12 @@ struct OverviewInspector: View {
                         .buttonStyle(.borderedProminent)
                         Button {
                             if status == .mine { app.lab.myPieces = true }
-                            app.route = crash ? .crash : .pocket
+                            app.route = crash ? .crash : closer ? .processes : .pocket
                         } label: {
-                            Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia") : app.t("Open Pocket Database", "Abrir o Banco de bolso"),
-                                  systemImage: crash ? "bolt.slash" : "cylinder.split.1x2")
+                            Label(crash ? app.t("Open Power Failure", "Abrir a Queda de energia")
+                                  : closer ? app.t("Open Two Processes", "Abrir Dois processos")
+                                  : app.t("Open Pocket Database", "Abrir o Banco de bolso"),
+                                  systemImage: crash ? "bolt.slash" : closer ? "square.on.square.dashed" : "cylinder.split.1x2")
                                 .frame(maxWidth: .infinity)
                         }
                     }

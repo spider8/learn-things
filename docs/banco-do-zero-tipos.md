@@ -25,7 +25,7 @@ Tudo o que está aqui foi conferido no `/usr/bin/sqlite3` 3.54.0 do macOS.
 1. **Um checkpoint novo, o 17, numa parte 5 nova.** Título "Afinidade" / "Affinity", id
    `affinity`, pasta `closer` (o `rawValue` da parte), quatro peças: `typeAffinity`,
    `applyAffinity`, `compareAffinity` e `storeValue`. A parte se chama "Mais perto do SQLite" /
-   "Closer to SQLite"; os checkpoints 18 (ALTER TABLE) e 19 (processos) entram nela depois. A
+   "Closer to SQLite"; os checkpoints 18 (ALTER TABLE) e 19 (processos) vêm depois dele. A
    referência fica num arquivo novo, `Resources/database/js/closer.ts`, depois do `wal.ts`.
 2. **A peça existente ampliada é o `Catalog` (checkpoint 9).** O `createTable` ganha o terceiro
    parâmetro `strict`, o `TableInfo` ganha o campo `strict`, e `Column.type` vira o tipo declarado
@@ -50,21 +50,25 @@ Tudo o que está aqui foi conferido no `/usr/bin/sqlite3` 3.54.0 do macOS.
 7. **Um real redondo é um inteiro.** No JavaScript, 3 e 3.0 são o mesmo número. Numa coluna TEXT o
    banco de bolso guarda `'3'` onde o SQLite guarda `'3.0'`, e o STRICT diz `INT value` onde o
    SQLite diz `REAL value`. O console mostra as colunas de afinidade REAL com o ponto, pelo `reals`,
-   para a tela bater com o `sqlite3`. Os testes e o cenário 8 usam reais com parte fracionária.
+   para a tela bater com o `sqlite3`. Os testes e o cenário 9 usam reais com parte fracionária.
 8. **Collations fora.** Só `BINARY`. `NOCASE` e `RTRIM` são explicados na leitura.
 9. **Inteiros acima de 2^53 continuam virando reais**, como antes.
 10. **O `numberText` pode diferir do SQLite no 17º algarismo** de um real como 1/3. Os casos dos
     testes e do console (até 15 algarismos, e os que pedem 17 para voltar ao mesmo número) batem.
 11. **Uma leitura nova, `tipos`** ("Types the SQLite way" / "Tipos do jeito do SQLite"), capítulo
     do checkpoint 17. A seção "Tipos" da leitura `falta` passou a apontar para ela.
-12. **Nenhuma tela nova.** O que muda na tela é o cartão da parte 5 e a camada nova no mapa das
+12. **O `DEFAULT` do `ADD COLUMN` (checkpoint 18) passa pela afinidade.** Ao juntar com o ALTER
+    TABLE, o `addColumn` passou a conferir o `DEFAULT` com o `storeValue`, como a única coluna da
+    tabela: numa tabela STRICT com linhas ele converte e recusa o que não cabe (`TEXT DEFAULT 3`
+    entra como `'3'`, `REAL DEFAULT 'x'` dá `type mismatch on DEFAULT`); sem STRICT nada é recusado.
+    O `tableRow` converte o `DEFAULT` pela afinidade ao ler uma linha antiga, então `INTEGER DEFAULT
+    ' 8 '` se lê 8. Um teste novo no 18, uma resposta errada trocada e outra nova, e sete comandos
+    `ALTER TABLE` no cenário 9 cobrem isso.
+13. **Nenhuma tela nova.** O que muda na tela é o cartão da parte 5 e a camada nova no mapa das
     peças da Visão geral, o `.0` no console, e um roteiro `-scenario types` no Banco de bolso.
 
 ## Em aberto
 
-- **A captura `overview.png` do README.** Ela muda com a parte 5, e muda de novo quando os
-  checkpoints 18 e 19 entrarem. Recomendação: refotografar uma vez, depois de juntar as três
-  frentes da parte 5.
 - **Converter coluna contra coluna nas comparações.** Daria a resposta exata do SQLite em
   `WHERE a.texto = b.numero`. Recomendação: deixar de fora; pede afinidade em cada nó da expressão
   durante a execução, e mexe no `evaluate` do aluno.
@@ -79,9 +83,10 @@ Tudo o que está aqui foi conferido no `/usr/bin/sqlite3` 3.54.0 do macOS.
 - `node tools/database/check.mjs closer/affinity` e `query/catalog`, nos dois idiomas: a solução
   passa em tudo e o código inicial falha em conferências.
 - `node tools/database/wrong.mjs`: nove respostas erradas novas no 17 e duas no 9, todas pegas.
-- `node tools/database/conform.mjs`, cenário 8: o mesmo roteiro no banco de bolso e num arquivo do
+- `node tools/database/conform.mjs`, cenário 9: o mesmo roteiro no banco de bolso e num arquivo do
   `sqlite3`, com uma tabela sem STRICT de onze colunas tipadas e uma STRICT, 21 valores, chaves
   convertidas, `UPDATE`, índices, 16 consultas comparadas linha a linha, três planos, e a volta
-  numa tabela que o próprio `sqlite3` criou com `varchar( 8 )` e `double`.
+  numa tabela que o próprio `sqlite3` criou com `varchar( 8 )` e `double`. Depois da junção com o
+  ALTER TABLE, também `ADD COLUMN` com `DEFAULT` convertido nas duas tabelas e duas recusas na STRICT.
 - `swift test --filter DatabaseCoreTests`, com `affinityConvertsAndStrictRefuses` rodando a
   referência e as soluções como peças do aluno.
