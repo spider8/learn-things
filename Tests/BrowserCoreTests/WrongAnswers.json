@@ -678,6 +678,24 @@
     "replace": "if (!selectors) { add(rule.declarations, sheet.origin, [0, 0, 0]); continue; }"
   },
   {
+    "checkpoint": "cascade",
+    "mistake": "inherit na largura da borda vira medium",
+    "find": "} else if (!inherits(`border-${side}-width`)) {",
+    "replace": "} else {"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "inherit na cor da borda vira a color do elemento",
+    "find": "if (!inherits(`border-${side}-color`)) style",
+    "replace": "style"
+  },
+  {
+    "checkpoint": "cascade",
+    "mistake": "font-size: 0 fica com o tamanho herdado",
+    "find": "  else if (size?.type === 'number') style['font-size'] = 0;\n",
+    "replace": ""
+  },
+  {
     "checkpoint": "boxes",
     "mistake": "display: none ainda gera caixa",
     "find": "    if (style.display === 'none') return null;\n",
@@ -788,7 +806,7 @@
   {
     "checkpoint": "blocks",
     "mistake": "bloco vazio não deixa a margem passar",
-    "find": "  if (holdsText(box)) return false;\n  return box.children.every(isEmptyBlock);",
+    "find": "  if (holdsText(box)) return !hasLines(box);\n  return box.children.every(isEmptyBlock);",
     "replace": "  return false;"
   },
   {
@@ -934,6 +952,18 @@
     "mistake": "a conta de caber inclui a outra margem, como na especificação",
     "find": "    if (free <= 0) {\n      left = left === 'auto' ? 0 : left;\n      right = right",
     "replace": "    if (free - (left === 'auto' ? 0 : left) - (right === 'auto' ? 0 : right) <= 0) {\n      left = left === 'auto' ? 0 : left;\n      right = right"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um parágrafo só com elementos vazios conta como texto",
+    "find": "if (holdsText(box)) return !hasLines(box);",
+    "replace": "if (holdsText(box)) return false;"
+  },
+  {
+    "checkpoint": "blocks",
+    "mistake": "um parágrafo só com <br> é vazio",
+    "find": "if (holdsText(box)) return !hasLines(box);",
+    "replace": "if (holdsText(box)) return !box.children.some(c => c.kind === 'text');"
   },
   {
     "checkpoint": "lines",
@@ -1352,8 +1382,8 @@
   {
     "checkpoint": "navigation",
     "mistake": "o caminho não codifica as chaves",
-    "find": "out.push(encode(raw, /[\"#<>?`{}]/));",
-    "replace": "out.push(encode(raw, /[\"#<>?`]/));"
+    "find": "out.push(encode(raw, /[\"#<>?^`{}]/));",
+    "replace": "out.push(encode(raw, /[\"#<>?^`]/));"
   },
   {
     "checkpoint": "navigation",
@@ -1372,5 +1402,23 @@
     "mistake": "um ? logo depois do host entra no host",
     "find": "const end = rest.search(/[\\/\\\\?]/);",
     "replace": "const end = rest.search(/[\\/\\\\]/);"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "o nome de usuário entra no host",
+    "find": "/[\\s<>[\\]^|%@]/",
+    "replace": "/[\\s<>[\\]^|%]/"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "um colchete no host é aceito",
+    "find": "/[\\s<>[\\]^|%@]/",
+    "replace": "/[\\s<>^|%@]/"
+  },
+  {
+    "checkpoint": "navigation",
+    "mistake": "o caminho não codifica o ^",
+    "find": "/[\"#<>?^`{}]/",
+    "replace": "/[\"#<>?`{}]/"
   }
 ]

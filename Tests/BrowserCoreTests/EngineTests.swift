@@ -154,3 +154,20 @@ func treeSummaryCountsTheHtml5libTrees(language: AppLanguage) async throws {
     let summary = try #require(checkpoint("tree", language)).summary
     #expect(summary.contains("\(report.trees)"), "o enunciado em \(language) não diz \(report.trees)")
 }
+
+/// O `expandShorthand` vem pronto para o aluno: um atalho com uma parte inválida não vale nada, e
+/// `inherit` chega a todas as propriedades longas. Os casos foram conferidos no WebKit.
+@Test(arguments: [
+    ("margin: 1px big", 0), ("margin: 1px inherit", 0), ("border-color: red foo", 0), ("border: solid inherit", 0),
+    ("font: 12px inherit", 0), ("margin: 1px auto", 4), ("margin: inherit", 4), ("border: inherit", 12),
+    ("border-top: initial", 3), ("font: inherit", 5),
+])
+func shorthandsAreAllOrNothing(style: String, longhands: Int) async throws {
+    let count = try await run("""
+        (function () {
+          const d = __reference.parseStylesheet('x{\(style)}')[0].declarations[0];
+          return String(expandShorthand(d.name, d.value).filter(([name, value]) => valid(name, value)).length);
+        })()
+        """)
+    #expect(count == "\(longhands)", "\(style)")
+}

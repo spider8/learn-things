@@ -20,7 +20,7 @@ The cascade first collects every declaration whose selector matches, after short
 
 Then it sorts them. The first key is **origin and importance**: the browser's sheet is weakest, then the author's, then the `style` attribute. So `margin-top` is `4px`: the author's rule beats the browser's, whatever their selectors. For `color`, the attribute's `green` beats both author rules. Had the paragraph been inside a `div`, `red !important` would win over everything, the attribute included.
 
-When two declarations have the same origin and importance, the second key is **specificity**, and the last is **order**: the declaration that comes later wins. Order is why `p { color: red } p { color: blue }` gives blue, and why a `<style>` at the end of the body still applies to the paragraphs above it. The cascade runs once the whole sheet is known.
+When two declarations have the same origin and importance, the second key is **specificity**, and the last is **order**: the declaration that comes later wins. Order is why `p { color: red } p { color: blue }` gives blue, and why a `<style>` at the end of the body still applies to the paragraphs above it. The cascade looks at every sheet the page has so far, and when another one arrives the browser runs it again.
 
 ## Specificity is three numbers
 

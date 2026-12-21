@@ -4,7 +4,7 @@ Doze peças levam uma página do texto aos pixels e de volta: o tokenizador e o 
 
 ## Mais jeitos de montar uma página
 
-O fluxo normal é o layout mais antigo da web e ainda o padrão, e as páginas de hoje usam outros também. Os **floats** deixam o texto contornar uma caixa, e o **posicionamento** tira uma caixa do fluxo para colocá-la por coordenadas. O **flexbox** monta os filhos numa linha, dividindo o espaço livre, e o **grid** em linhas e colunas ao mesmo tempo. As **tabelas** têm um layout próprio. Cada um tem a própria especificação, e o flexbox é um caminho natural para construir depois deste curso, sobre as mesmas caixas.
+O fluxo normal é o layout mais antigo da web e ainda o padrão, e as páginas de hoje usam outros também. Os **floats** deixam o texto contornar uma caixa, e o **posicionamento** desloca uma caixa do lugar dela, ou a tira do fluxo, para pô-la em certas coordenadas. O **flexbox** monta os filhos numa linha, dividindo o espaço livre, e o **grid** em linhas e colunas ao mesmo tempo. As **tabelas** têm um layout próprio. Cada um tem a própria especificação, e o flexbox é um caminho natural para construir depois deste curso, sobre as mesmas caixas.
 
 Dentro de uma linha, o curso deixou de fora o `vertical-align`, o `white-space` diferente de `normal`, o texto da direita para a esquerda e a escrita vertical. O texto de verdade também passa por um **moldador**, o HarfBuzz no Chrome e no Firefox e o CoreText no WebKit dos sistemas da Apple, que transforma caracteres em glifos nas escritas em que a forma de uma letra depende das vizinhas.
 
@@ -14,7 +14,7 @@ Um `<img>` é um **elemento substituído**: o conteúdo dele vem de fora do docu
 
 ## A rede
 
-O Navegador de bolso lê as páginas de dentro do app, e por isso o curso nunca abre uma conexão. Um navegador de verdade resolve o nome, abre TCP ou QUIC, negocia o TLS, fala HTTP/1.1, HTTP/2 ou HTTP/3, segue redirecionamentos, guarda um cache e manda cookies. O curso de TCP do Learn Things constrói as camadas abaixo disso tudo, do byte ao roteador, numa rede de bolso.
+O Navegador de bolso lê as páginas de dentro do app, e por isso o curso nunca abre uma conexão. Um navegador de verdade resolve o nome, abre TCP ou QUIC, negocia o TLS, fala HTTP/1.1, HTTP/2 ou HTTP/3, segue redirecionamentos, guarda um cache e manda cookies. O curso de TCP do Learn Things constrói uma parte disso numa rede de bolso: o próprio TCP, as camadas abaixo dele até um roteador, e um servidor HTTP/1.1 em cima.
 
 ## JavaScript
 

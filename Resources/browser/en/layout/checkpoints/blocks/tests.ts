@@ -77,6 +77,9 @@ test("Empty blocks let margins through", (t, P) => {
   t.expect("layoutBlock: '<p>a<div style=\"border-bottom: 1px solid\"></div><p>b'", () => blocksIn(P, '<p>a<div style="border-bottom: 1px solid"></div><p>b'), ['html 0,0 800×101', 'body 8,16 784×69', 'p 8,16 784×18', 'div 8,50 784×1', 'p 8,67 784×18']);
   t.expect("layoutBlock: '<p>a<div><div></div></div><p>b'", () => blocksIn(P, '<p>a<div><div></div></div><p>b'), ['html 0,0 800×84', 'body 8,16 784×52', 'p 8,16 784×18', 'div 8,50 784×0', 'div 8,50 784×0', 'p 8,50 784×18']);
   t.expect("layoutBlock: '<div><div style=\"margin: 30px 0\"></div><p>a</div>'", () => blocksIn(P, '<div><div style="margin: 30px 0"></div><p>a</div>'), ['html 0,0 800×64', 'body 8,30 784×18', 'div 8,30 784×18', 'div 8,30 784×0', 'p 8,30 784×18']);
+  t.expect("layoutBlock: '<p>a</p><div><b></b></div><p>b</p>'", () => blocksIn(P, '<p>a</p><div><b></b></div><p>b</p>'), ['html 0,0 800×84', 'body 8,16 784×52', 'p 8,16 784×18', 'div 8,50 784×0', 'p 8,50 784×18']);
+  t.expect("layoutBlock: '<p>a</p><p> <b> </b> </p><p>b</p>'", () => blocksIn(P, '<p>a</p><p> <b> </b> </p><p>b</p>'), ['html 0,0 800×84', 'body 8,16 784×52', 'p 8,16 784×18', 'p 8,50 784×0', 'p 8,50 784×18']);
+  t.expect("layoutBlock: '<p>a</p><p><b><br></b></p><p>b</p>'", () => blocksIn(P, '<p>a</p><p><b><br></b></p><p>b</p>'), ['html 0,0 800×118', 'body 8,16 784×86', 'p 8,16 784×18', 'p 8,50 784×18', 'p 8,84 784×18']);
 });
 
 test("The pages WebKit drew", (t, P) => {

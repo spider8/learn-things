@@ -20,7 +20,7 @@ A cascata primeiro junta todas as declarações cujo seletor casa, depois de os 
 
 Depois ela as ordena. A primeira chave é **origem e importância**: a folha do navegador é a mais fraca, depois vem a do autor, depois o atributo `style`. Então `margin-top` fica `4px`: a regra do autor vence a do navegador, sejam quais forem os seletores. Para `color`, o `green` do atributo vence as duas regras do autor. Se o parágrafo estivesse dentro de um `div`, o `red !important` venceria tudo, inclusive o atributo.
 
-Quando duas declarações têm a mesma origem e importância, a segunda chave é a **especificidade**, e a última é a **ordem**: vence a declaração que vem depois. A ordem explica por que `p { color: red } p { color: blue }` dá azul, e por que um `<style>` no fim do body ainda vale para os parágrafos de cima. A cascata só roda quando a folha inteira já é conhecida.
+Quando duas declarações têm a mesma origem e importância, a segunda chave é a **especificidade**, e a última é a **ordem**: vence a declaração que vem depois. A ordem explica por que `p { color: red } p { color: blue }` dá azul, e por que um `<style>` no fim do body ainda vale para os parágrafos de cima. A cascata olha todas as folhas que a página tem até ali, e quando chega outra o navegador a roda de novo.
 
 ## Especificidade são três números
 

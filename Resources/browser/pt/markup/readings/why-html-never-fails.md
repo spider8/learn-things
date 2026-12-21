@@ -39,7 +39,7 @@ Quase toda a tolerância acontece quando um elemento começa ou termina:
 - **Alguns elementos fecham um parágrafo.** Um `div`, uma lista, um título, o `hr` e os outros blocos fecham um `p` aberto antes de começar, e por isso `<p>a<div>` dá dois irmãos.
 - **Um item novo fecha o antigo.** `<li>a<li>b` são dois itens. Um item de uma lista de fora continua aberto, porque a busca pelo item antigo para num `ul` ou num `ol`.
 - **Elementos vazios nunca ficam abertos.** `br`, `img`, `hr`, `meta`, `link` e mais alguns entram e saem da pilha na hora. `<br/>` e `<br>` são a mesma coisa, e `</br>` é lido como `<br>`.
-- **Uma tag de fim precisa de um elemento aberto.** `</span>` sem `span` aberto é ignorado. Uma tag de fim também não passa por um elemento "especial": em `<div><span>a</div>`, o `</div>` fecha o `span` no caminho, mas em `<span>a<div>b</span>` o `</span>` para no `div` e não faz nada.
+- **Uma tag de fim precisa de um elemento aberto.** `</span>` sem `span` aberto é ignorado. A tag de fim de um bloco, como o `</div>` de `<div><p><span>a</div>`, fecha no caminho tudo o que está aberto dentro dele. A de um elemento como o `span` não passa por um elemento "especial", e os blocos são especiais: em `<span>a<div>b</span>` o `</span>` para no `div` e não faz nada.
 
 ## O que o curso deixa de fora
 

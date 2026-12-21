@@ -232,14 +232,14 @@ private struct StyleSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius, style: .continuous))
                 }
-                Text(lang.t("Lower in the list wins a tie: the cascade sorts by origin, then specificity, then order.",
-                            "Mais abaixo na lista vence o empate: a cascata ordena por origem, depois especificidade, depois ordem."))
+                Text(lang.t("The lower a rule is in the list, the stronger: the cascade sorts by origin, then specificity, then order. !important changes that for its declaration.",
+                            "Quanto mais abaixo na lista, mais forte a regra: a cascata ordena por origem, depois especificidade, depois ordem. O !important muda isso para a declaração dele."))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                     .foregroundStyle(Theme.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 8) {
-                LabelText(lang.t("Declared values", "Valores declarados"))
+                LabelText(lang.t("Cascaded values", "Valores em cascata"))
                 CodeLines(lines: selected.declared.isEmpty ? [lang.t("(none)", "(nenhum)")] : selected.declared)
             }
             VStack(alignment: .leading, spacing: 8) {

@@ -20,6 +20,7 @@ test("Written back", (t, P) => {
   t.expect("serializeURL(parseURL('http:\\\\\\\\pocket.test\\\\a\\\\b'))", () => resolved(P, 'http:\\\\pocket.test\\a\\b'), 'http://pocket.test/a/b');
   t.expect("serializeURL(parseURL('http://pocket.test/a`{b}?c`{d}\\'e#f`{g}\\'h'))", () => resolved(P, 'http://pocket.test/a`{b}?c`{d}\'e#f`{g}\'h'), 'http://pocket.test/a%60%7Bb%7D?c`{d}%27e#f%60{g}\'h');
   t.expect("serializeURL(parseURL('http://pocket.test/€/😀'))", () => resolved(P, 'http://pocket.test/€/😀'), 'http://pocket.test/%E2%82%AC/%F0%9F%98%80');
+  t.expect("serializeURL(parseURL('http://pocket.test/x^y?x^y#x^y'))", () => resolved(P, 'http://pocket.test/x^y?x^y#x^y'), 'http://pocket.test/x%5Ey?x^y#x^y');
 });
 
 test("Relative to the page", (t, P) => {
@@ -63,6 +64,8 @@ test("What the course does not take as an address", (t, P) => {
   t.expect("serializeURL(parseURL('http://pocket.test:65535/'))", () => resolved(P, 'http://pocket.test:65535/'), 'http://pocket.test:65535/');
   t.expect("serializeURL(parseURL('http://pocket.test:8a/'))", () => resolved(P, 'http://pocket.test:8a/'), null);
   t.expect("serializeURL(parseURL('mailto:a@b.test', base))", () => resolved(P, 'mailto:a@b.test', 'http://pocket.test/stories/mosaic.html'), null);
+  t.expect("serializeURL(parseURL('http://tim@pocket.test/'))", () => resolved(P, 'http://tim@pocket.test/'), null);
+  t.expect("serializeURL(parseURL('http://a[b/'))", () => resolved(P, 'http://a[b/'), null);
 });
 
 test("Back and forward", (t, P) => {

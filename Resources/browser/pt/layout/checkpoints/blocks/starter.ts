@@ -29,6 +29,12 @@ function holdsText(box: Box): boolean {
   return box.children.length > 0 && box.children.every(c => c.kind !== 'block' && c.kind !== 'anonymous');
 }
 
+// Se um bloco de texto tem algo para pôr numa linha: um texto ou um <br>. Elementos vazios, como
+// em <p><b></b></p>, não fazem linha nenhuma.
+function hasLines(box: Box): boolean {
+  return box.children.some(c => c.kind === 'text' || c.kind === 'break' || hasLines(c));
+}
+
 // Faz o layout de um bloco cuja borda de cima vai em at.y, dentro de um bloco contêiner que começa
 // em at.x e tem at.width de largura: preenche box.x, y, width, height e margin. Um bloco de texto
 // passa as linhas para P.layoutInline(box, x, y, width, P), que devolve a altura delas.

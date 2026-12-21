@@ -65,6 +65,7 @@ test("em, % e o 1/64 de pixel", (t, P) => {
   t.expect("computeStyle of #a in '<h1 id=a>t</h1>'", () => computedIn(P, '<h1 id=a>t</h1>', 'a', names), ['font-size: 32', 'margin-top: 21.4375', 'margin-left: 0', 'padding-top: 0']);
   t.expect("computeStyle of #a in '<h6 id=a>t</h6>'", () => computedIn(P, '<h6 id=a>t</h6>', 'a', names), ['font-size: 10.72', 'margin-top: 24.96875', 'margin-left: 0', 'padding-top: 0']);
   t.expect("computeStyle of #a in '<p id=a style=\"font-size: 2EM; margin-left: 2EM\">t'", () => computedIn(P, '<p id=a style="font-size: 2EM; margin-left: 2EM">t', 'a', names), ['font-size: 32', 'margin-top: 32', 'margin-left: 64', 'padding-top: 0']);
+  t.expect("computeStyle of #a in '<div style=\"font-size: 20px\"><p id=a style=\"font-size: 0; margin-left: 2em\">t</div>'", () => computedIn(P, '<div style="font-size: 20px"><p id=a style="font-size: 0; margin-left: 2em">t</div>', 'a', names), ['font-size: 0', 'margin-top: 0', 'margin-left: 0', 'padding-top: 0']);
 });
 
 test("auto, width e height", (t, P) => {
@@ -107,7 +108,7 @@ test("line-height em px, em e % vira pixels, num float de 32 bits", (t, P) => {
   t.expect("computeStyle of #a in '<div style=\"line-height: 110%\"><p id=a style=\"font-size: 32px\">t</div>'", () => computedIn(P, '<div style="line-height: 110%"><p id=a style="font-size: 32px">t</div>', 'a', names), ['font-size: 32', 'line-height: 17.600000381469727']);
 });
 
-test("Palavras-chave em qualquer caixa, e text-align", (t, P) => {
+test("Palavras-chave em maiúsculas ou minúsculas, e text-align", (t, P) => {
   const names = ['display', 'text-align', 'font-style', 'border-top-style', 'border-top-width'];
   t.expect("computeStyle of #a in '<span id=a style=\"display: BLOCK; text-align: RIGHT; font-style: ITALIC; border-style: SOLID\">t</span>'", () => computedIn(P, '<span id=a style="display: BLOCK; text-align: RIGHT; font-style: ITALIC; border-style: SOLID">t</span>', 'a', names), ['display: block', 'text-align: right', 'font-style: italic', 'border-top-style: solid', 'border-top-width: 3']);
   t.expect("computeStyle of #a in '<div style=\"text-align: center\"><p id=a>t</div>'", () => computedIn(P, '<div style="text-align: center"><p id=a>t</div>', 'a', names), ['display: block', 'text-align: center', 'font-style: normal', 'border-top-style: none', 'border-top-width: 0']);
@@ -120,6 +121,8 @@ test("Bordas sem estilo, e display", (t, P) => {
   t.expect("computeStyle of #a in '<p id=a style=\"border: thin solid; border-left-style: none\">t'", () => computedIn(P, '<p id=a style="border: thin solid; border-left-style: none">t', 'a', names), ['display: block', 'border-top-width: 1', 'border-left-width: 0']);
   t.expect("computeStyle of #a in '<p id=a style=\"display: none\">t'", () => computedIn(P, '<p id=a style="display: none">t', 'a', names), ['display: none', 'border-top-width: 0', 'border-left-width: 0']);
   t.expect("computeStyle of #a in '<span id=a>t</span>'", () => computedIn(P, '<span id=a>t</span>', 'a', names), ['display: inline', 'border-top-width: 0', 'border-left-width: 0']);
+  t.expect("computeStyle of #a in '<div style=\"border: 5px solid red\"><p id=a style=\"border-style: solid; border-left-width: inherit; border-left-color: inherit\">t</div>'", () => computedIn(P, '<div style="border: 5px solid red"><p id=a style="border-style: solid; border-left-width: inherit; border-left-color: inherit">t</div>', 'a', ['border-left-width', 'border-left-color']), ['border-left-width: 5', 'border-left-color: rgb(255, 0, 0)']);
+  t.expect("computeStyle of #a in '<div style=\"border: 5px solid red\"><p id=a style=\"border-style: solid; border-left-width: initial; border-left-color: initial\">t</div>'", () => computedIn(P, '<div style="border: 5px solid red"><p id=a style="border-style: solid; border-left-width: initial; border-left-color: initial">t</div>', 'a', ['border-left-width', 'border-left-color']), ['border-left-width: 3', 'border-left-color: rgb(0, 0, 0)']);
 });
 
 test("O estilo das páginas que o WebKit desenhou", (t, P) => {

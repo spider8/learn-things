@@ -375,7 +375,9 @@ function render(html: string, width: number, P: TestPieces): Rendered {
   walk(document, INITIAL_STYLE);
   const html_ = document.children.find(n => n.kind === 'element') as ElementNode;
   const root = P.buildBoxes(html_, el => styles.get(el)!);
-  P.layoutBlock(root, { x: 0, y: 0, width }, P);
+  // A margem do html não colapsa com nada: a caixa dele começa abaixo dela.
+  const top = root.style['margin-top'];
+  P.layoutBlock(root, { x: 0, y: top === 'auto' ? 0 : top, width }, P);
   const display = P.paint(root);
   return { tokens, document, sheets, styles, root, display };
 }

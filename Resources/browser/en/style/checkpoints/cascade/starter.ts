@@ -5,8 +5,12 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 // Shorthands become their longhands. margin: 1px 2px is top and bottom 1px, sides 2px.
 function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][] {
   const words = value.filter(t => t.type !== 'whitespace');
+  // inherit and initial go alone and reach every longhand; next to other words, or with one word
+  // the longhand does not take, the whole shorthand is not valid.
+  const wide = words.some(t => t.type === 'ident' && ['inherit', 'initial'].includes(t.value.toLowerCase()));
+  if (wide && words.length > 1) return [];
   const four = (prefix: string, suffix = '') => {
-    if (words.length < 1 || words.length > 4) return [];
+    if (words.length < 1 || words.length > 4 || !words.every(w => valid(`${prefix}-top${suffix}`, [w]))) return [];
     const [a, b = a, c = a, d = b] = words;
     return SIDES.map((side, k) => [`${prefix}-${side}${suffix}`, [[a, b, c, d][k]]] as [string, CssToken[]]);
   };
@@ -20,7 +24,8 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
     let width: CssToken = { type: 'ident', value: 'medium' };
     let style: CssToken = { type: 'ident', value: 'none' };
     let color: CssToken = { type: 'ident', value: 'currentcolor' };
-    for (const w of words) {
+    if (wide) width = style = color = words[0];
+    else for (const w of words) {
       if (valid('border-top-width', [w])) width = w;
       else if (valid('border-top-style', [w])) style = w;
       else if (valid('border-top-color', [w])) color = w;
@@ -36,6 +41,7 @@ function expandShorthand(name: string, value: CssToken[]): [string, CssToken[]][
       ['font-weight', [{ type: 'ident', value: 'normal' }]],
       ['line-height', [{ type: 'ident', value: 'normal' }]],
     ];
+    if (wide) return ['font-style', 'font-weight', 'line-height', 'font-size', 'font-family'].map(n => [n, words]);
     let k = 0;
     while (k < words.length && !valid('font-size', [words[k]])) {
       const w = words[k++];
@@ -85,7 +91,7 @@ function valid(name: string, value: CssToken[]): boolean {
   return false;
 }
 
-// The declared value of each property for the element, after the cascade. The sheets come in
+// The value of each property that wins the cascade for the element. The sheets come in
 // order: the browser's, then the author's; the style attribute is its own origin. P has the
 // pieces in use: call P.parseSelectors, P.matches and P.parseStylesheet, and your own run.
 function cascade(el: ElementNode, sheets: StyleSheet[], P: TestPieces): Record<string, CssToken[]> {

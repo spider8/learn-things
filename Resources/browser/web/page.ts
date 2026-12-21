@@ -258,7 +258,9 @@ const __page = (() => {
   function scrollToFragment() {
     const record = (() => { try { return P.parseURL(url, null); } catch { return null; } })();
     const id = record?.fragment;
-    const target = id ? frame.contentDocument?.getElementById(decodeURIComponent(id)) : null;
+    // Um % solto no fragmento não se decodifica; aí vale o texto como veio.
+    const decoded = (() => { try { return decodeURIComponent(id ?? ''); } catch { return id ?? ''; } })();
+    const target = id ? frame.contentDocument?.getElementById(decoded) : null;
     const top = target ? target.getBoundingClientRect().top + truthSheet.offsetTop - 34 : 0;
     window.scrollTo(0, Math.max(0, top));
   }
@@ -549,6 +551,8 @@ const __page = (() => {
     if (!el || !rendered) return null;
     const label = el.tag + (el.attrs.id ? '#' + el.attrs.id : '') + (el.attrs.class ? '.' + el.attrs.class.trim().split(/\s+/).join('.') : '');
     const rules: SelectedState['rules'] = [];
+    type Matched = { sheet: StyleSheet; specificity: number[]; shown: SelectedState['rules'][number] };
+    const matched: Matched[] = [];
     try {
       for (const sheet of rendered.sheets) {
         for (const rule of sheet.rules) {
@@ -556,14 +560,20 @@ const __page = (() => {
           const hits = selectors ? selectors.filter(s => P.matches(el, s)) : [];
           if (!hits.length) continue;
           const best = hits.map(s => s.specificity).sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0];
-          rules.push({
+          matched.push({ sheet, specificity: best, shown: {
             origin: sheet.origin,
             selector: cssText(rule.prelude),
             specificity: best.join(','),
             declarations: rule.declarations.map(d => `${d.name}: ${cssText(d.value)}${d.important ? ' !important' : ''}`),
-          });
+          } });
         }
       }
+      // Na ordem da cascata, a mais forte por último. O sort é estável: no empate fica a ordem das
+      // folhas.
+      const rank = (m: Matched) => (m.sheet.origin === 'agent' ? 0 : 1);
+      matched.sort((a, b) => rank(a) - rank(b) || a.specificity[0] - b.specificity[0] ||
+        a.specificity[1] - b.specificity[1] || a.specificity[2] - b.specificity[2]);
+      rules.push(...matched.map(m => m.shown));
       if (el.attrs.style !== undefined) {
         const inline = P.parseStylesheet(`x{${el.attrs.style}}`)[0];
         if (inline) {
