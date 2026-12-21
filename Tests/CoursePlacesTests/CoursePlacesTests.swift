@@ -1,6 +1,7 @@
 import LearnCore
 import LearnUI
 import Testing
+@testable import ProjectionUI
 @testable import BrowserUI
 @testable import CodeUI
 @testable import DatabaseUI
@@ -24,6 +25,7 @@ struct CoursePlacesTests {
         (ShellCourse.entry, { CodeUI.Route(key: $0) != nil }),
         (DatabaseCourse.entry, { DatabaseUI.Route(key: $0) != nil }),
         (EditorCourse.entry, { EditorUI.Route(key: $0) != nil }),
+        (ProjectionCourse.entry, { ProjectionUI.Route(key: $0) != nil }),
         (BrowserCourse.entry, { BrowserUI.Route(key: $0) != nil }),
     ]
 

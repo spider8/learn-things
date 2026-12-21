@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "Os eixos",
+  "concept": "Quanto desce um passo de comprimento 1?",
+  "role": "o passo de comprimento 1 em qualquer ângulo da tela",
+  "chapter": "see-axes",
+  "pieces": [
+    "radians",
+    "direction"
+  ],
+  "summary": "A tela é plana e só tem duas direções. O mundo que você quer desenhar tem três: dois eixos no chão, X e Y, e a altura, Z. Um jeito de pôr os três na tela é desenhar três setas saindo do mesmo ponto: Z para cima e os dois eixos do chão inclinados, X descendo para a direita e Y descendo para a esquerda. Se um passo de comprimento 1 anda inclinado assim, quanto ele desce?\n\nNo laboratório, mexa no ângulo dos eixos do chão, de 0° a 60°, e acompanhe os três vãos entre as setas. Antes de mexer, faça a previsão: em que ângulo os três vãos ficam iguais? Com o ângulo achado, olhe o triângulo ao lado e tente dizer quanto o passo anda para o lado e quanto desce, antes de ler as contas.\n\nTrês vãos iguais numa volta de 360° medem 120° cada um. Z aponta para cima; 120° depois dele, a seta de X fica 30° abaixo da horizontal, e a de Y também, do outro lado. Para saber quanto desce um passo a 30°, pegue um triângulo de três lados iguais, de lado 2, e corte-o ao meio de cima a baixo. A metade tem um canto de 30°, o lado inclinado mede 2 e o lado em frente a esse canto mede 1, metade do lado inteiro. Pitágoras dá o terceiro lado: a raiz de 4 − 1 = 3. Para um passo de comprimento 1, divida tudo por 2: ele desce 1/2 e anda √3/2 ≈ 0,866 para o lado. Esses dois números têm nome: são o **seno** e o **cosseno** de 30°.\n\n**O que já existe** `subtract`, `lengthOf` e `lerp` das etapas anteriores, e três coisas do próprio JavaScript: `Math.cos`, `Math.sin` e `Math.PI`. As duas funções medem ângulos em **radianos**, e não em graus: meia volta, 180°, vale π.\n\n**Sua peça** `radians(degrees)` recebe um ângulo em graus e devolve o mesmo ângulo em radianos: 30 vira 0,523599. `direction(degrees)` recebe um ângulo da tela em graus e devolve um `Vec2`, o passo de comprimento 1 naquela direção: o cosseno para o lado e o seno para baixo. Como na tela o segundo número cresce para baixo, um ângulo positivo desce: `direction(90)` é `[0, 1]`, e `direction(-90)` é `[0, -1]`, para cima.\n\n**Prova visual** As três setas saem da origem nas direções que a sua `direction` devolve: X a 30°, Y a 150° e Z a −90°. Com o controle em 30°, os três vãos marcam 120° e ficam destacados nas contas. Se os graus forem direto para o cosseno, as setas se espalham sem sentido: 30 lido como radianos manda X quase reto para cima.",
+  "hints": [
+    "`Math.cos` não sabe o que é um grau. Que número ele espera para meia volta? E para uma volta inteira? A conversão é uma regra de três a partir daí.",
+    "Meia volta são 180° ou π radianos. Então 1° vale π / 180, e 30° valem 30 × π / 180 = 0,523599. O cosseno desse número é 0,866025 e o seno é 0,5: os dois lados do triângulo cortado ao meio, com o lado inclinado medindo 1.",
+    "`radians` devolve `(degrees * Math.PI) / 180`. `direction` chama `radians` uma vez e devolve `[Math.cos(angle), Math.sin(angle)]`. Não troque o sinal do seno: é a tela que cresce para baixo, e a etapa 5 conta com isso."
+  ],
+  "reading": {
+    "title": "Um ângulo vira dois números",
+    "text": "O seno e o cosseno respondem a uma pergunta só: um passo de comprimento 1 numa direção inclinada anda quanto para o lado e quanto na vertical? Para 30° dá para achar a resposta sem calculadora, cortando um triângulo de lados iguais ao meio. Para qualquer outro ângulo, `Math.cos` e `Math.sin` fazem a conta, desde que o ângulo chegue em radianos.\n\nOs eixos do chão ficam a 30° porque é o único ângulo que deixa as três setas igualmente afastadas, 120° entre cada par. Esse número é do desenho; a etapa 10 mostra que a câmera que enxerga assim fica a outro ângulo.",
+    "rules": [
+      "Radianos são graus vezes π / 180: meia volta é π.",
+      "`direction` devolve `[cos, sin]`, sempre com comprimento 1.",
+      "Na tela, um ângulo positivo gira para baixo: 90° aponta para baixo e −90° para cima.",
+      "A 30°, um passo de comprimento 1 anda √3/2 para o lado e desce 1/2."
+    ]
+  }
+}

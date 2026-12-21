@@ -1,0 +1,22 @@
+[
+  {
+    "id": "see-camera",
+    "title": "A camera is three directions",
+    "summary": "From the fixed formula to the camera: the eye, the basis of three directions, the dot products that measure each point, orbit and elevation, and the difference between the 30° of the drawing and the 35.264° of the isometric camera."
+  },
+  {
+    "id": "globe",
+    "title": "From map to globe",
+    "summary": "The same pieces on a sphere: longitude and latitude become a direction, two places land on the same pixel, the sign of a dot product hides the far side, and the map closes into a globe with an interpolation."
+  },
+  {
+    "id": "see-perspective",
+    "title": "Dividing by the depth",
+    "summary": "Why what is far looks smaller: the similar triangles behind perspective, the focal length from the field of view, and the difference between getting closer and narrowing the field."
+  },
+  {
+    "id": "see-clip",
+    "title": "What stays in front of the camera",
+    "summary": "What the division does to a point behind the eye, the near plane, how to cut an edge and a face at it, and why clipping always comes before the projection."
+  }
+]

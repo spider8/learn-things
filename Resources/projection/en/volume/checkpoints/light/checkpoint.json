@@ -1,0 +1,27 @@
+{
+  "number": 9,
+  "title": "Light",
+  "concept": "Which wall brightens if the light comes from the right?",
+  "role": "the tone of each face according to how it faces the light",
+  "chapter": "see-light",
+  "pieces": [
+    "normalize",
+    "shade"
+  ],
+  "summary": "With the faces turned away hidden, the box has a shape but no light. Painted the same color, the three visible faces melt into a single blob. Which wall brightens if the light comes from the right?\n\nIn the lab, go through the four paints in order: wireframe, one-color silhouette, three fixed tones and computed light. With the three fixed tones, turn the light: does anything change? With computed light, before you turn the light toward one wall, make a prediction of which face brightens and which stays the same. Then leave the light still and turn the view: do the tones follow the faces or stay stuck to the screen? Finally take the ambient light to 0 and to 1.\n\nA face gets more light the more squarely it faces the light: all of it when the normal points straight at the light, none when the light only grazes it. The dot product of two arrows of length 1 does exactly that, it is 1 when they coincide and 0 when they form a right angle: it is the cosine of the angle between them. With the normal `(0, 0, 1)` and the light in the direction `(0, 0.866, 0.5)`, at 60° from the normal, the product is 0.5. But the calculation only works at length 1: the same directions written as `(0, 0, 40)` and `(0, 8.66, 5)` give 200. That is why each arrow is first divided by its own length, which is called **normalizing**: `(3, 0, 4)` measures 5 and becomes `(0.6, 0, 0.8)`. A face turned away from the light would give a negative cosine, and there is no negative light: the value stops at zero. So that it does not go black, add a fixed share, the **ambient light**. With ambient 0.2, the face at 60° gets 0.2 + 0.8 × 0.5 = 0.6. This model is **diffuse** lighting.\n\n**What already exists** `dot`, `lengthOf` and `faceNormal`. The lab hands over the normal of each face, the direction from the face to the light and the ambient share, and multiplies the color of the part by the tone your piece returns.\n\n**Your piece** `normalize(v)` takes a `Vec3` and returns a new `Vec3`, in the same direction and with length 1. A vector of length zero has no direction: return a copy of it, `[0, 0, 0]`, instead of dividing by zero. `shade(normal, toLight, ambient)` takes the two arrows at any length and the ambient share, from 0 to 1, and returns the tone: `ambient + (1 - ambient) * Math.max(0, cosine)`, where the cosine is the dot product of the two normalized arrows. The result always stays between `ambient` and 1.\n\n**Visual proof** With computed light, turning the light makes the brightest tone pass from one wall to the other, while the top keeps its own. With the light still, turning the view changes the tone of no face: each one carries its tone along, and only which of them you see changes. With the ambient light at 1 every face looks the same and the box is a silhouette again.",
+  "hints": [
+    "Think of two arrows of length 1. What is the dot product when they point the same way? And at a right angle? And in opposite directions? One of those three cases cannot become light as it stands.",
+    "Normal `(0, 0, 40)` and light `(0, 8.66025, 5)`: the lengths are 40 and 10, and the normalized arrows are `(0, 0, 1)` and `(0, 0.866025, 0.5)`. Their dot product is 0.5. With ambient 0.2, the tone is 0.2 + 0.8 × 0.5 = 0.6. If the light were on the other side, the product would be −0.5, cut to 0, and the tone would be 0.2.",
+    "In `normalize`, compute `size = lengthOf(v)`; if it is 0 return `v.slice()`, otherwise `v.map(value => value / size)`. In `shade`, take `dot(normalize(normal), normalize(toLight))` and return `ambient + (1 - ambient) * Math.max(0, cosine)`."
+  ],
+  "reading": {
+    "title": "The light does not know where the eye is",
+    "text": "The tone of a face depends on two arrows, its normal and the direction of the light, and both live in the world. The eye is not part of the calculation. That is why turning the view with the light still changes no tone at all, and turning the light with the view still changes all of them.\n\nThe three fixed tones fool you while the scene stands still, because they were chosen for one light only. The real calculation costs one dot product per face and answers to any light.",
+    "rules": [
+      "Normalize before the dot product: only at length 1 is it the cosine.",
+      "A vector of length zero comes back as it is, with no division by zero.",
+      "A negative cosine becomes zero: a face turned away gets only the ambient light.",
+      "The tone is `ambient + (1 - ambient) * max(0, cosine)` and stays between `ambient` and 1."
+    ]
+  }
+}

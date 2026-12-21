@@ -1,0 +1,55 @@
+// Testes do checkpoint signal. Gerado por tools/projection/tests.mjs a partir de cases.mjs:
+// mude lá. near() compara números com tolerância de 0,000001.
+
+test("O comprimento da rota", (t, P) => {
+  t.expect("pathLength([[0, 0, 0], [30, 0, 0], [30, 40, 0]])", () => near(P.pathLength([[0, 0, 0], [30, 0, 0], [30, 40, 0]]), 70), 70);
+  t.expect("medido no mundo, em três dimensões: pathLength([[0, 0, 0], [2, 3, 6]])", () => near(P.pathLength([[0, 0, 0], [2, 3, 6]]), 7), 7);
+  t.expect("pathLength([[5, 5, 5]])", () => near(P.pathLength([[5, 5, 5]]), 0), 0);
+});
+
+test("A distância escolhe o trecho", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("pointAt(route, 15)", () => near(P.pointAt(route, 15), [15, 0, 0]), [15, 0, 0]);
+  t.expect("exatamente na esquina: pointAt(route, 30)", () => near(P.pointAt(route, 30), [30, 0, 0]), [30, 0, 0]);
+  t.expect("30 no primeiro trecho, 20 no segundo: pointAt(route, 50)", () => near(P.pointAt(route, 50), [30, 20, 0]), [30, 20, 0]);
+});
+
+test("Antes do começo e depois do fim", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("pointAt(route, 70)", () => near(P.pointAt(route, 70), [30, 40, 0]), [30, 40, 0]);
+  t.expect("pointAt(route, 999)", () => near(P.pointAt(route, 999), [30, 40, 0]), [30, 40, 0]);
+  t.expect("pointAt(route, -5)", () => near(P.pointAt(route, -5), [0, 0, 0]), [0, 0, 0]);
+});
+
+test("Velocidade constante, também na esquina", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("signal(route, 10, 1.5).position", () => near(P.signal(route, 10, 1.5).position, [15, 0, 0]), [15, 0, 0]);
+  t.expect("signal(route, 10, 2.5).position", () => near(P.signal(route, 10, 2.5).position, [25, 0, 0]), [25, 0, 0]);
+  t.expect("um segundo a mais, dez unidades a mais: signal(route, 10, 3.5).position", () => near(P.signal(route, 10, 3.5).position, [30, 5, 0]), [30, 5, 0]);
+});
+
+test("A chegada acende o destino", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("signal(route, 10, 6.9).lit", () => near(P.signal(route, 10, 6.9).lit, 0), 0);
+  t.expect("70 unidades a 10 por segundo: signal(route, 10, 7)", () => near(P.signal(route, 10, 7), { position: [30, 40, 0], lit: 1 }), { position: [30, 40, 0], lit: 1 });
+});
+
+test("A volta, e de novo", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("signal(route, 10, 9)", () => near(P.signal(route, 10, 9), { position: [30, 20, 0], lit: 1 }), { position: [30, 20, 0], lit: 1 });
+  t.expect("de volta ao começo, que acende por sua vez: signal(route, 10, 14)", () => near(P.signal(route, 10, 14), { position: [0, 0, 0], lit: 0 }), { position: [0, 0, 0], lit: 0 });
+  t.expect("signal(route, 10, 15.5).position", () => near(P.signal(route, 10, 15.5).position, [15, 0, 0]), [15, 0, 0]);
+});
+
+test("O mesmo segundo, a mesma resposta", (t, P) => {
+  const route = [[0, 0, 0], [30, 0, 0], [30, 40, 0]];
+  t.expect("signal(route, 10, 9).position", () => near(P.signal(route, 10, 9).position, [30, 20, 0]), [30, 20, 0]);
+  t.expect("um segundo anterior, pedido depois: signal(route, 10, 3).position", () => near(P.signal(route, 10, 3).position, [30, 0, 0]), [30, 0, 0]);
+  t.expect("signal(route, 10, 9).position", () => near(P.signal(route, 10, 9).position, [30, 20, 0]), [30, 20, 0]);
+});
+
+test("Rotas que dividiriam por zero", (t, P) => {
+  t.expect("um trecho de comprimento zero: pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 5)", () => near(P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 5), [5, 0, 0]), [5, 0, 0]);
+  t.expect("pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0)", () => near(P.pointAt([[0, 0, 0], [0, 0, 0], [10, 0, 0]], 0), [0, 0, 0]), [0, 0, 0]);
+  t.expect("uma rota de um ponto só: signal([[1, 2, 3]], 10, 4)", () => near(P.signal([[1, 2, 3]], 10, 4), { position: [1, 2, 3], lit: 0 }), { position: [1, 2, 3], lit: 0 });
+});

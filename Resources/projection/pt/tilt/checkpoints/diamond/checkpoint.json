@@ -1,0 +1,27 @@
+{
+  "number": 6,
+  "title": "O losango",
+  "concept": "Por que quatro pontos certos ainda podem dar um desenho errado?",
+  "role": "os cantos de um quadrado no chão e a ordem em que são ligados",
+  "chapter": "see-diamond",
+  "pieces": [
+    "square",
+    "ringEdges"
+  ],
+  "summary": "Um ponto projetado é pouco. Ponha um quadrado de lado 100 deitado no chão do mundo, com um canto na origem. Ele tem quatro cantos, e a sua projeção sabe levar cada um para a tela. Por que quatro pontos certos ainda podem dar um desenho errado?\n\nNo laboratório, projete os cantos um por vez. Antes do terceiro, faça a previsão de onde ele cai. Feche o contorno. Depois troque dois índices e repare: algum ponto mudou de lugar?\n\nOs cantos são `(0, 0, 0)`, `(100, 0, 0)`, `(100, 100, 0)` e `(0, 100, 0)`. Pela etapa 5 eles caem em (0; 0), (86,6; 50), (0; 100) e (−86,6; 50). O quadrado virou um **losango**: os quatro lados continuam iguais, e os cantos deixaram de ser retos. Ligando 0 → 1 → 2 → 3 → 0, cada trecho é um lado. Ligando 0 → 2 → 1 → 3 → 0, dois trechos são diagonais e o contorno cruza a si mesmo. Os pontos são os mesmos nos dois casos. O que mudou foi a ordem, e por isso um desenho são duas listas: a dos pontos e a dos pares de índices que os ligam, as **arestas**. Para `n` cantos, a aresta `i` liga o canto `i` ao canto `(i + 1) % n`, e o resto da divisão leva o último de volta ao primeiro.\n\n**O que já existe** `projectIso` e `isoToScreen`, que levam cada canto para a tela, e `subtract` e `lengthOf`, que os testes usam para medir os lados. O laboratório desenha os cantos numerados e as arestas que a sua peça listar.\n\n**Sua peça** `square(side)` recebe o lado e devolve quatro `Vec3` no chão, com z igual a 0, em volta da borda e começando na origem: `[0, 0, 0]`, `[side, 0, 0]`, `[side, side, 0]`, `[0, side, 0]`. O primeiro canto não se repete no fim. `ringEdges(count)` recebe a quantidade de cantos e devolve a lista de pares `[i, (i + 1) % count]`: para 4, `[[0, 1], [1, 2], [2, 3], [3, 0]]`. Ela serve para qualquer polígono; com 3 devolve as três arestas de um triângulo.\n\n**Prova visual** O losango fecha com o canto 0 no alto, o 1 à direita, o 2 embaixo e o 3 à esquerda, e as contas mostram 100 em cada aresta. Com a troca ligada, os mesmos quatro pontos formam um laço cruzado e duas arestas passam a medir 141,4.",
+  "hints": [
+    "Dê a volta no quadrado com o dedo, sem levantá-lo. Em que ordem os cantos aparecem? Dois cantos seguidos da lista precisam ser vizinhos no quadrado.",
+    "Com lado 2, os cantos em ordem são `[0, 0, 0]`, `[2, 0, 0]`, `[2, 2, 0]` e `[0, 2, 0]`: cada um fica a 2 do seguinte. Se o segundo e o terceiro trocassem de lugar, haveria um trecho de 2,83, uma diagonal. As arestas de 4 cantos são `[0, 1]`, `[1, 2]`, `[2, 3]` e, para fechar, `[3, 0]`, porque (3 + 1) % 4 é 0.",
+    "`square` devolve os quatro cantos escritos um a um, com `side` no lugar do 2 e z igual a 0. `ringEdges` é um laço de `i = 0` até `count - 1` que empurra `[i, (i + 1) % count]` numa lista."
+  ],
+  "reading": {
+    "title": "Os pontos e a ordem que os liga",
+    "text": "Guardar os cantos uma vez e descrever o resto com índices é a ideia que sustenta todas as formas do curso. A projeção trabalha na lista de pontos, sem saber o que eles formam; as arestas e, mais adiante, as faces só dizem quais pontos ligar e em que ordem.\n\nA ordem não é detalhe. Na etapa 8 ela vai decidir para que lado uma face está virada.",
+    "rules": [
+      "`square` lista os cantos em volta da borda: cada um é vizinho do seguinte.",
+      "Fechar o contorno não repete o primeiro canto; quem fecha é a última aresta.",
+      "A aresta `i` liga `i` a `(i + 1) % n`.",
+      "Trocar dois índices muda o desenho sem mover nenhum ponto."
+    ]
+  }
+}

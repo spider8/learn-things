@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "title": "Um ponto em movimento",
+  "concept": "Para voltar no tempo, é preciso guardar o caminho?",
+  "role": "a posição entre dois valores em qualquer instante",
+  "chapter": "see-motion",
+  "pieces": [
+    "lerp",
+    "lerpPoint"
+  ],
+  "summary": "O segmento de A até B está parado. Agora um ponto P vai andar sobre ele, e depois vai andar sozinho, puxado por um relógio. Se você pausar e pedir um instante anterior, o app precisa ter guardado por onde P passou?\n\nNo laboratório, arraste a barra de `t` de 0 a 1 e veja P ir de A até B. Antes de soltar em 0,25, aponte onde ele vai parar. Depois ligue o relógio, pause no meio e volte a barra: repare que nada precisou ser desfeito.\n\nComece por uma coordenada só. De 10 até 30 a distância é 20. Um quarto do caminho é 20 × 0,25 = 5, então o valor em `t = 0,25` é 10 + 5 = 15. A conta inteira é `a + (b - a) * t`: o começo, mais uma fração do passo. Para um ponto, faça a mesma conta em cada coordenada com o mesmo `t`: de `(60, 90)` até `(300, 160)`, em `t = 0,5`, dá `(60 + 240 × 0,5; 90 + 70 × 0,5)`, que é `(180; 125)`. Isso é **interpolação linear**, e o apelido dela nos motores gráficos é `lerp`.\n\n**O que já existe** Os pontos A e B, `subtract` e `lengthOf` da etapa 2. O relógio é do app: ele entrega os segundos passados, divide pela duração da viagem e chama a sua peça com o `t` resultante.\n\n**Sua peça** `lerp(a, b, t)` recebe dois números e a fração `t`, e devolve o número que está a essa fração do caminho de `a` até `b`. Com `t = 0` devolve `a`, com `t = 1` devolve `b`, e não corta nada fora disso: `lerp(10, 30, 1.5)` é 40. `lerpPoint(p, q, t)` recebe duas listas do mesmo tamanho e devolve uma lista nova com `lerp` aplicado a cada coordenada. Nenhuma das duas guarda nada entre uma chamada e outra.\n\n**Prova visual** P desliza sobre o segmento e cai exatamente em cima das três marcas quando `t` vale 0,25, 0,5 e 0,75. Voltar a barra, pausar ou pular para qualquer instante põe P sempre no mesmo lugar para o mesmo `t`.",
+  "hints": [
+    "Pense no passo inteiro de `a` até `b`. Quanto dele já foi andado quando `t` vale 0? E quando vale 1? E na metade? A resposta é sempre o começo mais uma parte do passo.",
+    "De 30 até 10 o passo é 10 − 30 = −20. Em `t = 0,25` foram andados −20 × 0,25 = −5, e o valor é 30 − 5 = 25. A mesma conta serve para subir e para descer, sem nenhum `if`.",
+    "`lerp` é `a + (b - a) * t`. `lerpPoint` é `p.map((value, i) => lerp(value, q[i], t))`: a mesma fração em todas as coordenadas, sejam duas ou três. Não limite `t` entre 0 e 1."
+  ],
+  "reading": {
+    "title": "A posição é uma resposta, não uma memória",
+    "text": "Há dois jeitos de mover um ponto. Um soma um passinho a cada quadro e guarda onde ele está. O outro pergunta \"onde ele está no instante `t`?\" e calcula a resposta do zero. Só o segundo sabe pausar, pular e voltar sem guardar histórico, e só ele anda igual numa tela de 60 e numa de 120 quadros por segundo.\n\nÉ por isso que `lerp` recebe `t` e não tem estado. A mesma ideia fecha o curso: o sinal entre a CPU e a RAM será uma função do relógio.",
+    "rules": [
+      "`lerp(a, b, t)` é `a + (b - a) * t`: o começo mais uma fração do passo.",
+      "Um ponto usa o mesmo `t` em todas as coordenadas.",
+      "`t` fora do intervalo de 0 a 1 continua valendo: a conta segue além das pontas.",
+      "O mesmo `t` dá sempre a mesma posição; nada é acumulado entre quadros."
+    ]
+  }
+}

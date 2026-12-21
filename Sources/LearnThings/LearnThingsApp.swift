@@ -97,7 +97,7 @@ struct LearnThingsApp: App {
             Divider()
             ForEach(Array(Courses.ids.enumerated()), id: \.element) { index, course in
                 Toggle(course.title(lang), isOn: Binding(get: { library.current == course }, set: { _ in library.open(course) }))
-                    .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control])
+                    .keyboardShortcut(index < 9 ? KeyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .control]) : nil)
             }
         }
         CourseCommands()

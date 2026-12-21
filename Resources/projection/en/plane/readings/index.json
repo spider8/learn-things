@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-plane",
+    "title": "A point is two numbers",
+    "summary": "The empty drawing area, the origin at the top corner, the units of the viewBox, and the calculation that takes a point of the drawing to the panel and a click back to the drawing."
+  },
+  {
+    "id": "see-line",
+    "title": "From A to B",
+    "summary": "The step that leads from one point to another, why the order of the subtraction matters, and how the theorem of Pythagoras measures the straight path, with two or three coordinates."
+  },
+  {
+    "id": "see-motion",
+    "title": "A point between two points",
+    "summary": "Linear interpolation of a number and of a point, what happens past the ends, and why computing the position from the clock lets you pause and go back in time."
+  }
+]

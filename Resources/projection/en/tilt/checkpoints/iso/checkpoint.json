@@ -1,0 +1,27 @@
+{
+  "number": 5,
+  "title": "Isometric projection",
+  "concept": "If I walk 40 units along X and another 40 along Y, where does the point end up?",
+  "role": "takes a point of the world, with three numbers, to a point on screen",
+  "chapter": "see-iso",
+  "pieces": [
+    "projectIso",
+    "isoToScreen"
+  ],
+  "summary": "The three axes are drawn, but they are still only arrows. A point of the world has three numbers, `(x, y, z)`: how far to go along X, along Y and along Z. If you walk 40 units along X and another 40 along Y, where on screen does the point end up?\n\nIn the lab, take x up to 40 and watch the X arrow grow. Before you take y up to 40, make a prediction: which way does the tip go, and where does it stop? Then raise z to 15. Hide one of the arrows and say, before looking, which of the two screen coordinates changes. Finally, use the bar that goes from the plan to the isometric view and compare the straight line with the dashed curve.\n\nFrom step 4, each unit walked along X is worth `(√3/2, 1/2)` on screen. Forty units are worth (34.64, 20). Each unit of Y is worth `(−√3/2, 1/2)`, so forty are worth (−34.64, 20). Put one arrow at the tip of the other: the sideways steps cancel and the tip sits at (0, 40), right below the origin. Each unit of Z is worth `(0, −1)`, because going up in the world means making the second screen number smaller: with z = 15 the tip rises to (0, 25). Collecting the three arrows by coordinate, `u = (x - y) * Math.sqrt(3) / 2` and `v = (x + y) / 2 - z`. Now that every term has an owner, the weights can be kept in a table of two rows, `[√3/2, −√3/2, 0]` and `[1/2, 1/2, −1]`: each row multiplies x, y and z and adds the results. That table is a **matrix**, and the drawing it produces is the **isometric projection**.\n\n**What already exists** `direction`, which gave the weights of each arrow, and `subtract`. The lab draws the three arrows, one at the tip of the other, and the numbers of the chosen point.\n\n**Your piece** `projectIso(point)` takes a `Vec3` of the world, `[x, y, z]`, and returns the `Vec2` `[u, v]` at scale 1 with the origin at zero. `isoToScreen(point, center, scale, origin)` puts that result in its place: it removes the center of the scene from the point, projects, multiplies by `scale` and adds `origin`, the place on screen where the center should land. The order matters. The center leaves before the projection, and the scale comes before the origin, so it never moves it: `isoToScreen([40, 40, 15], [0, 0, 0], 4, [320, 110])` is `[320, 210]`.\n\n**Visual proof** The X arrow ends at (34.64, 20) from the origin, the Y arrow brings the tip back below it, to (0, 40), and raising z to 15 leads to (0, 25) without touching u. The point P always sits at the tip of the last arrow; when the two come apart, a dashed line joins them and shows how large the gap is.",
+  "hints": [
+    "Compare two walks of the same size, one along X and one along Y. Which way does each go horizontally on screen? And vertically? What is left when you add the two?",
+    "For `(40, 40, 15)`: X gives (34.64, 20), Y gives (−34.64, 20) and Z gives (0, −15). Add the first coordinate of the three arrows and then the second: 34.64 − 34.64 + 0 = 0 and 20 + 20 − 15 = 25. If your result has 69.28 in the first coordinate, the two horizontals were added instead of cancelling.",
+    "In `projectIso`, `u` is `(x - y) * Math.sqrt(3) / 2` and `v` is `(x + y) / 2 - z`. In `isoToScreen`, project `subtract(point, center)` and return `[origin[0] + scale * u, origin[1] + scale * v]`."
+  ],
+  "reading": {
+    "title": "Three arrows, one sum",
+    "text": "Projecting is adding: one arrow per axis, each as long as its coordinate, and the tip of the last one is the point on screen. The matrix only stores the weights of that sum. Since three numbers become two, something is lost: the point `(1, 1, 1)` lands right on the origin, and the screen alone cannot tell one from the other.\n\nBlending the plan with the isometric view half and half is not the same as turning the camera half the way. The blend moves in a straight line between two finished drawings; the turn recomputes the directions with sines and cosines and traces a curve.",
+    "rules": [
+      "`u = (x - y) * √3 / 2` and `v = (x + y) / 2 - z`.",
+      "Raising only z moves the point up on screen and leaves u alone.",
+      "The center leaves before projecting; the scale comes before the origin.",
+      "Different points of the world can land on the same point of the screen."
+    ]
+  }
+}

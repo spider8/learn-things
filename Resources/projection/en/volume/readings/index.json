@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-box",
+    "title": "Eight corners, six faces",
+    "summary": "The box built from the square: the raised base, the indices that link the lower corner to the upper one, the faces as lists of four indices, and the direction each one is walked in."
+  },
+  {
+    "id": "see-visibility",
+    "title": "What faces the eye",
+    "summary": "The normal of a face from the cross product, the sign of the dot product with the direction of the eye, back-face culling, and the painter's algorithm, with the case where sorting by the center fails."
+  },
+  {
+    "id": "see-light",
+    "title": "One tone per face",
+    "summary": "From wireframe to computed light: why to normalize before the dot product, the cosine as an amount of light, the ambient share, and what changes when the light turns or when the view turns."
+  }
+]

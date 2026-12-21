@@ -1,7 +1,7 @@
 import Foundation
 
 /// O papel de um trecho de código, para o editor e os blocos de código pintarem. É a soma dos
-/// papéis que os realces dos nove cursos reconhecem; cada curso usa os que a linguagem dele tem.
+/// papéis que os realces dos cursos reconhecem; cada curso usa os que a linguagem dele tem.
 public enum HighlightKind: Sendable, Hashable {
     case keyword, type, function, string, number, comment, punctuation, op
     /// Rust: `println!`, `'a`, `#[derive]`.

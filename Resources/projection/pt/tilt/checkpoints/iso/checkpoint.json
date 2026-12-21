@@ -1,0 +1,27 @@
+{
+  "number": 5,
+  "title": "A projeção isométrica",
+  "concept": "Se eu andar 40 unidades em X e outras 40 em Y, onde o ponto termina?",
+  "role": "leva um ponto do mundo, com três números, a um ponto da tela",
+  "chapter": "see-iso",
+  "pieces": [
+    "projectIso",
+    "isoToScreen"
+  ],
+  "summary": "Os três eixos estão desenhados, mas ainda são só setas. Um ponto do mundo tem três números, `(x, y, z)`: quanto andar ao longo de X, de Y e de Z. Se você andar 40 unidades em X e outras 40 em Y, em que lugar da tela o ponto termina?\n\nNo laboratório, leve x até 40 e veja a seta de X crescer. Antes de levar y até 40, faça a previsão: para que lado a ponta vai, e onde ela para? Depois suba z até 15. Esconda uma das setas e diga, antes de olhar, qual das duas coordenadas da tela muda. Por fim, use a barra que vai da planta à isométrica e compare a linha reta com a curva tracejada.\n\nPela etapa 4, cada unidade andada em X vale `(√3/2, 1/2)` na tela. Quarenta unidades valem (34,64; 20). Cada unidade de Y vale `(−√3/2, 1/2)`, então quarenta valem (−34,64; 20). Ponha uma seta na ponta da outra: os passos para os lados se cancelam e a ponta fica em (0; 40), bem embaixo da origem. Cada unidade de Z vale `(0, −1)`, porque subir no mundo é diminuir o segundo número da tela: com z = 15 a ponta sobe para (0; 25). Juntando as três setas por coordenada, `u = (x - y) * Math.sqrt(3) / 2` e `v = (x + y) / 2 - z`. Agora que cada termo tem dono, dá para guardar os pesos numa tabela de duas linhas, `[√3/2, −√3/2, 0]` e `[1/2, 1/2, −1]`: cada linha multiplica x, y e z e soma os resultados. Essa tabela é uma **matriz**, e o desenho que ela produz é a **projeção isométrica**.\n\n**O que já existe** `direction`, que deu os pesos de cada seta, e `subtract`. O laboratório desenha as três setas, uma na ponta da outra, e as contas do ponto escolhido.\n\n**Sua peça** `projectIso(point)` recebe um `Vec3` do mundo, `[x, y, z]`, e devolve o `Vec2` `[u, v]` com escala 1 e a origem em zero. `isoToScreen(point, center, scale, origin)` põe esse resultado no lugar: tira do ponto o centro da cena, projeta, multiplica por `scale` e soma `origin`, o lugar da tela onde o centro deve cair. A ordem importa. O centro sai antes da projeção, e a escala vem antes da origem, para nunca deslocá-la: `isoToScreen([40, 40, 15], [0, 0, 0], 4, [320, 110])` é `[320, 210]`.\n\n**Prova visual** A seta de X termina em (34,64; 20) a partir da origem, a de Y devolve a ponta para baixo dela, em (0; 40), e subir z até 15 leva a (0; 25) sem mexer em u. O ponto P fica sempre na ponta da última seta; quando os dois se separam, um tracejado liga um ao outro e mostra de quanto é o desvio.",
+  "hints": [
+    "Compare duas caminhadas do mesmo tamanho, uma em X e outra em Y. Para que lado cada uma vai na horizontal da tela? E na vertical? O que sobra quando você soma as duas?",
+    "Para `(40, 40, 15)`: X dá (34,64; 20), Y dá (−34,64; 20) e Z dá (0; −15). Some a primeira coordenada das três setas e depois a segunda: 34,64 − 34,64 + 0 = 0 e 20 + 20 − 15 = 25. Se o seu resultado tiver 69,28 na primeira coordenada, as duas horizontais foram somadas em vez de se cancelarem.",
+    "Em `projectIso`, `u` é `(x - y) * Math.sqrt(3) / 2` e `v` é `(x + y) / 2 - z`. Em `isoToScreen`, projete `subtract(point, center)` e devolva `[origin[0] + scale * u, origin[1] + scale * v]`."
+  ],
+  "reading": {
+    "title": "Três setas, uma soma",
+    "text": "Projetar é somar: uma seta por eixo, cada uma com o tamanho da coordenada, e a ponta da última é o ponto na tela. A matriz só guarda os pesos dessa soma. Como três números viram dois, alguma coisa se perde: o ponto `(1, 1, 1)` cai em cima da origem, e a tela sozinha não sabe distinguir um do outro.\n\nMisturar a planta com a isométrica meio a meio não é o mesmo que girar a câmera metade do caminho. A mistura anda em linha reta entre dois desenhos prontos; o giro recalcula as direções com senos e cossenos e faz uma curva.",
+    "rules": [
+      "`u = (x - y) * √3 / 2` e `v = (x + y) / 2 - z`.",
+      "Aumentar só z sobe o ponto na tela e não mexe em u.",
+      "O centro sai antes de projetar; a escala vem antes da origem.",
+      "Pontos diferentes do mundo podem cair no mesmo ponto da tela."
+    ]
+  }
+}

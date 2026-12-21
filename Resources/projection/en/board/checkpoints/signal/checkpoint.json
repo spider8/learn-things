@@ -1,0 +1,29 @@
+{
+  "number": 13,
+  "title": "CPU ⇄ RAM",
+  "concept": "Can the orbit delay the signal?",
+  "role": "the position of the signal on the route at any second, and which chip it lights",
+  "chapter": "see-signal",
+  "pieces": [
+    "pathLength",
+    "pointAt",
+    "signal"
+  ],
+  "summary": "The board is assembled. The same box from step 7, repeated with other sizes and positions, makes the board, the CPU with its contacts and the RAM with its modules, and the camera turns around all of it. What is missing is the signal that runs from one chip to the other along a trace. If you turn the camera in the middle of the trip, can the orbit delay the signal?\n\nIn the lab, play the animation and make a prediction of the second at which the RAM lights up. Then turn the camera during the trip: seen from the side, with the trace shortened on screen, does the signal arrive earlier? Pause, step frame by frame, wind the time back and check whether, for the same second, the signal is always at the same point of the board.\n\nThe trace is a list of points of the world joined by straight stretches. Take the one with three points `(0, 0, 0)`, `(30, 0, 0)` and `(30, 40, 0)`: the stretches measure 30 and 40, and the total is 70. At 10 units per second, after 3.5 s the signal has gone 35. The first stretch uses up 30 and 5 are left for the second, which measures 40: the fraction is 5 / 40, and a `lerp` between its ends gives `(30, 5, 0)`. The arrival is at 70 / 10 = 7 s. At 9 s it has gone 90, passed the end by 20 and is already on its way back, 70 − 20 = 50 from the start, at `(30, 20, 0)`. At 14 s it is back where it left and everything starts over. None of this arithmetic looks at the screen or at the camera. On the board, the route measures 137 and the speed is 32: the signal touches the RAM at 137 / 32 = 4.28125 s and returns to the CPU at 8.5625 s. A list of points walked like this is a **route**, and a position that comes entirely from the clock is a **function of time**.\n\n**What already exists** Everything you built: `box` for the parts, the camera, the two projections and clipping to draw them, and `subtract`, `lengthOf` and `lerpPoint` to measure and to move. The lab hands over the route, the speed and the seconds of the simulation clock, projects the position your piece returns and lights the chip it indicates.\n\n**Your piece** `pathLength(route)` takes a list of `Vec3` and returns the sum of the lengths of the stretches; a route with a single point measures 0. `pointAt(route, distance)` returns the point that sits at that distance from the start, walking along the route: a negative distance gives the first point, one larger than the total gives the last, and a stretch of length zero is skipped with no division. `signal(route, speed, seconds)` returns a `Signal`, `{ position, lit }`, for an endless round trip: `position` is where the signal is at that second, and `lit` says which end it reached last, 0 for the start and 1 for the end. Negative seconds count as zero, and a route with a single point returns that point with `lit` equal to 0.\n\n**Visual proof** The signal leaves the CPU, turns the corners of the trace without changing speed and, on touching the RAM at 4.28 s, makes it change color; on the way back, it is the CPU that lights up at 8.56 s. Turning the camera during the trip does not change the instant of arrival, and winding the clock back to the same second puts the signal back at the same point of the board.",
+  "hints": [
+    "Forget the screen for a moment. If you know the speed and how many seconds have passed, you know how far the signal has gone. One question is left: which stretch of the route does that distance fall in, and how much of it is left inside the stretch?",
+    "On the route `(0, 0, 0)`, `(30, 0, 0)`, `(30, 40, 0)`, at 10 per second, after 3.5 s the signal has gone 35. The first stretch measures 30 and is not enough: 5 are left. The second measures 40, and 5 / 40 = 0.125 of its way is `(30, 5, 0)`. At 9 s it has gone 90, more than the 70 of the way out: it is coming back, 140 − 90 = 50 from the start, at `(30, 20, 0)`, with `lit` equal to 1.",
+    "In `pointAt`, keep `left = Math.max(0, distance)` and walk the stretches: if `left <= stretch` and `stretch > 0`, return `lerpPoint(route[i - 1], route[i], left / stretch)`; otherwise take `stretch` away from `left`. After the loop, return a copy of the last point. In `signal`, with `total = pathLength(route)`, compute `travelled = (Math.max(0, seconds) * speed) % (2 * total)` and `returning = travelled >= total`; the position is `pointAt(route, returning ? 2 * total - travelled : travelled)` and `lit` is 1 on the way back. Handle the case `total === 0` first."
+  ],
+  "reading": {
+    "title": "The clock rules, the camera only looks",
+    "text": "The signal lives in the world. Its position comes from the distance covered on the route, the distance comes from the seconds, and the camera only comes in afterwards, to show where it is. That is why no turn, zoom or change of projection alters the instant of arrival.\n\nSince the position is a function of time, pausing, stepping frame by frame and going back are the same operation: asking for another second. It is the idea of step 3, now with every piece of the engine around it.",
+    "rules": [
+      "The length of the route is the sum of the lengths of its stretches, measured in the world.",
+      "The distance covered is the speed times the seconds; it picks the stretch and the fraction inside it.",
+      "A stretch of length zero is skipped, with no division by zero.",
+      "The round trip repeats with the remainder of the division by twice the length.",
+      "The same second always gives the same position, whatever the camera."
+    ]
+  }
+}

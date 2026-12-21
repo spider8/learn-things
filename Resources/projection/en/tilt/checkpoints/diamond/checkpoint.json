@@ -1,0 +1,27 @@
+{
+  "number": 6,
+  "title": "The diamond",
+  "concept": "Why can four correct points still give a wrong drawing?",
+  "role": "the corners of a square on the floor and the order they are joined in",
+  "chapter": "see-diamond",
+  "pieces": [
+    "square",
+    "ringEdges"
+  ],
+  "summary": "One projected point is not much. Lay a square of side 100 on the floor of the world, with one corner at the origin. It has four corners, and your projection knows how to take each of them to the screen. Why can four correct points still give a wrong drawing?\n\nIn the lab, project the corners one at a time. Before the third, make a prediction of where it lands. Close the outline. Then swap two indices and look: did any point move?\n\nThe corners are `(0, 0, 0)`, `(100, 0, 0)`, `(100, 100, 0)` and `(0, 100, 0)`. From step 5 they land on (0, 0), (86.6, 50), (0, 100) and (−86.6, 50). The square became a **diamond**: the four sides are still equal, and the corners stopped being right angles. Joining 0 → 1 → 2 → 3 → 0, each stretch is a side. Joining 0 → 2 → 1 → 3 → 0, two stretches are diagonals and the outline crosses itself. The points are the same in both cases. What changed was the order, and that is why a drawing is two lists: the points, and the pairs of indices that join them, the **edges**. For `n` corners, edge `i` joins corner `i` to corner `(i + 1) % n`, and the remainder of the division takes the last one back to the first.\n\n**What already exists** `projectIso` and `isoToScreen`, which take each corner to the screen, and `subtract` and `lengthOf`, which the tests use to measure the sides. The lab draws the numbered corners and the edges your piece lists.\n\n**Your piece** `square(side)` takes the side and returns four `Vec3` on the floor, with z equal to 0, around the border and starting at the origin: `[0, 0, 0]`, `[side, 0, 0]`, `[side, side, 0]`, `[0, side, 0]`. The first corner is not repeated at the end. `ringEdges(count)` takes the number of corners and returns the list of pairs `[i, (i + 1) % count]`: for 4, `[[0, 1], [1, 2], [2, 3], [3, 0]]`. It works for any polygon; with 3 it returns the three edges of a triangle.\n\n**Visual proof** The diamond closes with corner 0 at the top, 1 on the right, 2 at the bottom and 3 on the left, and the numbers show 100 on each edge. With the swap on, the same four points form a crossed loop and two edges now measure 141.4.",
+  "hints": [
+    "Go around the square with your finger, without lifting it. In what order do the corners show up? Two corners in a row in the list have to be neighbors on the square.",
+    "With side 2, the corners in order are `[0, 0, 0]`, `[2, 0, 0]`, `[2, 2, 0]` and `[0, 2, 0]`: each one is 2 away from the next. If the second and the third swapped places, there would be a stretch of 2.83, a diagonal. The edges of 4 corners are `[0, 1]`, `[1, 2]`, `[2, 3]` and, to close, `[3, 0]`, because (3 + 1) % 4 is 0.",
+    "`square` returns the four corners written out one by one, with `side` in place of the 2 and z equal to 0. `ringEdges` is a loop from `i = 0` to `count - 1` that pushes `[i, (i + 1) % count]` onto a list."
+  ],
+  "reading": {
+    "title": "The points and the order that joins them",
+    "text": "Storing the corners once and describing everything else with indices is the idea that holds up every shape in the course. The projection works on the list of points, without knowing what they form; the edges and, later on, the faces only say which points to join and in what order.\n\nThe order is not a detail. In step 8 it will decide which way a face is turned.",
+    "rules": [
+      "`square` lists the corners around the border: each one is a neighbor of the next.",
+      "Closing the outline does not repeat the first corner; the last edge does the closing.",
+      "Edge `i` joins `i` to `(i + 1) % n`.",
+      "Swapping two indices changes the drawing without moving any point."
+    ]
+  }
+}

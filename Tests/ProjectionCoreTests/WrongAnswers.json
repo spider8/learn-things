@@ -1,0 +1,386 @@
+[
+  {
+    "checkpoint": "plane",
+    "mistake": "usa a maior razão, e o desenho vaza do painel",
+    "find": "Math.min(panel.width / view.width, panel.height / view.height)",
+    "replace": "Math.max(panel.width / view.width, panel.height / view.height)"
+  },
+  {
+    "checkpoint": "plane",
+    "mistake": "a escala olha só a largura",
+    "find": "Math.min(panel.width / view.width, panel.height / view.height)",
+    "replace": "panel.width / view.width"
+  },
+  {
+    "checkpoint": "plane",
+    "mistake": "toPanel esquece as margens",
+    "find": "return [left + p[0] * scale, top + p[1] * scale];",
+    "replace": "return [p[0] * scale, p[1] * scale];"
+  },
+  {
+    "checkpoint": "plane",
+    "mistake": "toDrawing multiplica em vez de dividir",
+    "find": "return [(q[0] - left) / scale, (q[1] - top) / scale];",
+    "replace": "return [(q[0] - left) * scale, (q[1] - top) * scale];"
+  },
+  {
+    "checkpoint": "plane",
+    "mistake": "toDrawing divide antes de tirar a margem",
+    "find": "return [(q[0] - left) / scale, (q[1] - top) / scale];",
+    "replace": "return [q[0] / scale - left, q[1] / scale - top];"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "subtrai ao contrário",
+    "find": "return b.map((value, i) => value - a[i]);",
+    "replace": "return b.map((value, i) => a[i] - value);"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "só olha dois componentes",
+    "find": "return b.map((value, i) => value - a[i]);",
+    "replace": "return [b[0] - a[0], b[1] - a[1]];"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "esquece a raiz",
+    "find": "return Math.sqrt(sum);",
+    "replace": "return sum;"
+  },
+  {
+    "checkpoint": "line",
+    "mistake": "soma os valores sem elevar ao quadrado",
+    "find": "sum += value * value;",
+    "replace": "sum += Math.abs(value);"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "soma b inteiro",
+    "find": "return a + (b - a) * t;",
+    "replace": "return a + b * t;"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "anda de b para a",
+    "find": "return a + (b - a) * t;",
+    "replace": "return b + (a - b) * t;"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "limita t entre 0 e 1",
+    "find": "return a + (b - a) * t;",
+    "replace": "return a + (b - a) * Math.min(1, Math.max(0, t));"
+  },
+  {
+    "checkpoint": "motion",
+    "mistake": "o ponto só mistura duas coordenadas",
+    "find": "return p.map((value, i) => lerp(value, q[i], t));",
+    "replace": "return [lerp(p[0], q[0], t), lerp(p[1], q[1], t)];"
+  },
+  {
+    "checkpoint": "axes",
+    "mistake": "usa graus como radianos",
+    "find": "const angle = radians(degrees);",
+    "replace": "const angle = degrees;"
+  },
+  {
+    "checkpoint": "axes",
+    "mistake": "troca seno e cosseno",
+    "find": "return [Math.cos(angle), Math.sin(angle)];",
+    "replace": "return [Math.sin(angle), Math.cos(angle)];"
+  },
+  {
+    "checkpoint": "axes",
+    "mistake": "v para cima, como na aula de matemática",
+    "find": "return [Math.cos(angle), Math.sin(angle)];",
+    "replace": "return [Math.cos(angle), -Math.sin(angle)];"
+  },
+  {
+    "checkpoint": "axes",
+    "mistake": "divide por 360",
+    "find": "return (degrees * Math.PI) / 180;",
+    "replace": "return (degrees * Math.PI) / 360;"
+  },
+  {
+    "checkpoint": "iso",
+    "mistake": "soma X e Y na horizontal",
+    "find": "return [((x - y) * Math.sqrt(3)) / 2, (x + y) / 2 - z];",
+    "replace": "return [((x + y) * Math.sqrt(3)) / 2, (x + y) / 2 - z];"
+  },
+  {
+    "checkpoint": "iso",
+    "mistake": "Z desce",
+    "find": "return [((x - y) * Math.sqrt(3)) / 2, (x + y) / 2 - z];",
+    "replace": "return [((x - y) * Math.sqrt(3)) / 2, (x + y) / 2 + z];"
+  },
+  {
+    "checkpoint": "iso",
+    "mistake": "troca os pesos de 30°",
+    "find": "return [((x - y) * Math.sqrt(3)) / 2, (x + y) / 2 - z];",
+    "replace": "return [(x - y) / 2, ((x + y) * Math.sqrt(3)) / 2 - z];"
+  },
+  {
+    "checkpoint": "iso",
+    "mistake": "a escala multiplica a origem também",
+    "find": "return [origin[0] + scale * u, origin[1] + scale * v];",
+    "replace": "return [scale * (origin[0] + u), scale * (origin[1] + v)];"
+  },
+  {
+    "checkpoint": "iso",
+    "mistake": "esquece o centro",
+    "find": "projectIso(subtract(point, center))",
+    "replace": "projectIso(point)"
+  },
+  {
+    "checkpoint": "diamond",
+    "mistake": "cantos em ziguezague",
+    "find": "    [side, side, 0],\n    [0, side, 0],",
+    "replace": "    [0, side, 0],\n    [side, side, 0],"
+  },
+  {
+    "checkpoint": "diamond",
+    "mistake": "o quadrado sai do chão",
+    "find": "[side, 0, 0],",
+    "replace": "[side, 0, side],"
+  },
+  {
+    "checkpoint": "diamond",
+    "mistake": "o contorno não fecha",
+    "find": "for (let i = 0; i < count; i++) edges.push([i, (i + 1) % count]);",
+    "replace": "for (let i = 0; i < count - 1; i++) edges.push([i, i + 1]);"
+  },
+  {
+    "checkpoint": "diamond",
+    "mistake": "a última aresta aponta para um canto que não existe",
+    "find": "for (let i = 0; i < count; i++) edges.push([i, (i + 1) % count]);",
+    "replace": "for (let i = 0; i < count; i++) edges.push([i, i + 1]);"
+  },
+  {
+    "checkpoint": "box",
+    "mistake": "a base anda no mesmo sentido do tampo",
+    "find": "[0, 3, 2, 1],",
+    "replace": "[0, 1, 2, 3],"
+  },
+  {
+    "checkpoint": "box",
+    "mistake": "o tampo fica no chão",
+    "find": "[x, y, height]",
+    "replace": "[x, y, 0]"
+  },
+  {
+    "checkpoint": "box",
+    "mistake": "largura e profundidade trocadas",
+    "find": "[x * width, y * depth, 0]",
+    "replace": "[x * depth, y * width, 0]"
+  },
+  {
+    "checkpoint": "box",
+    "mistake": "as paredes andam ao contrário",
+    "find": "faces.push([i, j, j + 4, i + 4]);",
+    "replace": "faces.push([i, i + 4, j + 4, j]);"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "sinal trocado no meio do produto vetorial",
+    "find": "a[2] * b[0] - a[0] * b[2]",
+    "replace": "a[0] * b[2] - a[2] * b[0]"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "o produto escalar esquece o terceiro componente",
+    "find": "return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];",
+    "replace": "return a[0] * b[0] + a[1] * b[1];"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "a normal usa as duas arestas na ordem trocada",
+    "find": "return cross(subtract(b, a), subtract(c, a));",
+    "replace": "return cross(subtract(c, a), subtract(b, a));"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "a face de perfil conta como de frente",
+    "find": "return dot(normal, toEye) > 1e-9;",
+    "replace": "return dot(normal, toEye) >= 0;"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "pinta o mais próximo primeiro",
+    "find": "depths[j] - depths[i] || i - j",
+    "replace": "depths[i] - depths[j] || i - j"
+  },
+  {
+    "checkpoint": "visibility",
+    "mistake": "o empate inverte a ordem",
+    "find": "depths[j] - depths[i] || i - j",
+    "replace": "depths[j] - depths[i] || j - i"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "não normaliza antes do produto",
+    "find": "const cosine = dot(normalize(normal), normalize(toLight));",
+    "replace": "const cosine = dot(normal, toLight);"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "a face de costas fica mais escura que a luz ambiente",
+    "find": "Math.max(0, cosine)",
+    "replace": "cosine"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "soma a luz direta inteira",
+    "find": "return ambient + (1 - ambient) * Math.max(0, cosine);",
+    "replace": "return ambient + Math.max(0, cosine);"
+  },
+  {
+    "checkpoint": "light",
+    "mistake": "o vetor nulo vira NaN",
+    "find": "return size === 0 ? v.slice() : v.map(value => value / size);",
+    "replace": "return v.map(value => value / size);"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a direita aponta para a esquerda",
+    "find": "right: [cosA, -sinA, 0],",
+    "replace": "right: [-cosA, sinA, 0],"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a frente aponta para o olho",
+    "find": "forward: [-sinA * cosE, -cosA * cosE, -sinE],",
+    "replace": "forward: [sinA * cosE, cosA * cosE, sinE],"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "o azimute começa no eixo X",
+    "find": "const [cosA, sinA] = direction(azimuth);",
+    "replace": "const [sinA, cosA] = direction(azimuth);"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "esquece de subtrair o olho",
+    "find": "const relative = subtract(point, eye);",
+    "replace": "const relative = point;"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a esfera converte de novo para radianos",
+    "find": "const ring = Math.cos(latitude);",
+    "replace": "const ring = Math.cos(radians(latitude));"
+  },
+  {
+    "checkpoint": "camera",
+    "mistake": "a longitude gira ao contrário",
+    "find": "ring * Math.sin(longitude)",
+    "replace": "-ring * Math.sin(longitude)"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "usa o campo inteiro na tangente",
+    "find": "Math.tan(fovY / 2)",
+    "replace": "Math.tan(fovY)"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "converte o campo de visão de novo para radianos",
+    "find": "Math.tan(fovY / 2)",
+    "replace": "Math.tan(radians(fovY) / 2)"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "V cresce com o Y da câmera",
+    "find": "return [center[0] + scale * p[0], center[1] - scale * p[1]];",
+    "replace": "return [center[0] + scale * p[0], center[1] + scale * p[1]];"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "a ortográfica também divide",
+    "find": "return [center[0] + scale * p[0], center[1] - scale * p[1]];",
+    "replace": "return [center[0] + (scale * p[0]) / p[2], center[1] - (scale * p[1]) / p[2]];"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "multiplica pela profundidade",
+    "find": "return [center[0] + (focal * p[0]) / depth, center[1] - (focal * p[1]) / depth];",
+    "replace": "return [center[0] + focal * p[0] * depth, center[1] - focal * p[1] * depth];"
+  },
+  {
+    "checkpoint": "perspective",
+    "mistake": "divide o centro também",
+    "find": "return [center[0] + (focal * p[0]) / depth, center[1] - (focal * p[1]) / depth];",
+    "replace": "return [(center[0] + focal * p[0]) / depth, (center[1] - focal * p[1]) / depth];"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "divide antes de recortar",
+    "find": "return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), near];",
+    "replace": "return [lerp(a[0] / a[2], b[0] / b[2], t), lerp(a[1] / a[2], b[1] / b[2], t), near];"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "t medido a partir de b",
+    "find": "const t = (near - a[2]) / (b[2] - a[2]);",
+    "replace": "const t = (near - b[2]) / (a[2] - b[2]);"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "o ponto sobre o plano é jogado fora",
+    "find": "const aInside = a[2] >= near;",
+    "replace": "const aInside = a[2] > near;"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "devolve as pontas na ordem trocada",
+    "find": "return aInside ? [a, crossing(a, b, near)] : [crossing(a, b, near), b];",
+    "replace": "return aInside ? [crossing(a, b, near), a] : [crossing(a, b, near), b];"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "o polígono não olha a aresta que fecha",
+    "find": "for (const [i, j] of ringEdges(points.length)) {",
+    "replace": "for (const [i, j] of ringEdges(points.length).slice(0, -1)) {"
+  },
+  {
+    "checkpoint": "clip",
+    "mistake": "só cria o canto novo ao sair",
+    "find": "if (a[2] >= near !== b[2] >= near) kept.push(crossing(a, b, near));",
+    "replace": "if (a[2] >= near && b[2] < near) kept.push(crossing(a, b, near));"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "esquece a velocidade",
+    "find": "const travelled = (Math.max(0, seconds) * speed) % (2 * total);",
+    "replace": "const travelled = Math.max(0, seconds) % (2 * total);"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "não volta: recomeça do início",
+    "find": "const travelled = (Math.max(0, seconds) * speed) % (2 * total);",
+    "replace": "const travelled = (Math.max(0, seconds) * speed) % total;"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "acende a ponta errada",
+    "find": "lit: returning ? 1 : 0",
+    "replace": "lit: returning ? 0 : 1"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "o comprimento mede só no chão",
+    "find": "total += lengthOf(subtract(route[i], route[i - 1]));",
+    "replace": "total += lengthOf(subtract(route[i], route[i - 1]).slice(0, 2));"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "divide por um trecho de comprimento zero",
+    "find": "if (left <= stretch && stretch > 0)",
+    "replace": "if (left <= stretch)"
+  },
+  {
+    "checkpoint": "signal",
+    "mistake": "cada trecho leva o mesmo tempo",
+    "find": "if (left <= stretch && stretch > 0) return lerpPoint(route[i - 1], route[i], left / stretch);\n    left -= stretch;",
+    "replace": "if (left <= 35 && stretch > 0) return lerpPoint(route[i - 1], route[i], left / 35);\n    left -= 35;"
+  }
+]

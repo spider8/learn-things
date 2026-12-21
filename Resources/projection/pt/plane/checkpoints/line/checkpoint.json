@@ -1,0 +1,27 @@
+{
+  "number": 2,
+  "title": "Uma linha",
+  "concept": "Quanto mede o caminho direto de A até B?",
+  "role": "o passo de um ponto a outro e o comprimento dele",
+  "chapter": "see-line",
+  "pieces": [
+    "subtract",
+    "lengthOf"
+  ],
+  "summary": "Agora há dois pontos na área de desenho, A e B. Para ir de um ao outro dá para andar primeiro para o lado e depois para baixo, ou cortar caminho em linha reta. Quanto mede o caminho direto?\n\nNo laboratório, clique para marcar A e depois B. O painel mostra primeiro só o passo para o lado, depois o passo para baixo, e só então o segmento. Antes de pedir o segmento, some os dois passos e faça a previsão: o caminho direto mede isso, mais ou menos? Arraste B e veja o que acontece com cada passo quando ele passa para a esquerda de A.\n\nCom A em `(60, 90)` e B em `(300, 160)`, o passo para o lado mede 300 − 60 = 240 e o passo para baixo mede 160 − 90 = 70. Os dois juntos, um depois do outro, somam 310. Só que eles formam um canto reto, e o caminho direto é o lado maior desse triângulo: 240² + 70² = 57600 + 4900 = 62500, cuja raiz é 250. O par `(240, 70)` é o **vetor** de A até B: não diz onde nada está, diz quanto andar. E a conta do comprimento é o teorema de **Pitágoras**.\n\n**O que já existe** A área de desenho da etapa 1 e as suas peças `toPanel` e `toDrawing`, que transformam cada clique em coordenadas do desenho. O app desenha os pontos e as setas.\n\n**Sua peça** `subtract(b, a)` recebe duas listas do mesmo tamanho e devolve uma lista nova com `b` menos `a`, componente a componente: o passo que leva de `a` até `b`. A ordem importa, porque `subtract(a, b)` é o passo de volta, com os sinais trocados. `lengthOf(v)` recebe uma lista e devolve um número só, a raiz da soma dos quadrados. As duas valem para listas de qualquer tamanho: da parte 2 em diante os pontos têm três números, e `lengthOf([2, 3, 6])` é 7. Nenhuma altera o que recebe.\n\n**Prova visual** As setas do passo para o lado e do passo para baixo saem de A e terminam em B, com os valores escritos ao lado, e o comprimento acompanha o arrasto: com B bem ao lado de A ele é igual ao passo para o lado, e nunca fica negativo, nem quando B está acima e à esquerda.",
+  "hints": [
+    "O passo para o lado só olha a primeira coordenada dos dois pontos, e o passo para baixo só olha a segunda. De qual ponto você parte e em qual chega? Isso decide o sinal.",
+    "De `(3, 3)` até `(7, 6)`: 7 − 3 = 4 para o lado e 6 − 3 = 3 para baixo. O comprimento é a raiz de 4² + 3² = 16 + 9 = 25, ou seja, 5. De volta, o passo é `(−4, −3)` e o comprimento continua 5, porque o quadrado apaga o sinal.",
+    "`subtract` cabe em uma linha com `b.map((value, i) => value - a[i])`, que serve para dois ou três números. Em `lengthOf`, some `value * value` de cada componente num laço e devolva `Math.sqrt` da soma."
+  ],
+  "reading": {
+    "title": "Um passo não é um lugar",
+    "text": "Um ponto diz onde algo está; um vetor diz quanto andar e para que lado. Os dois são listas de números, e é a conta que os distingue: ponto menos ponto dá vetor. Esse par de peças volta em todas as etapas, porque quase toda pergunta do curso começa com \"de onde até onde?\".\n\nO comprimento sai do teorema de Pitágoras, que vale com quantas componentes houver: some os quadrados e tire a raiz.",
+    "rules": [
+      "`subtract(b, a)` é o passo de `a` até `b`: o destino vem primeiro.",
+      "Trocar a ordem troca todos os sinais e mantém o comprimento.",
+      "O comprimento é a raiz da soma dos quadrados e nunca é negativo.",
+      "As duas peças aceitam dois ou três números e devolvem valores novos."
+    ]
+  }
+}

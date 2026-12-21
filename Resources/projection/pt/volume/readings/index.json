@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-box",
+    "title": "Oito cantos, seis faces",
+    "summary": "A caixa montada a partir do quadrado: a base erguida, os índices que ligam o canto de baixo ao de cima, as faces como listas de quatro índices e o sentido em que cada uma é percorrida."
+  },
+  {
+    "id": "see-visibility",
+    "title": "O que está de frente para o olho",
+    "summary": "A normal de uma face pelo produto vetorial, o sinal do produto escalar com a direção do olho, o descarte das faces de costas e o algoritmo do pintor, com o caso em que ordenar pelo centro falha."
+  },
+  {
+    "id": "see-light",
+    "title": "Um tom para cada face",
+    "summary": "Do arame à luz calculada: por que normalizar antes do produto escalar, o cosseno como quantidade de luz, a parcela ambiente e o que muda quando gira a luz ou quando gira a vista."
+  }
+]

@@ -86,8 +86,7 @@ private struct CoursesPage: View {
         .scrollEdgeEffectHidden(true, for: .top)
     }
 
-    /// Até quatro por linha, e nunca uma linha com um cartão sozinho: numa janela larga os nove
-    /// cursos fecham em três linhas de três. Numa janela maior, crescem os cartões.
+    /// Até quatro por linha, e nunca uma linha com um cartão sozinho.
     private var cardColumns: Int {
         var columns = min(max(Int((pane.pageWidth + 16) / (270 * min(scale, 1.3) + 16)), 1), 4)
         while columns > 2 && Courses.ids.count % columns == 1 { columns -= 1 }

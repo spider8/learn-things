@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-axes",
+    "title": "Three axes on a flat screen",
+    "summary": "Why the floor axes sit at 30° in the drawing, how a triangle cut in half gives the sine and the cosine of that angle, and the conversion from degrees to radians that JavaScript demands."
+  },
+  {
+    "id": "see-iso",
+    "title": "Adding three arrows",
+    "summary": "The isometric projection assembled arrow by arrow, the formula and the matrix that come out of the sum, the order between center, scale and origin, and why blending two drawings is different from turning a camera."
+  },
+  {
+    "id": "see-diamond",
+    "title": "Points and the order that joins them",
+    "summary": "A square on the floor becomes a diamond on screen, edges as pairs of indices, the remainder that closes the outline, and what happens when two indices swap places."
+  }
+]

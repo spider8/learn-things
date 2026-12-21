@@ -1,0 +1,28 @@
+{
+  "number": 12,
+  "title": "O limite da câmera",
+  "concept": "O que acontece com uma ponta que passa atrás do olho?",
+  "role": "corta arestas e faces no plano próximo antes da divisão",
+  "chapter": "see-clip",
+  "pieces": [
+    "clipSegment",
+    "clipPolygon"
+  ],
+  "summary": "A perspectiva divide pela profundidade. Leve a câmera para bem perto da cena e a ponta de alguma aresta acaba passando pelo olho e indo parar atrás dele. O que acontece com uma ponta que passa atrás do olho?\n\nNo laboratório, o triângulo aparece de lado e na tela. Com o recorte desligado, arraste o canto A em direção ao olho e faça a previsão: para onde ele vai na tela quando a profundidade chega perto de zero? E quando fica negativa? Ligue o recorte e repita. Conte os cantos da face enquanto A atravessa a linha.\n\nCom `f = 200`, um ponto 10 à direita cai a 200 × 10 / 2 = 1000 do centro na profundidade 2, a 20000 na profundidade 0,1 e a −2000 na profundidade −1: do lado errado da tela. A divisão não sabe o que é \"atrás\". O conserto vem antes dela: fique só com o que está a uma profundidade de pelo menos `near`. Para a aresta de `a = (0, 0, −1)` até `b = (6, 3, 2)` e `near = 1`, pergunte em que fração do caminho a profundidade chega a 1: `t = (1 − (−1)) / (2 − (−1))`, que é 2/3. Um `lerp` com esse `t` dá o ponto `(4, 2, 1)`, e a parte visível vai dele até `b`. Numa face, um canto que fica para trás some e deixa dois cantos novos, um em cada aresta que atravessa: um triângulo vira uma figura de quatro cantos. Esse limite é o **plano próximo**, e cortar nele é o **recorte**.\n\n**O que já existe** `lerp`, que acha o ponto a uma fração do caminho, `ringEdges`, que percorre a borda de um polígono, e `projectPerspective`. O laboratório recorta com as suas peças e só depois projeta o que sobrou.\n\n**Sua peça** `clipSegment(a, b, near)` recebe duas pontas no espaço da câmera e devolve a parte visível como uma lista de dois pontos, na mesma ordem, ou `null` quando as duas estão atrás. Uma ponta exatamente sobre o plano conta como à frente. Quando o segmento atravessa, a ponta de trás é trocada pela interseção, com profundidade igual a `near`. `clipPolygon(points, near)` recebe os cantos de uma face em ordem e devolve os cantos da parte visível, também em ordem: percorra as arestas em anel, mantenha cada canto que está à frente e, quando uma aresta atravessar o plano, acrescente a interseção. Tudo atrás dá `[]`, e tudo à frente dá os mesmos cantos.\n\n**Prova visual** Com o recorte ligado, a aresta termina exatamente sobre a linha do plano próximo na vista de lado, a face passa de 3 para 4 cantos quando A atravessa, e na tela nada salta para o outro lado. Com o recorte desligado, as contas avisam que um canto atrás do olho foi dividido.",
+  "hints": [
+    "Você sabe a profundidade das duas pontas de uma aresta e a do plano. Que fração do caminho de uma ponta à outra já foi andada quando a profundidade bate na do plano? Uma peça da etapa 3 acha o ponto que fica a uma fração do caminho.",
+    "Para `a = (0, 0, −1)`, `b = (6, 3, 2)` e `near = 1`: de −1 até 2 a profundidade anda 3, e até o plano faltam 2, então `t` é 2/3. O x vale 0 + 6 × 2/3 = 4 e o y vale 0 + 3 × 2/3 = 2. A interseção é `(4, 2, 1)`, e `clipSegment` devolve `[[4, 2, 1], [6, 3, 2]]`.",
+    "Escreva uma auxiliar `crossing(a, b, near)` com `t = (near - a[2]) / (b[2] - a[2])` que devolve `[lerp(a[0], b[0], t), lerp(a[1], b[1], t), near]`. Em `clipSegment`, compare `a[2] >= near` e `b[2] >= near`: os dois falsos dão `null`, os dois verdadeiros dão `[a, b]`, e nos outros casos troque a ponta de trás por `crossing`. Em `clipPolygon`, para cada `[i, j]` de `ringEdges(points.length)`, empurre o canto `i` se ele estiver à frente e empurre `crossing` se só um dos dois estiver."
+  ],
+  "reading": {
+    "title": "Cortar antes de dividir",
+    "text": "A divisão da perspectiva só faz sentido para o que está diante do olho. O recorte garante isso mudando a geometria: uma aresta fica mais curta, uma face ganha ou perde cantos, e tudo o que chega à divisão tem profundidade de pelo menos `near`.\n\nNão confunda este teste com o da etapa 8. Lá a pergunta era para que lado uma face está virada. Aqui é se um ponto está à frente da câmera, e uma face virada para você pode muito bem estar atrás do olho.",
+    "rules": [
+      "Recorte antes de dividir pela profundidade, nunca depois.",
+      "Um ponto sobre o plano conta como à frente.",
+      "A interseção fica na fração `(near − a) / (b − a)` das profundidades.",
+      "Um triângulo com um canto atrás vira quatro cantos; com dois atrás, um triângulo menor.",
+      "Tudo atrás dá `null` no segmento e uma lista vazia no polígono."
+    ]
+  }
+}

@@ -1,0 +1,317 @@
+[
+  {
+    "id": "plane",
+    "question": "After you mark a point: if the panel becomes twice as wide, at the same height, where does the point show up?",
+    "options": [
+      "Twice as far to the right: the drawing stretches along",
+      "At the same place in the drawing, with a margin on each side",
+      "Stuck to the top corner, with all the spare room on the right"
+    ],
+    "answer": 1,
+    "why": "The whole drawing fits and keeps its shape: the scale is the smaller of the two ratios between panel and drawing, and the spare room becomes two equal margins. Change the window width and follow the scale and the margins in the math.",
+    "try": [
+      "Click in several places and read the coordinates: x grows to the right, y grows downward.",
+      "Hide the grid: the point stays where it was.",
+      "Narrow the window until the margin moves from the sides to the top and bottom."
+    ],
+    "name": "The drawing's coordinate system and fitting it in the panel"
+  },
+  {
+    "id": "line",
+    "question": "To go from A to B you walk 30 to the right and 40 down. How long is the direct path?",
+    "options": [
+      "70",
+      "50",
+      "35"
+    ],
+    "answer": 1,
+    "why": "The two steps make a right corner, and the direct path is the long side of that triangle: √(30² + 40²) = 50. Mark A and B and see the same math with your own numbers.",
+    "try": [
+      "Mark A with one click and B with another.",
+      "Show only the horizontal step, then the vertical one, then the segment.",
+      "Drag B above and to the left of A: the steps turn negative, the length does not."
+    ],
+    "name": "The vector (B − A) and its length"
+  },
+  {
+    "id": "motion",
+    "question": "A point leaves 100 and goes to 300. Where is it at t = 0.25?",
+    "options": [
+      "125",
+      "150",
+      "175"
+    ],
+    "answer": 1,
+    "why": "A quarter of the way: 100 + (300 − 100) × 0.25 = 150. Drag t and see the same math, once for x and once for y.",
+    "try": [
+      "Drag t from 0 to 1.",
+      "Start the clock, pause halfway and go back: the same instant always gives the same point.",
+      "With the clock stopped, drag A: P follows without leaving its fraction."
+    ],
+    "name": "Linear interpolation (lerp)"
+  },
+  {
+    "id": "axes",
+    "question": "Z goes straight up. For the three axes to be equally spread, 120° apart, how far do the floor axes drop below the horizontal?",
+    "options": [
+      "45°",
+      "30°",
+      "60°"
+    ],
+    "answer": 1,
+    "why": "X has to sit 120° from Z, and Z is 90° from the horizontal: 30° are left below it. Move the control until all three gaps read 120°.",
+    "try": [
+      "Start at 0°: X and Y become a single line, and depth disappears.",
+      "Go up to 30° and check the three gaps in the math.",
+      "Look at the triangle beside it: half of an equilateral triangle of side 2 has legs 1 and √3."
+    ],
+    "name": "Unit direction: sine, cosine, degrees and radians"
+  },
+  {
+    "id": "iso",
+    "question": "Walking 40 along X and then 40 along Y, where does the point end up on screen?",
+    "options": [
+      "Straight below the origin: the sideways steps cancel",
+      "To the right of the origin: X weighs more",
+      "Back at the origin"
+    ],
+    "answer": 0,
+    "why": "The X arrow is (+34.64, +20) and the Y arrow is (−34.64, +20). The horizontal parts cancel and the vertical parts add up: (0, 40). Show the Y arrow and check.",
+    "try": [
+      "Show the X arrow and then the Y arrow.",
+      "Raise Z to 15: the point goes to (0, 25), and u does not change.",
+      "Hide one arrow: the dashed stretch is the term missing from the sum.",
+      "Move the plan bar halfway: blending positions follows the straight chord, the turning camera follows the curve."
+    ],
+    "name": "Isometric projection, and the two-row matrix that holds the six weights"
+  },
+  {
+    "id": "diamond",
+    "question": "The four corners are projected in the right place. Joining them in the order 0, 2, 1, 3, what shows up?",
+    "options": [
+      "The same diamond",
+      "A bow tie: the outline crosses itself",
+      "A triangle"
+    ],
+    "answer": 1,
+    "why": "The points are right, but the order says who is next to whom, and 0 → 2 cuts through the diamond along its diagonal. Swap the two indices and see.",
+    "try": [
+      "Project one corner at a time and follow each calculation.",
+      "Close the outline: the last edge returns to corner 0.",
+      "Swap indices 1 and 2, then undo it."
+    ],
+    "name": "A polygon by indices, in border order"
+  },
+  {
+    "id": "box",
+    "question": "A box has 8 vertices. At height 0, how many different points show up on screen?",
+    "options": [
+      "8",
+      "4",
+      "None"
+    ],
+    "answer": 1,
+    "why": "The top falls exactly on the bottom: each upper corner shares its place with the one below, and the labels become 0/4, 1/5, 2/6 and 3/7. Raise the height and watch each pair split vertically.",
+    "try": [
+      "Raise the height little by little.",
+      "Click a top vertex and follow the math: only z changes in the world, only v changes on screen.",
+      "Read the six faces in the math: each one is a list of four indices."
+    ],
+    "name": "Mesh: vertices and faces by indices"
+  },
+  {
+    "id": "visibility",
+    "question": "A box has 6 faces. Seen from outside, how many can show up at once?",
+    "options": [
+      "All 6",
+      "At most 3",
+      "Always 2"
+    ],
+    "answer": 1,
+    "why": "Of each pair of opposite faces, only one can be turned toward the eye. The math: the dot product between the face normal and the direction to the eye is positive for the ones that show.",
+    "try": [
+      "Start with edges only: there are 12 lines, and no way to tell which corner is in front.",
+      "Hide the faces turned away and paint the remaining ones.",
+      "Reverse the corner order of one face: the normal flips, and the face disappears.",
+      "Open the two-piece scene: ordered by center, the bar gets painted over the cube. Split the bar."
+    ],
+    "name": "Normal, dot product, front faces and the painter's order"
+  },
+  {
+    "id": "light",
+    "question": "Light comes from above and from one side. Turning only the view, with the light still, does the tone of each face change?",
+    "options": [
+      "Yes, they all change",
+      "No: the tone stays attached to the face",
+      "Only the tone on top changes"
+    ],
+    "answer": 1,
+    "why": "Brightness depends on the angle between the face and the light, and neither one moved. Turning the view only changes which faces show. Turning the light does the opposite: same faces, new tones.",
+    "try": [
+      "Go through the four paintings: wire, one flat color, three fixed tones and computed light.",
+      "Turn the light while the view stays still.",
+      "Take ambient light to 0 and then to 1.",
+      "Turn the view while the light stays still and click a face to read its brightness."
+    ],
+    "name": "Directional light and ambient light"
+  },
+  {
+    "id": "camera",
+    "question": "In the isometric drawing the floor axes sit at 30°. How high is the camera that produces that drawing?",
+    "options": [
+      "At 30°",
+      "At about 35.3°",
+      "At 45°"
+    ],
+    "answer": 1,
+    "why": "30° is the angle drawn on screen. The camera sits higher, at asin(1/√3) ≈ 35.264°, turned 45°: from there the three axes shrink equally. Orbit freely, then try to land on the dashed outline again.",
+    "try": [
+      "Orbit and change the elevation by dragging the drawing.",
+      "Take the elevation to 90°: the top view does not break.",
+      "Move the target and then the sideways offset, watching the thumbnail.",
+      "Click a vertex and follow the three dot products that take it to camera space."
+    ],
+    "name": "Camera basis: right, up and forward"
+  },
+  {
+    "id": "perspective",
+    "question": "Two identical boxes, one twice as far from the eye. In perspective, how big is the far one on screen?",
+    "options": [
+      "Same as the other",
+      "Half",
+      "A quarter"
+    ],
+    "answer": 1,
+    "why": "Similar triangles: size on screen equals f × size / depth, and doubling the depth halves it. In the orthographic projection depth does not even enter the math.",
+    "try": [
+      "Switch between orthographic and perspective using the same camera.",
+      "Bring the camera closer: the near box grows faster than the far one.",
+      "Narrow the field of view: everything grows together, without changing the relation between the two."
+    ],
+    "name": "Perspective projection and focal length"
+  },
+  {
+    "id": "clip",
+    "question": "A corner of the triangle moves behind the eye. Dividing by depth anyway, what happens to it on screen?",
+    "options": [
+      "It disappears by itself",
+      "It reappears on the opposite side, mirrored",
+      "It stays put at the border"
+    ],
+    "answer": 1,
+    "why": "A negative depth flips the sign of u and v, and close to zero the division blows up. So clipping comes before dividing: the edge is cut where it crosses the near plane.",
+    "try": [
+      "Drag corner A across the near plane, keeping clipping off.",
+      "Turn clipping on: the edge ends at the plane, and the face gains a corner.",
+      "Take A far back and count the corners left."
+    ],
+    "name": "Clipping at the near plane, before dividing"
+  },
+  {
+    "id": "signal",
+    "question": "The signal left the CPU heading for the RAM. Halfway through the trip, the camera turns. At what instant does it arrive?",
+    "options": [
+      "Earlier, if the camera gets close",
+      "At the same instant: 4.28 s",
+      "It depends on how many frames were drawn"
+    ],
+    "answer": 1,
+    "why": "The signal travels in the world, at 32 units per second along a route of 137: 137 / 32 = 4.28125 s. The camera only decides where it is seen from. Pause, rewind, change the view: the same instant always gives the same state.",
+    "try": [
+      "Play, pause and step frame by frame.",
+      "Rewind to before the arrival: the RAM goes dark again.",
+      "Orbit and switch projection while the clock runs.",
+      "Click a CPU vertex and follow its path down to the panel."
+    ],
+    "name": "Motion by simulation time, in world coordinates"
+  },
+  {
+    "id": "globe-1",
+    "question": "A sits at 30° E and B at 150° E, both on the equator. With the globe facing longitude 0°, where does each one land on screen?",
+    "options": [
+      "A to the right of center, B to the left",
+      "Both on the same pixel",
+      "B lands outside the circle"
+    ],
+    "answer": 1,
+    "why": "At the equator the parallel has radius 1. Seen from above, A and B have the same eastward component because sin 30° = sin 150° = ½. Compare their screen positions in the next stage.",
+    "try": [
+      "Pick A, B and P and compare the math.",
+      "Move P in latitude: from the side, the height equals sin φ and the radius of the parallel equals cos φ.",
+      "Move P in longitude: from above, it turns around the parallel.",
+      "Take P to the north pole. Why does longitude stop moving it? Implement sphere in the camera piece."
+    ],
+    "name": "Unit vector from longitude and latitude"
+  },
+  {
+    "id": "globe-2",
+    "question": "When A and B share a pixel, which calculation tells the front from the back?",
+    "options": [
+      "u",
+      "v",
+      "cosc"
+    ],
+    "answer": 2,
+    "why": "u = cx + R × sin λ, and sin 30° = sin 150° = ½: at R = 100 both land on (cx + 50, cy). What separates them is the third calculation, cosc: +√3/2 for A, −√3/2 for B.",
+    "try": [
+      "Pick A and then B: same u and v, cosc of opposite signs.",
+      "Compare cosc from the dot product against the formula written out.",
+      "Turn the view by dragging the globe: the two separate on screen."
+    ],
+    "name": "Orthographic projection of the sphere"
+  },
+  {
+    "id": "globe-3",
+    "question": "Does a place exactly 90° from the center of the view show up or not?",
+    "options": [
+      "No: it already sits on the back side",
+      "Yes, right on the rim",
+      "It depends on the zoom"
+    ],
+    "answer": 1,
+    "why": "cosc = 0 marks the rim, and the rule says cosc ≥ 0. But cos 90° in floating point gives 6 × 10⁻¹⁷, sometimes negative: so a leftover stuck to zero becomes zero before the comparison. And notice it differs from the camera's near plane: nothing gets cut here, the whole point shows or hides.",
+    "try": [
+      "Hide the back side and turn the globe: B shows up as A goes away.",
+      "Turn on parallels, meridians and the point cloud.",
+      "Open the profile view: the rim becomes the line cosc = 0.",
+      "Pick a hidden place: its math stays on display."
+    ],
+    "name": "Visible hemisphere: cosc ≥ 0"
+  },
+  {
+    "id": "globe-4",
+    "question": "In the local variant, a back-side place at cosc = −0.5 disappears at what instant of the transition?",
+    "options": [
+      "At t = 0.01",
+      "At t = 0.5",
+      "At t = 1"
+    ],
+    "answer": 1,
+    "why": "deadline = 1 + cosc = 0.5. Until then it travels from the map to the rim of the globe at the fraction t / deadline: at t = 0.25 it sits halfway. In the studied version it would have vanished right at t = 0.01.",
+    "try": [
+      "Drag t slowly near 0: in the studied version, half the points vanish at once.",
+      "Stop at t = 0.25 and compare the two sides.",
+      "Go back from 1 to 0: the transition undoes the same path.",
+      "Choose B and put P at 120° E on the equator. In the initial view, which one disappears first? Check the deadlines.",
+      "If the deadlines were equal, when would each point disappear?"
+    ],
+    "name": "A transition where every point has a deadline"
+  },
+  {
+    "id": "return",
+    "question": "Back at the board. The three calculations from the globe were already here. In which piece does interpolation come back?",
+    "options": [
+      "In the camera basis",
+      "In the signal traveling along the route",
+      "In the brightness of each face"
+    ],
+    "answer": 1,
+    "why": "Unit direction: the camera basis and the light. Dot product: taking a point to camera space, telling whether a face looks at the eye, computing brightness. Interpolation: clipping at the near plane and the signal on its route. Same three calculations, different numbers.",
+    "try": [
+      "Where on the board do you project a vertex, decide whether a face is visible and interpolate between positions?",
+      "Check: the camera, the instant and your pieces are as you left them.",
+      "Move on to the step about the two projections."
+    ],
+    "name": "Three operations, two scenes"
+  }
+]

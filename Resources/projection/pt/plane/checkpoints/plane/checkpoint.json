@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "title": "O plano",
+  "concept": "Onde fica o mesmo ponto se o painel ficar mais largo?",
+  "role": "leva cada ponto do desenho ao painel, e cada clique de volta ao desenho",
+  "chapter": "see-plane",
+  "pieces": [
+    "toPanel",
+    "toDrawing"
+  ],
+  "summary": "A área de desenho começa vazia. Para marcar um ponto nela bastam dois números: quanto andar para a direita a partir do canto de cima à esquerda, e quanto descer. Esse canto é a **origem**, `(0, 0)`. O desenho deste curso tem sempre 640 unidades de largura e 400 de altura, seja qual for o tamanho da janela: é o `viewBox` do SVG. Já o painel onde ele aparece tem o tamanho que a janela der. Onde fica o mesmo ponto se o painel ficar mais largo?\n\nNo laboratório, clique para marcar P e leia as coordenadas dele com a grade ligada. Antes de alargar a janela, faça a previsão: o canto `(0, 0)` do desenho continua encostado no canto do painel? Alargue e confira. Depois tire a grade: o ponto não depende dela, só dos dois números.\n\nUm painel de 1000 × 400 tem lugar para 1000 / 640 = 1,5625 unidades de painel por unidade de desenho na largura, mas só para 400 / 400 = 1 na altura. Vale a menor, 1, senão o desenho não caberia de pé. Com escala 1 o desenho ocupa 640 das 1000 unidades de largura: sobram 360, metade de cada lado. O canto `(0, 0)` vai para `(180, 0)` e o centro `(320, 200)` vai para `(500, 200)`. Num painel de 320 × 600 as razões são 0,5 e 1,5: vale 0,5, o desenho fica com 320 × 200, sobram 400 na altura e `(100, 100)` vai para `(50, 250)`. Essa conta tem nome: **enquadrar**. Uma escala só, para nada deformar, e duas margens.\n\n**O que já existe** `VIEW`, que vale `{ width: 640, height: 400 }`, e os tipos `Vec2` (uma lista de dois números) e `Size`. O app desenha a grade, o ponto e as contas ao lado; as suas peças dizem onde cada coisa cai.\n\n**Sua peça** `toPanel(p, view, panel)` recebe um ponto do desenho, o tamanho do desenho e o do painel, e devolve o mesmo ponto em unidades do painel: a margem mais a coordenada vezes a escala. `toDrawing(q, view, panel)` faz o caminho de volta e é ela que transforma um clique em coordenadas do desenho: tira a margem e só então divide pela escala. Um clique na margem cai fora do desenho, com coordenada negativa ou maior que o tamanho, e isso está certo. Nenhuma das duas altera as listas que recebe.\n\n**Prova visual** O anel laranja é P depois de ir ao painel e voltar pelas suas duas peças. Com as duas certas ele abraça o ponto em qualquer tamanho de janela, e as contas ao lado mostram a escala e as margens daquele instante. Com uma delas errada, o anel se solta de P assim que a janela muda de proporção.",
+  "hints": [
+    "Meça o painel em unidades do desenho: quantas unidades de painel cabem em uma unidade de desenho na largura? E na altura? Quando as duas respostas diferem, só uma delas deixa o desenho inteiro à mostra.",
+    "Painel de 1000 × 400: as razões são 1,5625 e 1, e vale 1. O desenho ocupa 640 × 400, sobram 360 na largura e nada na altura. Metade da sobra fica de cada lado: a margem esquerda é 180 e a de cima é 0. Então `(320, 200)` vai para `(180 + 320 × 1, 0 + 200 × 1)`.",
+    "Calcule `scale = Math.min(panel.width / view.width, panel.height / view.height)`, depois `left = (panel.width - view.width * scale) / 2` e `top` do mesmo jeito com as alturas. `toPanel` devolve `[left + p[0] * scale, top + p[1] * scale]`. `toDrawing` desfaz na ordem inversa: `[(q[0] - left) / scale, (q[1] - top) / scale]`."
+  ],
+  "reading": {
+    "title": "Duas réguas para o mesmo ponto",
+    "text": "Todo desenho deste curso é feito nas unidades do `viewBox`, e só no último instante vira unidades do painel. É a mesma separação que o SVG faz com `preserveAspectRatio=\"xMidYMid meet\"`: uma escala única, para nada deformar, e a sobra dividida em duas margens iguais.\n\nGuardar os pontos em unidades do desenho é o que deixa a janela mudar de tamanho sem ninguém recalcular a cena. Da etapa 2 em diante, tudo o que você calcular termina em unidades do desenho, e estas duas peças cuidam do resto.",
+    "rules": [
+      "A origem fica no canto de cima à esquerda; x cresce para a direita e y cresce para baixo.",
+      "A escala é a menor das duas razões entre o painel e o desenho.",
+      "A margem é metade do que sobra em cada direção, e pode ser zero.",
+      "A volta desfaz na ordem inversa: tira a margem, depois divide pela escala."
+    ]
+  }
+}

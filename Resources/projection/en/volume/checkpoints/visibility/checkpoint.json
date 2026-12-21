@@ -1,0 +1,31 @@
+{
+  "number": 8,
+  "title": "Visibility",
+  "concept": "How do you erase the lines at the back without guessing?",
+  "role": "decides which faces are turned toward the eye and in what order to paint the parts",
+  "chapter": "see-visibility",
+  "pieces": [
+    "dot",
+    "cross",
+    "faceNormal",
+    "isFacing",
+    "paintOrder"
+  ],
+  "summary": "The wireframe box shows all twelve edges, the ones at the back included. The eye cannot decide which corner is in front, and the figure seems to flip inside out as you look. How do you erase the lines at the back without guessing?\n\nIn the lab, start with every edge showing. Point at the three faces you think are turned toward you, and only then switch on the control that hides the faces turned away. Reverse the order of the corners of one face and make a prediction of what happens to it. Then open the scene with two parts, find the painting mistake and split the bar.\n\nEvery face has an arrow perpendicular to it, pointing out of the box: the **normal**. It comes from two steps over the face, from the first corner to the second and from the first to the third. On the top of `box(2, 3, 5)` those steps are `(2, 0, 0)` and `(2, 3, 0)`. The **cross product** of `a` and `b` is the list `[a1·b2 − a2·b1, a2·b0 − a0·b2, a0·b1 − a1·b0]`, perpendicular to both: here it gives `[0 × 0 − 0 × 3, 0 × 2 − 2 × 0, 2 × 3 − 0 × 2]`, which is `(0, 0, 6)`, upward. In the isometric view the eye sits in the direction `(1, 1, 1)`. Multiply the two arrows component by component and add: 0 × 1 + 0 × 1 + 6 × 1 = 6. That sum is the **dot product**, and its sign answers the question: positive is facing, negative is turned away, zero is edge-on. The base has the normal `(0, 0, −6)` and gives −6. Hiding the faces with a negative or zero sign is called **back-face culling**.\n\n**What already exists** `box`, which lists the corners of each face in the same direction, and `subtract`. The lab hands over the direction of the eye and the depth of the center of each part, and paints in the order your piece returns.\n\n**Your piece** `dot(a, b)` takes two `Vec3` and returns a number, the sum of the three products. `cross(a, b)` returns the `Vec3` of the formula above; swapping `a` and `b` flips the result. `faceNormal(a, b, c)` takes three corners of a face, in the order the face lists them, and returns `cross(subtract(b, a), subtract(c, a))`, without fixing its length. `isFacing(normal, toEye)` returns `true` only when the dot product is above `1e-9`: a face seen edge-on is not drawn, and the slack absorbs rounding error. `paintOrder(depths)` takes one depth per part and returns the indices from the farthest to the nearest; in a tie the one that came first in the list stays first, and the list received is not changed.\n\n**Visual proof** With the faces turned away hidden, nine edges remain, the top and the two walls on the eye side, and the box stops flipping inside out. Reversing the order of a visible face makes it vanish and opens a hole. In the scene with two parts, the long bar is painted over the cube that stands in front of it, because the order looks only at the center of each part; splitting the bar into pieces fixes the drawing.",
+  "hints": [
+    "For each face, think of the arrow that leaves it toward the outside of the box. Does it point more toward the eye or more the opposite way? You need a calculation between two arrows that returns a single number, whose sign says so.",
+    "The wall `[1, 2, 6, 5]` of `box(2, 3, 5)` has the corners `[2, 0, 0]`, `[2, 3, 0]` and `[2, 3, 5]`. The steps are `(0, 3, 0)` and `(0, 3, 5)`, and the cross product is `[3 × 5 − 0 × 3, 0 × 0 − 0 × 5, 0 × 3 − 3 × 0]`, or `(15, 0, 0)`. With the eye at `(1, 1, 1)` the dot product is 15: facing. The opposite wall gives `(−15, 0, 0)` and −15: turned away.",
+    "`dot` adds `a[0] * b[0]`, `a[1] * b[1]` and `a[2] * b[2]`. `cross` returns `[a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]`. `isFacing` is `dot(normal, toEye) > 1e-9`. In `paintOrder`, sort the indices with `depths.map((_, i) => i).sort((i, j) => depths[j] - depths[i] || i - j)`."
+  ],
+  "reading": {
+    "title": "The sign of one number decides",
+    "text": "Deciding what shows costs two calculations. The first is per face: the normal comes from the order of the corners, and the sign of the dot product with the direction of the eye says whether the face is facing you. For a box on its own that is enough, because facing faces never cover each other.\n\nThe second is between parts: painting from the farthest to the nearest, the **painter's algorithm**. It sorts by the center of each part, and so it has a limit. The course stays inside it: separate boxes, towers with the floor of each part declared, camera above the ground.",
+    "rules": [
+      "The normal of a face is the cross product of two steps that leave the first corner.",
+      "Reversing the order of the corners flips the normal.",
+      "A positive dot product is facing; zero or negative is not drawn.",
+      "Paint from the farthest to the nearest, and in a tie keep the order of the list.",
+      "Sorting by the center fails when a long part passes behind a small one: split the long one."
+    ]
+  }
+}

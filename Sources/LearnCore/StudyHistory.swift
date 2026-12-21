@@ -81,7 +81,7 @@ public enum StudyStreak {
     }
 }
 
-/// O histórico de estudo dos nove cursos, dia a dia: `Application Support/LearnThings/history.json`,
+/// O histórico de estudo dos cursos, dia a dia: `Application Support/LearnThings/history.json`,
 /// ao lado do diário. O diário guarda o último estado de cada item; aqui fica o que aconteceu em
 /// cada dia, e daí sai a sequência. Zerar um curso não apaga nada daqui.
 @MainActor

@@ -1,0 +1,27 @@
+{
+  "number": 4,
+  "title": "The axes",
+  "concept": "How far down does a step of length 1 go?",
+  "role": "the step of length 1 at any angle on screen",
+  "chapter": "see-axes",
+  "pieces": [
+    "radians",
+    "direction"
+  ],
+  "summary": "The screen is flat and has only two directions. The world you want to draw has three: two axes on the floor, X and Y, and the height, Z. One way to put all three on screen is to draw three arrows leaving the same point: Z upward and the two floor axes tilted, X going down to the right and Y going down to the left. If a step of length 1 moves at a tilt like that, how far down does it go?\n\nIn the lab, change the angle of the floor axes, from 0° to 60°, and follow the three gaps between the arrows. Before you touch it, make a prediction: at what angle do the three gaps become equal? With the angle found, look at the triangle beside it and try to say how far the step goes across and how far down, before reading the numbers.\n\nThree equal gaps in a 360° turn measure 120° each. Z points up; 120° after it, the X arrow sits 30° below the horizontal, and so does the Y arrow, on the other side. To find how far down a step at 30° goes, take a triangle with three equal sides, of side 2, and cut it in half from top to bottom. The half has a 30° corner, its slanted side measures 2 and the side facing that corner measures 1, half of the full side. Pythagoras gives the third side: the square root of 4 − 1 = 3. For a step of length 1, divide everything by 2: it goes 1/2 down and √3/2 ≈ 0.866 across. Those two numbers have names: they are the **sine** and the **cosine** of 30°.\n\n**What already exists** `subtract`, `lengthOf` and `lerp` from the earlier steps, and three things from JavaScript itself: `Math.cos`, `Math.sin` and `Math.PI`. The two functions measure angles in **radians**, not degrees: half a turn, 180°, is π.\n\n**Your piece** `radians(degrees)` takes an angle in degrees and returns the same angle in radians: 30 becomes 0.523599. `direction(degrees)` takes a screen angle in degrees and returns a `Vec2`, the step of length 1 in that direction: the cosine across and the sine down. Since on screen the second number grows downward, a positive angle goes down: `direction(90)` is `[0, 1]`, and `direction(-90)` is `[0, -1]`, upward.\n\n**Visual proof** The three arrows leave the origin in the directions your `direction` returns: X at 30°, Y at 150° and Z at −90°. With the control at 30°, the three gaps read 120° and are highlighted in the numbers. If degrees go straight into the cosine, the arrows scatter without meaning: 30 read as radians sends X almost straight up.",
+  "hints": [
+    "`Math.cos` has no idea what a degree is. What number does it expect for half a turn? And for a full turn? The conversion is a simple proportion from there.",
+    "Half a turn is 180° or π radians. So 1° is π / 180, and 30° is 30 × π / 180 = 0.523599. The cosine of that number is 0.866025 and the sine is 0.5: the two sides of the triangle cut in half, with the slanted side measuring 1.",
+    "`radians` returns `(degrees * Math.PI) / 180`. `direction` calls `radians` once and returns `[Math.cos(angle), Math.sin(angle)]`. Do not flip the sign of the sine: it is the screen that grows downward, and step 5 relies on that."
+  ],
+  "reading": {
+    "title": "An angle becomes two numbers",
+    "text": "Sine and cosine answer a single question: how far across and how far vertically does a step of length 1 go in a tilted direction? For 30° you can find the answer without a calculator, by cutting a triangle of equal sides in half. For any other angle, `Math.cos` and `Math.sin` do the arithmetic, as long as the angle arrives in radians.\n\nThe floor axes sit at 30° because it is the only angle that leaves the three arrows equally spread, 120° between each pair. That number belongs to the drawing; step 10 shows that the camera that sees things this way sits at another angle.",
+    "rules": [
+      "Radians are degrees times π / 180: half a turn is π.",
+      "`direction` returns `[cos, sin]`, always of length 1.",
+      "On screen, a positive angle turns downward: 90° points down and −90° points up.",
+      "At 30°, a step of length 1 goes √3/2 across and 1/2 down."
+    ]
+  }
+}

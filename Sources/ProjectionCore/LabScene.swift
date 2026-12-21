@@ -1,0 +1,196 @@
+import Foundation
+
+/// O que o aluno escolheu numa cena do laboratório: só números e chaves. O motor recebe isto em
+/// JSON e devolve o desenho; os nomes dos campos são os de `scene.ts`.
+package struct LabScene: Codable, Equatable, Sendable {
+    /// A etapa do curso, de 1 a 13.
+    package var step = 1
+    package var panel = PanelSize()
+    package var layers = Layers()
+    package var plane = Plane()
+    package var tilt = Tilt()
+    package var volume = Volume()
+    package var camera = Camera()
+    package var clip = Clip()
+    package var pick = Pick()
+    /// O relógio da simulação, em segundos.
+    package var time = 0.0
+    package var globe = Globe()
+
+    package init() {}
+
+    package struct PanelSize: Codable, Equatable, Sendable {
+        package var width = 640.0
+        package var height = 400.0
+        package init() {}
+        package init(width: Double, height: Double) {
+            self.width = width
+            self.height = height
+        }
+    }
+
+    package struct Layers: Codable, Equatable, Sendable {
+        package init() {}
+        package var grid = true
+        package var axes = false
+        package var vertices = true
+        package var normals = false
+        package var faces = true
+        package var outlines = true
+        package var light = true
+        package var labels = true
+    }
+
+    package struct Plane: Codable, Equatable, Sendable {
+        package init() {}
+        /// Vazio até o aluno marcar o ponto.
+        package var a: [Double] = []
+        package var b: [Double] = []
+        /// Quanto do caminho de A até B aparece: 1 o passo horizontal, 2 o vertical, 3 o segmento.
+        package var legs = 1
+        package var t = 0.0
+    }
+
+    package struct Tilt: Codable, Equatable, Sendable {
+        package init() {}
+        package var angle = 0.0
+        package var x = 40.0
+        package var y = 40.0
+        package var z = 0.0
+        package var showX = true
+        package var showY = false
+        package var showZ = true
+        /// 0 é a planta, 1 é a isométrica.
+        package var blend = 1.0
+        package var center = 0.0
+        /// Começa ampliado: com escala 1 as setas de 40 unidades somem no painel.
+        package var scale = 2.5
+        package var shift = 0.0
+        /// Quantos cantos do quadrado já foram projetados; 5 fecha o contorno.
+        package var corners = 1
+        package var swap = false
+    }
+
+    package struct Volume: Codable, Equatable, Sendable {
+        package init() {}
+        package var height = 0.0
+        package var cull = false
+        package var reverse = false
+        package var pair = false
+        package var split = false
+        package var filled = false
+        /// 0 arame, 1 uma cor só, 2 três tons fixos, 3 luz calculada.
+        package var style = 0
+        package var lightAngle = 20.0
+        package var ambient = 0.35
+        package var turn = 0.0
+    }
+
+    package struct Camera: Codable, Equatable, Sendable {
+        package init() {}
+        package var azimuth = LabScene.isoAzimuth
+        package var elevation = LabScene.isoElevation
+        package var target = [0.0, 0.0]
+        package var pan = 0.0
+        package var zoom = 1.4
+        package var perspective = false
+        /// O campo de visão vertical, em graus.
+        package var fov = 40.0
+        package var distance = 440.0
+
+        /// Tudo de volta à vista isométrica, na projeção que estiver escolhida.
+        package mutating func reset() {
+            let perspective = perspective
+            self = Camera()
+            self.perspective = perspective
+        }
+    }
+
+    package struct Clip: Codable, Equatable, Sendable {
+        package init() {}
+        package var depth = 2.2
+        package var enabled = false
+    }
+
+    package struct Pick: Codable, Equatable, Sendable {
+        package init() {}
+        package var part = 0
+        package var vertex = 6
+        package var face = -1
+    }
+
+    package struct Globe: Codable, Equatable, Sendable {
+        package init() {}
+        /// 0 fora do globo; 1 a 4, os estágios da experiência.
+        package var stage = 0
+        package var longitude = 0.0
+        package var latitude = 0.0
+        package var zoom = 1.0
+        package var hide = false
+        package var parallels = false
+        package var meridians = false
+        package var cloud = false
+        package var profile = false
+        package var t = 0.0
+        package var site = 0
+        /// Longitude e latitude do ponto livre P, em graus.
+        package var place = [-46.6, -23.5]
+    }
+
+    package static let isoAzimuth = 45.0
+    /// A elevação em que os três eixos encolhem por igual: asin(1/√3), cerca de 35,264°.
+    package static let isoElevation = asin(1 / 3.0.squareRoot()) * 180 / .pi
+    /// Ida e volta do sinal pela rota de 137 unidades a 32 por segundo.
+    package static let signalPeriod = 2 * 137.0 / 32
+
+    /// A cena do laboratório livre: a placa pronta, com tudo ligado.
+    package static var board: LabScene {
+        var scene = LabScene()
+        scene.step = 13
+        scene.volume.cull = true
+        scene.volume.filled = true
+        scene.volume.style = 3
+        scene.volume.height = 70
+        scene.pick.part = 1
+        scene.layers.vertices = false
+        return scene
+    }
+
+    /// Entrar numa etapa liga o que as anteriores deixaram pronto. Da câmera em diante a caixa já
+    /// é pintada com luz e sem as faces de costas, mesmo que o aluno tenha pulado até ali.
+    package mutating func enter(_ next: Int) {
+        step = min(13, max(1, next))
+        globe.stage = 0
+        if step < 11 { camera.perspective = false }
+        if step == 11 { camera.distance = max(200, camera.distance) }
+        if step >= 9 { volume.cull = true }
+        if step >= 10 { volume.style = 3 }
+        if step == 13, pick.part == 0 { pick.part = 1 }
+        if step != 13, step != 8, step != 11 { pick.part = 0 }
+        if step == 8 || step == 11 { pick.part = min(pick.part, 1) }
+    }
+
+    /// Um estado gravado só volta se cada número estiver onde os controles o deixariam: o arquivo
+    /// de progresso pode ter sido editado à mão ou vir de outra versão.
+    package var isValid: Bool {
+        func within(_ value: Double, _ range: ClosedRange<Double>) -> Bool { value.isFinite && range.contains(value) }
+        func point(_ p: [Double], _ range: ClosedRange<Double>) -> Bool { p.count == 2 && p.allSatisfy { within($0, range) } }
+        return (1...13).contains(step)
+            && within(panel.width, 1...20_000) && within(panel.height, 1...20_000)
+            && (plane.a.isEmpty || point(plane.a, -10...650)) && (plane.b.isEmpty || point(plane.b, -10...650))
+            && (1...3).contains(plane.legs) && within(plane.t, 0...1)
+            && within(tilt.angle, 0...60) && [tilt.x, tilt.y, tilt.z, tilt.center].allSatisfy { within($0, -100...100) }
+            && within(tilt.blend, 0...1) && within(tilt.scale, 0.25...6) && within(tilt.shift, -300...300) && (0...5).contains(tilt.corners)
+            && within(volume.height, 0...120) && (0...3).contains(volume.style) && within(volume.lightAngle, -360...360)
+            && within(volume.ambient, 0...1) && within(volume.turn, -360...360)
+            && within(camera.azimuth, -360...360) && within(camera.elevation, 0...90) && point(camera.target, -200...200)
+            && within(camera.pan, -200...200) && within(camera.zoom, 0.3...5) && within(camera.fov, 10...120)
+            && within(camera.distance, 40...1500)
+            && within(clip.depth, -3...5)
+            && (0...40).contains(pick.part) && (-1...7).contains(pick.vertex) && (-1...5).contains(pick.face)
+            && within(time, 0...100_000)
+            && (globe.stage == 0 || step == 10) && (0...4).contains(globe.stage) && within(globe.longitude, -360...360) && within(globe.latitude, -90...90)
+            && within(globe.zoom, 0.3...5) && within(globe.t, 0...1) && (0...2).contains(globe.site)
+            && globe.place.count == 2 && within(globe.place[0], -180...180) && within(globe.place[1], -90...90)
+    }
+}

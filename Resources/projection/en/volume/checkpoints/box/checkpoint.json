@@ -1,0 +1,26 @@
+{
+  "number": 7,
+  "title": "The box",
+  "concept": "How many points do you see when the height is zero?",
+  "role": "the eight corners and six faces of every part in the scene",
+  "chapter": "see-box",
+  "pieces": [
+    "box"
+  ],
+  "summary": "The diamond is a floor with no height. To become a box, the square needs a raised copy and walls between the two. Before raising anything: how many points do you see when the height is zero, and how many exist?\n\nIn the lab, the height control starts at 0. Look at the labels of the corners before you touch it: why does each one show two numbers? Make a prediction of how many new edges show up when the height leaves zero and which way the upper corners go. Raise the height slowly and check.\n\nIn `box(2, 3, 5)` the base has the corners `[0, 0, 0]`, `[2, 0, 0]`, `[2, 3, 0]` and `[0, 3, 0]`: the square of side 1 from step 6, stretched by 2 along X and by 3 along Y. The top is the same list with 5 in place of the zero, and it gets the indices 4 to 7, so that corner `i + 4` is always above corner `i`. That makes 8 corners. Each face is a list of four indices around its border: the top is `[4, 5, 6, 7]`, and the wall standing on edge `[1, 2]` of the base is `[1, 2, 6, 5]`, which walks along the base, climbs and comes back along the top. Adding base, top and four walls gives 6 faces, and counting the borders without repeating gives 12 edges: 4 below, 4 above and 4 upright. Points on one side and faces by indices on the other: this description of a solid is called a **mesh**.\n\n**What already exists** `square` and `ringEdges` from step 6, the projection from step 5 and the type `Box`, which is `{ vertices: Vec3[]; faces: number[][] }`. The lab projects each corner and draws the edges of each face.\n\n**Your piece** `box(width, depth, height)` takes the size along X, along Y and along Z and returns a `Box`. In `vertices` go eight `Vec3`, with one corner at the origin: the four of the base first, in the order of `square`, and then the four of the top in the same order. In `faces` go six lists of four indices: the base `[0, 3, 2, 1]`, the top `[4, 5, 6, 7]` and the four walls in the order of the edges of the base. The base runs opposite to the top on purpose: seen from outside the box, every face lists its corners in the same turning direction, and step 8 depends on that. With `height` equal to 0 the eight corners still exist, four on top of four.\n\n**Visual proof** At height 0 the diamond of step 6 shows up, and each corner carries two labels, like 0/4. Raising the height lifts corners 4 to 7 straight up, without moving sideways, the labels come apart and the twelve edges appear.",
+  "hints": [
+    "You already have the four corners of a square and its ring of edges. What changes in a corner when it is copied to the top? And which corners does a wall need, if it stands on one edge of the base?",
+    "In `box(2, 3, 5)` corner 1 is `[2, 0, 0]` and corner 5, above it, is `[2, 0, 5]`. The wall on edge `[1, 2]` of the base is `[1, 2, 6, 5]`: two corners from below, then the two above them in the opposite order. The base is `[0, 3, 2, 1]`, the top read backward.",
+    "Build the base with `square(1).map(([x, y]) => [x * width, y * depth, 0])` and the top with the same calculation and `height` in place of the zero. Start `faces` with `[0, 3, 2, 1]` and `[4, 5, 6, 7]`, and for each `[i, j]` of `ringEdges(4)` push `[i, j, j + 4, i + 4]`. Return `{ vertices: base.concat(top), faces }`."
+  ],
+  "reading": {
+    "title": "Eight points and six lists",
+    "text": "A whole box fits in two lists: eight points and six faces of four indices each. Every part of the final scene, from the board to the RAM modules, is this same mesh with other sizes and another position.\n\nHeight zero is a good test of the idea. The drawing shows four points, but the mesh still has eight, and no calculation needs a special case.",
+    "rules": [
+      "Corner `i + 4` sits above corner `i`.",
+      "Each wall rises from an edge `[i, j]` of the base: `[i, j, j + 4, i + 4]`.",
+      "Seen from outside, every face lists its corners in the same direction; that is why the base runs opposite to the top.",
+      "A box has 8 corners, 12 edges and 6 faces, and each corner belongs to 3 faces."
+    ]
+  }
+}

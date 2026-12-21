@@ -1,0 +1,27 @@
+{
+  "number": 3,
+  "title": "A moving point",
+  "concept": "To go back in time, do you need to store the path?",
+  "role": "the position between two values at any instant",
+  "chapter": "see-motion",
+  "pieces": [
+    "lerp",
+    "lerpPoint"
+  ],
+  "summary": "The segment from A to B stands still. Now a point P will walk along it, and then walk on its own, pulled by a clock. If you pause and ask for an earlier instant, does the app need to have stored where P has been?\n\nIn the lab, drag the `t` bar from 0 to 1 and watch P go from A to B. Before you let go at 0.25, point at where it will stop. Then start the clock, pause halfway and drag the bar back: notice that nothing had to be undone.\n\nStart with a single coordinate. From 10 to 30 the distance is 20. A quarter of the way is 20 × 0.25 = 5, so the value at `t = 0.25` is 10 + 5 = 15. The whole calculation is `a + (b - a) * t`: the start, plus a fraction of the step. For a point, do the same calculation on each coordinate with the same `t`: from `(60, 90)` to `(300, 160)`, at `t = 0.5`, it gives `(60 + 240 × 0.5, 90 + 70 × 0.5)`, which is `(180, 125)`. This is **linear interpolation**, and its nickname in graphics engines is `lerp`.\n\n**What already exists** The points A and B, and `subtract` and `lengthOf` from step 2. The clock belongs to the app: it hands over the seconds elapsed, divides them by the duration of the trip and calls your piece with the resulting `t`.\n\n**Your piece** `lerp(a, b, t)` takes two numbers and the fraction `t`, and returns the number that sits at that fraction of the way from `a` to `b`. With `t = 0` it returns `a`, with `t = 1` it returns `b`, and it cuts nothing off beyond that: `lerp(10, 30, 1.5)` is 40. `lerpPoint(p, q, t)` takes two lists of the same size and returns a new list with `lerp` applied to each coordinate. Neither of them keeps anything between one call and the next.\n\n**Visual proof** P slides along the segment and lands exactly on the three marks when `t` is 0.25, 0.5 and 0.75. Dragging the bar back, pausing or jumping to any instant always puts P in the same place for the same `t`.",
+  "hints": [
+    "Think of the whole step from `a` to `b`. How much of it has been walked when `t` is 0? And when it is 1? And halfway? The answer is always the start plus a part of the step.",
+    "From 30 to 10 the step is 10 − 30 = −20. At `t = 0.25`, −20 × 0.25 = −5 has been walked, and the value is 30 − 5 = 25. The same calculation works going up and going down, with no `if` at all.",
+    "`lerp` is `a + (b - a) * t`. `lerpPoint` is `p.map((value, i) => lerp(value, q[i], t))`: the same fraction on every coordinate, whether there are two or three. Do not clamp `t` between 0 and 1."
+  ],
+  "reading": {
+    "title": "The position is an answer, not a memory",
+    "text": "There are two ways to move a point. One adds a small step every frame and stores where the point is. The other asks \"where is it at instant `t`?\" and computes the answer from scratch. Only the second can pause, jump and go back without keeping a history, and only it moves the same on a 60 and on a 120 frames per second display.\n\nThat is why `lerp` takes `t` and has no state. The same idea closes the course: the signal between the CPU and the RAM will be a function of the clock.",
+    "rules": [
+      "`lerp(a, b, t)` is `a + (b - a) * t`: the start plus a fraction of the step.",
+      "A point uses the same `t` on every coordinate.",
+      "A `t` outside the range from 0 to 1 still works: the calculation carries on past the ends.",
+      "The same `t` always gives the same position; nothing is accumulated between frames."
+    ]
+  }
+}

@@ -1,0 +1,299 @@
+import Foundation
+import LearnCore
+import PieceCore
+import Testing
+@testable import ProjectionCore
+
+/// As contas do motor, conferidas contra valores feitos à mão e contra propriedades que valem
+/// para qualquer câmera. Nenhum esperado aqui sai da referência: a referência é que é posta à prova.
+
+private let tolerance = 1e-9
+
+private func numbers(_ expression: String, mine: [MinePiece] = []) async throws -> [Double] {
+    let value = try await engine.evaluate(expression, mine: mine)
+    return try #require(value.array?.compactMap(\.number) ?? value.number.map { [$0] }, "\(expression) → \(value)")
+}
+
+private func close(_ a: [Double], _ b: [Double], _ tolerance: Double = tolerance) -> Bool {
+    a.count == b.count && zip(a, b).allSatisfy { abs($0 - $1) <= tolerance }
+}
+
+private func mistaken(_ id: String, _ find: String, _ replace: String) throws -> [MinePiece] {
+    let checkpoint = try #require(checkpoint(id, .en))
+    #expect(checkpoint.solution.contains(find), "\(id): a solução não tem \(find)")
+    return [MinePiece(file: SourceFile(name: id, code: checkpoint.solution.replacingOccurrences(of: find, with: replace)), names: checkpoint.pieces)]
+}
+
+// MARK: Isométrica e caixa
+
+@Test func isometricUnitExampleAndHeightOnlyMovesV() async throws {
+    #expect(close(try await numbers("projectIso([40, 40, 15])"), [0, 25]))
+    #expect(close(try await numbers("projectIso([40, 0, 0])"), [20 * 3.0.squareRoot(), 20]))
+    #expect(close(try await numbers("projectIso([0, 40, 0])"), [-20 * 3.0.squareRoot(), 20]))
+    let column = try await numbers("[0, 15, 60, -7].map(z => projectIso([12, -31, z])[0])")
+    let sameU = column.allSatisfy { abs($0 - column[0]) <= tolerance }
+    #expect(sameU, "\(column)")
+}
+
+@Test func boxOfZeroHeightHasItsTopOnItsBottom() async throws {
+    let flat = try await numbers("box(100, 60, 0).vertices.flat()")
+    #expect(Array(flat[0..<12]) == Array(flat[12..<24]))
+    var scene = LabScene()
+    scene.enter(7)
+    let labels = try await engine.frame(scene, mine: [], language: .en).shapes.compactMap(\.text)
+    let merged = ["0/4", "1/5", "2/6", "3/7"].allSatisfy { labels.contains($0) }
+    #expect(merged, "\(labels)")
+    scene.volume.height = 40
+    let apart = try await engine.frame(scene, mine: [], language: .en).shapes.compactMap(\.text)
+    let separate = (0...7).allSatisfy { apart.contains(String($0)) }
+    #expect(separate, "\(apart)")
+}
+
+// MARK: Câmera
+
+/// A câmera isométrica do curso reproduz o desenho da parte 2: 45° de órbita, asin(1/√3) de
+/// elevação e a ampliação de √1,5.
+@Test func isometricCameraReproducesTheIsometricDrawing() async throws {
+    let points = "[[40, 40, 15], [100, 0, 0], [-30, 55, 70], [0, 0, 100]]"
+    let drawn = try await numbers("\(points).map(p => projectIso(p)).flat()")
+    let seen = try await numbers("""
+        \(points).map(p => projectOrtho(toCamera(p, [0, 0, 0], cameraBasis(ISO_AZIMUTH, ISO_ELEVATION)), ISO_STRETCH, [0, 0])).flat()
+        """)
+    #expect(close(drawn, seen, 1e-9))
+    #expect(abs(LabScene.isoElevation - 35.264389682754654) < 1e-12)
+}
+
+@Test func cameraBasisIsOrthonormalIncludingStraightDown() async throws {
+    for (azimuth, elevation) in [(45.0, LabScene.isoElevation), (0, 90), (-130, 0), (210, 67)] {
+        let grams = try await numbers("""
+            (() => { const b = cameraBasis(\(azimuth), \(elevation)); const v = [b.right, b.up, b.forward];
+              return v.flatMap(a => v.map(c => dot(a, c))); })()
+            """)
+        #expect(close(grams, [1, 0, 0, 0, 1, 0, 0, 0, 1]), "azimute \(azimuth), elevação \(elevation)")
+    }
+    // De cima, a direita continua sendo uma direção de verdade: a base não degenera.
+    #expect(close(try await numbers("cameraBasis(0, 90).right"), [1, 0, 0]))
+    #expect(close(try await numbers("cameraBasis(0, 90).forward"), [0, 0, -1]))
+}
+
+@Test func turningTheCameraChangesVisibleFacesAndKeepsWorldMeasures() async throws {
+    func facesDrawn(_ azimuth: Double) async throws -> Set<Int> {
+        var scene = LabScene()
+        scene.enter(10)
+        scene.camera.azimuth = azimuth
+        let frame = try await engine.frame(scene, mine: [], language: .en)
+        return Set(frame.shapes.compactMap { $0.pick?.kind == .face && $0.pick?.part == 0 ? $0.pick?.index : nil })
+    }
+    let front = try await facesDrawn(45), back = try await facesDrawn(225)
+    #expect(front.count == 3 && back.count == 3)
+    #expect(front.intersection(back) == [1], "só a tampa aparece dos dois lados")
+
+    // As distâncias entre pontos no espaço da câmera são as do mundo, para qualquer câmera.
+    let world = try await numbers("lengthOf(subtract([70, -20, 35], [-10, 40, 5]))")
+    for (azimuth, elevation) in [(45.0, 35.0), (200, 80), (-75, 5)] {
+        let seen = try await numbers("""
+            (() => { const b = cameraBasis(\(azimuth), \(elevation)); const eye = [300, -120, 90];
+              return lengthOf(subtract(toCamera([70, -20, 35], eye, b), toCamera([-10, 40, 5], eye, b))); })()
+            """)
+        #expect(close(seen, world))
+    }
+}
+
+// MARK: Perspectiva e recorte
+
+@Test func doublingDepthHalvesTheOffsetOnlyInPerspective() async throws {
+    let focal = try await numbers("focalLength(400, radians(90))")
+    #expect(close(focal, [200]))
+    let near = try await numbers("projectPerspective([30, 12, 100], 200, [320, 200])")
+    let far = try await numbers("projectPerspective([30, 12, 200], 200, [320, 200])")
+    #expect(close(near, [380, 176]) && close(far, [350, 188]))
+    #expect(abs((near[0] - 320) - 2 * (far[0] - 320)) <= tolerance)
+    let flatNear = try await numbers("projectOrtho([30, 12, 100], 1.5, [320, 200])")
+    let flatFar = try await numbers("projectOrtho([30, 12, 200], 1.5, [320, 200])")
+    #expect(close(flatNear, [365, 182]) && close(flatNear, flatFar))
+}
+
+@Test func anEdgeThroughTheNearPlaneEndsAtTheCrossing() async throws {
+    // De profundidade −2 a 6 com o plano em 2: metade do caminho.
+    let cut = try await numbers("clipSegment([0, 0, -2], [8, 4, 6], 2).flat()")
+    #expect(close(cut, [4, 2, 2, 8, 4, 6]))
+    #expect(try await engine.evaluate("clipSegment([0, 0, -2], [8, 4, 1], 2)") == .null)
+    // Um triângulo com um canto atrás vira um quadrilátero, e nenhum canto fica atrás do plano.
+    let kept = try await numbers("clipPolygon([[0, 0, -2], [8, 0, 6], [0, 8, 6]], 2).flat()")
+    #expect(kept.count == 12)
+    let inFront = stride(from: 2, to: 12, by: 3).allSatisfy { kept[$0] >= 2 - tolerance }
+    #expect(inFront, "\(kept)")
+}
+
+/// Com a câmera dentro da placa, tudo o que chega ao desenho passou pelo recorte: nenhuma
+/// coordenada fora da validação, e o SVG exportado é um XML que abre.
+@Test func noInvalidCoordinateReachesTheDrawingOrTheSVG() async throws {
+    var scene = LabScene.board
+    scene.camera.perspective = true
+    for (distance, elevation) in [(40.0, 5.0), (60, 12), (120, 0), (40, 90)] {
+        scene.camera.distance = distance
+        scene.camera.elevation = elevation
+        let frame = try await engine.frame(scene, mine: [], language: .pt)
+        #expect(frame.isValid)
+        #expect(!frame.shapes.isEmpty)
+        let svg = frame.svg
+        #expect(!svg.lowercased().contains("nan") && !svg.contains("inf"))
+        #expect(XMLParser(data: Data(svg.utf8)).parse(), "o SVG não é um XML válido")
+    }
+}
+
+@Test func invalidShapesAreRejected() throws {
+    func drawing(_ shape: String) throws -> Drawing {
+        try JSONDecoder().decode(Drawing.self, from: Data("{\"paper\":0,\"shapes\":[\(shape)],\"trace\":[]}".utf8))
+    }
+    #expect(try drawing(#"{"kind":"dot","points":[[1,2]],"fill":255,"radius":4}"#).isValid)
+    #expect(try !drawing(#"{"kind":"dot","points":[[1e9,2]],"fill":255,"radius":4}"#).isValid)
+    #expect(try !drawing(#"{"kind":"area","points":[[1,2],[3,4]],"fill":255}"#).isValid)
+    #expect(try !drawing(#"{"kind":"line","points":[[1,2],[3]],"stroke":255}"#).isValid)
+    #expect(try !drawing(#"{"kind":"text","points":[[1,2]],"fill":255}"#).isValid)
+    // NaN vira null no JSON, e null não é um número: o quadro inteiro não decodifica.
+    #expect(throws: (any Error).self) { try drawing(#"{"kind":"dot","points":[[null,2]],"fill":255,"radius":4}"#) }
+}
+
+/// Uma peça que divide antes de recortar manda um canto para o infinito: nada é desenhado, e a
+/// tela diz por quê.
+@Test func aPieceThatBreaksGeometryStopsTheFrame() async throws {
+    let mine = try mistaken("perspective", "const depth = p[2];", "const depth = 0;")
+    var scene = LabScene.board
+    scene.camera.perspective = true
+    await #expect(throws: EngineFailure.self) { try await engine.frame(scene, mine: mine, language: .en) }
+    let thrown = try mistaken("light", "const size = lengthOf(v);", "const size = lengthOf(v); throw new Error('boom');")
+    do {
+        _ = try await engine.frame(.board, mine: thrown, language: .en)
+        Issue.record("a peça lançou e o quadro saiu assim mesmo")
+    } catch {
+        #expect(String(describing: error).contains("boom"))
+    }
+}
+
+// MARK: Onde a primeira diferença aparece
+
+@Test func theFirstDivergencePointsAtTheTransformation() async throws {
+    var scene = LabScene()
+    scene.enter(7)
+    scene.volume.height = 50
+    let expected = try await engine.frame(scene, mine: [], language: .en)
+    #expect(expected.firstDivergence(from: expected) == nil)
+
+    // Z com o sinal trocado: Local e Mundo batem, a conta que diverge é o v da isométrica.
+    let sign = try await engine.frame(scene, mine: try mistaken("iso", "/ 2 - z]", "/ 2 + z]"), language: .en)
+    let first = try #require(sign.firstDivergence(from: expected))
+    #expect(first.section == "Isometric" && first.label == "v")
+    // A sobreposição mostra só o que a referência desenha e o aluno não.
+    #expect(expected.shapes(missingFrom: expected).isEmpty)
+    #expect(!expected.shapes(missingFrom: sign).isEmpty)
+
+    // Na câmera, graus tratados como radianos estragam a base antes de tudo o mais.
+    scene.enter(10)
+    let reference = try await engine.frame(scene, mine: [], language: .en)
+    let degrees = try await engine.frame(scene, mine: try mistaken("axes", "const angle = radians(degrees);", "const angle = degrees;"), language: .en)
+    #expect(try #require(degrees.firstDivergence(from: reference)).section == "Camera")
+}
+
+// MARK: Sinal
+
+@Test func theSignalDependsOnlyOnSimulationTime() async throws {
+    #expect(close(try await numbers("pathLength(ROUTE)"), [137]))
+    #expect(abs(LabScene.signalPeriod - 8.5625) < 1e-12)
+    func lit(_ time: Double, _ edit: (inout LabScene) -> Void = { _ in }) async throws -> (String, [Double]) {
+        var scene = LabScene.board
+        scene.time = time
+        edit(&scene)
+        let frame = try await engine.frame(scene, mine: [], language: .en)
+        let rows = try #require(frame.trace.first { $0.title == "Signal" }).rows
+        let position = try await numbers("signal(ROUTE, SIGNAL_SPEED, \(time)).position")
+        return (try #require(rows.last).value, position)
+    }
+    // A chegada é em 137 / 32 = 4,28125 s, com qualquer câmera.
+    for edit: (inout LabScene) -> Void in [{ _ in }, { $0.camera.azimuth = -120; $0.camera.elevation = 8 }, { $0.camera.perspective = true; $0.camera.distance = 90 }] {
+        #expect(try await lit(4.28, edit).0 == "CPU")
+        #expect(try await lit(4.29, edit).0 == "RAM")
+    }
+    // Voltar ao mesmo instante devolve o mesmo estado, e o mesmo quadro.
+    var scene = LabScene.board
+    scene.time = 2
+    let before = try await engine.frame(scene, mine: [], language: .en)
+    scene.time = 6.5
+    _ = try await engine.frame(scene, mine: [], language: .en)
+    scene.time = 2
+    #expect(try await engine.frame(scene, mine: [], language: .en) == before)
+    #expect(close(try await lit(2).1, [0, 3, 0]))
+    #expect(close(try await lit(LabScene.signalPeriod + 2).1, [0, 3, 0]))
+}
+
+// MARK: Todas as cenas
+
+@Test(arguments: AppLanguage.allCases)
+func everyStepAndStageDraws(language: AppLanguage) async throws {
+    for dark in [false, true] {
+        for step in 1...13 {
+            var scene = LabScene()
+            scene.enter(step)
+            scene.plane.a = [200, 120]
+            scene.plane.b = [440, 280]
+            let frame = try await engine.frame(scene, mine: [], language: language, dark: dark)
+            #expect(!frame.shapes.isEmpty && !frame.trace.isEmpty, "etapa \(step)")
+        }
+        for stage in 1...4 {
+            var scene = LabScene()
+            scene.enter(10)
+            scene.globe.stage = stage
+            scene.globe.t = 0.3
+            let frame = try await engine.frame(scene, mine: [], language: language, dark: dark)
+            #expect(frame.shapes.count > 5 && !frame.trace.isEmpty, "estágio \(stage)")
+        }
+    }
+}
+
+/// O percurso começa com a área de desenho vazia: só a grade, e nenhuma conta.
+@Test func theGuidedPathStartsEmpty() async throws {
+    var scene = LabScene()
+    let start = try await engine.frame(scene, mine: [], language: .pt)
+    #expect(start.trace.isEmpty)
+    let noPoint = start.shapes.allSatisfy { $0.kind != .dot }
+    #expect(noPoint)
+    scene.layers.grid = false
+    #expect(try await engine.frame(scene, mine: [], language: .pt).shapes.isEmpty)
+}
+
+@Test func theStudentsPiecesReplaceOnlyWhatTheyDeclare() async throws {
+    let solved = allCheckpoints(.en).map { MinePiece(file: SourceFile(name: $0.id, code: $0.solution), names: $0.pieces) }
+    for scene in [LabScene.board, { var s = LabScene(); s.enter(10); s.globe.stage = 3; return s }()] {
+        let mine = try await engine.frame(scene, mine: solved, language: .en)
+        let reference = try await engine.frame(scene, mine: [], language: .en)
+        #expect(mine == reference)
+    }
+    // Um arquivo sem a função que o checkpoint declara não leva o crédito da referência.
+    let missing = [MinePiece(file: SourceFile(name: "iso", code: "function projectIso(p) { return [0, 0]; }"), names: ["projectIso", "isoToScreen"])]
+    await #expect(throws: (any Error).self) { try await engine.frame(.board, mine: missing, language: .en) }
+}
+
+@Test func theWholeBoardFitsInBothInitialViews() async throws {
+    var scene = LabScene.board
+    for perspective in [false, true] {
+        scene.camera.perspective = perspective
+        let frame = try await engine.frame(scene, mine: [], language: .pt)
+        let faces = frame.shapes.filter { $0.pick?.kind == .face && $0.pick?.part == 0 }
+        #expect(faces.count == 3)
+        for p in faces.flatMap(\.points) {
+            #expect((0...640).contains(p[0]) && (0...400).contains(p[1]))
+        }
+    }
+}
+
+@Test func theRaisedBoxKeepsItsHeightThroughTheCameraLesson() async throws {
+    var scene = LabScene()
+    scene.enter(7)
+    scene.volume.height = 43
+    for step in 7...10 {
+        scene.enter(step)
+        let frame = try await engine.frame(scene, mine: [], language: .en)
+        let local = try #require(frame.trace.first { $0.title == "Local · Box" })
+        #expect(local.rows.first?.value == "(100, 100, 43)")
+    }
+}

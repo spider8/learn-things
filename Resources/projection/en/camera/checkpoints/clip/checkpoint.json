@@ -1,0 +1,28 @@
+{
+  "number": 12,
+  "title": "The camera limit",
+  "concept": "What happens to an end that passes behind the eye?",
+  "role": "cuts edges and faces at the near plane before the division",
+  "chapter": "see-clip",
+  "pieces": [
+    "clipSegment",
+    "clipPolygon"
+  ],
+  "summary": "Perspective divides by the depth. Take the camera very close to the scene and the end of some edge ends up passing through the eye and landing behind it. What happens to an end that passes behind the eye?\n\nIn the lab, the triangle shows from the side and on screen. With clipping off, drag corner A toward the eye and make a prediction: where does it go on screen when the depth gets close to zero? And when it turns negative? Switch clipping on and repeat. Count the corners of the face while A crosses the line.\n\nWith `f = 200`, a point 10 to the right lands 200 × 10 / 2 = 1000 from the center at depth 2, 20000 away at depth 0.1 and −2000 away at depth −1: on the wrong side of the screen. The division has no idea what \"behind\" is. The fix comes before it: keep only what is at a depth of at least `near`. For the edge from `a = (0, 0, −1)` to `b = (6, 3, 2)` and `near = 1`, ask at what fraction of the way the depth reaches 1: `t = (1 − (−1)) / (2 − (−1))`, which is 2/3. A `lerp` with that `t` gives the point `(4, 2, 1)`, and the visible part goes from it to `b`. On a face, a corner left behind disappears and leaves two new corners, one on each edge that crosses: a triangle becomes a figure with four corners. That limit is the **near plane**, and cutting at it is **clipping**.\n\n**What already exists** `lerp`, which finds the point at a fraction of the way, `ringEdges`, which walks the border of a polygon, and `projectPerspective`. The lab clips with your pieces and only then projects what is left.\n\n**Your piece** `clipSegment(a, b, near)` takes two ends in camera space and returns the visible part as a list of two points, in the same order, or `null` when both are behind. An end exactly on the plane counts as in front. When the segment crosses, the end behind is replaced by the intersection, with depth equal to `near`. `clipPolygon(points, near)` takes the corners of a face in order and returns the corners of the visible part, also in order: walk the ring of edges, keep each corner that is in front and, when an edge crosses the plane, add the intersection. All behind gives `[]`, and all in front gives the same corners.\n\n**Visual proof** With clipping on, the edge ends exactly on the line of the near plane in the side view, the face goes from 3 to 4 corners when A crosses, and on screen nothing jumps to the other side. With clipping off, the numbers warn that a corner behind the eye was divided.",
+  "hints": [
+    "You know the depth of the two ends of an edge and the depth of the plane. What fraction of the way from one end to the other has been walked when the depth hits that of the plane? A piece from step 3 finds the point that sits at a fraction of the way.",
+    "For `a = (0, 0, −1)`, `b = (6, 3, 2)` and `near = 1`: from −1 to 2 the depth travels 3, and the plane is 2 away, so `t` is 2/3. The x is 0 + 6 × 2/3 = 4 and the y is 0 + 3 × 2/3 = 2. The intersection is `(4, 2, 1)`, and `clipSegment` returns `[[4, 2, 1], [6, 3, 2]]`.",
+    "Write a helper `crossing(a, b, near)` with `t = (near - a[2]) / (b[2] - a[2])` that returns `[lerp(a[0], b[0], t), lerp(a[1], b[1], t), near]`. In `clipSegment`, compare `a[2] >= near` and `b[2] >= near`: both false give `null`, both true give `[a, b]`, and in the other cases replace the end behind with `crossing`. In `clipPolygon`, for each `[i, j]` of `ringEdges(points.length)`, push corner `i` if it is in front and push `crossing` if only one of the two is."
+  ],
+  "reading": {
+    "title": "Cut before you divide",
+    "text": "The division of perspective only makes sense for what lies before the eye. Clipping guarantees that by changing the geometry: an edge gets shorter, a face gains or loses corners, and everything that reaches the division has a depth of at least `near`.\n\nDo not confuse this test with the one from step 8. There the question was which way a face is turned. Here it is whether a point is in front of the camera, and a face turned toward you may very well be behind the eye.",
+    "rules": [
+      "Clip before dividing by the depth, never after.",
+      "A point on the plane counts as in front.",
+      "The intersection sits at the fraction `(near − a) / (b − a)` of the depths.",
+      "A triangle with one corner behind becomes four corners; with two behind, a smaller triangle.",
+      "All behind gives `null` for the segment and an empty list for the polygon."
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+// Testes do checkpoint clip. Gerado por tools/projection/tests.mjs a partir de cases.mjs:
+// mude lá. near() compara números com tolerância de 0,000001.
+
+test("Inteiro à frente: fica como está", (t, P) => {
+  t.expect("clipSegment([0, 0, 2], [4, 2, 6], 1)", () => near(P.clipSegment([0, 0, 2], [4, 2, 6], 1), [[0, 0, 2], [4, 2, 6]]), [[0, 0, 2], [4, 2, 6]]);
+  t.expect("em cima do plano conta como à frente: clipSegment([1, 1, 1], [2, 2, 5], 1)", () => near(P.clipSegment([1, 1, 1], [2, 2, 5], 1), [[1, 1, 1], [2, 2, 5]]), [[1, 1, 1], [2, 2, 5]]);
+  t.expect("deitado sobre o plano: nada a dividir: clipSegment([0, 0, 1], [5, 0, 1], 1)", () => near(P.clipSegment([0, 0, 1], [5, 0, 1], 1), [[0, 0, 1], [5, 0, 1]]), [[0, 0, 1], [5, 0, 1]]);
+});
+
+test("Inteiro atrás: nada a desenhar", (t, P) => {
+  t.expect("clipSegment([0, 0, -3], [1, 1, 0.5], 1)", () => near(P.clipSegment([0, 0, -3], [1, 1, 0.5], 1), null), null);
+  t.expect("clipPolygon([[0, 0, -3], [1, 1, 0.5], [2, 0, 0]], 1)", () => near(P.clipPolygon([[0, 0, -3], [1, 1, 0.5], [2, 0, 0]], 1), []), []);
+});
+
+test("Atravessa: termina na interseção", (t, P) => {
+  t.expect("a dois terços do caminho de a até b: clipSegment([0, 0, -1], [6, 3, 2], 1)", () => near(P.clipSegment([0, 0, -1], [6, 3, 2], 1), [[4, 2, 1], [6, 3, 2]]), [[4, 2, 1], [6, 3, 2]]);
+});
+
+test("As pontas mantêm a ordem", (t, P) => {
+  t.expect("clipSegment([6, 3, 2], [0, 0, -1], 1)", () => near(P.clipSegment([6, 3, 2], [0, 0, -1], 1), [[6, 3, 2], [4, 2, 1]]), [[6, 3, 2], [4, 2, 1]]);
+  t.expect("outro plano próximo: clipSegment([0, 0, 0], [0, 8, 4], 2)", () => near(P.clipSegment([0, 0, 0], [0, 8, 4], 2), [[0, 4, 2], [0, 8, 4]]), [[0, 4, 2], [0, 8, 4]]);
+});
+
+test("Um canto atrás: o triângulo ganha um canto", (t, P) => {
+  t.expect("clipPolygon([[0, 0, 3], [4, 0, 3], [2, 0, -1]], 1)", () => near(P.clipPolygon([[0, 0, 3], [4, 0, 3], [2, 0, -1]], 1), [[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]), [[0, 0, 3], [4, 0, 3], [3, 0, 1], [1, 0, 1]]);
+});
+
+test("Dois cantos atrás: um triângulo menor", (t, P) => {
+  t.expect("clipPolygon([[0, 0, 3], [4, 0, -1], [-4, 0, -1]], 1)", () => near(P.clipPolygon([[0, 0, 3], [4, 0, -1], [-4, 0, -1]], 1), [[0, 0, 3], [2, 0, 1], [-2, 0, 1]]), [[0, 0, 3], [2, 0, 1], [-2, 0, 1]]);
+});
+
+test("Inteiro à frente: o mesmo polígono", (t, P) => {
+  t.expect("clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1)", () => near(P.clipPolygon([[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]], 1), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]), [[0, 0, 2], [4, 0, 2], [4, 3, 6], [0, 3, 6]]);
+});
+
+test("Recortar primeiro, dividir depois", (t, P) => {
+  const visible = P.clipSegment([0, 0, -1], [6, 3, 2], 1) ?? [];
+  t.expect("toda profundidade vale pelo menos 1 na hora da divisão: visible.map(point => projectPerspective(point, 200, [320, 200]))", () => near(visible.map(point => P.projectPerspective(point, 200, [320, 200])), [[1120, -200], [920, -100]]), [[1120, -200], [920, -100]]);
+});

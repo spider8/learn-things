@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-axes",
+    "title": "Três eixos numa tela plana",
+    "summary": "Por que os eixos do chão ficam a 30° no desenho, como um triângulo cortado ao meio dá o seno e o cosseno desse ângulo, e a conversão de graus em radianos que o JavaScript exige."
+  },
+  {
+    "id": "see-iso",
+    "title": "Somar três setas",
+    "summary": "A projeção isométrica montada seta por seta, a fórmula e a matriz que saem da soma, a ordem entre centro, escala e origem, e por que misturar dois desenhos é diferente de girar uma câmera."
+  },
+  {
+    "id": "see-diamond",
+    "title": "Pontos e a ordem que os liga",
+    "summary": "Um quadrado no chão vira um losango na tela, as arestas como pares de índices, o resto da divisão que fecha o contorno e o que acontece quando dois índices trocam de lugar."
+  }
+]

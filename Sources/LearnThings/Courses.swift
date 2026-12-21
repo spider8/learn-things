@@ -1,5 +1,6 @@
 import DatabaseUI
 import BrowserUI
+import ProjectionUI
 import EditorUI
 import LearnCore
 import LearnUI
@@ -22,6 +23,7 @@ enum Courses {
         DatabaseCourse.entry,
         EditorCourse.entry,
         BrowserCourse.entry,
+        ProjectionCourse.entry,
     ]
 
     static var ids: [CourseID] { CourseID.allCases.filter { id in all.contains { $0.id == id } } }

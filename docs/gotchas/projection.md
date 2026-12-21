@@ -1,0 +1,80 @@
+# Gotchas do curso de projeção
+
+O que custou tempo no curso "Projeção 3D" (um motor que leva pontos 3D a desenhos SVG) e a regra
+que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos. O spec é
+`docs/projecao-3d.md`.
+
+## A matemática
+
+- **A placa desenhada é de mão esquerda, e o globo é de mão direita.** X desce para a direita, Y
+  desce para a esquerda e Z sobe: com v para baixo, esse trio é de mão esquerda. As coordenadas
+  geográficas (Greenwich, leste, norte) são de mão direita. Não existe uma `cameraBasis` que dê
+  ao mesmo tempo a isométrica do curso e os vetores da aula do globo. A primeira versão
+  escondia isso trocando x com y da base em silêncio, só para a placa, e o texto chamava o mundo
+  de "destro". Hoje a `cameraBasis` do aluno é a da placa, e a troca das duas primeiras
+  componentes acontece num lugar só, com nome: `globeView` em `globe.ts`. Ao mexer em qualquer
+  conta de câmera, rode `isometricCameraReproducesTheIsometricDrawing` e
+  `theInitialViewHasTheVectorsOfTheLesson`: as duas convenções têm de continuar valendo juntas.
+- **30° não é a elevação da câmera.** 30° é o ângulo dos eixos do chão no desenho. A câmera que
+  produz o desenho está a asin(1/√3) ≈ 35,264°, a 45° de órbita, e o resultado é ampliado por
+  √1,5. As três constantes moram em `draw.ts` (`ISO_*`) e em `LabScene` (`isoElevation`); o
+  texto das leituras cita os mesmos números.
+- **A base da câmera sai de senos e cossenos, não de um produto vetorial com o "alto" do
+  mundo.** Com o produto vetorial, olhar direto para baixo dá o vetor nulo e a vista de cima
+  some. Por isso a elevação vai até 90° sem caso especial.
+- **A ordem de pintura é por peça, com torres e níveis.** Ordenar todas as caixas pelo centro
+  falha de um jeito que se vê: os contatos baixos ao lado da CPU eram cobertos pela parede dela.
+  A regra é o chão primeiro, depois cada torre da mais distante à mais próxima, de baixo para
+  cima (`paintSequence`). O que fica sobre a tampa de uma peça (trilhas, contatos, furos) é
+  desenho plano pintado junto com ela, e não uma caixa. Uma peça nova na placa precisa da torre
+  e do nível certos, ou de ser um desenho plano.
+- **`cos 90°` não é zero.** Dá 6 × 10⁻¹⁷, às vezes negativo. Um lugar sobre a borda do globo
+  piscava. Toda comparação de `cosc` passa antes por `horizon`.
+- **Divisão por zero na transição do globo.** O antípoda tem prazo `1 + cosc = 0`, e um ponto
+  plano bem no centro não tem direção até a borda. `transition` trata os dois antes de dividir;
+  há um teste para cada um.
+
+## A cena
+
+- **Só o caminho ensinado passa pelas peças do aluno.** Pontas de seta, grade, miniaturas e
+  rótulos usam `V` (as contas do app em `draw.ts`). Quando a decoração chamava as peças, um
+  `subtract` errado entortava as setas e o aluno não sabia onde olhar.
+- **A cena guiada e a do laboratório livre são separadas.** `PocketLab.guided` e `PocketLab.free`.
+  Com uma cena só, avançar no percurso desfazia a placa que o aluno tinha deixado no projetor.
+- **Entrar numa etapa liga o que as anteriores construíram** (`LabScene.enter`): da 9 em diante
+  as faces de costas somem, da 10 em diante a pintura é a de luz. Sem isso, quem pula direto
+  para a câmera vê uma caixa de arame e não entende a etapa.
+- **O `step:` do `Slider` desenha uma marca por passo.** Com 360 passos (a órbita, de −180° a
+  180°) as marcas viram uma segunda trilha embaixo do controle. O valor é arredondado no
+  `Binding`, e o `Slider` não recebe `step:`.
+- **A comparação com a referência contorna só o que difere.** Sobrepor o quadro de referência
+  inteiro cobria a placa de tracejado, mesmo com tudo certo. `Drawing.shapes(missingFrom:)` dá
+  as formas que a referência desenha e o aluno não.
+- **O que vem do JavaScript é validado antes de virar forma.** `Drawing.isValid` recusa o quadro
+  inteiro. Não tente consertar uma forma inválida no Swift: a mensagem na tela é o que leva o
+  aluno à peça.
+- **Um `CourseModel` aberto num checkpoint com `-test` roda os testes em segundo plano**, e a
+  `CheckpointSession` guarda o curso com `unowned`. Num teste, o modelo que sai de escopo antes
+  de a rodada acabar derruba o processo inteiro ("unowned reference … already destroyed"), e o
+  erro aparece em outro teste. Abra em `welcome` e troque a rota depois.
+
+## O conteúdo
+
+- **`tests.ts` é gerado.** A fonte dos testes dos treze checkpoints, nos dois idiomas, é
+  `tools/projection/cases.mjs`; `node tools/projection/tests.mjs` escreve os 26 arquivos e
+  `--check` acusa quem foi editado à mão. Os esperados são contas feitas à mão, não a saída da
+  referência.
+- **A tela do checkpoint só desenha figura em passo que tem foto.** O `TestPanel` procura o
+  último passo com `snap`; um teste só de `t.expect` não tem nenhum, e o desenho da isométrica
+  existia no código e nunca apareceu. O gerador embrulha os passos de `projectIso` em
+  `pictured(t, ponto, valor)`, que guarda a foto no passo em curso. Um desenho novo para outro
+  checkpoint precisa do mesmo, e de ser visto na tela.
+- **Uma resposta errada que passa é um teste que falta.** "O ponto sobre o plano é jogado fora"
+  (`>` no lugar de `>=`) passava em tudo até existir o caso de um segmento deitado sobre o
+  plano próximo. Ao acrescentar uma peça, escreva os enganos em `WrongAnswers.json` antes de dar
+  os testes por prontos e rode `node tools/projection/wrong.mjs`.
+- **Os cartões de aposta (`guide.json`) têm a mesma resposta nos dois idiomas**, e o teste de
+  paridade confere. Não troque a ordem das opções num idioma só.
+- **Para olhar as cenas sem abrir o app:** `node tools/projection/render.mjs <pasta>` grava um
+  SVG e um `.txt` com as contas de cada cena. O `sips` converte para PNG, mas não desenha
+  `paint-order`: por isso o texto sai em dois elementos, o contorno e a letra.

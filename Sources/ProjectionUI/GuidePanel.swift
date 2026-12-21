@@ -1,0 +1,126 @@
+import LearnUI
+import PieceCore
+import PieceUI
+import ProjectionCore
+import SwiftUI
+
+/// O cartão do percurso guiado: a aposta, a conta que a explica, o que mexer para conferir e, só
+/// então, o nome da técnica e o convite para escrever a peça.
+struct GuidePanel: View {
+    @Environment(CourseModel.self) private var app
+    @Environment(PocketLab.self) private var lab
+
+    private var scene: LabScene { lab.guided }
+    private var stage: Int { scene.globe.stage }
+    private var checkpoint: Checkpoint? { app.allCheckpoints.first { $0.number == scene.step } }
+    private func t(_ en: String, _ pt: String) -> String { app.t(en, pt) }
+
+    private var card: Guide.Card? {
+        stage > 0 ? app.guide.card(Guide.globe(stage: stage)) : checkpoint.flatMap { app.guide.card($0.id) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if stage == 0, scene.step == 10, lab.returned, let back = app.guide.card(Guide.back) {
+                GuideCard(card: back, chosen: lab.answers[back.id]) { lab.answers[back.id] = $0 }
+            }
+            if let card {
+                GuideCard(card: card, chosen: lab.answers[card.id]) { lab.answers[card.id] = $0 }
+                if stage > 0 || lab.answers[card.id] != nil { actions }
+            }
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        if stage > 0 {
+            HStack {
+                Button(t("Back to the board", "Voltar à placa"), systemImage: "arrow.uturn.backward") { lab.leaveGlobe() }
+                Spacer()
+                if stage < 4, lab.answers[Guide.globe(stage: stage)] != nil {
+                    Button(t("Next stage", "Próximo estágio"), systemImage: "arrow.right") { lab.guided.globe.stage = stage + 1 }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        } else if let checkpoint {
+            let solved = app.progress.progress(checkpoint.id).solved
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Button(solved ? t("Open your piece", "Abrir a sua peça") : t("Write the piece", "Escrever a peça"),
+                           systemImage: "chevron.left.forwardslash.chevron.right") { app.route = .checkpoint(checkpoint.id) }
+                        .buttonStyle(.borderedProminent)
+                    if let chapter = checkpoint.chapter {
+                        Button(t("Read the explanation", "Ler a explicação"), systemImage: "book") { app.route = .reading(chapter) }
+                    }
+                }
+                HStack {
+                    if scene.step == 10 {
+                        Button(t("From map to globe", "Do mapa ao globo"), systemImage: "globe") { lab.enterGlobe() }
+                    }
+                    if scene.step < 13, scene.step != 10 || lab.returned {
+                        Button(t("Next step", "Próxima etapa"), systemImage: "arrow.right") {
+                            lab.go(to: scene.step + 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct GuideCard: View {
+    @Environment(CourseModel.self) private var app
+    let card: Guide.Card
+    let chosen: Int?
+    let choose: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(app.t("YOUR GUESS", "SUA APOSTA")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+            Text(card.question).font(.headline).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+            ForEach(card.options.indices, id: \.self) { index in
+                Button { choose(index) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: symbol(index)).foregroundStyle(tint(index)).frame(width: 16)
+                        Text(card.options[index]).foregroundStyle(Theme.prose).multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 6).padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(chosen == index ? Theme.selection : Theme.fill, in: RoundedRectangle(cornerRadius: Theme.rowRadius))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(chosen != nil)
+            }
+            if let chosen {
+                Text(chosen == card.answer ? app.t("That is it.", "É isso.") : app.t("Not quite. Here is the math:", "Quase. Veja a conta:"))
+                    .font(.callout.weight(.semibold)).foregroundStyle(chosen == card.answer ? Theme.pass : Theme.warn)
+                Text(card.why).font(.callout).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+                Text(app.t("TRY IT", "EXPERIMENTE")).font(Theme.label(10)).tracking(Theme.sectionTracking).foregroundStyle(Theme.secondary)
+                ForEach(card.tryThis, id: \.self) { item in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("•").foregroundStyle(Theme.tertiary)
+                        Text(item).font(.callout).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Text(app.t("This has a name: ", "Isto tem nome: ") + card.name)
+                    .font(.callout.weight(.medium)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.innerRadius))
+    }
+
+    private func symbol(_ index: Int) -> String {
+        guard let chosen else { return "circle" }
+        if index == card.answer { return "checkmark.circle.fill" }
+        return index == chosen ? "xmark.circle.fill" : "circle"
+    }
+
+    private func tint(_ index: Int) -> Color {
+        guard let chosen else { return Theme.tertiary }
+        if index == card.answer { return Theme.pass }
+        return index == chosen ? Theme.fail : Theme.tertiary
+    }
+}

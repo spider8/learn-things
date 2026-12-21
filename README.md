@@ -4,7 +4,7 @@
 
 ![All Courses: the nine courses and their progress](docs/screenshots/library.png)
 
-A native macOS app with nine hands-on programming courses in one window. Each course pairs
+A native macOS app with ten hands-on programming courses in one window. Each course pairs
 reading with a lab where your code runs and gets graded by tests:
 
 | Course | What you build or practice | Lab |
@@ -18,8 +18,9 @@ reading with a lab where your code runs and gets graded by tests:
 | [**Database**](https://github.com/spider8/build-your-database) | a relational database, from varints to B-trees, a query planner and a write-ahead log, in TypeScript, in SQLite's file format | Pocket Database, checked with `sqlite3`, and power cuts |
 | [**Editor**](https://github.com/spider8/build-your-editor) | a Vim-like text editor, from the text buffer to operators, motions and text objects, in TypeScript, checked against Vim | Pocket Editor, exportable as one HTML page |
 | [**Browser**](https://github.com/spider8/build-your-browser) | a browser engine, from the HTML tokenizer to the cascade, line breaking, painting and links, in TypeScript, checked against WebKit | Pocket Browser, beside WebKit, on a bundled site |
+| [**3D Projection**](docs/projecao-3d.md) | a TypeScript engine that projects points and faces into SVG | Pocket Projector, with a camera, a globe and a CPU ⇄ RAM board |
 
-Each course has a page of its own, in its own repository, with what it covers in detail: click
+Each of the first nine courses has a page of its own, in its own repository, with what it covers in detail: click
 its name. The text of those pages lives in [`docs/courses`](docs/courses) and is published by
 `tools/landing/publish.sh`. The [website](https://spider8.github.io/learn-things/) is built from
 the same text by `tools/site/site.mjs` and published by `tools/site/publish.sh`.
@@ -29,8 +30,8 @@ to solve. After that it reopens where you left off: the last course you had open
 you were on, or All Courses if that is where you quit. Each card reads **Start**, **Continue**
 (reopens the last screen of that course) or **Review** once the course is complete. Inside a
 course, the course picker at the top of the sidebar switches to another course or goes back to
-All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘9 open each
-course. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
+All Courses; in the **Course** menu, ⌃⌘0 goes back to All Courses and ⌃⌘1 to ⌃⌘9 open the first
+nine courses. Every course is in English and Brazilian Portuguese; the **Language** menu switches all
 of them at once.
 
 ## Review and weak spots
@@ -85,7 +86,7 @@ course order.
 
 ![Searching "buffer": checkpoints, readings and sections from Editor, SQL, Go and Database](docs/screenshots/search.png)
 
-**Search…** (⌘K, in the **Course** menu) searches the nine courses at once: chapter and reading
+**Search…** (⌘K, in the **Course** menu) searches the ten courses at once: chapter and reading
 sections, exercise and checkpoint statements, quiz questions, and the Parsers glossary and
 library. Each word you type matches the start of a word, ignoring case and accents, and a title
 counts more than the text. Your notes are searched as well. ↑ and ↓ move through the results, Return opens one at its section,
@@ -104,8 +105,8 @@ and the cause rather than write the fix. The answer streams into a card below th
 keeps what came so far, and **Explain Again** asks for another. Nothing leaves the Mac and
 nothing is saved.
 
-It is there in all nine courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
-TCP, Database, Editor and Browser, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
+It is there in all ten courses: compile errors and failed tests in Rust, Go, Shell, Parsers,
+TCP, Database, Editor, Browser and 3D Projection, PostgreSQL errors and wrong rows in SQL practice, and **Check** in the SQL guide. The card
 closes when you run the tests again, pick another test, leave the exercise or switch languages;
 editing the code, and the rerun an edit starts on its own, leave it open. On a Mac that can't
 run the model (Intel, a virtual machine) the button doesn't appear. When Apple Intelligence is
@@ -157,6 +158,8 @@ lines of the page.
 
 ![Browser](docs/screenshots/browser.png)
 
+**3D Projection.** Mark a point on the guided path and follow the math through 13 checkpoints. In the camera step, open **From map to globe**. In the **Pocket Projector**, drag to orbit, select a vertex or face and export the frame as SVG.
+
 ## Download
 
 The app is on the [latest release](https://github.com/spider8/learn-things/releases/latest), as a zip for macOS 26
@@ -179,7 +182,7 @@ What changed in each version is in the [changelog](CHANGELOG.md).
   - SQL: PostgreSQL 18 from Homebrew (`brew install postgresql@18`)
   - Rust: `rustc` and `cargo` ([rustup](https://rustup.rs))
   - Go: Go 1.25 or later (`brew install go`)
-  - TCP, Parsers, Shell, Database, Editor and Browser use what ships with macOS
+  - TCP, Parsers, Shell, Database, Editor, Browser and 3D Projection use what ships with macOS
 - Explain my error: Apple Intelligence turned on, on a Mac that supports it
 
 The app starts without any of them; only the course that needs one asks for it.
@@ -195,6 +198,8 @@ screen without clicking through:
 
 ```bash
 ./build.sh run -route library
+./build.sh run -route projection/welcome
+./build.sh run -route projection/pocket
 ./build.sh run -route review
 ./build.sh run -route history
 ./build.sh run -route notes
@@ -205,7 +210,7 @@ screen without clicking through:
 ```
 
 `-route` takes `library`, `review`, `weak` (weak spots), `history`, `notes`, or a course (`tcp`, `sql`, `parsers`,
-`rust`, `go`, `shell`, `database`, `editor`, `browser`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
+`rust`, `go`, `shell`, `database`, `editor`, `browser`, `projection`) and, after a slash, that course's own route. `-anchor` scrolls the chapter
 opened by `-route` to a section. `-test` runs an exercise with its solution or starter code without
 touching your progress. `-view` opens a lab on one of its views: `tree`, `wal` or `sqlite` in the Pocket
 Database, an inspector tab in the Pocket Browser, `stages` in a Shell chapter. `-search` opens with the search panel showing those results. `-explain`
@@ -240,9 +245,9 @@ Sources/
   LearnCore/    languages, courses, resources, progress import, the study log and review schedule, the history, notes, the search index
   LearnUI/      the course contract, the course picker, shared menus, colors, text scale
   LearnThings/  the app: window, All Courses, review, weak spots, history, bookmarks and notes, search, menus, language
-  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore)
-  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI)
-  PieceCore/, PieceUI/   what TCP, Database, Editor and Browser share: pieces of TypeScript run against tests, checkpoints, readings
+  <X>Core/      each course's engine, without UI (TCPCore, SQLCore, ParsersCore, DatabaseCore, EditorCore, BrowserCore, ProjectionCore)
+  <X>UI/        each course's screens (TCPUI, SQLUI, ParsersUI, DatabaseUI, EditorUI, BrowserUI, ProjectionUI)
+  PieceCore/, PieceUI/   what TCP, Database, Editor, Browser and 3D Projection share: pieces of TypeScript run against tests, checkpoints, readings
   CodeCore/     the programming courses' shared model and process runner; each language is an engine
   RustCore/, GoCore/, ShellCore/   what is each language's own: format, examples, errors, toolchain, runner
   CodeUI/       the programming courses' shared screens, editor and theme

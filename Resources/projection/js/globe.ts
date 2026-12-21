@@ -1,0 +1,384 @@
+/* Do mapa ao globo: a experiência que a etapa 10 abre. Quatro estágios, cada um reaproveitando as
+   peças da placa: a direção unitária (sphere), o produto escalar (dot), a base da câmera
+   (cameraBasis) e a interpolação (lerpPoint).
+
+   As coordenadas geográficas (Greenwich, leste, norte) são de mão direita, e a placa desenhada
+   no curso é de mão esquerda. A ponte é trocar as duas primeiras componentes: com isso a mesma
+   cameraBasis(λ₀, φ₀) do aluno dá a direita, o alto e a frente da vista do globo. */
+
+type GlobeState = {
+  /* 1 o retângulo e a esfera, 2 a esfera na tela, 3 o lado de trás, 4 do mapa ao globo. */
+  stage: number;
+  /* O centro da vista, em graus: λ₀ e φ₀. */
+  longitude: number; latitude: number;
+  zoom: number;
+  hide: boolean; parallels: boolean; meridians: boolean; cloud: boolean; profile: boolean;
+  t: number;
+  /* O lugar escolhido: 0 é A, 1 é B e 2 é o ponto livre P, que mora em `place` (graus). */
+  site: number;
+  place: Vec2;
+};
+
+type Sample = { longitude: number; latitude: number; p: Vec3 };
+type Site = Sample & { name: string; color: number; index: number };
+
+type GlobeView = { right: Vec3; up: Vec3; toEye: Vec3; center: Vec2; radius: number };
+
+function sample(longitude: number, latitude: number): Sample {
+  const lambda = radians(longitude);
+  const phi = radians(latitude);
+  return { longitude: lambda, latitude: phi, p: sphere(lambda, phi) };
+}
+
+/* Os pontos que não mudam de um quadro para o outro: os senos e cossenos deles são calculados
+   uma vez só, e cada quadro paga apenas os produtos escalares com a base da vista. */
+let fixedSamples: { parallels: Sample[][]; meridians: Sample[][]; patch: Sample[]; cloud: Sample[] } | undefined;
+
+function samples() {
+  if (fixedSamples) return fixedSamples;
+  const parallels: Sample[][] = [];
+  for (let latitude = -60; latitude <= 60; latitude += 30) {
+    const ring: Sample[] = [];
+    for (let longitude = -180; longitude <= 180; longitude += 6) ring.push(sample(longitude, latitude));
+    parallels.push(ring);
+  }
+  const meridians: Sample[][] = [];
+  for (let longitude = -180; longitude < 180; longitude += 30) {
+    const arc: Sample[] = [];
+    for (let latitude = -90; latitude <= 90; latitude += 6) arc.push(sample(longitude, latitude));
+    meridians.push(arc);
+  }
+  const patch: Sample[] = [];
+  for (let longitude = 66; longitude <= 114; longitude += 6) {
+    for (let latitude = 6; latitude <= 54; latitude += 6) patch.push(sample(longitude, latitude));
+  }
+  const cloud: Sample[] = [];
+  for (let latitude = -75; latitude <= 75; latitude += 15) {
+    for (let longitude = -180; longitude < 180; longitude += 15) cloud.push(sample(longitude, latitude));
+  }
+  fixedSamples = { parallels, meridians, patch, cloud };
+  return fixedSamples;
+}
+
+/* A base da vista em componentes geográficas: a da câmera do aluno com as duas primeiras
+   componentes trocadas. */
+function globeView(longitude: number, latitude: number, center: Vec2, radius: number): GlobeView {
+  const swap = (v: Vec3): Vec3 => [v[1], v[0], v[2]];
+  const basis = cameraBasis(longitude, latitude);
+  return { right: swap(basis.right), up: swap(basis.up), toEye: V.scale(swap(basis.forward), -1), center, radius };
+}
+
+function onGlobe(view: GlobeView, p: Vec3): Vec2 {
+  return [view.center[0] + view.radius * dot(p, view.right), view.center[1] - view.radius * dot(p, view.up)];
+}
+
+function onMap(center: Vec2, scale: number, place: Sample): Vec2 {
+  return [center[0] + scale * place.longitude, center[1] - scale * place.latitude];
+}
+
+/* O cosseno entre o lugar e o observador, limpo: nunca fora de −1 a 1, e um resíduo de ponto
+   flutuante em volta de zero vira zero, para um lugar sobre a borda não piscar. */
+function horizon(cosc: number): number {
+  const clamped = Math.max(-1, Math.min(1, cosc));
+  return Math.abs(clamped) < 1e-9 ? 0 : clamped;
+}
+
+/* Onde um ponto está no instante t da passagem do mapa (t = 0) ao globo (t = 1), ou null quando
+   ele já não aparece. Na frente, uma interpolação direta. Atrás há duas regras: a da versão
+   estudada, que some com o hemisfério oculto logo no começo, e a variante local, em que cada
+   ponto anda até a borda do globo e some no seu prazo, 1 + cosc: os de perto do horizonte por
+   último, o antípoda antes de todos. */
+function transition(flat: Vec2, globe: Vec2, cosc: number, center: Vec2, radius: number, t: number, rim: boolean): Vec2 | null {
+  if (t <= 0) return flat;
+  const c = horizon(cosc);
+  if (c >= 0) return lerpPoint(flat, globe, Math.min(t, 1));
+  if (!rim) return t < 0.01 ? flat : null;
+  const deadline = 1 + c;
+  if (t >= deadline) return null;
+  return lerpPoint(flat, rimPoint(flat, center, radius), t / deadline);
+}
+
+function rimPoint(flat: Vec2, center: Vec2, radius: number): Vec2 {
+  const away = V.sub(flat, center);
+  const size = V.size(away);
+  return V.add(center, V.scale(size < 1e-9 ? [1, 0] : V.scale(away, 1 / size), radius));
+}
+
+function sitesOf(sketch: Sketch, state: GlobeState): Site[] {
+  const c = sketch.colors;
+  return [
+    { ...sample(30, 0), name: 'A', color: c.x, index: 0 },
+    { ...sample(150, 0), name: 'B', color: c.z, index: 1 },
+    { ...sample(state.place[0], state.place[1]), name: 'P', color: c.y, index: 2 },
+  ];
+}
+
+function drawGlobe(sketch: Sketch, state: GlobeState): void {
+  const sites = sitesOf(sketch, state);
+  const chosen = sites[state.site] ?? sites[0];
+  if (state.stage <= 1) drawGlobeMap(sketch, sites, chosen);
+  else if (state.stage <= 3) drawGlobeView(sketch, state, sites, chosen);
+  else drawGlobeMorph(sketch, state, sites, chosen);
+}
+
+function degrees(sketch: Sketch, angle: number): string {
+  return sketch.n((angle * 180) / Math.PI, 1) + '°';
+}
+
+function traceSite(sketch: Sketch, site: Site): void {
+  const rows = sketch.section(sketch.t('Place ', 'Lugar ') + site.name);
+  rows.push({ label: sketch.t('longitude λ', 'longitude λ'), value: `${degrees(sketch, site.longitude)} = ${sketch.n(site.longitude, 4)} rad` });
+  rows.push({ label: sketch.t('latitude φ', 'latitude φ'), value: `${degrees(sketch, site.latitude)} = ${sketch.n(site.latitude, 4)} rad` });
+}
+
+function drawSites(sketch: Sketch, sites: Site[], chosen: Site, place: (site: Site) => Vec2 | null, hollow: (site: Site) => boolean): void {
+  const labels: { at: Vec2; names: string[] }[] = [];
+  for (const site of sites) {
+    const at = place(site);
+    if (!at) continue;
+    const mark = hollow(site) ? sketch.ring(at, site.color, 5) : sketch.dot(at, site.color, 5.5);
+    mark.pick = { kind: 'site', part: 0, index: site.index };
+    if (site === chosen) sketch.ring(at, sketch.colors.focus, 10);
+    const same = labels.find(label => V.size(V.sub(label.at, at)) < 1);
+    if (same) same.names.push(site.name);
+    else labels.push({ at, names: [site.name] });
+  }
+  for (const label of labels) sketch.text(V.add(label.at, [9, -9]), label.names.join('/'), sketch.colors.ink);
+}
+
+/* Estágio 1: o mapa retangular, e ao lado o mesmo lugar visto de lado e de cima na esfera. */
+function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
+  const c = sketch.colors;
+  const center: Vec2 = [175, 150];
+  const scale = 50;
+  const halfWidth = scale * Math.PI;
+  const halfHeight = (scale * Math.PI) / 2;
+  sketch.area(
+    [[center[0] - halfWidth, center[1] - halfHeight], [center[0] + halfWidth, center[1] - halfHeight],
+     [center[0] + halfWidth, center[1] + halfHeight], [center[0] - halfWidth, center[1] + halfHeight]],
+    c.globe, c.soft, 1.5);
+  for (let longitude = -150; longitude <= 150; longitude += 30) {
+    const x = center[0] + (scale * longitude * Math.PI) / 180;
+    sketch.line([[x, center[1] - halfHeight], [x, center[1] + halfHeight]], longitude === 0 ? c.soft : c.grid, 1);
+  }
+  for (let latitude = -60; latitude <= 60; latitude += 30) {
+    const y = center[1] - (scale * latitude * Math.PI) / 180;
+    sketch.line([[center[0] - halfWidth, y], [center[0] + halfWidth, y]], latitude === 0 ? c.soft : c.grid, 1);
+  }
+  sketch.text([center[0] - halfWidth, center[1] + halfHeight + 16], '−180°', c.soft);
+  sketch.text([center[0], center[1] + halfHeight + 16], '0°', c.soft, 1);
+  sketch.text([center[0] + halfWidth, center[1] + halfHeight + 16], '180°', c.soft, 2);
+  sketch.text([center[0] - halfWidth, center[1] - halfHeight - 8], '90°', c.soft);
+  drawSites(sketch, sites, chosen, site => onMap(center, scale, site), () => false);
+  sketch.text([24, 286], sketch.t('u = cx + scale × λ', 'u = cx + escala × λ'), c.ink);
+  sketch.text([24, 310], sketch.t('v = cy − scale × φ', 'v = cy − escala × φ'), c.ink);
+  sketch.text([24, 346], sketch.t('p = [cos φ cos λ, cos φ sin λ, sin φ]', 'p = [cos φ cos λ, cos φ sen λ, sen φ]'), c.ink);
+
+  const sin = sketch.t('sin', 'sen');
+  const radius = 72;
+  const ring = Math.cos(chosen.latitude);
+  const height = Math.sin(chosen.latitude);
+
+  // De lado: a latitude dá a altura e o raio do paralelo.
+  const side: Vec2 = [490, 118];
+  sketch.text([side[0] - radius, side[1] - radius - 10], sketch.t('From the side', 'De lado'), c.soft);
+  sketch.circle(side, radius, c.globe, c.soft);
+  sketch.line([[side[0] - radius, side[1]], [side[0] + radius, side[1]]], c.grid, 1, true);
+  sketch.line([[side[0], side[1] - radius], [side[0], side[1] + radius]], c.grid, 1, true);
+  const high: Vec2 = [side[0] + radius * ring, side[1] - radius * height];
+  sketch.line([side, [high[0], side[1]]], c.x, 3);
+  sketch.line([[high[0], side[1]], high], c.z, 3);
+  sketch.line([side, high], c.ink, 1.5);
+  sketch.text([(side[0] + high[0]) / 2, side[1] + (height < 0 ? -10 : 16)], 'cos φ', c.x, 1);
+  sketch.text([high[0] + 8, (side[1] + high[1]) / 2 + 4], sin + ' φ', c.z);
+  sketch.dot(high, chosen.color, 5.5);
+
+  // De cima, a partir do polo norte: a longitude gira em volta do paralelo.
+  const above: Vec2 = [490, 300];
+  sketch.text([above[0] - radius, above[1] - radius - 10], sketch.t('From above', 'De cima'), c.soft);
+  sketch.circle(above, radius, c.globe, c.soft);
+  if (Math.abs(ring) > 0.01) sketch.circle(above, radius * Math.abs(ring), undefined, c.x);
+  sketch.line([above, [above[0] + radius, above[1]]], c.grid, 1, true);
+  sketch.text([above[0] + radius + 6, above[1] + 4], '0°', c.soft);
+  sketch.text([above[0], above[1] - radius + 12], sketch.t('90° E', '90° L'), c.soft, 1);
+  const around: Vec2 = [above[0] + radius * ring * Math.cos(chosen.longitude), above[1] - radius * ring * Math.sin(chosen.longitude)];
+  sketch.line([above, around], c.ink, 1.5);
+  sketch.dot(around, chosen.color, 5.5);
+
+  traceSite(sketch, chosen);
+  const flat = sketch.section(sketch.t('On the map', 'No mapa'));
+  const [u, v] = onMap(center, scale, chosen);
+  flat.push({ label: 'u', value: `${center[0]} + ${scale} × ${sketch.n(chosen.longitude, 4)} = ${sketch.n(u, 1)}` });
+  flat.push({ label: 'v', value: `${center[1]} − ${scale} × ${sketch.n(chosen.latitude, 4)} = ${sketch.n(v, 1)}` });
+  const lifted = sketch.section(sketch.t('From the side', 'De lado'));
+  lifted.push({ label: sketch.t('height = sin φ', 'altura = sen φ'), value: sketch.n(height) });
+  lifted.push({ label: sketch.t('radius of the parallel = cos φ', 'raio do paralelo = cos φ'), value: sketch.n(ring) });
+  const turned = sketch.section(sketch.t('From above', 'De cima'));
+  turned.push({ label: 'cos φ × cos λ', value: `${sketch.n(ring)} × ${sketch.n(Math.cos(chosen.longitude))} = ${sketch.n(ring * Math.cos(chosen.longitude))}` });
+  turned.push({ label: `cos φ × ${sin} λ`, value: `${sketch.n(ring)} × ${sketch.n(Math.sin(chosen.longitude))} = ${sketch.n(ring * Math.sin(chosen.longitude))}` });
+  const unit = sketch.section(sketch.t('On the sphere', 'Na esfera'));
+  unit.push({ label: 'p = sphere(λ, φ)', value: sketch.v(chosen.p), focus: true });
+  unit.push({ label: sketch.t('length', 'comprimento'), value: sketch.n(V.size(chosen.p)) });
+}
+
+/* Um traço sobre a esfera. Com o lado de trás escondido ele se parte onde cruza a borda. */
+function drawStrip(sketch: Sketch, view: GlobeView, strip: Sample[], hide: boolean, color: number): void {
+  let run: Vec2[] = [];
+  const flush = () => {
+    if (run.length > 1) sketch.line(run, color, 1);
+    run = [];
+  };
+  for (const place of strip) {
+    if (hide && horizon(dot(place.p, view.toEye)) < 0) flush();
+    else run.push(onGlobe(view, place.p));
+  }
+  flush();
+}
+
+/* Estágios 2 e 3: a esfera projetada, e depois o hemisfério de trás escondido. */
+function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen: Site): void {
+  const c = sketch.colors;
+  const view = globeView(state.longitude, state.latitude, [320, 200], 100 * state.zoom);
+  const hide = state.stage >= 3 && state.hide;
+  const facing = (place: Sample) => horizon(dot(place.p, view.toEye)) >= 0;
+  const fixed = samples();
+
+  sketch.circle(view.center, view.radius, c.globe, c.soft);
+  if (state.stage >= 3) {
+    if (state.parallels) for (const ring of fixed.parallels) drawStrip(sketch, view, ring, hide, c.soft);
+    if (state.meridians) for (const arc of fixed.meridians) drawStrip(sketch, view, arc, hide, c.soft);
+    if (state.cloud) {
+      for (const place of fixed.patch) if (!hide || facing(place)) sketch.dot(onGlobe(view, place.p), c.good, 2.2);
+    }
+  } else {
+    // As duas direções da tela, com o tamanho do raio.
+    sketch.arrow(view.center, V.add(view.center, [view.radius + 26, 0]), c.x, 2);
+    sketch.text(V.add(view.center, [view.radius + 30, 4]), sketch.t('right', 'direita'), c.x);
+    sketch.arrow(view.center, V.sub(view.center, [0, view.radius + 26]), c.z, 2);
+    sketch.text(V.sub(view.center, [0, view.radius + 34]), sketch.t('up', 'cima'), c.z, 1);
+  }
+  drawSites(sketch, sites, chosen, site => (hide && !facing(site) ? null : onGlobe(view, site.p)), site => state.stage >= 3 && !facing(site));
+  if (state.stage >= 3 && state.profile) drawProfile(sketch, view, sites);
+
+  const [cx, cy] = view.center;
+  const sin = sketch.t('sin', 'sen');
+  const names = { right: sketch.t('right', 'direita'), up: sketch.t('up', 'cima'), toEye: sketch.t('toObserver', 'paraObservador') };
+  const lookingFrom = sketch.section(sketch.t('The view', 'A vista'));
+  lookingFrom.push({ label: sketch.t('center', 'centro') + ' (λ₀, φ₀)', value: `${sketch.n(state.longitude, 1)}°, ${sketch.n(state.latitude, 1)}°` });
+  lookingFrom.push({ label: names.right, value: sketch.v(view.right) });
+  lookingFrom.push({ label: names.up, value: sketch.v(view.up) });
+  lookingFrom.push({ label: names.toEye, value: sketch.v(view.toEye) });
+
+  traceSite(sketch, chosen);
+  const p = chosen.p;
+  const cosc = dot(p, view.toEye);
+  const [u, v] = onGlobe(view, p);
+  const projected = sketch.section(sketch.t('On screen', 'Na tela'));
+  projected.push({ label: 'p', value: sketch.v(p) });
+  projected.push({ label: `u = cx + R × p · ${names.right}`, value: `${cx} + ${sketch.n(view.radius, 1)} × ${sketch.n(dot(p, view.right))} = ${sketch.n(u, 1)}` });
+  projected.push({ label: `v = cy − R × p · ${names.up}`, value: `${cy} − ${sketch.n(view.radius, 1)} × ${sketch.n(dot(p, view.up))} = ${sketch.n(v, 1)}` });
+  projected.push({ label: `cosc = p · ${names.toEye}`, value: sketch.n(cosc), focus: true });
+
+  const lambda0 = (state.longitude * Math.PI) / 180;
+  const phi0 = (state.latitude * Math.PI) / 180;
+  const expanded = Math.sin(phi0) * Math.sin(chosen.latitude) + Math.cos(phi0) * Math.cos(chosen.latitude) * Math.cos(chosen.longitude - lambda0);
+  const open = sketch.section(sketch.t('The same number, written out', 'O mesmo número, por extenso'));
+  open.push({ label: `${sin} φ₀ ${sin} φ + cos φ₀ cos φ cos Δλ`, value: sketch.n(expanded), focus: Math.abs(expanded - cosc) < 1e-9 });
+
+  const everyone = sketch.section(sketch.t('Every place', 'Todos os lugares'));
+  for (const site of sites) {
+    const side = facing(site) ? sketch.t('front', 'frente') : sketch.t('back', 'trás');
+    everyone.push({
+      label: site.name,
+      value: `${sketch.v(onGlobe(view, site.p), 1)} · cosc ${sketch.n(dot(site.p, view.toEye))}` + (state.stage >= 3 ? ' · ' + side : ''),
+      focus: site === chosen,
+    });
+  }
+}
+
+/* A vista de perfil: o observador fica à direita, e a borda do globo vira uma linha vertical.
+   À esquerda dela, cosc é negativo. */
+function drawProfile(sketch: Sketch, view: GlobeView, sites: Site[]): void {
+  const c = sketch.colors;
+  const middle: Vec2 = [84, 318];
+  const radius = 50;
+  sketch.area([[14, 244], [154, 244], [154, 388], [14, 388]], c.panel, c.grid, 1);
+  sketch.text([22, 260], sketch.t('In profile', 'De perfil'), c.soft);
+  const back: Vec2[] = [];
+  for (let angle = 90; angle <= 270; angle += 6) back.push(V.add(middle, V.scale(V.polar(angle), radius)));
+  sketch.area(back, c.grid, undefined);
+  sketch.circle(middle, radius, undefined, c.soft);
+  sketch.line([[middle[0], middle[1] - radius - 6], [middle[0], middle[1] + radius + 6]], c.bad, 1.5);
+  sketch.text([middle[0], middle[1] + radius + 18], 'cosc = 0', c.bad, 1);
+  sketch.arrow([middle[0] + radius + 18, middle[1]], [middle[0] + radius + 4, middle[1]], c.ink, 1.5);
+  sketch.text([middle[0] + radius + 20, middle[1] - 13], sketch.t('eye', 'olho'), c.ink, 2);
+  for (const site of sites) {
+    const at: Vec2 = [middle[0] + radius * dot(site.p, view.toEye), middle[1] - radius * dot(site.p, view.up)];
+    sketch.dot(at, site.color, 4.5);
+    sketch.text(V.add(at, [6, -6]), site.name, c.ink);
+  }
+}
+
+/* Estágio 4: o mapa vira globo. Lado a lado, as duas regras para o hemisfério de trás, no mesmo
+   instante e com a mesma câmera. */
+function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen: Site): void {
+  const c = sketch.colors;
+  const t = Math.max(0, Math.min(1, state.t));
+  const radius = Math.min(130, 100 * state.zoom);
+  const panels: [string, Vec2, boolean][] = [
+    [sketch.t('Studied version', 'Versão estudada'), [165, 212], false],
+    [sketch.t('Local variant', 'Variante local'), [475, 212], true],
+  ];
+  const fixed = samples();
+  // Os dois painéis compartilham a base. A régua do mapa precisa caber em meia tela mesmo com zoom.
+  const mapScale = 48;
+  const basis = globeView(state.longitude, state.latitude, panels[0][1], radius);
+  const views = panels.map(([, center]) => ({ ...basis, center }));
+
+  panels.forEach(([title, center, rim], i) => {
+    const view = views[i];
+    const where = (place: Sample) =>
+      transition(onMap(center, mapScale, place), onGlobe(view, place.p), dot(place.p, view.toEye), center, radius, t, rim);
+    sketch.text([center[0], 28], title, c.ink, 1);
+    if (t > 0.01) sketch.circle(center, radius, undefined, c.grid);
+    for (const place of fixed.cloud) {
+      const at = where(place);
+      if (at) sketch.dot(at, c.soft, 1.8);
+    }
+    const start = onMap(center, mapScale, chosen);
+    const cosine = horizon(dot(chosen.p, view.toEye));
+    if (cosine >= 0 || (rim && cosine > -1)) {
+      const finish = cosine >= 0 ? onGlobe(view, chosen.p) : rimPoint(start, center, radius);
+      sketch.line([start, finish], c.focus, 2, true);
+    }
+    drawSites(sketch, sites, chosen, where, () => false);
+  });
+  sketch.line([[320, 44], [320, 384]], c.grid, 1, true);
+
+  const [, center] = panels[1];
+  const view = views[1];
+  const flat = onMap(center, mapScale, chosen);
+  const globe = onGlobe(view, chosen.p);
+  const cosc = horizon(dot(chosen.p, view.toEye));
+  traceSite(sketch, chosen);
+  const ends = sketch.section(sketch.t('The two ends of the trip', 'As duas pontas da viagem'));
+  ends.push({ label: 't', value: sketch.n(t), focus: true });
+  ends.push({ label: sketch.t('on the map (t = 0)', 'no mapa (t = 0)'), value: sketch.v(flat, 1) });
+  ends.push({ label: sketch.t('on the globe (t = 1)', 'no globo (t = 1)'), value: sketch.v(globe, 1) });
+  ends.push({ label: 'cosc', value: sketch.n(cosc) + ' → ' + (cosc >= 0 ? sketch.t('front', 'frente') : sketch.t('back', 'trás')) });
+
+  const hidden = sketch.t('hidden', 'escondido');
+  const show = (at: Vec2 | null) => (at ? sketch.v(at, 1) : hidden);
+  if (cosc >= 0) {
+    const front = sketch.section(sketch.t('In front: one interpolation', 'Na frente: uma interpolação'));
+    front.push({ label: sketch.t('lerp(map, globe, t)', 'lerp(mapa, globo, t)'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
+    return;
+  }
+  const studied = sketch.section(panels[0][0]);
+  studied.push({ label: sketch.t('gone once t ≥ 0.01', 'some quando t ≥ 0,01'), value: t < 0.01 ? sketch.t('still on the map', 'ainda no mapa') : hidden, focus: true });
+  const local = sketch.section(panels[1][0]);
+  const deadline = 1 + cosc;
+  local.push({ label: sketch.t('deadline = 1 + cosc', 'prazo = 1 + cosc'), value: sketch.n(deadline) });
+  if (deadline > 0) local.push({ label: sketch.t('fraction = t / deadline', 'fração = t / prazo'), value: sketch.n(Math.min(1, t / deadline)) });
+  local.push({ label: sketch.t('position', 'posição'), value: show(transition(flat, globe, cosc, center, radius, t, true)), focus: true });
+}

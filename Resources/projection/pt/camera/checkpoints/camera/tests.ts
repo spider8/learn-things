@@ -1,0 +1,51 @@
+// Testes do checkpoint camera. Gerado por tools/projection/tests.mjs a partir de cases.mjs:
+// mude lá. near() compara números com tolerância de 0,000001.
+
+test("De frente para o eixo Y, na altura do chão", (t, P) => {
+  t.expect("cameraBasis(0, 0)", () => near(P.cameraBasis(0, 0), { right: [1, 0, 0], up: [0, 0, 1], forward: [0, -1, 0] }), { right: [1, 0, 0], up: [0, 0, 1], forward: [0, -1, 0] });
+});
+
+test("Um quarto de volta", (t, P) => {
+  t.expect("cameraBasis(90, 0)", () => near(P.cameraBasis(90, 0), { right: [0, -1, 0], up: [0, 0, 1], forward: [-1, 0, 0] }), { right: [0, -1, 0], up: [0, 0, 1], forward: [-1, 0, 0] });
+});
+
+test("Bem de cima", (t, P) => {
+  t.expect("sem caso especial e sem NaN: cameraBasis(0, 90)", () => near(P.cameraBasis(0, 90), { right: [1, 0, 0], up: [0, -1, 0], forward: [0, 0, -1] }), { right: [1, 0, 0], up: [0, -1, 0], forward: [0, 0, -1] });
+});
+
+test("A vista isométrica", (t, P) => {
+  t.expect("cameraBasis(45, 35.26439)", () => near(P.cameraBasis(45, 35.26439), { right: [0.707107, -0.707107, 0], up: [-0.408248, -0.408248, 0.816497], forward: [-0.57735, -0.57735, -0.57735] }), { right: [0.707107, -0.707107, 0], up: [-0.408248, -0.408248, 0.816497], forward: [-0.57735, -0.57735, -0.57735] });
+});
+
+test("Três direções de comprimento 1, perpendiculares entre si", (t, P) => {
+  const basis = P.cameraBasis(20, 50);
+  t.expect("[lengthOf(basis.right), lengthOf(basis.up), lengthOf(basis.forward)]", () => near([P.lengthOf(basis.right), P.lengthOf(basis.up), P.lengthOf(basis.forward)], [1, 1, 1]), [1, 1, 1]);
+  t.expect("[dot(basis.right, basis.up), dot(basis.up, basis.forward), dot(basis.forward, basis.right)]", () => near([P.dot(basis.right, basis.up), P.dot(basis.up, basis.forward), P.dot(basis.forward, basis.right)], [0, 0, 0]), [0, 0, 0]);
+});
+
+test("Um ponto visto da câmera", (t, P) => {
+  const basis = P.cameraBasis(0, 0);
+  t.expect("3 à direita, 5 acima, 6 à frente: toCamera([3, 4, 5], [0, 10, 0], basis)", () => near(P.toCamera([3, 4, 5], [0, 10, 0], basis), [3, 5, 6]), [3, 5, 6]);
+  t.expect("atrás da câmera a profundidade é negativa: toCamera([0, 20, 0], [0, 10, 0], basis)", () => near(P.toCamera([0, 20, 0], [0, 10, 0], basis), [0, 0, -10]), [0, 0, -10]);
+  t.expect("toCamera([0, 10, 0], [0, 10, 0], basis)", () => near(P.toCamera([0, 10, 0], [0, 10, 0], basis), [0, 0, 0]), [0, 0, 0]);
+});
+
+test("A câmera recupera o desenho isométrico", (t, P) => {
+  const k = Math.sqrt(1.5);
+  const seen = point => { const [x, y] = P.toCamera(point, [0, 0, 0], P.cameraBasis(45, 35.26439)); return [k * x, -k * y]; };
+  t.expect("√1,5 × (x, −y) é projectIso: seen([40, 40, 15])", () => near(seen([40, 40, 15]), [0, 25]), [0, 25]);
+  t.expect("seen([40, 0, 0])", () => near(seen([40, 0, 0]), [34.641016, 20]), [34.641016, 20]);
+});
+
+test("A esfera: o equador", (t, P) => {
+  t.expect("sphere(0, 0)", () => near(P.sphere(0, 0), [1, 0, 0]), [1, 0, 0]);
+  t.expect("sphere(Math.PI / 2, 0)", () => near(P.sphere(Math.PI / 2, 0), [0, 1, 0]), [0, 1, 0]);
+  t.expect("30° leste: sphere(Math.PI / 6, 0)", () => near(P.sphere(Math.PI / 6, 0), [0.866025, 0.5, 0]), [0.866025, 0.5, 0]);
+});
+
+test("A esfera: a latitude e o polo", (t, P) => {
+  t.expect("a 60° o paralelo tem metade do raio: sphere(0, Math.PI / 3)", () => near(P.sphere(0, Math.PI / 3), [0.5, 0, 0.866025]), [0.5, 0, 0.866025]);
+  t.expect("sphere(1.2, Math.PI / 2)", () => near(P.sphere(1.2, Math.PI / 2), [0, 0, 1]), [0, 0, 1]);
+  t.expect("no polo toda longitude é o mesmo ponto: sphere(-2, Math.PI / 2)", () => near(P.sphere(-2, Math.PI / 2), [0, 0, 1]), [0, 0, 1]);
+  t.expect("lengthOf(sphere(1.1, -0.7))", () => near(P.lengthOf(P.sphere(1.1, -0.7)), 1), 1);
+});

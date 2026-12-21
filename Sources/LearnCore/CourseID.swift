@@ -1,9 +1,9 @@
 import Foundation
 
-/// Os nove cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
+/// Os cursos do app, na ordem das Boas-vindas. O valor bruto nomeia a pasta de conteúdo
 /// (`Resources/<id>`), a pasta de progresso e o prefixo das rotas (`rust/chapter:ownership`).
 public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
-    case tcp, sql, parsers, rust, go, shell, database, editor, browser
+    case tcp, sql, parsers, rust, go, shell, database, editor, browser, projection
 
     public var id: String { rawValue }
 
@@ -18,6 +18,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .shell: "Shell"
         case .database: language.t("Database", "Banco de dados")
         case .editor: language.t("Editor", "Editor de texto")
+        case .projection: language.t("3D Projection", "Projeção 3D")
         case .browser: language.t("Browser", "Navegador")
         }
     }
@@ -32,6 +33,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .shell: language.t("shell scripts, from printf to functions", "scripts de shell, do printf às funções")
         case .database: language.t("a relational database, from the bytes up", "um banco relacional, a partir dos bytes")
         case .editor: language.t("a Vim-like editor, from the text buffer up", "um editor como o Vim, a partir do buffer de texto")
+        case .projection: language.t("from a point to an SVG engine", "de um ponto a um motor SVG")
         case .browser: language.t("from markup to pixels", "da marcação ao pixel")
         }
     }
@@ -48,6 +50,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .database: "DB"
         case .editor: "vi"
         case .browser: "WEB"
+        case .projection: "3D"
         }
     }
 
@@ -61,7 +64,7 @@ public enum CourseID: String, CaseIterable, Codable, Sendable, Identifiable {
         case .rust: "LearnRust"
         case .go: "LearnGo"
         case .shell: "LearnShell"
-        case .database, .editor, .browser: nil
+        case .database, .editor, .browser, .projection: nil
         }
     }
 }

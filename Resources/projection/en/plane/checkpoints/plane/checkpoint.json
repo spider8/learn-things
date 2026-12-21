@@ -1,0 +1,27 @@
+{
+  "number": 1,
+  "title": "The plane",
+  "concept": "Where does the same point go when the panel gets wider?",
+  "role": "takes every point of the drawing to the panel, and every click back to the drawing",
+  "chapter": "see-plane",
+  "pieces": [
+    "toPanel",
+    "toDrawing"
+  ],
+  "summary": "The drawing area starts out empty. Two numbers are enough to mark a point on it: how far to go right from the top left corner, and how far to go down. That corner is the **origin**, `(0, 0)`. The drawing in this course is always 640 units wide and 400 tall, whatever the size of the window: that is the SVG `viewBox`. The panel it shows up in has whatever size the window gives it. Where does the same point go when the panel gets wider?\n\nIn the lab, click to mark P and read its coordinates with the grid on. Before you widen the window, make a prediction: does the corner `(0, 0)` of the drawing stay glued to the corner of the panel? Widen it and check. Then remove the grid: the point does not depend on it, only on the two numbers.\n\nA panel of 1000 × 400 has room for 1000 / 640 = 1.5625 panel units per drawing unit across, but only for 400 / 400 = 1 down. The smaller one wins, 1, or the drawing would not fit in height. At scale 1 the drawing takes 640 of the 1000 units of width: 360 are left over, half on each side. The corner `(0, 0)` goes to `(180, 0)` and the center `(320, 200)` goes to `(500, 200)`. On a panel of 320 × 600 the ratios are 0.5 and 1.5: 0.5 wins, the drawing becomes 320 × 200, 400 are left over in height and `(100, 100)` goes to `(50, 250)`. This calculation has a name: **fitting**. A single scale, so nothing is distorted, and two margins.\n\n**What already exists** `VIEW`, which is `{ width: 640, height: 400 }`, and the types `Vec2` (a list of two numbers) and `Size`. The app draws the grid, the point and the numbers beside it; your pieces say where each thing lands.\n\n**Your piece** `toPanel(p, view, panel)` takes a point of the drawing, the size of the drawing and the size of the panel, and returns the same point in panel units: the margin plus the coordinate times the scale. `toDrawing(q, view, panel)` goes the other way, and it is the one that turns a click into drawing coordinates: it removes the margin and only then divides by the scale. A click on the margin lands outside the drawing, with a negative coordinate or one larger than the size, and that is correct. Neither of them changes the lists it receives.\n\n**Visual proof** The orange ring is P after going to the panel and coming back through your two pieces. With both right it hugs the point at any window size, and the numbers beside it show the scale and the margins of that moment. With one of them wrong, the ring comes loose from P as soon as the window changes proportion.",
+  "hints": [
+    "Measure the panel in drawing units: how many panel units fit in one drawing unit across? And down? When the two answers differ, only one of them keeps the whole drawing in view.",
+    "A panel of 1000 × 400: the ratios are 1.5625 and 1, and 1 wins. The drawing takes 640 × 400, leaving 360 in width and nothing in height. Half of what is left goes on each side: the left margin is 180 and the top one is 0. So `(320, 200)` goes to `(180 + 320 × 1, 0 + 200 × 1)`.",
+    "Compute `scale = Math.min(panel.width / view.width, panel.height / view.height)`, then `left = (panel.width - view.width * scale) / 2` and `top` the same way with the heights. `toPanel` returns `[left + p[0] * scale, top + p[1] * scale]`. `toDrawing` undoes it in reverse order: `[(q[0] - left) / scale, (q[1] - top) / scale]`."
+  ],
+  "reading": {
+    "title": "Two rulers for the same point",
+    "text": "Every drawing in this course is made in `viewBox` units, and only at the last moment becomes panel units. It is the same split SVG makes with `preserveAspectRatio=\"xMidYMid meet\"`: a single scale, so nothing is distorted, and the leftover divided into two equal margins.\n\nKeeping the points in drawing units is what lets the window change size without anyone recomputing the scene. From step 2 on, everything you compute ends in drawing units, and these two pieces take care of the rest.",
+    "rules": [
+      "The origin is the top left corner; x grows to the right and y grows downward.",
+      "The scale is the smaller of the two ratios between the panel and the drawing.",
+      "The margin is half of what is left over in each direction, and it can be zero.",
+      "The way back undoes the steps in reverse order: remove the margin, then divide by the scale."
+    ]
+  }
+}

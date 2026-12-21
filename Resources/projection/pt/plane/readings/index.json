@@ -1,0 +1,17 @@
+[
+  {
+    "id": "see-plane",
+    "title": "Um ponto são dois números",
+    "summary": "A área de desenho vazia, a origem no canto de cima, as unidades do viewBox e a conta que leva um ponto do desenho ao painel e um clique de volta ao desenho."
+  },
+  {
+    "id": "see-line",
+    "title": "De A até B",
+    "summary": "O passo que leva de um ponto a outro, por que a ordem da subtração importa e como o teorema de Pitágoras mede o caminho direto, com duas ou três coordenadas."
+  },
+  {
+    "id": "see-motion",
+    "title": "Um ponto entre dois pontos",
+    "summary": "A interpolação linear de um número e de um ponto, o que acontece fora das pontas e por que calcular a posição a partir do relógio permite pausar e voltar no tempo."
+  }
+]

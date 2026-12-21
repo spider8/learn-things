@@ -14,6 +14,9 @@ let package = Package(
         .target(name: "TCPCore", dependencies: ["PieceCore", "LearnCore"]),
         .target(name: "DatabaseCore", dependencies: ["PieceCore", "LearnCore"]),
         .target(name: "EditorCore", dependencies: ["PieceCore", "LearnCore"]),
+        .target(name: "ProjectionCore", dependencies: ["PieceCore", "LearnCore"]),
+        .target(name: "ProjectionUI", dependencies: ["ProjectionCore", "PieceCore", "PieceUI", "LearnUI"]),
+        .testTarget(name: "ProjectionCoreTests", dependencies: ["ProjectionCore", "ProjectionUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         .target(name: "BrowserCore", dependencies: ["PieceCore", "LearnCore"]),
         // A libpq do PostgreSQL do Homebrew é aberta com dlopen pelo próprio SQLCore (LibPQ.swift):
         // o app compila e abre sem o PostgreSQL, e o que for instalado com o app aberto já serve.
@@ -36,7 +39,7 @@ let package = Package(
         .target(name: "BrowserUI", dependencies: ["BrowserCore", "PieceCore", "PieceUI", "LearnUI"]),
         .target(name: "SQLUI", dependencies: ["SQLCore", "LearnUI"]),
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
-        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI", "EditorUI", "BrowserUI"]),
+        .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
 
         .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
         .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
@@ -57,6 +60,6 @@ let package = Package(
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
     ]
 )

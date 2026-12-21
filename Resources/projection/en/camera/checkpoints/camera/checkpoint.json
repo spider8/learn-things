@@ -1,0 +1,29 @@
+{
+  "number": 10,
+  "title": "The camera",
+  "concept": "If you walk to the right, where does the box go?",
+  "role": "describes who is looking and measures each point the way the camera sees it",
+  "chapter": "see-camera",
+  "pieces": [
+    "cameraBasis",
+    "toCamera",
+    "sphere"
+  ],
+  "summary": "The isometric projection is one view only, with the weights written by hand inside the formula. Looking at the box from another side would take another formula, and one more for each new angle. Instead, describe who is looking. And start with a simple question: if you walk to the right, where does the box go on screen?\n\nIn the lab, change the orbit and follow the miniature seen from above: who turns, the box or the camera? Before you use the sideways offset to the right, make a prediction of which way the box goes. Raise the elevation until you look straight down. Then try to recover the isometric drawing: adjust the orbit and the elevation until the box fits the dashed outline, and read the two angles.\n\nA camera is a place, the **eye**, and three directions of length 1, perpendicular to each other and written in world coordinates: its right, its up and its forward. To find where a point is the way the camera sees it, subtract the eye from the point and measure that step along each direction with a dot product. With the camera facing the Y axis at floor level, right is `(1, 0, 0)`, up is `(0, 0, 1)` and forward is `(0, −1, 0)`. With the eye at `(0, 10, 0)`, the point `(3, 4, 5)` is `(3, −6, 5)` away from the eye, and the three products give 3 to the right, 5 up and 6 ahead. If the eye walks 2 to the right, the first number drops to 1: the box goes to the left. Those three numbers are the coordinates of the point in **camera space**, and the trio of directions is its **basis**.\n\n**What already exists** `dot`, `subtract` and `direction`, which here returns the cosine and the sine of each angle. The lab computes the eye with your basis, target − forward × distance + right × sideways offset, and draws each point with camera x to the right and camera y upward.\n\n**Your piece** `cameraBasis(azimuth, elevation)` takes two angles in degrees and returns a `CameraBasis`, `{ right, up, forward }`. The azimuth `a` turns around Z, measured from the Y axis toward X; the elevation `e` rises from the floor. The three directions are `right = [cos a, −sin a, 0]`, `up = [−sin a · sin e, −cos a · sin e, cos e]` and `forward = [−sin a · cos e, −cos a · cos e, −sin e]`. `toCamera(point, eye, basis)` returns `[x, y, depth]`: the dot products of `subtract(point, eye)` with `right`, `up` and `forward`. The depth is positive in front of the camera and negative behind it. `sphere(longitude, latitude)` takes two angles in radians and returns the `Vec3` of length 1 `[cos φ · cos λ, cos φ · sin λ, sin φ]`: it is `direction` with a second angle, and it is the piece that opens **From map to globe**.\n\n**Visual proof** Changing the orbit turns the box on screen, and in the miniature it is the camera that goes around. The sideways offset to the right takes the box to the left. With the elevation at 90° the plan shows up, with nothing breaking. And with azimuth 45° and elevation near 35.264° the box fits the dashed outline of the isometric view.",
+  "hints": [
+    "Stand facing the box and point three fingers: to your right, up and ahead. If you take a quarter turn around the box, which of those three arrows change in the world? And if you climb a ladder and look down?",
+    "With azimuth 0 and elevation 0, the sines are 0 and the cosines are 1: `right` is `(1, 0, 0)`, `up` is `(0, 0, 1)` and `forward` is `(0, −1, 0)`. For the point `(3, 4, 5)` and the eye `(0, 10, 0)`, the step is `(3, −6, 5)`. The products are 3 × 1 = 3, 5 × 1 = 5 and (−6) × (−1) = 6. With azimuth 90, `right` becomes `(0, −1, 0)` and `forward` becomes `(−1, 0, 0)`.",
+    "In `cameraBasis`, take `const [cosA, sinA] = direction(azimuth)` and `const [cosE, sinE] = direction(elevation)` and fill in the three lists of the statement. In `toCamera`, compute `relative = subtract(point, eye)` and return `[dot(relative, basis.right), dot(relative, basis.up), dot(relative, basis.forward)]`. In `sphere`, `ring = Math.cos(latitude)` and the result is `[ring * Math.cos(longitude), ring * Math.sin(longitude), Math.sin(latitude)]`."
+  ],
+  "reading": {
+    "title": "Looking is measuring in other directions",
+    "text": "The scene does not move when the camera turns. What changes is the three directions each point is measured in, and the measurement is always the same calculation: one dot product per direction. The isometric formula of step 5 was a case of this with the directions frozen.\n\nThe 30° of the axes is an angle of the drawing. The camera that produces that drawing sits at 45° of azimuth and about 35.264° of elevation, and the drawing still comes out enlarged by √1.5, close to 1.2247.",
+    "rules": [
+      "The camera is an eye and three directions of length 1, perpendicular to each other.",
+      "Each camera coordinate is the dot product of point minus eye with one direction.",
+      "Positive depth is in front of the camera; negative is behind it.",
+      "Looking straight down is not a special case: the directions come straight from sines and cosines.",
+      "`sphere` takes radians and always returns length 1."
+    ]
+  }
+}

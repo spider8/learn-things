@@ -1,0 +1,31 @@
+{
+  "number": 8,
+  "title": "Visibilidade",
+  "concept": "Como apagar as linhas do fundo sem adivinhar?",
+  "role": "decide quais faces estão viradas para o olho e em que ordem pintar as peças",
+  "chapter": "see-visibility",
+  "pieces": [
+    "dot",
+    "cross",
+    "faceNormal",
+    "isFacing",
+    "paintOrder"
+  ],
+  "summary": "A caixa em arame mostra as doze arestas, inclusive as do fundo. O olho não consegue decidir qual canto está na frente, e a figura parece virar do avesso enquanto você olha. Como apagar as linhas do fundo sem adivinhar?\n\nNo laboratório, comece com todas as arestas à mostra. Aponte as três faces que você acha que estão viradas para você e só então ligue o controle que esconde as faces de costas. Inverta a ordem dos cantos de uma face e faça a previsão do que acontece com ela. Depois abra a cena de duas peças, ache o erro de pintura e divida a barra.\n\nToda face tem uma seta perpendicular a ela, apontando para fora da caixa: a **normal**. Ela sai de dois passos sobre a face, do primeiro canto ao segundo e do primeiro ao terceiro. No tampo de `box(2, 3, 5)` esses passos são `(2, 0, 0)` e `(2, 3, 0)`. O **produto vetorial** de `a` e `b` é a lista `[a1·b2 − a2·b1, a2·b0 − a0·b2, a0·b1 − a1·b0]`, perpendicular aos dois: aqui dá `[0 × 0 − 0 × 3, 0 × 2 − 2 × 0, 2 × 3 − 0 × 2]`, que é `(0, 0, 6)`, para cima. Na isométrica o olho fica na direção `(1, 1, 1)`. Multiplique as duas setas componente a componente e some: 0 × 1 + 0 × 1 + 6 × 1 = 6. Essa soma é o **produto escalar**, e o sinal dela responde à pergunta: positivo é de frente, negativo é de costas, zero é de perfil. A base tem a normal `(0, 0, −6)` e dá −6. Esconder as faces de sinal negativo ou zero se chama **descarte de faces de costas**.\n\n**O que já existe** `box`, que lista os cantos de cada face no mesmo sentido, e `subtract`. O laboratório entrega a direção do olho e a profundidade do centro de cada peça, e pinta na ordem que a sua peça devolver.\n\n**Sua peça** `dot(a, b)` recebe dois `Vec3` e devolve um número, a soma dos três produtos. `cross(a, b)` devolve o `Vec3` da fórmula acima; trocar `a` e `b` inverte o resultado. `faceNormal(a, b, c)` recebe três cantos de uma face, na ordem em que ela os lista, e devolve `cross(subtract(b, a), subtract(c, a))`, sem acertar o comprimento. `isFacing(normal, toEye)` devolve `true` só quando o produto escalar passa de `1e-9`: uma face de perfil não é desenhada, e a folga absorve o erro de arredondamento. `paintOrder(depths)` recebe uma profundidade por peça e devolve os índices do mais distante ao mais próximo; no empate fica quem veio antes na lista, e a lista recebida não é alterada.\n\n**Prova visual** Com as faces de costas escondidas sobram nove arestas, o tampo e as duas paredes do lado do olho, e a caixa para de virar do avesso. Inverter a ordem de uma face visível faz ela sumir e abre um buraco. Na cena de duas peças, a barra comprida é pintada por cima do cubo que está na frente dela, porque a ordem olha só o centro de cada peça; dividir a barra em pedaços conserta o desenho.",
+  "hints": [
+    "Para cada face, pense na seta que sai dela para fora da caixa. Ela aponta mais para o lado do olho ou para o lado contrário? Você precisa de uma conta entre duas setas que devolva um número só, cujo sinal diga isso.",
+    "A parede `[1, 2, 6, 5]` de `box(2, 3, 5)` tem os cantos `[2, 0, 0]`, `[2, 3, 0]` e `[2, 3, 5]`. Os passos são `(0, 3, 0)` e `(0, 3, 5)`, e o produto vetorial é `[3 × 5 − 0 × 3, 0 × 0 − 0 × 5, 0 × 3 − 3 × 0]`, ou `(15, 0, 0)`. Com o olho em `(1, 1, 1)` o produto escalar é 15: de frente. A parede oposta dá `(−15, 0, 0)` e −15: de costas.",
+    "`dot` soma `a[0] * b[0]`, `a[1] * b[1]` e `a[2] * b[2]`. `cross` devolve `[a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]`. `isFacing` é `dot(normal, toEye) > 1e-9`. Em `paintOrder`, ordene os índices com `depths.map((_, i) => i).sort((i, j) => depths[j] - depths[i] || i - j)`."
+  ],
+  "reading": {
+    "title": "O sinal de um número decide",
+    "text": "Decidir o que aparece custa duas contas. A primeira é por face: a normal sai da ordem dos cantos, e o sinal do produto escalar com a direção do olho diz se a face está de frente. Numa caixa sozinha isso basta, porque as faces de frente nunca se cobrem.\n\nA segunda é entre peças: pintar da mais distante à mais próxima, o **algoritmo do pintor**. Ele ordena pelo centro de cada peça e por isso tem limite. O curso fica dentro dele: caixas separadas, torres com o andar de cada peça declarado, câmera acima do chão.",
+    "rules": [
+      "A normal de uma face é o produto vetorial de dois passos que saem do primeiro canto.",
+      "Inverter a ordem dos cantos inverte a normal.",
+      "Produto escalar positivo é de frente; zero ou negativo não é desenhado.",
+      "Pinte do mais distante ao mais próximo, e no empate mantenha a ordem da lista.",
+      "Ordenar pelo centro falha quando uma peça comprida passa por trás de uma pequena: divida a comprida."
+    ]
+  }
+}

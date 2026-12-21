@@ -1,0 +1,29 @@
+{
+  "number": 13,
+  "title": "CPU ⇄ RAM",
+  "concept": "A órbita pode atrasar o sinal?",
+  "role": "a posição do sinal na rota em qualquer segundo, e qual chip ele acende",
+  "chapter": "see-signal",
+  "pieces": [
+    "pathLength",
+    "pointAt",
+    "signal"
+  ],
+  "summary": "A placa está montada. A mesma caixa da etapa 7, repetida com outros tamanhos e posições, faz a placa, a CPU com os contatos e a RAM com os módulos, e a câmera gira em volta de tudo. Falta o sinal que corre de um chip ao outro por uma trilha. Se você girar a câmera no meio da viagem, a órbita pode atrasar o sinal?\n\nNo laboratório, toque a animação e faça a previsão de em que segundo a RAM acende. Depois gire a câmera durante a viagem: vista de lado, com a trilha encurtada na tela, o sinal chega antes? Pause, avance quadro a quadro, volte o tempo e confira se, para o mesmo segundo, o sinal está sempre no mesmo ponto da placa.\n\nA trilha é uma lista de pontos do mundo ligados por trechos retos. Tome a de três pontos `(0, 0, 0)`, `(30, 0, 0)` e `(30, 40, 0)`: os trechos medem 30 e 40, e o total é 70. A 10 unidades por segundo, em 3,5 s o sinal andou 35. O primeiro trecho gasta 30 e sobram 5 para o segundo, que mede 40: a fração é 5 / 40, e um `lerp` entre as pontas dele dá `(30, 5, 0)`. A chegada é em 70 / 10 = 7 s. Aos 9 s ele andou 90, passou 20 do fim e já está voltando, a 70 − 20 = 50 do começo, em `(30, 20, 0)`. Aos 14 s está de novo na partida e tudo recomeça. Nada dessa conta olha para a tela nem para a câmera. Na placa, a rota mede 137 e a velocidade é 32: o sinal toca a RAM em 137 / 32 = 4,28125 s e volta à CPU em 8,5625 s. Uma lista de pontos percorrida assim é uma **rota**, e uma posição que sai inteira do relógio é uma **função do tempo**.\n\n**O que já existe** Tudo o que você construiu: `box` para as peças, a câmera, as duas projeções e o recorte para desenhá-las, e `subtract`, `lengthOf` e `lerpPoint` para medir e andar. O laboratório entrega a rota, a velocidade e os segundos do relógio da simulação, projeta a posição que a sua peça devolve e acende o chip indicado.\n\n**Sua peça** `pathLength(route)` recebe uma lista de `Vec3` e devolve a soma dos comprimentos dos trechos; uma rota de um ponto só mede 0. `pointAt(route, distance)` devolve o ponto que fica a essa distância do começo, andando pela rota: uma distância negativa dá o primeiro ponto, uma maior que o total dá o último, e um trecho de comprimento zero é pulado sem divisão. `signal(route, speed, seconds)` devolve um `Signal`, `{ position, lit }`, para uma viagem de ida e volta sem fim: `position` é onde o sinal está naquele segundo, e `lit` diz qual ponta ele alcançou por último, 0 para o começo e 1 para o fim. Segundos negativos valem como zero, e uma rota de um ponto só devolve esse ponto com `lit` igual a 0.\n\n**Prova visual** O sinal sai da CPU, dobra as esquinas da trilha sem mudar de velocidade e, ao tocar a RAM aos 4,28 s, ela muda de cor; na volta, é a CPU que acende aos 8,56 s. Girar a câmera durante a viagem não muda o instante da chegada, e voltar o relógio para o mesmo segundo repõe o sinal no mesmo ponto da placa.",
+  "hints": [
+    "Esqueça a tela por um momento. Se você sabe a velocidade e quantos segundos passaram, sabe quanto o sinal andou. Sobra uma pergunta: em que trecho da rota essa distância cai, e quanto dela sobra dentro do trecho?",
+    "Na rota `(0, 0, 0)`, `(30, 0, 0)`, `(30, 40, 0)`, a 10 por segundo, aos 3,5 s o sinal andou 35. O primeiro trecho mede 30 e não basta: sobram 5. O segundo mede 40, e 5 / 40 = 0,125 do caminho dele é `(30, 5, 0)`. Aos 9 s ele andou 90, mais que os 70 da ida: está voltando, a 140 − 90 = 50 do começo, em `(30, 20, 0)`, com `lit` igual a 1.",
+    "Em `pointAt`, guarde `left = Math.max(0, distance)` e percorra os trechos: se `left <= stretch` e `stretch > 0`, devolva `lerpPoint(route[i - 1], route[i], left / stretch)`; senão tire `stretch` de `left`. Depois do laço, devolva uma cópia do último ponto. Em `signal`, com `total = pathLength(route)`, faça `travelled = (Math.max(0, seconds) * speed) % (2 * total)` e `returning = travelled >= total`; a posição é `pointAt(route, returning ? 2 * total - travelled : travelled)` e `lit` é 1 na volta. Trate antes o caso `total === 0`."
+  ],
+  "reading": {
+    "title": "O relógio manda, a câmera só olha",
+    "text": "O sinal vive no mundo. A posição dele sai da distância andada sobre a rota, a distância sai dos segundos, e a câmera só entra depois, para mostrar onde ele está. Por isso nenhum giro, zoom ou troca de projeção muda o instante da chegada.\n\nComo a posição é uma função do tempo, pausar, andar quadro a quadro e voltar são a mesma operação: pedir outro segundo. É a ideia da etapa 3, agora com todas as peças do motor em volta dela.",
+    "rules": [
+      "O comprimento da rota é a soma dos comprimentos dos trechos, medidos no mundo.",
+      "A distância andada é a velocidade vezes os segundos; ela escolhe o trecho e a fração dentro dele.",
+      "Um trecho de comprimento zero é pulado, sem divisão por zero.",
+      "A ida e volta se repete com o resto da divisão pelo dobro do comprimento.",
+      "O mesmo segundo dá sempre a mesma posição, seja qual for a câmera."
+    ]
+  }
+}

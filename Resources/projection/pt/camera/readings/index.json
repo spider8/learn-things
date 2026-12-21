@@ -1,0 +1,22 @@
+[
+  {
+    "id": "see-camera",
+    "title": "Uma câmera são três direções",
+    "summary": "Da fórmula fixa à câmera: o olho, a base de três direções, os produtos escalares que medem cada ponto, a órbita e a elevação, e a diferença entre os 30° do desenho e os 35,264° da câmera isométrica."
+  },
+  {
+    "id": "globe",
+    "title": "Do mapa ao globo",
+    "summary": "As mesmas peças numa esfera: longitude e latitude viram uma direção, dois lugares caem no mesmo pixel, o sinal de um produto escalar esconde o lado de trás, e o mapa se fecha em globo com uma interpolação."
+  },
+  {
+    "id": "see-perspective",
+    "title": "Dividir pela profundidade",
+    "summary": "Por que o que está longe parece menor: os triângulos semelhantes atrás da perspectiva, a distância focal a partir do campo de visão e a diferença entre chegar perto e estreitar o campo."
+  },
+  {
+    "id": "see-clip",
+    "title": "O que fica à frente da câmera",
+    "summary": "O que a divisão faz com um ponto atrás do olho, o plano próximo, como cortar uma aresta e uma face nele e por que o recorte vem sempre antes da projeção."
+  }
+]

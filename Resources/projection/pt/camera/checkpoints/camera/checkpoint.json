@@ -1,0 +1,29 @@
+{
+  "number": 10,
+  "title": "A câmera",
+  "concept": "Se você andar para a direita, para onde vai a caixa?",
+  "role": "descreve quem olha e mede cada ponto do jeito que a câmera vê",
+  "chapter": "see-camera",
+  "pieces": [
+    "cameraBasis",
+    "toCamera",
+    "sphere"
+  ],
+  "summary": "A projeção isométrica é uma vista só, com os pesos escritos à mão dentro da fórmula. Para olhar a caixa por outro lado seria preciso outra fórmula, e outra para cada novo ângulo. Em vez disso, descreva quem olha. E comece por uma pergunta simples: se você andar para a direita, para onde vai a caixa na tela?\n\nNo laboratório, mexa na órbita e acompanhe a miniatura vista de cima: quem gira, a caixa ou a câmera? Antes de usar o deslocamento lateral para a direita, faça a previsão de para que lado a caixa vai. Suba a elevação até olhar bem de cima. Depois tente recuperar o desenho isométrico: ajuste a órbita e a elevação até a caixa encaixar no contorno tracejado, e leia os dois ângulos.\n\nUma câmera são um lugar, o **olho**, e três direções de comprimento 1, perpendiculares entre si e escritas em coordenadas do mundo: a direita dela, o alto dela e a frente dela. Para saber onde um ponto fica do jeito que a câmera vê, tire o olho do ponto e meça esse passo ao longo de cada direção com um produto escalar. Com a câmera de frente para o eixo Y e na altura do chão, a direita é `(1, 0, 0)`, o alto é `(0, 0, 1)` e a frente é `(0, −1, 0)`. Com o olho em `(0, 10, 0)`, o ponto `(3, 4, 5)` fica a `(3, −6, 5)` do olho, e os três produtos dão 3 à direita, 5 acima e 6 à frente. Se o olho andar 2 para a direita, o primeiro número cai para 1: a caixa vai para a esquerda. Esses três números são as coordenadas do ponto no **espaço da câmera**, e o trio de direções é a **base** dela.\n\n**O que já existe** `dot`, `subtract` e `direction`, que aqui devolve o cosseno e o seno de cada ângulo. O laboratório calcula o olho com a sua base, alvo − frente × distância + direita × deslocamento lateral, e desenha cada ponto com o x da câmera para a direita e o y da câmera para cima.\n\n**Sua peça** `cameraBasis(azimuth, elevation)` recebe dois ângulos em graus e devolve um `CameraBasis`, `{ right, up, forward }`. O azimute `a` gira em torno de Z, medido a partir do eixo Y em direção a X; a elevação `e` sobe a partir do chão. As três direções são `right = [cos a, −sin a, 0]`, `up = [−sin a · sin e, −cos a · sin e, cos e]` e `forward = [−sin a · cos e, −cos a · cos e, −sin e]`. `toCamera(point, eye, basis)` devolve `[x, y, depth]`: os produtos escalares de `subtract(point, eye)` com `right`, `up` e `forward`. A profundidade é positiva à frente da câmera e negativa atrás. `sphere(longitude, latitude)` recebe dois ângulos em radianos e devolve o `Vec3` de comprimento 1 `[cos φ · cos λ, cos φ · sin λ, sin φ]`: é `direction` com um segundo ângulo, e é a peça que abre **Do mapa ao globo**.\n\n**Prova visual** Mexer na órbita gira a caixa na tela, e na miniatura quem dá a volta é a câmera. O deslocamento lateral para a direita leva a caixa para a esquerda. Com a elevação em 90° aparece a planta, sem nada quebrar. E com azimute 45° e elevação perto de 35,264° a caixa encaixa no contorno tracejado da isométrica.",
+  "hints": [
+    "Fique de frente para a caixa e aponte três dedos: para a sua direita, para cima e para a frente. Se você der um quarto de volta em torno da caixa, quais dessas três setas mudam no mundo? E se subir numa escada e olhar para baixo?",
+    "Com azimute 0 e elevação 0, os senos são 0 e os cossenos são 1: `right` é `(1, 0, 0)`, `up` é `(0, 0, 1)` e `forward` é `(0, −1, 0)`. Para o ponto `(3, 4, 5)` e o olho `(0, 10, 0)`, o passo é `(3, −6, 5)`. Os produtos são 3 × 1 = 3, 5 × 1 = 5 e (−6) × (−1) = 6. Com azimute 90, `right` vira `(0, −1, 0)` e `forward` vira `(−1, 0, 0)`.",
+    "Em `cameraBasis`, pegue `const [cosA, sinA] = direction(azimuth)` e `const [cosE, sinE] = direction(elevation)` e preencha as três listas do enunciado. Em `toCamera`, calcule `relative = subtract(point, eye)` e devolva `[dot(relative, basis.right), dot(relative, basis.up), dot(relative, basis.forward)]`. Em `sphere`, `ring = Math.cos(latitude)` e o resultado é `[ring * Math.cos(longitude), ring * Math.sin(longitude), Math.sin(latitude)]`."
+  ],
+  "reading": {
+    "title": "Olhar é medir em outras direções",
+    "text": "A cena não se mexe quando a câmera gira. O que muda são as três direções em que cada ponto é medido, e a medida é sempre a mesma conta: um produto escalar por direção. A fórmula isométrica da etapa 5 era um caso disso com as direções congeladas.\n\nOs 30° dos eixos são um ângulo do desenho. A câmera que produz esse desenho fica a 45° de azimute e a cerca de 35,264° de elevação, e o desenho ainda sai ampliado por √1,5, perto de 1,2247.",
+    "rules": [
+      "A câmera é um olho e três direções de comprimento 1, perpendiculares entre si.",
+      "Cada coordenada da câmera é o produto escalar de ponto menos olho com uma direção.",
+      "Profundidade positiva é à frente da câmera; negativa é atrás.",
+      "Olhar bem de cima não é caso especial: as direções saem direto de senos e cossenos.",
+      "`sphere` recebe radianos e devolve sempre comprimento 1."
+    ]
+  }
+}

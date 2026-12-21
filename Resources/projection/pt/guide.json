@@ -1,0 +1,317 @@
+[
+  {
+    "id": "plane",
+    "question": "Depois de marcar um ponto: se o painel ficar duas vezes mais largo, com a mesma altura, onde o ponto aparece?",
+    "options": [
+      "Duas vezes mais à direita: o desenho estica junto",
+      "No mesmo lugar do desenho, com uma margem de cada lado",
+      "Colado ao canto de cima, com toda a sobra à direita"
+    ],
+    "answer": 1,
+    "why": "O desenho cabe inteiro e não deforma: a escala é a menor das duas razões entre painel e desenho, e a sobra vira duas margens iguais. Mude a largura da janela e acompanhe a escala e as margens nas contas.",
+    "try": [
+      "Clique em vários lugares e leia as coordenadas: x cresce para a direita, y cresce para baixo.",
+      "Esconda a grade: o ponto continua onde estava.",
+      "Estreite a janela até a margem trocar dos lados para cima e para baixo."
+    ],
+    "name": "Sistema de coordenadas do desenho e enquadramento no painel"
+  },
+  {
+    "id": "line",
+    "question": "Para ir de A até B você anda 30 para a direita e 40 para baixo. Quanto mede o caminho direto?",
+    "options": [
+      "70",
+      "50",
+      "35"
+    ],
+    "answer": 1,
+    "why": "Os dois passos formam um canto reto, e o caminho direto é o lado maior desse triângulo: √(30² + 40²) = 50. Marque A e B e veja a mesma conta com os seus números.",
+    "try": [
+      "Marque A com um clique e B com outro.",
+      "Mostre só o passo horizontal, depois o vertical, depois o segmento.",
+      "Arraste B para cima e para a esquerda de A: os passos ficam negativos, o comprimento não."
+    ],
+    "name": "Vetor (B − A) e o comprimento dele"
+  },
+  {
+    "id": "motion",
+    "question": "Um ponto sai de 100 e vai até 300. Onde ele está quando t = 0,25?",
+    "options": [
+      "125",
+      "150",
+      "175"
+    ],
+    "answer": 1,
+    "why": "Um quarto do caminho: 100 + (300 − 100) × 0,25 = 150. Arraste t e veja a mesma conta, uma vez para x e outra para y.",
+    "try": [
+      "Arraste t de 0 até 1.",
+      "Ligue o relógio, pause no meio e volte: o mesmo instante dá sempre o mesmo ponto.",
+      "Com o relógio parado, arraste A: P acompanha sem sair da fração em que estava."
+    ],
+    "name": "Interpolação linear (lerp)"
+  },
+  {
+    "id": "axes",
+    "question": "Z sobe na vertical. Para os três eixos ficarem igualmente afastados, a 120° um do outro, quanto os eixos do chão descem em relação à horizontal?",
+    "options": [
+      "45°",
+      "30°",
+      "60°"
+    ],
+    "answer": 1,
+    "why": "X precisa ficar a 120° de Z, e Z está a 90° da horizontal: sobram 30° para baixo. Leve o controle até os três vãos mostrarem 120°.",
+    "try": [
+      "Comece em 0°: X e Y viram uma linha só, e a profundidade some.",
+      "Suba até 30° e confira os três vãos nas contas.",
+      "Olhe o triângulo ao lado: metade de um equilátero de lado 2 tem catetos 1 e √3."
+    ],
+    "name": "Direção unitária: seno, cosseno, graus e radianos"
+  },
+  {
+    "id": "iso",
+    "question": "Andando 40 em X e depois 40 em Y, onde o ponto termina na tela?",
+    "options": [
+      "Bem abaixo da origem: os passos para os lados se cancelam",
+      "À direita da origem: X manda mais",
+      "De volta à origem"
+    ],
+    "answer": 0,
+    "why": "A seta de X vale (+34,64; +20) e a de Y, (−34,64; +20). As partes horizontais se cancelam e as verticais se somam: (0; 40). Mostre a seta de Y e confira.",
+    "try": [
+      "Mostre a seta de X e depois a de Y.",
+      "Suba Z até 15: o ponto vai para (0; 25), e u não muda.",
+      "Esconda uma seta: o trecho tracejado é a parcela que falta na soma.",
+      "Leve a barra da planta até a metade: a mistura de posições anda pela corda reta, a câmera girando anda pela curva."
+    ],
+    "name": "Projeção isométrica, e a matriz de duas linhas que guarda os seis pesos"
+  },
+  {
+    "id": "diamond",
+    "question": "Os quatro cantos estão projetados no lugar certo. Ligando na ordem 0, 2, 1, 3, o que aparece?",
+    "options": [
+      "O mesmo losango",
+      "Uma gravata: o contorno cruza a si mesmo",
+      "Um triângulo"
+    ],
+    "answer": 1,
+    "why": "Os pontos estão certos, mas a ordem diz quem é vizinho de quem, e 0 → 2 atravessa o losango pela diagonal. Troque os dois índices e veja.",
+    "try": [
+      "Projete um canto por vez e acompanhe cada conta.",
+      "Feche o contorno: a última aresta volta ao canto 0.",
+      "Troque os índices 1 e 2 e desfaça."
+    ],
+    "name": "Polígono por índices, na ordem da borda"
+  },
+  {
+    "id": "box",
+    "question": "Uma caixa tem 8 vértices. Com altura 0, quantos pontos diferentes aparecem na tela?",
+    "options": [
+      "8",
+      "4",
+      "Nenhum"
+    ],
+    "answer": 1,
+    "why": "A tampa cai exatamente sobre a base: cada canto de cima divide o lugar com o de baixo, e os rótulos viram 0/4, 1/5, 2/6 e 3/7. Suba a altura e veja cada par se separar na vertical.",
+    "try": [
+      "Suba a altura aos poucos.",
+      "Clique num vértice da tampa e siga as contas: só z muda no mundo, só v muda na tela.",
+      "Leia as seis faces nas contas: cada uma é uma lista de quatro índices."
+    ],
+    "name": "Malha: vértices e faces por índices"
+  },
+  {
+    "id": "visibility",
+    "question": "Uma caixa tem 6 faces. Vista de fora, quantas podem aparecer ao mesmo tempo?",
+    "options": [
+      "As 6",
+      "No máximo 3",
+      "Sempre 2"
+    ],
+    "answer": 1,
+    "why": "De cada par de faces opostas, só uma pode estar virada para o olho. A conta: o produto escalar entre a normal da face e a direção do olho é positivo nas que aparecem.",
+    "try": [
+      "Comece só com as arestas: são 12 linhas, e não dá para saber que canto está na frente.",
+      "Esconda as faces de costas e pinte as que sobraram.",
+      "Inverta a ordem dos cantos de uma face: a normal vira, e a face some.",
+      "Abra a cena de duas peças: pela ordem dos centros a barra é pintada por cima do cubo. Divida a barra."
+    ],
+    "name": "Normal, produto escalar, faces de frente e a ordem do pintor"
+  },
+  {
+    "id": "light",
+    "question": "A luz vem de cima e de um lado. Girando só a vista, com a luz parada, o tom de cada face muda?",
+    "options": [
+      "Sim, todas mudam",
+      "Não: o tom fica preso à face",
+      "Só o tom da tampa muda"
+    ],
+    "answer": 1,
+    "why": "O brilho depende do ângulo entre a face e a luz, e nenhuma das duas se mexeu. Girar a vista só troca quais faces aparecem. Girar a luz faz o contrário: as mesmas faces, tons novos.",
+    "try": [
+      "Passe pelas quatro pinturas: arame, uma cor só, três tons fixos e luz calculada.",
+      "Gire a luz com a vista parada.",
+      "Leve a luz ambiente a 0 e depois a 1.",
+      "Gire a vista com a luz parada e clique numa face para ler o brilho dela."
+    ],
+    "name": "Luz direcional e luz ambiente"
+  },
+  {
+    "id": "camera",
+    "question": "No desenho isométrico os eixos do chão ficam a 30°. A que altura está a câmera que produz esse desenho?",
+    "options": [
+      "A 30°",
+      "A cerca de 35,3°",
+      "A 45°"
+    ],
+    "answer": 1,
+    "why": "30° é o ângulo desenhado na tela. A câmera fica mais alta, a asin(1/√3) ≈ 35,264°, girada 45°: dali os três eixos encolhem por igual. Orbite à vontade e depois tente cair de novo sobre o contorno tracejado.",
+    "try": [
+      "Orbite e mude a elevação arrastando o desenho.",
+      "Leve a elevação a 90°: a vista de cima não quebra.",
+      "Mova o alvo e depois o deslocamento lateral, olhando a miniatura.",
+      "Clique num vértice e siga os três produtos escalares que o levam ao espaço da câmera."
+    ],
+    "name": "Base da câmera: direita, cima e frente"
+  },
+  {
+    "id": "perspective",
+    "question": "Duas caixas iguais, uma duas vezes mais longe do olho. Na perspectiva, que tamanho a de longe tem na tela?",
+    "options": [
+      "O mesmo da outra",
+      "A metade",
+      "Um quarto"
+    ],
+    "answer": 1,
+    "why": "Triângulos semelhantes: o tamanho na tela é f × tamanho / profundidade, e dobrar a profundidade divide por dois. Na ortográfica a profundidade nem entra na conta.",
+    "try": [
+      "Alterne entre ortográfica e perspectiva com a mesma câmera.",
+      "Aproxime a câmera: a caixa de perto cresce mais depressa que a de longe.",
+      "Estreite o campo de visão: tudo cresce junto, sem mudar a relação entre as duas."
+    ],
+    "name": "Projeção em perspectiva e distância focal"
+  },
+  {
+    "id": "clip",
+    "question": "Um canto do triângulo passa para trás do olho. Dividindo pela profundidade mesmo assim, o que acontece com ele na tela?",
+    "options": [
+      "Some sozinho",
+      "Reaparece do lado oposto, espelhado",
+      "Fica parado na borda"
+    ],
+    "answer": 1,
+    "why": "Uma profundidade negativa troca o sinal de u e de v, e perto de zero a divisão explode. Por isso o recorte vem antes da divisão: a aresta é cortada onde cruza o plano próximo.",
+    "try": [
+      "Arraste o canto A até cruzar o plano próximo, com o recorte desligado.",
+      "Ligue o recorte: a aresta termina no plano, e a face ganha um canto.",
+      "Leve A bem para trás e conte os cantos que sobraram."
+    ],
+    "name": "Recorte no plano próximo, antes da divisão"
+  },
+  {
+    "id": "signal",
+    "question": "O sinal saiu da CPU e está a caminho da RAM. No meio da viagem, a câmera gira. Em que instante ele chega?",
+    "options": [
+      "Mais cedo, se a câmera chegar perto",
+      "No mesmo instante: 4,28 s",
+      "Depende de quantos quadros foram desenhados"
+    ],
+    "answer": 1,
+    "why": "O sinal anda no mundo, a 32 unidades por segundo numa rota de 137: 137 / 32 = 4,28125 s. A câmera só decide de onde se vê. Pause, volte o tempo, mude a vista: o mesmo instante dá sempre o mesmo estado.",
+    "try": [
+      "Toque, pause e avance quadro a quadro.",
+      "Volte o tempo para antes da chegada: a RAM apaga de novo.",
+      "Orbite e troque de projeção com o relógio andando.",
+      "Clique num vértice da CPU e siga o caminho dele até o painel."
+    ],
+    "name": "Movimento pelo tempo da simulação, em coordenadas do mundo"
+  },
+  {
+    "id": "globe-1",
+    "question": "A está a 30° L e B a 150° L, os dois no equador. Com o globo de frente para a longitude 0°, onde cada um cai na tela?",
+    "options": [
+      "A à direita do centro, B à esquerda",
+      "Os dois no mesmo pixel",
+      "B cai fora do círculo"
+    ],
+    "answer": 1,
+    "why": "No equador, o raio do paralelo é 1. Vistos de cima, A e B têm a mesma componente para leste, pois sen 30° = sen 150° = ½. No próximo estágio, compare as posições na tela.",
+    "try": [
+      "Escolha A, B e P e compare as contas.",
+      "Mova P em latitude: de lado, a altura é sen φ e o raio do paralelo é cos φ.",
+      "Mova P em longitude: de cima, ele gira em volta do paralelo.",
+      "Leve P ao polo norte. Por que mudar a longitude já não o move? Implemente sphere na peça da câmera."
+    ],
+    "name": "Vetor unitário a partir de longitude e latitude"
+  },
+  {
+    "id": "globe-2",
+    "question": "Com A e B no mesmo pixel, qual conta distingue o lado de frente do lado de trás?",
+    "options": [
+      "u",
+      "v",
+      "cosc"
+    ],
+    "answer": 2,
+    "why": "u = cx + R × sen λ, e sen 30° = sen 150° = ½: com R = 100 os dois caem em (cx + 50, cy). O que os separa é a terceira conta, cosc: +√3/2 para A, −√3/2 para B.",
+    "try": [
+      "Escolha A e depois B: u e v iguais, cosc com sinais opostos.",
+      "Compare cosc pelo produto escalar com a fórmula por extenso.",
+      "Gire a vista arrastando o globo: os dois se separam na tela."
+    ],
+    "name": "Projeção ortográfica da esfera"
+  },
+  {
+    "id": "globe-3",
+    "question": "Um lugar a exatamente 90° do centro da vista aparece ou não?",
+    "options": [
+      "Não: já está no lado de trás",
+      "Sim, bem em cima da borda",
+      "Depende do zoom"
+    ],
+    "answer": 1,
+    "why": "cosc = 0 é a borda, e a regra é cosc ≥ 0. Só que cos 90° em ponto flutuante dá 6 × 10⁻¹⁷, às vezes com sinal negativo: por isso um resíduo colado em zero vira zero antes da comparação. E repare que isto não é o plano próximo da câmera: aqui nada é cortado, o ponto inteiro aparece ou some.",
+    "try": [
+      "Esconda o lado de trás e gire o globo: B aparece quando A some.",
+      "Ligue paralelos, meridianos e a nuvem de pontos.",
+      "Abra a vista de perfil: a borda é a linha cosc = 0.",
+      "Escolha um lugar escondido: as contas dele continuam à mostra."
+    ],
+    "name": "Hemisfério visível: cosc ≥ 0"
+  },
+  {
+    "id": "globe-4",
+    "question": "Na variante local, um lugar do lado de trás com cosc = −0,5 some em que instante da transição?",
+    "options": [
+      "Em t = 0,01",
+      "Em t = 0,5",
+      "Em t = 1"
+    ],
+    "answer": 1,
+    "why": "prazo = 1 + cosc = 0,5. Até lá ele anda do mapa até a borda do globo na fração t / prazo: em t = 0,25 está na metade do caminho. Na versão estudada ele teria sumido logo em t = 0,01.",
+    "try": [
+      "Arraste t devagar perto de 0: na versão estudada, metade dos pontos some de uma vez.",
+      "Pare em t = 0,25 e compare os dois lados.",
+      "Volte de 1 para 0: a transição desfaz o mesmo caminho.",
+      "Escolha B e ponha P em 120° L no equador. Com a vista inicial, qual dos dois some primeiro? Confira os prazos.",
+      "Se os prazos fossem iguais, em que instante cada ponto sumiria?"
+    ],
+    "name": "Transição com um prazo para cada ponto"
+  },
+  {
+    "id": "return",
+    "question": "De volta à placa. As três contas do globo já estavam aqui. Em qual peça a interpolação reaparece?",
+    "options": [
+      "Na base da câmera",
+      "No sinal que anda pela rota",
+      "No brilho de cada face"
+    ],
+    "answer": 1,
+    "why": "Direção unitária: a base da câmera e a luz. Produto escalar: levar um ponto ao espaço da câmera, saber se uma face está de frente, calcular o brilho. Interpolação: o recorte no plano próximo e o sinal na rota. São as mesmas três contas, com outros números.",
+    "try": [
+      "Onde você projeta um vértice, decide se uma face aparece e interpola duas posições na placa?",
+      "Confira: a câmera, o instante e as suas peças estão como você deixou.",
+      "Siga para a etapa das duas projeções."
+    ],
+    "name": "Três operações, duas cenas"
+  }
+]

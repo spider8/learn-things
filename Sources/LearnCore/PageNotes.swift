@@ -44,7 +44,7 @@ public struct NotedPage: Sendable, Equatable, Identifiable {
     public var id: String { StudyLog.key(course, route) }
 }
 
-/// Os marcadores e as anotações dos nove cursos: `Application Support/LearnThings/notes.json`,
+/// Os marcadores e as anotações dos cursos: `Application Support/LearnThings/notes.json`,
 /// um arquivo só para os dois idiomas, porque as rotas são as mesmas. Zerar um curso não apaga
 /// nada daqui.
 @MainActor
