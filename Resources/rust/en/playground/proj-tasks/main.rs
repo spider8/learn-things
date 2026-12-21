@@ -20,7 +20,7 @@ fn main() {
         }
     }
     let saved = board.export();
-    println!("--- Saved file ---\n{saved}");
+    println!("--- Exported text ---\n{saved}");
     let reloaded = TaskBoard::import(&saved).unwrap();
     println!("Pending after reload: {}", reloaded.pending().len());
 }

@@ -15,7 +15,7 @@ impl QuadroTarefas {
     pub fn new() -> Self { Self { itens: Vec::new(), proximo_id: 1 } }
 
     pub fn adicionar(&mut self, titulo: &str) -> Option<u32> {
-        let limpo = titulo.replace('|', " ");
+        let limpo = titulo.replace(['|', '\n', '\r'], " ");
         let limpo = limpo.trim();
         if limpo.is_empty() { return None; }
         let id = self.proximo_id;
@@ -78,7 +78,7 @@ mod tests {
     fn ida_e_volta() {
         let mut q = QuadroTarefas::new();
         let a = q.adicionar("Escrever testes").unwrap();
-        q.adicionar("Rodar clippy");
+        q.adicionar("Rodar clippy\ne corrigir");
         q.concluir(a);
         let reloaded = QuadroTarefas::importar(&q.exportar()).unwrap();
         assert_eq!(reloaded, q);

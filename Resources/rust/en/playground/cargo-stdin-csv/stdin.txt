@@ -1,4 +1,4 @@
 Sol, 12
-Lua, -3
+Moon, -3
 Sol, 8
 Mars, 25

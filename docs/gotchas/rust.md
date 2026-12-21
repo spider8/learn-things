@@ -117,6 +117,14 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   citavam `files` e `amount`, e o arquivo inicial ainda tinha `arquivos` e `valor`; copiar dava
   E0425. Faça a solução usar a expressão da dica, como ela está, para o `solutionPasses`
   compilá-la no lugar certo.
+- **O `concept` de uma previsão aparece antes da resposta**, ao lado do título. "Futuros são
+  preguiçosos" entregava a resposta. Nomeie o assunto, não a conclusão.
+- **A ordem de um `HashMap` com duas chaves acerta metade das vezes.** Uma resposta errada sem
+  ordenar passava por sorte. Um teste de ordem usa umas oito chaves e nenhuma na ordem certa.
+- **"Sem `unwrap`" no enunciado só vale se algo cobrar.** O `forbidden` serve também em Faça
+  compilar e Escreva, desde que o arquivo inicial não tenha a palavra fora de comentários.
+- **Desenho de memória ao lado de código tem de ser daquele código.** Um desenho mostrava
+  `dados` no heap e o exemplo usava um array, que fica na pilha.
 
 ## Dois idiomas
 

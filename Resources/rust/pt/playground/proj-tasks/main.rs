@@ -20,7 +20,7 @@ fn main() {
         }
     }
     let salvo = quadro.exportar();
-    println!("--- Arquivo salvo ---\n{salvo}");
+    println!("--- Texto exportado ---\n{salvo}");
     let recarregado = QuadroTarefas::importar(&salvo).unwrap();
     println!("Pendentes após recarregar: {}", recarregado.pendentes().len());
 }
