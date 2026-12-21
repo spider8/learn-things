@@ -7,8 +7,17 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
 ### Added
 
+- **3D Projection**, the tenth course, in English and Portuguese. In 13 checkpoints you write a small
+  TypeScript engine that turns 3D points into SVG: the drawing plane, the isometric view, boxes with
+  hidden faces and light, a camera with perspective and clipping, and a signal that travels between
+  a CPU and a RAM on a board. Each step starts with a bet on what the drawing will do.
+- 3D Projection: the **Pocket Projector**, a lab where you orbit the board, select vertices and faces
+  to see their numbers, and export the frame as SVG. From the camera step, **From map to globe**
+  uses the same pieces to draw a globe.
 - Database: Part 5, *closer to SQLite*, with checkpoint 17, **Affinity**. You write SQLite's five
   rules that turn a declared type into an affinity, the conversions on the way in and before a
   comparison, and what a `STRICT` table refuses. A new reading, *Types the SQLite way*, says what
@@ -48,8 +57,6 @@ features and the last one for fixes.
   open, the next time it is shown, as the Pocket Database already did.
 - Database: *Check with SQLite* no longer repeats the last query after a later command changed the
   table; it compares the counts only, so a correct file is no longer reported as different.
-- 3D Projection: clicking the drawing in steps 1 to 3 of the Pocket Projector, or pinching to zoom,
-  no longer closes the app.
 
 ## [0.2.0] - 2026-12-20
 
@@ -95,6 +102,7 @@ and Portuguese.
 - Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
   error* with the on-device model.
 
-[Unreleased]: https://github.com/spider8/learn-things/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/spider8/learn-things/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/spider8/learn-things/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/spider8/learn-things/releases/tag/v0.1.0
