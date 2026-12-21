@@ -11,6 +11,9 @@ final class EditorTextView: NSTextView {
     var onAppearanceChange: (() -> Void)?
     /// O modo vim, quando está ligado.
     var vim: VimController?
+    private(set) lazy var completion = CompletionController(self)
+    /// No meio de uma digitação ou de um apagar. Qualquer outra mudança do texto fecha a lista.
+    private(set) var isTyping = false
 
     private static let pairs: [String: String] = ["(": ")", "{": "}", "[": "]"]
     private var indent: String { style.indent }
@@ -66,7 +69,29 @@ final class EditorTextView: NSTextView {
             if style.openers.contains(where: { Self.pairs[$0] == s }) { dedentIfClosing(blankOnly: true) }
             if s == " " || s == ";" { dedentIfClosing() }
         }
-        super.insertText(insertString, replacementRange: replacementRange)
+        typing { super.insertText(insertString, replacementRange: replacementRange) }
+        completion.typed(dot: insertString as? String == ".")
+    }
+
+    /// ⌥Esc e F5, os atalhos do macOS para completar: com dois teclados, o ⌃Espaço pode ser do
+    /// sistema, que troca de um para o outro. As palavras do dicionário não servem para código.
+    override func complete(_ sender: Any?) { completion.request() }
+
+    override func doCommand(by selector: Selector) {
+        guard NSStringFromSelector(selector).hasPrefix("delete") else { return super.doCommand(by: selector) }
+        typing { super.doCommand(by: selector) }
+        completion.typed(dot: false)
+    }
+
+    private func typing(_ edit: () -> Void) {
+        isTyping = true
+        edit()
+        isTyping = false
+    }
+
+    override func didChangeText() {
+        super.didChangeText()
+        if !isTyping { completion.close() }
     }
 
     /// A linha até o cursor é só uma palavra que fecha um bloco (`fi`, `done`…), ou nada antes de
@@ -121,6 +146,10 @@ final class EditorTextView: NSTextView {
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        // O Esc e o Enter da lista chegam aqui antes dos botões Cancelar e padrão de uma folha.
+        if completion.isOpen, window?.firstResponder === self {
+            if flags.contains(.command) { completion.close() } else if completion.handle(event) { return true }
+        }
         if flags == .command, event.charactersIgnoringModifiers == "/" {
             toggleComment(nil)
             return true
@@ -135,12 +164,14 @@ final class EditorTextView: NSTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if completion.handle(event) { return }
         if let vim, isEditable, vim.handle(event) { return }
         super.keyDown(with: event)
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
         super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !isTyping { completion.caretMoved() }
         if !stillSelecting { vim?.selectionChanged() }
     }
 
@@ -152,7 +183,13 @@ final class EditorTextView: NSTextView {
 
     override func resignFirstResponder() -> Bool {
         defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
+        completion.close()
         return super.resignFirstResponder()
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        completion.close()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
