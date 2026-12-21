@@ -15,12 +15,18 @@ features and the last one for fixes.
 - All ten courses: stricter tests. Plausible wrong answers that used to pass are now refused, so a
   piece or an exercise you had already passed may fail if you run its tests again.
 - Go: the channels chapter ends with a section on `context`.
+- Go: the race detector no longer needs the Command Line Tools.
+- Rust, Go, Shell and SQL: when a statement asks for a certain tool, an answer that gets the result
+  without it is refused, and the exercise lists what it must have.
 
 ### Fixed
 
 - Browser: the reference engine now agrees with WebKit on margins through empty blocks, `inherit` in
   borders, invalid shorthands, the margin of `html` and invalid hosts, and the Style panel lists the
   rules in cascade order.
+- Database: a first `CREATE TABLE` of almost 4,000 letters failed instead of moving to a page of its
+  own, and the type affinity and ALTER TABLE checkpoints opened the wrong lab.
+- Text Editor: half an emoji in a test stopped the whole checkpoint from running.
 - Database: an index cursor that had reached the end could start moving again.
 - Text Editor: `ci(` in an empty `f()` typed at the cursor instead of between the parentheses.
 - Go: *average of three* refused a correct answer because of rounding.
