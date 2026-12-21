@@ -599,8 +599,8 @@
   "en": "7 rows are not 7 days"
  },
  "c08-4/17:html": {
-  "src": "6c50ff5ac448",
-  "en": "<p>In the row-based window, the frame always has up to 7 rows, which may cover 10 or 12 calendar days. In the date-based window, the frame covers exactly the current day and the 6 before it, with however many rows exist in that interval. Notice that this average is the “average of days with sales”; if days without sales should count as zero, divide the sum by 7 (<code>sum(receita) OVER por_data / 7</code>) or fill in the series with a calendar first.</p>"
+  "src": "dfeed4d67b02",
+  "en": "<p>In the row-based window, the frame always has up to 7 rows, which in the rows above cover 9 to 14 calendar days. In the date-based window, the frame covers exactly the current day and the 6 before it, with however many rows exist in that interval. Notice that this average is the “average of days with sales”; if days without sales should count as zero, divide the sum by 7 (<code>sum(receita) OVER por_data / 7</code>) or fill in the series with a calendar first.</p>"
  },
  "c08-4/18:html": {
   "src": "080357d219c1",

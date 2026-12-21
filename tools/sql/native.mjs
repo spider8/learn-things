@@ -1495,6 +1495,296 @@ FROM planilhao_sujo`,
     find: "sem backend_xmin. Não segura nada.",
     replace: "sem backend_xmin. Não segura o horizonte, só o AccessShareLock da tabela.",
   },
+  // c07-e3: nenhum Pix pendente passava do maior Pix pago, e esquecer o filtro de dentro dava no mesmo
+  {
+    find: "tanto na lista quanto no cálculo do maior Pix.</p>",
+    replace: "tanto na lista quanto no cálculo do maior Pix. O código inicial desfaz a confirmação dos Pix acima de 13.000: mantenha essa linha e escreva a consulta depois dela.</p>",
+  },
+  {
+    find: "<pre class=\"x-starter\" hidden></pre><template class=\"x-hints\"><div class=\"x-hint\">O maior Pix é uma",
+    replace: `<pre class="x-starter" hidden>UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor &gt; 13000;
+
+-- sua consulta:
+</pre><template class="x-hints"><div class="x-hint">O maior Pix é uma`,
+  },
+  {
+    find: `<pre class="x-solution" hidden>SELECT id, metodo, valor
+FROM pagamentos
+WHERE pago_em IS NOT NULL`,
+    replace: `<pre class="x-solution" hidden>UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor &gt; 13000;
+
+SELECT id, metodo, valor
+FROM pagamentos
+WHERE pago_em IS NOT NULL`,
+  },
+  // c12-e7: sem uma raiz que fosse folha, o INNER JOIN passava
+  {
+    find: "(raízes têm profundidade 0). Colunas: <code>nome</code> e <code>profundidade</code>.</p>",
+    replace: "(raízes têm profundidade 0). O código inicial acrescenta uma raiz sem filhas: mantenha essa linha e escreva a consulta depois dela. Colunas: <code>nome</code> e <code>profundidade</code>.</p>",
+  },
+  {
+    find: "<pre class=\"x-starter\" hidden></pre><template class=\"x-hints\"><div class=\"x-hint\">Folha: <code>rgt = lft + 1</code>",
+    replace: `<pre class="x-starter" hidden>INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);
+
+-- sua consulta:
+</pre><template class="x-hints"><div class="x-hint">Folha: <code>rgt = lft + 1</code>`,
+  },
+  {
+    find: "hidden>SELECT n.nome, count(a.id) AS profundidade",
+    replace: `hidden>INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);
+
+SELECT n.nome, count(a.id) AS profundidade`,
+  },
+  {
+    find: "é necessário para as raízes que são folhas (não há nenhuma nesta árvore, mas a consulta precisa estar correta para qualquer árvore): sem ancestrais",
+    replace: "é necessário para as raízes que são folhas, como o vale-presente: sem ancestrais",
+  },
+  // c12-e22: a tabela só tinha o funcionário 8, e esquecer o filtro passava
+  {
+    find: "(tempo de transação aberto). Colunas: <code>data_ref</code>",
+    replace: "(tempo de transação aberto). O código inicial registra o salário de um segundo funcionário: mantenha essa linha e escreva a consulta depois dela. Colunas: <code>data_ref</code>",
+  },
+  {
+    find: "<pre class=\"x-starter\" hidden></pre><template class=\"x-hints\"><div class=\"x-hint\">Gere as duas datas com",
+    replace: `<pre class="x-starter" hidden>INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
+
+-- sua consulta:
+</pre><template class="x-hints"><div class="x-hint">Gere as duas datas com`,
+  },
+  {
+    find: `hidden>SELECT d.data_ref,
+       (SELECT salario FROM salarios_bitemporal s`,
+    replace: `hidden>INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
+
+SELECT d.data_ref,
+       (SELECT salario FROM salarios_bitemporal s`,
+  },
+  // c12-e25: não havia tenant sem pedidos, e o INNER JOIN passava
+  {
+    find: "<p>Mostre, para cada tenant (inclusive um tenant sem pedidos, se houver), o nome, a quantidade de pedidos e o total faturado (0 quando não há pedidos).",
+    replace: "<p>Mostre, para cada tenant (inclusive os que não têm pedidos), o nome, a quantidade de pedidos e o total faturado (0 quando não há pedidos). O código inicial cadastra uma loja que ainda não vendeu: mantenha essa linha e escreva a consulta depois dela.",
+  },
+  {
+    find: "<pre class=\"x-starter\" hidden></pre><template class=\"x-hints\"><div class=\"x-hint\"><code>LEFT JOIN</code> de <code>tenants</code> para",
+    replace: `<pre class="x-starter" hidden>INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+-- sua consulta:
+</pre><template class="x-hints"><div class="x-hint"><code>LEFT JOIN</code> de <code>tenants</code> para`,
+  },
+  {
+    find: "hidden>SELECT t.nome AS tenant, count(p.id) AS pedidos",
+    replace: `hidden>INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+SELECT t.nome AS tenant, count(p.id) AS pedidos`,
+  },
+  // c13-e15: em junho nenhuma assinatura estava por começar, e só olhar o fim passava
+  {
+    find: "Assinaturas ativas em junho</span>",
+    replace: "Assinaturas ativas em 30 de abril</span>",
+  },
+  {
+    find: "as assinaturas ativas em <code>2025-06-15</code> (início",
+    replace: "as assinaturas ativas em <code>2025-04-30</code> (início",
+  },
+  {
+    find: "Ativa: <code>inicio &lt;= '2025-06-15' AND fim &gt; '2025-06-15'</code>",
+    replace: "Ativa: <code>inicio &lt;= '2025-04-30' AND fim &gt; '2025-04-30'</code>",
+  },
+  {
+    find: `FROM assinaturas
+WHERE inicio &lt;= '2025-06-15' AND fim &gt; '2025-06-15';`,
+    replace: `FROM assinaturas
+WHERE inicio &lt;= '2025-04-30' AND fim &gt; '2025-04-30';`,
+  },
+  // c13-e18: não há pedido antes de 2025, e um trimestre sem o limite de baixo passava
+  {
+    find: "O primeiro trimestre inteiro</span>",
+    replace: "Fevereiro inteiro</span>",
+  },
+  {
+    find: "<p>Quantos pedidos foram feitos no primeiro trimestre de 2025 (janeiro a março, horário de Brasília)?",
+    replace: "<p>Quantos pedidos foram feitos em fevereiro de 2025 (horário de Brasília)?",
+  },
+  {
+    find: "FROM pedidos WHERE criado_em BETWEEN '2025-01-01' AND '2025-03-31';</pre>",
+    replace: "FROM pedidos WHERE criado_em BETWEEN '2025-02-01' AND '2025-02-28';</pre>",
+  },
+  {
+    find: "O código inicial perde o dia 31 de março, exceto a meia-noite.",
+    replace: "O código inicial perde o dia 28 de fevereiro, exceto a meia-noite.",
+  },
+  {
+    find: "FROM pedidos WHERE criado_em &gt;= '2025-01-01' AND criado_em &lt; '2025-04-01';</pre>",
+    replace: "FROM pedidos WHERE criado_em &gt;= '2025-02-01' AND criado_em &lt; '2025-03-01';</pre>",
+  },
+  {
+    find: "<code>criado_em &lt; '2025-01-01'::timestamptz + interval '3 months'</code>",
+    replace: "<code>criado_em &lt; '2025-02-01'::timestamptz + interval '1 month'</code>",
+  },
+  {
+    find: "<code>criado_em &lt;@ tstzrange('2025-01-01', '2025-04-01')</code>.</p></template>",
+    replace: "<code>criado_em &lt;@ tstzrange('2025-02-01', '2025-03-01')</code>.</p></template>",
+  },
+  // c18-e13: a Ana sempre tinha saldo, e a transferência sem a guarda passava
+  {
+    find: "<div class=\"x-ex\" id=\"c18-e13\" data-check=\"result\" data-level=\"3\">",
+    replace: "<div class=\"x-ex\" id=\"c18-e13\" data-check=\"script\" data-level=\"3\" data-ordered=\"1\">",
+  },
+  {
+    find: "que transfira 150 da Ana (1) para a Carla (3): debita só se a Ana tiver saldo, credita só se o débito aconteceu, registra em <code>transferencias</code> só se o crédito aconteceu, e devolve <code>de</code>, <code>para</code>, <code>valor</code> da linha registrada.</p>",
+    replace: "que cobre, para a Ana (1), 300 do Bruno (2) e 300 da Carla (3): cada um só é debitado se tiver saldo, a Ana recebe a soma do que foi debitado de fato, e <code>transferencias</code> ganha uma linha (<code>de</code>, <code>para</code>, <code>valor</code>) por débito feito. O verificador confere os saldos e as transferências.</p>",
+  },
+  {
+    find: "<code>credito</code> (com <code>WHERE EXISTS (SELECT 1 FROM debito)</code>) e o <code>INSERT … SELECT … FROM credito RETURNING …</code>.",
+    replace: "<code>debito</code> com <code>RETURNING id</code>, <code>credito</code> somando <code>300 * (SELECT count(*) FROM debito)</code>, e o <code>INSERT … SELECT … FROM debito</code>.",
+  },
+  {
+    find: "Três CTEs encadeadas: <code>debito</code>, <code>debito</code> com",
+    replace: "Três partes encadeadas: <code>debito</code> com",
+  },
+  {
+    find: `WITH debito AS (
+  UPDATE contas SET saldo = saldo - 150
+  WHERE id = 1 AND saldo &gt;= 150
+  RETURNING id
+), credito AS (
+  UPDATE contas SET saldo = saldo + 150
+  WHERE id = 3 AND EXISTS (SELECT 1 FROM debito)
+  RETURNING id
+), registro AS (
+  INSERT INTO transferencias (de, para, valor)
+  SELECT 1, 3, 150 FROM credito
+  RETURNING de, para, valor
+)
+SELECT de, para, valor FROM registro;</pre>`,
+    replace: `WITH debito AS (
+  UPDATE contas SET saldo = saldo - 300
+  WHERE id IN (2, 3) AND saldo &gt;= 300
+  RETURNING id
+), credito AS (
+  UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+  WHERE id = 1
+)
+INSERT INTO transferencias (de, para, valor)
+SELECT id, 1, 300 FROM debito;</pre><pre class="x-verify" hidden>SELECT c.id, c.saldo, t.para, t.valor
+FROM contas c LEFT JOIN transferencias t ON t.de = c.id
+ORDER BY c.id, t.id;</pre>`,
+  },
+  // c26-e6: nenhum teste apagava um pedido que não estava pendente
+  {
+    find: "DELETE FROM v_carrinho WHERE pedido_id = 29;</pre><pre class=\"x-verify\" hidden>SELECT p.id, p.status,",
+    replace: `DELETE FROM v_carrinho WHERE pedido_id = 29;</pre><pre class="x-verify" hidden>DO $$
+BEGIN
+  DELETE FROM v_carrinho WHERE pedido_id = 28;
+  PERFORM set_config('c26.recusou', 'não', true);
+EXCEPTION WHEN raise_exception THEN
+  PERFORM set_config('c26.recusou', 'sim', true);
+END $$;
+SELECT current_setting('c26.recusou') AS recusou_o_28,
+       p.id, p.status,`,
+  },
+  {
+    find: "Depois apague pela view o carrinho do pedido 29 (que está pendente).</p>",
+    replace: "Depois apague pela view o carrinho do pedido 29 (que está pendente). O verificador tenta apagar também o do 28, que não está.</p>",
+  },
+  // c29-e14: todas as sequências do capítulo já tinham sido usadas, e o filtro de last_value não fazia diferença
+  {
+    find: "Ignore sequências ainda não usadas (<code>last_value</code> nulo).</p>",
+    replace: "Ignore sequências ainda não usadas (<code>last_value</code> nulo). O código inicial cria uma delas: mantenha essa linha e escreva a consulta depois dela.</p>",
+  },
+  {
+    find: "<pre class=\"x-starter\" hidden></pre><template class=\"x-hints\"><div class=\"x-hint\"><code>format('SELECT setval(%L, %s, true);', schemaname",
+    replace: `<pre class="x-starter" hidden>CREATE SEQUENCE c29.protocolos;
+
+-- sua consulta:
+</pre><template class="x-hints"><div class="x-hint"><code>format('SELECT setval(%L, %s, true);', schemaname`,
+  },
+  {
+    find: "hidden>SELECT format('SELECT setval(%L, %s, true);', schemaname",
+    replace: `hidden>CREATE SEQUENCE c29.protocolos;
+
+SELECT format('SELECT setval(%L, %s, true);', schemaname`,
+  },
+  // c32-e13: a receita nunca empata, e row_number() passava; em pedidos, três dias empatam no 2º trimestre
+  {
+    find: "com a maior receita e mostre a participação dele na receita do trimestre, em percentual com 1 casa. Colunas: <code>trimestre</code>, <code>nome_dia</code>, <code>receita</code>, <code>pct</code>.</p>",
+    replace: "com mais pedidos e mostre a participação dele nos pedidos do trimestre, em percentual com 1 casa. Se houver empate, mostre todos os empatados. Colunas: <code>trimestre</code>, <code>nome_dia</code>, <code>pedidos</code>, <code>pct</code>.</p>",
+  },
+  {
+    find: "Agregue por trimestre e dia da semana; calcule <code>sum(receita) OVER (PARTITION BY trimestre)</code>",
+    replace: "Agregue por trimestre e dia da semana com <code>count(DISTINCT pedido_id)</code> (a fato tem uma linha por item); calcule <code>sum(pedidos) OVER (PARTITION BY trimestre)</code>",
+  },
+  {
+    find: `  SELECT d.trimestre, d.nome_dia, sum(f.receita) AS receita
+  FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+  GROUP BY 1, 2
+), r AS (
+  SELECT trimestre, nome_dia, receita,
+         round(100 * receita / sum(receita) OVER (PARTITION BY trimestre), 1) AS pct,
+         rank() OVER (PARTITION BY trimestre ORDER BY receita DESC) AS pos
+  FROM t
+)
+SELECT trimestre, nome_dia, receita, pct FROM r WHERE pos = 1;`,
+    replace: `  SELECT d.trimestre, d.nome_dia, count(DISTINCT f.pedido_id) AS pedidos
+  FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+  GROUP BY 1, 2
+), r AS (
+  SELECT trimestre, nome_dia, pedidos,
+         round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
+         rank() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+  FROM t
+)
+SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;`,
+  },
+  {
+    find: "Com <code>rank()</code>, empates trariam duas linhas; com <code>row_number()</code>, uma arbitrária.",
+    replace: "No 2º trimestre, três dias empatam com 9 pedidos: <code>rank()</code> traz os três; <code>row_number()</code> traria um, arbitrário.",
+  },
+  // c32-e19: também sem empates de receita; em pedidos, quatro clientes empatam no Sul
+  {
+    find: "<p>Traduza esta consulta DuckDB para PostgreSQL. Colunas: <code>regiao</code>, <code>cliente_id</code>, <code>receita</code>.</p>",
+    replace: "<p>Traduza esta consulta DuckDB para PostgreSQL. Colunas: <code>regiao</code>, <code>cliente_id</code>, <code>pedidos</code>.</p>",
+  },
+  {
+    find: "<code>SELECT c.regiao, c.cliente_id, sum(f.receita) AS receita FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) WHERE c.regiao IS NOT NULL GROUP BY ALL QUALIFY rank() OVER (PARTITION BY c.regiao ORDER BY sum(f.receita) DESC) = 1;</code>",
+    replace: "<code>SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) WHERE c.regiao IS NOT NULL GROUP BY ALL QUALIFY rank() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) = 1;</code>",
+  },
+  {
+    find: `SELECT regiao, cliente_id, receita
+FROM (
+  SELECT c.regiao, c.cliente_id, sum(f.receita) AS receita,
+         rank() OVER (PARTITION BY c.regiao ORDER BY sum(f.receita) DESC) AS pos`,
+    replace: `SELECT regiao, cliente_id, pedidos
+FROM (
+  SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos,
+         rank() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) AS pos`,
+  },
+  {
+    find: "um cliente que mudou de região apareceria em duas regiões com receitas parciais.",
+    replace: "um cliente que mudou de região apareceria em duas regiões com contagens parciais. E <code>rank()</code> devolve todos os empatados: no Sul, são quatro clientes.",
+  },
+  // c32-e22: a primeira carga podia trazer o ano inteiro, porque só o estado final era conferido
+  {
+    find: "<pre class=\"x-verify\" hidden>SELECT ano_mes, categoria_raiz, receita FROM agg_categoria_mes ORDER BY ano_mes, categoria_raiz;</pre>",
+    replace: `<pre class="x-verify" hidden>-- cmin é o número do comando que escreveu a linha: o maior é o da segunda carga
+SELECT ano_mes, categoria_raiz, receita,
+       cmin::text::int = max(cmin::text::int) OVER () AS escrita_na_segunda_carga
+FROM agg_categoria_mes ORDER BY ano_mes, categoria_raiz;</pre>`,
+  },
+  {
+    find: "de forma que, no fim, a tabela tenha todos os meses de 2025.</p>",
+    replace: "de forma que, no fim, a tabela tenha todos os meses de 2025. O verificador olha também que linhas a segunda carga escreveu: outubro, novembro e dezembro.</p>",
+  },
+  // c08-4: nas linhas do exemplo as janelas de 7 linhas cobrem de 9 a 14 dias
+  {
+    find: "que podem cobrir 10 ou 12 dias de calendário.",
+    replace: "que nas linhas acima cobrem de 9 a 14 dias de calendário.",
+  },
+  // c31-10: o valor do PRAGMA é DELETE; rollback journal é o nome do mecanismo
+  {
+    find: "No modo de journal padrão (<code>rollback</code>), o escritor",
+    replace: "No modo padrão (<em>rollback journal</em>, o <code>DELETE</code> do <code>PRAGMA journal_mode</code>), o escritor",
+  },
 ];
 
 export function adapt(html) {

@@ -1332,8 +1332,8 @@
   "en": "A sequence adjustment script"
  },
  "c29-9/9:task": {
-  "src": "f914b11457ba",
-  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>).</p>"
+  "src": "af9ac43601c7",
+  "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>"
  },
  "c29-9/9/x0:html": {
   "src": "8f736089e61c",
@@ -1386,5 +1386,9 @@
  "c29-10/2:html": {
   "src": "ae8a476b1046",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Documentation: Reliability and the Write-Ahead Log</a> and <a href=\"https://www.postgresql.org/docs/current/pgwalinspect.html\">pg_walinspect</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/warm-standby.html\">Documentation: Log-Shipping Standby Servers</a> (streaming, slots, synchronous replication) and <a href=\"https://www.postgresql.org/docs/current/logical-replication.html\">Logical Replication</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/continuous-archiving.html\">Documentation: Continuous Archiving and Point-in-Time Recovery</a>.</li>\n  <li><a href=\"https://patroni.readthedocs.io/\">Patroni documentation</a> and the <a href=\"https://pgbackrest.org/user-guide.html\">pgBackRest user guide</a>.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 5 (replication, lag and read guarantees).</li>\n</ul>"
+ },
+ "c29-9/9:starter": {
+  "src": "15688f15f21a",
+  "en": "CREATE SEQUENCE c29.protocolos;\n\n-- your query:\n"
  }
 }

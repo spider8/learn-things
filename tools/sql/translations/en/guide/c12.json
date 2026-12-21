@@ -706,8 +706,8 @@
   "en": "Leaves and depth in nested sets"
  },
  "c12-3/22:task": {
-  "src": "bcd69cd99cd3",
-  "en": "<p>Using only <code>cat_nested</code>, list the leaf categories and the depth of each one (roots have depth 0). Columns: <code>nome</code> and <code>profundidade</code>.</p>"
+  "src": "ef62444ce158",
+  "en": "<p>Using only <code>cat_nested</code>, list the leaf categories and the depth of each one (roots have depth 0). The starter code adds a root with no children: keep that line and write your query after it. Columns: <code>nome</code> and <code>profundidade</code>.</p>"
  },
  "c12-3/22:hints/0": {
   "src": "b2443494145f",
@@ -718,8 +718,8 @@
   "en": "Depth: how many nodes contain the node's interval, that is, how many <code>a</code> have <code>a.lft &lt; n.lft AND a.rgt &gt; n.rgt</code>."
  },
  "c12-3/22/x0:html": {
-  "src": "662c595cb4a5",
-  "en": "<p>The <code>LEFT JOIN</code> is needed for roots that are leaves (there are none in this tree, but the query has to be correct for any tree): with no ancestors, <code>count(a.id)</code> gives 0. Depth is the information the model does not store and has to recompute with a self-join; many implementations keep an extra <code>profundidade</code> column, which also has to be maintained on moves.</p>"
+  "src": "233b001924c2",
+  "en": "<p>The <code>LEFT JOIN</code> is needed for roots that are leaves, like the gift card (Vale-presente): with no ancestors, <code>count(a.id)</code> gives 0. Depth is the information the model does not store and has to recompute with a self-join; many implementations keep an extra <code>profundidade</code> column, which also has to be maintained on moves.</p>"
  },
  "c12-3/23:num": {
   "src": "31d774355b16",
@@ -1505,8 +1505,8 @@
   "en": "The March payroll and today's"
  },
  "c12-7/29:task": {
-  "src": "05552448ceb4",
-  "en": "<p>For the reference dates <code>2025-01-20</code> and <code>2025-02-20</code> (valid time), show employee 8's salary according to what the database recorded at <code>2025-03-01 12:00-03</code> and according to the current record (open transaction time). Columns: <code>data_ref</code>, <code>em_marco</code>, <code>hoje</code>.</p>"
+  "src": "aa8f6a6f8eb5",
+  "en": "<p>For the reference dates <code>2025-01-20</code> and <code>2025-02-20</code> (valid time), show employee 8's salary according to what the database recorded at <code>2025-03-01 12:00-03</code> and according to the current record (open transaction time). The starter code records the salary of a second employee: keep that line and write your query after it. Columns: <code>data_ref</code>, <code>em_marco</code>, <code>hoje</code>.</p>"
  },
  "c12-7/29:hints/0": {
   "src": "3914360accee",
@@ -1769,8 +1769,8 @@
   "en": "Revenue per store"
  },
  "c12-8/21:task": {
-  "src": "4b0aeafc821c",
-  "en": "<p>Show, for each tenant (including a tenant with no orders, if any), the name, the number of orders and the total billed (0 when there are no orders). Columns: <code>tenant</code>, <code>pedidos</code>, <code>total</code>.</p>"
+  "src": "d6628a96f20c",
+  "en": "<p>Show, for each tenant (including those with no orders), the name, the number of orders and the total billed (0 when there are no orders). The starter code adds a store that hasn't sold anything yet: keep that line and write your query after it. Columns: <code>tenant</code>, <code>pedidos</code>, <code>total</code>.</p>"
  },
  "c12-8/21:hints/0": {
   "src": "c26764dd183b",
@@ -2319,5 +2319,17 @@
  "c12-13/2:html": {
   "src": "b0028ea6703b",
   "en": "<ul>\n  <li>Bill Karwin, <em>SQL Antipatterns, Volume 1</em> (Pragmatic Bookshelf, 2022): naive trees, polymorphic associations and EAV, with the solutions from this chapter.</li>\n  <li>PostgreSQL documentation: <a href=\"https://www.postgresql.org/docs/current/ltree.html\">ltree</a>, <a href=\"https://www.postgresql.org/docs/current/rangetypes.html\">Range Types</a> (includes exclusion constraints) and <a href=\"https://www.postgresql.org/docs/current/sql-createtable.html\">CREATE TABLE</a> (<code>WITHOUT OVERLAPS</code> and <code>PERIOD</code>).</li>\n  <li>Richard T. Snodgrass, <em>Developing Time-Oriented Database Applications in SQL</em> (Morgan Kaufmann, 1999, freely available on the author's website): the reference on valid time, transaction time and bitemporal tables.</li>\n  <li><a href=\"https://www.rfc-editor.org/rfc/rfc9562\">RFC 9562</a>: the UUID specification, including version 7.</li>\n</ul>"
+ },
+ "c12-3/22:starter": {
+  "src": "32772207c249",
+  "en": "INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);\n\n-- your query:\n"
+ },
+ "c12-7/29:starter": {
+  "src": "eeba3b7feb5e",
+  "en": "INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');\n\n-- your query:\n"
+ },
+ "c12-8/21:starter": {
+  "src": "73cf2dddb94f",
+  "en": "INSERT INTO tenants VALUES (3, 'Loja Cais');\n\n-- your query:\n"
  }
 }

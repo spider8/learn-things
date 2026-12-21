@@ -1173,12 +1173,12 @@
   "en": "A transfer in a single statement"
  },
  "c18-6/26:task": {
-  "src": "2d9d40a6b43c",
-  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that transfers 150 from Ana (1) to Carla (3): it debits only if Ana has the funds, credits only if the debit happened, records in <code>transferencias</code> only if the credit happened, and returns <code>de</code>, <code>para</code>, <code>valor</code> of the recorded row.</p>"
+  "src": "ef2dfbb03db7",
+  "en": "<p>Using a CTE with <code>UPDATE … RETURNING</code> (a <em>data-modifying CTE</em>), write <strong>a single statement</strong> that collects, for Ana (1), 300 from Bruno (2) and 300 from Carla (3): each of them is debited only if they have the funds, Ana receives the sum of what was actually debited, and <code>transferencias</code> gets one row (<code>de</code>, <code>para</code>, <code>valor</code>) per debit made. The checker compares the balances and the transfers.</p>"
  },
  "c18-6/26:hints/0": {
-  "src": "9c111a04ed32",
-  "en": "Three chained CTEs: <code>debito</code>, <code>credito</code> (with <code>WHERE EXISTS (SELECT 1 FROM debito)</code>) and the <code>INSERT … SELECT … FROM credito RETURNING …</code>."
+  "src": "db22fd2d8320",
+  "en": "Three chained parts: <code>debito</code> with <code>RETURNING id</code>, <code>credito</code> adding <code>300 * (SELECT count(*) FROM debito)</code>, and the <code>INSERT … SELECT … FROM debito</code>."
  },
  "c18-6/26/x0:html": {
   "src": "85697d49029e",

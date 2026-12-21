@@ -787,16 +787,16 @@
   "en": "Best weekday of each quarter"
  },
  "c32-6/7:task": {
-  "src": "36e99b6e0b76",
-  "en": "<p>For each quarter, find the weekday (<code>nome_dia</code>) with the highest revenue and show its share of the quarter's revenue, as a percentage with 1 decimal place. Columns: <code>trimestre</code>, <code>nome_dia</code>, <code>receita</code>, <code>pct</code>.</p>"
+  "src": "fb038db6fbc0",
+  "en": "<p>For each quarter, find the weekday (<code>nome_dia</code>) with the most orders and show its share of the quarter's orders, as a percentage with 1 decimal place. If there is a tie, show every tied day. Columns: <code>trimestre</code>, <code>nome_dia</code>, <code>pedidos</code>, <code>pct</code>.</p>"
  },
  "c32-6/7:hints/0": {
-  "src": "9c8d04e12ae6",
-  "en": "Aggregate by quarter and weekday; compute <code>sum(receita) OVER (PARTITION BY trimestre)</code> and a <code>rank()</code> in the same layer; filter in the outer layer."
+  "src": "ae7dbf4eedc9",
+  "en": "Aggregate by quarter and weekday with <code>count(DISTINCT pedido_id)</code> (the fact table has one row per item); compute <code>sum(pedidos) OVER (PARTITION BY trimestre)</code> and a <code>rank()</code> in the same layer; filter in the outer layer."
  },
  "c32-6/7/x0:html": {
-  "src": "c3b74385e24a",
-  "en": "<p>The filter needs an outer layer because window functions cannot appear in <code>WHERE</code>. In DuckDB, Snowflake, BigQuery and ClickHouse, <code>QUALIFY pos = 1</code> would do it in the same layer (we will see this in the section on columnar engines). With <code>rank()</code>, ties would bring two rows; with <code>row_number()</code>, an arbitrary one.</p>"
+  "src": "51cead5e2c3b",
+  "en": "<p>The filter needs an outer layer because window functions cannot appear in <code>WHERE</code>. In DuckDB, Snowflake, BigQuery and ClickHouse, <code>QUALIFY pos = 1</code> would do it in the same layer (we will see this in the section on columnar engines). In the 2nd quarter, three days tie at 9 orders: <code>rank()</code> brings all three; <code>row_number()</code> would bring just one, chosen arbitrarily.</p>"
  },
  "c32-7:title": {
   "src": "ed41be2257b2",
@@ -1147,16 +1147,16 @@
   "en": "Translate the QUALIFY"
  },
  "c32-9/16:task": {
-  "src": "67c4ca07cadc",
-  "en": "<p>Translate this DuckDB query to PostgreSQL. Columns: <code>regiao</code>, <code>cliente_id</code>, <code>receita</code>.</p>\n    <p><code>SELECT c.regiao, c.cliente_id, sum(f.receita) AS receita FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) WHERE c.regiao IS NOT NULL GROUP BY ALL QUALIFY rank() OVER (PARTITION BY c.regiao ORDER BY sum(f.receita) DESC) = 1;</code></p>"
+  "src": "ad4f385f13f2",
+  "en": "<p>Translate this DuckDB query to PostgreSQL. Columns: <code>regiao</code>, <code>cliente_id</code>, <code>pedidos</code>.</p>\n    <p><code>SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos FROM fato_vendas f JOIN dim_cliente c USING (cliente_key) WHERE c.regiao IS NOT NULL GROUP BY ALL QUALIFY rank() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) = 1;</code></p>"
  },
  "c32-9/16:hints/0": {
   "src": "8009aa0afe56",
   "en": "<code>GROUP BY ALL</code> here is <code>GROUP BY c.regiao, c.cliente_id</code>. The <code>QUALIFY</code> becomes a <code>WHERE</code> in an outer layer."
  },
  "c32-9/16/x0:html": {
-  "src": "f11db8d4632d",
-  "en": "<p>Notice that the grouping is by <code>cliente_id</code>, not by <code>cliente_key</code>: customers with two SCD versions add up both. The region, however, is the version's; a customer who moved to another region would show up in two regions with partial revenues. Deciding whether the analysis is “as of the fact date” or “current” is part of the translation.</p>"
+  "src": "b0c95d3e5048",
+  "en": "<p>Notice that the grouping is by <code>cliente_id</code>, not by <code>cliente_key</code>: customers with two SCD versions add up both. The region, however, is the version's; a customer who moved to another region would show up in two regions with partial counts. And <code>rank()</code> returns everyone who tied: in the South (Sul), that is four customers. Deciding whether the analysis is “as of the fact date” or “current” is part of the translation.</p>"
  },
  "c32-9/17:num": {
   "src": "52ca9178491f",
@@ -1299,8 +1299,8 @@
   "en": "Idempotent incremental load"
  },
  "c32-10/16:task": {
-  "src": "7d88a480e267",
-  "en": "<p>Create the table <code>agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz))</code>. Load the months up to <code>'2025-10'</code> (inclusive). Then, in a second statement, run the incremental load from the largest <code>ano_mes</code> already loaded (inclusive) with <code>ON CONFLICT … DO UPDATE</code>, so that in the end the table has every month of 2025.</p>"
+  "src": "f958792e8f20",
+  "en": "<p>Create the table <code>agg_categoria_mes (ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL, PRIMARY KEY (ano_mes, categoria_raiz))</code>. Load the months up to <code>'2025-10'</code> (inclusive). Then, in a second statement, run the incremental load from the largest <code>ano_mes</code> already loaded (inclusive) with <code>ON CONFLICT … DO UPDATE</code>, so that in the end the table has every month of 2025. The checker also looks at which rows the second load wrote: October, November and December.</p>"
  },
  "c32-10/16:hints/0": {
   "src": "fea7d21c7758",

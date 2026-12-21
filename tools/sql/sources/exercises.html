@@ -3324,7 +3324,7 @@ CREATE UNIQUE INDEX usuarios_email_key ON usuarios (email);
 {
   id: 'indice-parcial', mod: 3, title: 'A fila de pendentes', concept: 'Índice parcial',
   manual: ['c14-4'], sp: 'c16, public', needs: ['c16'],
-  summary: '<p>Das 120 mil vendas, só as 3 mil mais recentes estão <code>pendente</code>. O processador da fila roda sem parar esta consulta:</p><pre class="q">SELECT id, usuario_id, total, criado_em\nFROM vendas\nWHERE status = \'pendente\'\nORDER BY criado_em\nLIMIT 50;</pre><p>Hoje o plano percorre <code>vendas_criado_em_idx</code> desde a primeira venda de 2025, descartando 117 mil linhas até achar as pendentes. Crie um índice que só conheça as vendas pendentes e com o qual a consulta não precise de <code>Filter</code> nem de <code>Sort</code>.</p>',
+  summary: '<p>Das 120 mil vendas, só 2.869 estão <code>pendente</code>, todas entre as 3 mil mais recentes. O processador da fila roda sem parar esta consulta:</p><pre class="q">SELECT id, usuario_id, total, criado_em\nFROM vendas\nWHERE status = \'pendente\'\nORDER BY criado_em\nLIMIT 50;</pre><p>Hoje o plano percorre <code>vendas_criado_em_idx</code> desde a primeira venda de 2025, descartando 117 mil linhas até achar as pendentes. Crie um índice que só conheça as vendas pendentes e com o qual a consulta não precise de <code>Filter</code> nem de <code>Sort</code>.</p>',
   hints: [
     'Rode a consulta com <code>EXPLAIN ANALYZE</code> no Experimentar e veja a linha <code>Rows Removed by Filter</code>.',
     'Um índice parcial tem <code>WHERE</code>: só as linhas que satisfazem o predicado entram nele. O planner usa o índice quando a consulta implica o predicado.',

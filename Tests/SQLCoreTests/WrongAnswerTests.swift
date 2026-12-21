@@ -730,7 +730,6 @@ enum WrongAnswers {
             GROUP BY 1 ORDER BY 1;
             """,
         ],
-        // None
         "c06-e25": [
             """
             WITH u AS (
@@ -743,7 +742,26 @@ enum WrongAnswers {
             FROM u LEFT JOIN a ON a.cliente_id = u.cliente_id;
             """,
         ],
-        // None
+        // Nenhum Pix pendente passava do maior Pix pago, e esquecer o filtro de dentro dava no mesmo.
+        "c07-e3": [
+            """
+            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+
+            SELECT id, metodo, valor
+            FROM pagamentos
+            WHERE pago_em IS NOT NULL
+              AND valor > (SELECT max(valor) FROM pagamentos
+                           WHERE metodo = 'pix');
+            """,
+            """
+            UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;
+
+            SELECT id, metodo, valor
+            FROM pagamentos
+            WHERE valor > (SELECT max(valor) FROM pagamentos
+                           WHERE metodo = 'pix' AND pago_em IS NOT NULL);
+            """,
+        ],
         "c07-e12": [
             """
             SELECT it.cliente_id, it.total_itens, pg.total_pago
@@ -783,7 +801,6 @@ enum WrongAnswers {
             FROM funcionarios;
             """,
         ],
-        // None
         "c09-e16": [
             """
             SELECT f.faixa, count(p.id) AS produtos
@@ -817,6 +834,18 @@ enum WrongAnswers {
             ORDER BY cliente_email, data_pedido DESC, pedido_id DESC, sku;
             """,
         ],
+        // Sem uma raiz que fosse folha, o INNER JOIN passava.
+        "c12-e7": [
+            """
+            INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);
+
+            SELECT n.nome, count(a.id) AS profundidade
+            FROM cat_nested n
+            JOIN cat_nested a ON a.lft < n.lft AND a.rgt > n.rgt
+            WHERE n.rgt = n.lft + 1
+            GROUP BY n.id, n.nome;
+            """,
+        ],
         // Só o produto 23 era conferido: fechar a vigência de todos passava.
         "c12-e21": [
             """
@@ -826,7 +855,58 @@ enum WrongAnswers {
             INSERT INTO precos_hist VALUES (23, 279.00, '[2025-10-01 00:00-03,)');
             """,
         ],
-        // None
+        // Só havia o funcionário 8, e esquecer o filtro passava.
+        "c12-e22": [
+            """
+            INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');
+
+            SELECT d.data_ref,
+                   (SELECT salario FROM salarios_bitemporal s
+                     WHERE s.valido @> d.data_ref
+                       AND s.registrado @> timestamptz '2025-03-01 12:00-03') AS em_marco,
+                   (SELECT salario FROM salarios_bitemporal s
+                     WHERE s.valido @> d.data_ref AND upper_inf(s.registrado)) AS hoje
+            FROM (VALUES (date '2025-01-20'), (date '2025-02-20')) AS d(data_ref);
+            """,
+        ],
+        // Sem um tenant sem pedidos, o INNER JOIN e o count(*) passavam.
+        "c12-e25": [
+            """
+            INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+            SELECT t.nome AS tenant, count(p.id) AS pedidos, coalesce(sum(p.total), 0) AS total
+            FROM tenants t
+            JOIN mt_pedidos p ON p.tenant_id = t.id
+            GROUP BY t.id, t.nome;
+            """,
+            """
+            INSERT INTO tenants VALUES (3, 'Loja Cais');
+
+            SELECT t.nome AS tenant, count(*) AS pedidos, coalesce(sum(p.total), 0) AS total
+            FROM tenants t
+            LEFT JOIN mt_pedidos p ON p.tenant_id = t.id
+            GROUP BY t.id, t.nome;
+            """,
+        ],
+        // Na data antiga nenhuma assinatura estava por começar, e só olhar o fim passava.
+        "c13-e15": [
+            """
+            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
+            FROM assinaturas
+            WHERE fim > '2025-04-30';
+            """,
+            """
+            SELECT count(*) AS ativas, round(avg(nullif(desconto, -1)), 2) AS desconto_medio
+            FROM assinaturas
+            WHERE inicio <= '2025-04-30' AND fim >= '2025-04-30';
+            """,
+        ],
+        // Não há pedido antes de 2025: num trimestre inicial, faltar o limite de baixo passava.
+        "c13-e18": [
+            """
+            SELECT count(*) AS pedidos FROM pedidos WHERE criado_em < '2025-03-01';
+            """,
+        ],
         "c13-e21": [
             """
             WITH ped AS (SELECT cliente_id, count(*) AS pedidos FROM pedidos GROUP BY cliente_id),
@@ -863,6 +943,45 @@ enum WrongAnswers {
             SET quantidade = quantidade - 3, versao = versao + 1
             WHERE sku IN ('CAD-002', 'CAN-001')
             RETURNING sku, quantidade, versao;
+            """,
+        ],
+        // Com saldo de sobra, transferir sem a guarda passava.
+        "c18-e13": [
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3)
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            SELECT id, 1, 300 FROM debito;
+            """,
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3) AND saldo >= 300
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 600
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            SELECT id, 1, 300 FROM debito;
+            """,
+            """
+            WITH debito AS (
+              UPDATE contas SET saldo = saldo - 300
+              WHERE id IN (2, 3) AND saldo >= 300
+              RETURNING id
+            ), credito AS (
+              UPDATE contas SET saldo = saldo + 300 * (SELECT count(*) FROM debito)
+              WHERE id = 1
+            )
+            INSERT INTO transferencias (de, para, valor)
+            VALUES (2, 1, 300), (3, 1, 300);
             """,
         ],
         // Os tipos eram os mesmos sem o filtro pelo cliente.
@@ -913,6 +1032,44 @@ enum WrongAnswers {
             UPDATE v_clientes_sp SET cidade = 'Guarulhos' WHERE id = 4;
             """,
         ],
+        // Só o pedido pendente era apagado: um trigger sem a condição passava.
+        "c26-e6": [
+            """
+            CREATE VIEW v_carrinho AS
+            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
+            FROM itens_pedido GROUP BY pedido_id;
+
+            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              RETURN OLD;
+            END $$;
+
+            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
+            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+
+            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            """,
+            """
+            CREATE VIEW v_carrinho AS
+            SELECT pedido_id, count(*) AS itens, sum(quantidade * preco_unitario) AS total
+            FROM itens_pedido GROUP BY pedido_id;
+
+            CREATE FUNCTION tg_v_carrinho_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+              IF (SELECT status FROM pedidos WHERE id = OLD.pedido_id) <> 'pendente' THEN
+                RETURN NULL;
+              END IF;
+              DELETE FROM itens_pedido WHERE pedido_id = OLD.pedido_id;
+              RETURN OLD;
+            END $$;
+
+            CREATE TRIGGER apagar INSTEAD OF DELETE ON v_carrinho
+            FOR EACH ROW EXECUTE FUNCTION tg_v_carrinho_delete();
+
+            DELETE FROM v_carrinho WHERE pedido_id = 29;
+            """,
+        ],
         // Só a policy era conferida; os tickets podiam ficar como estavam, ou todos apagados.
         "c27-e10": [
             """
@@ -925,6 +1082,17 @@ enum WrongAnswers {
             CREATE POLICY tickets_nao_apagados ON tickets AS RESTRICTIVE FOR SELECT TO c27_app
               USING (apagado_em IS NULL);
             UPDATE tickets SET apagado_em = now();
+            """,
+        ],
+        // Todas as sequências do capítulo já tinham sido usadas.
+        "c29-e14": [
+            """
+            CREATE SEQUENCE c29.protocolos;
+
+            SELECT format('SELECT setval(%L, %s, true);', schemaname || '.' || sequencename, last_value) AS comando
+            FROM pg_sequences
+            WHERE schemaname = 'c29'
+            ORDER BY sequencename;
             """,
         ],
         // Sem WHERE, a loja inteira era cancelada e o evento do 108 saía certo.
@@ -981,6 +1149,73 @@ enum WrongAnswers {
             WHERE p.criado_em >= '2025-09-01' AND pg.pago_em IS NOT NULL
             GROUP BY 1
             ORDER BY 1;
+            """,
+        ],
+        // Por receita não havia empate, e row_number() passava.
+        "c32-e13": [
+            """
+            WITH t AS (
+              SELECT d.trimestre, d.nome_dia, count(DISTINCT f.pedido_id) AS pedidos
+              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              GROUP BY 1, 2
+            ), r AS (
+              SELECT trimestre, nome_dia, pedidos,
+                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
+                     row_number() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              FROM t
+            )
+            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            """,
+            """
+            WITH t AS (
+              SELECT d.trimestre, d.nome_dia, count(*) AS pedidos
+              FROM fato_vendas f JOIN dim_data d ON d.data_key = f.data_key
+              GROUP BY 1, 2
+            ), r AS (
+              SELECT trimestre, nome_dia, pedidos,
+                     round(100.0 * pedidos / sum(pedidos) OVER (PARTITION BY trimestre), 1) AS pct,
+                     rank() OVER (PARTITION BY trimestre ORDER BY pedidos DESC) AS pos
+              FROM t
+            )
+            SELECT trimestre, nome_dia, pedidos, pct FROM r WHERE pos = 1;
+            """,
+        ],
+        // Por receita não havia empate, e row_number() passava.
+        "c32-e19": [
+            """
+            SELECT regiao, cliente_id, pedidos
+            FROM (
+              SELECT c.regiao, c.cliente_id, count(DISTINCT f.pedido_id) AS pedidos,
+                     row_number() OVER (PARTITION BY c.regiao ORDER BY count(DISTINCT f.pedido_id) DESC) AS pos
+              FROM fato_vendas f
+              JOIN dim_cliente c ON c.cliente_key = f.cliente_key
+              WHERE c.regiao IS NOT NULL
+              GROUP BY c.regiao, c.cliente_id
+            ) t
+            WHERE pos = 1;
+            """,
+        ],
+        // Só o estado final era conferido: carregar o ano inteiro de uma vez passava.
+        "c32-e22": [
+            """
+            CREATE TABLE agg_categoria_mes (
+              ano_mes text, categoria_raiz text, receita numeric(14,2) NOT NULL,
+              PRIMARY KEY (ano_mes, categoria_raiz)
+            );
+            INSERT INTO agg_categoria_mes
+            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
+            FROM fato_vendas f
+            JOIN dim_data d    ON d.data_key = f.data_key
+            JOIN dim_produto p ON p.produto_key = f.produto_key
+            GROUP BY 1, 2;
+            INSERT INTO agg_categoria_mes
+            SELECT d.ano_mes, p.categoria_raiz, sum(f.receita)
+            FROM fato_vendas f
+            JOIN dim_data d    ON d.data_key = f.data_key
+            JOIN dim_produto p ON p.produto_key = f.produto_key
+            WHERE d.ano_mes >= (SELECT max(ano_mes) FROM agg_categoria_mes)
+            GROUP BY 1, 2
+            ON CONFLICT (ano_mes, categoria_raiz) DO UPDATE SET receita = EXCLUDED.receita;
             """,
         ],
     ]

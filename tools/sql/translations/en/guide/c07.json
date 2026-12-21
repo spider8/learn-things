@@ -144,8 +144,8 @@
   "en": "Payments above the largest Pix"
  },
  "c07-1/20:task": {
-  "src": "de1bf70d4bb8",
-  "en": "<p>List <code>id</code>, <code>metodo</code> and <code>valor</code> of the payments whose amount is greater than the <strong>largest</strong> payment made by <code>pix</code>. Consider only completed payments (<code>pago_em IS NOT NULL</code>), both in the list and in the calculation of the largest Pix.</p>"
+  "src": "0b27ace9c8d7",
+  "en": "<p>List <code>id</code>, <code>metodo</code> and <code>valor</code> of the payments whose amount is greater than the <strong>largest</strong> payment made by <code>pix</code>. Consider only completed payments (<code>pago_em IS NOT NULL</code>), both in the list and in the calculation of the largest Pix. The starter code undoes the confirmation of the Pix payments above 13,000: keep that line and write your query after it.</p>"
  },
  "c07-1/20:hints/0": {
   "src": "6efeb76824f6",
@@ -1780,5 +1780,9 @@
  "c07-10/2:html": {
   "src": "b34ef20a4746",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/queries-with.html\">PostgreSQL documentation: WITH Queries</a>, with the rules for materialization, <code>SEARCH</code>, <code>CYCLE</code> and data-modifying CTEs.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/functions-subquery.html\">Subquery Expressions</a>: the exact semantics of <code>EXISTS</code>, <code>IN</code>, <code>ANY</code>, <code>ALL</code> and row comparisons, including the cases with <code>NULL</code>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/using-explain.html\">Using EXPLAIN</a>: InitPlan, SubPlan and how to read <code>loops</code>.</li>\n  <li>Joe Celko, <em>Trees and Hierarchies in SQL for Smarties</em>: the adjacency list, nested sets, materialized path and their trade-offs.</li>\n</ul>"
+ },
+ "c07-1/20:starter": {
+  "src": "d014fb0d448e",
+  "en": "UPDATE pagamentos SET pago_em = NULL WHERE metodo = 'pix' AND valor > 13000;\n\n-- your query:\n"
  }
 }

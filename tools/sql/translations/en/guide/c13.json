@@ -698,16 +698,16 @@
   "en": "Exercise 15"
  },
  "c13-4/7:title": {
-  "src": "30814d66d4e9",
-  "en": "Active subscriptions in June"
+  "src": "8ef2b84cd3af",
+  "en": "Subscriptions active on April 30"
  },
  "c13-4/7:task": {
-  "src": "db0ab1005ed9",
-  "en": "<p>In <code>assinaturas</code>, compute two things about the subscriptions active on <code>2025-06-15</code> (started on or before that date, ending after it): how many there are (<code>ativas</code>) and the average discount among those that <strong>have</strong> a discount (<code>desconto_medio</code>, rounded to 2 places). One row, two columns.</p>"
+  "src": "2c619de9d4c8",
+  "en": "<p>In <code>assinaturas</code>, compute two things about the subscriptions active on <code>2025-04-30</code> (started on or before that date, ending after it): how many there are (<code>ativas</code>) and the average discount among those that <strong>have</strong> a discount (<code>desconto_medio</code>, rounded to 2 places). One row, two columns.</p>"
  },
  "c13-4/7:hints/0": {
-  "src": "bec69923389a",
-  "en": "Active: <code>inicio &lt;= '2025-06-15' AND fim &gt; '2025-06-15'</code>; here <code>9999-12-31</code> works as “no end”."
+  "src": "6e9a54aa1cf7",
+  "en": "Active: <code>inicio &lt;= '2025-04-30' AND fim &gt; '2025-04-30'</code>; here <code>9999-12-31</code> works as “no end”."
  },
  "c13-4/7:hints/1": {
   "src": "296201fa7af4",
@@ -849,21 +849,21 @@
   "en": "Exercise 18"
  },
  "c13-5/5:title": {
-  "src": "daad12c0a095",
-  "en": "The whole first quarter"
+  "src": "b24952e62db8",
+  "en": "All of February"
  },
  "c13-5/5:task": {
-  "src": "721309e007c3",
-  "en": "<p>How many orders were placed in the first quarter of 2025 (January through March, Brasília time)? One column, <code>pedidos</code>.</p>",
+  "src": "3c9cfcc8f107",
+  "en": "<p>How many orders were placed in February 2025 (Brasília time)? One column, <code>pedidos</code>.</p>",
   "allow": "portuguese"
  },
  "c13-5/5:hints/0": {
-  "src": "6441da6f1789",
-  "en": "The starting code misses March 31, except for midnight."
+  "src": "510bbc7a13f0",
+  "en": "The starting code misses February 28, except for midnight."
  },
  "c13-5/5/x0:html": {
-  "src": "6591c9615761",
-  "en": "<p>For recurring periods (months, quarters), compute the end from the start, <code>criado_em &lt; '2025-01-01'::timestamptz + interval '3 months'</code>, instead of writing out the last day: you don't need to remember how many days each month has. Or use a range: <code>criado_em &lt;@ tstzrange('2025-01-01', '2025-04-01')</code>.</p>"
+  "src": "ac3e9989c1a5",
+  "en": "<p>For recurring periods (months, quarters), compute the end from the start, <code>criado_em &lt; '2025-02-01'::timestamptz + interval '1 month'</code>, instead of writing out the last day: you don't need to remember how many days each month has. Or use a range: <code>criado_em &lt;@ tstzrange('2025-02-01', '2025-03-01')</code>.</p>"
  },
  "c13-5/6:text": {
   "src": "b18e3dc738c6",
