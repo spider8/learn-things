@@ -344,8 +344,8 @@
   {
     "checkpoint": "delete",
     "mistake": "não devolve a página à lista de livres",
-    "find": "pager.free(path[level].page.number);",
-    "replace": ""
+    "find": "  parent.page.rewrite(cells);\n  pager.free(path[level].page.number);",
+    "replace": "  parent.page.rewrite(cells);"
   },
   {
     "checkpoint": "delete",

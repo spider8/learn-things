@@ -55,10 +55,11 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `ADD COLUMN c INTEGER DEFAULT 'x'` passa, e o erro só aparece no `INSERT` que usa o padrão. Um
   teste de recusa com tabela vazia passava no nosso e falhava no `sqlite3`.
 
-- **Uma linha de esquema com mais de 3.950 letras não entra como a primeira da página 1.** Ela cabe
-  no limite de 4.061, mas a página 1 tem 100 bytes a menos, e a divisão de uma célula só estoura um
-  `TypeError`. O SQLite deixa a raiz com zero células e um filho; aqui o `deleteRow` também teria de
-  aceitar essa raiz. Não foi feito.
+- **A página 1 tem 100 bytes a menos, e uma célula pode caber em todas as folhas menos nela.** A
+  primeira linha do esquema com mais de 3.950 letras estourava um `TypeError` na divisão. Como no
+  SQLite, a raiz fica com zero células e um filho da direita, e o `deleteRow` aceita essa raiz: não
+  sobe um filho que não cabe, e volta a ser folha quando ele esvazia. O cenário 10 do `conform.mjs`
+  passa por isso com o `ALTER TABLE` e com remoções em toda ordem.
 - **Um `BEGIN` simples não tira o snapshot no SQLite**: quem tira é a primeira leitura. O laboratório
   tira no `BEGIN`, e a leitura `leitores` diz a diferença.
 

@@ -673,7 +673,11 @@ function split(pager: Pager, path: PathStep[], level: number, cells: Uint8Array[
 
   if (level === 0) {
     // en: The root keeps its page number: every part moves to a new page and the root points to them.
+    // en: A cell too large for page 1, which has 100 bytes less, makes a single part: a root with no
+    // en: cells and only a right child, as in SQLite.
     // pt: A raiz guarda o número da página: cada parte vai para uma página nova e a raiz aponta para elas.
+    // pt: Uma célula grande demais para a página 1, que tem 100 bytes a menos, dá uma parte só: uma raiz
+    // pt: sem células, só com o filho da direita, como no SQLite.
     const pages = parts.map(part => fill(pager.allocate(), kind, part.cells, part.right));
     const pointers = pages.slice(0, -1).map((p, i) => interiorCell(p.number, dividers[i]));
     fill(page, leaf ? PageKind.TABLE_INTERIOR : kind, pointers, pages[pages.length - 1].number);
@@ -715,7 +719,7 @@ function leafGroups(cells: Uint8Array[]): Uint8Array[][] {
   const room = PAGE_SIZE - 8;
   const size = (group: Uint8Array[]) => group.reduce((sum, c) => sum + c.length + 2, 0);
   const at = splitPoint(cells);
-  const halves = [cells.slice(0, at), cells.slice(at)];
+  const halves = [cells.slice(0, at), cells.slice(at)].filter(half => half.length > 0);
   if (halves.every(half => size(half) <= room)) return halves;
   const groups: Uint8Array[][] = [[]];
   let used = 0;
@@ -767,6 +771,13 @@ function unlink(pager: Pager, path: PathStep[], level: number): void {
   const parent = path[level - 1];
   pager.markDirty(parent.page);
   const cells = parent.page.cells();
+  if (cells.length === 0) {
+    // en: The root had this child only: the table is empty, and the root is a leaf again.
+    // pt: A raiz só tinha este filho: a tabela está vazia, e a raiz volta a ser uma folha.
+    fill(parent.page, path[level].page.kind, [], 0);
+    pager.free(path[level].page.number);
+    return;
+  }
   if (parent.index < cells.length) {
     cells.splice(parent.index, 1);
   } else {
@@ -789,7 +800,10 @@ function rebalance(pager: Pager, path: PathStep[], level: number): void {
     // en: loses a level, and every leaf goes up together.
     // pt: Uma raiz com um filho só toma o lugar dele, mantendo o número da página. A árvore perde
     // pt: um nível, e todas as folhas sobem juntas.
+    // en: Page 1 has 100 bytes less: when the cells do not fit there, the root stays with no cells.
+    // pt: A página 1 tem 100 bytes a menos: quando as células não cabem nela, a raiz fica sem células.
     const child = pager.page(only);
+    if (page.start + (child.isLeaf ? 8 : 12) + child.cells().reduce((sum, c) => sum + c.length + 2, 0) > PAGE_SIZE) return;
     fill(page, child.kind, child.cells(), child.isLeaf ? 0 : child.rightChild);
     pager.free(only);
     return;
@@ -799,6 +813,15 @@ function rebalance(pager: Pager, path: PathStep[], level: number): void {
   const parentCells = parent.page.cells();
   const childAt = (i: number) => (i < parentCells.length ? interiorChild(parentCells[i]) : parent.page.rightChild);
   const g = parent.index;
+
+  if (parentCells.length === 0) {
+    // en: The parent is a root with this child only: it points straight to what is left.
+    // pt: O pai é uma raiz que só tem este filho: ele aponta direto para o que sobrou.
+    parent.page.rightChild = only;
+    pager.free(page.number);
+    rebalance(pager, path, level - 1);
+    return;
+  }
 
   if (g > 0) {
     // en: The sibling on the left, whose keys go up to `key`.

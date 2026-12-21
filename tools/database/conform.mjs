@@ -29,7 +29,7 @@ function engine() {
     vm.runInContext(strip(read('database/js/' + file)), ctx, { filename: file });
   }
   // Classes do topo de um script não viram propriedades do objeto global; o var sim.
-  vm.runInContext('var __api = { Database, Disk, WalFile, Header, getU32 };', ctx);
+  vm.runInContext('var __api = { Database, Disk, WalFile, Header, getU32, Pager, Cursor, deleteRow };', ctx);
   return ctx.__api;
 }
 
@@ -559,6 +559,61 @@ function scenarioTypes() {
     `nosso ${JSON.stringify(reopened.exec('SELECT * FROM theirs').rows)} × SQLite ${JSON.stringify(sqliteRows(again, 'SELECT * FROM theirs'))}`);
 }
 
+/* A página 1 tem 100 bytes a menos que as outras: uma linha do esquema que não cabe nela sozinha
+   deixa a raiz sem células, só com o filho da direita. O ALTER TABLE tira a linha e põe outra, e o
+   deleteRow direto esvazia a árvore em toda ordem. */
+function scenarioFirstPage() {
+  console.log('Cenário 10: o esquema que não cabe na página 1');
+  const ctx = engine();
+  const long = (name, size) => {
+    const head = `CREATE TABLE ${name} (id INTEGER PRIMARY KEY`;
+    let columns = '';
+    for (let i = 0; head.length + columns.length < size - 16; i++) columns += `, c${String(i).padStart(4, '0')} TEXT`;
+    return head + columns + ')';
+  };
+  const stored = (label, db, names) => {
+    const found = sqlite(compare(label, ctx, db, []), "SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").map(row => row.name);
+    check(`${label}: o esquema`, same(found, [...names].sort()), `${found} × ${names}`);
+  };
+  for (const size of [3900, 3940, 3960, 3990]) {
+    const db = new ctx.Database(new ctx.Disk(), 16);
+    const label = `first-page ${size}`;
+    db.exec(long('wide', size));
+    stored(label, db, ['wide']);
+    db.exec("INSERT INTO wide (id, c0000) VALUES (1, 'x')");
+    db.exec('ALTER TABLE wide RENAME TO wider');
+    stored(label + ' rename', db, ['wider']);
+    db.exec('ALTER TABLE wider DROP COLUMN c0001');
+    db.exec('CREATE TABLE small (id INTEGER PRIMARY KEY, v TEXT)');
+    db.exec('CREATE INDEX small_v ON small(v)');
+    db.exec("INSERT INTO small VALUES (1, 'x')");
+    stored(label + ' small', db, ['wider', 'small']);
+    compare(label + ' rows', ctx, db, ['SELECT * FROM small', 'SELECT id, c0000, c0002 FROM wider']);
+  }
+  // Linhas do esquema de todo tamanho, tiradas em toda ordem: uma folha cheia pode sobrar sozinha.
+  for (let seed = 1; seed <= 40; seed++) {
+    const random = rng(seed * 7919);
+    const db = new ctx.Database(new ctx.Disk(), 16);
+    const left = [];
+    for (let i = 1; i <= 7; i++) {
+      left.push(i);
+      db.exec(long(`t${i}`, 300 + Math.floor(random() * 3690)));
+    }
+    stored(`first-page ${seed}`, db, left.map(i => `t${i}`));
+    const pager = new ctx.Pager(db.disk, 16);
+    while (left.length > 0) {
+      const [gone] = left.splice(Math.floor(random() * left.length), 1);
+      check(`first-page ${seed}: deleteRow ${gone}`, ctx.deleteRow(pager, 1, gone), 'a linha não foi achada');
+      const walked = [];
+      const cursor = new ctx.Cursor(pager, 1);
+      for (let more = cursor.first(); more; more = cursor.next()) walked.push(cursor.rowid());
+      check(`first-page ${seed}: sobram ${left}`, same(walked, left), `${walked} × ${left}`);
+    }
+    const root = pager.page(1);
+    check(`first-page ${seed}: a raiz vazia é uma folha`, root.isLeaf && root.cellCount === 0, `kind ${root.kind}`);
+  }
+}
+
 const mixed = scenarioMixed();
 scenarioWide();
 scenarioAppend();
@@ -568,5 +623,6 @@ scenarioQueries();
 scenarioWAL();
 scenarioAlter();
 scenarioTypes();
+scenarioFirstPage();
 console.log(failures === 0 ? `Tudo confere com o SQLite (${work}).` : `${failures} falha(s). Arquivos em ${work}`);
 process.exit(failures === 0 ? 0 : 1);

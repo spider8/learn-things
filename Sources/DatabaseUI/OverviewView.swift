@@ -353,7 +353,7 @@ struct OverviewInspector: View {
                 let status = app.status(checkpoint)
                 let readings = app.allReadings
                 let crash = checkpoint.part == DatabasePart.crash.rawValue
-                let closer = checkpoint.part == DatabasePart.closer.rawValue
+                let closer = app.opensProcesses(checkpoint)
                 VStack(alignment: .leading, spacing: 14) {
                     LabelText(app.t("Selected piece", "Peça selecionada"))
                     VStack(alignment: .leading, spacing: 4) {

@@ -288,8 +288,12 @@ extension CourseModel: PieceCourse {
     func openCheckpoint(_ id: String) { route = .checkpoint(id) }
     func openReading(_ id: String) { route = .reading(id) }
 
+    /// Da última parte, só o `-shm` se vê em Dois processos: a afinidade e o ALTER TABLE rodam no Banco
+    /// de bolso.
+    func opensProcesses(_ checkpoint: Checkpoint) -> Bool { checkpoint.id == "shm" }
+
     func extraAction(for checkpoint: Checkpoint) -> PieceAction? {
-        if checkpoint.part == DatabasePart.closer.rawValue {
+        if opensProcesses(checkpoint) {
             return PieceAction(
                 title: t("Try in lab", "Ver no laboratório"),
                 menuTitle: t("Try in Two Processes", "Ver em Dois processos"),
