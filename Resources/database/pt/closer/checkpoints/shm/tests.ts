@@ -216,3 +216,30 @@ test('Uma marca travada sozinha por outro quer dizer tentar de novo', (t, P) => 
   t.expect('shmBeginRead(a, 9)', () => P.shmBeginRead(a, 9), -1);
   t.expect('A não segura nada depois de desistir', () => [0, 1, 2, 3, 4].map(i => file.held(WAL_READ_LOCK(i)).includes('A')), [false, false, false, false, false]);
 });
+
+test('Depois da última vaga vem a primeira', (t, P) => {
+  const shm = new ShmFile().attach('A');
+  t.do('shmAppend(shm, 1, 385): vaga (385 × 383) & 8191 = 8191', () => P.shmAppend(shm, 1, 385));
+  t.do('shmAppend(shm, 2, 385): a 8191 está ocupada', () => P.shmAppend(shm, 2, 385));
+  t.expect('vagas 8191, 0 e 1', () => [8191, 0, 1].map(s => slotAt(shm.block(0), s)), [1, 2, 0]);
+  t.expect('shmFind(shm, 385, 1, 2)', () => P.shmFind(shm, 385, 1, 2), 2);
+});
+
+test('Uma marca que mudou antes da trava quer dizer tentar de novo', (t, P) => {
+  const file = prepared(5, 2, [0, 5, NONE, NONE, NONE]);
+  const a = file.attach('A');
+  // Outro processo entra no pior momento: logo antes de a trava dividida de A ser dada.
+  const raced: Shm = {
+    block: i => a.block(i),
+    locks: {
+      shared: lock => {
+        if (lock === WAL_READ_LOCK(1)) putU32LE(a.block(0), ShmInfo.READ_MARK + 4, 9);
+        return a.locks.shared(lock);
+      },
+      exclusive: lock => a.locks.exclusive(lock),
+      unlock: lock => a.locks.unlock(lock),
+    },
+  };
+  t.expect('shmBeginRead(a, 5), enquanto outro processo leva a marca 1 de 5 para 9', () => P.shmBeginRead(raced, 5), -1);
+  t.expect('quem segura READ 1', () => file.held(WAL_READ_LOCK(1)), []);
+});

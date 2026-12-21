@@ -16,7 +16,7 @@ posição  bytes  o quê
      28      4  quantas páginas o arquivo tem
      32      4  primeira página da lista de livres (parte 1, pager)
      36      4  quantas páginas estão livres
-     40      4  schema cookie: cresce quando uma tabela ou índice é criado
+     40      4  schema cookie: cresce a cada mudança no esquema
      56      4  codificação do texto: 1, UTF-8
 ```
 

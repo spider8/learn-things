@@ -1,6 +1,6 @@
 // Testes do planner. As tabelas e os índices são descritos à mão, o WHERE e o ORDER BY vêm do
-// parser pronto, e cada linha de plano esperada foi conferida com o sqlite3 3.54, menos a da
-// junção por hash, cuja linha é nossa.
+// parser pronto, e cada linha de plano esperada foi conferida com o sqlite3 3.54, menos onde um
+// comentário diz que o curso decide de outro jeito.
 
 function columns(text: string): Column[] {
   const statement = parse(`CREATE TABLE x (${text})`);
@@ -78,6 +78,7 @@ test('Uma igualdade ou um intervalo de rowid busca na própria tabela', (t, P) =
 
 test('O rowid ganha de qualquer índice', (t, P) => {
   t.expect("WHERE name = 'ana' AND id = 3", () => plan(P, "name = 'ana' AND id = 3").explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid=?)');
+  // A regra do curso: o sqlite3 usa os dois, customer_age (age=? AND rowid<?).
   t.expect("WHERE age = 20 AND id < 50", () => plan(P, 'age = 20 AND id < 50').explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid<?)');
 });
 
@@ -178,4 +179,10 @@ test('Uma junção usa a melhor igualdade do ON', (t, P) => {
   t.expect('ON c.city = o.total AND c.id = o.person', () => join(P, customer, orders, 'c.city = o.total AND c.id = o.person').kind, 'rowid');
   t.expect('ON o.person = 5', () => join(P, orders, customer, 'o.person = 5').kind, 'loop');
   t.expect('ON o.person = o.id', () => join(P, orders, customer, 'o.person = o.id').kind, 'loop');
+});
+
+// O sqlite3 também busca a tabela pelo rowid aqui, e não acha nada; a regra do curso pede um número.
+test('Um texto comparado com o rowid não é um intervalo', (t, P) => {
+  t.expect("WHERE id = 'ana'", () => plan(P, "id = 'ana'"), scan);
+  t.expect("WHERE id > 'a' AND id < 9", () => plan(P, "id > 'a' AND id < 9").explain, 'SEARCH c USING INTEGER PRIMARY KEY (rowid<?)');
 });

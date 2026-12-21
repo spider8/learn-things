@@ -7,7 +7,7 @@ Um programa pode guardar seus dados num arquivo JSON e reescrever o arquivo inte
 - **Uma mudança acontece inteira ou não acontece.** Uma transferência que debita uma conta e credita outra nunca para no meio, mesmo que a máquina pare.
 - **Dois programas podem usar o banco ao mesmo tempo** sem um ver a mudança do outro pela metade.
 
-Este curso constrói as duas primeiras, a partir dos bytes, e deixa as outras duas para a última leitura.
+Este curso constrói as quatro, a partir dos bytes. As partes 1 e 2 cumprem as duas primeiras, a parte 3 ensina o arquivo a responder SQL, e as partes 4 e 5 cumprem as outras duas.
 
 ## O arquivo é o contrato
 
@@ -18,11 +18,16 @@ O formato também responde perguntas que você teria de decidir no escuro: o tam
 ## As peças
 
 ```
-parte 1  o arquivo   varint → registro → página → pager
-parte 2  a árvore    cursor → inserir → remover → índice
+parte 1  o arquivo      varint → registro → página → pager
+parte 2  a árvore       cursor → inserir → remover → índice
+parte 3  a consulta     catálogo → operadores → junção → planner
+parte 4  a queda        WAL → recuperação → checkpoint → snapshot
+parte 5  mais perto     afinidade → ALTER TABLE → índice compartilhado
 ```
 
 Uma **varint** escreve um inteiro pequeno em poucos bytes. Um **registro** transforma uma linha em bytes e de volta. Uma **página** guarda registros num bloco de 4.096 bytes, e o **pager** decide quais páginas ficam na memória e quando vão para o disco. Com essas quatro, o arquivo existe. A árvore vem depois: um **cursor** percorre uma tabela em ordem, **inserir** e **remover** mantêm a árvore equilibrada enquanto ela cresce e encolhe, e um **índice** é uma segunda árvore que acha linhas por outra coisa que não o rowid.
+
+A parte 3 transforma SQL num plano sobre essas árvores. A parte 4 grava toda mudança primeiro num log, para uma queda de energia deixar a mudança inteira ou nada dela, e deixa leitores e um escritor trabalharem ao mesmo tempo. A parte 5 chega mais perto do SQLite de verdade: como ele converte tipos, como muda uma tabela que já tem linhas, e como dois processos dividem um arquivo.
 
 Todo o resto do laboratório, o pequeno console de SQL inclusive, é código pronto que chama as suas peças. Troque o laboratório de **referência** para **minhas peças** e os mesmos comandos passam pelo código que você escreveu.
 

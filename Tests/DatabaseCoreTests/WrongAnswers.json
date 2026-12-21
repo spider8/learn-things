@@ -482,8 +482,8 @@
   {
     "checkpoint": "index",
     "mistake": "next num cursor novo vai para a primeira entrada",
-    "find": "const top = this.path[this.path.length - 1];\n    if (!top) return false;\n    top.index++;",
-    "replace": "const top = this.path[this.path.length - 1];\n    if (!top) return this.first();\n    top.index++;"
+    "find": "if (!this.valid) return false;",
+    "replace": "if (this.path.length === 0) return this.first();"
   },
   {
     "checkpoint": "index",
@@ -496,6 +496,18 @@
     "mistake": "divide pela metade das entradas, não dos bytes",
     "find": "const at = splitPoint(cells);\n  const left = cells.slice(0, at);\n  const middle = cells[at];",
     "replace": "const at = Math.floor(cells.length / 2);\n  const left = cells.slice(0, at);\n  const middle = cells[at];"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "next() depois do fim volta a descer pelo último filho da raiz",
+    "find": "if (!this.valid) return false;\n    const top = this.path[this.path.length - 1];",
+    "replace": "const top = this.path[this.path.length - 1];\n    if (!top) return false;"
+  },
+  {
+    "checkpoint": "index",
+    "mistake": "aceita uma entrada de 1.003 bytes",
+    "find": "length > 1002",
+    "replace": "length > 1003"
   },
   {
     "checkpoint": "catalog",
@@ -612,6 +624,18 @@
     "replace": "case '=': return String(a) === String(b) ? 1 : 0;"
   },
   {
+    "checkpoint": "operators",
+    "mistake": "menos NULL dá zero em vez de NULL",
+    "find": "return v === null ? null : -asNumber(v);",
+    "replace": "return -asNumber(v);"
+  },
+  {
+    "checkpoint": "operators",
+    "mistake": "Filter só aceita o valor 1 como verdadeiro",
+    "find": "truth(evaluate(this.predicate, row)) === true",
+    "replace": "evaluate(this.predicate, row) === 1"
+  },
+  {
     "checkpoint": "join",
     "mistake": "o laço não reabre o lado de dentro",
     "find": "      this.inner.open();\n    }\n  }",
@@ -670,6 +694,18 @@
     "mistake": "a junção por hash não abre o lado de fora",
     "find": "    this.inner.close();\n    this.outer.open();",
     "replace": "    this.inner.close();"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "HashJoin aberto de novo soma as linhas de dentro às da vez anterior",
+    "find": "this.table = new Map();\n    this.inner.open();",
+    "replace": "this.inner.open();"
+  },
+  {
+    "checkpoint": "join",
+    "mistake": "NestedLoopJoin aberto de novo continua na linha de fora em que estava",
+    "find": "this.outer.open();\n    this.current = null;\n  }",
+    "replace": "this.outer.open();\n  }"
   },
   {
     "checkpoint": "planner",
@@ -736,6 +772,12 @@
     "mistake": "sem índice, a junção cai no laço em vez do hash",
     "find": "  if (pairs.length > 0) {\n    const p = pairs[0];",
     "replace": "  if (pairs.length < 0) {\n    const p = pairs[0];"
+  },
+  {
+    "checkpoint": "planner",
+    "mistake": "um texto comparado com o rowid vira intervalo de rowid",
+    "find": "on(key).filter(t => typeof t.value === 'number')",
+    "replace": "on(key)"
   },
   {
     "checkpoint": "wal",
@@ -852,6 +894,36 @@
     "replace": "      for (const p of pending.slice(-1)) {"
   },
   {
+    "checkpoint": "recovery",
+    "mistake": "aceita um quadro com número de página 0",
+    "find": "page === 0 || ",
+    "replace": ""
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "confere só o primeiro sal do quadro",
+    "find": " || getU32(frame, 12) !== wal.salt2",
+    "replace": ""
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "confere só a primeira palavra da soma do quadro",
+    "find": " || sum[1] !== getU32(frame, 20)",
+    "replace": ""
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "pula o quadro errado e aceita os seguintes",
+    "find": "sum[1] !== getU32(frame, 20)) break;",
+    "replace": "sum[1] !== getU32(frame, 20)) continue;"
+  },
+  {
+    "checkpoint": "recovery",
+    "mistake": "aceita um quadro cortado que perdeu só zeros",
+    "find": "Wal.offset(k) + FRAME_SIZE <= file.size",
+    "replace": "Wal.offset(k) <= file.size"
+  },
+  {
     "checkpoint": "backfill",
     "mistake": "copia de novo o que já foi copiado",
     "find": "if (frame > wal.backfilled) copies.push({ page, frame });",
@@ -916,6 +988,12 @@
     "mistake": "endRead tira pela marca, e não pelo objeto",
     "find": "const i = wal.readers.indexOf(snapshot);",
     "replace": "const i = wal.readers.findIndex(r => r.mark === snapshot.mark);"
+  },
+  {
+    "checkpoint": "catalog",
+    "mistake": "aloca a página antes de ver que o nome da tabela já existe",
+    "find": "if (this.taken(name)) throw new SQLError(`table ${name} already exists`);\n    const root = this.pager.allocate();",
+    "replace": "const root = this.pager.allocate();\n    if (this.taken(name)) throw new SQLError(`table ${name} already exists`);"
   },
   {
     "checkpoint": "snapshot",
@@ -1140,6 +1218,18 @@
     "replace": "    } catch {\n      throw new SQLError('type mismatch on DEFAULT');\n    }\n    if (info.strict && column.type.toUpperCase() === 'TEXT' && typeof value !== 'string') throw new SQLError('type mismatch on DEFAULT');"
   },
   {
+    "checkpoint": "alter",
+    "mistake": "corta a definição na vírgula de DECIMAL(10, 2)",
+    "find": "symbol === ',' && depth === 1",
+    "replace": "symbol === ','"
+  },
+  {
+    "checkpoint": "alter",
+    "mistake": "compara a coluna do índice diferenciando maiúsculas",
+    "find": "sameName(i.column, name)",
+    "replace": "i.column === column"
+  },
+  {
     "checkpoint": "shm",
     "mistake": "escreve por cima de uma vaga ocupada",
     "find": "  while (getU16LE(bytes, SHM_HASH + 2 * slot) !== 0) slot = (slot + 1) & (SHM_SLOTS - 1);\n",
@@ -1258,5 +1348,23 @@
     "mistake": "sobe todas as marcas livres, e não só uma",
     "find": "        mark = frames;\n        break;",
     "replace": "        mark = frames;"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "depois da última vaga do hash não volta à primeira",
+    "find": "slot = (slot + 1) & (SHM_SLOTS - 1);\n  putU16LE",
+    "replace": "slot = slot + 1;\n  putU16LE"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "não confere se a marca mudou antes da trava",
+    "find": "if (getU32LE(bytes, ShmInfo.READ_MARK + 4 * best) !== mark)",
+    "replace": "if (false)"
+  },
+  {
+    "checkpoint": "shm",
+    "mistake": "desiste da marca que mudou sem soltar a trava",
+    "find": "    shm.locks.unlock(WAL_READ_LOCK(best));\n    return -1;",
+    "replace": "    return -1;"
   }
 ]

@@ -2,7 +2,7 @@
 
 When a program calls `write`, the bytes do not go to the disk. They go to the operating system's cache, a copy in memory that the system writes out later, when it chooses, in the order it chooses. Below it, the disk has a cache of its own that does the same. For the program, the write has returned and looks done. For the disk, nothing has happened yet.
 
-The only way to know that bytes are really on the disk is to ask and wait: `fsync` in Unix, `F_FULLFSYNC` on a Mac, which SQLite uses there. A sync returns when everything written to that file before it has reached storage that survives a power cut. It says nothing about order between two syncs: if a program writes page 7 and then page 3 and the power goes out before the sync, the disk may hold the new page 3 and the old page 7.
+The only way to know that bytes are really on the disk is to ask and wait: `fsync` in Unix. On a Mac, `fsync` only hands the bytes to the drive, which may still hold them in its own cache; `F_FULLFSYNC` waits for the drive too, and SQLite uses it when `PRAGMA fullfsync` is on. In this course, a sync returns when everything written to that file before it has reached storage that survives a power cut. It says nothing about order between two syncs: if a program writes page 7 and then page 3 and the power goes out before the sync, the disk may hold the new page 3 and the old page 7.
 
 Each piece of part 4 counts its syncs, and the Power Failure screen of the lab is built on this rule. It records every write and every sync of a run, cuts the power after any of them, and offers three outcomes:
 
@@ -38,7 +38,7 @@ rollback   copy old → sync journal → write database → sync database → de
 WAL        append new → sync log                       … later: copy back → sync database
 ```
 
-The commit is one sync, at the end of the log, and a crash can only leave a log that ends in the middle of a transaction. Recovery reads frames up to the last commit whose checksums all match and ignores the rest. Nothing is ever written in place before it is safe somewhere else.
+The commit is one sync, at the end of the log. That is SQLite with `PRAGMA synchronous = FULL`; with `NORMAL`, which the `sqlite3` that comes with macOS uses in WAL mode, a commit does not sync at all, and a power cut can take the last commits with it, still each one whole or gone. The pocket database always syncs. Either way, a crash can only leave a log that ends in the middle of a transaction. Recovery reads frames up to the last commit whose checksums all match and ignores the rest. Nothing is ever written in place before it is safe somewhere else.
 
 ## What the Power Failure screen shows
 

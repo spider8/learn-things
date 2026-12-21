@@ -14,11 +14,11 @@ A (mark 2) reads page 2 → frame 1     page 7 → database file
 B (mark 4) reads page 2 → frame 3     page 7 → frame 4
 ```
 
-The two readers share the same file and the same index of frames. What separates their views is a single number each, which is why a snapshot is so cheap to take. In the lab, `BEGIN` on connection A and an `INSERT` on connection B show it: A's `SELECT` keeps the old count until its `COMMIT`.
+The two readers share the same file and the same index of frames. What separates their views is a single number each, which is why a snapshot is so cheap to take. In the lab, `BEGIN` on connection A and an `INSERT` on connection B show it: A's `SELECT` keeps the old count until its `COMMIT`. The lab takes the snapshot at the `BEGIN`; SQLite waits for the first read after it, so an `INSERT` between A's `BEGIN` and A's first `SELECT` is seen there and not here.
 
 ## Why the checkpoint waits
 
-A reader that does not find a page in its part of the log reads it from the database file. That is only correct if the database file still holds a version of the page at least as old as the reader's mark. A checkpoint that copied frame 4 into the database file would change page 7 under reader A, who must see the version before it.
+A reader that does not find a page in its part of the log reads it from the database file. That is only correct if the database file does not hold a version of the page newer than the reader's mark. A checkpoint that copied frame 4 into the database file would change page 7 under reader A, who must see the version before it.
 
 So a checkpoint copies only up to the oldest mark among the open readers, and starts the log over only when nobody is reading it. A reader that stays open for a long time holds the log back: it grows, and each read searches a longer index. SQLite has the same behaviour and the same advice: keep read transactions short.
 

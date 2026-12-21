@@ -184,3 +184,39 @@ test('walFind dá o quadro mais novo até um limite', (t, P) => {
   t.expect('walFind(wal, 4, 3)', () => P.walFind(wal, 4, 3), 0);
   t.expect('walFind(wal, 9, 5)', () => P.walFind(wal, 9, 5), 0);
 });
+
+// O quadro `k` de um log mudado por `edit`, com uma soma que continua a do quadro anterior.
+function forged(wal: Wal, k: number, edit: (frame: Uint8Array) => void): WalFile {
+  const file = copy(wal);
+  const frame = file.read(Wal.offset(k), FRAME_SIZE);
+  edit(frame);
+  const before = file.read(Wal.offset(k - 1), FRAME_HEADER);
+  const sum = walChecksum(frame, FRAME_HEADER, PAGE_SIZE, walChecksum(frame, 0, 8, [getU32(before, 16), getU32(before, 20)], true), true);
+  putU32(frame, 16, sum[0]);
+  putU32(frame, 20, sum[1]);
+  file.write(Wal.offset(k), frame);
+  return file;
+}
+
+test('Cada parte da conferência de um quadro conta', (t, P) => {
+  const wal = commits([[1], [2], [3]]);
+  const one = { frames: 1, dbSize: 1, index: [[1, [1]]] };
+  t.expect('walOpen com outro sal 2 no quadro 2, e a soma certa',
+    () => summary(P.walOpen(forged(wal, 2, frame => putU32(frame, 12, (wal.salt2 + 1) >>> 0)))), one);
+  t.expect('walOpen com o número de página 0 no quadro 2, e a soma certa',
+    () => summary(P.walOpen(forged(wal, 2, frame => putU32(frame, 0, 0)))), one);
+  // Só a palavra gravada muda, então o quadro 3 ainda continua a soma dos bytes de antes.
+  for (const [at, word] of [[16, 'primeira'], [20, 'segunda']] as [number, string][]) {
+    const file = copy(wal);
+    file.write(Wal.offset(2) + at, new Uint8Array([file.read(Wal.offset(2) + at, 1)[0] ^ 1]));
+    t.expect(`walOpen com a ${word} palavra da soma do quadro 2 mudada`, () => summary(P.walOpen(file)), one);
+  }
+});
+
+test('Um quadro que perdeu só zeros também está cortado', (t, P) => {
+  const wal = commits([[1]]);
+  t.do('confirmar a página 2, que é toda de zeros', () => walAppend(wal, [{ page: 2, data: pageOf(0) }], 2));
+  const file = copy(wal);
+  t.do('cortar os últimos 100 bytes do arquivo', () => file.truncate(file.size - 100));
+  t.expect('walOpen', () => summary(P.walOpen(file)), { frames: 1, dbSize: 1, index: [[1, [1]]] });
+});

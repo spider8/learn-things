@@ -262,9 +262,9 @@ test('Uma chave grande demais para uma página de índice é recusada', (t, P) =
   const { pager, root } = index(t, P, [['x'.repeat(996), 1]], "indexInsert(['x' × 996, 1]), uma célula de 1.002 bytes");
   t.do('flush()', () => pager.flush());
   let error = '';
-  t.do("indexInsert(['x' × 997, 2]), uma célula de 1.003 bytes", () => {
+  t.do("indexInsert(['x' × 997, 1]), uma célula de 1.003 bytes", () => {
     try {
-      P.indexInsert(pager, root, ['x'.repeat(997), 2]);
+      P.indexInsert(pager, root, ['x'.repeat(997), 1]);
     } catch (e) {
       error = (e as Error).name;
     }
@@ -401,4 +401,15 @@ test('Toda mudança chega ao disco', (t, P) => {
   t.expect('problemas, lidos de novo', () => s.problems, []);
   t.expect('entradas, lidas de novo', () => s.keys.length, 200);
   t.expect('em ordem, lidas de novo', () => s.keys.every((k, i) => k[1] === i), true);
+});
+
+test('No fim de uma árvore com níveis, next() continua false', (t, P) => {
+  const keys = Array.from({ length: 150 }, (_, i) => key(i, 600));
+  const { pager, root } = index(t, P, keys, 'indexInsert de 150 chaves de uns 610 bytes');
+  const c = new P.IndexCursor(pager, root);
+  t.expect('chaves de first() com next()', () => scan(c, 200).length, 150);
+  t.expect('c.next() de novo, duas vezes', () => [c.next(), c.next()], [false, false]);
+  t.expect("c.seek(['z']), depois da última", () => c.seek(['z']), false);
+  t.expect('c.next()', () => c.next(), false);
+  t.expect('c.valid', () => c.valid, false);
 });

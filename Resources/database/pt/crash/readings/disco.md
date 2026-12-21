@@ -2,7 +2,7 @@
 
 Quando um programa chama `write`, os bytes não vão para o disco. Eles vão para o cache do sistema operacional, uma cópia na memória que o sistema grava depois, quando quiser, na ordem que quiser. Abaixo dele, o disco tem um cache próprio que faz o mesmo. Para o programa, a gravação voltou e parece feita. Para o disco, nada aconteceu ainda.
 
-O único jeito de saber que os bytes estão mesmo no disco é pedir e esperar: `fsync` no Unix, `F_FULLFSYNC` num Mac, que é o que o SQLite usa lá. Um sync volta quando tudo o que foi gravado naquele arquivo antes dele chegou a um lugar que sobrevive a uma queda de energia. Ele não diz nada sobre a ordem entre dois syncs: se um programa grava a página 7 e depois a página 3 e a energia acaba antes do sync, o disco pode ter a página 3 nova e a página 7 velha.
+O único jeito de saber que os bytes estão mesmo no disco é pedir e esperar: `fsync` no Unix. Num Mac, o `fsync` só entrega os bytes ao disco, que ainda pode guardá-los no próprio cache; o `F_FULLFSYNC` espera o disco também, e o SQLite o usa quando o `PRAGMA fullfsync` está ligado. Neste curso, um sync volta quando tudo o que foi gravado naquele arquivo antes dele chegou a um lugar que sobrevive a uma queda de energia. Ele não diz nada sobre a ordem entre dois syncs: se um programa grava a página 7 e depois a página 3 e a energia acaba antes do sync, o disco pode ter a página 3 nova e a página 7 velha.
 
 Cada peça da parte 4 conta os seus syncs, e a tela Queda de energia do laboratório é feita em cima dessa regra. Ela registra toda gravação e todo sync de uma rodada, corta a energia depois de qualquer um deles, e oferece três desfechos:
 
@@ -38,7 +38,7 @@ rollback   copiar velha → sync do journal → gravar banco → sync do banco �
 WAL        acrescentar nova → sync do log                 … depois: copiar de volta → sync do banco
 ```
 
-O commit é um sync, no fim do log, e uma queda só pode deixar um log que termina no meio de uma transação. A recuperação lê quadros até o último commit cujas somas batem todas e ignora o resto. Nada é gravado no lugar antes de estar seguro em outro lugar.
+O commit é um sync, no fim do log. Esse é o SQLite com `PRAGMA synchronous = FULL`; com `NORMAL`, que o `sqlite3` que vem com o macOS usa no modo WAL, um commit não faz sync nenhum, e uma queda de energia pode levar os últimos commits, ainda assim cada um inteiro ou nada dele. O banco de bolso sempre faz o sync. Nos dois casos, uma queda só pode deixar um log que termina no meio de uma transação. A recuperação lê quadros até o último commit cujas somas batem todas e ignora o resto. Nada é gravado no lugar antes de estar seguro em outro lugar.
 
 ## O que a tela Queda de energia mostra
 

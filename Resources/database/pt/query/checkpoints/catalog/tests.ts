@@ -170,6 +170,7 @@ test('Tabelas e índices dividem os nomes', (t, P) => {
   t.expect("erro de createIndex('t', 't', 'a')", () => error(() => catalog.createIndex('t', 't', 'a')), 'index t already exists');
   t.expect('linhas na sqlite_schema, sem mudança', () => schemaRows(pager).length, 2);
   t.expect('versão do esquema, sem mudança', () => cookie(pager), 2);
+  t.expect('páginas no arquivo: nada foi alocado', () => pager.pageCount, 3);
 });
 
 test('createIndex põe no índice toda linha que a tabela já tem', (t, P) => {

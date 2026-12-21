@@ -9,14 +9,14 @@ SQLite builds everything a WAL database needs between processes out of these two
 
 ## The -shm byte by byte
 
-The `-shm` grows in blocks of 32,768 bytes, one for every 4,096 frames of the log. Block 0 begins with what every process reads first:
+The `-shm` grows in blocks of 32,768 bytes. Each one covers 4,096 frames of the log, except block 0, which covers 4,062 because it also holds the header. Block 0 begins with what every process reads first:
 
 ```
 bytes 0-47     header, copy 1      frames, pages, checksums, salts, change counter
 bytes 48-95    header, copy 2      the same bytes
 byte 96        backfill            how many frames the checkpoint copied
 bytes 100-119  read marks 0 to 4   one frame number each
-bytes 120-128  lock bytes          never read or written, only locked
+bytes 120-127  lock bytes          never read or written, only locked
 ```
 
 After that, every block is an index of its frames: the page number of each frame, in order, and a hash table of 8,192 two-byte slots that goes from a page to its positions in the list. A reader looking for page 7 hashes it, `(7 × 383) & 8191`, walks the slots from there to the first empty one, and keeps the newest frame whose list entry says 7. Two array lookups, where part 4's `walFind` walked a map built in memory.
@@ -41,7 +41,7 @@ The checkpoint looks at marks 1 to 4. For each one, it tries the mark's lock exc
 
 To write into the database file it also takes mark 0's lock exclusive, because a reader with mark 0 reads only the database file. Then it copies, syncs, and writes the new backfill at byte 96.
 
-The log starts over in the writer, not in the checkpoint. When everything was copied and the writer can lock marks 1 to 4 exclusive (nobody reads the log), its next commit writes frame 1 again, with new salts, and the old frames become garbage that fails the checksum.
+The log starts over in the writer, not in the checkpoint. When everything was copied and the writer can lock marks 1 to 4 exclusive (nobody reads the log), its next commit writes frame 1 again, with new salts, and the old frames no longer count: their salts are not the ones in the header.
 
 ## Nine lock bytes
 
@@ -69,4 +69,4 @@ Your pieces from this checkpoint can take part. With My pieces on, the engine fi
 
 ## What is still left out
 
-The lab never waits: no busy timeout, no blocking locks. SQLite on macOS can also wait in the kernel for a lock, which this course does not use. Recovery of the index runs, but only the lab's own engine starts it. Checkpoints are only the passive kind; `FULL`, `RESTART` and `TRUNCATE` wait for readers, and the course has no waiting. A `-shm` past 4,096 frames works in the pieces and the tests, but the lab's scenarios stay in block 0.
+The lab never waits: no busy timeout, no blocking locks. SQLite on macOS can also wait in the kernel for a lock, which this course does not use. Recovery of the index runs, but only the lab's own engine starts it. Checkpoints are only the passive kind; `FULL`, `RESTART` and `TRUNCATE` wait for readers, and the course has no waiting. A log past 4,062 frames works in the pieces and the tests, but the lab's scenarios stay in block 0.

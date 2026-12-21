@@ -26,7 +26,7 @@ linha 1, gravada antes:   03 00 13 | 61 6e 61       [NULL, 'ana']      lida como
 linha 2, gravada depois:  04 00 13 09 | 62 69 61    [NULL, 'bia', 1]   lida como  2, 'bia', 1
 ```
 
-Quando um registro termina antes de uma coluna, o valor é o DEFAULT da coluna, e o DEFAULT está no texto do esquema, não na linha. O formato do arquivo chama isso de formato de esquema 2: linhas da mesma tabela com números diferentes de valores. Arquivos novos usam o formato 4, que inclui o 2, no SQLite desde 2012 e neste curso.
+Quando um registro termina antes de uma coluna, o valor é o DEFAULT da coluna, e o DEFAULT está no texto do esquema, não na linha. O cabeçalho do arquivo tem um número para isso, o formato de esquema: o 2 permite linhas da mesma tabela com números diferentes de valores, e o 3 permite que os que faltam tenham um DEFAULT diferente de NULL. Arquivos novos usam o formato 4, que inclui os dois, no SQLite desde 2012 e neste curso.
 
 As regras do `ADD COLUMN` saem todas dessas linhas antigas. A coluna nova não pode ser a `PRIMARY KEY` nem `UNIQUE`, porque as linhas antigas precisariam de um valor ou de uma entrada de índice agora mesmo. Não pode ser `NOT NULL` com padrão NULL, porque as linhas antigas leriam NULL. O padrão precisa ser uma constante, porque ele é lido depois, talvez muitas vezes. O padrão passa pela afinidade da coluna como um valor inserido, então `TEXT DEFAULT 3` se lê `'3'`. Numa tabela `STRICT` com linhas, o padrão convertido precisa caber no tipo da coluna, senão uma linha antiga leria um valor que a tabela nunca poderia guardar; o SQLite só confere isso quando há linhas, e este curso faz o mesmo.
 

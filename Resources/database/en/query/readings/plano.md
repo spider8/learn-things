@@ -34,14 +34,16 @@ The catalog of this part raises the cookie on every `createTable` and `createInd
 
 ## Rules instead of statistics
 
-The planner has to pick an access for each table without reading it. Its rules are simple guesses about how many pages each access reads:
+The planner has to pick an access for each table without reading it. Its rules are simple guesses about how many pages each access reads, from the best to the worst:
 
 - A range of rowids is a seek in the table itself: three or four pages, then the rows in the range, in order.
 - An equality on an indexed column is a seek in the index and then one lookup per entry: the entries are few, but each lookup is three or four pages.
 - A range on an index may be a handful of entries or half the table.
 - The whole table is every leaf, but read in order, with nothing else.
 
-SQLite with no statistics ranks them in exactly that order, and breaks ties in favour of the index created last. The tests of the planner were written against what `EXPLAIN QUERY PLAN` prints in SQLite 3.54, line by line, so the same query gives the same plan here and there. A few choices are simplified, and the conformance check lists them: SQLite can walk an index backwards for `ORDER BY … DESC`, can skip the sort of a `GROUP BY` when the rows already come in order, and may change the order of the tables in a join. The pocket database always sorts, always groups with a sort, and keeps the FROM order.
+That order is the course's simplification. SQLite estimates a cost for each access even without statistics. When the query uses one column, or one index, the two agree: the lines the tests expect were compared with what `EXPLAIN QUERY PLAN` prints in SQLite 3.54, and so was the tie, which goes to the index created last.
+
+They part when two things compete. For `WHERE age = 20 AND id < 50`, the course reads the range of rowids, and SQLite uses the index on `age` for both terms, `(age=? AND rowid<?)`, since the entries with one age are in rowid order. With an `ORDER BY` on another column, SQLite may give up a range to avoid the sort. The rest is simpler here too: SQLite can walk an index backwards for `ORDER BY … DESC`, can skip the sort of a `GROUP BY` when the rows already come in order, and may change the order of the tables in a join. The pocket database always sorts, always groups with a sort, and keeps the FROM order.
 
 ## What the plan does not see
 

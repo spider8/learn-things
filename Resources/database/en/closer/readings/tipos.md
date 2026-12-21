@@ -1,6 +1,6 @@
 ## The value has the type
 
-In most databases a column's type is a rule. In SQLite it is the value that has a type, and you have already met them: the serial types of the record checkpoint. A record keeps a NULL, an integer in 1 to 8 bytes, a real in 8, a text or a blob. Those are the five **storage classes**, and nothing in the file ties a column to one of them. Two rows of the same table can hold an integer and a text in the same column, and SQLite reads both without complaint.
+In most databases a column's type is a rule. In SQLite it is the value that has a type, and you have already met them: the serial types of the record checkpoint. A record keeps a NULL, an integer in 0 to 8 bytes (0 and 1 are in the type itself), a real in 8, a text or a blob. Those are the five **storage classes**, and nothing in the file ties a column to one of them. Two rows of the same table can hold an integer and a text in the same column, and SQLite reads both without complaint.
 
 So what is the type in `CREATE TABLE person(age INTEGER)` for? It gives the column an **affinity**: the class the column prefers. SQLite reads the type with five rules, in order, and the first that matches wins:
 
@@ -51,7 +51,7 @@ A REAL column takes integers, and `ANY` takes anything, without converting it: i
 
 ## What the pocket database leaves out
 
-- **Blobs.** The record checkpoint reads them, but the pocket database's values are only NULL, numbers and text. A BLOB column in a STRICT table refuses everything it is given.
+- **Blobs.** The pocket database's values are only NULL, numbers and text, and the record checkpoint refuses the serial type of a blob. A BLOB column in a STRICT table refuses everything it is given.
 - **Integers and reals.** JavaScript has one kind of number, so 3 and 3.0 are the same value. The pocket database stores a whole real as an integer, and a TEXT column gets `'3'` where SQLite writes `'3.0'`. The console shows numbers from REAL columns with their point, as `sqlite3` does.
 - **`typeof()` and `CAST`.** Both would need the evaluator to know the storage class of every value.
 - **Collations.** Text is compared byte by byte. SQLite also has `NOCASE`, which ignores the case of ASCII letters, and `RTRIM`, which ignores trailing spaces, declared on a column or written in a comparison.

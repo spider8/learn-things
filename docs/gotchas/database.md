@@ -55,6 +55,13 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `ADD COLUMN c INTEGER DEFAULT 'x'` passa, e o erro só aparece no `INSERT` que usa o padrão. Um
   teste de recusa com tabela vazia passava no nosso e falhava no `sqlite3`.
 
+- **Uma linha de esquema com mais de 3.950 letras não entra como a primeira da página 1.** Ela cabe
+  no limite de 4.061, mas a página 1 tem 100 bytes a menos, e a divisão de uma célula só estoura um
+  `TypeError`. O SQLite deixa a raiz com zero células e um filho; aqui o `deleteRow` também teria de
+  aceitar essa raiz. Não foi feito.
+- **Um `BEGIN` simples não tira o snapshot no SQLite**: quem tira é a primeira leitura. O laboratório
+  tira no `BEGIN`, e a leitura `leitores` diz a diferença.
+
 ## Conteúdo e testes
 
 - **O `find` de uma resposta errada não pode ter comentário.** A solução de cada idioma perde os
@@ -89,6 +96,15 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Cada linha de plano esperada nos testes do planner foi conferida no `sqlite3`.** No empate o
   SQLite usa o índice criado por último, e `IS NULL` usa índice (`name=?`); de memória, as duas
   saíram erradas na primeira versão.
+- **O planner do curso não é o do SQLite quando duas coisas competem.** Com `age = 20 AND id < 50`
+  o SQLite usa o índice com `(age=? AND rowid<?)`, e um `ORDER BY` em outra coluna pode fazê-lo
+  largar um intervalo. A ordem fixa é uma simplificação dita na leitura `plano`; não escreva "o
+  mesmo plano aqui e lá". As linhas dos testes que divergem têm um comentário.
+- **Rowid 1 não ocupa byte no registro, rowid 2 ocupa um.** Um teste de limite de célula de índice
+  que troca o rowid muda o tamanho em 1 byte: o caso de "1.003 bytes" tinha 1.004, e um limite
+  errado por um passava. Use rowid 1 nos dois lados do limite.
+- **`open()` recomeça mesmo sem `close()`.** A junção abre o lado de dentro de novo a cada linha, então
+  o teste que reabre precisa parar no meio, e não depois de esgotar e fechar.
 - **Um real redondo não existe no JavaScript.** `3.0` e `3` são o mesmo número, e o SQLite os
   trata diferente: numa coluna TEXT ele guarda `'3.0'`, e o STRICT diz `REAL value`. O cenário 9
   do `conform.mjs` falhou cinco vezes só por causa de um `3.0`. Os testes e os cenários de tipos
@@ -149,7 +165,7 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 
 - `node tools/database/check.mjs <checkpoint>` roda os testes de um checkpoint com a solução e
   com o código inicial, nos dois idiomas; `node tools/database/wrong.mjs` roda as respostas
-  erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em oito
+  erradas; `node tools/database/conform.mjs` compara o motor com o `/usr/bin/sqlite3` em nove
   cenários, com `integrity_check`.
 - `-route database/processes -scenario writers -step 3` abre Dois processos com três passos
   rodados; os testes de `ProcessTests.swift` rodam os três roteiros contra o `sqlite3` de verdade.

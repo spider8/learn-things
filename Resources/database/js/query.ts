@@ -485,10 +485,10 @@ class GroupBy implements Operator {
 
 // en: The planner decides how to read each table: the whole table in rowid order, a range of
 // en: rowids, or a range of an index followed by a lookup of each row. A smaller range reads fewer
-// en: pages. The rules are SQLite's when it has no statistics, in its order.
+// en: pages. SQLite compares estimated costs; these are fixed rules that agree with it in the simple cases.
 // pt: O planner decide como ler cada tabela: a tabela inteira na ordem do rowid, um intervalo de
 // pt: rowids, ou um intervalo de um índice seguido da busca de cada linha. Um intervalo menor lê
-// pt: menos páginas. As regras são as do SQLite quando ele não tem estatísticas, na ordem dele.
+// pt: menos páginas. O SQLite compara custos estimados; estas são regras fixas que concordam com ele nos casos simples.
 
 type Comparison = '=' | '<' | '<=' | '>' | '>=';
 

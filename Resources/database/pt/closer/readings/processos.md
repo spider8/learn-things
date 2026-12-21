@@ -9,14 +9,14 @@ O SQLite monta com essas duas coisas tudo o que um banco em WAL precisa entre pr
 
 ## O -shm byte a byte
 
-O `-shm` cresce em blocos de 32.768 bytes, um a cada 4.096 quadros do log. O bloco 0 começa com o que todo processo lê primeiro:
+O `-shm` cresce em blocos de 32.768 bytes. Cada um cobre 4.096 quadros do log, menos o bloco 0, que cobre 4.062 porque também guarda o cabeçalho. O bloco 0 começa com o que todo processo lê primeiro:
 
 ```
 bytes 0-47     cabeçalho, cópia 1  quadros, páginas, somas, sais, contador de mudanças
 bytes 48-95    cabeçalho, cópia 2  os mesmos bytes
 byte 96        backfill            quantos quadros o checkpoint copiou
 bytes 100-119  marcas 0 a 4        um número de quadro cada
-bytes 120-128  bytes de trava      nunca lidos nem gravados, só travados
+bytes 120-127  bytes de trava      nunca lidos nem gravados, só travados
 ```
 
 Depois disso, cada bloco é um índice dos seus quadros: o número da página de cada quadro, em ordem, e uma tabela de hash de 8.192 vagas de dois bytes que vai de uma página às posições dela na lista. Um leitor que procura a página 7 calcula o hash, `(7 × 383) & 8191`, anda pelas vagas dali até a primeira vazia, e fica com o quadro mais novo cuja entrada na lista diz 7. Duas consultas a um vetor, onde o `walFind` da parte 4 percorria um mapa montado na memória.
@@ -41,7 +41,7 @@ O checkpoint olha as marcas 1 a 4. Para cada uma, tenta a trava dela exclusiva. 
 
 Para gravar no arquivo do banco ele também pega a trava da marca 0 exclusiva, porque um leitor com a marca 0 lê só o arquivo do banco. Aí ele copia, faz o sync, e grava o novo backfill no byte 96.
 
-O log recomeça no escritor, e não no checkpoint. Quando tudo foi copiado e o escritor consegue travar as marcas 1 a 4 exclusivas (ninguém lê o log), o próximo commit dele grava o quadro 1 de novo, com sais novos, e os quadros velhos viram lixo que falha na soma.
+O log recomeça no escritor, e não no checkpoint. Quando tudo foi copiado e o escritor consegue travar as marcas 1 a 4 exclusivas (ninguém lê o log), o próximo commit dele grava o quadro 1 de novo, com sais novos, e os quadros velhos deixam de valer: os sais deles não são os do cabeçalho.
 
 ## Nove bytes de trava
 
@@ -69,4 +69,4 @@ As suas peças deste checkpoint podem entrar. Com Minhas peças ligado, o motor 
 
 ## O que ainda fica de fora
 
-O laboratório nunca espera: nada de busy timeout, nada de travas que bloqueiam. O SQLite no macOS também sabe esperar uma trava no kernel, o que este curso não usa. A recuperação do índice roda, mas só o motor do próprio laboratório a começa. Os checkpoints são só do tipo passivo; `FULL`, `RESTART` e `TRUNCATE` esperam leitores, e o curso não tem espera. Um `-shm` com mais de 4.096 quadros funciona nas peças e nos testes, mas os roteiros do laboratório ficam no bloco 0.
+O laboratório nunca espera: nada de busy timeout, nada de travas que bloqueiam. O SQLite no macOS também sabe esperar uma trava no kernel, o que este curso não usa. A recuperação do índice roda, mas só o motor do próprio laboratório a começa. Os checkpoints são só do tipo passivo; `FULL`, `RESTART` e `TRUNCATE` esperam leitores, e o curso não tem espera. Um log com mais de 4.062 quadros funciona nas peças e nos testes, mas os roteiros do laboratório ficam no bloco 0.

@@ -977,8 +977,8 @@ class IndexCursor {
   }
 
   next(): boolean {
+    if (!this.valid) return false;
     const top = this.path[this.path.length - 1];
-    if (!top) return false;
     top.index++;
     if (!top.page.isLeaf) {
       // en: After an interior entry comes the leftmost entry of the child to its right.

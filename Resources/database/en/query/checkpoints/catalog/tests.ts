@@ -170,6 +170,7 @@ test('Tables and indexes share their names', (t, P) => {
   t.expect("error of createIndex('t', 't', 'a')", () => error(() => catalog.createIndex('t', 't', 'a')), 'index t already exists');
   t.expect('rows in sqlite_schema, unchanged', () => schemaRows(pager).length, 2);
   t.expect('schema cookie, unchanged', () => cookie(pager), 2);
+  t.expect('pages in the file: nothing was allocated', () => pager.pageCount, 3);
 });
 
 test('createIndex puts in every row the table already has', (t, P) => {

@@ -1,6 +1,6 @@
 ## O valor tem o tipo
 
-Na maioria dos bancos, o tipo de uma coluna é uma regra. No SQLite, quem tem tipo é o valor, e você já conhece esses tipos: são os tipos seriais do checkpoint do registro. Um registro guarda um NULL, um inteiro de 1 a 8 bytes, um real de 8, um texto ou um blob. Essas são as cinco **classes de armazenamento**, e nada no arquivo prende uma coluna a uma delas. Duas linhas da mesma tabela podem guardar um inteiro e um texto na mesma coluna, e o SQLite lê as duas sem reclamar.
+Na maioria dos bancos, o tipo de uma coluna é uma regra. No SQLite, quem tem tipo é o valor, e você já conhece esses tipos: são os tipos seriais do checkpoint do registro. Um registro guarda um NULL, um inteiro de 0 a 8 bytes (o 0 e o 1 ficam no próprio tipo), um real de 8, um texto ou um blob. Essas são as cinco **classes de armazenamento**, e nada no arquivo prende uma coluna a uma delas. Duas linhas da mesma tabela podem guardar um inteiro e um texto na mesma coluna, e o SQLite lê as duas sem reclamar.
 
 Então para que serve o tipo em `CREATE TABLE person(age INTEGER)`? Ele dá à coluna uma **afinidade**: a classe que a coluna prefere. O SQLite lê o tipo com cinco regras, em ordem, e a primeira que bate decide:
 
@@ -51,7 +51,7 @@ Uma coluna REAL aceita inteiros, e `ANY` aceita tudo, sem converter: numa tabela
 
 ## O que o banco de bolso deixa de fora
 
-- **Blobs.** O checkpoint do registro sabe lê-los, mas os valores do banco de bolso são só NULL, números e texto. Uma coluna BLOB numa tabela STRICT recusa tudo o que recebe.
+- **Blobs.** Os valores do banco de bolso são só NULL, números e texto, e o checkpoint do registro recusa o tipo serial de um blob. Uma coluna BLOB numa tabela STRICT recusa tudo o que recebe.
 - **Inteiros e reais.** O JavaScript tem um tipo só de número, então 3 e 3.0 são o mesmo valor. O banco de bolso guarda um real redondo como inteiro, e uma coluna TEXT recebe `'3'` onde o SQLite escreve `'3.0'`. O console mostra os números de colunas REAL com o ponto, como o `sqlite3` faz.
 - **`typeof()` e `CAST`.** Os dois exigiriam que o avaliador soubesse a classe de armazenamento de cada valor.
 - **Ordenações (collations).** Texto é comparado byte a byte. O SQLite também tem `NOCASE`, que ignora maiúsculas das letras ASCII, e `RTRIM`, que ignora espaços no fim, declarados numa coluna ou escritos numa comparação.

@@ -6,7 +6,7 @@ An **index** is a second tree, sorted by the column you want to search. It holds
 
 ## The key is the value and the rowid
 
-Each entry of an index on `nome` is a record with two values: the name and the rowid of the row that has it.
+Each entry of an index on `name` is a record with two values: the name and the rowid of the row that has it.
 
 ```
 [NULL, 40]   ['ana', 7]   ['ana', 31]   ['bia', 2]   ['caio', 18]
@@ -35,19 +35,19 @@ The effect shows in the space used. An index key can be long, and one of 300 byt
 A query by an indexed column goes down two trees. First the index, from its root to the first matching entry. Then, for each entry, the table, from its root to the row with that rowid.
 
 ```sql
-CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT);
-CREATE INDEX cliente_nome ON cliente (nome);
-EXPLAIN QUERY PLAN SELECT * FROM cliente WHERE nome = 'ana';
+CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, city TEXT);
+CREATE INDEX customer_name ON customer (name);
+EXPLAIN QUERY PLAN SELECT * FROM customer WHERE name = 'ana';
 ```
 
 ```
 QUERY PLAN
-`--SEARCH cliente USING INDEX cliente_nome (nome=?)
+`--SEARCH customer USING INDEX customer_name (name=?)
 ```
 
-`SEARCH` means the query does not read the whole table; `USING INDEX` names the tree it goes through first. Without the index the same query says `SCAN cliente`. The lab's console prints the same line, because it makes the same choice.
+`SEARCH` means the query does not read the whole table; `USING INDEX` names the tree it goes through first. Without the index the same query says `SCAN customer`. The lab's console prints the same line, because it makes the same choice.
 
-When an index has every column a query asks for, SQLite skips the second descent and says `USING COVERING INDEX`. The pocket database always reads the row, but the pages it touches are there to see in the lab after each command.
+When an index has every column a query asks for, SQLite skips the second descent and says `USING COVERING INDEX`. The planner of part 3 makes the same choice, and the lab shows the pages each command touched, so you can see the difference.
 
 ## What an index costs
 
