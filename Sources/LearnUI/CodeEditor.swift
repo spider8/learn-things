@@ -205,7 +205,13 @@ public struct CodeEditor: NSViewRepresentable {
         var appliedFocus: Int?
         var revealed: LineReveal?
 
+        /// O desfazer deste editor. Sem ele valeria o da janela, um só para todos: numa página com
+        /// vários cartões, o ⌘Z de um desfazia o que foi digitado em outro.
+        private let undoManager = UndoManager()
+
         init(_ parent: CodeEditor) { self.parent = parent }
+
+        public func undoManager(for view: NSTextView) -> UndoManager? { undoManager }
 
         public func textDidChange(_ notification: Notification) {
             guard let tv = textView else { return }

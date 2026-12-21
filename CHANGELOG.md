@@ -40,6 +40,7 @@ features and the last one for fixes.
 
 ### Fixed
 
+- SQL: ⌘Z in one code card no longer undoes what you typed in another card of the same page.
 - Browser and Editor: a piece that passes again with new code reaches a lab that was already
   open, the next time it is shown, as the Pocket Database already did.
 - Database: *Check with SQLite* no longer repeats the last query after a later command changed the

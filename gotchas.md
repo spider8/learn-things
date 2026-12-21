@@ -67,6 +67,13 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   publica, o menu Exercício fica com um item desligado, para o ⌘↩ passar ao editor ou ao botão
   da tela. Um menu desligado nunca deve ganhar um item ligado com o mesmo atalho de outra tela.
 
+## Editor de código
+
+- **Dois `NSTextView` na mesma janela dividem o desfazer.** Sem `undoManager(for:)` no delegate vale
+  o `UndoManager` da janela, e o ⌘Z num cartão do SQL desfazia o que foi digitado em outro. Cada
+  `CodeEditor` tem o seu, no `Coordinator` (teste: `undoStaysInItsOwnEditor`). Um editor novo em
+  AppKit precisa do mesmo.
+
 ## Rodar e fotografar
 
 - **`pkill LearnThings` não para o PostgreSQL do SQL.** O SIGTERM pula o
