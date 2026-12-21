@@ -34,12 +34,12 @@ fn processar_em_paralelo(
     arquivos: Vec<(String, String)>,
     workers: usize,
 ) -> Vec<ResumoArquivo> {
-    let mut all: Vec<ResumoArquivo> = iniciar_lotes(arquivos, workers)
+    let mut todos: Vec<ResumoArquivo> = iniciar_lotes(arquivos, workers)
         .into_iter()
         .flat_map(|h| h.join().unwrap().1)
         .collect();
-    all.sort_by(|a, b| a.nome.cmp(&b.nome));
-    all
+    todos.sort_by(|a, b| a.nome.cmp(&b.nome));
+    todos
 }
 
 fn main() {

@@ -33,3 +33,18 @@ fn case_5() {
         assert_eq!(evaluate(bad), Err(CalcError::InvalidSyntax), "bad = {bad}");
     }
 }
+
+/// Operators of the same precedence group from left to right
+#[test]
+fn case_6() {
+    assert_eq!(evaluate("10 - 3 - 2"), Ok(5.0));
+    assert_eq!(evaluate("24 / 4 / 2"), Ok(3.0));
+}
+
+/// Leftovers and malformed numbers are syntax errors too
+#[test]
+fn case_7() {
+    for bad in ["2 + 3)", ")", "1.2.3", "5 é 2"] {
+        assert_eq!(evaluate(bad), Err(CalcError::InvalidSyntax), "bad = {bad}");
+    }
+}

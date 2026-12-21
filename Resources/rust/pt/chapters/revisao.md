@@ -6,7 +6,7 @@ Neste capítulo os exercícios são independentes. Cada um retoma uma decisão d
 
 ## Onde termina o empréstimo?
 
-Um nome já existe na entrada. Enquanto ela estiver viva, podemos trabalhar com uma slice. `split_once` encontra a primeira vírgula e devolve os dois lados em um `Option`. `trim` também devolve uma fatia.
+Um nome já existe na entrada. Enquanto ela estiver viva, podemos trabalhar com uma slice. `split_once` encontra a primeira vírgula e devolve os dois lados em um `Option`. `trim` também devolve uma slice.
 
 ```rust
 fn main() {

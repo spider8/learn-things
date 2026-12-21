@@ -33,7 +33,7 @@ fn tokenize(input: &str) -> Result<Vec<Token>, String> {
                 let n: f64 = input[start..i].parse().map_err(|_| "invalid number".to_string())?;
                 out.push(Token::Num(n));
             }
-            c => return Err(format!("unexpected character: {}", c as char)),
+            _ => return Err(format!("unexpected input: {}", input[i..].chars().next().unwrap())),
         }
     }
     Ok(out)
@@ -43,6 +43,10 @@ fn main() {
     println!("{:?}", tokenize("(2 + 3) * 4.5"));
 }
 ```
+
+The loop walks byte by byte, and only moves past ASCII bytes. That way `i` is always at the start of a character, and `input[i..]` never cuts a letter in half when building the error.
+
+In the evaluation, operators of the same precedence group from left to right: `10 - 3 - 2` is `(10 - 3) - 2`, that is, 5. A function that reads the first term and calls itself for the rest computes `10 - (3 - 2)`; a loop that accumulates the result gets it right.
 
 Keeping lexing separate from evaluation makes tests much clearer: a division by zero is never confused with an unclosed parenthesis.
 
@@ -118,7 +122,7 @@ fn main() {
 }
 ```
 
-Keeping the next ID strictly increasing even after deletions prevents accidentally reusing an old identifier.
+Keeping the next ID strictly increasing even after deletions prevents accidentally reusing an old identifier. This format does not store the next ID: on import it restarts from the highest one in the file plus one, so the ID of a last task removed before saving gets used again. If that matters, write the counter on a line of its own.
 
 ## 5. Parallel file processor
 

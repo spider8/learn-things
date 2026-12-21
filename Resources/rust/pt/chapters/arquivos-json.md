@@ -24,7 +24,7 @@ fn main() -> std::io::Result<()> {
 main
   reader: -> buf  pos 0, cap 8192
 heap
-  buf: [t e m a = e s c u r o \n]
+  buf: vazio
 --- read_line()
 main
   reader: -> buf  pos 12, cap 8192
@@ -33,6 +33,8 @@ heap
   buf: [t e m a = e s c u r o \n]
   s: [t e m a = e s c u r o \n]
 ```
+
+Criar o `BufReader` não lê nada. A primeira leitura enche o buffer com o que couber, e as seguintes saem da memória até ele esvaziar; o desenho mostra só a primeira linha do arquivo. Os 8 KiB são o tamanho atual da biblioteca padrão, não uma promessa.
 
 > Cuidado com `Path::join`: se o argumento for um caminho absoluto (como `"/etc/hosts"`), `join` substitui o caminho base em vez de concatenar.
 

@@ -5,6 +5,7 @@ use super::*;
 fn caso_1() {
     let r = analisar("Rust, rust!\nCódigo limpo — rust.", 2);
     assert_eq!(r.linhas, 2);
+    assert_eq!(r.caracteres, 32);
     assert_eq!(r.palavras, 5);
     assert_eq!(r.principais, vec![("rust".into(), 3), ("código".into(), 1)]);
 }
@@ -25,4 +26,12 @@ fn caso_3() {
     let r2 = analisar("a b c", 0);
     assert_eq!(r2.palavras, 3);
     assert!(r2.principais.is_empty());
+}
+
+/// Um empate sai em ordem alfabética, e não na ordem do mapa
+#[test]
+fn caso_4() {
+    let r = analisar("uva pera figo caju kiwi manga limão romã", 8);
+    let palavras: Vec<&str> = r.principais.iter().map(|(p, _)| p.as_str()).collect();
+    assert_eq!(palavras, ["caju", "figo", "kiwi", "limão", "manga", "pera", "romã", "uva"]);
 }

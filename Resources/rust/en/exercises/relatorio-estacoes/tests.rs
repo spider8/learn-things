@@ -29,3 +29,11 @@ fn case_4() {
 fn case_5() {
     assert_eq!(report("Sol,2147483647\nSol,1"), Ok(vec![("Sol".into(), 2_147_483_648)]));
 }
+
+/// Many stations come out in alphabetical order
+#[test]
+fn case_6() {
+    let text = ["Earth", "Sol", "Mars", "Moon", "Venus", "Ceres", "Io", "Titan"].map(|n| format!("{n},1")).join("\n");
+    let output: Vec<String> = report(&text).unwrap().into_iter().map(|(n, _)| n).collect();
+    assert_eq!(output, ["Ceres", "Earth", "Io", "Mars", "Moon", "Sol", "Titan", "Venus"]);
+}
