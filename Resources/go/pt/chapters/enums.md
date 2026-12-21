@@ -17,7 +17,7 @@ var e Estado = Enviado
 fmt.Println(e == Enviado)
 ```
 
-Dentro de um bloco `const`, o `iota` vale 0 na primeira linha e sobe um a cada linha. As linhas sem valor repetem a expressão da anterior, então `Pago` é `iota` de novo, agora valendo 1, e assim por diante. Todas são do tipo `Estado`, porque a primeira linha diz o tipo e as outras o herdam.
+Dentro de um bloco `const`, o `iota` vale 0 na primeira constante e sobe um a cada linha de constantes; linhas em branco e comentários não contam. As linhas sem valor repetem a expressão da anterior, então `Pago` é `iota` de novo, agora valendo 1, e assim por diante. Todas são do tipo `Estado`, porque a primeira linha diz o tipo e as outras o herdam.
 
 ## Um tipo próprio protege
 
@@ -144,6 +144,8 @@ fmt.Println(Ler, Escrever, Executar, minha)
 fmt.Println(minha.Tem(Escrever), minha.Tem(Executar))
 ```
 
+Esse `Tem` serve para uma opção de cada vez. Com uma combinação, `minha.Tem(Escrever | Executar)`, ele devolve `true` se **alguma** das duas estiver ligada, e não só quando as duas estão.
+
 ## Conferir um valor de fora
 
 Um enum que chega como texto (de um arquivo de configuração, de uma linha de comando) precisa ser convertido e validado. Um mapa do texto para o valor, e um erro para o que não está nele, cobre o caso (num programa de verdade, o mapa ficaria numa variável do pacote, criada uma vez só):
@@ -202,5 +204,3 @@ func Proximo(s Semaforo) Semaforo {
 fmt.Println(Proximo(Vermelho))
 fmt.Println(Proximo(Semaforo(5)))
 ```
-
-Com isso, os enums de Go cobrem o que se espera deles: um conjunto de nomes com tipo próprio, impressos com sentido, convertidos com validação e tratados sem deixar caso de fora.

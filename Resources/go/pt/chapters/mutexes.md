@@ -18,7 +18,7 @@ fmt.Println(total)
 
 O certo seria 100000, e quase nunca é. O `total++` parece uma operação só, mas são três: ler o valor, somar um, gravar. Duas goroutines leem 41 ao mesmo tempo, as duas gravam 42, e um incremento some. Rode algumas vezes: o número muda a cada execução.
 
-Isso se chama **corrida de dados**: duas goroutines acessam a mesma variável ao mesmo tempo, e pelo menos uma escreve. O resultado não é só um número errado. O modelo de memória do Go diz que um programa com corrida não tem comportamento garantido nenhum.
+Isso se chama **corrida de dados**: duas goroutines acessam a mesma variável ao mesmo tempo, e pelo menos uma escreve. E o estrago pode ir além de um número errado. Num valor que ocupa mais de uma palavra da memória, como uma slice, um texto ou uma interface, a leitura pode pegar metade do valor antigo e metade do novo. O modelo de memória do Go avisa que isso pode corromper a memória do programa, e trata toda corrida como defeito.
 
 ## O detector de corridas
 
@@ -35,7 +35,9 @@ Previous write at 0x00c000012345 by goroutine 7:
   ...
 ```
 
-O detector precisa de cgo, e por isso de um compilador de C: no Mac, o das Command Line Tools da Apple. Os exercícios deste capítulo rodam com `-race` quando elas estão instaladas. Sem elas, os testes usam muitas goroutines disputando o mesmo dado, o que quase sempre faz uma corrida aparecer no resultado.
+O detector só acusa uma corrida que acontece naquela execução: um teste que passa com `-race` não prova que o código não tem nenhuma. No Mac, ele vem pronto com o Go; no Linux e no Windows, pede também um compilador de C.
+
+Neste app, os exercícios do capítulo rodam com `-race` quando as Command Line Tools da Apple estão instaladas. Sem elas, os testes usam muitas goroutines disputando o mesmo dado, o que quase sempre faz uma corrida aparecer no resultado.
 
 ## sync.Mutex
 
@@ -97,7 +99,7 @@ wg.Wait()
 fmt.Println(visitas.Valor("home"))
 ```
 
-O `defer c.mu.Unlock()` logo depois do `Lock` garante que a trava é solta em qualquer saída da função, inclusive num `return` no meio ou num pânico. Esquecer um `Unlock` trava o programa para sempre na próxima tentativa.
+O `defer c.mu.Unlock()` logo depois do `Lock` garante que a trava é solta em qualquer saída da função, inclusive num `return` no meio ou num pânico. Esquecer um `Unlock` trava o programa para sempre na próxima tentativa. O mesmo acontece se um método que já travou chama outro que trava o mesmo mutex: a trava não reconhece quem está com ela, e a goroutine espera por si mesma.
 
 Repare também que a leitura em `Valor` trava. Ler sem travar enquanto outra goroutine escreve também é uma corrida.
 

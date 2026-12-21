@@ -2,9 +2,10 @@
   "title": "A condição no lugar certo",
   "concept": "for com condição em vez de for com break",
   "kind": "refactor",
-  "summary": "`Passos` conta quantos passos um número leva até chegar a 1, seguindo a regra de Collatz: um número par é dividido por 2, e um ímpar vira `3n + 1`. Números menores que 2 já chegaram, e levam zero passos.\n\nA função está certa, mas usa um `for` sem condição com um `break` no topo. Reescreva com a condição no próprio `for`, sem `break`.",
+  "summary": "`Passos` conta quantos passos um número leva até chegar a 1, seguindo a regra de Collatz: um número par é dividido por 2, e um ímpar vira `3n + 1`. Números menores que 2 já chegaram, e levam zero passos.\n\nA função está certa, mas usa um `for` sem condição com um `break` no topo. Reescreva com a condição no próprio `for`, sem `break` e sem o `for {` que repete para sempre.",
   "forbidden": [
-    { "word": "break", "reason": "a condição de parada vai no próprio for." }
+    { "word": "break", "reason": "a condição de parada vai no próprio for." },
+    { "word": "for {", "reason": "um for sem condição repete para sempre: diga nele até quando continuar." }
   ],
   "hints": [
     "O `break` roda quando `n <= 1`. O laço continua, portanto, enquanto o contrário for verdade.",

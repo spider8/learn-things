@@ -2,7 +2,7 @@
 
 Go was born at Google, between 2007 and 2009, in the hands of Robert Griesemer, Rob Pike and Ken Thompson. What bothered them was practical: large C++ programs took many minutes to compile, and code written by large teams was hard to read because each person used a different piece of a huge language.
 
-Their answer was a language with few pieces. You can read the whole specification in an afternoon, there is a single way to write a loop (`for`) and a single accepted formatting for code. In return for that restraint, Go gives you:
+Their answer was a language with few pieces. You can read the whole specification in an afternoon, there is a single keyword for loops (`for`) and a single accepted formatting for code. In return for that restraint, Go gives you:
 
 - **Fast compilation.** Whole projects compile in seconds, and the compiler is fast enough for you to run it after every small change.
 - **A single executable.** The result of a build is one file that runs on its own, with no virtual machine and no libraries to install alongside it.
@@ -41,7 +41,7 @@ fmt.Println(40 + 2)
 
 ## From text to executable
 
-Go is a **compiled** language: before it runs, the whole code is read, checked and translated into machine instructions. An interpreted language, like Python or JavaScript, does that translation while the program runs, line by line.
+Go is a **compiled** language: before it runs, the whole code is read, checked and translated into machine instructions. In an interpreted language, like Python, your code is executed by another program, the interpreter, which does that work while everything is already running.
 
 ```text
 $ go build -o hello .    # compiles the current folder into an executable called hello
@@ -52,13 +52,13 @@ $ go run .               # compiles into a temporary place and runs it right awa
 Hello, Gopher!
 ```
 
-Compiling first has two consequences you will feel all the time. The first is speed: the compiled program runs with nobody translating anything, close to the speed of C, and much faster than interpreted languages. The second is that many errors show up **before** the program runs. A function called with the wrong type of argument never gets to execute: the compiler rejects the program and tells you where the problem is.
+Compiling first has two consequences you will feel all the time. The first is speed: the compiled program runs with nothing in between, and is usually much faster than the same program in an interpreted language. The second is that many errors show up **before** the program runs. A function called with the wrong type of argument never gets to execute: the compiler rejects the program and tells you where the problem is.
 
 The executable carries a small *runtime* with it, the Go code that takes care of the garbage collector and the goroutines. That is why a "hello world" in Go takes about 2 MB, but it is also why it runs on any Mac with the same architecture without installing anything.
 
 ## A demanding compiler
 
-In Go, some things that other languages only warn about are **errors**. A variable that is declared and never used stops the build:
+In Go, some things that other languages only warn about are **errors**. A variable that is declared inside a function and never used stops the build:
 
 ```go,compile_fail,erro:declared and not used
 total := 10

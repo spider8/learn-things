@@ -16,7 +16,7 @@ time.Sleep(10 * time.Millisecond)
 
 Goroutines are cheap: they start with a stack of a few kilobytes, which grows when it needs to, and the Go runtime spreads them across the operating system's threads. A program with ten thousand goroutines is normal; with ten thousand threads, it isn't.
 
-Two things to notice in the example. The order of the lines changes from one run to the next, because the two functions run in parallel. And the `time.Sleep` at the end is only there because, when `main` ends, the program ends, with or without goroutines still running. Waiting with `Sleep` is a guess; the right way to wait is the subject of the rest of the chapter.
+Two things to notice in the example. The order of the lines changes from one run to the next, because the two functions run at the same time and nothing decides which one moves first. And the `time.Sleep` at the end is only there because, when `main` ends, the program ends, with or without goroutines still running. Waiting with `Sleep` is a guess; the right way to wait is the subject of the rest of the chapter.
 
 ## Channels
 
@@ -34,6 +34,8 @@ fmt.Println(<-c)
 
 On a channel created like this, with no size, a send **waits** until someone receives, and a receive waits until someone sends. The two sides meet, and that is why this example doesn't need `Sleep`: `main` stays stopped at `<-c` until the goroutine sends the value.
 
+`make` is required: the zero value of a channel is `nil`, and sending or receiving on a `nil` channel waits forever.
+
 That waiting is also what Go uses to synchronize. One of the Go proverbs sums up the philosophy: don't communicate by sharing memory; share memory by communicating.
 
 ## Deadlock
@@ -47,6 +49,8 @@ fmt.Println(<-c)
 ```
 
 `main` sends, and the send waits for someone to receive. But the one who would receive is `main` itself, on the next line, which it never reaches. The runtime reports `all goroutines are asleep - deadlock!`.
+
+This detection only works when **all** of them are stopped. If one goroutine gets stuck on a channel while the rest of the program goes on, nobody tells you: it takes up memory until the program ends. This is called a goroutine leak.
 
 ## Buffered channels
 
@@ -95,7 +99,7 @@ v, ok = <-c
 fmt.Println(v, ok)
 ```
 
-Sending on a closed channel is a panic, and that is why the rule is: only the sender closes, and only when it has finished sending. The receiver never closes.
+Sending on a closed channel is a panic, and so is closing it twice, and that is why the rule is: only the sender closes, and only when it has finished sending. The receiver never closes.
 
 ```go,should_panic
 c := make(chan int, 1)
@@ -121,10 +125,10 @@ A plain `chan int` converts by itself to either direction in the call.
 
 ## select
 
-`select` waits on several channels at once and goes ahead with the first one that becomes ready. With `time.After`, which returns a channel that receives a value after some time, it becomes a deadline:
+`select` waits on several channels at once and goes ahead with the first one that becomes ready; if several are ready already, it picks one at random. With `time.After`, which returns a channel that receives a value after some time, it becomes a deadline:
 
 ```go
-slow := make(chan string)
+slow := make(chan string, 1)
 go func() {
 	time.Sleep(50 * time.Millisecond)
 	slow <- "answer"
@@ -137,6 +141,8 @@ case <-time.After(10 * time.Millisecond):
 	fmt.Println("gave up waiting")
 }
 ```
+
+The buffer of 1 in `slow` prevents a leak. After giving up, nobody reads the channel anymore: without the buffer, the goroutine would be stuck on the send forever; with it, the answer fits, and the goroutine ends.
 
 A `default` in a `select` runs when no channel is ready, which lets you try to send or receive without getting stuck:
 
@@ -168,7 +174,19 @@ wg.Wait()
 fmt.Println(results)
 ```
 
-Each goroutine writes to a different position in the slice, so there is no contention. When several goroutines write to **the same** place, waiting isn't enough: that is the subject of the chapter on mutexes.
+Each goroutine writes to a different position in the slice, so there is no contention.
+
+The `Go` method arrived in Go 1.25. In older code, the same is done with `wg.Add(1)` before each `go` and `defer wg.Done()` at the start of the goroutine.
+
+Watch out for panics: in a goroutine, a panic brings down the whole program, and a `recover` in the function that started it doesn't catch it. Only a `defer` inside the goroutine itself would.
+
+```go,should_panic
+defer func() { fmt.Println("recover:", recover()) }()
+go func() { panic("something broke") }()
+time.Sleep(50 * time.Millisecond)
+```
+
+When several goroutines write to **the same** place, waiting isn't enough: that is the subject of the chapter on mutexes.
 
 ## A pattern: workers
 
@@ -206,3 +224,27 @@ fmt.Println(sum)
 ```
 
 The results arrive in any order, but the sum is always the same. This is the shape of many servers and tools written in Go: the work splits itself among however many workers there are.
+
+## Canceling with context
+
+Whoever starts a piece of work sometimes needs to tell it to stop: the user closed the page, the time ran out. The `context` package carries that message. A `context.Context` is passed as the first parameter, and its `Done` method returns a channel that is closed when it is time to stop:
+
+```go
+func Fetch(ctx context.Context, delay time.Duration) (string, error) {
+	select {
+	case <-time.After(delay):
+		return "answer", nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+defer cancel()
+fmt.Println(Fetch(ctx, time.Millisecond))
+fmt.Println(Fetch(ctx, time.Second))
+```
+
+`context.Background()` is the starting point, a context that is never canceled. `WithTimeout` creates a context with a deadline from it, and `ctx.Err()` says why it stopped: `context.DeadlineExceeded` when the time ran out, `context.Canceled` when someone called the `cancel` function. To cancel only by hand, with no deadline, there is `context.WithCancel`.
+
+Always call the cancel function, with `defer`, even when everything works: it releases what the context was holding, like the timer for the deadline. And remember that a context only sends a message. A goroutine that never looks at `ctx.Done()` keeps running.

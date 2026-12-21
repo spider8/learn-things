@@ -2,7 +2,7 @@
   "title": "Reais na tela",
   "concept": "satisfazer fmt.Stringer",
   "kind": "write",
-  "summary": "`Centavos` guarda um valor em dinheiro, contado em centavos: `Centavos(1234)` são doze reais e trinta e quatro centavos. Implemente o método `String`, para que o valor apareça como `R$ 12,34` em qualquer `Println` ou `Sprint`.\n\nOs centavos sempre têm dois dígitos: `Centavos(705)` é `R$ 7,05`. Os valores dos testes nunca são negativos.",
+  "summary": "`Centavos` guarda um valor em dinheiro, contado em centavos: `Centavos(1234)` são doze reais e trinta e quatro centavos. Implemente o método `String`, para que o valor apareça como `R$ 12,34` em qualquer `Println` ou `Sprint`.\n\nOs centavos sempre têm dois dígitos: `Centavos(705)` é `R$ 7,05`, e `Centavos(150000)` é `R$ 1500,00`, sem ponto de milhar. Os valores dos testes nunca são negativos.",
   "hints": [
     "Os reais são `c / 100` e os centavos são `c % 100`, ambos inteiros.",
     "O verbo `%02d` escreve um inteiro com pelo menos dois dígitos, completando com zero à esquerda: `5` vira `05`.",

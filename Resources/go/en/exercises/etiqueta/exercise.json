@@ -1,6 +1,6 @@
 {
   "title": "Price tag",
-  "concept": "fmt.Sprintf with width and decimal places",
+  "concept": "fmt.Sprintf and decimal places",
   "kind": "write",
   "summary": "Implement `PriceTag`, which builds the line for one item on a receipt: the quantity, an `x`, the item name, a colon and the **total** with two decimal places.\n\nFor 3 coffees at 4.50, the result is `3x coffee: $13.50`.",
   "hints": [

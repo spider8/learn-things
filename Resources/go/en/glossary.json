@@ -92,7 +92,7 @@
   {
     "id": "nao-atribuivel",
     "title": "This can't be assigned to",
-    "text": "The left side of `=` has to be something that holds a value: a variable, a field, an element of a slice or a map. Constants don't change, and a `string` can't be changed by index: build a new one, or convert it to `[]byte` or `[]rune`."
+    "text": "The left side of `=` has to be something that holds a value: a variable, a field, an element of a slice or a map. A field of a struct stored in a map won't do: take the struct out, change it and store it back. Constants don't change, and a `string` can't be changed by index: build a new one, or convert it to `[]byte` or `[]rune`."
   },
   {
     "id": "chave-invalida",
@@ -102,7 +102,7 @@
   {
     "id": "valor-ignorado",
     "title": "An expression computed and thrown away",
-    "text": "Arithmetic or a comparison alone on a line does nothing, and Go refuses it. Store the result in a variable, or use it in an `if` or a `return`."
+    "text": "Arithmetic, a comparison or an `append` alone on a line changes nothing, and Go refuses it. Store the result in a variable, or use it in an `if` or a `return`."
   },
   {
     "id": "indice-fixo",
@@ -162,12 +162,12 @@
   {
     "id": "panico-canal-fechado",
     "title": "Closed channel",
-    "text": "Sending on a closed channel, or closing a channel twice, panics. The sender is the one who closes, and closes once, when there's nothing left to send."
+    "text": "Sending on a closed channel, closing a channel twice or closing a `nil` channel panics. The sender is the one who closes, and closes once, when there's nothing left to send."
   },
   {
     "id": "panico-mapa-concorrente",
     "title": "A map used by several goroutines",
-    "text": "A map can't take writes from two goroutines at the same time, and the runtime brings the program down when it notices. Protect the map with a `sync.Mutex`, or let a single goroutine own it."
+    "text": "A map can't take two goroutines at the same time when one of them writes, and the runtime brings the program down when it notices. Protect the map with a `sync.Mutex`, or let a single goroutine own it."
   },
   {
     "id": "panico-conversao",

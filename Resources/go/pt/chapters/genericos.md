@@ -48,7 +48,7 @@ func Maior[T any](a, b T) T {
 fmt.Println(Maior(3, 8))
 ```
 
-Nem todo tipo tem `>`: um mapa, por exemplo, não tem. Para comparar com `<` e `>`, a biblioteca padrão tem a restrição `cmp.Ordered`, que reúne números e textos:
+Nem todo tipo tem `>`: um mapa, por exemplo, não tem. Para comparar com `<` e `>`, a biblioteca padrão tem a restrição `cmp.Ordered`, que reúne os inteiros, os números de ponto flutuante e os textos:
 
 ```go
 func Maior[T cmp.Ordered](a, b T) T {
@@ -61,6 +61,8 @@ func Maior[T cmp.Ordered](a, b T) T {
 fmt.Println(Maior(3, 8), Maior(2.5, -1.0))
 fmt.Println(Maior("abacaxi", "banana"))
 ```
+
+Essa função existe pronta na linguagem desde o Go 1.21: `max(3, 8)` e `min(3, 8)` aceitam os mesmos tipos, sem import.
 
 ## Uma restrição própria
 

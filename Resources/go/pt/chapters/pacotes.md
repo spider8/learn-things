@@ -77,7 +77,7 @@ func main() {
 }
 ```
 
-A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. Os exercícios deste app são um módulo chamado `exercicio`, com `go 1.25`.
+A linha `go 1.25` diz a versão mínima da linguagem que o módulo usa. O `go mod init` escreve o número de acordo com o Go instalado, e na sua máquina ele pode ser outro. Os exercícios deste app são um módulo chamado `exercicio`, com `go 1.25`.
 
 ## Dependências
 
@@ -94,7 +94,7 @@ As versões seguem o versionamento semântico (`v1.6.0`: grande, média, pequena
 
 ## internal
 
-Um pacote dentro de uma pasta chamada `internal` só pode ser importado pelo código que está na pasta mãe de `internal`. É o jeito de dividir um módulo em vários pacotes sem que os de dentro virem parte da sua interface pública:
+Um pacote dentro de uma pasta chamada `internal` só pode ser importado pelo código que está na pasta mãe de `internal` ou abaixo dela. É o jeito de dividir um módulo em vários pacotes sem que os de dentro virem parte da sua interface pública:
 
 ```text
 loja/
@@ -105,7 +105,7 @@ loja/
 
 ## Ordem de inicialização
 
-Antes da `main`, cada pacote inicializa suas variáveis de nível de pacote e roda suas funções `init`, na ordem em que aparecem. Os pacotes importados inicializam antes de quem os importa:
+Antes da `main`, cada pacote inicializa suas variáveis de nível de pacote e depois roda suas funções `init`, na ordem em que aparecem. A exceção é uma variável que usa outra declarada mais abaixo: ela espera pela outra. Os pacotes importados inicializam antes de quem os importa:
 
 ```go
 var versao = carregar()
@@ -163,7 +163,7 @@ func TestComDesconto(t *testing.T) {
 }
 ```
 
-Acrescentar um caso é acrescentar uma linha. É assim que os testes dos exercícios deste app são escritos, com a função `confira` no lugar do `if` com `t.Errorf`.
+Acrescentar um caso é acrescentar uma linha. Os testes dos exercícios deste app usam a função `confira` no lugar do `if` com `t.Errorf` e, em geral, uma função por situação em vez de uma tabela, para cada uma aparecer com o seu título na lista.
 
 ```text
 $ go test ./...              # todos os pacotes do módulo

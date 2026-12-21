@@ -136,6 +136,17 @@ media := 7.9
 fmt.Println(int(media))
 ```
 
+Dividir dois inteiros também dá um inteiro, com a parte decimal cortada, e o `%` dá o resto da divisão. Para ter as casas decimais, converta **antes** de dividir:
+
+```go
+litros, garrafas := 7, 2
+fmt.Println(litros/garrafas, litros%garrafas)
+fmt.Println(float64(litros) / float64(garrafas))
+fmt.Println(-7/2, -7%2)
+```
+
+O corte é sempre na direção do zero, e o resto leva o sinal do número dividido: `-7/2` é `-3`, e `-7%2` é `-1`. Por isso, para saber se um número é ímpar, compare com `n%2 != 0`, e não com `n%2 == 1`.
+
 Parece burocrático, mas cada conversão escrita é um ponto onde você decidiu o que acontece com as casas decimais ou com um valor que não cabe. Em linguagens que convertem sozinhas, essa decisão fica escondida e aparece como um bug estranho meses depois.
 
 ## Constantes

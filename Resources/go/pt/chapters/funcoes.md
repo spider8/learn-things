@@ -20,7 +20,7 @@ func Aviso(nome string, vagas int) {
 Aviso("Oficina de Go", 3)
 ```
 
-A chamada precisa passar exatamente os argumentos que a função declara, nem mais nem menos. Go não tem parâmetro opcional nem valor padrão: o que a assinatura diz é o que a chamada escreve.
+A chamada precisa passar exatamente os argumentos que a função declara, nem mais nem menos. Go não tem parâmetro opcional nem valor padrão: o que a assinatura diz é o que a chamada escreve. (Funções como o `fmt.Println`, que aceitam qualquer quantidade, são declaradas de um jeito especial, que o capítulo de slices mostra.)
 
 ```go,compile_fail,erro:not enough arguments in call to Area
 func Area(largura, altura int) int {
@@ -151,7 +151,7 @@ Zera
 
 Quando `Zera` termina, o espaço dela some, e o `x` de `main` nunca foi tocado. Para a função mudar um valor de quem chama, o caminho mais simples é devolver o valor novo e deixar quem chamou atribuir: `x = Dobro(x)`. O outro caminho é passar o endereço da variável, um ponteiro, que tem um capítulo próprio.
 
-Essa regra vale para todos os tipos, inclusive os maiores, como as structs do capítulo seguinte. Ela é o motivo de uma função em Go nunca mexer por surpresa nas suas variáveis: se ela não recebeu um ponteiro, ela trabalha numa cópia.
+Essa regra vale para todos os tipos, inclusive os maiores, como as structs do capítulo seguinte. Ela é o motivo de uma função em Go nunca trocar por surpresa o valor de uma variável sua: sem o endereço dela, a função só tem uma cópia. Fique atento a dois tipos que vêm adiante, as slices e os mapas. A cópia deles é pequena e aponta para os mesmos dados, e por isso a função consegue mudar os elementos que você enxerga.
 
 ## Funções são valores
 
@@ -208,7 +208,7 @@ fmt.Println(area)
 
 ## defer
 
-Um `defer` antes de uma chamada adia essa chamada para o momento em que a função em volta termina, seja pelo `return`, seja chegando ao fim do corpo:
+Um `defer` antes de uma chamada adia essa chamada para o momento em que a função em volta termina, seja por um `return`, seja chegando ao fim do corpo, seja por um pânico, assunto do capítulo de erros:
 
 ```go
 func Tarefa() {

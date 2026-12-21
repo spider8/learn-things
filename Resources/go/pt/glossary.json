@@ -92,7 +92,7 @@
   {
     "id": "nao-atribuivel",
     "title": "Isso não aceita atribuição",
-    "text": "Do lado esquerdo do `=` precisa estar algo que guarda valor: uma variável, um campo, um elemento de slice ou de mapa. Constantes não mudam, e uma `string` não se altera por índice: monte uma nova, ou converta para `[]byte` ou `[]rune`."
+    "text": "Do lado esquerdo do `=` precisa estar algo que guarda valor: uma variável, um campo, um elemento de slice ou de mapa. O campo de uma struct guardada num mapa não serve: tire a struct, altere e grave de volta. Constantes não mudam, e uma `string` não se altera por índice: monte uma nova, ou converta para `[]byte` ou `[]rune`."
   },
   {
     "id": "chave-invalida",
@@ -102,7 +102,7 @@
   {
     "id": "valor-ignorado",
     "title": "Expressão calculada e jogada fora",
-    "text": "Uma conta ou comparação sozinha numa linha não faz nada, e o Go recusa. Guarde o resultado numa variável, ou use-o num `if` ou num `return`."
+    "text": "Uma conta, uma comparação ou um `append` sozinho numa linha não muda nada, e o Go recusa. Guarde o resultado numa variável, ou use-o num `if` ou num `return`."
   },
   {
     "id": "indice-fixo",
@@ -162,12 +162,12 @@
   {
     "id": "panico-canal-fechado",
     "title": "Canal fechado",
-    "text": "Enviar num canal já fechado, ou fechar um canal duas vezes, entra em pânico. Quem envia é quem fecha, e fecha uma vez só, quando não há mais nada a mandar."
+    "text": "Enviar num canal já fechado, fechar um canal duas vezes ou fechar um canal `nil` entra em pânico. Quem envia é quem fecha, e fecha uma vez só, quando não há mais nada a mandar."
   },
   {
     "id": "panico-mapa-concorrente",
     "title": "Mapa usado por várias goroutines",
-    "text": "Um mapa não aguenta escritas de duas goroutines ao mesmo tempo, e o runtime derruba o programa quando percebe. Proteja o mapa com um `sync.Mutex`, ou deixe uma goroutine só cuidar dele."
+    "text": "Um mapa não aguenta duas goroutines ao mesmo tempo quando uma delas escreve, e o runtime derruba o programa quando percebe. Proteja o mapa com um `sync.Mutex`, ou deixe uma goroutine só cuidar dele."
   },
   {
     "id": "panico-conversao",

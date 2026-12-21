@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // Três incrementos
 func TestConta(t *testing.T) {
@@ -28,4 +31,9 @@ func TestSeparados(t *testing.T) {
 	b.Incrementar()
 	confira(t, "a.Valor()", a.Valor(), 2)
 	confira(t, "b.Valor()", b.Valor(), 1)
+}
+
+// Todos os métodos recebem um ponteiro
+func TestPonteiro(t *testing.T) {
+	confira(t, "quantos métodos recebem uma cópia de Contador", reflect.TypeFor[Contador]().NumMethod(), 0)
 }

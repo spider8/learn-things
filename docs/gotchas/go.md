@@ -98,6 +98,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   resposta só com a leitura sem trava
   (`Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`) passa sem o
   detector: os testes do pacote rodam no Mac, que tem clang.
+- **Trava solta entre conferir e gravar não é corrida de dados.** O `-race` não a acusa, e um
+  teste com um saldo só passava em quase metade das vezes. O `saque` repete a disputa pelo
+  último saque em dez mil contas.
+- **Um binário com `-race` espera 1 s antes de sair quando falhou.** Num laço de repetições de um
+  teste, conte esse segundo; ele não quer dizer que o teste está lento.
+- **Palavra proibida pode ter mais de um símbolo:** `for {` pega o laço sem condição e
+  `interface{}` pega o apelido antigo de `any`. A procura exige o texto exato na mesma linha.
+- **Conta com `float64` num teste usa valores em que as contas equivalentes empatam.** Somar
+  `a/3 + b/3 + c/3` é uma resposta certa que falhava em `MediaDeTres(1, 2, 2)`.
 - **Deadlock é `fatal error`, não `panic`.** O corretor guarda os dois como pânico
   (`RunOutcome.Panic.fatal` diz qual), então `should_panic` e `"panics": true` cobrem o
   deadlock.

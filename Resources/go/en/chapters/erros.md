@@ -11,10 +11,13 @@ if err != nil {
 fmt.Println("a year from now:", age+1)
 ```
 
-When it works, `err` is `nil` and the result is valid. When it fails, `err` says what happened and the result shouldn't be used: it is almost always the zero value of its type, as it is here, but nothing guarantees that.
+When it works, `err` is `nil` and the result is valid. When it fails, `err` says what happened and the result shouldn't be used: it is almost always the zero value of its type, but nothing guarantees that. `Atoi` itself returns zero for text that isn't a number, and the largest `int` for a number that doesn't fit:
 
 ```go
 n, err := strconv.Atoi("4x2")
+fmt.Println(n)
+fmt.Println(err)
+n, err = strconv.Atoi("99999999999999999999")
 fmt.Println(n)
 fmt.Println(err)
 ```
@@ -54,14 +57,27 @@ By convention, an error message starts with a lowercase letter and doesn't end w
 
 ## Don't ignore the error by accident
 
-Discarding an error with `_` compiles, but it hides the failure. The value left over is the zero value of the type, and the program goes on as if nothing had happened:
+Discarding an error with `_` compiles, but it hides the failure. Here the value left over is the zero value of the type, and the program goes on as if nothing had happened:
 
 ```go
 quantity, _ := strconv.Atoi("three")
 fmt.Println("buying", quantity, "items")
 ```
 
-The compiler doesn't force you to handle the error, but it does force you to decide: if the function returns two values, you have to receive both. Writing `_` is an explicit decision, which stays in the code for whoever reviews it. Use it only when the failure really is impossible or irrelevant, and preferably with a comment saying why.
+The compiler doesn't force you to handle the error. It only helps when you use the result: to keep the number you have to receive both values, and writing `_` is an explicit decision, which stays in the code for whoever reviews it. Use it only when the failure really is impossible or irrelevant, and preferably with a comment saying why.
+
+A call alone on its line, though, throws away everything the function returns, the error included, with no warning at all:
+
+```go
+os.Remove("file-that-does-not-exist.txt")
+fmt.Println("removed?")
+
+if err := os.Remove("file-that-does-not-exist.txt"); err != nil {
+	fmt.Println(err)
+}
+```
+
+`go vet` doesn't complain either. Many projects use `errcheck`, a separate tool that points out these lines.
 
 ## Custom error types
 
@@ -140,6 +156,8 @@ if errors.As(err, &be) {
 }
 ```
 
+The type of the variable has to be exactly the one the function returned. An error returned as `&BalanceError{...}` has the type `*BalanceError`, and looking for `BalanceError` doesn't find it.
+
 Comparing with `==` only works with the exact error, unwrapped. Prefer `errors.Is` and `errors.As` whenever the error may have passed through other functions.
 
 Go 1.26 brought a shorter form, `errors.AsType`, which does away with the variable declared beforehand: `if be, ok := errors.AsType[BalanceError](err); ok { ... }`. The type in square brackets is a type parameter, a topic for the chapter on generics.
@@ -169,7 +187,7 @@ The name isn't empty, and `failure` is still a `nil` pointer. But `return failur
 
 ## Panic
 
-Some failures are not expected errors but defects in the program: an index out of bounds, an integer division by zero, a `nil` pointer being used. In those cases Go **panics**: it stops the current function, runs the pending `defer`s, goes up the stack and, if nobody stops it, ends the program with the message and the line where it happened.
+Some failures are not expected errors but defects in the program: an index out of bounds, an integer division by zero, a `nil` pointer being used. In those cases Go **panics**: it stops the current function, runs its pending `defer`s, does the same with each function that called it and, if nobody stops it, ends the program with the message and the line where it happened.
 
 ```go,should_panic
 func Average(sum, count int) int {
@@ -196,7 +214,7 @@ fmt.Println(Month(13))
 
 ## recover
 
-A `defer` can stop a panic with `recover`, which returns the value passed to `panic` and lets the function finish normally. `recover` only has an effect inside a deferred function:
+A `defer` can stop a panic with `recover`, which returns the value passed to `panic`. `recover` only has an effect when the deferred function calls it directly, and execution doesn't go back to the point of the panic: the function that has the `defer` ends there, and its caller carries on normally.
 
 ```go
 func Safe(f func()) (problem string) {

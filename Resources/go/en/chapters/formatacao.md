@@ -114,6 +114,15 @@ s := "résumé"
 fmt.Println(len(s), len([]rune(s)), utf8.RuneCountInString(s))
 ```
 
+A rune isn't always what the reader sees as one character. Some emoji are a single drawing on the screen, made of several runes:
+
+```go
+family := "👨‍👩‍👧"
+fmt.Println(len(family), utf8.RuneCountInString(family))
+```
+
+That is three people and two invisible characters that join them: five runes, in 18 bytes. For ordinary English text, counting runes is usually enough.
+
 The chapter on loops shows `for range` over a string, which goes rune by rune and is the usual way to walk through letters.
 
 ## Joining and transforming
@@ -129,7 +138,7 @@ fmt.Println(strings.Repeat("=", 10))
 fmt.Println(strings.ReplaceAll("a-b-c", "-", "/"))
 ```
 
-To convert between text and numbers, use the `strconv` package. A conversion like `string(65)` doesn't do what it looks like: it creates the string with the rune numbered 65, `"A"`, and `go vet` warns about it.
+To convert between text and numbers, use the `strconv` package. `strconv.Itoa` writes a number as text; the way back, `strconv.Atoi`, can fail, so it waits for the chapter on errors. A conversion like `string(65)` doesn't do what it looks like: it creates the string with the rune numbered 65, `"A"`, and `go vet` warns about it.
 
 ```go
 n := 42

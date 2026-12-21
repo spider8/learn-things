@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 // Three increments
 func TestCounts(t *testing.T) {
@@ -28,4 +31,9 @@ func TestSeparate(t *testing.T) {
 	b.Increment()
 	check(t, "a.Value()", a.Value(), 2)
 	check(t, "b.Value()", b.Value(), 1)
+}
+
+// Every method takes a pointer
+func TestPointer(t *testing.T) {
+	check(t, "how many methods take a copy of Counter", reflect.TypeFor[Counter]().NumMethod(), 0)
 }

@@ -75,7 +75,7 @@ heap
   a: [7 0 4 10]
 ```
 
-The capacity of `middle` is 3, not 2: it goes from the start of the window to the end of the array underneath.
+The capacity of `middle` is 3, not 2: it goes from the start of the window to the end of the array underneath. That is why `middle[:3]` is valid, and shows the 10 again.
 
 ## make and the zero value
 
@@ -152,6 +152,20 @@ heap
 ```
 
 The second `append` wrote 9 in the same position where the first one had written 4. The rule that avoids this: after `append`, use only the slice it returned, not the original.
+
+With a piece of another slice, even that isn't enough. The piece has spare capacity, and `append` writes over whatever comes after it. A third number when slicing, `s[i:j:k]`, limits the capacity to `k-i`, and forces `append` to copy:
+
+```go
+grades := []int{7, 9, 4, 10}
+two := append(grades[:2], 0)
+fmt.Println(grades, two)
+
+grades = []int{7, 9, 4, 10}
+two = append(grades[:2:2], 0)
+fmt.Println(grades, two)
+```
+
+In the first case, the 4 in `grades` became 0. In the second, `grades` was left alone.
 
 ## Looping with range
 

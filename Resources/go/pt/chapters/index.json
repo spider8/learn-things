@@ -153,7 +153,7 @@
   {
     "id": "canais",
     "title": "Goroutines e canais",
-    "summary": "go antes de uma chamada, canais com e sem buffer, deadlock, close e range, direção nos parâmetros, select com prazo, WaitGroup e o padrão de trabalhadores.",
+    "summary": "go antes de uma chamada, canais com e sem buffer, deadlock, close e range, direção nos parâmetros, select com prazo, WaitGroup, o padrão de trabalhadores e cancelamento com context.",
     "exercises": [
       "soma-paralela",
       "canal-sem-leitor",

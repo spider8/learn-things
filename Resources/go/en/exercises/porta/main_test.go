@@ -34,6 +34,10 @@ func TestOutOfRange(t *testing.T) {
 	check(t, `errors.Is(err, ErrOutOfRange) for "70000"`, errors.Is(err, ErrOutOfRange), true)
 	_, err = ReadPort("0")
 	check(t, `errors.Is(err, ErrOutOfRange) for "0"`, errors.Is(err, ErrOutOfRange), true)
+	_, err = ReadPort("-1")
+	check(t, `errors.Is(err, ErrOutOfRange) for "-1"`, errors.Is(err, ErrOutOfRange), true)
+	_, err = ReadPort("65536")
+	check(t, `errors.Is(err, ErrOutOfRange) for "65536"`, errors.Is(err, ErrOutOfRange), true)
 }
 
 // The edges are valid

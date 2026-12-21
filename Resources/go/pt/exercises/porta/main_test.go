@@ -34,6 +34,10 @@ func TestForaDoIntervalo(t *testing.T) {
 	confira(t, `errors.Is(err, ErrForaDoIntervalo) para "70000"`, errors.Is(err, ErrForaDoIntervalo), true)
 	_, err = LerPorta("0")
 	confira(t, `errors.Is(err, ErrForaDoIntervalo) para "0"`, errors.Is(err, ErrForaDoIntervalo), true)
+	_, err = LerPorta("-1")
+	confira(t, `errors.Is(err, ErrForaDoIntervalo) para "-1"`, errors.Is(err, ErrForaDoIntervalo), true)
+	_, err = LerPorta("65536")
+	confira(t, `errors.Is(err, ErrForaDoIntervalo) para "65536"`, errors.Is(err, ErrForaDoIntervalo), true)
 }
 
 // As bordas valem

@@ -153,7 +153,7 @@
   {
     "id": "canais",
     "title": "Goroutines and channels",
-    "summary": "go before a call, buffered and unbuffered channels, deadlock, close and range, direction in parameters, select with a timeout, WaitGroup and the worker pattern.",
+    "summary": "go before a call, buffered and unbuffered channels, deadlock, close and range, direction in parameters, select with a timeout, WaitGroup, the worker pattern and cancellation with context.",
     "exercises": [
       "soma-paralela",
       "canal-sem-leitor",

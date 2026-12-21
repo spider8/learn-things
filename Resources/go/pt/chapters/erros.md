@@ -11,10 +11,13 @@ if err != nil {
 fmt.Println("daqui a um ano:", idade+1)
 ```
 
-Quando dá certo, `err` é `nil` e o resultado vale. Quando dá errado, `err` diz o que aconteceu e o resultado não deve ser usado: quase sempre é o valor zero do tipo, como aqui, mas nada garante isso.
+Quando dá certo, `err` é `nil` e o resultado vale. Quando dá errado, `err` diz o que aconteceu e o resultado não deve ser usado: quase sempre é o valor zero do tipo, mas nada garante isso. O próprio `Atoi` devolve zero para um texto que não é número, e o maior `int` para um número que não cabe:
 
 ```go
 n, err := strconv.Atoi("4x2")
+fmt.Println(n)
+fmt.Println(err)
+n, err = strconv.Atoi("99999999999999999999")
 fmt.Println(n)
 fmt.Println(err)
 ```
@@ -54,14 +57,27 @@ Por convenção, a mensagem de um erro começa com letra minúscula e não termi
 
 ## Não ignore o erro sem querer
 
-Descartar um erro com `_` compila, mas esconde a falha. O valor que sobra é o zero do tipo, e o programa segue como se nada tivesse acontecido:
+Descartar um erro com `_` compila, mas esconde a falha. Aqui sobra o zero do tipo, e o programa segue como se nada tivesse acontecido:
 
 ```go
 quantidade, _ := strconv.Atoi("três")
 fmt.Println("comprando", quantidade, "itens")
 ```
 
-O compilador não obriga você a tratar o erro, mas obriga a decidir: se a função devolve dois valores, é preciso receber os dois. Escrever `_` é uma decisão explícita, que fica no código para quem revisar. Use só quando a falha é mesmo impossível ou irrelevante, e de preferência com um comentário dizendo por quê.
+O compilador não obriga você a tratar o erro. Ele só ajuda quando você usa o resultado: para guardar o número, é preciso receber os dois valores, e escrever `_` é uma decisão explícita, que fica no código para quem revisar. Use só quando a falha é mesmo impossível ou irrelevante, e de preferência com um comentário dizendo por quê.
+
+Já uma chamada sozinha numa linha joga fora tudo o que a função devolve, inclusive o erro, sem nenhum aviso:
+
+```go
+os.Remove("arquivo-que-nao-existe.txt")
+fmt.Println("removido?")
+
+if err := os.Remove("arquivo-que-nao-existe.txt"); err != nil {
+	fmt.Println(err)
+}
+```
+
+O `go vet` também não reclama. Muitos projetos usam o `errcheck`, uma ferramenta à parte que aponta essas linhas.
 
 ## Tipos de erro próprios
 
@@ -140,6 +156,8 @@ if errors.As(err, &saldo) {
 }
 ```
 
+O tipo da variável precisa ser exatamente o que a função devolveu. Um erro devolvido como `&ErroDeSaldo{...}` tem o tipo `*ErroDeSaldo`, e procurar por `ErroDeSaldo` não o encontra.
+
 Comparar com `==` só funciona com o erro exato, sem embrulho. Prefira `errors.Is` e `errors.As` sempre que o erro puder ter passado por outras funções.
 
 O Go 1.26 trouxe uma forma mais curta, `errors.AsType`, que dispensa a variável declarada antes: `if saldo, ok := errors.AsType[ErroDeSaldo](err); ok { ... }`. O tipo entre colchetes é um parâmetro de tipo, assunto do capítulo de genéricos.
@@ -169,7 +187,7 @@ O nome não está vazio, e `falha` continua sendo um ponteiro `nil`. Mas o `retu
 
 ## Pânico
 
-Algumas falhas não são erros esperados, e sim defeitos do programa: um índice fora do limite, uma divisão inteira por zero, um ponteiro `nil` usado. Nesses casos o Go entra em **pânico**: para a função atual, roda os `defer` pendentes, sobe pela pilha e, se ninguém interromper, encerra o programa com a mensagem e a linha onde aconteceu.
+Algumas falhas não são erros esperados, e sim defeitos do programa: um índice fora do limite, uma divisão inteira por zero, um ponteiro `nil` usado. Nesses casos o Go entra em **pânico**: para a função atual, roda os `defer` pendentes dela, faz o mesmo com cada função que a chamou e, se ninguém interromper, encerra o programa com a mensagem e a linha onde aconteceu.
 
 ```go,should_panic
 func Media(soma, quantidade int) int {
@@ -196,7 +214,7 @@ fmt.Println(Mes(13))
 
 ## recover
 
-Um `defer` pode interromper um pânico com `recover`, que devolve o valor passado ao `panic` e deixa a função terminar normalmente. O `recover` só tem efeito dentro de uma função adiada:
+Um `defer` pode interromper um pânico com `recover`, que devolve o valor passado ao `panic`. O `recover` só tem efeito chamado diretamente pela função adiada, e a execução não volta ao ponto do pânico: a função que tem o `defer` termina ali, e quem a chamou continua normalmente.
 
 ```go
 func Seguro(f func()) (problema string) {

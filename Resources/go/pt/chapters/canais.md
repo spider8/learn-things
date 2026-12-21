@@ -16,7 +16,7 @@ time.Sleep(10 * time.Millisecond)
 
 Goroutines são baratas: começam com uns poucos kilobytes de pilha, que crescem quando precisam, e o runtime do Go as distribui entre as threads do sistema. Um programa com dez mil goroutines é normal; com dez mil threads, não.
 
-Duas coisas para notar no exemplo. A ordem das linhas muda de uma execução para outra, porque as duas funções correm em paralelo. E o `time.Sleep` no fim está lá só porque, quando a `main` termina, o programa acaba, com ou sem goroutines rodando. Esperar com `Sleep` é um chute; o jeito certo de esperar é o assunto do resto do capítulo.
+Duas coisas para notar no exemplo. A ordem das linhas muda de uma execução para outra, porque as duas funções correm ao mesmo tempo e nada define qual anda primeiro. E o `time.Sleep` no fim está lá só porque, quando a `main` termina, o programa acaba, com ou sem goroutines rodando. Esperar com `Sleep` é um chute; o jeito certo de esperar é o assunto do resto do capítulo.
 
 ## Canais
 
@@ -34,6 +34,8 @@ fmt.Println(<-c)
 
 Num canal criado assim, sem tamanho, o envio **espera** até alguém receber, e o recebimento espera até alguém enviar. Os dois lados se encontram, e é por isso que esse exemplo não precisa de `Sleep`: a `main` fica parada no `<-c` até a goroutine mandar o valor.
 
+O `make` é obrigatório: o valor zero de um canal é `nil`, e enviar ou receber num canal `nil` espera para sempre.
+
 Essa espera é também o que o Go usa para sincronizar. A frase que resume a filosofia, um dos provérbios de Go: não comunique compartilhando memória; compartilhe memória comunicando.
 
 ## Deadlock
@@ -47,6 +49,8 @@ fmt.Println(<-c)
 ```
 
 A `main` envia, e o envio espera alguém receber. Só que quem receberia é a própria `main`, na linha seguinte, aonde ela nunca chega. O runtime acusa `all goroutines are asleep - deadlock!`.
+
+Essa detecção só vale quando estão **todas** paradas. Se uma goroutine fica presa num canal enquanto o resto do programa segue, ninguém avisa: ela ocupa memória até o programa acabar. Isso se chama vazamento de goroutine.
 
 ## Canais com buffer
 
@@ -95,7 +99,7 @@ v, ok = <-c
 fmt.Println(v, ok)
 ```
 
-Enviar para um canal fechado é um pânico, e por isso a regra é: só quem envia fecha, e só quando terminou de enviar. Quem recebe nunca fecha.
+Enviar para um canal fechado é um pânico, fechar duas vezes também, e por isso a regra é: só quem envia fecha, e só quando terminou de enviar. Quem recebe nunca fecha.
 
 ```go,should_panic
 c := make(chan int, 1)
@@ -121,10 +125,10 @@ Um `chan int` comum se converte sozinho para qualquer uma das duas direções na
 
 ## select
 
-O `select` espera vários canais de uma vez e segue pelo primeiro que ficar pronto. Com `time.After`, que devolve um canal que recebe um valor depois de um tempo, ele vira um prazo:
+O `select` espera vários canais de uma vez e segue pelo primeiro que ficar pronto; se vários já estiverem prontos, ele escolhe um ao acaso. Com `time.After`, que devolve um canal que recebe um valor depois de um tempo, ele vira um prazo:
 
 ```go
-lento := make(chan string)
+lento := make(chan string, 1)
 go func() {
 	time.Sleep(50 * time.Millisecond)
 	lento <- "resposta"
@@ -137,6 +141,8 @@ case <-time.After(10 * time.Millisecond):
 	fmt.Println("desisti de esperar")
 }
 ```
+
+O buffer de 1 em `lento` evita um vazamento. Depois da desistência, ninguém mais lê o canal: sem o buffer, a goroutine ficaria presa no envio para sempre; com ele, a resposta cabe, e a goroutine termina.
 
 Um `default` no `select` roda quando nenhum canal está pronto, o que permite tentar enviar ou receber sem ficar parado:
 
@@ -168,7 +174,19 @@ wg.Wait()
 fmt.Println(resultados)
 ```
 
-Cada goroutine escreve numa posição diferente da slice, então não há disputa. Quando várias goroutines escrevem **no mesmo** lugar, é preciso mais do que esperar: esse é o assunto do capítulo de mutexes.
+Cada goroutine escreve numa posição diferente da slice, então não há disputa.
+
+O método `Go` chegou no Go 1.25. Em código mais antigo, o mesmo é feito com `wg.Add(1)` antes de cada `go` e `defer wg.Done()` no começo da goroutine.
+
+Cuidado com o pânico: numa goroutine, ele derruba o programa inteiro, e um `recover` na função que a disparou não o pega. Só um `defer` dentro da própria goroutine pegaria.
+
+```go,should_panic
+defer func() { fmt.Println("recover:", recover()) }()
+go func() { panic("deu ruim") }()
+time.Sleep(50 * time.Millisecond)
+```
+
+Quando várias goroutines escrevem **no mesmo** lugar, é preciso mais do que esperar: esse é o assunto do capítulo de mutexes.
 
 ## Um padrão: trabalhadores
 
@@ -206,3 +224,27 @@ fmt.Println(soma)
 ```
 
 Os resultados chegam em qualquer ordem, mas a soma é sempre a mesma. É o formato de muito servidor e ferramenta escrita em Go: o trabalho se divide sozinho entre quantos trabalhadores houver.
+
+## Cancelar com context
+
+Quem dispara um trabalho às vezes precisa mandar parar: o usuário fechou a página, o prazo acabou. O pacote `context` leva esse aviso. Um `context.Context` é passado como primeiro parâmetro, e o método `Done` devolve um canal que é fechado na hora de parar:
+
+```go
+func Buscar(ctx context.Context, demora time.Duration) (string, error) {
+	select {
+	case <-time.After(demora):
+		return "resposta", nil
+	case <-ctx.Done():
+		return "", ctx.Err()
+	}
+}
+
+ctx, cancelar := context.WithTimeout(context.Background(), 100*time.Millisecond)
+defer cancelar()
+fmt.Println(Buscar(ctx, time.Millisecond))
+fmt.Println(Buscar(ctx, time.Second))
+```
+
+O `context.Background()` é o ponto de partida, um contexto que nunca é cancelado. O `WithTimeout` cria a partir dele um contexto com prazo, e o `ctx.Err()` diz por que parou: `context.DeadlineExceeded` quando o prazo venceu, `context.Canceled` quando alguém chamou a função `cancelar`. Para cancelar só à mão, sem prazo, existe o `context.WithCancel`.
+
+Chame sempre a função de cancelar, com `defer`, mesmo quando tudo dá certo: ela solta o que o contexto guardou, como o relógio do prazo. E lembre que o contexto só avisa. Uma goroutine que nunca olha `ctx.Done()` continua rodando.

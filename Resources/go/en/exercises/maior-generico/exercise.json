@@ -5,7 +5,7 @@
   "summary": "`Max` returns the largest element of a non-empty list, for any type that can be ordered: numbers and strings. The file doesn't compile at the comparison.\n\nMake it compile by changing the constraint.",
   "hints": [
     "The compiler says `cannot use operator`: with `any`, `T` could be a type without `>`, like a map.",
-    "The `cmp` package has the `cmp.Ordered` constraint, with every number and string type. Change `T any` to `T cmp.Ordered` and import `cmp`."
+    "The `cmp` package has the `cmp.Ordered` constraint, with the integers, the floating-point numbers and the strings. Change `T any` to `T cmp.Ordered` and import `cmp`."
   ],
   "file": "generic_max"
 }
