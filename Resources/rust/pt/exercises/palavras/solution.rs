@@ -1,6 +1,6 @@
 fn primeira_palavra(texto: &str) -> &str {
-    for (i, letra) in texto.bytes().enumerate() {
-        if letra == b' ' {
+    for (i, byte) in texto.bytes().enumerate() {
+        if byte == b' ' {
             return &texto[..i];
         }
     }
@@ -9,8 +9,8 @@ fn primeira_palavra(texto: &str) -> &str {
 
 fn ultima_palavra(texto: &str) -> &str {
     let mut inicio = 0;
-    for (i, letra) in texto.bytes().enumerate() {
-        if letra == b' ' {
+    for (i, byte) in texto.bytes().enumerate() {
+        if byte == b' ' {
             inicio = i + 1;
         }
     }

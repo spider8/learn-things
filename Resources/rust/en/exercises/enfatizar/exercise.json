@@ -8,5 +8,11 @@
     "Read the E0382: on which line did ownership of `text` leave, and on which line was it used again?",
     "The first call returns the text with a `!`. That returned value is being thrown away.",
     "Store what comes back in a new `let text = …` (shadowing) and pass that one on. Or chain the calls: `emphasize(emphasize(text))`."
+  ],
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "the fix needs no copy at all: follow where ownership of the text goes."
+    }
   ]
 }

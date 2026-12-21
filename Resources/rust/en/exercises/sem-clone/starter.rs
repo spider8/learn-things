@@ -1,5 +1,5 @@
 // This code works, but it copies the strings for no reason.
-// Refactor it so it doesn't use .clone(): the tests stay the same.
+// Refactor it so it doesn't use .clone(): the tests already lend the sentence with &.
 
 fn count_words(text: String) -> usize {
     text.split_whitespace().count()

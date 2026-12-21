@@ -222,7 +222,7 @@ A function inside the `impl` without `self`, like `square`, is an **associated f
 
 ## Where the fields live
 
-On the stack, a struct takes up the space of its fields side by side. A `String` field brings its pointer, `len` and `cap` into the struct, and the characters stay on the heap, as always:
+A struct holds its fields inside itself, in a single piece of memory; here, on the stack. A `String` field brings its pointer, `len` and `cap` into the struct, and the characters stay on the heap, as always:
 
 ```memoria
 main
@@ -233,4 +233,25 @@ heap
   a: [A n a]
 ```
 
-The diagram shows the fields of `ana` as if they were variables, because that is what they are: a piece of the stack each. When `ana` goes out of scope, the `String` holding the name is dropped along with it. A struct owns its fields.
+The diagram shows the fields of `ana` as if they were variables: a piece of the stack each. The `email` is left out to keep the diagram small; it is another `String`, with its own block on the heap. When `ana` goes out of scope, the `String` holding the name is dropped along with it. A struct owns its fields.
+
+The size of a struct is not always the sum of its fields. Each type has an **alignment**, the multiples of an address where it can start, and the compiler pads the struct with empty bytes to respect it. It may also move the fields around to waste less, so the order you write them in is not a promise about memory:
+
+```rust
+use std::mem::size_of;
+
+struct User {
+    name: String,
+    logins: u32,
+    active: bool,
+}
+
+fn main() {
+    let sum = size_of::<String>() + size_of::<u32>() + size_of::<bool>();
+    println!("fields: {sum} bytes, struct: {} bytes", size_of::<User>());
+#   let u = User { name: String::new(), logins: 0, active: true };
+#   let _ = (u.name, u.logins, u.active);
+}
+```
+
+On a 64-bit machine this prints 29 and 32: the three extra bytes are padding, because a `String` has to start at a multiple of 8.

@@ -7,5 +7,11 @@
     "Leia o E0382: em que linha a posse de `texto` foi embora, e em que linha ele foi usado de novo?",
     "A primeira chamada devolve o texto com um `!`. Esse valor de volta está sendo jogado fora.",
     "Guarde o que volta num novo `let texto = …` (sombreamento) e passe esse adiante. Ou encadeie: `enfatizar(enfatizar(texto))`."
+  ],
+  "forbidden": [
+    {
+      "word": "clone",
+      "reason": "o conserto não precisa de cópia nenhuma: siga para onde a posse do texto vai."
+    }
   ]
 }

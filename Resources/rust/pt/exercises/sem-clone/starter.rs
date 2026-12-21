@@ -1,5 +1,5 @@
 // Este código funciona, mas copia os textos sem precisar.
-// Refatore para não usar .clone(): os testes continuam os mesmos.
+// Refatore para não usar .clone(): os testes já emprestam a frase com &.
 
 fn contar_palavras(texto: String) -> usize {
     texto.split_whitespace().count()

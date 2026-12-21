@@ -222,7 +222,7 @@ Uma função dentro do `impl` sem `self`, como `quadrado`, é uma **função ass
 
 ## Onde moram os campos
 
-Uma struct ocupa, na pilha, o espaço dos campos lado a lado. Um campo `String` traz para dentro dela o ponteiro, o `len` e o `cap`, e os caracteres ficam no heap, como sempre:
+Uma struct guarda os campos dentro dela, num pedaço só de memória; aqui, na pilha. Um campo `String` traz para dentro dela o ponteiro, o `len` e o `cap`, e os caracteres ficam no heap, como sempre:
 
 ```memoria
 main
@@ -233,4 +233,25 @@ heap
   a: [A n a]
 ```
 
-O desenho mostra os campos de `ana` como se fossem variáveis, porque é o que eles são: um pedaço da pilha cada um. Quando `ana` sai de escopo, o `String` do nome é descartado junto. Uma struct é dona dos seus campos.
+O desenho mostra os campos de `ana` como se fossem variáveis: um pedaço da pilha cada um. O `email` ficou de fora para o desenho não crescer; ele é outro `String`, com o próprio bloco no heap. Quando `ana` sai de escopo, o `String` do nome é descartado junto. Uma struct é dona dos seus campos.
+
+O tamanho da struct nem sempre é a soma dos campos. Cada tipo tem um **alinhamento**, os múltiplos de endereço em que pode começar, e o compilador completa a struct com bytes vazios para respeitá-lo. Ele também pode trocar os campos de lugar para desperdiçar menos, então a ordem em que você os escreve não é uma promessa sobre a memória:
+
+```rust
+use std::mem::size_of;
+
+struct Usuario {
+    nome: String,
+    acessos: u32,
+    ativo: bool,
+}
+
+fn main() {
+    let soma = size_of::<String>() + size_of::<u32>() + size_of::<bool>();
+    println!("campos: {soma} bytes, struct: {} bytes", size_of::<Usuario>());
+#   let u = Usuario { nome: String::new(), acessos: 0, ativo: true };
+#   let _ = (u.nome, u.acessos, u.ativo);
+}
+```
+
+Numa máquina de 64 bits sai 29 e 32: os três bytes de diferença são o enchimento, porque o `String` tem de começar num múltiplo de 8.

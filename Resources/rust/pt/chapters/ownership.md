@@ -2,7 +2,7 @@
 
 Todo programa pede memória enquanto roda e, em algum momento, precisa devolvê-la. As linguagens resolvem isso de dois jeitos conhecidos. Em C, quem programa chama `free` à mão, e os erros clássicos vêm daí: esquecer de devolver (vazamento), devolver duas vezes, ou continuar usando o que já foi devolvido. Em Java, Python, Go ou JavaScript, um coletor de lixo procura de tempos em tempos o que ninguém mais usa e devolve sozinho, ao custo de pausas e de memória extra.
 
-Rust faz um terceiro caminho: cada valor tem **um dono**, e a memória é devolvida no momento exato em que o dono deixa de existir. O compilador confere as regras de posse antes de gerar o executável, então não há coletor rodando, e os erros do C não compilam. Este capítulo é sobre essas regras, que se chamam *ownership*. Elas são a parte de Rust que mais estranha quem chega de outra linguagem, e quase todo erro do compilador nos próximos capítulos vem delas.
+Rust faz um terceiro caminho: cada valor tem **um dono**, e a memória é devolvida no momento exato em que o dono deixa de existir. O compilador confere as regras de posse antes de gerar o executável, então não há coletor rodando, e devolver duas vezes ou usar o que já foi devolvido vira erro de compilação. O vazamento fica raro, mas não impossível: o capítulo de `Box`, `Rc` e `Weak` mostra um. Este capítulo é sobre essas regras, que se chamam *ownership*. Elas são a parte de Rust que mais estranha quem chega de outra linguagem, e quase todo erro do compilador nos próximos capítulos vem delas.
 
 ## Pilha e heap
 

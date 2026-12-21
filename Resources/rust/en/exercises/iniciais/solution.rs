@@ -1,7 +1,9 @@
 fn initials(name: &str) -> String {
     let mut result = String::new();
     for word in name.split_whitespace() {
-        result.push_str(&word[..1]);
+        for letter in word.chars().take(1) {
+            result.push(letter);
+        }
     }
     result
 }

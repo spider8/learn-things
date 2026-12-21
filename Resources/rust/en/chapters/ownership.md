@@ -2,7 +2,7 @@
 
 Every program asks for memory while it runs and, at some point, has to give it back. Languages handle this in two well-known ways. In C, the programmer calls `free` by hand, and that is where the classic bugs come from: forgetting to give memory back (a leak), giving it back twice, or still using what was already given back. In Java, Python, Go or JavaScript, a garbage collector periodically looks for what nobody uses anymore and frees it on its own, at the cost of pauses and extra memory.
 
-Rust takes a third path: every value has **one owner**, and its memory is given back at the exact moment the owner stops existing. The compiler checks the ownership rules before it produces the executable, so there is no collector running, and C's bugs don't compile. This chapter is about those rules, which go by the name *ownership*. They are the part of Rust that feels strangest to people coming from other languages, and almost every compiler error in the next few chapters comes from them.
+Rust takes a third path: every value has **one owner**, and its memory is given back at the exact moment the owner stops existing. The compiler checks the ownership rules before it produces the executable, so there is no collector running, and freeing twice or using what was already given back becomes a compile error. Leaks become rare, but not impossible: the chapter on `Box`, `Rc` and `Weak` shows one. This chapter is about those rules, which go by the name *ownership*. They are the part of Rust that feels strangest to people coming from other languages, and almost every compiler error in the next few chapters comes from them.
 
 ## Stack and heap
 
