@@ -1057,7 +1057,8 @@
  },
  "c19-8/11:task": {
   "src": "51f8bddc990b",
-  "en": "<p>A database has <code>age(datfrozenxid) = 1.350.000.000</code>. Using the server's current values of <code>autovacuum_freeze_max_age</code> and <code>vacuum_failsafe_age</code>, return three columns: <code>acima_do_freeze_max</code> (how far the age is already past <code>autovacuum_freeze_max_age</code>), <code>ate_o_failsafe</code> (how much is left until <code>vacuum_failsafe_age</code>) and <code>ate_a_parada</code> (how much is left until 2³¹ − 3,000,000).</p>"
+  "en": "<p>A database has <code>age(datfrozenxid) = 1,350,000,000</code>. Using the server's current values of <code>autovacuum_freeze_max_age</code> and <code>vacuum_failsafe_age</code>, return three columns: <code>acima_do_freeze_max</code> (how far the age is already past <code>autovacuum_freeze_max_age</code>), <code>ate_o_failsafe</code> (how much is left until <code>vacuum_failsafe_age</code>) and <code>ate_a_parada</code> (how much is left until 2³¹ − 3,000,000).</p>",
+  "allow": "code"
  },
  "c19-8/11:hints/0": {
   "src": "75e758462252",

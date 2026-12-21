@@ -833,7 +833,7 @@
  },
  "c29-6/5:html": {
   "src": "690a069802fb",
-  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, puts the traffic behind it). And the long transaction holds back the database's <em>xmin horizon</em>: VACUUM removes nothing newer than the start of the dump.</p>"
+  "en": "<p>The price of consistency is locks and the horizon. <code>pg_dump</code> takes <code>ACCESS SHARE</code> on <strong>every</strong> table it will export, at the start, and holds it until the end. Reads and writes carry on normally. DDL that needs <code>ACCESS EXCLUSIVE</code> doesn't: most <code>ALTER TABLE</code> forms (<code>ADD COLUMN</code>, <code>DROP COLUMN</code>, <code>ALTER COLUMN TYPE</code>) join the queue (and, remember chapter 29, put the traffic behind them). And the long transaction holds back the database's <em>xmin horizon</em>: VACUUM removes nothing newer than the start of the dump.</p>"
  },
  "c29-6/6:title": {
   "src": "603470fa24f0",

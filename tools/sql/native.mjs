@@ -1785,6 +1785,30 @@ FROM agg_categoria_mes ORDER BY ano_mes, categoria_raiz;</pre>`,
     find: "No modo de journal padrão (<code>rollback</code>), o escritor",
     replace: "No modo padrão (<em>rollback journal</em>, o <code>DELETE</code> do <code>PRAGMA journal_mode</code>), o escritor",
   },
+  // c25: o curso roda num app, não numa página
+  {
+    find: "A página mostra a mensagem, o <code>Detalhe</code>",
+    replace: "O app mostra a mensagem, o <code>Detalhe</code>",
+  },
+  {
+    find: "e o contador da página mostra <code>INSERT 0 2</code>",
+    replace: "e o resultado mostra <code>INSERT 0 2</code>",
+  },
+  {
+    find: "Como os exemplos da página terminam em <code>ROLLBACK</code>",
+    replace: "Como os exemplos do guia terminam em <code>ROLLBACK</code>",
+  },
+  // c27: escapeIdentifier era usada sem ser importada
+  {
+    find: `import { Pool } from 'pg';
+const pool = new Pool();
+
+// VULNERÁVEL`,
+    replace: `import { Pool, escapeIdentifier } from 'pg';
+const pool = new Pool();
+
+// VULNERÁVEL`,
+  },
 ];
 
 export function adapt(html) {

@@ -321,7 +321,8 @@
  },
  "c32-2/5:html": {
   "src": "dd516fce2a39",
-  "en": "<ul>\n  <li><strong><em>Surrogate keys</em></strong>: <code>produto_key</code>, <code>cliente_key</code>. The fact does not point to the source system's <code>id</code>, but to a warehouse key. That is what makes it possible to have several versions of the same customer (we will see this under SCD) and to integrate sources with conflicting ids.</li>\n  <li><strong>A materialized date dimension</strong>: one row per day, generated with <code>generate_series</code>, with calendar attributes ready to use (month name, weekday, weekend, holiday). Holidays cannot be computed with <code>extract</code>; they live in the table. The <code>data_key</code> key in <code>AAAAMMDD</code> format is readable and sortable.</li>\n  <li><strong>Denormalization</strong>: <code>dim_produto</code> carries <code>categoria</code> and <code>categoria_raiz</code> already resolved (the root was computed with a recursive CTE over <code>categorias</code>). Nobody needs to walk the hierarchy at query time.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong><em>Surrogate keys</em></strong>: <code>produto_key</code>, <code>cliente_key</code>. The fact does not point to the source system's <code>id</code>, but to a warehouse key. That is what makes it possible to have several versions of the same customer (we will see this under SCD) and to integrate sources with conflicting ids.</li>\n  <li><strong>A materialized date dimension</strong>: one row per day, generated with <code>generate_series</code>, with calendar attributes ready to use (month name, weekday, weekend, holiday). Holidays cannot be computed with <code>extract</code>; they live in the table. The <code>data_key</code> key in <code>YYYYMMDD</code> format is readable and sortable.</li>\n  <li><strong>Denormalization</strong>: <code>dim_produto</code> carries <code>categoria</code> and <code>categoria_raiz</code> already resolved (the root was computed with a recursive CTE over <code>categorias</code>). Nobody needs to walk the hierarchy at query time.</li>\n</ul>",
+  "allow": "code"
  },
  "c32-2/6:title": {
   "src": "fac89c686758",
@@ -752,7 +753,8 @@
  },
  "c32-6/5:hints/0": {
   "src": "291a11b0474b",
-  "en": "Aggregate in a CTE and use <code>lag(unidades) OVER (ORDER BY ano_mes)</code>. The <code>'AAAA-MM'</code> text sorts correctly."
+  "en": "Aggregate in a CTE and use <code>lag(unidades) OVER (ORDER BY ano_mes)</code>. The <code>'YYYY-MM'</code> text sorts correctly.",
+  "allow": "code"
  },
  "c32-6/5/x0:html": {
   "src": "9d2699d3e2c9",

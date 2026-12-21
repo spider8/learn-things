@@ -429,7 +429,8 @@
  },
  "c23-3/18/x0:html": {
   "src": "e010f2d03ad0",
-  "en": "<p>Prediction: <code>8 + 8 + 16 = 32</code> bytes of tuple + 4 of line pointer = 36; <code>8152 × 0,9 / 36 ≈ 203,8</code>, and the real number is 204. Notice that adding a column to the index does not cost just its own size: it can cross an alignment boundary. Wide composite indexes have a lower fanout in the leaves, but the internal pivots, thanks to suffix truncation, often store only the first column, and the internal fanout barely drops.</p>"
+  "en": "<p>Prediction: <code>8 + 8 + 16 = 32</code> bytes of tuple + 4 of line pointer = 36; <code>8152 × 0.9 / 36 ≈ 203.8</code>, and the real number is 204. Notice that adding a column to the index does not cost just its own size: it can cross an alignment boundary. Wide composite indexes have a lower fanout in the leaves, but the internal pivots, thanks to suffix truncation, often store only the first column, and the internal fanout barely drops.</p>",
+  "allow": "code"
  },
  "c23-3/19:label": {
   "src": "50c498779dda",
@@ -1466,7 +1467,8 @@
  },
  "c23-8/28:html": {
   "src": "fd69938cc15e",
-  "en": "<p>With 10 bits per key and <code>k ≈ 7</code>, <code>p ≈ 0,8%</code>: that is RocksDB's classic default (<code>bits_per_key = 10</code>). The toy uses 64 bits per SSTable and <code>k = 3</code> positions extracted from a single 32-bit hash (6 bits each), a simplified version of the technique of deriving several hash functions from one. Check the formula against measurement by testing a thousand keys that do not exist:</p>"
+  "en": "<p>With 10 bits per key and <code>k ≈ 7</code>, <code>p ≈ 0.8%</code>: that is RocksDB's classic default (<code>bits_per_key = 10</code>). The toy uses 64 bits per SSTable and <code>k = 3</code> positions extracted from a single 32-bit hash (6 bits each), a simplified version of the technique of deriving several hash functions from one. Check the formula against measurement by testing a thousand keys that do not exist:</p>",
+  "allow": "code"
  },
  "c23-8/29:title": {
   "src": "f79432c670f5",
