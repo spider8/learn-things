@@ -10,7 +10,7 @@ Uma lista de pintura é desenhada do primeiro ao último item, e por isso o que 
 
 Essa segunda passada é o motivo de o texto nunca ficar escondido pelo fundo de um bloco que vem depois dele. Se um bloco é baixo demais para o texto, as linhas transbordam para o bloco seguinte e são pintadas por cima do fundo dele, e não por baixo. Pintar as duas passadas um bloco de cada vez erraria isso.
 
-Floats, caixas posicionadas, opacidade e transformações acrescentam passos a essa lista. Cada um deles pode criar um **contexto de empilhamento**, um grupo de caixas pintadas juntas na mesma ordem e depois postas na página como uma peça só, ordenada pelo `z-index`. O curso não tem nenhum deles, e por isso uma página é um único contexto de empilhamento, pintado em duas passadas.
+Floats, caixas posicionadas, opacidade e transformações acrescentam passos a essa lista. A opacidade, as transformações e uma caixa posicionada com `z-index` criam cada uma um **contexto de empilhamento**, um grupo de caixas pintadas juntas na mesma ordem e depois postas na página como uma peça só, ordenada pelo `z-index`. O curso não tem nenhum deles, e por isso uma página é um único contexto de empilhamento, pintado em duas passadas.
 
 ## Bordas são quatro retângulos
 

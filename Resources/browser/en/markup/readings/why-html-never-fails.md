@@ -39,7 +39,7 @@ Most of the forgiving happens when an element starts or ends:
 - **Some elements close a paragraph.** A `div`, a list, a heading, `hr` and the other blocks close an open `p` before they start, which is why `<p>a<div>` gives two siblings.
 - **A new item closes the old one.** `<li>a<li>b` is two items. An item of an outer list stays open, because the search for the old item stops at a `ul` or an `ol`.
 - **Void elements never open.** `br`, `img`, `hr`, `meta`, `link` and a few others are pushed and popped at once. `<br/>` and `<br>` are the same, and `</br>` is read as `<br>`.
-- **An end tag needs an open element.** `</span>` with no `span` open is ignored. An end tag also cannot reach past a "special" element: in `<div><span>a</div>`, the `</div>` closes the `span` on its way, but in `<span>a<div>b</span>` the `</span>` stops at the `div` and does nothing.
+- **An end tag needs an open element.** `</span>` with no `span` open is ignored. The end tag of a block, like the `</div>` of `<div><p><span>a</div>`, closes everything open inside it on its way. That of an element like `span` cannot reach past a "special" element, and the blocks are special: in `<span>a<div>b</span>` the `</span>` stops at the `div` and does nothing.
 
 ## What the course leaves out
 

@@ -7,7 +7,7 @@ Ask what the width of a paragraph is and CSS has four answers, each one a step f
 - The **used value** is the one layout ends up with: `50%` of a 784px parent is `392px`.
 - The **actual value** is what the screen can do with it, after rounding to whole device pixels.
 
-Your `cascade` returns specified values, as tokens. Your `computeStyle` returns computed values. Layout, in the next part, turns them into used values.
+Your `cascade` returns only what the sheets picked, as tokens; newer specifications have a name for that too, the **cascaded value**. Your `computeStyle` fills in inheritance and the initial values, which gives the specified values, and returns the computed ones. Layout, in the next part, turns them into used values.
 
 The distinction matters most for inheritance, because **a child inherits the computed value**, not the specified one. That one rule explains most of the surprises below.
 
@@ -33,7 +33,7 @@ With `150%`, the computed value is 15px, and every descendant inherits 15px, eve
 
 ## Colors
 
-A color computes to four numbers, red, green, blue and alpha. The course reads the forms that cover most pages: names, from the kernel's `NAMED_COLORS` (a few dozen of the nearly 150 that CSS defines), plus `transparent`, which is black with alpha 0; `#rrggbb`; and `#rgb`, where each digit is doubled, so `#36c` is `#3366cc`. A hash with any other number of digits is not a color, so `color: #12345` is skipped and the value before it stands.
+A color computes to four numbers, red, green, blue and alpha. The course reads the forms that cover most pages: names, from the kernel's `NAMED_COLORS` (a few dozen of the nearly 150 that CSS defines), plus `transparent`, which is black with alpha 0; `#rrggbb`; and `#rgb`, where each digit is doubled, so `#36c` is `#3366cc`. CSS also has `rgb()` and hashes of 4 or 8 digits, with the alpha at the end, and the course does not read them. A hash of 5 digits is a color in no browser, so `color: #12345` is skipped and the value before it stands.
 
 `currentcolor` is the element's own `color`. It is the initial value of the border colors, which is why a border with no color takes the color of the text, and why you rarely see `border-color` in a sheet.
 

@@ -2,7 +2,7 @@
 
 Você digita um endereço, aperta Enter, e um instante depois há uma página. No meio, o navegador faz dois trabalhos diferentes. O primeiro **busca**: transforma o endereço numa conexão e a conexão em bytes. O segundo **renderiza**: transforma esses bytes em pixels e, quando você clica, transforma um pixel de volta num link.
 
-O segundo trabalho é o **motor de renderização**. O do Safari é o WebKit, o do Chrome é o Blink, que começou como uma cópia do WebKit, e o do Firefox é o Gecko. Este curso constrói um, peça por peça, em TypeScript. A busca já tem o seu curso: o cliente HTTP é uma peça do curso de TCP.
+O segundo trabalho é o **motor de renderização**. O do Safari é o WebKit, o do Chrome é o Blink, que começou como uma cópia do WebKit, e o do Firefox é o Gecko. Este curso constrói um, peça por peça, em TypeScript. A busca tem o seu próprio curso: o de TCP vai do byte ao roteador e chega a um servidor HTTP.
 
 ## As etapas
 
@@ -25,7 +25,7 @@ Acompanhe uma página pequena por elas:
 <p>Hello, <b>world</b>!</p>
 ```
 
-O **tokenizador** corta os caracteres em tokens: `<!DOCTYPE html>`, `<style>`, o texto `p { color: navy }`, `</style>`, uma quebra de linha, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` e `</p>`. As aspas, o `&amp;` e os fins de linha se resolvem aqui, e nenhuma etapa depois os vê de novo.
+O **tokenizador** corta os caracteres em tokens: `<!DOCTYPE html>`, uma quebra de linha, `<style>`, o texto `p { color: navy }`, `</style>`, uma quebra de linha, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` e `</p>`. As aspas, o `&amp;` e os fins de linha se resolvem aqui, e nenhuma etapa depois os vê de novo.
 
 O **construtor da árvore** transforma os tokens no DOM, a árvore que os scripts de uma página percorrem. A página nunca escreveu `<html>`, `<head>` nem `<body>`, e a árvore tem os três assim mesmo: o `style` vai para o head, o parágrafo para o body, e o `b` fica dentro do `p`, entre dois textos.
 
@@ -46,7 +46,7 @@ Como cada etapa lê só a anterior, qualquer etapa pode ser trocada. É assim qu
 O motor renderiza um subconjunto escolhido de propósito, pequeno o bastante para ser construído e grande o bastante para ser honesto:
 
 - **HTML:** sem formulários, tabelas, imagens, scripts e frames. O tokenizador ainda lê `<script>` direito, porque saber pular um script faz parte de ler uma página.
-- **CSS:** `display` (block, inline e none), margens, padding, bordas sólidas, largura, altura, cores, cinco famílias de fonte com negrito e itálico, `line-height` e `text-align`. Sem floats, posicionamento, flex, grid ou transformações.
+- **CSS:** `display` (block, inline e none), margens, padding, bordas sólidas, largura, altura, cores, cinco famílias de fonte com negrito e itálico, `line-height` e `text-align`. Sem floats, posicionamento, flex, grid ou transformações. Margens, padding e bordas só valem em blocos, e a folha do próprio navegador é curta: as listas não têm estilo nela, e `ul` e `li` correm na linha como um `span`.
 - **Tudo em volta do motor:** a rede, um motor de JavaScript, as abas e o compositor que faz a página rolar macio. O último capítulo diz onde cada um é explicado.
 
 ## O WebKit é o juiz
@@ -57,4 +57,4 @@ Bater com um motor de verdade até a fração de pixel pede cuidado em lugares i
 
 ## A primeira etapa
 
-Tudo começa pelo tokenizador, porque todas as outras etapas querem algo que os caracteres não dão direto. O construtor da árvore quer saber que `<p class=big>` é uma tag de início chamada `p` com um atributo, e não dez caracteres e um par de aspas. O próximo checkpoint escreve isso.
+Tudo começa pelo tokenizador, porque todas as outras etapas querem algo que os caracteres não dão direto. O construtor da árvore quer saber que `<p class=big>` é uma tag de início chamada `p` com um atributo, e não treze caracteres em fila. O próximo checkpoint escreve isso.

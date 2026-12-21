@@ -4,7 +4,7 @@ Twelve pieces take a page from text to pixels and back: the tokenizer and the tr
 
 ## More ways to lay out a page
 
-Normal flow is the oldest layout of the web and still the default, and pages today use others too. **Floats** let text wrap around a box, and **positioning** takes a box out of the flow to place it by coordinates. **Flexbox** lays out children along one line, sharing the free space, and **grid** on rows and columns at once. **Tables** have a layout of their own. Each one has its own specification, and flexbox is a natural one to build after this course, on the same boxes.
+Normal flow is the oldest layout of the web and still the default, and pages today use others too. **Floats** let text wrap around a box, and **positioning** moves a box from its place, or takes it out of the flow, to put it at given coordinates. **Flexbox** lays out children along one line, sharing the free space, and **grid** on rows and columns at once. **Tables** have a layout of their own. Each one has its own specification, and flexbox is a natural one to build after this course, on the same boxes.
 
 Inside a line, the course left out `vertical-align`, `white-space` other than `normal`, right-to-left text and vertical writing. Real text also goes through a **shaper**, HarfBuzz in Chrome and Firefox and CoreText in WebKit on Apple systems, which turns characters into glyphs for scripts where a letter's shape depends on its neighbors.
 
@@ -14,7 +14,7 @@ An `<img>` is a **replaced element**: its content comes from outside the documen
 
 ## The network
 
-The Pocket Browser reads its pages from the app, so the course never opens a connection. A real browser resolves the name, opens TCP or QUIC, negotiates TLS, speaks HTTP/1.1, HTTP/2 or HTTP/3, follows redirects, keeps a cache and sends cookies. The TCP course in Learn Things builds the layers below all of that, from bytes to a router, in a pocket network.
+The Pocket Browser reads its pages from the app, so the course never opens a connection. A real browser resolves the name, opens TCP or QUIC, negotiates TLS, speaks HTTP/1.1, HTTP/2 or HTTP/3, follows redirects, keeps a cache and sends cookies. The TCP course in Learn Things builds some of that in a pocket network: TCP itself, the layers below it down to a router, and an HTTP/1.1 server on top.
 
 ## JavaScript
 

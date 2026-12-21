@@ -10,7 +10,7 @@ A display list is drawn from first to last, so whatever comes later covers what 
 
 That second pass is why text is never hidden by the background of a block that comes after it. If a block is too short for its text, the lines spill into the next block, and they are painted on top of its background, not under it. Painting the two passes one block at a time would get that wrong.
 
-Floats, positioned boxes, opacity and transforms add more steps to that list. Each of them can start a **stacking context**, a group of boxes painted together in the same order and then put on the page as one piece, ordered by `z-index`. The course has none of them, so a page is one stacking context, painted in two passes.
+Floats, positioned boxes, opacity and transforms add more steps to that list. Opacity, transforms and a positioned box with a `z-index` each start a **stacking context**, a group of boxes painted together in the same order and then put on the page as one piece, ordered by `z-index`. The course has none of them, so a page is one stacking context, painted in two passes.
 
 ## Borders are four rectangles
 

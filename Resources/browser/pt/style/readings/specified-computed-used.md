@@ -7,7 +7,7 @@ Pergunte qual é a largura de um parágrafo e o CSS tem quatro respostas, cada u
 - O **valor usado** é o que o layout acaba usando: `50%` de um pai de 784px dá `392px`.
 - O **valor real** é o que a tela consegue fazer com ele, depois de arredondar para pixels inteiros do aparelho.
 
-A sua `cascade` devolve valores especificados, como tokens. A sua `computeStyle` devolve valores computados. O layout, na próxima parte, os transforma em valores usados.
+A sua `cascade` devolve só o que as folhas escolheram, como tokens; as especificações mais novas também dão nome a isso, o **valor em cascata**. A sua `computeStyle` completa com a herança e os valores iniciais, o que dá os valores especificados, e devolve os computados. O layout, na próxima parte, os transforma em valores usados.
 
 A diferença pesa mais na herança, porque **um filho herda o valor computado**, e não o especificado. Essa regra sozinha explica a maior parte das surpresas abaixo.
 
@@ -33,7 +33,7 @@ Com `150%`, o valor computado é 15px, e todo descendente herda 15px, até um t�
 
 ## Cores
 
-Uma cor computa em quatro números, vermelho, verde, azul e alfa. O curso lê as formas que cobrem a maioria das páginas: os nomes da tabela `NAMED_COLORS` do núcleo (algumas dezenas das quase 150 que o CSS define), mais `transparent`, que é preto com alfa 0; `#rrggbb`; e `#rgb`, em que cada dígito se repete, e assim `#36c` é `#3366cc`. Um hash com outra quantidade de dígitos não é cor, e por isso `color: #12345` é pulado e o valor de antes fica.
+Uma cor computa em quatro números, vermelho, verde, azul e alfa. O curso lê as formas que cobrem a maioria das páginas: os nomes da tabela `NAMED_COLORS` do núcleo (algumas dezenas das quase 150 que o CSS define), mais `transparent`, que é preto com alfa 0; `#rrggbb`; e `#rgb`, em que cada dígito se repete, e assim `#36c` é `#3366cc`. O CSS também tem `rgb()` e hashes de 4 ou 8 dígitos, com o alfa no fim, e o curso não os lê. Um hash de 5 dígitos não é cor em navegador nenhum, e por isso `color: #12345` é pulado e o valor de antes fica.
 
 `currentcolor` é a `color` do próprio elemento. Ela é o valor inicial das cores de borda, e por isso uma borda sem cor pega a cor do texto, e por isso quase não se vê `border-color` numa folha.
 

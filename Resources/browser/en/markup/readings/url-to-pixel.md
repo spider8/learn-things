@@ -2,7 +2,7 @@
 
 You type an address, press Enter, and a moment later there is a page. In between, the browser does two different jobs. The first one **fetches**: it turns the address into a connection and the connection into bytes. The second one **renders**: it turns those bytes into pixels and, when you click, turns a pixel back into a link.
 
-The second job is the **rendering engine**. Safari's is WebKit, Chrome's is Blink, which started as a copy of WebKit, and Firefox's is Gecko. This course builds one, piece by piece, in TypeScript. Fetching already has its own course: the HTTP client is a piece of the TCP course.
+The second job is the **rendering engine**. Safari's is WebKit, Chrome's is Blink, which started as a copy of WebKit, and Firefox's is Gecko. This course builds one, piece by piece, in TypeScript. Fetching has its own course: the TCP course goes from bytes to a router and on to an HTTP server.
 
 ## The stages
 
@@ -25,7 +25,7 @@ Follow one small page through them:
 <p>Hello, <b>world</b>!</p>
 ```
 
-The **tokenizer** cuts the characters into tokens: `<!DOCTYPE html>`, `<style>`, the text `p { color: navy }`, `</style>`, a newline, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` and `</p>`. Quotes, `&amp;` and line endings are settled here, and no later stage sees them again.
+The **tokenizer** cuts the characters into tokens: `<!DOCTYPE html>`, a newline, `<style>`, the text `p { color: navy }`, `</style>`, a newline, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` and `</p>`. Quotes, `&amp;` and line endings are settled here, and no later stage sees them again.
 
 The **tree builder** turns the tokens into the DOM, the tree a page's scripts walk. The page never wrote `<html>`, `<head>` or `<body>`, and the tree has them anyway: the `style` goes into the head, the paragraph into the body, and `b` sits inside `p` between two texts.
 
@@ -46,7 +46,7 @@ Because each stage reads only the one before it, any stage can be swapped. That 
 The engine renders a deliberate subset, small enough to build and large enough to be honest:
 
 - **HTML:** no forms, tables, images, scripts or frames. The tokenizer still reads `<script>` correctly, because skipping over it is part of reading a page.
-- **CSS:** `display` (block, inline and none), margins, padding, solid borders, width, height, colors, five font families with bold and italic, `line-height` and `text-align`. No floats, positioning, flex, grid or transforms.
+- **CSS:** `display` (block, inline and none), margins, padding, solid borders, width, height, colors, five font families with bold and italic, `line-height` and `text-align`. No floats, positioning, flex, grid or transforms. Margins, padding and borders count only on blocks, and the browser's own sheet is a short one: lists have no style in it, so `ul` and `li` flow like a `span`.
 - **Everything around the engine:** the network, a JavaScript engine, tabs and the compositor that scrolls a page smoothly. The last chapter says where each one is explained.
 
 ## WebKit is the judge
@@ -57,4 +57,4 @@ Matching a real engine to the fraction of a pixel takes care in places you might
 
 ## The first stage
 
-Everything starts with the tokenizer, because every other stage wants something the characters do not give directly. The tree builder wants to know that `<p class=big>` is a start tag named `p` with one attribute, not ten characters and a pair of quotes. The next checkpoint writes it.
+Everything starts with the tokenizer, because every other stage wants something the characters do not give directly. The tree builder wants to know that `<p class=big>` is a start tag named `p` with one attribute, not thirteen characters in a row. The next checkpoint writes it.
