@@ -113,6 +113,18 @@ run the model (Intel, a virtual machine) the button doesn't appear. When Apple I
 off, the model is still downloading, or it doesn't speak the app's language, the card says so
 and what to do.
 
+## Vim mode
+
+**Edit ▸ Vim Mode** (⌥⌘V) turns on Vim keys in the code editors of all ten courses. It starts off.
+It has motions, operators with counts and text objects (`d2w`, `ci"`), `.`, `/` search, and visual
+mode by character and by line. The caret becomes a block, a line under the code shows the mode and
+the command you are typing, and line numbers count from the cursor (**Edit ▸ Relative Line
+Numbers** turns that off).
+
+`y` also copies to the Mac clipboard; `d`, `c` and `x` don't, and `"+p` or ⌘V pastes from it. Mac
+shortcuts such as ⌘Z and ⌘↩ keep working. There are no macros, marks, named registers, visual
+block or `:s`. **Help ▸ Vim Mode Commands** lists what there is.
+
 ## Inside the courses
 
 **TCP.** The Pocket Network replays a scenario step by step, with your pieces or the reference ones.

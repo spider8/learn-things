@@ -41,7 +41,8 @@ let package = Package(
         .target(name: "ParsersUI", dependencies: ["ParsersCore", "LearnUI"]),
         .executableTarget(name: "LearnThings", dependencies: ["LearnUI", "TCPUI", "SQLUI", "ParsersUI", "RustUI", "GoUI", "ShellUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
 
-        .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"]),
+        // Os casos do modo vim são lidos do disco: veja tools/vim/cases.py.
+        .testTarget(name: "LearnCoreTests", dependencies: ["LearnCore"], exclude: ["VimCases.json"]),
         .testTarget(name: "LearnUITests", dependencies: ["LearnUI"]),
         .testTarget(name: "CodeCoreTests", dependencies: ["CodeCore"]),
         .testTarget(name: "PieceCoreTests", dependencies: ["PieceCore", "LearnCore"]),

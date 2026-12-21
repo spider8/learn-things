@@ -110,6 +110,18 @@ idioma; editar o código, e a rodada que a edição dispara sozinha, não fecham
 roda o modelo (Intel, máquina virtual) o botão não aparece. Com o Apple Intelligence desligado, o
 modelo ainda baixando ou sem o idioma do app, o cartão diz isso e o que fazer.
 
+## Modo vim
+
+**Editar ▸ Modo vim** (⌥⌘V) liga as teclas do Vim nos editores de código dos dez cursos. Ele começa
+desligado. Tem movimentos, operadores com contagem e objetos de texto (`d2w`, `ci"`), `.`, busca com
+`/` e modo visual por caractere e por linha. O cursor vira um bloco, uma faixa embaixo do código
+mostra o modo e o comando que você está digitando, e a numeração conta a partir do cursor
+(**Editar ▸ Numeração relativa** desliga isso).
+
+O `y` também copia para a área de transferência do Mac; `d`, `c` e `x`, não, e `"+p` ou ⌘V cola de
+lá. Os atalhos do Mac, como ⌘Z e ⌘↩, continuam valendo. Não há macros, marcas, registros com nome,
+visual em bloco nem `:s`. **Ajuda ▸ Comandos do modo vim** lista o que há.
+
 ## Dentro dos cursos
 
 **TCP.** A Rede de bolso reproduz um cenário passo a passo, com as suas peças ou as de referência.

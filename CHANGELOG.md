@@ -22,6 +22,9 @@ features and the last one for fixes.
 - Database: **Two Processes**, a lab screen where this database and `/usr/bin/sqlite3` open one file
   at the same time. Three scripts run step by step and show the locks, the `-shm` header, the read
   marks and the `-wal` after each step.
+- Vim mode in every code editor: **Edit ▸ Vim Mode** (⌥⌘V), off by default. Motions, operators,
+  text objects, counts, `.`, search and visual mode, with a block caret, a line that shows the mode,
+  and relative line numbers. **Help ▸ Vim Mode Commands** lists the commands.
 
 ### Changed
 

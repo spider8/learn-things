@@ -260,6 +260,7 @@ private struct FreeSessionCard: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
     let lab: ConcurrencyLab
     let side: ConcurrencyLab.Side
 
@@ -272,10 +273,10 @@ private struct FreeSessionCard: View {
                     Spacer()
                     SessionStatePill(lab: lab, side: side)
                 }
-                CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12) {
+                CodeEditor(text: text, language: .sql, palette: CodePalette.editor, lineNumbers: false, fontSize: 12, sharesPage: true) {
                     lab.run(side, text.wrappedValue)
                 }
-                    .frame(height: pane.height(0.14, atLeast: 92 * scale, upTo: 180 * scale))
+                    .frame(height: pane.height(0.14, atLeast: 92 * scale, upTo: 180 * scale) + (vimMode ? CodeEditor.vimBarHeight(fontSize: 12 * scale) : 0))
                     .editorFrame()
                 HStack {
                     HStack(spacing: 6) {

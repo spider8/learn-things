@@ -58,11 +58,15 @@ public struct CodeEditor: NSViewRepresentable {
     var editable: Bool
     /// Quebra linhas longas na largura visível para evitar cortes em janelas estreitas.
     var wrapsLines: Bool
+    /// Um de vários editores na mesma página: a faixa do modo vim só aparece no que tem o foco.
+    var sharesPage: Bool
     var onRun: (() -> Void)?
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
+    @AppStorage(SettingsKey.relativeLineNumbers) private var relativeLineNumbers = true
 
     public init(text: Binding<String>, language: EditorLanguage, palette: EditorPalette, marks: [LineMark] = [],
                 focusLine: Int? = nil, revealLine: LineReveal? = nil, document: AnyHashable? = nil,
-                lineNumbers: Bool = true, fontSize: CGFloat = 13, editable: Bool = true, wrapsLines: Bool = true,
+                lineNumbers: Bool = true, fontSize: CGFloat = 13, editable: Bool = true, wrapsLines: Bool = true, sharesPage: Bool = false,
                 onRun: (() -> Void)? = nil) {
         _text = text
         self.language = language
@@ -75,8 +79,12 @@ public struct CodeEditor: NSViewRepresentable {
         self.fontSize = fontSize
         self.editable = editable
         self.wrapsLines = wrapsLines
+        self.sharesPage = sharesPage
         self.onRun = onRun
     }
+
+    /// Quanto a faixa do modo vim ocupa embaixo do código, para quem calcula a altura do editor.
+    public static func vimBarHeight(fontSize: CGFloat) -> CGFloat { VimStatusBar.height(textSize: fontSize) }
 
     public func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -129,10 +137,16 @@ public struct CodeEditor: NSViewRepresentable {
         let host = NSView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         host.addSubview(scroll)
+        let statusBar = VimStatusBar(palette: palette, isQuiet: sharesPage)
+        statusBar.translatesAutoresizingMaskIntoConstraints = false
+        host.addSubview(statusBar)
         var constraints = [
             scroll.trailingAnchor.constraint(equalTo: host.trailingAnchor),
             scroll.topAnchor.constraint(equalTo: host.topAnchor),
-            scroll.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            scroll.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
+            statusBar.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            statusBar.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            statusBar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
         ]
         // A margem fica ao lado da rolagem, e não como NSRulerView: no macOS 26 a régua vertical
         // ganha uma borda rígida que o sistema estica até o topo da janela, um fio por cima de
@@ -144,11 +158,12 @@ public struct CodeEditor: NSViewRepresentable {
             constraints += [
                 gutter.leadingAnchor.constraint(equalTo: host.leadingAnchor),
                 gutter.topAnchor.constraint(equalTo: host.topAnchor),
-                gutter.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+                gutter.bottomAnchor.constraint(equalTo: statusBar.topAnchor),
                 scroll.leadingAnchor.constraint(equalTo: gutter.trailingAnchor),
             ]
             scroll.contentView.postsBoundsChangedNotifications = true
             gutter.observe(scroll.contentView)
+            gutter.isRelative = relativeLineNumbers
             context.coordinator.gutter = gutter
         } else {
             constraints.append(scroll.leadingAnchor.constraint(equalTo: host.leadingAnchor))
@@ -157,12 +172,15 @@ public struct CodeEditor: NSViewRepresentable {
 
         let c = context.coordinator
         c.textView = editor
+        c.statusBar = statusBar
+        statusBar.language = context.environment.appLanguage
         c.document = document
         c.pointSize = fontSize * context.environment.textScale
         editor.string = text
         c.applyFont()
         // O arquivo abre no começo, e não com o cursor no fim do texto.
         editor.setSelectedRange(NSRange(location: 0, length: 0))
+        c.setVim(vimMode && editable)
         return host
     }
 
@@ -177,6 +195,13 @@ public struct CodeEditor: NSViewRepresentable {
             c.load(text)
         } else if tv.string != text {
             c.replace(with: text)
+        }
+        c.setVim(vimMode && editable)
+        c.gutter?.isRelative = relativeLineNumbers
+        let language = context.environment.appLanguage
+        if c.statusBar?.language != language {
+            c.statusBar?.language = language
+            tv.vim?.refresh()
         }
         let size = fontSize * context.environment.textScale
         if c.pointSize != size {
@@ -199,6 +224,7 @@ public struct CodeEditor: NSViewRepresentable {
         var parent: CodeEditor
         weak var textView: EditorTextView?
         weak var gutter: LineNumberGutter?
+        weak var statusBar: VimStatusBar?
         var document: AnyHashable?
         var pointSize: CGFloat = 13
         var appliedMarks: [LineMark] = []
@@ -217,6 +243,13 @@ public struct CodeEditor: NSViewRepresentable {
             guard let tv = textView else { return }
             if parent.text != tv.string { parent.text = tv.string }
             rehighlight()
+            tv.vim?.textChanged()
+        }
+
+        func setVim(_ on: Bool) {
+            guard let tv = textView, let statusBar, (tv.vim != nil) != on else { return }
+            tv.vim?.detach()
+            tv.vim = on ? VimController(tv, statusBar: statusBar, gutter: gutter, palette: parent.palette) : nil
         }
 
         /// Texto novo vindo de fora, como uma edição e não `tv.string = …`: assim "Recomeçar" e
@@ -243,6 +276,7 @@ public struct CodeEditor: NSViewRepresentable {
             tv.setSelectedRange(NSRange(location: 0, length: 0))
             tv.scrollRangeToVisible(NSRange(location: 0, length: 0))
             rehighlight()
+            tv.vim?.reset()
         }
 
         /// Troca o corpo do editor e da margem, por exemplo depois de ⌘+.
@@ -252,7 +286,9 @@ public struct CodeEditor: NSViewRepresentable {
             tv.font = font
             tv.typingAttributes = [.font: font, .foregroundColor: parent.palette.text]
             gutter?.textSize = pointSize
+            statusBar?.textSize = pointSize
             rehighlight()
+            tv.vim?.refresh()
         }
 
         func rehighlight() {

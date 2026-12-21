@@ -9,6 +9,7 @@ import SwiftUI
 struct CardEditor: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
     @Binding var text: String
     /// O código como veio no guia: é ele que pede largura, para o cartão não mudar enquanto se digita.
     let original: String
@@ -28,7 +29,7 @@ struct CardEditor: View {
         let font = EditorPalette.font(fontSize * scale)
         let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
         CodeEditor(text: $text, language: .sql, palette: CodePalette.editor, marks: marks, revealLine: revealLine,
-                   fontSize: fontSize, onRun: onRun)
+                   fontSize: fontSize, sharesPage: true, onRun: onRun)
             .frame(height: height(font: font, advance: advance))
             .frame(idealWidth: idealWidth(advance: advance), maxWidth: .infinity)
             .editorFrame()
@@ -46,7 +47,8 @@ struct CardEditor: View {
             .reduce(spareLines) { $0 + max(1, ($1.count - 1) / perLine + 1) }
         let line = Self.lineHeight(font)
         let limit = pane.height(0.6, atLeast: 18 * line)
-        return min(CGFloat(max(lines, minimumLines)) * line, limit) + 26
+        let vimBar = vimMode ? CodeEditor.vimBarHeight(fontSize: fontSize * scale) : 0
+        return min(CGFloat(max(lines, minimumLines)) * line, limit) + 26 + vimBar
     }
 
     private static var lineHeights: [CGFloat: CGFloat] = [:]

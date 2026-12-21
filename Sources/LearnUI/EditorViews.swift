@@ -9,6 +9,8 @@ final class EditorTextView: NSTextView {
     var style = EditingStyle(indent: "    ", lineComment: "//", openers: ["{", "(", "["], splitsPairs: true)
     var onRun: (() -> Void)?
     var onAppearanceChange: (() -> Void)?
+    /// O modo vim, quando está ligado.
+    var vim: VimController?
 
     private static let pairs: [String: String] = ["(": ")", "{": "}", "[": "]"]
     private var indent: String { style.indent }
@@ -111,7 +113,9 @@ final class EditorTextView: NSTextView {
         if shouldChangeText(in: lines, replacementString: result) {
             replaceCharacters(in: lines, with: result)
             didChangeText()
-            setSelectedRange(NSRange(location: lines.location, length: (result as NSString).length - (hasTrailingNewline ? 1 : 0)))
+            // Fora do modo Inserir, uma seleção ligaria o modo visual.
+            let commanding = vim.map { !$0.isInserting } ?? false
+            setSelectedRange(NSRange(location: lines.location, length: commanding ? 0 : (result as NSString).length - (hasTrailingNewline ? 1 : 0)))
         }
     }
 
@@ -125,10 +129,38 @@ final class EditorTextView: NSTextView {
             onRun()
             return true
         }
+        // Com um comando pela metade, o Esc é do vim, e não do botão Cancelar de uma folha.
+        if event.keyCode == 53, let vim, isEditable, vim.wantsEscape, window?.firstResponder === self { return vim.handle(event) }
         return super.performKeyEquivalent(with: event)
     }
 
-    private func shiftLines(by delta: Int) {
+    override func keyDown(with event: NSEvent) {
+        if let vim, isEditable, vim.handle(event) { return }
+        super.keyDown(with: event)
+    }
+
+    override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
+        if !stillSelecting { vim?.selectionChanged() }
+    }
+
+    // A janela só troca o primeiro respondedor depois destas duas: o cursor espera a volta seguinte.
+    override func becomeFirstResponder() -> Bool {
+        defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
+        return super.becomeFirstResponder()
+    }
+
+    override func resignFirstResponder() -> Bool {
+        defer { DispatchQueue.main.async { [weak self] in self?.vim?.refresh() } }
+        return super.resignFirstResponder()
+    }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        vim?.refresh()
+    }
+
+    func shiftLines(by delta: Int) {
         let ns = string as NSString
         let lines = ns.lineRange(for: selectedRange())
         let block = ns.substring(with: lines)
@@ -164,12 +196,16 @@ final class PassthroughScrollView: NSScrollView {
 }
 
 /// Números de linha na margem, com as linhas marcadas na cor da marca e um ponto ao lado, e a
-/// linha em foco na cor de destaque.
+/// linha em foco na cor de destaque. Com o modo vim, cada linha pode mostrar a distância até a do
+/// cursor, que é a contagem de um `5j`; a do cursor continua com o próprio número.
 final class LineNumberGutter: NSView {
-    weak var textView: NSTextView?
+    weak var textView: EditorTextView?
     let palette: EditorPalette
     var marks: [Int: LineMark.Severity] = [:]
     var focusLine: Int?
+    var isRelative = false {
+        didSet { if isRelative != oldValue { needsDisplay = true } }
+    }
     /// O corpo do código: os números acompanham o ⌘+, um pouco menores.
     var textSize: CGFloat = 13 {
         didSet { updateWidth() }
@@ -181,7 +217,7 @@ final class LineNumberGutter: NSView {
         .monospacedDigitSystemFont(ofSize: max(10, textSize * 11 / 13), weight: .regular)
     }
 
-    init(textView: NSTextView, palette: EditorPalette) {
+    init(textView: EditorTextView, palette: EditorPalette) {
         self.textView = textView
         self.palette = palette
         super.init(frame: .zero)
@@ -235,18 +271,17 @@ final class LineNumberGutter: NSView {
         let chars = lm.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
 
         // Número da primeira linha visível.
-        var line = 1
-        if chars.location > 0 {
-            line = ns.substring(to: chars.location).reduce(1) { $1 == "\n" ? $0 + 1 : $0 }
-        }
+        var line = ns.lineNumber(at: chars.location)
+        let caretLine = isRelative ? tv.vim.flatMap { $0.showsCursor ? ns.lineNumber(at: $0.cursor) : nil } : nil
         let font = self.font
         var index = chars.location
         let y0 = convert(NSPoint.zero, from: tv).y + tv.textContainerInset.height
 
         func draw(_ n: Int, at rectY: CGFloat, height: CGFloat) {
             let markColor = marks[n].map(palette.color)
-            let color = markColor ?? (n == focusLine ? palette.accent : palette.lineNumber)
-            let label = NSAttributedString(string: "\(n)", attributes: [.font: font, .foregroundColor: color])
+            let color = markColor ?? (n == focusLine ? palette.accent : n == caretLine ? palette.text : palette.lineNumber)
+            let number = caretLine.map { $0 == n ? n : abs(n - $0) } ?? n
+            let label = NSAttributedString(string: "\(number)", attributes: [.font: font, .foregroundColor: color])
             let size = label.size()
             label.draw(at: NSPoint(x: bounds.width - size.width - 8, y: y0 + rectY + (height - size.height) / 2))
             if let markColor {
@@ -272,6 +307,11 @@ final class LineNumberGutter: NSView {
 }
 
 extension NSString {
+    /// A linha, contando de 1, em que está o caractere `i`.
+    func lineNumber(at i: Int) -> Int {
+        substring(to: min(i, length)).utf16.reduce(1) { $1 == 10 ? $0 + 1 : $0 }
+    }
+
     /// Faixa da linha `line` (contando de 1), sem a quebra de linha.
     func rangeOfLine(_ line: Int) -> NSRange? {
         guard line >= 1 else { return nil }

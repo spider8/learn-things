@@ -51,3 +51,110 @@ import Testing
         #expect(a.string == "" && b.string == "segundo")
     }
 }
+
+@MainActor @Suite struct VimControllerTests {
+    private struct Cards: View {
+        @State var texts: [String]
+        let sharesPage: Bool
+        var body: some View {
+            VStack {
+                ForEach(texts.indices, id: \.self) { i in
+                    CodeEditor(text: $texts[i], language: EditorBench.language, palette: EditorBench.palette, sharesPage: sharesPage)
+                }
+            }
+        }
+    }
+
+    @MainActor private struct Bench {
+        let base: EditorBench, bars: [VimStatusBar]
+        var editors: [EditorTextView] { base.editors }
+
+        /// Aperta teclas no editor: `⎋` é o Esc e `⏎`, o Enter.
+        func type(_ keys: String, in i: Int = 0) throws {
+            let editor = editors[i]
+            base.window.makeFirstResponder(editor)
+            for c in keys {
+                let (text, code): (String, UInt16) = switch c { case "⎋": ("\u{1b}", 53); case "⏎": ("\r", 36); default: (String(c), 0) }
+                let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: base.window.windowNumber,
+                                                          context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code))
+                if editor.vim?.handle(event) != true { c == "⏎" ? editor.insertNewline(nil) : editor.insertText(text, replacementRange: editor.selectedRange()) }
+            }
+        }
+    }
+
+    /// O modo vim ligado à mão, com uma área de transferência à parte: nem os ajustes nem o que
+    /// está copiado no Mac mudam com os testes.
+    private func bench(_ texts: [String], sharesPage: Bool = false) throws -> Bench {
+        let base = EditorBench(Cards(texts: texts, sharesPage: sharesPage))
+        let bars = base.all(VimStatusBar.self)
+        try #require(base.editors.count == texts.count && bars.count == texts.count)
+        for (editor, bar) in zip(base.editors, bars) {
+            editor.vim = VimController(editor, statusBar: bar, gutter: nil, palette: EditorBench.palette, pasteboard: NSPasteboard(name: .init("learn-things-vim-tests")))
+        }
+        return Bench(base: base, bars: bars)
+    }
+
+    private func labels(_ bar: VimStatusBar) -> [String] {
+        bar.subviews.flatMap(\.subviews).compactMap { ($0 as? NSTextField)?.stringValue }.filter { !$0.isEmpty }
+    }
+
+    @Test func commandsEditTheTextAndUndo() throws {
+        let b = try bench(["let total = soma(1, 2);"])
+        try b.type("wciwvalor⎋")
+        #expect(b.editors[0].string == "let valor = soma(1, 2);")
+        try b.type("f(ci(x⎋")
+        #expect(b.editors[0].string == "let valor = soma(x);")
+        try b.type("uu")
+        #expect(b.editors[0].string == "let total = soma(1, 2);")
+    }
+
+    /// O Enter e o `o` usam o recuo do editor.
+    @Test func openingALineKeepsTheEditorIndent() throws {
+        let b = try bench(["fn a() {\n}"])
+        try b.type("ox⏎y⎋")
+        #expect(b.editors[0].string == "fn a() {\n  x\n  y\n}")
+        try b.type("u")
+        #expect(b.editors[0].string == "fn a() {\n}")
+    }
+
+    /// Desfazer até um texto conhecido, no desfazer da janela, gastaria os passos do outro cartão.
+    @Test func undoLeavesTheOtherCardAlone() throws {
+        let b = try bench(["um dois", "tres quatro"])
+        try b.type("dw", in: 0)
+        try b.type("dw", in: 1)
+        try b.type("uuu", in: 0)
+        #expect(b.editors[0].string == "um dois" && b.editors[1].string == "quatro")
+    }
+
+    /// O ⌘Z seleciona o que trouxe de volta. Tirar essa seleção chamava o aviso de seleção de novo,
+    /// sem fim, e fechava o app.
+    @Test func commandZInNormalModeLeavesNoSelection() throws {
+        let b = try bench(["um dois tres"])
+        try b.type("wdw")
+        #expect(b.editors[0].string == "um tres")
+        b.editors[0].undoManager?.undo()
+        #expect(b.editors[0].string == "um dois tres")
+        #expect(b.editors[0].selectedRange().length == 0)
+        b.editors[0].undoManager?.redo()
+        #expect(b.editors[0].string == "um tres")
+        #expect(b.editors[0].selectedRange().length == 0)
+    }
+
+    @Test func onlyTheFocusedCardShowsTheBar() throws {
+        let b = try bench(["um", "dois"], sharesPage: true)
+        try b.type("d", in: 1)
+        b.editors.forEach { $0.vim?.refresh() }
+        #expect(labels(b.bars[0]).isEmpty)
+        #expect(labels(b.bars[1]) == ["Normal", "d"])
+        #expect(b.bars.allSatisfy { !$0.isHidden })
+    }
+
+    @Test func turningItOffGivesTheEditorBack() throws {
+        let b = try bench(["um"])
+        b.editors[0].vim?.detach()
+        b.editors[0].vim = nil
+        #expect(b.bars[0].isHidden && b.editors[0].insertionPointColor == EditorBench.palette.accent)
+        try b.type("x")
+        #expect(b.editors[0].string == "xum")
+    }
+}

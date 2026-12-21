@@ -120,6 +120,7 @@ struct LearnThingsApp: App {
         )
         CommandGroup(replacing: .help) {
             Button(lang.t("All Courses", "Todos os cursos")) { library.open(nil) }
+            Button(lang.t("Vim Mode Commands", "Comandos do modo vim")) { library.showsVimHelp = true }
             if let items = library.host?.helpItems() {
                 Divider()
                 ForEach(items) { item in
@@ -130,6 +131,23 @@ struct LearnThingsApp: App {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Editar ▸ Modo vim, que vale para os editores de código de todos os cursos.
+private struct EditorCommands: Commands {
+    @AppStorage(SettingsKey.vimMode) private var vimMode = false
+    @AppStorage(SettingsKey.relativeLineNumbers) private var relativeLineNumbers = true
+    let language: AppLanguage
+
+    var body: some Commands {
+        CommandGroup(after: .textEditing) {
+            Divider()
+            Toggle(language.t("Vim Mode", "Modo vim"), isOn: $vimMode)
+                .keyboardShortcut("v", modifiers: [.command, .option])
+            Toggle(language.t("Relative Line Numbers", "Numeração relativa"), isOn: $relativeLineNumbers)
+                .disabled(!vimMode)
         }
     }
 }
@@ -245,6 +263,7 @@ private struct InspectorAndTextCommands: Commands {
     }
 
     var body: some Commands {
+        EditorCommands(language: language)
         CommandGroup(after: .sidebar) {
             Button(showInspector ? language.t("Hide Inspector", "Ocultar o Painel") : language.t("Show Inspector", "Mostrar o Painel")) {
                 showInspector.toggle()
@@ -271,7 +290,11 @@ struct RootView: View {
     @AppStorage(SettingsKey.textScale) private var textScale = 1.0
 
     var body: some View {
+        @Bindable var library = library
         content
+            .sheet(isPresented: $library.showsVimHelp) {
+                VimHelpSheet(language: library.language, scale: library.host?.scalesText ?? true ? textScale : 1)
+            }
             .overlay(alignment: .top) {
                 if library.search.isPresented {
                     GeometryReader { window in

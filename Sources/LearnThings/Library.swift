@@ -35,6 +35,8 @@ final class Library {
     let notes: PageNotes
     /// O popover da anotação da tela aberta, que o botão da barra e o menu Curso abrem.
     var editingNote = false
+    /// Ajuda ▸ Comandos do modo vim.
+    var showsVimHelp = false
     /// A revisão do dia em andamento: a fila fica fixa enquanto o aluno responde.
     private(set) var review: ReviewSession?
     /// A busca global (⌘K).

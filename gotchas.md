@@ -66,6 +66,8 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
 - **Os menus de um curso chegam como valor de foco (`focusedSceneValue`).** Fora da tela que os
   publica, o menu Exercício fica com um item desligado, para o ⌘↩ passar ao editor ou ao botão
   da tela. Um menu desligado nunca deve ganhar um item ligado com o mesmo atalho de outra tela.
+- **Um bloco de `Commands` aceita dez itens.** O décimo primeiro dá "extra argument in call", que não
+  fala em limite. Agrupe os novos num `Commands` próprio (`EditorCommands`).
 
 ## Editor de código
 
@@ -73,6 +75,20 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   o `UndoManager` da janela, e o ⌘Z num cartão do SQL desfazia o que foi digitado em outro. Cada
   `CodeEditor` tem o seu, no `Coordinator` (teste: `undoStaysInItsOwnEditor`). Um editor novo em
   AppKit precisa do mesmo.
+- **O modo vim está em `docs/modo-vim.md`.** Toda mudança do texto feita por ele passa por
+  `shouldChangeText` e `didChangeText`, como uma digitação: escrever direto no `textStorage` perde o
+  ⌘Z e o realce.
+- **Mudar a seleção dentro do aviso de seleção chama o aviso de novo.** O `VimController` tirava a
+  seleção que o ⌘Z deixa fora do `apply`, a trava contra a volta, e a pilha estourava: ⌘Z no modo
+  Normal fechava o app. Tudo o que o controlador muda no editor vai dentro do `apply` (teste:
+  `commandZInNormalModeLeavesNoSelection`).
+- **Uma rodada de testes sem a linha "Test run with…" caiu, e não passou.** O `swift test` pode sair
+  sem dizer "crash". Procure o relatório em `~/Library/Logs/DiagnosticReports`.
+- **`Grid` com texto que quebra linha, dentro de colunas lado a lado, mede a altura errada** e passa
+  por cima do que vem embaixo. Na folha do modo vim as linhas são `HStack` com a primeira coluna de
+  largura fixa.
+- **Um editor com altura calculada soma `CodeEditor.vimBarHeight`** quando o modo vim está ligado,
+  senão a faixa come uma linha do código.
 
 ## Rodar e fotografar
 

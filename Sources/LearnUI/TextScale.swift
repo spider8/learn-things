@@ -16,6 +16,10 @@ public enum SettingsKey {
     public static let textScale = "textScale"
     /// `Bool`, ligado de início: o painel à direita de cada curso.
     public static let showInspector = "showInspector"
+    /// `Bool`, desligado de início: Editar ▸ Modo vim.
+    public static let vimMode = "vimMode"
+    /// `Bool`, ligado de início: com o modo vim, a margem conta as linhas a partir do cursor.
+    public static let relativeLineNumbers = "relativeLineNumbers"
 }
 
 /// Os passos de Visualizar ▸ Aumentar/Diminuir o texto, até o dobro do tamanho.
