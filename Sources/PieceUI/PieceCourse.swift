@@ -57,6 +57,15 @@ package struct PiecePart {
     }
 }
 
+/// O passo depois de uma peça resolvida, no resumo dos testes.
+package enum PieceNextStep {
+    case piece(Checkpoint)
+    /// A parte acabou, mas `count` peças dela ainda não passaram.
+    case missing(Checkpoint, count: Int)
+    /// A parte está completa; `next` é a seguinte, se houver.
+    case partFinished(PiecePart, next: PiecePart?)
+}
+
 /// Um botão que o curso põe numa tela comum: rótulo, símbolo, dica e o que faz.
 package struct PieceAction {
     package var title: String
@@ -108,6 +117,17 @@ extension PieceCourse {
     /// Os checkpoints da parte de um checkpoint, em ordem.
     package func book(of checkpoint: Checkpoint) -> CheckpointBook {
         part(of: checkpoint)?.book ?? CheckpointBook(checkpoints: [checkpoint])
+    }
+
+    /// O que fazer depois de resolver um checkpoint. A última peça da parte só a fecha quando as
+    /// outras também passaram; antes disso, o passo é a primeira que falta.
+    package func nextStep(after checkpoint: Checkpoint) -> PieceNextStep? {
+        guard let index = parts.firstIndex(where: { $0.book.checkpoint(id: checkpoint.id) != nil }) else { return nil }
+        let part = parts[index]
+        if let next = part.book.next(after: checkpoint.id) { return .piece(next) }
+        let missing = part.book.checkpoints.filter { $0.id != checkpoint.id && !progress.progress($0.id).solved }
+        if let first = missing.first { return .missing(first, count: missing.count) }
+        return .partFinished(part, next: index + 1 < parts.count ? parts[index + 1] : nil)
     }
 
     /// Os capítulos da parte de um capítulo.

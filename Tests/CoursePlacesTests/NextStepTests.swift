@@ -1,0 +1,78 @@
+import Foundation
+import LearnCore
+import PieceCore
+import Testing
+@testable import PieceUI
+@testable import TCPUI
+
+/// O resumo dos testes depois que a peça passa: o que ele diz e para onde o botão leva.
+@MainActor
+struct NextStepTests {
+    private static func model(_ language: AppLanguage = .en) throws -> TCPUI.CourseModel {
+        try LabPiecesTests.withSolutions {
+            try TCPUI.CourseModel(language: language, route: "network", launch: $0, study: .none(.tcp))
+        }
+    }
+
+    private static func step(after id: String, in model: TCPUI.CourseModel) throws -> (text: String, button: PieceAction?) {
+        let checkpoint = try #require(model.allCheckpoints.first { $0.id == id })
+        return try #require(CheckpointSession(checkpoint: checkpoint, app: model).nextStep)
+    }
+
+    @Test func theNextPieceOfThePart() throws {
+        let model = try Self.model()
+        let pieces = model.parts[0].book.checkpoints
+        let step = try Self.step(after: pieces[0].id, in: model)
+        #expect(step.text.contains(pieces[1].title))
+        try #require(step.button).perform()
+        #expect(model.route == .checkpoint(pieces[1].id))
+    }
+
+    /// Só com a última peça resolvida, o resumo dizia que a parte estava completa.
+    @Test(arguments: AppLanguage.allCases)
+    func theLastPieceDoesNotFinishAPartWithHoles(language: AppLanguage) throws {
+        let model = try Self.model(language)
+        let part = model.parts[0]
+        let last = try #require(part.book.checkpoints.last)
+        for hole in part.book.checkpoints.prefix(2) { model.progress.update(hole.id) { $0.solved = false } }
+        let step = try Self.step(after: last.id, in: model)
+        #expect(step.text.contains("2"))
+        #expect(step.text != part.finished)
+        try #require(step.button).perform()
+        #expect(model.route == .checkpoint(part.book.checkpoints[0].id))
+
+        model.progress.update(part.book.checkpoints[0].id) { $0.solved = true }
+        let one = try Self.step(after: last.id, in: model)
+        #expect(one.text.contains(part.book.checkpoints[1].title))
+    }
+
+    @Test func aFinishedPartLeadsToTheNextOneAndTheLastToTheLab() throws {
+        let model = try Self.model()
+        let (first, second) = (model.parts[0], model.parts[1])
+        let step = try Self.step(after: try #require(first.book.checkpoints.last).id, in: model)
+        #expect(step.text == first.finished)
+        try #require(step.button).perform()
+        #expect(model.route == .reading(try #require(second.readings.first).id))
+
+        let end = try Self.step(after: try #require(second.book.checkpoints.last).id, in: model)
+        #expect(end.text == second.finished)
+        #expect(end.button?.title == second.lab?.title)
+    }
+
+    /// O veredito é do código testado: trocado o código inteiro, ele sai da tela.
+    @Test func restoringTheCodeForgetsTheRun() async throws {
+        let model = try Self.model()
+        let piece = try #require(model.allCheckpoints.first)
+        let session = CheckpointSession(checkpoint: piece, app: model)
+        session.runTests()
+        let deadline = Date().addingTimeInterval(60)
+        while session.running {
+            try #require(Date() < deadline)
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(session.allPassed)
+        session.resetToStarter()
+        #expect(!session.allPassed && !session.finishedOnce && session.results.isEmpty)
+        #expect(model.progress.progress(piece.id).solved, "resolvida continua resolvida")
+    }
+}

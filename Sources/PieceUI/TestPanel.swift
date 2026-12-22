@@ -106,12 +106,14 @@ private struct RunSummary: View {
                 HStack(spacing: 8) {
                     Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
                         .help(lang.t("Compare with the reference piece", "Comparar com a peça de referência"))
-                    if let next = session.nextCheckpoint {
-                        Button { session.showNextCheckpoint() } label: { Label(lang.t("Next piece", "Próxima peça"), systemImage: "arrow.right") }
+                    if let next = session.nextStep?.button {
+                        Button(action: next.perform) { Label(next.title, systemImage: next.symbol) }
                             .buttonStyle(.borderedProminent)
-                            .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
+                            .help(next.help ?? next.title)
                     }
                 }
+                // The sentence on the left wraps; the button labels are never cut.
+                .fixedSize()
                 .transition(.opacity)
             }
         }
@@ -137,9 +139,7 @@ private struct RunSummary: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(text).fontWeight(.semibold).foregroundStyle(Theme.text)
-                    Text(session.nextCheckpoint.map {
-                        lang.t("Next piece: \($0.title).", "Próxima peça: \($0.title).")
-                    } ?? session.app.part(of: session.checkpoint)?.finished ?? "")
+                    Text(session.nextStep?.text ?? "")
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
@@ -302,14 +302,21 @@ private struct TestDetail: View {
                                 "Passou de \(Int(PieceRunner.testTimeLimit)) s e foi interrompido."
                             )
                         ) {
-                            Text(lang.t(
+                            MarkdownText(text: lang.t(
                                 "Probable infinite loop: check the exit conditions of your `while` and `for` loops.",
                                 "Provável laço sem fim: confira as condições de parada dos seus `while` e `for`."
-                            ))
-                                .font(.callout)
-                                .foregroundStyle(Theme.secondary)
+                            ), size: 12, color: Theme.secondary)
                         }
                     }
+                    ForEach(Array(run.steps.enumerated()), id: \.offset) { i, step in
+                        StepRow(step: step, selected: session.selectedStep == i, onReveal: onReveal)
+                            .id(i)
+                            .contentShape(Rectangle())
+                            .onTapGesture { select(i) }
+                            .accessibilityAction { select(i) }
+                    }
+                    // Below the failing step, which is the last one: the panel opens scrolled to it,
+                    // and above the list the button would start out of view.
                     if !run.passed {
                         let key = session.explainScope + "/test\(run.index)"
                         ExplainButton(key: key) { session.testReport(run) }
@@ -318,13 +325,6 @@ private struct TestDetail: View {
                             .padding(.vertical, 4)
                         ExplanationCard(key: key)
                             .padding(.bottom, 8)
-                    }
-                    ForEach(Array(run.steps.enumerated()), id: \.offset) { i, step in
-                        StepRow(step: step, selected: session.selectedStep == i, onReveal: onReveal)
-                            .id(i)
-                            .contentShape(Rectangle())
-                            .onTapGesture { select(i) }
-                            .accessibilityAction { select(i) }
                     }
                     if !run.logs.isEmpty { logs }
                 }

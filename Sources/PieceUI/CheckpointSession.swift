@@ -88,6 +88,37 @@ package final class CheckpointSession {
     func showNextCheckpoint() { nextCheckpoint.map(show) }
     func showPreviousCheckpoint() { previousCheckpoint.map(show) }
 
+    /// The step the summary offers once every test passes.
+    var nextStep: (text: String, button: PieceAction?)? {
+        switch app.nextStep(after: checkpoint) {
+        case .piece(let next):
+            (app.t("Next piece: \(next.title).", "Próxima peça: \(next.title)."),
+             PieceAction(title: app.t("Next piece", "Próxima peça"), symbol: "arrow.right",
+                         help: app.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])")) { self.show(next) })
+        case .missing(let first, let count):
+            (count == 1
+                ? app.t("One piece of this part is left: \(first.title).", "Falta uma peça desta parte: \(first.title).")
+                : app.t("\(count) pieces of this part are left. The first is \(first.title).",
+                        "Faltam \(count) peças desta parte. A primeira é \(first.title)."),
+             PieceAction(title: app.t("Missing piece", "Peça que falta"), symbol: "arrow.uturn.left",
+                         help: app.t("Open \(first.title)", "Abrir \(first.title)")) { self.show(first) })
+        case .partFinished(let part, let next):
+            (part.finished, next.flatMap(start) ?? part.lab)
+        case nil:
+            nil
+        }
+    }
+
+    /// The next part opens at its first unread chapter, or at its first piece.
+    private func start(_ part: PiecePart) -> PieceAction? {
+        let reading = part.readings.first { !app.progress.isRead($0.id) }
+        guard let title = reading?.title ?? part.book.checkpoints.first?.title else { return nil }
+        return PieceAction(title: app.t("Next part", "Próxima parte"), symbol: "arrow.right",
+                           help: app.t("Open \(title)", "Abrir \(title)")) {
+            if let reading { self.app.openReading(reading.id) } else { part.book.checkpoints.first.map(self.show) }
+        }
+    }
+
     private func show(_ other: Checkpoint) { app.openCheckpoint(other.id) }
 
     /// The course's own action in the toolbar and menu ("View in Network").
@@ -131,7 +162,19 @@ package final class CheckpointSession {
 
     private func replaceCode(_ text: String) {
         code = text
-        autoRun?.cancel()
+        forgetRun()
+    }
+
+    /// The verdict on screen was about the code that just left the editor.
+    private func forgetRun() {
+        cancelPending()
+        running = false
+        finishedOnce = false
+        testedCode = nil
+        results = []
+        compileError = nil
+        failure = nil
+        selectedStep = nil
     }
 
     // MARK: Tests
