@@ -201,7 +201,8 @@ package struct FigureTile<Content: View>: View {
     }
 }
 
-/// Caixas de mesma altura em colunas que cabem na largura.
+/// Caixas de mesma largura em colunas que cabem na largura, e de mesma altura em cada linha. As que
+/// sobram na última linha ficam no centro dela.
 package struct TileGrid<Content: View>: View {
     @Environment(\.textScale) private var scale
     var minimum: CGFloat = 210
@@ -213,7 +214,41 @@ package struct TileGrid<Content: View>: View {
     }
 
     package var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum * scale.figureScale), spacing: 10)], spacing: 10) { content }
+        TileLayout(minimum: minimum * scale.figureScale, spacing: 10) { content }
+    }
+}
+
+private struct TileLayout: Layout {
+    let minimum: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? CGFloat(subviews.count) * (minimum + spacing) - spacing
+        let rows = rows(subviews, width: width)
+        return CGSize(width: width, height: rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            let count = CGFloat(row.items.count)
+            var x = bounds.midX - (row.tile * count + spacing * (count - 1)) / 2
+            for index in row.items {
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: .init(width: row.tile, height: row.height))
+                x += row.tile + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [(items: Range<Int>, tile: CGFloat, height: CGFloat)] {
+        guard !subviews.isEmpty, width.isFinite else { return [] }
+        let columns = min(max(Int((width + spacing) / (minimum + spacing)), 1), subviews.count)
+        let tile = max((width - spacing * CGFloat(columns - 1)) / CGFloat(columns), 0)
+        return stride(from: 0, to: subviews.count, by: columns).map { start in
+            let items = start..<min(start + columns, subviews.count)
+            return (items, tile, items.map { subviews[$0].sizeThatFits(.init(width: tile, height: nil)).height }.max() ?? 0)
+        }
     }
 }
 

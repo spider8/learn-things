@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Uma fileira que quebra linha quando acaba a largura.
+/// Uma fileira que quebra linha quando acaba a largura. Ocupa só a largura da linha mais comprida, e
+/// quem a contém decide se ela fica no começo ou no centro.
 public struct FlowLayout: Layout {
     public var spacing: CGFloat
 
@@ -11,7 +12,7 @@ public struct FlowLayout: Layout {
         let rows = arrange(subviews, width: width)
         let widest = rows.map { $0.width }.max() ?? 0
         let height = rows.map(\.height).reduce(0, +) + spacing * CGFloat(max(rows.count - 1, 0))
-        return CGSize(width: proposal.width ?? widest, height: height)
+        return CGSize(width: widest, height: height)
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

@@ -14,7 +14,7 @@ struct BytesFigure: View {
     private let lines = ["um\n", "dois\n"]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FlowLayout(spacing: 12) {
                 ForEach(lines.indices, id: \.self) { row in
                     VStack(alignment: .leading, spacing: 6) {
@@ -96,7 +96,6 @@ struct OpenTextFigure: View {
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder private func strip(_ text: String, last: Bool = false) -> some View {
@@ -173,7 +172,7 @@ struct LineArrayFigure: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Edit", "Edição"), selection: $moment, options: [
                 (.text, lang.t("The text", "O texto")),
                 (.letter, lang.t("Type a letter", "Digitar uma letra")),
@@ -234,7 +233,7 @@ struct GapBufferFigure: View {
 
     var body: some View {
         let canType = typed < Self.letters.count
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FlowLayout(spacing: 3) {
                 ForEach(Array(sketch.cells.enumerated()), id: \.element.id) { index, cell in
                     slot(index) { GlyphCell(char: cell.char, tint: cell.char == nil ? FigureInk.verb : nil, side: Self.side) }
@@ -327,24 +326,26 @@ struct PieceTableFigure: View {
 
     var body: some View {
         let sketch = sketch
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(spacing: 16) {
             FigurePicker(label: lang.t("Moment", "Momento"), selection: $moment, options: [
                 (.opened, lang.t("Open", "Abrir")),
                 (.inserted, lang.t("Insert “ e”", "Inserir “ e”")),
                 (.typedOn, lang.t("Type “ mais”", "Digitar “ mais”")),
                 (.deleted, lang.t("Delete “dois ”", "Apagar “dois ”")),
             ])
-            source("original", PieceSketch.original, added: false)
-            source("added", sketch.added, added: true)
-            VStack(alignment: .leading, spacing: 6) {
-                LabelText(lang.t("Pieces, in order", "Pedaços, em ordem"))
-                FlowLayout(spacing: 6) {
-                    ForEach(Array(sketch.pieces.enumerated()), id: \.offset) { _, piece in block(piece) }
+            VStack(alignment: .leading, spacing: 16) {
+                source("original", PieceSketch.original, added: false)
+                source("added", sketch.added, added: true)
+                VStack(alignment: .leading, spacing: 6) {
+                    LabelText(lang.t("Pieces, in order", "Pedaços, em ordem"))
+                    FlowLayout(spacing: 6) {
+                        ForEach(Array(sketch.pieces.enumerated()), id: \.offset) { _, piece in block(piece) }
+                    }
                 }
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                FigureArrow()
-                FigureTitle(sketch.text, mono: true)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    FigureArrow()
+                    FigureTitle(sketch.text, mono: true)
+                }
             }
             FigureNote(note)
         }
@@ -409,7 +410,7 @@ struct LineIndexFigure: View {
     var body: some View {
         let sketch = edited ? Self.after : Self.before
         let row = sketch.row(of: position)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Moment", "Momento"), selection: $edited, options: [
                 (false, lang.t("The text", "O texto")), (true, lang.t("After typing an “a” in line 0", "Depois de um “a” na linha 0")),
             ])

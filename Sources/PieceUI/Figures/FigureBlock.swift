@@ -58,7 +58,8 @@ struct FencedBlock: View {
                 drawing
                     .environment(\.figureAccent, figures?.course.accessibleColor ?? TokenPalette.identifier)
                     .padding(margin)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Um desenho mais estreito que o cartão fica no centro dele.
+                    .frame(maxWidth: .infinity)
                     .card()
                 Text(MarkdownText.attributed(text, size: max(size * 0.78, 11.5)).highlighting(highlight))
                     .foregroundStyle(Theme.secondary)

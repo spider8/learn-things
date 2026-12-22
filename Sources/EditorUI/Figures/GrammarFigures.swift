@@ -38,42 +38,44 @@ private struct WordTile: View {
 struct CommandSentenceFigure: View {
     @Environment(\.appLanguage) private var lang
 
+    private typealias Word = (text: String, role: String, tint: Color)
+
     var body: some View {
         let count = lang.t("count", "contagem"), verb = lang.t("verb", "verbo"), noun = lang.t("noun", "substantivo")
-        VStack(alignment: .leading, spacing: 14) {
-            sentence(lang.t("delete six words", "apagar seis palavras")) {
-                WordTile(word: "2", role: count, tint: FigureInk.count)
-                WordTile(word: "d", role: verb, tint: FigureInk.verb)
-                WordTile(word: "3", role: count, tint: FigureInk.count)
-                WordTile(word: "w", role: noun, tint: FigureInk.motion)
+        let sentences: [(words: [Word], meaning: String)] = [
+            ([("2", count, FigureInk.count), ("d", verb, FigureInk.verb), ("3", count, FigureInk.count), ("w", noun, FigureInk.motion)],
+             lang.t("delete six words", "apagar seis palavras")),
+            ([("c", verb, FigureInk.verb), ("i\"", noun, FigureInk.object)], lang.t("change inside the quotes", "mudar dentro das aspas")),
+            ([("y", verb, FigureInk.verb), ("ap", noun, FigureInk.object)], lang.t("yank a paragraph", "copiar um parágrafo")),
+        ]
+        ViewThatFits(in: .horizontal) {
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 14) {
+                ForEach(sentences.indices, id: \.self) { i in
+                    if i > 0 { Divider().gridCellUnsizedAxes(.horizontal) }
+                    GridRow {
+                        tiles(sentences[i].words)
+                        FigureArrow()
+                        FigureTitle(sentences[i].meaning).fixedSize()
+                    }
+                }
             }
-            Divider()
-            sentence(lang.t("change inside the quotes", "mudar dentro das aspas")) {
-                WordTile(word: "c", role: verb, tint: FigureInk.verb)
-                WordTile(word: "i\"", role: noun, tint: FigureInk.object)
-            }
-            Divider()
-            sentence(lang.t("yank a paragraph", "copiar um parágrafo")) {
-                WordTile(word: "y", role: verb, tint: FigureInk.verb)
-                WordTile(word: "ap", role: noun, tint: FigureInk.object)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(sentences.indices, id: \.self) { i in
+                    if i > 0 { Divider() }
+                    VStack(alignment: .leading, spacing: 8) {
+                        tiles(sentences[i].words)
+                        FigureTitle(sentences[i].meaning)
+                    }
+                }
             }
         }
     }
 
-    private func sentence(_ meaning: String, @ViewBuilder words: () -> some View) -> some View {
-        let tiles = HStack(spacing: 6) { words() }.fixedSize()
-        return ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                tiles
-                FigureArrow()
-                FigureTitle(meaning).fixedSize()
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                tiles
-                FigureTitle(meaning)
-            }
+    private func tiles(_ words: [Word]) -> some View {
+        HStack(spacing: 6) {
+            ForEach(words.indices, id: \.self) { WordTile(word: words[$0].text, role: words[$0].role, tint: words[$0].tint) }
         }
+        .fixedSize()
     }
 }
 
