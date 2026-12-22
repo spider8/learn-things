@@ -6,24 +6,16 @@ Keeping the pages sorted by rowid does not save it. You could binary search a so
 
 The answer is a tree of pages. A few pages, the **interior pages**, hold no rows: only keys and the numbers of other pages. To find a rowid, read the root, pick the child whose range covers it, and repeat until a **leaf**, where the rows are.
 
-```
-             root  [ 4000 | 8000 ]
-             /             |             \
- [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
-  /     |     \      /     |     \      /   \
-leaf  leaf  leaf   leaf  leaf  leaf   leaf  leaf
+```figure table-tree
+A table tree: the root, page 2, holds the keys 4000 and 8000; below it, three interior pages with the keys 1300 and 2700, 5300 and 6600, and 9300; at the bottom, eight leaves. A lookup reads one page per level.
 ```
 
 ## Wide and shallow
 
 The whole trick is in how wide each interior page is. In a table tree, an interior cell is a 4-byte page number and a varint rowid, usually 3 or 4 bytes, plus the 2-byte pointer to the cell: about 10 bytes. A 4 KB page holds around 400 of them. A leaf holds whatever rows fit, say 40 rows of 100 bytes.
 
-```
-levels   reachable rows
-     1   40               the root is a leaf
-     2   400 × 40         = 16,000
-     3   400 × 400 × 40   = 6,400,000
-     4   400³ × 40        = 2,560,000,000
+```figure tree-reach
+One more level costs one more page read and reaches 400 times more rows: 40, 16,000, 6,400,000, 2,560,000,000.
 ```
 
 Three levels reach millions of rows, and four reach billions. Finding any row reads one page per level, and the root and the level below it are read so often that they stay in the pager's cache. In practice a lookup in a table of millions of rows costs one or two disk reads.
