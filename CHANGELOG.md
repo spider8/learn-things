@@ -7,6 +7,8 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 
 - TCP, Parsers, Database, Editor, Browser and 3D Projection: suggestions after a dot in the
@@ -213,7 +215,8 @@ and Portuguese.
 - Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
   error* with the on-device model.
 
-[Unreleased]: https://github.com/spider8/learn-things/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/spider8/learn-things/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/spider8/learn-things/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/spider8/learn-things/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/spider8/learn-things/compare/v0.1.0...v0.2.0
