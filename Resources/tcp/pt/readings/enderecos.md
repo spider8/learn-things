@@ -8,14 +8,8 @@ Um segmento que sai de ana para web carrega três tipos de endereço, e cada um 
 
 Estes são os endereços da rede de bolso:
 
-```
-nó    interface   IP              MAC
-ana   eth0        10.0.0.2        02:00:00:00:00:02
-bia   eth0        10.0.0.3        02:00:00:00:00:03
-r1    eth0        10.0.0.1        02:00:00:00:00:01
-r1    eth1        192.168.7.1     02:00:00:00:00:11
-r1    eth2        172.16.0.1      02:00:00:00:00:21
-web   eth0        192.168.7.10    02:00:00:00:00:10
+```figure pocket-interfaces
+r1 tem uma interface em cada rede: a eth0 na lan com ana e bia, a eth1 na wan com web, a eth2 para o provedor. Cada interface tem o seu IP e o seu MAC.
 ```
 
 Repare que r1 tem três endereços IP e três MACs, um par por interface. Um roteador não tem “o” endereço: tem um em cada rede que ele liga.
@@ -35,13 +29,8 @@ Aqui está o ponto que mais confunde no começo: **ana precisa do MAC de r1, e n
 
 ana sabe o IP do próximo salto, mas o Ethernet só entrega por MAC. O ARP resolve isso com uma pergunta em broadcast e uma resposta direta. No cenário Handshake, a conversa começa assim:
 
-```
-0 ms    ana → todos (lan)   ARP: quem tem 10.0.0.1? responda a 10.0.0.2
-1 ms    r1  → ana           ARP: 10.0.0.1 está em 02:00:00:00:00:01
-2 ms    ana → r1            ipv4: SYN para 192.168.7.10, TTL 64
-3 ms    r1  → todos (wan)   ARP: quem tem 192.168.7.10?
-23 ms   web → r1            ARP: 192.168.7.10 está em 02:00:00:00:00:10
-43 ms   r1  → web           ipv4: o mesmo SYN, TTL 63
+```figure arp-before-syn
+Em cada enlace, uma pergunta ARP para todos e uma resposta direta vêm antes do SYN: ana pergunta por r1, depois r1 pergunta por web. O SYN sai de ana em 2 ms e chega a web em 63 ms.
 ```
 
 Enquanto a resposta não vem, o datagrama espera numa fila da interface. Depois, o par IP e MAC fica num cache por 30 s, e os próximos quadros saem na hora: os segmentos seguintes de ana levam 21 ms até web, contra os 63 ms do primeiro SYN.
@@ -54,12 +43,8 @@ Um pedido sem resposta vale 5 s. Passado esse tempo, a interface desiste, descar
 
 r1 decide pela tabela de rotas. Cada rota diz: destinos com este prefixo saem por esta interface, para este próximo salto. Sem próximo salto, a rede está ligada direto e o próximo salto é o próprio destino.
 
-```
-destino           saída   próximo salto
-0.0.0.0/0         eth2    172.16.0.2
-192.168.0.0/16    eth2    172.16.0.2
-10.0.0.0/24       eth0    direto
-192.168.7.0/24    eth1    direto
+```figure longest-prefix
+A tabela de rotas de r1 diante de um destino: a rota casa quando os octetos fixos dela são iguais aos do destino, ∗ aceita qualquer número, e entre as que casam vence o prefixo mais longo.
 ```
 
 O destino 192.168.7.10 casa com três rotas: a /0, que casa com tudo, a /16 e a /24. Vence a de **prefixo mais longo**, a /24, porque é a mais específica: quem cadastrou a /16 estava falando de um bloco grande, e quem cadastrou a /24 estava falando exatamente desta rede. A ordem de cadastro não importa, e a tabela de r1 está fora de ordem de propósito. Um roteador que fica com a primeira rota que casa manda o tráfego de web pela eth2, para o provedor.
