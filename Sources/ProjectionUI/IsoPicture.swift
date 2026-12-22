@@ -25,8 +25,8 @@ struct IsoPicture: View {
         let dark = scheme == .dark
         return [
             ("X", CGPoint(x: point[0] * half, y: point[0] / 2), Color(hex: dark ? 0x7f97ff : 0x3d5bd9)),
-            ("Y", CGPoint(x: -point[1] * half, y: point[1] / 2), Color(hex: dark ? 0x3ccfbb : 0x0a8f7f)),
-            ("Z", CGPoint(x: 0, y: -point[2]), Color(hex: dark ? 0xff8168 : 0xd1492e)),
+            ("Y", CGPoint(x: -point[1] * half, y: point[1] / 2), Color(hex: dark ? 0x3ccfbb : 0x087a6c)),
+            ("Z", CGPoint(x: 0, y: -point[2]), Color(hex: dark ? 0xff8168 : 0xc23f25)),
         ]
     }
 
@@ -85,6 +85,7 @@ struct IsoPicture: View {
             CGPoint(x: size.width / 2 + (p.x - middle.x) * scale, y: size.height / 2 + (p.y - middle.y) * scale)
         }
 
+        let heart = CGPoint(x: chain.map(\.x).reduce(0, +) / 4, y: chain.map(\.y).reduce(0, +) / 4)
         for (index, arrow) in arrows.enumerated() where hypot(arrow.step.x, arrow.step.y) > 0 {
             let from = place(chain[index]), to = place(chain[index + 1])
             var line = Path()
@@ -98,8 +99,13 @@ struct IsoPicture: View {
             head.addLine(to: CGPoint(x: to.x - 9 * cos(angle + 0.45), y: to.y - 9 * sin(angle + 0.45)))
             head.closeSubpath()
             context.fill(head, with: .color(arrow.color))
+            // O nome fica do lado de fora da cadeia: por dentro ele cairia sobre a seta vizinha.
+            let inner = place(heart)
+            let normal = CGPoint(x: -sin(angle), y: cos(angle))
+            let outward = normal.x * ((from.x + to.x) / 2 - inner.x) + normal.y * ((from.y + to.y) / 2 - inner.y) >= 0
+            let side = outward ? normal : CGPoint(x: -normal.x, y: -normal.y)
             context.draw(Text(arrow.name).font(.caption.weight(.semibold)).foregroundStyle(arrow.color),
-                         at: CGPoint(x: (from.x + to.x) / 2 + 9, y: (from.y + to.y) / 2 - 9))
+                         at: CGPoint(x: (from.x + to.x) / 2 + side.x * 13, y: (from.y + to.y) / 2 + side.y * 13))
         }
         let origin = place(.zero), end = place(expected)
         context.fill(Path(ellipseIn: CGRect(x: origin.x - 2.5, y: origin.y - 2.5, width: 5, height: 5)), with: .color(Theme.secondary))

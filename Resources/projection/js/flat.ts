@@ -20,8 +20,8 @@ function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean
     sketch.text([92, 11], 'x', c.x);
     sketch.arrow([10, 10], [10, 86], c.y, 2);
     sketch.text([6, 98], 'y', c.y);
-    sketch.text([VIEW.width - 8, 14], String(VIEW.width), c.soft, 2);
-    sketch.text([8, VIEW.height - 12], String(VIEW.height), c.soft);
+    sketch.text([VIEW.width - 8, 14], String(VIEW.width), c.note, 2);
+    sketch.text([8, VIEW.height - 12], String(VIEW.height), c.note);
   }
   if (state.a.length !== 2) return;
 
@@ -29,8 +29,14 @@ function drawPlane(sketch: Sketch, state: PlaneState, panel: Size, grid: boolean
   const onPanel = toPanel(p, VIEW, panel);
   const back = toDrawing(onPanel, VIEW, panel);
   if (grid) {
-    sketch.line([[0, p[1]], p], c.y, 1.5, true);
-    sketch.line([[p[0], 0], p], c.x, 1.5, true);
+    // Cada tracejado tem o comprimento e a cor da coordenada que ele mede.
+    sketch.line([[0, p[1]], p], c.x, 1.5, true);
+    sketch.line([[p[0], 0], p], c.y, 1.5, true);
+    if (p[0] > 90) sketch.text([p[0] / 2, p[1] + (p[1] > VIEW.height - 24 ? -12 : 13)], 'x = ' + sketch.n(p[0], 0), c.x, 1);
+    if (p[1] > 60) {
+      const right = p[0] < VIEW.width - 70;
+      sketch.text([p[0] + (right ? 8 : -8), p[1] / 2], 'y = ' + sketch.n(p[1], 0), c.y, right ? 0 : 2);
+    }
   }
   // O anel é a ida e volta pelas duas peças: fora de P quando uma delas erra.
   sketch.ring(back, c.focus);
@@ -74,15 +80,29 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   const legs = moving ? 3 : state.legs;
 
   if (!moving) {
+    const down = (step[1] ?? 0) >= 0;
+    const labelY = down ? a[1] - 12 : a[1] + 14;
     sketch.arrow(a, corner, c.x);
-    sketch.text([(a[0] + corner[0]) / 2, a[1] - 12], 'Δx = ' + sketch.n(step[0], 1), c.x, 1);
+    sketch.text(within([(a[0] + corner[0]) / 2, labelY], 40, 12, VIEW.width - 40, VIEW.height - 10), 'Δx = ' + sketch.n(step[0], 1), c.x, 1);
     if (legs >= 2) {
       const end: Vec2 = [corner[0], corner[1] + (step[1] ?? 0)];
-      sketch.arrow(corner, end, c.y);
-      sketch.text([corner[0] + 10, (corner[1] + end[1]) / 2], 'Δy = ' + sketch.n(step[1], 1), c.y);
+      // A ponta para na borda do ponto B, que é desenhado por cima.
+      const reach = Math.abs(end[1] - corner[1]);
+      sketch.arrow(corner, reach > 20 ? [end[0], end[1] - (down ? 6 : -6)] : end, c.y);
+      let side = (step[0] ?? 0) >= 0 ? 1 : -1;
+      if (corner[0] + side * 84 > VIEW.width || corner[0] + side * 84 < 0) side = -side;
+      sketch.text([corner[0] + side * 10, (corner[1] + end[1]) / 2], 'Δy = ' + sketch.n(step[1], 1), c.y, side > 0 ? 0 : 2);
+      // O ângulo reto é o que permite usar Pitágoras no segmento.
+      if (legs >= 3 && reach > 30 && Math.abs(corner[0] - a[0]) > 30) {
+        const [sx, sy] = [corner[0] > a[0] ? -11 : 11, down ? 11 : -11];
+        sketch.line([[corner[0] + sx, corner[1]], [corner[0] + sx, corner[1] + sy], [corner[0], corner[1] + sy]], c.note, 1.5);
+      }
     }
   }
-  if (legs >= 3) sketch.line([a, b], c.ink, moving ? 2 : 3);
+  if (legs >= 3) {
+    sketch.line([a, b], moving ? c.soft : c.ink, moving ? 2 : 3);
+    if (!moving && length > 60) sketch.beside(a, b, corner, sketch.n(length, 1), c.ink);
+  }
   sketch.dot(a, c.ink, 6);
   sketch.text(labelAway(a, b), 'A', c.ink, 1);
   sketch.dot(b, c.ink, 6);
@@ -104,10 +124,19 @@ function drawLine(sketch: Sketch, state: PlaneState, moving: boolean, grid: bool
   }
   if (!moving) return;
 
-  for (const mark of [0.25, 0.5, 0.75]) sketch.dot(V.mix(a, b, mark), c.soft, 2.5);
   const p = lerpPoint(a, b, state.t);
+  // O trecho andado tem a cor de P: t é a fração do segmento que já ficou para trás.
+  sketch.line([a, p], c.z, 4);
+  sketch.dot(a, c.ink, 6);
+  const [dx, dy] = V.unit(V.sub(b, a));
+  const below: Vec2 = dx >= 0 ? [-dy, dx] : [dy, -dx];
+  for (const mark of [0.25, 0.5, 0.75]) {
+    const at = V.mix(a, b, mark);
+    sketch.dot(at, state.t >= mark ? c.z : c.soft, 3.5);
+    if (V.size(V.sub(b, a)) > 160) sketch.text(V.add(at, V.scale(below, 20)), sketch.n(mark), c.note, 1);
+  }
   sketch.dot(p, c.z, 7);
-  sketch.text(labelBeside(p), 'P', c.z);
+  sketch.text(within(V.sub(p, V.scale(below, 19)), 12, 12, VIEW.width - 12, VIEW.height - 10), 'P', c.z, 1);
   const motion = sketch.section(sketch.t('P at t', 'P no instante t'));
   motion.push({ label: 't', value: sketch.n(state.t) });
   ['x', 'y'].forEach((name, i) => {
@@ -130,14 +159,32 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
     ['Z', -90, c.z],
   ];
   sketch.line([[origin[0] - 165, origin[1]], [origin[0] + 165, origin[1]]], c.grid, 1.5, true);
-  sketch.arc(origin, 46, 0, state.angle, c.soft);
-  // Com o ângulo pequeno o rótulo cairia em cima do eixo X: desce para baixo dele.
-  const beside = V.add(origin, V.scale(V.polar(state.angle / 2), 62));
-  sketch.text([beside[0], Math.max(beside[1], origin[1] + 14)], sketch.n(state.angle, 1) + '°', c.soft, 1);
+  // Os três vãos entre os eixos. Quando os três medem 120°, os arcos se acendem.
+  const gap = 180 - 2 * state.angle;
+  const even = Math.abs(gap - 120) < 0.05;
+  const gapColor = even ? c.focus : c.soft;
+  for (const [from, to] of [[state.angle, 180 - state.angle], [180 - state.angle, 270], [-90, state.angle]]) {
+    sketch.arc(origin, 26, from + 4, to - 4, gapColor, even ? 2.5 : 1.5);
+    const middle = V.add(origin, V.scale(V.polar((from + to) / 2), from === state.angle ? 44 : 62));
+    const above = from !== state.angle;
+    sketch.text([middle[0], above ? Math.min(middle[1], origin[1] - 34) : middle[1]], sketch.n(to - from, 1) + '°', even ? c.glow : c.note, 1);
+  }
   for (const [name, angle, color] of axes) {
     const tip = V.add(origin, V.scale(direction(angle), reach));
     sketch.arrow(origin, tip, color);
     sketch.text(V.add(origin, V.scale(V.polar(angle), reach + 18)), name, color, 1);
+  }
+  // O passo ao longo de X, separado no que anda para o lado e no que desce: cosseno e seno.
+  if (state.angle >= 8) {
+    const tip = V.add(origin, V.scale(direction(state.angle), reach));
+    const foot: Vec2 = [tip[0], origin[1]];
+    sketch.line([origin, foot], c.x, 1.5);
+    sketch.line([foot, tip], c.x, 1.5);
+    const [cosine, sine] = direction(state.angle);
+    sketch.text([Math.max(origin[0] + 70, (origin[0] + tip[0]) / 2), origin[1] - 12], 'cos = ' + sketch.n(cosine), c.x, 1);
+    sketch.text([tip[0] + 7, origin[1] + Math.max(12, (tip[1] - origin[1]) / 2)], sketch.t('sin', 'sen') + ' = ' + sketch.n(sine), c.x);
+    sketch.arc(origin, 52, 0, state.angle, c.note);
+    if (state.angle >= 20) sketch.text(V.add(origin, V.scale(V.polar(state.angle / 2), 72)), sketch.n(state.angle, 1) + '°', c.note, 1);
   }
   sketch.dot(origin, c.ink, 4);
 
@@ -153,8 +200,9 @@ function drawAxes(sketch: Sketch, state: TiltState): void {
   sketch.text([left[0] + unit / 2, left[1] + 16], '1', c.ink, 1);
   sketch.text([left[0] + unit / 2 - 26, (left[1] + apex[1]) / 2], '2', c.ink, 1);
   sketch.text([foot[0] + 8, (foot[1] + apex[1]) / 2], '√3', c.ink);
-  sketch.text([apex[0] - 15, apex[1] + 44], '30°', c.focus, 1);
-  sketch.text([left[0] + 24, left[1] - 12], '60°', c.soft, 1);
+  sketch.arc(apex, 34, 90, 120, c.focus);
+  sketch.text([apex[0] - 18, apex[1] + 62], '30°', c.glow, 1);
+  sketch.text([left[0] + 26, left[1] - 13], '60°', c.note, 1);
   sketch.text([left[0] + unit, 96], sketch.t('sin', 'sen') + ' 30° = 1/2   cos 30° = √3/2', c.ink, 1);
 
   const radiansOf = radians(state.angle);
@@ -186,8 +234,14 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     ['Z', [0, 0, relative[2]], c.z, state.showZ],
   ];
 
+  // As três direções da etapa anterior, por baixo das setas.
+  for (const [angle, color] of [[30, c.x], [150, c.y], [-90, c.z]]) {
+    sketch.line([origin, V.add(origin, V.scale(V.polar(angle), 96))], wash(color, c.paper, 0.35), 1.5, true);
+  }
+
   // As setas que estão à mostra, uma na ponta da outra.
   let tip = origin;
+  const labels: [Vec2, Vec2, string, number][] = [];
   const steps: Vec2[] = [];
   for (const [name, world, color, shown] of parcels) {
     const step = projectIso(world);
@@ -195,11 +249,13 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     if (!shown) continue;
     const next = V.add(tip, V.scale(step, state.scale));
     sketch.arrow(tip, next, color);
-    if (V.size(V.sub(next, tip)) > 16) sketch.text(V.add(V.mix(tip, next, 0.5), [8, -10]), name, color);
+    if (V.size(V.sub(next, tip)) > 16) labels.push([tip, next, name, color]);
     tip = next;
   }
+  const joints = [origin, ...labels.map(([, to]) => to)];
+  for (const [from, to, name, color] of labels) sketch.beside(from, to, V.middle(joints), name, color);
   sketch.dot(origin, c.ink, 4);
-  sketch.text([origin[0] + 8, origin[1] - 12], 'O', c.ink);
+  sketch.text([origin[0] - 14, origin[1] - 12], 'O', c.ink, 1);
 
   // O ponto pela peça completa. Uma seta escondida deixa um vão tracejado entre a soma e ele.
   const end = isoToScreen(point, center, state.scale, origin);
@@ -214,7 +270,16 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     sketch.line(turning, c.focus, 1.5, true);
     sketch.dot(plan, c.soft, 4);
     sketch.ring(turnedView(relative, state.blend, state.scale, origin), c.focus, 6);
-    sketch.dot(V.mix(plan, end, state.blend), c.ink, 5);
+    const blended = V.mix(plan, end, state.blend);
+    const turned = turnedView(relative, state.blend, state.scale, origin);
+    sketch.dot(blended, c.ink, 5);
+    if (V.size(V.sub(plan, end)) > 40) sketch.text(V.add(plan, [9, 12]), sketch.t('plan', 'planta'), c.note);
+    // Perto das pontas os dois caminhos se encontram, e os nomes cairiam um sobre o outro.
+    if (V.size(V.sub(blended, turned)) > 18) {
+      const [away] = [V.unit(V.sub(turned, blended))];
+      sketch.text(V.sub(blended, V.scale(away, 15)), sketch.t('blend', 'mistura'), c.ink, 1);
+      sketch.text(V.add(turned, V.scale(away, 19)), sketch.t('turning camera', 'câmera girando'), c.glow, 1);
+    }
   }
   sketch.dot(end, c.z, 6);
   sketch.text(labelBeside(end), 'P', c.ink);
@@ -260,22 +325,28 @@ function turnedView(point: Vec3, fraction: number, scale: number, origin: Vec2):
 function drawDiamond(sketch: Sketch, state: TiltState, grid: boolean): void {
   const c = sketch.colors;
   if (grid) drawGrid(sketch);
-  const origin: Vec2 = [320, 70];
-  const scale = 1.55;
+  const origin: Vec2 = [320, 76];
+  const scale = 2.3;
   const corners = square(100);
   const order = state.swap ? [0, 2, 1, 3] : [0, 1, 2, 3];
   const shown = Math.min(state.corners, 4);
   const closed = state.corners >= 5;
   const onScreen = order.map(index => isoToScreen(corners[index] ?? [0, 0, 0], [0, 0, 0], scale, origin));
 
-  if (closed) sketch.area(onScreen, tint(c.solid, 1), undefined);
+  if (closed) sketch.area(onScreen, wash(c.solid, c.paper, 0.55), undefined);
   const edges = ringEdges(4).filter(([, to]) => closed || (to !== 0 && to < shown));
   for (const [from, to] of edges) {
-    if (onScreen[from] && onScreen[to]) sketch.line([onScreen[from], onScreen[to]], c.ink, 2.5);
+    if (!onScreen[from] || !onScreen[to]) continue;
+    sketch.line([onScreen[from], onScreen[to]], c.ink, 2.5);
+    sketch.chevron(onScreen[from], onScreen[to], c.ink);
   }
   onScreen.slice(0, shown).forEach((point, i) => {
     sketch.dot(point, c.ink, 5);
-    sketch.text(labelBeside(point), String(order[i]), c.ink);
+    // O rótulo fica para fora do losango, com o canto no chão ao lado do número.
+    const place = order[i];
+    const name = place + ' · ' + sketch.v((corners[place] ?? []).slice(0, 2), 0);
+    const [dx, dy, anchor] = [[0, -18, 1], [13, 0, 0], [0, 19, 1], [-13, 0, 2]][place];
+    sketch.text(V.add(point, [dx, dy]), name, c.ink, anchor);
   });
 
   const list = sketch.section(sketch.t('Corners, in the order they are joined', 'Cantos, na ordem em que são ligados'));
@@ -310,35 +381,53 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   // À esquerda, a vista de lado: a profundidade corre para a direita.
   const side = (p: Vec3): Vec2 => [100 + p[2] * 55, 205 - p[1] * 95];
   sketch.area([[14, 40], [306, 40], [306, 366], [14, 366]], c.panel, c.grid, 1);
-  sketch.text([24, 58], sketch.t('From the side', 'De lado'), c.soft);
+  sketch.area([[15, 72], [side([0, 0, near])[0], 72], [side([0, 0, near])[0], 340], [15, 340]], wash(c.bad, c.panel, 0.08), undefined);
+  sketch.text([24, 56], sketch.t('From the side', 'De lado'), c.note);
   sketch.line([[side([0, 0, -1.5])[0], 205], [side([0, 0, 3.7])[0], 205]], c.grid, 1, true);
-  sketch.line([[side([0, 0, near])[0], 70], [side([0, 0, near])[0], 350]], c.bad, 2);
-  sketch.text([side([0, 0, near])[0], 360], sketch.t('near = 1', 'próximo = 1'), c.bad, 1);
+  sketch.line([[side([0, 0, near])[0], 70], [side([0, 0, near])[0], 340]], c.bad, 2);
+  sketch.text([side([0, 0, near])[0], 353], sketch.t('near = 1', 'próximo = 1'), c.bad, 1);
   sketch.dot(side([0, 0, 0]), c.ink, 5);
-  sketch.text([side([0, 0, 0])[0], 228], sketch.t('eye', 'olho'), c.ink, 1);
+  sketch.text([side([0, 0, 0])[0], 187], sketch.t('eye', 'olho'), c.ink, 1);
   sketch.area(triangle.map(side), undefined, c.soft, 1.5);
 
   const kept = state.enabled ? clipPolygon(triangle, near) : triangle;
   const edge = state.enabled ? clipSegment(a, b, near) : [a, b];
-  if (kept.length >= 3) sketch.area(kept.map(side), tint(c.good, 1), c.good, 2);
+  if (kept.length >= 3) sketch.area(kept.map(side), wash(c.good, c.panel, 0.35), c.good, 2);
   if (edge) sketch.line(edge.map(side), c.x, 4);
   for (const [name, p] of [['A', a], ['B', b], ['C', corner]] as [string, Vec3][]) {
     sketch.dot(side(p), p[2] >= near ? c.ink : c.bad, 5);
-    sketch.text(V.add(side(p), [8, -10]), name, c.ink);
+    sketch.text(V.add(side(p), V.scale(V.unit(V.sub(side(p), V.middle(triangle.map(side)))), 16)), name, c.ink, 1);
   }
+  // Os cantos que o recorte criou, sobre o plano.
+  const created = kept.filter(p => !triangle.some(q => V.size(V.sub(p, q)) < 1e-9));
+  for (const p of created) sketch.ring(side(p), c.focus, 5);
 
   // À direita, a tela: só o que sobrou do recorte é dividido pela profundidade.
   sketch.area([[330, 40], [626, 40], [626, 366], [330, 366]], c.panel, c.grid, 1);
-  sketch.text([340, 58], sketch.t('On screen', 'Na tela'), c.soft);
+  sketch.text([340, 56], sketch.t('On screen', 'Na tela'), c.note);
   const project = (p: Vec3): Vec2 => projectPerspective(p, focal, center);
   const inside = (p: Vec2) => p.every(Number.isFinite) && Math.abs(p[0] - center[0]) < 600 && Math.abs(p[1] - center[1]) < 600;
   const drawn = kept.map(project);
   if (drawn.length >= 3 && drawn.every(inside)) {
-    sketch.area(drawn, tint(state.enabled ? c.good : c.bad, 1), state.enabled ? c.good : c.bad, 2);
+    // Sem recorte o desenho cresce até sair da tela: ele para na moldura, como num monitor.
+    const seen = insideFrame(drawn, 331, 68, 625, 365);
+    const color = state.enabled ? c.good : c.bad;
+    if (seen.length >= 3) sketch.area(seen, wash(color, c.panel, 0.35), color, 2);
   }
   if (edge) {
     const ends = edge.map(project);
-    if (ends.every(inside)) sketch.line(ends, c.x, 4);
+    const seen = ends.every(inside) ? insideFrame(ends, 331, 68, 625, 365) : [];
+    if (seen.length >= 2) sketch.line(seen.slice(0, 2), c.x, 4);
+  }
+  const onScreen = (p: Vec2) => inside(p) && p[0] > 338 && p[0] < 618 && p[1] > 76 && p[1] < 358;
+  if (drawn.length >= 3) {
+    const heart = V.middle(drawn);
+    kept.forEach((p, i) => {
+      if (!onScreen(drawn[i])) return;
+      const name = ['A', 'B', 'C'][triangle.findIndex(q => V.size(V.sub(p, q)) < 1e-9)];
+      if (name) sketch.text(V.add(drawn[i], V.scale(V.unit(V.sub(drawn[i], heart)), 16)), name, c.ink, 1);
+      else sketch.ring(drawn[i], c.focus, 5);
+    });
   }
 
   const points = sketch.section(sketch.t('Camera space: (x, y, depth)', 'Espaço da câmera: (x, y, profundidade)'));

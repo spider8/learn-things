@@ -25,21 +25,23 @@ type TraceSection = { title: string; rows: TraceRow[] };
 type Frame = { paper: number; shapes: Shape[]; trace: TraceSection[] };
 
 type Palette = Record<
-  'paper' | 'ink' | 'soft' | 'grid' | 'x' | 'y' | 'z' | 'focus' | 'good' | 'bad' | 'panel' | 'globe' |
+  'paper' | 'ink' | 'soft' | 'note' | 'grid' | 'x' | 'y' | 'z' | 'focus' | 'glow' | 'good' | 'bad' | 'panel' | 'globe' |
   'pcb' | 'trace' | 'cpu' | 'ram' | 'module' | 'pin' | 'lit' | 'solid' | 'second',
   number
 >;
 
+/* `soft` é cor de traço e `note`, a mesma ideia para letra: um traço claro se vê, um texto não. O
+   mesmo vale para `focus` e `glow`. */
 const PALETTES: { light: Palette; dark: Palette } = {
   light: {
-    paper: 0xf7f9fc, ink: 0x243457, soft: 0x8a9ab8, grid: 0xdde4ee, x: 0x3d5bd9, y: 0x0a8f7f, z: 0xd1492e,
-    focus: 0xe8830c, good: 0x0a8f7f, bad: 0xd1492e, panel: 0xffffff, globe: 0xe8effa,
+    paper: 0xf7f9fc, ink: 0x243457, soft: 0x8a9ab8, note: 0x586a8a, grid: 0xdde4ee, x: 0x3d5bd9, y: 0x087a6c, z: 0xc23f25,
+    focus: 0xe8830c, glow: 0xa35200, good: 0x087a6c, bad: 0xc23f25, panel: 0xffffff, globe: 0xe8effa,
     pcb: 0x4aa99b, trace: 0x2f8577, cpu: 0x8f96ea, ram: 0x76cee2, module: 0x354972, pin: 0xffcb6c, lit: 0xffb94b,
     solid: 0x7e97f2, second: 0xffb845,
   },
   dark: {
-    paper: 0x161b26, ink: 0xe3e9f5, soft: 0x8291ad, grid: 0x2a3243, x: 0x7f97ff, y: 0x3ccfbb, z: 0xff8168,
-    focus: 0xffab3d, good: 0x3ccfbb, bad: 0xff8168, panel: 0x1e2533, globe: 0x202a3d,
+    paper: 0x161b26, ink: 0xe3e9f5, soft: 0x8291ad, note: 0xa3b1cb, grid: 0x2a3243, x: 0x7f97ff, y: 0x3ccfbb, z: 0xff8168,
+    focus: 0xffab3d, glow: 0xffab3d, good: 0x3ccfbb, bad: 0xff8168, panel: 0x1e2533, globe: 0x202a3d,
     pcb: 0x2f7d72, trace: 0x4fb8a6, cpu: 0x7078d6, ram: 0x4fa6bd, module: 0x9fb2dd, pin: 0xe0ab46, lit: 0xffb94b,
     solid: 0x6a83e0, second: 0xe59f2e,
   },
@@ -71,6 +73,55 @@ const V = {
 function tint(color: number, brightness: number): number {
   const channel = (shift: number) => Math.min(255, Math.round(((color >> shift) & 255) * brightness)) << shift;
   return channel(16) + channel(8) + channel(0);
+}
+
+/* Uma cor misturada ao papel: `amount` 1 é ela inteira. Área grande em cor cheia pesa mais que as
+   linhas que importam. */
+function wash(color: number, paper: number, amount: number): number {
+  const channel = (shift: number) => {
+    const from = (paper >> shift) & 255;
+    return Math.round(from + (((color >> shift) & 255) - from) * amount) << shift;
+  };
+  return channel(16) + channel(8) + channel(0);
+}
+
+/* O meio do maior vão entre as direções dadas, em graus da tela: o lado de um ponto em que um
+   rótulo não cai em cima de nenhuma linha que sai dele. */
+function widestGap(directions: number[]): number {
+  if (directions.length === 0) return -45;
+  const sorted = directions.map(angle => ((angle % 360) + 360) % 360).sort((a, b) => a - b);
+  let best = { size: -1, middle: 0 };
+  sorted.forEach((from, i) => {
+    const to = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360;
+    if (to - from > best.size + 1e-6) best = { size: to - from, middle: (from + to) / 2 };
+  });
+  return best.middle;
+}
+
+function screenAngle(from: Vec2, to: Vec2): number {
+  return (Math.atan2(to[1] - from[1], to[0] - from[0]) * 180) / Math.PI;
+}
+
+/* Um ponto trazido para dentro de uma moldura. */
+function within(point: Vec2, left: number, top: number, right: number, bottom: number): Vec2 {
+  return [Math.min(Math.max(point[0], left), right), Math.min(Math.max(point[1], top), bottom)];
+}
+
+/* O pedaço de um contorno que cai dentro de um retângulo da tela, para um desenho grande demais
+   não invadir o painel vizinho. */
+function insideFrame(points: Vec2[], left: number, top: number, right: number, bottom: number): Vec2[] {
+  let kept = points;
+  for (const [axis, limit, side] of [[0, left, 1], [0, right, -1], [1, top, 1], [1, bottom, -1]]) {
+    const from = kept;
+    kept = [];
+    from.forEach((a, i) => {
+      const b = from[(i + 1) % from.length];
+      const [da, db] = [(a[axis] - limit) * side, (b[axis] - limit) * side];
+      if (da >= 0) kept.push(a);
+      if (da >= 0 !== db >= 0) kept.push(V.mix(a, b, da / (da - db)));
+    });
+  }
+  return kept;
 }
 
 /* O desenho de um quadro e as contas que o acompanham. */
@@ -130,12 +181,35 @@ class Sketch {
     this.area([to, V.add(back, side), V.sub(back, side)], color, color, 1);
   }
 
+  /* Um rótulo no meio de um traço, do lado oposto a `away`. */
+  beside(from: Vec2, to: Vec2, away: Vec2, text: string, fill: number): void {
+    const middle = V.mix(from, to, 0.5);
+    const [dx, dy] = V.unit(V.sub(to, from));
+    let normal = [-dy, dx];
+    if (V.dot(normal, V.sub(middle, away)) < 0) normal = V.scale(normal, -1);
+    // O texto é mais largo que alto: para os lados ele precisa de mais distância.
+    const reach = 11 + Math.abs(normal[0]) * text.length * 3.6;
+    const at = V.add(middle, V.scale(normal, reach));
+    const half = text.length * 3.6;
+    this.text(within(at, half + 4, 12, VIEW.width - half - 4, VIEW.height - 10), text, fill, 1);
+  }
+
+  /* A ponta de seta numa aresta, para mostrar em que sentido ela é percorrida. Fica depois do
+     meio: num laço, as diagonais se cruzam bem ali. */
+  chevron(from: Vec2, to: Vec2, color: number): void {
+    const [dx, dy] = V.unit(V.sub(to, from));
+    const tip = V.mix(from, to, 0.64);
+    const back = V.sub(tip, V.scale([dx, dy], 9));
+    const side = V.scale([-dy, dx], 5);
+    this.area([tip, V.add(back, side), V.sub(back, side)], color, color, 1);
+  }
+
   /* Um arco de circunferência entre dois ângulos da tela, em graus. */
-  arc(center: Vec2, radius: number, from: number, to: number, color: number): void {
+  arc(center: Vec2, radius: number, from: number, to: number, color: number, width = 1.5): void {
     const steps = Math.max(2, Math.ceil(Math.abs(to - from) / 6));
     const points: Vec2[] = [];
     for (let i = 0; i <= steps; i++) points.push(V.add(center, V.scale(V.polar(from + ((to - from) * i) / steps), radius)));
-    this.line(points, color, 1.5);
+    this.line(points, color, width);
   }
 
   circle(center: Vec2, radius: number, fill: number | undefined, stroke: number): void {

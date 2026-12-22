@@ -337,6 +337,24 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
       }
     }
 
+    // O contorno da face escolhida de novo, por cima das vizinhas que a pintura pôs depois dela.
+    if (pick.part === index && rings[pick.face] && (!cull || facing[pick.face])) {
+      const outline = lens.polygon(rings[pick.face]);
+      if (outline.length >= 3) sketch.line(outline.concat([outline[0]]), c.focus, 3);
+    }
+
+    // Na luz calculada, o número de cada face da caixa grande, como `shade` o devolve.
+    if (step === 9 && style === 3 && layers.labels && index === 0) {
+      rings.forEach((ring, f) => {
+        if (!facing[f]) return;
+        // No tampo o meio fica embaixo da caixa pequena: o número vai para perto de uma aresta da frente.
+        const near = ring.reduce((best, p, i) => (lens.depth(p) < lens.depth(ring[best]) ? i : best), 0);
+        const edge = V.mix(ring[near], ring[(near + 1) % ring.length], 0.5);
+        const at = lens.point(f === 1 ? V.mix(V.middle(ring), edge, 0.8) : V.middle(ring));
+        if (at) sketch.text(at, sketch.n(shade(normals[f], toLight, volume.ambient), 2), c.ink, 1);
+      });
+    }
+
     if (step >= 8 && layers.normals && (parts.length <= 2 || pick.part === index)) {
       rings.forEach((ring, f) => {
         if (cull && !facing[f]) return;
@@ -349,18 +367,35 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
 
   if (step === 9 && style === 3) {
     const middle = centerOf(parts[0]);
-    const ends = lens.segment(V.add(middle, V.scale(toLight, 150)), V.add(middle, V.scale(toLight, 112)));
+    const ends = lens.segment(V.add(middle, V.scale(toLight, 190)), V.add(middle, V.scale(toLight, 130)));
     if (ends) {
-      sketch.arrow(ends[0], ends[1], c.focus, 3);
-      sketch.text(V.add(ends[0], [8, -8]), sketch.t('light', 'luz'), c.focus);
+      // A luz é uma direção, sem lugar: a seta pode escorregar para caber no desenho.
+      const start = within(ends[0], 30, 40, VIEW.width - 30, VIEW.height - 30);
+      const tip = V.add(start, V.sub(ends[1], ends[0]));
+      sketch.arrow(start, tip, c.focus, 3);
+      sketch.dot(start, c.focus, 7);
+      sketch.text(V.sub(start, [0, 18]), sketch.t('light', 'luz'), c.glow, 1);
     }
   }
   if (step === 13) drawSignal(sketch, lens, state.time);
 
   const shown = parts.map((_, index) => step < 13 || pick.part === index);
-  if (layers.vertices) drawVertices(sketch, lens, world, shown, pick, layers.labels);
+  // Um canto só de faces de costas está atrás da caixa: desenhado, pareceria estar sobre a frente.
+  const visible = solids.map((solid, index) => {
+    if (!cull) return solid.vertices.map(() => true);
+    const front = facesOf(index).filter(face => {
+      const ring = face.map(i => world[index][i] ?? [0, 0, 0]);
+      return isFacing(faceNormal(ring[0], ring[1], ring[2]), lens.toEye(V.middle(ring)));
+    });
+    return solid.vertices.map((_, i) => front.some(face => face.includes(i)) || (pick.part === index && pick.vertex === i));
+  });
+  if (layers.vertices) drawVertices(sketch, lens, world, solids, visible, shown, pick, layers.labels);
+  if (step === 8 && volume.pair && style > 0) drawPaintOrder(sketch, parts, lens);
   if (step === 13 && layers.labels) drawPartNames(sketch, lens, parts);
-  if (step === 10) drawTopView(sketch, parts, camera);
+  if (step === 10) {
+    drawTopView(sketch, parts, camera);
+    drawElevation(sketch, parts, camera);
+  }
   if (step === 11) drawTriangles(sketch, parts, camera);
 
   if (step === 7) traceBox(sketch, solids[0]);
@@ -391,34 +426,64 @@ function drawWorldAxes(sketch: Sketch, lens: Lens, z: number): void {
   const c = sketch.colors;
   const origin: Vec3 = [0, 0, z];
   for (const [name, tip, color] of [['X', [150, 0, z], c.x], ['Y', [0, 150, z], c.y], ['Z', [0, 0, z + 150], c.z]] as [string, Vec3, number][]) {
-    const ends = lens.segment(origin, tip);
-    if (!ends) continue;
+    // Um eixo que passaria da borda encurta até a ponta e o nome aparecerem.
+    let ends: Vec2[] | null = null;
+    for (let length = 1; length > 0.25; length -= 0.05) {
+      ends = lens.segment(origin, V.mix(origin, tip, length));
+      if (ends && V.size(V.sub(within(ends[1], 20, 24, VIEW.width - 20, VIEW.height - 20), ends[1])) < 1e-6) break;
+    }
+    if (!ends || V.size(V.sub(ends[1], ends[0])) < 6) continue;
     sketch.arrow(ends[0], ends[1], color, 2);
-    sketch.text(V.add(ends[1], [6, -6]), name, color);
+    sketch.text(V.add(ends[1], V.scale(V.unit(V.sub(ends[1], ends[0])), 13)), name, color, 1);
   }
 }
 
 /* O contorno que a isométrica da parte 2 daria: a câmera certa cai exatamente em cima dele. */
 function drawIsoGhost(sketch: Sketch, world: Vec3[][], solids: Box[], scale: number): void {
   solids.forEach((solid, index) => {
-    for (const face of solid.faces) {
-      const outline = face.map(i => {
-        const [x, y, z] = world[index][i] ?? [0, 0, 0];
-        return [SCREEN_CENTER[0] + (scale * (x - y) * Math.sqrt(3)) / 2, SCREEN_CENTER[1] + scale * ((x + y) / 2 - z)];
-      });
-      sketch.line(outline.concat([outline[0]]), sketch.colors.soft, 1, true);
-    }
+    const place = (i: number): Vec2 => {
+      const [x, y, z] = world[index][i] ?? [0, 0, 0];
+      return [SCREEN_CENTER[0] + (scale * (x - y) * Math.sqrt(3)) / 2, SCREEN_CENTER[1] + scale * ((x + y) / 2 - z)];
+    };
+    // Cada aresta uma vez só: duas faces a dividem, e dois tracejados sobrepostos viram linha cheia.
+    for (const [i, j] of edgesOf(solid)) sketch.line([place(i), place(j)], sketch.colors.soft, 1.5, true);
+  });
+}
+
+/* As arestas de uma malha, sem repetir a que duas faces dividem. */
+function edgesOf(solid: Box): [number, number][] {
+  const seen = new Map<string, [number, number]>();
+  for (const face of solid.faces) {
+    face.forEach((from, i) => {
+      const to = face[(i + 1) % face.length];
+      seen.set(Math.min(from, to) + '-' + Math.max(from, to), [from, to]);
+    });
+  }
+  return [...seen.values()];
+}
+
+/* O lugar de cada peça na fila da pintura: a de número maior cobre as outras. */
+function drawPaintOrder(sketch: Sketch, parts: Part[], lens: Lens): void {
+  const c = sketch.colors;
+  paintSequence(parts, lens).forEach((index, place) => {
+    const [x, y] = centerOf(parts[index]);
+    const at = lens.point([x, y, parts[index].origin[2] + parts[index].size[2]]);
+    if (!at) return;
+    const badge = sketch.dot(at, c.paper, 10);
+    badge.stroke = c.ink;
+    badge.width = 1.5;
+    sketch.text(at, String(place + 1), c.ink, 1);
   });
 }
 
 /* Os vértices e seus números. Dois que caem no mesmo lugar da tela dividem o rótulo: 0/4. */
-function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], shown: boolean[], pick: Picked, labels: boolean): void {
+function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[], visible: boolean[][], shown: boolean[], pick: Picked, labels: boolean): void {
   const c = sketch.colors;
   world.forEach((vertices, index) => {
     if (!shown[index]) return;
     const places: { at: Vec2; names: number[] }[] = [];
     vertices.forEach((vertex, i) => {
-      const at = lens.point(vertex);
+      const at = visible[index][i] ? lens.point(vertex) : null;
       if (!at) return;
       const chosen = pick.part === index && pick.vertex === i;
       sketch.dot(at, chosen ? c.focus : c.ink, chosen ? 6 : 3.5).pick = { kind: 'vertex', part: index, index: i };
@@ -428,7 +493,21 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], shown: boolea
       else places.push({ at, names: [i] });
     });
     if (!labels) return;
-    for (const place of places) sketch.text(V.add(place.at, [7, -8]), place.names.join('/'), c.ink);
+    // Cada número vai para o maior vão entre as arestas do seu vértice.
+    const edges = edgesOf(solids[index]);
+    for (const place of places) {
+      const directions: number[] = [];
+      for (const [i, j] of edges) {
+        const other = place.names.includes(i) ? j : place.names.includes(j) ? i : -1;
+        const end = other < 0 ? null : lens.point(vertices[other] ?? [0, 0, 0]);
+        if (end && V.size(V.sub(end, place.at)) > 1) directions.push(screenAngle(place.at, end));
+      }
+      const name = place.names.join('/');
+      const [dx, dy] = V.polar(widestGap(directions));
+      const chosen = pick.part === index && place.names.includes(pick.vertex);
+      const reach = (chosen ? 18 : 13) + Math.abs(dx) * (name.length - 1) * 3.6;
+      sketch.text(V.add(place.at, [dx * reach, dy * reach]), name, c.ink, 1);
+    }
   });
 }
 
@@ -437,8 +516,9 @@ function drawPartNames(sketch: Sketch, lens: Lens, parts: Part[]): void {
     if (piece.name !== 'CPU' && piece.name !== 'RAM') continue;
     const top = centerOf(piece);
     const from = lens.point([top[0], top[1], piece.origin[2] + piece.size[2] + 12]);
-    if (!from) continue;
-    const to: Vec2 = [from[0], from[1] - 50];
+    // Com a câmera muito perto a peça sai do quadro, e a linha ficaria sem o nome.
+    if (!from || from[1] < 40 || from[1] > VIEW.height || from[0] < 20 || from[0] > VIEW.width - 20) continue;
+    const to: Vec2 = [from[0], Math.max(24, from[1] - 50)];
     sketch.line([from, to], sketch.colors.ink, 1);
     sketch.text([to[0], to[1] - 8], piece.name, sketch.colors.ink, 1);
   }
@@ -456,26 +536,54 @@ function drawSignal(sketch: Sketch, lens: Lens, time: number): void {
    mostra é de que lado ele está e o quanto a elevação o traz para cima do alvo. */
 function drawTopView(sketch: Sketch, parts: Part[], camera: CameraState): void {
   const c = sketch.colors;
-  const middle: Vec2 = [84, 320];
-  const scale = 0.3;
-  const reach = 52;
+  const middle: Vec2 = [90, 316];
+  const scale = 0.32;
+  const reach = 50;
   const basis = cameraBasis(camera.azimuth, camera.elevation);
   const flat = (v: Vec3): Vec2 => [v[0], v[1]];
   const place = (p: number[]): Vec2 => V.add(middle, V.scale(V.sub(flat(p), camera.target), scale));
 
-  sketch.area([[14, 244], [154, 244], [154, 388], [14, 388]], c.panel, c.grid, 1);
-  sketch.text([22, 260], sketch.t('From above', 'De cima'), c.soft);
+  sketch.area([[14, 226], [166, 226], [166, 388], [14, 388]], c.panel, c.grid, 1);
+  sketch.text([22, 241], sketch.t('From above', 'De cima'), c.note);
   for (const piece of parts) {
     const [x, y] = piece.origin;
     sketch.area(rectangle(x, y, piece.size[0], piece.size[1]).map(place), tint(piece.color, 1), c.ink, 1);
   }
   sketch.line([[middle[0] - 5, middle[1]], [middle[0] + 5, middle[1]]], c.bad, 1.5);
   sketch.line([[middle[0], middle[1] - 5], [middle[0], middle[1] + 5]], c.bad, 1.5);
-  const eye = V.add(V.sub(middle, V.scale(flat(basis.forward), reach)), V.scale(flat(basis.right), camera.pan * scale));
+  const eye = within(V.add(V.sub(middle, V.scale(flat(basis.forward), reach)), V.scale(flat(basis.right), camera.pan * scale)), 24, 256, 156, 378);
   // Olhando de cima a frente encolhe, e some quando a câmera olha direto para baixo.
   sketch.arrow(eye, V.add(eye, V.scale(flat(basis.forward), 30)), c.ink, 2);
   sketch.arrow(eye, V.add(eye, V.scale(flat(basis.right), 24)), c.x, 2);
   sketch.dot(eye, c.focus, 4.5);
+  if (V.size(V.sub(eye, middle)) > 20) {
+    const away = V.add(eye, V.scale(V.unit(V.sub(eye, middle)), 14));
+    sketch.text(within(away, 32, 256, 148, 378), sketch.t('eye', 'olho'), c.glow, 1);
+  }
+}
+
+/* A mesma câmera vista de lado, no plano que passa pelo olho e pelo alvo: aqui se vê a elevação,
+   que na vista de cima só encurta a seta. */
+function drawElevation(sketch: Sketch, parts: Part[], camera: CameraState): void {
+  const c = sketch.colors;
+  const target: Vec2 = [524, 358];
+  const scale = 0.32;
+  const reach = 78;
+  sketch.area([[474, 226], [626, 226], [626, 388], [474, 388]], c.panel, c.grid, 1);
+  sketch.text([482, 241], sketch.t('Elevation', 'Elevação'), c.note);
+  sketch.line([[482, target[1]], [618, target[1]]], c.soft, 1);
+  for (const piece of parts) {
+    const half = (piece.size[0] / 2) * scale;
+    const [low, high] = [piece.origin[2], piece.origin[2] + piece.size[2]].map(z => target[1] - z * scale);
+    sketch.area([[target[0] - half, high], [target[0] + half, high], [target[0] + half, low], [target[0] - half, low]], piece.color, c.ink, 1);
+  }
+  const toEye = V.polar(-camera.elevation);
+  const eye = V.add(target, V.scale(toEye, reach));
+  sketch.line([target, eye], c.soft, 1, true);
+  if (camera.elevation > 3) sketch.arc(target, 40, 0, -camera.elevation, c.focus, 2);
+  sketch.arrow(eye, V.sub(eye, V.scale(toEye, 26)), c.ink, 2);
+  sketch.dot(eye, c.focus, 4.5);
+  sketch.text([target[0] + 94, target[1] + 16], sketch.n(camera.elevation, 1) + '°', c.glow, 2);
 }
 
 /* Os triângulos semelhantes da perspectiva, vistos de lado: o olho, o plano de imagem e as duas
@@ -486,27 +594,37 @@ function drawTriangles(sketch: Sketch, parts: Part[], camera: CameraState): void
   const eye = eyeOf(camera, basis);
   const depths = parts.map(piece => V.dot(V.sub(centerOf(piece), eye), basis.forward));
   const farthest = Math.max(...depths, 1);
-  const left = 34;
-  const axis = 66;
-  const scale = 190 / (farthest * 1.08);
-  const plane = left + 62;
+  const left = 38;
+  const axis = 88;
+  const scale = 236 / (farthest * 1.05);
+  // As alturas são esticadas em relação às distâncias. Os triângulos continuam semelhantes, e a
+  // diferença entre as duas imagens aparece.
+  const tall = 34 / Math.max(...parts.map(piece => piece.size[2] / 2));
+  const plane = left + 74;
 
-  sketch.area([[14, 14], [250, 14], [250, 116], [14, 116]], c.panel, c.grid, 1);
-  sketch.text([22, 30], sketch.t('From the side', 'De lado'), c.soft);
-  sketch.line([[left, axis], [242, axis]], c.grid, 1, true);
-  sketch.line([[plane, axis - 40], [plane, axis + 40]], c.soft, 1.5);
-  if (camera.perspective) sketch.dot([left, axis], c.ink, 4);
+  sketch.area([[14, 14], [300, 14], [300, 152], [14, 152]], c.panel, c.grid, 1);
+  sketch.text([22, 30], sketch.t('From the side', 'De lado'), c.note);
+  sketch.line([[left, axis], [292, axis]], c.grid, 1, true);
+  sketch.line([[plane, axis - 42], [plane, axis + 42]], c.note, 1.5);
+  sketch.text([plane, axis + 53], sketch.t('screen', 'tela'), c.note, 1);
+  if (camera.perspective) {
+    sketch.dot([left, axis], c.ink, 4);
+    sketch.text([left, axis + 17], sketch.t('eye', 'olho'), c.ink, 1);
+  }
+  const apart = parts.length < 2 || Math.abs(depths[0] - depths[1]) * scale > 34;
   parts.forEach((piece, i) => {
     if (depths[i] <= 0) return;
     const at = left + depths[i] * scale;
-    const half = (piece.size[2] / 2) * scale;
+    const half = (piece.size[2] / 2) * tall;
     const image = camera.perspective ? (half * (plane - left)) / (at - left) : half;
     sketch.line([[at, axis - half], [at, axis + half]], piece.color, 4);
     for (const side of [-1, 1]) {
       const start: Vec2 = camera.perspective ? [left, axis] : [plane, axis + side * half];
       sketch.line([start, [at, axis + side * half]], piece.color, 1);
     }
-    sketch.line([[plane + (i === 0 ? -3 : 3), axis - image], [plane + (i === 0 ? -3 : 3), axis + image]], piece.color, 3);
+    sketch.line([[plane + (i === 0 ? -3 : 3), axis - image], [plane + (i === 0 ? -3 : 3), axis + image]], piece.color, 4);
+    // Embaixo de cada caixa, a profundidade que entra na divisão.
+    if (apart) sketch.text([at, axis + 53], sketch.n(depths[i], 0), c.ink, 1);
   });
 
   const rows = sketch.section(sketch.t('Size on screen', 'Tamanho na tela'));

@@ -165,10 +165,16 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
     const y = center[1] - (scale * latitude * Math.PI) / 180;
     sketch.line([[center[0] - halfWidth, y], [center[0] + halfWidth, y]], latitude === 0 ? c.soft : c.grid, 1);
   }
-  sketch.text([center[0] - halfWidth, center[1] + halfHeight + 16], '−180°', c.soft);
-  sketch.text([center[0], center[1] + halfHeight + 16], '0°', c.soft, 1);
-  sketch.text([center[0] + halfWidth, center[1] + halfHeight + 16], '180°', c.soft, 2);
-  sketch.text([center[0] - halfWidth, center[1] - halfHeight - 8], '90°', c.soft);
+  sketch.text([center[0] - halfWidth, center[1] + halfHeight + 16], '−180°', c.note);
+  sketch.text([center[0], center[1] + halfHeight + 16], '0°', c.note, 1);
+  sketch.text([center[0] + halfWidth, center[1] + halfHeight + 16], '180°', c.note, 2);
+  for (const [latitude, text] of [[-1, '90°'], [0, '0°'], [1, '−90°']] as [number, string][]) {
+    sketch.text([center[0] + halfWidth + 6, center[1] + latitude * (halfHeight - 6)], text, c.note);
+  }
+  // As duas coordenadas do lugar, medidas a partir de Greenwich e do equador.
+  const flatPlace = onMap(center, scale, chosen);
+  sketch.line([[center[0], flatPlace[1]], flatPlace], c.x, 2);
+  sketch.line([[flatPlace[0], center[1]], flatPlace], c.z, 2);
   drawSites(sketch, sites, chosen, site => onMap(center, scale, site), () => false);
   sketch.text([24, 286], sketch.t('u = cx + scale × λ', 'u = cx + escala × λ'), c.ink);
   sketch.text([24, 310], sketch.t('v = cy − scale × φ', 'v = cy − escala × φ'), c.ink);
@@ -181,7 +187,7 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
 
   // De lado: a latitude dá a altura e o raio do paralelo.
   const side: Vec2 = [490, 118];
-  sketch.text([side[0] - radius, side[1] - radius - 10], sketch.t('From the side', 'De lado'), c.soft);
+  sketch.text([side[0] - radius, side[1] - radius - 10], sketch.t('From the side', 'De lado'), c.note);
   sketch.circle(side, radius, c.globe, c.soft);
   sketch.line([[side[0] - radius, side[1]], [side[0] + radius, side[1]]], c.grid, 1, true);
   sketch.line([[side[0], side[1] - radius], [side[0], side[1] + radius]], c.grid, 1, true);
@@ -189,20 +195,22 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   sketch.line([side, [high[0], side[1]]], c.x, 3);
   sketch.line([[high[0], side[1]], high], c.z, 3);
   sketch.line([side, high], c.ink, 1.5);
+  drawAngle(sketch, side, -(chosen.latitude * 180) / Math.PI, 'φ', c.z);
   sketch.text([(side[0] + high[0]) / 2, side[1] + (height < 0 ? -10 : 16)], 'cos φ', c.x, 1);
   sketch.text([high[0] + 8, (side[1] + high[1]) / 2 + 4], sin + ' φ', c.z);
   sketch.dot(high, chosen.color, 5.5);
 
   // De cima, a partir do polo norte: a longitude gira em volta do paralelo.
   const above: Vec2 = [490, 300];
-  sketch.text([above[0] - radius, above[1] - radius - 10], sketch.t('From above', 'De cima'), c.soft);
+  sketch.text([above[0] - radius, above[1] - radius - 25], sketch.t('From above', 'De cima'), c.note);
   sketch.circle(above, radius, c.globe, c.soft);
   if (Math.abs(ring) > 0.01) sketch.circle(above, radius * Math.abs(ring), undefined, c.x);
   sketch.line([above, [above[0] + radius, above[1]]], c.grid, 1, true);
-  sketch.text([above[0] + radius + 6, above[1] + 4], '0°', c.soft);
-  sketch.text([above[0], above[1] - radius + 12], sketch.t('90° E', '90° L'), c.soft, 1);
+  sketch.text([above[0] + radius + 6, above[1]], '0°', c.note);
+  sketch.text([above[0], above[1] - radius - 10], sketch.t('90° E', '90° L'), c.note, 1);
   const around: Vec2 = [above[0] + radius * ring * Math.cos(chosen.longitude), above[1] - radius * ring * Math.sin(chosen.longitude)];
   sketch.line([above, around], c.ink, 1.5);
+  drawAngle(sketch, above, -(chosen.longitude * 180) / Math.PI, 'λ', c.x);
   sketch.dot(around, chosen.color, 5.5);
 
   traceSite(sketch, chosen);
@@ -219,6 +227,13 @@ function drawGlobeMap(sketch: Sketch, sites: Site[], chosen: Site): void {
   const unit = sketch.section(sketch.t('On the sphere', 'Na esfera'));
   unit.push({ label: 'p = sphere(λ, φ)', value: sketch.v(chosen.p), focus: true });
   unit.push({ label: sketch.t('length', 'comprimento'), value: sketch.n(V.size(chosen.p)) });
+}
+
+/* O ângulo de um lugar a partir da direção para a direita, com a letra no meio do arco. */
+function drawAngle(sketch: Sketch, center: Vec2, angle: number, name: string, color: number): void {
+  if (Math.abs(angle) < 14) return;
+  sketch.arc(center, 22, 0, angle, color, 2);
+  sketch.text(V.add(center, V.scale(V.polar(angle / 2), 34)), name, color, 1);
 }
 
 /* Um traço sobre a esfera. Com o lado de trás escondido ele se parte onde cruza a borda. */
@@ -300,18 +315,18 @@ function drawGlobeView(sketch: Sketch, state: GlobeState, sites: Site[], chosen:
    À esquerda dela, cosc é negativo. */
 function drawProfile(sketch: Sketch, view: GlobeView, sites: Site[]): void {
   const c = sketch.colors;
-  const middle: Vec2 = [84, 318];
-  const radius = 50;
-  sketch.area([[14, 244], [154, 244], [154, 388], [14, 388]], c.panel, c.grid, 1);
-  sketch.text([22, 260], sketch.t('In profile', 'De perfil'), c.soft);
+  const middle: Vec2 = [82, 304];
+  const radius = 54;
+  sketch.area([[14, 214], [188, 214], [188, 388], [14, 388]], c.panel, c.grid, 1);
+  sketch.text([22, 230], sketch.t('In profile', 'De perfil'), c.note);
   const back: Vec2[] = [];
   for (let angle = 90; angle <= 270; angle += 6) back.push(V.add(middle, V.scale(V.polar(angle), radius)));
   sketch.area(back, c.grid, undefined);
   sketch.circle(middle, radius, undefined, c.soft);
   sketch.line([[middle[0], middle[1] - radius - 6], [middle[0], middle[1] + radius + 6]], c.bad, 1.5);
   sketch.text([middle[0], middle[1] + radius + 18], 'cosc = 0', c.bad, 1);
-  sketch.arrow([middle[0] + radius + 18, middle[1]], [middle[0] + radius + 4, middle[1]], c.ink, 1.5);
-  sketch.text([middle[0] + radius + 20, middle[1] - 13], sketch.t('eye', 'olho'), c.ink, 2);
+  sketch.arrow([middle[0] + radius + 40, middle[1]], [middle[0] + radius + 12, middle[1]], c.ink, 2);
+  sketch.text([middle[0] + radius + 32, middle[1] - 13], sketch.t('eye', 'olho'), c.ink, 1);
   for (const site of sites) {
     const at: Vec2 = [middle[0] + radius * dot(site.p, view.toEye), middle[1] - radius * dot(site.p, view.up)];
     sketch.dot(at, site.color, 4.5);
@@ -340,10 +355,10 @@ function drawGlobeMorph(sketch: Sketch, state: GlobeState, sites: Site[], chosen
     const where = (place: Sample) =>
       transition(onMap(center, mapScale, place), onGlobe(view, place.p), dot(place.p, view.toEye), center, radius, t, rim);
     sketch.text([center[0], 28], title, c.ink, 1);
-    if (t > 0.01) sketch.circle(center, radius, undefined, c.grid);
+    if (t > 0.01) sketch.circle(center, radius, undefined, c.soft);
     for (const place of fixed.cloud) {
       const at = where(place);
-      if (at) sketch.dot(at, c.soft, 1.8);
+      if (at) sketch.dot(at, c.soft, 2.2);
     }
     const start = onMap(center, mapScale, chosen);
     const cosine = horizon(dot(chosen.p, view.toEye));
