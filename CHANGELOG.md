@@ -7,6 +7,8 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-22
+
 ### Changed
 
 - Editor: the chapters and the command reader's statement now explain with drawings instead of text
@@ -22,6 +24,16 @@ features and the last one for fixes.
 - SQL: the extended protocol is a sequence diagram, and a plan exercise shows the plan as a tree.
 - Shell and Go: cheat sheets are tables, and folder trees and struct layouts are drawings.
 - Editor: the Pocket Editor's panel draws the gap and the pieces of the buffer.
+
+### Fixed
+
+- Shell: a word ending in a backslash no longer closes the app while you type.
+- Parsers: the mark of an error no longer drifts away from its character when the input wraps or has an
+  emoji, and the Pratt trace no longer repeats a number in parentheses in the outer call.
+- SQL: the plan of an exercise no longer shows the second input of a join as a child of the first.
+- Browser, Database and 3D Projection: three passages corrected. The cascade chapter counts four
+  declarations and three candidates, the names of a table's columns live in the `sql` column of
+  `sqlite_schema`, and the perspective proportion is seen from above, not from the side.
 
 ## [0.4.0] - 2026-12-22
 
@@ -231,7 +243,8 @@ and Portuguese.
 - Review and weak spots, history, bookmarks and notes, search across courses, and *Explain my
   error* with the on-device model.
 
-[Unreleased]: https://github.com/spider8/learn-things/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/spider8/learn-things/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/spider8/learn-things/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/spider8/learn-things/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/spider8/learn-things/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/spider8/learn-things/compare/v0.2.0...v0.3.0
