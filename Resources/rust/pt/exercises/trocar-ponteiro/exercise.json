@@ -10,7 +10,7 @@
   "required": [
     {
       "word": "as_mut_ptr",
-      "reason": "o exercício é trocar por ponteiros crus, e não com `slice::swap`."
+      "reason": "O exercício é trocar por ponteiros crus, e não com `slice::swap`."
     }
   ]
 }

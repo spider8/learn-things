@@ -248,6 +248,78 @@ func TestZero(t *testing.T) {
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.hasPrefix("oi\n") })
     }
 
+    /// O relatório do `-race` começa pelo acesso mais recente, que costuma ser o travado: a linha
+    /// marcada é a do acesso sem trava, e a mensagem cita as duas.
+    @Test(.enabled(if: toolchain != nil), arguments: [
+        "\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\tc.total++",
+        "\tc.mu.Lock()\n\tc.total++\n\tc.mu.Unlock()",
+    ])
+    func racesPointAtTheUnlockedAccess(_ increment: String) async throws {
+        let tests = """
+        package main
+
+        import (
+        \t"sync"
+        \t"testing"
+        )
+
+        // Lendo junto
+        func TestLendoJunto(t *testing.T) {
+        \tvar c Contador
+        \tvar wg sync.WaitGroup
+        \tfor range 20 {
+        \t\twg.Go(func() {
+        \t\t\tfor range 500 {
+        \t\t\t\tc.Incrementar()
+        \t\t\t\t_ = c.Valor()
+        \t\t\t}
+        \t\t})
+        \t}
+        \twg.Wait()
+        }
+        """
+        let code = """
+        package main
+
+        import "sync"
+
+        type Contador struct {
+        \tmu    sync.Mutex
+        \ttotal int
+        }
+
+        func (c *Contador) Valor() int {
+        \treturn c.total
+        }
+
+        func (c *Contador) Incrementar() {
+        \(increment)
+        }
+        """
+        guard case .ran(let results, _) = await runner!.test(sample(tests: tests, race: true), code: code) else {
+            Issue.record("não rodou")
+            return
+        }
+        let result = try #require(results.first)
+        #expect(result.outcome == .failed)
+        #expect(!result.panicked)
+        #expect(result.location == SourceLocation(file: "dobro.go", line: 11, column: nil))
+        #expect(result.message?.contains("Linha 11: Valor lê sem trava.") == true)
+        #expect(result.message?.contains("Incrementar escreve com a trava.") == true, "\(result.message ?? "")")
+    }
+
+    @Test(.enabled(if: toolchain != nil)) func mapRacesPointAtTheUnlockedRead() async throws {
+        let exercise = try #require(course.exercise(id: "presenca"))
+        let code = exercise.solution.replacing("\tp.mu.Lock()\n\tdefer p.mu.Unlock()\n\treturn", with: "\treturn")
+        let line = try #require(code.components(separatedBy: "\n").firstIndex { $0.contains("return p.vezes") }) + 1
+        guard case .ran(let results, _) = await runner!.test(exercise, code: code) else {
+            Issue.record("não rodou")
+            return
+        }
+        let race = try #require(results.first { $0.message?.hasPrefix("Corrida de dados") == true })
+        #expect(race.location?.line == line, "\(race.message ?? "")")
+    }
+
     @Test(.enabled(if: toolchain != nil)) func vetBlocksTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: """
         package main
@@ -284,6 +356,92 @@ func TestZero(t *testing.T) {
         }
         #expect(results.allSatisfy { !$0.passed })
         #expect(results.first?.message?.contains("os.Exit") == true)
+    }
+}
+
+@Suite struct DataRaces {
+    /// Um relatório com os dois acessos nas linhas `first` e `second` de `source`.
+    func race(_ source: String, _ first: (String, String, Int), _ second: (String, String, Int)) -> DataRace? {
+        DataRace(in: """
+        ==================
+        WARNING: DATA RACE
+        \(first.0) at 0x00c000012518 by goroutine 19:
+          exercicio.\(first.1)
+              /tmp/x/conta.go:\(first.2) +0x88
+          exercicio.TestX.func1()
+              /tmp/x/conta_test.go:38 +0x38
+
+        Previous \(second.0) at 0x00c000012518 by goroutine 11:
+          runtime.mapaccess1_faststr()
+              /opt/go/src/internal/runtime/maps/runtime_faststr.go:103 +0x28c
+          exercicio.\(second.1)
+              /tmp/x/conta.go:\(second.2) +0x4c
+
+        Goroutine 19 (running) created at:
+          exercicio.Outra()
+              /tmp/x/conta.go:1 +0x6c
+        ==================
+        """, file: "conta.go", source: source)
+    }
+
+    @Test func aLockReleasedInAnEarlyReturnStillCoversTheRest() throws {
+        let source = "func (c *Conta) Sacar(v int) bool {\n\tc.mu.Lock()\n\tif v > c.saldo {\n\t\tc.mu.Unlock()\n\t\treturn false\n\t}\n"
+            + "\tc.saldo -= v\n\tc.mu.Unlock()\n\tc.saques++\n\treturn true\n}"
+        let found = try #require(race(source, ("Write", "(*Conta).Sacar()", 7), ("read", "Conta.Ver.func1()", 9)))
+        #expect(found.accesses.map(\.locked) == [true, false])
+        #expect(found.accesses.map(\.function) == ["Sacar", "Ver"])
+        #expect(found.culprit?.line == 9)
+    }
+
+    @Test func aReadLockDoesNotCoverAWrite() throws {
+        let source = "func (c *Conta) Ver() int {\n\tc.mu.RLock()\n\tdefer c.mu.RUnlock()\n\treturn c.saldo\n}\n"
+            + "func (c *Conta) Somar() { c.mu.RLock(); defer c.mu.RUnlock(); c.saldo++ }"
+        let found = try #require(race(source, ("Read", "(*Conta).Ver()", 4), ("write", "(*Conta).Somar()", 6)))
+        #expect(found.accesses.map(\.locked) == [true, false])
+    }
+
+    @Test func aLockInACommentDoesNotCount() throws {
+        let source = "func Somar() {\n\t// mu.Lock()\n\ttotal++\n}"
+        let found = try #require(race(source, ("Write", "Somar()", 3), ("write", "Somar()", 3)))
+        #expect(found.accesses.count == 1)
+        #expect(found.message(in: .en).hasSuffix("\nLine 3: Somar writes without a lock."))
+    }
+
+    /// Num mapa, o primeiro relatório vem com a leitura só no runtime; a linha dela está no segundo.
+    @Test func aReportWithoutTheReaderGivesWayToOneWithBoth() throws {
+        let source = "func (p *P) Marcar() {\n\tp.mu.Lock()\n\tdefer p.mu.Unlock()\n\tp.m[1]++\n}\nfunc (p *P) Vezes() int {\n\treturn p.m[1]\n}"
+        let runtimeOnly = """
+        WARNING: DATA RACE
+        Write at 0x00c00011a990 by goroutine 25:
+          exercicio.(*P).Marcar()
+              /tmp/x/conta.go:4 +0xc8
+
+        Previous read at 0x00c00011a990 by goroutine 11:
+          runtime.mapaccess1_faststr()
+              /opt/go/src/internal/runtime/maps/runtime_faststr.go:114 +0x4c
+        ==================
+        """
+        let both = """
+        ==================
+        WARNING: DATA RACE
+        Write at 0x00c000092018 by goroutine 25:
+          exercicio.(*P).Marcar()
+              /tmp/x/conta.go:4 +0xd4
+
+        Previous read at 0x00c000092018 by goroutine 11:
+          exercicio.(*P).Vezes()
+              /tmp/x/conta.go:7 +0x7c
+        ==================
+        """
+        let found = try #require(DataRace(in: runtimeOnly + "\n" + both, file: "conta.go", source: source))
+        #expect(found.culprit?.line == 7)
+        #expect(found.accesses.count == 2)
+        let alone = try #require(DataRace(in: runtimeOnly, file: "conta.go", source: source))
+        #expect(alone.culprit == nil)
+    }
+
+    @Test func noReportIsNoRace() {
+        #expect(DataRace(in: "PASS", file: "conta.go", source: "") == nil)
     }
 }
 
@@ -351,6 +509,12 @@ func TestZero(t *testing.T) {
         #expect(ErrorGlossary.match("cannot use c (variable of type Conta) as Saldo value in argument to f: Conta does not implement Saldo (method Valor has pointer receiver)", in: .pt)?.id == "nao-implementa")
         #expect(ErrorGlossary.match("cannot use 300 (untyped int constant) as byte value in variable declaration (overflows)", in: .pt)?.id == "transborda")
         #expect(ErrorGlossary.match("cannot use n (variable of type int) as string value in return statement", in: .pt)?.id == "tipos-incompativeis")
+        #expect(ErrorGlossary.match("string does not satisfy int | float64 (string missing in int | float64)", in: .pt)?.id == "fora-da-restricao")
+        #expect(ErrorGlossary.match("[]int does not satisfy comparable", in: .pt)?.id == "fora-da-restricao")
+        #expect(ErrorGlossary.match("string does not satisfy Forma (missing method Area)", in: .pt)?.id == "nao-implementa")
+        #expect(ErrorGlossary.match("Reais does not satisfy float64 (possibly missing ~ for float64 in float64)", in: .pt)?.id == "falta-til")
+        #expect(ErrorGlossary.match("fmt.Sprintf format %v with arg d causes recursive (exercicio.Dia).String method call", in: .pt)?.id == "vet-recursao")
+        #expect(ErrorGlossary.match("fmt.Sprint arg d causes recursive call to (exercicio.Dia).String method", in: .pt)?.id == "vet-recursao")
     }
 }
 

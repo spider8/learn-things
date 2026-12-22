@@ -11,14 +11,14 @@
   "forbidden": [
     {
       "word": "mut",
-      "reason": "com sombreamento nada muda: cada etapa cria uma variável nova com `let`."
+      "reason": "Com sombreamento nada muda: cada etapa cria uma variável nova com `let`."
     }
   ],
   "required": [
     {
       "word": "let",
       "pattern": "\\bfn\\s+\\w+\\s*(?:<[^>]*>)?\\(\\s*(\\w+)\\s*:(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\1\\b|\\blet\\s+(\\w+)\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\2\\b",
-      "reason": "um `let` precisa repetir um nome que já existe, o do parâmetro ou o de outro `let`. É isso que sombreia."
+      "reason": "Um `let` precisa repetir um nome que já existe, o do parâmetro ou o de outro `let`. É isso que sombreia."
     }
   ]
 }

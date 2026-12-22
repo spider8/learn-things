@@ -49,10 +49,10 @@ As long as `click` exists and is still going to be used, it holds the `&mut` to 
 
 ```rust,compile_fail,E0502
 fn main() {
-    let mut list = vec![1, 2];
-    let mut add = || list.push(3);
-    println!("{list:?}");
-    add();
+    let mut clicks = 0;
+    let mut click = || clicks += 1;
+    println!("{clicks} clicks");
+    click();
 }
 ```
 

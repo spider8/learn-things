@@ -12,14 +12,14 @@
   "forbidden": [
     {
       "word": "mut",
-      "reason": "with shadowing nothing changes: each stage creates a new variable with `let`."
+      "reason": "With shadowing nothing changes: each stage creates a new variable with `let`."
     }
   ],
   "required": [
     {
       "word": "let",
       "pattern": "\\bfn\\s+\\w+\\s*(?:<[^>]*>)?\\(\\s*(\\w+)\\s*:(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\1\\b|\\blet\\s+(\\w+)\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\2\\b",
-      "reason": "a `let` has to repeat a name that already exists, the parameter's or another `let`'s. That is what shadowing is."
+      "reason": "A `let` has to repeat a name that already exists, the parameter's or another `let`'s. That is what shadowing is."
     }
   ]
 }

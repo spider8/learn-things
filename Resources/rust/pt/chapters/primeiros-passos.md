@@ -134,6 +134,6 @@ fn main() {
 
 ## Como são os exercícios
 
-Cada exercício é um arquivo `.rs`. Os de **Faça compilar** começam com um erro de propósito: leia a mensagem, conserte, e os testes rodam. Os de **Implemente** compilam, mas as funções ainda não fazem o que deviam; escreva o corpo delas até os testes passarem.
+Cada exercício é um arquivo `.rs`. Os de **Faça compilar** começam com um erro de propósito: leia a mensagem, conserte, e os testes rodam. Os de **Implemente** compilam, mas as funções ainda não fazem o que deviam; escreva o corpo delas até os testes passarem. Os de **Refatore** já funcionam: reescreva o código do jeito que o enunciado pede, sem mudar o resultado. Nos de **Preveja**, você lê um programa e diz o que ele faz antes de compilá-lo.
 
 Os testes são funções marcadas com `#[test]` que chamam o seu código e conferem o resultado com `assert_eq!(obtido, esperado)`. Quando um teste falha, o painel mostra os dois valores lado a lado. O que o seu código imprimir com `println!` durante um teste também aparece lá, o que ajuda a investigar.

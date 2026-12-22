@@ -4,7 +4,7 @@
   "kind": "refactor",
   "summary": "`Shipping` works, but the rules are buried in nested `if`s. Rewrite it with no `else` at all: return zero right away if the weight isn't positive, then work out the rate and the surcharge with `if`s that only adjust the value.\n\nThe rules: a weight of zero or less has no shipping cost; to Recife the cost is 10, and to other cities it is 25; above 20 kg, add 15.",
   "forbidden": [
-    { "word": "else", "reason": "an invalid weight returns early, and the other rules only adjust the value, without else." }
+    { "word": "else", "reason": "An invalid weight returns early, and the other rules only adjust the value, without else." }
   ],
   "hints": [
     "Start with the rule that ends everything: `if weight <= 0 { return 0 }`.",

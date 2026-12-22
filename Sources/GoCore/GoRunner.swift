@@ -71,7 +71,7 @@ public actor GoRunner: CodeRunner {
         let language = language
         let results = await withTaskGroup(of: TestResult.self) { group in
             for (i, test) in exercise.tests.enumerated() {
-                group.addTask { await Self.runTest(binary, index: i, test: test, studentFile: file, in: dir, language: language) }
+                group.addTask { await Self.runTest(binary, index: i, test: test, studentFile: file, source: code, in: dir, language: language) }
             }
             var all: [TestResult] = []
             for await result in group { all.append(result) }
@@ -80,7 +80,7 @@ public actor GoRunner: CodeRunner {
         return GoLanguage().requiring(exercise, in: code, .ran(results, warnings: []))
     }
 
-    static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, in dir: URL,
+    static func runTest(_ binary: URL, index: Int, test: TestCase, studentFile: String, source: String, in dir: URL,
                         language: AppLanguage) async -> TestResult {
         let result = try? await ProcessRunner.run(binary, arguments: ["-test.v", "-test.run", "^\(test.function ?? "")$"],
                                                   in: dir, environment: ["GOTRACEBACK": "single"], timeout: testTimeLimit,
@@ -90,7 +90,7 @@ public actor GoRunner: CodeRunner {
                               expected: nil, location: nil, panicked: false, output: "")
         }
         let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function ?? "", studentFile: studentFile,
-                                     language: language)
+                                     source: source, language: language)
         if result.truncated {
             return TestResult(index: index, test: test, outcome: .printedTooMuch,
                               output: report.output.isEmpty ? result.stderr : report.output)
@@ -244,7 +244,7 @@ enum TestOutput {
         var output = ""
     }
 
-    static func read(stdout: String, stderr: String, test: String, studentFile: String, language: AppLanguage) -> Report {
+    static func read(stdout: String, stderr: String, test: String, studentFile: String, source: String, language: AppLanguage) -> Report {
         var report = Report()
         var printed: [String] = []
         var entries: [(file: String, line: Int, lines: [String])] = []
@@ -269,12 +269,10 @@ enum TestOutput {
 
         // Corrida de dados (com -race): o relatório vai para a saída de erro.
         let all = stdout + "\n" + stderr
-        if all.contains("WARNING: DATA RACE") {
+        if let race = DataRace(in: all, file: studentFile, source: source) {
             report.failed = true
-            report.panicked = true
-            report.message = language.t("Data race: two goroutines touched the same variable at the same time, and at least one was writing.",
-                                        "Corrida de dados: duas goroutines mexeram na mesma variável ao mesmo tempo, e pelo menos uma escrevia.")
-            report.location = frames(in: all, file: studentFile).first
+            report.message = race.message(in: language)
+            report.location = race.culprit.map { SourceLocation(file: studentFile, line: $0.line, column: nil) }
             return report
         }
         if let panic = panic(in: all, file: studentFile) {

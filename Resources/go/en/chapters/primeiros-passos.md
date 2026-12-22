@@ -92,7 +92,7 @@ Compiler messages always follow the same format: file, line, column and the prob
 ./main.go:4:2: declared and not used: total
 ```
 
-Read the whole message, slowly. In this app, each error comes with a plain-language explanation right below it, but the original message is still there, because that is the one you will run into outside of here.
+Read the whole message, slowly. In this app, the most common errors come with a plain-language explanation right below them, but the original message is still there, because that is the one you will run into outside of here.
 
 ## Comments
 

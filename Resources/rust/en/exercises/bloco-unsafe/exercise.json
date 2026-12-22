@@ -11,11 +11,11 @@
   "required": [
     {
       "word": "unsafe",
-      "reason": "the read goes through the raw pointer, and only an `unsafe` block allows that."
+      "reason": "The read goes through the raw pointer, and only an `unsafe` block allows that."
     },
     {
       "word": "*const",
-      "reason": "reading straight from the reference skips the raw pointer, which is what the exercise is about."
+      "reason": "Reading straight from the reference skips the raw pointer, which is what the exercise is about."
     }
   ]
 }

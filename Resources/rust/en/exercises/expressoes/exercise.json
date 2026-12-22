@@ -11,7 +11,7 @@
   "forbidden": [
     {
       "word": "return",
-      "reason": "remove the semicolon and let the last expression be the function's value."
+      "reason": "Remove the semicolon and let the last expression be the function's value."
     }
   ]
 }

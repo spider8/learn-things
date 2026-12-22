@@ -11,7 +11,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "o que falta é copiar um número para fora da lista, e não clonar."
+      "reason": "O que falta é copiar um número para fora da lista, e não clonar."
     }
   ]
 }

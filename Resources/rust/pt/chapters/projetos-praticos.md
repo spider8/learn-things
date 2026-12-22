@@ -62,21 +62,25 @@ enum Movimento { Deposito(i64), Saque(i64), Transferencia { de: String, para: St
 
 fn main() {
     let mut saldos = BTreeMap::from([("Ana".to_string(), 10_000_i64), ("Bia".to_string(), 2_500)]);
-    let valor = 3_000;
-    if saldos["Ana"] >= valor {
-        *saldos.get_mut("Ana").unwrap() -= valor;
-        *saldos.get_mut("Bia").unwrap() += valor;
+    let (de, para, valor) = ("Ana", "Bia", 3_000);
+    let pode = valor > 0
+        && de != para
+        && saldos.contains_key(para)
+        && saldos.get(de).is_some_and(|&saldo| saldo >= valor);
+    if pode {
+        *saldos.get_mut(de).unwrap() -= valor;
+        *saldos.get_mut(para).unwrap() += valor;
     }
     let historico = [
         Movimento::Deposito(10_000),
         Movimento::Saque(500),
-        Movimento::Transferencia { de: "Ana".into(), para: "Bia".into(), valor },
+        Movimento::Transferencia { de: de.into(), para: para.into(), valor },
     ];
     println!("{saldos:?} | {historico:?}");
 }
 ```
 
-Numa transferência, confira as duas contas antes de debitar a origem. Se a conta de destino não existir, o saldo de origem não pode mudar.
+O exemplo confere as duas contas antes de debitar a origem: se a de destino não existir, nenhum saldo muda. Os `unwrap` não falham porque `pode` já garantiu que as duas existem. No exercício há mais uma conferência, a do crédito que passaria do maior `i64`.
 
 ## 3. Analisador de texto
 
@@ -132,18 +136,23 @@ Quando há vários arquivos independentes para inspecionar, dividir a lista em l
 use std::thread;
 
 fn main() {
-    let arquivos = vec![("a.txt", "um dois\ntrês"), ("b.txt", "quatro cinco seis")];
+    let arquivos = [("a.txt", "um dois\ntrês"), ("b.txt", "quatro cinco seis"), ("c.txt", "sete")];
+    let por_lote = arquivos.len().div_ceil(2); // no máximo dois lotes
     let mut handles = Vec::new();
-    for (nome, conteudo) in arquivos {
+    for lote in arquivos.chunks(por_lote) {
+        let lote = lote.to_vec();
         handles.push(thread::spawn(move || {
-            let palavras = conteudo.split_whitespace().count();
-            (nome, palavras)
+            let mut parcial = Vec::new();
+            for (nome, conteudo) in lote {
+                parcial.push((nome, conteudo.split_whitespace().count()));
+            }
+            parcial
         }));
     }
-    let mut totais: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
+    let mut totais: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
     totais.sort_by_key(|(nome, _)| *nome);
     println!("{totais:?}");
 }
 ```
 
-Repare no padrão: cada thread trabalha de forma independente nos próprios dados e só no final reunimos e ordenamos o relatório.
+Repare no padrão: cada thread recebe um lote só dela, e só no final reunimos e ordenamos o relatório.

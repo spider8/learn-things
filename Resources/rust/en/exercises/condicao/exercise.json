@@ -3,7 +3,7 @@
   "concept": "if and types",
   "kind": "predict",
   "file": "condition",
-  "summary": "In many languages, a nonzero number counts as true. Read the program and pick what happens **before** compiling it.",
+  "summary": "In many languages, a nonzero number counts as true. Read the program and, **before** compiling it, pick what happens.",
   "hints": [
     "Reread the first section of the chapter: what can go in the condition of an `if`?"
   ],

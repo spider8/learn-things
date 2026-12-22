@@ -6,7 +6,7 @@
   "forbidden": [
     {
       "word": "len",
-      "reason": "percorra os itens com `for v in valores` em vez de contar posições."
+      "reason": "Percorra os itens com `for v in valores` em vez de contar posições."
     }
   ],
   "hints": [

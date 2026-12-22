@@ -6,15 +6,15 @@
   "forbidden": [
     {
       "word": "for",
-      "reason": "escreva cada função como um encadeamento de iteradores, terminando num consumidor."
+      "reason": "Escreva cada função como um encadeamento de iteradores, terminando num consumidor."
     },
     {
       "word": "while",
-      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+      "reason": "Trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
     },
     {
       "word": "loop",
-      "reason": "trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
+      "reason": "Trocar o `for` por outro laço não muda nada: use um encadeamento de iteradores."
     }
   ],
   "hints": [

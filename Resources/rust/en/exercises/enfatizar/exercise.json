@@ -12,7 +12,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "the fix needs no copy at all: follow where ownership of the text goes."
+      "reason": "The fix needs no copy at all: follow where ownership of the text goes."
     }
   ],
   "required": [

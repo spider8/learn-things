@@ -11,7 +11,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "o conserto não precisa de cópia nenhuma: siga para onde a posse do texto vai."
+      "reason": "O conserto não precisa de cópia nenhuma: siga para onde a posse do texto vai."
     }
   ],
   "required": [

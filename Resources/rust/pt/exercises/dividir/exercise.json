@@ -12,7 +12,7 @@
   "forbidden": [
     {
       "word": "unwrap",
-      "reason": "trate o `None` com `match` ou `unwrap_or`: o `unwrap` entra em pânico quando falta o valor."
+      "reason": "Trate o `None` com `match` ou `unwrap_or`: o `unwrap` entra em pânico quando falta o valor."
     }
   ]
 }

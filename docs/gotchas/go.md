@@ -13,6 +13,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   vence: uma genérica (`cannot use`) precisa vir depois das específicas (`does not implement`,
   `overflows`), senão engole as outras. O teste `glossaryPrefersSpecificMessages` confere as
   três que já brigaram.
+- **Um trecho curto demais no glossário explica o erro errado.** `does not satisfy` pegava também
+  o tipo fora de uma restrição (`string missing in int | float64`), e `format %`, o `String()` que
+  chama a si mesmo (`causes recursive`). Rode o erro no `go`, leia a mensagem inteira e ponha o
+  caso particular antes do geral, com a mensagem real no `glossaryPrefersSpecificMessages`.
 - **Os exemplos do Rascunho ficam em `Resources/go/<idioma>/playground`**, com os mesmos nomes
   de arquivo nos dois idiomas. A ordem do `index.json` é a do painel, e o primeiro é o código
   com que o Rascunho abre. Os títulos não podem se repetir (o painel os usa como identidade);
@@ -73,6 +77,8 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   liberada: as duas metades precisam começar antes do prazo de 1 s. Nesse teste, uma goroutine
   que sobrou de outro teste chamaria a versão trocada; no app não acontece, porque cada teste
   roda num processo próprio.
+- **O enunciado só fala do que o app mostra.** "Leia o `bissexto_test.go` no painel de testes"
+  mandava procurar um arquivo que nenhuma tela abre. O `instructionsDoNotCiteTheTestFile` recusa.
 - **A resposta certa das previsões muda de posição.** Nenhuma era a primeira opção, e marcar a
   segunda acertava 11 de 20. `answerPositionsVary` exige toda posição usada e nenhuma em mais de
   um terço. O progresso guarda o `id` da opção, então reordenar não perde respostas; mude a
@@ -95,6 +101,9 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   Command Line Tools (conferido no Go 1.27.5). O app chegou a desligar o detector sem elas; hoje todo
   exercício com `race` usa o detector. Só ele pega a leitura sem trava de
   `Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`.
+- **O relatório do `-race` começa pelo acesso mais recente, que muitas vezes é o certo.** O app
+  marcava o `c.total++` travado, e o defeito era a leitura sem trava em `Valor`. O `DataRace` lê os
+  dois acessos, vê no código do aluno qual está sem trava e marca esse; a mensagem cita os dois.
 - **Trava solta entre conferir e gravar não é corrida de dados.** O `-race` não a acusa, e um
   teste com um saldo só passava em quase metade das vezes. O `saque` repete a disputa pelo
   último saque em dez mil contas; com o detector, que muda o ritmo das goroutines, a resposta errada

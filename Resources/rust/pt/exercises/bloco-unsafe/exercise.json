@@ -10,11 +10,11 @@
   "required": [
     {
       "word": "unsafe",
-      "reason": "a leitura passa pelo ponteiro cru, e só um bloco `unsafe` permite isso."
+      "reason": "A leitura passa pelo ponteiro cru, e só um bloco `unsafe` permite isso."
     },
     {
       "word": "*const",
-      "reason": "ler direto da referência dispensa o ponteiro cru, que é o assunto do exercício."
+      "reason": "Ler direto da referência dispensa o ponteiro cru, que é o assunto do exercício."
     }
   ]
 }

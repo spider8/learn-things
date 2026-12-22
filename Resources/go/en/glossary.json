@@ -65,6 +65,11 @@
     "text": "In a constraint, `float64` accepts only `float64` itself. A type defined from it, such as `type Money float64`, is left out. With `~float64`, the constraint accepts every type whose underlying type is `float64`."
   },
   {
+    "id": "fora-da-restricao",
+    "title": "The type is not in the constraint",
+    "text": "The generic function only accepts the types in its constraint, and the one in this call is not among them. With `int | float64`, for example, a `string` is left out. Call it with an accepted type, or widen the constraint: `cmp.Ordered` covers numbers and strings. With `comparable`, the type has to support `==`, and slices, maps and functions don't."
+  },
+  {
     "id": "nao-implementa",
     "title": "The type doesn't satisfy the interface",
     "text": "A method of the interface is missing, or it has a different signature. A common case: the method was written with a pointer receiver (`func (a *Account) …`), so only `*Account` satisfies the interface, not `Account`. Pass `&value`, or change the receiver."
@@ -110,9 +115,29 @@
     "text": "The index is a constant, and the compiler already knows it's past the array's length. Indexes go from `0` to `len(a)-1`."
   },
   {
+    "id": "sem-package",
+    "title": "The file doesn't start with package",
+    "text": "Every Go file starts with the `package` line, before the imports and the code. In the exercises, it is `package main`. If the file is empty, write that line back, or restore the starting code."
+  },
+  {
+    "id": "texto-aberto",
+    "title": "A string without its closing quote",
+    "text": "A string in double quotes has to close on the same line where it opened: the final `\"` is missing. For text that spans several lines, use backquotes, which have to close too. Other errors on the same line usually go away along with this one."
+  },
+  {
+    "id": "runa-longa",
+    "title": "Single quotes with more than one character",
+    "text": "In Go, single quotes hold a single rune, like `'a'`. A string, even a short one, goes in double quotes: `\"hi\"`."
+  },
+  {
     "id": "sintaxe",
     "title": "Syntax error",
     "text": "The compiler couldn't even read the code. The most common causes: the `{` of a `func`, `if` or `for` on the next line (Go inserts a `;` at the end of the line and splits it from the statement), a missing comma at the end of a line in a list that goes on, and parentheses or braces that don't close."
+  },
+  {
+    "id": "vet-recursao",
+    "title": "The method calls itself",
+    "text": "To write a value, `fmt` calls its `String()` method (or `Error()`). If that method passes the value itself to `fmt`, it gets called again, without end. Convert to the underlying type first: for a `type Day int`, use `int(d)`; for a struct, pass its fields."
   },
   {
     "id": "vet-formato",

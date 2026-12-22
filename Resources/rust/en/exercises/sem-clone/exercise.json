@@ -7,7 +7,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "the goal is to borrow the text, not to copy it."
+      "reason": "The goal is to borrow the text, not to copy it."
     }
   ],
   "hints": [

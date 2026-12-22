@@ -49,10 +49,10 @@ Enquanto `clicar` existir e ainda for usada, ela segura a `&mut` de `cliques`. L
 
 ```rust,compile_fail,E0502
 fn main() {
-    let mut lista = vec![1, 2];
-    let mut adicionar = || lista.push(3);
-    println!("{lista:?}");
-    adicionar();
+    let mut cliques = 0;
+    let mut clicar = || cliques += 1;
+    println!("{cliques} cliques");
+    clicar();
 }
 ```
 

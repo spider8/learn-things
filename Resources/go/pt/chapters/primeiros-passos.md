@@ -92,7 +92,7 @@ As mensagens do compilador seguem sempre o mesmo formato: arquivo, linha, coluna
 ./main.go:4:2: declared and not used: total
 ```
 
-Leia a mensagem inteira, devagar. Neste app, cada erro aparece com uma explicação em português logo abaixo, mas a mensagem original continua lá, porque é ela que você vai encontrar fora daqui.
+Leia a mensagem inteira, devagar. Neste app, os erros mais comuns aparecem com uma explicação em português logo abaixo, mas a mensagem original continua lá, porque é ela que você vai encontrar fora daqui.
 
 ## Comentários
 

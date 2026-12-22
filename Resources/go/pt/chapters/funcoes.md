@@ -151,7 +151,7 @@ Zera
 
 Quando `Zera` termina, o espaço dela some, e o `x` de `main` nunca foi tocado. Para a função mudar um valor de quem chama, o caminho mais simples é devolver o valor novo e deixar quem chamou atribuir: `x = Dobro(x)`. O outro caminho é passar o endereço da variável, um ponteiro, que tem um capítulo próprio.
 
-Essa regra vale para todos os tipos, inclusive os maiores, como as structs do capítulo seguinte. Ela é o motivo de uma função em Go nunca trocar por surpresa o valor de uma variável sua: sem o endereço dela, a função só tem uma cópia. Fique atento a dois tipos que vêm adiante, as slices e os mapas. A cópia deles é pequena e aponta para os mesmos dados, e por isso a função consegue mudar os elementos que você enxerga.
+Essa regra vale para todos os tipos, inclusive os maiores, como as structs, que têm um capítulo próprio. Ela é o motivo de uma função em Go nunca trocar por surpresa o valor de uma variável sua: sem o endereço dela, a função só tem uma cópia. Fique atento a dois tipos que vêm adiante, as slices e os mapas. A cópia deles é pequena e aponta para os mesmos dados, e por isso a função consegue mudar os elementos que você enxerga.
 
 ## Funções são valores
 

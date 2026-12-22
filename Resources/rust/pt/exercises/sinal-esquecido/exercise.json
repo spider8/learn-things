@@ -10,7 +10,7 @@
   "forbidden": [
     {
       "word": "_",
-      "reason": "escreva o braço de `Bicicleta`: com `_`, a próxima variante nova passaria sem aviso."
+      "reason": "Escreva o braço de `Bicicleta`: com `_`, a próxima variante nova passaria sem aviso."
     }
   ]
 }

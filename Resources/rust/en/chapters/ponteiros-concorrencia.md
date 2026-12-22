@@ -133,7 +133,7 @@ heap
 
 ## Weak and cycles
 
-Imagine a folder that owns its children. If each child also holds an `Rc` pointing to the folder, parent and child keep each other alive even after you close the window. Rust allows the cycle. Both counts stay above zero and the memory stays allocated.
+Imagine a folder that owns its children. If each child also holds an `Rc` pointing to the folder, parent and child keep each other alive even after the rest of the program no longer uses either of them. Rust allows the cycle. Both counts stay above zero and the memory stays allocated.
 
 The folder should keep its children alive. The way back can use `Weak<T>`. `Rc::downgrade` creates this link without adding a strong owner. `upgrade()` tries to obtain a temporary `Rc` and returns `None` if the value has already been dropped. Predict both lines before running this.
 

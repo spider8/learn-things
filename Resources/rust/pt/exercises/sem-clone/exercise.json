@@ -6,7 +6,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "o objetivo é emprestar o texto, e não copiá-lo."
+      "reason": "O objetivo é emprestar o texto, e não copiá-lo."
     }
   ],
   "hints": [

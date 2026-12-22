@@ -16,7 +16,7 @@ grades.push(10);
 println!("{} tasks, {} grades: {grades:?}", tasks.len(), grades.len());
 ```
 
-The empty `Vec` needs a type annotation, because nothing in it says what it will hold. With `vec![7, 9, 4]`, the compiler infers `Vec<i32>`.
+The annotation on `tasks` states the type, but here the compiler would infer it from the `push` calls. It is only required when nothing in the rest of the code says what the empty `Vec` will hold. With `vec![7, 9, 4]`, the compiler infers `Vec<i32>`.
 
 Inside, a `Vec` is like a `String`: on the stack, a pointer, `len` and `cap`; on the heap, the items side by side. `cap` is the space already reserved. As long as `len` does not go past it, a `push` just writes into the next free slot. When it does, the `Vec` reserves a bigger block, copies the items over and gives back the old one, as the borrowing chapter showed. If you already know how many items are coming, you can reserve the space up front with `Vec::with_capacity(4)`. In the diagram, `_` is a slot that is reserved but still empty:
 

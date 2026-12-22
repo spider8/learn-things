@@ -1,3 +1,4 @@
+#[allow(unused_imports)] // a macro chega aqui sem o import; uma função que ela chame, não
 use super::*;
 
 /// Cria mapa vazio e mapa com múltiplos itens

@@ -13,12 +13,12 @@
     {
       "word": "BAKE_TIME",
       "pattern": "^(?![\\s\\S]*(?:(?:[-*+/<>]=?|\\b(?:min|max)\\()\\s*40(?:_?u32)?\\b|\\b40(?:_?u32)?\\b\\s*(?:[-*+/<>]|\\.(?!\\.))))[\\s\\S]*\\bBAKE_TIME\\b(?!\\s*:)",
-      "reason": "declaring the constant is not enough: the calculation has to read it, without repeating the 40."
+      "reason": "Declaring the constant is not enough: the calculation has to read it, without repeating the 40."
     },
     {
       "word": "MINUTES_PER_LAYER",
       "pattern": "^(?![\\s\\S]*(?:(?:[-*+/<>]=?|\\b(?:min|max)\\()\\s*3(?:_?u32)?\\b|\\b3(?:_?u32)?\\b\\s*(?:[-*+/<>]|\\.(?!\\.))))[\\s\\S]*\\bMINUTES_PER_LAYER\\b(?!\\s*:)",
-      "reason": "declaring the constant is not enough: the calculation has to read it, without repeating the 3."
+      "reason": "Declaring the constant is not enough: the calculation has to read it, without repeating the 3."
     }
   ]
 }

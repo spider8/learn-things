@@ -105,6 +105,11 @@
     "text": "Through a reference you can read, but not take the value away from its owner. Clone the field (`.clone()`), swap it for another value with `std::mem::take`, or work with a reference to the field (`&x.field`)."
   },
   {
+    "id": "E0594",
+    "title": "Changing something immutable",
+    "text": "You tried to change a variable, or one of its fields, that was not declared with `mut`. If it is yours, declare it with `let mut`; that includes what a closure changes. If the value came in through a `&T` reference, the function can only read it: ask for `&mut T`."
+  },
+  {
     "id": "E0596",
     "title": "Mutable borrow of something immutable",
     "text": "To borrow with `&mut`, the owning variable has to be `let mut`, and a parameter has to be declared as `&mut T`. A closure that changes what it captured also needs `let mut` to be called."

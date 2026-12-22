@@ -2,7 +2,7 @@
   "title": "One import too many",
   "concept": "unused imports",
   "kind": "predict",
-  "summary": "The program imports two packages, but only one shows up in the code. Choose what happens **before** it runs.",
+  "summary": "The program imports two packages, but only one shows up in the code. **Before** running it, choose what happens.",
   "hints": [
     "Read the section \"A demanding compiler\" again: what does Go do with an `import` that nobody uses?"
   ],

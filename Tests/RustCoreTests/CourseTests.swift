@@ -55,6 +55,15 @@ extension Exercise {
         #expect(RustLanguage().violations(of: exercise, in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
     }
 
+    /// O motivo de uma palavra proibida ou obrigatória aparece como frase solta no cartão da recusa.
+    @Test func ruleReasonsAreSentences() {
+        for exercise in allExercises {
+            for rule in exercise.forbidden + exercise.required {
+                #expect(rule.reason.first?.isLowercase == false && rule.reason.hasSuffix("."), "\(exercise.tag) · \(rule.word): \(rule.reason)")
+            }
+        }
+    }
+
     @Test func testNamesComeFromDocComments() {
         let cases = RustLanguage.parseTests("""
         use super::*;
@@ -78,10 +87,12 @@ extension Exercise {
     func solutionPasses(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.solution)
-        guard case .ran(let results, _) = outcome else {
+        guard case .ran(let results, let warnings) = outcome else {
             Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
+        // Um aviso na solução mostrada, ou no arquivo de testes, não ensina nada.
+        #expect(warnings.isEmpty, "\(exercise.tag): \(warnings.map(\.rendered).joined(separator: "\n"))")
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.obtained ?? "") \(result.expected ?? "")")
         }

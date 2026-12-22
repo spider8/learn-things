@@ -105,6 +105,11 @@
     "text": "Pela referência dá para ler, não para tirar o valor do dono. Clone o campo (`.clone()`), troque por outro com `std::mem::take`, ou trabalhe com uma referência ao campo (`&x.campo`)."
   },
   {
+    "id": "E0594",
+    "title": "Alteração de algo imutável",
+    "text": "Você tentou mudar uma variável, ou um campo dela, que não foi declarada com `mut`. Se ela é sua, declare com `let mut`; vale também para o que uma closure altera. Se o valor chegou por uma referência `&T`, a função só pode ler: peça `&mut T`."
+  },
+  {
     "id": "E0596",
     "title": "Empréstimo mutável de algo imutável",
     "text": "Para emprestar com `&mut`, a variável dona precisa ser `let mut`, e um parâmetro precisa ser declarado como `&mut T`. Uma closure que altera o que capturou também precisa de `let mut` para ser chamada."

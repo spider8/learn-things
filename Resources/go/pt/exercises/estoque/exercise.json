@@ -2,7 +2,7 @@
   "title": "Número como condição",
   "concept": "o if só aceita bool",
   "kind": "predict",
-  "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e escolha o que acontece **antes** de rodar.",
+  "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e, **antes** de rodar, escolha o que acontece.",
   "hints": [
     "Releia a seção \"Só bool\": o que pode ir na condição de um `if`?"
   ],
