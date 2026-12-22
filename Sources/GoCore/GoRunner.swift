@@ -104,14 +104,14 @@ public actor GoRunner: CodeRunner {
                               location: nil, panicked: false, output: report.output)
         }
         var message = report.message
-        if message == nil {
+        if message == nil, report.comparisons.isEmpty {
             message = report.failed
                 ? language.t("The test failed without saying why.", "O teste falhou sem dizer por quê.")
                 : language.t("The program ended in the middle of the test (code \(result.status)). An os.Exit in your code ends the tests too.",
                              "O programa terminou no meio do teste (código \(result.status)). Um os.Exit no seu código encerra os testes também.")
         }
         return TestResult(index: index, test: test, outcome: .failed, message: message, obtained: report.obtained,
-                          expected: report.expected, location: report.location, panicked: report.panicked,
+                          expected: report.expected, comparisons: report.comparisons, location: report.location, panicked: report.panicked,
                           output: report.output)
     }
 
@@ -239,6 +239,7 @@ enum TestOutput {
         var message: String?
         var obtained: String?
         var expected: String?
+        var comparisons: [ValueComparison] = []
         var location: SourceLocation?
         var panicked = false
         var output = ""
@@ -286,20 +287,30 @@ enum TestOutput {
         var messages: [String] = []
         for entry in entries {
             var rest: [String] = []
+            var obtained: String?
+            var expected: String?
             for line in entry.lines {
                 let (got, want) = language == .en ? ("got: ", "want: ") : ("obtido: ", "esperado: ")
                 if line.hasPrefix(got) {
-                    if report.obtained == nil { report.obtained = String(line.dropFirst(got.count)) }
+                    if obtained == nil { obtained = String(line.dropFirst(got.count)) }
                 } else if line.hasPrefix(want) {
-                    if report.expected == nil { report.expected = String(line.dropFirst(want.count)) }
+                    if expected == nil { expected = String(line.dropFirst(want.count)) }
                 } else {
                     rest.append(line)
                 }
             }
             if report.location == nil { report.location = SourceLocation(file: entry.file, line: entry.line, column: nil) }
             let text = rest.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-            if !text.isEmpty { messages.append(text) }
+            // Cada `t.Errorf` com os dois valores é uma comparação, e o texto dele diz de quê.
+            if let obtained, let expected {
+                report.comparisons.append(ValueComparison(text.isEmpty ? nil : text, obtained: obtained, expected: expected))
+            } else {
+                report.obtained = report.obtained ?? obtained
+                report.expected = report.expected ?? expected
+                if !text.isEmpty { messages.append(text) }
+            }
         }
+        if let first = report.comparisons.first { (report.obtained, report.expected) = (first.obtained, first.expected) }
         if !messages.isEmpty { report.message = messages.joined(separator: "\n") }
         return report
     }

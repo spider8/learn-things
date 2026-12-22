@@ -153,7 +153,7 @@ func TestZero(t *testing.T) {
         #expect(first.outcome == .failed)
         #expect(first.obtained == "6")
         #expect(first.expected == "4")
-        #expect(first.message == "Dobro(2)")
+        #expect(first.comparisons.first?.what == "Dobro(2)")
         #expect(first.output == "dobrando 2")
         #expect(first.location == SourceLocation(file: "dobro_test.go", line: 7, column: nil))
         #expect(!first.panicked)
@@ -184,8 +184,30 @@ func TestZero(t *testing.T) {
         let first = try #require(results.first)
         #expect(first.obtained == "6")
         #expect(first.expected == "4")
-        #expect(first.message == "Double(2)")
+        #expect(first.comparisons == [ValueComparison("Double(2)", obtained: "6", expected: "4")])
+        #expect(first.message == nil)
         #expect(first.location?.file == "double_test.go")
+    }
+
+    /// Um teste que confere vários valores mostra todos os que falharam, cada um com o seu par.
+    @Test func readsEveryFailedCheck() {
+        let stdout = """
+        === RUN   TestBordas
+            conceito_test.go:15: Conceito(90)
+                obtido: "B"
+                esperado: "A"
+            conceito_test.go:16: Conceito(75)
+                obtido: "C"
+                esperado: "B"
+            conceito_test.go:20: não devia chegar aqui
+        --- FAIL: TestBordas (0.00s)
+        FAIL
+        """
+        let report = TestOutput.read(stdout: stdout, stderr: "", test: "TestBordas", studentFile: "conceito.go", source: "", language: .pt)
+        #expect(report.comparisons == [ValueComparison("Conceito(90)", obtained: "\"B\"", expected: "\"A\""),
+                                       ValueComparison("Conceito(75)", obtained: "\"C\"", expected: "\"B\"")])
+        #expect(report.message == "não devia chegar aqui")
+        #expect(report.location?.line == 15)
     }
 
     @Test(.enabled(if: toolchain != nil)) func readsPanicsInTests() async throws {
