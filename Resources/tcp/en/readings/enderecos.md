@@ -8,14 +8,8 @@ A segment traveling from ana to web carries three kinds of address, and each ans
 
 Here are the addresses in the pocket network:
 
-```
-node  interface   IP              MAC
-ana   eth0        10.0.0.2        02:00:00:00:00:02
-bia   eth0        10.0.0.3        02:00:00:00:00:03
-r1    eth0        10.0.0.1        02:00:00:00:00:01
-r1    eth1        192.168.7.1     02:00:00:00:00:11
-r1    eth2        172.16.0.1      02:00:00:00:00:21
-web   eth0        192.168.7.10    02:00:00:00:00:10
+```figure pocket-interfaces
+r1 has one interface on each network: eth0 on the lan with ana and bia, eth1 on the wan with web, eth2 toward the ISP. Each interface has its own IP and its own MAC.
 ```
 
 Notice that r1 has three IP addresses and three MACs, one pair per interface. A router does not have "an" address: it has one on each network it connects.
@@ -35,13 +29,8 @@ Here is the point that trips people up most at first: **ana needs r1's MAC, not 
 
 ana knows the next hop's IP, but Ethernet delivers only by MAC. ARP bridges the gap with a broadcast question and a direct answer. In the Handshake scenario, the conversation starts like this:
 
-```
-0 ms    ana → all (lan)     ARP: who has 10.0.0.1? tell 10.0.0.2
-1 ms    r1  → ana           ARP: 10.0.0.1 is at 02:00:00:00:00:01
-2 ms    ana → r1            ipv4: SYN to 192.168.7.10, TTL 64
-3 ms    r1  → all (wan)     ARP: who has 192.168.7.10?
-23 ms   web → r1            ARP: 192.168.7.10 is at 02:00:00:00:00:10
-43 ms   r1  → web           ipv4: same SYN, TTL 63
+```figure arp-before-syn
+On each link, an ARP question to everyone and a direct reply come before the SYN: ana asks for r1, then r1 asks for web. The SYN leaves ana at 2 ms and reaches web at 63 ms.
 ```
 
 While waiting for the reply, the datagram sits in an interface queue. Afterward, the IP–MAC pair stays cached for 30 s, so subsequent frames leave immediately: ana's later segments take 21 ms to reach web, compared to 63 ms for the initial SYN.
@@ -54,12 +43,8 @@ An unanswered request lives for 5 s. After that, the interface gives up, drops t
 
 r1 decides using its routing table. Each entry says: destinations matching this prefix leave via this interface toward this next hop. When next hop is empty, the network is directly attached and the next hop is the destination itself.
 
-```
-destination       iface   next hop
-0.0.0.0/0         eth2    172.16.0.2
-192.168.0.0/16    eth2    172.16.0.2
-10.0.0.0/24       eth0    direct
-192.168.7.0/24    eth1    direct
+```figure longest-prefix
+r1’s routing table against a destination: a route matches when its fixed octets equal the destination’s, ∗ accepts any number, and among the matches the longest prefix wins.
 ```
 
 Destination 192.168.7.10 matches three entries: /0 (which matches everything), /16, and /24. The **longest prefix** wins, the /24, because it is the most specific: /16 describes a broad block, while /24 describes this exact subnet. Insertion order does not matter, and r1's table is intentionally out of order. A router that stops at the first matching entry sends web's traffic out eth2 to the ISP.
