@@ -88,7 +88,13 @@ public actor RustRunner: CodeRunner {
                               output: TestOutput.captured(result.stdout, test: name) ?? result.stderr)
         }
         if result.timedOut {
-            return TestResult(index: index, test: test, outcome: .timedOut, output: TestOutput.captured(result.stdout, test: name) ?? "")
+            // O libtest guarda o que o `println!` escreve, e aqui um laço que só imprime parece um que
+            // só não termina. Outra rodada, com a saída solta, mostra qual dos dois é.
+            let loose = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1", "--nocapture"],
+                                                     in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: .seconds(1),
+                                                     outputLimit: 64 * 1024)
+            return TestResult(index: index, test: test, outcome: loose?.truncated == true ? .printedTooMuch : .timedOut,
+                              output: loose.flatMap { TestOutput.captured($0.stdout, test: name) ?? $0.stderr } ?? "")
         }
         if result.status == 0,
            result.stdout.contains("test \(name) ... ok") || result.stdout.contains("test \(name) - should panic ... ok") {
@@ -356,9 +362,9 @@ enum TestOutput {
 
     /// O que o teste imprimiu antes de terminar, se ele chegou a imprimir.
     static func captured(_ stdout: String, test: String) -> String? {
-        let lines = stdout.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.hasPrefix("running ") && !$0.hasPrefix("test \(test)") }
-        let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Com `--nocapture`, a primeira linha impressa vem logo depois de `test nome ... `.
+        let start = stdout.range(of: "test \(test)").flatMap { stdout.range(of: " ... ", range: $0.upperBound..<stdout.endIndex) }
+        let text = stdout[(start?.upperBound ?? stdout.startIndex)...].trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
     }
 

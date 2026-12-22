@@ -99,13 +99,16 @@ import LearnCore
         #expect(results.allSatisfy { $0.outcome == .timedOut })
     }
 
-    /// O libtest guarda o que o `println!` imprime; quem escreve direto na saída enche o teto.
-    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func endlessPrintingIsNamed() async throws {
+    /// O libtest guarda o que o `println!` imprime, e quem escreve direto na saída passa por ele: os
+    /// dois enchem o teto, e o resultado é o mesmo.
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2)),
+          arguments: [#"println!("oi")"#, #"eprintln!("oi")"#, #"std::io::stdout().write_all(b"oi\n").unwrap()"#])
+    func endlessPrintingIsNamed(_ print: String) async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
-        use std::io::Write;
+        #[allow(unused_imports)] use std::io::Write;
         fn contar_ate(_n: u32) -> u32 {
-            loop { std::io::stdout().write_all(b"oi\\n").unwrap(); }
+            loop { \(print); }
         }
         """)
         guard case .ran(let results, _) = outcome else {
