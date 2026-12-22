@@ -8,12 +8,8 @@ Um **índice** é uma segunda árvore, ordenada pela coluna que você quer procu
 
 Cada entrada de um índice sobre `nome` é um registro com dois valores: o nome e o rowid da linha que o tem.
 
-```
-[NULL, 40]
-['ana', 7]
-['ana', 31]
-['bia', 2]
-['caio', 18]
+```figure index-entries
+As mesmas cinco linhas duas vezes: no índice pelo nome, na tabela pelo rowid. O rowid de cada entrada leva à linha dela, e as duas entradas `'ana'` só ficam vizinhas no índice.
 ```
 
 O rowid no fim tem dois papéis. Ele faz toda entrada ser única, mesmo quando dez linhas têm o mesmo nome, e assim a árvore nunca precisa decidir onde entra uma repetida. E ele é o caminho de volta até a linha: o índice responde "quais rowids têm `'ana'`", e a tabela responde o resto.
@@ -24,12 +20,8 @@ Para achar todas as `'ana'`, o cursor faz `seek(['ana'])`. Uma chave mais curta 
 
 A árvore de um índice difere da de uma tabela num ponto que muda muita coisa: **as páginas internas também guardam entradas**. Uma célula interna é um filho da esquerda e uma chave inteira, e essa chave é uma entrada de verdade, que não aparece em nenhum outro lugar da árvore. Tudo no filho da esquerda vem antes dela, e tudo entre ela e a chave da próxima célula fica no próximo filho.
 
-```
-                 [ ['caio', 18] ]
-                 /              \
-     [ ['ana', 7]             [ ['dora', 5]
-       ['ana', 31]              ['eva', 11] ]
-       ['bia', 2] ]
+```figure index-tree
+A raiz guarda `['caio', 18]`, que não está em nenhuma das folhas. Andar em ordem é passar pela folha da esquerda, subir até essa entrada e descer à folha da direita.
 ```
 
 Isso muda a divisão. Quando uma página de índice enche, a entrada do meio não fica em nenhuma das metades: ela sobe para o pai. Numa árvore de tabela o pai só ganha uma cópia de uma chave, e a linha fica na folha. Aqui é a própria entrada que sobe. Quem paga é o cursor, já que andar em ordem quer dizer visitar entradas internas entre uma folha e outra.
@@ -49,7 +41,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM cliente WHERE nome = 'ana';
 ```
 
-```
+```console
 QUERY PLAN
 `--SEARCH cliente USING INDEX cliente_nome (nome=?)
 ```

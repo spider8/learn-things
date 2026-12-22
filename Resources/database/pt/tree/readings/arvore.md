@@ -6,24 +6,16 @@ Manter as páginas ordenadas pelo rowid não resolve. Daria para fazer uma busca
 
 A resposta é uma árvore de páginas. Algumas páginas, as **páginas internas**, não guardam linha nenhuma: só chaves e números de outras páginas. Para achar um rowid, leia a raiz, escolha o filho cujo intervalo o cobre, e repita até chegar a uma **folha**, onde estão as linhas.
 
-```
-             raiz  [ 4000 | 8000 ]
-             /             |             \
- [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
-  /     |     \      /     |     \      /   \
-folha folha folha  folha folha folha  folha folha
+```figure table-tree
+Uma árvore de tabela: a raiz, a página 2, guarda as chaves 4000 e 8000; abaixo dela, três páginas internas com as chaves 1300 e 2700, 5300 e 6600, e 9300; embaixo, oito folhas. Uma busca lê uma página por nível.
 ```
 
 ## Larga e rasa
 
 O truque todo está na largura de cada página interna. Numa árvore de tabela, uma célula interna é um número de página de 4 bytes e um rowid em varint, em geral de 3 ou 4 bytes, mais o ponteiro de 2 bytes até a célula: uns 10 bytes. Uma página de 4 KB guarda perto de 400 delas. Uma folha guarda as linhas que couberem, digamos 40 linhas de 100 bytes.
 
-```
-níveis   linhas ao alcance
-     1   40               a raiz é uma folha
-     2   400 × 40         = 16.000
-     3   400 × 400 × 40   = 6.400.000
-     4   400³ × 40        = 2.560.000.000
+```figure tree-reach
+Um nível a mais custa uma página lida a mais e alcança 400 vezes mais linhas: 40, 16.000, 6.400.000, 2.560.000.000.
 ```
 
 Três níveis alcançam milhões de linhas, e quatro alcançam bilhões. Achar qualquer linha lê uma página por nível, e a raiz e o nível logo abaixo dela são lidos tantas vezes que ficam no cache do pager. Na prática, uma busca numa tabela de milhões de linhas custa uma ou duas leituras do disco.

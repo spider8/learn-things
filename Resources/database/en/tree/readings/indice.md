@@ -8,12 +8,8 @@ An **index** is a second tree, sorted by the column you want to search. It holds
 
 Each entry of an index on `name` is a record with two values: the name and the rowid of the row that has it.
 
-```
-[NULL, 40]
-['ana', 7]
-['ana', 31]
-['bia', 2]
-['caio', 18]
+```figure index-entries
+The same five rows twice: in the index by name, in the table by rowid. The rowid in each entry leads to its row, and the two `'ana'` entries sit next to each other only in the index.
 ```
 
 The rowid at the end does two jobs. It makes every entry unique, even when ten rows share a name, so the tree never has to decide where a duplicate goes. And it is the way back to the row: the index answers "which rowids have `'ana'`", and the table answers the rest.
@@ -24,12 +20,8 @@ To find every `'ana'`, the cursor seeks `['ana']`. A shorter key compares as equ
 
 An index tree differs from a table tree in one way that changes a lot: its **interior pages hold entries too**. An interior cell is a left child and a whole key, and that key is a real entry that appears nowhere else in the tree. Everything in the left child sorts before it, everything between it and the next cell's key is in the next child.
 
-```
-                 [ ['caio', 18] ]
-                 /              \
-     [ ['ana', 7]             [ ['dora', 5]
-       ['ana', 31]              ['eva', 11] ]
-       ['bia', 2] ]
+```figure index-tree
+The root holds `['caio', 18]`, which is in neither leaf. Walking in order goes through the left leaf, up to that entry, and down to the right leaf.
 ```
 
 That makes the split different. When an index page fills, the entry in the middle does not stay in either half: it moves up into the parent. In a table tree the parent only gets a copy of a key, and the row stays in the leaf. Here the entry itself climbs. The cursor pays for it, since walking in order means visiting interior entries between the leaves.
@@ -49,7 +41,7 @@ EXPLAIN QUERY PLAN
 SELECT * FROM customer WHERE name = 'ana';
 ```
 
-```
+```console
 QUERY PLAN
 `--SEARCH customer USING INDEX customer_name (name=?)
 ```
