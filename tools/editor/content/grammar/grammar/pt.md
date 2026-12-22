@@ -4,27 +4,16 @@ role: o leitor
 
 Um comando do modo Normal é uma frase com uma gramática fixa:
 
-```
-[contagem] [operador [contagem]] movimento-ou-objeto
-[contagem] ação
+```figure command-grammar
+Uma palavra tracejada pode faltar. A segunda contagem só vem depois de um operador.
 ```
 
 `dw` é um operador e um movimento. `2d3w` tem duas contagens, e elas se **multiplicam**: apaga seis palavras. `dd` repete o operador, o que quer dizer a linha inteira, o movimento que o Vim chama de `_`. `diw` é um operador e um objeto de texto, `i` ou `a` seguido do que o objeto é. `p`, `u`, `i` e as outras ações não levam movimento nenhum. Algumas teclas são atalhos para uma frase inteira: `x` é `dl`, `X` é `dh`, `D` é `d$`, `C` é `c$`, `s` é `cl`, `S` é `cc`, e `Y` é `yy`.
 
 Estas são todas as palavras que o leitor precisa conhecer:
 
-```
-operadores d c y
-movimentos h j k l 0 ^ $ G gg
-           w W b B e E ge gE
-           f t F T   (e um caractere)
-           ; , %
-objetos    i ou a, e depois um de
-           w W p " ' `
-           ( ) b   [ ]   { } B   < >
-ações      i a I A o O p P
-           u <C-r> . :
-atalhos    x X D C s S Y
+```figure command-words
+Todas as teclas que o leitor conhece, por papel. Um atalho vale o comando ao lado dele.
 ```
 
 O editor junta teclas até elas formarem um comando. Depois de cada tecla ele chama `parseCommand(keys)` com todas as teclas até ali, e você responde uma de quatro coisas: `pending` (falta tecla, como depois de `d` ou `d2` ou `f`), `done` com o comando lido, `cancel` se veio um `<Esc>`, ou `invalid` se as teclas nunca vão formar um comando, como `Q`. No `invalid` o editor apita e recomeça.

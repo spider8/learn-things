@@ -5,9 +5,8 @@ summary: Bytes, caracteres e linhas; a quebra final; o que o JavaScript chama de
 
 Um arquivo de texto é uma sequência de bytes e mais nada. Não há linha nele, nem cursor, nem página: um arquivo com duas linhas de texto é os bytes da primeira linha, o byte 10, os bytes da segunda linha, e em geral o byte 10 de novo.
 
-```
-u  m  \n d  o  i  s  \n
-75 6d 0a 64 6f 69 73 0a
+```figure bytes
+Cada byte do arquivo, em hexadecimal, embaixo do caractere dele. Clique num para ver a conta.
 ```
 
 A linha de baixo mostra cada byte em hexadecimal, dois dígitos de `0` a `f`, em que o primeiro vale 16 vezes mais: `0a` é o 10, a quebra de linha, e `75` é 7 × 16 + 5 = 117, o código do `u`.
@@ -22,10 +21,8 @@ Essa convenção tem dois casos de borda que todo editor precisa decidir. Um arq
 
 Este curso guarda o mesmo indicador. `openText` tira a quebra final e se lembra dela, e o texto que o buffer guarda é o que fica entre as quebras:
 
-```
-arquivo   'um\ndois\n'     texto 'um\ndois'   finalNewline true
-arquivo   'um\ndois'       texto 'um\ndois'   finalNewline false
-arquivo   ''               texto ''           finalNewline false
+```figure open-text
+O que o `openText` faz com três arquivos: a quebra final sai do texto e vira um indicador.
 ```
 
 Ao gravar, os dois diferem. Este curso escreve de volta o que leu, então o arquivo do meio continua sem a quebra. O Vim, com a opção `fixendofline` ligada por padrão, acrescenta a que falta.
@@ -40,11 +37,8 @@ O curso vai pelo caminho simples e diz isso: um caractere é uma unidade da stri
 
 As três estruturas desta parte não se parecem nada por dentro, mas respondem às mesmas perguntas, e o editor só faz essas:
 
-```
-length              quantos caracteres o texto tem
-slice(from, to)     o texto entre duas posições
-insert(at, text)    põe texto numa posição
-delete(from, to)    tira o texto entre duas posições
+```figure buffer-contract
+O contrato inteiro, sobre o texto `um dois`.
 ```
 
 As posições contam o texto do jeito que o `slice` conta uma string, com cada quebra valendo um caractere. Linhas não fazem parte do contrato: vêm do índice das linhas da quarta peça, que funciona igual sobre qualquer uma das três.

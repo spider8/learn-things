@@ -4,27 +4,16 @@ role: the parser
 
 A Normal mode command is a sentence with a fixed grammar:
 
-```
-[count] [operator [count]] motion-or-object
-[count] action
+```figure command-grammar
+A dashed word may be missing. A second count only comes after an operator.
 ```
 
 `dw` is an operator and a motion. `2d3w` has two counts, and they **multiply**: it deletes six words. `dd` repeats the operator, which means the whole line, the motion Vim calls `_`. `diw` is an operator and a text object, `i` or `a` followed by what the object is. `p`, `u`, `i` and the other actions take no motion at all. Some keys are shortcuts for a whole sentence: `x` is `dl`, `X` is `dh`, `D` is `d$`, `C` is `c$`, `s` is `cl`, `S` is `cc`, and `Y` is `yy`.
 
 These are all the words the reader has to know:
 
-```
-operators  d c y
-motions    h j k l 0 ^ $ G gg
-           w W b B e E ge gE
-           f t F T   (and a character)
-           ; , %
-objects    i or a, then one of
-           w W p " ' `
-           ( ) b   [ ]   { } B   < >
-actions    i a I A o O p P
-           u <C-r> . :
-shortcuts  x X D C s S Y
+```figure command-words
+Every key the reader knows, by role. A shortcut stands for the command beside it.
 ```
 
 The editor collects keys until they make a command. After each key it calls `parseCommand(keys)` with all the keys so far, and you answer one of four things: `pending` (it needs more keys, like after `d` or `d2` or `f`), `done` with the command read, `cancel` if an `<Esc>` came, or `invalid` if the keys can never make a command, like `Q`. On `invalid` the editor beeps and starts over.

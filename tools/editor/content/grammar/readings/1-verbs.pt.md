@@ -5,11 +5,8 @@ summary: Por que d + w é uma frase, como N operadores e M movimentos dão N × 
 
 Leia `d2w` em voz alta: apagar duas palavras. `ci"`: mudar dentro das aspas. `yap`: copiar um parágrafo. O modo Normal do Vim é uma linguagem pequena, e os comandos dele são frases com uma gramática fixa:
 
-```
-[contagem] verbo [contagem] substantivo
-    2        d       3          w           apagar seis palavras
-             c                  i"          mudar dentro das aspas
-             y                  ap          copiar um parágrafo
+```figure command-sentence
+Três comandos lidos como frases. As contagens se multiplicam: 2 × 3 são seis palavras.
 ```
 
 Os verbos são os **operadores**: `d` para apagar, `c` para mudar, `y` para copiar. O Vim tem mais uma dúzia, como `>` para recuar e `gu` para minúsculas; este curso fica com os três que mais importam. Os substantivos são os **movimentos**, que dizem "do cursor até lá", e os **objetos de texto**, que dizem "esta coisa em volta do cursor".
@@ -18,11 +15,8 @@ Os verbos são os **operadores**: `d` para apagar, `c` para mudar, `y` para copi
 
 A gramática é o motivo de o Vim ter tantos comandos e tão pouco para aprender. Cada operador funciona com cada movimento e cada objeto:
 
-```
-          w     e     $     j     f,    iw    i"    ap
-d        dw    de    d$    dj    df,   diw   di"   dap
-c        cw    ce    c$    cj    cf,   ciw   ci"   cap
-y        yw    ye    y$    yj    yf,   yiw   yi"   yap
+```figure verb-noun
+Escolha uma casa para ler o comando que ela forma.
 ```
 
 Aprenda um movimento novo e você tem três comandos novos; escreva um operador novo e todo movimento que você conhece funciona com ele. O código funciona do mesmo jeito. Com a parte 3 pronta, acrescentar o `gu` pediria uma função e as duas teclas no leitor de comandos, e ele funcionaria na hora com `w`, `$`, `i"` e todo o resto.
@@ -31,16 +25,8 @@ Aprenda um movimento novo e você tem três comandos novos; escreva um operador 
 
 As peças desta parte dividem um comando em passos, e o editor os roda em ordem:
 
-```
-teclas ──▶ parseCommand ──▶ { count, op, motion }
-                                 │
-              cursorMotion / wordMotion / findMotion / textObject
-                                 │
-                           { to, kind }
-                                 │
-                          operatorRange ──▶ { start, end } ou { first, last }
-                                 │
-                          applyOperator ──▶ texto mudado, registrador cheio
+```figure command-pipeline
+Um comando passando pelas peças, com o que cada uma entrega à seguinte. As posições são linha:coluna.
 ```
 
 Sem operador, um movimento só move o cursor, e os passos do trecho são pulados. É por isso que os movimentos da parte 2 já funcionam, e que funcionam com o `d` assim que as peças desta parte funcionam.

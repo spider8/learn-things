@@ -81,11 +81,11 @@ package struct EmptyState: View {
 }
 
 /// O Markdown dos cursos de peças: o código das leituras sai sem realce, numa caixa com rolagem
-/// horizontal clara.
+/// horizontal clara, e um bloco `figure` sai como o desenho do curso.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
-        self.init(text: text, size: size, color: color, design: design, leading: leading) { _, body, size in
-            CodeBox(code: body, size: size)
+        self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
+            FencedBlock(info: info, text: body, size: size)
         }
     }
 }

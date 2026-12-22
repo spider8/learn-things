@@ -13,14 +13,16 @@ Corte o texto nas quebras e guarde uma string por linha. Digitar uma letra agora
 
 Os custos vão para as pontas. Uma linha de um megabyte, como um arquivo de JavaScript minificado, é tão lenta quanto a string única. Juntar ou dividir linhas move todas as linhas seguintes no array. E uma edição que atravessa muitas linhas, como `d10j`, precisa desmontar o array e colar de volta.
 
+```figure line-array
+As linhas são elementos de um array: mexer numa deixa as outras em paz, até o número de linhas mudar.
+```
+
 ## Um gap buffer
 
 Guarde o texto inteiro num array só, com um trecho vazio, o buraco, onde a última edição aconteceu:
 
-```
-u m _ _ _ _ d o i s
-    ^       ^ gapEnd
-    gapStart
+```figure gap-buffer
+Um gap buffer para mexer: digite, mova o ponto de edição e veja o que é copiado.
 ```
 
 Digitar escreve no buraco e anda o `gapStart` uma célula: nada mais se move. Levar o ponto de edição para outro lugar move o buraco, o que copia os caracteres entre o lugar antigo e o novo. Quando o buraco enche, o array dobra, e na média cada caractere é copiado só umas poucas vezes, por mais que você digite.
@@ -31,10 +33,8 @@ O Emacs funciona assim. A aposta é que as pessoas editam onde editaram por últ
 
 Nunca mude o texto. Guarde o arquivo como foi lido, acrescente tudo o que for digitado numa segunda string, e descreva o texto atual como uma lista de pedaços das duas:
 
-```
-original  "um dois tres"
-added     " e"
-pedaços   original 0..2 | added 0..2 | original 2..12   →  "um e dois tres"
+```figure piece-table
+A mesma edição em quatro momentos. Os caracteres acesos são os que algum pedaço usa.
 ```
 
 Uma inserção acrescenta em `added` e divide um pedaço em no máximo três. Uma remoção só corta pedaços. As duas strings nunca diminuem, e é isso que torna a estrutura barata de desfazer e segura para arquivos enormes: o original pode até ficar no disco. O Bravo, no Xerox PARC, fazia isso nos anos 1970, o Word depois dele, e o VS Code desde 2018, com os pedaços numa árvore balanceada.
@@ -43,17 +43,16 @@ Uma inserção acrescenta em `added` e divide um pedaço em no máximo três. Um
 
 O gap buffer e a piece table conhecem posições, e não linhas. O índice das linhas devolve as linhas: um array ordenado com a posição onde cada linha começa. Em que linha está uma posição é uma busca binária nele, e uma edição só empurra os começos depois dela e acrescenta ou tira os começos das quebras que tocou.
 
+```figure line-index
+O índice de um texto de três linhas. Clique numa posição para achar a linha dela.
+```
+
 ## Quanto cada um custa
 
 Digitar no cursor, num texto de `n` caracteres com `L` linhas:
 
-```
-                  digitar letra    mover o ponto          onde começa a linha k
-uma string        n                0                      contar quebras
-array de linhas   tamanho da linha 0                      ler o array
-gap buffer        1 (na média)     a distância            contar quebras
-piece table       achar o pedaço   0                      contar quebras
-+ índice          + linhas depois  + 0                    ler o array
+```figure costs
+Quanto mais pontos, mais trabalho por tecla. `n` é o número de caracteres do texto.
 ```
 
 Achar o pedaço é a parte que a tabela esconde. A piece table desta parte guarda os pedaços num array, e achar o de uma posição é percorrê-lo desde o começo: barato enquanto os pedaços são poucos, mais caro a cada edição num lugar novo, que acrescenta um ou dois. É por isso que o VS Code os guarda numa árvore balanceada, onde a busca custa o logaritmo do número de pedaços.

@@ -5,11 +5,8 @@ summary: Key, state, screen: the loop every editor runs, how Kilo does it in a t
 
 Strip any editor down and the same loop is left:
 
-```
-forever:
-  paint the screen from the state
-  wait for a key
-  change the state with the key
+```figure editor-loop
+The loop, one step at a time. The keys are `l`, which moves the cursor, and `x`, which deletes a character.
 ```
 
 Kilo, the editor in about a thousand lines of C that inspired this course, has exactly this as its `main`: a `while (1)` that calls `editorRefreshScreen()` and then `editorProcessKeypress()`. Vim's main loop is much longer, but it does the same thing in the same order.
@@ -20,16 +17,8 @@ The loop puts everything that matters in one place: the **state**. Once the stat
 
 For the editor you are building, the state is:
 
-```
-text          the buffer of part 1, with the line index
-cursor        line and column
-want          the wanted column, for j and k
-mode          normal or insert
-pending       the keys of a command not yet finished, like d2
-register      what the last d, c or y took
-last search   the last f, t, F or T, for ; and ,
-last change   the command and what it typed, for .
-history       the changes to undo and redo
+```figure editor-state
+The nine things the editor remembers between two keys, with an example of each.
 ```
 
 Every piece of this course reads some of it and changes some of it. `cursorMotion` reads the text and the cursor and returns a new cursor. `insertKey` changes the text. Part 3 adds the pending keys, the last search and the register, and part 4 the history and the last change.
@@ -48,12 +37,8 @@ Painting is replacing the text of a `<pre>` with the rows the screen piece compu
 
 The two loops side by side:
 
-```
-Kilo                         this course
-read() in raw mode           keydown, then keyName
-editorProcessKeypress()      Editor.key(name)
-editorRefreshScreen()        layoutScreen, then the page paints
-write("\x1b[H...")           <pre>.textContent = rows
+```figure kilo-loop
+The same four steps, in C and in the page.
 ```
 
 ## Why the page cannot be a textarea

@@ -9,7 +9,9 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
   `meta.json`, `en.md`, `pt.md`, `starter.ts` e `tests.ts` com os dois idiomas lado a lado
   (`T('en', 'pt')` e linhas `// en:` / `// pt:`); `tools/editor/split.mjs` gera os arquivos de
   `Resources/editor/<idioma>`. Editar o gerado se perde na rodada seguinte; `split.mjs --check`
-  diz se os dois estão de acordo.
+  diz se os dois estão de acordo. Já aconteceu: a correção do erro real nos testes do gap e dos
+  pedaços foi feita só em `Resources`, e a rodada seguinte do `split.mjs` a desfez. Rode o `--check`
+  antes de editar: se ele acusa algo, leve a diferença para a fonte primeiro.
 - **Comentário em bloco com `en:` e `pt:` dentro passa inteiro para os dois idiomas.** O
   `split.mjs` só separa linhas `// en:` e `// pt:`; o teste "English content has no Portuguese"
   pegou três `/* en: ... pt: ... */`.
@@ -63,6 +65,18 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 
 ## Figuras
 
+- **Um diagrama num capítulo ou enunciado é uma figura nativa, não caracteres alinhados.** No Markdown
+  é um bloco ```` ```figure <id> ```` com a legenda numa linha dentro (a busca a lê); o id é um caso de
+  `EditorFigure`, no `EditorCore`, e o desenho mora em `EditorUI/Figures`. O teste "every figure is
+  used once" recusa um bloco cercado que não seja figura nem `ts`.
+- **O que uma figura mostra de um comando é um `EditExample`, conferido no motor.** O texto, o cursor,
+  o trecho e o registrador não se escrevem à mão na view: `figureExamplesMatchTheEngine` roda cada um.
+- **`FIGURES=<pasta> swift test --filter photographFigures` fotografa todas** em 15 s, estreitas,
+  largas, no claro e em 150%, sem abrir o app. Os cliques ainda se conferem na VM.
+- **O que muda a cada clique não pode mudar a altura do que está em cima do botão.** Na figura do
+  `cwazul<Esc>` a nota passava de uma linha para duas, o botão descia e o clique seguinte caía fora
+  dele. As fotos não mostram isso; só clicar várias vezes no mesmo ponto. `FigureNote(_:reserving:)`
+  recebe os outros textos possíveis e guarda a altura do maior.
 - **A figura é escolhida pela forma da foto, não pelo `view` do checkpoint.** Uma falha do
   `checkVim` mostra a tela (`{ lines, cursor, mode }`) até num checkpoint do gap buffer. O `view`
   diz só o que os testes desenham quando passam, e o teste "pictures have a shape" cobra que ele

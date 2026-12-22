@@ -5,9 +5,8 @@ summary: Bytes, characters and lines; the final newline; what JavaScript calls a
 
 A text file is a sequence of bytes and nothing else. There is no line in it, no cursor and no page: a file with two lines of text is the bytes of the first line, the byte 10, the bytes of the second line, and usually the byte 10 again.
 
-```
-u  m  \n d  o  i  s  \n
-75 6d 0a 64 6f 69 73 0a
+```figure bytes
+Every byte of the file, in hexadecimal, under its character. Click one to see the arithmetic.
 ```
 
 The bottom row shows each byte in hexadecimal, two digits from `0` to `f`, the first worth 16 times more: `0a` is 10, the newline, and `75` is 7 × 16 + 5 = 117, the code of `u`.
@@ -22,10 +21,8 @@ That convention has two edge cases that every editor must decide. An empty file 
 
 This course keeps the same flag. `openText` takes the final newline off and remembers it, and the text the buffer keeps is what sits between the newlines:
 
-```
-file      'um\ndois\n'     text 'um\ndois'   finalNewline true
-file      'um\ndois'       text 'um\ndois'   finalNewline false
-file      ''               text ''           finalNewline false
+```figure open-text
+What `openText` does with three files: the last newline leaves the text and turns into a flag.
 ```
 
 On saving, the two differ. This course writes back what it read, so the middle file stays without its newline. Vim, with its option `fixendofline` on by default, adds the missing one.
@@ -40,11 +37,8 @@ The course takes the simple road and says so: one character is one unit of the s
 
 The three structures of this part look nothing alike inside, but they answer the same questions, and the editor only asks those:
 
-```
-length              how many characters the text has
-slice(from, to)     the text between two positions
-insert(at, text)    put text at a position
-delete(from, to)    remove the text between two positions
+```figure buffer-contract
+The whole contract, asked of the text `um dois`.
 ```
 
 Positions count the text the way `slice` counts a string, with each newline as one character. Lines are not part of the contract: they come from the line index of the fourth piece, which works the same over any of the three.

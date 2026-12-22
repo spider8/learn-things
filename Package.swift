@@ -50,7 +50,7 @@ let package = Package(
         // As respostas erradas ficam num JSON que o tools/database/wrong.mjs também lê.
         .testTarget(name: "DatabaseCoreTests", dependencies: ["DatabaseCore", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
         // As respostas erradas ficam num JSON que o tools/editor/wrong.mjs também lê.
-        .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
+        .testTarget(name: "EditorCoreTests", dependencies: ["EditorCore", "EditorUI", "PieceCore", "PieceUI", "LearnCore", "LearnUI"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "BrowserUI", "PieceCore", "LearnCore"], exclude: ["WrongAnswers.json"]),
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),

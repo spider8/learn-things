@@ -5,12 +5,8 @@ summary: Exclusive, inclusive and linewise; the exceptions Vim documents, like c
 
 A motion says where the cursor goes. An operator needs more: which characters to take. The answer depends on the **kind** of the motion, and every motion in Vim has one of three:
 
-```
-text: um dois tres, cursor on the d of dois
-
-dw   exclusive   up to the t, not including it      "dois "
-de   inclusive   up to the s, including it          "dois"
-dj   linewise    this line and the next, whole      "um dois tres\n..."
+```figure range-kinds
+Three motions from the same cursor, on the `d` of `dois`. In color, what `d` takes; at the bottom, the register.
 ```
 
 Exclusive motions are the ones that go to the start of something (`w`, `b`, `0`, `h`), and leaving the end out is what makes `dw` take the word and its space without touching the next word. Inclusive motions go to the last character of something (`e`, `$`, `f`), and taking the end is what makes `df,` take the comma. Linewise motions move between lines (`j`, `k`, `G`), and taking whole lines is what makes `dj` behave the same from any column.
@@ -21,16 +17,11 @@ The kind belongs to the motion. That is the whole trick of part 3: operators nev
 
 The plain rules give a few answers that people do not want, and Vim adjusts them. `:help cw`, `:help exclusive` and `:help d` describe them, and the pieces of the course implement each one:
 
-```
-cw       on a word changes to its end, like ce: the space stays
-dw       on the last word of a line stops at the end of the line
-db       in column 0 deletes the word above and leaves the newline
-d3w      from the indent to the end of another line takes whole lines
-dh       in column 0 does nothing, without an error
-dl       on the last character still takes it
+```figure range-exceptions
+Before and after each exception. In color, what the command took.
 ```
 
-Each line has its own rule. The first two belong to the word motions, in piece 9: with an operator waiting, `w` stops at the end of the line instead of going on to the one below, so `dw` never eats a newline. `db` is the rule of `:help exclusive`: an exclusive range that ends in column 0 of a later line stops at the end of the line above, and becomes linewise if it started in the indent. `d3w` is Vi's old rule: a `d` across lines, from the indent to the end of a line, takes whole lines. Those two live in piece 12. The last two belong to the cursor motions, in piece 6.
+Each one has its own rule. `cw` and `dw` belong to the word motions, in piece 9: with an operator waiting, `w` stops at the end of the line instead of going on to the one below, so `dw` never eats a newline. `db` is the rule of `:help exclusive`: an exclusive range that ends in column 0 of a later line stops at the end of the line above, and becomes linewise if it started in the indent. `d3w` is Vi's old rule: a `d` across lines, from the indent to the end of a line, takes whole lines. Those two live in piece 12. `dh` and `dl` belong to the cursor motions, in piece 6.
 
 ## Empty ranges
 
@@ -40,9 +31,8 @@ Some commands cover nothing: `dh` in column 0, `x` on an empty line, `di(` in `(
 
 The register keeps the text and one more fact: whether it was taken as lines. That fact decides how `p` puts it back.
 
-```
-yy then p    the line goes below the cursor's line, whole
-yw then p    the word goes after the cursor, inside the line
+```figure register-put
+The same `p`, with a register of lines and one of characters. In green, what was put.
 ```
 
 So `ddp` swaps two lines and `xp` swaps two characters, with the same `p`.
@@ -51,13 +41,8 @@ So `ddp` swaps two lines and `xp` swaps two characters, with the same `p`.
 
 Every operator also decides where the cursor goes, and the answers are Vim's, checked by the tests:
 
-```
-d, c over characters    the start of the range
-dd                      the first non-blank of the line that moved up
-y                       the start of the range (yy keeps the column)
-p of characters         the last character put
-                        (the first, when they span lines)
-p of lines              the first non-blank of the first line put
+```figure cursor-landing
+The cursor before and after each command. In green, what was put.
 ```
 
 ## Try it

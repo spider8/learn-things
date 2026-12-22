@@ -2,11 +2,8 @@
 
 Read `d2w` out loud: delete two words. `ci"`: change inside quotes. `yap`: yank a paragraph. Vim's Normal mode is a small language, and its commands are sentences with a fixed grammar:
 
-```
-[count] verb [count] noun
-   2     d    3      w        delete six words
-         c           i"       change inside the quotes
-         y           ap       yank a paragraph
+```figure command-sentence
+Three commands read as sentences. The counts multiply: 2 × 3 is six words.
 ```
 
 The verbs are the **operators**: `d` to delete, `c` to change, `y` to yank (copy). Vim has a dozen more, like `>` to indent and `gu` to lowercase; this course keeps the three that matter most. The nouns are **motions**, which say "from the cursor to there", and **text objects**, which say "this thing around the cursor".
@@ -15,11 +12,8 @@ The verbs are the **operators**: `d` to delete, `c` to change, `y` to yank (copy
 
 The grammar is the reason Vim has so many commands and so little to learn. Each operator works with each motion and each object:
 
-```
-          w     e     $     j     f,    iw    i"    ap
-d        dw    de    d$    dj    df,   diw   di"   dap
-c        cw    ce    c$    cj    cf,   ciw   ci"   cap
-y        yw    ye    y$    yj    yf,   yiw   yi"   yap
+```figure verb-noun
+Pick any square to read the command it makes.
 ```
 
 Learn one new motion and you have three new commands; write one new operator and every motion you know works with it. The code works the same way. Once part 3 is done, adding `gu` would take one function and the two keys in the command reader, and it would immediately work with `w`, `$`, `i"` and everything else.
@@ -28,16 +22,8 @@ Learn one new motion and you have three new commands; write one new operator and
 
 The pieces of this part split one command into steps, and the editor runs them in order:
 
-```
-keys ──▶ parseCommand ──▶ { count, op, motion }
-                               │
-            cursorMotion / wordMotion / findMotion / textObject
-                               │
-                         { to, kind }
-                               │
-                        operatorRange ──▶ { start, end } or { first, last }
-                               │
-                        applyOperator ──▶ text changed, register filled
+```figure command-pipeline
+A command going through the pieces, with what each one hands to the next. Positions are line:column.
 ```
 
 Without an operator, a motion just moves the cursor, and the range steps are skipped. That is why the motions of part 2 already work, and why they work with `d` as soon as the pieces of this part do.

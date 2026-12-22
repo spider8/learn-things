@@ -5,11 +5,8 @@ summary: Tecla, estado, tela: o laço que todo editor roda, como o Kilo faz num 
 
 Tire tudo de qualquer editor e sobra o mesmo laço:
 
-```
-para sempre:
-  pintar a tela a partir do estado
-  esperar uma tecla
-  mudar o estado com a tecla
+```figure editor-loop
+O laço, um passo de cada vez. As teclas são `l`, que anda com o cursor, e `x`, que apaga um caractere.
 ```
 
 O Kilo, o editor de umas mil linhas de C que inspirou este curso, tem exatamente isso no `main`: um `while (1)` que chama `editorRefreshScreen()` e depois `editorProcessKeypress()`. O laço principal do Vim é bem mais longo, mas faz a mesma coisa na mesma ordem.
@@ -20,16 +17,8 @@ O laço põe tudo o que importa num lugar só: o **estado**. Com o estado certo,
 
 Para o editor que você está construindo, o estado é:
 
-```
-texto         o buffer da parte 1, com o índice das linhas
-cursor        linha e coluna
-want          a coluna desejada, para j e k
-modo          normal ou inserção
-pendente      as teclas de um comando ainda não terminado, como d2
-registrador   o que o último d, c ou y levou
-última busca  o último f, t, F ou T, para o ; e a ,
-últ. mudança  o comando e o que ele digitou, para o .
-histórico     as mudanças para desfazer e refazer
+```figure editor-state
+As nove coisas que o editor lembra entre duas teclas, com um exemplo de cada.
 ```
 
 Toda peça deste curso lê uma parte disso e muda outra. `cursorMotion` lê o texto e o cursor e devolve um cursor novo. `insertKey` muda o texto. A parte 3 acrescenta as teclas pendentes, a última busca e o registrador, e a parte 4 o histórico e a última mudança.
@@ -48,12 +37,8 @@ Pintar é trocar o texto de um `<pre>` pelas linhas que a peça da tela calculou
 
 Os dois laços lado a lado:
 
-```
-Kilo                         este curso
-read() em modo bruto         keydown, depois keyName
-editorProcessKeypress()      Editor.key(nome)
-editorRefreshScreen()        layoutScreen, depois a página pinta
-write("\x1b[H...")           <pre>.textContent = linhas
+```figure kilo-loop
+Os mesmos quatro passos, em C e na página.
 ```
 
 ## Por que a página não pode ser um textarea

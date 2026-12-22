@@ -26,9 +26,8 @@ A resposta do Vim é mostrar o modo e deixar a volta barata. `<Esc>` no modo Nor
 
 Os dois modos discordam sobre o que é o cursor:
 
-```
-Normal    sobre um caractere    u m [d] o i s      a coluna 2 é o d
-Inserção  entre caracteres      u m | d o i s      a coluna 2 é antes do d
+```figure cursor-modes
+A mesma coluna nos dois modos, na palavra `dois`. Leve-a até o fim e veja onde os dois se separam.
 ```
 
 Disso vêm as regras das peças desta parte. No modo Normal o cursor pode estar no último caractere mas não depois dele, então em `dois` a maior coluna é 3, e numa linha vazia a única coluna é 0. No modo Inserção a coluna 4 vale, o fim da linha. Entrar no modo Inserção com `a` põe a barra à direita do bloco; sair com `<Esc>` põe o bloco à esquerda da barra.

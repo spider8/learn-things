@@ -26,9 +26,8 @@ Vim's answer is to show the mode and to make the way back cheap. `<Esc>` in Norm
 
 The two modes disagree on what the cursor is:
 
-```
-Normal   on a character        u m [d] o i s      column 2 is the d
-Insert   between characters    u m | d o i s      column 2 is before the d
+```figure cursor-modes
+The same column in the two modes, over the word `dois`. Move it to the end and see where they part.
 ```
 
 From that follow the rules of the pieces of this part. In Normal mode the cursor can be on the last character but not after it, so on `dois` the largest column is 3, and on an empty line the only column is 0. In Insert mode column 4 is valid, the end of the line. Entering Insert mode with `a` moves the bar to the right of the block; leaving it with `<Esc>` moves the block to the left of the bar.

@@ -7,6 +7,12 @@ features and the last one for fixes.
 
 ## [Unreleased]
 
+### Changed
+
+- Editor: the chapters and the command reader's statement now explain with drawings instead of text
+  diagrams. You can type into a gap buffer, watch a piece table being cut, follow a command through
+  the pieces, and see the text before and after each of Vim's exceptions.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

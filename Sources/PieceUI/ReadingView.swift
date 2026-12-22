@@ -4,7 +4,7 @@ import PieceCore
 import SwiftUI
 
 /// A chapter, set in a 600 pt serif reading column (~70 characters per line) with code blocks of
-/// 780 pt, or as wide as their longest line needs.
+/// 780 pt, or as wide as their longest line needs. Figures take the same 780 pt.
 package struct ReadingView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,11 +23,11 @@ package struct ReadingView: View {
 
     private enum Segment: Identifiable {
         case prose(id: Int, text: String)
-        case code(id: Int, body: String)
+        case code(id: Int, info: String, body: String)
 
         var id: Int {
             switch self {
-            case .prose(let id, _), .code(let id, _): id
+            case .prose(let id, _), .code(let id, _, _): id
             }
         }
     }
@@ -53,10 +53,10 @@ package struct ReadingView: View {
                             MarkdownText(text: chunk, size: 17, design: .serif, leading: 0.42)
                                 .frame(maxWidth: measure, alignment: .leading)
                                 .padding(.top, proseGap(index: idx, chunk: chunk))
-                        case .code(_, let body):
-                            CodeBox(code: body, size: 17 * scale, padding: 14)
+                        case .code(_, let info, let body):
+                            FencedBlock(info: info, text: body, size: 17 * scale, padding: 14)
                                 .wideBlock(minimum: Theme.wideWidth * scale)
-                                .frame(maxWidth: Theme.wideMaxWidth * scale)
+                                .frame(maxWidth: (FencedBlock.figureID(info) == nil ? Theme.wideMaxWidth : Theme.wideWidth) * scale)
                                 .padding(.top, idx == 0 ? 0 : 18 * scale)
                         }
                     }
@@ -125,6 +125,7 @@ package struct ReadingView: View {
         var result: [Segment] = []
         var proseLines: [String] = []
         var codeLines: [String]?
+        var info = ""
         var nextID = 0
 
         func flushProse() {
@@ -140,7 +141,7 @@ package struct ReadingView: View {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
             if var open = codeLines {
                 if trimmed.hasPrefix("```") {
-                    result.append(.code(id: nextID, body: open.joined(separator: "\n")))
+                    result.append(.code(id: nextID, info: info, body: open.joined(separator: "\n")))
                     nextID += 1
                     codeLines = nil
                 } else {
@@ -149,13 +150,14 @@ package struct ReadingView: View {
                 }
             } else if trimmed.hasPrefix("```") {
                 flushProse()
+                info = trimmed.dropFirst(3).trimmingCharacters(in: .whitespaces)
                 codeLines = []
             } else {
                 proseLines.append(line)
             }
         }
         if let open = codeLines {
-            result.append(.code(id: nextID, body: open.joined(separator: "\n")))
+            result.append(.code(id: nextID, info: info, body: open.joined(separator: "\n")))
         } else {
             flushProse()
         }

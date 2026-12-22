@@ -11,10 +11,8 @@ Essa é a ideia desta parte. A unidade do desfazer, e do repetir, é a **mudanç
 
 O editor não tem código especial de desfazer dentro de cada comando. Ele observa de fora:
 
-```
-antes de um comando     lembrar o texto e o cursor
-rodar o comando         d, c, p, i...<Esc>, o que for
-depois do comando       se o texto mudou, empilhar uma mudança
+```figure change-recorder
+`cwazul<Esc>`, tecla a tecla. O texto muda em quase todas, e a pilha só no fim.
 ```
 
 Um comando no modo Inserção só termina no `<Esc>`, então `cwazul<Esc>` faz uma mudança, e não cinco. Um comando que não mudou nada, como `w` ou `y`, não empilha nada, e o `u` nunca para nele. O Vim tem exceções: um `dh` na coluna 0 não apaga nada, e mesmo assim deixa um passo que o `u` gasta sem mudar o texto. O editor do curso não o copia.
@@ -25,9 +23,8 @@ Cada mudança é uma fotografia: o texto inteiro antes e depois. Isso torna o `u
 
 O desfazer precisa saber onde uma mudança começa e termina. O ponto também. Quando uma mudança termina, o editor guarda duas coisas sobre ela:
 
-```
-para o u    o texto antes e depois              { before, after, cursor }
-para o .    as teclas que a fizeram             { command, typed }
+```figure undo-dot
+O que fica guardado da mudança `cwazul<Esc>`, para cada um dos dois comandos.
 ```
 
 A peça do histórico guarda a primeira, em duas pilhas. A peça do repetir guarda a segunda, e a transforma de volta em teclas quando o `.` é apertado. Nenhuma das duas sabe o que o comando fez: uma conhece o texto, a outra as teclas, e isso basta.

@@ -8,10 +8,8 @@ That is the idea of this part. The unit of undo, and of repeat, is the **change*
 
 The editor has no special code for undo inside each command. It watches from outside:
 
-```
-before a command      remember the text and the cursor
-run the command       d, c, p, i...<Esc>, whatever it was
-after the command     if the text is different, push one change
+```figure change-recorder
+`cwazul<Esc>`, key by key. The text changes at almost every one, and the stack only at the end.
 ```
 
 A command in Insert mode is not over until `<Esc>`, so `cwazul<Esc>` makes one change and not five. A command that changed nothing, like `w` or `y`, pushes nothing, and `u` never stops on it. Vim has exceptions: a `dh` in column 0 deletes nothing and still leaves a step, which `u` uses up without changing the text. The editor in this course does not copy that.
@@ -22,9 +20,8 @@ Each change is a snapshot: the whole text before and after. That makes `u` and `
 
 Undo needs to know where a change starts and ends. So does the dot. When a change finishes, the editor keeps two things about it:
 
-```
-for undo    the text before and after          { before, after, cursor }
-for .       the keys that made it              { command, typed }
+```figure undo-dot
+What is kept of the change `cwazul<Esc>`, for each of the two commands.
 ```
 
 The history piece keeps the first, in two stacks. The repeat piece keeps the second, and turns it back into keys when `.` is pressed. Neither knows what the command did: one knows the text, the other the keys, and that is enough.

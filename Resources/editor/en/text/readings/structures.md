@@ -10,14 +10,16 @@ Cut the text at the newlines and keep one string per line. Typing a letter now c
 
 The costs move to the edges. A line of a megabyte, like a minified JavaScript file, is as slow as the single string. Joining or splitting lines moves every later line in the array. And an edit that crosses many lines, like `d10j`, has to take the array apart and glue it back.
 
+```figure line-array
+The lines are elements of an array: an edit in one leaves the others alone, until the number of lines changes.
+```
+
 ## A gap buffer
 
 Keep the whole text in one array, with an empty stretch, the gap, where the last edit happened:
 
-```
-u m _ _ _ _ d o i s
-    ^       ^ gapEnd
-    gapStart
+```figure gap-buffer
+A gap buffer to play with: type, move the edit point, and watch what gets copied.
 ```
 
 Typing writes into the gap and moves `gapStart` one cell: nothing else moves. Moving the edit point somewhere else moves the gap, which copies the characters between the old place and the new one. When the gap is full the array doubles, so on average each character is copied only a few times however much you type.
@@ -28,10 +30,8 @@ Emacs works this way. The bet is that people edit where they edited last, and fo
 
 Never change the text at all. Keep the file as it was read, append everything typed to a second string, and describe the current text as a list of pieces of the two:
 
-```
-original  "um dois tres"
-added     " e"
-pieces    original 0..2 | added 0..2 | original 2..12   →  "um e dois tres"
+```figure piece-table
+The same edit in four moments. The lit characters are the ones a piece points at.
 ```
 
 An insert appends to `added` and splits one piece in at most three. A delete only cuts pieces. The two strings never get shorter, which is what makes the structure cheap to undo and safe for huge files: the original can even stay on disk. Bravo at Xerox PARC did this in the 1970s, Word after it, and VS Code since 2018, with the pieces in a balanced tree.
@@ -40,17 +40,16 @@ An insert appends to `added` and splits one piece in at most three. A delete onl
 
 The gap buffer and the piece table know positions, not lines. The line index adds the lines back: a sorted array with the position where each line starts. Which line a position is on is a binary search in it, and an edit only shifts the starts after it and adds or removes the starts of the newlines it touched.
 
+```figure line-index
+The index of a three-line text. Click a position to find its line.
+```
+
 ## What each one costs
 
 Typing at the cursor, for a text of `n` characters with `L` lines:
 
-```
-                  type a letter    move the edit point   line k starts at
-one string        n                0                      count newlines
-array of lines    length of line   0                      array read
-gap buffer        1 (on average)   distance moved         count newlines
-piece table       find the piece   0                      count newlines
-+ line index      + lines after    + 0                    array read
+```figure costs
+The more dots, the more work each key gives. `n` is the number of characters in the text.
 ```
 
 Finding the piece is the part the table hides. The piece table of this part keeps its pieces in an array, and finding the one for a position means walking it from the start: cheap while the pieces are few, dearer with every edit in a new place, which adds one or two. That is why VS Code keeps them in a balanced tree, where the search costs the logarithm of the number of pieces.
