@@ -33,6 +33,24 @@ features and the last one for fixes.
   and the message says in which case it fails.
 - Rust, Go, Shell and SQL: when a statement asks for a certain tool, an answer that gets the result
   without it is refused, and the exercise lists what it must have.
+- Search: a course filter also takes the name shown in the app, in both languages
+  (`banco de dados: wal`), and symbols such as `2>&1`, `:=` and `&mut` are found as typed.
+- Switching languages keeps you in the section you were reading.
+- The last piece of a part says which pieces are left, or opens the next part or the lab.
+- Rust, Go and Shell: a failed test shows every comparison that failed, not only the first, and a
+  `go vet` refusal is called a likely bug instead of a compile error.
+- Go: a data race marks the line that holds no lock and names both lines. The glossary explains
+  five more errors, and Rust's gains E0594.
+- Shell: tests tell a file the script deleted from one it never created, show the files a passing
+  test left, and explain Windows line endings.
+- SQL: messages say when the column they name belongs to the verification query, and explain a query
+  stopped by the time limit. Code inside `DO` blocks and functions is highlighted.
+- Database: *Power Failure* shows its progress while it cuts at every point.
+- Parsers: `calc.gram` gives unary minus its own rule, so the grammar matches the trees the bench
+  builds. A grammar you edited is kept. The bench calls its third technique *Shift-reduce* and no
+  longer has the *Lookahead* control, which only changed a highlight.
+- 3D Projection: the two rules for the far side of the globe are named *Single deadline* and *A
+  deadline per point*.
 
 ### Fixed
 
@@ -71,6 +89,23 @@ features and the last one for fixes.
   message that says so, and the panel shows how the output starts.
 - Rust, Text Editor and Parsers: correct answers that the tests of *variables*, *shadowing*, `ranges`,
   `cursor` and the calculator refused are now accepted.
+- All courses: titles, buttons, counters, tables and drawings that were cut in narrow windows or with
+  larger text. A long line of code in an editor now continues under its own indentation.
+- Piece courses: a misspelled variable no longer counts as the error a test expects, an empty file no
+  longer passes a test, and restoring the starter code clears the old result, here and in Rust, Go
+  and Shell.
+- Rust: an exercise that prints without end says so instead of only timing out, and errors no longer
+  point at a line you do not have.
+- Database: the Pocket Database missed pages and splits of large commands, and its console could
+  disappear in a small window.
+- Browser: with scroll bars always visible, a narrow page showed false differences, and the list of
+  differences was partly in English.
+- Text Editor: the Pocket Editor grew past the window with the final challenge open.
+- 3D Projection: the clipping step painted the triangle red with no corner behind the plane.
+- Parsers: with large text in a small window, a long statement pushed the page under the toolbar.
+- SQL: when PostgreSQL cannot start, the app shows its message. Examples in English no longer print
+  labels in Portuguese.
+- TCP: in *Pocket Network*, bursts of packets covered each other and the router.
 
 ## [0.3.1] - 2026-12-21
 
