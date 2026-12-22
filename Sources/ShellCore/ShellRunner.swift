@@ -62,7 +62,7 @@ public actor ShellRunner: CodeRunner {
             let process = try await ProcessRunner.run(ShellToolchain.bash, arguments: [fileName] + arguments, in: dir,
                                                       environment: ShellToolchain.environment(home: dir), stdin: stdin,
                                                       timeout: Self.runTimeLimit, outputLimit: 128 * 1024)
-            let runtime = Diagnostic.parseBash(process.stderr, file: fileName, source: code, origin: .runtime)
+            let runtime = Self.complaints(process, fileName: fileName, code: code)
             return RunOutcome(diagnostics: runtime + (await warnings), process: process)
         } catch {
             return RunOutcome(diagnostics: [appError(t("Could not run bash: ", "Não deu para rodar o bash: ") + "\(error)")], process: nil)
@@ -138,11 +138,14 @@ public actor ShellRunner: CodeRunner {
         do {
             process = try await ProcessRunner.run(ShellToolchain.bash, arguments: [fileName] + program.args, in: dir,
                                                   environment: ShellToolchain.environment(home: dir), stdin: program.stdin,
-                                                  timeout: testTimeLimit, outputLimit: 64 * 1024)
+                                                  timeout: testTimeLimit, outputLimit: outputLimit)
         } catch {
             return broken(language.t("Could not run bash: ", "Não deu para rodar o bash: ") + "\(error)")
         }
-        let diagnostics = Diagnostic.parseBash(process.stderr, file: fileName, source: code, origin: .runtime)
+        let diagnostics = complaints(process, fileName: fileName, code: code)
+        if process.truncated {
+            return TestResult(index: index, test: test, outcome: .printedTooMuch, process: process, diagnostics: diagnostics)
+        }
         if process.timedOut {
             return TestResult(index: index, test: test, outcome: .timedOut, process: process, diagnostics: diagnostics)
         }
@@ -157,7 +160,7 @@ public actor ShellRunner: CodeRunner {
             mismatches.append(.stderr(expected: expected, got: process.stderr))
         }
         for (name, expected) in program.filesAfter.sorted(by: { $0.key < $1.key }) {
-            let got = try? String(contentsOf: dir.appendingPathComponent(name), encoding: .utf8)
+            let got = contents(of: dir.appendingPathComponent(name), limit: expected.utf8.count + outputLimit)
             if got.map({ !sameOutput(expected, $0) }) ?? true {
                 mismatches.append(.file(name: name, expected: expected, got: got))
             }
@@ -176,6 +179,28 @@ public actor ShellRunner: CodeRunner {
     }
 
     // MARK: Apoio
+
+    /// O que um teste guarda da saída de um script.
+    private static let outputLimit = 64 * 1024
+
+    /// O que o bash reclamou enquanto o script rodava. O teto de saída corta a última linha no
+    /// meio, e meia mensagem pareceria outra reclamação.
+    private static func complaints(_ process: ProcessResult, fileName: String, code: String) -> [Diagnostic] {
+        var stderr = process.stderr
+        if process.truncated, let end = stderr.lastIndex(of: "\n") { stderr = String(stderr[...end]) }
+        return Diagnostic.parseBash(stderr, file: fileName, source: code, origin: .runtime)
+    }
+
+    /// O conteúdo de um arquivo que o script deixou, só até o que basta para ver que é outro.
+    private static func contents(of file: URL, limit: Int) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
+        defer { try? handle.close() }
+        do {
+            return String(decoding: try handle.read(upToCount: limit) ?? Data(), as: UTF8.self)
+        } catch {
+            return nil
+        }
+    }
 
     /// `bash -n`: lê o script inteiro sem rodar nada. Volta vazio quando a sintaxe está certa.
     private func checkSyntax(fileName: String, code: String, in dir: URL) async -> [Diagnostic] {

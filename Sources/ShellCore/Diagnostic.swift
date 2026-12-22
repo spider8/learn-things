@@ -10,6 +10,7 @@ extension Diagnostic {
     /// daqui: o trecho desenhado já mostra a linha.
     public static func parseBash(_ stderr: String, file: String, source: String?, origin: Source) -> [Diagnostic] {
         var out: [Diagnostic] = []
+        var seen: Set<String> = []
         let escaped = NSRegularExpression.escapedPattern(for: file)
         let pattern = try! NSRegularExpression(pattern: "^(?:\\S*/)?\(escaped): line (\\d+): (.*)$")
         for raw in stderr.components(separatedBy: "\n") {
@@ -18,11 +19,17 @@ extension Diagnostic {
             let line = Int(ns.substring(with: m.range(at: 1))) ?? 0
             let message = ns.substring(with: m.range(at: 2))
             if message.hasPrefix("`"), message.hasSuffix("'"), out.last?.line == line { continue }
+            guard seen.insert("\(line):\(message)").inserted else { continue }
             out.append(Diagnostic(id: out.count, level: .error, source: origin, message: message, file: file, line: line,
                                   rendered: snippet(source, line: line, column: nil) ?? message))
+            if out.count == runtimeLimit { break }
         }
         return out
     }
+
+    /// Um comando que falha dentro de um laço reclama a cada volta: a mesma reclamação conta uma
+    /// vez, e as que mudam a cada volta param aqui.
+    private static let runtimeLimit = 50
 
     /// A saída do `shellcheck -f gcc`: `script.sh:3:6: note: Double quote to prevent globbing… [SC2086]`.
     public static func parseShellCheck(_ output: String, file: String, source: String?) -> [Diagnostic] {

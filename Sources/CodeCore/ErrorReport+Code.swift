@@ -24,6 +24,14 @@ public extension ErrorReport {
                               t("It took longer than \(timeLimit) s and was stopped: probably a loop that never ends.",
                                 "Passou de \(timeLimit) s e foi interrompido: provavelmente um laço que não termina.")))
         }
+        if run.outcome == .printedTooMuch {
+            facts.append(Fact(t("Output limit", "Limite de saída"),
+                              t("It printed too much and was stopped: probably a loop that never ends.",
+                                "Imprimiu demais e foi interrompido: provavelmente um laço que não termina.")))
+            if let stdout = run.process?.stdout, !stdout.isEmpty {
+                facts.append(Fact(t("How the output starts", "Como a saída começa"), OutputHead(stdout, size: .endless).text))
+            }
+        }
         if let failure = run.failure { facts.append(Fact(t("The test could not run", "O teste não rodou"), failure)) }
         for mismatch in run.mismatches {
             switch mismatch {

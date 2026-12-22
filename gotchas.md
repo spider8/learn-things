@@ -100,6 +100,12 @@ O que custou tempo no app e a regra que evita repetir. O que é de um curso só 
   perde na volta seguinte: use `.defaultAppStorage` com uma suíte própria, como em
   `CompletionTests`.
 
+- **Saída de programa do aluno só vai para a tela pelo `OutputText` (ou pelo `OutputHead`).** O
+  teto de 64 KB do `ProcessRunner` não protege a tela: `while true; do echo oi; done` cabe nele com
+  21 mil linhas, e um `Text` por linha prendia a thread principal 12 s. Uma rodada cortada pelo teto
+  (`truncated`) vira `.printedTooMuch`, e não `.failed`: não há o que comparar. O
+  `EndlessOutputTests` mede a CPU que o painel e o Rascunho gastam para desenhar.
+
 ## Rodar e fotografar
 
 - **`pkill LearnThings` não para o PostgreSQL do SQL.** O SIGTERM pula o

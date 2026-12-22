@@ -55,12 +55,12 @@ let package = Package(
         .testTarget(name: "SQLCoreTests", dependencies: ["SQLCore", "LearnCore"]),
         .testTarget(name: "ParsersCoreTests", dependencies: ["ParsersCore", "LearnCore"]),
         // As respostas erradas são lidas do disco pelos testes, não compiladas.
-        .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
+        .testTarget(name: "RustCoreTests", dependencies: ["RustCore", "CodeCore", "LearnCore"], exclude: ["RightAnswers", "WrongAnswers"]),
         .testTarget(name: "GoCoreTests", dependencies: ["GoCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
         .testTarget(name: "ShellCoreTests", dependencies: ["ShellCore", "CodeCore", "LearnCore"], exclude: ["WrongAnswers"]),
         // Paridade entre os idiomas, sobras e conteúdo: uma vez só, nos três cursos de programação.
         .testTarget(name: "CodeCoursesTests", dependencies: ["RustCore", "GoCore", "ShellCore", "CodeCore", "LearnCore"]),
         // As telas que cada curso declara abrem pela rota.
-        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI"]),
+        .testTarget(name: "CoursePlacesTests", dependencies: ["LearnCore", "ParsersCore", "PieceCore", "PieceUI", "LearnUI", "CodeUI", "RustUI", "GoUI", "ShellUI", "TCPUI", "SQLUI", "ParsersUI", "DatabaseUI", "EditorUI", "BrowserUI", "ProjectionUI", "CodeCore", "ShellCore", "SQLCore"]),
     ]
 )

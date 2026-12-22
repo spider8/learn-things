@@ -43,6 +43,8 @@ public struct RunOutcome: Sendable {
 public struct TestResult: Sendable, Hashable {
     public enum Outcome: Sendable, Hashable {
         case passed, failed, timedOut
+        /// Passou do teto de saída e foi interrompido: quase sempre um laço que não termina.
+        case printedTooMuch
     }
 
     public let index: Int

@@ -155,8 +155,6 @@ struct StagesView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
     @Environment(\.textScale) private var scale
-    /// Linhas mostradas por etapa; o resto vira "e mais N linhas".
-    static let preview = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -188,30 +186,31 @@ struct StagesView: View {
 
     @ViewBuilder private func output(_ stage: StageResult) -> some View {
         if let process = stage.process {
-            let lines = Self.lines(process.stdout)
+            let head = OutputHead(process.stdout, size: .stage)
             VStack(alignment: .leading, spacing: 4) {
-                if lines.isEmpty {
+                if process.stdout.isEmpty {
                     Text(lang.t("(nothing comes out)", "(não sai nada)"))
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                         .foregroundStyle(Theme.secondary)
                 } else {
-                    Text(lines.prefix(Self.preview).joined(separator: "\n"))
+                    Text(head.text)
                         .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
                         .foregroundStyle(Theme.text)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
-                    if lines.count > Self.preview {
-                        let rest = lines.count - Self.preview
-                        Text(lang.t("… and \(rest) more \(rest == 1 ? "line" : "lines") (\(lines.count) in all)",
-                                    "… e mais \(rest) \(rest == 1 ? "linha" : "linhas") (\(lines.count) ao todo)"))
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
-                            .foregroundStyle(Theme.secondary)
-                    }
+                    OutputRest(head: head, size: process.truncated ? .endless : .stage, output: process.stdout)
                 }
                 if !process.stderr.isEmpty {
-                    Text(process.stderr.trimmingCharacters(in: .newlines))
-                        .font(.system(size: max(12 * scale, Theme.minimumSize), design: .monospaced))
-                        .foregroundStyle(Theme.fail)
+                    OutputText(text: process.stderr, color: Theme.fail, size: process.truncated ? .endless : .compared)
+                }
+                if process.stopped {
+                    Label(process.truncated
+                        ? lang.t("Stopped because it printed too much: probably a loop that never ends, or a command that only stops when the next stage closes the pipe.",
+                                 "Interrompida porque imprimiu demais: provavelmente um laço que não termina, ou um comando que só para quando a etapa seguinte fecha o pipe.")
+                        : lang.t("Stopped: it ran out of time.", "Interrompida: passou do tempo."),
+                        systemImage: process.truncated ? "scissors" : "hourglass")
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                        .foregroundStyle(Theme.warn)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -223,12 +222,6 @@ struct StagesView: View {
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 .foregroundStyle(Theme.fail)
         }
-    }
-
-    static func lines(_ text: String) -> [String] {
-        var lines = text.components(separatedBy: "\n")
-        if lines.last == "" { lines.removeLast() }
-        return lines
     }
 }
 
@@ -259,11 +252,11 @@ package struct RunOutput: View {
         VStack(alignment: .leading, spacing: 10) {
             if let process = outcome.process {
                 status(process)
-                if !process.stdout.isEmpty { stream(process.stdout, color: Theme.text) }
+                if !process.stdout.isEmpty { stream(process) }
                 if let panic = outcome.panic {
                     PanicBox(panic: panic, fileName: fileName, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
                 } else if !process.stderr.isEmpty {
-                    ErrorOutput(stderr: process.stderr, diagnostics: outcome.errors, onReveal: onReveal)
+                    ErrorOutput(process: process, diagnostics: outcome.errors, onReveal: onReveal)
                 }
                 if process.stdout.isEmpty, process.stderr.isEmpty {
                     Text(lang.t("The \(app.spec.program(.en)) printed nothing.", "O \(app.spec.program(.pt)) não imprimiu nada."))
@@ -283,10 +276,11 @@ package struct RunOutput: View {
 
     private func status(_ process: ProcessResult) -> some View {
         let (text, color, symbol): (String, Color, String) =
-            if process.timedOut {
+            if process.truncated {
+                (lang.t("Stopped because it printed too much: probably a loop that never ends",
+                        "Interrompido porque imprimiu demais: provavelmente um laço que não termina"), Theme.warn, "scissors")
+            } else if process.timedOut {
                 (lang.t("Stopped after \(limit) s: ", "Interrompido depois de \(limit) s: ") + app.spec.timeoutHint(lang), Theme.warn, "hourglass")
-            } else if process.truncated {
-                (lang.t("Stopped: printed too much", "Interrompido: imprimiu demais"), Theme.warn, "scissors")
             } else if outcome.panic != nil {
                 (lang.t("Ended in a panic (code \(process.status))", "Terminou em pânico (código \(process.status))"), Theme.fail, "exclamationmark.triangle.fill")
             } else if process.status == 0 {
@@ -297,14 +291,15 @@ package struct RunOutput: View {
             }
         return HStack(spacing: 6) {
             Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-            Text(text).foregroundStyle(Theme.text)
+            // O motivo de uma interrupção é o que o aluno precisa ler: numa janela estreita, ele desce.
+            Text(text).foregroundStyle(Theme.text).lineLimit(process.stopped ? 3 : 1)
             Spacer(minLength: 8)
             Text(timing(process))
                 .foregroundStyle(Theme.secondary)
                 .monospacedDigit()
+                .lineLimit(1)
         }
         .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-        .lineLimit(1)
     }
 
     private var limit: Int { (app.runner?.runTimeLimit ?? .seconds(5)).seconds }
@@ -316,13 +311,8 @@ package struct RunOutput: View {
         return lang.t("compiled in \(compiled) · ran in \(ran)", "compilou em \(compiled) · rodou em \(ran)")
     }
 
-    private func stream(_ text: String, color: Color) -> some View {
-        Text(text.hasSuffix("\n") ? String(text.dropLast()) : text)
-            .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
-            .foregroundStyle(color)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+    private func stream(_ process: ProcessResult) -> some View {
+        OutputText(text: process.stdout, color: Theme.text, size: process.truncated ? .endless : .full)
             .padding(10)
             .background(Theme.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Theme.rowRadius, style: .continuous))
     }
@@ -371,11 +361,7 @@ struct PanicBox: View {
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                 }
             }
-            Text(panic.message)
-                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
-                .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            OutputText(text: panic.message, color: Theme.text, size: .full)
             if let entry = codeLanguage?.glossary(forPanic: panic.message, in: lang) {
                 GlossaryNote(entry: entry)
             }
@@ -392,13 +378,13 @@ struct ErrorOutput: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.codeLanguage) private var codeLanguage
     @Environment(\.textScale) private var scale
-    let stderr: String
+    let process: ProcessResult
     let diagnostics: [Diagnostic]
     var onReveal: ((Int) -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Block(label: "stderr", text: stderr, color: Theme.fail)
+            Block(label: "stderr", text: process.stderr, color: Theme.fail, size: process.truncated ? .endless : .full)
             ForEach(diagnostics.filter { $0.line != nil }) { d in
                 if let line = d.line, let onReveal {
                     Button(lang.t("Go to Line \(line): ", "Ir para a linha \(line): ") + d.message) { onReveal(line) }
@@ -407,7 +393,7 @@ struct ErrorOutput: View {
                         .lineLimit(1)
                 }
             }
-            ForEach(codeLanguage?.glossary(inOutput: stderr, in: lang) ?? []) { entry in
+            ForEach(codeLanguage?.glossary(inOutput: OutputHead(process.stderr, size: .compared).text, in: lang) ?? []) { entry in
                 GlossaryNote(entry: entry)
             }
         }
@@ -416,20 +402,15 @@ struct ErrorOutput: View {
 
 /// Um texto monoespaçado com um microrrótulo em cima: a entrada, um arquivo, uma saída.
 struct Block: View {
-    @Environment(\.textScale) private var scale
     let label: String
     let text: String
     var color: Color = Theme.text
+    var size = OutputHead.Size.full
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             LabelText(label)
-            Text(text.hasSuffix("\n") ? String(text.dropLast()) : text)
-                .font(.system(size: max(12.5 * scale, Theme.minimumSize), design: .monospaced))
-                .foregroundStyle(color)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            OutputText(text: text, color: color, size: size)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -221,6 +221,8 @@ private struct PlaygroundView: View {
             } else if let outcome = playground.outcome {
                 if !outcome.ran {
                     Pill(text: app.spec.rejectedPill(app.language), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
+                } else if outcome.process?.stopped == true {
+                    Pill(text: app.t("Stopped", "Interrompido"), color: Theme.warn, symbol: "hourglass")
                 } else if outcome.panic != nil {
                     Pill(text: app.t("Panic", "Pânico"), color: Theme.fail, symbol: "exclamationmark.triangle.fill")
                 } else if let status = outcome.process?.status, status != 0 {

@@ -40,10 +40,13 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
 - **`bash -n` antes de rodar.** Erro de sintaxe vira diagnóstico com linha, e o script não roda.
   O bash repete a linha do código depois da mensagem (`` `código' ``); o parser
   (`Sources/ShellCore/Diagnostic.swift`) joga essa linha fora.
-- **Processos no próprio grupo.** O `ProcessRunner`, hoje no `CodeCore` e usado pelos três
-  cursos de programação, usa `posix_spawn` com `POSIX_SPAWN_SETPGROUP` e mata o grupo inteiro no
-  prazo, no limite de saída e ao terminar: um `sleep 100 &` do aluno não fica vivo.
+- **Processos na própria sessão.** O `ProcessRunner`, hoje no `CodeCore` e usado pelos três
+  cursos de programação, usa `posix_spawn` com `POSIX_SPAWN_SETSID` e mata a sessão inteira ao
+  terminar: um `sleep 100 &` do aluno não fica vivo. Matar só o grupo não basta: com `set -m`, o
+  bash dá um grupo a cada comando em segundo plano, e o laço dele sobrevivia à rodada.
   `posix_spawn_file_actions_addchdir_np` é obsoleto no macOS 26; use o sem `_np`.
+- **Um exercício que filtra por um nome testa também um pedaço dele** (`Nor`, `este`), com saída
+  vazia. Só com nomes inteiros, `$2 ~ /$1/` passava em `regiao-por-argumento`.
 - **O corretor só procura um trecho na saída de erro; não exige que ela fique vazia.** Um gabarito
   que imprime `08: value too great for base` e acerta a saída passava. O `solutionPasses` agora
   cobra saída de erro vazia da solução nos testes que terminam com 0 sem esperar erro. Para o

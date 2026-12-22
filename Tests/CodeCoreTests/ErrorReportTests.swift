@@ -75,6 +75,18 @@ struct ErrorReportTests {
         #expect(failed.facts.first?.text.contains("Passou de 5 s") == true)
     }
 
+    @Test func endlessOutputSaysSo() {
+        let flood = ProcessResult(status: 137, stdout: String(repeating: "oi\n", count: 20_000), stderr: "", timedOut: false,
+                                  truncated: true, duration: .zero)
+        let run = TestResult(index: 0, test: TestCase(title: "laço", function: "f"), outcome: .printedTooMuch, process: flood)
+        for (language, words) in [(AppLanguage.pt, "um laço que não termina"), (.en, "a loop that never ends")] {
+            let report = ErrorReport.test(run, call: nil, timeLimit: 3, exercise: exercise, code: "", course: .shell, language: language)
+            guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
+            #expect(failed.facts.first?.text.contains(words) == true)
+            #expect(failed.facts.last?.text.utf8.count ?? .max <= 2_000)
+        }
+    }
+
     /// O pedido leva o enunciado, mas nunca a solução nem as dicas.
     @Test func promptNeverCarriesTheSolutionOrHints() {
         let report = ErrorReport.compile([Diagnostic(id: 1, level: .error, message: "x")], exercise: exercise, code: "echo\n", course: .shell)

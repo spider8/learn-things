@@ -43,7 +43,22 @@ private let environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/tm
                                                  environment: environment,
                                                  outputLimit: 10_000)
         #expect(result.truncated)
-        #expect(result.stdout.count <= 10_000)
+        #expect(!result.timedOut && !result.succeeded)
+        #expect(result.stdout.utf8.count == 10_000)
+        #expect(result.duration < .seconds(5))
+    }
+
+    /// Com `set -m`, o bash põe cada comando em segundo plano num grupo só dele, e o sinal para o grupo do script não
+    /// o alcança: um laço ali ficava vivo, imprimindo, depois da rodada.
+    @Test(.timeLimit(.minutes(1)), arguments: ["sleep 60", "while true; do echo oi; done"])
+    func jobControlDoesNotLeaveChildrenBehind(_ job: String) async throws {
+        let result = try await ProcessRunner.run(bash, arguments: ["-c", "set -m; { \(job); } & echo $!"],
+                                                 environment: environment, outputLimit: 10_000)
+        let line = try #require(result.stdout.split(separator: "\n").first { $0 != "oi" })
+        let child = try #require(pid_t(line))
+        defer { kill(-child, SIGKILL) }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(kill(child, 0) == -1, "o processo \(child) continua vivo")
     }
 }
 

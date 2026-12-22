@@ -60,6 +60,60 @@ import LearnCore
     }
 }
 
+/// Um script que imprime sem parar é encerrado pelo teto de saída, bem antes do prazo, e o resultado
+/// diz isso em vez de comparar a enxurrada com o esperado.
+@Suite struct EndlessOutput {
+    static let loops = ["while true; do echo oi; done", "while true; do printf x; done",
+                        "while true; do echo oi >&2; done", "while true; do echo oi; done | cat"]
+
+    @Test(.timeLimit(.minutes(1)), arguments: loops, AppLanguage.allCases)
+    func testsSayItPrintedTooMuch(_ loop: String, _ language: AppLanguage) async throws {
+        let course = courses[language]!
+        let exercise = try #require(course.exercise(id: "ola"))
+        guard case .ran(let results, _) = await ShellRunner(language: language).test(exercise, code: loop, course: course) else {
+            Issue.record("não rodou")
+            return
+        }
+        for result in results {
+            #expect(result.outcome == .printedTooMuch)
+            #expect(result.mismatches.isEmpty)
+            let process = try #require(result.process)
+            #expect(process.duration < ShellRunner.testTimeLimit)
+            #expect(process.stdout.utf8.count + process.stderr.utf8.count == 64 * 1024)
+        }
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: loops) func scriptsAreCut(_ loop: String) async throws {
+        let process = try #require(await ShellRunner(language: .pt).run(loop).process)
+        #expect(process.truncated)
+        #expect(!process.succeeded)
+        #expect(process.duration < ShellRunner.runTimeLimit)
+        #expect(process.stdout.utf8.count + process.stderr.utf8.count == 128 * 1024)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func stagesAreCut() async throws {
+        let trace = try #require(PipelineTrace.find(in: "yes oi | head -n 2\n"))
+        let stages = await ShellRunner(language: .pt).stages(trace)
+        #expect(stages.first?.process?.truncated == true)
+        #expect(stages.last?.process?.truncated == false)
+        #expect(stages.last?.process?.stdout == "oi\noi\n")
+    }
+
+    /// Muita saída que cabe no teto fica inteira.
+    @Test func longOutputIsKept() async throws {
+        let process = try #require(await ShellRunner(language: .pt).run("seq 1 20000").process)
+        #expect(process.succeeded)
+        #expect(process.stdout == (1...20000).map { "\($0)\n" }.joined())
+    }
+
+    /// Um comando que falha a cada volta aparece uma vez, e não milhares.
+    @Test(.timeLimit(.minutes(1))) func repeatedComplaintsCountOnce() async {
+        let outcome = await ShellRunner(language: .pt).run("echo um\nwhile true; do nao_existe; done\n")
+        #expect(outcome.process?.truncated == true || outcome.process?.timedOut == true)
+        #expect(outcome.errors.map(\.line) == [2])
+    }
+}
+
 @Suite struct Pipelines {
     @Test func onlyTheLastTopLevelCommandCounts() {
         #expect(PipelineTrace.find(in: "echo a | wc -l\necho fim") == nil)

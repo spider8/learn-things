@@ -23,16 +23,19 @@ public struct ProcessResult: Sendable, Hashable {
         self.duration = duration
     }
 
-    public var succeeded: Bool { status == 0 && !timedOut }
+    /// Encerrado pelo app, pelo prazo ou pelo teto de saída, e não por conta própria.
+    public var stopped: Bool { timedOut || truncated }
+    public var succeeded: Bool { status == 0 && !stopped }
 }
 
 /// Roda um programa com prazo, com teto de saída e com entrada opcional. O código do aluno pode
 /// nunca terminar ou imprimir sem parar: nos dois casos o processo é encerrado e a rodada sempre
 /// termina.
 ///
-/// O processo nasce num grupo próprio (`posix_spawn` com `POSIX_SPAWN_SETPGROUP`), e é o grupo
-/// inteiro que leva o sinal no fim: um script que deixa um `sleep 100 &` para trás, ou que entra
-/// num laço sem fim dentro de um pipeline, não fica rodando depois que a rodada termina.
+/// O processo nasce numa sessão própria (`posix_spawn` com `POSIX_SPAWN_SETSID`), e é a sessão
+/// inteira que morre no fim: um script que deixa um `sleep 100 &` para trás, ou que entra num laço
+/// sem fim dentro de um pipeline, não fica rodando depois que a rodada termina. O grupo só não
+/// basta: com `set -m`, o bash põe cada comando em segundo plano num grupo dele.
 public enum ProcessRunner {
     public enum SpawnError: Error, CustomStringConvertible {
         case failed(Int32)
@@ -90,11 +93,10 @@ public enum ProcessRunner {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        // Grupo próprio, nenhum descritor do app herdado, sinais no padrão: o app ignora SIGPIPE,
+        // Sessão (e grupo) própria, nenhum descritor do app herdado, sinais no padrão: o app ignora SIGPIPE,
         // mas um `yes | head` precisa que o `yes` morra com ele.
-        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT
                                                     | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
-        posix_spawnattr_setpgroup(&attributes, 0)
         var defaults = sigset_t()
         sigfillset(&defaults)
         posix_spawnattr_setsigdefault(&attributes, &defaults)
@@ -134,7 +136,10 @@ public enum ProcessRunner {
                     let n = read(fd, &chunk, chunk.count)
                     if n < 0, errno == EINTR { continue }
                     if n <= 0 { break }
-                    if !buffer.append(Data(chunk[0..<n]), to: stream) { kill(-group, SIGKILL) }
+                    guard buffer.append(Data(chunk[0..<n]), to: stream) else {
+                        kill(-group, SIGKILL)
+                        break
+                    }
                 }
                 close(fd)
             }
@@ -176,6 +181,7 @@ public enum ProcessRunner {
         let duration = clock.now - start
         // O que o script deixou rodando em segundo plano morre com ele, e solta os pipes.
         kill(-group, SIGKILL)
+        killSession(child)
         await withCheckedContinuation { continuation in
             DispatchQueue.global().async {
                 _ = readers.wait(timeout: .now() + 2)
@@ -203,6 +209,18 @@ public enum ProcessRunner {
             throw SpawnError.failed(code)
         }
         return (withInput ? pairs[2] : [-1, -1], pairs[0], pairs[1])
+    }
+
+    /// Mata o que sobrou da sessão, em qualquer grupo. Mais de uma passada, porque um processo pode
+    /// ter criado outro enquanto a lista era lida.
+    private static func killSession(_ session: pid_t) {
+        for _ in 0..<5 {
+            var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
+            let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+            let left = pids.prefix(Int(max(count, 0))).filter { $0 > 0 && getsid($0) == session }
+            if left.isEmpty { return }
+            left.forEach { kill($0, SIGKILL) }
+        }
     }
 
     /// O código que o shell mostraria em `$?`: o de saída, ou 128 + o sinal que matou.

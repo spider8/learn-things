@@ -229,6 +229,25 @@ func TestZero(t *testing.T) {
         #expect(results.allSatisfy { $0.outcome == .timedOut })
     }
 
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func endlessPrintingIsNamed() async throws {
+        let outcome = await runner!.test(sample(tests: doubleTests), code: """
+        package main
+
+        import "fmt"
+
+        func Dobro(n int) int {
+        \tfor {
+        \t\tfmt.Println("oi")
+        \t}
+        }
+        """)
+        guard case .ran(let results, _) = outcome else {
+            Issue.record("não rodou: \(outcome)")
+            return
+        }
+        #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.hasPrefix("oi\n") })
+    }
+
     @Test(.enabled(if: toolchain != nil)) func vetBlocksTests() async throws {
         let outcome = await runner!.test(sample(tests: doubleTests), code: """
         package main

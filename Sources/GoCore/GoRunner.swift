@@ -91,6 +91,10 @@ public actor GoRunner: CodeRunner {
         }
         let report = TestOutput.read(stdout: result.stdout, stderr: result.stderr, test: test.function ?? "", studentFile: studentFile,
                                      language: language)
+        if result.truncated {
+            return TestResult(index: index, test: test, outcome: .printedTooMuch,
+                              output: report.output.isEmpty ? result.stderr : report.output)
+        }
         if result.timedOut {
             return TestResult(index: index, test: test, outcome: .timedOut, message: nil, obtained: nil, expected: nil,
                               location: nil, panicked: false, output: report.output)

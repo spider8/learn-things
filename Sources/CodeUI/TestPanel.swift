@@ -249,6 +249,7 @@ private struct TestRow: View {
         case .passed: lang.t("passed", "passou")
         case .failed: lang.t("failed", "falhou")
         case .timedOut: lang.t("timed out", "passou do tempo")
+        case .printedTooMuch: lang.t("printed too much", "imprimiu demais")
         case nil: lang.t("not run", "não rodou")
         }
     }
@@ -258,6 +259,7 @@ private struct TestRow: View {
         case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.pass)
         case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.fail)
         case .timedOut: Image(systemName: "hourglass.circle.fill").foregroundStyle(Theme.warn)
+        case .printedTooMuch: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Theme.warn)
         case nil: Image(systemName: "circle.dashed").foregroundStyle(Theme.secondary)
         }
     }
@@ -288,6 +290,13 @@ private struct TestDetail: View {
                            title: lang.t("Took longer than \(limit) s and was stopped.", "Passou de \(limit) s e foi interrompido.")) {
                         MarkdownText(text: spec.testTimeoutHint(lang), size: 13)
                     }
+                case .printedTooMuch:
+                    Notice(symbol: "scissors", color: Theme.warn,
+                           title: lang.t("The \(spec.program(.en)) was stopped because it printed too much.",
+                                         "O \(spec.program(.pt)) foi interrompido porque imprimiu demais.")) {
+                        MarkdownText(text: lang.t("Probably a loop that never ends: check the condition that should stop it. Below is how the output starts.",
+                                                  "Provavelmente um laço que não termina: confira a condição que devia fazê-lo parar. Abaixo, como a saída começa."), size: 13)
+                    }
                 case .failed:
                     failure
                 }
@@ -300,14 +309,15 @@ private struct TestDetail: View {
                 }
                 TestInputs(test: run.test)
                 if let process = run.process {
-                    if run.passed, !process.stdout.isEmpty {
-                        Block(label: lang.t("output", "saída"), text: process.stdout)
+                    if run.passed || process.truncated, !process.stdout.isEmpty {
+                        Block(label: lang.t("output", "saída"), text: process.stdout, size: process.truncated ? .endless : .full)
                     }
                     if !process.stderr.isEmpty {
-                        ErrorOutput(stderr: process.stderr, diagnostics: run.diagnostics, onReveal: onReveal)
+                        ErrorOutput(process: process, diagnostics: run.diagnostics, onReveal: onReveal)
                     }
                 } else if !run.output.isEmpty {
-                    printed
+                    Block(label: spec.printedLabel(lang), text: run.output, color: Theme.secondary,
+                          size: run.outcome == .printedTooMuch ? .endless : .full)
                 }
             }
             .padding(20)
@@ -360,11 +370,7 @@ private struct TestDetail: View {
                             .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
                     }
                 }
-                Text(message)
-                    .font(.system(size: size, design: .monospaced))
-                    .foregroundStyle(Theme.text)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
+                OutputText(text: message, color: Theme.text, size: .full)
                 if run.panicked, let entry = session.app.engine.glossary(forPanic: message, in: lang) {
                     GlossaryNote(entry: entry)
                 }
@@ -381,26 +387,8 @@ private struct TestDetail: View {
         }
     }
 
-    private var printed: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            LabelText(spec.printedLabel(lang))
-            Text(run.output)
-                .font(.system(size: size, design: .monospaced))
-                .foregroundStyle(Theme.secondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .card(radius: Theme.innerRadius)
-    }
-
     private func value(_ text: String, color: Color) -> some View {
-        Text(text)
-            .font(.system(size: size, design: .monospaced))
-            .foregroundStyle(color)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
+        OutputText(text: text, color: color, size: .compared)
     }
 }
 
@@ -645,7 +633,9 @@ private struct Comparison: View {
     }
 
     private func lines(_ text: String, against reference: String?) -> some View {
-        let rows = Self.split(text)
+        // Cada linha é um texto à parte, e o `ViewThatFits` mede tudo duas vezes.
+        let head = OutputHead(text, size: .compared)
+        let rows = head.lineCount == 0 ? [] : head.text.components(separatedBy: "\n")
         let other = reference.map(Self.split)
         return VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, line in
@@ -657,6 +647,7 @@ private struct Comparison: View {
                     .background(differs ? Theme.fail.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 3))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            OutputRest(head: head, size: .compared, output: text)
         }
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)

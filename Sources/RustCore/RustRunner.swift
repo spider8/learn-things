@@ -83,6 +83,10 @@ public actor RustRunner: CodeRunner {
         guard let result else {
             return TestResult(index: index, test: test, outcome: .failed, message: language.t("The test did not start.", "O teste não abriu."))
         }
+        if result.truncated {
+            return TestResult(index: index, test: test, outcome: .printedTooMuch,
+                              output: TestOutput.captured(result.stdout, test: name) ?? result.stderr)
+        }
         if result.timedOut {
             return TestResult(index: index, test: test, outcome: .timedOut, output: TestOutput.captured(result.stdout, test: name) ?? "")
         }
