@@ -12,7 +12,7 @@
   "forbidden": [
     {
       "word": "clone",
-      "reason": "what is missing is copying a number out of the list, not cloning."
+      "reason": "What is missing is copying a number out of the list, not cloning."
     }
   ]
 }

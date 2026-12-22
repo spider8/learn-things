@@ -10,7 +10,7 @@
   "forbidden": [
     {
       "word": "return",
-      "reason": "tire o ponto e vírgula e deixe a última expressão ser o valor da função."
+      "reason": "Tire o ponto e vírgula e deixe a última expressão ser o valor da função."
     }
   ]
 }

@@ -11,7 +11,7 @@
   "required": [
     {
       "word": "as_mut_ptr",
-      "reason": "the exercise is to swap through raw pointers, not with `slice::swap`."
+      "reason": "The exercise is to swap through raw pointers, not with `slice::swap`."
     }
   ]
 }

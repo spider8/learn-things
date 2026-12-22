@@ -4,8 +4,8 @@
   "kind": "refactor",
   "summary": "`Steps` counts how many steps a number takes to reach 1, following the Collatz rule: an even number is divided by 2, and an odd one becomes `3n + 1`. Numbers smaller than 2 have already arrived, and take zero steps.\n\nThe function is correct, but it uses a `for` with no condition and a `break` at the top. Rewrite it with the condition in the `for` itself, without `break` and without the `for {` that repeats forever.",
   "forbidden": [
-    { "word": "break", "reason": "the stop condition goes in the for itself." },
-    { "word": "for {", "reason": "a for with no condition repeats forever: say in it how long to go on." }
+    { "word": "break", "reason": "The stop condition goes in the for itself." },
+    { "word": "for {", "reason": "A for with no condition repeats forever: say in it how long to go on." }
   ],
   "hints": [
     "The `break` runs when `n <= 1`. So the loop goes on while the opposite is true.",

@@ -55,6 +55,15 @@ extension Exercise {
         #expect(RustLanguage().violations(of: exercise, in: "let a = \(word)ar();\nlet b = x.\(word)();").map(\.line) == [2])
     }
 
+    /// O motivo de uma palavra proibida ou obrigatória aparece como frase solta no cartão da recusa.
+    @Test func ruleReasonsAreSentences() {
+        for exercise in allExercises {
+            for rule in exercise.forbidden + exercise.required {
+                #expect(rule.reason.first?.isLowercase == false && rule.reason.hasSuffix("."), "\(exercise.tag) · \(rule.word): \(rule.reason)")
+            }
+        }
+    }
+
     @Test func testNamesComeFromDocComments() {
         let cases = RustLanguage.parseTests("""
         use super::*;

@@ -11,7 +11,7 @@
   "forbidden": [
     {
       "word": "_",
-      "reason": "write the arm for `Bicycle`: with `_`, the next new variant would slip through without a warning."
+      "reason": "Write the arm for `Bicycle`: with `_`, the next new variant would slip through without a warning."
     }
   ]
 }

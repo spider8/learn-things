@@ -130,6 +130,11 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `forno` está lá, declarada, mesmo com 40 escrito nas funções. Dê à regra um `pattern` (expressão
   regular sobre o código sem comentários nem textos) que só case com o uso, e ponha em
   `RightAnswers` as respostas certas de outro jeito, para a regra não recusá-las.
+- **O `reason` de uma regra é uma frase inteira, com maiúscula e ponto.** Ele aparece solto no
+  cartão da recusa. O `ruleReasonsAreSentences` confere, no Rust e no Go.
+- **A solução passa sem nenhum aviso.** O arquivo de testes de uma macro tinha um `use super::*`
+  sobrando, e todo aluno ganhava "1 aviso" de um arquivo que não escreveu. O `solutionPasses`
+  recusa avisos.
 - **Desenho de memória ao lado de código tem de ser daquele código.** Um desenho mostrava
   `dados` no heap e o exemplo usava um array, que fica na pilha.
 

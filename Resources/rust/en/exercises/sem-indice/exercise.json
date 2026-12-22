@@ -6,7 +6,7 @@
   "forbidden": [
     {
       "word": "len",
-      "reason": "go over the items with `for v in values` instead of counting positions."
+      "reason": "Go over the items with `for v in values` instead of counting positions."
     }
   ],
   "hints": [

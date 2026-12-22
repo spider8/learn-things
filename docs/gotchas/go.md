@@ -101,15 +101,15 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   Command Line Tools (conferido no Go 1.27.5). O app chegou a desligar o detector sem elas; hoje todo
   exercício com `race` usa o detector. Só ele pega a leitura sem trava de
   `Tests/GoCoreTests/WrongAnswers/<idioma>/contador-seguro/so-escrita.go`.
+- **O relatório do `-race` começa pelo acesso mais recente, que muitas vezes é o certo.** O app
+  marcava o `c.total++` travado, e o defeito era a leitura sem trava em `Valor`. O `DataRace` lê os
+  dois acessos, vê no código do aluno qual está sem trava e marca esse; a mensagem cita os dois.
 - **Trava solta entre conferir e gravar não é corrida de dados.** O `-race` não a acusa, e um
   teste com um saldo só passava em quase metade das vezes. O `saque` repete a disputa pelo
   último saque em dez mil contas; com o detector, que muda o ritmo das goroutines, a resposta errada
   falhou em 12 de 12 execuções, e sem ele passou em 5 de 40.
 - **Um binário com `-race` espera 1 s antes de sair quando falhou.** Num laço de repetições de um
   teste, conte esse segundo; ele não quer dizer que o teste está lento.
-- **O relatório do `-race` começa pelo acesso mais recente, que muitas vezes é o certo.** O app
-  marcava o `c.total++` travado, e o defeito era a leitura sem trava em `Valor`. O `DataRace` lê os
-  dois acessos, vê no código do aluno qual está sem trava e marca esse; a mensagem cita os dois.
 - **Palavra proibida pode ter mais de um símbolo:** `for {` pega o laço sem condição e
   `interface{}` pega o apelido antigo de `any`. A procura exige o texto exato na mesma linha.
 - **Conta com `float64` num teste usa valores em que as contas equivalentes empatam.** Somar

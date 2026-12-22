@@ -13,7 +13,7 @@
   "forbidden": [
     {
       "word": "unwrap",
-      "reason": "handle the `None` with `match` or `unwrap_or`: `unwrap` panics when the value is missing."
+      "reason": "Handle the `None` with `match` or `unwrap_or`: `unwrap` panics when the value is missing."
     }
   ]
 }

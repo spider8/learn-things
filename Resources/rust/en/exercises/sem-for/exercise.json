@@ -6,15 +6,15 @@
   "forbidden": [
     {
       "word": "for",
-      "reason": "write each function as an iterator chain that ends in a consumer."
+      "reason": "Write each function as an iterator chain that ends in a consumer."
     },
     {
       "word": "while",
-      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+      "reason": "Swapping the `for` for another loop changes nothing: use an iterator chain."
     },
     {
       "word": "loop",
-      "reason": "swapping the `for` for another loop changes nothing: use an iterator chain."
+      "reason": "Swapping the `for` for another loop changes nothing: use an iterator chain."
     }
   ],
   "hints": [
