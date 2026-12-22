@@ -246,3 +246,6 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   `HTTPLab` só mandava o pedido quando não havia nada na tela: depois de editar uma peça, a troca
   velha (da referência) continuava lá enquanto "Quem atendeu" já dizia "sua". O `HTTPLab` guarda
   as peças que geraram a troca (`sentFiles`) e reenvia ao voltar quando elas mudaram (`isStale`).
+- **O número relativo precisa da conexão inteira na chave.** O `net.ts` guardava o ISN por `ip:porta`,
+  e na "Hora do rush" o servidor atende vários clientes na mesma porta: cada conexão nova trocava o
+  ISN das outras e o desenho mostrava seq e ack em bilhões. A chave tem as duas pontas, com direção.

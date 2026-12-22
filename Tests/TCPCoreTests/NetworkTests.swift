@@ -53,6 +53,14 @@ func referenceStackCompletesEveryScenario(scenario: String) async throws {
     #expect(syn.ip?.ttl == 63)
 }
 
+/// O servidor atende várias conexões na mesma porta, cada uma com o seu ISN.
+@Test func relativeNumbersStaySmallWithSeveralConnections() async throws {
+    let sim = try #require(await simulate("desafio-rush"))
+    let segments = sim.frames.compactMap(\.tcp)
+    #expect(!segments.isEmpty)
+    #expect(segments.allSatisfy { ($0.relSeq ?? 0) < 1_000_000 && ($0.relAck ?? 0) < 1_000_000 })
+}
+
 @Test func lostSegmentIsRetransmittedWhenTheTimerExpires() async throws {
     let sim = try #require(await simulate("perda"))
 

@@ -467,8 +467,11 @@ var __net = (() => {
       view.ip = { src: dgram.src, dst: dgram.dst, ttl: dgram.ttl };
       const seg = dgram.payload;
       const s = seg.sender, r = seg.receiver;
-      const from = dgram.src + ':' + seg.srcPort;
-      const to = dgram.dst + ':' + seg.dstPort;
+      // As duas pontas entram na chave: o servidor atende várias conexões na mesma porta.
+      const near = dgram.src + ':' + seg.srcPort;
+      const far = dgram.dst + ':' + seg.dstPort;
+      const from = near + '>' + far;
+      const to = far + '>' + near;
       const isn = this.isnOf.get(from);
       const peerIsn = this.isnOf.get(to);
       const len = seqLen(s);
@@ -754,7 +757,7 @@ var __net = (() => {
       this.reassembler = new P.Reassembler(this.inbound);
       this.receiver = new P.TCPReceiver(this.reassembler, this.inbound);
       this.sender = new P.TCPSender(this.outbound, isn, INITIAL_RTO);
-      sim.isnOf.set(host.ip + ':' + localPort, isn);
+      sim.isnOf.set(host.ip + ':' + localPort + '>' + remoteIp + ':' + remotePort, isn);
     }
 
     private transmit = (msg: TCPSenderMessage): void => {
@@ -818,7 +821,7 @@ var __net = (() => {
     view() {
       const r = this.receiver.send();
       checkReceiverMessage(r);
-      const peerIsn = this.sim.isnOf.get(this.remoteIp + ':' + this.remotePort);
+      const peerIsn = this.sim.isnOf.get(this.remoteIp + ':' + this.remotePort + '>' + this.host.ip + ':' + this.localPort);
       const inspect = typeof (this.sender as any).inspect === 'function' ? (this.sender as any).inspect() : null;
       const timer = inspect && Number.isFinite(inspect.rto) && Number.isFinite(inspect.timerElapsed)
         ? { rto: inspect.rto, deadline: inspect.timerRunning ? this.sim.now - inspect.timerElapsed + inspect.rto : null }
