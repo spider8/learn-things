@@ -183,3 +183,6 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **O `vmpal_send_files` não sobrescreve: um zip com o mesmo nome chega como `nome 2.zip`.**
   Descompactar o nome fixo abre o app velho, e uma rodada inteira de capturas mostrou texto que já
   tinha mudado. Apague o zip da mesa da VM depois de descompactar, ou abra sempre o mais novo.
+- **Os níveis da árvore vêm sem os pais.** O JSON de `levels` traz só as páginas de cada nível; o
+  `TreeBox` deduz o pai pela conta de chaves + 1 e, se a conta não fecha, não desenha ligação
+  nenhuma. É melhor uma lista sem linhas que uma linha para o pai errado (`TreePictureTests`).

@@ -59,6 +59,20 @@ enum StageChart {
     static let lostLabel = Color(hex: 0xC4C4CC)
     static let lostMark = Color(hex: 0x3A1D1D)
     static let now = Color.white.opacity(0.45)
+
+    /// Um segmento perdido, igual nos dois gráficos.
+    static func cross(_ ctx: inout GraphicsContext, at p: CGPoint, unit: CGFloat) {
+        let radius = 7 * unit, arm = 3 * unit
+        let circle = Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius))
+        ctx.fill(circle, with: .color(StageChart.lostMark))
+        ctx.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5 * unit)
+        var x = Path()
+        x.move(to: CGPoint(x: p.x - arm, y: p.y - arm))
+        x.addLine(to: CGPoint(x: p.x + arm, y: p.y + arm))
+        x.move(to: CGPoint(x: p.x + arm, y: p.y - arm))
+        x.addLine(to: CGPoint(x: p.x - arm, y: p.y + arm))
+        ctx.stroke(x, with: .color(Theme.fail), lineWidth: 1.5 * unit)
+    }
 }
 
 struct TimeScale {
@@ -233,8 +247,8 @@ struct SequenceDiagram: View {
 
         let nowY = scale.y(step)
         var now = Path()
-        now.move(to: CGPoint(x: left - 30, y: nowY))
-        now.addLine(to: CGPoint(x: right + 30, y: nowY))
+        now.move(to: CGPoint(x: left - 6, y: nowY))
+        now.addLine(to: CGPoint(x: right + 6, y: nowY))
         ctx.stroke(now, with: .color(StageChart.now), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
 
         for m in trace.messages where m.sentStep <= step {
@@ -259,7 +273,7 @@ struct SequenceDiagram: View {
                        style: StrokeStyle(lineWidth: 2 * zoom, dash: lost ? [4, 4] : []))
 
             if lost {
-                cross(&ctx, at: end)
+                StageChart.cross(&ctx, at: end, unit: unit)
             } else if done || progress > 0.05 {
                 arrowHead(&ctx, from: start, to: end, color: color)
             }
@@ -284,18 +298,6 @@ struct SequenceDiagram: View {
         ctx.fill(head, with: .color(color))
     }
 
-    private func cross(_ ctx: inout GraphicsContext, at p: CGPoint) {
-        let radius = 7 * unit, arm = 3 * unit
-        let circle = Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: 2 * radius, height: 2 * radius))
-        ctx.fill(circle, with: .color(StageChart.lostMark))
-        ctx.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5 * unit)
-        var x = Path()
-        x.move(to: CGPoint(x: p.x - arm, y: p.y - arm))
-        x.addLine(to: CGPoint(x: p.x + arm, y: p.y + arm))
-        x.move(to: CGPoint(x: p.x + arm, y: p.y - arm))
-        x.addLine(to: CGPoint(x: p.x - arm, y: p.y + arm))
-        ctx.stroke(x, with: .color(Theme.fail), lineWidth: 1.5 * unit)
-    }
 }
 
 /// tcptrace-style time-sequence plot.
@@ -403,9 +405,7 @@ struct TimeSequenceChart: View {
             }
             if m.fate == .lost, m.endStep <= step {
                 let mid = CGPoint(x: px, y: (bottom + top) / 2)
-                let circle = Path(ellipseIn: CGRect(x: mid.x - 6 * zoom, y: mid.y - 6 * zoom, width: 12 * zoom, height: 12 * zoom))
-                clipped.fill(circle, with: .color(StageChart.lostMark))
-                clipped.stroke(circle, with: .color(Theme.fail), lineWidth: 1.5)
+                StageChart.cross(&clipped, at: mid, unit: zoom)
             }
         }
 

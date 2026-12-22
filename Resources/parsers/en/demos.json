@@ -18,7 +18,7 @@
     "id": "lr1",
     "title": "LR(1)",
     "text": "Decides after seeing the entire right-hand side plus 1 token of lookahead. It is the largest deterministic class with a single token. The example is LR(1), but breaks when LALR merges states: A → c and B → c end up competing for the same reduction.",
-    "grammar": "S → \"a\" A \"d\" | \"b\" B \"d\" | \"a\" B \"e\" | \"b\" A \"e\"\nA → \"c\"\nB → \"c\""
+    "grammar": "S → \"a\" A \"d\" | \"b\" B \"d\"\n  | \"a\" B \"e\" | \"b\" A \"e\"\nA → \"c\"\nB → \"c\""
    },
    {
     "id": "lalr",

@@ -178,7 +178,7 @@ struct PiecesPicture: View {
         VStack(alignment: .leading, spacing: 8) {
             source(lang.t("original", "original"), shot.original, tint: TokenPalette.identifier)
             source(lang.t("added", "acrescentado"), shot.added, tint: TokenPalette.string)
-            HStack(spacing: 4) {
+            FlowLayout(spacing: 4) {
                 ForEach(Array(shot.pieces.enumerated()), id: \.offset) { _, piece in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(visible(piece.text))

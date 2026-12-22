@@ -3,7 +3,7 @@
 No cenário Handshake, o programa em ana escreve 24 bytes para web. Esses bytes não viajam sozinhos. Cada camada da pilha põe um envelope em volta do que recebeu da camada de cima, escreve nele o que ela precisa saber, e passa para a camada de baixo. Do outro lado, cada camada abre o seu envelope e entrega o conteúdo para cima.
 
 ```
-aplicação   "Quem quer aprender TCP m"                        24 bytes
+aplicação   "Quem quer aprender TCP m"                         24 bytes
 TCP         [50000 → 80, seq, ack, janela, flags | 24 bytes]   segmento
 IP          [10.0.0.2 → 192.168.7.10, TTL 64 | segmento]       datagrama
 Ethernet    [02:..:02 → 02:..:01, ipv4 | datagrama]            quadro

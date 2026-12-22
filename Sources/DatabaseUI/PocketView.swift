@@ -743,7 +743,7 @@ private struct TreeView: View {
                             "\(levels.count) níveis · \(levels.last?.count ?? 0) folhas · raiz na página \(tree.page)"))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35).monospacedDigit())
                     .foregroundStyle(Theme.secondary)
-                TreeLevels(levels: levels.map { $0.map(TreeBox.init) }, selected: lab.selectedPage,
+                TreeLevels(levels: TreeBox.levels(tree), selected: lab.selectedPage,
                            highlighted: lab.touched.all) { page in
                     lab.selectedPage = lab.selectedPage == page ? nil : page
                 }

@@ -20,6 +20,12 @@ features and the last one for fixes.
   tests ask for, and simplifications made by the course are named as such.
 - All ten courses: stricter tests. Plausible wrong answers that used to pass are now refused, so a
   piece or an exercise you had already passed may fail if you run its tests again.
+- 3D Projection: clearer drawings in every step. Labels no longer sit on the edges they name, the
+  side views show the numbers the lesson divides by, and the camera step gains a view of its
+  elevation.
+- Database: the *Tree* view of the Pocket Database draws the tree, with a line from each page to its
+  children and the path of the last command highlighted. A tree too wide for the panel is listed by
+  parent.
 - Go: the channels chapter ends with a section on `context`.
 - Go: the race detector no longer needs the Command Line Tools.
 - Rust, Go, Shell and SQL: when a statement asks for a certain tool, an answer that gets the result
@@ -38,6 +44,16 @@ features and the last one for fixes.
 - Text Editor: `ci(` in an empty `f()` typed at the cursor instead of between the parentheses.
 - Go: *average of three* refused a correct answer because of rounding.
 - Rust: the bank project in the Playground overflowed on very large deposits.
+- SQL: labels cut off or crossed by arrows in 16 figures of the guide. In the store diagram, the
+  arrows were almost invisible in dark mode and the one from `clientes.indicado_por` was missing.
+- Shell: *Stages* on a block with two pipelines also showed the output of the first one in every
+  stage.
+- TCP: in *Sender & Retransmission*, the line that marks the current moment crossed the labels, and
+  a lost segment had no × in the time and sequence chart.
+- Text Editor: a long row of pieces ran out of its panel.
+- Rust and Go: memory diagrams broke a word in two (`String`, `closure`) and could scroll sideways
+  with room to spare.
+- Parsers: the LR(1) example in the grammar map was cut off.
 
 ## [0.3.1] - 2026-12-21
 

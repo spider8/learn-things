@@ -118,8 +118,9 @@ private struct FlowLegend: View {
     }
 }
 
-/// Uma árvore em níveis: a raiz em cima, as folhas embaixo, cada nó com a página e as chaves.
-/// Serve à árvore do laboratório e à figura dos testes da parte 2.
+/// Uma árvore: a raiz em cima, as folhas embaixo, cada nó com a página e as chaves, e uma linha de
+/// cada pai a cada filho. Quando não cabe na largura, vira linhas por nível, com os filhos de cada
+/// página juntos. Serve à árvore do laboratório e à figura dos testes da parte 2.
 struct TreeLevels: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.textScale) private var scale
@@ -128,22 +129,69 @@ struct TreeLevels: View {
     var highlighted: Set<Int> = []
     var select: ((Int) -> Void)?
 
+    /// Só há linhas para desenhar quando todo nó abaixo da raiz sabe de quem é filho.
+    private var linked: Bool {
+        levels.count > 1 && levels.first?.count == 1 && levels.dropFirst().joined().allSatisfy { $0.parent != nil }
+    }
+
     var body: some View {
+        if linked {
+            ViewThatFits(in: .horizontal) {
+                graph
+                rows
+            }
+        } else {
+            rows
+        }
+    }
+
+    private var graph: some View {
+        let boxes = levels.flatMap { $0 }
+        return TreeLayout(parents: boxes.map { box in boxes.firstIndex { $0.page == box.parent } }) {
+            ForEach(Array(boxes.enumerated()), id: \.offset) { _, box in
+                node(box)
+                    .fixedSize()
+                    .anchorPreference(key: BoxAnchors.self, value: .bounds) { [box.page: $0] }
+            }
+        }
+        .backgroundPreferenceValue(BoxAnchors.self) { anchors in
+            GeometryReader { proxy in
+                ForEach(boxes.filter { $0.parent != nil }) { box in
+                    if let parent = box.parent.flatMap({ anchors[$0] }), let child = anchors[box.page] {
+                        TreeEdge(from: proxy[parent], to: proxy[child])
+                            .stroke(highlighted.contains(box.page) ? Theme.warn : Theme.tertiary, lineWidth: highlighted.contains(box.page) ? 2 : 1.25)
+                    }
+                }
+            }
+        }
+    }
+
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(levels.enumerated()), id: \.offset) { depth, level in
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(depth == 0 ? lang.t("root", "raiz") : (depth == levels.count - 1 ? lang.t("leaves", "folhas") : lang.t("level \(depth)", "nível \(depth)")))
-                        .font(Theme.label(10, scale: scale))
-                        .tracking(Theme.columnTracking)
-                        .foregroundStyle(Theme.tertiary)
-                    FlowLayout(spacing: 6) {
-                        ForEach(level) { box in
-                            node(box)
+                    caption(depth == 0 ? lang.t("root", "raiz") : (depth == levels.count - 1 ? lang.t("leaves", "folhas") : lang.t("level \(depth)", "nível \(depth)")))
+                    let families = level.chunked { $0.parent == $1.parent }
+                    ForEach(Array(families.enumerated()), id: \.offset) { _, family in
+                        if families.count > 1, let parent = family.first?.parent {
+                            Text(lang.t("children of page \(parent)", "filhas da página \(parent)"))
+                                .font(Theme.scaled(11, scale: scale, maxFactor: 1.35).monospacedDigit())
+                                .foregroundStyle(Theme.secondary)
+                        }
+                        FlowLayout(spacing: 6) {
+                            ForEach(family) { node($0) }
                         }
                     }
                 }
             }
         }
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.label(10, scale: scale))
+            .tracking(Theme.columnTracking)
+            .foregroundStyle(Theme.tertiary)
     }
 
     @ViewBuilder private func node(_ box: TreeBox) -> some View {
@@ -178,9 +226,92 @@ struct TreeLevels: View {
     }
 }
 
+private extension Array {
+    /// Os trechos seguidos em que cada elemento combina com o anterior.
+    func chunked(by belongs: (Element, Element) -> Bool) -> [[Element]] {
+        reduce(into: []) { out, element in
+            if let last = out.last?.last, belongs(last, element) {
+                out[out.count - 1].append(element)
+            } else {
+                out.append([element])
+            }
+        }
+    }
+}
+
+private struct BoxAnchors: PreferenceKey {
+    static let defaultValue: [Int: Anchor<CGRect>] = [:]
+    static func reduce(value: inout [Int: Anchor<CGRect>], nextValue: () -> [Int: Anchor<CGRect>]) {
+        value.merge(nextValue()) { first, _ in first }
+    }
+}
+
+/// Da base do pai ao topo do filho, saindo e chegando na vertical.
+private struct TreeEdge: Shape {
+    let from: CGRect
+    let to: CGRect
+
+    func path(in _: CGRect) -> Path {
+        let start = CGPoint(x: from.midX, y: from.maxY), end = CGPoint(x: to.midX, y: to.minY)
+        let middle = (start.y + end.y) / 2
+        return Path { p in
+            p.move(to: start)
+            p.addCurve(to: end, control1: CGPoint(x: start.x, y: middle), control2: CGPoint(x: end.x, y: middle))
+        }
+    }
+}
+
+/// Cada pai centrado sobre os filhos. Os nós vêm da raiz às folhas, com o índice do pai de cada um.
+private struct TreeLayout: Layout {
+    let parents: [Int?]
+    private static let gap: CGFloat = 10
+    private static let drop: CGFloat = 34
+
+    private func frames(_ subviews: Subviews) -> [CGRect] {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var children = [[Int]](repeating: [], count: sizes.count)
+        var depth = [Int](repeating: 0, count: sizes.count)
+        for (i, parent) in parents.enumerated() {
+            guard let parent, parent < i else { continue }
+            children[parent].append(i)
+            depth[i] = depth[parent] + 1
+        }
+        func across(_ nodes: [Int], _ width: [CGFloat]) -> CGFloat {
+            nodes.map { width[$0] }.reduce(0, +) + Self.gap * CGFloat(max(nodes.count - 1, 0))
+        }
+        var span = sizes.map(\.width)
+        for i in sizes.indices.reversed() { span[i] = max(span[i], across(children[i], span)) }
+        var left = [CGFloat](repeating: 0, count: sizes.count)
+        for i in sizes.indices {
+            var x = left[i] + (span[i] - across(children[i], span)) / 2
+            for child in children[i] {
+                left[child] = x
+                x += span[child] + Self.gap
+            }
+        }
+        let row = (sizes.map(\.height).max() ?? 0) + Self.drop
+        return sizes.indices.map { i in
+            CGRect(origin: CGPoint(x: left[i] + (span[i] - sizes[i].width) / 2, y: CGFloat(depth[i]) * row), size: sizes[i])
+        }
+    }
+
+    func sizeThatFits(proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) -> CGSize {
+        let frames = frames(subviews)
+        return CGSize(width: frames.map(\.maxX).max() ?? 0, height: frames.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout ()) {
+        for (view, frame) in zip(subviews, frames(subviews)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+}
+
 /// Um nó da árvore como a figura o desenha.
 struct TreeBox: Identifiable, Hashable {
     let page: Int
+    /// A página que aponta para esta, quando se sabe.
+    var parent: Int?
     let kind: PageKind
     let label: String
 
@@ -190,28 +321,52 @@ struct TreeBox: Identifiable, Hashable {
         self.page = page
         self.kind = kind
         if elided, keys.count == 6 {
-            label = keys.prefix(3).joined(separator: " ") + " … " + keys.suffix(3).joined(separator: " ")
+            // De uma folha basta de onde até onde ela vai; num nó de dentro, as chaves separam os filhos.
+            let ends = kind.isLeaf ? 1 : 2
+            label = keys.prefix(ends).joined(separator: " ") + " … " + keys.suffix(ends).joined(separator: " ")
         } else {
             label = keys.isEmpty ? "∅" : keys.joined(separator: " ")
         }
     }
 
-    init(_ node: TreeNode) {
+    init(_ node: TreeNode, parent: Int? = nil) {
         self.init(page: node.page, kind: node.pageKind, keys: node.keys, elided: node.elided)
+        self.parent = parent
+    }
+
+    /// Os níveis de uma árvore, cada nó com a página do pai.
+    static func levels(_ root: TreeNode) -> [[TreeBox]] {
+        var out: [[TreeBox]] = []
+        var level: [(node: TreeNode, parent: Int?)] = [(root, nil)]
+        while !level.isEmpty {
+            out.append(level.map { TreeBox($0.node, parent: $0.parent) })
+            level = level.flatMap { item in item.node.children.map { ($0, item.node.page) } }
+        }
+        return out
     }
 
     /// Os níveis da foto dos testes da parte 2: `{ levels: [[{ page, leaf, keys }]] }`.
     static func levels(_ json: JSONValue) -> [[TreeBox]]? {
         guard let levels = json["levels"]?.array else { return nil }
-        let out = levels.map { level in
-            (level.array ?? []).compactMap { node -> TreeBox? in
+        var counts: [[Int]] = []
+        var out = levels.map { level in
+            counts.append([])
+            return (level.array ?? []).compactMap { node -> TreeBox? in
                 guard let page = node["page"]?.int else { return nil }
                 let leaf = node["leaf"]?.bool ?? false
                 let keys = (node["keys"]?.array ?? []).compactMap(\.string)
                 let index = node["index"]?.bool ?? false
                 let kind: PageKind = index ? (leaf ? .indexLeaf : .indexInterior) : (leaf ? .tableLeaf : .tableInterior)
+                counts[counts.count - 1].append(leaf ? 0 : keys.count + 1)
                 return TreeBox(page: page, kind: kind, keys: keys, elided: false)
             }
+        }
+        // A foto não diz quem é filho de quem: um nó com n chaves tem n + 1 filhos, em ordem. Se a
+        // conta não fecha, a árvore do aluno está quebrada e fica sem linhas.
+        for depth in out.indices.dropFirst() {
+            let owners = zip(out[depth - 1], counts[depth - 1]).flatMap { box, count in Array(repeating: box.page, count: count) }
+            guard owners.count == out[depth].count else { break }
+            for i in owners.indices { out[depth][i].parent = owners[i] }
         }
         return out.isEmpty ? nil : out
     }
