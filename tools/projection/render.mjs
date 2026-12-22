@@ -92,6 +92,7 @@ const CASES = {
   '12-clip': { step: 12 },
   '12-clip-off': { step: 12, clip: { enabled: false, depth: 0.4 } },
   '13-board': { step: 13, pick: { part: 1, vertex: 6, face: 1 }, layers: { vertices: true } },
+  '13-board-start': { step: 13, time: 0, pick: { part: 1, vertex: 6, face: -1 }, layers: { vertices: true } },
   '13-board-perspective': { step: 13, time: 5, camera: { perspective: true, azimuth: 120, elevation: 22, distance: 260 } },
   '13-board-inside': { step: 13, camera: { perspective: true, distance: 60, elevation: 12 } },
   'globe-1': { globe: { stage: 1, site: 2 } },

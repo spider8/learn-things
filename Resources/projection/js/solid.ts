@@ -389,9 +389,10 @@ function drawSolid(sketch: Sketch, state: SolidState): void {
     });
     return solid.vertices.map((_, i) => front.some(face => face.includes(i)) || (pick.part === index && pick.vertex === i));
   });
-  if (layers.vertices) drawVertices(sketch, lens, world, solids, visible, shown, pick, layers.labels);
+  const names = step === 13 && layers.labels ? nameLines(lens, parts) : [];
+  if (layers.vertices) drawVertices(sketch, lens, world, solids, visible, shown, pick, layers.labels, names);
   if (step === 8 && volume.pair && style > 0) drawPaintOrder(sketch, parts, lens);
-  if (step === 13 && layers.labels) drawPartNames(sketch, lens, parts);
+  drawPartNames(sketch, names);
   if (step === 10) {
     drawTopView(sketch, parts, camera);
     drawElevation(sketch, parts, camera);
@@ -477,7 +478,7 @@ function drawPaintOrder(sketch: Sketch, parts: Part[], lens: Lens): void {
 }
 
 /* Os vértices e seus números. Dois que caem no mesmo lugar da tela dividem o rótulo: 0/4. */
-function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[], visible: boolean[][], shown: boolean[], pick: Picked, labels: boolean): void {
+function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[], visible: boolean[][], shown: boolean[], pick: Picked, labels: boolean, names: NameLine[]): void {
   const c = sketch.colors;
   world.forEach((vertices, index) => {
     if (!shown[index]) return;
@@ -493,7 +494,8 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
       else places.push({ at, names: [i] });
     });
     if (!labels) return;
-    // Cada número vai para o maior vão entre as arestas do seu vértice.
+    // Cada número vai para o maior vão entre as arestas do seu vértice. A linha do nome da peça, que
+    // sobe dali, conta como mais uma aresta.
     const edges = edgesOf(solids[index]);
     for (const place of places) {
       const directions: number[] = [];
@@ -501,6 +503,9 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
         const other = place.names.includes(i) ? j : place.names.includes(j) ? i : -1;
         const end = other < 0 ? null : lens.point(vertices[other] ?? [0, 0, 0]);
         if (end && V.size(V.sub(end, place.at)) > 1) directions.push(screenAngle(place.at, end));
+      }
+      if (names.some(({ from, to }) => Math.abs(place.at[0] - from[0]) < 14 && place.at[1] > to[1] && place.at[1] < from[1] + 14)) {
+        directions.push(screenAngle(place.at, V.sub(place.at, [0, 1])));
       }
       const name = place.names.join('/');
       const [dx, dy] = V.polar(widestGap(directions));
@@ -511,16 +516,25 @@ function drawVertices(sketch: Sketch, lens: Lens, world: Vec3[][], solids: Box[]
   });
 }
 
-function drawPartNames(sketch: Sketch, lens: Lens, parts: Part[]): void {
-  for (const piece of parts) {
-    if (piece.name !== 'CPU' && piece.name !== 'RAM') continue;
+type NameLine = { name: string; from: Vec2; to: Vec2 };
+
+/* A linha que sobe de cada peça até o nome dela. */
+function nameLines(lens: Lens, parts: Part[]): NameLine[] {
+  return parts.flatMap(piece => {
+    if (piece.name !== 'CPU' && piece.name !== 'RAM') return [];
     const top = centerOf(piece);
     const from = lens.point([top[0], top[1], piece.origin[2] + piece.size[2] + 12]);
     // Com a câmera muito perto a peça sai do quadro, e a linha ficaria sem o nome.
-    if (!from || from[1] < 40 || from[1] > VIEW.height || from[0] < 20 || from[0] > VIEW.width - 20) continue;
+    if (!from || from[1] < 40 || from[1] > VIEW.height || from[0] < 20 || from[0] > VIEW.width - 20) return [];
     const to: Vec2 = [from[0], Math.max(24, from[1] - 50)];
+    return [{ name: piece.name, from, to }];
+  });
+}
+
+function drawPartNames(sketch: Sketch, names: NameLine[]): void {
+  for (const { name, from, to } of names) {
     sketch.line([from, to], sketch.colors.ink, 1);
-    sketch.text([to[0], to[1] - 8], piece.name, sketch.colors.ink, 1);
+    sketch.text([to[0], to[1] - 8], name, sketch.colors.ink, 1);
   }
 }
 

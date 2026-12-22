@@ -95,3 +95,5 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   cor que serve para uma linha não dá 4,5:1 como letra no papel claro. Depois de mexer numa cena,
   desenhe todas com o `render.mjs`, nos dois idiomas e nas duas aparências: o rótulo que cabe em
   inglês pode bater numa aresta em português.
+- **A linha do nome de uma peça também ocupa lugar.** Na etapa 13 ela riscava o número 4, e só a foto
+  do app mostrou: o `render.mjs` não desenhava a órbita inicial com os vértices ligados.
