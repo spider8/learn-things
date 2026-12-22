@@ -116,18 +116,21 @@ enum BlockCache {
 
 private struct DefinitionList: View {
     @Environment(\.textScale) private var scale
+    @Environment(\.searchHighlight) private var highlight
     let items: [GuideDefinition]
     let textSize: CGFloat
 
     var body: some View {
+        let size = max((textSize - 1) * scale, Theme.minimumSize)
+        // `cost=startup..total` não quebra e passa um pouco dos 150.
+        let width = max(150 * scale, items.map { RichText.longestWord(BlockCache.rich($0.term), size: size) }.max() ?? 0)
         Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 12) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, item in
                 if i > 0 { Divider().overlay(Theme.hairline) }
                 GridRow {
-                    Text(item.term)
-                        .font(.system(size: (textSize - 1) * scale, weight: .semibold, design: .serif))
+                    Text(GuideText.line(item.term, size: size, bold: true).highlighting(highlight))
                         .foregroundStyle(Theme.text)
-                        .frame(width: 150 * scale, alignment: .leading)
+                        .frame(width: width, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                     GuideText(blocks: BlockCache.rich(item.html), size: textSize - 1)
                 }
@@ -202,6 +205,7 @@ private extension RichText {
             return system.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) } ?? system
         }
         let regular = serif(.regular), bold = serif(.semibold)
+        let small = NSFont.systemFont(ofSize: size * 0.7) // expoente ou índice
         // A do `.codeSpan`, o código no meio do texto.
         let mono = NSFont.monospacedSystemFont(ofSize: size * 0.84, weight: .regular)
         var longest: CGFloat = 0
@@ -214,6 +218,7 @@ private extension RichText {
                 // Como no `RichTextView`: um código curto não quebra nos espaços.
                 case .code(let s): (s.count <= 18 ? s.replacingOccurrences(of: " ", with: "_") : s, mono)
                 case .link(let s, _): (s, regular)
+                case .script(_, let inner): (RichText.plain(inner), small)
                 }
                 for (i, part) in text.split(omittingEmptySubsequences: false, whereSeparator: \.isWhitespace).enumerated() {
                     if i > 0 { word = 0 }

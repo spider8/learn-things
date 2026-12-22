@@ -41,18 +41,10 @@ struct GuideExerciseCard: View {
                            minimumLines: 4, spareLines: 1, onRun: primaryAction)
                 actions
                     .asksNoWidth()
-                if hintsShown > 0 { hints.asksNoWidth() }
-                if let failure {
-                    ErrorBox(error: failure)
-                        .asksNoWidth()
-                } else if let output {
-                    RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil)
-                }
-                if let verdict {
-                    GuideVerdictBanner(verdict: verdict, exercise: exercise, explainKey: "sql/guide:\(exercise.id)#\(attempt)/check") {
-                        .sql(verdict, exercise: exercise, code: checkedCode ?? code, line: marks.first?.line, language: app.language)
-                    }
-                    .id(attempt)
+                GuideExerciseOutcome(exercise: exercise, verdict: verdict, failure: failure, output: output, attempt: attempt) {
+                    .sql($0, exercise: exercise, code: checkedCode ?? code, line: marks.first?.line, language: app.language)
+                } hints: {
+                    if hintsShown > 0 { hints.asksNoWidth() }
                 }
                 if showSolution || verdict?.ok == true { reveal.asksNoWidth() }
             }
@@ -284,6 +276,7 @@ struct GuideExerciseCard: View {
             } catch {
                 verdict = nil
                 fail(error)
+                attempt += 1
             }
         }
     }
@@ -348,6 +341,58 @@ struct GuideExerciseCard: View {
         failure = nil
         marks = []
         showSolution = false
+    }
+}
+
+/// O que aparece embaixo dos botões. O veredito vem primeiro: abaixo do resultado, uma tabela de 34
+/// linhas o tirava da tela, e quem errava não via aviso nenhum.
+struct GuideExerciseOutcome<Hints: View>: View {
+    @Environment(\.pageScroll) private var pageScroll
+    let exercise: GuideExercise
+    let verdict: GuideVerdict?
+    let failure: PGError?
+    let output: ScriptRun?
+    /// Quantas vezes o aluno verificou: a cada uma, o aviso é trazido à vista.
+    let attempt: Int
+    let report: (GuideVerdict) -> ErrorReport
+    @ViewBuilder let hints: Hints
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let failure {
+                ErrorBox(error: failure)
+                    .asksNoWidth()
+                    .background { mark }
+            } else if let verdict {
+                GuideVerdictBanner(verdict: verdict, exercise: exercise, explainKey: "sql/guide:\(exercise.id)#\(attempt)/check") { report(verdict) }
+                    .id(attempt)
+                    .background { mark }
+            }
+            hints
+            if failure == nil, let output {
+                RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil)
+            }
+        }
+        .onChange(of: attempt) { showVerdict() }
+    }
+
+    private var markID: String { exercise.id + "/verdict" }
+
+    /// O alvo da rolagem: o aviso e uma folga embaixo, para ele não parar rente ao pé da janela.
+    private var mark: some View {
+        Color.clear
+            .id(markID)
+            .padding(.bottom, -16)
+            .accessibilityHidden(true)
+    }
+
+    /// Com o cartão no pé da janela, o aviso nasce fora da vista.
+    private func showVerdict() {
+        guard let pageScroll else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50)) // o aviso novo ainda não tem lugar
+            pageScroll.reveal(markID)
+        }
     }
 }
 

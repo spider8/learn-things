@@ -90,7 +90,7 @@ private struct QuizOptionButton: View {
                     .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))
                     .foregroundStyle(Theme.secondary)
                     .frame(width: 14 * min(scale, 1.4))
-                Text(quizInline(option.html, size: max(14 * scale, Theme.minimumSize)))
+                Text(GuideText.line(option.html, size: max(14 * scale, Theme.minimumSize)))
                     .foregroundStyle(Theme.prose)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -126,7 +126,7 @@ private struct QuizOptionResult: View {
             }
             .font(Theme.scaled(12, scale: scale, weight: .bold, design: .monospaced))
             .frame(width: 14 * min(scale, 1.4))
-            Text(quizInline(option.html, size: max(14 * scale, Theme.minimumSize)))
+            Text(GuideText.line(option.html, size: max(14 * scale, Theme.minimumSize)))
                 .foregroundStyle(color == nil ? Theme.secondary : Theme.prose)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -147,15 +147,4 @@ private struct QuizOptionResult: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(option.correct ? lang.t("correct", "correta") : (picked ? lang.t("your answer, incorrect", "sua resposta, errada") : ""))
     }
-}
-
-/// O HTML curto das alternativas (negrito, código) numa linha de texto.
-@MainActor private func quizInline(_ html: String, size: CGFloat) -> AttributedString {
-    var out = AttributedString()
-    for block in RichText.parse(html) {
-        guard case .paragraph(let runs) = block else { continue }
-        if !out.characters.isEmpty { out += AttributedString("\n") }
-        out += RichTextView.attributed(runs, size: size, bold: Theme.richText.bold)
-    }
-    return out.characters.isEmpty ? AttributedString(RichText.plain(html)) : out
 }

@@ -44,7 +44,7 @@ public enum SQLSearch {
         switch block {
         case .prose(let html), .quote(let html): RichText.plain(html)
         case .heading(_, let text, _): RichText.plain(text)
-        case .definitions(let items): items.map { $0.term + ": " + RichText.plain($0.html) }.joined(separator: "\n")
+        case .definitions(let items): items.map { RichText.plain($0.term) + ": " + RichText.plain($0.html) }.joined(separator: "\n")
         case .code(_, let caption, let text): [caption, text].compactMap { $0 }.joined(separator: "\n")
         case .table(let table): ([table.head] + table.rows).map { $0.map(RichText.plain).joined(separator: " ") }.joined(separator: "\n")
         case .figure(_, let label, let caption): [label, caption].compactMap { $0.map(RichText.plain) }.joined(separator: " ")

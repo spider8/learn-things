@@ -91,7 +91,7 @@ public struct RichTextView: View {
                 if isBold { font = font.weight(bold) }
                 if isItalic || allItalic { font = font.italic() }
                 a.font = font
-                out += a
+                out += scriptsInSystemFont(a, size: size, design: design, weight: isBold ? bold : .regular)
             case .code(let s):
                 let display = s.count <= 18 ? s.replacingOccurrences(of: " ", with: "\u{00A0}") : s
                 out += AttributedString(display, attributes: .codeSpan(size: size * 0.84))
@@ -101,9 +101,33 @@ public struct RichTextView: View {
                 a.link = URL(string: url)
                 a.foregroundColor = Theme.link
                 a.underlineStyle = .single
-                out += a
+                out += scriptsInSystemFont(a, size: size, design: design)
+            case .script(let script, let inner):
+                // Os marcadores do texto puro vão junto, sem tamanho nem cor: o que se copia da tela
+                // e o que o VoiceOver lê é `e^(−kn/m)`, e não `e−kn/m`.
+                let marks = script.marks(around: RichText.plain(inner))
+                var raised = attributed(inner, size: size * 0.7, design: design, italic: allItalic, bold: bold)
+                raised.baselineOffset = script == .sup ? size * 0.28 : size * -0.1
+                out += hidden(marks.open) + raised + hidden(marks.close)
             }
         }
         return out
+    }
+
+    /// A serifa desenha `¹⁸` e `⁺` desiguais e com um vão depois; a fonte do sistema os tem certos.
+    private static func scriptsInSystemFont(_ text: AttributedString, size: CGFloat, design: Font.Design, weight: Font.Weight = .regular) -> AttributedString {
+        guard design == .serif else { return text }
+        var out = text
+        for i in text.characters.indices where RichScript.characters.contains(text.characters[i]) {
+            out[i..<text.characters.index(after: i)].font = .system(size: size, weight: weight)
+        }
+        return out
+    }
+
+    private static func hidden(_ mark: String) -> AttributedString {
+        var a = AttributedString(mark)
+        a.font = .system(size: 0.01)
+        a.foregroundColor = .clear
+        return a
     }
 }

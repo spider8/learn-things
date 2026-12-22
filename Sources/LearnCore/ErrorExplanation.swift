@@ -212,6 +212,14 @@ public enum ExplainPrompt {
     /// títulos, negrito, links e imagens. As crases ficam: dizem o que é código.
     static func plain(_ markdown: String) -> String {
         var text = markdown
+        // Antes das outras tags: sem isso `10<sup>18</sup>` vira 1018.
+        for (tag, script) in [("sup", RichScript.sup), ("sub", .sub)] {
+            while let match = text.range(of: "<\(tag)>[^<]*</\(tag)>", options: [.regularExpression, .caseInsensitive]) {
+                let inner = text[match].dropFirst(tag.count + 2).dropLast(tag.count + 3)
+                text.replaceSubrange(match, with: script.plain(RichText.decodeEntities(String(inner)))
+                    .replacingOccurrences(of: "<", with: "&lt;"))
+            }
+        }
         text = text.replacingOccurrences(of: #"<code>([^<]*)</code>"#, with: "`$1`", options: .regularExpression)
         text = text.replacingOccurrences(of: #"</?(p|br|li|ul|ol|div|pre|h[1-6])\b[^>]*>"#, with: "\n", options: [.regularExpression, .caseInsensitive])
         // Só as tags de HTML: `Vec<String>` num enunciado de Rust é código, e fica.

@@ -28,6 +28,23 @@ struct GuideText: View {
     var body: some View {
         RichTextView(blocks: blocks, size: max(size * scale, Theme.minimumSize), color: color, design: design, italic: italic, style: Theme.richText) { CodeBlock(code: $0) }
     }
+
+    /// O HTML curto (alternativas, termos) numa linha de texto. `size` já vem na escala.
+    static func line(_ html: String, size: CGFloat, design: Font.Design = .serif, bold: Bool = false) -> AttributedString {
+        var out = AttributedString()
+        for block in RichText.parse(html) {
+            guard case .paragraph(let runs) = block else { continue }
+            if !out.characters.isEmpty { out += AttributedString("\n") }
+            out += RichTextView.attributed(bold ? runs.map(\.bolded) : runs, size: size, design: design, bold: Theme.richText.bold)
+        }
+        return out.characters.isEmpty ? AttributedString(RichText.plain(html)) : out
+    }
+}
+
+private extension RichInline {
+    var bolded: RichInline {
+        if case .text(let s, _, let italic) = self { .text(s, bold: true, italic: italic) } else { self }
+    }
 }
 
 /// Código só para leitura, na escala do texto. SQL ganha realce; outras linguagens (shell,

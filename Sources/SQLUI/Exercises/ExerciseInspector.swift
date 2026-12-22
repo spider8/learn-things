@@ -184,7 +184,7 @@ private struct ManualSection: View {
             Text("§\(chapter.num).\(number)")
                 .font(Theme.scaled(11, scale: scale, weight: .semibold, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-            Text(plain(section.title))
+            Text(section.title)
                 .font(Theme.scaled(14, scale: scale, weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -219,7 +219,7 @@ private struct ManualBlocks: View {
                 case .prose(let html):
                     GuideText(html: html, size: 14)
                 case .heading(_, let text, _):
-                    Text(plain(text)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 4)
+                    Text(text).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text).padding(.top, 4)
                 case .quote(let html):
                     GuideText(html: html, size: 14, color: Theme.secondary)
                         .padding(.leading, 10)
@@ -228,7 +228,7 @@ private struct ManualBlocks: View {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(items, id: \.term) { item in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(plain(item.term)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+                                Text(GuideText.line(item.term, size: 13 * scale, design: .default, bold: true)).foregroundStyle(Theme.text)
                                 GuideText(html: item.html, size: 13)
                             }
                         }
@@ -244,7 +244,7 @@ private struct ManualBlocks: View {
                     VStack(alignment: .leading, spacing: 6) {
                         LabelText(label, color: Theme.warn)
                         if !title.isEmpty {
-                            Text(plain(title)).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
+                            Text(title).font(.system(size: 13 * scale, weight: .semibold)).foregroundStyle(Theme.text)
                         }
                         ManualBlocks(blocks: inner)
                     }
@@ -256,11 +256,4 @@ private struct ManualBlocks: View {
             }
         }
     }
-}
-
-private func plain(_ html: String) -> String {
-    html.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-        .replacingOccurrences(of: "&lt;", with: "<")
-        .replacingOccurrences(of: "&gt;", with: ">")
-        .replacingOccurrences(of: "&amp;", with: "&")
 }

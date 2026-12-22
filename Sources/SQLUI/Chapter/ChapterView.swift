@@ -11,6 +11,7 @@ struct ChapterView: View {
     @Environment(CourseModel.self) private var app
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let chapter: Chapter
 
     var body: some View {
@@ -50,6 +51,7 @@ struct ChapterView: View {
             .onScrollTargetVisibilityChange(idType: String.self) { visible in
                 ReadingPosition.shared.update(chapter: chapter.id, section: ReaderRow.topSection(of: visible, in: rows))
             }
+            .environment(\.pageScroll, PageScroll(proxy: proxy, animation: reduceMotion ? nil : .smooth))
             .onChange(of: nav.anchor, initial: true) { _, anchor in
                 guard let anchor else { return }
                 nav.anchor = nil
@@ -79,6 +81,21 @@ struct ChapterView: View {
         }
         return .handled
     }
+}
+
+/// A rolagem do capítulo, para um cartão trazer à vista o que acabou de aparecer nele.
+struct PageScroll {
+    let proxy: ScrollViewProxy
+    let animation: Animation?
+
+    /// Sem âncora, anda só o que falta, e nada quando o alvo já aparece inteiro.
+    @MainActor func reveal(_ id: String) {
+        withAnimation(animation) { proxy.scrollTo(id) }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var pageScroll: PageScroll?
 }
 
 /// O texto fica na coluna de leitura; cartões, tabelas, figuras e código crescem até onde o

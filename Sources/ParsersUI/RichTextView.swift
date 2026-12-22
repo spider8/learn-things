@@ -33,6 +33,7 @@ struct GuideText: View {
         .map { run in
             switch run {
             case .text(let s, _, _), .link(let s, _): FlexColumns.longestWord(s, font: text)
+            case .script(_, let inner): FlexColumns.longestWord(RichText.plain(inner), font: text)
             case .code(let s): FlexColumns.longestWord(s.count <= 18 ? s.replacingOccurrences(of: " ", with: "_") : s, font: mono)
             }
         }

@@ -5,6 +5,50 @@ public enum RichInline: Hashable, Sendable {
     case text(String, bold: Bool, italic: Bool)
     case code(String)
     case link(String, url: String)
+    /// Só o expoente ou índice que o Unicode não tem (`e^(−kn/m)`, `σ_cond`): `10<sup>18</sup>` já
+    /// chega no texto como `10¹⁸`.
+    indirect case script(RichScript, [RichInline])
+}
+
+/// Sobrescrito e subscrito.
+public enum RichScript: Hashable, Sendable {
+    case sup, sub
+
+    /// O texto elevado ou rebaixado, sem marcação. `18` nunca encosta no `10` como `1018`: sai em
+    /// `¹⁸`, ou com `^` e `_` quando algum caractere não existe em Unicode.
+    public func plain(_ text: String) -> String {
+        if let converted = unicode(text) { return converted }
+        let marks = marks(around: text)
+        return marks.open + text + marks.close
+    }
+
+    /// O que separa o trecho do que vem antes e depois no texto puro.
+    public func marks(around text: String) -> (open: String, close: String) {
+        let sign = self == .sup ? "^" : "_"
+        return text.allSatisfy { $0.isLetter || $0.isNumber } ? (sign, "") : (sign + "(", ")")
+    }
+
+    /// Duas letras ou mais ficam de fora: `ₛₜₐₜᵤₛ` não se lê nem se acha na busca.
+    func unicode(_ text: String) -> String? {
+        guard !text.isEmpty, text.filter(\.isLetter).count <= 1 else { return nil }
+        let table = self == .sup ? Self.superscripts : Self.subscripts
+        var out = ""
+        for character in text {
+            guard let converted = table[character] else { return nil }
+            out.append(converted)
+        }
+        return out
+    }
+
+    private static let superscripts = table("0123456789+-−=()abcdefghijklmnoprstuvwxyz", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ")
+    private static let subscripts = table("0123456789+-−=()aehijklmnoprstuvx", "₀₁₂₃₄₅₆₇₈₉₊₋₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ")
+
+    /// Os caracteres que `unicode` devolve.
+    public static let characters = Set(superscripts.values).union(subscripts.values)
+
+    private static func table(_ from: String, _ to: String) -> [Character: Character] {
+        Dictionary(uniqueKeysWithValues: zip(from, to))
+    }
 }
 
 public enum RichBlock: Hashable, Sendable {
@@ -14,12 +58,20 @@ public enum RichBlock: Hashable, Sendable {
     case heading([RichInline], level: Int)
 }
 
-/// Lê o HTML dos artefatos (p, b, strong, i, em, code, pre, ul, ol, li, a, br, h2–h4) e
-/// devolve blocos. Qualquer outra tag é ignorada e só o texto dela fica.
+/// Lê o HTML dos artefatos (p, b, strong, i, em, code, sup, sub, pre, ul, ol, li, a, br, h2–h4) e
+/// devolve blocos. Qualquer outra tag é ignorada e só o texto dela fica (`unknownTags`).
 public enum RichText {
     public static func parse(_ html: String) -> [RichBlock] {
         var parser = Parser(html)
         return parser.run()
+    }
+
+    /// As tags do texto que `parse` ignora. O conteúdo não pode ter nenhuma: foi assim que
+    /// `10<sup>18</sup>` virou `1018` na tela.
+    public static func unknownTags(_ html: String) -> Set<String> {
+        var parser = Parser(html)
+        _ = parser.run()
+        return parser.unknown
     }
 
     /// Só o texto, sem marcação: para rótulos e buscas.
@@ -33,10 +85,11 @@ public enum RichText {
         }.joined(separator: "\n\n")
     }
 
-    static func plain(_ runs: [RichInline]) -> String {
+    public static func plain(_ runs: [RichInline]) -> String {
         runs.map { run in
             switch run {
             case .text(let s, _, _), .code(let s), .link(let s, _): return s
+            case .script(let script, let inner): return script.plain(plain(inner))
             }
         }.joined()
     }
@@ -92,6 +145,10 @@ public enum RichText {
         var linkHref: String?
         var pre: String?
         var heading: Int?
+        /// Os `<sup>` e `<sub>` abertos, cada um com o que vinha antes dele.
+        var scripts: [(script: RichScript, before: [RichInline])] = []
+        var preScripts: [(script: RichScript, before: String)] = []
+        var unknown: Set<String> = []
 
         init(_ html: String) { s = Array(html) }
 
@@ -120,10 +177,38 @@ public enum RichText {
             guard !collapsed.isEmpty else { return }
             if let href = linkHref {
                 runs.append(.link(collapsed, url: href))
-            } else if case .text(let prev, let b, let it)? = runs.last, b == (bold > 0), it == (italic > 0) {
-                runs[runs.count - 1] = .text(prev + collapsed, bold: b, italic: it)
             } else {
-                runs.append(.text(collapsed, bold: bold > 0, italic: italic > 0))
+                append(.text(collapsed, bold: bold > 0, italic: italic > 0))
+            }
+        }
+
+        /// Junta ao trecho anterior o que tem o mesmo estilo.
+        mutating func append(_ run: RichInline) {
+            switch (runs.last, run) {
+            case (.text(let prev, let b, let i), .text(let s, let bold, let italic)) where b == bold && i == italic:
+                runs[runs.count - 1] = .text(prev + s, bold: b, italic: i)
+            case (_, .code(let s)) where code > 0:
+                appendCode(s)
+            default:
+                runs.append(run)
+            }
+        }
+
+        mutating func openScript(_ script: RichScript) {
+            scripts.append((script, runs))
+            runs = []
+        }
+
+        mutating func closeScript() {
+            guard let (script, before) = scripts.popLast() else { return }
+            let inner = runs.filter { $0 != .code("") }
+            runs = before
+            guard !inner.isEmpty else { return }
+            if script.unicode(RichText.plain(inner)) != nil {
+                inner.forEach { append($0.converted(by: script)) }
+            } else {
+                if runs.last == .code("") { runs.removeLast() }
+                runs.append(.script(script, inner))
             }
         }
 
@@ -141,7 +226,10 @@ public enum RichText {
             let closing = raw.hasPrefix("/")
             let body = closing ? String(raw.dropFirst()) : raw
             let name = body.prefix { $0.isLetter || $0.isNumber }.lowercased()
-            if pre != nil, name != "pre" { return }
+            if pre != nil, name != "pre" {
+                if let script = RichScript(tag: name) { preScript(script, closing: closing) }
+                return
+            }
             switch name {
             case "p", "div":
                 flushParagraph()
@@ -154,10 +242,14 @@ public enum RichText {
             case "code", "kbd":
                 code += closing ? -1 : 1
                 if !closing { runs.append(.code("")) }
+            case "sup", "sub":
+                guard let script = RichScript(tag: name) else { break }
+                if !closing { openScript(script) } else if scripts.last?.script == script { closeScript() }
             case "a":
                 linkHref = closing ? nil : attribute("href", in: body)
             case "pre":
                 if closing {
+                    while let (script, before) = preScripts.popLast() { pre = before + script.plain(pre ?? "") }
                     let text = (pre ?? "").trimmingCharacters(in: .newlines)
                     blocks.append(.code(text))
                     pre = nil
@@ -178,16 +270,17 @@ public enum RichText {
                 flushListItem()
             case "h1", "h2", "h3", "h4", "h5":
                 if closing {
-                    let runs = trimmed(self.runs)
+                    let runs = takeRuns()
                     if !runs.isEmpty { blocks.append(.heading(runs, level: heading ?? 3)) }
-                    self.runs = []
                     heading = nil
                 } else {
                     flushParagraph()
                     heading = Int(String(name.dropFirst())) ?? 3
                 }
+            case "span":
+                break // só dá cor nas tabelas do Parsers
             default:
-                break
+                unknown.insert(name)
             }
             // Um <code> vazio que sobrou de uma abertura sem texto não vale nada.
             if closing, name == "code", case .code("")? = runs.last { runs.removeLast() }
@@ -195,16 +288,30 @@ public enum RichText {
 
         mutating func flushListItem() {
             guard listItems != nil else { return }
-            let item = trimmed(runs)
+            let item = takeRuns()
             if !item.isEmpty { listItems!.append(item) }
-            runs = []
         }
 
         mutating func flushParagraph() {
             if listItems != nil { return }
-            let item = trimmed(runs)
+            let item = takeRuns()
             if !item.isEmpty { blocks.append(.paragraph(item)) }
-            runs = []
+        }
+
+        /// No bloco de código tudo é texto puro.
+        mutating func preScript(_ script: RichScript, closing: Bool) {
+            if !closing {
+                preScripts.append((script, pre ?? ""))
+                pre = ""
+            } else if preScripts.last?.script == script, let (_, before) = preScripts.popLast() {
+                pre = before + script.plain(pre ?? "")
+            }
+        }
+
+        mutating func takeRuns() -> [RichInline] {
+            while !scripts.isEmpty { closeScript() }
+            defer { runs = [] }
+            return trimmed(runs)
         }
 
         func trimmed(_ runs: [RichInline]) -> [RichInline] {
@@ -223,6 +330,27 @@ public enum RichText {
                   let r = Range(m.range(at: 1), in: tag)
             else { return nil }
             return RichText.decodeEntities(String(tag[r]))
+        }
+    }
+}
+
+private extension RichScript {
+    init?(tag: String) {
+        switch tag {
+        case "sup": self = .sup
+        case "sub": self = .sub
+        default: return nil
+        }
+    }
+}
+
+private extension RichInline {
+    func converted(by script: RichScript) -> RichInline {
+        switch self {
+        case .text(let s, let bold, let italic): .text(script.unicode(s) ?? s, bold: bold, italic: italic)
+        case .code(let s): .code(script.unicode(s) ?? s)
+        case .link(let s, let url): .link(script.unicode(s) ?? s, url: url)
+        case .script: self
         }
     }
 }
