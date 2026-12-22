@@ -27,7 +27,9 @@ struct CrashView: View {
                 if wide {
                     HStack(alignment: .top, spacing: 14) {
                         ScriptPanel().frame(maxHeight: .infinity)
-                        ResultPanel().frame(width: min(max(geo.size.width * 0.38, 320), 520))
+                        ScrollView { ResultPanel() }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .frame(width: min(max(geo.size.width * 0.38, Theme.crashResultMin), 520))
                     }
                     .frame(maxHeight: .infinity)
                 } else {
@@ -476,7 +478,13 @@ private struct AllPoints: View {
                 .help(lang.t("Cut after each operation, with the cache reaching the disk, lost and torn",
                              "Cortar depois de cada operação, com o cache chegando ao disco, perdido e pela metade"))
             }
-            if let s = crash.summary {
+            if let done = crash.partial {
+                ProgressView(value: Double(done.total), total: Double(done.expected)) {
+                    Text(lang.t("\(done.total) of \(done.expected) cuts made", "\(done.total) de \(done.expected) cortes feitos"))
+                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.4).monospacedDigit())
+                        .foregroundStyle(Theme.secondary)
+                }
+            } else if let s = crash.summary {
                 Text(lang.t("\(s.survived) of \(s.total) cuts survived", "\(s.survived) de \(s.total) cortes sobreviveram"))
                     .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .semibold).monospacedDigit())
                     .foregroundStyle(s.survived == s.total ? Theme.pass : Theme.fail)

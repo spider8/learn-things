@@ -9,7 +9,11 @@ Um **índice** é uma segunda árvore, ordenada pela coluna que você quer procu
 Cada entrada de um índice sobre `nome` é um registro com dois valores: o nome e o rowid da linha que o tem.
 
 ```
-[NULL, 40]   ['ana', 7]   ['ana', 31]   ['bia', 2]   ['caio', 18]
+[NULL, 40]
+['ana', 7]
+['ana', 31]
+['bia', 2]
+['caio', 18]
 ```
 
 O rowid no fim tem dois papéis. Ele faz toda entrada ser única, mesmo quando dez linhas têm o mesmo nome, e assim a árvore nunca precisa decidir onde entra uma repetida. E ele é o caminho de volta até a linha: o índice responde "quais rowids têm `'ana'`", e a tabela responde o resto.
@@ -23,7 +27,9 @@ A árvore de um índice difere da de uma tabela num ponto que muda muita coisa: 
 ```
                  [ ['caio', 18] ]
                  /              \
-[ ['ana', 7] ['ana', 31] ['bia', 2] ]   [ ['dora', 5] ['eva', 11] ]
+     [ ['ana', 7]             [ ['dora', 5]
+       ['ana', 31]              ['eva', 11] ]
+       ['bia', 2] ]
 ```
 
 Isso muda a divisão. Quando uma página de índice enche, a entrada do meio não fica em nenhuma das metades: ela sobe para o pai. Numa árvore de tabela o pai só ganha uma cópia de uma chave, e a linha fica na folha. Aqui é a própria entrada que sobe. Quem paga é o cursor, já que andar em ordem quer dizer visitar entradas internas entre uma folha e outra.
@@ -35,9 +41,12 @@ O efeito aparece no espaço. Uma chave de índice pode ser longa, e uma de 300 b
 Uma consulta por uma coluna indexada desce por duas árvores. Primeiro o índice, da raiz dele até a primeira entrada que casa. Depois, para cada entrada, a tabela, da raiz dela até a linha com aquele rowid.
 
 ```sql
-CREATE TABLE cliente (id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT);
+CREATE TABLE cliente (
+  id INTEGER PRIMARY KEY, nome TEXT, cidade TEXT
+);
 CREATE INDEX cliente_nome ON cliente (nome);
-EXPLAIN QUERY PLAN SELECT * FROM cliente WHERE nome = 'ana';
+EXPLAIN QUERY PLAN
+SELECT * FROM cliente WHERE nome = 'ana';
 ```
 
 ```

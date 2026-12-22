@@ -23,6 +23,16 @@ enum PagePalette {
     static let fileHeader = Theme.tertiary
 }
 
+extension Theme {
+    /// O histórico do console nunca fica menor que isto: o último comando com o resultado dele.
+    static let consoleHistoryMin: CGFloat = 150
+    /// O mapa, a árvore ou o log do Banco de bolso.
+    static let fileViewMin: CGFloat = 200
+    /// O resultado da Queda de energia. O seletor do cache não encolhe abaixo dos seus rótulos, e em
+    /// português eles pedem 340 pontos, mais as margens do cartão.
+    static let crashResultMin: CGFloat = 370
+}
+
 extension PageKind {
     func name(_ language: AppLanguage) -> String {
         switch self {
@@ -39,6 +49,9 @@ extension PageKind {
 extension AppLanguage {
     /// "1 table" e "2 tables": o número com a palavra no singular ou no plural, em cada idioma.
     func count(_ n: Int, _ en: String, _ enMany: String, _ pt: String, _ ptMany: String) -> String {
-        "\(n) " + (n == 1 ? t(en, pt) : t(enMany, ptMany))
+        number(n) + " " + (n == 1 ? t(en, pt) : t(enMany, ptMany))
     }
+
+    /// "1,500" em inglês e "1.500" em português.
+    func number(_ n: Int) -> String { n.formatted(.number.locale(locale)) }
 }

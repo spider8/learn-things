@@ -88,6 +88,9 @@ test('Reads at an offset', (t, P) => {
 
 test('Refuses what is not a varint', (t, P) => {
   const buffer = new Uint8Array(9);
+  // What is valid still goes through, so a missing function is not a refusal.
+  t.expect('putVarint(buffer, 0, 1)', () => P.putVarint(buffer, 0, 1), 1);
+  t.expect('getVarint(01, 0)', () => P.getVarint(Uint8Array.from([0x01]), 0), { value: 1, size: 1 });
   t.expect('putVarint(buffer, 0, -1) throws', () => throws(() => P.putVarint(buffer, 0, -1)), true);
   t.expect('putVarint(buffer, 0, 1.5) throws', () => throws(() => P.putVarint(buffer, 0, 1.5)), true);
   t.expect('putVarint(buffer, 0, 2 ** 53) throws', () => throws(() => P.putVarint(buffer, 0, 2 ** 53)), true);

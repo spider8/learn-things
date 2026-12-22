@@ -9,7 +9,11 @@ An **index** is a second tree, sorted by the column you want to search. It holds
 Each entry of an index on `name` is a record with two values: the name and the rowid of the row that has it.
 
 ```
-[NULL, 40]   ['ana', 7]   ['ana', 31]   ['bia', 2]   ['caio', 18]
+[NULL, 40]
+['ana', 7]
+['ana', 31]
+['bia', 2]
+['caio', 18]
 ```
 
 The rowid at the end does two jobs. It makes every entry unique, even when ten rows share a name, so the tree never has to decide where a duplicate goes. And it is the way back to the row: the index answers "which rowids have `'ana'`", and the table answers the rest.
@@ -23,7 +27,9 @@ An index tree differs from a table tree in one way that changes a lot: its **int
 ```
                  [ ['caio', 18] ]
                  /              \
-[ ['ana', 7] ['ana', 31] ['bia', 2] ]   [ ['dora', 5] ['eva', 11] ]
+     [ ['ana', 7]             [ ['dora', 5]
+       ['ana', 31]              ['eva', 11] ]
+       ['bia', 2] ]
 ```
 
 That makes the split different. When an index page fills, the entry in the middle does not stay in either half: it moves up into the parent. In a table tree the parent only gets a copy of a key, and the row stays in the leaf. Here the entry itself climbs. The cursor pays for it, since walking in order means visiting interior entries between the leaves.
@@ -35,9 +41,12 @@ The effect shows in the space used. An index key can be long, and one of 300 byt
 A query by an indexed column goes down two trees. First the index, from its root to the first matching entry. Then, for each entry, the table, from its root to the row with that rowid.
 
 ```sql
-CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, city TEXT);
+CREATE TABLE customer (
+  id INTEGER PRIMARY KEY, name TEXT, city TEXT
+);
 CREATE INDEX customer_name ON customer (name);
-EXPLAIN QUERY PLAN SELECT * FROM customer WHERE name = 'ana';
+EXPLAIN QUERY PLAN
+SELECT * FROM customer WHERE name = 'ana';
 ```
 
 ```

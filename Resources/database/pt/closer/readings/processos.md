@@ -17,6 +17,7 @@ bytes 48-95    cabeçalho, cópia 2  os mesmos bytes
 byte 96        backfill            quantos quadros o checkpoint copiou
 bytes 100-119  marcas 0 a 4        um número de quadro cada
 bytes 120-127  bytes de trava      nunca lidos nem gravados, só travados
+byte 128       mais uma trava      a de quem tem o banco aberto
 ```
 
 Depois disso, cada bloco é um índice dos seus quadros: o número da página de cada quadro, em ordem, e uma tabela de hash de 8.192 vagas de dois bytes que vai de uma página às posições dela na lista. Um leitor que procura a página 7 calcula o hash, `(7 × 383) & 8191`, anda pelas vagas dali até a primeira vazia, e fica com o quadro mais novo cuja entrada na lista diz 7. Duas consultas a um vetor, onde o `walFind` da parte 4 percorria um mapa montado na memória.

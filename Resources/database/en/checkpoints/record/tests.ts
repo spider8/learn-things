@@ -126,6 +126,8 @@ test('Reads a record in the middle of a bigger buffer', (t, P) => {
 });
 
 test('Refuses what it cannot read', (t, P) => {
+  // What is valid still goes through, so a missing function is not a refusal.
+  t.expect('decodeRecord(02 17 61 62 63 64 65)', () => P.decodeRecord(unhex('02 17 61 62 63 64 65')), ['abcde']);
   t.expect('decodeRecord(02 17 61 62) throws (text runs past the end)', () => throws(() => P.decodeRecord(unhex('02 17 61 62'))), true);
   t.expect('decodeRecord(02 04 00 01) throws (integer runs past the end)', () => throws(() => P.decodeRecord(unhex('02 04 00 01'))), true);
   t.expect('decodeRecord(02 0e 00) throws (a blob)', () => throws(() => P.decodeRecord(unhex('02 0e 00'))), true);

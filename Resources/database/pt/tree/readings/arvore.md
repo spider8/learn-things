@@ -7,11 +7,11 @@ Manter as páginas ordenadas pelo rowid não resolve. Daria para fazer uma busca
 A resposta é uma árvore de páginas. Algumas páginas, as **páginas internas**, não guardam linha nenhuma: só chaves e números de outras páginas. Para achar um rowid, leia a raiz, escolha o filho cujo intervalo o cobre, e repita até chegar a uma **folha**, onde estão as linhas.
 
 ```
-                       raiz  [ 4000 | 8000 ]
-                    /             |            \
-        [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
-         /    |    \         /    |    \        /   \
-     folha folha folha   folha folha folha  folha folha
+             raiz  [ 4000 | 8000 ]
+             /             |             \
+ [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
+  /     |     \      /     |     \      /   \
+folha folha folha  folha folha folha  folha folha
 ```
 
 ## Larga e rasa

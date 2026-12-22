@@ -126,6 +126,8 @@ test('Lê um registro no meio de um buffer maior', (t, P) => {
 });
 
 test('Recusa o que não sabe ler', (t, P) => {
+  // O que vale ainda passa: uma função que falta não é uma recusa.
+  t.expect('decodeRecord(02 17 61 62 63 64 65)', () => P.decodeRecord(unhex('02 17 61 62 63 64 65')), ['abcde']);
   t.expect('decodeRecord(02 17 61 62) lança erro (o texto passa do fim)', () => throws(() => P.decodeRecord(unhex('02 17 61 62'))), true);
   t.expect('decodeRecord(02 04 00 01) lança erro (o inteiro passa do fim)', () => throws(() => P.decodeRecord(unhex('02 04 00 01'))), true);
   t.expect('decodeRecord(02 0e 00) lança erro (um blob)', () => throws(() => P.decodeRecord(unhex('02 0e 00'))), true);

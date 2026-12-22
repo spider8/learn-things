@@ -6,10 +6,16 @@ Por isso uma consulta passa por três etapas antes de ler qualquer linha. O **pa
 
 ```
 texto     SELECT name FROM customer WHERE age > 30
-parse     select(items: [column name], from: customer, where: binary(>, column age, literal 30))
-bind      coluna name → posição 1, coluna age → posição 3
-plano     SEARCH customer USING INDEX customer_age (age>?)
-execução  IndexRange(customer_age, low 30) → busca na tabela → Project(name)
+parse     select(
+            items: [column name],
+            from: customer,
+            where: binary(>, column age, literal 30))
+bind      coluna name → posição 1
+          coluna age → posição 3
+plano     SEARCH customer
+            USING INDEX customer_age (age>?)
+execução  IndexRange(customer_age, low 30)
+          → busca na tabela → Project(name)
 ```
 
 O parser e o binder vêm prontos neste curso. São longos mas não fundos: o parser é uma subida por precedência sobre os tokens, e o binder é um laço sobre as tabelas do FROM. As duas peças desta parte que mudam o que o banco consegue fazer são o catálogo, que diz ao binder o que existe, e o planner, que decide quanto a consulta custa.
@@ -19,9 +25,18 @@ O parser e o binder vêm prontos neste curso. São longos mas não fundos: o par
 Um arquivo precisa dizer quais tabelas guarda, quais colunas elas têm e onde começam as árvores delas, e precisa dizer isso no mesmo formato de todo o resto, ou um leitor precisaria de um segundo formato só para isso. A resposta do SQLite é uma tabela: a `sqlite_schema`, cuja árvore sempre começa na página 1. Cada linha é uma tabela ou um índice, com cinco colunas.
 
 ```
-type     name          tbl_name   rootpage   sql
-'table'  'customer'    'customer'  2         'CREATE TABLE customer(id INTEGER PRIMARY KEY, …) STRICT'
-'index'  'customer_age' 'customer' 3         'CREATE INDEX customer_age ON customer(age)'
+type     'table'
+name     'customer'
+tbl_name 'customer'
+rootpage 2
+sql      'CREATE TABLE customer(
+            id INTEGER PRIMARY KEY, …) STRICT'
+
+type     'index'
+name     'customer_age'
+tbl_name 'customer'
+rootpage 3
+sql      'CREATE INDEX customer_age ON customer(age)'
 ```
 
 Não há uma lista de colunas à parte. O único lugar onde elas estão escritas é a coluna `sql`, o comando que criou a tabela, e o SQLite o lê de novo toda vez que abre o arquivo. Isso guarda o esquema num lugar só e o deixa legível para qualquer coisa que saiba ler uma tabela, ao custo de um parse a cada abertura. Também explica as linhas com `sql` NULL: os índices que o SQLite cria sozinho para um `UNIQUE` ou para uma chave primária que não é o rowid não têm comando para guardar.

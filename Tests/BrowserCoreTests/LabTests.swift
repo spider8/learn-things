@@ -111,6 +111,28 @@ func everySiteLinkLeadsToAPage(language: AppLanguage) async throws {
     #expect(state.diffs?.first?.webkitValue == "center")
 }
 
+/// A lista do painel fala o idioma do app, mas o texto do juiz é só em inglês: um começo que a
+/// tela não conhece sairia cru.
+@Test func differencesSpeakTheAppLanguage() {
+    func diff(_ subject: String) -> PageState.Difference {
+        .init(text: "", subject: subject, mineValue: "true", webkitValue: "null")
+    }
+    #expect(diff("style p@1.14 text-align").title(.pt) == "estilo de p@1.14 text-align")
+    #expect(diff("break before word 3 \"a\"").title(.pt) == "quebra antes da palavra 3 \"a\"")
+    #expect(diff("text nodes").title(.pt) == "número de textos")
+    #expect(diff("text 2").title(.en) == "text 2")
+    #expect(diff("word count").title(.en) == "number of words")
+    #expect(diff("x").shown("true", .pt) == "sim")
+    #expect(diff("x").shown("null", .en) == "nothing")
+    #expect(diff("x").shown("start", .pt) == "start")
+
+    let subjects = ["style a b", "box a", "inline a", "text 1", "text nodes", "word 1", "word count",
+                    "break before word 1", "hit at 1,2", "tree differs at line 1", "no element at 1"]
+    for subject in subjects {
+        #expect(diff(subject).title(.pt) != subject, "sem tradução: \(subject)")
+    }
+}
+
 /// `-test mistake` tira uma linha da solução da cascata. Se a linha mudar, o laboratório abriria
 /// sem diferença nenhuma, e a captura que mostra a sobreposição sairia igual à das soluções.
 @Test(arguments: AppLanguage.allCases)

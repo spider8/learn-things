@@ -116,6 +116,11 @@ private func opened() async -> PocketEngine {
     #expect(try await run(engine, "SELECT count(*) FROM t", on: "B").rows == [[.number(30)]])
 }
 
+@MainActor private final class Progress {
+    var totals: [Int] = []
+    nonisolated init() {}
+}
+
 /// Com o log, todo corte sobrevive; sem ele, algum corte nas inserções quebra o arquivo.
 @Test func everyCutSurvivesWithTheLog() async throws {
     let engine = await opened()
@@ -128,7 +133,10 @@ private func opened() async -> PocketEngine {
     }
     let off = try #require(await engine.crashRecord(.inserts, mode: .off))
     #expect(!off.ops.contains { $0.isWAL })
-    let summary = try #require(await engine.crashAll(language: .pt))
+    let seen = Progress()
+    let summary = try #require(await engine.crashAll(language: .pt) { seen.totals.append($0.total) })
+    #expect(summary.total == (off.ops.count + 1) * 3 && summary.total == summary.expected)
+    #expect(await seen.totals == Array(stride(from: 3, through: summary.total, by: 3)))
     let failure = try #require(summary.firstFailure)
     #expect(summary.survived < summary.total)
 
@@ -136,6 +144,7 @@ private func opened() async -> PocketEngine {
     let verdict = try #require(await engine.crashCut(failure.point, lose: failure.lose, torn: failure.torn, language: .pt))
     #expect(!verdict.survived)
     #expect(verdict.outcome == "broken")
+    #expect(failure.problem?.hasSuffix(".") == true)
 }
 
 /// No meio de um commit com o log, os dois arquivos que sobram passam no integrity_check.

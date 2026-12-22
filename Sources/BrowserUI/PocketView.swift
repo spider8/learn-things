@@ -17,8 +17,8 @@ struct PocketView: View {
             ScreenHeader(
                 title: lang.t("Pocket Browser", "Navegador de bolso"),
                 subtitle: lang.t(
-                    "The course engine and WebKit draw the same page side by side. Click a link to follow it; click anything else, or Option-click a link, to inspect it.",
-                    "O motor do curso e o WebKit desenham a mesma página lado a lado. Clique num link para segui-lo; clique em outra coisa, ou num link com Option, para inspecioná-la."
+                    "The course engine and WebKit, side by side. A click follows a link or inspects an element; Option-click inspects a link.",
+                    "O motor do curso e o WebKit, lado a lado. O clique segue um link ou inspeciona um elemento; com Option, inspeciona o link."
                 ),
                 stacksBelow: 760
             ) { PiecesPicker() }

@@ -117,8 +117,8 @@ private struct CodeLines: View {
     }
 }
 
-/// O que o juiz achou de diferente entre o motor e o WebKit nesta página. Cada linha escolhe a
-/// diferença na página; a escolhida mostra o valor de cada lado.
+/// O que o juiz achou de diferente entre o motor e o WebKit nesta página: o que difere e o valor de
+/// cada lado. Cada linha escolhe a diferença na página.
 private struct Differences: View {
     @Environment(PocketLab.self) private var lab
     @Environment(\.appLanguage) private var lang
@@ -171,19 +171,19 @@ private struct Differences: View {
         let focused = index == focus
         return Button { lab.focus(index) } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(focused && !diff.mineValue.isEmpty ? diff.subject : diff.text)
+                Text(diff.title(lang))
                     .fontWeight(focused ? .semibold : .regular)
                     .fixedSize(horizontal: false, vertical: true)
-                if focused && !diff.mineValue.isEmpty {
+                if !diff.mineValue.isEmpty {
                     Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
                         GridRow {
                             Text(usesMine ? lang.t("Your pieces", "Suas peças") : lang.t("Course engine", "Motor do curso"))
                                 .foregroundStyle(Theme.secondary)
-                            Text(diff.mineValue).fixedSize(horizontal: false, vertical: true)
+                            Text(diff.shown(diff.mineValue, lang)).fixedSize(horizontal: false, vertical: true)
                         }
                         GridRow {
                             Text("WebKit").foregroundStyle(Theme.secondary)
-                            Text(diff.webkitValue).fixedSize(horizontal: false, vertical: true)
+                            Text(diff.shown(diff.webkitValue, lang)).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

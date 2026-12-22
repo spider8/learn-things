@@ -433,7 +433,7 @@ const __page = (() => {
     if (!rects.length) return;
     const top = Math.min(...rects.map(r => r[1])) + truthSheet.offsetTop;
     const bottom = Math.max(...rects.map(r => r[1] + r[3])) + truthSheet.offsetTop;
-    const header = 34;
+    const header = (truthSheet.parentElement!.querySelector('header') as HTMLElement).offsetHeight;
     if (top - header < window.scrollY || bottom > window.scrollY + window.innerHeight) {
       window.scrollTo(0, Math.max(0, top - header - 24));
     }

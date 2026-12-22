@@ -22,7 +22,7 @@ p   { font-size: 1.5em; margin-left: 1em }
 
 A fonte do parágrafo fica 1,5 × 20 = 30px, e a margem dele 1 × 30 = 30px, e não 20. Os filhos herdam `font-size: 30px`, um número de pixels: um `1.5em` dentro dele só multiplica de novo se for declarado de novo.
 
-`line-height` é o lugar onde a regra de herdar valores computados aparece. Estas duas parecem iguais:
+`line-height` é onde a regra de herdar valores computados aparece melhor. Estas duas parecem iguais:
 
 ```
 div { font-size: 10px; line-height: 150% }

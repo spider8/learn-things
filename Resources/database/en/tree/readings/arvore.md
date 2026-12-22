@@ -7,11 +7,11 @@ Keeping the pages sorted by rowid does not save it. You could binary search a so
 The answer is a tree of pages. A few pages, the **interior pages**, hold no rows: only keys and the numbers of other pages. To find a rowid, read the root, pick the child whose range covers it, and repeat until a **leaf**, where the rows are.
 
 ```
-                       root  [ 4000 | 8000 ]
-                    /             |            \
-        [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
-         /    |    \         /    |    \        /   \
-      leaf  leaf  leaf    leaf  leaf  leaf   leaf  leaf
+             root  [ 4000 | 8000 ]
+             /             |             \
+ [ 1300 | 2700 ]    [ 5300 | 6600 ]    [ 9300 ]
+  /     |     \      /     |     \      /   \
+leaf  leaf  leaf   leaf  leaf  leaf   leaf  leaf
 ```
 
 ## Wide and shallow

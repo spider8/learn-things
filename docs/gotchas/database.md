@@ -186,3 +186,16 @@ repetir. Leia também o `gotchas.md` da raiz, que vale para todos os cursos.
 - **Os níveis da árvore vêm sem os pais.** O JSON de `levels` traz só as páginas de cada nível; o
   `TreeBox` deduz o pai pela conta de chaves + 1 e, se a conta não fecha, não desenha ligação
   nenhuma. É melhor uma lista sem linhas que uma linha para o pai errado (`TreePictureTests`).
+- **A lista do rastro tem teto; conta nenhuma sai dela.** O console contava páginas e divisões nos
+  600 passos que chegam à tela, e um `.fill` grande dizia menos do que fez. `splits` e `touched`
+  são contados no `trace()`, antes do corte.
+- **Dentro de um `ScrollView`, um painel que rola pede a altura do conteúdo inteiro.** No Banco de
+  bolso estreito, o histórico e o mapa usam `fillsHeight(atLeast:)`, que dá mínimo e ideal iguais:
+  dividem a altura que sobra e, quando ela falta, quem rola é a tela.
+- **Um seletor segmentado não encolhe abaixo dos rótulos e invade o vizinho.** Meça o rótulo em
+  português antes de fixar a largura de um painel (`Theme.crashResultMin`). Dentro de um
+  `ViewThatFits` ele pede mais do que precisa e perde a vez cedo demais.
+- **Um desenho novo das leituras cabe em 53 colunas.** É o que a janela de 800 pontos mostra; o
+  resto só aparece rolando de lado. Blocos antigos de outras leituras ainda passam disso.
+- **Um teste só de recusas passa com o arquivo vazio**, porque chamar uma peça que falta também
+  lança erro. Comece-o por um caso que vale (`emptyFilePassesNoTest`).
