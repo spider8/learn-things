@@ -12,7 +12,15 @@ struct ChapterView: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
+    @State private var language: AppLanguage
+    @State private var lastSeen = LastSeenSection()
     let chapter: Chapter
+
+    init(chapter: Chapter, language: AppLanguage) {
+        self.chapter = chapter
+        _language = State(initialValue: language)
+    }
 
     var body: some View {
         let rows = ReaderRow.rows(of: chapter)
@@ -49,7 +57,9 @@ struct ChapterView: View {
             }
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onScrollTargetVisibilityChange(idType: String.self) { visible in
-                ReadingPosition.shared.update(chapter: chapter.id, section: ReaderRow.topSection(of: visible, in: rows))
+                let section = ReaderRow.topSection(of: visible, in: rows)
+                lastSeen.id = section
+                ReadingPosition.shared.update(chapter: chapter.id, section: section)
             }
             .environment(\.pageScroll, PageScroll(proxy: proxy, animation: reduceMotion ? nil : .smooth))
             .onChange(of: nav.anchor, initial: true) { _, anchor in
@@ -65,6 +75,10 @@ struct ChapterView: View {
             }
         }
         .environment(\.openURL, OpenURLAction { url in follow(url) })
+        .onDisappear {
+            // As seções têm o mesmo id nos dois idiomas.
+            if app.language != language, nav.anchor == nil { nav.anchor = lastSeen.id }
+        }
     }
 
     /// Links internos do guia: "#c03" abre um capítulo, "#c04-5" uma seção.
@@ -175,6 +189,13 @@ struct ReaderRow: Identifiable {
         guard !ids.contains(top) else { return nil }
         return rows.first { ids.contains($0.id) }?.section
     }
+}
+
+/// A seção à vista nesta tela, guardada sem redesenhar o capítulo a cada rolagem. O
+/// `ReadingPosition` não serve: na troca de idioma, a tela nova já escreveu nele.
+@MainActor
+private final class LastSeenSection {
+    var id: String?
 }
 
 /// Seção à vista no capítulo aberto, para o painel destacar no roteiro.

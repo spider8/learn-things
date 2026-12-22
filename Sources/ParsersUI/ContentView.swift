@@ -173,7 +173,7 @@ struct DetailView: View {
             }
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter).id("\(id)-\(app.language.rawValue)")
+                ChapterView(chapter: chapter, language: app.language).id("\(id)-\(app.language.rawValue)")
             }
         case .bench:
             BenchView()

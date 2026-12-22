@@ -11,7 +11,15 @@ struct ChapterView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.pane) private var pane
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
+    @State private var language: AppLanguage
+    @State private var place = ReadingPlace()
     let chapter: Chapter
+
+    init(chapter: Chapter, language: AppLanguage) {
+        self.chapter = chapter
+        _language = State(initialValue: language)
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -67,7 +75,12 @@ struct ChapterView: View {
             }
             return .systemAction
         })
+        .environment(\.readingPlace, place)
         .onAppear { app.progress.markVisited(chapter.id) }
+        .onDisappear {
+            guard app.language != language, nav.anchor == nil, let translated = app.guide.chapter(id: chapter.id) else { return }
+            nav.anchor = place.heading(of: chapter.headings.map(\.anchor), in: translated.headings.map(\.anchor))
+        }
     }
 
     private var header: some View {
@@ -96,6 +109,7 @@ struct ChapterView: View {
 struct ChapterBlockView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlight
+    @Environment(\.readingPlace) private var readingPlace
     let block: ChapterBlock
 
     /// Figuras, tabelas, código e diagramas saem da coluna de leitura; os diagramas interativos
@@ -124,6 +138,7 @@ struct ChapterBlockView: View {
                     .font(Theme.sectionTitle(scale))
                     .foregroundStyle(Theme.text)
                     .sectionBookmark(level == 3 ? anchor : nil)
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(anchor, passed: $0) }
                     .padding(.top, 20 * scale)
             } else {
                 LabelText(text, color: Theme.text).padding(.top, 8 * scale)

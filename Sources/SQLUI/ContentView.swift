@@ -240,7 +240,7 @@ struct DetailView: View {
             OverviewView()
         case .chapter(let id):
             if let chapter = app.guide.chapter(id: id) {
-                ChapterView(chapter: chapter).id("\(app.language.rawValue):\(id)")
+                ChapterView(chapter: chapter, language: app.language).id("\(app.language.rawValue):\(id)")
             }
         case .exercise(let id):
             if let ex = app.book.exercise(id: id) {
