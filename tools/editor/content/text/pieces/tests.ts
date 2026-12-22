@@ -27,7 +27,7 @@ test(T('A new table is one piece of the original', 'Uma tabela nova é um pedaç
 test(T('Inserting in the middle splits a piece in three', 'Inserir no meio divide um pedaço em três'), (t, P) => {
   let p: any = null;
   t.do("new PieceTable('um dois tres')", () => { p = new P.PieceTable('um dois tres'); }, () => inside(p));
-  t.do("insert(2, ' e')", () => { try { p.insert(2, ' e'); } catch {} }, () => inside(p));
+  t.do("insert(2, ' e')", () => { try { p.insert(2, ' e'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('added', () => p.added, ' e');
   t.expect('pieces', () => p.pieces, [
     { source: 'original', start: 0, length: 2 },
@@ -41,12 +41,12 @@ test(T('Inserting in the middle splits a piece in three', 'Inserir no meio divid
 test(T('Inserting at a piece boundary adds one piece', 'Inserir na divisa entre pedaços acrescenta um pedaço'), (t, P) => {
   let p: any = null;
   t.do("new PieceTable('dois')", () => { p = new P.PieceTable('dois'); }, () => inside(p));
-  t.do("insert(0, 'um ')", () => { try { p.insert(0, 'um '); } catch {} }, () => inside(p));
+  t.do("insert(0, 'um ')", () => { try { p.insert(0, 'um '); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'added', start: 0, length: 3 },
     { source: 'original', start: 0, length: 4 },
   ]);
-  t.do("insert(7, '!')", () => { try { p.insert(7, '!'); } catch {} }, () => inside(p));
+  t.do("insert(7, '!')", () => { try { p.insert(7, '!'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'added', start: 0, length: 3 },
     { source: 'original', start: 0, length: 4 },
@@ -63,7 +63,7 @@ test(T('Typing in a row grows the last piece', 'Digitar em sequência aumenta o 
       p.insert(1, 'x');
       p.insert(2, 'y');
       p.insert(3, 'z');
-    } catch {}
+    } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'original', start: 0, length: 1 },
@@ -80,9 +80,9 @@ test(T('Only the piece at the end of added grows', 'Só o pedaço do fim de adde
     try {
       p.insert(1, 'x');
       p.insert(0, 'y');
-    } catch {}
+    } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => inside(p));
-  t.do(T("insert(3, 'z'): after the x, which is no longer the end of added", "insert(3, 'z'): depois do x, que não é mais o fim de added"), () => { try { p.insert(3, 'z'); } catch {} }, () => inside(p));
+  t.do(T("insert(3, 'z'): after the x, which is no longer the end of added", "insert(3, 'z'): depois do x, que não é mais o fim de added"), () => { try { p.insert(3, 'z'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'added', start: 1, length: 1 },
     { source: 'original', start: 0, length: 1 },
@@ -97,7 +97,7 @@ test(T('An empty insertion changes nothing', 'Uma inserção vazia não muda nad
   let p: any = null;
   t.do("new PieceTable('ab'); insert(1, '')", () => {
     p = new P.PieceTable('ab');
-    try { p.insert(1, ''); } catch {}
+    try { p.insert(1, ''); } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => inside(p));
   t.expect('pieces', () => p.pieces, [{ source: 'original', start: 0, length: 2 }]);
   t.expect('added', () => p.added, '');
@@ -107,9 +107,9 @@ test(T('delete keeps what is outside the range', 'delete fica com o que está fo
   let p: any = null;
   t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
     p = new P.PieceTable('um dois tres');
-    try { p.insert(2, ' e'); } catch {}
+    try { p.insert(2, ' e'); } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => inside(p));
-  t.do('delete(0, 3)', () => { try { p.delete(0, 3); } catch {} }, () => inside(p));
+  t.do('delete(0, 3)', () => { try { p.delete(0, 3); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'added', start: 1, length: 1 },
     { source: 'original', start: 2, length: 10 },
@@ -121,7 +121,7 @@ test(T('delete keeps what is outside the range', 'delete fica com o que está fo
 test(T('delete inside one piece leaves two', 'delete dentro de um pedaço deixa dois'), (t, P) => {
   let p: any = null;
   t.do("new PieceTable('abcdef')", () => { p = new P.PieceTable('abcdef'); }, () => inside(p));
-  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch {} }, () => inside(p));
+  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'original', start: 0, length: 2 },
     { source: 'original', start: 4, length: 2 },
@@ -134,14 +134,14 @@ test(T('A piece that is deleted whole leaves the list', 'Um pedaço apagado inte
   let p: any = null;
   t.do("new PieceTable('um dois tres'); insert(2, ' e')", () => {
     p = new P.PieceTable('um dois tres');
-    try { p.insert(2, ' e'); } catch {}
+    try { p.insert(2, ' e'); } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => inside(p));
-  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch {} }, () => inside(p));
+  t.do('delete(2, 4)', () => { try { p.delete(2, 4); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, [
     { source: 'original', start: 0, length: 2 },
     { source: 'original', start: 2, length: 10 },
   ]);
-  t.do('delete(0, 12)', () => { try { p.delete(0, 12); } catch {} }, () => inside(p));
+  t.do('delete(0, 12)', () => { try { p.delete(0, 12); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(p));
   t.expect('pieces', () => p.pieces, []);
   t.expect('length', () => p.length, 0);
 });
