@@ -117,21 +117,21 @@ The same goes for building a command's arguments bit by bit. Instead of gluing o
 ```bash,erro:No such file or directory
 #| cp grades.txt "old grades.txt"
 files="grades.txt old grades.txt"
-grep -c ann $files
+grep -c ana $files
 echo ---
 options=(-c -i)
 files=(grades.txt "old grades.txt")
-grep "${options[@]}" ann "${files[@]}"
+grep "${options[@]}" ana "${files[@]}"
 ```
 
 ## No associative arrays
 
-From bash 4 on there are **associative** arrays, where the index is a piece of text: `declare -A age` and then `age[ann]=31`. In the bash 3.2 on macOS, `declare -A` gives `invalid option`. There are two common ways around it.
+From bash 4 on there are **associative** arrays, where the index is a piece of text: `declare -A age` and then `age[ana]=31`. In the bash 3.2 on macOS, `declare -A` gives `invalid option`. There are two common ways around it.
 
 For a few fixed pairs, two lists in the same order, walked through by index:
 
 ```bash
-names=(ann bruno carla)
+names=(ana bruno carla)
 cities=(Boston Denver Austin)
 for i in "${!names[@]}"; do
   echo "${names[$i]} lives in ${cities[$i]}"

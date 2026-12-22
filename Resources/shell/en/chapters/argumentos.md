@@ -47,7 +47,7 @@ Only `"$@"` delivered both names as they came. Without quotes, `summer trip.jpg`
 `"$*"` has its use when you really do want a single string. It joins the arguments with the first character of the `IFS` variable, which is normally a space:
 
 ```bash
-set -- ann bruno carla
+set -- ana bruno carla
 IFS=,
 echo "guests: $*"
 ```

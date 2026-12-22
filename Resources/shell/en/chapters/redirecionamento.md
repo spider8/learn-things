@@ -120,7 +120,7 @@ Some commands need two files, like `diff` and `comm`, and sometimes what you hav
 comm -23 <(cut -d: -f1 users.txt | sort) <(cut -d' ' -f1 grades.txt | sort)
 ```
 
-The logins `ana` and `davi` show up because in `grades.txt` the same students are `ann` and `david`. `diff <(sort a.txt) <(sort b.txt)` compares two files regardless of the order of their lines. Process substitution exists in bash, zsh and ksh, but not in `sh`.
+`diff <(sort a.txt) <(sort b.txt)` compares two files regardless of the order of their lines. Process substitution exists in bash, zsh and ksh, but not in `sh`.
 
 ## Grouping commands
 

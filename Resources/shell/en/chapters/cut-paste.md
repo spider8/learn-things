@@ -111,14 +111,14 @@ The macOS `column` merges neighbouring separators: with an empty field, as in `a
 `join` joins two files on their first column, like a database `JOIN`: for every key present in both, it prints the key, the rest of the line from the first file and the rest of the line from the second. It requires both files to be **sorted** by the key, and without that the matches simply don't happen:
 
 ```bash
-printf 'eva Austin\nann Boston\ncarla Denver\nbruno Miami\n' > cities.txt
+printf 'eva Austin\nana Boston\ncarla Denver\nbruno Miami\n' > cities.txt
 join grades.txt cities.txt
 ```
 
 Only `eva` came out, without any warning. `grades.txt` is in order, but `cities.txt` isn't. Sort before joining; the `-` reads the second file from standard input. GNU `join` at least warns when the input is out of order; the macOS one stays quiet.
 
 ```bash
-#| printf 'eva Austin\nann Boston\ncarla Denver\nbruno Miami\n' > cities.txt
+#| printf 'eva Austin\nana Boston\ncarla Denver\nbruno Miami\n' > cities.txt
 sort cities.txt | join grades.txt -
 ```
 
