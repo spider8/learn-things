@@ -165,10 +165,11 @@ private struct EditedText: View {
 /// As linhas da tabela e do índice na `sqlite_schema`, e o que cada RENAME troca nelas.
 private struct SchemaRenameFigure: View {
     @Environment(\.appLanguage) private var lang
+    private static let indexName = [Edit.keep("cust_city")]
     @State private var rename = CloserReadingsFigures.Rename.stored
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Command", "Comando"), selection: $rename, options: [
                 (.stored, lang.t("As stored", "Como está")),
                 (.column, "RENAME COLUMN city TO town"),
@@ -176,7 +177,7 @@ private struct SchemaRenameFigure: View {
             ])
             VStack(spacing: 10) {
                 entry("table", name: rename.owner, root: "2", sql: rename.tableText, reserving: \.tableText)
-                entry("index", name: [.keep("cust_city")], root: "3", sql: rename.indexText, reserving: \.indexText)
+                entry("index", name: Self.indexName, root: "3", sql: rename.indexText, reserving: \.indexText)
             }
             FigureNote(note(rename), reserving: CloserReadingsFigures.Rename.allCases.map(note))
         }
@@ -187,7 +188,7 @@ private struct SchemaRenameFigure: View {
             VStack(alignment: .leading, spacing: 10) {
                 FlowLayout(spacing: 14) {
                     field("type", [.keep(type)])
-                    field("name", name)
+                    field("name", name, reserving: [rename.owner, Self.indexName])
                     field("tbl_name", rename.owner)
                     field("rootpage", [.keep(root)])
                 }
@@ -202,10 +203,14 @@ private struct SchemaRenameFigure: View {
         }
     }
 
-    private func field(_ name: String, _ value: [Edit]) -> some View {
+    /// - reserving: os valores do campo nas duas linhas, para as colunas de uma caírem sob as da outra.
+    private func field(_ name: String, _ value: [Edit], reserving: [[Edit]] = []) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             FigureNote(name)
-            EditedText(value)
+            ZStack(alignment: .leading) {
+                ForEach(reserving.indices, id: \.self) { EditedText(reserving[$0]).hidden() }
+                EditedText(value)
+            }
         }
         .accessibilityElement(children: .combine)
     }
@@ -236,7 +241,7 @@ private struct ShortRecordFigure: View {
             ], id: "1", name: "'ana'", vip: "0", missing: true)
             row(lang.t("Row 2, written after", "Linha 2, gravada depois"), bytes: [
                 header(new[0]), idType(new[1]), nameType(new[2]),
-                ByteField([new[3]], name: "vip", note: lang.t("the integer 1", "o inteiro 1"), tint: Self.vip),
+                ByteField([new[3]], name: lang.t("type of vip", "tipo de vip"), note: lang.t("integer 1", "inteiro 1"), tint: Self.vip),
                 text(new[4...], "'bia'"),
             ], id: "2", name: "'bia'", vip: "1", missing: false)
         }
@@ -246,14 +251,14 @@ private struct ShortRecordFigure: View {
         ByteField([byte], name: lang.t("header", "cabeçalho"), note: "\(Int(byte, radix: 16)!) bytes")
     }
 
-    private func idType(_ byte: String) -> ByteField { ByteField([byte], name: "id", note: "NULL", tint: Self.id) }
+    private func idType(_ byte: String) -> ByteField { ByteField([byte], name: lang.t("type of id", "tipo de id"), note: "NULL", tint: Self.id) }
 
     private func nameType(_ byte: String) -> ByteField {
-        ByteField([byte], name: "name", note: lang.t("text, 3 bytes", "texto, 3 bytes"), tint: Self.name)
+        ByteField([byte], name: lang.t("type of name", "tipo de name"), note: lang.t("text, 3 bytes", "texto, 3 bytes"), tint: Self.name)
     }
 
     private func text(_ bytes: ArraySlice<String>, _ value: String) -> ByteField {
-        ByteField(Array(bytes), name: lang.t("name, the value", "name, o valor"), note: value, tint: Self.name)
+        ByteField(Array(bytes), name: "name", note: value, tint: Self.name)
     }
 
     private func row(_ title: String, bytes: [ByteField], id: String, name: String, vip: String, missing: Bool) -> some View {
@@ -261,7 +266,7 @@ private struct ShortRecordFigure: View {
             VStack(alignment: .leading, spacing: 12) {
                 FigureTitle(title)
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) {
+                    HStack(spacing: 10) {
                         ByteStrip(bytes).fixedSize()
                         Spacer(minLength: 0)
                         FigureArrow()
@@ -313,20 +318,20 @@ private struct DropColumnFigure: View {
     private static let gap: CGFloat = 6
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(spacing: 18) {
+            VStack(spacing: 6) {
                 FigureTitle(lang.t("In the schema, once", "No esquema, uma vez"))
                 EditedText(CloserReadingsFigures.dropped)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                FigureTitle(lang.t("In the record of every row", "No registro de toda linha"))
+            VStack(spacing: 6) {
+                FigureTitle(lang.t("In the record of every row", "No registro de cada linha"))
                 record
             }
         }
     }
 
     private var record: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(spacing: 4) {
             FigureNote(lang.t("before", "antes"))
             HStack(spacing: Self.gap) {
                 ForEach(columns.indices, id: \.self) { cell($0, position: $0) }
@@ -400,7 +405,7 @@ private struct AffinityRulesFigure: View {
 
     var body: some View {
         let decision = CloserReadingsFigures.decide(type)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Declared type", "Tipo declarado"), selection: $type,
                          options: CloserReadingsFigures.triedTypes.map { ($0, shown($0)) })
             HStack(spacing: 10) {
@@ -458,13 +463,19 @@ private struct AffinityRulesFigure: View {
         return lang.t("contains ", "contém ") + list + (rule.affinity == "BLOB" ? lang.t(", or no type", ", ou sem tipo") : "")
     }
 
+    /// Tem sempre a largura do maior, para os exemplos ao lado não quebrarem linha a cada escolha.
     private func verdict(_ index: Int, decided: Int) -> some View {
-        let (text, symbol) = index < decided ? (lang.t("no", "não"), "xmark")
-            : index == decided ? (lang.t("matches", "bate"), "checkmark")
-            : (lang.t("not tried", "nem tenta"), "minus")
-        return HStack(spacing: 4) {
-            Image(systemName: symbol).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
-            Text(text).font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .medium))
+        let all = [(lang.t("no", "não"), "xmark"), (lang.t("matches", "bate"), "checkmark"), (lang.t("not tried", "nem tenta"), "minus")]
+        let current = index < decided ? 0 : index == decided ? 1 : 2
+        return ZStack(alignment: .trailing) {
+            ForEach(all.indices, id: \.self) { i in
+                HStack(spacing: 4) {
+                    Image(systemName: all[i].1).font(Theme.scaled(10, scale: scale, maxFactor: 1.4, weight: .bold))
+                    Text(all[i].0).font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4, weight: .medium))
+                }
+                .opacity(i == current ? 1 : 0)
+                .accessibilityHidden(i != current)
+            }
         }
         .foregroundStyle(index == decided ? accent : Theme.secondary)
         .fixedSize()

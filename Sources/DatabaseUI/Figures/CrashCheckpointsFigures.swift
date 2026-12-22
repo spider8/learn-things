@@ -152,7 +152,7 @@ private struct FrameTape: View {
                 ForEach(cells) { cell in
                     VStack(spacing: 3) {
                         if let heading = cell.heading {
-                            text(heading, color: Theme.secondary).lineLimit(1).minimumScaleFactor(0.91)
+                            text(heading, color: Theme.secondary, maxFactor: 1.25).lineLimit(1).minimumScaleFactor(0.91)
                         }
                         box(cell)
                     }
@@ -189,6 +189,10 @@ private struct FrameTape: View {
         }
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity, minHeight: 42 * scale.figureScale, maxHeight: .infinity)
+        .visualEffect { [torn = cell.torn] content, box in
+            // O número fica no meio do pedaço que sobrou, longe do corte.
+            content.offset(x: torn ? -box.size.width * (1 - TornBox.kept) / 2 : 0)
+        }
         .background(tint.opacity(cell.outside ? 0 : 0.18), in: shape)
         .overlay(shape.stroke(tint.opacity(0.65), style: StrokeStyle(lineWidth: 1, dash: cell.outside ? [4, 3] : [])))
     }
@@ -217,10 +221,12 @@ private struct FrameTape: View {
 /// A caixa de um quadro; a do quadro rasgado acaba no meio, num corte em zigue-zague.
 private struct TornBox: Shape {
     let torn: Bool
+    /// Quanto da largura sobrou do quadro rasgado.
+    static let kept: CGFloat = 0.78
 
     func path(in rect: CGRect) -> Path {
         guard torn else { return Path(roundedRect: rect, cornerRadius: Theme.chipRadius, style: .continuous) }
-        let edge = rect.minX + rect.width * 0.78
+        let edge = rect.minX + rect.width * Self.kept
         let teeth = 6
         return Path { path in
             path.move(to: rect.origin)
@@ -292,7 +298,7 @@ private struct OldestMarkFigure: View {
 
     var body: some View {
         let limit = readers.map(\.1).min() ?? 0
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 10) {
             FrameTape(
                 cells: (1...4).map { TapeCell(id: $0, small: lang.t("frame", "quadro"), large: "\($0)") },
                 below: readers.map { name, mark in
@@ -317,7 +323,7 @@ private struct CheckpointCopiesFigure: View {
     var body: some View {
         let pages = Set(log.pages).sorted()
         let copied = pages.map { log.newest($0, upTo: limit) }
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 10) {
             FigurePicker(label: lang.t("Limit", "Limite"), selection: $limit,
                          options: log.pages.indices.map { ($0 + 1, lang.t("limit \($0 + 1)", "limite \($0 + 1)")) })
             FigureTitle("Log")
@@ -394,7 +400,7 @@ private struct RecoveredLogFigure: View {
     var body: some View {
         let last = log.recovered
         let torn = log.whole + 1
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 10) {
             line("checkmark", LogInk.newest, lang.t("**Header:** ok", "**Cabeçalho:** ok"))
             FigureTitle(lang.t("Frames", "Quadros"))
             FrameTape(
@@ -445,8 +451,8 @@ private struct WalFormatFigure: View {
                     frame(2),
                 ])
                 .accessibilityElement(children: .combine)
-                FigureNote(lang.t("Above each part, the byte where it starts. More frames follow.",
-                                  "Em cima de cada parte, o byte onde ela começa. Depois vêm mais quadros."))
+                FigureNote(lang.t("Above each part, the byte where it starts; inside, how many bytes it has. More frames follow.",
+                                  "Em cima de cada parte, o byte onde ela começa; dentro, quantos bytes ela tem. Depois vêm mais quadros."))
             }
             fields(lang.t("Header: 32 bytes", "Cabeçalho: 32 bytes"), CrashCheckpointsFigures.headerFields)
             VStack(alignment: .leading, spacing: 4) {

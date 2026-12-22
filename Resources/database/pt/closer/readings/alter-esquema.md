@@ -1,6 +1,6 @@
 ## Um nome mora num lugar só
 
-Renomeie uma coluna numa planilha e cada célula embaixo dela guarda o valor; só o cabeçalho muda. Uma tabela do SQLite funciona igual, pelo mesmo motivo: um registro guarda os valores por posição, e nada numa linha diz a que coluna um valor pertence. Os nomes existem em exatamente um lugar do arquivo inteiro, a coluna `sql` da linha da tabela na `sqlite_schema`.
+Renomeie uma coluna numa planilha e cada célula embaixo dela guarda o valor; só o cabeçalho muda. Uma tabela do SQLite funciona igual, pelo mesmo motivo: um registro guarda os valores por posição, e nada numa linha diz a que coluna um valor pertence. Os nomes existem em exatamente um lugar do arquivo inteiro, a coluna `sql` da `sqlite_schema`.
 
 ```figure schema-rename
 As duas linhas da `sqlite_schema` para `customer`: os nomes das colunas só estão escritos no `sql` de cada uma. O `RENAME COLUMN` troca `city` por `town` nos dois textos, e o `RENAME TO`, o nome da tabela nas duas linhas.

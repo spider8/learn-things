@@ -68,7 +68,7 @@ private struct ShmHeaderMap: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             section(0..<ShmLayout.copy, lang.t("Header, copy 1", "Cabeçalho, cópia 1")) {
                 ByteRows(fields: ShmLayout.header)
             }
@@ -76,7 +76,7 @@ private struct ShmHeaderMap: View {
                 FigureNote(lang.t("The same bytes as copy 1", "Os mesmos bytes da cópia 1"), color: Theme.text)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 7)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                     .background(PagePalette.header.opacity(0.16), in: shape)
                     .overlay(shape.strokeBorder(PagePalette.header.opacity(0.5)))
                     .padding(.leading, ByteRows.offset * scale.figureScale)
@@ -103,7 +103,7 @@ private struct ShmHeaderMap: View {
     private var legend: some View {
         VStack(alignment: .leading, spacing: 6) {
             entry(.backfill, "96–99", lang.t("backfill: how many frames the checkpoint copied", "backfill: quantos quadros o checkpoint copiou"))
-            entry(.mark(0), "100–119", lang.t("read marks 0 to 4: one frame number each", "marcas 0 a 4: um número de quadro cada"))
+            entry(.mark(0), "100–119", lang.t("read marks 0 to 4: one frame number each", "marcas de leitura 0 a 4: um número de quadro em cada uma"))
             entry(.lock, "120–127", lang.t("lock bytes: never read or written, only locked", "bytes de trava: nunca lidos nem gravados, só travados"))
             entry(.presence, "128", lang.t("one more lock: held by whoever has the database open", "mais uma trava: a de quem tem o banco aberto"))
         }

@@ -12,7 +12,7 @@ O SQLite monta com essas duas coisas tudo o que um banco em WAL precisa entre pr
 O `-shm` cresce em blocos de 32.768 bytes. Cada um cobre 4.096 quadros do log, menos o bloco 0, que cobre 4.062 porque também guarda o cabeçalho. O bloco 0 começa com o que todo processo lê primeiro:
 
 ```figure shm-first-bytes
-Os primeiros 136 bytes do -shm: o cabeçalho duas vezes, com contador de mudanças, quadros, páginas, somas e sais; depois o backfill, as cinco marcas de leitura e nove bytes de trava. Os cinzas guardam a versão do formato, dois sinais e o tamanho da página; os tracejados as peças do curso não usam.
+Os primeiros 136 bytes do -shm: o cabeçalho duas vezes, com contador de mudanças, quadros, páginas, somas e sais; depois o backfill, as cinco marcas de leitura e nove bytes de trava. Os cinzas guardam a versão do formato, dois sinais e o tamanho da página; as peças do curso não usam os tracejados.
 ```
 
 Depois disso, cada bloco é um índice dos seus quadros: o número da página de cada quadro, em ordem, e uma tabela de hash de 8.192 vagas de dois bytes que vai de uma página às posições dela na lista. Um leitor que procura a página 7 calcula o hash, `(7 × 383) & 8191`, anda pelas vagas dali até a primeira vazia, e fica com o quadro mais novo cuja entrada na lista diz 7. Duas consultas a um vetor, onde o `walFind` da parte 4 percorria um mapa montado na memória.

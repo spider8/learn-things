@@ -1,6 +1,6 @@
 ## A name lives in one place
 
-Rename a column in a spreadsheet and every cell under it keeps its value; only the header changes. A SQLite table works the same way, for the same reason: a record holds its values by position, and nothing in a row says which column a value belongs to. The names exist in exactly one place in the whole file, the `sql` column of the table's row in `sqlite_schema`.
+Rename a column in a spreadsheet and every cell under it keeps its value; only the header changes. A SQLite table works the same way, for the same reason: a record holds its values by position, and nothing in a row says which column a value belongs to. The names exist in exactly one place in the whole file, the `sql` column of `sqlite_schema`.
 
 ```figure schema-rename
 The two rows of `sqlite_schema` for `customer`: the column names are written only in the `sql` of each one. `RENAME COLUMN` swaps `city` for `town` in both texts, and `RENAME TO` the table's name in both rows.
