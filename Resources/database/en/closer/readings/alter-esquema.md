@@ -2,10 +2,8 @@
 
 Rename a column in a spreadsheet and every cell under it keeps its value; only the header changes. A SQLite table works the same way, for the same reason: a record holds its values by position, and nothing in a row says which column a value belongs to. The names exist in exactly one place in the whole file, the `sql` column of the table's row in `sqlite_schema`.
 
-```
-type   name      tbl_name  rootpage  sql
-table  customer  customer  2         CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT, city TEXT) STRICT
-index  cust_city customer  3         CREATE INDEX cust_city ON customer(city)
+```figure schema-rename
+The two rows of `sqlite_schema` for `customer`: the column names are written only in the `sql` of each one. `RENAME COLUMN` swaps `city` for `town` in both texts, and `RENAME TO` the table's name in both rows.
 ```
 
 So `ALTER TABLE customer RENAME COLUMN city TO town` is an edit of two strings, the table's and the index's, and `RENAME TO client` an edit of the table's row and of the rows of its indexes. The root pages stay, the trees stay, and a table of a million rows is renamed as fast as an empty one.
@@ -16,14 +14,15 @@ The edit is done on tokens, the same ones the parser reads. A search and replace
 
 Adding a column cannot be free in the same way, it seems: every row needs one more value. SQLite's answer is that it does not. A record starts with a header that lists one serial type per value, and the header has its own length, so a reader always knows how many values a record holds. A row written before the `ADD COLUMN` simply has fewer.
 
-```
+```sql
 CREATE TABLE customer(id INTEGER PRIMARY KEY, name TEXT) STRICT
 INSERT INTO customer VALUES (1, 'ana')
 ALTER TABLE customer ADD COLUMN vip INTEGER DEFAULT 0
 INSERT INTO customer VALUES (2, 'bia', 1)
+```
 
-row 1, written before:  03 00 13 | 61 6e 61       [NULL, 'ana']      reads as  1, 'ana', 0
-row 2, written after:   04 00 13 09 | 62 69 61    [NULL, 'bia', 1]   reads as  2, 'bia', 1
+```figure short-record
+The two records, byte by byte: the one written before the `ADD COLUMN` ends at `name`, and the `vip` it reads is the DEFAULT in the schema; the one written after has its own.
 ```
 
 When a record ends before a column, the value is the column's DEFAULT, and the DEFAULT is in the schema text, not in the row. The file header has a number for this, the schema format: 2 allows rows of the same table with different numbers of values, and 3 allows the missing ones to have a DEFAULT other than NULL. New files use format 4, which includes both, in SQLite since 2012 and in this course.
@@ -32,11 +31,10 @@ The rules of `ADD COLUMN` all follow from those old rows. The new column cannot 
 
 ## The one that pays
 
-`DROP COLUMN` is the exception. Values are found by position, so removing the second of four columns moves the third and the fourth one place back in every record that has them. SQLite reads every row and writes it again without the value, inside the ALTER, which on a large table takes as long as copying it.
+`DROP COLUMN` is the exception. Values are found by position, so removing the third of four columns moves the fourth one place back in every record that has it. SQLite reads every row and writes it again without the value, inside the ALTER, which on a large table takes as long as copying it.
 
-```
-before:  [NULL, 'ana', 'Natal', 31]     CREATE TABLE customer(id …, name TEXT, city TEXT, age INTEGER)
-after:   [NULL, 'ana', 31]              CREATE TABLE customer(id …, name TEXT, age INTEGER)
+```figure drop-column
+`DROP COLUMN city`: the definition leaves the text of the table, and in every row `age` moves from position 3 to position 2.
 ```
 
 The refusals protect the rest of the schema. The `INTEGER PRIMARY KEY` is the rowid itself; the only column of a table would leave a table with none; and a column an index uses would leave an index whose statement no longer parses. SQLite checks that last one by parsing the schema again after the edit, which is why its message reads `error in index cust_city after drop column: no such column: city`.
