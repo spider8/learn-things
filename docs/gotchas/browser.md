@@ -250,3 +250,7 @@ o mesmo HTML num iframe, à direita, na mesma largura. A foto do WebKit que o ju
   cabem no curso não têm um `^` no caminho.
 - **As regras do painel Estilo saem ordenadas pela cascata**, e não na ordem das folhas: é o que o
   texto debaixo da lista diz.
+- **O juiz escreve em inglês; a tela traduz pelo começo da frase** (`PageState.Difference.title`).
+  Um `note` novo no `testkit.ts` precisa do seu começo em `kinds`, senão aparece cru em português.
+- **Os dois cabeçalhos do laboratório têm a mesma altura em toda largura.** Um deles quebrando
+  linha sozinho desce a página daquele lado, e a comparação parece errada.
