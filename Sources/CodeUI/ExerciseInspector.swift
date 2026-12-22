@@ -77,9 +77,14 @@ struct ExerciseInspector: View {
             ForEach(rules, id: \.word) { rule in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: symbol).foregroundStyle(color).accessibilityHidden(true)
-                    Text(MarkdownText.attributed("`\(rule.word)`: \(rule.reason)", size: max(13 * min(scale, 1.5), Theme.minimumSize)))
-                        .foregroundStyle(Theme.prose)
-                        .fixedSize(horizontal: false, vertical: true)
+                    // O motivo é uma frase inteira, que também aparece sozinha no resultado dos testes.
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(["`\(rule.word)`", rule.reason], id: \.self) { text in
+                            Text(MarkdownText.attributed(text, size: max(13 * min(scale, 1.5), Theme.minimumSize)))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .foregroundStyle(Theme.prose)
                 }
             }
         }

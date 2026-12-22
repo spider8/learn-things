@@ -36,8 +36,7 @@ struct TestPanel: View {
                             Notice(symbol: "nosign", color: Theme.fail, title: violation.line.map { lang.t("Line \($0) uses \(violation.word)", "A linha \($0) usa \(violation.word)") }
                                        ?? lang.t("Missing \(violation.word)", "Falta \(violation.word)")) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    // O motivo vem depois de dois-pontos no enunciado; aqui ele é a frase inteira.
-                                    MarkdownText(text: violation.reason.prefix(1).uppercased() + violation.reason.dropFirst(), size: 13)
+                                    MarkdownText(text: violation.reason, size: 13)
                                     if let line = violation.line {
                                         Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                                             .buttonStyle(.link)
