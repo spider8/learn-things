@@ -33,12 +33,14 @@ package struct OutlineTree: View {
 
     package var body: some View {
         let step = 24 * scale.figureScale
+        // O meio da primeira linha da ficha: a nota ao lado pode ter várias.
+        let middle = 9 + 8 * min(scale, 1.6)
         VStack(alignment: .leading, spacing: 0) {
             ForEach(nodes.indices, id: \.self) { index in
                 let node = nodes[index]
                 HStack(spacing: 0) {
                     ForEach(0..<node.depth, id: \.self) { level in
-                        OutlineRail(elbow: level == node.depth - 1, goesOn: goesOn(after: index, level: level + 1))
+                        OutlineRail(elbow: level == node.depth - 1, goesOn: goesOn(after: index, level: level + 1), middle: middle)
                             .stroke(Theme.tertiary, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                             .frame(width: step)
                     }
@@ -74,17 +76,18 @@ package struct OutlineTree: View {
 private struct OutlineRail: Shape {
     let elbow: Bool
     let goesOn: Bool
+    let middle: CGFloat
 
     func path(in rect: CGRect) -> Path {
         Path { path in
-            let x = rect.midX
+            let x = rect.midX, y = min(middle, rect.midY)
             if goesOn || elbow {
                 path.move(to: CGPoint(x: x, y: rect.minY))
-                path.addLine(to: CGPoint(x: x, y: goesOn ? rect.maxY : rect.midY))
+                path.addLine(to: CGPoint(x: x, y: goesOn ? rect.maxY : y))
             }
             if elbow {
-                path.move(to: CGPoint(x: x, y: rect.midY))
-                path.addLine(to: CGPoint(x: rect.maxX - 3, y: rect.midY))
+                path.move(to: CGPoint(x: x, y: y))
+                path.addLine(to: CGPoint(x: rect.maxX - 3, y: y))
             }
         }
     }

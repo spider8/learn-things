@@ -138,8 +138,10 @@ package struct FigureNote: View {
     /// Os outros textos que podem aparecer no mesmo lugar: a nota já nasce com a altura do maior, e um
     /// botão embaixo dela não foge do ponteiro entre um clique e outro.
     var reserving: [String] = []
+    var lines = TextAlignment.leading
 
-    package init(_ text: String, color: Color = Theme.secondary, reserving: [String] = []) {
+    package init(_ text: String, color: Color = Theme.secondary, reserving: [String] = [], lines: TextAlignment = .leading) {
+        self.lines = lines
         self.text = text
         self.color = color
         self.reserving = reserving
@@ -155,7 +157,7 @@ package struct FigureNote: View {
     private func line(_ text: String) -> some View {
         Text(MarkdownText.attributed(text, size: max(12.5 * min(scale, 1.6), Theme.minimumSize)))
             .foregroundStyle(color)
-            .multilineTextAlignment(.leading)
+            .multilineTextAlignment(lines)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

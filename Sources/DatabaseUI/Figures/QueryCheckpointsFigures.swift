@@ -5,7 +5,7 @@ import PieceUI
 import SwiftUI
 
 enum QueryCheckpointsFigures: String, FigureGroup {
-    case schemaRows = "schema-rows"
+    case schemaRows = "catalog-rows"
     case joinRows = "join-rows"
     case operatorPull = "operator-pull"
 

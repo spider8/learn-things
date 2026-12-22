@@ -26,18 +26,6 @@ private let lineEnd = TokenPalette.number
 
 private func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16, uppercase: true) }
 
-/// Uma fileira na largura dela, para ficar no centro; quando não cabe, ela quebra linha.
-private struct Snug<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            content.fixedSize()
-            content
-        }
-    }
-}
-
 /// A resposta que o `curl -v` do começo da leitura mostra.
 enum SampleResponse {
     static let start = "HTTP/1.1 200 OK"
@@ -326,7 +314,7 @@ private struct PNGFigure: View {
         VStack(spacing: 14) {
             VStack(spacing: 8) {
                 FigureTitle(lang.t("The signature", "A assinatura"))
-                Snug { ByteStrip(parts) }
+                ByteStrip(parts)
             }
             VStack(spacing: 8) {
                 FigureTitle(lang.t("After a channel that…", "Depois de um canal que…"))
@@ -335,7 +323,7 @@ private struct PNGFigure: View {
                     (.toUnix, lang.t("turns CR LF into LF", "troca CR LF por LF")),
                     (.toWindows, lang.t("turns a lone LF into CR LF", "troca LF sozinho por CR LF")),
                 ])
-                Snug { ByteStrip(arrived) }
+                ByteStrip(arrived)
                 FigureNote(lang.t("The bytes no longer match the signature: the file is rejected.", "Os bytes não batem mais com a assinatura: o arquivo é recusado."))
             }
         }

@@ -82,50 +82,48 @@ package struct LaneDiagram: View {
         return LaneRow(lanes: lanes.count, from: event.from, to: event.to) {
             VStack(spacing: 1) {
                 FigureTitle(event.title, color: tint)
-                if let detail = event.detail { FigureNote(detail) }
+                if let detail = event.detail { FigureNote(detail, lines: .center) }
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 5)
             .padding(.vertical, event.from == event.to ? 3 : 0)
-            // Tampa a raia que passa por trás do texto.
-            .background(Theme.panel)
             LaneArrow(leftwards: event.to < event.from, lost: event.lost)
                 .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                 .opacity(event.from == event.to ? 0 : 1)
-        }
-        .padding(.top, 9)
-        .padding(.bottom, 3)
-        .background {
-            HStack(spacing: 0) {
-                ForEach(lanes.indices, id: \.self) { _ in
-                    Theme.hairline.frame(width: 1.5).frame(maxWidth: .infinity)
-                }
-            }
+            ForEach(lanes.indices, id: \.self) { _ in Theme.hairline }
         }
     }
 }
 
-/// O texto centrado sobre o trecho entre as duas raias, sem sair da figura, e a seta embaixo dele.
+/// O texto centrado sobre o trecho entre as duas raias, sem sair da figura, a seta embaixo dele e as
+/// raias, que param onde passariam por trás do texto.
 private struct LaneRow: Layout {
     let lanes: Int
     let from: Int
     let to: Int
     private static let arrow: CGFloat = 12
+    private static let above: CGFloat = 9
+    private static let below: CGFloat = 3
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? CGFloat(lanes) * 200
         let text = subviews[0].sizeThatFits(.init(width: width, height: nil))
-        return CGSize(width: width, height: text.height + (from == to ? 0 : Self.arrow))
+        return CGSize(width: width, height: Self.above + text.height + (from == to ? 0 : Self.arrow) + Self.below)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let lane = bounds.width / CGFloat(lanes)
         let a = lane * (CGFloat(min(from, to)) + 0.5), b = lane * (CGFloat(max(from, to)) + 0.5)
         let text = subviews[0].sizeThatFits(.init(width: bounds.width, height: nil))
-        let x = min(max((a + b) / 2 - text.width / 2, 0), bounds.width - text.width)
-        subviews[0].place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), proposal: .init(text))
-        subviews[1].place(at: CGPoint(x: bounds.minX + a + 4, y: bounds.minY + text.height),
-                          proposal: .init(width: max(b - a - 8, 0), height: Self.arrow))
+        let left = min(max((a + b) / 2 - text.width / 2, 0), bounds.width - text.width)
+        let bottom = bounds.minY + Self.above + text.height
+        subviews[0].place(at: CGPoint(x: bounds.minX + left, y: bounds.minY + Self.above), proposal: .init(text))
+        subviews[1].place(at: CGPoint(x: bounds.minX + a + 4, y: bottom), proposal: .init(width: max(b - a - 8, 0), height: Self.arrow))
+        for index in 0..<lanes {
+            let x = lane * (CGFloat(index) + 0.5)
+            let top = (left...(left + text.width)).contains(x) ? bottom : bounds.minY
+            subviews[2 + index].place(at: CGPoint(x: bounds.minX + x - 0.75, y: top), proposal: .init(width: 1.5, height: bounds.maxY - top))
+        }
     }
 }
 

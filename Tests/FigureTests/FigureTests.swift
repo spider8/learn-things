@@ -58,6 +58,8 @@ private func strings(_ json: Any) -> [String] {
 @Test(arguments: courses.map(\.id))
 func everyFigureIsUsedOnceInTheSameOrder(course: String) throws {
     let figures = try #require(courses.first { $0.id == course }?.figures)
+    // Um id repetido em dois grupos passaria: a segunda figura nunca apareceria.
+    #expect(Set(figures.ids).count == figures.ids.count, "\(figures.ids.sorted())")
     var orders: [[String]] = []
     for language in AppLanguage.allCases {
         let blocks = try fences(course, language)
