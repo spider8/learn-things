@@ -34,13 +34,13 @@ enum CodePalette {
 
     /// SQL colorido para mostrar fora do editor (soluções, exemplos só de leitura).
     static func attributed(_ code: String, size: CGFloat = 12) -> AttributedString {
-        editor.attributed(code, spans: Highlighter.sql(code), size: max(size, Theme.minimumSize))
+        editor.attributed(code, spans: SQLHighlighter.highlight(code), size: max(size, Theme.minimumSize))
     }
 }
 
 extension EditorLanguage {
     static let sql = EditorLanguage(
         editing: EditingStyle(indent: "  ", lineComment: "--", openers: ["("], splitsPairs: true),
-        highlight: Highlighter.sql
+        highlight: SQLHighlighter.highlight
     )
 }

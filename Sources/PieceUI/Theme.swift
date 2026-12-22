@@ -80,8 +80,8 @@ package struct EmptyState: View {
     }
 }
 
-/// O Markdown dos cursos de peças: o código das leituras sai sem realce, numa caixa com rolagem
-/// horizontal clara, e um bloco `figure` sai como o desenho do curso.
+/// O Markdown dos cursos de peças: o código sai colorido na linguagem do bloco, no centro de uma
+/// caixa com rolagem horizontal clara, e um bloco `figure` sai como o desenho do curso.
 extension MarkdownText {
     package init(text: String, size: CGFloat = 14, color: Color = Theme.prose, design: Font.Design = .default, leading: CGFloat = 0.25) {
         self.init(text: text, size: size, color: color, design: design, leading: leading) { info, body, size in
@@ -90,7 +90,7 @@ extension MarkdownText {
     }
 }
 
-/// Código sem realce. A linha mais longa que não cabe encolhe a letra, e a caixa só rola de lado, e
+/// Código só de leitura, colorido e no centro da caixa, com as linhas alinhadas entre si. A linha mais longa que não cabe encolhe a letra, e a caixa só rola de lado, e
 /// só dá a pista disso, quando nem assim ela cabe. A largura ideal é a do código, que o `wideBlock` usa. A palavra da busca que
 /// abriu a leitura sai grifada nele também.
 package struct CodeBox: View {
@@ -98,12 +98,15 @@ package struct CodeBox: View {
     @State private var overflows = false
     @State private var width: CGFloat = 0
     let code: String
+    /// O que segue as crases: `ts`, `sql`, `html`, `text`.
+    let language: String
     /// O corpo do texto em volta, já na escala.
     let size: CGFloat
     var padding: CGFloat = 12
 
-    package init(code: String, size: CGFloat, padding: CGFloat = 12) {
+    package init(code: String, language: String, size: CGFloat, padding: CGFloat = 12) {
         self.code = code
+        self.language = language
         self.size = size
         self.padding = padding
     }
@@ -113,14 +116,14 @@ package struct CodeBox: View {
         let full = max(size * 0.76, Theme.minimumSize + 1)
         let font = NSFont.monospacedSystemFont(ofSize: full, weight: .regular)
         let textWidth = (code as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        let fitted = CodeFit.fontSize(full: full, textWidth: textWidth, available: width - 2 * padding)
         ScrollView(.horizontal, showsIndicators: true) {
-            Text(AttributedString(code).highlighting(highlight))
-                .font(.system(size: CodeFit.fontSize(full: full, textWidth: textWidth, available: width - 2 * padding), design: .monospaced))
-                .foregroundStyle(Theme.text)
+            Text(CodePalette.attributed(code, language: language, size: fitted).highlighting(highlight))
                 .lineSpacing(3)
                 .textSelection(.enabled)
                 .fixedSize()
                 .padding(padding)
+                .frame(minWidth: width)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .onScrollGeometryChange(for: Bool.self) { $0.contentSize.width > $0.containerSize.width + 1 } action: { overflows = $1 }

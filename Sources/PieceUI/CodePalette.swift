@@ -20,9 +20,11 @@ enum CodePalette {
         case .string: NSColor(TokenPalette.string)
         case .number: NSColor(TokenPalette.number)
         case .comment: NSColor(TokenPalette.comment)
+        case .identifier: NSColor(Theme.text)
+        case .parameter, .constant: NSColor(TokenPalette.number)
         case .regex, .op: NSColor(TokenPalette.op)
         case .punctuation: NSColor(TokenPalette.punctuation)
-        // Other languages' roles: the TypeScript highlighter never produces them.
+        // Papéis de outras linguagens: nenhum realce usado aqui os produz.
         default: text
         }
     }
@@ -31,7 +33,23 @@ enum CodePalette {
 
     /// TypeScript colorido para mostrar fora do editor, como a solução.
     static func attributed(_ code: String, size: CGFloat) -> AttributedString {
-        editor.attributed(code, spans: TypeScriptHighlighter.highlight(code), size: size)
+        attributed(code, language: "ts", size: size)
+    }
+
+    /// Um bloco cercado, na linguagem que as crases dizem. `text` e `console` saem sem cor: são saída
+    /// de programa, mensagem ou gramática.
+    static func attributed(_ code: String, language: String, size: CGFloat) -> AttributedString {
+        editor.attributed(code, spans: spans(code, language: language), size: size)
+    }
+
+    static func spans(_ code: String, language: String) -> [HighlightSpan] {
+        switch language {
+        case "ts": TypeScriptHighlighter.highlight(code)
+        case "sql": SQLHighlighter.highlight(code)
+        case "html", "svg": MarkupHighlighter.markup(code)
+        case "css": MarkupHighlighter.css(code)
+        default: []
+        }
     }
 }
 

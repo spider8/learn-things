@@ -2,12 +2,12 @@ import AppKit
 import Foundation
 import LearnCore
 import LearnUI
-import PieceUI
 import SwiftUI
 import Testing
 @testable import BrowserUI
 @testable import DatabaseUI
 @testable import EditorUI
+@testable import PieceUI
 @testable import ProjectionUI
 @testable import TCPUI
 
@@ -83,6 +83,17 @@ func noFenceIsATypedDiagram(course: String) throws {
             let first = block.body.prefix(60)
             #expect(!block.info.isEmpty, "\(language.rawValue)/\(block.file): bloco sem linguagem: \(first)")
             #expect(block.body.firstMatch(of: /[\u{2500}-\u{257F}]/) == nil, "\(language.rawValue)/\(block.file): traços de desenho: \(first)")
+        }
+    }
+}
+
+/// Código sai colorido: um bloco numa linguagem sem realce sairia todo da mesma cor sem ninguém acusar.
+@MainActor
+@Test(arguments: courses.map(\.id))
+func everyCodeFenceHasColor(course: String) throws {
+    for language in AppLanguage.allCases {
+        for block in try fences(course, language) where block.figure == nil && !["text", "console"].contains(block.info) {
+            #expect(!CodePalette.spans(block.body, language: block.info).isEmpty, "\(language.rawValue)/\(block.file): \(block.info) sem realce")
         }
     }
 }

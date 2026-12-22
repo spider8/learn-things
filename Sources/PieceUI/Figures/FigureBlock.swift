@@ -68,7 +68,7 @@ struct FencedBlock: View {
             }
             .accessibilityElement(children: .contain)
         } else {
-            CodeBox(code: text, size: size, padding: padding)
+            CodeBox(code: text, language: info, size: size, padding: padding)
         }
     }
 }

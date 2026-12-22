@@ -105,7 +105,7 @@ import LearnCore
     }
 
     @Test func highlighter() {
-        let spans = Highlighter.sql("SELECT count(*) FROM t WHERE x = 'a' -- c")
+        let spans = SQLHighlighter.highlight("SELECT count(*) FROM t WHERE x = 'a' -- c")
         #expect(spans.contains { $0.kind == .keyword })
         #expect(spans.contains { $0.kind == .function })
         #expect(spans.contains { $0.kind == .string })
@@ -138,7 +138,7 @@ import LearnCore
 
 @Suite struct CodeTextTests {
     private func pieces(_ sql: String, _ kind: HighlightKind) -> [String] {
-        Highlighter.sql(sql).filter { $0.kind == kind }.map { (sql as NSString).substring(with: $0.range) }
+        SQLHighlighter.highlight(sql).filter { $0.kind == kind }.map { (sql as NSString).substring(with: $0.range) }
     }
 
     @Test func functionBodiesAreHighlightedAsCode() {
@@ -159,7 +159,7 @@ import LearnCore
     @Test func anUnfinishedBodyRunsToTheEnd() {
         let typing = "DO $$ BEGIN"
         #expect(pieces(typing, .keyword) == ["DO", "BEGIN"])
-        #expect(Highlighter.sql(typing).allSatisfy { NSMaxRange($0.range) <= typing.utf16.count })
+        #expect(SQLHighlighter.highlight(typing).allSatisfy { NSMaxRange($0.range) <= typing.utf16.count })
         #expect(pieces("DO $$", .keyword) == ["DO"])
     }
 

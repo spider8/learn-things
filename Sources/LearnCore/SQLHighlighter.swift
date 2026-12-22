@@ -1,8 +1,7 @@
 import Foundation
-import LearnCore
 
 /// Realce léxico de SQL (dialeto do PostgreSQL), lendo o texto inteiro uma vez.
-public enum Highlighter {
+public enum SQLHighlighter {
     static let keywords: Set<String> = Set("""
         select from where and or not in is null as on join inner left right full outer cross natural using group by
         order having limit offset fetch first next rows row only distinct all union intersect except with recursive
@@ -26,7 +25,7 @@ public enum Highlighter {
         daterange ltree hstore citext bit record void name xid xid8 tid
         """.split(whereSeparator: { $0.isWhitespace }).map(String.init))
 
-    public static func sql(_ text: String) -> [HighlightSpan] {
+    public static func highlight(_ text: String) -> [HighlightSpan] {
         let u = Array(text.utf16)
         let n = u.count
         var spans: [HighlightSpan] = []
@@ -77,7 +76,7 @@ public enum Highlighter {
                         // O corpo sem fechamento (ainda sendo digitado) vai até o fim do texto.
                         let bodyEnd = k + tag.count <= n ? k : n
                         let body = String(utf16CodeUnits: Array(u[i..<bodyEnd]), count: bodyEnd - i)
-                        for span in sql(body) { add(i + span.range.location, i + NSMaxRange(span.range), span.kind) }
+                        for span in highlight(body) { add(i + span.range.location, i + NSMaxRange(span.range), span.kind) }
                         if bodyEnd < n { add(bodyEnd, end, .punctuation) }
                     } else {
                         add(s, end, .string)
