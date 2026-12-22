@@ -4264,7 +4264,7 @@ expoente  = ( "e" | "E" ) [ "+" | "-" ] digito { digito } ;
 hex       = digito | "a".."f" | "A".."F" ;
 digito    = "0".."9" ;`,
   returns: R`O valor JavaScript equivalente, o mesmo que <code>JSON.parse</code> devolveria. Objetos são comparados sem levar em conta a ordem das chaves.`,
-  fprelude: 'const JSON=__noJSON;',
+  fprelude: 'const JSON=globalThis.JSON=__noJSON;',
   theory: R`<p>Nada de novo em técnica: só tudo junto, sob uma especificação que não perdoa. Os pontos que costumam escapar:</p><ul><li><b>Espaços</b>: pule antes de cada token (ou depois de cada um), mas sempre do mesmo jeito.</li><li><b>Strings</b> são lidas caractere a caractere; <code>\u00e9</code> vira <code>String.fromCharCode(parseInt('00e9', 16))</code>, que é <code>é</code>. Uma quebra de linha ou tab literal dentro da string é inválida (caractere de controle).</li><li><b>Números</b>: <code>01</code>, <code>1.</code>, <code>.5</code> e <code>+1</code> são inválidos. Reconheça seguindo a gramática e converta o trecho com <code>Number()</code>.</li><li><b>Objetos e arrays</b>: a decisão entre vazio e o primeiro item vem do lookahead, como nas listas do módulo anterior.</li><li><b>Chaves</b>: <code>obj[k] = v</code> falha quando <code>k</code> é <code>"__proto__"</code>, porque a atribuição troca o protótipo do objeto e a chave some. O <code>JSON.parse</code> cria uma propriedade própria; faça o mesmo com <code>Object.defineProperty(obj, k, { value: v, enumerable: true, writable: true, configurable: true })</code>.</li></ul>`,
   hints: [
     R`Estruture em <code>valor()</code>, <code>objeto()</code>, <code>array()</code>, <code>string()</code> e <code>numero()</code>, pulando espaços no início de <code>valor()</code> e ao redor de cada pontuação.`,
@@ -5109,7 +5109,7 @@ digito    = "0".."9" ;`,
   hints: [
     R`O lexer do código inicial já reconhece palavras reservadas, números, textos, nomes, operadores e comentários. Comece pelas instruções.`,
     R`Escopo de bloco: o interpretador recebe um ambiente <code>{ vars: Map, pai }</code>. <code>let</code> define no ambiente atual; atribuição e leitura sobem pela cadeia de <code>pai</code> até achar o nome.`,
-    R`Para as expressões, reaproveite o Pratt do exercício de precedência, construindo nós da AST em vez de calcular valores. Não esqueça a regra não associativa de <code>rel</code>.`,
+    R`Para as expressões, reaproveite o Pratt do exercício Tabela de precedência, construindo nós da AST em vez de calcular valores. Não esqueça a regra não associativa de <code>rel</code>.`,
   ],
   sample: R`# soma dos pares de 1 a 10
 let i = 1;

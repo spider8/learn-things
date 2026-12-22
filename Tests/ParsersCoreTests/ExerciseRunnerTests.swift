@@ -182,10 +182,12 @@ func recoveryExerciseExposesMarks(_ language: AppLanguage) async {
 @Test(arguments: AppLanguage.allCases)
 func jsonParseIsBlockedInJsonExercise(_ language: AppLanguage) async {
     let ex = book(for: language).exercise(id: "json")!
-    let code = "function parse(src: string) { return JSON.parse(src); }"
-    let (results, _) = await outcomes(code, ex, tests: [ex.tests[0]], on: sharedRunner(for: language))
-    #expect(results.first?.passed == false)
-    #expect(results.first?.error?.message.contains(language.t("blocked", "bloqueado")) == true)
+    for json in ["JSON", "globalThis.JSON", "globalThis['JS' + 'ON']", "(0, eval)('JSON')"] {
+        let code = "function parse(src: string) { return \(json).parse(src); }"
+        let (results, _) = await outcomes(code, ex, tests: [ex.tests[0]], on: sharedRunner(for: language))
+        #expect(results.first?.passed == false, "\(json)")
+        #expect(results.first?.error?.message.contains(language.t("blocked", "bloqueado")) == true, "\(json)")
+    }
 }
 
 @Test(arguments: AppLanguage.allCases)
