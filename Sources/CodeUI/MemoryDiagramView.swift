@@ -153,17 +153,18 @@ private struct StepView: View {
             Text(slot.name)
                 .foregroundStyle(moved ? Theme.secondary : Theme.text)
                 .strikethrough(moved, color: Theme.secondary)
+                // Um arredondamento da largura do quadro partia "String" em "Strin" e "g": nada na linha quebra.
+                .fixedSize()
             Spacer(minLength: 0)
             switch slot.value {
             case .text(let value):
-                Text(value).foregroundStyle(Theme.text)
+                Text(value).foregroundStyle(Theme.text).fixedSize()
             case .moved:
-                Text(lang.t("moved", "movido")).italic().foregroundStyle(Theme.secondary)
+                Text(lang.t("moved", "movido")).italic().foregroundStyle(Theme.secondary).fixedSize()
             case .pointer:
                 HStack(spacing: 6) {
                     if let note = slot.note {
                         Text(note).font(.system(size: max(mono * 0.8, Theme.minimumSize), design: .monospaced)).foregroundStyle(Theme.secondary)
-                            // Sem isto, um arredondamento da largura do quadro partia "String" em "Strin" e "g".
                             .fixedSize()
                     }
                     Circle()

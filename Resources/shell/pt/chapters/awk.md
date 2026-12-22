@@ -146,7 +146,7 @@ awk '{ print toupper(substr($1, 1, 1)) substr($1, 2), length($1) }' notas.txt
 awk -F: 'index($4, " ") { print substr($4, 1, index($4, " ") - 1) }' usuarios.txt | head -4
 ```
 
-`split(s, partes, sep)` quebra um texto num array e devolve quantas partes deu. `sub(regex, troca, alvo)` troca a primeira ocorrência, como o `s` do `sed`, e `gsub` troca todas; sem o alvo, mexem em `$0`. Aqui, a hora e o minuto de cada acesso, tirados da data, e as barras de um texto trocadas:
+`split(s, partes, sep)` quebra um texto num array e devolve quantas partes deu. `sub(regex, troca, alvo)` troca a primeira ocorrência, como o `s` do `sed`, e `gsub` troca todas; sem o alvo, mexem em `$0`. Aqui, a hora e o minuto de cada acesso, tirados da data, e os pontos de um texto trocados por barras:
 
 ```bash
 awk '{ split($4, t, ":"); print t[2] ":" t[3] }' access.log | sort | uniq -c | head -3

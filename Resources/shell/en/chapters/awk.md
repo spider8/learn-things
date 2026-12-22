@@ -146,7 +146,7 @@ awk '{ print toupper(substr($1, 1, 1)) substr($1, 2), length($1) }' grades.txt
 awk -F: 'index($4, " ") { print substr($4, 1, index($4, " ") - 1) }' users.txt | head -4
 ```
 
-`split(s, parts, sep)` breaks text into an array and returns how many parts it made. `sub(regex, replacement, target)` replaces the first match, like `sed`'s `s`, and `gsub` replaces all of them; without the target, they work on `$0`. Here, the hour and minute of each request, taken from the date, and the dots in some text swapped out:
+`split(s, parts, sep)` breaks text into an array and returns how many parts it made. `sub(regex, replacement, target)` replaces the first match, like `sed`'s `s`, and `gsub` replaces all of them; without the target, they work on `$0`. Here, the hour and minute of each request, taken from the date, and the dots in some text swapped for slashes:
 
 ```bash
 awk '{ split($4, t, ":"); print t[2] ":" t[3] }' access.log | sort | uniq -c | head -3

@@ -12,24 +12,24 @@
     "options": [
       {
         "id": "espacos",
-        "label": "`ann   10    7.0` and `3`"
+        "label": "`ana   10    7.0` and `3`"
       },
       {
         "id": "igual",
-        "label": "`ann   8.5    7.0` and `3`"
+        "label": "`ana   8.5    7.0` and `3`"
       },
       {
         "id": "conta-espacos",
-        "label": "`ann 10 7.0` and `9`"
+        "label": "`ana 10 7.0` and `9`"
       },
       {
         "id": "um-espaco",
-        "label": "`ann 10 7.0` and `3`"
+        "label": "`ana 10 7.0` and `3`"
       }
     ],
     "answer": "um-espaco",
     "expect": {
-      "stdout": "ann 10 7.0\n3\n"
+      "stdout": "ana 10 7.0\n3\n"
     },
     "explanation": "When `$2` changes, `awk` rebuilds the whole line from the fields, separated by `OFS`, which is a single space. The repeated spaces of the original line are lost. `NF` is still 3: repeated separators count as one when splitting the fields. If no field had changed, `print` would print the line as it came in, with all its spaces."
   }

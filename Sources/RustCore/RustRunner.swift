@@ -34,11 +34,12 @@ public actor RustRunner: CodeRunner {
         do { dir = try makeWorkDirectory() } catch { return .failed(t("Could not create the temporary folder: ", "Não deu para criar a pasta temporária: ") + error.localizedDescription) }
         defer { try? FileManager.default.removeItem(at: dir) }
 
-        // O módulo de testes entra por `#[path]` numa linha no fim: as linhas do aluno ficam com
-        // os mesmos números, e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês).
+        // O módulo de testes entra numa linha no fim: as linhas do aluno ficam com os mesmos números,
+        // e um erro nos testes aponta para `testes.rs` (`tests.rs` no inglês). A linha não tem aspas,
+        // que fechariam um texto que o aluno deixou aberto e criariam erros que não são dele.
         let module = RustLanguage.testModule(exercise)
         let source = code + (code.hasSuffix("\n") ? "" : "\n")
-            + "#[cfg(test)] #[path = \"\(module).rs\"] mod \(module);\n"
+            + "#[cfg(test)] mod \(module);\n"
         let binary = dir.appendingPathComponent("testes-bin")
         do {
             try source.write(to: dir.appendingPathComponent(exercise.fileName), atomically: true, encoding: .utf8)
@@ -53,7 +54,8 @@ public actor RustRunner: CodeRunner {
         } catch {
             return .failed(t("Could not open rustc at \(toolchain.rustc.path): ", "Não deu para abrir o rustc em \(toolchain.rustc.path): ") + error.localizedDescription)
         }
-        let diagnostics = Diagnostic.parseRustc(compile.stderr)
+        // A linha do módulo de testes não é do aluno: um erro nela volta para o fim do código dele.
+        let diagnostics = Diagnostic.parseRustc(compile.stderr).map { $0.within(code, file: exercise.fileName) }
         if compile.timedOut {
             let limit = Self.compileTimeLimit.seconds
             return .failed(t("rustc took longer than \(limit) s and was stopped.", "O rustc passou de \(limit) s e foi interrompido."))
@@ -88,7 +90,13 @@ public actor RustRunner: CodeRunner {
                               output: TestOutput.captured(result.stdout, test: name) ?? result.stderr)
         }
         if result.timedOut {
-            return TestResult(index: index, test: test, outcome: .timedOut, output: TestOutput.captured(result.stdout, test: name) ?? "")
+            // O libtest guarda o que o `println!` escreve, e aqui um laço que só imprime parece um que
+            // só não termina. Outra rodada, com a saída solta, mostra qual dos dois é.
+            let loose = try? await ProcessRunner.run(binary, arguments: ["--exact", name, "--test-threads", "1", "--nocapture"],
+                                                     in: dir, environment: ["RUST_BACKTRACE": "0"], timeout: .seconds(1),
+                                                     outputLimit: 64 * 1024)
+            return TestResult(index: index, test: test, outcome: loose?.truncated == true ? .printedTooMuch : .timedOut,
+                              output: loose.flatMap { TestOutput.captured($0.stdout, test: name) ?? $0.stderr } ?? "")
         }
         if result.status == 0,
            result.stdout.contains("test \(name) ... ok") || result.stdout.contains("test \(name) - should panic ... ok") {
@@ -356,9 +364,9 @@ enum TestOutput {
 
     /// O que o teste imprimiu antes de terminar, se ele chegou a imprimir.
     static func captured(_ stdout: String, test: String) -> String? {
-        let lines = stdout.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { !$0.hasPrefix("running ") && !$0.hasPrefix("test \(test)") }
-        let text = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        // Com `--nocapture`, a primeira linha impressa vem logo depois de `test nome ... `.
+        let start = stdout.range(of: "test \(test)").flatMap { stdout.range(of: " ... ", range: $0.upperBound..<stdout.endIndex) }
+        let text = stdout[(start?.upperBound ?? stdout.startIndex)...].trimmingCharacters(in: .whitespacesAndNewlines)
         return text.isEmpty ? nil : text
     }
 

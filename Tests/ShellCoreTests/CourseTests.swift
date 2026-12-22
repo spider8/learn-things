@@ -32,6 +32,15 @@ extension Exercise: CustomTestStringConvertible {
 }
 
 @Suite struct CourseLoading {
+    /// O motivo de uma regra aparece sozinho no resultado dos testes: é uma frase inteira.
+    @Test(arguments: AppLanguage.allCases) func ruleReasonsAreSentences(_ language: AppLanguage) throws {
+        for exercise in try #require(courses[language]).exercises {
+            for rule in exercise.forbidden + exercise.required {
+                #expect(rule.reason.first?.isLowercase == false && rule.reason.last == ".", "\(exercise.id): \(rule.reason)")
+            }
+        }
+    }
+
     @Test func forbiddenWordsIgnoreCommentsAndStrings() throws {
         let exercise = Exercise(id: "x", chapter: "x", language: .pt, fileName: "x.sh", title: "", concept: "",
                                 kind: .refactor, summary: "", hints: [], starter: "", solution: "", testSource: "", tests: [],

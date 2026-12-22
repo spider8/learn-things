@@ -22,6 +22,30 @@ import LearnCore
         #expect(outcome.errors.first.flatMap { ShellLanguage().glossary(for: $0, in: .pt) }?.id == "nao-encontrado")
     }
 
+    /// O `\r` do fim de linha do Windows não se vê na mensagem do bash: sem o `^M`, ela não faz sentido.
+    @Test func windowsLineEndingsAreNamed() async {
+        for script in ["#!/bin/bash\r\nif true; then\r\necho a\r\nfi\r\n", "echo a\r\ncd dados\r\n"] {
+            let outcome = await runner.run(script)
+            let error = outcome.errors.first
+            #expect(error?.rendered.hasSuffix("^M") == true)
+            #expect(error.flatMap { ShellLanguage().glossary(for: $0, in: .pt) }?.id == "crlf")
+        }
+    }
+
+    /// Um arquivo que o script apagou e um que ele nunca criou faltam por motivos diferentes.
+    @Test func missingAndLeftoverFilesSayWhereTheyCameFrom() async {
+        let files = ["a.txt": "a\n", "tmp/b.txt": "b\n"]
+        func mismatches(_ code: String, after: [String: String] = [:], absent: [String] = []) async -> [Mismatch] {
+            let program = ProgramTest(files: files, stdout: "", filesAfter: after, absent: absent)
+            return await ShellRunner.runTest(TestCase(title: "t", program: program), index: 0, code: code, fileName: "x.sh", files: [:], language: .pt).mismatches
+        }
+        #expect(await mismatches("rm a.txt", after: ["a.txt": "a\n"]) == [.missing(name: "a.txt", expected: "a\n", existed: true)])
+        #expect(await mismatches("true", after: ["c.txt": "c\n"]) == [.missing(name: "c.txt", expected: "c\n", existed: false)])
+        #expect(await mismatches("true", absent: ["tmp"]) == [.leftover(name: "tmp", existed: true)])
+        #expect(await mismatches("echo > c.txt", absent: ["c.txt"]) == [.leftover(name: "c.txt", existed: false)])
+        #expect(await mismatches("rm -r tmp", after: ["a.txt": "a\n"], absent: ["tmp"]).isEmpty)
+    }
+
     @Test func filesAndArgumentsReachTheScript() async {
         let outcome = await runner.run("wc -l < \"$1\" | tr -d ' '", arguments: ["dados/a b.txt"],
                                        files: ["dados/a b.txt": "1\n2\n3\n"])

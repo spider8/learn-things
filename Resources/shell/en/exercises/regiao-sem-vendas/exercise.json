@@ -11,7 +11,7 @@
   "required": [
     {
       "word": "set -euo pipefail",
-      "reason": "the point is to make the script work with it on."
+      "reason": "The point is to make the script work with it on."
     }
   ],
   "data": [

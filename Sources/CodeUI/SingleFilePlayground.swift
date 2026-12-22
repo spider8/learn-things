@@ -212,7 +212,7 @@ private struct PlaygroundView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                LabelText(playground.spec.eyebrow(app, playground.fileName), color: app.spec.id.accessibleColor)
+                FileName(playground.spec.eyebrow(app, playground.fileName), color: app.spec.id.accessibleColor).lineLimit(1)
                 Text(app.t("Playground", "Rascunho")).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text)
             }
             Spacer(minLength: 12)

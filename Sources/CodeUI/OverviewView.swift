@@ -132,7 +132,7 @@ struct OverviewView: View {
                     symbol: "arrow.right.circle.fill",
                     title: app.t("Continue: ", "Continuar: ") + next.title,
                     text: saved.total > 0 && !saved.solved
-                        ? app.t("\(saved.passed) of \(saved.total) tests passing. ", "\(saved.passed) de \(saved.total) testes passando. ") + next.concept + "."
+                        ? app.language.tests(saved.passed, of: saved.total) + app.t(" passing. ", " passando. ") + next.concept + "."
                         : "\(app.engine.kindLabel(next.kind, in: app.language)): \(next.concept).",
                     prominent: true
                 ) { app.route = .exercise(next.id) }
@@ -194,8 +194,7 @@ private struct ChapterCard: View {
                         .frame(width: 8, height: 8)
                         .help(exercise.title)
                     }
-                    Text(app.t("\(app.solvedCount(in: chapter)) of \(chapter.exercises.count) exercises",
-                               "\(app.solvedCount(in: chapter)) de \(chapter.exercises.count) exercícios"))
+                    Text(app.language.exercises(app.solvedCount(in: chapter), of: chapter.exercises.count))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                         .monospacedDigit()
@@ -419,14 +418,14 @@ package struct ToolchainMissing: View {
     /// O que o cartão pede: a ferramenta da linguagem, uma mais nova, ou o que ela precisa.
     private var need: (title: String, explanation: String, command: String?, page: URL?) {
         let install = app.spec.install
+        let title = app.missingTool ?? app.spec.missing(app.language)
         switch app.toolchainState {
         case .blocked(_, let prerequisite):
-            return (prerequisite.title(app.language), prerequisite.explanation(app.language), prerequisite.command, nil)
+            return (title, prerequisite.explanation(app.language), prerequisite.command, nil)
         case .missing(let outdated?):
-            return (app.t("The installed \(app.spec.name) is too old", "O \(app.spec.name) instalado é velho demais"),
-                    install.explanation(outdated)(app.language), install.command(), install.page)
+            return (title, install.explanation(outdated)(app.language), install.command(), install.page)
         case .missing(nil), .searching, .found:
-            return (app.spec.missing(app.language), install.explanation(nil)(app.language), install.command(), install.page)
+            return (title, install.explanation(nil)(app.language), install.command(), install.page)
         }
     }
 }

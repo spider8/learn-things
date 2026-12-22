@@ -33,6 +33,9 @@ final class ExerciseSession {
     private(set) var compileErrors: [Diagnostic]?
     /// As palavras proibidas que o código usou, numa rodada recusada antes de compilar.
     private(set) var violations: [Exercise.Violation]?
+    /// O aluno pediu os testes com o arquivo em branco: não há o que compilar, e os erros falariam só
+    /// do arquivo de testes.
+    private(set) var emptyFile = false
     /// Falha do app, e não do código do aluno.
     private(set) var failure: String?
     private(set) var running = false
@@ -81,10 +84,15 @@ final class ExerciseSession {
     }
 
     private func replace(with text: String) {
-        cancelPending()
+        clearRun()
         restoring = true
         code = text
         restoring = false
+    }
+
+    /// Esquece a última rodada, que era de outro código.
+    private func clearRun() {
+        cancelPending()
         running = false
         finishedOnce = false
         testedCode = nil
@@ -92,6 +100,7 @@ final class ExerciseSession {
         warnings = []
         compileErrors = nil
         violations = nil
+        emptyFile = false
         failure = nil
         selection = nil
         runs += 1
@@ -122,9 +131,8 @@ final class ExerciseSession {
     var resultText: String? {
         guard finishedOnce, !running else { return nil }
         let t = app.t
-        if let errors = compileErrors {
-            return app.spec.rejectedSummary(errors.filter { $0.level == .error }.count)(app.language)
-        }
+        if emptyFile { return t("The file is empty.", "O arquivo está vazio.") }
+        if let errors = compileErrors { return app.spec.summary(ofRejected: errors)(app.language) }
         if let violations {
             func words(_ list: [Exercise.Violation]) -> String {
                 Set(list.map(\.word)).sorted().joined(separator: t(" and ", " e "))
@@ -138,7 +146,8 @@ final class ExerciseSession {
         if allPassed {
             return total == 1 ? t("The test passed.", "O teste passou.") : t("All \(total) tests passed.", "Todos os \(total) testes passaram.")
         }
-        return t("\(passedCount) of \(total) tests passed.", "\(passedCount) de \(total) testes passaram.")
+        if total == 1 { return t("The test failed.", "O teste falhou.") }
+        return app.language.tests(passedCount, of: total) + t(" passed.", " passaram.")
     }
 
     // MARK: Navegação
@@ -198,8 +207,8 @@ final class ExerciseSession {
     func loadSolution() { replaceCode(exercise.solution) }
 
     private func replaceCode(_ text: String) {
+        clearRun()
         code = text
-        autoRun?.cancel()
     }
 
     // MARK: Testes
@@ -225,6 +234,13 @@ final class ExerciseSession {
         let code = self.code
         if running, code == testedCode { return }
         runTask?.cancel()
+        if code.allSatisfy(\.isWhitespace) {
+            clearRun()
+            testedCode = code
+            finishedOnce = true
+            emptyFile = true
+            return
+        }
         running = true
         testedCode = code
         if !automatic { runs += 1 }
@@ -242,6 +258,7 @@ final class ExerciseSession {
         finishedOnce = true
         compileErrors = nil
         violations = nil
+        emptyFile = false
         failure = nil
         warnings = []
         switch outcome {

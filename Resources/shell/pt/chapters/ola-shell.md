@@ -11,7 +11,7 @@ echo "Olá, shell!"
 date +%Y
 ```
 
-Clique em **Executar**. O `echo` escreve os argumentos dele na saída e pula uma linha. O `date` é um programa à parte, em `/usr/bin/date`, e `+%Y` é o argumento que pede só o ano.
+Clique em **Executar**. O `echo` escreve os argumentos dele na saída e pula uma linha. O `date` é um programa à parte, em `/bin/date`, e `+%Y` é o argumento que pede só o ano.
 
 ## Comandos e argumentos
 

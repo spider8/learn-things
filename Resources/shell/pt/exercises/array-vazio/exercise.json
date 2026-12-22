@@ -10,7 +10,7 @@
   "required": [
     {
       "word": "set -euo pipefail",
-      "reason": "o ponto é o script funcionar com ele ligado."
+      "reason": "O ponto é o script funcionar com ele ligado."
     }
   ],
   "data": [

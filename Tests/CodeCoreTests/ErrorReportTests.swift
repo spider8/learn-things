@@ -31,7 +31,7 @@ struct ErrorReportTests {
     @Test func failedScriptTestCarriesTheMismatches() {
         let test = TestCase(title: "conta 3 linhas", program: ProgramTest(args: ["a.txt"], stdout: "3\n"))
         let run = TestResult(index: 0, test: test, outcome: .failed,
-                             mismatches: [.stdout(expected: "3\n", got: ""), .status(expected: 0, got: 1), .file(name: "b.txt", expected: "x", got: nil)],
+                             mismatches: [.stdout(expected: "3\n", got: ""), .status(expected: 0, got: 1), .missing(name: "b.txt", expected: "x", existed: false)],
                              process: ProcessResult(status: 1, stdout: "", stderr: "conta.sh: linha 2: wc: não encontrado\n", timedOut: false, truncated: false, duration: .zero))
         let report = ErrorReport.test(run, call: "$ bash conta.sh a.txt", timeLimit: 3, exercise: exercise, code: "wc\n", course: .shell, language: .pt)
         guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
@@ -56,6 +56,16 @@ struct ErrorReportTests {
         #expect(failed.facts.contains(.init("Panic", "index out of bounds")))
         #expect(failed.facts.contains(.init("Expected", "6")))
         #expect(failed.facts.contains(.init("Actual", "5")))
+    }
+
+    @Test func eachFailedComparisonKeepsItsPair() {
+        let run = TestResult(index: 0, test: TestCase(title: "bordas", function: "TestBordas"), outcome: .failed,
+                             comparisons: [ValueComparison("Conceito(90)", obtained: "\"B\"", expected: "\"A\""),
+                                           ValueComparison("Conceito(75)", obtained: "\"C\"", expected: "\"B\"")])
+        let report = ErrorReport.test(run, call: nil, timeLimit: 3, exercise: exercise, code: "", course: .go, language: .pt)
+        guard case .test(let failed) = report.failure else { Issue.record("esperava test"); return }
+        #expect(failed.facts == [.init("Esperado de Conceito(90)", "\"A\""), .init("Obtido de Conceito(90)", "\"B\""),
+                                 .init("Esperado de Conceito(75)", "\"B\""), .init("Obtido de Conceito(75)", "\"C\"")])
     }
 
     @Test func complaintInTheTestFileIsNotTheStudentsLine() {

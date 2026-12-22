@@ -127,9 +127,12 @@ public actor ShellRunner: CodeRunner {
         func broken(_ message: String) -> TestResult {
             TestResult(index: index, test: test, outcome: .failed, failure: message)
         }
+        let initial = files.merging(program.files) { $1 }
+        // `absent` também aceita uma pasta.
+        func existed(_ name: String) -> Bool { initial.keys.contains { $0 == name || $0.hasPrefix(name + "/") } }
         let dir: URL
         do {
-            dir = try makeWorkDirectory(code: code, fileName: fileName, files: files.merging(program.files) { $1 })
+            dir = try makeWorkDirectory(code: code, fileName: fileName, files: initial)
         } catch {
             return broken(language.t("Could not prepare the test folder: ", "Não deu para preparar a pasta do teste: ") + error.localizedDescription)
         }
@@ -160,13 +163,14 @@ public actor ShellRunner: CodeRunner {
             mismatches.append(.stderr(expected: expected, got: process.stderr))
         }
         for (name, expected) in program.filesAfter.sorted(by: { $0.key < $1.key }) {
-            let got = contents(of: dir.appendingPathComponent(name), limit: expected.utf8.count + outputLimit)
-            if got.map({ !sameOutput(expected, $0) }) ?? true {
-                mismatches.append(.file(name: name, expected: expected, got: got))
+            guard let got = contents(of: dir.appendingPathComponent(name), limit: expected.utf8.count + outputLimit) else {
+                mismatches.append(.missing(name: name, expected: expected, existed: existed(name)))
+                continue
             }
+            if !sameOutput(expected, got) { mismatches.append(.file(name: name, expected: expected, got: got)) }
         }
         for name in program.absent where FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path) {
-            mismatches.append(.leftover(name: name))
+            mismatches.append(.leftover(name: name, existed: existed(name)))
         }
         return TestResult(index: index, test: test, outcome: mismatches.isEmpty ? .passed : .failed, mismatches: mismatches,
                           process: process, diagnostics: diagnostics)
@@ -210,6 +214,7 @@ public actor ShellRunner: CodeRunner {
         }
         guard result.status != 0 else { return [] }
         let found = Diagnostic.parseBash(result.stderr, file: fileName, source: code, origin: .syntax)
+            .map { $0.within(code, file: fileName) }
         return found.isEmpty ? [appError(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))] : found
     }
 

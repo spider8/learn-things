@@ -10,8 +10,8 @@ cut -d: -f1 users.txt | sort -r | paste -s -d' ' -
 "As text" depends on the locale. With `en_US.UTF-8`, as here and on most Macs, upper and lower case stay together and accented letters sit near their plain versions. With `LC_ALL=C`, `sort` compares bytes: every uppercase letter comes before every lowercase one, and `é` goes to the end. Scripts that need the same order on every machine often pin `LC_ALL=C`:
 
 ```bash
-printf 'eva\nAnn\nbruno\nZoé\nann\n' | sort | paste -s -d' ' -
-printf 'eva\nAnn\nbruno\nZoé\nann\n' | LC_ALL=C sort | paste -s -d' ' -
+printf 'eva\nAna\nbruno\nZoé\nana\n' | sort | paste -s -d' ' -
+printf 'eva\nAna\nbruno\nZoé\nana\n' | LC_ALL=C sort | paste -s -d' ' -
 ```
 
 ## Numbers: -n and -h

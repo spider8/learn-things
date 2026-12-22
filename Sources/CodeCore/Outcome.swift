@@ -56,6 +56,8 @@ public struct TestResult: Sendable, Hashable {
     /// aluno deu e o que se esperava.
     public let obtained: String?
     public let expected: String?
+    /// Num teste com várias comparações que falharam, cada uma com os seus dois lados.
+    public let comparisons: [ValueComparison]
     /// Onde quebrou: a linha do pânico no arquivo do aluno, ou a linha do teste que reclamou.
     public let location: SourceLocation?
     /// Foi um pânico, e não uma reclamação do teste.
@@ -72,7 +74,8 @@ public struct TestResult: Sendable, Hashable {
     public let failure: String?
 
     public init(index: Int, test: TestCase, outcome: Outcome, message: String? = nil, obtained: String? = nil,
-                expected: String? = nil, location: SourceLocation? = nil, panicked: Bool = false, output: String = "",
+                expected: String? = nil, comparisons: [ValueComparison] = [], location: SourceLocation? = nil,
+                panicked: Bool = false, output: String = "",
                 mismatches: [Mismatch] = [], process: ProcessResult? = nil, diagnostics: [Diagnostic] = [], failure: String? = nil) {
         self.index = index
         self.test = test
@@ -80,6 +83,8 @@ public struct TestResult: Sendable, Hashable {
         self.message = message
         self.obtained = obtained
         self.expected = expected
+        self.comparisons = !comparisons.isEmpty || (obtained == nil && expected == nil) ? comparisons
+            : [ValueComparison(obtained: obtained ?? "", expected: expected ?? "")]
         self.location = location
         self.panicked = panicked
         self.output = output
@@ -92,16 +97,34 @@ public struct TestResult: Sendable, Hashable {
     public var passed: Bool { outcome == .passed }
 }
 
+/// Uma comparação de valores que falhou.
+public struct ValueComparison: Sendable, Hashable {
+    /// O que foi comparado, como o teste o nomeia: `Conceito(90)`.
+    public let what: String?
+    public let obtained: String
+    public let expected: String
+
+    public init(_ what: String? = nil, obtained: String, expected: String) {
+        self.what = what
+        self.obtained = obtained
+        self.expected = expected
+    }
+}
+
 /// O que não bateu num teste que roda o programa inteiro.
 public enum Mismatch: Sendable, Hashable {
     case stdout(expected: String, got: String)
     case status(expected: Int32, got: Int32)
     /// A saída de erro devia conter `expected`.
     case stderr(expected: String, got: String)
-    /// O arquivo devia existir com este conteúdo; `got` nil quando ele nem existe.
-    case file(name: String, expected: String, got: String?)
-    /// Um arquivo que devia ter sido apagado continua lá.
-    case leftover(name: String)
+    /// O arquivo devia ter este conteúdo.
+    case file(name: String, expected: String, got: String)
+    /// O arquivo devia estar na pasta com este conteúdo. `existed`: estava lá antes de o programa
+    /// rodar, e foi ele que o apagou ou trocou de nome.
+    case missing(name: String, expected: String, existed: Bool)
+    /// O arquivo não devia estar na pasta. `existed`: estava lá antes, e o programa devia tê-lo
+    /// apagado; senão, foi o programa que o criou.
+    case leftover(name: String, existed: Bool)
 }
 
 public enum SuiteOutcome: Sendable {

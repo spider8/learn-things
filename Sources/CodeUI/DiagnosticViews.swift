@@ -17,6 +17,8 @@ struct DiagnosticCard: View {
     @Environment(\.codeLanguage) private var codeLanguage
     @Environment(\.pane) private var pane
     @State private var showingExplanation = false
+    /// Falso quando um cartão acima já deu a mesma explicação.
+    var explains = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -29,7 +31,7 @@ struct DiagnosticCard: View {
                 }
                 Spacer(minLength: 0)
             }
-            if let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
+            if explains, let entry = codeLanguage?.glossary(for: diagnostic, in: lang) {
                 GlossaryNote(entry: entry).padding(.leading, 22)
             }
             if diagnostic.rendered != diagnostic.message {
@@ -168,10 +170,16 @@ struct DiagnosticList: View {
     var onReveal: ((Int) -> Void)?
     var onRevealFile: ((String, Int) -> Void)?
 
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.codeLanguage) private var codeLanguage
+
     var body: some View {
+        let sorted = sorted
+        let entries = sorted.map { codeLanguage?.glossary(for: $0, in: lang)?.id }
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(sorted) { diagnostic in
-                DiagnosticCard(diagnostic: diagnostic, file: file, files: files, onReveal: onReveal, onRevealFile: onRevealFile)
+            ForEach(Array(sorted.enumerated()), id: \.element.id) { i, diagnostic in
+                DiagnosticCard(diagnostic: diagnostic, file: file, files: files, onReveal: onReveal, onRevealFile: onRevealFile,
+                               explains: entries[i] == nil || entries.firstIndex(of: entries[i]) == i)
             }
         }
     }

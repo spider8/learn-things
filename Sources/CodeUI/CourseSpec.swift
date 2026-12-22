@@ -95,7 +95,6 @@ package struct CourseSpec {
     package var program = Words("program", "programa")
     /// A dica do Executar de um exemplo, com e sem a ferramenta instalada.
     package var runExample = Words("Compile and run this example", "Compilar e rodar este exemplo")
-    package var installToRun: Words
     /// A nota de um exemplo que avisa de propósito.
     package var warnsNote: Words
     /// O que pode ter acontecido quando um programa passa do prazo.
@@ -151,9 +150,26 @@ package struct CourseSpec {
         searching = Words("Looking for \(tool)…", "Procurando o \(tool)…")
         notFound = Words("\(tool) not found", "\(tool) não encontrado")
         missing = Words("\(name) is not installed", "O \(name) não está instalado")
-        installToRun = Words("Install \(name) to run the examples", "Instale o \(name) para rodar os exemplos")
         predictQuestion = Words("What happens when \(tool) compiles and runs this program?",
                                 "O que acontece quando o \(tool) compila e roda este programa?")
+    }
+
+    /// O verificador que roda antes dos testes (o `go vet`) recusou, e não o compilador: o código compila.
+    private func onlyChecker(_ errors: [Diagnostic]) -> Bool {
+        !errors.isEmpty && errors.allSatisfy { $0.source == .checker }
+    }
+
+    func pill(forRejected errors: [Diagnostic]) -> Words {
+        onlyChecker(errors) ? Words("Likely bug", "Defeito provável") : rejectedPill
+    }
+
+    func summary(ofRejected diagnostics: [Diagnostic]) -> Words {
+        let errors = diagnostics.filter { $0.level == .error }
+        guard onlyChecker(errors) else { return rejectedSummary(errors.count) }
+        return errors.count == 1
+            ? Words("The code compiles, but has 1 likely bug: the tests did not run.", "O código compila, mas tem 1 defeito provável: os testes não rodaram.")
+            : Words("The code compiles, but has \(errors.count) likely bugs: the tests did not run.",
+                    "O código compila, mas tem \(errors.count) defeitos prováveis: os testes não rodaram.")
     }
 
     var id: CourseID { language.course }

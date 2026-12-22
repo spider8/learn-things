@@ -2,4 +2,5 @@
 # Os arquivos de exemplo do curso estão na pasta: experimente ls, grep, sort…
 nome=${1:-mundo}
 echo "Olá, $nome!"
-echo "Esta pasta tem $(ls | wc -l | tr -d ' ') arquivos."
+arquivos=(*)
+echo "Esta pasta tem ${#arquivos[@]} arquivos."

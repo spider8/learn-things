@@ -110,12 +110,12 @@ extension PlaygroundSpec {
                 let checkPT = shell?.shellcheckVersion.map { "O ShellCheck \($0) roda junto, e o que ele aponta aparece como aviso." }
                     ?? "Com o ShellCheck instalado (`\(install)`), os avisos dele aparecem também."
                 return Words("""
-                    - With `/bin/bash` \(version), the one that comes with macOS, and the BSD tools in `/usr/bin`.
+                    - With `/bin/bash` \(version), the one that comes with macOS, and the BSD tools in `/bin` and `/usr/bin`.
                     - In a new temporary folder each time, which is also `HOME`: `rm` there touches nothing of yours.
                     - `bash -n` checks the syntax first. \(checkEN)
                     - The script is stopped after \(limit) s.
                     """, """
-                    - Com o `/bin/bash` \(version), o que vem com o macOS, e as ferramentas BSD de `/usr/bin`.
+                    - Com o `/bin/bash` \(version), o que vem com o macOS, e as ferramentas BSD de `/bin` e `/usr/bin`.
                     - Numa pasta temporária nova a cada vez, que também é o `HOME`: um `rm` ali não toca em nada seu.
                     - O `bash -n` confere a sintaxe antes. \(checkPT)
                     - O script é interrompido depois de \(limit) s.

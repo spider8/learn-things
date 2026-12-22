@@ -5,11 +5,11 @@
       "notes.txt"
     ],
     "files": {
-      "notes.txt": "ann 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "copied: notes.txt -> notes.txt.bak\n",
     "filesAfter": {
-      "notes.txt.bak": "ann 8.5 7.0 9.0\n"
+      "notes.txt.bak": "ana 8.5 7.0 9.0\n"
     },
     "absent": [
       "source.bak"
@@ -22,11 +22,11 @@
       "copy.txt"
     ],
     "files": {
-      "notes.txt": "ann 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "copied: notes.txt -> copy.txt\n",
     "filesAfter": {
-      "copy.txt": "ann 8.5 7.0 9.0\n"
+      "copy.txt": "ana 8.5 7.0 9.0\n"
     }
   },
   {
@@ -35,11 +35,11 @@
       "my notes.txt"
     ],
     "files": {
-      "my notes.txt": "ann 8.5 7.0 9.0\n"
+      "my notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "copied: my notes.txt -> my notes.txt.bak\n",
     "filesAfter": {
-      "my notes.txt.bak": "ann 8.5 7.0 9.0\n"
+      "my notes.txt.bak": "ana 8.5 7.0 9.0\n"
     }
   },
   {
@@ -49,11 +49,11 @@
       "today's copy.txt"
     ],
     "files": {
-      "notes.txt": "ann 8.5 7.0 9.0\n"
+      "notes.txt": "ana 8.5 7.0 9.0\n"
     },
     "stdout": "copied: notes.txt -> today's copy.txt\n",
     "filesAfter": {
-      "today's copy.txt": "ann 8.5 7.0 9.0\n"
+      "today's copy.txt": "ana 8.5 7.0 9.0\n"
     }
   },
   {

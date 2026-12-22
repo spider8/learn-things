@@ -99,13 +99,16 @@ import LearnCore
         #expect(results.allSatisfy { $0.outcome == .timedOut })
     }
 
-    /// O libtest guarda o que o `println!` imprime; quem escreve direto na saída enche o teto.
-    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2))) func endlessPrintingIsNamed() async throws {
+    /// O libtest guarda o que o `println!` imprime, e quem escreve direto na saída passa por ele: os
+    /// dois enchem o teto, e o resultado é o mesmo.
+    @Test(.enabled(if: toolchain != nil), .timeLimit(.minutes(2)),
+          arguments: [#"println!("oi")"#, #"eprintln!("oi")"#, #"std::io::stdout().write_all(b"oi\n").unwrap()"#])
+    func endlessPrintingIsNamed(_ print: String) async throws {
         let exercise = try #require(course.exercise(id: "variaveis1"))
         let outcome = await runner!.test(exercise, code: """
-        use std::io::Write;
+        #[allow(unused_imports)] use std::io::Write;
         fn contar_ate(_n: u32) -> u32 {
-            loop { std::io::stdout().write_all(b"oi\\n").unwrap(); }
+            loop { \(print); }
         }
         """)
         guard case .ran(let results, _) = outcome else {
@@ -113,6 +116,29 @@ import LearnCore
             return
         }
         #expect(results.allSatisfy { $0.outcome == .printedTooMuch && $0.output.contains("oi\noi\n") })
+    }
+
+    /// O app acrescenta uma linha de testes ao arquivo: nenhum erro pode citar essa linha, que o aluno
+    /// não vê.
+    @Test(.enabled(if: toolchain != nil), arguments: [
+        "fn main( {\n    let x =\n}\n", "fn main() {\n    let x = 1;\n", "fn main() {\n    let x = \"abc;\n}\n",
+        "fn main() {}\n/* sem fim\n", "fn main() {}\n#[derive(Debug)]\n", "fn main() {}\nfn\n\n\n",
+        "fn main() {\n    let x = (1;\n}",
+    ])
+    func errorsStayInTheStudentsLines(_ code: String) async throws {
+        let exercise = try #require(course.exercise(id: "variaveis1"))
+        guard case .compileFailed(let diagnostics) = await runner!.test(exercise, code: code, course: course) else {
+            Issue.record("compilou: \(code)")
+            return
+        }
+        let last = code.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\n").count
+        for error in diagnostics {
+            #expect(error.line(in: exercise.fileName).map { $0 <= last } ?? true, "\(error.rendered)")
+            #expect(!error.rendered.contains("cfg(test)"), "\(error.rendered)")
+            for match in error.rendered.matches(of: /-->.*\.rs:(\d+):/) where error.rendered.contains(exercise.fileName) {
+                #expect(Int(match.output.1)! <= last, "\(error.rendered)")
+            }
+        }
     }
 
     @Test(.enabled(if: toolchain != nil)) func readsAssertions() async throws {
