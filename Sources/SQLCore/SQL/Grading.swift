@@ -290,7 +290,9 @@ public enum GuideGrader {
         let tail = switch ex.check {
         case .script: extra.verify ?? ex.verify
         case .plan: extra.verify ?? ex.target
-        case .result, .error, .none: ""
+        // Num exercício de resultado, o caso pode conferir também o que a resposta gravou.
+        case .result: extra.verify ?? ""
+        case .error, .none: ""
         }
         func run(_ sql: String) throws -> ScriptRun {
             try ScriptRunner.run(c, tail.isEmpty ? sql : sql + "\n;\n" + tail, searchPath: searchPath, setup: extra.setup, timeoutMs: 20_000)
@@ -310,7 +312,7 @@ public enum GuideGrader {
         }
         let s = try run(ex.solution)
         if let message = s.internalError ?? s.error?.message { return brokenCase(message, language) }
-        let verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names, language: language)
+        let verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names && tail.isEmpty, verifies: !tail.isEmpty, language: language)
         return verdict.ok ? nil : verdict
     }
 
@@ -385,7 +387,7 @@ public enum GuideGrader {
             // O resultado certo ainda pode ter vindo do que o enunciado proíbe. Vale o último comando,
             // o que devolve a resposta: um EXPLAIN de estudo antes dele não conta.
             let used = SQLText.used(ex.forbid, in: SQLText.split(code).last?.text ?? "")
-            let verdict = compare(u, s, ex, prefix: "", names: ex.names, language: language)
+            let verdict = compare(u, s, ex, prefix: "", names: ex.names, verifies: false, language: language)
             guard verdict.ok, !used.isEmpty else { return verdict }
             let list = used.map { "\"\($0)\"" }.joined(separator: language.t(" and ", " e "))
             return GuideVerdict(ok: false, reason: language.t(
@@ -405,7 +407,7 @@ public enum GuideGrader {
             if let e = s.error {
                 return GuideVerdict(ok: false, reason: language.t("Error in reference solution: \(e.message)", "Erro na solução de referência: \(e.message)"), user: u)
             }
-            return compare(u, s, ex, prefix: language.t("The database state after your script does not match what is expected. ", "O estado do banco depois do seu script não é o esperado. "), names: false, language: language)
+            return compare(u, s, ex, prefix: language.t("The database state after your script does not match what is expected. ", "O estado do banco depois do seu script não é o esperado. "), names: false, verifies: true, language: language)
         case .plan:
             let target = ScriptRunner.trimSemicolon(ex.target.trimmingCharacters(in: .whitespacesAndNewlines))
             let u = try run(code + "\n;\nEXPLAIN (FORMAT JSON) " + target)
@@ -445,7 +447,8 @@ public enum GuideGrader {
         }
     }
 
-    private static func compare(_ u: ScriptRun, _ s: ScriptRun, _ ex: GuideExercise, prefix: String, names: Bool, language: AppLanguage) -> GuideVerdict {
+    private static func compare(_ u: ScriptRun, _ s: ScriptRun, _ ex: GuideExercise, prefix: String, names: Bool,
+                                verifies: Bool, language: AppLanguage) -> GuideVerdict {
         guard let expected = s.last else {
             return GuideVerdict(ok: false, reason: language.t(
                 "The reference solution returned no rows (exercise bug).",
@@ -453,7 +456,7 @@ public enum GuideGrader {
             ), user: u)
         }
         let cmp = ResultCompare.compare(user: u.last, expected: expected, ordered: ex.ordered, names: names,
-                                        source: ex.check == .script ? .verification : .answer, language: language)
+                                        source: verifies ? .verification : .answer, language: language)
         return GuideVerdict(ok: cmp.ok, reason: cmp.ok ? "" : prefix + cmp.reason, user: u, expected: expected)
     }
 }
