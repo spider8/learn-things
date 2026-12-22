@@ -78,10 +78,12 @@ extension Exercise {
     func solutionPasses(_ exercise: Exercise) async {
         let runner = RustRunner(toolchain: toolchain!)
         let outcome = await runner.test(exercise, code: exercise.solution)
-        guard case .ran(let results, _) = outcome else {
+        guard case .ran(let results, let warnings) = outcome else {
             Issue.record("\(exercise.tag): a solução não rodou: \(outcome)")
             return
         }
+        // Um aviso na solução mostrada, ou no arquivo de testes, não ensina nada.
+        #expect(warnings.isEmpty, "\(exercise.tag): \(warnings.map(\.rendered).joined(separator: "\n"))")
         for result in results where !result.passed {
             Issue.record("\(exercise.tag) · \(result.test.title): \(result.message ?? "") \(result.obtained ?? "") \(result.expected ?? "")")
         }

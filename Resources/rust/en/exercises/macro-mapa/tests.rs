@@ -1,3 +1,4 @@
+#[allow(unused_imports)] // the macro gets here without the import; a function it calls does not
 use super::*;
 
 /// Builds empty and multi-entry maps
