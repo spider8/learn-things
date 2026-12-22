@@ -250,7 +250,7 @@ private struct ExerciseHeader: View {
                             .foregroundStyle(Theme.secondary)
                             .fixedSize()
                     }
-                    title.help(exercise.concept)
+                    title.minimumScaleFactor(0.6).help(exercise.concept)
                 }
             }
             Spacer(minLength: 12)
@@ -264,15 +264,20 @@ private struct ExerciseHeader: View {
         Text(session.exercise.title).font(Theme.screenTitle(scale)).foregroundStyle(Theme.text).lineLimit(1)
     }
 
-    /// O tipo e a posição aparecem sempre inteiros; quem encurta é o nome do arquivo.
+    /// O tipo e a posição aparecem sempre inteiros; quem encurta é o nome do arquivo, que some quando
+    /// não sobra largura para reconhecê-lo: com a letra grande ele virava um risco entre dois pontos.
     private var eyebrow: some View {
         let all = app.course.exercises
         let n = (all.firstIndex(of: session.exercise) ?? 0) + 1
         let color = app.spec.id.accessibleColor
-        return HStack(spacing: 0) {
-            LabelText(app.engine.kindLabel(session.exercise.kind, in: app.language) + " · ", color: color).fixedSize()
-            FileName(session.exercise.fileName, color: color).lineLimit(1).truncationMode(.middle)
-            LabelText(" · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)"), color: color).fixedSize()
+        let kind = LabelText(app.engine.kindLabel(session.exercise.kind, in: app.language), color: color).fixedSize()
+        let position = LabelText(" · " + app.t("\(n) of \(all.count)", "\(n) de \(all.count)"), color: color).fixedSize()
+        let file = FileName(session.exercise.fileName, color: color).lineLimit(1).truncationMode(.middle)
+        let dot = LabelText(" · ", color: color).fixedSize()
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { kind; dot; file; position }
+            HStack(spacing: 0) { kind; dot; file.frame(minWidth: 80, idealWidth: 80); position }
+            HStack(spacing: 0) { kind; position }
         }
         .accessibilityElement(children: .combine)
     }
