@@ -39,9 +39,12 @@ struct TopologyView: View {
                     .position(layout.point(name))
                 }
                 ForEach(placed(layout, labels: labels)) { item in
-                    PacketChip(packet: item.packet, frame: item.frame, picked: lab.pickedFrame == item.packet.flight.frame,
-                               fontSize: layout.chipSize) {
-                        lab.pickedFrame = item.packet.flight.frame
+                    let frames = item.cluster.packets.map(\.flight.frame)
+                    let picked = lab.pickedFrame.flatMap(frames.firstIndex)
+                    PacketChip(packet: item.cluster.packets[0], frame: item.frame, text: item.text, count: frames.count,
+                               picked: picked != nil, fontSize: layout.chipSize) {
+                        // Each click on a cluster shows the next frame in it.
+                        lab.pickedFrame = frames[picked.map { ($0 + 1) % frames.count } ?? 0]
                     }
                     .position(item.point)
                     .transition(.opacity.combined(with: .scale(scale: 0.6)))
@@ -62,16 +65,18 @@ struct TopologyView: View {
     }
 
     private struct Placed: Identifiable {
-        let packet: Playback.Packet
+        let cluster: Playback.Cluster
         let frame: Frame?
+        let text: String
         let point: CGPoint
-        var id: Int { packet.id }
+        var id: Int { cluster.id }
     }
 
     private func placed(_ layout: StageLayout, labels: [StageLayout.WireLabel]) -> [Placed] {
         var taken = layout.obstacles(labels: labels)
         var copies: [(frame: Int, at: CGPoint)] = []
-        return lab.packets.compactMap { packet in
+        return lab.packets.compactMap { cluster in
+            let packet = cluster.packets[cluster.packets.count / 2]
             let id = packet.flight.frame
             let origin = layout.position(of: packet.flight, at: packet.progress)
             if copies.contains(where: { $0.frame == id && hypot($0.at.x - origin.x, $0.at.y - origin.y) < 1 }) {
@@ -79,10 +84,11 @@ struct TopologyView: View {
             }
             copies.append((id, origin))
             let frame = lab.simulation?.frames[id]
-            let size = FrameChip.size(text: frame?.label ?? "?", lost: packet.vanishing, fontSize: layout.chipSize)
+            let text = cluster.kind.map { "\($0) ×\(cluster.packets.count)" } ?? frame?.label ?? "?"
+            let size = FrameChip.size(text: text, lost: packet.vanishing, fontSize: layout.chipSize)
             let spot = layout.freeSpot(for: size, near: origin, avoiding: taken)
             taken.append(spot)
-            return Placed(packet: packet, frame: frame, point: CGPoint(x: spot.midX, y: spot.midY))
+            return Placed(cluster: cluster, frame: frame, text: text, point: CGPoint(x: spot.midX, y: spot.midY))
         }
     }
 }
@@ -447,20 +453,24 @@ private struct PacketChip: View {
     @Environment(\.appLanguage) private var lang
     let packet: Playback.Packet
     let frame: Frame?
+    let text: String
+    let count: Int
     let picked: Bool
     let fontSize: CGFloat
     let pick: () -> Void
 
     var body: some View {
         Button(action: pick) {
-            FrameChip(text: frame?.label ?? "?", color: color, lost: packet.vanishing, fontSize: fontSize)
+            FrameChip(text: text, color: color, lost: packet.vanishing, fontSize: fontSize)
                 .overlay(Capsule().strokeBorder(.white.opacity(picked ? 0.9 : 0), lineWidth: 2))
                 .fixedSize()
         }
         .buttonStyle(.plain)
         .help(packet.vanishing
               ? lang.t("Lost on link \(packet.flight.link)", "Perdido no enlace \(packet.flight.link)")
-              : lang.t("Show in inspector", "Mostrar no painel"))
+              : count > 1
+                ? lang.t("\(count) frames: each click shows the next one in the inspector", "\(count) quadros: cada clique mostra o próximo no painel")
+                : lang.t("Show in inspector", "Mostrar no painel"))
         .accessibilityLabel(accessibilityText)
         .accessibilityHint(lang.t("Shows the frame in the inspector", "Mostra o quadro no painel"))
         .accessibilityAddTraits(picked ? .isSelected : [])
@@ -474,7 +484,7 @@ private struct PacketChip: View {
     private var accessibilityText: String {
         let target = packet.flight.to ?? lang.t("the ISP", "o provedor")
         var parts = [
-            frame?.label ?? lang.t("Frame", "Quadro"),
+            frame == nil ? lang.t("Frame", "Quadro") : text,
             lang.t("from \(packet.flight.from) to \(target)", "de \(packet.flight.from) para \(target)"),
         ]
         if frame?.tcp?.retransmit == true { parts.append(lang.t("retransmission", "retransmissão")) }

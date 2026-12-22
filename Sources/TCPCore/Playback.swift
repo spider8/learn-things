@@ -31,6 +31,15 @@ public struct Playback: Hashable, Sendable {
         public var id: Int { flight.id }
     }
 
+    /// Quadros que a cena mostra num lugar só.
+    public struct Cluster: Hashable, Sendable, Identifiable {
+        public let packets: [Packet]
+        /// O que eles têm em comum no rótulo ("DATA"); nil num quadro sozinho.
+        public let kind: String?
+
+        public var id: Int { packets[0].id }
+    }
+
     public let simulation: Simulation
     public let flights: [Flight]
 
@@ -75,6 +84,26 @@ public struct Playback: Hashable, Sendable {
             var fraction = span > 0 ? min(max((t - Double(f.sentAt)) / span, 0), 1) : (step == f.endStep ? 1 : 0)
             if f.lost { fraction *= 0.5 }
             return Packet(flight: f, progress: fraction, vanishing: f.lost && step == f.endStep)
+        }
+    }
+
+    /// Uma rajada na mesma direção não cabe na cena quadro a quadro: mais de três do mesmo tipo
+    /// viram um grupo. O resto fica como está, na mesma ordem.
+    public func clusters(_ packets: [Packet]) -> [Cluster] {
+        struct Key: Hashable {
+            let from: String, to: String?, link: String, kind: String, retransmit: Bool, vanishing: Bool
+        }
+        func key(_ packet: Packet) -> Key {
+            let frame = simulation.frames[packet.flight.frame]
+            return Key(from: packet.flight.from, to: packet.flight.to, link: packet.flight.link,
+                       kind: frame.label.split(separator: " ").first.map(String.init) ?? frame.label,
+                       retransmit: frame.tcp?.retransmit == true, vanishing: packet.vanishing)
+        }
+        let groups = Dictionary(grouping: packets, by: key)
+        return packets.compactMap { packet in
+            let key = key(packet)
+            guard let group = groups[key], group.count > 3 else { return Cluster(packets: [packet], kind: nil) }
+            return group[0] == packet ? Cluster(packets: group, kind: key.kind) : nil
         }
     }
 }

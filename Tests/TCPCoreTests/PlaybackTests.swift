@@ -142,3 +142,22 @@ private func playback(_ scenario: String, language: AppLanguage = .en) async thr
     #expect(onWanPT.detail.hasPrefix("Pedido ARP para todos do enlace wan."))
     #expect(!onWanPT.detail.contains("LAN"))
 }
+
+/// Oito DATA na mesma direção não cabem na cena um a um.
+@Test func burstsBecomeOneCluster() async throws {
+    let p = try await playback("desafio-rush")
+    var largest = 0
+    for step in 0..<p.stepCount {
+        let packets = p.packets(atStep: step)
+        let clusters = p.clusters(packets)
+        #expect(clusters.flatMap(\.packets).count == packets.count)
+        #expect(Set(clusters.map(\.id)).count == clusters.count)
+        for cluster in clusters {
+            #expect((cluster.kind == nil) == (cluster.packets.count == 1))
+            #expect(cluster.packets.count == 1 || cluster.packets.count > 3)
+            #expect(Set(cluster.packets.map(\.flight.from)).count == 1)
+        }
+        largest = max(largest, clusters.map(\.packets.count).max() ?? 0)
+    }
+    #expect(largest > 3)
+}

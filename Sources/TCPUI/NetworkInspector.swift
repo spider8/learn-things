@@ -300,23 +300,29 @@ private struct ConnectionCard: View {
             Text("\(conn.local) ↔ \(conn.remote)")
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.3, design: .monospaced))
                 .foregroundStyle(Theme.secondary)
-            HStack(alignment: .top, spacing: 16) {
-                column(lang.t("Sender", "Emissor"), mine: senderMine, [
-                    (lang.t("in flight", "em voo"), Numbers.integer(conn.sender.inFlight, language: lang)),
-                    (lang.t("retx", "retransm."), "\(conn.sender.retransmissions)"),
-                    ("RTO", conn.sender.timer.map { Numbers.ms(Int($0.rto), language: lang) } ?? "—"),
-                    ("timer", Numbers.timer(conn.sender.timer, at: clock, language: lang)),
-                ])
-                column(lang.t("Receiver", "Receptor"), mine: receiverMine, [
-                    ("ack", conn.receiver.ackno.map { Numbers.integer($0, language: lang) } ?? "—"),
-                    (lang.t("window", "janela"), Numbers.integer(conn.receiver.window, language: lang)),
-                    (lang.t("pending", "pendente"), "\(Numbers.integer(conn.receiver.pending, language: lang)) B"),
-                    (lang.t("delivered", "entregue"), "\(Numbers.integer(conn.receiver.pushed, language: lang)) B"),
-                ])
+            // Side by side only where no name or number breaks.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) { columns }
+                VStack(alignment: .leading, spacing: 12) { columns }
             }
         }
         .padding(12)
         .card(radius: Theme.innerRadius)
+    }
+
+    @ViewBuilder private var columns: some View {
+        column(lang.t("Sender", "Emissor"), mine: senderMine, [
+            (lang.t("in flight", "em voo"), Numbers.integer(conn.sender.inFlight, language: lang)),
+            (lang.t("retx", "retransm."), "\(conn.sender.retransmissions)"),
+            ("RTO", conn.sender.timer.map { Numbers.ms(Int($0.rto), language: lang) } ?? "—"),
+            ("timer", Numbers.timer(conn.sender.timer, at: clock, language: lang)),
+        ])
+        column(lang.t("Receiver", "Receptor"), mine: receiverMine, [
+            ("ack", conn.receiver.ackno.map { Numbers.integer($0, language: lang) } ?? "—"),
+            (lang.t("window", "janela"), Numbers.integer(conn.receiver.window, language: lang)),
+            (lang.t("pending", "pendente"), "\(Numbers.integer(conn.receiver.pending, language: lang)) B"),
+            (lang.t("delivered", "entregue"), "\(Numbers.integer(conn.receiver.pushed, language: lang)) B"),
+        ])
     }
 
     private func column(_ title: String, mine: Bool, _ rows: [(String, String)]) -> some View {
@@ -334,9 +340,8 @@ private struct ConnectionCard: View {
                     Spacer(minLength: 4)
                     Text(value)
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3, design: .monospaced))
-                        .lineLimit(1)
-                        .fixedSize()
                 }
+                .lineLimit(1)
                 .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.3))
             }
         }

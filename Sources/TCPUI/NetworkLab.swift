@@ -315,7 +315,7 @@ final class NetworkLab {
         return traceClients.first.flatMap { traces[$0] }
     }
 
-    var packets: [Playback.Packet] {
-        playback?.packets(atStep: step) ?? []
+    var packets: [Playback.Cluster] {
+        playback.map { $0.clusters($0.packets(atStep: step)) } ?? []
     }
 }
