@@ -8,10 +8,8 @@ The rule SQLite follows in WAL mode is short: any number of readers, one writer,
 
 Because the log never overwrites, every version of every page committed since the last restart is still there, in order. A snapshot needs only to remember where the log ended when it began: its **mark**. To read a page, it looks for the newest frame of that page up to its mark; if there is none, the page comes from the database file.
 
-```
-frames   1: page 2   2: page 5   3: page 2   4: page 7
-A (mark 2) reads page 2 → frame 1     page 7 → database file
-B (mark 4) reads page 2 → frame 3     page 7 → frame 4
+```figure snapshot-reads
+Reader A, with mark 2, finds page 2 in frame 1 and page 7 in the database file. Reader B, with mark 4, finds page 2 in frame 3 and page 7 in frame 4.
 ```
 
 The two readers share the same file and the same index of frames. What separates their views is a single number each, which is why a snapshot is so cheap to take. In the lab, `BEGIN` on connection A and an `INSERT` on connection B show it: A's `SELECT` keeps the old count until its `COMMIT`. The lab takes the snapshot at the `BEGIN`; SQLite waits for the first read after it, so an `INSERT` between A's `BEGIN` and A's first `SELECT` is seen there and not here.
