@@ -49,10 +49,8 @@ enum PageCheckpointsFigures: String, FigureGroup {
     static let trunkNumbers = [0, 3, 12, 7, 20]
 }
 
-private func hex(_ byte: Int) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
-
 /// Uma casa de memória com um texto: um bit, um byte em hexadecimal ou um número.
-private struct Slot: View {
+struct ByteSlot: View {
     @Environment(\.textScale) private var scale
     let text: String
     let tint: Color
@@ -79,24 +77,26 @@ private struct VarintFigure: View {
     var body: some View {
         let groups = PageCheckpointsFigures.varintGroups(value)
         let bytes = PageCheckpointsFigures.varintBytes(value)
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             FigurePicker(label: lang.t("Number", "Número"), selection: $value,
                          options: PageCheckpointsFigures.varintExamples.map { ($0, lang.number($0)) })
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    FigureTitle(lang.number(value), mono: true)
-                    FigureArrow()
-                    HStack(spacing: 2) {
-                        ForEach(bytes.indices, id: \.self) { Slot(text: hex(bytes[$0]), tint: TokenPalette.identifier, side: 28) }
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        FigureTitle(lang.number(value), mono: true)
+                        FigureArrow()
+                        HStack(spacing: 2) {
+                            ForEach(bytes.indices, id: \.self) { ByteSlot(text: ByteMath.hex(bytes[$0]), tint: TokenPalette.identifier, side: 28) }
+                        }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(lang.number(value)): \(bytes.map(ByteMath.hex).joined(separator: " "))")
+                    FigureNote(groups.count == 1 ? lang.t("7 bits are enough: a single group", "Bastam 7 bits: um grupo só")
+                        : "\(lang.number(value)) = \(sum(groups))")
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(lang.number(value)): \(bytes.map(hex).joined(separator: " "))")
-                FigureNote(groups.count == 1 ? lang.t("7 bits are enough: a single group", "Bastam 7 bits: um grupo só")
-                    : "\(lang.number(value)) = \(sum(groups))")
-            }
-            ForEach(groups.indices, id: \.self) { i in
-                byte(i, group: groups[i], byte: bytes[i], last: i == groups.count - 1)
+                ForEach(groups.indices, id: \.self) { i in
+                    byte(i, group: groups[i], byte: bytes[i], last: i == groups.count - 1)
+                }
             }
         }
     }
@@ -113,13 +113,13 @@ private struct VarintFigure: View {
         return VStack(alignment: .leading, spacing: 5) {
             FigureTitle(lang.t("Byte \(index + 1): group \(group)", "Byte \(index + 1): grupo \(group)"))
             HStack(spacing: 2) {
-                Slot(text: last ? "0" : "1", tint: last ? Theme.tertiary : TokenPalette.op, side: 19).padding(.trailing, 6)
-                ForEach(bits.indices, id: \.self) { Slot(text: "\(bits[$0])", tint: TokenPalette.identifier, side: 19) }
+                ByteSlot(text: last ? "0" : "1", tint: last ? Theme.tertiary : TokenPalette.op, side: 19).padding(.trailing, 6)
+                ForEach(bits.indices, id: \.self) { ByteSlot(text: "\(bits[$0])", tint: TokenPalette.identifier, side: 19) }
             }
             FigureNote(last ? lang.t("High bit off: the last byte.", "Bit alto desligado: o último byte.")
                 : lang.t("High bit on: another byte follows.", "Bit alto ligado: vem outro byte."),
                 color: last ? Theme.secondary : TokenPalette.op)
-            FigureNote(last ? "\(byte) = `0x\(hex(byte))`" : "\(group) + 128 = \(byte) = `0x\(hex(byte))`", color: Theme.text)
+            FigureNote(last ? "\(byte) = `0x\(ByteMath.hex(byte))`" : "\(group) + 128 = \(byte) = `0x\(ByteMath.hex(byte))`", color: Theme.text)
         }
         .accessibilityElement(children: .combine)
     }
@@ -136,12 +136,12 @@ private struct RecordFigure: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             part(lang.t("Header: 5 bytes", "Cabeçalho: 5 bytes")) {
-                Slot(text: hex(types.count + 1), tint: PagePalette.header)
-                ForEach(types.indices, id: \.self) { Slot(text: hex(types[$0]), tint: tints[$0]) }
+                ByteSlot(text: ByteMath.hex(types.count + 1), tint: PagePalette.header)
+                ForEach(types.indices, id: \.self) { ByteSlot(text: ByteMath.hex(types[$0]), tint: tints[$0]) }
             }
             part(lang.t("Body: 12 bytes", "Corpo: 12 bytes")) {
                 ForEach(bodies.indices, id: \.self) { i in
-                    ForEach(bodies[i].indices, id: \.self) { Slot(text: hex(bodies[i][$0]), tint: tints[i]) }
+                    ForEach(bodies[i].indices, id: \.self) { ByteSlot(text: ByteMath.hex(bodies[i][$0]), tint: tints[i]) }
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
@@ -164,8 +164,8 @@ private struct RecordFigure: View {
     }
 
     private func link(_ i: Int) -> String {
-        let body = bodies[i].map(hex).joined(separator: " ")
-        return "`\(hex(types[i]))`" + (body.isEmpty ? "" : " → `\(body)`")
+        let body = bodies[i].map(ByteMath.hex).joined(separator: " ")
+        return "`\(ByteMath.hex(types[i]))`" + (body.isEmpty ? "" : " → `\(body)`")
     }
 
     private func part(_ title: String, @ViewBuilder cells: () -> some View) -> some View {
@@ -232,7 +232,7 @@ private struct PageHeaderFigure: View {
                 .fixedSize()
                 .frame(width: 26 * scale.figureScale, alignment: .leading)
             ForEach(bytes[i].indices, id: \.self) {
-                Slot(text: hex(bytes[i][$0]), tint: i == bytes.count - 1 ? PagePalette.color(.tableInterior) : PagePalette.header)
+                ByteSlot(text: ByteMath.hex(bytes[i][$0]), tint: i == bytes.count - 1 ? PagePalette.color(.tableInterior) : PagePalette.header)
             }
         }
     }
@@ -339,18 +339,18 @@ private struct TrunkFigure: View {
             FigureNote(lang.t("Example: trunk 5, with three free pages in it. Each box is a 4-byte number.",
                               "Exemplo: o tronco 5, com três páginas livres nele. Cada casa é um número de 4 bytes."))
             part(lang.t("bytes 0 to 3", "bytes 0 a 3"), lang.t("the next trunk (0: none)", "o próximo tronco (0: nenhum)")) {
-                Slot(text: "\(numbers[0])", tint: TokenPalette.keyword, side: 26)
+                ByteSlot(text: "\(numbers[0])", tint: TokenPalette.keyword, side: 26)
             }
             part(lang.t("bytes 4 to 7", "bytes 4 a 7"), lang.t("how many leaves this one has", "quantas folhas este tem")) {
-                Slot(text: "\(numbers[1])", tint: PagePalette.header, side: 26)
+                ByteSlot(text: "\(numbers[1])", tint: PagePalette.header, side: 26)
             }
             part(lang.t("byte 8 on", "byte 8 em diante"), lang.t("the leaf numbers, up to 1,016", "os números das folhas, até 1.016")) {
-                ForEach(numbers.dropFirst(2), id: \.self) { Slot(text: "\($0)", tint: TokenPalette.identifier, side: 26) }
-                ForEach(0..<2, id: \.self) { _ in Slot(text: "", tint: TokenPalette.identifier, side: 26, empty: true) }
-                Slot(text: "…", tint: .clear, side: 20)
+                ForEach(numbers.dropFirst(2), id: \.self) { ByteSlot(text: "\($0)", tint: TokenPalette.identifier, side: 26) }
+                ForEach(0..<2, id: \.self) { _ in ByteSlot(text: "", tint: TokenPalette.identifier, side: 26, empty: true) }
+                ByteSlot(text: "…", tint: .clear, side: 20)
             }
             part(lang.t("bytes 4,072 to 4,095", "bytes 4.072 a 4.095"), lang.t("the last 6 slots, which SQLite never uses", "os 6 últimos lugares, que o SQLite nunca usa")) {
-                ForEach(0..<6, id: \.self) { _ in Slot(text: "", tint: Theme.tertiary, side: 26, empty: true) }
+                ForEach(0..<6, id: \.self) { _ in ByteSlot(text: "", tint: Theme.tertiary, side: 26, empty: true) }
             }
         }
     }

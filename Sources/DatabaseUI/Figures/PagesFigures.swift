@@ -167,17 +167,17 @@ private struct FileHeaderFigure: View {
     @State private var selected = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 18) {
                     map(columns: 16)
                     table.frame(minWidth: 350, idealWidth: 350, maxWidth: .infinity)
                 }
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 14) {
                     map(columns: 16)
                     table.frame(idealWidth: 300)
                 }
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(spacing: 14) {
                     map(columns: 8)
                     table.frame(idealWidth: 200)
                 }
@@ -205,7 +205,7 @@ private struct FileHeaderFigure: View {
             lang.t("first page of the free list (part 1, pager)", "primeira página da lista de livres (parte 1, pager)"),
             lang.t("how many pages are free", "quantas páginas estão livres"),
             lang.t("schema cookie: grows on every change to the schema", "schema cookie: cresce a cada mudança no esquema"),
-            lang.t("text encoding: 1, UTF-8", "codificação do texto: 1, UTF-8"),
+            lang.t("text encoding: 1 is UTF-8", "codificação do texto: 1 é UTF-8"),
         ]
     }
 
@@ -226,13 +226,13 @@ private struct FileHeaderFigure: View {
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(lang.t("The 100 bytes in hexadecimal", "Os 100 bytes em hexadecimal"))
-        .accessibilityValue(FileHeaderSample.bytes[FileHeaderSample.fields[selected]].map(hex).joined(separator: " "))
+        .accessibilityValue(FileHeaderSample.bytes[FileHeaderSample.fields[selected]].map(ByteMath.hex).joined(separator: " "))
     }
 
     @ViewBuilder private func byte(_ index: Int) -> some View {
         let field = FileHeaderSample.fields.firstIndex { $0.contains(index) }
         let lit = field == selected
-        let cell = Text(hex(FileHeaderSample.bytes[index]))
+        let cell = Text(ByteMath.hex(FileHeaderSample.bytes[index]))
             .font(Theme.scaled(11, scale: scale, maxFactor: 1.4, weight: lit ? .bold : .regular, design: .monospaced))
             .foregroundStyle(field == nil ? Theme.tertiary : Theme.text)
             .frame(width: 20 * scale.figureScale, height: 22 * scale.figureScale)
@@ -251,8 +251,6 @@ private struct FileHeaderFigure: View {
         }
     }
 }
-
-private func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
 
 /// Uma folha de `customer(id INTEGER PRIMARY KEY, name TEXT)` depois de algumas inserções.
 struct SlottedPage {
@@ -286,17 +284,19 @@ private struct PageInsideFigure: View {
 
     var body: some View {
         let page = SlottedPage(inserted: inserted)
-        VStack(alignment: .leading, spacing: 14) {
+        let width = 560 * scale.figureScale
+        VStack(spacing: 14) {
             HStack(spacing: 10) {
                 FigureNote(lang.t("After inserting row", "Depois de inserir a linha")).layoutPriority(1)
                 FigurePicker(label: lang.t("Last row inserted", "Última linha inserida"), selection: $inserted,
                              options: SlottedPage.inserts.indices.map { ($0 + 1, "\(SlottedPage.inserts[$0].0)") })
             }
             drawing(page)
-                .frame(maxWidth: 560 * scale.figureScale)
+                .frame(maxWidth: width)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(spoken(page))
             FigureNote(notes[inserted - 1], reserving: notes)
+                .frame(maxWidth: width, alignment: .leading)
         }
     }
 
@@ -335,7 +335,7 @@ private struct PageInsideFigure: View {
                                 .anchorPreference(key: SlotAnchors.self, value: .bounds) { [.cell(cell.id): $0] }
                         }
                     }
-                    FigureNote(lang.t("cells, up to byte 4096", "células, até o byte 4096"), color: PagePalette.cells)
+                    FigureNote(lang.t("cells, up to byte 4095", "células, até o byte 4095"), color: PagePalette.cells)
                 }
             }
         }
@@ -442,23 +442,25 @@ private struct SerialTypesFigure: View {
     @State private var selected = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(spacing: 16) {
             PickTable(
                 header: .init(numbers: [lang.t("Type", "Tipo")], text: lang.t("Value", "Valor"), value: lang.t("Example", "Exemplo")),
                 rows: zip(types, SerialSample.columns).map { .init(numbers: [$0.0], text: $0.1, value: $1.value) },
                 leading: [64], trailing: 62, selection: $selected
             )
-            strip(lang.t("Cell: record size and rowid", "Célula: tamanho do registro e rowid"), [
-                ByteField([hex(SerialSample.recordSize)], name: lang.t("size", "tamanho")),
-                ByteField([hex(SerialSample.rowid)], name: "rowid"),
-            ])
-            strip(lang.t("Record header: its size and one type per column", "Cabeçalho do registro: o tamanho dele e um tipo por coluna"),
-                  [ByteField([hex(SerialSample.headerSize)], name: lang.t("size", "tamanho"))]
-                      + SerialSample.columns.indices.map { field($0, [SerialSample.columns[$0].type], PagePalette.header) })
-            strip(lang.t("Values, one after the other", "Valores, um atrás do outro"),
-                  SerialSample.columns.indices.filter { !SerialSample.columns[$0].bytes.isEmpty }
-                      .map { field($0, SerialSample.columns[$0].bytes, PagePalette.cells) })
-            FigureNote(notes[selected], reserving: notes)
+            VStack(alignment: .leading, spacing: 16) {
+                strip(lang.t("Cell: record size (\(SerialSample.recordSize) bytes) and rowid", "Célula: tamanho do registro (\(SerialSample.recordSize) bytes) e rowid"), [
+                    ByteField([ByteMath.hex(SerialSample.recordSize)], name: lang.t("size", "tamanho")),
+                    ByteField([ByteMath.hex(SerialSample.rowid)], name: "rowid"),
+                ])
+                strip(lang.t("Record header: its size and one type per column", "Cabeçalho do registro: o tamanho dele e um tipo por coluna"),
+                      [ByteField([ByteMath.hex(SerialSample.headerSize)], name: lang.t("size", "tamanho"))]
+                          + SerialSample.columns.indices.map { field($0, [SerialSample.columns[$0].type], PagePalette.header) })
+                strip(lang.t("Values, one after the other", "Valores, um atrás do outro"),
+                      SerialSample.columns.indices.filter { !SerialSample.columns[$0].bytes.isEmpty }
+                          .map { field($0, SerialSample.columns[$0].bytes, PagePalette.cells) })
+            }
+            CenteredNote(notes[selected], reserving: notes)
         }
     }
 
@@ -470,7 +472,7 @@ private struct SerialTypesFigure: View {
     }
 
     private func field(_ column: Int, _ bytes: [UInt8], _ tint: Color) -> ByteField {
-        ByteField(bytes.map(hex), name: SerialSample.columns[column].name, tint: column == selected ? tint : nil)
+        ByteField(bytes.map(ByteMath.hex), name: SerialSample.columns[column].name, tint: column == selected ? tint : nil)
     }
 
     private var types: [(String, String)] {
@@ -479,7 +481,7 @@ private struct SerialTypesFigure: View {
             ("1–6", lang.t("an integer in 1, 2, 3, 4, 6 or 8 bytes", "um inteiro em 1, 2, 3, 4, 6 ou 8 bytes")),
             ("7", lang.t("a floating-point number, 8 bytes", "um número de ponto flutuante, 8 bytes")),
             ("8, 9", lang.t("the integers 0 and 1, in no bytes at all", "os inteiros 0 e 1, sem byte nenhum")),
-            ("13, 15 …", lang.t("text of (n − 13) / 2 bytes of UTF-8", "texto de (n − 13) / 2 bytes em UTF-8")),
+            ("13, 15 …", lang.t("a text in UTF-8: type n has (n\u{A0}−\u{A0}13)\u{A0}/\u{A0}2 bytes", "um texto em UTF-8: o tipo n tem (n\u{A0}−\u{A0}13)\u{A0}/\u{A0}2 bytes")),
         ]
     }
 
@@ -489,12 +491,12 @@ private struct SerialTypesFigure: View {
                    "`note` tem o tipo 0: é NULL, e não há byte para ela entre os valores."),
             lang.t("`points` has type 2, an integer in 2 bytes: `01 2c` = 1 × 256 + 44 = 300.",
                    "`points` tem o tipo 2, um inteiro em 2 bytes: `01 2c` = 1 × 256 + 44 = 300."),
-            lang.t("`balance` has type 7: the next 8 bytes are 2.5 in floating point.",
-                   "`balance` tem o tipo 7: os 8 bytes seguintes são 2.5 em ponto flutuante."),
+            lang.t("`balance` has type 7: its 8 bytes among the values are 2.5 in floating point.",
+                   "`balance` tem o tipo 7: os 8 bytes dela entre os valores são 2.5 em ponto flutuante."),
             lang.t("`active` has type 9, which already says the value is 1. There is no byte for it among the values.",
                    "`active` tem o tipo 9, que já diz que o valor é 1. Não há byte para ela entre os valores."),
-            lang.t("`name` has type `15`, which is 21: a text of (21 − 13) / 2 = 4 bytes.",
-                   "`name` tem o tipo `15`, que é 21: um texto de (21 − 13) / 2 = 4 bytes."),
+            lang.t("`name` has type `0x15`, which is 21: a text of (21 − 13) / 2 = 4 bytes.",
+                   "`name` tem o tipo `0x15`, que é 21: um texto de (21 − 13) / 2 = 4 bytes."),
         ]
     }
 }

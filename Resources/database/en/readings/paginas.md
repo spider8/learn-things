@@ -19,7 +19,7 @@ After the header, page 1 is an ordinary page: the root of `sqlite_schema`, the t
 A page of the tree has four areas, and two of them grow toward each other:
 
 ```figure page-inside
-A leaf page from byte 0 to byte 4096, not to scale: the header, the cell pointers growing from the start, the free space, and the cells growing from the end. Each pointer holds the offset of its cell.
+A leaf page from byte 0 to byte 4095, not to scale: the header, the cell pointers growing from the start, the free space, and the cells growing from the end. Each pointer holds the offset of its cell.
 ```
 
 The **header** has 8 bytes on a leaf and 12 on an interior page. Its first byte is the kind of page: 13 for a table leaf, 5 for a table interior page, 10 and 2 for the leaf and interior pages of an index. Then come the number of cells and the offset where the cells start, and, on interior pages, the page number of the rightmost child.

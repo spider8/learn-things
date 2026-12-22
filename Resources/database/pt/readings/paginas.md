@@ -19,7 +19,7 @@ Depois do cabeçalho, a página 1 é uma página comum: a raiz da `sqlite_schema
 Uma página da árvore tem quatro áreas, e duas delas crescem uma em direção à outra:
 
 ```figure page-inside
-Uma folha do byte 0 ao byte 4096, fora de escala: o cabeçalho, os ponteiros, que crescem a partir do começo, o espaço livre e as células, que crescem a partir do fim. Cada ponteiro guarda a posição da célula dele.
+Uma folha do byte 0 ao byte 4095, fora de escala: o cabeçalho, os ponteiros, que crescem a partir do começo, o espaço livre e as células, que crescem a partir do fim. Cada ponteiro guarda a posição da célula dele.
 ```
 
 O **cabeçalho** tem 8 bytes numa folha e 12 numa página interna. O primeiro byte é o tipo da página: 13 para folha de tabela, 5 para página interna de tabela, 10 e 2 para as folhas e páginas internas de um índice. Depois vêm o número de células e a posição onde as células começam e, nas páginas internas, o número da página do filho mais à direita.
