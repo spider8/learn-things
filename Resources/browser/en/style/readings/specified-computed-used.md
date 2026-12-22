@@ -9,13 +9,17 @@ Ask what the width of a paragraph is and CSS has four answers, each one a step f
 
 Your `cascade` returns only what the sheets picked, as tokens; newer specifications have a name for that too, the **cascaded value**. Your `computeStyle` fills in inheritance and the initial values, which gives the specified values, and returns the computed ones. Layout, in the next part, turns them into used values.
 
+```figure value-stages
+One paragraph's `width`, `margin-left` and `font-size` at each stage, lit where the value changes: `font-size` is filled by inheritance in the specified value, `2em` becomes `32px` in the computed one, and `50%` becomes `392px` only in the used one.
+```
+
 The distinction matters most for inheritance, because **a child inherits the computed value**, not the specified one. That one rule explains most of the surprises below.
 
 ## em and percentages
 
 `em` is the element's own font size. On `font-size` itself that would be circular, so there `em` is the parent's font size, and so is `%`. That is why `font-size` has to be computed before anything else:
 
-```
+```css
 div { font-size: 20px }
 p   { font-size: 1.5em; margin-left: 1em }
 ```
@@ -24,12 +28,16 @@ The paragraph's font size is 1.5 × 20 = 30px, and its margin is 1 × 30 = 30px,
 
 `line-height` is where the rule about inheriting computed values shows best. These two look alike:
 
-```
+```css
 div { font-size: 10px; line-height: 150% }
 div { font-size: 10px; line-height: 1.5 }
 ```
 
 With `150%`, the computed value is 15px, and every descendant inherits 15px, even a heading with 32px text, whose lines then overlap. With the plain number `1.5`, the computed value is the number itself, and each descendant multiplies it by its own font size. That is why a `line-height` without a unit is the safer one to write.
+
+```figure inherited-line-height
+A 32px heading inside a `div` with 10px text. With `150%` its lines are 15px tall and overlap; with `1.5` they are 48px tall and fit.
+```
 
 ## Colors
 

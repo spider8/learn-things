@@ -8,15 +8,11 @@ This course has the browser's sheet, which is `AGENT_CSS` in the kernel, the aut
 
 Take one paragraph and follow its `color` and its `margin-top`:
 
-```
-AGENT_CSS:   p { display: block; margin: 1em 0 }
-<style>:     p { color: gray; margin-top: 4px }
-             .note { color: navy }
-             div p { color: red !important }
-page:        <p class="note" style="color: green">
+```figure cascade-winner
+The stylesheets in three layers, browser, author and style attribute, and the queue they form for one paragraph. For `color`, `gray` loses to `navy` on specificity and `navy` loses to the attribute's `green`; inside a `div`, the `!important` of `red` wins. For `margin-top`, the author's `4px` beats the browser's `1em`.
 ```
 
-The cascade first collects every declaration whose selector matches, after shorthands become longhands. `margin: 1em 0` turns into four declarations, so `margin-top: 1em` is a candidate next to the author's `4px`. For `color` there are four candidates; the one from `div p` does not count, since this paragraph is not inside a `div`.
+The cascade first collects every declaration whose selector matches, after shorthands become longhands. `margin: 1em 0` turns into four declarations, so `margin-top: 1em` is a candidate next to the author's `4px`. For `color` there are four declarations and three candidates: the one from `div p` does not count, since this paragraph is not inside a `div`.
 
 Then it sorts them. The first key is **origin and importance**: the browser's sheet is weakest, then the author's, then the `style` attribute. So `margin-top` is `4px`: the author's rule beats the browser's, whatever their selectors. For `color`, the attribute's `green` beats both author rules. Had the paragraph been inside a `div`, `red !important` would win over everything, the attribute included.
 

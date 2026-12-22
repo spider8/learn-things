@@ -8,15 +8,11 @@ Este curso tem a folha do navegador, a `AGENT_CSS` do núcleo, os elementos `<st
 
 Pegue um parágrafo e acompanhe a `color` e a `margin-top` dele:
 
-```
-AGENT_CSS:   p { display: block; margin: 1em 0 }
-<style>:     p { color: gray; margin-top: 4px }
-             .note { color: navy }
-             div p { color: red !important }
-página:      <p class="note" style="color: green">
+```figure cascade-winner
+As folhas de estilo em três camadas, navegador, autor e atributo style, e a fila que elas formam para um parágrafo. Para `color`, `gray` perde de `navy` na especificidade e `navy` perde do `green` do atributo; dentro de um `div`, vence o `!important` do `red`. Para `margin-top`, o `4px` do autor vence o `1em` do navegador.
 ```
 
-A cascata primeiro junta todas as declarações cujo seletor casa, depois de os atalhos virarem propriedades longas. `margin: 1em 0` vira quatro declarações, e assim `margin-top: 1em` concorre com o `4px` do autor. Para `color` há quatro candidatas; a de `div p` não conta, porque este parágrafo não está dentro de um `div`.
+A cascata primeiro junta todas as declarações cujo seletor casa, depois de os atalhos virarem propriedades longas. `margin: 1em 0` vira quatro declarações, e assim `margin-top: 1em` concorre com o `4px` do autor. Para `color` há quatro declarações e três candidatas: a de `div p` não conta, porque este parágrafo não está dentro de um `div`.
 
 Depois ela as ordena. A primeira chave é **origem e importância**: a folha do navegador é a mais fraca, depois vem a do autor, depois o atributo `style`. Então `margin-top` fica `4px`: a regra do autor vence a do navegador, sejam quais forem os seletores. Para `color`, o `green` do atributo vence as duas regras do autor. Se o parágrafo estivesse dentro de um `div`, o `red !important` venceria tudo, inclusive o atributo.
 
