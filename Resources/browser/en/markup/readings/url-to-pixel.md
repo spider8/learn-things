@@ -6,16 +6,7 @@ The second job is the **rendering engine**. Safari's is WebKit, Chrome's is Blin
 
 ## The stages
 
-The engine is a line of stages, and each one reads only what the one before it produced:
-
-```
-URL         ─fetch─▶  bytes  ─decode─▶  characters
-characters  ─tokenize─▶  tokens  ─build─▶  DOM tree
-CSS text    ─parse─▶  rules  ─match and cascade─▶  a style per element
-tree, style ─boxes─▶  box tree  ─layout─▶  positions and lines
-boxes       ─paint─▶  display list  ─draw─▶  pixels
-click x, y  ─hit test─▶  element  ─link─▶  the next URL
-```
+The engine is a line of stages, and each one reads only what the one before it produced.
 
 Follow one small page through them:
 
@@ -23,6 +14,10 @@ Follow one small page through them:
 <!doctype html>
 <style>p { color: navy }</style>
 <p>Hello, <b>world</b>!</p>
+```
+
+```figure url-to-pixel
+What each stage hands to the next one, from the URL to the pixels of this page. The style of each element comes from two inputs, the DOM tree and the CSS rules, and the boxes come from the tree with its styles. A click goes the other way: from a point, x and y, to an element, and from the element's link to the next URL.
 ```
 
 The **tokenizer** cuts the characters into tokens: `<!DOCTYPE html>`, a newline, `<style>`, the text `p { color: navy }`, `</style>`, a newline, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` and `</p>`. Quotes, `&amp;` and line endings are settled here, and no later stage sees them again.

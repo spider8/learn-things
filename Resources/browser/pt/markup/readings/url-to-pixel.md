@@ -6,16 +6,7 @@ O segundo trabalho é o **motor de renderização**. O do Safari é o WebKit, o 
 
 ## As etapas
 
-O motor é uma fila de etapas, e cada uma lê só o que a anterior produziu:
-
-```
-URL          ─busca─▶  bytes  ─decodifica─▶  caracteres
-caracteres   ─tokeniza─▶  tokens  ─monta─▶  árvore DOM
-texto CSS    ─analisa─▶  regras  ─casa e cascateia─▶  um estilo por elemento
-árvore, estilo ─caixas─▶  árvore de caixas  ─layout─▶  posições e linhas
-caixas       ─pinta─▶  lista de pintura  ─desenha─▶  pixels
-clique x, y  ─teste de clique─▶  elemento  ─link─▶  a próxima URL
-```
+O motor é uma fila de etapas, e cada uma lê só o que a anterior produziu.
 
 Acompanhe uma página pequena por elas:
 
@@ -23,6 +14,10 @@ Acompanhe uma página pequena por elas:
 <!doctype html>
 <style>p { color: navy }</style>
 <p>Hello, <b>world</b>!</p>
+```
+
+```figure url-to-pixel
+O que cada etapa entrega à seguinte, da URL aos pixels desta página. O estilo de cada elemento sai de duas entradas, a árvore DOM e as regras do CSS, e as caixas saem da árvore com os estilos. Um clique faz o caminho de volta: de um ponto, x e y, a um elemento, e do link do elemento à próxima URL.
 ```
 
 O **tokenizador** corta os caracteres em tokens: `<!DOCTYPE html>`, uma quebra de linha, `<style>`, o texto `p { color: navy }`, `</style>`, uma quebra de linha, `<p>`, `Hello, `, `<b>`, `world`, `</b>`, `!` e `</p>`. As aspas, o `&amp;` e os fins de linha se resolvem aqui, e nenhuma etapa depois os vê de novo.
