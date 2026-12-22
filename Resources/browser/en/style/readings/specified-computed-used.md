@@ -22,7 +22,7 @@ p   { font-size: 1.5em; margin-left: 1em }
 
 The paragraph's font size is 1.5 × 20 = 30px, and its margin is 1 × 30 = 30px, not 20. Its children inherit `font-size: 30px`, a number of pixels: a `1.5em` inside it does not multiply again unless it is declared again.
 
-`line-height` is the one place where the rule about inheriting computed values shows. These two look alike:
+`line-height` is where the rule about inheriting computed values shows best. These two look alike:
 
 ```
 div { font-size: 10px; line-height: 150% }
