@@ -3055,11 +3055,11 @@ RETURNING produto_id, antes, depois;</pre><template class="x-explain"><p>Juntos,
     <rect class="d-box" x="226" y="20" width="100" height="44" rx="6"/><text class="d-text-mono" x="276" y="46" text-anchor="middle">GROUP BY</text>
     <rect class="d-box" x="344" y="20" width="88" height="44" rx="6"/><text class="d-text-mono" x="388" y="46" text-anchor="middle">HAVING</text>
     <rect class="d-box" x="450" y="20" width="96" height="44" rx="6"/><text class="d-text-mono" x="498" y="40" text-anchor="middle">WINDOW</text><text class="d-text-muted" x="498" y="56" text-anchor="middle">OVER (…)</text>
-    <rect class="d-box-warm" x="564" y="20" width="84" height="44" rx="6"/><text class="d-text-mono" x="606" y="40" text-anchor="middle">SELECT</text><text class="d-text-muted" x="606" y="56" text-anchor="middle">aliases nascem</text>
-    <rect class="d-box" x="666" y="20" width="96" height="44" rx="6"/><text class="d-text-mono" x="714" y="40" text-anchor="middle">DISTINCT</text><text class="d-text-muted" x="714" y="56" text-anchor="middle">UNION …</text>
-    <rect class="d-box" x="780" y="20" width="110" height="44" rx="6"/><text class="d-text-mono" x="835" y="40" text-anchor="middle">ORDER BY</text><text class="d-text-muted" x="835" y="56" text-anchor="middle">LIMIT/OFFSET</text>
+    <rect class="d-box-warm" x="564" y="20" width="104" height="44" rx="6"/><text class="d-text-mono" x="616" y="40" text-anchor="middle">SELECT</text><text class="d-text-muted" x="616" y="56" text-anchor="middle">aliases nascem</text>
+    <rect class="d-box" x="686" y="20" width="88" height="44" rx="6"/><text class="d-text-mono" x="730" y="40" text-anchor="middle">DISTINCT</text><text class="d-text-muted" x="730" y="56" text-anchor="middle">UNION …</text>
+    <rect class="d-box" x="792" y="20" width="98" height="44" rx="6"/><text class="d-text-mono" x="841" y="40" text-anchor="middle">ORDER BY</text><text class="d-text-muted" x="841" y="56" text-anchor="middle">LIMIT/OFFSET</text>
     <path class="d-line" d="M106 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M208 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M326 42h16" marker-end="url(#arrow)"/>
-    <path class="d-line" d="M432 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M546 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M648 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M762 42h16" marker-end="url(#arrow)"/>
+    <path class="d-line" d="M432 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M546 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M668 42h16" marker-end="url(#arrow)"/><path class="d-line" d="M774 42h16" marker-end="url(#arrow)"/>
   </g>
   <text class="d-text-muted" x="10" y="98">linhas individuais</text>
   <path class="d-line-muted" d="M10 106h316"/>
@@ -6822,43 +6822,43 @@ EXCLUDE:     NO OTHERS (padrão) | CURRENT ROW | GROUP | TIES</code></pre></figu
 <rect class="d-box" x="374" y="174" width="50" height="30" rx="4"/>
 <text class="d-text-accent" x="436" y="194">= 5</text>
 <text class="d-text" x="460" y="24">linha atual: o 5</text>
-<rect class="d-box" x="600" y="36" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="625.0" y="56" text-anchor="middle">1</text>
-<rect class="d-box" x="656" y="36" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="681.0" y="56" text-anchor="middle">2</text>
-<rect class="d-box" x="712" y="36" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="737.0" y="56" text-anchor="middle">2</text>
-<rect class="d-box" x="768" y="36" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="793.0" y="56" text-anchor="middle">3</text>
-<rect class="d-box-warm" x="824" y="36" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="849.0" y="56" text-anchor="middle">5</text>
-<text class="d-text-muted" x="590" y="56" text-anchor="end">x</text>
-<text class="d-text-mono" x="590" y="106" text-anchor="end">ROWS</text>
-<rect class="d-box" x="600" y="86" width="50" height="30" rx="4"/>
-<rect class="d-box" x="656" y="86" width="50" height="30" rx="4"/>
-<rect class="d-box" x="712" y="86" width="50" height="30" rx="4"/>
-<rect class="d-box-accent" x="768" y="86" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="793.0" y="106" text-anchor="middle">3</text>
-<rect class="d-box-accent" x="824" y="86" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="849.0" y="106" text-anchor="middle">5</text>
-<text class="d-text-accent" x="886" y="106">= 8</text>
-<text class="d-text-mono" x="590" y="150" text-anchor="end">RANGE</text>
-<rect class="d-box" x="600" y="130" width="50" height="30" rx="4"/>
-<rect class="d-box" x="656" y="130" width="50" height="30" rx="4"/>
-<rect class="d-box" x="712" y="130" width="50" height="30" rx="4"/>
-<rect class="d-box" x="768" y="130" width="50" height="30" rx="4"/>
-<rect class="d-box-accent" x="824" y="130" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="849.0" y="150" text-anchor="middle">5</text>
-<text class="d-text-accent" x="886" y="150">= 5</text>
-<text class="d-text-mono" x="590" y="194" text-anchor="end">GROUPS</text>
-<rect class="d-box" x="600" y="174" width="50" height="30" rx="4"/>
-<rect class="d-box" x="656" y="174" width="50" height="30" rx="4"/>
-<rect class="d-box" x="712" y="174" width="50" height="30" rx="4"/>
-<rect class="d-box-accent" x="768" y="174" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="793.0" y="194" text-anchor="middle">3</text>
-<rect class="d-box-accent" x="824" y="174" width="50" height="30" rx="4"/>
-<text class="d-text-mono" x="849.0" y="194" text-anchor="middle">5</text>
-<text class="d-text-accent" x="886" y="194">= 8</text>
+<rect class="d-box" x="580" y="36" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="605.0" y="56" text-anchor="middle">1</text>
+<rect class="d-box" x="636" y="36" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="661.0" y="56" text-anchor="middle">2</text>
+<rect class="d-box" x="692" y="36" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="717.0" y="56" text-anchor="middle">2</text>
+<rect class="d-box" x="748" y="36" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="773.0" y="56" text-anchor="middle">3</text>
+<rect class="d-box-warm" x="804" y="36" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="829.0" y="56" text-anchor="middle">5</text>
+<text class="d-text-muted" x="570" y="56" text-anchor="end">x</text>
+<text class="d-text-mono" x="570" y="106" text-anchor="end">ROWS</text>
+<rect class="d-box" x="580" y="86" width="50" height="30" rx="4"/>
+<rect class="d-box" x="636" y="86" width="50" height="30" rx="4"/>
+<rect class="d-box" x="692" y="86" width="50" height="30" rx="4"/>
+<rect class="d-box-accent" x="748" y="86" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="773.0" y="106" text-anchor="middle">3</text>
+<rect class="d-box-accent" x="804" y="86" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="829.0" y="106" text-anchor="middle">5</text>
+<text class="d-text-accent" x="866" y="106">= 8</text>
+<text class="d-text-mono" x="570" y="150" text-anchor="end">RANGE</text>
+<rect class="d-box" x="580" y="130" width="50" height="30" rx="4"/>
+<rect class="d-box" x="636" y="130" width="50" height="30" rx="4"/>
+<rect class="d-box" x="692" y="130" width="50" height="30" rx="4"/>
+<rect class="d-box" x="748" y="130" width="50" height="30" rx="4"/>
+<rect class="d-box-accent" x="804" y="130" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="829.0" y="150" text-anchor="middle">5</text>
+<text class="d-text-accent" x="866" y="150">= 5</text>
+<text class="d-text-mono" x="570" y="194" text-anchor="end">GROUPS</text>
+<rect class="d-box" x="580" y="174" width="50" height="30" rx="4"/>
+<rect class="d-box" x="636" y="174" width="50" height="30" rx="4"/>
+<rect class="d-box" x="692" y="174" width="50" height="30" rx="4"/>
+<rect class="d-box-accent" x="748" y="174" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="773.0" y="194" text-anchor="middle">3</text>
+<rect class="d-box-accent" x="804" y="174" width="50" height="30" rx="4"/>
+<text class="d-text-mono" x="829.0" y="194" text-anchor="middle">5</text>
+<text class="d-text-accent" x="866" y="194">= 8</text>
 <text class="d-text-muted" x="10" y="222">Frame: BETWEEN 1 PRECEDING AND CURRENT ROW, ORDER BY x. Em cima, destacada, a linha atual; em cada faixa, só os valores no frame. À direita, sum(x).</text>
 </svg>
 <figcaption>O mesmo “1 PRECEDING” com três unidades: uma linha física (<code>ROWS</code>), uma distância de valor (<code>RANGE</code>: <code>x - 1</code> até <code>x</code>, com todos os pares) e um grupo de pares (<code>GROUPS</code>: o grupo anterior inteiro e o atual inteiro).</figcaption>
@@ -9907,13 +9907,13 @@ WHERE a.attrelid = 'itens_n'::regclass AND a.attname = 'total';</pre><template c
   <rect class="d-box-accent" x="90" y="16" width="150" height="44" rx="6"/><text class="d-text" x="165" y="34" text-anchor="middle">Eletrônicos (1)</text><text class="d-text-mono" x="165" y="52" text-anchor="middle">1 · [1,10]</text>
   <rect class="d-box" x="20" y="100" width="160" height="44" rx="6"/><text class="d-text" x="100" y="118" text-anchor="middle">Computadores (2)</text><text class="d-text-mono" x="100" y="136" text-anchor="middle">1.2 · [2,7]</text>
   <rect class="d-box" x="200" y="100" width="140" height="44" rx="6"/><text class="d-text" x="270" y="118" text-anchor="middle">Celulares (5)</text><text class="d-text-mono" x="270" y="136" text-anchor="middle">1.5 · [8,9]</text>
-  <rect class="d-box" x="0" y="184" width="140" height="44" rx="6"/><text class="d-text" x="70" y="202" text-anchor="middle">Notebooks (3)</text><text class="d-text-mono" x="70" y="220" text-anchor="middle">1.2.3 · [3,4]</text>
+  <rect class="d-box" x="8" y="184" width="136" height="44" rx="6"/><text class="d-text" x="76" y="202" text-anchor="middle">Notebooks (3)</text><text class="d-text-mono" x="76" y="220" text-anchor="middle">1.2.3 · [3,4]</text>
   <rect class="d-box" x="156" y="184" width="150" height="44" rx="6"/><text class="d-text" x="231" y="202" text-anchor="middle">Periféricos (4)</text><text class="d-text-mono" x="231" y="220" text-anchor="middle">1.2.4 · [5,6]</text>
   <path class="d-line" d="M150 60 L105 98" marker-end="url(#arrow)"/>
   <path class="d-line" d="M185 60 L262 98" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M80 144 L70 182" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M80 144 L76 182" marker-end="url(#arrow)"/>
   <path class="d-line" d="M125 144 L222 182" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="0" y="256">em cada nó: caminho ltree · [lft, rgt]</text>
+  <text class="d-text-muted" x="8" y="256">em cada nó: caminho ltree · [lft, rgt]</text>
 
   <text class="d-text-accent" x="400" y="30">Adjacência</text>
   <text class="d-text-mono" x="400" y="54">id  pai_id</text>
@@ -11466,14 +11466,14 @@ GROUP BY p.cliente_id ORDER BY 1;</pre></div>
 
 <figure class="fig">
 <svg viewBox="0 0 900 200" role="img" aria-label="Fan-out: um pagamento repetido por item">
-  <rect class="d-box-accent" x="10" y="70" width="150" height="50" rx="6"/><text class="d-text" x="85" y="91" text-anchor="middle">pedido 10</text><text class="d-text-mono" x="85" y="109" text-anchor="middle">3 itens, 1 pagamento</text>
-  <path class="d-line" d="M160 95 L238 95" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="166" y="86">JOIN itens</text>
-  <rect class="d-box" x="240" y="20" width="300" height="34" rx="4"/><text class="d-text-mono" x="252" y="42">item A · pagamento R$ 100</text>
-  <rect class="d-box" x="240" y="78" width="300" height="34" rx="4"/><text class="d-text-mono" x="252" y="100">item B · pagamento R$ 100</text>
-  <rect class="d-box" x="240" y="136" width="300" height="34" rx="4"/><text class="d-text-mono" x="252" y="158">item C · pagamento R$ 100</text>
-  <path class="d-line" d="M540 95 L618 95" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="548" y="86">sum(pg.valor)</text>
+  <rect class="d-box-accent" x="10" y="70" width="164" height="50" rx="6"/><text class="d-text" x="92" y="91" text-anchor="middle">pedido 10</text><text class="d-text-mono" x="92" y="109" text-anchor="middle">3 itens, 1 pagamento</text>
+  <path class="d-line" d="M174 95 L248 95" marker-end="url(#arrow)"/>
+  <text class="d-text-muted" x="180" y="86">JOIN itens</text>
+  <rect class="d-box" x="250" y="20" width="270" height="34" rx="4"/><text class="d-text-mono" x="262" y="42">item A · pagamento R$ 100</text>
+  <rect class="d-box" x="250" y="78" width="270" height="34" rx="4"/><text class="d-text-mono" x="262" y="100">item B · pagamento R$ 100</text>
+  <rect class="d-box" x="250" y="136" width="270" height="34" rx="4"/><text class="d-text-mono" x="262" y="158">item C · pagamento R$ 100</text>
+  <path class="d-line" d="M520 95 L618 95" marker-end="url(#arrow)"/>
+  <text class="d-text-muted" x="529" y="86">sum(pg.valor)</text>
   <rect class="d-box-bad" x="620" y="70" width="270" height="50" rx="6"/><text class="d-text" x="755" y="91" text-anchor="middle">R$ 300</text><text class="d-text-muted" x="755" y="109" text-anchor="middle">o real é R$ 100</text>
 </svg>
 <figcaption>O join com uma relação 1:N (itens) repete as linhas da outra (pagamentos). Qualquer soma sobre a tabela repetida é multiplicada pelo número de itens.</figcaption>
@@ -11754,13 +11754,14 @@ CREATE TABLE reserva_quartos (
   <rect class="d-box" x="330" y="218" width="130" height="44" rx="6"/>
   <text class="d-text-mono" x="395" y="237" text-anchor="middle">folha 4</text>
   <text class="d-text-muted" x="395" y="253" text-anchor="middle">733 … 1098</text>
-  <text class="d-text-muted" x="520" y="245" text-anchor="middle">… 547 folhas …</text>
+  <text class="d-text-muted" x="546" y="245" text-anchor="middle">… 547 folhas …</text>
   <rect class="d-box" x="635" y="218" width="130" height="44" rx="6"/>
   <text class="d-text-mono" x="700" y="237" text-anchor="middle">folha N</text>
   <text class="d-text-muted" x="700" y="253" text-anchor="middle">… 200000</text>
   <path class="d-line" d="M160 240h18" marker-end="url(#arrow)"/>
   <path class="d-line" d="M310 240h18" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M460 240h18" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M460 240h32" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M600 240h33" marker-end="url(#arrow)"/>
   <path class="d-line" d="M95 262L95 290" marker-end="url(#arrow)"/>
   <path class="d-line" d="M245 262L245 290" marker-end="url(#arrow)"/>
   <rect class="d-box-good" x="30" y="292" width="840" height="30" rx="6"/>
@@ -13480,9 +13481,9 @@ EXPLAIN (GENERIC_PLAN) SELECT id, valor FROM pedidos_g WHERE status = $1 ORDER B
 
 <figure class="fig">
 <svg viewBox="0 0 860 150" role="img" aria-label="Ciclo de otimização">
-  <rect class="d-box-accent" x="20" y="40" width="170" height="60" rx="8"/>
-  <text class="d-text-mono" x="105" y="66" text-anchor="middle">1. medir</text>
-  <text class="d-text-muted" x="105" y="86" text-anchor="middle">EXPLAIN (ANALYZE, BUFFERS)</text>
+  <rect class="d-box-accent" x="6" y="40" width="196" height="60" rx="8"/>
+  <text class="d-text-mono" x="104" y="66" text-anchor="middle">1. medir</text>
+  <text class="d-text-muted" x="104" y="86" text-anchor="middle">EXPLAIN (ANALYZE, BUFFERS)</text>
   <rect class="d-box" x="235" y="40" width="170" height="60" rx="8"/>
   <text class="d-text-mono" x="320" y="66" text-anchor="middle">2. hipótese</text>
   <text class="d-text-muted" x="320" y="86" text-anchor="middle">qual nó, por quê</text>
@@ -13492,10 +13493,10 @@ EXPLAIN (GENERIC_PLAN) SELECT id, valor FROM pedidos_g WHERE status = $1 ORDER B
   <rect class="d-box-good" x="665" y="40" width="170" height="60" rx="8"/>
   <text class="d-text-mono" x="750" y="66" text-anchor="middle">4. medir de novo</text>
   <text class="d-text-muted" x="750" y="86" text-anchor="middle">mesmos parâmetros</text>
-  <path class="d-line" d="M190 70h43" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M202 70h31" marker-end="url(#arrow)"/>
   <path class="d-line" d="M405 70h43" marker-end="url(#arrow)"/>
   <path class="d-line" d="M620 70h43" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M750 100v30H105v-28" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M750 100v30H104v-28" marker-end="url(#arrow)"/>
   <text class="d-text-muted" x="430" y="145" text-anchor="middle">não melhorou? desfaça e volte à hipótese</text>
 </svg>
 <figcaption>O ciclo de otimização. A etapa que mais se pula é a 4: medir depois, com os mesmos parâmetros, e desfazer o que não ajudou.</figcaption>
@@ -14557,8 +14558,8 @@ ORDER BY segundos DESC;</pre><template class="x-explain"><p>C primeiro: é quem 
 <p>Uma tabela particionada é uma tabela lógica sem dados próprios. Os dados moram nas <em>partições</em>, que são tabelas comuns, cada uma responsável por um pedaço do domínio da <em>chave de partição</em>. O PostgreSQL faz três coisas por você: roteia cada linha inserida para a partição certa, descarta partições irrelevantes ao planejar uma consulta (<em>partition pruning</em>) e propaga índices e constraints do pai para os filhos.</p>
 
 <figure class="fig">
-<svg viewBox="0 0 860 230" role="img" aria-label="Tabela particionada por mês">
-  <rect class="d-box-accent" x="300" y="14" width="260" height="56" rx="8"/>
+<svg viewBox="0 0 860 250" role="img" aria-label="Tabela particionada por mês">
+  <rect class="d-box-accent" x="280" y="14" width="300" height="56" rx="8"/>
   <text class="d-text-mono" x="430" y="38" text-anchor="middle">eventos (relkind = 'p')</text>
   <text class="d-text-muted" x="430" y="58" text-anchor="middle">PARTITION BY RANGE (criado_em), sem dados</text>
   <rect class="d-box" x="20" y="140" width="180" height="62" rx="8"/>
@@ -14578,8 +14579,8 @@ ORDER BY segundos DESC;</pre><template class="x-explain"><p>C primeiro: é quem 
   <path class="d-line" d="M410 70L325 138" marker-end="url(#arrow)"/>
   <path class="d-line" d="M470 70L595 138" marker-end="url(#arrow)"/>
   <path class="d-line" d="M520 70L775 138" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="430" y="110" text-anchor="middle">INSERT: o roteador compara criado_em com os limites de cada partição</text>
-  <text class="d-text-muted" x="430" y="224" text-anchor="middle">limite inferior incluído, superior excluído; sem partição DEFAULT, linha sem destino é erro</text>
+  <text class="d-text-muted" x="430" y="224" text-anchor="middle">INSERT: o roteador compara criado_em com os limites de cada partição</text>
+  <text class="d-text-muted" x="430" y="242" text-anchor="middle">limite inferior incluído, superior excluído; sem partição DEFAULT, linha sem destino é erro</text>
 </svg>
 <figcaption>O pai é só uma casca com regras de roteamento. Cada partição é uma tabela de verdade, com heap, índices, estatísticas e autovacuum próprios.</figcaption>
 </figure>
@@ -15022,7 +15023,7 @@ CREATE INDEX ON notificacoes (usuario_id, criado_em DESC);
 <svg viewBox="0 0 860 230" role="img" aria-label="Particionamento contra sharding">
   <rect class="d-box" x="20" y="20" width="360" height="190" rx="10"/>
   <text class="d-text" x="200" y="44" text-anchor="middle">Particionamento: um servidor</text>
-  <rect class="d-box-accent" x="60" y="62" width="280" height="36" rx="6"/>
+  <rect class="d-box-accent" x="40" y="62" width="320" height="36" rx="6"/>
   <text class="d-text-mono" x="200" y="85" text-anchor="middle">eventos (planner, pruning, WAL único)</text>
   <rect class="d-box" x="60" y="120" width="80" height="60" rx="6"/><text class="d-text-mono" x="100" y="155" text-anchor="middle">p_01</text>
   <rect class="d-box" x="160" y="120" width="80" height="60" rx="6"/><text class="d-text-mono" x="200" y="155" text-anchor="middle">p_02</text>
@@ -16005,7 +16006,7 @@ await withTransaction(pool, async (c) =&gt; {
 <p>Uma tabela é um arquivo dividido em páginas de 8 KB. Cada página tem um cabeçalho, um vetor de <em>line pointers</em> (os “itens”, numerados a partir de 1) que cresce do início para o fim, e as tuplas, que crescem do fim para o início. O <code>ctid</code> <code>(0,6)</code> significa “página 0, line pointer 6”. Índices apontam para line pointers, não para bytes; é isso que permite mover uma tupla dentro da página sem mexer nos índices.</p>
 
 <figure class="fig">
-<svg viewBox="0 0 860 230" role="img" aria-label="Layout de uma página de heap do PostgreSQL">
+<svg viewBox="0 0 860 244" role="img" aria-label="Layout de uma página de heap do PostgreSQL">
   <rect class="d-box" x="20" y="20" width="820" height="150" rx="6"/>
   <rect class="d-box-accent" x="20" y="20" width="120" height="40"/><text class="d-text-mono" x="80" y="45" text-anchor="middle">PageHeader</text>
   <rect class="d-box-warm" x="140" y="20" width="44" height="40"/><text class="d-text-mono" x="162" y="45" text-anchor="middle">lp1</text>
@@ -16013,14 +16014,14 @@ await withTransaction(pool, async (c) =&gt; {
   <rect class="d-box-warm" x="228" y="20" width="44" height="40"/><text class="d-text-mono" x="250" y="45" text-anchor="middle">lp3</text>
   <text class="d-text-muted" x="300" y="45">→ line pointers crescem</text>
   <text class="d-text-muted" x="430" y="100" text-anchor="middle">espaço livre (pd_lower … pd_upper)</text>
-  <text class="d-text-muted" x="440" y="150" text-anchor="end">tuplas crescem ←</text>
+  <text class="d-text-muted" x="832" y="110" text-anchor="end">tuplas crescem ←</text>
   <rect class="d-box-good" x="460" y="120" width="120" height="50"/><text class="d-text-mono" x="520" y="142" text-anchor="middle">tupla 3</text><text class="d-text-muted" x="520" y="160" text-anchor="middle">xmin xmax ctid</text>
   <rect class="d-box-good" x="580" y="120" width="130" height="50"/><text class="d-text-mono" x="645" y="142" text-anchor="middle">tupla 2</text><text class="d-text-muted" x="645" y="160" text-anchor="middle">xmin xmax ctid</text>
   <rect class="d-box-good" x="710" y="120" width="130" height="50"/><text class="d-text-mono" x="775" y="142" text-anchor="middle">tupla 1</text><text class="d-text-muted" x="775" y="160" text-anchor="middle">xmin xmax ctid</text>
-  <path class="d-line" d="M162 60 C 300 210, 700 210, 775 172" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M206 60 C 300 190, 600 190, 645 172" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M250 60 C 320 170, 480 170, 520 172" marker-end="url(#arrow)"/>
-  <text class="d-text" x="20" y="215">Um ctid (página, lp) aponta para o line pointer; o line pointer aponta para os bytes da tupla dentro da página.</text>
+  <path class="d-line" d="M162 60 C 190 240, 760 230, 775 172" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M206 60 C 236 214, 625 218, 645 172" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M250 60 C 280 188, 500 206, 520 172" marker-end="url(#arrow)"/>
+  <text class="d-text" x="20" y="232">Um ctid (página, lp) aponta para o line pointer; o line pointer aponta para os bytes da tupla dentro da página.</text>
 </svg>
 <figcaption>Página de heap de 8 KB. Line pointers no começo, tuplas no fim, espaço livre no meio. Um line pointer pode estar <code>NORMAL</code> (1), <code>REDIRECT</code> (2), <code>DEAD</code> (3) ou <code>UNUSED</code> (0).</figcaption>
 </figure>
@@ -17291,10 +17292,10 @@ SELECT pg_terminate_backend(12345);  -- encerra a conexão (necessário para idl
   <text class="d-text-muted" x="609" y="150" text-anchor="middle">pg_rewrite</text>
   <text class="d-text-muted" x="717" y="150" text-anchor="middle">pg_statistic</text>
 
-  <rect class="d-box" x="453" y="200" width="312" height="56" rx="6"/>
-  <text class="d-text" x="609" y="224" text-anchor="middle">Catálogos do sistema (syscache / relcache)</text>
-  <text class="d-text-mono" x="609" y="242" text-anchor="middle">pg_class pg_attribute pg_type pg_proc pg_operator</text>
-  <path class="d-line-muted" d="M501 106v92" stroke-dasharray="4 3"/>
+  <rect class="d-box" x="345" y="200" width="408" height="56" rx="6"/>
+  <text class="d-text" x="549" y="224" text-anchor="middle">Catálogos do sistema (syscache / relcache)</text>
+  <text class="d-text-mono" x="549" y="242" text-anchor="middle">pg_class pg_attribute pg_type pg_proc pg_operator</text>
+  <path class="d-line-muted" d="M501 136v62" stroke-dasharray="4 3"/>
   <path class="d-line-muted" d="M609 160v38" stroke-dasharray="4 3"/>
   <path class="d-line-muted" d="M717 160v38" stroke-dasharray="4 3"/>
 
@@ -17302,13 +17303,12 @@ SELECT pg_terminate_backend(12345);  -- encerra a conexão (necessário para idl
   <text class="d-text" x="833" y="222" text-anchor="middle">memória</text>
   <text class="d-text" x="833" y="240" text-anchor="middle">compartilhada</text>
   <text class="d-text-muted" x="833" y="272" text-anchor="middle">buffers · WAL · locks</text>
-  <path class="d-line-muted" d="M827 106v92" stroke-dasharray="4 3"/>
+  <path class="d-line-muted" d="M827 136v62" stroke-dasharray="4 3"/>
 
-  <path class="d-line" d="M70 86v210h760v-24" />
-  <path class="d-line" d="M70 300v-212" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M765 170v130H70V88" marker-end="url(#arrow)"/>
   <text class="d-text-muted" x="200" y="318">RowDescription · DataRow … · CommandComplete · ReadyForQuery</text>
-  <path class="d-line" d="M130 72h60v44h153" marker-end="url(#arrow)" stroke-dasharray="5 3"/>
-  <text class="d-text-muted" x="150" y="134">Query ou Parse/Bind/Execute</text>
+  <path class="d-line" d="M110 86v30h218" marker-end="url(#arrow)" stroke-dasharray="5 3"/>
+  <text class="d-text-muted" x="120" y="134">Query ou Parse/Bind/Execute</text>
 </svg>
 <figcaption>Depois do <code>fork()</code>, o cliente conversa direto com o seu backend. Só o parser trabalha sem consultar o catálogo; analyzer, rewriter e planner leem metadados; o executor lê e escreve páginas na memória compartilhada.</figcaption>
 </figure>
@@ -18251,8 +18251,8 @@ WHERE oid = 'ff80'::regclass</pre><template class="x-explain"><p>Com <code>DELET
   <rect class="d-box-warm" x="186" y="34" width="38" height="60"/>
   <text class="d-text-mono" x="205" y="68" text-anchor="middle">lp3</text>
   <rect class="d-box" x="224" y="34" width="356" height="60"/>
-  <text class="d-text" x="402" y="62" text-anchor="middle">espaço livre</text>
-  <text class="d-text-muted" x="402" y="80" text-anchor="middle">pd_upper − pd_lower</text>
+  <text class="d-text" x="402" y="70" text-anchor="middle">espaço livre</text>
+  <text class="d-text-muted" x="402" y="86" text-anchor="middle">pd_upper − pd_lower</text>
   <rect class="d-box-good" x="580" y="34" width="90" height="60"/>
   <text class="d-text-mono" x="625" y="68" text-anchor="middle">tupla 3</text>
   <rect class="d-box-good" x="670" y="34" width="100" height="60"/>
@@ -18266,8 +18266,8 @@ WHERE oid = 'ff80'::regclass</pre><template class="x-explain"><p>Com <code>DELET
 
   <path class="d-line-muted" d="M224 34v-12"/><text class="d-text-mono" x="224" y="16" text-anchor="middle">pd_lower</text>
   <path class="d-line-muted" d="M580 34v-12"/><text class="d-text-mono" x="580" y="16" text-anchor="middle">pd_upper</text>
-  <path class="d-line" d="M240 104h60" marker-end="url(#arrow)"/><text class="d-text-muted" x="306" y="108">line pointers crescem</text>
-  <path class="d-line" d="M565 104h-60" marker-end="url(#arrow)"/><text class="d-text-muted" x="498" y="108" text-anchor="end">tuplas crescem</text>
+  <path class="d-line" d="M232 46h20" marker-end="url(#arrow)"/><text class="d-text-muted" x="258" y="50">line pointers crescem</text>
+  <path class="d-line" d="M572 46h-20" marker-end="url(#arrow)"/><text class="d-text-muted" x="546" y="50" text-anchor="end">tuplas crescem</text>
 
   <text class="d-text" x="20" y="186">Cabeçalho (PageHeaderData):</text>
   <rect class="d-box" x="20" y="196" width="128" height="40"/><text class="d-text-mono" x="84" y="214" text-anchor="middle">pd_lsn</text><text class="d-text-muted" x="84" y="230" text-anchor="middle">8</text>
@@ -18344,11 +18344,11 @@ LIMIT 1;</pre><template class="x-explain"><p>É a última página: a 12 logo dep
   <rect class="d-box-accent" x="340" y="20" width="80" height="44"/><text class="d-text-mono" x="380" y="40" text-anchor="middle">infomask2</text><text class="d-text-muted" x="380" y="56" text-anchor="middle">2</text>
   <rect class="d-box-accent" x="420" y="20" width="80" height="44"/><text class="d-text-mono" x="460" y="40" text-anchor="middle">infomask</text><text class="d-text-muted" x="460" y="56" text-anchor="middle">2</text>
   <rect class="d-box-accent" x="500" y="20" width="56" height="44"/><text class="d-text-mono" x="528" y="40" text-anchor="middle">hoff</text><text class="d-text-muted" x="528" y="56" text-anchor="middle">1</text>
-  <rect class="d-box-warm" x="556" y="20" width="96" height="44"/><text class="d-text-mono" x="604" y="40" text-anchor="middle">bitmap nulos</text><text class="d-text-muted" x="604" y="56" text-anchor="middle">⌈ncols/8⌉, opcional</text>
-  <rect class="d-box" x="652" y="20" width="44" height="44"/><text class="d-text-muted" x="674" y="46" text-anchor="middle">pad</text>
-  <rect class="d-box-good" x="696" y="20" width="194" height="44"/><text class="d-text-mono" x="793" y="40" text-anchor="middle">dados das colunas</text><text class="d-text-muted" x="793" y="56" text-anchor="middle">cada uma no seu alinhamento</text>
+  <rect class="d-box-warm" x="556" y="20" width="116" height="44"/><text class="d-text-mono" x="614" y="40" text-anchor="middle">bitmap nulos</text><text class="d-text-muted" x="614" y="56" text-anchor="middle">⌈ncols/8⌉, opcional</text>
+  <rect class="d-box" x="672" y="20" width="44" height="44"/><text class="d-text-muted" x="694" y="46" text-anchor="middle">pad</text>
+  <rect class="d-box-good" x="716" y="20" width="174" height="44"/><text class="d-text-mono" x="803" y="40" text-anchor="middle">dados das colunas</text><text class="d-text-muted" x="803" y="56" text-anchor="middle">cada uma no seu alinhamento</text>
   <path class="d-line-muted" d="M10 76h546"/><text class="d-text-muted" x="283" y="94" text-anchor="middle">23 bytes fixos</text>
-  <path class="d-line-muted" d="M10 108h686"/><text class="d-text-muted" x="353" y="126" text-anchor="middle">t_hoff: cabeçalho + bitmap, arredondado para múltiplo de 8 (24 sem nulos, 32 com até 72 colunas…)</text>
+  <path class="d-line-muted" d="M10 108h706"/><text class="d-text-muted" x="363" y="126" text-anchor="middle">t_hoff: cabeçalho + bitmap, arredondado para múltiplo de 8 (24 sem nulos, 32 com até 72 colunas…)</text>
 </svg>
 <figcaption>O cabeçalho é a mesma coisa em toda tupla; numa tabela com poucas colunas pequenas, ele é a maior parte da linha.</figcaption>
 </figure>
@@ -19371,12 +19371,12 @@ REINDEX INDEX CONCURRENTLY pedidos_criado_em_idx;</pre><template class="x-explai
 <figure class="fig">
 <svg viewBox="0 0 900 260" role="img" aria-label="Heap mais índices secundários versus tabela organizada por índice">
   <text class="d-text-accent" x="20" y="22">PostgreSQL: heap + índices</text>
-  <rect class="d-box" x="20" y="36" width="170" height="40" rx="6"/>
-  <text class="d-text-mono" x="105" y="60" text-anchor="middle">índice PK (id → TID)</text>
-  <rect class="d-box" x="210" y="36" width="190" height="40" rx="6"/>
-  <text class="d-text-mono" x="305" y="60" text-anchor="middle">índice email (email → TID)</text>
-  <path class="d-line" d="M105 76 L170 136" marker-end="url(#arrow)"/>
-  <path class="d-line" d="M305 76 L240 136" marker-end="url(#arrow)"/>
+  <rect class="d-box" x="20" y="36" width="164" height="40" rx="6"/>
+  <text class="d-text-mono" x="102" y="60" text-anchor="middle">índice PK (id → TID)</text>
+  <rect class="d-box" x="196" y="36" width="212" height="40" rx="6"/>
+  <text class="d-text-mono" x="302" y="60" text-anchor="middle">índice email (email → TID)</text>
+  <path class="d-line" d="M102 76 L170 136" marker-end="url(#arrow)"/>
+  <path class="d-line" d="M302 76 L240 136" marker-end="url(#arrow)"/>
   <rect class="d-box-good" x="40" y="140" width="340" height="56" rx="6"/>
   <text class="d-text-mono" x="210" y="162" text-anchor="middle">heap: páginas sem ordem</text>
   <text class="d-text-muted" x="210" y="182" text-anchor="middle">(bloco, posição) → linha completa</text>
@@ -19780,9 +19780,9 @@ SELECT sstables, versoes_guardadas, chaves_vivas, amplif_escrita FROM lsm_metric
 <figure class="fig">
 <svg viewBox="0 0 900 200" role="img" aria-label="Layout de linhas versus layout de colunas">
   <text class="d-text-accent" x="20" y="20">Row store (página de heap)</text>
-  <rect class="d-box" x="20" y="30" width="400" height="26" rx="3"/>
+  <rect class="d-box" x="20" y="30" width="424" height="26" rx="3"/>
   <text class="d-text-mono" x="30" y="48">1 | SP | pix | 2025-01-01 | 120.00 | 2 | RJ | boleto …</text>
-  <rect class="d-box" x="20" y="60" width="400" height="26" rx="3"/>
+  <rect class="d-box" x="20" y="60" width="424" height="26" rx="3"/>
   <text class="d-text-mono" x="30" y="78">… | 3 | SP | cartao | 2025-01-01 | 87.50 | 4 | MG …</text>
   <text class="d-text-muted" x="20" y="110">sum(valor) lê todas as colunas de todas as páginas</text>
 
@@ -21096,11 +21096,11 @@ ORDER BY u.n;</pre></div>
   <text class="d-text-muted" x="742" y="376">objsubid) → texto</text>
 
   <path class="d-line" d="M300 120 L160 86" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="200" y="112">relnamespace</text>
+  <text class="d-text-muted" x="248" y="98">relnamespace</text>
   <path class="d-line" d="M260 202 L192 202" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="200" y="252">relam</text>
+  <text class="d-text-muted" x="226" y="196" text-anchor="middle">relam</text>
   <path class="d-line" d="M520 152 L462 152" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="468" y="112">attrelid</text>
+  <text class="d-text-muted" x="491" y="146" text-anchor="middle">attrelid</text>
   <path class="d-line" d="M690 160 L728 160" marker-end="url(#arrow)"/>
   <path class="d-line" d="M460 232 L728 196" marker-end="url(#arrow)"/>
   <text class="d-text-muted" x="560" y="232">reltype</text>
@@ -21111,11 +21111,11 @@ ORDER BY u.n;</pre></div>
   <path class="d-line" d="M360 300 L360 242" marker-end="url(#arrow)"/>
   <text class="d-text-muted" x="366" y="276">indexrelid, indrelid</text>
   <path class="d-line" d="M260 340 L192 340" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="200" y="392">indclass</text>
+  <text class="d-text-muted" x="226" y="334" text-anchor="middle">indclass</text>
   <path class="d-line" d="M105 300 L105 236" marker-end="url(#arrow)"/>
   <text class="d-text-muted" x="112" y="272">opcmethod</text>
   <path class="d-line" d="M560 300 L440 242" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="520" y="282">conrelid</text>
+  <text class="d-text-muted" x="532" y="272">conrelid</text>
 </svg>
 <figcaption>As ligações mais usadas: cada seta é uma coluna do tipo <code>oid</code> que aponta para o <code>oid</code> de outro catálogo. <code>pg_depend</code> e <code>pg_description</code> são genéricos: apontam para qualquer objeto pelo trio <code>(classid, objid, objsubid)</code>.</figcaption>
 </figure>
@@ -25707,7 +25707,7 @@ DROP TABLE carga_unlogged;</pre></div>
   <path class="d-line" d="M745 83h13" marker-end="url(#arrow)"/>
   <path class="d-line" d="M810 101v9" marker-end="url(#arrow)"/>
   <path class="d-line" d="M255 130 C 420 130, 480 83, 638 83" marker-end="url(#arrow)"/>
-  <text class="d-text-muted" x="445" y="100" text-anchor="middle">stream de WAL (TCP)</text>
+  <text class="d-text-muted" x="445" y="80" text-anchor="middle">stream de WAL (TCP)</text>
   <text class="d-text-muted" x="445" y="186" text-anchor="middle">a réplica informa write / flush / replay LSN de volta; o primário mostra em pg_stat_replication</text>
 </svg>
 <figcaption>Replicação por streaming. Os três LSNs que a réplica reporta (escrito, em disco, reaplicado) definem os tipos de atraso.</figcaption>

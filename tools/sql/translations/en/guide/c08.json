@@ -539,7 +539,7 @@
  },
  "c08-4/4:svg/10": {
   "src": "779fba6c591a",
-  "en": "Frame: BETWEEN 1 PRECEDING AND CURRENT ROW, ORDER BY x. On top, highlighted, the current row; in each band, only the values in the frame. On the right, sum(x)."
+  "en": "Frame: BETWEEN 1 PRECEDING AND CURRENT ROW, ORDER BY x. On top, highlighted, the current row; in each row, the values in the frame, and sum(x)."
  },
  "c08-4/5:title": {
   "src": "1a48215089f7",
