@@ -63,6 +63,11 @@
   "src": "4d9432321407",
   "en": "PL/pgSQL: created without complaint, fails on the call"
  },
+ "c25-1/11:sql": {
+  "src": "ebbf4783edcd",
+  "en": "CREATE FUNCTION total_fantasma() RETURNS bigint\nLANGUAGE plpgsql AS $$\nBEGIN\n  RETURN (SELECT count(*) FROM tabela_que_nao_existe);\nEND $$;\n\nSELECT 'created without error' AS status;\nSELECT total_fantasma();",
+  "allow": "literals"
+ },
  "c25-1/12:label": {
   "src": "13919213daf3",
   "en": "In PostgreSQL"
@@ -219,7 +224,8 @@
  },
  "c25-2/11:html": {
   "src": "bbee0491289a",
-  "en": "<p>The difference between <code>STABLE</code> and <code>VOLATILE</code> shows up in any <code>WHERE coluna = f()</code>. To use an index, the executor has to compute <code>f()</code> once and look up that value. That is only allowed if the result doesn't change during the statement. With <code>VOLATILE</code>, the planner must evaluate <code>f()</code> again for every row, and that means reading the whole table.</p>"
+  "en": "<p>The difference between <code>STABLE</code> and <code>VOLATILE</code> shows up in any <code>WHERE column = f()</code>. To use an index, the executor has to compute <code>f()</code> once and look up that value. That is only allowed if the result doesn't change during the statement. With <code>VOLATILE</code>, the planner must evaluate <code>f()</code> again for every row, and that means reading the whole table.</p>",
+  "allow": "code"
  },
  "c25-2/12:html": {
   "src": "1942c6f81281",
@@ -252,6 +258,11 @@
  "c25-2/19:title": {
   "src": "815a916a42d9",
   "en": "STRICT skips the call"
+ },
+ "c25-2/19:sql": {
+  "src": "5fd765fd4c41",
+  "en": "CREATE FUNCTION fmt_moeda(v numeric) RETURNS text\nLANGUAGE plpgsql IMMUTABLE STRICT AS $$\nBEGIN\n  RAISE NOTICE 'fmt_moeda called with %', v;\n  RETURN 'R$ ' || to_char(v, 'FM999G999G990D00');\nEND $$;\n\nSELECT fmt_moeda(1234.5) AS com_valor, fmt_moeda(NULL) AS com_null;",
+  "allow": "literals"
  },
  "c25-2/20:html": {
   "src": "1a2a267518c5",
@@ -425,13 +436,13 @@
   "src": "9f2f80784e15",
   "en": "A scan of <code>t</code> with <code>x = 10</code> and <code>y = 3</code>, because single-query SQL functions are always expanded."
  },
- "c25-3/16:options/B": {
-  "src": "80c2300e1516",
-  "en": "A <code>Function Scan</code> with the <code>y = 3</code> filter applied afterward: the <code>SET</code> clause prevents expansion."
- },
  "c25-3/16:options/C": {
   "src": "ca1c4bc1405a",
   "en": "An error: functions with <code>SET</code> must be <code>VOLATILE</code>."
+ },
+ "c25-3/16:options/B": {
+  "src": "80c2300e1516",
+  "en": "A <code>Function Scan</code> with the <code>y = 3</code> filter applied afterward: the <code>SET</code> clause prevents expansion."
  },
  "c25-3/16:options/D": {
   "src": "696992c39ca4",
@@ -479,7 +490,8 @@
  },
  "c25-4/7:html": {
   "src": "c2e24eb432de",
-  "en": "<p>The <code>nome =&gt; valor</code> notation lets you skip arguments with defaults in the middle of the list and makes calls with many parameters readable. <code>VARIADIC</code> gathers the trailing arguments into an array; to pass a ready-made array, prefix it with <code>VARIADIC</code> in the call (that's how <code>format</code> and <code>concat</code> work under the hood).</p>"
+  "en": "<p>The <code>name =&gt; value</code> notation lets you skip arguments with defaults in the middle of the list and makes calls with many parameters readable. <code>VARIADIC</code> gathers the trailing arguments into an array; to pass a ready-made array, prefix it with <code>VARIADIC</code> in the call (that's how <code>format</code> and <code>concat</code> work under the hood).</p>",
+  "allow": "code"
  },
  "c25-4/8:text": {
   "src": "433bc09b7f49",
@@ -599,6 +611,11 @@
   "src": "5c8987e24f3b",
   "en": "Without STRICT: first row and FOUND"
  },
+ "c25-5/10:sql": {
+  "src": "e370286b8fde",
+  "en": "DO $$\nDECLARE v_nome text;\nBEGIN\n  SELECT nome INTO v_nome FROM clientes WHERE uf = 'SP' ORDER BY id;\n  RAISE NOTICE 'several rows: got %, FOUND = %', v_nome, FOUND;\n\n  SELECT nome INTO v_nome FROM clientes WHERE id = 999;\n  RAISE NOTICE 'no rows: v_nome = %, FOUND = %', v_nome, FOUND;\nEND\n$$;",
+  "allow": "literals"
+ },
  "c25-5/11:title": {
   "src": "7b8a5b497a3e",
   "en": "STRICT with zero rows"
@@ -622,6 +639,11 @@
  "c25-5/16:title": {
   "src": "9d121148abcd",
   "en": "ROW_COUNT, FOUND and RETURNING INTO"
+ },
+ "c25-5/16:sql": {
+  "src": "41967bbce1e5",
+  "en": "DO $$\nDECLARE\n  n       int;\n  v_id    int;\n  v_saldo numeric;\nBEGIN\n  UPDATE contas SET limite = limite + 100 WHERE saldo > 100;\n  GET DIAGNOSTICS n = ROW_COUNT;\n  RAISE NOTICE 'accounts with a higher limit: %', n;\n\n  UPDATE contas SET saldo = saldo - 10 WHERE id = 99;\n  IF NOT FOUND THEN\n    RAISE NOTICE 'account 99 does not exist; nothing changed';\n  END IF;\n\n  UPDATE contas SET saldo = saldo + 50 WHERE id = 3\n  RETURNING id, saldo INTO v_id, v_saldo;\n  RAISE NOTICE 'account % now has a balance of %', v_id, v_saldo;\nEND\n$$;",
+  "allow": "literals"
  },
  "c25-5/17:text": {
   "src": "8a6080db6797",
@@ -703,6 +725,11 @@
   "src": "709d9b5071b1",
   "en": "A well-formed business error"
  },
+ "c25-6/2:sql": {
+  "src": "5f36c7401bd9",
+  "en": "DO $$\nDECLARE\n  v_saldo numeric;\n  v_pedido numeric := 5000;\nBEGIN\n  SELECT saldo + limite INTO STRICT v_saldo FROM contas WHERE id = 2;\n  IF v_saldo < v_pedido THEN\n    RAISE EXCEPTION 'insufficient balance in account %', 2\n      USING ERRCODE = 'P0001',\n            DETAIL  = format('available %s, requested %s', v_saldo, v_pedido),\n            HINT    = 'Lower the amount or raise the account limit.';\n  END IF;\nEND\n$$;",
+  "allow": "literals"
+ },
  "c25-6/3:html": {
   "src": "3c8df4628862",
   "en": "<p>The app shows the message, the <code>DETAIL</code> and the <code>HINT</code> separately, exactly as <code>node-postgres</code> delivers them in <code>err.message</code>, <code>err.detail</code> and <code>err.hint</code>. The <code>ERRCODE</code> is what the application should inspect, never the message text (which can be translated with <code>lc_messages</code>).</p>",
@@ -728,6 +755,11 @@
  "c25-6/8:title": {
   "src": "703ea9003205",
   "en": "The EXCEPTION block undoes what the BEGIN did"
+ },
+ "c25-6/8:sql": {
+  "src": "2b54f82a11b3",
+  "en": "DO $$\nDECLARE\n  v_msg text; v_constraint text; v_tabela text;\nBEGIN\n  INSERT INTO movimentos (conta_id, valor, descricao) VALUES (1, 10, 'fica');\n\n  BEGIN\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (2, 20, 'some com o erro');\n    INSERT INTO movimentos (conta_id, valor, descricao) VALUES (99, 30, 'conta inexistente');\n  EXCEPTION WHEN foreign_key_violation THEN\n    GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT,\n                            v_constraint = CONSTRAINT_NAME,\n                            v_tabela = TABLE_NAME;\n    RAISE NOTICE 'caught [%] %: % (constraint %)', SQLSTATE, v_tabela, v_msg, v_constraint;\n  END;\nEND\n$$;\n\nSELECT conta_id, valor, descricao FROM movimentos WHERE descricao IN ('fica', 'some com o erro', 'conta inexistente');",
+  "allow": "literals"
  },
  "c25-6/9:html": {
   "src": "27821f1cd663",
@@ -807,7 +839,8 @@
  },
  "c25-6/16/x0:html": {
   "src": "6a31e310d546",
-  "en": "<p>The <code>RAISE nome_da_condição</code> form is a shortcut for <code>ERRCODE</code>. Reusing standard codes (<code>23514</code>) has an advantage: the application layer that already handles <code>CHECK</code> violations (mapping them to HTTP 422, for example) starts handling your rules too. The downside is that it becomes impossible to tell your rule from a real constraint by the code alone; the <code>constraint_name</code> field stays empty in your case.</p>"
+  "en": "<p>The <code>RAISE condition_name</code> form is a shortcut for <code>ERRCODE</code>. Reusing standard codes (<code>23514</code>) has an advantage: the application layer that already handles <code>CHECK</code> violations (mapping them to HTTP 422, for example) starts handling your rules too. The downside is that it becomes impossible to tell your rule from a real constraint by the code alone; the <code>constraint_name</code> field stays empty in your case.</p>",
+  "allow": "code"
  },
  "c25-6/17:num": {
   "src": "92ca2f1402eb",
@@ -859,7 +892,8 @@
  },
  "c25-7/6:html": {
   "src": "cd40f28ac961",
-  "en": "<ul>\n  <li><strong>Identifiers</strong> (table, column, schema): <code>format('%I', nome)</code> or <code>quote_ident(nome)</code>. It adds double quotes when needed and doubles any inner quotes. The name becomes an identifier, never SQL.</li>\n  <li><strong>Values</strong>: pass them as parameters with <code>USING</code> and reference them as <code>$1</code>, <code>$2</code>. The value never goes through the parser as SQL text. When you can't use a parameter (inside a DDL statement, for example), use <code>%L</code> / <code>quote_literal</code> / <code>quote_nullable</code>.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Identifiers</strong> (table, column, schema): <code>format('%I', name)</code> or <code>quote_ident(name)</code>. It adds double quotes when needed and doubles any inner quotes. The name becomes an identifier, never SQL.</li>\n  <li><strong>Values</strong>: pass them as parameters with <code>USING</code> and reference them as <code>$1</code>, <code>$2</code>. The value never goes through the parser as SQL text. When you can't use a parameter (inside a DDL statement, for example), use <code>%L</code> / <code>quote_literal</code> / <code>quote_nullable</code>.</li>\n</ul>",
+  "allow": "code"
  },
  "c25-7/7:title": {
   "src": "97624f7e54ee",
@@ -1070,6 +1104,11 @@
   "src": "55fbef1374e8",
   "en": "One firing for a 1000-row INSERT"
  },
+ "c25-9/15:sql": {
+  "src": "5de31531e19c",
+  "en": "CREATE FUNCTION tg_resumo_insert() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_n bigint; v_soma numeric;\nBEGIN\n  SELECT count(*), sum(valor) INTO v_n, v_soma FROM novos;\n  RAISE NOTICE '% rows inserted into %, sum %', v_n, TG_TABLE_NAME, v_soma;\n  RETURN NULL;\nEND $$;\n\nCREATE TRIGGER resumo AFTER INSERT ON movimentos\nREFERENCING NEW TABLE AS novos\nFOR EACH STATEMENT EXECUTE FUNCTION tg_resumo_insert();\n\nINSERT INTO movimentos (conta_id, valor, descricao)\nSELECT 1 + g % 5, g, 'carga' FROM generate_series(1, 1000) g;",
+  "allow": "literals"
+ },
  "c25-9/16:html": {
   "src": "cf985df758cb",
   "en": "<p>Restrictions: transition tables exist only in <code>AFTER</code> triggers; a trigger with a transition table can have only one event (<code>AFTER INSERT OR UPDATE</code> with <code>REFERENCING</code> gives <code>0A000</code>), so create one trigger per event pointing to the same function and use <code>TG_OP</code>.</p>"
@@ -1130,10 +1169,6 @@
   "src": "dcdc28308c87",
   "en": "It writes 5: PostgreSQL runs the triggers that modify the row first."
  },
- "c25-9/19:options/B": {
-  "src": "9e42c963e8c9",
-  "en": "It writes 5: <code>ajusta</code> runs before <code>valida</code> in alphabetical order, and <code>valida</code> already receives the positive value."
- },
  "c25-9/19:options/C": {
   "src": "726a9add31a4",
   "en": "It fails: triggers run in creation order, and <code>valida</code> was created first."
@@ -1141,6 +1176,10 @@
  "c25-9/19:options/D": {
   "src": "f04c3b10e8f6",
   "en": "It fails: each <code>BEFORE</code> trigger receives the original <code>NEW</code>, so <code>valida</code> sees -5."
+ },
+ "c25-9/19:options/B": {
+  "src": "9e42c963e8c9",
+  "en": "It writes 5: <code>ajusta</code> runs before <code>valida</code> in alphabetical order, and <code>valida</code> already receives the positive value."
  },
  "c25-10:title": {
   "src": "2aa95d4efe9c",
@@ -1197,6 +1236,11 @@
  "c25-10/10:title": {
   "src": "6c584d8aea59",
   "en": "A debit can't exceed balance + limit"
+ },
+ "c25-10/10:sql": {
+  "src": "e11163251cc0",
+  "en": "CREATE FUNCTION tg_valida_debito() RETURNS trigger LANGUAGE plpgsql AS $$\nDECLARE v_disp numeric;\nBEGIN\n  IF NEW.valor < 0 THEN\n    SELECT saldo + limite INTO STRICT v_disp FROM contas WHERE id = NEW.conta_id FOR UPDATE;\n    IF -NEW.valor > v_disp THEN\n      RAISE EXCEPTION 'a debit of % exceeds the available amount (%) in account %', -NEW.valor, v_disp, NEW.conta_id\n        USING ERRCODE = 'LJ001';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER valida_debito BEFORE INSERT ON movimentos\nFOR EACH ROW EXECUTE FUNCTION tg_valida_debito();\n\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -20, 'ok');\nINSERT INTO movimentos (conta_id, valor, descricao) VALUES (5, -50, 'estoura');",
+  "allow": "literals"
  },
  "c25-10/11:html": {
   "src": "a24d2a58121a",
@@ -1424,6 +1468,10 @@
   "src": "64b6e228727b",
   "en": "<p><code>AFTER</code> triggers run at the end of the <em>statement</em>, not of the transaction. Any effect outside the database happens even if the transaction is rolled back later (because of another error, a deadlock, a timeout). The <em>transactional outbox</em> pattern solves it: write the event to a table in the same transaction and publish from there after the commit (or use <code>NOTIFY</code>, which is only delivered on commit). And <code>COPY</code> fires triggers normally.</p>"
  },
+ "c25-11/14:options/C": {
+  "src": "a11e3a872c4f",
+  "en": "The message goes out before the <code>COMMIT</code>: if the transaction aborts afterward, the consumer receives an order that never existed."
+ },
  "c25-11/14:options/A": {
   "src": "100c0b8a72f2",
   "en": "<code>AFTER</code> triggers can't call extension functions."
@@ -1431,10 +1479,6 @@
  "c25-11/14:options/B": {
   "src": "67471fdb91e8",
   "en": "The message goes out after the <code>COMMIT</code>, so it may be delayed."
- },
- "c25-11/14:options/C": {
-  "src": "a11e3a872c4f",
-  "en": "The message goes out before the <code>COMMIT</code>: if the transaction aborts afterward, the consumer receives an order that never existed."
  },
  "c25-11/14:options/D": {
   "src": "2ca68c0aa7e3",

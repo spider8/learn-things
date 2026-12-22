@@ -182,7 +182,8 @@
  },
  "c17-2/8:html": {
   "src": "7249dc0eb086",
-  "en": "<p><code>HASH</code> distributes rows by <code>hash(chave) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>"
+  "en": "<p><code>HASH</code> distributes rows by <code>hash(key) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>",
+  "allow": "code"
  },
  "c17-2/9:title": {
   "src": "6526fa069fea",
@@ -731,6 +732,11 @@
   "src": "989768a37870",
   "en": "365 partitions: planning time"
  },
+ "c17-6/8:sql": {
+  "src": "1d51a36c9312",
+  "en": "CREATE TABLE leituras (sensor_id int NOT NULL, lido_em date NOT NULL, valor real)\n  PARTITION BY RANGE (lido_em);\nDO $$\nBEGIN\n  FOR d IN 0..364 LOOP\n    EXECUTE format('CREATE TABLE leituras_%s PARTITION OF leituras FOR VALUES FROM (%L) TO (%L)',\n      to_char(date '2025-01-01' + d, 'YYYYMMDD'), date '2025-01-01' + d, date '2025-01-01' + d + 1);\n  END LOOP;\nEND $$;\n\nCREATE FUNCTION plano(consulta text) RETURNS TABLE (ramos int, planejamento_ms numeric)\nLANGUAGE plpgsql AS $$\nDECLARE j jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON, SUMMARY) ' || consulta INTO j;\n  ramos := coalesce(jsonb_array_length(j -> 0 -> 'Plan' -> 'Plans' -> 0 -> 'Plans'), 1);\n  planejamento_ms := round((j -> 0 ->> 'Planning Time')::numeric, 2);\n  RETURN NEXT;\nEND $$;\n\nSELECT 'one day (pruned at planning)' AS consulta, * FROM plano($q$SELECT count(*) FROM leituras WHERE lido_em = '2025-06-01'$q$)\nUNION ALL\nSELECT 'by sensor (no pruning)', * FROM plano($q$SELECT count(*) FROM leituras WHERE sensor_id = 7$q$);",
+  "allow": "literals"
+ },
  "c17-6/9:html": {
   "src": "60ef4a422462",
   "en": "<p>The query that doesn’t filter on the key plans 365 branches. With empty tables and the catalog cached, the absolute time is small; with thousands of partitions, indexes on each one, and real statistics, planning starts to dominate queries that should take milliseconds, and backend memory grows (each session keeps the catalog cache for every relation it has touched). Recent versions improved the pruned case a lot; the practical guidance is still to keep the number of partitions in the hundreds, not the tens of thousands.</p>"
@@ -985,7 +991,8 @@
  },
  "c17-7/6:html": {
   "src": "3a73c034a162",
-  "en": "<p>The most common form is <code>shard = hash(chave) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>"
+  "en": "<p>The most common form is <code>shard = hash(key) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>",
+  "allow": "code"
  },
  "c17-7/7:title": {
   "src": "f63df0c7ebf2",

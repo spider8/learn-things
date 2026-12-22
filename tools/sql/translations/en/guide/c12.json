@@ -690,13 +690,13 @@
   "src": "56dfa60eaf56",
   "en": "Adjacency list with a recursive CTE."
  },
- "c12-3/21:options/B": {
-  "src": "ff0ad90d1c7e",
-  "en": "Materialized path with <code>ltree</code>."
- },
  "c12-3/21:options/C": {
   "src": "e1d850e13cdf",
   "en": "Nested sets."
+ },
+ "c12-3/21:options/B": {
+  "src": "ff0ad90d1c7e",
+  "en": "Materialized path with <code>ltree</code>."
  },
  "c12-3/21:options/D": {
   "src": "5163235ec64b",
@@ -721,6 +721,10 @@
  "c12-3/22:hints/1": {
   "src": "39cfb6f08c33",
   "en": "Depth: how many nodes contain the node's interval, that is, how many <code>a</code> have <code>a.lft &lt; n.lft AND a.rgt &gt; n.rgt</code>."
+ },
+ "c12-3/22:starter": {
+  "src": "32772207c249",
+  "en": "INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);\n\n-- your query:\n"
  },
  "c12-3/22/x0:html": {
   "src": "233b001924c2",
@@ -1409,13 +1413,13 @@
   "src": "fdf144bddc88",
   "en": "Three versions with intervals of milliseconds between the <code>UPDATE</code>s."
  },
- "c12-7/21:options/B": {
-  "src": "d72477568417",
-  "en": "Versions with an empty interval: <code>now()</code> is the same throughout the transaction."
- },
  "c12-7/21:options/C": {
   "src": "3ad0f339f36c",
   "en": "An error: <code>tstzrange</code> rejects a start equal to the end."
+ },
+ "c12-7/21:options/B": {
+  "src": "d72477568417",
+  "en": "Versions with an empty interval: <code>now()</code> is the same throughout the transaction."
  },
  "c12-7/21:options/D": {
   "src": "655baa4bd7cf",
@@ -1520,6 +1524,10 @@
  "c12-7/29:hints/1": {
   "src": "d518ed1cc8eb",
   "en": "“Current record”: <code>upper_inf(registrado)</code>."
+ },
+ "c12-7/29:starter": {
+  "src": "eeba3b7feb5e",
+  "en": "INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');\n\n-- your query:\n"
  },
  "c12-7/29/x0:html": {
   "src": "2ac51921ce43",
@@ -1780,6 +1788,10 @@
  "c12-8/21:hints/0": {
   "src": "c26764dd183b",
   "en": "<code>LEFT JOIN</code> from <code>tenants</code> to <code>mt_pedidos</code>, <code>coalesce(sum(...), 0)</code>."
+ },
+ "c12-8/21:starter": {
+  "src": "73cf2dddb94f",
+  "en": "INSERT INTO tenants VALUES (3, 'Loja Cais');\n\n-- your query:\n"
  },
  "c12-8/21/x0:html": {
   "src": "dc59939aa934",
@@ -2083,7 +2095,8 @@
  },
  "c12-11/3:sql": {
   "src": "98cad264829d",
-  "en": "CREATE TABLE t_serial (id serial PRIMARY KEY, x text);\nINSERT INTO t_serial (id, x) VALUES (1, 'carga manual com id explícito');\nINSERT INTO t_serial (x) VALUES ('primeira inserção normal');   -- the sequence is still at 1"
+  "en": "CREATE TABLE t_serial (id serial PRIMARY KEY, x text);\nINSERT INTO t_serial (id, x) VALUES (1, 'manual load with an explicit id');\nINSERT INTO t_serial (x) VALUES ('first normal insert');   -- the sequence is still at 1",
+  "allow": "literals"
  },
  "c12-11/4:html": {
   "src": "580c0d17ba92",
@@ -2149,10 +2162,6 @@
   "src": "cba2fea0fc78",
   "en": "Because v7 takes fewer bytes than v4."
  },
- "c12-11/15:options/B": {
-  "src": "6a3e415e0cc0",
-  "en": "Because inserts with v7 land on the rightmost pages of the index, which stay in the cache; with v4, each insert may need a cold index page."
- },
  "c12-11/15:options/C": {
   "src": "2d5691472005",
   "en": "Because PostgreSQL does not index uuid v4 with a B-tree."
@@ -2160,6 +2169,10 @@
  "c12-11/15:options/D": {
   "src": "b6ad46db4625",
   "en": "Because v7 makes the PK index unnecessary."
+ },
+ "c12-11/15:options/B": {
+  "src": "6a3e415e0cc0",
+  "en": "Because inserts with v7 land on the rightmost pages of the index, which stay in the cache; with v4, each insert may need a cold index page."
  },
  "c12-11/16:num": {
   "src": "80e8d3b6d4f0",
@@ -2324,17 +2337,5 @@
  "c12-13/2:html": {
   "src": "b0028ea6703b",
   "en": "<ul>\n  <li>Bill Karwin, <em>SQL Antipatterns, Volume 1</em> (Pragmatic Bookshelf, 2022): naive trees, polymorphic associations and EAV, with the solutions from this chapter.</li>\n  <li>PostgreSQL documentation: <a href=\"https://www.postgresql.org/docs/current/ltree.html\">ltree</a>, <a href=\"https://www.postgresql.org/docs/current/rangetypes.html\">Range Types</a> (includes exclusion constraints) and <a href=\"https://www.postgresql.org/docs/current/sql-createtable.html\">CREATE TABLE</a> (<code>WITHOUT OVERLAPS</code> and <code>PERIOD</code>).</li>\n  <li>Richard T. Snodgrass, <em>Developing Time-Oriented Database Applications in SQL</em> (Morgan Kaufmann, 1999, freely available on the author's website): the reference on valid time, transaction time and bitemporal tables.</li>\n  <li><a href=\"https://www.rfc-editor.org/rfc/rfc9562\">RFC 9562</a>: the UUID specification, including version 7.</li>\n</ul>"
- },
- "c12-3/22:starter": {
-  "src": "32772207c249",
-  "en": "INSERT INTO cat_nested VALUES (16, 'Vale-presente', 31, 32);\n\n-- your query:\n"
- },
- "c12-7/29:starter": {
-  "src": "eeba3b7feb5e",
-  "en": "INSERT INTO salarios_bitemporal VALUES (9, 9000, '[2025-01-01,)', '[2025-01-05 10:00-03,)');\n\n-- your query:\n"
- },
- "c12-8/21:starter": {
-  "src": "73cf2dddb94f",
-  "en": "INSERT INTO tenants VALUES (3, 'Loja Cais');\n\n-- your query:\n"
  }
 }

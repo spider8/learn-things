@@ -65,7 +65,8 @@
  },
  "c23-2/1:html": {
   "src": "4d89c932873c",
-  "en": "<ul>\n  <li><strong>All data entries live in the leaves.</strong> Each leaf entry is <code>(chave, TID)</code>, where the TID (<code>ctid</code>) is the physical address of the row in the heap: (block, offset).</li>\n  <li><strong>Internal pages only guide the search.</strong> Each internal entry is a <em>pivot</em>: a separator key and a <em>downlink</em> to the child page. The first data entry of each internal page is “minus infinity”, with no key.</li>\n  <li><strong>All leaves are at the same depth</strong> and form a doubly linked list (<code>btpo_prev</code>/<code>btpo_next</code>). A range scan descends once and then walks sideways.</li>\n  <li><strong>Every page that is not rightmost has a <em>high key</em></strong>: the upper bound of the keys that can be on it. Together with the right link, it lets a search running concurrently with a split “notice” that the key moved to the sibling and follow the link, without locking the whole path from root to leaf (the Lehman and Yao trick).</li>\n  <li><strong>Page 0 is the metapage</strong>, which points to the root. When the root splits, the tree grows upward and the metapage starts pointing to the new root.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>All data entries live in the leaves.</strong> Each leaf entry is <code>(key, TID)</code>, where the TID (<code>ctid</code>) is the physical address of the row in the heap: (block, offset).</li>\n  <li><strong>Internal pages only guide the search.</strong> Each internal entry is a <em>pivot</em>: a separator key and a <em>downlink</em> to the child page. The first data entry of each internal page is “minus infinity”, with no key.</li>\n  <li><strong>All leaves are at the same depth</strong> and form a doubly linked list (<code>btpo_prev</code>/<code>btpo_next</code>). A range scan descends once and then walks sideways.</li>\n  <li><strong>Every page that is not rightmost has a <em>high key</em></strong>: the upper bound of the keys that can be on it. Together with the right link, it lets a search running concurrently with a split “notice” that the key moved to the sibling and follow the link, without locking the whole path from root to leaf (the Lehman and Yao trick).</li>\n  <li><strong>Page 0 is the metapage</strong>, which points to the root. When the root splits, the tree grows upward and the metapage starts pointing to the new root.</li>\n</ul>",
+  "allow": "code"
  },
  "c23-2/2:label": {
   "src": "ddbf7b075425",
@@ -317,7 +318,8 @@
  },
  "c23-3/3:html": {
   "src": "51b99290192d",
-  "en": "<ul>\n  <li>Usable page space: <code>8192 − 24</code> (header) <code>− 16</code> (special space) <code>= 8152</code> bytes.</li>\n  <li>Each entry: <code>MAXALIGN(8 + tamanho da chave)</code> bytes of tuple + 4 bytes of line pointer. <code>MAXALIGN</code> rounds up to a multiple of 8.</li>\n  <li><code>int4</code>: <code>MAXALIGN(8 + 4) = 16</code>, plus 4 = <strong>20 bytes</strong>. <code>int8</code>: <code>MAXALIGN(8 + 8) = 16</code>, plus 4 = <strong>20 bytes</strong>. Because of alignment, a <code>bigint</code> key costs exactly the same as an <code>int</code>.</li>\n  <li><code>uuid</code> (16 bytes): <code>MAXALIGN(24) = 24</code>, plus 4 = <strong>28 bytes</strong>.</li>\n  <li>Maximum capacity of an <code>int</code> leaf: <code>⌊8152 / 20⌋ = 407</code> entries. But <code>CREATE INDEX</code> fills leaves only up to the <code>fillfactor</code> (90% by default), leaving room for future inserts: the arithmetic gives 366 entries, and <code>bt_multi_page_stats</code> shows <strong>367</strong> because it counts the high key in <code>live_items</code>. Internal pages are filled to 70% during the build: about <strong>286</strong>.</li>\n</ul>"
+  "en": "<ul>\n  <li>Usable page space: <code>8192 − 24</code> (header) <code>− 16</code> (special space) <code>= 8152</code> bytes.</li>\n  <li>Each entry: <code>MAXALIGN(8 + key size)</code> bytes of tuple + 4 bytes of line pointer. <code>MAXALIGN</code> rounds up to a multiple of 8.</li>\n  <li><code>int4</code>: <code>MAXALIGN(8 + 4) = 16</code>, plus 4 = <strong>20 bytes</strong>. <code>int8</code>: <code>MAXALIGN(8 + 8) = 16</code>, plus 4 = <strong>20 bytes</strong>. Because of alignment, a <code>bigint</code> key costs exactly the same as an <code>int</code>.</li>\n  <li><code>uuid</code> (16 bytes): <code>MAXALIGN(24) = 24</code>, plus 4 = <strong>28 bytes</strong>.</li>\n  <li>Maximum capacity of an <code>int</code> leaf: <code>⌊8152 / 20⌋ = 407</code> entries. But <code>CREATE INDEX</code> fills leaves only up to the <code>fillfactor</code> (90% by default), leaving room for future inserts: the arithmetic gives 366 entries, and <code>bt_multi_page_stats</code> shows <strong>367</strong> because it counts the high key in <code>live_items</code>. Internal pages are filled to 70% during the build: about <strong>286</strong>.</li>\n</ul>",
+  "allow": "code"
  },
  "c23-3/4:title": {
   "src": "ff40e8dd8c38",
@@ -444,6 +446,10 @@
   "src": "ab86ad9c7fd9",
   "en": "<p>An index tuple has an 8-byte header; with <code>int</code> that makes 12 bytes, which <code>MAXALIGN</code> rounds up to 16. With <code>bigint</code> it is exactly 16. Same number of entries per page, same number of pages. (In the heap the story may differ, depending on the neighboring columns.)</p>"
  },
+ "c23-3/19:options/C": {
+  "src": "a5051c9e516b",
+  "en": "It stays the same size: the index tuple was already aligned to 16 bytes."
+ },
  "c23-3/19:options/A": {
   "src": "6e6ad759434b",
   "en": "It grows ~33%, because each key goes from 4 to 8 bytes."
@@ -451,10 +457,6 @@
  "c23-3/19:options/B": {
   "src": "fb6fb4427c7d",
   "en": "It doubles in size."
- },
- "c23-3/19:options/C": {
-  "src": "a5051c9e516b",
-  "en": "It stays the same size: the index tuple was already aligned to 16 bytes."
  },
  "c23-3/19:options/D": {
   "src": "19aa65ebacad",
@@ -479,6 +481,11 @@
  "c23-4/3:title": {
   "src": "5393c3442de8",
   "en": "The index grows: 407 and 408 keys"
+ },
+ "c23-4/3:sql": {
+  "src": "e40a67db4bfe",
+  "en": "CREATE TABLE h (k int PRIMARY KEY);\nINSERT INTO h SELECT generate_series(1, 407);\nSELECT 'with 407' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nINSERT INTO h VALUES (408);\nSELECT 'with 408' AS momento, level, root, pg_relation_size('h_pkey') / 8192 AS paginas FROM bt_metap('h_pkey');\n\nSELECT blkno, type, live_items, free_size, btpo_prev, btpo_next\nFROM bt_multi_page_stats('h_pkey', 1, -1);",
+  "allow": "literals"
  },
  "c23-4/4:html": {
   "src": "72be40033364",
@@ -819,7 +826,8 @@
  },
  "c23-6/0:html": {
   "src": "a13697db8bae",
-  "en": "<p>In PostgreSQL, the table is a <strong>heap</strong>: unordered rows, addressed by TID. <em>All</em> indexes, including the PK's, are secondary: they store <code>(chave, TID)</code> and point into the heap. In InnoDB (MySQL) and in SQL Server with a clustered index, the table <strong>is</strong> the primary key's B+tree: the PK leaves contain the whole row, and secondary indexes store <code>(chave, valor da PK)</code>.</p>"
+  "en": "<p>In PostgreSQL, the table is a <strong>heap</strong>: unordered rows, addressed by TID. <em>All</em> indexes, including the PK's, are secondary: they store <code>(key, TID)</code> and point into the heap. In InnoDB (MySQL) and in SQL Server with a clustered index, the table <strong>is</strong> the primary key's B+tree: the PK leaves contain the whole row, and secondary indexes store <code>(key, PK value)</code>.</p>",
+  "allow": "code"
  },
  "c23-6/1:label": {
   "src": "35f5d63328a2",
@@ -989,6 +997,11 @@
   "src": "4b0c9ab301aa",
   "en": "CLUSTER: the heap in index order"
  },
+ "c23-6/7:sql": {
+  "src": "3f70deb77b55",
+  "en": "CREATE TABLE ev AS\nSELECT g AS id, hashint4(g) AS aleat, repeat('x', 40) AS pad\nFROM generate_series(1, 100000) g;\nCREATE INDEX ev_aleat ON ev (aleat);\nANALYZE ev;\n\nSELECT 'before' AS momento, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'aleat';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE aleat BETWEEN 0 AND 20000000;\n\nCLUSTER ev USING ev_aleat;\nANALYZE ev;\n\nSELECT 'after' AS momento, round(correlation::numeric, 3) AS correlation\nFROM pg_stats WHERE tablename = 'ev' AND attname = 'aleat';\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT count(pad) FROM ev WHERE aleat BETWEEN 0 AND 20000000;",
+  "allow": "literals"
+ },
  "c23-6/8:html": {
   "src": "d00987713525",
   "en": "<p>Before: a <code>Bitmap Heap Scan</code> with hundreds of <code>Heap Blocks</code> (the bitmap at least sorts the TIDs by page, so each page is read once). After: the planner sees correlation 1, switches to a plain <code>Index Scan</code> and the total buffers drop to about 10. Same data, same query, an order of magnitude less I/O.</p>"
@@ -1089,10 +1102,6 @@
   "src": "71c425f0bf09",
   "en": "None: secondaries store a 6-byte physical pointer, as in PostgreSQL."
  },
- "c23-6/17:options/B": {
-  "src": "74731d84d097",
-  "en": "Every entry of every secondary carries the PK's 36 bytes, inflating all the indexes, and every lookup through a secondary ends in a descent through the PK."
- },
  "c23-6/17:options/C": {
   "src": "74d4e72a8c02",
   "en": "The secondaries get smaller, because a text PK compresses well."
@@ -1101,13 +1110,18 @@
   "src": "c87e94cc9421",
   "en": "Only the PK index is affected; secondaries store the page number."
  },
+ "c23-6/17:options/B": {
+  "src": "74731d84d097",
+  "en": "Every entry of every secondary carries the PK's 36 bytes, inflating all the indexes, and every lookup through a secondary ends in a descent through the PK."
+ },
  "c23-7:title": {
   "src": "1ba127936bef",
   "en": "Hash index: buckets instead of order"
  },
  "c23-7/0:html": {
   "src": "da1013699755",
-  "en": "<p>A hash index trades order for direct access: it computes <code>h = hash(chave)</code>, picks a <em>bucket</em> from the bits of <code>h</code> and reads the bucket's page. An equality lookup in ~1 index page, regardless of size. The price: no ranges, no <code>ORDER BY</code>, no <code>UNIQUE</code>, no multicolumn indexes, no index-only scans (the index stores only the 4-byte hash code, not the key).</p>"
+  "en": "<p>A hash index trades order for direct access: it computes <code>h = hash(key)</code>, picks a <em>bucket</em> from the bits of <code>h</code> and reads the bucket's page. An equality lookup in ~1 index page, regardless of size. The price: no ranges, no <code>ORDER BY</code>, no <code>UNIQUE</code>, no multicolumn indexes, no index-only scans (the index stores only the 4-byte hash code, not the key).</p>",
+  "allow": "code"
  },
  "c23-7/1:text": {
   "src": "c582a1aa91a2",
@@ -1303,7 +1317,8 @@
  },
  "c23-8/2:html": {
   "src": "d0c58494daa3",
-  "en": "<ul>\n  <li><strong>Write</strong>: appends to the WAL (sequential, for durability) and inserts into the <em>memtable</em>, a sorted in-memory structure (a skiplist in RocksDB). An update is just a new <code>(chave, valor, seq)</code> pair; a delete is a special pair, the <strong>tombstone</strong>.</li>\n  <li><strong>Flush</strong>: when the memtable reaches a certain size (64 MB by default in RocksDB), it is frozen and written out sequentially as an <strong>SSTable</strong> (Sorted String Table): an immutable file, sorted by key, with a block index and a bloom filter. The corresponding WAL can then be discarded.</li>\n  <li><strong>Read</strong>: checks the memtable, then the SSTables from newest to oldest; the first version found is the current one (if it is a tombstone, the key does not exist).</li>\n  <li><strong>Compaction</strong>: in the background, merges SSTables (like the merge step of merge sort, since they are all sorted), keeping only the newest version of each key, and writes new files. Without compaction, reads would get slower and slower and space would grow without bound.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Write</strong>: appends to the WAL (sequential, for durability) and inserts into the <em>memtable</em>, a sorted in-memory structure (a skiplist in RocksDB). An update is just a new <code>(key, value, seq)</code> pair; a delete is a special pair, the <strong>tombstone</strong>.</li>\n  <li><strong>Flush</strong>: when the memtable reaches a certain size (64 MB by default in RocksDB), it is frozen and written out sequentially as an <strong>SSTable</strong> (Sorted String Table): an immutable file, sorted by key, with a block index and a bloom filter. The corresponding WAL can then be discarded.</li>\n  <li><strong>Read</strong>: checks the memtable, then the SSTables from newest to oldest; the first version found is the current one (if it is a tombstone, the key does not exist).</li>\n  <li><strong>Compaction</strong>: in the background, merges SSTables (like the merge step of merge sort, since they are all sorted), keeping only the newest version of each key, and writes new files. Without compaction, reads would get slower and slower and space would grow without bound.</li>\n</ul>",
+  "allow": "code"
  },
  "c23-8/3:text": {
   "src": "ff2158fdc7bf",
@@ -1376,6 +1391,11 @@
  "c23-8/18:title": {
   "src": "7140397b3c24",
   "en": "Metrics: write and space amplification"
+ },
+ "c23-8/18:sql": {
+  "src": "f804e5b360bd",
+  "en": "SELECT 'before' AS momento, * FROM lsm_metricas;\nSELECT lsm_flush(), lsm_compactar();\nSELECT 'after' AS momento, * FROM lsm_metricas;\nSELECT sst, nivel, linhas, min_k, max_k FROM lsm_manifesto;\nSELECT lsm_get('user:002') AS user_002_depois;",
+  "allow": "literals"
  },
  "c23-8/19:html": {
   "src": "2440e9cc1420",
@@ -1622,13 +1642,13 @@
   "src": "c9577528aa48",
   "en": "<p>With writes dominating, leveled's write amplification (dozens of rewrites) eats disk bandwidth that should go to ingestion. Tiered rewrites each piece of data only a few times. For time series, window-based compaction (TWCS) also lets you drop whole windows when they expire, with no tombstones. With no compaction at all, space and the number of files to consult grow without bound.</p>"
  },
- "c23-8/39:options/A": {
-  "src": "d5e12a744d77",
-  "en": "Leveled, because it minimizes read amplification."
- },
  "c23-8/39:options/B": {
   "src": "dca8bfe21f1c",
   "en": "Tiered (or time-window), because it minimizes rewriting, and the few reads fall on recent data."
+ },
+ "c23-8/39:options/A": {
+  "src": "d5e12a744d77",
+  "en": "Leveled, because it minimizes read amplification."
  },
  "c23-8/39:options/C": {
   "src": "e1a41f2fd8f1",
@@ -1654,13 +1674,13 @@
   "src": "740a639e20a1",
   "en": "Because tombstones are needed by the bloom filter."
  },
- "c23-8/40:options/B": {
-  "src": "23cc3e4b4f1c",
-  "en": "Because the WAL still references the tombstone."
- },
  "c23-8/40:options/C": {
   "src": "caf2e6fe64af",
   "en": "Because L3 may have an older version of the same key, which would show up again in reads."
+ },
+ "c23-8/40:options/B": {
+  "src": "23cc3e4b4f1c",
+  "en": "Because the WAL still references the tombstone."
  },
  "c23-8/40:options/D": {
   "src": "81ec1d4de74b",
@@ -1774,6 +1794,11 @@
   "src": "edb17d759fa5",
   "en": "Columns in blocks: a poor man's PAX"
  },
+ "c23-9/8:sql": {
+  "src": "f2b2ea0c5a1d",
+  "en": "CREATE TABLE col_valor AS\nSELECT id / 10000 AS bloco, array_agg(valor ORDER BY id) AS vals\nFROM vendas GROUP BY 1;\n\nSELECT 'vendas (rows)' AS layout, pg_total_relation_size('vendas') / 8192 AS paginas\nUNION ALL\nSELECT 'col_valor (column)', pg_total_relation_size('col_valor') / 8192;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(valor) FROM vendas;\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF) SELECT sum(v) FROM col_valor, unnest(vals) v;",
+  "allow": "literals"
+ },
  "c23-9/9:html": {
   "src": "3c3b36bacf0e",
   "en": "<p>The columnar version reads far fewer pages. (The total for <code>vendas</code> includes the PK index; even after subtracting it, the difference is large.) It is only an imitation: a real columnar engine does not “unwrap” an array into rows, it processes the whole block at once.</p>"
@@ -1788,7 +1813,8 @@
  },
  "c23-9/12:html": {
   "src": "85a3b314770e",
-  "en": "<ul>\n  <li><strong>Dictionary</strong>: replaces each value with a code of <code>⌈log<sub>2</sub>(distintos)⌉</code> bits. Eight states (UFs) fit in 3 bits.</li>\n  <li><strong>RLE</strong> (run-length encoding): stores <code>(valor, repetições)</code>. Excellent for sorted or grouped columns.</li>\n  <li><strong>Delta</strong> and <strong>frame of reference</strong>: store the differences between consecutive values, or the difference from a base value, in a few bits. Great for timestamps and ascending IDs.</li>\n  <li><strong>Bit-packing</strong>: small integers in exactly the bits they need, and then a general-purpose compressor (LZ4, ZSTD) on top.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Dictionary</strong>: replaces each value with a code of <code>⌈log<sub>2</sub>(distintos)⌉</code> bits. Eight states (UFs) fit in 3 bits.</li>\n  <li><strong>RLE</strong> (run-length encoding): stores <code>(value, repetitions)</code>. Excellent for sorted or grouped columns.</li>\n  <li><strong>Delta</strong> and <strong>frame of reference</strong>: store the differences between consecutive values, or the difference from a base value, in a few bits. Great for timestamps and ascending IDs.</li>\n  <li><strong>Bit-packing</strong>: small integers in exactly the bits they need, and then a general-purpose compressor (LZ4, ZSTD) on top.</li>\n</ul>",
+  "allow": "code"
  },
  "c23-9/13:title": {
   "src": "1abe9aafe0bf",
@@ -1805,6 +1831,11 @@
  "c23-9/15:title": {
   "src": "5f3d0be6222b",
   "en": "Order matters even to pglz"
+ },
+ "c23-9/15:sql": {
+  "src": "c825f5e44ad3",
+  "en": "CREATE TABLE col_uf AS\nSELECT id / 10000 AS bloco, array_agg(uf ORDER BY id) AS vals FROM vendas GROUP BY 1;\nCREATE TABLE col_uf_ord AS\nSELECT n / 10000 AS bloco, array_agg(uf ORDER BY n) AS vals\nFROM (SELECT uf, row_number() OVER (ORDER BY uf, id) AS n FROM vendas) s GROUP BY 1;\n\nSELECT 'id order' AS ordem, sum(pg_column_size(vals)) AS bytes_comprimidos FROM col_uf\nUNION ALL\nSELECT 'sorted by uf', sum(pg_column_size(vals)) FROM col_uf_ord;",
+  "allow": "literals"
  },
  "c23-9/16:text": {
   "src": "fb4f92109505",
@@ -1906,13 +1937,13 @@
   "src": "a5dddec336ea",
   "en": "Because column stores do not support UPDATE."
  },
- "c23-9/23:options/B": {
-  "src": "d93820b32049",
-  "en": "Because a row is spread over one compressed block per column; changing or rebuilding a row touches several blocks and requires decompressing and recompressing."
- },
  "c23-9/23:options/C": {
   "src": "8a04193a9a55",
   "en": "Because column stores have no indexes, so every UPDATE does a full scan."
+ },
+ "c23-9/23:options/B": {
+  "src": "d93820b32049",
+  "en": "Because a row is spread over one compressed block per column; changing or rebuilding a row touches several blocks and requires decompressing and recompressing."
  },
  "c23-9/23:options/D": {
   "src": "ce77bde0ec6b",
@@ -2020,7 +2051,8 @@
  },
  "c23-11/0:html": {
   "src": "57425e8d0f94",
-  "en": "<ul>\n  <li><strong>Think in pages.</strong> The cost of a structure is how many pages it touches to read, write and maintain itself. <code>pageinspect</code> and <code>EXPLAIN (ANALYZE, BUFFERS)</code> show this in PostgreSQL.</li>\n  <li><strong>PostgreSQL's B+tree</strong>: metapage → root → internal pages → linked leaves. Leaves store <code>(chave, TID)</code>; internal pages store pivots (with minus infinity and, away from the right edge, a high key). Since PG 12 the TID is part of the key, and pivots use suffix truncation.</li>\n  <li><strong>Fanout</strong>: <code>8152 / (MAXALIGN(8 + chave) + 4)</code>. <code>int</code> and <code>bigint</code> give the same (407 per page; ~367 at build time with fillfactor 90); <code>uuid</code>, 291 (~262). Height grows with a log of base ~300: 3 levels for hundreds of thousands, 4 for billions.</li>\n  <li><strong>Splits</strong>: the rightmost page splits leaving the left page at the fillfactor (sequential insertion gives ~90%-full leaves); the others split near the middle (random insertion gives ~70%). UUID v4 as a PK fragments and spreads the working set; prefer a sequence or UUID v7.</li>\n  <li><strong>Deduplication</strong> (PG 13) stores one key and a list of TIDs; low-cardinality indexes get 3× smaller. It does not apply to <code>numeric</code>, <code>float</code>, <code>jsonb</code>, nondeterministic collations or indexes with <code>INCLUDE</code>.</li>\n  <li><strong>Deletion</strong>: only VACUUM (or scans with <code>LP_DEAD</code>, or bottom-up deletion) removes entries. Completely empty pages are deleted and recycled in two phases; half-empty pages never merge. Index bloat only goes away with <code>REINDEX</code> (use <code>CONCURRENTLY</code> in production).</li>\n  <li><strong>Heap versus clustered</strong>: in PostgreSQL every index points to the heap by TID (6 bytes); in InnoDB the table is the PK's B+tree and secondaries store the PK (double lookup, a wide PK inflates everything). Heap locality is measured by <code>pg_stats.correlation</code>; <code>CLUSTER</code> reorders once, under an exclusive lock. Index-only scans depend on the visibility map.</li>\n  <li><strong>Hash index</strong>: equality only, no order, no UNIQUE, no multiple columns, no index-only scans. Worth it for long keys. Linear hashing with <code>maxbucket</code>, <code>highmask</code>, <code>lowmask</code>.</li>\n  <li><strong>LSM</strong>: WAL + memtable → flush to immutable SSTables → compaction. Cheap sequential writes; reads consult several sources, pruned by range and bloom filter. Tombstones hide old versions and can only disappear at the last level. Leveled favors reads and space; tiered favors writes.</li>\n  <li><strong>Bloom filter</strong>: <code>p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup></code>; 10 bits per key and <code>k = 7</code> give ~1%.</li>\n  <li><strong>Columnar</strong>: reads only the columns used, compresses per column (dictionary, RLE, delta, bit-packing), skips blocks by min/max and executes vectorized. Terrible for updating a single row. In PostgreSQL, BRIN is the native zone map and there are columnar extensions.</li>\n  <li><strong>Bitmaps</strong>: a Bitmap Heap Scan visits pages in physical order; with a small <code>work_mem</code> the bitmap becomes lossy and every tuple on the page is rechecked. Bitmaps combine indexes (<code>BitmapAnd</code>/<code>BitmapOr</code>) and do not preserve index order.</li>\n</ul>"
+  "en": "<ul>\n  <li><strong>Think in pages.</strong> The cost of a structure is how many pages it touches to read, write and maintain itself. <code>pageinspect</code> and <code>EXPLAIN (ANALYZE, BUFFERS)</code> show this in PostgreSQL.</li>\n  <li><strong>PostgreSQL's B+tree</strong>: metapage → root → internal pages → linked leaves. Leaves store <code>(key, TID)</code>; internal pages store pivots (with minus infinity and, away from the right edge, a high key). Since PG 12 the TID is part of the key, and pivots use suffix truncation.</li>\n  <li><strong>Fanout</strong>: <code>8152 / (MAXALIGN(8 + key) + 4)</code>. <code>int</code> and <code>bigint</code> give the same (407 per page; ~367 at build time with fillfactor 90); <code>uuid</code>, 291 (~262). Height grows with a log of base ~300: 3 levels for hundreds of thousands, 4 for billions.</li>\n  <li><strong>Splits</strong>: the rightmost page splits leaving the left page at the fillfactor (sequential insertion gives ~90%-full leaves); the others split near the middle (random insertion gives ~70%). UUID v4 as a PK fragments and spreads the working set; prefer a sequence or UUID v7.</li>\n  <li><strong>Deduplication</strong> (PG 13) stores one key and a list of TIDs; low-cardinality indexes get 3× smaller. It does not apply to <code>numeric</code>, <code>float</code>, <code>jsonb</code>, nondeterministic collations or indexes with <code>INCLUDE</code>.</li>\n  <li><strong>Deletion</strong>: only VACUUM (or scans with <code>LP_DEAD</code>, or bottom-up deletion) removes entries. Completely empty pages are deleted and recycled in two phases; half-empty pages never merge. Index bloat only goes away with <code>REINDEX</code> (use <code>CONCURRENTLY</code> in production).</li>\n  <li><strong>Heap versus clustered</strong>: in PostgreSQL every index points to the heap by TID (6 bytes); in InnoDB the table is the PK's B+tree and secondaries store the PK (double lookup, a wide PK inflates everything). Heap locality is measured by <code>pg_stats.correlation</code>; <code>CLUSTER</code> reorders once, under an exclusive lock. Index-only scans depend on the visibility map.</li>\n  <li><strong>Hash index</strong>: equality only, no order, no UNIQUE, no multiple columns, no index-only scans. Worth it for long keys. Linear hashing with <code>maxbucket</code>, <code>highmask</code>, <code>lowmask</code>.</li>\n  <li><strong>LSM</strong>: WAL + memtable → flush to immutable SSTables → compaction. Cheap sequential writes; reads consult several sources, pruned by range and bloom filter. Tombstones hide old versions and can only disappear at the last level. Leveled favors reads and space; tiered favors writes.</li>\n  <li><strong>Bloom filter</strong>: <code>p ≈ (1 − e<sup>−kn/m</sup>)<sup>k</sup></code>; 10 bits per key and <code>k = 7</code> give ~1%.</li>\n  <li><strong>Columnar</strong>: reads only the columns used, compresses per column (dictionary, RLE, delta, bit-packing), skips blocks by min/max and executes vectorized. Terrible for updating a single row. In PostgreSQL, BRIN is the native zone map and there are columnar extensions.</li>\n  <li><strong>Bitmaps</strong>: a Bitmap Heap Scan visits pages in physical order; with a small <code>work_mem</code> the bitmap becomes lossy and every tuple on the page is rechecked. Bitmaps combine indexes (<code>BitmapAnd</code>/<code>BitmapOr</code>) and do not preserve index order.</li>\n</ul>",
+  "allow": "code"
  },
  "c23-11/1:text": {
   "src": "20845be5ae68",

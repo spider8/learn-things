@@ -433,6 +433,11 @@
   "src": "709abe1090cd",
   "en": "Readable labels with GROUPING"
  },
+ "c06-4/9:sql": {
+  "src": "bda947c94c62",
+  "en": "SELECT CASE WHEN GROUPING(departamento) = 1 THEN 'GRAND TOTAL' ELSE departamento END AS departamento,\n       CASE WHEN GROUPING(cargo) = 1 AND GROUPING(departamento) = 0 THEN 'subtotal'\n            ELSE cargo END AS cargo,\n       count(*) AS pessoas,\n       sum(salario) AS folha\nFROM funcionarios\nGROUP BY ROLLUP (departamento, cargo)\nORDER BY GROUPING(departamento), departamento, GROUPING(cargo), cargo;",
+  "allow": "literals"
+ },
  "c06-4/10:text": {
   "src": "fe73f18bea0d",
   "en": "CUBE and explicit GROUPING SETS"
@@ -651,7 +656,8 @@
  },
  "c06-6/0:html": {
   "src": "488fb210767c",
-  "en": "<p>APIs want documents, not rows. PostgreSQL builds the document in the database with four pieces: <code>json_build_object</code>/<code>jsonb_build_object</code> (an object from key, value pairs), <code>json_agg</code>/<code>jsonb_agg</code> (an array from rows), <code>jsonb_object_agg</code> (an object from pairs that come from rows) and <code>to_jsonb(linha)</code> (the whole row as an object). Combining aggregation and subqueries, you get a nested document ready for the client, in one round trip to the database.</p>"
+  "en": "<p>APIs want documents, not rows. PostgreSQL builds the document in the database with four pieces: <code>json_build_object</code>/<code>jsonb_build_object</code> (an object from key, value pairs), <code>json_agg</code>/<code>jsonb_agg</code> (an array from rows), <code>jsonb_object_agg</code> (an object from pairs that come from rows) and <code>to_jsonb(row)</code> (the whole row as an object). Combining aggregation and subqueries, you get a nested document ready for the client, in one round trip to the database.</p>",
+  "allow": "code"
  },
  "c06-6/1:title": {
   "src": "b8f6827b7922",

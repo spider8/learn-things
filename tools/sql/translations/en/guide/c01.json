@@ -541,6 +541,11 @@
   "src": "9f17917a536c",
   "en": "<p>In the <code>categorias</code> table, <code>nome</code> is already <code>UNIQUE</code>. In <code>funcionarios</code>, there is no key besides <code>id</code>. Declare <code>nome</code> as an alternate key of <code>funcionarios</code> with a constraint named <code>funcionarios_nome_key</code>.</p>"
  },
+ "c01-3/19:hints/0": {
+  "src": "2a75070fff52",
+  "en": "<code>ALTER TABLE … ADD CONSTRAINT name UNIQUE (column)</code>.",
+  "allow": "code"
+ },
  "c01-3/19/x0:html": {
   "src": "09629b44b341",
   "en": "<p><code>ADD CONSTRAINT … UNIQUE</code> creates a unique index underneath (see <code>pg_indexes</code>) and fails with <code>23505</code> if the current data already has duplicates, which is why the <code>GROUP BY … HAVING</code> test comes first in any migration. On large production tables, the way to do it without blocking writes is <code>CREATE UNIQUE INDEX CONCURRENTLY</code> followed by <code>ADD CONSTRAINT … UNIQUE USING INDEX</code>.</p>"
@@ -1104,10 +1109,6 @@
   "src": "02f945e5a0ac",
   "en": "It counts all of them: the condition is a tautology."
  },
- "c01-7/7:options/B": {
-  "src": "192ac37b922b",
-  "en": "It counts only the payments with pago_em filled in: for the NULLs, both comparisons yield UNKNOWN, and UNKNOWN OR UNKNOWN is UNKNOWN."
- },
  "c01-7/7:options/C": {
   "src": "124b802d5a4b",
   "en": "It raises an error, because you cannot compare NULL with a date."
@@ -1115,6 +1116,10 @@
  "c01-7/7:options/D": {
   "src": "512c5dda1768",
   "en": "It counts the NULLs twice, once on each side of the OR."
+ },
+ "c01-7/7:options/B": {
+  "src": "192ac37b922b",
+  "en": "It counts only the payments with pago_em filled in: for the NULLs, both comparisons yield UNKNOWN, and UNKNOWN OR UNKNOWN is UNKNOWN."
  },
  "c01-8:title": {
   "src": "89a444a45d4e",
@@ -1176,17 +1181,23 @@
   "src": "4523738119b5",
   "en": "COALESCE for display, NULLIF to avoid dividing by zero"
  },
+ "c01-8/11:sql": {
+  "src": "1c9371ebf1e2",
+  "en": "SELECT id, nome,\n       COALESCE(cidade, '(not given)') AS cidade\nFROM clientes WHERE id IN (20, 21, 25) ORDER BY id;\n\nSELECT id, nome, preco, estoque,\n       round(preco / NULLIF(estoque, 0), 2) AS preco_por_unidade\nFROM produtos WHERE id IN (6, 7, 14) ORDER BY id;",
+  "allow": "literals"
+ },
  "c01-8/12:text": {
   "src": "82c484be0a00",
   "en": "NULL in aggregates"
  },
  "c01-8/13:html": {
   "src": "4ee03c3aeaf3",
-  "en": "<p>Aggregate functions ignore NULL, with one exception: <code>count(*)</code> counts rows, not values. That gives <code>count(coluna)</code> the meaning “how many known values”, gives <code>avg</code> the meaning “average of the known ones”, and creates the empty-set gotcha: <code>sum</code> over zero rows is NULL, not 0.</p>"
+  "en": "<p>Aggregate functions ignore NULL, with one exception: <code>count(*)</code> counts rows, not values. That gives <code>count(column)</code> the meaning “how many known values”, gives <code>avg</code> the meaning “average of the known ones”, and creates the empty-set gotcha: <code>sum</code> over zero rows is NULL, not 0.</p>",
+  "allow": "code"
  },
  "c01-8/14:title": {
   "src": "ef7ed26dc47c",
-  "en": "count(*) versus count(coluna)",
+  "en": "count(*) versus count(column)",
   "allow": "portuguese"
  },
  "c01-8/15:title": {
@@ -1243,7 +1254,8 @@
  },
  "c01-8/24/0:html": {
   "src": "4676c374070d",
-  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subconsulta)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code> × <code>hash_mem_multiplier</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>"
+  "en": "<p>Besides the wrong result, PostgreSQL (through version 18) does not turn <code>NOT IN (subquery)</code> into an <code>Anti Join</code>, not even when both columns are <code>NOT NULL</code>: because of NULL semantics, the rewrite is not equivalent in the general case. The plan becomes a filter with a <code>hashed SubPlan</code>, which has to fit in <code>work_mem</code> × <code>hash_mem_multiplier</code>; if it does not, the subquery is re-executed for every row, at quadratic cost. <code>NOT EXISTS</code> becomes an <code>Anti Join</code> and has every join algorithm at its disposal. Run <code>EXPLAIN (COSTS OFF)</code> on both forms above and compare. Rule of thumb: for anti-joins, always use <code>NOT EXISTS</code>.</p>",
+  "allow": "code"
  },
  "c01-8/25:text": {
   "src": "d9538aebc28f",
@@ -1301,13 +1313,13 @@
   "src": "a3368169b890",
   "en": "<p>There is a deliberate asymmetry: <code>WHERE</code> keeps only TRUE, <code>CHECK</code> rejects only FALSE. The idea is that “unknown” should not violate a rule. If NULL must not get in, the right constraint is <code>NOT NULL</code>; if it may get in but the CHECK should hold, you do not need to do anything.</p>"
  },
- "c01-8/33:options/A": {
-  "src": "2d67f023393d",
-  "en": "It fails: NULL &lt;= 50 is not true, and the CHECK requires true."
- },
  "c01-8/33:options/B": {
   "src": "7d6b3017738d",
   "en": "It passes: the CHECK only rejects when the expression is FALSE, and NULL &lt;= 50 is UNKNOWN."
+ },
+ "c01-8/33:options/A": {
+  "src": "2d67f023393d",
+  "en": "It fails: NULL &lt;= 50 is not true, and the CHECK requires true."
  },
  "c01-8/33:options/C": {
   "src": "489a5ec86c36",
@@ -1668,7 +1680,8 @@
  },
  "c01-10/1/x0:html": {
   "src": "f211ea7cbdb1",
-  "en": "<p>The <code>to_jsonb(linha)</code> trick turns the heading into data: each tuple becomes a set of (attribute, value) pairs, a way of “denormalizing the schema” that is useful for data profiling. The result shows <code>id</code>, <code>email</code>, <code>nome</code> and <code>criado_em</code> as unique. Only the first two are declared keys; <code>nome</code> and the signup date are unique by chance, in a set of 30 rows. The query discovers candidates; whether they are keys is up to the business rule.</p>"
+  "en": "<p>The <code>to_jsonb(row)</code> trick turns the heading into data: each tuple becomes a set of (attribute, value) pairs, a way of “denormalizing the schema” that is useful for data profiling. The result shows <code>id</code>, <code>email</code>, <code>nome</code> and <code>criado_em</code> as unique. Only the first two are declared keys; <code>nome</code> and the signup date are unique by chance, in a set of 30 rows. The query discovers candidates; whether they are keys is up to the business rule.</p>",
+  "allow": "code"
  },
  "c01-10/2:num": {
   "src": "6f36d4169f5c",
@@ -1701,7 +1714,8 @@
  },
  "c01-11/0:html": {
   "src": "fcd123da63df",
-  "en": "<ul>\n  <li>Relation = heading (attributes with domains) + body (set of tuples). Degree is the number of columns; cardinality, the number of rows. The real domain = type + constraints.</li>\n  <li>A table is not a spreadsheet: no row order (without <code>ORDER BY</code> there is no “first”), no semantic column order (write column lists in <code>INSERT</code> and <code>SELECT</code>), no cell addresses. <code>ctid</code> is a physical address and changes with every <code>UPDATE</code>.</li>\n  <li>A superkey identifies; a candidate is a minimal superkey; the primary is the chosen candidate; the others become <code>UNIQUE</code>. Uniqueness in the current data (an empty <code>GROUP BY … HAVING count(*) &gt; 1</code>) does not make anything a key.</li>\n  <li>A surrogate PK + <code>UNIQUE</code> on the natural key is the robust pattern. A surrogate without a natural <code>UNIQUE</code> allows the same entity twice.</li>\n  <li>σ = <code>WHERE</code>, π = <code>SELECT DISTINCT</code>, ρ = <code>AS</code>, × = <code>CROSS JOIN</code>, ⋈ = <code>JOIN</code>, ∪/−/∩ = <code>UNION</code>/<code>EXCEPT</code>/<code>INTERSECT</code>, ⋉/▷ = <code>EXISTS</code>/<code>NOT EXISTS</code>, ÷ = double <code>NOT EXISTS</code> or counting with <code>DISTINCT</code> (and they disagree when the divisor is empty).</li>\n  <li>Set operations match columns by position. <code>NATURAL JOIN</code> matches by name, on every same-named column, and changes semantics with an <code>ADD COLUMN</code>: avoid it.</li>\n  <li>SQL uses multisets. <code>UNION</code> deduplicates (at a cost), <code>UNION ALL</code> concatenates. 1:N joins multiply the 1 side: pre-aggregate each child before joining.</li>\n  <li>Closed world: the absence of a row is falsehood. NULL is a “missing value” mark, without saying whether it is unknown or not applicable.</li>\n  <li>Three values: <code>WHERE</code> keeps only TRUE; <code>CHECK</code> rejects only FALSE. <code>NULL = NULL</code> is NULL; use <code>IS [NOT] DISTINCT FROM</code>, <code>IS NOT TRUE</code>, <code>COALESCE</code>, <code>NULLIF</code>.</li>\n  <li><code>NOT IN (subconsulta)</code> with any NULL is never TRUE. Use <code>NOT EXISTS</code>, which also becomes an <code>Anti Join</code>.</li>\n  <li>Aggregates ignore NULL, <code>count(*)</code> does not; <code>sum</code> over zero rows is NULL. <code>GROUP BY</code>, <code>DISTINCT</code> and set operations treat NULLs as equal.</li>\n  <li><code>UNIQUE</code> accepts several NULLs, unless you use <code>NULLS NOT DISTINCT</code> (PG 15+). In <code>ORDER BY</code>, NULL is the largest value: <code>DESC</code> puts them first; use <code>NULLS LAST</code>.</li>\n  <li>Integrity errors have a stable SQLSTATE: <code>23502</code>, <code>23505</code>, <code>23503</code>, <code>23514</code>, <code>23P01</code>. Handle them by code. An FK accepts NULL (pair it with <code>NOT NULL</code> if the relationship is mandatory), a composite FK with <code>MATCH SIMPLE</code> passes when any column is null, and PostgreSQL does not index the FK column for you.</li>\n</ul>"
+  "en": "<ul>\n  <li>Relation = heading (attributes with domains) + body (set of tuples). Degree is the number of columns; cardinality, the number of rows. The real domain = type + constraints.</li>\n  <li>A table is not a spreadsheet: no row order (without <code>ORDER BY</code> there is no “first”), no semantic column order (write column lists in <code>INSERT</code> and <code>SELECT</code>), no cell addresses. <code>ctid</code> is a physical address and changes with every <code>UPDATE</code>.</li>\n  <li>A superkey identifies; a candidate is a minimal superkey; the primary is the chosen candidate; the others become <code>UNIQUE</code>. Uniqueness in the current data (an empty <code>GROUP BY … HAVING count(*) &gt; 1</code>) does not make anything a key.</li>\n  <li>A surrogate PK + <code>UNIQUE</code> on the natural key is the robust pattern. A surrogate without a natural <code>UNIQUE</code> allows the same entity twice.</li>\n  <li>σ = <code>WHERE</code>, π = <code>SELECT DISTINCT</code>, ρ = <code>AS</code>, × = <code>CROSS JOIN</code>, ⋈ = <code>JOIN</code>, ∪/−/∩ = <code>UNION</code>/<code>EXCEPT</code>/<code>INTERSECT</code>, ⋉/▷ = <code>EXISTS</code>/<code>NOT EXISTS</code>, ÷ = double <code>NOT EXISTS</code> or counting with <code>DISTINCT</code> (and they disagree when the divisor is empty).</li>\n  <li>Set operations match columns by position. <code>NATURAL JOIN</code> matches by name, on every same-named column, and changes semantics with an <code>ADD COLUMN</code>: avoid it.</li>\n  <li>SQL uses multisets. <code>UNION</code> deduplicates (at a cost), <code>UNION ALL</code> concatenates. 1:N joins multiply the 1 side: pre-aggregate each child before joining.</li>\n  <li>Closed world: the absence of a row is falsehood. NULL is a “missing value” mark, without saying whether it is unknown or not applicable.</li>\n  <li>Three values: <code>WHERE</code> keeps only TRUE; <code>CHECK</code> rejects only FALSE. <code>NULL = NULL</code> is NULL; use <code>IS [NOT] DISTINCT FROM</code>, <code>IS NOT TRUE</code>, <code>COALESCE</code>, <code>NULLIF</code>.</li>\n  <li><code>NOT IN (subquery)</code> with any NULL is never TRUE. Use <code>NOT EXISTS</code>, which also becomes an <code>Anti Join</code>.</li>\n  <li>Aggregates ignore NULL, <code>count(*)</code> does not; <code>sum</code> over zero rows is NULL. <code>GROUP BY</code>, <code>DISTINCT</code> and set operations treat NULLs as equal.</li>\n  <li><code>UNIQUE</code> accepts several NULLs, unless you use <code>NULLS NOT DISTINCT</code> (PG 15+). In <code>ORDER BY</code>, NULL is the largest value: <code>DESC</code> puts them first; use <code>NULLS LAST</code>.</li>\n  <li>Integrity errors have a stable SQLSTATE: <code>23502</code>, <code>23505</code>, <code>23503</code>, <code>23514</code>, <code>23P01</code>. Handle them by code. An FK accepts NULL (pair it with <code>NOT NULL</code> if the relationship is mandatory), a composite FK with <code>MATCH SIMPLE</code> passes when any column is null, and PostgreSQL does not index the FK column for you.</li>\n</ul>",
+  "allow": "code"
  },
  "c01-11/1:text": {
   "src": "20845be5ae68",

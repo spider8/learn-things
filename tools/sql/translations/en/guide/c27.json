@@ -23,6 +23,11 @@
   "src": "23713ceef43b",
   "en": "The roles in this chapter"
  },
+ "c27-1/2:sql": {
+  "src": "1dfe48209507",
+  "en": "SELECT r.rolname, r.rolcanlogin AS login, r.rolinherit AS inherit,\n       r.rolsuper AS super, r.rolbypassrls AS bypassrls,\n       coalesce(string_agg(g.rolname || CASE WHEN NOT m.inherit_option THEN ' (no inherit)' ELSE '' END, ', '\n                           ORDER BY g.rolname), '') AS membro_de\nFROM pg_roles r\nLEFT JOIN pg_auth_members m ON m.member = r.oid\nLEFT JOIN pg_roles g ON g.oid = m.roleid\nWHERE r.rolname LIKE 'c27%' OR r.rolname = current_user\nGROUP BY r.rolname, r.rolcanlogin, r.rolinherit, r.rolsuper, r.rolbypassrls\nORDER BY r.rolname;",
+  "allow": "literals"
+ },
  "c27-1/3:html": {
   "src": "17cac7912652",
   "en": "<p>The setup created a small scenario. <code>c27_leitura</code> and <code>c27_escrita</code> are groups (no <code>LOGIN</code>); <code>c27_ana</code> is a member of <code>c27_leitura</code> and inherits its privileges; <code>c27_bruno</code> is a member of <code>c27_leitura</code> <em>without inheritance</em> and of <code>c27_escrita</code> with inheritance. You are connected as <code>postgres</code>, a superuser.</p>"
@@ -365,7 +370,8 @@
  },
  "c27-3/14:html": {
   "src": "b9c312798751",
-  "en": "<p>The raw ACL has the format <code>role=privilégios/quem_concedeu</code>, with one letter per privilege: <code>r</code> SELECT, <code>a</code> INSERT, <code>w</code> UPDATE, <code>d</code> DELETE, <code>D</code> TRUNCATE, <code>x</code> REFERENCES, <code>t</code> TRIGGER, <code>m</code> MAINTAIN, <code>X</code> EXECUTE, <code>U</code> USAGE, <code>C</code> CREATE, <code>T</code> TEMPORARY, <code>c</code> CONNECT; a <code>*</code> after the letter means <code>WITH GRANT OPTION</code>. <code>aclexplode</code> turns this into rows, and it is what you use to generate access reports. <code>grantee = 0</code> (shown as <code>-</code>) is <code>PUBLIC</code>.</p>"
+  "en": "<p>The raw ACL has the format <code>role=privileges/grantor</code>, with one letter per privilege: <code>r</code> SELECT, <code>a</code> INSERT, <code>w</code> UPDATE, <code>d</code> DELETE, <code>D</code> TRUNCATE, <code>x</code> REFERENCES, <code>t</code> TRIGGER, <code>m</code> MAINTAIN, <code>X</code> EXECUTE, <code>U</code> USAGE, <code>C</code> CREATE, <code>T</code> TEMPORARY, <code>c</code> CONNECT; a <code>*</code> after the letter means <code>WITH GRANT OPTION</code>. <code>aclexplode</code> turns this into rows, and it is what you use to generate access reports. <code>grantee = 0</code> (shown as <code>-</code>) is <code>PUBLIC</code>.</p>",
+  "allow": "code"
  },
  "c27-3/15:num": {
   "src": "846513e669a2",
@@ -497,13 +503,13 @@
   "src": "9d7637106ef9",
   "en": "<p>When <code>pg_catalog</code> and <code>pg_temp</code> do not appear in the <code>search_path</code>, PostgreSQL searches <code>pg_temp</code> first (only for relations, not for functions and operators) and <code>pg_catalog</code> right after. Any user with the <code>TEMPORARY</code> privilege on the database (which <code>PUBLIC</code> has by default) can create a temporary table with the same name as an unqualified table in the function. Putting <code>pg_temp</code> explicitly at the end closes that door.</p>"
  },
- "c27-4/11:options/A": {
-  "src": "85b952aca29d",
-  "en": "No: without <code>pg_catalog</code> in the path, functions such as <code>lower</code> are no longer found."
- },
  "c27-4/11:options/B": {
   "src": "38d3b2536650",
   "en": "Almost: <code>pg_catalog</code> is searched implicitly before <code>app</code>, but <code>pg_temp</code> is searched implicitly <em>first</em> for tables and views, so a caller can create a temporary table with the name of an unqualified table the function uses."
+ },
+ "c27-4/11:options/A": {
+  "src": "85b952aca29d",
+  "en": "No: without <code>pg_catalog</code> in the path, functions such as <code>lower</code> are no longer found."
  },
  "c27-4/11:options/C": {
   "src": "876c113f79bc",
@@ -640,6 +646,11 @@
  "c27-5/26:title": {
   "src": "cc03ccad70fd",
   "en": "User functions only see the allowed rows"
+ },
+ "c27-5/26:sql": {
+  "src": "601993aa9e2f",
+  "en": "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '5';\nCREATE FUNCTION pg_temp.espia(t text, tenant int) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  IF tenant <> 5 THEN RAISE NOTICE 'leaked: % from tenant %', t, tenant; END IF;\n  RETURN true;\nEND $$;\n\nSELECT count(*) AS vistos FROM tickets WHERE pg_temp.espia(titulo, tenant_id);\nEXPLAIN (COSTS OFF) SELECT count(*) FROM tickets WHERE pg_temp.espia(titulo, tenant_id) AND id = 45;",
+  "allow": "literals"
  },
  "c27-5/27:html": {
   "src": "bad63fef8cd6",
@@ -811,7 +822,8 @@
  },
  "c27-6/9:text": {
   "src": "06a77379a363",
-  "en": "import { Pool, escapeIdentifier } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('coluna inválida');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using."
+  "en": "import { Pool, escapeIdentifier } from 'pg';\nconst pool = new Pool();\n\n// VULNERABLE: the template string builds the text before it reaches the driver\nasync function buscarRuim(tenantId: number, termo: string) {\n  return pool.query(`SELECT id, titulo FROM documentos\n                     WHERE tenant_id = ${tenantId} AND titulo ILIKE '%${termo}%'`);\n}\n\n// SAFE: fixed text + parameters. The driver uses the extended protocol:\n// Parse with $1/$2, Bind with the values, and the server never interprets them as SQL.\nasync function buscar(tenantId: number, termo: string) {\n  return pool.query(\n    'SELECT id, titulo FROM documentos WHERE tenant_id = $1 AND titulo ILIKE $2',\n    [tenantId, `%${termo}%`],\n  );\n}\n\n// Identifiers cannot be parameters. Allowlist first, escape after.\nconst COLUNAS_ORDENAVEIS = new Set(['titulo', 'criado_em', 'id']);\nasync function listar(tenantId: number, ordenarPor: string, desc: boolean) {\n  if (!COLUNAS_ORDENAVEIS.has(ordenarPor)) throw new Error('invalid column');\n  const col = escapeIdentifier(ordenarPor);   // exported by the pg package (8.11+); also exists on client\n  return pool.query(\n    `SELECT id, titulo FROM documentos WHERE tenant_id = $1 ORDER BY ${col} ${desc ? 'DESC' : 'ASC'}, id`,\n    [tenantId],\n  );\n}\n\n// Tagged templates from libraries such as postgres.js or slonik ARE parameterized:\n//   sql`SELECT … WHERE tenant_id = ${tenantId}`  → becomes $1 under the hood.\n// The syntax is almost identical to the vulnerable version above. Know which one you are using.",
+  "allow": "literals"
  },
  "c27-6/10:html": {
   "src": "096b78f562b1",
@@ -993,13 +1005,13 @@
   "src": "e48b4d0bd07f",
   "en": "Against everything: the traffic is encrypted and the server is authenticated."
  },
- "c27-7/16:options/B": {
-  "src": "41d26d80d329",
-  "en": "Against someone who only listens to the network, but not against a fake server along the way, because the certificate is not verified."
- },
  "c27-7/16:options/C": {
   "src": "d4b589a2edff",
   "en": "Against nothing: <code>require</code> only turns TLS on if the server asks for it."
+ },
+ "c27-7/16:options/B": {
+  "src": "41d26d80d329",
+  "en": "Against someone who only listens to the network, but not against a fake server along the way, because the certificate is not verified."
  },
  "c27-7/16:options/D": {
   "src": "1ec44ab203ae",

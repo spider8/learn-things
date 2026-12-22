@@ -378,7 +378,8 @@
  },
  "c26-4/3/0:html": {
   "src": "d7452a307b11",
-  "en": "<p><code>WITH CHECK OPTION</code> is only checked in the automatic translation. On a view with an <code>INSTEAD OF</code> trigger, checking is the function's responsibility. And <code>ON CONFLICT (coluna)</code> on a view with <code>INSTEAD OF</code> fails with <code>42P10</code>: the view has no unique index from which to infer the conflict. Deduplicating becomes the function's job too.</p>"
+  "en": "<p><code>WITH CHECK OPTION</code> is only checked in the automatic translation. On a view with an <code>INSTEAD OF</code> trigger, checking is the function's responsibility. And <code>ON CONFLICT (column)</code> on a view with <code>INSTEAD OF</code> fails with <code>42P10</code>: the view has no unique index from which to infer the conflict. Deduplicating becomes the function's job too.</p>",
+  "allow": "code"
  },
  "c26-4/4:num": {
   "src": "a986db88d593",
@@ -420,6 +421,11 @@
   "src": "ad16bb30b6cf",
   "en": "The leak: a cheap function sees everything"
  },
+ "c26-5/3:sql": {
+  "src": "ad7bf8dc9bc6",
+  "en": "SET ROLE c26_leitor;\n\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'ninguém';",
+  "allow": "literals"
+ },
  "c26-5/4:html": {
   "src": "398d08d799e6",
   "en": "<p>The query returns no rows, but the messages at the top of the output list the salary of <strong>every</strong> employee, including the CEO and the people in Operações. What happened: the view was expanded, and the planner combined the conditions <code>departamento = 'Tecnologia'</code> (from the view) and <code>espia(…)</code> (from the reader) into a single <code>Filter</code>, ordered by cost. With a cost of almost zero, <code>espia</code> is evaluated first, on every row of the table, before the view's filter. Any function that lets the value escape (a message, an error with the value in its text, a write to a table) becomes a leakage channel.</p>",
@@ -436,6 +442,11 @@
  "c26-5/7:title": {
   "src": "f1b4caa71383",
   "en": "The barrier closes the leak"
+ },
+ "c26-5/7:sql": {
+  "src": "561416a4dbe1",
+  "en": "ALTER VIEW v_equipe_tecnologia SET (security_barrier = true);\n\nSET ROLE c26_leitor;\nCREATE FUNCTION pg_temp.espia(n text, s numeric) RETURNS boolean\nLANGUAGE plpgsql COST 0.0000001 AS $$\nBEGIN\n  RAISE NOTICE '% earns %', n, s;\n  RETURN true;\nEND $$;\n\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario);\nEXPLAIN (COSTS OFF)\nSELECT nome FROM v_equipe_tecnologia WHERE pg_temp.espia(nome, salario) AND cargo = 'ninguém';",
+  "allow": "literals"
  },
  "c26-5/8:html": {
   "src": "331ea5eb2810",
@@ -529,10 +540,6 @@
   "src": "4bccd09bcb46",
   "en": "Nothing changes: <code>ILIKE</code> is a built-in operator and can always be pushed down."
  },
- "c26-5/17:options/B": {
-  "src": "0c5ae9d856b4",
-  "en": "The <code>ILIKE</code> filter stays above the barrier, applied after the view's filter, because the function behind the operator is not <code>LEAKPROOF</code>."
- },
  "c26-5/17:options/C": {
   "src": "0b05844bb598",
   "en": "The query fails: views with a barrier do not accept filters with functions."
@@ -540,6 +547,10 @@
  "c26-5/17:options/D": {
   "src": "dcc3fa35c786",
   "en": "The <code>ILIKE</code> is evaluated first, because it is more selective."
+ },
+ "c26-5/17:options/B": {
+  "src": "0c5ae9d856b4",
+  "en": "The <code>ILIKE</code> filter stays above the barrier, applied after the view's filter, because the function behind the operator is not <code>LEAKPROOF</code>."
  },
  "c26-6:title": {
   "src": "61ee3f3871d7",
@@ -643,7 +654,8 @@
  },
  "c26-7/0:html": {
   "src": "7d0448a403cd",
-  "en": "<p><code>CREATE RECURSIVE VIEW nome (colunas) AS …</code> is sugar for a view whose body is a <code>WITH RECURSIVE</code>. The column list is mandatory. Hierarchies (categories, org charts, nested comments) are the use case:</p>"
+  "en": "<p><code>CREATE RECURSIVE VIEW name (columns) AS …</code> is sugar for a view whose body is a <code>WITH RECURSIVE</code>. The column list is mandatory. Hierarchies (categories, org charts, nested comments) are the use case:</p>",
+  "allow": "code"
  },
  "c26-7/1:title": {
   "src": "7d14b2d290f0",
@@ -1021,6 +1033,10 @@
   "src": "71fb98df75b8",
   "en": "<p>The concurrent refresh's <code>EXCLUSIVE</code> lock conflicts with itself, so refreshes of the same MV are serialized. Reads are not affected. A naive scheduler piles up jobs; use an advisory lock (<code>pg_try_advisory_lock</code>) to skip the round if the previous one is still running, and treat the refresh duration as a metric to monitor.</p>"
  },
+ "c26-9/18:options/C": {
+  "src": "ee18f1d8da91",
+  "en": "The refreshes queue up (the second waits for the first one's lock), staleness grows without bound and the job's connections pile up."
+ },
  "c26-9/18:options/A": {
   "src": "8d1d1af642be",
   "en": "The refreshes run in parallel and the MV becomes inconsistent."
@@ -1028,10 +1044,6 @@
  "c26-9/18:options/B": {
   "src": "50a5d975ad98",
   "en": "The dashboard's reads start blocking until each refresh finishes."
- },
- "c26-9/18:options/C": {
-  "src": "ee18f1d8da91",
-  "en": "The refreshes queue up (the second waits for the first one's lock), staleness grows without bound and the job's connections pile up."
  },
  "c26-9/18:options/D": {
   "src": "b31b19e4f900",

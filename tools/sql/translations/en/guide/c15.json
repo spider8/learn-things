@@ -171,13 +171,13 @@
   "src": "1832acc2440b",
   "en": "<p>A hash join builds a hash table from the entire inner side (the <code>Hash</code> node) and then reads the outer side as a stream, looking up each row in the table. That is why the startup of a <code>Hash Join</code> includes the total cost of the inner side, and why the planner prefers to put the smaller input on that side. The join that sorts both inputs is the merge join.</p>"
  },
- "c15-1/15:options/A": {
-  "src": "130602cf7e61",
-  "en": "The outer (probe) child, which is read in full first."
- },
  "c15-1/15:options/B": {
   "src": "a39fb7d2b413",
   "en": "The <code>Hash</code> node over the inner child: the hash table must be complete before the first probe."
+ },
+ "c15-1/15:options/A": {
+  "src": "130602cf7e61",
+  "en": "The outer (probe) child, which is read in full first."
  },
  "c15-1/15:options/C": {
   "src": "9d28df413993",
@@ -471,13 +471,13 @@
   "src": "0f0a7efd4074",
   "en": "0.015 ms: that is the node's time."
  },
- "c15-3/15:options/B": {
-  "src": "65e18b78561b",
-  "en": "0.005 ms: the difference between the two times."
- },
  "c15-3/15:options/C": {
   "src": "7a412e891281",
   "en": "About 750 ms: 0.015 ms per execution times 50 thousand executions."
+ },
+ "c15-3/15:options/B": {
+  "src": "65e18b78561b",
+  "en": "0.005 ms: the difference between the two times."
  },
  "c15-3/15:options/D": {
   "src": "c11af15c46aa",
@@ -1249,10 +1249,6 @@
   "src": "1cfd0a0bda49",
   "en": "The whole table was sorted in memory, in 40 kB."
  },
- "c15-8/13:options/B": {
-  "src": "81598b8ddc40",
-  "en": "The whole table was read, but only a 50-row heap was kept; the dominant cost is the scan, not the sort."
- },
  "c15-8/13:options/C": {
   "src": "16fd952a827d",
   "en": "The sort went to disk, because 10 million rows don't fit in 40 kB."
@@ -1260,6 +1256,10 @@
  "c15-8/13:options/D": {
   "src": "d6d2835f6cae",
   "en": "An index on <code>criado_em</code> would not help, because the sort is already efficient."
+ },
+ "c15-8/13:options/B": {
+  "src": "81598b8ddc40",
+  "en": "The whole table was read, but only a 50-row heap was kept; the dominant cost is the scan, not the sort."
  },
  "c15-9:title": {
   "src": "abc1f196935f",
@@ -1284,6 +1284,11 @@
  "c15-9/3:title": {
   "src": "05827c32cba3",
   "en": "Comparing three join algorithms on the same query"
+ },
+ "c15-9/3:sql": {
+  "src": "c953fc014d47",
+  "en": "CREATE TEMP TABLE comparacao (config text, no text, custo numeric, ms numeric);\nINSERT INTO comparacao\nSELECT 'default', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSET enable_hashjoin = off;\nINSERT INTO comparacao\nSELECT 'no hash join', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSET enable_mergejoin = off;\nINSERT INTO comparacao\nSELECT 'no hash or merge', j ->> 'Node Type', (j ->> 'Total Cost')::numeric, (j ->> 'Actual Total Time')::numeric\nFROM plano_analyze('SELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000') AS j;\n\nSELECT * FROM comparacao ORDER BY custo;\n\nEXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF)\nSELECT c.nome, p.valor FROM pedidos_g p JOIN clientes_g c ON c.id = p.cliente_id WHERE p.id <= 100000;",
+  "allow": "literals"
  },
  "c15-9/4:html": {
   "src": "e23ff964d447",
@@ -1481,6 +1486,10 @@
   "src": "738b95c19c04",
   "en": "<p>The comparison is between estimated costs, and the average depends on which values came first. The generic plan uses indexes normally (we saw a <code>Bitmap Index Scan</code> with <code>status = $1</code>); what it does not do is adapt the plan to the value. It estimates with the column's average selectivity, and for skewed columns the average does not represent any real value.</p>"
  },
+ "c15-10/12:options/C": {
+  "src": "ac5743c775c4",
+  "en": "Because the decision compares the generic plan's cost with the average of the first 5 custom plans; if those were for common, expensive values, the generic plan looks cheap and gets used for every value."
+ },
  "c15-10/12:options/A": {
   "src": "331d4421e224",
   "en": "Because the generic plan is always a <code>Seq Scan</code>."
@@ -1488,10 +1497,6 @@
  "c15-10/12:options/B": {
   "src": "7727dd7aed7d",
   "en": "Because generic plans ignore indexes."
- },
- "c15-10/12:options/C": {
-  "src": "ac5743c775c4",
-  "en": "Because the decision compares the generic plan's cost with the average of the first 5 custom plans; if those were for common, expensive values, the generic plan looks cheap and gets used for every value."
  },
  "c15-10/12:options/D": {
   "src": "2d30d3577b96",

@@ -632,6 +632,11 @@
   "src": "a70e9130d0e1",
   "en": "N+1 without a network: one query per user"
  },
+ "c16-4/5:sql": {
+  "src": "be4aeaa0a7cf",
+  "en": "DO $$\nDECLARE\n  u record; n int := 0; s numeric;\n  t0 timestamptz := clock_timestamp();\nBEGIN\n  FOR u IN SELECT id FROM usuarios WHERE uf = 'BA' LOOP\n    SELECT sum(total) INTO s FROM vendas WHERE usuario_id = u.id;\n    n := n + 1;\n  END LOOP;\n  RAISE NOTICE '% queries in % ms', n,\n    round(extract(epoch FROM clock_timestamp() - t0) * 1000);\nEND $$;",
+  "allow": "literals"
+ },
  "c16-4/6:html": {
   "src": "ed0e88375732",
   "en": "<p>Now add network latency with <code>pg_sleep</code>. The request is 0.2 ms per round trip, but the timer rounds up and each real pause ends up closer to 1 ms, a common latency for a managed database in another availability zone. So the example doesn't take long, it uses only the first 500 users from Bahia:</p>"
@@ -941,6 +946,11 @@
  "c16-6/1:title": {
   "src": "00f0789aa916",
   "en": "20 thousand INSERTs versus one INSERT … SELECT"
+ },
+ "c16-6/1:sql": {
+  "src": "b334309e4ee8",
+  "en": "CREATE TABLE t_linha (id int, x text);\nCREATE TABLE t_lote  (id int, x text);\nDO $$\nDECLARE t0 timestamptz;\nBEGIN\n  t0 := clock_timestamp();\n  FOR i IN 1..20000 LOOP\n    INSERT INTO t_linha VALUES (i, 'x');\n  END LOOP;\n  RAISE NOTICE 'row by row: % ms', round(extract(epoch FROM clock_timestamp() - t0) * 1000);\n\n  t0 := clock_timestamp();\n  INSERT INTO t_lote SELECT i, 'x' FROM generate_series(1, 20000) i;\n  RAISE NOTICE 'in one batch: % ms', round(extract(epoch FROM clock_timestamp() - t0) * 1000);\nEND $$;",
+  "allow": "literals"
  },
  "c16-6/2:html": {
   "src": "1ddae7b5375e",
@@ -1633,7 +1643,8 @@
  },
  "c16-10/18/0:html": {
   "src": "c8c5e0dd72ef",
-  "en": "<p>Unlike <code>VACUUM</code>, <code>ANALYZE</code> runs inside a transaction block, and the example above proves it: it's inside the example's <code>BEGIN … ROLLBACK</code>. The new statistics take effect immediately for the transaction itself. If it is rolled back, the <code>pg_statistic</code> rows are too (run the example twice: the first plan is still bad). <code>reltuples</code>/<code>relpages</code>, on the other hand, are written “in place”, without MVCC, and stay even after a rollback. In practice: in a job that loads data and queries it right after, run <code>ANALYZE tabela</code> immediately after the load, in the same transaction or not. Autovacuum doesn't solve this case: it only sees the rows after the commit, only acts when the changes exceed <code>autovacuum_analyze_threshold + autovacuum_analyze_scale_factor × reltuples</code> (50 + 10% by default) and runs at its own pace. Temporary tables are never analyzed by autovacuum.</p>"
+  "en": "<p>Unlike <code>VACUUM</code>, <code>ANALYZE</code> runs inside a transaction block, and the example above proves it: it's inside the example's <code>BEGIN … ROLLBACK</code>. The new statistics take effect immediately for the transaction itself. If it is rolled back, the <code>pg_statistic</code> rows are too (run the example twice: the first plan is still bad). <code>reltuples</code>/<code>relpages</code>, on the other hand, are written “in place”, without MVCC, and stay even after a rollback. In practice: in a job that loads data and queries it right after, run <code>ANALYZE table</code> immediately after the load, in the same transaction or not. Autovacuum doesn't solve this case: it only sees the rows after the commit, only acts when the changes exceed <code>autovacuum_analyze_threshold + autovacuum_analyze_scale_factor × reltuples</code> (50 + 10% by default) and runs at its own pace. Temporary tables are never analyzed by autovacuum.</p>",
+  "allow": "code"
  },
  "c16-10/19:lang": {
   "src": "df1f10a729c7",

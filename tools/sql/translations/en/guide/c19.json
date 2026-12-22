@@ -123,6 +123,11 @@
   "src": "a7621855e636",
   "en": "INSERT, UPDATE and DELETE seen on the page"
  },
+ "c19-1/13:sql": {
+  "src": "fe2b077bd9a8",
+  "en": "DROP TABLE IF EXISTS vida;\nCREATE TABLE vida (id int, v text);\nINSERT INTO vida VALUES (1, 'original');\nSELECT 'after the INSERT' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nBEGIN;\nUPDATE vida SET v = 'alterada' WHERE id = 1;\nSELECT pg_current_xact_id() AS xid_do_update;\nCOMMIT;\nSELECT 'after the UPDATE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nDELETE FROM vida WHERE id = 1;\nSELECT 'after the DELETE' AS etapa, lp, t_xmin, t_xmax, t_ctid FROM heap_page_items(get_raw_page('vida', 0));\nSELECT count(*) AS linhas_visiveis FROM vida;",
+  "allow": "literals"
+ },
  "c19-1/14:html": {
   "src": "0995a2b6c8e6",
   "en": "<p>After the <code>UPDATE</code>, version 1 got a <code>t_xmax</code> equal to the <code>UPDATE</code>'s xid and <code>t_ctid = (0,2)</code>; version 2 was born with a <code>t_xmin</code> equal to that same xid. After the <code>DELETE</code>, the only physical change is version 2's <code>t_xmax</code>. The table has zero visible rows and two tuples taking up space.</p>"
@@ -223,6 +228,10 @@
   "src": "1b4aade09a90",
   "en": "<p>Each <code>UPDATE</code> writes a new version and marks the previous one with <code>xmax</code>. The old ones only disappear through pruning or <code>VACUUM</code>, and only after no active snapshot could still need them. The isolation level changes who sees which version, not how many are written.</p>"
  },
+ "c19-1/21:options/C": {
+  "src": "626ffc3e8b2d",
+  "en": "Four: the original and a new one per <code>UPDATE</code>."
+ },
  "c19-1/21:options/A": {
   "src": "2c4b74c37371",
   "en": "One: each <code>UPDATE</code> overwrites the previous one."
@@ -230,10 +239,6 @@
  "c19-1/21:options/B": {
   "src": "9a078a75b327",
   "en": "Two: the current one and the one immediately before it, for rollback."
- },
- "c19-1/21:options/C": {
-  "src": "626ffc3e8b2d",
-  "en": "Four: the original and a new one per <code>UPDATE</code>."
  },
  "c19-1/21:options/D": {
   "src": "77d76f883d06",
@@ -371,6 +376,11 @@
   "src": "bd76c228a2ff",
   "en": "The first SELECT writes the hint bits"
  },
+ "c19-3/2:sql": {
+  "src": "c8a69d092359",
+  "en": "DROP TABLE IF EXISTS dicas;\nCREATE TABLE dicas (id int, v text);\nBEGIN;\nINSERT INTO dicas VALUES (1, 'commitada');\nCOMMIT;\nSELECT 'before reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));\nSELECT * FROM dicas;\nSELECT 'after reading' AS momento, lp, t_xmin, (heap_tuple_infomask_flags(t_infomask, t_infomask2)).raw_flags\nFROM heap_page_items(get_raw_page('dicas', 0));",
+  "allow": "literals"
+ },
  "c19-3/3:html": {
   "src": "190878d333be",
   "en": "<p>Right after the <code>INSERT</code>, the tuple only has <code>HEAP_XMAX_INVALID</code> (known at creation: nobody deleted it). The <code>SELECT * FROM dicas</code> had to consult the commit log to find out whether the <code>t_xmin</code> committed, and wrote <code>HEAP_XMIN_COMMITTED</code>. Reading a page can therefore <strong>dirty it</strong> and cause it to be written to disk later.</p>"
@@ -431,13 +441,13 @@
   "src": "7a092f51b422",
   "en": "<code>count(*)</code> updates the table's statistics in the catalog on every page."
  },
- "c19-3/8:options/B": {
-  "src": "3f23d1f0e39e",
-  "en": "It writes hint bits on every tuple, dirtying every page (and, with checksums, generating full page images in the WAL)."
- },
  "c19-3/8:options/C": {
   "src": "cf9e05c818c4",
   "en": "PostgreSQL rewrites the pages to compact the tuples that were read."
+ },
+ "c19-3/8:options/B": {
+  "src": "3f23d1f0e39e",
+  "en": "It writes hint bits on every tuple, dirtying every page (and, with checksums, generating full page images in the WAL)."
  },
  "c19-3/8:options/D": {
   "src": "78000671e612",
@@ -591,10 +601,6 @@
   "src": "0ea45d0d2693",
   "en": "The default fillfactor of 100 prevents HOT on any table."
  },
- "c19-4/20:options/B": {
-  "src": "4245471dbec5",
-  "en": "The index on <code>ultimo_acesso</code> makes every update change an indexed column, so none is HOT and all three indexes get one entry per update."
- },
  "c19-4/20:options/C": {
   "src": "d186deb80abe",
   "en": "<code>now()</code> makes the update nondeterministic, which turns HOT off."
@@ -602,6 +608,10 @@
  "c19-4/20:options/D": {
   "src": "78cb9e909ecc",
   "en": "The PK on <code>id</code> forces PostgreSQL to create a new index entry on every update."
+ },
+ "c19-4/20:options/B": {
+  "src": "4245471dbec5",
+  "en": "The index on <code>ultimo_acesso</code> makes every update change an indexed column, so none is HOT and all three indexes get one entry per update."
  },
  "c19-5:title": {
   "src": "3c0be2d258bd",
@@ -630,6 +640,11 @@
  "c19-5/5:title": {
   "src": "c98de6929b39",
   "en": "Deleting at the end returns space; at the start, it doesn't"
+ },
+ "c19-5/5:sql": {
+  "src": "d177646ab044",
+  "en": "DROP TABLE IF EXISTS vac2;\nCREATE TABLE vac2 (id int PRIMARY KEY, v text NOT NULL);\nINSERT INTO vac2 SELECT g, repeat('x', 100) FROM generate_series(1, 20000) g;\nSELECT 'before' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id > 15000;\nVACUUM vac2;\nSELECT 'deleted the end + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nDELETE FROM vac2 WHERE id <= 10000;\nVACUUM vac2;\nSELECT 'deleted the start + VACUUM' AS momento, pg_relation_size('vac2') / 8192 AS paginas;\nSELECT count(*) AS paginas_vazias\nFROM generate_series(0, pg_relation_size('vac2') / 8192 - 1) AS blk\nWHERE NOT EXISTS (SELECT 1 FROM heap_page_items(get_raw_page('vac2', blk::int)) WHERE lp_flags = 1);\nVACUUM FULL vac2;\nSELECT 'after VACUUM FULL' AS momento, pg_relation_size('vac2') / 8192 AS paginas;",
+  "allow": "literals"
  },
  "c19-5/6:html": {
   "src": "8d56a3c7caab",
@@ -1080,6 +1095,10 @@
   "src": "2a398bad881d",
   "en": "<p>PostgreSQL never actually lets wraparound happen: before that, it stops assigning xids, and any write fails. To get out, you have to remove whatever is holding back the horizon and run <code>VACUUM</code> on the oldest tables (in recent versions, in normal multi-user mode; single-user mode is no longer necessary or recommended). The “start over from zero” option is exactly the disaster that freezing prevents.</p>"
  },
+ "c19-8/12:options/C": {
+  "src": "20ac8825dd9f",
+  "en": "The server rejects statements that need a new xid; reads keep working."
+ },
  "c19-8/12:options/A": {
   "src": "31ad2cd80a9f",
   "en": "The oldest data is deleted automatically to free up xids."
@@ -1087,10 +1106,6 @@
  "c19-8/12:options/B": {
   "src": "343ff76d3464",
   "en": "The server restarts on its own in single-user mode."
- },
- "c19-8/12:options/C": {
-  "src": "20ac8825dd9f",
-  "en": "The server rejects statements that need a new xid; reads keep working."
  },
  "c19-8/12:options/D": {
   "src": "a6cbd0798898",

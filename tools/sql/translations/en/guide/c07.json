@@ -205,7 +205,8 @@
  },
  "c07-2/9:html": {
   "src": "09feca70c243",
-  "en": "<ul>\n  <li><code>EXISTS</code> and <code>IN (subconsulta)</code> in the <code>WHERE</code>, connected by <code>AND</code> at the top level: become a <strong>semi-join</strong>.</li>\n  <li><code>NOT EXISTS</code>: becomes an <strong>anti-join</strong>.</li>\n  <li><code>NOT IN (subconsulta)</code>: does <strong>not</strong> become an anti-join (because of <code>NULL</code>, as we will see in the next section). It stays a SubPlan, usually in the <em>hashed</em> form.</li>\n  <li>Scalar subqueries (in the <code>SELECT</code> list or compared with <code>=</code>, <code>&gt;</code>…), <code>ALL</code>, and <code>EXISTS</code> inside an <code>OR</code>: stay SubPlans. PostgreSQL does not “decorrelate” scalar subqueries with an aggregate.</li>\n</ul>"
+  "en": "<ul>\n  <li><code>EXISTS</code> and <code>IN (subquery)</code> in the <code>WHERE</code>, connected by <code>AND</code> at the top level: become a <strong>semi-join</strong>.</li>\n  <li><code>NOT EXISTS</code>: becomes an <strong>anti-join</strong>.</li>\n  <li><code>NOT IN (subquery)</code>: does <strong>not</strong> become an anti-join (because of <code>NULL</code>, as we will see in the next section). It stays a SubPlan, usually in the <em>hashed</em> form.</li>\n  <li>Scalar subqueries (in the <code>SELECT</code> list or compared with <code>=</code>, <code>&gt;</code>…), <code>ALL</code>, and <code>EXISTS</code> inside an <code>OR</code>: stay SubPlans. PostgreSQL does not “decorrelate” scalar subqueries with an aggregate.</li>\n</ul>",
+  "allow": "code"
  },
  "c07-2/10:title": {
   "src": "cd629e5928f2",
@@ -331,21 +332,40 @@
   "src": "b1d8e9004278",
   "en": "<p>Four ways to ask something about a <em>set</em> of rows returned by a subquery. All of them follow three-valued logic, and that is where the pitfalls live.</p>"
  },
+ "c07-3/1:items/0/term": {
+  "src": "bfb449cf9956",
+  "en": "<code>x IN (subquery)</code>",
+  "allow": "code"
+ },
  "c07-3/1:items/0/html": {
   "src": "b0237551cce9",
-  "en": "Identical to <code>x = ANY (subconsulta)</code>. True if some row equals <code>x</code>."
+  "en": "Identical to <code>x = ANY (subquery)</code>. True if some row equals <code>x</code>.",
+  "allow": "code"
  },
  "c07-3/1:items/1/term": {
   "src": "769cc298a485",
-  "en": "<code>x op ANY (subconsulta)</code> / <code>SOME</code>"
+  "en": "<code>x op ANY (subquery)</code> / <code>SOME</code>",
+  "allow": "code"
  },
  "c07-3/1:items/1/html": {
   "src": "f7860248133b",
-  "en": "True if <code>x op linha</code> is true for <strong>some</strong> row. <code>SOME</code> is a synonym."
+  "en": "True if <code>x op row</code> is true for <strong>some</strong> row. <code>SOME</code> is a synonym.",
+  "allow": "code"
+ },
+ "c07-3/1:items/2/term": {
+  "src": "c17cff260aeb",
+  "en": "<code>x op ALL (subquery)</code>",
+  "allow": "code"
  },
  "c07-3/1:items/2/html": {
   "src": "33c566440045",
-  "en": "True if <code>x op linha</code> is true for <strong>all</strong> rows. With an empty set, it is true."
+  "en": "True if <code>x op row</code> is true for <strong>all</strong> rows. With an empty set, it is true.",
+  "allow": "code"
+ },
+ "c07-3/1:items/3/term": {
+  "src": "3b7aa9e706c5",
+  "en": "<code>EXISTS (subquery)</code>",
+  "allow": "code"
  },
  "c07-3/1:items/3/html": {
   "src": "c14fe3ea4636",
@@ -425,7 +445,8 @@
  },
  "c07-3/16:html": {
   "src": "1301dfa18b48",
-  "en": "<p><code>preco &gt; ALL (subconsulta)</code> means “greater than the maximum”, with two differences from <code>preco &gt; (SELECT max(...))</code>: an empty set gives <code>TRUE</code> (with <code>max</code>, it gives <code>NULL</code>), and a <code>NULL</code> in the set contaminates the result. Choose deliberately.</p>"
+  "en": "<p><code>preco &gt; ALL (subquery)</code> means “greater than the maximum”, with two differences from <code>preco &gt; (SELECT max(...))</code>: an empty set gives <code>TRUE</code> (with <code>max</code>, it gives <code>NULL</code>), and a <code>NULL</code> in the set contaminates the result. Choose deliberately.</p>",
+  "allow": "code"
  },
  "c07-3/17:title": {
   "src": "72434706f283",
@@ -1273,7 +1294,8 @@
  },
  "c07-7/5:html": {
   "src": "14aacbc8d42d",
-  "en": "<p>Note the format of the generated columns: depth-first, <code>ordem</code> is an array of records (<code>{(1),(2),(3)}</code>), exactly the path of ids we built by hand with <code>ARRAY[id]</code>; breadth-first, it is a record <code>(nível, id)</code>. The clauses are syntactic sugar: PostgreSQL rewrites the query, adding these columns to the non-recursive and recursive terms. The gain is clarity, plus the guarantee that the column is built the right way.</p>"
+  "en": "<p>Note the format of the generated columns: depth-first, <code>ordem</code> is an array of records (<code>{(1),(2),(3)}</code>), exactly the path of ids we built by hand with <code>ARRAY[id]</code>; breadth-first, it is a record <code>(level, id)</code>. The clauses are syntactic sugar: PostgreSQL rewrites the query, adding these columns to the non-recursive and recursive terms. The gain is clarity, plus the guarantee that the column is built the right way.</p>",
+  "allow": "code"
  },
  "c07-7/6:text": {
   "src": "14456bca0e6c",
@@ -1663,7 +1685,8 @@
  },
  "c07-9/6:html": {
   "src": "feed04fa0562",
-  "en": "<p>The fix for the last one is always in the anchor: <code>SELECT 1::numeric</code>. The same goes for text built by concatenation from a <code>varchar(n)</code> column: the anchor fixes <code>varchar(n)</code>, the concatenation produces <code>text</code>, and PostgreSQL complains; use <code>coluna::text</code> in the anchor.</p>"
+  "en": "<p>The fix for the last one is always in the anchor: <code>SELECT 1::numeric</code>. The same goes for text built by concatenation from a <code>varchar(n)</code> column: the anchor fixes <code>varchar(n)</code>, the concatenation produces <code>text</code>, and PostgreSQL complains; use <code>column::text</code> in the anchor.</p>",
+  "allow": "code"
  },
  "c07-9/7:text": {
   "src": "71b7372fe21f",
@@ -1775,7 +1798,8 @@
  },
  "c07-10/0:html": {
   "src": "f8d7905337e7",
-  "en": "<ul>\n  <li>Scalar subquery: one column (checked during analysis, <code>42601</code>), at most one row (checked at execution, <code>21000</code>), zero rows gives <code>NULL</code>. An aggregate without <code>GROUP BY</code> always returns one row: <code>max</code> of nothing is <code>NULL</code>, <code>count</code> of nothing is <code>0</code>.</li>\n  <li>Uncorrelated becomes an <code>InitPlan</code> (runs once). Correlated becomes a <code>SubPlan</code> (runs per row; look at <code>loops</code>). With an index, a SubPlan can be great; without one, it is quadratic.</li>\n  <li><code>EXISTS</code>/<code>IN</code> become a semi-join and <code>NOT EXISTS</code> becomes an anti-join. Scalars with an aggregate, <code>ALL</code>, <code>NOT IN</code> and <code>EXISTS</code> inside <code>OR</code> stay SubPlans (sometimes <em>hashed</em>).</li>\n  <li><code>NOT IN (subconsulta)</code> with any <code>NULL</code> in the result returns zero rows. Use <code>NOT EXISTS</code>. <code>x &gt; ALL (vazio)</code> is true; <code>x &gt; (SELECT max(...))</code> over an empty set is <code>NULL</code>.</li>\n  <li><code>IN (lista)</code> is <code>= ANY(array)</code>; in the application, pass an array as a single parameter. <code>EXISTS</code> ignores the subquery's <code>SELECT</code> list.</li>\n  <li>Simple derived tables are flattened; with <code>GROUP BY</code>/<code>LIMIT</code>/window they become their own node, and filters only go down when it is safe. Aggregate each side at the join's granularity before joining, or fan-out multiplies sums.</li>\n  <li>A CTE that is non-recursive, side-effect free and referenced once is inlined since PG 12. Two references or a volatile function: materialized. <code>MATERIALIZED</code> creates a fence (filters and indexes do not get in); <code>NOT MATERIALIZED</code> asks for inlining, but does not beat the volatility rule.</li>\n  <li>A recursive CTE is an iterative loop over the working table. The anchor fixes the types. The recursive term cannot use aggregate functions or reference the CTE in a subquery or outer join; <code>ORDER BY</code> and <code>LIMIT</code> only inside parentheses.</li>\n  <li>Hierarchies: anchor on the roots and join on the child to go down; anchor on the node and join on the parent to go up; anchor on everyone with the root carried along for the transitive closure (sums per subtree).</li>\n  <li>Graphs with cycles: <code>UNION ALL</code> without a defense does not terminate. <code>UNION</code> only helps if the rows are nodes only. For paths, use a visited array or <code>CYCLE</code> (PG 14). <code>SEARCH DEPTH/BREADTH FIRST</code> gives the right sort column.</li>\n  <li>Path search with a CTE is exhaustive (it enumerates simple paths) and blows up on large graphs. Great for small networks; for the rest, pgRouting or the application.</li>\n  <li>Regular series: <code>generate_series</code>. Recursion when each step depends on the previous one. Calendars: generate the days and do a <code>LEFT JOIN</code> with a half-open interval.</li>\n  <li>Always a stop condition in the recursive term; the outer <code>LIMIT</code> only stops it by an accident of implementation. In production, <code>statement_timeout</code> as a safety net.</li>\n  <li>CTEs with <code>INSERT/UPDATE/DELETE … RETURNING</code> run once, to completion, and every part of the statement sees the snapshot from before the modifications.</li>\n</ul>"
+  "en": "<ul>\n  <li>Scalar subquery: one column (checked during analysis, <code>42601</code>), at most one row (checked at execution, <code>21000</code>), zero rows gives <code>NULL</code>. An aggregate without <code>GROUP BY</code> always returns one row: <code>max</code> of nothing is <code>NULL</code>, <code>count</code> of nothing is <code>0</code>.</li>\n  <li>Uncorrelated becomes an <code>InitPlan</code> (runs once). Correlated becomes a <code>SubPlan</code> (runs per row; look at <code>loops</code>). With an index, a SubPlan can be great; without one, it is quadratic.</li>\n  <li><code>EXISTS</code>/<code>IN</code> become a semi-join and <code>NOT EXISTS</code> becomes an anti-join. Scalars with an aggregate, <code>ALL</code>, <code>NOT IN</code> and <code>EXISTS</code> inside <code>OR</code> stay SubPlans (sometimes <em>hashed</em>).</li>\n  <li><code>NOT IN (subquery)</code> with any <code>NULL</code> in the result returns zero rows. Use <code>NOT EXISTS</code>. <code>x &gt; ALL (vazio)</code> is true; <code>x &gt; (SELECT max(...))</code> over an empty set is <code>NULL</code>.</li>\n  <li><code>IN (lista)</code> is <code>= ANY(array)</code>; in the application, pass an array as a single parameter. <code>EXISTS</code> ignores the subquery's <code>SELECT</code> list.</li>\n  <li>Simple derived tables are flattened; with <code>GROUP BY</code>/<code>LIMIT</code>/window they become their own node, and filters only go down when it is safe. Aggregate each side at the join's granularity before joining, or fan-out multiplies sums.</li>\n  <li>A CTE that is non-recursive, side-effect free and referenced once is inlined since PG 12. Two references or a volatile function: materialized. <code>MATERIALIZED</code> creates a fence (filters and indexes do not get in); <code>NOT MATERIALIZED</code> asks for inlining, but does not beat the volatility rule.</li>\n  <li>A recursive CTE is an iterative loop over the working table. The anchor fixes the types. The recursive term cannot use aggregate functions or reference the CTE in a subquery or outer join; <code>ORDER BY</code> and <code>LIMIT</code> only inside parentheses.</li>\n  <li>Hierarchies: anchor on the roots and join on the child to go down; anchor on the node and join on the parent to go up; anchor on everyone with the root carried along for the transitive closure (sums per subtree).</li>\n  <li>Graphs with cycles: <code>UNION ALL</code> without a defense does not terminate. <code>UNION</code> only helps if the rows are nodes only. For paths, use a visited array or <code>CYCLE</code> (PG 14). <code>SEARCH DEPTH/BREADTH FIRST</code> gives the right sort column.</li>\n  <li>Path search with a CTE is exhaustive (it enumerates simple paths) and blows up on large graphs. Great for small networks; for the rest, pgRouting or the application.</li>\n  <li>Regular series: <code>generate_series</code>. Recursion when each step depends on the previous one. Calendars: generate the days and do a <code>LEFT JOIN</code> with a half-open interval.</li>\n  <li>Always a stop condition in the recursive term; the outer <code>LIMIT</code> only stops it by an accident of implementation. In production, <code>statement_timeout</code> as a safety net.</li>\n  <li>CTEs with <code>INSERT/UPDATE/DELETE … RETURNING</code> run once, to completion, and every part of the statement sees the snapshot from before the modifications.</li>\n</ul>",
+  "allow": "code"
  },
  "c07-10/1:text": {
   "src": "20845be5ae68",

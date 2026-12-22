@@ -119,13 +119,13 @@
   "src": "dab24d13d586",
   "en": "Table <code>a</code> has 100 rows and <code>b</code> has 50. <code>a.x</code> is not unique and <code>b.x</code> is the primary key of <code>b</code>. At most how many rows can <code>a JOIN b ON a.x = b.x</code> return?"
  },
- "c05-1/18:options/D": {
-  "src": "abfb0a100ac1",
-  "en": "5,000"
- },
  "c05-1/18:why": {
   "src": "62fbe31c73a1",
   "en": "<p>Since <code>b.x</code> is unique, each row of <code>a</code> matches at most one row of <code>b</code>. The result has at most 100 rows (and fewer if some values of <code>a.x</code> have no match). The 5,000 limit only applies when neither side is unique on the join column.</p>"
+ },
+ "c05-1/18:options/D": {
+  "src": "abfb0a100ac1",
+  "en": "5,000"
  },
  "c05-2:title": {
   "src": "7d3064bd9894",
@@ -306,6 +306,11 @@
  "c05-2/16:title": {
   "src": "c27262121a6a",
   "en": "Targets against actuals"
+ },
+ "c05-2/16:sql": {
+  "src": "4263911ba572",
+  "en": "WITH realizado AS (\n  SELECT date_trunc('month', p.criado_em)::date AS mes, c.uf, sum(pg.valor) AS valor\n  FROM pedidos p\n  JOIN clientes c    ON c.id = p.cliente_id\n  JOIN pagamentos pg ON pg.pedido_id = p.id\n  WHERE pg.pago_em IS NOT NULL\n    AND p.criado_em >= '2025-10-01' AND p.criado_em < '2025-12-01'\n  GROUP BY 1, 2\n)\nSELECT COALESCE(m.mes, r.mes) AS mes,\n       COALESCE(m.uf, r.uf)   AS uf,\n       m.meta, r.valor AS realizado,\n       CASE WHEN m.meta IS NULL THEN 'no target'\n            WHEN r.valor IS NULL THEN 'no sales'\n            WHEN r.valor >= m.meta THEN 'met'\n            ELSE 'below' END AS situacao\nFROM metas m\nFULL JOIN realizado r ON r.mes = m.mes AND r.uf = m.uf\nORDER BY mes, uf;",
+  "allow": "literals"
  },
  "c05-2/17:html": {
   "src": "69496cf8a812",
@@ -1016,6 +1021,11 @@
   "src": "023ddae98e7e",
   "en": "NOT IN returns zero rows"
  },
+ "c05-6/15:sql": {
+  "src": "a8fae6640de4",
+  "en": "SELECT 'NOT IN' AS forma, count(*) AS clientes\nFROM clientes WHERE id NOT IN (SELECT indicado_por FROM clientes)\nUNION ALL\nSELECT 'NOT EXISTS', count(*)\nFROM clientes c WHERE NOT EXISTS (SELECT 1 FROM clientes x WHERE x.indicado_por = c.id)\nUNION ALL\nSELECT 'NOT IN without NULL', count(*)\nFROM clientes WHERE id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL);",
+  "allow": "literals"
+ },
  "c05-6/16:html": {
   "src": "ea1f2410d41d",
   "en": "<p><code>NOT IN</code> returns zero. The reason is three-valued logic: <code>x NOT IN (1, 2, NULL)</code> is <code>x &lt;&gt; 1 AND x &lt;&gt; 2 AND x &lt;&gt; NULL</code>. The last comparison is always <code>NULL</code>, so the whole conjunction is never <code>TRUE</code>: at best it is <code>NULL</code>, and the <code>WHERE</code> discards it. <strong>One</strong> <code>NULL</code> in the subquery is enough for <code>NOT IN</code> to return nothing.</p>"
@@ -1161,13 +1171,13 @@
   "src": "27c0531b4406",
   "en": "The employees who manage no one, plus the CEO."
  },
- "c05-6/28:options/C": {
-  "src": "289bc3e7813e",
-  "en": "No rows."
- },
  "c05-6/28:options/D": {
   "src": "28882ea08b0c",
   "en": "An error: a NOT IN subquery cannot contain NULL."
+ },
+ "c05-6/28:options/C": {
+  "src": "289bc3e7813e",
+  "en": "No rows."
  },
  "c05-7:title": {
   "src": "cb021ffeb0bb",
@@ -1775,13 +1785,13 @@
   "src": "bef8ebaa48ef",
   "en": "<p>The Nested Loop was chosen because the planner expected 50 iterations. With 480,000, the real cost exploded. Wrong estimates (stale statistics, correlated columns, opaque functions) are the most common cause of bad plans with joins; chapter 24 shows how to diagnose them with <code>EXPLAIN ANALYZE</code> by comparing estimated and actual <code>rows</code>, and how extended statistics help.</p>"
  },
- "c05-10/21:options/A": {
-  "src": "d9224eb0f035",
-  "en": "The index is corrupted and needs a <code>REINDEX</code>."
- },
  "c05-10/21:options/B": {
   "src": "ead281255cd1",
   "en": "The row estimate for the outer side was way off; with 480,000 rows, a Hash Join would probably be better."
+ },
+ "c05-10/21:options/A": {
+  "src": "d9224eb0f035",
+  "en": "The index is corrupted and needs a <code>REINDEX</code>."
  },
  "c05-10/21:options/C": {
   "src": "b6f850e728be",

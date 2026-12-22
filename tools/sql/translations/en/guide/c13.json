@@ -215,6 +215,11 @@
   "src": "d8dbbd02f7cf",
   "en": "Orphans"
  },
+ "c13-2/2:sql": {
+  "src": "f65484bd2457",
+  "en": "SELECT 'items without an order' AS problema, count(*) AS linhas\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id)\nUNION ALL\nSELECT 'items with a missing product', count(*)\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM produtos p WHERE p.id = i.produto_id);",
+  "allow": "literals"
+ },
  "c13-2/3:html": {
   "src": "bef6c65db69a",
   "en": "<p>Every orphan is a reporting bug waiting to happen: a <code>JOIN</code> drops them (revenue by product doesn't add up to total revenue), a <code>LEFT JOIN</code> shows <code>NULL</code> where the screen expected a name. And creating the FK afterward isn't immediate, because it validates the existing rows:</p>"
@@ -528,6 +533,11 @@
  "c13-3/22:title": {
   "src": "2614551e3d1a",
   "en": "Same value, different sessions"
+ },
+ "c13-3/22:sql": {
+  "src": "465f1c0cb8c8",
+  "en": "CREATE TABLE marca (rotulo text, sem_fuso timestamp, com_fuso timestamptz);\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nINSERT INTO marca VALUES ('written in SP', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'Asia/Tokyo';\nINSERT INTO marca VALUES ('written in Tokyo', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nSELECT rotulo, sem_fuso, com_fuso, com_fuso - lag(com_fuso) OVER (ORDER BY rotulo DESC) AS diferenca_real FROM marca ORDER BY rotulo DESC;",
+  "allow": "literals"
  },
  "c13-3/23:html": {
   "src": "07b81f8571cc",

@@ -223,6 +223,11 @@
   "src": "322dd3ccb2d7",
   "en": "OIDs by range in pg_class"
  },
+ "c33-1/31:sql": {
+  "src": "0c4c7fbc2661",
+  "en": "SELECT CASE WHEN oid < 10000 THEN '1. manual'\n            WHEN oid < 12000 THEN '2. genbki'\n            WHEN oid < 16384 THEN '3. initdb'\n            ELSE '4. normal operation' END AS faixa,\n       count(*) AS relacoes\nFROM pg_class\nGROUP BY 1\nORDER BY 1;",
+  "allow": "literals"
+ },
  "c33-1/32:html": {
   "src": "519b6f2524c3",
   "en": "<p>Objects with an OID below 12,000 (<code>FirstUnpinnedObjectId</code>) are <em>pinned</em>: the server depends on them to work and refuses to drop them, even with <code>CASCADE</code>, even for a superuser (there are a few exceptions, such as the <code>public</code> schema, OID 2200, which can be dropped). Objects created later, including those from initdb, can be dropped like any other.</p>"
@@ -1828,6 +1833,11 @@
  "c33-5/26:task": {
   "src": "c77ae93c7928",
   "en": "<p>Give <code>c33_leitor</code> the right to read <strong>only</strong> the <code>nome</code> column of <code>c33.loja_cliente</code>. The check lists the table's columns that have <code>attacl</code> filled in, with its contents.</p>"
+ },
+ "c33-5/26:hints/0": {
+  "src": "ee5713a68e66",
+  "en": "<code>GRANT SELECT (column) ON table TO role</code>.",
+  "allow": "code"
  },
  "c33-5/26/x0:html": {
   "src": "47b90b57964e",
