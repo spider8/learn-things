@@ -23,7 +23,8 @@ function throws(action: () => unknown): boolean {
   try {
     action();
     return false;
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return true;
   }
 }

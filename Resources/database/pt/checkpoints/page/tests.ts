@@ -34,7 +34,8 @@ function throws(action: () => unknown): boolean {
   try {
     action();
     return false;
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return true;
   }
 }
@@ -257,6 +258,7 @@ test('rewrite recusa células que não cabem', (t, P) => {
     try {
       f.page.rewrite([half, rowCell(P, 2, 2032), rowCell(P, 3, 4)]);
     } catch (e) {
+      if (__tests.isMistake(e)) throw e;
       error = (e as Error).name;
     }
   });

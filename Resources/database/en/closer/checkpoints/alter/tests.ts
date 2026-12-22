@@ -72,6 +72,7 @@ function error(action: () => unknown): string | null {
     action();
     return null;
   } catch (e: any) {
+    if (__tests.isMistake(e)) throw e;
     return String(e?.message ?? e);
   }
 }

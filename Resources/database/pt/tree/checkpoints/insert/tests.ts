@@ -142,7 +142,8 @@ function throws(action: () => unknown): boolean {
   try {
     action();
     return false;
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return true;
   }
 }
@@ -208,6 +209,7 @@ test('Um rowid que já existe é recusado', (t, P) => {
     try {
       P.insertRow(pager, root, 7, ['second']);
     } catch (e) {
+      if (__tests.isMistake(e)) throw e;
       message = String((e as Error).message);
     }
   }, () => shot(pager, root));
@@ -226,6 +228,7 @@ test('Uma linha grande demais para uma página é recusada', (t, P) => {
     try {
       P.insertRow(pager, root, 2, ['x'.repeat(4056)]);
     } catch (e) {
+      if (__tests.isMistake(e)) throw e;
       error = (e as Error).name;
     }
   }, () => shot(pager, root));

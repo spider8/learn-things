@@ -142,7 +142,8 @@ function throws(action: () => unknown): boolean {
   try {
     action();
     return false;
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return true;
   }
 }
@@ -266,6 +267,7 @@ test('Uma chave grande demais para uma página de índice é recusada', (t, P) =
     try {
       P.indexInsert(pager, root, ['x'.repeat(997), 1]);
     } catch (e) {
+      if (__tests.isMistake(e)) throw e;
       error = (e as Error).name;
     }
   }, () => shot(pager, root));

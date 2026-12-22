@@ -21,6 +21,7 @@ function failure(action: () => unknown): string | null {
     action();
     return null;
   } catch (e: any) {
+    if (__tests.isMistake(e)) throw e;
     return e instanceof BusyError ? `BusyError: ${e.message}` : String(e?.message ?? e);
   }
 }
