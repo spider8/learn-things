@@ -230,3 +230,6 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   ser mais larga que o original.
 - **`d-line-muted` é cor de borda, não de seta.** No escuro ela quase some no fundo, e as chaves
   estrangeiras do diagrama da loja não se viam. Traço que carrega informação usa `d-line`.
+- **A figura e os exemplos do capítulo usam os mesmos dados.** A árvore do capítulo 12 omitia Áudio,
+  e o intervalo de Eletrônicos não batia com o do exemplo. Ao cortar um nó de uma figura, refaça os
+  números ou diga que falta algo.

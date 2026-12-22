@@ -41,59 +41,64 @@
   "en": "Celulares (5)"
  },
  "c12-1/2:svg/3": {
+  "src": "2c04ebc01aba",
+  "en": "Áudio (6)",
+  "allow": "portuguese"
+ },
+ "c12-1/2:svg/4": {
   "src": "aa173b48c714",
   "en": "Notebooks (3)"
  },
- "c12-1/2:svg/4": {
+ "c12-1/2:svg/5": {
   "src": "35ef63d5c047",
   "en": "Periféricos (4)",
   "allow": "portuguese"
  },
- "c12-1/2:svg/5": {
+ "c12-1/2:svg/6": {
   "src": "63b0bcccdcca",
   "en": "on each node: ltree path · [lft, rgt]"
  },
- "c12-1/2:svg/6": {
+ "c12-1/2:svg/7": {
   "src": "8d0bf503e240",
   "en": "Adjacency"
  },
- "c12-1/2:svg/7": {
+ "c12-1/2:svg/8": {
   "src": "aacd1f835246",
   "en": "id  pai_id"
  },
- "c12-1/2:svg/8": {
+ "c12-1/2:svg/9": {
   "src": "0fd3bac7713e",
   "en": "1   NULL"
  },
- "c12-1/2:svg/9": {
+ "c12-1/2:svg/10": {
   "src": "fdcf5dd0edc5",
   "en": "Closure: pairs for Notebooks"
  },
- "c12-1/2:svg/10": {
+ "c12-1/2:svg/11": {
   "src": "9d7e7445d51b",
   "en": "anc  desc  depth"
  },
- "c12-1/2:svg/11": {
-  "src": "878bd6754a82",
-  "en": "(5 nodes yield 11 pairs)"
- },
  "c12-1/2:svg/12": {
+  "src": "cc2d54fbea10",
+  "en": "(6 nodes yield 13 pairs)"
+ },
+ "c12-1/2:svg/13": {
   "src": "1a75d6dc5b36",
   "en": "Subtree of Computadores, in each model"
  },
- "c12-1/2:svg/13": {
+ "c12-1/2:svg/14": {
   "src": "2e5f29439edb",
   "en": "adjacency   WITH RECURSIVE … pai_id = s.id"
  },
- "c12-1/2:svg/14": {
+ "c12-1/2:svg/15": {
   "src": "e66a07d1c78e",
   "en": "ltree       caminho &lt;@ '1.2'"
  },
- "c12-1/2:svg/15": {
+ "c12-1/2:svg/16": {
   "src": "27a478957375",
   "en": "nested      lft BETWEEN 2 AND 7"
  },
- "c12-1/2:svg/16": {
+ "c12-1/2:svg/17": {
   "src": "e77f35949cc5",
   "en": "closure     WHERE ancestral_id = 2"
  },
