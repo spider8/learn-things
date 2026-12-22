@@ -132,5 +132,36 @@
    "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= '2025-03-10'::date AND criado_em < '2025-03-10'::date + 1;",
    "SELECT count(*) AS acessos FROM acessos WHERE criado_em >= timestamp '2025-03-10' AT TIME ZONE 'America/Sao_Paulo' AND criado_em < timestamptz '2025-03-10 00:00-03' + interval '1 day';"
   ]
+ },
+ "c13-e8": {
+  "cases": [
+   {
+    "pt": "guardando a ordem de criação de cada linha",
+    "en": "keeping the creation order of each row",
+    "setup": "ALTER TABLE produto_tag_id ADD COLUMN ordem int; UPDATE produto_tag_id SET ordem = id;",
+    "verify": "SELECT produto_id, tag, ordem FROM produto_tag_id ORDER BY produto_id, tag, ordem;"
+   }
+  ],
+  "rejects": [
+   "DELETE FROM produto_tag_id a USING produto_tag_id b WHERE a.produto_id = b.produto_id AND a.tag = b.tag AND a.id < b.id; ALTER TABLE produto_tag_id DROP COLUMN id; ALTER TABLE produto_tag_id ADD PRIMARY KEY (produto_id, tag);"
+  ],
+  "accepts": [
+   "DELETE FROM produto_tag_id WHERE id NOT IN (SELECT min(id) FROM produto_tag_id GROUP BY produto_id, tag); ALTER TABLE produto_tag_id DROP COLUMN id, ADD CONSTRAINT produto_tag_pk PRIMARY KEY (produto_id, tag);"
+  ]
+ },
+ "c13-e28": {
+  "cases": [
+   {
+    "pt": "com um pedido feito à meia-noite de 1º de abril",
+    "en": "with an order placed at midnight on April 1",
+    "setup": "UPDATE pedidos SET criado_em = '2025-04-01 00:00-03' WHERE id = 91; UPDATE itens_pedido SET preco_unitario = 99999 WHERE pedido_id = 91;"
+   }
+  ],
+  "rejects": [
+   "SELECT DISTINCT ON (pr.categoria_id) pr.categoria_id, pr.nome AS produto, i.preco_unitario AS maior_preco FROM itens_pedido i JOIN pedidos p ON p.id = i.pedido_id JOIN produtos pr ON pr.id = i.produto_id WHERE p.criado_em >= '2025-03-01' AND p.criado_em <= '2025-04-01' AND NOT EXISTS (SELECT 1 FROM clientes x WHERE x.indicado_por = p.cliente_id) ORDER BY pr.categoria_id, i.preco_unitario DESC, pr.id;"
+  ],
+  "accepts": [
+   "SELECT categoria_id, produto, maior_preco FROM (SELECT pr.categoria_id, pr.nome AS produto, i.preco_unitario AS maior_preco, row_number() OVER (PARTITION BY pr.categoria_id ORDER BY i.preco_unitario DESC, pr.id) AS n FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id WHERE date_trunc('month', p.criado_em) = '2025-03-01' AND p.cliente_id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)) t WHERE n = 1;"
+  ]
  }
 }

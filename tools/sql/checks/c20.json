@@ -27,20 +27,28 @@
  "c20-e6": {
   "cases": [
    {
-    "pt": "numa fila que só libera o segundo lote com os jobs do primeiro travados",
-    "en": "in a queue that only releases the second batch once the jobs of the first are locked",
-    "setup": "CREATE FUNCTION so_depois_do_primeiro() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF (SELECT array_agg(j.id ORDER BY j.id) FROM jobs j\n      WHERE j.id NOT IN (4, 5) AND j.xmax::text = pg_current_xact_id()::xid::text) = ARRAY[1, 2, 3] THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_depois_do_primeiro BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_depois_do_primeiro();"
+    "pt": "numa fila que só libera os jobs 4 e 5 com o primeiro lote travado por SKIP LOCKED e intacto",
+    "en": "in a queue that only releases jobs 4 and 5 once the first batch is locked with SKIP LOCKED and left untouched",
+    "setup": "CREATE FUNCTION anota_trava() RETURNS boolean LANGUAGE plpgsql AS $$\nBEGIN\n  IF current_query() ~* '\\mskip\\s+locked\\M' AND (current_query() ~* '\\mwith\\M' OR current_query() !~* '\\mupdate\\s+(only\\s+)?(c20\\.)?jobs\\M') THEN\n    PERFORM set_config('guia.pulou', 'sim', true);\n  END IF;\n  RETURN true;\nEND $$;\nCREATE FUNCTION jobs_travados() RETURNS text LANGUAGE sql AS $$\n  SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM jobs\n  WHERE id NOT IN (4, 5) AND xmax::text = pg_current_xact_id()::xid::text\n$$;\nCREATE FUNCTION antes_do_segundo() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM set_config('guia.travados', jobs_travados(), true);\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION so_depois_do_primeiro() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF OLD.id NOT IN (4, 5) THEN\n    PERFORM set_config('guia.alterou', 'sim', true);\n    RETURN NULL;\n  END IF;\n  IF current_query() ~* '\\mwith\\M' THEN\n    PERFORM set_config('guia.travados', jobs_travados(), true);\n  END IF;\n  IF current_setting('guia.pulou', true) = 'sim' AND current_setting('guia.alterou', true) IS DISTINCT FROM 'sim'\n     AND current_setting('guia.travados') = '1,2,3' AND NEW.status = 'rodando' AND NEW.worker = 'lote' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER antes_do_segundo BEFORE UPDATE ON jobs FOR EACH STATEMENT EXECUTE FUNCTION antes_do_segundo();\nCREATE TRIGGER so_depois_do_primeiro BEFORE UPDATE ON jobs FOR EACH ROW EXECUTE FUNCTION so_depois_do_primeiro();\nCREATE ROLE c20_dois_lotes;\nGRANT USAGE ON SCHEMA c20 TO c20_dois_lotes;\nGRANT SELECT, UPDATE ON jobs TO c20_dois_lotes;\nALTER TABLE jobs ENABLE ROW LEVEL SECURITY;\nCREATE POLICY le ON jobs FOR SELECT USING (true);\nCREATE POLICY trava ON jobs FOR UPDATE USING (anota_trava()) WITH CHECK (true);\nSET LOCAL ROLE c20_dois_lotes;"
    }
   ],
   "rejects": [
    "UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
    "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' AND id > 3 ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
    "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
-   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;"
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id OFFSET 3 LIMIT 2 FOR UPDATE) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando' WHERE id IN (4, 5) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
+   "UPDATE jobs SET status = 'rodando', worker = 'w1' WHERE id IN (1, 2, 3); UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
+   "UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id OFFSET 3 LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id OFFSET 3 LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;"
   ],
   "accepts": [
    "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' AND id > 3 ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) RETURNING id;",
-   "WITH w1 AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED), w2 AS (SELECT id FROM jobs WHERE status = 'pendente' AND id NOT IN (SELECT id FROM w1) ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM w2) RETURNING id;"
+   "WITH w1 AS (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED), w2 AS (SELECT id FROM jobs WHERE status = 'pendente' AND id NOT IN (SELECT id FROM w1) ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED) UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM w2) RETURNING id;",
+   "SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (4, 5) RETURNING id;",
+   "SELECT * FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 3 FOR UPDATE SKIP LOCKED; UPDATE jobs SET status = 'rodando', worker = 'lote' WHERE id IN (SELECT id FROM jobs WHERE status = 'pendente' ORDER BY id LIMIT 2 OFFSET 3 FOR UPDATE) RETURNING id;"
   ]
  },
  "c20-e15": {

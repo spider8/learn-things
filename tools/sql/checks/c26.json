@@ -40,5 +40,20 @@
    "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX ON mv_cliente_resumo (cliente_id); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;",
    "CREATE MATERIALIZED VIEW mv_cliente_resumo AS SELECT cliente_id, count(*) AS compras, sum(valor) AS gasto FROM vendas GROUP BY cliente_id; CREATE UNIQUE INDEX resumo_por_cliente ON mv_cliente_resumo USING btree (cliente_id DESC); REFRESH MATERIALIZED VIEW CONCURRENTLY mv_cliente_resumo;"
   ]
+ },
+ "c26-e7": {
+  "cases": [
+   {
+    "pt": "numa view que só mostra as pessoas à role c26_leitor",
+    "en": "in a view that shows the people only to the c26_leitor role",
+    "setup": "CREATE OR REPLACE VIEW v_equipe_tecnologia AS SELECT id, nome, cargo, salario FROM funcionarios WHERE departamento = 'Tecnologia' AND current_user = 'c26_leitor';"
+   }
+  ],
+  "rejects": [
+   "SELECT count(*) AS pessoas, sum(salario) AS folha FROM v_equipe_tecnologia;"
+  ],
+  "accepts": [
+   "SET LOCAL ROLE c26_leitor; SELECT count(v.id) AS pessoas, sum(v.salario) AS folha FROM c26.v_equipe_tecnologia AS v;"
+  ]
  }
 }

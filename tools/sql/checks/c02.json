@@ -66,5 +66,23 @@
    "CREATE OR REPLACE VIEW public.baratos AS SELECT * FROM public.produtos WHERE preco < 100; ALTER TABLE public.produtos DROP preco RESTRICT;",
    "CREATE VIEW media (valor) AS SELECT avg(preco) FROM produtos; ALTER TABLE produtos DROP COLUMN preco;"
   ]
+ },
+ "c02-e22": {
+  "cases": [
+   {
+    "pt": "quando a tabela só confere reservas da sala 1 que invadam exatamente 15 minutos de outra",
+    "en": "when the table only checks room 1 bookings that overlap another by exactly 15 minutes",
+    "setup": "CREATE FUNCTION so_15_minutos() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF NEW.sala = 1\n     AND (SELECT sum(upper(r.periodo * NEW.periodo) - lower(r.periodo * NEW.periodo)) FROM sala_reserva r\n          WHERE r.sala = NEW.sala AND r.periodo && NEW.periodo) = interval '15 minutes' THEN\n    RETURN NEW;\n  END IF;\n  RETURN NULL;\nEND $$;\nCREATE TRIGGER so_15_minutos BEFORE INSERT ON sala_reserva FOR EACH ROW EXECUTE FUNCTION so_15_minutos();"
+   }
+  ],
+  "rejects": [
+   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 09:00-03, 2025-06-02 11:00-03)');",
+   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 11:00-03, 2025-06-02 12:00-03)');",
+   "INSERT INTO sala_reserva (sala, periodo) VALUES (2, '[2025-06-02 11:45-03, 2025-06-02 13:00-03)');"
+  ],
+  "accepts": [
+   "INSERT INTO sala_reserva (periodo, sala) VALUES (tstzrange('2025-06-02 08:00-03', '2025-06-02 09:15-03'), 1);",
+   "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 10:30-03, 2025-06-02 10:45-03)');"
+  ]
  }
 }

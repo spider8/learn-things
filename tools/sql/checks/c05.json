@@ -30,5 +30,20 @@
    "SELECT c.id, c.nome, u.id AS ultimo_pedido, v.valor FROM clientes c LEFT JOIN LATERAL (SELECT id FROM pedidos p WHERE p.cliente_id = c.id ORDER BY criado_em DESC LIMIT 1) u ON true LEFT JOIN LATERAL (SELECT sum(quantidade * preco_unitario) AS valor FROM itens_pedido WHERE pedido_id = u.id) v ON true;"
   ],
   "accepts": ["WITH u AS (SELECT DISTINCT ON (cliente_id) cliente_id, id FROM pedidos ORDER BY cliente_id, criado_em DESC, id DESC) SELECT c.id, c.nome, u.id AS ultimo_pedido, sum(i.quantidade * i.preco_unitario) AS valor FROM clientes c LEFT JOIN u ON u.cliente_id = c.id LEFT JOIN itens_pedido i ON i.pedido_id = u.id GROUP BY c.id, c.nome, u.id;"]
+ },
+ "c05-e1": {
+  "cases": [
+   {
+    "pt": "com um produto que ainda tem 1 em estoque",
+    "en": "with a product that still has 1 in stock",
+    "setup": "UPDATE produtos SET estoque = 1 WHERE id = 22;"
+   }
+  ],
+  "rejects": [
+   "SELECT p.nome AS produto, c.nome AS categoria FROM produtos p JOIN categorias c ON c.id = p.categoria_id WHERE p.estoque <= 2;"
+  ],
+  "accepts": [
+   "SELECT nome AS produto, (SELECT nome FROM categorias c WHERE c.id = p.categoria_id) AS categoria FROM produtos p WHERE NOT estoque > 0;"
+  ]
  }
 }
