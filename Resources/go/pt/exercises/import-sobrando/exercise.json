@@ -2,7 +2,7 @@
   "title": "Um import a mais",
   "concept": "imports não usados",
   "kind": "predict",
-  "summary": "O programa importa dois pacotes, mas só um aparece no código. Escolha o que acontece **antes** de rodar.",
+  "summary": "O programa importa dois pacotes, mas só um aparece no código. **Antes** de rodar, escolha o que acontece.",
   "hints": [
     "Releia a seção \"Um compilador exigente\": o que o Go faz com um `import` que ninguém usa?"
   ],

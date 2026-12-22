@@ -2,7 +2,7 @@
   "title": "Número como condição",
   "concept": "if e tipos",
   "kind": "predict",
-  "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e escolha o que acontece **antes** de compilar.",
+  "summary": "Em muitas linguagens, um número diferente de zero conta como verdadeiro. Leia o programa e, **antes** de compilar, escolha o que acontece.",
   "hints": [
     "Releia a primeira seção do capítulo: o que pode ir na condição de um `if`?"
   ],

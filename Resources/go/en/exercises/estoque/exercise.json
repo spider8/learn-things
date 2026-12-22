@@ -2,7 +2,7 @@
   "title": "A number as a condition",
   "concept": "if only accepts bool",
   "kind": "predict",
-  "summary": "In many languages, a non-zero number counts as true. Read the program and choose what happens **before** it runs.",
+  "summary": "In many languages, a non-zero number counts as true. Read the program and, **before** running it, choose what happens.",
   "hints": [
     "Read the section \"Only bool\" again: what can go in the condition of an `if`?"
   ],

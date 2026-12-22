@@ -151,7 +151,7 @@ Reset
 
 When `Reset` returns, its space goes away, and the `x` in `main` was never touched. For a function to change a caller's value, the simplest way is to return the new value and let the caller assign it: `x = Double(x)`. The other way is to pass the address of the variable, a pointer, which has its own chapter.
 
-This rule holds for every type, including the bigger ones, like the structs in the next chapter. It is why a Go function never replaces the value of one of your variables by surprise: without the variable's address, all it has is a copy. Watch out for two types that come later, slices and maps. Their copy is small and points to the same data, so the function can change the elements you see.
+This rule holds for every type, including the bigger ones, like structs, which have their own chapter. It is why a Go function never replaces the value of one of your variables by surprise: without the variable's address, all it has is a copy. Watch out for two types that come later, slices and maps. Their copy is small and points to the same data, so the function can change the elements you see.
 
 ## Functions are values
 

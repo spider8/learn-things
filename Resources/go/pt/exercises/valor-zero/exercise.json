@@ -2,7 +2,7 @@
   "title": "Variáveis sem valor",
   "concept": "o valor zero de cada tipo",
   "kind": "predict",
-  "summary": "Quatro variáveis declaradas sem valor inicial, e um `Println` com todas elas. Diga o que acontece **antes** de rodar.",
+  "summary": "Quatro variáveis declaradas sem valor inicial, e um `Println` com todas elas. **Antes** de rodar, diga o que acontece.",
   "hints": [
     "Em Go, existe variável sem valor inicial?"
   ],

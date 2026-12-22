@@ -52,6 +52,13 @@ extension Exercise {
         #expect(GoLanguage().violations(of: exercise, in: "a := \(word)ar()\nb := x.\(word)(1)").map(\.line) == [2])
     }
 
+    /// O app não mostra o arquivo de testes: um enunciado ou uma dica não pode mandar lê-lo.
+    @Test func instructionsDoNotCiteTheTestFile() {
+        for exercise in allExercises {
+            #expect(!([exercise.summary] + exercise.hints).contains { $0.contains("_test.go") }, "\(exercise.tag)")
+        }
+    }
+
     /// Os testes que o `go test` vai rodar são todos os que o app lista.
     @Test func everyTestFunctionIsListed() {
         for exercise in graded {

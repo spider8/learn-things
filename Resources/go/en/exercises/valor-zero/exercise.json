@@ -2,7 +2,7 @@
   "title": "Variables without a value",
   "concept": "the zero value of each type",
   "kind": "predict",
-  "summary": "Four variables declared without an initial value, and a `Println` with all of them. Say what happens **before** it runs.",
+  "summary": "Four variables declared without an initial value, and a `Println` with all of them. **Before** running it, say what happens.",
   "hints": [
     "In Go, is there such a thing as a variable without an initial value?"
   ],
