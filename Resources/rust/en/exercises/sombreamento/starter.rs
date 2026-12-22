@@ -1,7 +1,7 @@
 // Make it compile with shadowing: a new let for each stage, no mut.
 
 fn read_number(text: &str) -> i32 {
-    let mut input = text;
+    let input = text;
     input = input.trim();
     input = input.parse::<i32>().unwrap();
     input

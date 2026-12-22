@@ -2,10 +2,23 @@
   "title": "Texto que vira número",
   "concept": "sombreamento com let, E0308",
   "kind": "fix",
-  "summary": "`ler_numero` recebe um texto como `\"  42 \"`, tira os espaços das pontas e devolve o número. A ideia é boa, mas o código tenta guardar o número na mesma variável mutável que guardava o texto, e uma variável nunca muda de tipo.\n\nReescreva usando **sombreamento**: um `let` novo para cada etapa, com o mesmo nome. Sem `mut`.",
+  "summary": "`ler_numero` recebe um texto como `\"  42 \"`, tira os espaços das pontas e devolve o número. A ideia é boa, mas o código tenta guardar o número na mesma variável que guardava o texto, e uma variável nunca muda de tipo, nem com `mut`.\n\nReescreva usando **sombreamento**: um `let` novo para cada etapa, com o mesmo nome. Sem `mut`.",
   "hints": [
     "O erro E0308 diz que esperava um `&str` e recebeu um número: a variável nasceu texto e vai ser texto para sempre.",
     "Troque a atribuição por um novo `let`: `let entrada = entrada.trim();` cria uma variável nova que esconde a antiga.",
     "Para o número, anote o tipo no `let`: `let entrada: i32 = entrada.parse().unwrap();`, e devolva `entrada`."
+  ],
+  "forbidden": [
+    {
+      "word": "mut",
+      "reason": "com sombreamento nada muda: cada etapa cria uma variável nova com `let`."
+    }
+  ],
+  "required": [
+    {
+      "word": "let",
+      "pattern": "\\bfn\\s+\\w+\\s*(?:<[^>]*>)?\\(\\s*(\\w+)\\s*:(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\1\\b|\\blet\\s+(\\w+)\\b(?:(?!\\bfn\\b)[\\s\\S])*?\\blet\\s+(?:\\w+\\s*\\(\\s*)?\\2\\b",
+      "reason": "um `let` precisa repetir um nome que já existe, o do parâmetro ou o de outro `let`. É isso que sombreia."
+    }
   ]
 }

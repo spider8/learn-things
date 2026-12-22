@@ -120,7 +120,8 @@ swift test --filter RustCoreTests
 ```
 
 - a solução de cada exercício passa em todos os testes, e o código inicial não: um **Implemente** compila e falha, um **Faça compilar** não compila e o primeiro erro é o código que o exercício cita (e toda dica que diz "O E0xxx diz…" cita um erro que o rustc dá mesmo), um **Refatore** começa com uma palavra proibida;
-- 153 respostas erradas mas plausíveis por idioma, de 92 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 168 respostas erradas mas plausíveis por idioma, de 92 exercícios, falham em pelo menos um teste ou são recusadas, com os mesmos nomes de arquivo nos dois idiomas;
+- 15 respostas certas escritas de outro jeito que a solução, dos exercícios que cobram como o código é escrito, são aceitas;
 - a resposta certa de cada **Preveja** é o que o rustc faz com o programa: o mesmo código de erro, a mesma saída ou um pânico;
 - cada exemplo dos capítulos faz o que a marca dele diz (roda limpo, falha com o código de erro que cita, entra em pânico ou dá aviso), e um erro na linha N de um bloco aparece na linha N;
 - cada experimento do Rascunho roda limpo, e todo `Cargo.toml` deles é o manifesto padrão do curso;

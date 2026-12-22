@@ -20,5 +20,11 @@
       "word": "if",
       "reason": "Trate as variantes diretamente com padrões."
     }
+  ],
+  "required": [
+    {
+      "word": "match",
+      "reason": "O exercício treina o `match`, com um padrão para `Some` e outro para `None`."
+    }
   ]
 }

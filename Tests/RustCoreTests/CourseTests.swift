@@ -153,6 +153,32 @@ extension Exercise {
         }
         #expect(checked > 0)
     }
+
+    /// Respostas certas diferentes da solução, em `RightAnswers/<idioma>/<exercício>/`, precisam
+    /// passar: são a prova de que uma regra sobre o texto do código não recusa quem acertou de
+    /// outro jeito.
+    @Test(.enabled(if: toolchain != nil), arguments: AppLanguage.allCases)
+    func rightAnswersAreAccepted(_ language: AppLanguage) async throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("RightAnswers")
+        let runner = RustRunner(toolchain: toolchain!)
+        let dir = folder.appendingPathComponent(language.rawValue)
+        let other = folder.appendingPathComponent((language == .pt ? AppLanguage.en : .pt).rawValue)
+        func files(_ url: URL) throws -> Set<String> {
+            Set(try FileManager.default.subpathsOfDirectory(atPath: url.path).filter { $0.hasSuffix(".rs") })
+        }
+        let answers = try files(dir)
+        #expect(try !answers.isEmpty && answers == files(other), "as respostas certas dos dois idiomas diferem")
+        for file in answers.sorted() {
+            let id = (file as NSString).deletingLastPathComponent
+            let exercise = try #require(courses[language]!.exercise(id: id), "RightAnswers/\(language.rawValue)/\(id) sem exercício")
+            let code = try String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
+            let outcome = await runner.test(exercise, code: code)
+            guard case .ran(let results, _) = outcome, results.allSatisfy(\.passed) else {
+                Issue.record("\(language.rawValue)/\(file) foi recusada: \(outcome)")
+                continue
+            }
+        }
+    }
 }
 
 /// A resposta certa de cada previsão é o que o rustc faz de verdade com o programa.

@@ -132,3 +132,16 @@ import ShellCore
     #expect(missing("# set -e\necho", .passed) == ["set -e"])
     #expect(missing("# set -e\necho", .failed) == nil)
 }
+
+/// Uma regra com `pattern` procura a expressão, até de uma linha para a outra, e mostra a palavra.
+@Test func aRuleCanLookForAPattern() {
+    func exercise(forbidden: [Exercise.WordRule] = [], required: [Exercise.WordRule] = []) -> Exercise {
+        Exercise(id: "x", chapter: "c", language: .en, fileName: "x.rs", title: "", concept: "", kind: .write, summary: "",
+                 hints: [], starter: "", solution: "", testSource: "", tests: [], forbidden: forbidden, required: required)
+    }
+    let twice = exercise(required: [.init(word: "f", reason: "why", pattern: #"\bf\([\s\S]*\bf\("#)])
+    #expect(twice.missing(inCleaned: "f(1)\nf(2)").isEmpty)
+    #expect(twice.missing(inCleaned: "f(1)\ng(2)").map(\.word) == ["f"])
+    let shout = exercise(forbidden: [.init(word: "MAX", reason: "why", pattern: "[A-Z]{3}")])
+    #expect(shout.violations(inCleaned: "ab\nABC").map(\.line) == [2])
+}

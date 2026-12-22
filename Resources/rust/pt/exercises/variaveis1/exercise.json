@@ -6,5 +6,16 @@
   "hints": [
     "O erro é o E0384: atribuir duas vezes a uma variável imutável. Em Rust, toda variável nasce imutável.",
     "Uma palavra resolve: `let mut contador = 0;`."
+  ],
+  "required": [
+    {
+      "word": "mut",
+      "reason": "o conserto está na declaração: é o `mut` que deixa o contador mudar."
+    },
+    {
+      "word": "for / while / loop",
+      "pattern": "\\b(?:for|while|loop|for_each)\\b",
+      "reason": "o contador precisa somar 1 a cada volta de um laço, e não receber a conta pronta."
+    }
   ]
 }

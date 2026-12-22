@@ -21,5 +21,11 @@
       "word": "if",
       "reason": "Handle the variants directly with patterns."
     }
+  ],
+  "required": [
+    {
+      "word": "match",
+      "reason": "This exercise practices `match`, with one pattern for `Some` and another for `None`."
+    }
   ]
 }

@@ -123,6 +123,13 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   ordenar passava por sorte. Um teste de ordem usa umas oito chaves e nenhuma na ordem certa.
 - **"Sem `unwrap`" no enunciado só vale se algo cobrar.** O `forbidden` serve também em Faça
   compilar e Escreva, desde que o arquivo inicial não tenha a palavra fora de comentários.
+- **Uma palavra proibida é conferida antes de compilar; uma obrigatória, depois dos testes.** Num
+  Faça compilar, `forbidden` com uma palavra do arquivo inicial esconde o erro do rustc que o
+  exercício ensina: tire a palavra do arquivo inicial (foi o `mut` de `sombreamento`).
+- **`required` com uma palavra que o arquivo inicial já tem não cobra nada.** A constante de
+  `forno` está lá, declarada, mesmo com 40 escrito nas funções. Dê à regra um `pattern` (expressão
+  regular sobre o código sem comentários nem textos) que só case com o uso, e ponha em
+  `RightAnswers` as respostas certas de outro jeito, para a regra não recusá-las.
 - **Desenho de memória ao lado de código tem de ser daquele código.** Um desenho mostrava
   `dados` no heap e o exemplo usava um array, que fica na pilha.
 

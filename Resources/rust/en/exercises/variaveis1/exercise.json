@@ -7,5 +7,16 @@
     "The error is E0384: assigning twice to an immutable variable. In Rust, every variable starts out immutable.",
     "One word fixes it: `let mut counter = 0;`."
   ],
-  "file": "counter"
+  "file": "counter",
+  "required": [
+    {
+      "word": "mut",
+      "reason": "the fix is in the declaration: `mut` is what lets the counter change."
+    },
+    {
+      "word": "for / while / loop",
+      "pattern": "\\b(?:for|while|loop|for_each)\\b",
+      "reason": "the counter has to add 1 on each pass of a loop, not take a ready-made result."
+    }
+  ]
 }

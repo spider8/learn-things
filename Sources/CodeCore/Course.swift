@@ -102,10 +102,20 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         public let word: String
         /// Por que não pode, ou por que precisa, numa frase.
         public let reason: String
+        /// Uma expressão regular procurada no lugar de `word`, que passa a ser só o nome mostrado ao
+        /// aluno: "um laço, qualquer um", "a constante usada, e não só declarada". Uma palavra
+        /// obrigatória a procura no código inteiro; uma proibida, em cada linha.
+        public let pattern: String?
 
-        public init(word: String, reason: String) {
+        public init(word: String, reason: String, pattern: String? = nil) {
             self.word = word
             self.reason = reason
+            self.pattern = pattern
+        }
+
+        func appears(in text: Substring) -> Bool {
+            guard let pattern else { return Exercise.containsWord(word, in: text) }
+            return text.range(of: pattern, options: .regularExpression) != nil
         }
     }
 
@@ -166,7 +176,7 @@ public struct Exercise: Identifiable, Hashable, Sendable {
         guard !forbidden.isEmpty else { return [] }
         var out: [Violation] = []
         for (n, line) in clean.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
-            for rule in forbidden where Self.containsWord(rule.word, in: line) {
+            for rule in forbidden where rule.appears(in: line) {
                 out.append(Violation(word: rule.word, reason: rule.reason, line: n + 1))
             }
         }
@@ -175,10 +185,8 @@ public struct Exercise: Identifiable, Hashable, Sendable {
 
     /// As palavras obrigatórias que não aparecem no código.
     public func missing(inCleaned clean: String) -> [Violation] {
-        guard !required.isEmpty else { return [] }
-        let lines = clean.split(separator: "\n")
-        return required
-            .filter { rule in !lines.contains { Self.containsWord(rule.word, in: $0) } }
+        required
+            .filter { !$0.appears(in: clean[...]) }
             .map { Violation(word: $0.word, reason: $0.reason, line: nil) }
     }
 
