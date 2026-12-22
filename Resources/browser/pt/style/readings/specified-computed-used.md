@@ -9,13 +9,17 @@ Pergunte qual é a largura de um parágrafo e o CSS tem quatro respostas, cada u
 
 A sua `cascade` devolve só o que as folhas escolheram, como tokens; as especificações mais novas também dão nome a isso, o **valor em cascata**. A sua `computeStyle` completa com a herança e os valores iniciais, o que dá os valores especificados, e devolve os computados. O layout, na próxima parte, os transforma em valores usados.
 
+```figure value-stages
+A `width`, a `margin-left` e o `font-size` de um parágrafo em cada etapa, com destaque onde o valor muda: a herança preenche o `font-size` no valor especificado, `2em` vira `32px` no computado, e `50%` só vira `392px` no usado.
+```
+
 A diferença pesa mais na herança, porque **um filho herda o valor computado**, e não o especificado. Essa regra sozinha explica a maior parte das surpresas abaixo.
 
 ## em e porcentagens
 
 `em` é o tamanho da fonte do próprio elemento. No próprio `font-size` isso seria circular, então ali o `em` é o tamanho da fonte do pai, e o `%` também. Por isso o `font-size` precisa ser computado antes de tudo:
 
-```
+```css
 div { font-size: 20px }
 p   { font-size: 1.5em; margin-left: 1em }
 ```
@@ -24,12 +28,16 @@ A fonte do parágrafo fica 1,5 × 20 = 30px, e a margem dele 1 × 30 = 30px, e n
 
 `line-height` é onde a regra de herdar valores computados aparece melhor. Estas duas parecem iguais:
 
-```
+```css
 div { font-size: 10px; line-height: 150% }
 div { font-size: 10px; line-height: 1.5 }
 ```
 
 Com `150%`, o valor computado é 15px, e todo descendente herda 15px, até um título com letra de 32px, cujas linhas então se sobrepõem. Com o número puro `1.5`, o valor computado é o próprio número, e cada descendente o multiplica pela própria fonte. Por isso o `line-height` sem unidade é o mais seguro de escrever.
+
+```figure inherited-line-height
+Um título de 32px dentro de um `div` com letra de 10px. Com `150%`, as linhas dele têm 15px de altura e se sobrepõem; com `1.5`, têm 48px e cabem.
+```
 
 ## Cores
 
