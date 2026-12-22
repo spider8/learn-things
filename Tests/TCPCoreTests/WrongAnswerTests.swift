@@ -142,3 +142,38 @@ func wrongAnswerIsRejected(_ wrong: WrongAnswer, language: AppLanguage) async th
         Issue.record("os testes não rodaram: \(message)")
     }
 }
+
+/// Sem nenhuma peça no arquivo, nenhum teste passa: nem o que espera um erro.
+@Test(arguments: AppLanguage.allCases)
+func anEmptyFilePassesNothing(language: AppLanguage) async throws {
+    for checkpoint in books[language]!.flatMap(\.checkpoints) {
+        guard case .ran(let runs) = await runner.pieces.test(checkpoint, code: "// \n", language: language) else {
+            Issue.record("\(checkpoint.id): os testes não rodaram")
+            continue
+        }
+        #expect(runs.filter(\.passed).map(\.name) == [], "\(checkpoint.id)")
+    }
+}
+
+/// Um nome errado lançava ReferenceError, e os testes de pedido malformado o tomavam pela recusa.
+@Test(arguments: AppLanguage.allCases)
+func aTypoIsNotARefusal(language: AppLanguage) async throws {
+    let line = try #require(checkpoint("requestline", language))
+    let typo = line.solution.replacingOccurrences(of: "const parts", with: "const pieces")
+    try #require(typo != line.solution, "a solução mudou: ajuste o trecho")
+    guard case .ran(let runs) = await runner.pieces.test(line, code: typo, language: language) else {
+        Issue.record("os testes não rodaram")
+        return
+    }
+    #expect(runs.allSatisfy { !$0.passed })
+    let errors = runs.compactMap { $0.firstFailure?.error }
+    #expect(errors.count == runs.count && errors.allSatisfy { $0.contains("parts") }, "\(errors)")
+
+    // Recusar com um TypeError continua valendo.
+    let typed = line.solution.replacingOccurrences(of: "new Error(", with: "new TypeError(")
+    guard case .ran(let kept) = await runner.pieces.test(line, code: typed, language: language) else {
+        Issue.record("os testes não rodaram")
+        return
+    }
+    #expect(kept.allSatisfy { $0.passed })
+}

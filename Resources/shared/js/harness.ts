@@ -50,6 +50,7 @@ class TestContext {
     this.current = step;
     action();
     if (observe) step.snap = __tests.plain(observe());
+    __tests.checkMissing();
     this.current = null;
   }
 
@@ -58,6 +59,7 @@ class TestContext {
     this.steps.push(step);
     this.current = step;
     const value = actual();
+    __tests.checkMissing();
     this.current = null;
     step.actual = __tests.show(value);
     step.ok = __tests.same(value, expected);
@@ -168,8 +170,28 @@ var __tests = (() => {
 
   function missing(name: string) {
     return function () {
-      throw new ReferenceError(t('your file does not define ', 'o seu arquivo não define ') + name);
+      absent = new ReferenceError(t('your file does not define ', 'o seu arquivo não define ') + name);
+      throw absent;
     };
+  }
+
+  /* A falta de uma peça que o teste chamou. Um teste que espera um erro engole o de cima, e um
+     arquivo vazio passaria nele: o passo confere de novo depois da chamada. */
+  let absent: ReferenceError | null = null;
+  function checkMissing(): void {
+    if (absent) throw absent;
+  }
+
+  /* A exceção que o motor lança por um engano no código (um nome que não existe, um método de
+     undefined, recursão sem fim), e não a que a peça lança de propósito. O teste que espera um erro
+     a lança de novo, para a tela dizer qual é. Um TypeError escrito pelo aluno conta como dele: só
+     o do motor traz o trecho do código (JavaScriptCore) ou uma destas frases (V8). */
+  function isMistake(e: any): boolean {
+    if (e instanceof ReferenceError) return true;
+    const message = String(e?.message ?? '');
+    if (e instanceof RangeError) return /call stack/i.test(message);
+    return e instanceof TypeError
+      && /\((?:evaluating|In|near) '|readonly property|Cannot (?:read|set) propert|is not (?:a function|iterable|a constructor)|constant variable/.test(message);
   }
 
   /* A metade do aluno. O app chama runMine e withReference em separado, para a referência não
@@ -178,10 +200,12 @@ var __tests = (() => {
     if (language) setLang(language);
     const { name, body } = tests[index];
     logs = [];
+    absent = null;
     const tCtx = new TestContext(false);
     let passed = true;
     try {
       body(tCtx, piecesFor(exports, own));
+      checkMissing();
     } catch (e) {
       passed = false;
       if (!(e instanceof TestStop)) {
@@ -197,6 +221,7 @@ var __tests = (() => {
 
   /* O mesmo teste com a referência: junta as fotos dela aos passos do aluno e devolve o resultado. */
   function withReference({ body, ...mine }: Mine): string {
+    absent = null;
     const shadow = new TestContext(true);
     try {
       body(shadow, REF);
@@ -218,7 +243,7 @@ var __tests = (() => {
     return withReference(runMine(index, exports, own, language));
   }
 
-  return { test, run, runMine, withReference, setLang, same, show, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
+  return { test, run, runMine, withReference, checkMissing, isMistake, setLang, same, show, plain, console, count: () => tests.length, names: () => JSON.stringify(tests.map(t => t.name)) };
 })();
 
 var test = __tests.test;

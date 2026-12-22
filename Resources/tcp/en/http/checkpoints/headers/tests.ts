@@ -6,7 +6,8 @@ const ERROR = 'throws an error';
 function attempt(fn: () => unknown): unknown {
   try {
     return fn();
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return ERROR;
   }
 }

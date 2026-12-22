@@ -7,7 +7,8 @@ function attempt(fn: () => unknown): unknown {
   try {
     fn();
     return 'ok';
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return ERRO;
   }
 }

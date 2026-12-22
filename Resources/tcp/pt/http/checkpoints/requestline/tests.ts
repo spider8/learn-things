@@ -10,7 +10,8 @@ function parse(t: TestContext, P: TestPieces, data: string, expected: unknown): 
 function attempt(fn: () => unknown): unknown {
   try {
     return fn();
-  } catch {
+  } catch (e) {
+    if (__tests.isMistake(e)) throw e;
     return ERRO;
   }
 }

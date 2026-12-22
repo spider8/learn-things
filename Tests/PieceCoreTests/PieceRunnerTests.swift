@@ -205,3 +205,53 @@ func missingPieceSaysWhatIsMissing(language: AppLanguage) async throws {
     #expect(results.map(\.name) == ["Starts at zero", "Counts"])
     #expect(results[1].steps.compactMap(\.snap).first == .object(["n": .string(#"\ud83d|\ud83d|😀"#)]))
 }
+
+/// Roda `tests` com `code` no lugar dos testes do contador.
+private func run(_ tests: String, with code: String) async throws -> [TestResult] {
+    let root = try Counter.folder()
+    try tests.write(to: root.appendingPathComponent("counter/tests.ts"), atomically: true, encoding: .utf8)
+    let book = try CheckpointBook.load(folder: root, part: "one", badge: "Piece", reference: Counter.reference, language: .en)
+    let checkpoint = try #require(book.checkpoints.first)
+    guard case .ran(let results) = await Counter.runner.test(checkpoint, code: code, language: .en) else {
+        Issue.record("os testes não rodaram")
+        return []
+    }
+    return results
+}
+
+/// Um teste que espera um erro engole o da peça que falta: com o arquivo vazio, ele ficava verde.
+@Test func aTestThatCatchesDoesNotPassWithoutThePiece() async throws {
+    let tests = """
+    test('Refuses in a check', (t, P) => {
+      t.expect('new Counter()', () => { try { new P.Counter(); return 'no error'; } catch { return 'error'; } }, 'error');
+    });
+    test('Refuses in a step', (t, P) => {
+      t.do('new Counter()', () => { try { new P.Counter(); } catch {} });
+    });
+    test('Does not need the piece', (t, P) => { t.expect('1', () => 1, 1); });
+    """
+    let empty = try await run(tests, with: "// nothing")
+    #expect(empty.map(\.passed) == [false, false, true])
+    #expect(empty.prefix(2).allSatisfy { $0.firstFailure?.error?.contains("does not define Counter") == true }, "\(empty)")
+    let refuses = try await run(tests, with: "class Counter { constructor() { throw new Error('no'); } }")
+    #expect(refuses.allSatisfy { $0.passed })
+}
+
+/// O engano no código não é o erro que o teste espera; o que a peça lança de propósito é.
+@Test(arguments: [
+    ("return missingName;", true), ("(undefined as any).split(' ');", true), ("(null as any).n = 1;", true),
+    ("(this as any).nope();", true), ("const [a] = undefined as any;", true), ("const f = () => { f(); }; f();", true),
+    ("throw new Error('no');", false), ("throw new TypeError('bad request line');", false), ("throw new RangeError('too big');", false),
+])
+func mistakesAreNotExpectedErrors(_ body: String, _ mistake: Bool) async throws {
+    let tests = """
+    test('Refuses', (t, P) => {
+      t.expect('value()', () => {
+        try { new P.Counter().value(); return 'no error'; }
+        catch (e) { if (__tests.isMistake(e)) throw e; return 'error'; }
+      }, 'error');
+    });
+    """
+    let run = try #require(try await run(tests, with: "class Counter {\n  inc(): void {}\n  value(): any { \(body) }\n}").first)
+    #expect(run.passed == !mistake, "\(run)")
+}
