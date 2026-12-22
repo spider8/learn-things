@@ -163,7 +163,7 @@ private struct SeparatorsFigure: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(spacing: 7) {
             FigureTitle(lang.t("Root: an interior page", "Raiz: uma página interna"), color: PagePalette.color(.tableInterior))
             HStack(alignment: .bottom, spacing: 0) {
                 part(lang.t("cell 0", "célula 0"))
@@ -173,8 +173,8 @@ private struct SeparatorsFigure: View {
             KeyTreeView(tree: .interior([40, 90], [.leaf("1…40"), .leaf("41…90"), .leaf("91…130")]))
             FigureTitle(lang.t("Leaves: the rows, by rowid", "Folhas: as linhas, por rowid"), color: PagePalette.color(.tableLeaf))
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity)
     }
 
     private func part(_ name: String) -> some View {
@@ -192,7 +192,7 @@ private struct LendFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(spacing: 8) {
             FigureTitle(lang.t("Before: the middle page has no cells", "Antes: a página do meio está sem células"))
             KeyTreeView(tree: .beforeLending, moved: ["30": "↓", "20": "↑", "C": "→"], rootName: lang.t("root", "raiz"))
             VStack(alignment: .leading, spacing: 3) {
@@ -204,8 +204,8 @@ private struct LendFigure: View {
             FigureTitle(lang.t("After: the left sibling lent C", "Depois: a irmã da esquerda emprestou o C"))
             KeyTreeView(tree: .afterLending, moved: ["30": "", "20": "", "C": ""], rootName: lang.t("root", "raiz"))
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -231,10 +231,10 @@ private struct SplitCutFigure: View {
     private let tint = PagePalette.cells
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 12) {
+            VStack(spacing: 2) {
                 FigureTitle(lang.t("\(cut.count) cells of \(cut.cell) bytes", "\(cut.count) células de \(cut.cell) bytes"))
-                FigureNote(lang.t("with the pointer; total: \(lang.number(cut.total))", "com o ponteiro; total: \(lang.number(cut.total))"))
+                FigureNote(lang.t("\(lang.number(cut.total)) in all, pointers included", "\(lang.number(cut.total)) ao todo, com os ponteiros"), lines: .center)
             }
             strip
             VStack(alignment: .leading, spacing: 6) {
@@ -242,8 +242,8 @@ private struct SplitCutFigure: View {
                 sum(cut.left)
             }
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity)
     }
 
     private var strip: some View {
@@ -288,7 +288,7 @@ private struct SplitCutFigure: View {
             Text("\(n) × \(cut.cell) = \(lang.number(n * cut.cell))")
                 .font(Theme.scaled(12, scale: scale, maxFactor: 1.35, weight: there ? .bold : .regular, design: .monospaced))
                 .foregroundStyle(there ? Theme.warn : Theme.text)
-            FigureNote(there ? lang.t("there", "chegou") : lang.t("not yet", "ainda não"))
+            FigureNote(there ? lang.t("reaches it", "chega lá") : lang.t("not yet", "ainda não"))
         }
         .accessibilityElement(children: .combine)
     }

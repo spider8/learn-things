@@ -18,25 +18,21 @@ enum QueryCheckpointsFigures: String, FigureGroup {
     }
 }
 
-struct SchemaRow {
+/// Uma linha da sqlite_schema.
+struct SchemaRow: Equatable {
     let type: String
     let name: String
     let table: String
     let root: Int
     let sql: String
-    let page: PageKind
+
+    var page: PageKind { type == "table" ? .tableLeaf : .indexLeaf }
     /// O trecho do `sql` que só existe ali: as colunas.
-    let columns: String
+    var columns: Substring { sql.drop { $0 != "(" }.dropFirst().prefix { $0 != ")" } }
 
     static let example = [
-        SchemaRow(
-            type: "table", name: "person", table: "person", root: 2,
-            sql: "CREATE TABLE person(id INTEGER PRIMARY KEY, name TEXT) STRICT",
-            page: .tableLeaf, columns: "id INTEGER PRIMARY KEY, name TEXT"),
-        SchemaRow(
-            type: "index", name: "person_name", table: "person", root: 3,
-            sql: "CREATE INDEX person_name ON person(name)",
-            page: .indexLeaf, columns: "name"),
+        SchemaRow(type: "table", name: "person", table: "person", root: 2, sql: "CREATE TABLE person(id INTEGER PRIMARY KEY, name TEXT) STRICT"),
+        SchemaRow(type: "index", name: "person_name", table: "person", root: 3, sql: "CREATE INDEX person_name ON person(name)"),
     ]
 }
 
@@ -44,10 +40,10 @@ private struct SchemaRowsFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 10) {
+            VStack(spacing: 2) {
                 FigureTitle("sqlite_schema", mono: true)
-                FigureNote(lang.t("a table with its root on page 1", "uma tabela com a raiz na página 1"))
+                FigureNote(lang.t("a table with its root on page 1", "uma tabela com a raiz na página 1"), lines: .center)
             }
             TileGrid {
                 ForEach(SchemaRow.example, id: \.name) { SchemaRowTile(row: $0) }
@@ -207,8 +203,8 @@ private struct OperatorPullFigure: View {
     @Environment(\.appLanguage) private var lang
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            FigureNote(lang.t("The `score` of each row handed out", "O `score` de cada linha entregue"))
+        VStack(spacing: 5) {
+            FigureNote(lang.t("The `score` of each row handed out", "O `score` de cada linha entregue"), lines: .center)
                 .padding(.bottom, 3)
             stage("Limit(2)", lang.t("has its two and stops asking", "já tem as duas e para de pedir"), out: PullExample.limit)
             pull

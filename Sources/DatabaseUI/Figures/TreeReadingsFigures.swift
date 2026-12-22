@@ -104,13 +104,12 @@ private struct TableTreeFigure: View {
     private static let rowids = [1000, 2700, 5000, 9500]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             HStack(spacing: 10) {
                 FigureTitle(lang.t("Find rowid", "Achar o rowid"))
                 FigurePicker(label: lang.t("Rowid to find", "Rowid procurado"), selection: $rowid, options: Self.rowids.map { ($0, String($0)) })
             }
             TreeLevels(levels: levels, highlighted: Set(path(rowid)))
-                .frame(maxWidth: .infinity, alignment: .leading)
             FigureNote(steps(rowid), color: Theme.text, reserving: Self.rowids.map(steps))
             PageLegend(items: [
                 (.tableInterior, lang.t("interior page: its number and its keys", "página interna: o número dela e as chaves")),
@@ -150,7 +149,8 @@ private struct TableTreeFigure: View {
         let hops = zip(pages, pages.dropFirst()).compactMap { page, child -> String? in
             guard let keys = TreeReadingsFigures.interiors[page]?.keys else { return nil }
             let below = keys.last { $0 < rowid }.map { "\($0) < " } ?? ""
-            let reason = below + "\(rowid)" + (keys.first { rowid <= $0 }.map { " ≤ \($0)" } ?? "")
+            // Espaços que não quebram: a comparação fica inteira numa linha.
+            let reason = (below + "\(rowid)" + (keys.first { rowid <= $0 }.map { " ≤ \($0)" } ?? "")).replacing(" ", with: "\u{A0}")
             return lang.t("on page \(page), \(reason), so go to page **\(child)**", "na página \(page), \(reason), então vá à página **\(child)**")
         }
         let text = hops.joined(separator: "; ")
@@ -165,7 +165,7 @@ private struct TreeReachFigure: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 12) {
             FlexTable(
                 header: [
                     label(lang.t("Levels", "Níveis"), title: true),
@@ -185,7 +185,7 @@ private struct TreeReachFigure: View {
     }
 
     private func row(_ levels: Int) -> [FlexCell] {
-        let sums = [lang.t("the root is a leaf", "a raiz é uma folha"), "400 × 40", "400 × 400 × 40", "400³ × 40"]
+        let sums = [lang.t("the root is a leaf", "a raiz é uma folha"), "400 × 40", "400² × 40", "400³ × 40"]
         let side = 14 * scale.figureScale
         return [
             label("\(levels)"),
@@ -310,9 +310,8 @@ private struct IndexTreeFigure: View {
     @Environment(\.textScale) private var scale
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             TreeLevels(levels: levels)
-                .frame(maxWidth: .infinity)
             PageLegend(items: [
                 (.indexInterior, lang.t("interior page: holds entries too", "página interna: também guarda entradas")),
                 (.indexLeaf, lang.t("leaf", "folha")),
