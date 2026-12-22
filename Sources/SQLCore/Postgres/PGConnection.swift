@@ -52,6 +52,15 @@ public struct PGError: Error, Hashable, Sendable, CustomStringConvertible {
     public var description: String { code.map { "\($0): \(message)" } ?? message }
 
     public static let canceledCode = "57014"
+
+    /// O servidor interrompeu o comando pelo prazo. O mesmo código vale para o botão Parar, e só a
+    /// mensagem os separa ("timeout" aparece nela também em português).
+    public var timedOut: Bool { code == Self.canceledCode && message.contains("timeout") }
+}
+
+/// Sem isto, `localizedDescription` diz só "SQLCore.PGError erro 1".
+extension PGError: LocalizedError {
+    public var errorDescription: String? { description }
 }
 
 /// Avisos (NOTICE, WARNING) que o servidor manda durante um comando.

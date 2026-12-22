@@ -124,7 +124,7 @@ public enum PlaygroundGrader {
                     )
                     return out
                 }
-                let cmp = ResultCompare.compare(user: r, expected: expected, ordered: t.ordered, names: false, language: language)
+                let cmp = ResultCompare.compare(user: r, expected: expected, ordered: t.ordered, names: false, source: .verification, language: language)
                 out.got = trimmed(r)
                 out.gotTotal = r.rows.count
                 out.expected = trimmed(expected)
@@ -306,12 +306,20 @@ public enum GuideGrader {
         // Fora de uma transação a rodada na loja não foi desfeita: o que ela criou com nome ainda existe.
         if u.mode == .raw, let code = u.error?.code, ["42P07", "42710"].contains(code) { return nil }
         if let e = u.error {
-            return GuideVerdict(ok: false, reason: prefix + language.t("PostgreSQL raised an error: \(e.message)", "O PostgreSQL deu um erro: \(e.message)"), user: u)
+            return GuideVerdict(ok: false, reason: prefix + (timeout(e, language) ?? language.t("PostgreSQL raised an error: \(e.message)", "O PostgreSQL deu um erro: \(e.message)")), user: u)
         }
         let s = try run(ex.solution)
         if let message = s.internalError ?? s.error?.message { return brokenCase(message, language) }
         let verdict = compare(u, s, ex, prefix: prefix, names: ex.check == .result && ex.names, language: language)
         return verdict.ok ? nil : verdict
+    }
+
+    private static func timeout(_ e: PGError, _ language: AppLanguage) -> String? {
+        guard e.timedOut else { return nil }
+        return language.t(
+            "Your code ran past the time limit and was stopped. Look for a loop or a recursive query that never ends.",
+            "Seu código passou do tempo limite e foi interrompido. Procure um laço ou uma consulta recursiva que não termina."
+        )
     }
 
     private static func brokenCase(_ message: String, _ language: AppLanguage) -> GuideVerdict {
@@ -368,7 +376,7 @@ public enum GuideGrader {
         case .result:
             let u = try run(code)
             if let e = u.error {
-                return GuideVerdict(ok: false, reason: language.t("Your query raised an error: \(e.message)", "Sua consulta gerou um erro: \(e.message)"), user: u)
+                return GuideVerdict(ok: false, reason: timeout(e, language) ?? language.t("Your query raised an error: \(e.message)", "Sua consulta gerou um erro: \(e.message)"), user: u)
             }
             let s = try run(ex.solution)
             if let e = s.error {
@@ -391,7 +399,7 @@ public enum GuideGrader {
                 let msg = inVerify
                     ? language.t("Verification failed after your script: ", "A verificação falhou depois do seu script: ")
                     : language.t("Your script raised an error: ", "Seu script gerou um erro: ")
-                return GuideVerdict(ok: false, reason: msg + e.message, user: u)
+                return GuideVerdict(ok: false, reason: timeout(e, language) ?? msg + e.message, user: u)
             }
             let s = try run(ex.solution + "\n;\n" + ex.verify)
             if let e = s.error {
@@ -402,7 +410,7 @@ public enum GuideGrader {
             let target = ScriptRunner.trimSemicolon(ex.target.trimmingCharacters(in: .whitespacesAndNewlines))
             let u = try run(code + "\n;\nEXPLAIN (FORMAT JSON) " + target)
             if let e = u.error {
-                return GuideVerdict(ok: false, reason: language.t("Your script raised an error: \(e.message)", "Seu script gerou um erro: \(e.message)"), user: u)
+                return GuideVerdict(ok: false, reason: timeout(e, language) ?? language.t("Your script raised an error: \(e.message)", "Seu script gerou um erro: \(e.message)"), user: u)
             }
             guard let json = u.last?.rows.first?.first ?? nil, let plan = Plan(json: json) else {
                 return GuideVerdict(ok: false, reason: language.t("Could not parse the execution plan.", "Não consegui ler o plano."), user: u)
@@ -444,7 +452,8 @@ public enum GuideGrader {
                 "A solução de referência não retornou linhas (erro no exercício)."
             ), user: u)
         }
-        let cmp = ResultCompare.compare(user: u.last, expected: expected, ordered: ex.ordered, names: names, language: language)
+        let cmp = ResultCompare.compare(user: u.last, expected: expected, ordered: ex.ordered, names: names,
+                                        source: ex.check == .script ? .verification : .answer, language: language)
         return GuideVerdict(ok: cmp.ok, reason: cmp.ok ? "" : prefix + cmp.reason, user: u, expected: expected)
     }
 }

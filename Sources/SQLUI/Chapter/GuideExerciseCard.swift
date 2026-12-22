@@ -370,7 +370,8 @@ struct GuideExerciseOutcome<Hints: View>: View {
             }
             hints
             if failure == nil, let output {
-                RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil)
+                RunOutputView(run: output, expectError: exercise.check == .error ? exercise.expectError : nil,
+                              endsWithVerification: verdict != nil && exercise.check == .script)
             }
         }
         .onChange(of: attempt) { showVerdict() }
