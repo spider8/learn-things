@@ -8,11 +8,8 @@ Todo segmento que volta traz, além do ack, quantos bytes ainda cabem do lado de
 
 No cenário Janela cheia, a fila de entrada de web guarda no máximo 2.000 bytes, e a aplicação lê 500 a cada 250 ms. ana quer mandar 6.000.
 
-```
-63 ms    web → ana   SYN+ACK, janela 2000
-84 ms    ana → web   bytes 1 a 1000 e 1001 a 2000
-105 ms   web → ana   ack 1001, janela 1000
-105 ms   web → ana   ack 2001, janela 0
+```figure window-fills
+Cada linha traz a hora em que a mensagem sai. web anuncia janela 2000, ana manda os bytes 1 a 2000 e os acks voltam com janela 1000 e depois 0; os outros 4.000 bytes esperam.
 ```
 
 Com dois segmentos, ana preencheu a janela inteira e parou. Ela não sabe se web vai ler logo ou nunca; só sabe que não pode mandar mais do que web disse caber.
@@ -23,13 +20,8 @@ Cada segmento enviado fica guardado numa lista até um ack cobri-lo por inteiro.
 
 No cenário Perda no meio, ana manda três segmentos de 1.000 bytes e o do meio se perde na wan.
 
-```
-84 ms     ana → web   1, 1001 e 2001 (com FIN)
-95 ms     o 1001 se perde na wan
-126 ms    ana recebe ack 1001: tira o 1 da lista, temporizador do zero
-126 ms    ana recebe ack 1001 de novo: só a janela é lida
-1126 ms   o temporizador vence: ana retransmite o 1001
-1168 ms   ana recebe ack 3002: lista vazia, temporizador parado
+```figure loss-recovery
+Cada linha traz a hora em que ana manda ou recebe. O segmento 1001 se perde, o ack 1001 chega duas vezes, e a retransmissão só sai em 1.126 ms, 1.000 ms depois do ack novo.
 ```
 
 O ack repetido não reconhece nada novo e não mexe no temporizador. Um TCP de verdade usa acks repetidos como pista de perda e retransmite depois do terceiro, sem esperar o RTO. O emissor desta pilha não faz isso; e aqui só chega um repetido, então nem a retransmissão rápida ajudaria.
@@ -42,11 +34,8 @@ Quando um segmento não tem resposta, pode ser só azar, ou pode ser uma rede so
 
 No cenário Roteamento, ana tenta abrir uma conexão com 8.8.8.8 e ninguém responde:
 
-```
-50 ms     SYN
-1050 ms   SYN de novo (RTO 1 s)
-3050 ms   SYN de novo (RTO 2 s)
-7050 ms   o próximo seria aqui (RTO 4 s), depois do fim do cenário
+```figure rto-backoff
+ana manda o SYN em 50 ms e o repete em 1.050 e 3.050 ms, porque o RTO dobra de 1 s para 2 s e 4 s. O próximo seria em 7.050 ms, depois do fim do cenário.
 ```
 
 Se as retransmissões seguidas passam de 8, a conexão desiste. Um único ack que cobre um segmento inteiro zera essa contagem.
@@ -57,15 +46,8 @@ Voltando à Janela cheia: ana recebeu janela 0. O receptor desta pilha não avis
 
 A saída é a **sondagem**. Para o emissor, uma janela zero vale 1: ana manda um único byte. Se ele cabe, entra no fluxo e o ack traz a janela nova. Se não cabe, web descarta o byte e responde de novo com janela 0. O byte fica na lista como qualquer segmento e é repetido a cada RTO, mas sem dobrar o RTO e sem contar retransmissão: janela fechada não é sinal de rede congestionada, é só um receptor ocupado. Essa regra é do CS 144. A RFC 9293 recomenda esperar um RTO antes da primeira sonda e aumentar o intervalo entre as seguintes exponencialmente.
 
-```
-126 ms    ana → web   sonda de 1 byte, o 2001
-147 ms    web → ana   coube: ack 2002, janela 499
-168 ms    ana → web   499 bytes
-189 ms    web → ana   ack 2501, janela 0
-210 ms    ana → web   sonda de 1 byte, o 2501
-231 ms    web → ana   não coube: ack 2501, janela 0
-1210 ms   ana → web   a mesma sonda, de novo
-1231 ms   web → ana   coube: ack 2502, janela 1999
+```figure window-probe
+Cada linha traz a hora em que a mensagem sai. A sonda do byte 2001 cabe e abre janela 499; a do byte 2501 não cabe em 210 ms, é repetida em 1.210 ms e volta com janela 1999.
 ```
 
 web leu 500 bytes em 355 ms e já tinha espaço, mas a sonda seguinte só saiu em 1.210 ms. Esse quase um segundo parado é o preço de um receptor que não manda atualização de janela. Um TCP de verdade avisa quando a aplicação abre espaço, e a sonda só serve para o caso de esse aviso se perder.
