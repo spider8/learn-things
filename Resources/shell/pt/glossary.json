@@ -2,7 +2,7 @@
   {
     "id": "crlf",
     "title": "Fim de linha do Windows",
-    "text": "O `$'\\r'` é um retorno de carro escondido no fim das linhas: o arquivo foi salvo com fim de linha do Windows (CRLF), e o bash lê o `\\r` como parte do comando. Converta com `tr -d '\\r' < velho.sh > novo.sh`."
+    "text": "O `^M` (ou `$'\\r'`) é um retorno de carro escondido no fim das linhas: o arquivo foi salvo com fim de linha do Windows (CRLF), e o bash lê o `\\r` como parte do comando. Converta com `tr -d '\\r' < velho.sh > novo.sh`."
   },
   {
     "id": "bash4",

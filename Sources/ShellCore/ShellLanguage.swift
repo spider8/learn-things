@@ -42,11 +42,12 @@ public struct ShellLanguage: CodeLanguage {
     }
 
     public func glossary(for diagnostic: Diagnostic, in language: AppLanguage) -> GlossaryEntry? {
-        ErrorGlossary.match(diagnostic.message, in: language)
+        if diagnostic.source != .checker, diagnostic.rendered.hasSuffix("^M") { return ErrorGlossary.entry(id: "crlf", in: language) }
+        return ErrorGlossary.match(diagnostic.message, in: language)
     }
 
     public func glossary(inOutput stderr: String, in language: AppLanguage) -> [GlossaryEntry] {
-        ErrorGlossary.matches(in: stderr, language: language)
+        ErrorGlossary.matches(in: Diagnostic.showingCarriageReturns(stderr), language: language)
     }
 
     public func documentation(for diagnostic: Diagnostic) -> URL? {

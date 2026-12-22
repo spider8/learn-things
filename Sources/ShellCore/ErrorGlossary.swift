@@ -30,7 +30,7 @@ public enum ErrorGlossary {
     /// Os trechos de cada explicação, pelo id. Em ordem: as mensagens mais específicas antes das
     /// mais gerais.
     static let patterns: KeyValuePairs<String, [String]> = [
-        "crlf": ["$'\\r'"],
+        "crlf": ["$'\\r'", "^M"],
         "bash4": ["-A: invalid option", "mapfile: command not found", "readarray: command not found", "^^}: bad substitution",
                   ",,}: bad substitution", "^}: bad substitution"],
         "nao-encontrado": ["command not found"],

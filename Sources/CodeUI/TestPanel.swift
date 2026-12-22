@@ -36,7 +36,8 @@ struct TestPanel: View {
                             Notice(symbol: "nosign", color: Theme.fail, title: violation.line.map { lang.t("Line \($0) uses \(violation.word)", "A linha \($0) usa \(violation.word)") }
                                        ?? lang.t("Missing \(violation.word)", "Falta \(violation.word)")) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    MarkdownText(text: violation.reason, size: 13)
+                                    // O motivo vem depois de dois-pontos no enunciado; aqui ele é a frase inteira.
+                                    MarkdownText(text: violation.reason.prefix(1).uppercased() + violation.reason.dropFirst(), size: 13)
                                     if let line = violation.line {
                                         Button(lang.t("Go to Line \(line)", "Ir para a linha \(line)")) { onReveal(line) }
                                             .buttonStyle(.link)
@@ -50,6 +51,10 @@ struct TestPanel: View {
                     .frame(maxWidth: 860, alignment: .leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+            } else if session.emptyFile {
+                EmptyState(symbol: "doc", title: lang.t("The file is empty.", "O arquivo está vazio."),
+                           text: lang.t("Write your answer in the editor, or use Restore Starter Code in the toolbar to go back to the beginning.",
+                                        "Escreva a resposta no editor, ou use Restaurar o código inicial, na barra, para voltar ao começo."))
             } else if let errors = session.compileErrors {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
@@ -127,20 +132,17 @@ private struct RunSummary: View {
     let session: ExerciseSession
 
     var body: some View {
-        HStack(spacing: 12) {
+        ResultRow(textWidth: 240) {
             status
-            Spacer(minLength: 8)
+        } actions: {
             if session.allPassed {
-                HStack(spacing: 8) {
-                    Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
-                        .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
-                    if let next = session.nextExercise {
-                        Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
-                            .buttonStyle(.borderedProminent)
-                            .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
-                    }
+                Button { session.requestSolution() } label: { Label(lang.t("Compare", "Comparar"), systemImage: "eye") }
+                    .help(lang.t("Compare with the reference solution", "Comparar com a solução de referência"))
+                if let next = session.nextExercise {
+                    Button { session.showNext() } label: { Label(lang.t("Next Exercise", "Próximo exercício"), systemImage: "arrow.right") }
+                        .buttonStyle(.borderedProminent)
+                        .help(lang.t("Open \(next.title) (⌘])", "Abrir \(next.title) (⌘])"))
                 }
-                .transition(.opacity)
             }
         }
         .font(Theme.scaled(13, scale: scale, maxFactor: 1.45))
@@ -173,7 +175,7 @@ private struct RunSummary: View {
             .accessibilityElement(children: .combine)
         } else if let text = session.resultText {
             HStack(spacing: 8) {
-                if !session.compiles || session.violations != nil || session.failure != nil {
+                if !session.compiles || session.emptyFile || session.violations != nil || session.failure != nil {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.fail).accessibilityHidden(true)
                 } else {
                     ZeroSafeProgressBar(value: Double(session.passedCount), total: Double(max(session.total, 1)), tint: Theme.warn)
@@ -308,6 +310,7 @@ private struct TestDetail: View {
                     ExplanationCard(key: key).frame(maxWidth: Theme.wideWidth * scale, alignment: .leading)
                 }
                 TestInputs(test: run.test)
+                if run.passed, let program = run.test.program { FilesLeft(program: program) }
                 if let process = run.process {
                     if run.passed || process.truncated, !process.stdout.isEmpty {
                         Block(label: lang.t("output", "saída"), text: process.stdout, size: process.truncated ? .endless : .full)
@@ -339,15 +342,24 @@ private struct TestDetail: View {
         ForEach(Array(run.mismatches.enumerated()), id: \.offset) { _, mismatch in
             MismatchView(mismatch: mismatch)
         }
-        if run.obtained != nil || run.expected != nil {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
-                GridRow {
-                    LabelText(spec.expectedLabel(lang))
-                    value(run.expected ?? "", color: Theme.pass)
+        ForEach(Array(run.comparisons.enumerated()), id: \.offset) { _, comparison in
+            VStack(alignment: .leading, spacing: 8) {
+                if let what = comparison.what {
+                    Text(what)
+                        .font(.system(size: size, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(Theme.text)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                GridRow {
-                    LabelText(spec.obtainedLabel(lang))
-                    value(run.obtained ?? "", color: Theme.fail)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                    GridRow {
+                        LabelText(spec.expectedLabel(lang)).fixedSize()
+                        value(comparison.expected, color: Theme.pass)
+                    }
+                    GridRow {
+                        LabelText(spec.obtainedLabel(lang)).fixedSize()
+                        value(comparison.obtained, color: Theme.fail)
+                    }
                 }
             }
             .padding(12)
@@ -356,34 +368,60 @@ private struct TestDetail: View {
         }
         if let message = run.message, !message.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    LabelText(run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
-                    if let location = run.location {
-                        Text("\(location.file):\(location.line)")
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
-                            .foregroundStyle(Theme.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        complaint
+                        place
+                        Spacer(minLength: 8)
+                        goToLine
                     }
-                    Spacer(minLength: 0)
-                    if let location = run.location, location.file == session.exercise.fileName {
-                        Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
-                            .buttonStyle(.link)
-                            .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                    VStack(alignment: .leading, spacing: 4) {
+                        complaint
+                        HStack(spacing: 10) { place; goToLine }
                     }
                 }
                 OutputText(text: message, color: Theme.text, size: .full)
                 if run.panicked, let entry = session.app.engine.glossary(forPanic: message, in: lang) {
                     GlossaryNote(entry: entry)
                 }
-                if let location = run.location, location.file == session.app.engine.testFile(for: session.exercise) {
-                    Text(lang.t("The failing test is in \(location.file), line \(location.line); the defect is in your code.",
-                                "O teste que falhou está em \(location.file), linha \(location.line); o defeito está no seu código."))
-                        .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
-                        .foregroundStyle(Theme.secondary)
-                }
+                testPlace
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(radius: Theme.innerRadius, fill: Theme.fail.opacity(0.07))
+        } else {
+            testPlace
+        }
+    }
+
+    private var complaint: some View {
+        LabelText(run.panicked ? lang.t("panic", "pânico") : lang.t("the test complained", "o teste reclamou"), color: Theme.fail)
+            .fixedSize()
+    }
+
+    @ViewBuilder private var place: some View {
+        if let location = run.location {
+            Text("\(location.file):\(location.line)")
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45, design: .monospaced))
+                .foregroundStyle(Theme.secondary)
+        }
+    }
+
+    @ViewBuilder private var goToLine: some View {
+        if let location = run.location, location.file == session.exercise.fileName {
+            Button(lang.t("Go to Line \(location.line)", "Ir para a linha \(location.line)")) { onReveal(location.line) }
+                .buttonStyle(.link)
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder private var testPlace: some View {
+        if let location = run.location, location.file == session.app.engine.testFile(for: session.exercise) {
+            Text(lang.t("The failing test is in \(location.file), line \(location.line); the defect is in your code.",
+                        "O teste que falhou está em \(location.file), linha \(location.line); o defeito está no seu código."))
+                .font(Theme.scaled(12, scale: scale, maxFactor: 1.45))
+                .foregroundStyle(Theme.secondary)
         }
     }
 
@@ -484,11 +522,30 @@ private struct TestInputs: View {
     var body: some View {
         if let program = test.program {
             if let stdin = program.stdin {
-                Block(label: "stdin", text: stdin.isEmpty ? lang.t("(empty)", "(vazia)") : stdin)
+                Block(label: lang.t("standard input", "entrada padrão"), text: stdin.isEmpty ? lang.t("(empty)", "(vazia)") : stdin)
             }
             ForEach(program.files.keys.sorted(), id: \.self) { name in
-                Block(label: lang.t("file ", "arquivo ") + name, text: program.files[name] ?? "")
+                Block(label: lang.t("file", "arquivo"), name: name, text: program.files[name] ?? "")
             }
+        }
+    }
+}
+
+/// Num teste que passou, como a pasta ficou: o que o teste conferiu nos arquivos.
+private struct FilesLeft: View {
+    @Environment(\.appLanguage) private var lang
+    @Environment(\.textScale) private var scale
+    let program: ProgramTest
+
+    var body: some View {
+        ForEach(program.filesAfter.keys.sorted(), id: \.self) { name in
+            Block(label: lang.t("file at the end", "arquivo no fim"), name: name, text: program.filesAfter[name] ?? "")
+        }
+        if !program.absent.isEmpty {
+            Text(lang.t("Not in the folder at the end: ", "Fora da pasta no fim: ") + program.absent.joined(separator: ", "))
+                .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -517,20 +574,30 @@ private struct MismatchView: View {
                                           "Mensagens de erro vão para a saída de erro: `echo \"...\" >&2`."), size: 13)
             }
         case .file(let name, let expected, let got):
-            if let got {
-                Comparison(title: lang.t("\(name) has different contents", "\(name) tem outro conteúdo"), expected: expected, got: got)
-            } else {
-                Notice(symbol: "doc.badge.ellipsis", color: Theme.fail, title: lang.t("\(name) was not created", "\(name) não foi criado")) {
-                    Block(label: lang.t("expected contents", "conteúdo esperado"), text: expected, color: Theme.pass)
+            Comparison(title: lang.t("\(name) has different contents", "\(name) tem outro conteúdo"), expected: expected, got: got)
+        case .missing(let name, let expected, let existed):
+            Notice(symbol: "doc.badge.ellipsis", color: Theme.fail,
+                   title: existed ? lang.t("\(name) is no longer there", "\(name) não está mais lá") : lang.t("\(name) was not created", "\(name) não foi criado")) {
+                if existed {
+                    note(lang.t("It was in the folder, and the script removed or renamed it. It should have stayed.",
+                                "Ele estava na pasta, e o script o apagou ou trocou o nome dele. Devia ter ficado."))
                 }
+                Block(label: lang.t("expected contents", "conteúdo esperado"), text: expected, color: Theme.pass)
             }
-        case .leftover(let name):
-            Notice(symbol: "trash", color: Theme.fail, title: lang.t("\(name) is still there", "\(name) continua lá")) {
-                Text(lang.t("The script should have removed it before finishing.", "O script devia apagá-lo antes de terminar."))
-                    .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
-                    .foregroundStyle(Theme.secondary)
+        case .leftover(let name, let existed):
+            Notice(symbol: "trash", color: Theme.fail,
+                   title: existed ? lang.t("\(name) is still there", "\(name) continua lá") : lang.t("\(name) should not exist", "\(name) não devia existir")) {
+                note(existed ? lang.t("The script should have removed it before finishing.", "O script devia apagá-lo antes de terminar.")
+                     : lang.t("The script created it, and in this test it should not be left in the folder.", "O script o criou, e neste teste ele não devia ficar na pasta."))
             }
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(Theme.scaled(12.5, scale: scale, maxFactor: 1.45))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func statusText(expected: Int32, got: Int32) -> String {
@@ -540,6 +607,10 @@ private struct MismatchView: View {
         if expected == 0 {
             return lang.t("A script's status is that of its last command, or the number given to `exit`. Something at the end failed, or an `exit` with a number other than 0 ran.",
                           "O código de um script é o do último comando, ou o número dado ao `exit`. Algo no fim falhou, ou rodou um `exit` com número diferente de 0.")
+        }
+        if expected == 1 {
+            return lang.t("A script's status is that of its last command, or the number given to `exit`. The 1 this test expects can come from a command (`grep` ends with 1 when it finds nothing) or from an `exit 1` at the right point.",
+                          "O código de um script é o do último comando, ou o número dado ao `exit`. O 1 que este teste espera pode vir de um comando (o `grep` termina com 1 quando não acha nada) ou de um `exit 1` no ponto certo.")
         }
         return lang.t("This test expects the script to signal the problem: `exit \(expected)` at the right point.",
                       "Este teste espera que o script avise o problema: `exit \(expected)` no ponto certo.")
@@ -567,19 +638,21 @@ private struct Comparison: View {
                 // Com uma ou duas linhas, uma embaixo da outra é mais fácil de comparar.
                 if max(Self.split(expected).count, Self.split(got).count) > 3 {
                     HStack(alignment: .top, spacing: 12) {
-                        column(lang.t("want", "esperado")) { lines(expected, against: nil) }
+                        // Na largura do próprio texto: em duas metades iguais, um lado quebrava as
+                        // linhas com o outro sobrando.
+                        column(lang.t("want", "esperado")) { lines(expected, against: nil) }.fixedSize(horizontal: true, vertical: false)
                         Theme.hairline.frame(width: 1)
-                        column(lang.t("got", "obtido")) { obtained }
+                        column(lang.t("got", "obtido")) { obtained }.fixedSize(horizontal: true, vertical: false)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 Grid(alignment: .topLeading, horizontalSpacing: 12, verticalSpacing: 8) {
                     GridRow {
-                        LabelText(lang.t("want", "esperado"))
+                        LabelText(lang.t("want", "esperado")).fixedSize()
                         lines(expected, against: nil)
                     }
                     GridRow {
-                        LabelText(lang.t("got", "obtido"))
+                        LabelText(lang.t("got", "obtido")).fixedSize()
                         obtained
                     }
                 }
@@ -621,7 +694,7 @@ private struct Comparison: View {
             return lang.t("The difference is only in spaces at the start or end of some line.", "A diferença está só em espaços no começo ou no fim de alguma linha.")
         }
         if have.count != want.count {
-            return lang.t("\(have.count) lines came out; \(want.count) were expected.", "Saíram \(have.count) linhas; eram esperadas \(want.count).")
+            return lang.t("Lines that came out: \(have.count). Expected: \(want.count).", "Linhas que saíram: \(have.count). Esperadas: \(want.count).")
         }
         return nil
     }

@@ -2,7 +2,7 @@
   {
     "id": "crlf",
     "title": "Windows line endings",
-    "text": "The `$'\\r'` is a hidden carriage return at the end of each line: the file was saved with Windows line endings (CRLF), and bash reads the `\\r` as part of the command. Convert it with `tr -d '\\r' < old.sh > new.sh`."
+    "text": "The `^M` (or `$'\\r'`) is a hidden carriage return at the end of each line: the file was saved with Windows line endings (CRLF), and bash reads the `\\r` as part of the command. Convert it with `tr -d '\\r' < old.sh > new.sh`."
   },
   {
     "id": "bash4",

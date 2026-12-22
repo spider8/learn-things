@@ -100,3 +100,10 @@ evita repetir; leia também o `gotchas.md` da raiz, porque telas, editor e progr
   `cd`), mas com a saída descartada por `exec`; sem isso, num bloco com dois pipelines, a saída do
   primeiro aparecia no alto de cada etapa do segundo. Um `{ }` em volta serviria, mas o `exec` na
   mesma linha mantém os números de linha dos erros.
+- **Um `\r` no texto do bash vira `^M` antes de virar diagnóstico** (`showingCarriageReturns`, em
+  `Sources/ShellCore/Diagnostic.swift`). Escrito como veio ele não aparece, e a mensagem cita um
+  comando que parece certo. A busca é por escalar: no Swift, `\r\n` é um `Character` só, e
+  procurar `"\r"` no texto não acha nada.
+- **Um arquivo que falta no fim do teste tem duas histórias**: o script o apagou, ou nunca o criou
+  (`Mismatch.missing(existed:)`); e um que sobra, também (`.leftover(existed:)`). Uma frase só para
+  as duas acusava de "não criado" um arquivo que o próprio teste tinha posto na pasta.

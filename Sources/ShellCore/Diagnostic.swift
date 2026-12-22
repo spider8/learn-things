@@ -11,6 +11,11 @@ extension Diagnostic {
     public static func parseBash(_ stderr: String, file: String, source: String?, origin: Source) -> [Diagnostic] {
         var out: [Diagnostic] = []
         var seen: Set<String> = []
+        let stderr = showingCarriageReturns(stderr)
+        let source = source.map(showingCarriageReturns)
+        // O fim de linha do Windows quebra a sintaxe longe de onde está: o trecho é a primeira linha
+        // com ele, e não a que o bash cita.
+        let windowsLine = origin == .syntax ? source?.components(separatedBy: "\n").firstIndex { $0.hasSuffix("^M") }.map { $0 + 1 } : nil
         let escaped = NSRegularExpression.escapedPattern(for: file)
         let pattern = try! NSRegularExpression(pattern: "^(?:\\S*/)?\(escaped): line (\\d+): (.*)$")
         for raw in stderr.components(separatedBy: "\n") {
@@ -21,10 +26,20 @@ extension Diagnostic {
             if message.hasPrefix("`"), message.hasSuffix("'"), out.last?.line == line { continue }
             guard seen.insert("\(line):\(message)").inserted else { continue }
             out.append(Diagnostic(id: out.count, level: .error, source: origin, message: message, file: file, line: line,
-                                  rendered: snippet(source, line: line, column: nil) ?? message))
+                                  rendered: snippet(source, line: windowsLine ?? line, column: nil) ?? message))
             if out.count == runtimeLimit { break }
         }
         return out
+    }
+
+    /// Um `\r` aparece como `^M`, como no `cat -v`: escrito como veio, ele não se vê. Caractere a
+    /// caractere não serve, porque no Swift `\r\n` é um só.
+    static func showingCarriageReturns(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if scalar == "\r" { out.append(contentsOf: "^M".unicodeScalars) } else { out.append(scalar) }
+        }
+        return String(out)
     }
 
     /// Um comando que falha dentro de um laço reclama a cada volta: a mesma reclamação conta uma

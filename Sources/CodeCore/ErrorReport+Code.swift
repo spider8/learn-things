@@ -44,13 +44,22 @@ public extension ErrorReport {
                 facts.append(Fact(t("Standard error should mention", "A saída de erro devia citar"), expected))
             case .file(let name, let expected, let got):
                 facts.append(Fact(t("Expected contents of \(name)", "Conteúdo esperado de \(name)"), expected))
-                facts.append(Fact(t("Actual contents of \(name)", "Conteúdo obtido de \(name)"), got ?? t("(the file was not created)", "(o arquivo não foi criado)")))
-            case .leftover(let name):
-                facts.append(Fact(t("File that should have been removed", "Arquivo que devia ter sido apagado"), name))
+                facts.append(Fact(t("Actual contents of \(name)", "Conteúdo obtido de \(name)"), got))
+            case .missing(let name, let expected, let existed):
+                facts.append(Fact(t("Expected contents of \(name)", "Conteúdo esperado de \(name)"), expected))
+                facts.append(Fact(t("Actual contents of \(name)", "Conteúdo obtido de \(name)"), existed
+                    ? t("(the script removed or renamed the file)", "(o script apagou o arquivo ou trocou o nome dele)")
+                    : t("(the file was not created)", "(o arquivo não foi criado)")))
+            case .leftover(let name, let existed):
+                facts.append(Fact(existed ? t("File that should have been removed", "Arquivo que devia ter sido apagado")
+                                      : t("File that should not have been created", "Arquivo que não devia ter sido criado"), name))
             }
         }
-        if let expected = run.expected { facts.append(Fact(t("Expected", "Esperado"), expected)) }
-        if let obtained = run.obtained { facts.append(Fact(t("Actual", "Obtido"), obtained)) }
+        for comparison in run.comparisons {
+            let of = comparison.what.map { t(" from ", " de ") + $0 } ?? ""
+            facts.append(Fact(t("Expected", "Esperado") + of, comparison.expected))
+            facts.append(Fact(t("Actual", "Obtido") + of, comparison.obtained))
+        }
         if let message = run.message, !message.isEmpty {
             var label = run.panicked ? t("Panic", "Pânico") : t("What the test said", "O que o teste disse")
             if let location = run.location, location.file != exercise.fileName {
