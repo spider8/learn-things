@@ -26,7 +26,7 @@ test('A new buffer has its gap after the text', (t, P) => {
 test('Typing at the gap fills it', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('abc', 4)", () => { b = new P.GapBuffer('abc', 4); }, () => inside(b));
-  t.do("insert(3, 'd')", () => { try { b.insert(3, 'd'); } catch {} }, () => inside(b));
+  t.do("insert(3, 'd')", () => { try { b.insert(3, 'd'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('the gap', () => gapOf(b), { gapStart: 4, gapEnd: 7 });
   t.expect('slice(0, 4)', () => b.slice(0, 4), 'abcd');
 });
@@ -34,11 +34,11 @@ test('Typing at the gap fills it', (t, P) => {
 test('moveGap carries what is in the way to the other side', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('abc', 4)", () => { b = new P.GapBuffer('abc', 4); }, () => inside(b));
-  t.do('moveGap(0)', () => { try { b.moveGap(0); } catch {} }, () => inside(b));
+  t.do('moveGap(0)', () => { try { b.moveGap(0); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('the gap', () => gapOf(b), { gapStart: 0, gapEnd: 4 });
   t.expect('chars.slice(4)', () => b.chars.slice(4), ['a', 'b', 'c']);
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
-  t.do('moveGap(2)', () => { try { b.moveGap(2); } catch {} }, () => inside(b));
+  t.do('moveGap(2)', () => { try { b.moveGap(2); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('the gap', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
   t.expect('the cells of the gap', () => b.chars.slice(b.gapStart, b.gapEnd), ['', '', '', '']);
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'abc');
@@ -47,7 +47,7 @@ test('moveGap carries what is in the way to the other side', (t, P) => {
 test('Typing elsewhere moves the gap first', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('abc', 4)", () => { b = new P.GapBuffer('abc', 4); }, () => inside(b));
-  t.do("insert(1, 'X')", () => { try { b.insert(1, 'X'); } catch {} }, () => inside(b));
+  t.do("insert(1, 'X')", () => { try { b.insert(1, 'X'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('the gap, right after the X', () => gapOf(b), { gapStart: 2, gapEnd: 5 });
   t.expect('slice(0, 4)', () => b.slice(0, 4), 'aXbc');
   t.expect('length', () => b.length, 4);
@@ -56,7 +56,7 @@ test('Typing elsewhere moves the gap first', (t, P) => {
 test('delete only widens the gap', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('abcd', 2)", () => { b = new P.GapBuffer('abcd', 2); }, () => inside(b));
-  t.do('delete(1, 3)', () => { try { b.delete(1, 3); } catch {} }, () => inside(b));
+  t.do('delete(1, 3)', () => { try { b.delete(1, 3); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('the gap', () => gapOf(b), { gapStart: 1, gapEnd: 5 });
   t.expect('the cells of the gap', () => b.chars.slice(b.gapStart, b.gapEnd), ['', '', '', '']);
   t.expect('slice(0, 2)', () => b.slice(0, 2), 'ad');
@@ -66,7 +66,7 @@ test('delete only widens the gap', (t, P) => {
 test('A full gap makes the array at least twice as big', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('ab', 2)", () => { b = new P.GapBuffer('ab', 2); }, () => inside(b));
-  t.do("insert(2, 'cdefg')", () => { try { b.insert(2, 'cdefg'); } catch {} }, () => inside(b));
+  t.do("insert(2, 'cdefg')", () => { try { b.insert(2, 'cdefg'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('slice(0, 7)', () => b.slice(0, 7), 'abcdefg');
   t.expect('chars.length is at least 2 × 4', () => b.chars.length >= 8, true);
   t.expect('gapStart', () => b.gapStart, 7);
@@ -76,7 +76,7 @@ test('A full gap makes the array at least twice as big', (t, P) => {
 test('A text larger than the whole array still fits', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('ab', 1)", () => { b = new P.GapBuffer('ab', 1); }, () => inside(b));
-  t.do("insert(1, 'um dois tres')", () => { try { b.insert(1, 'um dois tres'); } catch {} }, () => inside(b));
+  t.do("insert(1, 'um dois tres')", () => { try { b.insert(1, 'um dois tres'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('slice(0, 14)', () => b.slice(0, 14), 'aum dois tresb');
   t.expect('length', () => b.length, 14);
 });
@@ -87,7 +87,7 @@ test('An emoji takes two cells', (t, P) => {
   t.do("new GapBuffer('😀', 4)", () => { b = new P.GapBuffer('😀', 4); }, () => null);
   t.expect('the gap', () => gapOf(b), { gapStart: 2, gapEnd: 6 });
   t.expect('length', () => b.length, 2);
-  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch {} }, () => null);
+  t.do("insert(2, '👍')", () => { try { b.insert(2, '👍'); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => null);
   t.expect('length', () => b.length, 4);
   t.expect("slice(0, 4) === '😀👍'", () => b.slice(0, 4) === '😀👍', true);
 });
@@ -104,7 +104,7 @@ test('Typing a long text grows the array only a few times', (t, P) => {
         if (b.chars.length !== size) grown++;
         size = b.chars.length;
       }
-    } catch {}
+    } catch (e) { if (__tests.isMistake(e)) throw e; }
   }, () => null);
   t.expect('length', () => b.length, 200);
   t.expect('the array grew at most 10 times', () => grown <= 10, true);
@@ -113,7 +113,7 @@ test('Typing a long text grows the array only a few times', (t, P) => {
 test('slice jumps over the gap', (t, P) => {
   let b: any = null;
   t.do("new GapBuffer('um dois', 3)", () => { b = new P.GapBuffer('um dois', 3); }, () => inside(b));
-  t.do('moveGap(3)', () => { try { b.moveGap(3); } catch {} }, () => inside(b));
+  t.do('moveGap(3)', () => { try { b.moveGap(3); } catch (e) { if (__tests.isMistake(e)) throw e; } }, () => inside(b));
   t.expect('slice(1, 5)', () => b.slice(1, 5), 'm do');
   t.expect('slice(3, 7)', () => b.slice(3, 7), 'dois');
   t.expect('slice(0, 3)', () => b.slice(0, 3), 'um ');
