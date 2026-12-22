@@ -121,6 +121,7 @@ private struct RunSummary: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 6)
         .frame(minHeight: 40)
+        .fixedSize(horizontal: false, vertical: true)
         .background(session.allPassed ? Theme.pass.opacity(0.1) : .clear)
         .motionSafeAnimation(.smooth(duration: 0.25), value: session.allPassed)
     }
@@ -143,6 +144,7 @@ private struct RunSummary: View {
                         .font(Theme.scaled(12, scale: scale, maxFactor: 1.4))
                         .foregroundStyle(Theme.secondary)
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
         } else if let text = session.resultText {

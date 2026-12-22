@@ -11,6 +11,10 @@ package struct CheckpointView: View {
     @AppStorage(SettingsKey.showInspector) private var showInspector = true
     @Bindable var session: CheckpointSession
     @State private var revealLine: LineReveal?
+    @State private var headerHeight: CGFloat = 0
+
+    private static let editorMinimum: CGFloat = 200
+    private static let testsMinimum: CGFloat = 160
 
     package init(session: CheckpointSession) {
         self.session = session
@@ -19,19 +23,22 @@ package struct CheckpointView: View {
     package var body: some View {
         VStack(spacing: 0) {
             CheckpointHeader(session: session)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { headerHeight = $0 }
             if !showInspector {
                 Divider().overlay(Theme.hairline)
-                InlineSpecBanner(checkpoint: session.checkpoint) { showInspector = true }
+                InlineSpecBanner(checkpoint: session.checkpoint, reserved: headerHeight + Self.editorMinimum + Self.testsMinimum) {
+                    showInspector = true
+                }
             }
             Divider().overlay(Theme.hairline)
             VSplitView {
                 CodeEditor(text: $session.code, language: .typeScript(session.completer), palette: CodePalette.editor, marks: session.marks,
                            revealLine: revealLine) { session.runTests() }
-                    .frame(minHeight: 220)
+                    .frame(minHeight: Self.editorMinimum)
                     .background(Theme.panel)
                 TestPanel(session: session) { revealLine = LineReveal(line: $0) }
                     .explainScope(session.explainScope)
-                    .frame(minHeight: 160)
+                    .frame(minHeight: Self.testsMinimum)
             }
         }
         .toolbar { actions }
@@ -131,7 +138,12 @@ private struct InlineSpecBanner: View {
     @Environment(\.pane) private var pane
     @State private var textHeight: CGFloat = 112
     let checkpoint: Checkpoint
+    /// What the header, the editor, and the tests need of the pane's height.
+    let reserved: CGFloat
     let onOpenInspector: () -> Void
+
+    /// The text scrolls, so it is what gives way in a short window: otherwise the header is cut.
+    private var room: CGFloat { pane.size.height - reserved - 28 - 18 * min(scale, 1.35) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -155,7 +167,7 @@ private struct InlineSpecBanner: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { textHeight = $0 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxHeight: min(textHeight, pane.height(0.22, atLeast: 112)))
+            .frame(maxHeight: min(textHeight, pane.height(0.22, atLeast: 112), max(room, 40)))
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
