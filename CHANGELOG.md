@@ -55,6 +55,11 @@ features and the last one for fixes.
 - Rust and Go: memory diagrams broke a word in two (`String`, `closure`) and could scroll sideways
   with room to spare.
 - Parsers: the LR(1) example in the grammar map was cut off.
+- Parsers: syntax diagrams of long rules were wider than the exercise panel. A list such as
+  `expr { "," expr }` is now drawn as one loop, with the separator on the way back.
+- TCP: in *Rush hour*, sequence and acknowledgment numbers showed up in the billions.
+- Rust: the `BufReader` and trait object memory diagrams used variables that no example had.
+- SQL: the hierarchy figure left out one category, so its intervals disagreed with the examples.
 
 ## [0.3.1] - 2026-12-21
 
