@@ -1,5 +1,6 @@
-import CoreGraphics
-import LearnUI
+import AppKit
+import SwiftUI
+@testable import LearnUI
 import Testing
 
 @Suite struct FlexColumnsTests {
@@ -62,5 +63,66 @@ import Testing
     @Test func widthKeepsTheMargins() {
         #expect(Pane(size: CGSize(width: 900, height: 600)).width(upTo: 1240) == 820)
         #expect(Pane(size: CGSize(width: 2000, height: 600)).width(upTo: 1240) == 1240)
+    }
+}
+
+@Suite struct CodeFitTests {
+    @Test func shrinksToTheBoxAndStopsAtTheFloor() {
+        #expect(CodeFit.fontSize(full: 13, textWidth: 500, available: 0) == 13)
+        #expect(CodeFit.fontSize(full: 13, textWidth: 500, available: 600) == 13)
+        #expect(CodeFit.fontSize(full: 20, textWidth: 500, available: 450) == 18)
+        #expect(CodeFit.fontSize(full: 20, textWidth: 500, available: 100) == 20 * 0.77)
+        #expect(CodeFit.fontSize(full: 11, textWidth: 500, available: 100) == 10)
+    }
+
+    /// Na largura do meio, o texto no corpo escolhido cabe mesmo.
+    @Test func theShrunkCodeFits() {
+        let code = "TCP [50000 → 80, seq, ack, janela, flags | 24 bytes]   segmento"
+        func width(_ size: CGFloat) -> CGFloat {
+            (code as NSString).size(withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: size, weight: .regular)]).width
+        }
+        let full = width(16)
+        for available in stride(from: full * 0.8, to: full, by: 7) {
+            #expect(width(CodeFit.fontSize(full: 16, textWidth: full, available: available)) <= available)
+        }
+    }
+}
+
+@Suite struct TableCellTests {
+    /// "RECOVER" em serifada é mais larga que na monoespaçada, e quebrava no meio.
+    @Test func theMinimumHoldsTheWordInTheFontOfTheCell() throws {
+        for size in [14.96, 22.44] as [CGFloat] {
+            let bold = NSFont.systemFont(ofSize: size, weight: .bold)
+            let serif = try #require(bold.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) })
+            for word in ["RECOVER", "ByteStream", "WWW"] {
+                let width = (word as NSString).size(withAttributes: [.font: serif]).width
+                #expect(MarkdownText.cellMinimum("o \(word)", size: size, design: .serif, header: false) >= width)
+            }
+        }
+    }
+}
+
+@Suite @MainActor struct ReadingPlaceTests {
+    @Test func theOtherLanguageOpensAtTheSameSection() {
+        let place = ReadingPlace()
+        let pt = ["A janela", "O RTO", "Sondagem"], en = ["The window", "The RTO", "Probing"]
+        #expect(place.heading(of: pt, in: en) == nil)
+        place.mark("A janela", passed: true)
+        place.mark("O RTO", passed: true)
+        #expect(place.heading(of: pt, in: en) == "The RTO")
+        place.mark("O RTO", passed: false)
+        #expect(place.heading(of: pt, in: en) == "The window")
+        #expect(place.heading(of: pt, in: []) == nil)
+    }
+}
+
+@Suite @MainActor struct CappedWidthTests {
+    private func width(_ limit: CGFloat) -> CGFloat {
+        NSHostingView(rootView: CappedWidth(limit: limit) { Text("Um título de leitura bem comprido").lineLimit(1) }).fittingSize.width
+    }
+
+    @Test func capsAtTheLimitAndNeverGrowsPastTheText() {
+        #expect(width(80) == 80)
+        #expect(width(2000) < 400)
     }
 }

@@ -8,12 +8,17 @@ import SwiftUI
 package struct ReadingView: View {
     @Environment(\.textScale) private var scale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// O idioma com que esta tela abriu: o app já está no outro quando ela sai de cena.
+    @State private var language: AppLanguage
+    @State private var place = ReadingPlace()
+    @State private var opened = false
     let reading: Reading
     let app: any PieceCourse
 
     package init(reading: Reading, course: any PieceCourse) {
         self.reading = reading
         app = course
+        _language = State(initialValue: course.language)
     }
 
     private enum Segment: Identifiable {
@@ -66,18 +71,24 @@ package struct ReadingView: View {
             }
             .scrollEdgeEffectStyle(.hard, for: .top)
             .toolbar { readToolbar }
-            .onChange(of: app.readingJump) { _, heading in
-                guard let heading else { return }
-                withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo(heading, anchor: .top) }
+            .environment(\.readingPlace, place)
+            .task(id: app.readingJump) {
+                // A request made before the page existed (`-anchor`, a search result that switched
+                // readings, the other language): wait for the text to lay out, then scroll.
+                let first = !opened
+                opened = true
+                guard let heading = app.readingJump else { return }
+                if first {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    guard !Task.isCancelled else { return }
+                }
+                withAnimation(first || reduceMotion ? nil : .smooth) { proxy.scrollTo(heading, anchor: .top) }
                 app.readingJump = nil
             }
-            .task {
-                // A request made before the page existed (`-anchor`, or a search result that
-                // switched readings): wait for the text to lay out, then scroll.
-                guard let heading = app.readingJump else { return }
-                try? await Task.sleep(for: .milliseconds(250))
-                proxy.scrollTo(heading, anchor: .top)
-                app.readingJump = nil
+            .onDisappear {
+                guard app.language != language, app.readingJump == nil else { return }
+                let translated = app.parts.flatMap(\.readings).first { $0.id == reading.id }
+                app.readingJump = translated.flatMap { place.heading(of: reading.headings, in: $0.headings) }
             }
         }
     }
@@ -233,6 +244,14 @@ package struct ReadingView: View {
     }
 }
 
+private extension Reading {
+    var headings: [String] {
+        MarkdownText.blocks(text).compactMap { block in
+            if case .heading(let text) = block { text } else { nil }
+        }
+    }
+}
+
 private struct ChapterNavCard: View {
     @Environment(\.textScale) private var scale
     @State private var hovering = false
@@ -292,9 +311,7 @@ package struct ReadingInspector: View {
     }
 
     package var body: some View {
-        let headings = MarkdownText.blocks(reading.text).compactMap { block -> String? in
-            if case .heading(let text) = block { text } else { nil }
-        }
+        let headings = reading.headings
         let part = app.part(of: reading)
         let related = relatedCheckpoints(part)
         ScrollView {

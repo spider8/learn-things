@@ -8,6 +8,7 @@ public struct MarkdownText: View {
     @Environment(\.textScale) private var scale
     @Environment(\.searchHighlight) private var highlight
     @Environment(\.sectionAnchors) private var sectionAnchors
+    @Environment(\.readingPlace) private var readingPlace
     private let blocks: [Block]
     private let baseSize: CGFloat
     private let color: Color
@@ -71,6 +72,7 @@ public struct MarkdownText: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .sectionBookmark(sectionAnchors[text.trimmingCharacters(in: .whitespaces)])
+                .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 80 } action: { readingPlace?.mark(text, passed: $0) }
                 .id(text)
         case .list(let items):
             BulletList(items: items, spacing: size * (leading + 0.2), bulletFont: .system(size: size, design: design)) {
@@ -116,14 +118,22 @@ public struct MarkdownText: View {
     private func cell(_ text: String, header: Bool = false) -> FlexCell {
         let size = max(size * 0.88, Theme.minimumSize)
         let attributed = Self.attributed(text, size: size, design: header ? .default : design)
-        // A monoespaçada é a mais larga das fontes da célula: com ela, nenhuma palavra quebra.
-        let widest = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: header ? .semibold : .regular)
-        return FlexCell(minWidth: FlexColumns.longestWord(String(attributed.characters), font: widest)) {
+        let text = String(attributed.characters)
+        return FlexCell(minWidth: Self.cellMinimum(text, size: size, design: header ? .default : design, header: header)) {
             Text(attributed.highlighting(highlight))
                 .fontWeight(header ? .semibold : nil)
                 .foregroundStyle(header ? Theme.text : color)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// A maior palavra da célula na fonte mais larga em que ela pode sair: a monoespaçada do código,
+    /// ou o negrito do texto, em que uma sigla em maiúsculas ("RECOVER") passa da monoespaçada.
+    nonisolated static func cellMinimum(_ text: String, size: CGFloat, design: Font.Design, header: Bool) -> CGFloat {
+        let code = NSFont.monospacedSystemFont(ofSize: size * 0.9, weight: header ? .semibold : .regular)
+        let bold = NSFont.systemFont(ofSize: size, weight: .bold)
+        let serif = design == .serif ? bold.fontDescriptor.withDesign(.serif).flatMap { NSFont(descriptor: $0, size: size) } : nil
+        return max(FlexColumns.longestWord(text, font: code), FlexColumns.longestWord(text, font: serif ?? bold))
     }
 
     private func prose(_ text: String) -> some View {

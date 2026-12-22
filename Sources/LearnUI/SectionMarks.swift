@@ -19,8 +19,28 @@ public extension EnvironmentValues {
     /// A âncora de cada título do Markdown aberto (`CourseSection.anchors`), posta pelo capítulo
     /// ou pela leitura. O `MarkdownText` de um enunciado não a tem, e os títulos dele ficam sem botão.
     @Entry var sectionAnchors: [String: String] = [:]
+    /// Onde os títulos da leitura aberta anotam que passaram pelo topo da rolagem.
+    @Entry var readingPlace: ReadingPlace?
     /// As rotas do curso aberto com marcador na tela ou numa seção, para a barra lateral.
     @Entry var bookmarkedRoutes: Set<String> = []
+}
+
+/// Em que seção da leitura o aluno está. Uma classe sem observação: rolar não redesenha a leitura.
+@MainActor
+public final class ReadingPlace {
+    private var passed: Set<String> = []
+
+    public init() {}
+
+    public func mark(_ heading: String, passed isPassed: Bool) {
+        if isPassed { passed.insert(heading) } else { passed.remove(heading) }
+    }
+
+    /// O título de `translation` na posição do último de `headings` que passou; nil no começo da leitura.
+    public func heading(of headings: [String], in translation: [String]) -> String? {
+        guard let index = headings.lastIndex(where: passed.contains), translation.indices.contains(index) else { return nil }
+        return translation[index]
+    }
 }
 
 public extension View {
