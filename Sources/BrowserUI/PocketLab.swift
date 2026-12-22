@@ -26,6 +26,36 @@ struct PageState: Decodable, Equatable {
         let subject: String
         let mineValue: String
         let webkitValue: String
+
+        /// Os começos que o juiz escreve em inglês, e o que a tela mostra em cada idioma.
+        private static let kinds: [(prefix: String, en: String, pt: String)] = [
+            ("style ", "style of ", "estilo de "),
+            ("box ", "box of ", "caixa de "),
+            ("inline ", "inline box of ", "caixa em linha de "),
+            ("text nodes", "number of text nodes", "número de textos"),
+            ("text ", "text ", "texto "),
+            ("word count", "number of words", "número de palavras"),
+            ("word ", "word ", "palavra "),
+            ("break before word ", "break before word ", "quebra antes da palavra "),
+            ("hit at ", "click at ", "clique em "),
+            ("tree differs at line ", "the tree differs at line ", "a árvore difere na linha "),
+            ("no element at ", "no element at ", "nenhum elemento em "),
+        ]
+
+        func title(_ language: AppLanguage) -> String {
+            guard let kind = Self.kinds.first(where: { subject.hasPrefix($0.prefix) }) else { return subject }
+            return language.t(kind.en, kind.pt) + subject.dropFirst(kind.prefix.count)
+        }
+
+        /// O valor de um lado. Numa quebra o juiz diz se ela existe; num clique, `null` é nenhum elemento.
+        func shown(_ value: String, _ language: AppLanguage) -> String {
+            switch value {
+            case "true": language.t("yes", "sim")
+            case "false": language.t("no", "não")
+            case "null": language.t("nothing", "nada")
+            default: value
+            }
+        }
     }
 
     struct Selected: Decodable, Equatable {
