@@ -280,16 +280,16 @@
   },
   {
     "id": "globe-4",
-    "question": "Na variante local, um lugar do lado de trás com cosc = −0,5 some em que instante da transição?",
+    "question": "Com um prazo para cada ponto, um lugar do lado de trás com cosc = −0,5 some em que instante da transição?",
     "options": [
       "Em t = 0,01",
       "Em t = 0,5",
       "Em t = 1"
     ],
     "answer": 1,
-    "why": "prazo = 1 + cosc = 0,5. Até lá ele anda do mapa até a borda do globo na fração t / prazo: em t = 0,25 está na metade do caminho. Na versão estudada ele teria sumido logo em t = 0,01.",
+    "why": "prazo = 1 + cosc = 0,5. Até lá ele anda do mapa até a borda do globo na fração t / prazo: em t = 0,25 está na metade do caminho. Com um prazo só, ele teria sumido logo em t = 0,01.",
     "try": [
-      "Arraste t devagar perto de 0: na versão estudada, metade dos pontos some de uma vez.",
+      "Arraste t devagar perto de 0: com um prazo só, metade dos pontos some de uma vez.",
       "Pare em t = 0,25 e compare os dois lados.",
       "Volte de 1 para 0: a transição desfaz o mesmo caminho.",
       "Escolha B e ponha P em 120° L no equador. Com a vista inicial, qual dos dois some primeiro? Confira os prazos.",

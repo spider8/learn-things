@@ -31,7 +31,7 @@ Se cada coordenada usasse um `t` diferente, o ponto sairia do segmento. Com o me
 
 ## Além das pontas
 
-A fórmula não para em 0 nem em 1. `lerp(10, 30, 1.5)` é 40 e `lerp(10, 30, -0.5)` é 0: o ponto continua na mesma reta, depois de B ou antes de A. A sua peça não deve cortar `t`. Quem decide se um valor fora do intervalo faz sentido é quem chama. Na etapa 12 esse comportamento será útil para achar onde uma aresta cruza um plano.
+A fórmula não para em 0 nem em 1. `lerp(10, 30, 1.5)` é 40 e `lerp(10, 30, -0.5)` é 0: o ponto continua na mesma reta, depois de B ou antes de A. A sua peça não deve cortar `t`. Quem decide se um valor fora do intervalo faz sentido é quem chama.
 
 ## O relógio
 

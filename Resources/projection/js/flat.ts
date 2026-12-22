@@ -291,14 +291,15 @@ function drawIso(sketch: Sketch, state: TiltState, grid: boolean): void {
     world.push({ label: 'P − C', value: sketch.v(relative, 1) });
   }
   const arrows = sketch.section(sketch.t('One arrow per axis', 'Uma seta por eixo'));
-  const weights = ['(√3/2, ½)', '(−√3/2, ½)', '(0, −1)'];
+  const comma = sketch.pt ? '; ' : ', ';
+  const weights = [['√3/2', '½'], ['−√3/2', '½'], ['0', '−1']].map(pair => `(${pair.join(comma)})`);
   parcels.forEach(([name], i) => {
     arrows.push({ label: `${name} · ${sketch.n(relative[i], 1)} × ${weights[i]}`, value: sketch.v(steps[i], 2) });
   });
   const total = projectIso(relative);
   const sum = sketch.section(sketch.t('The sum', 'A soma'));
-  sum.push({ label: 'u', value: `${sketch.n(steps[0][0], 2)} + ${sketch.n(steps[1][0], 2)} + ${sketch.n(steps[2][0], 2)} = ${sketch.n(total[0], 2)}` });
-  sum.push({ label: 'v', value: `${sketch.n(steps[0][1], 2)} + ${sketch.n(steps[1][1], 2)} + ${sketch.n(steps[2][1], 2)} = ${sketch.n(total[1], 2)}` });
+  sum.push({ label: 'u', value: `${sketch.sum(steps.map(step => step[0]), 2)} = ${sketch.n(total[0], 2)}` });
+  sum.push({ label: 'v', value: `${sketch.sum(steps.map(step => step[1]), 2)} = ${sketch.n(total[1], 2)}` });
   const screen = sketch.section(sketch.t('Screen', 'Tela'));
   screen.push({ label: sketch.t('origin', 'origem'), value: sketch.v(origin, 1) });
   screen.push({ label: sketch.t('scale', 'escala'), value: sketch.n(state.scale, 2) });
@@ -385,7 +386,7 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   sketch.text([24, 56], sketch.t('From the side', 'De lado'), c.note);
   sketch.line([[side([0, 0, -1.5])[0], 205], [side([0, 0, 3.7])[0], 205]], c.grid, 1, true);
   sketch.line([[side([0, 0, near])[0], 70], [side([0, 0, near])[0], 340]], c.bad, 2);
-  sketch.text([side([0, 0, near])[0], 353], sketch.t('near = 1', 'próximo = 1'), c.bad, 1);
+  sketch.text([side([0, 0, near])[0], 353], 'near = 1', c.bad, 1);
   sketch.dot(side([0, 0, 0]), c.ink, 5);
   sketch.text([side([0, 0, 0])[0], 187], sketch.t('eye', 'olho'), c.ink, 1);
   sketch.area(triangle.map(side), undefined, c.soft, 1.5);
@@ -411,7 +412,8 @@ function drawClip(sketch: Sketch, state: ClipState): void {
   if (drawn.length >= 3 && drawn.every(inside)) {
     // Sem recorte o desenho cresce até sair da tela: ele para na moldura, como num monitor.
     const seen = insideFrame(drawn, 331, 68, 625, 365);
-    const color = state.enabled ? c.good : c.bad;
+    // Vermelho é o erro de dividir um canto que está atrás do plano, e não o recorte desligado.
+    const color = kept.every(p => p[2] >= near - 1e-9) ? c.good : c.bad;
     if (seen.length >= 3) sketch.area(seen, wash(color, c.panel, 0.35), color, 2);
   }
   if (edge) {

@@ -28,7 +28,7 @@ dot([0, 0, -6], [1, 1, 1]); // -6: a base está de costas
 dot([1, -1, 0], [1, 1, 1]); // 0: de perfil
 ```
 
-O sinal é a resposta. Positivo quer dizer que as duas setas apontam para o mesmo lado, e a face encara o olho. Negativo quer dizer lados opostos. Zero quer dizer ângulo reto: a face está de perfil e viraria um risco. A peça `isFacing` desenha só o caso positivo, com uma folga minúscula, porque depois de senos e raízes um zero raramente chega como zero exato.
+O sinal é a resposta. Positivo quer dizer que as duas setas apontam para o mesmo lado, e a face encara o olho. Negativo quer dizer lados opostos. Zero quer dizer ângulo reto: a face está de perfil e viraria um risco. A peça `isFacing` só devolve `true` no caso positivo, com uma folga minúscula, porque depois de senos e raízes um zero raramente chega como zero exato.
 
 Esconder as faces que não passam nesse teste é o **descarte de faces de costas**. Numa caixa sozinha ele resolve tudo: das seis faces sobram o tampo e duas paredes, e as três nunca se cobrem.
 

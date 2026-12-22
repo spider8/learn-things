@@ -37,7 +37,7 @@ const cosc = dot(p, toEye);
 
 With R = 100, the product of A with right is 0.5, and A lands on (cx + 50, cy). The one of B is also 0.5, and B lands on the same place. Two places 120° apart take up the same pixel. What separates them is the third product: +0.866 for A and −0.866 for B. That number is the cosine of the angle between the place and the center of the view.
 
-To look from another point, with the center of the view at λ₀ and φ₀, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
+To look from another point, with the center of the view at `λ₀` and `φ₀`, the three vectors come from the same `cameraBasis` as the board, with one caveat. The geographic trio, Greenwich, east and north, is right-handed, and the drawn world of the board is left-handed. The app swaps the first two components, putting east on X and Greenwich on Y, and with that `cameraBasis(λ₀, φ₀)` returns the right, the up and the forward of whoever is looking at the globe. Forward goes from the viewer to the sphere, and `toEye` is forward with its three signs flipped. Written out in full, the third product is the formula cartography books give ready-made:
 
 ```text
 cosc = sin φ₀ sin φ + cos φ₀ cos φ cos(λ − λ₀)
@@ -59,7 +59,7 @@ With that, in come the parallels, the meridians and the cloud of points. The sin
 
 The bar takes `t` from 0, the map, to 1, the globe, with the camera still. For a place on the near side, the position is `lerpPoint(flat, globe, t)`. Each trajectory is a straight line, and together they look like a sheet rolling up. It is a blend of positions, as in step 5, not a turn.
 
-The far side needs a decision. The dotted-map component, studied for this lesson, discards the hidden hemisphere in its main version starting at `t = 0.01`. All the points on the far side vanish together because they share one deadline. The local variant gives each place a deadline and a destination. The deadline is `1 + cosc`, which is 1 at the rim and 0 at the antipode. The destination is the rim of the disc, at a distance R from the center, in the direction of the flat position.
+The far side needs a decision. The lab shows two, side by side. The simpler one, on the left, gives the whole hidden hemisphere a single deadline: at `t = 0.01` all the points on the far side vanish together. The other, on the right, gives each place a deadline and a destination. The deadline is `1 + cosc`, which is 1 at the rim and 0 at the antipode. The destination is the rim of the disc, at a distance R from the center, in the direction of the flat position.
 
 ```ts
 const deadline = 1 + cosc;
