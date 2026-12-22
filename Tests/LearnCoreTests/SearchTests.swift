@@ -78,6 +78,15 @@ struct SearchTests {
         #expect(hit.terms == ["vec"])
     }
 
+    /// As anotações são outro índice: sem o trecho nelas, as palavras dele não entram no resultado.
+    @Test func mergeDropsWordsWhenTheOtherIndexHasTheLiteral() {
+        let notes = SearchIndex([(.shell, [doc("Note", text: "chapters 2 and 1")])])
+        let courses = SearchIndex([(.shell, [doc("Redirections", text: "cmd 2>&1")])])
+        let query = SearchQuery("2>&1")
+        #expect(titles(SearchIndex.merge(notes.search(query), courses.search(query))) == ["Redirections"])
+        #expect(titles(SearchIndex.merge(notes.search(query), [])) == ["Note"])
+    }
+
     @Test func ignoresCaseAndAccents() {
         let index = SearchIndex([(.rust, [doc("Funções e closures"), doc("Coleções")])])
         #expect(titles(index.search(SearchQuery("funcoes"))) == ["Funções e closures"])

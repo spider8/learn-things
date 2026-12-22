@@ -96,6 +96,8 @@ public struct SearchHit: Sendable, Identifiable {
     public let snippet: String
     /// O que casou, para o negrito do trecho e o grifo na tela: as palavras ou o trecho literal.
     public let terms: [String]
+    /// A busca pedia um trecho com símbolos e só as palavras dele foram achadas.
+    public let wordsOnly: Bool
     /// Onde `terms` está em `snippet`.
     public let marks: [Range<String.Index>]
 
@@ -160,10 +162,13 @@ public struct SearchIndex: Sendable {
     public var count: Int { entries.count }
 
     /// Os resultados de dois índices, cada um já em ordem, pela pontuação e até `limit`; no
-    /// empate, o do primeiro. A busca junta assim as anotações aos cursos.
+    /// empate, o do primeiro. A busca junta assim as anotações aos cursos. Se um deles achou o
+    /// trecho literal, o que o outro achou só pelas palavras sai.
     public static func merge(_ first: [SearchHit], _ second: [SearchHit], limit: Int = Self.limit) -> [SearchHit] {
         var merged: [SearchHit] = []
-        var a = first[...], b = second[...]
+        let anyLiteral = (first + second).contains { !$0.wordsOnly }
+        var a = first.filter { !anyLiteral || !$0.wordsOnly }[...]
+        var b = second.filter { !anyLiteral || !$0.wordsOnly }[...]
         while merged.count < limit, let next = a.first ?? b.first {
             if let other = b.first, a.first.map({ $0.score < other.score }) ?? true {
                 merged.append(other)
@@ -187,11 +192,14 @@ public struct SearchIndex: Sendable {
             }
         }
         var marked = query.terms
+        var wordsOnly = false
         if !query.literals.isEmpty {
             let exact = withLiterals(query.literals, in: scores)
             if !exact.isEmpty || query.terms.isEmpty {
                 scores = exact
                 marked = query.marked
+            } else {
+                wordsOnly = true
             }
         }
         let phrase = query.terms.joined(separator: " ")
@@ -214,7 +222,8 @@ public struct SearchIndex: Sendable {
         return scored.prefix(limit).map { index, score in
             let entry = entries[index]
             let (snippet, marks) = Self.snippet(entry.document.text, terms: marked)
-            return SearchHit(course: entry.course, document: entry.document, score: score, snippet: snippet, terms: marked, marks: marks)
+            return SearchHit(course: entry.course, document: entry.document, score: score,
+                             snippet: snippet, terms: marked, wordsOnly: wordsOnly, marks: marks)
         }
     }
 
