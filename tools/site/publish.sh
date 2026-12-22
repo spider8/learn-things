@@ -16,7 +16,7 @@ trap 'rm -rf "$WORK"' EXIT
 cp -R build/site/. "$WORK"
 git -C "$WORK" init -q -b gh-pages
 git -C "$WORK" add -A
-git -C "$WORK" commit -q -m "Build the site from learn-things $SOURCE" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git -C "$WORK" commit -q -m "Build the site from learn-things $SOURCE" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git -C "$WORK" push -q --force "git@github.com:$REPO.git" gh-pages
 
 # Na primeira vez, liga o Pages na branch.
