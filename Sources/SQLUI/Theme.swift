@@ -69,6 +69,20 @@ struct Card<Content: View>: View {
     }
 }
 
+/// Embaixo de uma tabela ou figura mais larga que a coluna: só o degradê da borda não avisa que há
+/// conteúdo escondido à direita.
+struct ScrollSidewaysNote: View {
+    @Environment(\.textScale) private var scale
+    let text: String
+
+    var body: some View {
+        Label(text, systemImage: "arrow.right")
+            .font(Theme.scaled(11, scale: scale))
+            .foregroundStyle(Theme.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// Cartão com uma faixa de título separada do corpo por um fio: exemplo, exercício, pergunta,
 /// laboratório e figura.
 struct TitledCard<Header: View, Content: View>: View {
@@ -87,6 +101,9 @@ struct TitledCard<Header: View, Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Enquanto o cartão cresce com animação, o conteúdo novo já tem o tamanho final: sem o
+        // recorte, o resultado aparece um instante fora do fundo.
+        .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .card()
     }
 }
