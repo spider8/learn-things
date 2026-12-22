@@ -14,5 +14,14 @@
   "accepts": [
    "CREATE FUNCTION lsm_recuperar() RETURNS void LANGUAGE plpgsql AS $$ BEGIN TRUNCATE memtable; INSERT INTO memtable (k, v, seq, tombstone) SELECT w.k, w.v, w.seq, w.op = 'del' FROM lsm_wal w WHERE w.seq = (SELECT max(x.seq) FROM lsm_wal x WHERE x.k = w.k); END $$;"
   ]
+ },
+ "c23-e13": {
+  "expectOn": "does not support unique indexes",
+  "expectIn": [
+   "\\burls\\b"
+  ],
+  "rejects": [
+   "TRUNCATE public.clientes;"
+  ]
  }
 }

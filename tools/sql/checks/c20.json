@@ -95,5 +95,11 @@
    "ALTER TABLE filhos ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais (id) NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk; ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey;",
    "ALTER TABLE filhos DROP CONSTRAINT filhos_pai_id_fkey, ADD CONSTRAINT filhos_pai_fk FOREIGN KEY (pai_id) REFERENCES pais NOT VALID; ALTER TABLE filhos VALIDATE CONSTRAINT filhos_pai_fk;"
   ]
+ },
+ "c20-e13": {
+  "expectOn": "references \"pais\"",
+  "rejects": [
+   "TRUNCATE public.clientes;"
+  ]
  }
 }

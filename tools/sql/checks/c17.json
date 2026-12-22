@@ -44,5 +44,12 @@
   "accepts": [
    "CREATE TABLE eventos_2026_02 (LIKE eventos INCLUDING ALL); ALTER TABLE eventos_2026_02 ADD CONSTRAINT fevereiro CHECK (criado_em >= '2026-02-01 00:00-03' AND criado_em < '2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 (id, criado_em, cliente_id, tipo, valor) VALUES (500000, '2026-02-10 15:00+00', 7, 'click', 9.99); ALTER TABLE eventos ATTACH PARTITION eventos_2026_02 FOR VALUES FROM ('2026-02-01 03:00+00') TO ('2026-03-01 03:00+00');"
   ]
+ },
+ "c17-e8": {
+  "expectOn": "UNIQUE constraint on table \"pedidos_h\"",
+  "rejects": [
+   "ALTER TABLE pedidos_h ADD PRIMARY KEY (id);",
+   "TRUNCATE public.clientes;"
+  ]
  }
 }

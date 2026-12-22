@@ -45,5 +45,32 @@
   "accepts": [
    "WITH d AS (UPDATE contas SET saldo = saldo - 300 WHERE id = ANY (ARRAY[2, 3]) AND saldo >= 300 RETURNING id, 300 AS valor), t AS (INSERT INTO transferencias (de, para, valor) SELECT id, 1, valor FROM d) UPDATE contas SET saldo = saldo + coalesce((SELECT sum(valor) FROM d), 0) WHERE id = 1;"
   ]
+ },
+ "c18-e4": {
+  "expectOn": "relation \"contas\"[\\s\\S]*\\(3, ",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "UPDATE contas SET saldo = -1 WHERE id = 1;"
+  ]
+ },
+ "c18-e9": {
+  "expectOn": "must be called before any query",
+  "expectIn": [
+   "\\brepeatable\\s+read\\b"
+  ],
+  "rejects": [
+   "SELECT saldo FROM contas WHERE id = 1;\nSET TRANSACTION ISOLATION LEVEL SERIALIZABLE;"
+  ]
+ },
+ "c18-e18": {
+  "expectOn": "cannot execute INSERT",
+  "expectIn": [
+   "\\btransferencias\\b"
+  ],
+  "rejects": [
+   "SET TRANSACTION READ ONLY;\nUPDATE contas SET saldo = 0 WHERE id = 1;"
+  ]
  }
 }

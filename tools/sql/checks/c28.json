@@ -59,5 +59,24 @@
    "ALTER TABLE perfis ADD CONSTRAINT perfis_visto_not_null NOT NULL visto NOT VALID;"
   ],
   "accepts": ["ALTER TABLE c28.perfis ADD NOT NULL visto NOT VALID;\nALTER TABLE c28.perfis VALIDATE CONSTRAINT perfis_visto_not_null;"]
+ },
+ "c28-e9": {
+  "expectOn": "\"faturas_conta_fk\"[\\s\\S]*is not present",
+  "expectIn": [
+   "\\binsert\\b"
+  ],
+  "rejects": [
+   "UPDATE faturas SET conta_id = 999999 WHERE id = (SELECT min(id) FROM faturas);",
+   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+  ]
+ },
+ "c28-e17": {
+  "expectOn": "\"contestada\"",
+  "expectIn": [
+   "\\bselect\\b"
+  ],
+  "rejects": [
+   "ALTER TYPE status_fatura ADD VALUE 'outra';\nSELECT 'outra'::status_fatura;"
+  ]
  }
 }

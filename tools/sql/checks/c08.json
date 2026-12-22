@@ -48,5 +48,16 @@
    "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN lag(criado_em) OVER w >= criado_em - interval '30 days' THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;",
    "WITH f AS (SELECT cliente_id, id, criado_em, CASE WHEN criado_em::date - (lag(criado_em) OVER w)::date <= 30 THEN 0 ELSE 1 END AS n FROM pedidos WINDOW w AS (PARTITION BY cliente_id ORDER BY criado_em, id)), s AS (SELECT cliente_id, sum(n) OVER (PARTITION BY cliente_id ORDER BY criado_em, id) AS sessao FROM f), t AS (SELECT cliente_id, sessao, count(*) AS tam FROM s GROUP BY 1, 2) SELECT cliente_id, count(*) AS sessoes, max(tam) AS maior_sessao FROM t GROUP BY 1;"
   ]
+ },
+ "c08-e3": {
+  "expectOn": "not allowed in WHERE",
+  "expectIn": [
+   "\\bpedidos\\b",
+   "\\brow_number\\s*\\("
+  ],
+  "rejects": [
+   "SELECT id FROM pedidos GROUP BY id HAVING row_number() OVER () = 1;",
+   "SELECT id FROM pedidos WHERE rank() OVER (ORDER BY criado_em) = 1;"
+  ]
  }
 }

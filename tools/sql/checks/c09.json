@@ -55,5 +55,18 @@
   "accepts": [
    "SELECT DISTINCT a.cidade FROM clientes a WHERE a.cidade IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.cupom IS NOT NULL AND c.cidade = a.cidade);"
   ]
+ },
+ "c09-e7": {
+  "expectOn": "UNION types (date and integer|integer and date) cannot be matched",
+  "expectIn": [
+   "\\bclientes\\b",
+   "\\bunion\\s+all\\b"
+  ],
+  "rejects": [
+   "INSERT INTO categorias (id, nome) VALUES (true, 'Teste');"
+  ],
+  "accepts": [
+   "SELECT id FROM clientes UNION ALL SELECT criado_em FROM clientes;"
+  ]
  }
 }

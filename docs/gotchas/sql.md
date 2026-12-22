@@ -117,6 +117,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   declara ali os `cases` (dados ou verificação extras), o `expectOn` do erro e exemplos do que recusar
   e aceitar; o formato está em `tools/sql/checks.mjs`, e `guideChecksHoldTheirOwnExamples` cobra os
   exemplos. Regra: constraint, índice e permissão se conferem pelo efeito, nunca pelo nome.
+- **A mensagem do erro não diz qual comando o provocou.** Um `INSERT` com UF de três letras passava no
+  exercício que pede um `UPDATE`, e 59 dos exercícios de erro só olhavam o SQLSTATE. Regra: exercício de
+  `check: error` declara `expectOn` (o que a mensagem diz) ou `expectIn` (o que o comando que falhou
+  contém), com uma resposta errada em `rejects`; `errorExercisesSayMoreThanTheCode` cobra.
 - **`CALL`, `BEGIN`, `VACUUM` e `CREATE INDEX CONCURRENTLY` põem o `ScriptRunner` em modo raw, e nada é
   desfeito.** Cada caso extra roda de novo na mesma cópia e acharia o que a rodada anterior criou. Regra:
   no `verify`, procedure vai dentro de um `DO`; quando não dá para evitar, o `setup` limpa antes.

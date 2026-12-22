@@ -79,5 +79,23 @@
   "accepts": [
    "SELECT t.tablename AS relname\nFROM pg_tables t\nWHERE t.schemaname = 'c33'\n  AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = format('%I.%I', t.schemaname, t.tablename)::regclass AND i.indisprimary);"
   ]
+ },
+ "c33-e14": {
+  "expectOn": "function [\\w.]+\\([^)]*\\) depends on table (\\w+\\.)?cadastro",
+  "rejects": [
+   "CREATE VIEW c33.v_outra AS SELECT * FROM c33.cadastro;\nDROP TABLE c33.cadastro;"
+  ]
+ },
+ "c33-e22": {
+  "expectOn": "cannot drop view[\\s\\S]*view [\\w.]+ depends on view",
+  "rejects": [
+   "DROP TABLE public.clientes;"
+  ]
+ },
+ "c33-e26": {
+  "expectOn": "cached plan must not change result type",
+  "rejects": [
+   "TRUNCATE public.clientes;"
+  ]
  }
 }

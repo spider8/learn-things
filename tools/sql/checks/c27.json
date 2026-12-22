@@ -103,5 +103,24 @@
   "accepts": [
    "CREATE OR REPLACE FUNCTION buscar_documentos(p_tenant int, p_termo text) RETURNS TABLE (id int, titulo text) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN RETURN QUERY SELECT d.id, d.titulo FROM c27.documentos d WHERE d.tenant_id = p_tenant AND strpos(d.titulo, p_termo) > 0; END $$; SELECT count(*) AS achados FROM buscar_documentos(1, $$x' UNION SELECT 0, token FROM c27.credenciais --$$);"
   ]
+ },
+ "c27-e2": {
+  "expectOn": "table notas_fiscais",
+  "expectIn": [
+   "\\bselect\\b",
+   "\\bcpf\\b|\\*"
+  ],
+  "rejects": [
+   "SET ROLE c27_ana;\nDELETE FROM notas_fiscais;"
+  ]
+ },
+ "c27-e9": {
+  "expectOn": "row-level security policy for table \"tickets\"",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "SET ROLE c27_app;\nSET LOCAL app.tenant_id = '12';\nDELETE FROM public.clientes;"
+  ]
  }
 }

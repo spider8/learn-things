@@ -31,6 +31,8 @@ features and the last one for fixes.
 - SQL: guide exercises are also checked with data the store does not have, such as a tie, an empty
   table or a price right on the limit. An answer that only works with the store's data is refused,
   and the message says in which case it fails.
+- SQL: an exercise that asks for an error also checks which statement raised it, so the same error
+  coming from another table or command is refused.
 - Rust, Go, Shell and SQL: when a statement asks for a certain tool, an answer that gets the result
   without it is refused, and the exercise lists what it must have.
 - Search: a course filter also takes the name shown in the app, in both languages

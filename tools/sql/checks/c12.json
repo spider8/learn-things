@@ -89,5 +89,63 @@
   "accepts": [
    "INSERT INTO c12.precos_hist (vigencia, preco, produto_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;"
   ]
+ },
+ "c12-e13": {
+  "expectOn": "=\\(3, PJ\\) is not present",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bparceiros_pj\\b"
+  ],
+  "rejects": [
+   "INSERT INTO parceiros_pj (id, cnpj, razao_social) VALUES (99, '22.222.222/0001-22', 'Teste');"
+  ]
+ },
+ "c12-e16": {
+  "expectOn": "elisa@exemplo\\.com",
+  "expectIn": [
+   "\\binsert\\b"
+  ],
+  "rejects": [
+   "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');",
+   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
+ },
+ "c12-e18": {
+  "expectOn": "carla@exemplo\\.com",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "INSERT INTO contas_usuario (id, email, nome) VALUES (8, 'carla@exemplo.com', 'Carla 2');"
+  ]
+ },
+ "c12-e23": {
+  "expectOn": "mt_pedidos[\\s\\S]*=\\(1, ",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');"
+  ]
+ },
+ "c12-e27": {
+  "expectOn": "enviado -> cancelado",
+  "expectIn": [
+   "\\bupdate\\b",
+   "\\bsm_pedidos\\b"
+  ],
+  "rejects": [
+   "UPDATE sm_pedidos SET status = 'pendente' WHERE id = 3;",
+   "UPDATE public.produtos SET preco = 0 WHERE id = 1;"
+  ]
+ },
+ "c12-e31": {
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bauditoria\\b"
+  ],
+  "rejects": [
+   "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
+  ]
  }
 }

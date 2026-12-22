@@ -1457,6 +1457,15 @@ extension DatabaseTests {
         #expect(problems.isEmpty, "correções que não cumprem os próprios exemplos:\n\(problems.joined(separator: "\n"))")
     }
 
+    /// O SQLSTATE sozinho aceita qualquer comando que esbarre no mesmo código, em qualquer tabela.
+    @Test(arguments: AppLanguage.allCases) func errorExercisesSayMoreThanTheCode(_ lang: AppLanguage) throws {
+        let guide = try Guide.load(from: ResourceLocator.content(lang))
+        let loose = guide.chapters.flatMap(\.exercises)
+            .filter { $0.check == .error && $0.expectOn == nil && $0.expectIn.isEmpty && $0.cases.isEmpty }
+            .map(\.id)
+        #expect(loose.isEmpty, "só conferem o código do erro: \(loose)")
+    }
+
     /// Nos exercícios do guia a correção compara com a solução num cenário só. O mínimo que ela
     /// precisa recusar: o editor como veio, uma resposta que não faz nada e, quando o resultado
     /// tem linhas, o mesmo resultado sem a primeira.

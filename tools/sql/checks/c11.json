@@ -38,5 +38,25 @@
   "accepts": [
    "CREATE TABLE ofertas_cor AS SELECT produto, cor FROM ofertas GROUP BY 1, 2; ALTER TABLE ofertas_cor ADD CONSTRAINT cor_pk PRIMARY KEY (cor, produto); CREATE TABLE ofertas_voltagem AS SELECT DISTINCT produto, voltagem FROM ofertas; ALTER TABLE ofertas_voltagem ADD PRIMARY KEY (produto, voltagem); INSERT INTO ofertas_cor (cor, produto) VALUES ('inox', 'Air fryer 5L');"
   ]
+ },
+ "c11-e10": {
+  "expectOn": "Key \\(sku\\)=",
+  "expectIn": [
+   "\\bplanilhao_sujo\\b"
+  ],
+  "rejects": [
+   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
+ },
+ "c11-e13": {
+  "expectOn": "\\(Igor, financeiro\\)|\\(financeiro, Igor\\)",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\batendimentos\\b"
+  ],
+  "rejects": [
+   "INSERT INTO public.pedidos (id, cliente_id, criado_em, status) VALUES (5000, 9999, '2025-06-01 10:00-03', 'pendente');",
+   "INSERT INTO atendimentos (cliente, area, analista) VALUES ('Bruno', 'financeiro', 'Ninguém');"
+  ]
  }
 }

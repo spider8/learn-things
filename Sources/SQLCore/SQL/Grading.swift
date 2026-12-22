@@ -352,6 +352,13 @@ public enum GuideGrader {
                 "O código é o esperado (\(e.code ?? "?")), mas o erro veio de outro lugar: \(e.message)."
             )
         }
+        let failed = SQLText.stripComments(u.errorStatement?.sql ?? "")
+        if ex.expectIn.contains(where: { failed.range(of: $0, options: [.regularExpression, .caseInsensitive]) == nil }) {
+            return language.t(
+                "The error is the expected one (\(e.code ?? "?")), but the statement that raised it isn't the one the exercise asks for. Read the prompt again.",
+                "O erro é o esperado (\(e.code ?? "?")), mas o comando que o provocou não é o que o exercício pede. Releia o enunciado."
+            )
+        }
         return nil
     }
 

@@ -117,5 +117,47 @@
   "accepts": [
    "ALTER TABLE c25.contas ADD disponivel numeric GENERATED ALWAYS AS (limite + saldo) STORED; UPDATE contas SET saldo = saldo + 100 WHERE id = 2; SELECT c.id, c.saldo, c.limite, c.disponivel FROM contas c ORDER BY c.id DESC;"
   ]
+ },
+ "c25-e2": {
+  "expectOn": "index expression",
+  "expectIn": [
+   "\\beventos\\b",
+   "\\bdate_trunc\\s*\\("
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos ((criado_em::date));"
+  ]
+ },
+ "c25-e7": {
+  "expectOn": "query returned no rows",
+  "expectIn": [
+   "\\binto\\s+strict\\b",
+   "\\bclientes\\b"
+  ],
+  "rejects": [
+   "DO $$ BEGIN RAISE no_data_found; END $$;"
+  ]
+ },
+ "c25-e9": {
+  "expectOn": "(?m)^estoque não pode ficar negativo$",
+  "expectIn": [
+   "\\bcheck_violation\\b"
+  ],
+  "rejects": [
+   "DO $$ BEGIN RAISE EXCEPTION 'estoque não pode ficar negativo' USING ERRCODE = '23514'; END $$;",
+   "DO $$ BEGIN RAISE check_violation; END $$;"
+  ],
+  "accepts": [
+   "DO $$ BEGIN\n  RAISE EXCEPTION 'estoque não pode ficar negativo' USING ERRCODE = 'check_violation';\nEND $$;"
+  ]
+ },
+ "c25-e16": {
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bmovimentos\\b"
+  ],
+  "rejects": [
+   "DO $$ BEGIN RAISE EXCEPTION 'pix demais' USING ERRCODE = 'LJ003'; END $$;"
+  ]
  }
 }

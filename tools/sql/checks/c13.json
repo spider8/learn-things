@@ -163,5 +163,31 @@
   "accepts": [
    "SELECT categoria_id, produto, maior_preco FROM (SELECT pr.categoria_id, pr.nome AS produto, i.preco_unitario AS maior_preco, row_number() OVER (PARTITION BY pr.categoria_id ORDER BY i.preco_unitario DESC, pr.id) AS n FROM pedidos p JOIN itens_pedido i ON i.pedido_id = p.id JOIN produtos pr ON pr.id = i.produto_id WHERE date_trunc('month', p.criado_em) = '2025-03-01' AND p.cliente_id NOT IN (SELECT indicado_por FROM clientes WHERE indicado_por IS NOT NULL)) t WHERE n = 1;"
   ]
+ },
+ "c13-e11": {
+  "expectOn": "character varying\\(255\\)",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bcontatos_vc\\b"
+  ],
+  "rejects": [
+   "UPDATE contatos_vc SET nome = repeat('a', 256);"
+  ]
+ },
+ "c13-e14": {
+  "expectOn": "\"extraviado\"",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\benvios\\b"
+  ],
+  "rejects": [
+   "ALTER TYPE status_envio ADD VALUE 'extraviado';\nSELECT 'extraviado'::status_envio;"
+  ]
+ },
+ "c13-e26": {
+  "expectOn": "view (\\w+\\.)?v_cupons depends on column desconto of table (\\w+\\.)?cupons_char",
+  "rejects": [
+   "CREATE VIEW v_outra AS SELECT * FROM cupons_char;\nALTER TABLE cupons_char DROP COLUMN desconto;"
+  ]
  }
 }

@@ -55,5 +55,20 @@
   "accepts": [
    "SET LOCAL ROLE c26_leitor; SELECT count(v.id) AS pessoas, sum(v.salario) AS folha FROM c26.v_equipe_tecnologia AS v;"
   ]
+ },
+ "c26-e5": {
+  "expectOn": "view \"v_clientes_sp\"",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "CREATE VIEW v_clientes_sp AS SELECT id, nome, email, cidade, uf, criado_em FROM clientes WHERE uf = 'SP' WITH CHECK OPTION;\nINSERT INTO v_clientes_sp VALUES (100, 'Teste', 'teste@email.com', 'Rio', 'RJ', '2025-01-01');"
+  ]
+ },
+ "c26-e9": {
+  "expectOn": "view (\\w+\\.)?v_catalogo depends on column tags of table (\\w+\\.)?produtos",
+  "rejects": [
+   "CREATE VIEW v_outra AS SELECT id, nome, tags FROM produtos;\nALTER TABLE produtos DROP COLUMN tags;"
+  ]
  }
 }

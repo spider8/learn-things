@@ -65,5 +65,14 @@
   "accepts": [
    "SELECT i.pedido_id, i.produto_id, t.total_item FROM itens_pedido i CROSS JOIN LATERAL (SELECT i.quantidade * i.preco_unitario AS total_item) t WHERE t.total_item > 9000 ORDER BY t.total_item DESC;"
   ]
+ },
+ "c04-e7": {
+  "expectOn": "cupom\" must appear in the GROUP BY",
+  "rejects": [
+   "SELECT cliente_id, count(*) FROM pedidos GROUP BY status;"
+  ],
+  "accepts": [
+   "SELECT p.cupom FROM pedidos p GROUP BY p.status;"
+  ]
  }
 }

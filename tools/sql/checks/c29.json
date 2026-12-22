@@ -52,5 +52,11 @@
    "SELECT NOT (pg_catalog.pg_is_in_recovery() OR current_setting('default_transaction_read_only')::boolean) AS aceita_escrita;",
    "SELECT CASE WHEN pg_is_in_recovery() THEN false ELSE (SELECT setting = 'off' FROM pg_settings WHERE name = 'default_transaction_read_only') END AS aceita_escrita;"
   ]
+ },
+ "c29-e10": {
+  "expectOn": "cannot update table \"clientes_rep\"",
+  "rejects": [
+   "SELECT DISTINCT nome FROM public.clientes ORDER BY id;"
+  ]
  }
 }

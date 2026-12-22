@@ -94,6 +94,8 @@ public struct GuideExample: Decodable, Sendable, Hashable, Identifiable {
 /// (estado depois de `verify`), plan (nós do EXPLAIN de `target`), error (SQLSTATE esperado) ou
 /// none (aberto, sem correção). `expectOn` é uma expressão regular que a mensagem ou o detalhe do
 /// erro esperado precisa conter: o SQLSTATE sozinho não diz qual tabela ou constraint reclamou.
+/// `expectIn` são expressões que o comando que falhou precisa conter, em qualquer caixa: um INSERT e
+/// um UPDATE dão a mesma mensagem.
 public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public enum Check: String, Decodable, Sendable { case result, script, plan, error, none }
 
@@ -116,6 +118,7 @@ public struct GuideExercise: Decodable, Sendable, Hashable, Identifiable {
     public let forbid: [String]
     public let expectError: String?
     public let expectOn: String?
+    public let expectIn: [String]
     public let alsoResult: Bool
     public let cases: [Case]
     public let task: String

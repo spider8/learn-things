@@ -31,5 +31,29 @@
   "accepts": [
    "CREATE INDEX ON eventos (usuario_id, criado_em DESC);"
   ]
+ },
+ "c14-e11": {
+  "expectOn": "index expression",
+  "expectIn": [
+   "\\beventos\\b",
+   "\\bcriado_em\\b",
+   "\\bdate\\b"
+  ],
+  "rejects": [
+   "CREATE INDEX ON eventos (date_trunc('day', criado_em));"
+  ],
+  "accepts": [
+   "CREATE INDEX eventos_dia ON eventos (CAST(criado_em AS date));"
+  ]
+ },
+ "c14-e18": {
+  "expectOn": "usuario1@correio\\.com\\.br",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\busuarios\\b"
+  ],
+  "rejects": [
+   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
  }
 }

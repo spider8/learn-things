@@ -168,5 +168,14 @@
   "accepts": [
    "INSERT INTO catalogo (ativo, preco, nome, sku) SELECT p.ativo, round(p.preco - p.preco * 0.10, 2), p.nome, p.id FROM public.produtos p WHERE p.categoria_id = 12;"
   ]
+ },
+ "c03-e17": {
+  "expectOn": "cannot affect row a second time",
+  "expectIn": [
+   "\\bvisita\\b"
+  ],
+  "rejects": [
+   "SELECT (SELECT id FROM public.produtos) AS id;"
+  ]
  }
 }

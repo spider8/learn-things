@@ -166,6 +166,7 @@ function exercise(el, chapter) {
     forbid: el.attrs['data-forbid'] ? el.attrs['data-forbid'].split('|') : [],
     expectError: el.attrs['data-expect-error'] || null,
     expectOn: extra.expectOn ?? null,
+    expectIn: extra.expectIn ?? [],
     alsoResult: el.attrs['data-also-result'] === '1',
     task: prose(inner(byClass(el, 'x-task'))),
     starter: get('x-starter'),

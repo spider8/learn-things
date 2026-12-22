@@ -84,5 +84,63 @@
    "INSERT INTO sala_reserva (periodo, sala) VALUES (tstzrange('2025-06-02 08:00-03', '2025-06-02 09:15-03'), 1);",
    "INSERT INTO sala_reserva (sala, periodo) VALUES (1, '[2025-06-02 10:30-03, 2025-06-02 10:45-03)');"
   ]
+ },
+ "c02-e3": {
+  "expectOn": "precision 4, scale 1",
+  "rejects": [
+   "SELECT 1000::numeric(5,3);"
+  ],
+  "accepts": [
+   "SELECT CAST(12345.6 AS numeric(4,1));"
+  ]
+ },
+ "c02-e5": {
+  "expectOn": "character\\(2\\)",
+  "expectIn": [
+   "\\bupdate\\b",
+   "\\bclientes\\b"
+  ],
+  "rejects": [
+   "INSERT INTO clientes (id, nome, email, uf, criado_em) VALUES (100, 'Teste', 'teste@email.com', 'SPX', '2025-01-01');"
+  ],
+  "accepts": [
+   "update public.clientes set uf = 'RIO' where id = 2"
+  ]
+ },
+ "c02-e13": {
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bsala_reserva\\b"
+  ],
+  "rejects": [
+   "CREATE TEMP TABLE outra (id int GENERATED ALWAYS AS IDENTITY, n int);\nINSERT INTO outra (id, n) VALUES (1, 1);"
+  ]
+ },
+ "c02-e16": {
+  "expectOn": "produtos_preco_check",
+  "expectIn": [
+   "\\bupdate\\b"
+  ],
+  "rejects": [
+   "INSERT INTO produtos (id, nome, categoria_id, preco) VALUES (9999, 'Teste', 3, 0);"
+  ],
+  "accepts": [
+   "UPDATE produtos SET preco = -1 WHERE id = 2;"
+  ]
+ },
+ "c02-e18": {
+  "expectOn": "cannot use subquery in check constraint",
+  "expectIn": [
+   "\\bitem_carrinho\\b",
+   "\\bprodutos\\b"
+  ],
+  "rejects": [
+   "CREATE TABLE item_carrinho (produto_id int CHECK ((SELECT true)));",
+   "CREATE TABLE outra (produto_id int CHECK ((SELECT ativo FROM produtos WHERE id = produto_id)));",
+   "TRUNCATE public.clientes;"
+  ],
+  "accepts": [
+   "CREATE TABLE item_carrinho (produto_id int, CHECK (produto_id IN (SELECT id FROM produtos WHERE ativo)));"
+  ]
  }
 }

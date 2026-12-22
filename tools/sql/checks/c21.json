@@ -19,5 +19,77 @@
   "accepts": [
    "PREPARE pedidos_do_cliente(integer) AS SELECT p.id, p.status FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE c.id = $1 ORDER BY p.id DESC;"
   ]
+ },
+ "c21-e2": {
+  "expectIn": [
+   "\\bclientes\\b"
+  ],
+  "rejects": [
+   "SELECT * FROM produtos WHERE id = $1;"
+  ]
+ },
+ "c21-e4": {
+  "expectOn": "at or near \"select\"",
+  "expectIn": [
+   "\\bcreate\\s+table\\s+(\\w+\\.)?agenda\\b"
+  ],
+  "rejects": [
+   "CREATE TABEL agenda (x text);"
+  ]
+ },
+ "c21-e6": {
+  "expectOn": "function upper\\(integer\\)",
+  "expectIn": [
+   "\\bestoque\\b"
+  ],
+  "rejects": [
+   "SELECT upper(1);"
+  ]
+ },
+ "c21-e7": {
+  "expectOn": "column \"id\" is of type integer but expression is of type boolean",
+  "expectIn": [
+   "\\binsert\\b",
+   "\\bcategorias\\b"
+  ],
+  "rejects": [
+   "SELECT criado_em FROM clientes UNION ALL SELECT id FROM clientes;"
+  ]
+ },
+ "c21-e15": {
+  "expectIn": [
+   "\\bprodutos\\b",
+   "\\bwhere\\s+\\(?\\s*false\\b"
+  ],
+  "rejects": [
+   "SELECT 1 / 0;",
+   "SELECT preco / 0 FROM produtos;"
+  ]
+ },
+ "c21-e20": {
+  "expectOn": "cached plan must not change result type",
+  "rejects": [
+   "TRUNCATE public.clientes;"
+  ]
+ },
+ "c21-e24": {
+  "expectOn": "date/time field value",
+  "expectIn": [
+   "\\bpedidos\\b",
+   "\\bfalse\\b"
+  ],
+  "rejects": [
+   "SELECT date '2025-02-30';"
+  ]
+ },
+ "c21-e25": {
+  "expectOn": "column reference \"nome\"",
+  "expectIn": [
+   "\\bprodutos\\b",
+   "\\bcategorias\\b"
+  ],
+  "rejects": [
+   "SELECT id FROM produtos p JOIN categorias c ON c.id = p.categoria_id;"
+  ]
  }
 }

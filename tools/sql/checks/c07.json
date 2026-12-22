@@ -100,5 +100,26 @@
   "accepts": [
    "SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE extract(year FROM p.criado_em) = 2025 GROUP BY c.id HAVING count(DISTINCT extract(quarter FROM p.criado_em)) = 4;"
   ]
+ },
+ "c07-e2": {
+  "expectOn": "subquery used as an expression",
+  "expectIn": [
+   "\\bpedidos\\b"
+  ],
+  "rejects": [
+   "SELECT (SELECT id FROM public.produtos) AS id;"
+  ]
+ },
+ "c07-e31": {
+  "expectOn": "recursive",
+  "expectIn": [
+   "\\bcategorias\\b"
+  ],
+  "rejects": [
+   "WITH RECURSIVE s AS (SELECT 1::bigint AS n UNION ALL SELECT count(*) FROM s) SELECT * FROM s;"
+  ],
+  "accepts": [
+   "WITH RECURSIVE sub AS (\n  SELECT id FROM categorias WHERE id = 1\n  UNION ALL\n  SELECT c.id FROM categorias c LEFT JOIN sub s ON c.pai_id = s.id\n)\nSELECT * FROM sub;"
+  ]
  }
 }

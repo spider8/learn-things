@@ -67,5 +67,23 @@
    "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', concat_ws(' ', resposta, pergunta)) @@ websearch_to_tsquery('portuguese', 'Pix OR Boleto');",
    "SELECT id, pergunta FROM faq WHERE to_tsvector('portuguese', pergunta) || to_tsvector('portuguese', resposta) @@ (websearch_to_tsquery('portuguese', 'boleto') || websearch_to_tsquery('portuguese', 'pix'));"
   ]
+ },
+ "c10-e5": {
+  "expectOn": "column \"atributos\" of relation \"produtos\"",
+  "expectIn": [
+   "\\bjsonb_set\\s*\\("
+  ],
+  "rejects": [
+   "UPDATE produtos SET atributos = NULL WHERE id = 2;"
+  ]
+ },
+ "c10-e22": {
+  "expectOn": "=\\(2, \\[\"2025-03-10 11:00:00-03\",\"2025-03-10 12:30:00-03\"\\)\\) conflicts",
+  "expectIn": [
+   "\\binsert\\b"
+  ],
+  "rejects": [
+   "INSERT INTO reservas VALUES (20, 2, 'Você', '[2025-03-10 11:00-03, 2025-03-10 11:30-03)');"
+  ]
  }
 }

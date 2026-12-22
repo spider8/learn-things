@@ -50,5 +50,14 @@
    "WITH l AS (SELECT CAST(timezone('America/Sao_Paulo', criado_em) AS date) AS d FROM lancamentos WHERE id >= 700 AND id <= 760)\nSELECT d AS dia, count(*) AS lancamentos FROM l GROUP BY d ORDER BY d;",
    "SELECT (date_trunc('day', criado_em, 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo')::date AS dia, count(*) AS lancamentos FROM lancamentos WHERE id BETWEEN 700 AND 760 GROUP BY 1;"
   ]
+ },
+ "c30-e8": {
+  "expectOn": "\\(chave_idempotencia\\)=\\(req-7f3a\\)",
+  "expectIn": [
+   "\\binsert\\b"
+  ],
+  "rejects": [
+   "INSERT INTO public.clientes (id, nome, email, criado_em) VALUES (1, 'X', 'x@x.com', '2025-01-01');"
+  ]
  }
 }
