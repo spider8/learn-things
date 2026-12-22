@@ -11,8 +11,6 @@ var __lab = (() => {
   const ref = { decodeRecord, getVarint, Page, compareValues, walFind, encodeRecord };
   let db = new Database(new Disk(), 16);
   let capacity = 16;
-  /* As mudanças do último comando que a tela ainda não viu: páginas lidas, escritas, divididas. */
-  const LIMIT = 600;
 
   /* As peças em uso agora, pelo nome: as do aluno, quando ele ligou Minhas peças. */
   function current(): Record<string, any> {
@@ -93,8 +91,7 @@ var __lab = (() => {
     const wals = new Map<Wal, { reads: number; writes: number }>();
     if (db.wal) wals.set(db.wal, { reads: db.wal.file.reads, writes: db.wal.file.writes });
     const before = io(wals);
-    __trace.events = [];
-    __trace.on = true;
+    startTrace();
     let out: Record<string, unknown>;
     try {
       const r = db.exec(sql, connection);
@@ -106,9 +103,10 @@ var __lab = (() => {
       __trace.on = false;
     }
     const after = io(wals);
-    const events = __trace.events;
-    out.events = events.slice(0, LIMIT);
-    out.eventsDropped = Math.max(events.length - LIMIT, 0);
+    out.events = __trace.events;
+    out.eventsDropped = __trace.total - __trace.events.length;
+    out.splits = __trace.splits;
+    out.touched = [...__trace.pages];
     out.reads = after.reads - before.reads;
     out.writes = after.writes - before.writes;
     out.connection = connection;
@@ -545,7 +543,7 @@ var __lab = (() => {
       state = stateOf(reopened, SCENARIOS[r.scenario].check);
       problem = structure(reopened);
       if (!problem && !allowed.includes(state)) {
-        problem = tr('the data matches no transaction: something is half done', 'os dados não batem com nenhuma transação: algo ficou pela metade');
+        problem = tr('The data matches no transaction: something is half done.', 'Os dados não batem com nenhuma transação: algo ficou pela metade.');
       }
     } catch (e: any) {
       problem = `${e?.name ?? 'Error'}: ${e?.message ?? e}`;
@@ -566,7 +564,7 @@ var __lab = (() => {
         let n = 0;
         let previous = -Infinity;
         for (let ok = cursor.first(); ok; ok = cursor.next()) {
-          if (cursor.rowid() <= previous) return tr(`table ${table.name}: rowids out of order`, `tabela ${table.name}: rowids fora de ordem`);
+          if (cursor.rowid() <= previous) return tr(`Table ${table.name}: rowids out of order.`, `Tabela ${table.name}: rowids fora de ordem.`);
           previous = cursor.rowid();
           cursor.record();
           if (++n > 1e6) break;
@@ -579,14 +577,14 @@ var __lab = (() => {
         let previous: Value[] | null = null;
         for (let ok = cursor.first(); ok; ok = cursor.next()) {
           const key = cursor.key();
-          if (previous && compareKeys(previous, key) >= 0) return tr(`index ${index.name}: keys out of order`, `índice ${index.name}: chaves fora de ordem`);
+          if (previous && compareKeys(previous, key) >= 0) return tr(`Index ${index.name}: keys out of order.`, `Índice ${index.name}: chaves fora de ordem.`);
           previous = key;
           if (++n > 1e6) break;
         }
         if (n !== rows.get(index.table.toLowerCase())) {
           const total = rows.get(index.table.toLowerCase()) ?? 0;
-          return tr(`index ${index.name} has ${n} ${n === 1 ? 'entry' : 'entries'} for ${total} ${total === 1 ? 'row' : 'rows'}`,
-            `o índice ${index.name} tem ${n} ${n === 1 ? 'entrada' : 'entradas'} para ${total} ${total === 1 ? 'linha' : 'linhas'}`);
+          return tr(`Index ${index.name} has ${n} ${n === 1 ? 'entry' : 'entries'} for ${total} ${total === 1 ? 'row' : 'rows'}.`,
+            `O índice ${index.name} tem ${n} ${n === 1 ? 'entrada' : 'entradas'} para ${total} ${total === 1 ? 'linha' : 'linhas'}.`);
         }
       }
       return null;
@@ -602,23 +600,22 @@ var __lab = (() => {
     return JSON.stringify(judge(recording, files, point));
   }
 
-  /* Todo ponto de corte com cada escolha do disco: quantos sobrevivem, e o primeiro que não. */
-  function crashAll(lang: string): string {
+  /* Um ponto de corte com cada escolha do disco: quantos sobrevivem, e o primeiro que não. O Swift
+     pede um ponto de cada vez, para a tela mostrar quantos já foram. */
+  function crashAll(point: number, lang: string): string {
     __lang = lang === 'pt' ? 'pt' : 'en';
     if (!recording) return JSON.stringify(null);
     const r = recording;
     let total = 0;
     let survived = 0;
     let firstFailure: { point: number; lose: boolean; torn: boolean; problem: string | null } | null = null;
-    for (let point = 0; point <= r.ops.length; point++) {
-      for (const [lose, torn] of [[false, false], [true, false], [false, true]]) {
-        const verdict = judge(r, filesAt(r, point, lose, torn), point);
-        total++;
-        if (verdict.survived) survived++;
-        else if (!firstFailure) firstFailure = { point, lose, torn, problem: verdict.problem };
-      }
+    for (const [lose, torn] of [[false, false], [true, false], [false, true]]) {
+      const verdict = judge(r, filesAt(r, point, lose, torn), point);
+      total++;
+      if (verdict.survived) survived++;
+      else if (!firstFailure) firstFailure = { point, lose, torn, problem: verdict.problem };
     }
-    return JSON.stringify({ total, survived, firstFailure });
+    return JSON.stringify({ points: r.ops.length + 1, total, survived, firstFailure });
   }
 
   function crashBytes(): Uint8Array | null {

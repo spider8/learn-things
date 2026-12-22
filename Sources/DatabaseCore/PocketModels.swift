@@ -16,8 +16,12 @@ public struct CommandResult: Decodable, Sendable, Hashable {
     public let error: String?
     /// Um erro do SQL (tabela que não existe, tipo errado), e não uma exceção de uma peça.
     public let sqlError: Bool?
+    /// Os primeiros passos do rastro; `eventsDropped` diz quantos ficaram de fora. As contas do
+    /// comando inteiro são `splits` e `touched`.
     public let events: [TraceEvent]
     public let eventsDropped: Int
+    public let splits: Int
+    public let touched: [Int]
     /// Páginas lidas do disco e gravadas nele durante o comando, no banco e no WAL.
     public let reads: Int
     public let writes: Int
@@ -297,9 +301,21 @@ public struct CrashVerdict: Decodable, Sendable, Hashable {
 }
 
 public struct CrashSummary: Decodable, Sendable, Hashable {
-    public let total: Int
-    public let survived: Int
-    public let firstFailure: CrashFailure?
+    /// Quantos pontos de corte o roteiro tem.
+    public let points: Int
+    /// Os cortes feitos: três por ponto, um para cada destino do cache.
+    public private(set) var total: Int
+    public private(set) var survived: Int
+    public private(set) var firstFailure: CrashFailure?
+
+    /// Os cortes do roteiro inteiro.
+    public var expected: Int { points * 3 }
+
+    mutating func add(_ next: CrashSummary) {
+        total += next.total
+        survived += next.survived
+        firstFailure = firstFailure ?? next.firstFailure
+    }
 }
 
 public struct CrashFailure: Decodable, Sendable, Hashable {

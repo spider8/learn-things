@@ -54,6 +54,33 @@ private func exercise(_ engine: PocketEngine) async throws {
 }
 
 /// Com as soluções no lugar das peças de referência, o arquivo sai igual, byte a byte.
+/// O passo a passo mostra os 600 primeiros passos; as contas são do comando inteiro.
+@Test func countsCoverTheWholeCommand() async throws {
+    let engine = PocketEngine(sources: sources)
+    #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
+    _ = try await run(engine, "CREATE TABLE customer (id INTEGER PRIMARY KEY, name TEXT, balance REAL)")
+    let filled = try await run(engine, ".fill customer 1500")
+    #expect(filled.events.count == 600)
+    #expect(filled.eventsDropped > 0)
+    let table = try #require(await engine.overview()?.schema.first { $0.name == "customer" })
+    let tree = try #require(await engine.tree(table.root))
+    let leaves = try #require(tree.levels.last)
+    #expect(leaves.count > 4)
+    #expect(filled.splits == leaves.count - 1)
+    #expect(Set(filled.touched).isSuperset(of: tree.levels.flatMap { $0.map(\.page) }))
+}
+
+/// Cada quadro gravado no log diz a página que guarda.
+@Test func frameWritesNameTheirPage() async throws {
+    let engine = PocketEngine(sources: sources)
+    #expect(await engine.open(bytes: nil, mine: [], language: .en) == .opened)
+    _ = try await run(engine, "PRAGMA journal_mode = WAL")
+    let created = try await run(engine, "CREATE TABLE t (id INTEGER PRIMARY KEY)")
+    let pages = created.events.filter { $0.kind == "wal-write" }.map(\.page)
+    #expect(pages.first == .some(nil), "a primeira gravação é o cabeçalho do log")
+    #expect(Set(pages.dropFirst()) == [1, 2])
+}
+
 @Test func studentPiecesMakeTheSameFile() async throws {
     let reference = PocketEngine(sources: sources)
     let mine = PocketEngine(sources: sources)

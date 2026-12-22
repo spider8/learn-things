@@ -121,16 +121,19 @@ final class PocketLab {
 
     var minePieces: [MinePiece] { myPieces ? (course?.minePieces ?? []) : [] }
 
-    var lastEvents: [TraceEvent] {
-        guard case .result(let result)? = history.last?.outcome else { return [] }
-        return result.events
+    var lastResult: CommandResult? {
+        guard case .result(let result)? = history.last?.outcome else { return nil }
+        return result
     }
+
+    var lastEvents: [TraceEvent] { lastResult?.events ?? [] }
 
     /// As páginas que o rastro alcançou até o passo escolhido, e a do passo em si.
     var touched: (all: Set<Int>, current: Int?) {
         let events = lastEvents
         guard !events.isEmpty else { return ([], nil) }
-        let upTo = min(step ?? events.count - 1, events.count - 1)
+        guard let step else { return (Set(lastResult?.touched ?? []), events.last?.page) }
+        let upTo = min(step, events.count - 1)
         var all = Set<Int>()
         for event in events[...upTo] {
             if let page = event.page { all.insert(page) }

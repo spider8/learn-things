@@ -173,9 +173,17 @@ public final class PocketEngine: @unchecked Sendable {
         await decode("crashCut", [point, lose, torn, language.rawValue])
     }
 
-    /// Todo ponto de corte com cada escolha do disco.
-    public func crashAll(language: AppLanguage) async -> CrashSummary? {
-        await decode("crashAll", [language.rawValue])
+    /// Todo ponto de corte com cada escolha do disco, um ponto por vez: `progress` recebe a conta
+    /// até ali.
+    public func crashAll(language: AppLanguage, progress: @MainActor @Sendable (CrashSummary) -> Void = { _ in }) async -> CrashSummary? {
+        guard var sum: CrashSummary = await decode("crashAll", [0, language.rawValue]) else { return nil }
+        await progress(sum)
+        for point in 1..<max(sum.points, 1) {
+            guard let next: CrashSummary = await decode("crashAll", [point, language.rawValue]) else { return nil }
+            sum.add(next)
+            await progress(sum)
+        }
+        return sum
     }
 
     /// Os dois arquivos do último corte, para conferir com o SQLite.

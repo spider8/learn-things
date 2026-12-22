@@ -264,7 +264,7 @@ private struct Meter: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else if id != .crash, !result.correct {
                 Text(lang.count(result.rows ?? 0, "row", "rows", "linha", "linhas")
-                     + lang.t(", and the reference returns \(result.expectedRows ?? 0).", ", e a referência devolve \(result.expectedRows ?? 0)."))
+                     + lang.t(", and the reference returns \(lang.number(result.expectedRows ?? 0)).", ", e a referência devolve \(lang.number(result.expectedRows ?? 0))."))
                     .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35))
                     .foregroundStyle(Theme.fail)
             }
@@ -279,9 +279,9 @@ private struct Meter: View {
 
     private var caption: String {
         if id == .crash {
-            return lang.t("\(result.survived ?? 0) of \(result.total ?? 0) cuts survived", "\(result.survived ?? 0) de \(result.total ?? 0) cortes sobreviveram")
+            return lang.t("\(lang.number(result.survived ?? 0)) of \(lang.number(result.total ?? 0)) cuts survived", "\(lang.number(result.survived ?? 0)) de \(lang.number(result.total ?? 0)) cortes sobreviveram")
         }
-        return lang.t("\(result.reads) of \(result.budget) pages read", "\(result.reads) de \(result.budget) páginas lidas")
+        return lang.t("\(lang.number(result.reads)) of \(lang.number(result.budget)) pages read", "\(lang.number(result.reads)) de \(lang.number(result.budget)) páginas lidas")
             + " · " + lang.count(result.rows ?? 0, "row", "rows", "linha", "linhas")
     }
 }

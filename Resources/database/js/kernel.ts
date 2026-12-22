@@ -71,10 +71,25 @@ interface TraceEvent {
   [field: string]: unknown;
 }
 
-var __trace: { events: TraceEvent[]; on: boolean } = { events: [], on: false };
+/* A lista tem teto; as contas do comando (passos, divisões, páginas tocadas) não têm. */
+var __trace = { events: [] as TraceEvent[], on: false, total: 0, splits: 0, pages: new Set<number>() };
+
+function startTrace(): void {
+  __trace.events = [];
+  __trace.total = 0;
+  __trace.splits = 0;
+  __trace.pages = new Set();
+  __trace.on = true;
+}
 
 function trace(kind: string, fields: Record<string, unknown> = {}): void {
-  if (__trace.on && __trace.events.length < 20000) __trace.events.push({ kind, ...fields });
+  if (!__trace.on) return;
+  __trace.total++;
+  if (kind === 'split') __trace.splits++;
+  for (const n of [fields.page, fields.into].flat()) {
+    if (Number.isInteger(n)) __trace.pages.add(n as number);
+  }
+  if (__trace.events.length < 600) __trace.events.push({ kind, ...fields });
 }
 
 /* ---------- O disco ----------
@@ -238,7 +253,9 @@ class WalFile {
     this.data.set(bytes, offset);
     this.length = Math.max(this.length, end);
     this.writes++;
-    trace('wal-write', { offset, size: bytes.length });
+    // Um quadro começa pelo número da página que guarda.
+    const frame = offset >= WAL_HEADER && (offset - WAL_HEADER) % FRAME_SIZE === 0 && bytes.length >= 4;
+    trace('wal-write', { offset, size: bytes.length, ...(frame ? { page: getU32(bytes, 0) } : {}) });
     recordOp({ file: 'wal', kind: 'write', offset, data: bytes.slice() });
   }
 

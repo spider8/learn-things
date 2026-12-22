@@ -83,7 +83,7 @@ struct PageLayout: Hashable {
     func areas(_ lang: AppLanguage) -> [Area] {
         [
             Area(id: "file", name: lang.t("file header", "cabeçalho do arquivo"), bytes: start, color: PagePalette.fileHeader),
-            Area(id: "header", name: lang.t("page header", "cabeçalho da página"), bytes: header, color: PagePalette.header),
+            Area(id: "header", name: lang.t("header", "cabeçalho"), bytes: header, color: PagePalette.header),
             Area(id: "pointers", name: lang.t("cell pointers", "ponteiros"), bytes: pointers, color: PagePalette.pointers),
             Area(id: "free", name: lang.t("free space", "espaço livre"), bytes: free, color: Theme.tertiary, free: true),
             Area(id: "cells", name: lang.t("cells", "células"), bytes: cells, color: PagePalette.cells),

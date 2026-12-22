@@ -30,21 +30,19 @@ struct PocketView: View {
                         FilePanel()
                     }
                     .frame(maxHeight: .infinity)
-                } else if geo.size.height >= 680 {
-                    // Um sobre o outro, dividindo a altura: o mapa e o passo a passo ficam à vista
-                    // sem rolar a tela.
-                    VStack(spacing: 14) {
-                        Console().frame(maxHeight: .infinity)
-                        FilePanel().frame(maxHeight: .infinity)
-                    }
                 } else {
-                    ScrollView {
-                        VStack(spacing: 14) {
-                            Console().frame(height: max(geo.size.height * 0.55, 320))
-                            FilePanel().frame(height: max(geo.size.height * 0.6, 340))
+                    // Um sobre o outro, dividindo a altura que sobra. Quando as alturas mínimas dos
+                    // dois não cabem nela, a tela rola.
+                    GeometryReader { area in
+                        ScrollView {
+                            VStack(spacing: 14) {
+                                Console()
+                                FilePanel()
+                            }
+                            .frame(minHeight: area.size.height)
                         }
+                        .scrollBounceBehavior(.basedOnSize)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
             .padding(.horizontal, 24)
@@ -54,6 +52,14 @@ struct PocketView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .task { await lab.loadIfNeeded() }
+    }
+}
+
+private extension View {
+    /// Uma rolagem que ocupa a altura que sobra. A altura ideal é a mínima: dentro de uma tela que
+    /// rola, ela pediria o conteúdo inteiro.
+    func fillsHeight(atLeast height: CGFloat) -> some View {
+        frame(minHeight: height, idealHeight: height, maxHeight: .infinity)
     }
 }
 
@@ -196,7 +202,7 @@ private struct CheckNote: View {
                         let mine = ours.counts[table] ?? -1
                         Text(theirs == mine
                              ? "\(table): " + lang.count(theirs, "row", "rows", "linha", "linhas") + lang.t(" in both", " nos dois")
-                             : lang.t("\(table): SQLite counts \(theirs) rows, your database \(mine)", "\(table): o SQLite conta \(theirs) linhas, o seu banco \(mine)"))
+                             : lang.t("\(table): SQLite counts \(lang.number(theirs)) rows, your database \(lang.number(mine))", "\(table): o SQLite conta \(lang.number(theirs)) linhas, o seu banco \(lang.number(mine))"))
                             .foregroundStyle(theirs == mine ? Theme.secondary : Theme.fail)
                     }
                     if let sql = ours.query, let rows = report.query { queryLine(sql, rows, ours) }
@@ -230,23 +236,23 @@ private struct CheckNote: View {
 
     private func queryText(_ theirs: [[JSONValue]], _ ours: PocketLab.Ours) -> String {
         if theirs.count != ours.total {
-            return lang.t("SQLite returns \(theirs.count) rows, your database \(ours.total)",
-                          "O SQLite devolve \(theirs.count) linhas, o seu banco \(ours.total)")
+            return lang.t("SQLite returns \(lang.number(theirs.count)) rows, your database \(lang.number(ours.total))",
+                          "O SQLite devolve \(lang.number(theirs.count)) linhas, o seu banco \(lang.number(ours.total))")
         }
         let order = ours.ordered ? lang.t(" in the same order", " na mesma ordem") : ""
         if ours.total > ours.rows.count {
             return queryAgrees(theirs, ours)
-                ? lang.t("\(ours.total) rows in both; the first \(ours.rows.count) are the same\(order)",
-                         "\(ours.total) linhas nos dois; as \(ours.rows.count) primeiras são as mesmas\(order)")
-                : lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+                ? lang.t("\(lang.number(ours.total)) rows in both; the first \(lang.number(ours.rows.count)) are the same\(order)",
+                         "\(lang.number(ours.total)) linhas nos dois; as \(lang.number(ours.rows.count)) primeiras são as mesmas\(order)")
+                : lang.t("\(lang.number(ours.total)) rows in both, but not the same ones", "\(lang.number(ours.total)) linhas nos dois, mas não as mesmas")
         }
         guard queryAgrees(theirs, ours) else {
-            return lang.t("\(ours.total) rows in both, but not the same ones", "\(ours.total) linhas nos dois, mas não as mesmas")
+            return lang.t("\(lang.number(ours.total)) rows in both, but not the same ones", "\(lang.number(ours.total)) linhas nos dois, mas não as mesmas")
         }
         switch ours.total {
         case 0: return lang.t("no rows in either", "nenhuma linha nos dois")
         case 1: return lang.t("the same row in both", "a mesma linha nos dois")
-        default: return lang.t("the same \(ours.total) rows in both\(order)", "as mesmas \(ours.total) linhas nos dois\(order)")
+        default: return lang.t("the same \(lang.number(ours.total)) rows in both\(order)", "as mesmas \(lang.number(ours.total)) linhas nos dois\(order)")
         }
     }
 
@@ -297,10 +303,12 @@ private struct Console: View {
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
                 .onChange(of: lab.history.count) {
                     if let last = lab.history.last { proxy.scrollTo(last.id, anchor: .bottom) }
                 }
             }
+            .fillsHeight(atLeast: Theme.consoleHistoryMin * min(scale, 1.4))
             Divider().overlay(Theme.hairline)
             VStack(alignment: .leading, spacing: 8) {
                 FlowLayout(spacing: 6) {
@@ -438,16 +446,14 @@ private struct EntryView: View {
     }
 
     private func stats(_ r: CommandResult) -> String {
-        let splits = r.events.filter { $0.kind == "split" }.count
-        let pages = Set(r.events.compactMap(\.page)).count
         var parts = [
-            lang.count(pages, "page touched", "pages touched", "página tocada", "páginas tocadas"),
-            lang.t("\(r.reads) read from disk", r.reads == 1 ? "1 lida do disco" : "\(r.reads) lidas do disco"),
-            lang.t("\(r.writes) written", r.writes == 1 ? "1 gravada" : "\(r.writes) gravadas"),
+            lang.count(r.touched.count, "page touched", "pages touched", "página tocada", "páginas tocadas"),
+            lang.t("\(lang.number(r.reads)) read from disk", r.reads == 1 ? "1 lida do disco" : "\(lang.number(r.reads)) lidas do disco"),
+            lang.t("\(lang.number(r.writes)) written", r.writes == 1 ? "1 gravada" : "\(lang.number(r.writes)) gravadas"),
         ]
-        if splits > 0 { parts.append(lang.count(splits, "split", "splits", "divisão", "divisões")) }
+        if r.splits > 0 { parts.append(lang.count(r.splits, "split", "splits", "divisão", "divisões")) }
         if r.mode == .wal, let frames = r.frames {
-            parts.append(lang.t("\(frames) frames in the log", frames == 1 ? "1 quadro no log" : "\(frames) quadros no log"))
+            parts.append(lang.t("\(lang.number(frames)) frames in the log", frames == 1 ? "1 quadro no log" : "\(lang.number(frames)) quadros no log"))
         }
         if r.connection == "A" ? r.openA == true : r.openB == true {
             parts.append(lang.t("transaction open", "transação aberta"))
@@ -498,7 +504,7 @@ private struct ResultTable: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             Text(total == 0 ? lang.t("no rows", "nenhuma linha")
-                 : total > Self.shown ? lang.t("\(total) rows; showing \(Self.shown)", "\(total) linhas; mostrando \(Self.shown)")
+                 : total > Self.shown ? lang.t("\(lang.number(total)) rows; showing \(Self.shown)", "\(lang.number(total)) linhas; mostrando \(Self.shown)")
                  : lang.count(total, "row", "rows", "linha", "linhas"))
                 .font(Theme.scaled(11, scale: scale, maxFactor: 1.35).monospacedDigit())
                 .foregroundStyle(Theme.tertiary)
@@ -570,7 +576,7 @@ private struct FilePanel: View {
                 .padding(.vertical, 2)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(minHeight: 200, maxHeight: .infinity)
+            .fillsHeight(atLeast: Theme.fileViewMin)
             StepBar()
         }
         .padding(14)
@@ -764,6 +770,7 @@ private struct StepBar: View {
 
     var body: some View {
         let events = lab.lastEvents
+        let dropped = lab.lastResult?.eventsDropped ?? 0
         if !events.isEmpty {
             let index = min(lab.step ?? events.count - 1, events.count - 1)
             VStack(alignment: .leading, spacing: 6) {
@@ -777,7 +784,9 @@ private struct StepBar: View {
                         .disabled(index >= events.count - 1)
                         .help(lang.t("Next step", "Passo seguinte"))
                         .accessibilityLabel(lang.t("Next step", "Passo seguinte"))
-                    Text(lang.t("Step \(index + 1) of \(events.count)", "Passo \(index + 1) de \(events.count)"))
+                    Text(dropped > 0
+                         ? lang.t("Step \(index + 1) of the first \(events.count)", "Passo \(index + 1) dos \(events.count) primeiros")
+                         : lang.t("Step \(index + 1) of \(events.count)", "Passo \(index + 1) de \(events.count)"))
                         .font(Theme.scaled(11.5, scale: scale, maxFactor: 1.35, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Theme.secondary)
                     Text(describe(events[index]))

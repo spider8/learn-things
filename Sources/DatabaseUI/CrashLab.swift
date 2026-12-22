@@ -41,6 +41,8 @@ final class CrashLab {
     private(set) var check: Check?
     private(set) var busy = false
     private(set) var runningAll = false
+    /// A conta de "Cortar em todo ponto" enquanto ela roda.
+    private(set) var partial: CrashSummary?
 
     /// O que a gravação à mostra usou: o roteiro, o modo e a abertura do motor.
     private var recorded: (scenario: CrashScenario, mode: JournalMode, generation: Int)?
@@ -122,11 +124,15 @@ final class CrashLab {
     /// metade.
     func runAll() async {
         runningAll = true
-        defer { runningAll = false }
-        var result = await pocket.engine.crashAll(language: pocket.language)
+        summary = nil
+        defer {
+            runningAll = false
+            partial = nil
+        }
+        var result = await pocket.engine.crashAll(language: pocket.language) { self.partial = $0 }
         if result == nil {
             _ = await pocket.engine.crashRecord(scenario, mode: mode)
-            result = await pocket.engine.crashAll(language: pocket.language)
+            result = await pocket.engine.crashAll(language: pocket.language) { self.partial = $0 }
         }
         summary = result
     }
