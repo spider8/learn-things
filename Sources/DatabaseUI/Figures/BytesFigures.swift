@@ -28,12 +28,32 @@ enum ByteMath {
         (0..<size).reversed().map { UInt8(truncatingIfNeeded: value >> (8 * $0)) }
     }
 
-    static func hex(_ byte: UInt8) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
+    static func hex(_ byte: some BinaryInteger) -> String { (byte < 16 ? "0" : "") + String(byte, radix: 16) }
 
     // Os operadores do JavaScript, que cortam o número para 32 bits antes da conta.
     static func and127(_ x: Int) -> Int { Int(Int32(truncatingIfNeeded: x) & 127) }
     static func shiftRight7(_ x: Int) -> Int { Int(UInt32(truncatingIfNeeded: x) >> 7) }
     static func shiftLeft7(_ x: Int, or group: Int32) -> Int { Int(Int32(truncatingIfNeeded: x) << 7 | group) }
+}
+
+/// Uma nota no centro que troca de texto sem mudar a altura da figura: guarda o lugar do maior.
+struct CenteredNote: View {
+    let text: String
+    let color: Color
+    let reserving: [String]
+
+    init(_ text: String, color: Color = Theme.secondary, reserving: [String]) {
+        self.text = text
+        self.color = color
+        self.reserving = reserving
+    }
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            ForEach(reserving, id: \.self) { FigureNote($0).hidden() }
+            FigureNote(text, color: color, lines: .center)
+        }
+    }
 }
 
 /// Um bit: cheio quando está ligado, só o contorno quando está desligado.
@@ -67,13 +87,13 @@ private struct ByteBitsFigure: View {
     @State private var byte: UInt8 = 0b1010_1100
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(spacing: 14) {
             ViewThatFits(in: .horizontal) {
                 bits(side: 48)
                 bits(side: 32)
                 bits(side: 22)
             }
-            FigureNote(sum(byte), color: Theme.text, reserving: [sum(255)]).monospacedDigit()
+            CenteredNote(sum(byte), color: Theme.text, reserving: [sum(255)]).monospacedDigit()
             FigureNote(lang.t("Click a bit to turn it on or off.", "Clique num bit para ligar ou desligar."))
         }
     }
@@ -179,7 +199,7 @@ private struct ArithmeticFigure: View {
 
     var body: some View {
         let name = lang.t("group", "grupo")
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 12) {
             HStack(spacing: 10) {
                 FigureTitle("x =", mono: true)
                 FigurePicker(label: "x", selection: $x, options: [(300, "300"), (Self.big, "2 ** 40 + 5")])
@@ -188,9 +208,9 @@ private struct ArithmeticFigure: View {
             TileGrid(minimum: 215) {
                 tile(lang.t("The low 7 bits", "Os 7 bits de baixo"),
                      "x % 128", x % 128, "x & 127", ByteMath.and127(x))
-                tile(lang.t("The rest, 7 places down", "O resto, 7 casas abaixo"),
+                tile(lang.t("The bits above them, 7 places right", "Os bits de cima, 7 casas à direita"),
                      "Math.floor(x / 128)", x / 128, "x >>> 7", ByteMath.shiftRight7(x))
-                tile(lang.t("Open 7 places and fit it", "Abrir 7 casas e encaixar"),
+                tile(lang.t("Open 7 places for the group", "Abrir 7 casas para o grupo"),
                      "x * 128 + \(name)", x * 128 + group, "(x << 7) | \(name)", ByteMath.shiftLeft7(x, or: Int32(group)))
             }
         }
@@ -279,7 +299,6 @@ private struct ByteOrderFigure: View {
 /// Os 256 valores de um byte com sinal numa régua, e quatro números a caminho do arquivo.
 private struct SignedFigure: View {
     @Environment(\.appLanguage) private var lang
-    @Environment(\.textScale) private var scale
     @Environment(\.figureAccent) private var accent
     private let negative = TokenPalette.number
 
@@ -291,7 +310,7 @@ private struct SignedFigure: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(spacing: 18) {
             HStack(spacing: 4) {
                 half(0, 127, lang.t("High bit off", "Bit alto desligado"), accent)
                 half(-128, -1, lang.t("High bit on", "Bit alto ligado"), negative)
@@ -341,7 +360,7 @@ private struct SignedFigure: View {
                     FigureArrow()
                     HStack(spacing: 2) {
                         ForEach(Array(ByteMath.bigEndian(example.value, size: example.size).enumerated()), id: \.offset) { _, byte in
-                            cell(ByteMath.hex(byte), tint)
+                            ByteSlot(text: ByteMath.hex(byte), tint: tint, side: 28)
                         }
                     }
                     if wide { FigureNote(example.note).fixedSize() }
@@ -349,16 +368,6 @@ private struct SignedFigure: View {
                 .accessibilityElement(children: .combine)
             }
         }
-    }
-
-    private func cell(_ text: String, _ tint: Color) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.chipRadius, style: .continuous)
-        return Text(text)
-            .font(Theme.scaled(13, scale: scale, maxFactor: 1.4, weight: .medium, design: .monospaced))
-            .foregroundStyle(Theme.text)
-            .frame(width: 30 * scale.figureScale, height: 26 * scale.figureScale)
-            .background(tint.opacity(0.2), in: shape)
-            .overlay(shape.strokeBorder(tint.opacity(0.55)))
     }
 
     private func sum(_ value: Int, _ size: Int) -> String {
