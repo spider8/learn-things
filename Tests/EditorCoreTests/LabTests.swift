@@ -88,3 +88,53 @@ func challengeAnswersAreWhatTheEditorDoes(language: AppLanguage) async throws {
     #expect(lines.range?.first == 0 && lines.range?.last == 1 && lines.range?.end == nil)
     #expect(lines.peek == nil)
 }
+
+/// O estado que a página de verdade manda depois das teclas, lido como o `PocketLab` o lê. A página
+/// roda sem navegador: os elementos dela são um objeto que aceita tudo.
+private func pageState(_ text: String, keys: String, buffer: String) async throws -> PageState {
+    let data = await engine.pieces.perform { () -> Data? in
+        guard let ctx = JSContext(virtualMachine: JSVirtualMachine()) else { return nil }
+        ctx.evaluateScript("""
+            var sent, nothing = new Proxy(function () {}, {
+              get: (_, key) => key === Symbol.toPrimitive ? () => 10 : nothing,
+              set: () => true, apply: () => nothing, construct: () => nothing,
+            });
+            var document = nothing, ResizeObserver = nothing, getComputedStyle = nothing, clearTimeout = nothing;
+            var window = { setTimeout: nothing, webkit: { messageHandlers: { editor: { postMessage: m => { sent = m; } } } } };
+            """)
+        for (name, source) in [("kernel", sources.kernel), ("pieces", sources.pieces), ("reference", sources.reference), ("page", sources.page)] {
+            guard let js = try? engine.pieces.compiled(PieceScript(name: name, source: source)) else { return nil }
+            ctx.evaluateScript(name == "page" ? "var __pieces = __reference;\n" + js : js)
+        }
+        let arguments = [text, "pt", buffer].map(PieceRunner.jsString).joined(separator: ",")
+        ctx.evaluateScript("__page.start(\(arguments)); __page.send(\(PieceRunner.jsString(keys)));")
+        guard ctx.exception == nil, let state = ctx.objectForKeyedSubscript("sent")?.toDictionary()?["state"] else { return nil }
+        return try? JSONSerialization.data(withJSONObject: state)
+    }
+    return try JSONDecoder().decode(PageState.self, from: #require(data, "o painel recusa o estado"))
+}
+
+/// Os cortes do painel contam unidades UTF-16, como o array do buffer: um que caísse no meio de um
+/// emoji mandava meio par, e o painel recusava o estado inteiro.
+@Test(arguments: [0, 1])
+func aCutNeverSplitsAnEmoji(shift: Int) async throws {
+    let text = String(repeating: "a", count: shift) + String(repeating: "🙂", count: 60) + "\n"
+    // A linha de cima põe o buraco antes dos emojis, o fim da linha, depois.
+    let above = try await pageState("\n" + text, keys: "ix<Esc>", buffer: "gap").buffer
+    #expect(above.after?.contains("\u{FFFD}") == false)
+    #expect(try #require(above.after).utf16.count >= 23)
+    let below = try await pageState(text, keys: "Ax<Esc>", buffer: "gap").buffer
+    #expect(below.before?.contains("\u{FFFD}") == false)
+    #expect(try #require(below.before).utf16.count >= 23)
+
+    let piece = try #require(try await pageState(text, keys: "", buffer: "pieces").buffer.pieces?.first)
+    #expect(piece.text == String(text.prefix(20)))
+}
+
+/// Apagar uma unidade de um emoji deixa a outra no texto: o painel a mostra como "�" e segue vivo.
+@Test(arguments: ["gap", "pieces", "lines"])
+func halfAnEmojiInTheTextReachesThePanel(buffer: String) async throws {
+    let state = try await pageState("🙂b\n", keys: "x", buffer: buffer)
+    #expect(state.length == 2)
+    #expect(state.register?.text == "\u{FFFD}")
+}

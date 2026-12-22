@@ -74,6 +74,7 @@ struct MarkedInput: View {
     private func caption(_ text: String, mark: InputMark) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Image(systemName: mark.symbol).foregroundStyle(mark.color).accessibilityHidden(true)
+                .frame(width: max(size * scale, Theme.minimumSize) * 1.3)
             Text(text).foregroundStyle(Theme.prose).fixedSize(horizontal: false, vertical: true)
         }
         .font(.system(size: max(size * scale, Theme.minimumSize)))
@@ -146,7 +147,8 @@ struct MarkedInput: View {
                 } else if let character {
                     plain += visibleCharacter(character)
                 }
-                if breaks { plain += "\n" }
+                // A quebra que termina a entrada já aparece no sinal; outra linha ficaria vazia.
+                if breaks, index + 1 < characters.count || byIndex[characters.count] != nil { plain += "\n" }
             }
         }
         if let last = ranges.last, last.upperBound < characters.count { plain += " …" }
