@@ -40,5 +40,20 @@
    "WITH sem AS (SELECT id FROM clientes EXCEPT SELECT cliente_id FROM pedidos) SELECT id, nome FROM sem JOIN clientes USING (id);",
    "SELECT id, nome FROM clientes EXCEPT SELECT c.id, c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id;"
   ]
+ },
+ "c09-e11": {
+  "cases": [
+   {
+    "pt": "quando nenhum cliente sem cidade usou cupom",
+    "en": "when no customer without a city has used a coupon",
+    "setup": "UPDATE pedidos SET cupom = NULL WHERE cliente_id IN (SELECT id FROM clientes WHERE cidade IS NULL);"
+   }
+  ],
+  "rejects": [
+   "SELECT cidade FROM clientes EXCEPT SELECT c.cidade FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.cupom IS NOT NULL;"
+  ],
+  "accepts": [
+   "SELECT DISTINCT a.cidade FROM clientes a WHERE a.cidade IS NOT NULL AND NOT EXISTS (SELECT 1 FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.cupom IS NOT NULL AND c.cidade = a.cidade);"
+  ]
  }
 }

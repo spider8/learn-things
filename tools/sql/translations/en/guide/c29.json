@@ -68,8 +68,8 @@
   "en": "SELECT set_config('guia.lsn', pg_current_wal_insert_lsn()::text, false) AS inicio;\nBEGIN;\nUPDATE contas SET obs = 'cliente vip' WHERE id = 2;   -- obs has no index\nCOMMIT;\nSELECT resource_manager AS rmgr, record_type, record_length, fpi_length, description\nFROM pg_get_wal_records_info(current_setting('guia.lsn')::pg_lsn, pg_current_wal_lsn());"
  },
  "c29-1/13:html": {
-  "src": "20b17379747c",
-  "en": "<p>Tens of bytes. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>contas</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why \"extra\" indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
+  "src": "92bbe36476fc",
+  "en": "<p>Less than 200 bytes in total, and the <code>HOT_UPDATE</code> alone takes less than 100. With no checkpoint in between, the page already has an image in the WAL; since <code>obs</code> isn't indexed and the new version fit on the same page (the setup created <code>contas</code> with <code>fillfactor = 70</code>, leaving free space on each page), the record is <code>HOT_UPDATE</code>, with nothing in the indexes. The <code>Heap2 PRUNE_ON_ACCESS</code> that appears before it is the opportunistic pruning of the dead version left by the previous example: even page cleanup generates WAL, because the replica has to do the same cleanup. This two-orders-of-magnitude difference explains why checkpoint frequency (<code>checkpoint_timeout</code>, <code>max_wal_size</code>) changes WAL volume so much, and why \"extra\" indexes cost WAL on every write, which turns into replication bandwidth and archive space.</p>"
  },
  "c29-1/14:title": {
   "src": "a3eab08067aa",
@@ -147,13 +147,13 @@
   "src": "b2ffb503ac37",
   "en": "The first run also wrote the table's statistics to the WAL."
  },
- "c29-1/19:options/B": {
-  "src": "3a7ec9f27384",
-  "en": "On the first modification of each page after a checkpoint, PostgreSQL writes the whole page (full page image) to protect against partial writes."
- },
  "c29-1/19:options/C": {
   "src": "9c123cb5bd47",
   "en": "The WAL is compressed from the second write on."
+ },
+ "c29-1/19:options/B": {
+  "src": "3a7ec9f27384",
+  "en": "On the first modification of each page after a checkpoint, PostgreSQL writes the whole page (full page image) to protect against partial writes."
  },
  "c29-1/19:options/D": {
   "src": "896fcd0dadb3",
@@ -499,13 +499,13 @@
   "src": "dc308f3471f3",
   "en": "<p>The <code>synchronous_commit</code> levels are about durability (where the WAL is), except <code>remote_apply</code>, which waits for replay. Between flush and replay there is a window, usually milliseconds, larger when replay is behind because of conflicts with queries.</p>"
  },
- "c29-3/9:options/A": {
-  "src": "b7e06b4bc706",
-  "en": "No: synchronous means the replica already has the data."
- },
  "c29-3/9:options/B": {
   "src": "297316f3cc55",
   "en": "It can: <code>on</code> guarantees the WAL is on the replica's disk, not that it has been replayed and is visible. That's what <code>remote_apply</code> is for."
+ },
+ "c29-3/9:options/A": {
+  "src": "b7e06b4bc706",
+  "en": "No: synchronous means the replica already has the data."
  },
  "c29-3/9:options/C": {
   "src": "7457617ed6e8",
@@ -727,6 +727,10 @@
   "src": "0f9841264a65",
   "en": "<p><code>FULL</code> is the identity of last resort: bigger WAL (the complete old image of every changed row) and slow apply on the subscriber when it has no index to locate the row (PG 16+ can use B-tree indexes that exist on the subscriber, even if they aren't the identity). Giving the table a PK (for example, a <code>bigint</code> identity column, via expand/contract) is almost always better.</p>"
  },
+ "c29-5/20:options/C": {
+  "src": "82260994c289",
+  "en": "Every UPDATE and DELETE starts logging the whole old row to the WAL, and the subscriber, without a suitable index, looks up each row with a seq scan."
+ },
  "c29-5/20:options/A": {
   "src": "11c027d8a6ba",
   "en": "None: FULL only changes a flag in the catalog."
@@ -734,10 +738,6 @@
  "c29-5/20:options/B": {
   "src": "b8d039bc4f9f",
   "en": "The table is rewritten to include a hidden identity column."
- },
- "c29-5/20:options/C": {
-  "src": "82260994c289",
-  "en": "Every UPDATE and DELETE starts logging the whole old row to the WAL, and the subscriber, without a suitable index, looks up each row with a seq scan."
  },
  "c29-5/20:options/D": {
   "src": "0fed13c38c0e",
@@ -1263,13 +1263,13 @@
   "src": "d6f4d88a2f70",
   "en": "To have more read capacity for the leader key."
  },
- "c29-8/14:options/B": {
-  "src": "3ba29446b125",
-  "en": "Because decisions require a majority: with two members, losing one prevents any election, and there is no way to tell \"the other one died\" from \"I'm isolated\"."
- },
  "c29-8/14:options/C": {
   "src": "ec1b8a27825d",
   "en": "Because PostgreSQL requires an odd number of replicas."
+ },
+ "c29-8/14:options/B": {
+  "src": "3ba29446b125",
+  "en": "Because decisions require a majority: with two members, losing one prevents any election, and there is no way to tell \"the other one died\" from \"I'm isolated\"."
  },
  "c29-8/14:options/D": {
   "src": "6db0ad354047",
@@ -1335,6 +1335,10 @@
   "src": "af9ac43601c7",
   "en": "<p>For each sequence in the <code>c29</code> schema, generate a row with the statement that adjusts it on the new server: <code>SELECT setval('c29.nome_da_seq', last_value, true);</code>, using the current <code>last_value</code>. One column, <code>comando</code>, ordered by the sequence name. Ignore sequences not used yet (null <code>last_value</code>). The starter code creates one of them: keep that line and write your query after it.</p>"
  },
+ "c29-9/9:starter": {
+  "src": "15688f15f21a",
+  "en": "CREATE SEQUENCE c29.protocolos;\n\n-- your query:\n"
+ },
  "c29-9/9/x0:html": {
   "src": "8f736089e61c",
   "en": "<p><code>%L</code> puts the name in single quotes as a literal; the third argument <code>true</code> makes the next <code>nextval</code> return <code>last_value + 1</code>. In practice, add some headroom (<code>last_value + 1000</code>) to cover inserts that happen between generating the script and the switchover. A null <code>last_value</code> means <code>nextval</code> has never been called. And remember chapter 18: sequences don't go back on <code>ROLLBACK</code>, so gaps in ids are normal and don't indicate data loss.</p>"
@@ -1363,13 +1367,13 @@
   "src": "5a782d168643",
   "en": "A physical replica on 18 can follow a primary on 16 during the transition."
  },
- "c29-9/11:options/C": {
-  "src": "95f1f5d053b6",
-  "en": "Logical replication from 16 to 18 lets you switch versions with a window of seconds, as long as DDL and sequences are handled separately."
- },
  "c29-9/11:options/D": {
   "src": "3411e91ee2e7",
   "en": "<code>pg_upgrade --link</code> copies all the data files, which is why it takes hours on large databases."
+ },
+ "c29-9/11:options/C": {
+  "src": "95f1f5d053b6",
+  "en": "Logical replication from 16 to 18 lets you switch versions with a window of seconds, as long as DDL and sequences are handled separately."
  },
  "c29-10:title": {
   "src": "3c7fd301b5d3",
@@ -1386,9 +1390,5 @@
  "c29-10/2:html": {
   "src": "ae8a476b1046",
   "en": "<ul>\n  <li><a href=\"https://www.postgresql.org/docs/current/wal-intro.html\">Documentation: Reliability and the Write-Ahead Log</a> and <a href=\"https://www.postgresql.org/docs/current/pgwalinspect.html\">pg_walinspect</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/warm-standby.html\">Documentation: Log-Shipping Standby Servers</a> (streaming, slots, synchronous replication) and <a href=\"https://www.postgresql.org/docs/current/logical-replication.html\">Logical Replication</a>.</li>\n  <li><a href=\"https://www.postgresql.org/docs/current/continuous-archiving.html\">Documentation: Continuous Archiving and Point-in-Time Recovery</a>.</li>\n  <li><a href=\"https://patroni.readthedocs.io/\">Patroni documentation</a> and the <a href=\"https://pgbackrest.org/user-guide.html\">pgBackRest user guide</a>.</li>\n  <li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em>, chapter 5 (replication, lag and read guarantees).</li>\n</ul>"
- },
- "c29-9/9:starter": {
-  "src": "15688f15f21a",
-  "en": "CREATE SEQUENCE c29.protocolos;\n\n-- your query:\n"
  }
 }

@@ -481,6 +481,11 @@
   "src": "2064cb643caa",
   "en": "SQL"
  },
+ "c08-4/1:text": {
+  "src": "aaf93194f53e",
+  "en": "{ ROWS | RANGE | GROUPS } BETWEEN start AND end [ EXCLUDE ... ]\n\nstart/end:   UNBOUNDED PRECEDING | n PRECEDING | CURRENT ROW | n FOLLOWING | UNBOUNDED FOLLOWING\nEXCLUDE:     NO OTHERS (default) | CURRENT ROW | GROUP | TIES",
+  "allow": "code"
+ },
  "c08-4/2:html": {
   "src": "464214d73ab9",
   "en": "<p>The short form <code>ROWS 3 PRECEDING</code> means <code>ROWS BETWEEN 3 PRECEDING AND CURRENT ROW</code>. What changes between the three modes is the <strong>unit</strong> of the offset:</p>"
@@ -767,7 +772,8 @@
  },
  "c08-5/7:html": {
   "src": "b117dc146d63",
-  "en": "<p>When several functions use the same window, name it once with <code>WINDOW nome AS (…)</code>, after the <code>HAVING</code> and before the <code>ORDER BY</code>. A named window can also serve as the base for another, with precise rules:</p>"
+  "en": "<p>When several functions use the same window, name it once with <code>WINDOW name AS (…)</code>, after the <code>HAVING</code> and before the <code>ORDER BY</code>. A named window can also serve as the base for another, with precise rules:</p>",
+  "allow": "code"
  },
  "c08-5/8:html": {
   "src": "3a34ce783a83",
@@ -1094,13 +1100,13 @@
   "src": "2f9709500e23",
   "en": "Nothing changes: the running sum is the same with any frame."
  },
- "c08-7/15:options/B": {
-  "src": "83d28b05ea5d",
-  "en": "Every row gets the same number (the total number of islands), and the grouping collapses everything into a single island."
- },
  "c08-7/15:options/C": {
   "src": "f85805c0a109",
   "en": "The query fails, because <code>UNBOUNDED FOLLOWING</code> is not allowed with <code>ORDER BY</code>."
+ },
+ "c08-7/15:options/B": {
+  "src": "83d28b05ea5d",
+  "en": "Every row gets the same number (the total number of islands), and the grouping collapses everything into a single island."
  },
  "c08-7/15:options/D": {
   "src": "e13608f41c37",
@@ -1306,10 +1312,6 @@
   "src": "a8213313261a",
   "en": "<p>Rows sorted by <code>(a, b)</code> are sorted by <code>a</code>, which is all the second window requires. The planner stacks both <code>WindowAgg</code>s on the same <code>Index Scan</code>. That is what you see in an analogous example on <code>leituras</code>: <code>PARTITION BY sensor_id ORDER BY lido_em</code> and <code>PARTITION BY sensor_id</code> over <code>leituras_pkey</code>, with no sort.</p>"
  },
- "c08-8/13:options/A": {
-  "src": "167764997fd8",
-  "en": "None: the index's <code>(a, b)</code> order also satisfies the window that only partitions by <code>a</code>."
- },
  "c08-8/13:options/B": {
   "src": "c885389d0614",
   "en": "One: each distinct window needs a sort, but one of them uses the index."
@@ -1321,6 +1323,10 @@
  "c08-8/13:options/D": {
   "src": "07762d69273f",
   "en": "One, always, between the two <code>WindowAgg</code>s, to regroup by <code>a</code>."
+ },
+ "c08-8/13:options/A": {
+  "src": "167764997fd8",
+  "en": "None: the index's <code>(a, b)</code> order also satisfies the window that only partitions by <code>a</code>."
  },
  "c08-8/14:num": {
   "src": "6f36d4169f5c",

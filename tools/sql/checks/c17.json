@@ -28,5 +28,21 @@
    "CREATE INDEX ON eventos (cliente_id);",
    "CREATE INDEX por_cliente ON eventos (cliente_id) INCLUDE (criado_em, id, valor);"
   ]
+ },
+ "c17-e10": {
+  "cases": [
+   {
+    "pt": "anotando se a tabela nasceu comum ou já como partição",
+    "en": "noting whether the table was created as a plain table or already as a partition",
+    "setup": "CREATE TEMP TABLE nascimento (tabela text, particao boolean);\nCREATE FUNCTION anota_nascimento() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  INSERT INTO nascimento SELECT c.relname, c.relispartition\n  FROM pg_event_trigger_ddl_commands() d JOIN pg_class c ON c.oid = d.objid\n  WHERE d.classid = 'pg_class'::regclass AND c.relname = 'eventos_2026_02';\nEND $$;\nCREATE EVENT TRIGGER anota_nascimento ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') EXECUTE FUNCTION anota_nascimento();",
+    "verify": "SELECT n.particao AS nasceu_particao, c.relispartition AS e_particao FROM nascimento n JOIN pg_class c ON c.oid = 'eventos_2026_02'::regclass;"
+   }
+  ],
+  "rejects": [
+   "CREATE TABLE eventos_2026_02 PARTITION OF eventos FOR VALUES FROM ('2026-02-01 00:00-03') TO ('2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 VALUES (500000, '2026-02-10 12:00:00-03', 7, 'click', 9.99);"
+  ],
+  "accepts": [
+   "CREATE TABLE eventos_2026_02 (LIKE eventos INCLUDING ALL); ALTER TABLE eventos_2026_02 ADD CONSTRAINT fevereiro CHECK (criado_em >= '2026-02-01 00:00-03' AND criado_em < '2026-03-01 00:00-03'); INSERT INTO eventos_2026_02 (id, criado_em, cliente_id, tipo, valor) VALUES (500000, '2026-02-10 15:00+00', 7, 'click', 9.99); ALTER TABLE eventos ATTACH PARTITION eventos_2026_02 FOR VALUES FROM ('2026-02-01 03:00+00') TO ('2026-03-01 03:00+00');"
+  ]
  }
 }

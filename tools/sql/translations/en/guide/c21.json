@@ -319,13 +319,13 @@
   "src": "d73ba3d724b9",
   "en": "None: idle connections consume no resources on the server."
  },
- "c21-1/12:options/B": {
-  "src": "c2567a75bdd2",
-  "en": "Each connection is a process with its own memory and caches; thousands of them put pressure on memory, the scheduler and shared structures such as the snapshot list."
- },
  "c21-1/12:options/C": {
   "src": "5942d0180e4b",
   "en": "PostgreSQL limits each process to one query per minute when there are more than 1,000 connections."
+ },
+ "c21-1/12:options/B": {
+  "src": "c2567a75bdd2",
+  "en": "Each connection is a process with its own memory and caches; thousands of them put pressure on memory, the scheduler and shared structures such as the snapshot list."
  },
  "c21-1/12:options/D": {
   "src": "e36b28f5389d",
@@ -398,6 +398,10 @@
  "c21-2/7:caption": {
   "src": "05e27c255501",
   "en": "TypeScript (node-postgres)"
+ },
+ "c21-2/7:text": {
+  "src": "a8bf28d101d3",
+  "en": "// Extended protocol with an unnamed statement: Parse + Bind + Execute on every call\nawait client.query('SELECT nome FROM produtos WHERE id = $1', [3]);\n\n// Named statement: Parse only the first time on THIS connection; after that, only Bind/Execute\nawait client.query({ name: 'produto-por-id', text: 'SELECT nome FROM produtos WHERE id = $1', values: [3] });\n\n// Without parameters, pg uses the simple protocol, which accepts several commands\nawait client.query('BEGIN; UPDATE produtos SET estoque = estoque - 1 WHERE id = 3; COMMIT;');"
  },
  "c21-2/8:lang": {
   "src": "7008f6bf9b33",
@@ -639,10 +643,6 @@
   "src": "7d16193f4865",
   "en": "<code>42P01</code>: the table does not exist."
  },
- "c21-3/21:options/B": {
-  "src": "199407e7daae",
-  "en": "<code>42601</code>: syntax error near <code>SELEC</code>."
- },
  "c21-3/21:options/C": {
   "src": "71fb75066621",
   "en": "<code>42703</code>: the column <code>nome</code> does not exist."
@@ -650,6 +650,10 @@
  "c21-3/21:options/D": {
   "src": "ce3779cc45f8",
   "en": "Both errors, <code>42601</code> and <code>42P01</code>, in a single message."
+ },
+ "c21-3/21:options/B": {
+  "src": "199407e7daae",
+  "en": "<code>42601</code>: syntax error near <code>SELEC</code>."
  },
  "c21-4:title": {
   "src": "980033074e30",
@@ -811,6 +815,10 @@
   "src": "26c90293468a",
   "en": "<p><code>'abc'</code> is an <code>unknown</code> literal. To choose the operator, the analyzer decides it is <code>numeric</code> and converts it immediately, calling <code>numeric_in</code>. The conversion fails before the planner and the executor even come into play. It is not <code>42804</code> because the literal is not <code>text</code>; it is <code>unknown</code>, which can become any type.</p>"
  },
+ "c21-4/22:options/C": {
+  "src": "c93cf6b0d343",
+  "en": "It fails with <code>22P02</code> during analysis, when converting <code>'abc'</code> to <code>numeric</code>."
+ },
  "c21-4/22:options/A": {
   "src": "e569f3201488",
   "en": "It returns zero rows: with <code>WHERE false</code>, nothing is compared."
@@ -818,10 +826,6 @@
  "c21-4/22:options/B": {
   "src": "78c0e3bb43be",
   "en": "It returns zero rows, because the table is empty and the filter never runs."
- },
- "c21-4/22:options/C": {
-  "src": "c93cf6b0d343",
-  "en": "It fails with <code>22P02</code> during analysis, when converting <code>'abc'</code> to <code>numeric</code>."
  },
  "c21-4/22:options/D": {
   "src": "60d5a262a056",
@@ -1455,10 +1459,6 @@
   "src": "1c8b6498910b",
   "en": "<code>geqo_threshold</code> is 12, so it uses GEQO."
  },
- "c21-8/23:options/B": {
-  "src": "ddd0a8f23caf",
-  "en": "<code>join_collapse_limit</code> is 8: beyond that, the excess explicit JOINs are not flattened and reordering is limited."
- },
  "c21-8/23:options/C": {
   "src": "831fb5d0d761",
   "en": "PostgreSQL never reorders an explicit <code>JOIN</code>, only comma-separated lists."
@@ -1466,6 +1466,10 @@
  "c21-8/23:options/D": {
   "src": "bb0e32c73c45",
   "en": "Indexes on the foreign keys are missing."
+ },
+ "c21-8/23:options/B": {
+  "src": "ddd0a8f23caf",
+  "en": "<code>join_collapse_limit</code> is 8: beyond that, the excess explicit JOINs are not flattened and reordering is limited."
  },
  "c21-9:title": {
   "src": "cf7a3f481042",
@@ -1600,13 +1604,13 @@
   "src": "24b3e6afc356",
   "en": "<p>The model is still pull: the <code>Limit</code> asks the <code>Sort</code> for 10 tuples. But to return the first one, the <code>Sort</code> has to consume its whole input. With a small <code>LIMIT</code>, PostgreSQL uses a <em>top-N heapsort</em> (it shows up as <code>Sort Method: top-N heapsort</code>) that keeps only N tuples in memory, but still reads all of them. An index on <code>x</code> eliminates the <code>Sort</code> and brings back on-demand work.</p>"
  },
- "c21-9/18:options/A": {
-  "src": "8b115872de1a",
-  "en": "Because <code>ORDER BY</code> turns off the executor's pull model."
- },
  "c21-9/18:options/B": {
   "src": "063173df984e",
   "en": "Because the <code>Sort</code> node is blocking: it only knows which row is first after seeing all of them."
+ },
+ "c21-9/18:options/A": {
+  "src": "8b115872de1a",
+  "en": "Because <code>ORDER BY</code> turns off the executor's pull model."
  },
  "c21-9/18:options/C": {
   "src": "bc42cccec5d7",
@@ -1917,13 +1921,13 @@
   "src": "b4a2ce5f9de3",
   "en": "Nothing: <code>SELECT</code> takes no lock."
  },
- "c21-11/18:options/B": {
-  "src": "958251841cd0",
-  "en": "The migration runs, and the job gets an error on its next query."
- },
  "c21-11/18:options/C": {
   "src": "15c4d4da20ae",
   "en": "The migration waits for the job's <code>AccessShareLock</code> to be released, and every new query on <code>pedidos</code> queues up behind it."
+ },
+ "c21-11/18:options/B": {
+  "src": "958251841cd0",
+  "en": "The migration runs, and the job gets an error on its next query."
  },
  "c21-11/18:options/D": {
   "src": "a1ecf5b25262",
@@ -2085,13 +2089,13 @@
   "src": "26f87da8e092",
   "en": "<code>25P02</code>: any statement in an aborted transaction is refused."
  },
- "c21-12/5:options/B": {
-  "src": "bac36cda5863",
-  "en": "<code>42601</code>: the parse happens before the aborted-transaction check."
- },
  "c21-12/5:options/C": {
   "src": "e8e3278e1015",
   "en": "<code>42P01</code>: <code>FORM</code> is interpreted as a table name."
+ },
+ "c21-12/5:options/B": {
+  "src": "bac36cda5863",
+  "en": "<code>42601</code>: the parse happens before the aborted-transaction check."
  },
  "c21-12/5:options/D": {
   "src": "666e07e4d55f",

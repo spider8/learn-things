@@ -105,10 +105,11 @@ export function sqlTokens(sql) {
 const codeTokens = (sql) => sqlTokens(sql).filter((t) => !t.comment);
 
 // Mesmo código, só os comentários mudam. Com `literals`, os literais também podem mudar (uma
-// mensagem mostrada ao aluno), e nada mais.
+// mensagem mostrada ao aluno), e nada mais. Um corpo entre $$ é um literal só para o PostgreSQL, mas
+// aqui é código: dentro dele valem as mesmas regras.
 function sameSQL(pt, en, literals) {
   const a = codeTokens(pt), b = codeTokens(en);
-  const flat = (ts) => ts.map((t) => (t.lit ? '\u0001' : t.text)).join('');
+  const flat = (ts) => ts.map((t) => (!t.lit ? t.text : /^\$\w*\$/.test(t.text) ? flat(codeTokens(t.text.replace(/^\$\w*\$|\$\w*\$$/g, ''))) : '\u0001')).join('');
   if (literals) return flat(a) === flat(b) && a.filter((t) => t.lit).length === b.filter((t) => t.lit).length;
   return a.map((t) => t.text).join('') === b.map((t) => t.text).join('');
 }
@@ -128,7 +129,9 @@ const hasComment = (s) => typeof s === 'string' && sqlTokens(s).some((t) => t.co
 // Código estático num dialeto de SQL tem a mesma conferência do SQL executável: só os comentários mudam.
 const SQL_LANG = /sql|postgres|mysql|sqlite|duckdb|clickhouse|oracle|cockroach|citus|psql/;
 
-// Cada entrada é { key, kind, get, set }. kind: html | text | sql | code | svg.
+// Cada entrada é { key, kind, get, set }. kind: html | text | sql | code | svg. Um SQL sem comentário passa
+// igual para o inglês (`optional`), mas pode ter entrada, com `literals`, quando mostra um rótulo ou uma mensagem.
+// O mesmo vale para um texto que é só <code>, com `code`, quando ele traz um nome genérico ("nome", "coluna").
 function svgTexts(svg) {
   const re = />([^<]+)</g;
   const out = [];
@@ -142,17 +145,19 @@ function blockUnits(b, key, out) {
     const v = obj[name];
     if (kind === 'sql' ? hasComment(v) : kind === 'code' ? prosey(v) || hasComment(v) : prosey(v)) {
       out.push({ key: k, kind, get: () => obj[name], set: (s) => { obj[name] = s; } });
+    } else if (typeof v === 'string' && (kind === 'sql' || (kind === 'html' && LETTERS.test(v)))) {
+      out.push({ key: k, kind, optional: true, sketch: b.type === 'code', get: () => obj[name], set: (s) => { obj[name] = s; } });
     }
   };
   const list = (arr, name, kind) => arr.forEach((_, i) => {
-    if (prosey(arr[i])) out.push({ key: `${key}:${name}/${i}`, kind, get: () => arr[i], set: (s) => { arr[i] = s; } });
+    if (LETTERS.test(arr[i]) || prosey(arr[i])) out.push({ key: `${key}:${name}/${i}`, kind, optional: !prosey(arr[i]), get: () => arr[i], set: (s) => { arr[i] = s; } });
   });
   switch (b.type) {
     case 'heading': field(b, 'text', 'text'); break;
     case 'prose': case 'quote': field(b, 'html', 'html'); break;
     case 'code':
       field(b, 'lang', 'text'); field(b, 'caption', 'text');
-      field(b, 'text', SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg/.test(b.lang) ? 'sql' : 'code');
+      field(b, 'text', SQL_LANG.test(b.lang) && !/\.conf|\.ini|\.cfg|^(typescript|go)\b/.test(b.lang) ? 'sql' : 'code');
       break;
     case 'table':
       list(b.head, 'head', 'html');
@@ -332,7 +337,8 @@ function entryProblem(u, entry) {
   const allow = new Set((entry.allow ?? '').split(',').filter(Boolean));
   if (typeof en !== 'string' || !en.trim()) return 'empty';
   const pt = u.get();
-  if (u.kind === 'sql' && !sameSQL(pt, en, allow.has('literals'))) return 'sql differs from the Portuguese beyond comments';
+  // Um esqueleto de sintaxe em bloco parado (`{ ROWS | RANGE } BETWEEN início AND fim`) não roda: `code` libera os nomes.
+  if (u.kind === 'sql' && !(u.sketch && allow.has('code')) && !sameSQL(pt, en, allow.has('literals'))) return 'sql differs from the Portuguese beyond comments';
   // Com `code`, um <code> pode entrar ou sair (o nome de uma coluna que o inglês precisa citar).
   const tags = (html) => tagsOf(allow.has('code') ? html.replace(/<\/?code>/g, '') : html);
   if (u.kind === 'html' && tags(pt) !== tags(en)) return `tags differ: pt [${tags(pt)}] en [${tags(en)}]`;
@@ -359,7 +365,7 @@ function check(pt, only) {
     for (const u of list) {
       seen.add(u.key);
       const entry = tr[u.key];
-      if (!entry) { problems.push({ unit, key: u.key, problem: 'missing' }); continue; }
+      if (!entry) { if (!u.optional) problems.push({ unit, key: u.key, problem: 'missing' }); continue; }
       if (entry.src !== hash(u.get())) { problems.push({ unit, key: u.key, problem: 'stale: the Portuguese text changed' }); continue; }
       const p = entryProblem(u, entry);
       if (p) problems.push({ unit, key: u.key, problem: p });
@@ -432,7 +438,7 @@ function build(pt) {
   for (const [unit, list] of Object.entries(pt.units)) {
     const tr = loadTranslation(unit);
     // Trocar um texto do SVG de uma figura desloca os seguintes: vai de trás para a frente.
-    for (const u of [...list].reverse()) u.set(tr[u.key].en);
+    for (const u of [...list].reverse()) if (tr[u.key]) u.set(tr[u.key].en);
   }
   translateCases(pt.guide);
   const ptGuide = readFileSync(join(ptDir, 'guide.json'));
@@ -442,7 +448,7 @@ function build(pt) {
   writeFileSync(join(enDir, 'exercises.json'), JSON.stringify(pt.book));
   writeFileSync(join(enDir, 'labs.json'), JSON.stringify(pt.labs));
   writeFileSync(join(enDir, 'concurrency.json'), readableJSON(pt.concurrency));
-  const total = Object.values(pt.units).reduce((n, l) => n + l.length, 0);
+  const total = Object.entries(pt.units).reduce((n, [unit]) => n + Object.keys(loadTranslation(unit)).length, 0);
   console.log(`Resources/en: ${total} strings from ${Object.keys(pt.units).length} units`);
 }
 
@@ -463,7 +469,7 @@ function source(pt, unit, out) {
   if (!list) throw new Error(`no unit ${unit}`);
   const tr = loadTranslation(unit);
   const obj = {};
-  for (const u of list) if (!tr[u.key] || tr[u.key].src !== hash(u.get())) obj[u.key] = u.get();
+  for (const u of list) if ((!tr[u.key] && !u.optional) || (tr[u.key] && tr[u.key].src !== hash(u.get()))) obj[u.key] = u.get();
   writeFileSync(out, JSON.stringify(obj, null, 1) + '\n');
   console.log(`${Object.keys(obj).length} of ${list.length} strings of ${unit} need translation → ${out}`);
 }
@@ -492,7 +498,7 @@ function adopt(pt, unit, file) {
   for (const u of list) if (tr[u.key]) ordered[u.key] = tr[u.key];
   mkdirSync(dirname(unitFile(unit)), { recursive: true });
   writeFileSync(unitFile(unit), JSON.stringify(ordered, null, 1) + '\n');
-  const missing = list.filter((u) => !ordered[u.key]).length;
+  const missing = list.filter((u) => !u.optional && !ordered[u.key]).length;
   console.log(`${unit}: stored ${Object.keys(given).length - problems.length} entries; ${missing} of ${list.length} still missing`);
   if (problems.length) { report(problems, 200); process.exit(1); }
 }

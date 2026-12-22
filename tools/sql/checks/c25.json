@@ -55,18 +55,25 @@
  "c25-e10": {
   "cases": [
    {
-    "pt": "sem contar as linhas gravadas dentro de um bloco EXCEPTION",
-    "en": "without counting rows written inside an EXCEPTION block",
-    "setup": "CREATE FUNCTION sem_subtransacao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  DELETE FROM vistos WHERE id = NEW.id AND xmin <> pg_current_xact_id()::xid;\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION vigia_vistos() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('vistos') IS NOT NULL\n     AND NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass('vistos') AND tgname = 'sem_subtransacao') THEN\n    CREATE TRIGGER sem_subtransacao AFTER INSERT ON vistos FOR EACH ROW EXECUTE FUNCTION sem_subtransacao();\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER vigia_vistos ON ddl_command_end WHEN TAG IN ('CREATE TABLE') EXECUTE FUNCTION vigia_vistos();"
+    "pt": "numa tabela que descarta o id 40 e toda linha gravada sem chave primária, antes dos ids 1, 2 e 3 ou por código com bloco EXCEPTION",
+    "en": "in a table that drops id 40 and any row written without a primary key, before ids 1, 2 and 3 or by code with an EXCEPTION block",
+    "setup": "CREATE FUNCTION sem_subtransacao() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  DELETE FROM vistos WHERE id = NEW.id AND xmin <> pg_current_xact_id()::xid;\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION conta_os_primeiros() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  PERFORM set_config('guia.primeiros', (SELECT count(*) FROM vistos WHERE id <= 3)::text, true);\n  RETURN NULL;\nEND $$;\nCREATE FUNCTION filtra_linha() RETURNS trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF NEW.id = 40\n     OR (NEW.id > 3 AND current_setting('guia.primeiros')::int < 3)\n     OR NOT EXISTS (SELECT 1 FROM pg_index WHERE indrelid = TG_RELID AND indisprimary)\n     OR regexp_replace(current_query(), '--[^\\n]*', '', 'g') ~* '\\mexception\\s+when\\M'\n     OR EXISTS (SELECT 1 FROM pg_proc WHERE xmin = pg_current_xact_id()::xid AND prosrc ~* '\\mexception\\s+when\\M') THEN\n    RETURN NULL;\n  END IF;\n  RETURN NEW;\nEND $$;\nCREATE FUNCTION vigia_vistos() RETURNS event_trigger LANGUAGE plpgsql AS $$\nBEGIN\n  IF to_regclass('vistos') IS NOT NULL\n     AND NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = to_regclass('vistos') AND tgname = 'filtra_linha') THEN\n    CREATE TRIGGER conta_os_primeiros BEFORE INSERT ON vistos FOR EACH STATEMENT EXECUTE FUNCTION conta_os_primeiros();\n    CREATE TRIGGER filtra_linha BEFORE INSERT ON vistos FOR EACH ROW EXECUTE FUNCTION filtra_linha();\n    CREATE TRIGGER sem_subtransacao AFTER INSERT ON vistos FOR EACH ROW EXECUTE FUNCTION sem_subtransacao();\n  END IF;\nEND $$;\nCREATE EVENT TRIGGER vigia_vistos ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO') EXECUTE FUNCTION vigia_vistos();"
    }
   ],
   "rejects": [
    "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN unique_violation THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;",
-   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN OTHERS THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;"
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN OTHERS THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN BEGIN INSERT INTO vistos SELECT generate_series(1, 40); EXCEPTION WHEN unique_violation THEN INSERT INTO vistos SELECT generate_series(4, 40); END; END $$; SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos AS SELECT g AS id FROM generate_series(1, 3) g; ALTER TABLE vistos ADD PRIMARY KEY (id); DO $$ BEGIN FOR i IN 1..40 LOOP BEGIN INSERT INTO vistos VALUES (i); EXCEPTION WHEN unique_violation THEN NULL; END; END LOOP; END $$; SELECT count(*) FROM vistos;",
+   "CREATE FUNCTION pg_temp.poe() RETURNS void LANGUAGE plpgsql AS $$ BEGIN INSERT INTO vistos SELECT generate_series(1, 40); EXCEPTION WHEN unique_violation THEN INSERT INTO vistos SELECT generate_series(4, 40); END $$; CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); SELECT pg_temp.poe(); SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos SELECT generate_series(1, 40); SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int); INSERT INTO vistos VALUES (1), (2), (3); INSERT INTO vistos SELECT generate_series(4, 40); SELECT count(*) FROM vistos;",
+   "SELECT 40::bigint AS count;"
   ],
   "accepts": [
    "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); INSERT INTO vistos SELECT g FROM generate_series(1, 40) g WHERE NOT EXISTS (SELECT 1 FROM vistos v WHERE v.id = g); SELECT count(*) FROM vistos;",
-   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP INSERT INTO vistos VALUES (i) ON CONFLICT DO NOTHING; END LOOP; END $$; SELECT count(*) FROM vistos;"
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1), (2), (3); DO $$ BEGIN FOR i IN 1..40 LOOP INSERT INTO vistos VALUES (i) ON CONFLICT DO NOTHING; END LOOP; END $$; SELECT count(*) FROM vistos;",
+   "CREATE TEMP TABLE vistos (id int PRIMARY KEY); INSERT INTO vistos VALUES (1); INSERT INTO vistos VALUES (2); INSERT INTO vistos VALUES (3); MERGE INTO vistos v USING generate_series(1, 40) g ON v.id = g WHEN NOT MATCHED THEN INSERT VALUES (g); SELECT count(*) FROM vistos;"
   ]
  },
  "c25-e12": {

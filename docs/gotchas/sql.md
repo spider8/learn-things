@@ -120,6 +120,10 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
 - **`CALL`, `BEGIN`, `VACUUM` e `CREATE INDEX CONCURRENTLY` põem o `ScriptRunner` em modo raw, e nada é
   desfeito.** Cada caso extra roda de novo na mesma cópia e acharia o que a rodada anterior criou. Regra:
   no `verify`, procedure vai dentro de um `DO`; quando não dá para evitar, o `setup` limpa antes.
+- **Em exercício de `check: result`, o `verify` de um caso não roda.** Só o resultado é comparado, e um
+  passo pulado que não muda o resultado passa. Regra: o `setup` do caso faz o passo aparecer no resultado
+  (trigger, papel com RLS, `current_query()`). E `OFFSET … FOR UPDATE` trava também as linhas que pula:
+  não serve de prova de que outro lote foi travado antes (c20-e6).
 - **O detalhe de um teste dos exercícios práticos aparece como texto puro** (`TestResultsView`): sem
   `<code>` nem `<b>`, embora o `i18n.mjs` o confira como HTML.
 - **O laboratório de concorrência muda `loja` de verdade (COMMIT).** Ele devolve os valores no fim
@@ -206,6 +210,9 @@ que evita repetir. Leia também o `gotchas.md` da raiz, que vale para todos os c
   (`Sources/SQLCore` e `Sources/SQLUI`) nos dois sentidos. Nome próprio português citado de
   propósito leva `"allow": "portuguese"` na entrada (no Swift,
   `tools/sql/translations/en/allowed-portuguese.json`).
+- **SQL sem comentário passa igual para o inglês, com os rótulos e as mensagens em português.** O `check`
+  não reclama. Exemplo que imprime texto próprio (`'tabela inteira'`, `RAISE NOTICE`) precisa de uma
+  entrada com `"allow": "literals"`; texto que é só `<code>` com nome genérico, de `"allow": "code"`.
 - **O texto do laboratório de concorrência é conteúdo, não Swift.** Os roteiros (`scenarios`) e o
   modo livre (`free`: título, resumo, desfecho por nível e a ajuda do painel) ficam em
   `Resources/sql/pt/concurrency.json`, escrito à mão (o `extract.mjs` não o toca); o inglês sai

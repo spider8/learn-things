@@ -372,13 +372,13 @@
   "src": "682d8a0e189e",
   "en": "Nothing: <code>CREATE INDEX</code> takes <code>ACCESS EXCLUSIVE</code>."
  },
- "c20-2/18:options/B": {
-  "src": "5fc6dff725fb",
-  "en": "Read, including with <code>SELECT … FOR SHARE</code>; no writes."
- },
  "c20-2/18:options/C": {
   "src": "c4a389fe2a0e",
   "en": "Read and insert, but not update or delete."
+ },
+ "c20-2/18:options/B": {
+  "src": "5fc6dff725fb",
+  "en": "Read, including with <code>SELECT … FOR SHARE</code>; no writes."
  },
  "c20-2/18:options/D": {
   "src": "3fc5f9a2ad20",
@@ -496,6 +496,11 @@
   "src": "6c9a05dbdcb6",
   "en": "An UPDATE that changes the key: FOR UPDATE"
  },
+ "c20-4/8:sql": {
+  "src": "81b8e6df4c31",
+  "en": "UPDATE pais SET nome = 'Parent 2 (name only)' WHERE id = 2;\nUPDATE contas SET id = 30 WHERE id = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('contas', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 3;\nSELECT lp, t_xmax, raw_flags\nFROM heap_page_items(get_raw_page('pais', 0)),\n     heap_tuple_infomask_flags(t_infomask, t_infomask2)\nWHERE lp = 2;",
+  "allow": "literals"
+ },
  "c20-4/9:html": {
   "src": "a6eb75917b4e",
   "en": "<p>The old version of account 3, whose PK changed, has <code>HEAP_KEYS_UPDATED</code>: the <code>UPDATE</code> took the equivalent of <code>FOR UPDATE</code> and would block any concurrent <code>FOR KEY SHARE</code>, that is, any child insert pointing to it. The old version of parent 2, whose name changed, doesn't have that bit: it was a <code>FOR NO KEY UPDATE</code>.</p>"
@@ -588,10 +593,6 @@
   "src": "a24bdee432e3",
   "en": "It blocks until T1 finishes: the FK has to read the customer's row."
  },
- "c20-4/17:options/B": {
-  "src": "4426f5cd769c",
-  "en": "It doesn't block: <code>FOR KEY SHARE</code> (from the FK) doesn't conflict with <code>FOR NO KEY UPDATE</code> (from the <code>UPDATE</code>)."
- },
  "c20-4/17:options/C": {
   "src": "21421322ce59",
   "en": "It fails with 40001, because the row was changed by a concurrent transaction."
@@ -599,6 +600,10 @@
  "c20-4/17:options/D": {
   "src": "440501fdfa66",
   "en": "It doesn't block, but the FK is checked only at T1's commit."
+ },
+ "c20-4/17:options/B": {
+  "src": "4426f5cd769c",
+  "en": "It doesn't block: <code>FOR KEY SHARE</code> (from the FK) doesn't conflict with <code>FOR NO KEY UPDATE</code> (from the <code>UPDATE</code>)."
  },
  "c20-5:title": {
   "src": "49b7daa5b6ed",
@@ -828,13 +833,13 @@
   "src": "0cf9eefa920e",
   "en": "Advisory locks don't work through poolers."
  },
- "c20-6/11:options/B": {
-  "src": "7e879f1391c2",
-  "en": "The session lock stays on the physical connection; the lock and the unlock can go to different connections, and another request can inherit the connection that holds the lock."
- },
  "c20-6/11:options/C": {
   "src": "b99daac96df3",
   "en": "PgBouncer converts advisory locks into row locks."
+ },
+ "c20-6/11:options/B": {
+  "src": "7e879f1391c2",
+  "en": "The session lock stays on the physical connection; the lock and the unlock can go to different connections, and another request can inherit the connection that holds the lock."
  },
  "c20-6/11:options/D": {
   "src": "e2ab72917aa4",
@@ -932,6 +937,10 @@
   "src": "7a5ff1223cef",
   "en": "<p><code>deadlock_timeout</code> only decides when to run the cycle detector. A wait without a cycle is legitimate from the database's point of view and lasts as long as it lasts. To limit waits, use <code>lock_timeout</code> (error <code>55P03</code>) and, for forgotten sessions, <code>idle_in_transaction_session_timeout</code>. PostgreSQL never promotes row locks to table locks (<em>lock escalation</em> is a SQL Server thing).</p>"
  },
+ "c20-7/10:options/C": {
+  "src": "73167d1b8e4d",
+  "en": "Nothing: there's no cycle, so T1 keeps waiting (until <code>lock_timeout</code>/<code>statement_timeout</code>, if set)."
+ },
  "c20-7/10:options/A": {
   "src": "899de147658b",
   "en": "It aborts T1 with <code>40P01</code> after 1 second."
@@ -939,10 +948,6 @@
  "c20-7/10:options/B": {
   "src": "99a40aad72ea",
   "en": "It aborts T2, which is the oldest transaction."
- },
- "c20-7/10:options/C": {
-  "src": "73167d1b8e4d",
-  "en": "Nothing: there's no cycle, so T1 keeps waiting (until <code>lock_timeout</code>/<code>statement_timeout</code>, if set)."
  },
  "c20-7/10:options/D": {
   "src": "877596c97a48",
@@ -1175,6 +1180,11 @@
  "c20-9/2:title": {
   "src": "4dc66bb407db",
   "en": "Promotion from tuple to page"
+ },
+ "c20-9/2:sql": {
+  "src": "42dba8b9309a",
+  "en": "SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;\nSELECT v FROM registros WHERE id = 1;\nSELECT 'one row' AS etapa, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;\nSELECT v FROM registros WHERE id IN (2, 3);\nSELECT 'three rows on the same page' AS etapa, locktype, relation::regclass, page, tuple\nFROM pg_locks WHERE pid = pg_backend_pid() AND mode = 'SIReadLock'\nORDER BY 2, 3;",
+  "allow": "literals"
  },
  "c20-9/3:html": {
   "src": "cb7d229391fb",

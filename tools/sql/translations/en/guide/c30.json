@@ -395,10 +395,6 @@
   "src": "3b73369c7e50",
   "en": "Autovacuum runs right after the deploy and locks the table."
  },
- "c30-3/16:options/B": {
-  "src": "f954b40d98ca",
-  "en": "The driver uses named statements; after five executions PostgreSQL adopted a generic plan, good for small tenants and bad for the large one."
- },
  "c30-3/16:options/C": {
   "src": "71dddad13333",
   "en": "The connection pool is too small."
@@ -406,6 +402,10 @@
  "c30-3/16:options/D": {
   "src": "70a08f08c63e",
   "en": "The table's statistics are wiped on every deploy."
+ },
+ "c30-3/16:options/B": {
+  "src": "f954b40d98ca",
+  "en": "The driver uses named statements; after five executions PostgreSQL adopted a generic plan, good for small tenants and bad for the large one."
  },
  "c30-4:title": {
   "src": "39cd1b988842",
@@ -552,13 +552,13 @@
   "src": "323829a5a73b",
   "en": "Nothing: PgBouncer discards settings at the end of each transaction."
  },
- "c30-4/17:options/B": {
-  "src": "1045eb4c7cdd",
-  "en": "The real connection goes back to the pool with <code>statement_timeout = 10min</code>, and requests from other clients that get it inherit the value."
- },
  "c30-4/17:options/C": {
   "src": "fd87e5bbd4ca",
   "en": "The <code>SET</code> fails, because PgBouncer in transaction mode blocks <code>SET</code>."
+ },
+ "c30-4/17:options/B": {
+  "src": "1045eb4c7cdd",
+  "en": "The real connection goes back to the pool with <code>statement_timeout = 10min</code>, and requests from other clients that get it inherit the value."
  },
  "c30-4/17:options/D": {
   "src": "3984e6664243",
@@ -770,7 +770,8 @@
  },
  "c30-5/18/x0:html": {
   "src": "7ed76594b572",
-  "en": "<p>A popular alternative is <code>ON CONFLICT (chave) DO UPDATE SET chave = EXCLUDED.chave RETURNING *</code>, which always returns the row, new or old. It works, but every retry becomes a real <code>UPDATE</code>: a new row version, WAL, update triggers firing, a row lock. The <code>DO NOTHING</code> + lookup version only writes the first time. And validate that the repeated request is <em>the same</em> one: if the key matches but the amount is different, the right answer is an error (the client reused the key by mistake).</p>"
+  "en": "<p>A popular alternative is <code>ON CONFLICT (key) DO UPDATE SET key = EXCLUDED.key RETURNING *</code>, which always returns the row, new or old. It works, but every retry becomes a real <code>UPDATE</code>: a new row version, WAL, update triggers firing, a row lock. The <code>DO NOTHING</code> + lookup version only writes the first time. And validate that the repeated request is <em>the same</em> one: if the key matches but the amount is different, the right answer is an error (the client reused the key by mistake).</p>",
+  "allow": "code"
  },
  "c30-5/19:num": {
   "src": "31d774355b16",
@@ -800,13 +801,13 @@
   "src": "a7b1c874c3c6",
   "en": "<p><code>ROLLBACK</code> only undoes what is in the database. External effects inside a retryable transaction happen once per attempt. The solution is to record the intent in the database (a row in <code>outbox</code>, in the same transaction) and let a consumer send the email after the commit: the next section.</p>"
  },
- "c30-5/20:options/A": {
-  "src": "219541e1f161",
-  "en": "Nothing: the retry only happens if the transaction fails, so the email only goes out once."
- },
  "c30-5/20:options/B": {
   "src": "15c46b15c0f2",
   "en": "The email may go out two or more times, once per attempt, and even go out for an order that in the end was not saved."
+ },
+ "c30-5/20:options/A": {
+  "src": "219541e1f161",
+  "en": "Nothing: the retry only happens if the transaction fails, so the email only goes out once."
  },
  "c30-5/20:options/C": {
   "src": "8319ac674546",
@@ -1305,10 +1306,6 @@
   "src": "4d959be1b4b7",
   "en": "Because the advisory lock does not work with more than one pod."
  },
- "c30-9/8:options/B": {
-  "src": "4be3f7df9ef3",
-  "en": "Because all the pods wait for the lock (and readiness) while one migrates, and a slow or stuck migration takes down the whole rollout, mixing schema failures with application failures."
- },
  "c30-9/8:options/C": {
   "src": "b9a3d8aba41a",
   "en": "Because migrations can only run when the database has no connections."
@@ -1316,6 +1313,10 @@
  "c30-9/8:options/D": {
   "src": "e7dc179c71d8",
   "en": "Because Prisma refuses to run inside the application."
+ },
+ "c30-9/8:options/B": {
+  "src": "4be3f7df9ef3",
+  "en": "Because all the pods wait for the lock (and readiness) while one migrates, and a slow or stuck migration takes down the whole rollout, mixing schema failures with application failures."
  },
  "c30-9/9:num": {
   "src": "4f752f8ee69c",

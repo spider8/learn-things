@@ -1360,6 +1360,11 @@
   "src": "55e77aee7bfd",
   "en": "Testing the dual-write (rolled back)"
  },
+ "c28-7/11:sql": {
+  "src": "d6f4a79ac8b9",
+  "en": "INSERT INTO usuarios (id, nome_completo, email) VALUES (900001, 'Written by the old code', 'a@x.com');\nINSERT INTO usuarios (id, nome, email)          VALUES (900002, 'Written by the new code', 'b@x.com');\nUPDATE usuarios SET nome_completo = 'Edited by old' WHERE id = 900001;\nUPDATE usuarios SET nome = 'Edited by new'            WHERE id = 900002;\nSELECT id, nome_completo, nome FROM usuarios WHERE id IN (1, 900001, 900002) ORDER BY id;",
+  "allow": "literals"
+ },
  "c28-7/12:html": {
   "src": "a89baeae18f1",
   "en": "<p>The new rows are synchronized in both directions. Row 1, an old one, still has a null <code>nome</code>: that's step 3's job. The trigger uses <code>CREATE OR REPLACE</code> (PostgreSQL 14+) so the migration can run twice; it requests <code>SHARE ROW EXCLUSIVE</code>, so it deserves a <code>lock_timeout</code> too.</p>"
@@ -1821,16 +1826,16 @@
   "en": "Rewrite the migration"
  },
  "c28-9/13:task": {
-  "src": "ca9c99f20778",
-  "en": "<p>Rewrite this migration to run under traffic, splitting it into as many steps as needed and stating what goes in a transaction and what doesn't:</p>\n    <p><code>BEGIN; ALTER TABLE faturas ADD COLUMN pago_em timestamptz; UPDATE faturas SET pago_em = vence_em WHERE status = 'paga'; ALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL); CREATE INDEX ON faturas (pago_em); COMMIT;</code></p>"
+  "src": "f0a7b2aefc7e",
+  "en": "<p>Rewrite this migration to run under traffic, splitting it into as many steps as needed and stating what goes in a transaction and what doesn't:</p>\n    <pre>BEGIN;\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nUPDATE faturas SET pago_em = vence_em WHERE status = 'paga';\nALTER TABLE faturas ADD CONSTRAINT pago_ck\n  CHECK (status &lt;&gt; 'paga' OR pago_em IS NOT NULL);\nCREATE INDEX ON faturas (pago_em);\nCOMMIT;</pre>"
  },
  "c28-9/13:solution": {
-  "src": "18d31eb88916",
-  "en": "-- migration 1 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\n\n-- step 2 (a script, outside any long transaction): batched backfill\n--   UPDATE faturas SET pago_em = vence_em\n--   WHERE id > $ultimo AND id <= $ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n--   COMMIT after each batch\n\n-- migration 3 (short transaction, weak lock)\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n\n-- migration 4 (no transaction)\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_pago_em_idx ON faturas (pago_em);"
+  "src": "1a26dd0c31dc",
+  "en": "-- migration 1 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD COLUMN pago_em timestamptz;\n\n-- step 2: deploy the code that fills in pago_em on every new payment\n\n-- step 3 (a script, outside any long transaction): batched backfill\n--   UPDATE faturas SET pago_em = vence_em\n--   WHERE id > $ultimo AND id <= $ultimo + 5000 AND status = 'paga' AND pago_em IS NULL;\n--   COMMIT after each batch\n\n-- migration 4 (short transaction)\nSET lock_timeout = '3s';\nALTER TABLE faturas ADD CONSTRAINT pago_ck CHECK (status <> 'paga' OR pago_em IS NOT NULL) NOT VALID;\n\n-- migration 5 (another transaction, weak lock)\nALTER TABLE faturas VALIDATE CONSTRAINT pago_ck;\n\n-- migration 6 (no transaction)\nCREATE INDEX CONCURRENTLY IF NOT EXISTS faturas_pago_em_idx ON faturas (pago_em);"
  },
  "c28-9/13/x0:html": {
-  "src": "01caacd1f372",
-  "en": "<p>Note one detail of migration 1: the <code>NOT VALID</code> CHECK goes in <em>before</em> the backfill. Since it applies to new and modified rows, it forces the code (or a trigger) to fill in <code>pago_em</code> on every invoice paid from now on, and the backfill only has to deal with the past. If the current code doesn't fill in <code>pago_em</code> yet, reversing the order (deploying the code first) is necessary, otherwise payments start failing with <code>23514</code>. And the index's <code>IF NOT EXISTS</code> is only half idempotent: check <code>indisvalid</code> afterward.</p>"
+  "src": "4dcfaa962fd6",
+  "en": "<p>The order is the point of the exercise. A <code>NOT VALID</code> CHECK doesn't look at the old rows when it is created, but it applies to every new <em>or modified</em> row. If it went in before the backfill, any <code>UPDATE</code> on an old paid invoice, even on an unrelated column, would fail with <code>23514</code>, because <code>pago_em</code> is still <code>NULL</code>. If it went in before the deploy, new payments would fail the same way. With the new code live, the backfill only has to deal with the past. And the index's <code>IF NOT EXISTS</code> is only half idempotent: check <code>indisvalid</code> afterward.</p>"
  },
  "c28-10:title": {
   "src": "3c7fd301b5d3",

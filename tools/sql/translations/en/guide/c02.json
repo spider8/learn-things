@@ -21,7 +21,8 @@
  },
  "c02-1/2:html": {
   "src": "721143381da2",
-  "en": "<p>Look at the generated names: <code>assinatura_pkey</code>, <code>assinatura_cliente_id_fkey</code>, <code>assinatura_plano_check</code> and <code>assinatura_check</code> (the table-level CHECK, which involves two columns, has no single column to take its name from). Starting with PostgreSQL 18, <code>NOT NULL</code> constraints also become rows in <code>pg_constraint</code>, with <code>contype = 'n'</code>. If you are going to reference a constraint in a migration or handle it in an error, name it yourself with <code>CONSTRAINT nome …</code>.</p>"
+  "en": "<p>Look at the generated names: <code>assinatura_pkey</code>, <code>assinatura_cliente_id_fkey</code>, <code>assinatura_plano_check</code> and <code>assinatura_check</code> (the table-level CHECK, which involves two columns, has no single column to take its name from). Starting with PostgreSQL 18, <code>NOT NULL</code> constraints also become rows in <code>pg_constraint</code>, with <code>contype = 'n'</code>. If you are going to reference a constraint in a migration or handle it in an error, name it yourself with <code>CONSTRAINT name …</code>.</p>",
+  "allow": "code"
  },
  "c02-1/3:text": {
   "src": "dd31168c67de",
@@ -29,7 +30,8 @@
  },
  "c02-1/4:html": {
   "src": "7b6f31d5d13e",
-  "en": "<p>psql's <code>\\d tabela</code> is just a set of catalog queries. You can reproduce the column part with <code>pg_attribute</code> and <code>pg_attrdef</code>; <code>format_type</code> shows the type with its modifiers (<code>numeric(10,2)</code>) and <code>pg_get_expr</code> decompiles the default:</p>"
+  "en": "<p>psql's <code>\\d table</code> is just a set of catalog queries. You can reproduce the column part with <code>pg_attribute</code> and <code>pg_attrdef</code>; <code>format_type</code> shows the type with its modifiers (<code>numeric(10,2)</code>) and <code>pg_get_expr</code> decompiles the default:</p>",
+  "allow": "code"
  },
  "c02-1/5:title": {
   "src": "05cc24015102",
@@ -1273,7 +1275,8 @@
  },
  "c02-9/4:html": {
   "src": "ca99ea60c779",
-  "en": "<ul>\n  <li><code>NOT DEFERRABLE</code> (default): immediate check.</li>\n  <li><code>DEFERRABLE INITIALLY IMMEDIATE</code>: checks at the end of each statement, and the transaction can defer it with <code>SET CONSTRAINTS nome DEFERRED</code>.</li>\n  <li><code>DEFERRABLE INITIALLY DEFERRED</code>: checks at <code>COMMIT</code>, unless the transaction asks for <code>SET CONSTRAINTS … IMMEDIATE</code>.</li>\n</ul>"
+  "en": "<ul>\n  <li><code>NOT DEFERRABLE</code> (default): immediate check.</li>\n  <li><code>DEFERRABLE INITIALLY IMMEDIATE</code>: checks at the end of each statement, and the transaction can defer it with <code>SET CONSTRAINTS name DEFERRED</code>.</li>\n  <li><code>DEFERRABLE INITIALLY DEFERRED</code>: checks at <code>COMMIT</code>, unless the transaction asks for <code>SET CONSTRAINTS … IMMEDIATE</code>.</li>\n</ul>",
+  "allow": "code"
  },
  "c02-9/5:title": {
   "src": "25d84a284960",
@@ -1350,7 +1353,8 @@
  },
  "c02-9/17:html": {
   "src": "85a73b8d941f",
-  "en": "<p>Notice that room 1 has one booking that ends at 10:00 and another that starts at 10:00: the half-open range <code>[início, fim)</code> means touching is not overlapping. The modern SQL chapter (JSONB, arrays and ranges) covers ranges in detail; what matters here is that this rule, impossible with CHECK and with UNIQUE, is a declarative constraint, enforced by the index, safe under concurrency.</p>"
+  "en": "<p>Notice that room 1 has one booking that ends at 10:00 and another that starts at 10:00: the half-open range <code>[start, end)</code> means touching is not overlapping. The modern SQL chapter (JSONB, arrays and ranges) covers ranges in detail; what matters here is that this rule, impossible with CHECK and with UNIQUE, is a declarative constraint, enforced by the index, safe under concurrency.</p>",
+  "allow": "code"
  },
  "c02-9/18:label": {
   "src": "50c498779dda",
@@ -1402,7 +1406,8 @@
  },
  "c02-9/19/x0:html": {
   "src": "72a4afcbb790",
-  "en": "<p>Without making the constraint deferrable, the traditional way out is a temporary value (move Ana to position 0 or -1, then Carla, then Ana) in three statements, which requires the range of values to have a “free slot”. In production, recreating a UNIQUE recreates the index. On a large table, build the index first with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and swap the constraint with <code>ADD CONSTRAINT … UNIQUE USING INDEX nome DEFERRABLE</code>: the index is reused (PostgreSQL just turns off the <code>pg_index.indimmediate</code> flag), and the swap becomes a catalog-only change.</p>"
+  "en": "<p>Without making the constraint deferrable, the traditional way out is a temporary value (move Ana to position 0 or -1, then Carla, then Ana) in three statements, which requires the range of values to have a “free slot”. In production, recreating a UNIQUE recreates the index. On a large table, build the index first with <code>CREATE UNIQUE INDEX CONCURRENTLY</code> and swap the constraint with <code>ADD CONSTRAINT … UNIQUE USING INDEX name DEFERRABLE</code>: the index is reused (PostgreSQL just turns off the <code>pg_index.indimmediate</code> flag), and the swap becomes a catalog-only change.</p>",
+  "allow": "code"
  },
  "c02-9/20:num": {
   "src": "fa4b000c7954",
@@ -1677,7 +1682,8 @@
  },
  "c02-12/7:sql": {
   "src": "68ef68863ef3",
-  "en": "CREATE TEMP TABLE clientes (id int, nome text);   -- hides public.clientes in this session!\nINSERT INTO clientes VALUES (1, 'só na sessão');\nSELECT * FROM clientes;\nSELECT relname, relpersistence, relnamespace::regnamespace AS schema\nFROM pg_class WHERE relname = 'clientes' ORDER BY relpersistence;"
+  "en": "CREATE TEMP TABLE clientes (id int, nome text);   -- hides public.clientes in this session!\nINSERT INTO clientes VALUES (1, 'session only');\nSELECT * FROM clientes;\nSELECT relname, relpersistence, relnamespace::regnamespace AS schema\nFROM pg_class WHERE relname = 'clientes' ORDER BY relpersistence;",
+  "allow": "literals"
  },
  "c02-12/8:text": {
   "src": "16508e44ce2a",
@@ -1769,7 +1775,8 @@
  },
  "c02-13/0:html": {
   "src": "1c7912a14a70",
-  "en": "<ul>\n  <li>DDL in PostgreSQL is transactional: <code>CREATE</code>, <code>ALTER</code> and <code>DROP</code> can be rolled back. Test migrations inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li>Name your constraints (<code>CONSTRAINT nome …</code>). Unquoted identifiers become lowercase; quoted ones require quotes forever. Names longer than 63 bytes are truncated with a <code>NOTICE</code>.</li>\n  <li>Integer overflow is error <code>22003</code>. PKs of tables that grow without bound: <code>bigint</code>. Integer division truncates: cast before dividing.</li>\n  <li><code>numeric</code> is exact and rounds the scale on write; <code>real</code>/<code>double</code> are binary. <code>round</code> on <code>numeric</code> rounds half away from zero; on <code>double</code>, half to even. Avoid <code>money</code>.</li>\n  <li><code>text</code> = <code>varchar</code> in performance. <code>varchar(n)</code> errors on write (<code>22001</code>) and truncates on cast. <code>char(n)</code> pads with spaces and compares ignoring them: avoid it.</li>\n  <li><code>timestamptz</code> stores an instant in UTC, with no time zone; input and output use the session's <code>TimeZone</code>. <code>AT TIME ZONE</code> converts between <code>timestamptz</code> and wall-clock time. <code>extract</code>, <code>date_trunc</code> and <code>::date</code> depend on the session's time zone.</li>\n  <li><code>interval</code> keeps months, days and microseconds separate: <code>'1 month'</code> is not 30 days, <code>'1 day'</code> is not 24 hours on a daylight saving day.</li>\n  <li><code>uuidv7()</code> (PG 18) is time-ordered and B-tree friendly; v4 scatters insertions. <code>jsonb</code> &gt; <code>json</code> (which doesn't even have equality). Arrays are 1-based and return NULL out of range.</li>\n  <li>enum: cheap to extend, impossible to shrink, declaration order. CHECK: easy to read, changing it scans the table. Lookup + FK: flexible and with metadata.</li>\n  <li>Prefer <code>GENERATED ALWAYS AS IDENTITY</code> to <code>serial</code>. Sequences are not transactional (gaps are normal) and need <code>setval</code> after loads with explicit ids.</li>\n  <li>Generated columns: <code>VIRTUAL</code> is the default in PG 18 (computed on read, not indexable); <code>STORED</code> writes to the heap. The expression must be immutable.</li>\n  <li>CHECK rejects only FALSE (NULL passes), can't see other rows or tables, and shouldn't use volatile functions. UNIQUE is an index; a partial or expression unique index covers what the constraint can't express.</li>\n  <li>FK: <code>NO ACTION</code> checks at the end of the statement and can be deferred; <code>RESTRICT</code> is immediate and errors with <code>23001</code>. CASCADE is recursive. An FK doesn't create an index on the child: create it yourself.</li>\n  <li><code>DEFERRABLE</code> solves swaps of unique values and circular references; <code>NOT NULL</code> and CHECK are never deferrable. <code>EXCLUDE</code> prevents overlap (<code>23P01</code>).</li>\n  <li>Domains give a name to type + rule; put <code>NOT NULL</code> on the column, not on the domain.</li>\n  <li><code>ALTER TABLE</code>: ask whether it rewrites (the relfilenode changes) and which lock it takes. <code>ADD COLUMN</code> with a constant default is instant; with a volatile default, it rewrites. A type change almost always rewrites. Use <code>NOT VALID</code> + <code>VALIDATE</code> and <code>lock_timeout</code>.</li>\n  <li><code>search_path</code> decides which object an unqualified name finds; temporary tables come before everything. <code>DROP … CASCADE</code> removes dependents, including other tables' FKs: read the <code>NOTICE</code>.</li>\n</ul>"
+  "en": "<ul>\n  <li>DDL in PostgreSQL is transactional: <code>CREATE</code>, <code>ALTER</code> and <code>DROP</code> can be rolled back. Test migrations inside <code>BEGIN … ROLLBACK</code>.</li>\n  <li>Name your constraints (<code>CONSTRAINT name …</code>). Unquoted identifiers become lowercase; quoted ones require quotes forever. Names longer than 63 bytes are truncated with a <code>NOTICE</code>.</li>\n  <li>Integer overflow is error <code>22003</code>. PKs of tables that grow without bound: <code>bigint</code>. Integer division truncates: cast before dividing.</li>\n  <li><code>numeric</code> is exact and rounds the scale on write; <code>real</code>/<code>double</code> are binary. <code>round</code> on <code>numeric</code> rounds half away from zero; on <code>double</code>, half to even. Avoid <code>money</code>.</li>\n  <li><code>text</code> = <code>varchar</code> in performance. <code>varchar(n)</code> errors on write (<code>22001</code>) and truncates on cast. <code>char(n)</code> pads with spaces and compares ignoring them: avoid it.</li>\n  <li><code>timestamptz</code> stores an instant in UTC, with no time zone; input and output use the session's <code>TimeZone</code>. <code>AT TIME ZONE</code> converts between <code>timestamptz</code> and wall-clock time. <code>extract</code>, <code>date_trunc</code> and <code>::date</code> depend on the session's time zone.</li>\n  <li><code>interval</code> keeps months, days and microseconds separate: <code>'1 month'</code> is not 30 days, <code>'1 day'</code> is not 24 hours on a daylight saving day.</li>\n  <li><code>uuidv7()</code> (PG 18) is time-ordered and B-tree friendly; v4 scatters insertions. <code>jsonb</code> &gt; <code>json</code> (which doesn't even have equality). Arrays are 1-based and return NULL out of range.</li>\n  <li>enum: cheap to extend, impossible to shrink, declaration order. CHECK: easy to read, changing it scans the table. Lookup + FK: flexible and with metadata.</li>\n  <li>Prefer <code>GENERATED ALWAYS AS IDENTITY</code> to <code>serial</code>. Sequences are not transactional (gaps are normal) and need <code>setval</code> after loads with explicit ids.</li>\n  <li>Generated columns: <code>VIRTUAL</code> is the default in PG 18 (computed on read, not indexable); <code>STORED</code> writes to the heap. The expression must be immutable.</li>\n  <li>CHECK rejects only FALSE (NULL passes), can't see other rows or tables, and shouldn't use volatile functions. UNIQUE is an index; a partial or expression unique index covers what the constraint can't express.</li>\n  <li>FK: <code>NO ACTION</code> checks at the end of the statement and can be deferred; <code>RESTRICT</code> is immediate and errors with <code>23001</code>. CASCADE is recursive. An FK doesn't create an index on the child: create it yourself.</li>\n  <li><code>DEFERRABLE</code> solves swaps of unique values and circular references; <code>NOT NULL</code> and CHECK are never deferrable. <code>EXCLUDE</code> prevents overlap (<code>23P01</code>).</li>\n  <li>Domains give a name to type + rule; put <code>NOT NULL</code> on the column, not on the domain.</li>\n  <li><code>ALTER TABLE</code>: ask whether it rewrites (the relfilenode changes) and which lock it takes. <code>ADD COLUMN</code> with a constant default is instant; with a volatile default, it rewrites. A type change almost always rewrites. Use <code>NOT VALID</code> + <code>VALIDATE</code> and <code>lock_timeout</code>.</li>\n  <li><code>search_path</code> decides which object an unqualified name finds; temporary tables come before everything. <code>DROP … CASCADE</code> removes dependents, including other tables' FKs: read the <code>NOTICE</code>.</li>\n</ul>",
+  "allow": "code"
  },
  "c02-13/1:text": {
   "src": "20845be5ae68",

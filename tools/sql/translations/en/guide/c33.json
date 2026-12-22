@@ -20,8 +20,8 @@
   "en": "The catalog is a schema of ordinary tables"
  },
  "c33-1/2:html": {
-  "src": "70bc20f50214",
-  "en": "<p>Notice that the query uses the catalog itself to list the catalog: <code>pg_class</code> has one row per relation (table, index, view, sequence…), and the filter <code>relnamespace = 'pg_catalog'::regnamespace</code> picks the ones that live in the system schema. Near the top you usually see <code>pg_proc</code> (the thousands of built-in functions), <code>pg_attribute</code> (one row per column of every relation in the database) and <code>pg_depend</code>. Replace <code>LIMIT 10</code> with <code>count(*)</code> to see how many catalog tables this version has.</p>"
+  "src": "7fb0dab84d80",
+  "en": "<p>Notice that the query uses the catalog itself to list the catalog: <code>pg_class</code> has one row per relation (table, index, view, sequence…), and the filter <code>relnamespace = 'pg_catalog'::regnamespace</code> picks the ones that live in the system schema. Near the top you usually see <code>pg_proc</code> (the thousands of built-in functions), <code>pg_attribute</code> (one row per column of every relation in the database) and <code>pg_depend</code>. To see how many catalog tables this version has, replace the <code>SELECT</code> list with <code>count(*)</code> and delete the <code>ORDER BY</code> and the <code>LIMIT</code>.</p>"
  },
  "c33-1/3:text": {
   "src": "f274c9886102",
@@ -222,6 +222,11 @@
  "c33-1/31:title": {
   "src": "322dd3ccb2d7",
   "en": "OIDs by range in pg_class"
+ },
+ "c33-1/31:sql": {
+  "src": "0c4c7fbc2661",
+  "en": "SELECT CASE WHEN oid < 10000 THEN '1. manual'\n            WHEN oid < 12000 THEN '2. genbki'\n            WHEN oid < 16384 THEN '3. initdb'\n            ELSE '4. normal operation' END AS faixa,\n       count(*) AS relacoes\nFROM pg_class\nGROUP BY 1\nORDER BY 1;",
+  "allow": "literals"
  },
  "c33-1/32:html": {
   "src": "519b6f2524c3",
@@ -1829,6 +1834,11 @@
   "src": "c77ae93c7928",
   "en": "<p>Give <code>c33_leitor</code> the right to read <strong>only</strong> the <code>nome</code> column of <code>c33.loja_cliente</code>. The check lists the table's columns that have <code>attacl</code> filled in, with its contents.</p>"
  },
+ "c33-5/26:hints/0": {
+  "src": "ee5713a68e66",
+  "en": "<code>GRANT SELECT (column) ON table TO role</code>.",
+  "allow": "code"
+ },
  "c33-5/26/x0:html": {
   "src": "47b90b57964e",
   "en": "<p>The column privilege goes to <code>pg_attribute.attacl</code>, not to <code>relacl</code>, which stays null. That has a practical effect: <code>SELECT * FROM c33.loja_cliente</code> as <code>c33_leitor</code> fails, because <code>*</code> includes columns without privileges; only <code>SELECT nome FROM …</code> works. Tools that check access by looking only at <code>relacl</code> do not see column privileges.</p>"
@@ -3118,8 +3128,8 @@
   "en": "FKs without an index in the c33 schema"
  },
  "c33-10/28:task": {
-  "src": "3fbf403daab1",
-  "en": "<p>List the FKs in the <code>c33</code> schema with no index that starts with the FK's columns. Columns: <code>tabela</code> and <code>fk</code> (names as text).</p>"
+  "src": "edfb53ea0dc1",
+  "en": "<p>List the FKs in the <code>c33</code> schema with no index that starts with the FK's columns. A partial index doesn't count, because it doesn't cover every row. Columns: <code>tabela</code> and <code>fk</code> (names as text).</p>"
  },
  "c33-10/28:hints/0": {
   "src": "08cc35bc9263",

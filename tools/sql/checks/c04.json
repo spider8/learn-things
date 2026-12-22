@@ -50,5 +50,20 @@
    "SELECT cidade, clientes FROM (SELECT cidade, count(*) AS clientes, rank() OVER (ORDER BY count(*) DESC) AS r FROM clientes WHERE cidade IS NOT NULL GROUP BY cidade) t WHERE r = 1;",
    "WITH t AS (SELECT cidade, count(cidade) AS clientes FROM clientes GROUP BY cidade) SELECT * FROM t WHERE clientes = (SELECT max(clientes) FROM t);"
   ]
+ },
+ "c04-e4": {
+  "cases": [
+   {
+    "pt": "com um item de total exatamente 9000",
+    "en": "with an item whose total is exactly 9000",
+    "setup": "UPDATE itens_pedido SET quantidade = 2, preco_unitario = 4500 WHERE pedido_id = 15 AND produto_id = 3;"
+   }
+  ],
+  "rejects": [
+   "SELECT pedido_id, produto_id, total_item FROM (SELECT pedido_id, produto_id, quantidade * preco_unitario AS total_item FROM itens_pedido) t WHERE total_item >= 9000;"
+  ],
+  "accepts": [
+   "SELECT i.pedido_id, i.produto_id, t.total_item FROM itens_pedido i CROSS JOIN LATERAL (SELECT i.quantidade * i.preco_unitario AS total_item) t WHERE t.total_item > 9000 ORDER BY t.total_item DESC;"
+  ]
  }
 }

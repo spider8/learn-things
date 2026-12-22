@@ -1032,6 +1032,11 @@
   "src": "9bdaa928548a",
   "en": "<p>Session ids in <code>eventos</code> grow along with the physical order. Create a BRIN index named <code>eventos_sessao_brin</code> that makes the query below use a <code>Bitmap Index Scan</code> on it instead of a Seq Scan.</p>"
  },
+ "c32-8/22:hints/0": {
+  "src": "40570f1f5969",
+  "en": "<code>CREATE INDEX name ON table USING brin (column);</code>",
+  "allow": "code"
+ },
  "c32-8/22/x0:html": {
   "src": "1c7230f54eb4",
   "en": "<p>A B-tree would also do it, taking dozens of times more space. BRIN only works because the physical correlation is nearly perfect: check <code>pg_stats.correlation</code>. If rows were inserted out of order (or after many UPDATEs, which move versions to other pages), each page range would have a huge min-max interval and BRIN would rule nothing out.</p>"

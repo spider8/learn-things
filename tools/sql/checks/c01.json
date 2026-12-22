@@ -61,5 +61,20 @@
   "cases": [{"pt": "com uma coluna sem valores repetidos, mas com um NULL", "en": "with a column that has no repeated values but has a NULL", "setup": "UPDATE clientes SET cidade = CASE WHEN id <> 21 THEN 'Cidade ' || id END;"}],
   "rejects": ["SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) FILTER (WHERE value IS NULL) AS nulos, count(DISTINCT value) = count(value) AS unica FROM clientes c, jsonb_each_text(to_jsonb(c)) GROUP BY key;"],
   "accepts": ["SELECT key AS coluna, count(DISTINCT value) AS distintos, count(*) - count(value) AS nulos, count(DISTINCT value) = count(value) AND bool_and(value IS NOT NULL) AS unica FROM clientes c, json_each_text(row_to_json(c)) GROUP BY key ORDER BY key;"]
+ },
+ "c01-e1": {
+  "cases": [
+   {
+    "pt": "com uma tabela pedidos também em outro schema",
+    "en": "with a pedidos table in another schema too",
+    "setup": "CREATE SCHEMA filial; CREATE TABLE filial.pedidos (id int, total numeric);"
+   }
+  ],
+  "rejects": [
+   "SELECT (SELECT count(*) FROM information_schema.columns WHERE table_name = 'pedidos') AS grau, (SELECT count(*) FROM pedidos) AS cardinalidade;"
+  ],
+  "accepts": [
+   "SELECT count(*) AS grau, (SELECT count(*) FROM public.pedidos) AS cardinalidade FROM information_schema.columns WHERE (table_schema, table_name) = ('public', 'pedidos');"
+  ]
  }
 }

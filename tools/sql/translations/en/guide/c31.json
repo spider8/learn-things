@@ -91,6 +91,10 @@
   "src": "591e6a573d3e",
   "en": "<p>When comparing a string with a number, MySQL converts the string to <code>DOUBLE</code> by reading its numeric prefix. <code>'k_8f2a'</code> becomes 0. Strict mode (<code>STRICT_TRANS_TABLES</code>) affects writes (INSERT/UPDATE), not comparisons. Besides the security hole, converting the column prevents the index from being used. In PostgreSQL the query doesn't even compile without an explicit cast.</p>"
  },
+ "c31-1/13:options/C": {
+  "src": "53b21c14453f",
+  "en": "It returns every key that doesn't start with a digit: each one is converted to a number, becomes 0, and matches."
+ },
  "c31-1/13:options/A": {
   "src": "add7fbb0bf1c",
   "en": "A type error: strict MySQL doesn't compare VARCHAR with a number."
@@ -98,10 +102,6 @@
  "c31-1/13:options/B": {
   "src": "2ee2ee2af889",
   "en": "No rows: no key equals the text <code>'0'</code>."
- },
- "c31-1/13:options/C": {
-  "src": "53b21c14453f",
-  "en": "It returns every key that doesn't start with a digit: each one is converted to a number, becomes 0, and matches."
  },
  "c31-1/13:options/D": {
   "src": "49f77597db2e",
@@ -885,7 +885,8 @@
  },
  "c31-6/2:html": {
   "src": "16c7dc30e199",
-  "en": "<p>Since 9.5. You name the <em>arbiter</em> (the columns of a unique index, or <code>ON CONSTRAINT nome</code>), and the row that tried to go in is available as <code>EXCLUDED</code>. The operation is atomic even under concurrency: if another transaction inserts the same key in the middle, PostgreSQL waits for it and then updates. There is no window for a duplicate key error.</p>"
+  "en": "<p>Since 9.5. You name the <em>arbiter</em> (the columns of a unique index, or <code>ON CONSTRAINT name</code>), and the row that tried to go in is available as <code>EXCLUDED</code>. The operation is atomic even under concurrency: if another transaction inserts the same key in the middle, PostgreSQL waits for it and then updates. There is no window for a duplicate key error.</p>",
+  "allow": "code"
  },
  "c31-6/3:title": {
   "src": "255239420238",
@@ -1043,13 +1044,13 @@
   "src": "c7ec8b785507",
   "en": "It updates Ana's name and keeps the rest."
  },
- "c31-6/29:options/B": {
-  "src": "c2e22d99f630",
-  "en": "It fails with a duplicate key error on the email."
- },
  "c31-6/29:options/C": {
   "src": "eb6b706e0341",
   "en": "It deletes the old row (and her orders, through the CASCADE) and inserts a new one, with a new id and a NULL phone."
+ },
+ "c31-6/29:options/B": {
+  "src": "c2e22d99f630",
+  "en": "It fails with a duplicate key error on the email."
  },
  "c31-6/29:options/D": {
   "src": "26e6dcd0ad4c",
@@ -1379,7 +1380,8 @@
  },
  "c31-8/12/0:html": {
   "src": "da89ccea0c7d",
-  "en": "<p>MySQL: <code>DATEDIFF(fim, início)</code>, in days only, ignoring the time. SQL Server: <code>DATEDIFF(unidade, início, fim)</code>, counting unit boundaries crossed. Snowflake and Redshift follow SQL Server; BigQuery has <code>DATE_DIFF(fim, início, unidade)</code>. PostgreSQL has no <code>DATEDIFF</code>: subtracting <code>date</code>s gives an integer number of days, subtracting <code>timestamp</code>s gives an <code>interval</code>, and <code>age()</code> gives symbolic years/months/days. When translating, decide which semantics the business rule wants, because each gives different numbers near the boundaries.</p>"
+  "en": "<p>MySQL: <code>DATEDIFF(end, start)</code>, in days only, ignoring the time. SQL Server: <code>DATEDIFF(unit, start, end)</code>, counting unit boundaries crossed. Snowflake and Redshift follow SQL Server; BigQuery has <code>DATE_DIFF(end, start, unit)</code>. PostgreSQL has no <code>DATEDIFF</code>: subtracting <code>date</code>s gives an integer number of days, subtracting <code>timestamp</code>s gives an <code>interval</code>, and <code>age()</code> gives symbolic years/months/days. When translating, decide which semantics the business rule wants, because each gives different numbers near the boundaries.</p>",
+  "allow": "code"
  },
  "c31-8/13:num": {
   "src": "7b2ad5d56360",
@@ -1454,7 +1456,8 @@
  },
  "c31-9/4:text": {
   "src": "f8f2533b31fe",
-  "en": "START TRANSACTION;\nINSERT INTO auditoria VALUES (1, 'antes do DDL');\nCREATE TABLE ddl_teste (id INT PRIMARY KEY);   -- IMPLICIT COMMIT here: the INSERT above is already saved\nINSERT INTO ddl_teste VALUES (1);\nROLLBACK;                                      -- undoes only the last INSERT\n-- auditoria has row 1 and ddl_teste exists (empty).\n-- MySQL 8 has \"atomic DDL\": a single DDL statement is all-or-nothing even on a crash,\n-- but it can't take part in a larger transaction."
+  "en": "START TRANSACTION;\nINSERT INTO auditoria VALUES (1, 'before the DDL');\nCREATE TABLE ddl_teste (id INT PRIMARY KEY);   -- IMPLICIT COMMIT here: the INSERT above is already saved\nINSERT INTO ddl_teste VALUES (1);\nROLLBACK;                                      -- undoes only the last INSERT\n-- auditoria has row 1 and ddl_teste exists (empty).\n-- MySQL 8 has \"atomic DDL\": a single DDL statement is all-or-nothing even on a crash,\n-- but it can't take part in a larger transaction.",
+  "allow": "literals"
  },
  "c31-9/5:html": {
   "src": "3b8fb5675c3b",
@@ -1748,10 +1751,6 @@
   "src": "a0dbfd722bae",
   "en": "WAL mode disables locks and corrupts concurrent writes."
  },
- "c31-10/20:options/B": {
-  "src": "bffdabe98fb4",
-  "en": "SQLite allows only one writer at a time; without <code>busy_timeout</code>, whoever can't get the lock fails immediately."
- },
  "c31-10/20:options/C": {
   "src": "a83b40c5ac80",
   "en": "A missing index: slow writes block each other row by row."
@@ -1759,6 +1758,10 @@
  "c31-10/20:options/D": {
   "src": "c24c4eaae139",
   "en": "The default isolation level is SERIALIZABLE and produces serialization conflicts."
+ },
+ "c31-10/20:options/B": {
+  "src": "bffdabe98fb4",
+  "en": "SQLite allows only one writer at a time; without <code>busy_timeout</code>, whoever can't get the lock fails immediately."
  },
  "c31-11:title": {
   "src": "9b1e4d827a34",
@@ -2396,6 +2399,10 @@
   "src": "4c1876902247",
   "en": "<p>NUMERIC affinity tries to convert text that looks like a number (<code>'10.00'</code> becomes 10). When it can't, the value stays as text, and <code>typeof(preco)</code> shows <code>text</code>. The <code>(10,2)</code> precision is ignored. Sums over this column treat the text as 0, without an error.</p>"
  },
+ "c31-12/2:options/C": {
+  "src": "1d03f0eca7b2",
+  "en": "It stores the text <code>'R$ 10,00'</code> as is: the conversion to a number would fail, so NUMERIC affinity keeps the value as TEXT."
+ },
  "c31-12/2:options/A": {
   "src": "7ac0d2d85ec4",
   "en": "A type error."
@@ -2403,10 +2410,6 @@
  "c31-12/2:options/B": {
   "src": "98f7cd8c3e22",
   "en": "It stores 10.00, reading the number out of the text."
- },
- "c31-12/2:options/C": {
-  "src": "1d03f0eca7b2",
-  "en": "It stores the text <code>'R$ 10,00'</code> as is: the conversion to a number would fail, so NUMERIC affinity keeps the value as TEXT."
  },
  "c31-12/2:options/D": {
   "src": "286260deecdb",

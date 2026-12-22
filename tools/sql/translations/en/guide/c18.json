@@ -165,7 +165,8 @@
  },
  "c18-2/5:html": {
   "src": "52d3ce37697e",
-  "en": "<p>A <code>SAVEPOINT</code> marks a point inside the transaction. <code>ROLLBACK TO SAVEPOINT nome</code> undoes everything after it <strong>and takes the transaction out of the aborted state</strong>, keeping what came before. <code>RELEASE SAVEPOINT nome</code> discards the mark (the work still stands; you just can't go back to that point anymore).</p>"
+  "en": "<p>A <code>SAVEPOINT</code> marks a point inside the transaction. <code>ROLLBACK TO SAVEPOINT name</code> undoes everything after it <strong>and takes the transaction out of the aborted state</strong>, keeping what came before. <code>RELEASE SAVEPOINT name</code> discards the mark (the work still stands; you just can't go back to that point anymore).</p>",
+  "allow": "code"
  },
  "c18-2/6:title": {
   "src": "fd1d34007d42",
@@ -623,6 +624,11 @@
  "c18-4/15:title": {
   "src": "2d1f273ca18f",
   "en": "Relaxed durability for this transaction only"
+ },
+ "c18-4/15:sql": {
+  "src": "366fba0381d2",
+  "en": "SET LOCAL synchronous_commit = off;\nSHOW synchronous_commit;\nINSERT INTO wal_demo VALUES (500, 'view counter');",
+  "allow": "literals"
  },
  "c18-4/16:num": {
   "src": "31d774355b16",
@@ -1682,7 +1688,8 @@
  },
  "c18-10/2:text": {
   "src": "5cd3d426a1b9",
-  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n    } finally {\n      client.release();                         // the wait below does not hold the connection\n    }\n    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...\n    await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('não pode sair do plantão');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});"
+  "en": "import { Pool, PoolClient } from 'pg';\n\nconst RETRYABLE = new Set(['40001', '40P01']); // serialization_failure, deadlock_detected\n\nexport async function withTransaction<T>(\n  pool: Pool,\n  fn: (client: PoolClient) => Promise<T>,\n  { isolation = 'SERIALIZABLE', maxAttempts = 5 } = {},\n): Promise<T> {\n  for (let attempt = 1; ; attempt++) {\n    const client = await pool.connect();\n    try {\n      await client.query(`BEGIN ISOLATION LEVEL ${isolation}`);\n      const result = await fn(client);          // ALL reads and writes in here\n      await client.query('COMMIT');             // 40001 can also come from here\n      return result;\n    } catch (err: any) {\n      await client.query('ROLLBACK').catch(() => {});\n      if (!RETRYABLE.has(err.code) || attempt >= maxAttempts) throw err;\n    } finally {\n      client.release();                         // the wait below does not hold the connection\n    }\n    const base = 10 * 2 ** attempt;             // 20, 40, 80, 160 ms...\n    await new Promise((r) => setTimeout(r, base / 2 + Math.random() * base));\n  }\n}\n\n// usage: the whole function is retried, including the SELECT\nawait withTransaction(pool, async (c) => {\n  const { rows } = await c.query('SELECT count(*)::int AS n FROM plantao WHERE de_plantao');\n  if (rows[0].n < 2) throw new Error('cannot leave the on-call shift');\n  await c.query('UPDATE plantao SET de_plantao = false WHERE medico = $1', [medico]);\n});",
+  "allow": "literals"
  },
  "c18-10/3:label": {
   "src": "f270bd9cc0b8",
@@ -1757,8 +1764,8 @@
   "en": "Code review"
  },
  "c18-10/6:task": {
-  "src": "9ff0e11d7f20",
-  "en": "<p>Find the three problems in this retry helper:</p>\n    <p><code>async function pagar(pedidoId) { const { rows } = await pool.query('SELECT total FROM pedidos WHERE id = $1', [pedidoId]); for (let i = 0; i &lt; 3; i++) { try { await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE'); await gateway.cobrar(rows[0].total); await client.query('INSERT INTO pagamentos …'); await client.query('COMMIT'); return; } catch (e) { if (e.code !== '40001') throw e; } } }</code></p>"
+  "src": "1e7fc2e6b4fa",
+  "en": "<p>Find the three problems in this retry helper:</p>\n    <pre>async function pagar(pedidoId) {\n  const { rows } = await pool.query(\n    'SELECT total FROM pedidos WHERE id = $1', [pedidoId]);\n  for (let i = 0; i &lt; 3; i++) {\n    try {\n      await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');\n      await gateway.cobrar(rows[0].total);\n      await client.query('INSERT INTO pagamentos …');\n      await client.query('COMMIT');\n      return;\n    } catch (e) {\n      if (e.code !== '40001') throw e;\n    }\n  }\n}</pre>"
  },
  "c18-10/6:solution": {
   "src": "96348feab312",

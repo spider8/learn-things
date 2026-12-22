@@ -849,6 +849,11 @@
   "src": "05e27c255501",
   "en": "TypeScript (node-postgres)"
  },
+ "c10-6/14:text": {
+  "src": "a8b4dccefac5",
+  "en": "// One parameter, a list of any size\nconst { rows } = await pool.query(\n  'SELECT id, nome FROM produtos WHERE id = ANY($1::int[])',\n  [[4, 23, 5]]\n);\n\n// Batch insert with parallel arrays\nawait pool.query(\n  `INSERT INTO itens_carrinho (produto_id, qtd)\n   SELECT * FROM unnest($1::int[], $2::int[])`,\n  [[4, 23, 5], [2, 1, 1]]\n);",
+  "allow": "literals"
+ },
  "c10-6/15:html": {
   "src": "7de35af76c8f",
   "en": "<p>Here <code>= ANY($1)</code> has no index problem: with the array on the right side and the column on the left, the PK's B-tree serves it (<code>Index Cond: (id = ANY (…))</code>). The GIN limitation applies to the opposite case, with the array column inside the <code>ANY</code>.</p>"
@@ -1384,8 +1389,8 @@
   "en": "INSERT INTO reservas VALUES (8, 1, 'Henrique', '[2025-03-10 11:30-03, 2025-03-10 12:30-03)');  -- starts when Bruno's ends\nINSERT INTO reservas VALUES (9, 2, 'Isabela',  '[2025-03-10 14:00-03, 2025-03-10 15:00-03)');  -- same time as Carla's, another room\nSELECT id, sala_id, periodo FROM reservas WHERE id >= 8 ORDER BY id;"
  },
  "c10-9/15:html": {
-  "src": "44555202ac87",
-  "en": "<p>The <code>DETAIL</code> of the <code>23P01</code> error (<em>exclusion_violation</em>) shows the new key and the existing booking it conflicts with. The first insert in the second box goes through because <code>[10:00, 11:30)</code> and <code>[11:30, 12:30)</code> are adjacent, not overlapping: the exclusive upper bound is what allows back-to-back bookings.</p>"
+  "src": "742b9c7f3f56",
+  "en": "<p>The <code>DETAIL</code> of the <code>23P01</code> error (<em>exclusion_violation</em>) shows the new key and the existing booking it conflicts with. In the “Touching is allowed” box, the first insert goes through because <code>[10:00, 11:30)</code> and <code>[11:30, 12:30)</code> are adjacent, not overlapping: the exclusive upper bound is what allows back-to-back bookings.</p>"
  },
  "c10-9/16:text": {
   "src": "a258ba5ee93a",
@@ -1577,6 +1582,10 @@
   "src": "b0daccaf592a",
   "en": "<p>The trigger has a race condition: two transactions insert at the same time, neither sees the other (snapshot), and both get through. <code>UNIQUE</code> only prevents <em>equal</em> periods. <code>CHECK</code> only sees its own row. The exclusion constraint uses the GiST index to detect the conflict across transactions, as <code>UNIQUE</code> does with a B-tree: the second transaction waits for the first and fails with <code>23P01</code> if the first commits.</p>"
  },
+ "c10-10/15:options/C": {
+  "src": "14b746d7a10c",
+  "en": "An <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;)</code> constraint."
+ },
  "c10-10/15:options/A": {
   "src": "7d87328b6d36",
   "en": "A <code>BEFORE INSERT</code> trigger that runs <code>SELECT … WHERE periodo &amp;&amp; NEW.periodo</code> and raises an error if it finds anything."
@@ -1584,10 +1593,6 @@
  "c10-10/15:options/B": {
   "src": "d353e6cb3fab",
   "en": "A <code>UNIQUE (sala_id, periodo)</code> constraint."
- },
- "c10-10/15:options/C": {
-  "src": "14b746d7a10c",
-  "en": "An <code>EXCLUDE USING gist (sala_id WITH =, periodo WITH &amp;&amp;)</code> constraint."
  },
  "c10-10/15:options/D": {
   "src": "a877407da077",

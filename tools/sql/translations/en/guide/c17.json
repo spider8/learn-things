@@ -182,7 +182,8 @@
  },
  "c17-2/8:html": {
   "src": "7249dc0eb086",
-  "en": "<p><code>HASH</code> distributes rows by <code>hash(chave) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>"
+  "en": "<p><code>HASH</code> distributes rows by <code>hash(key) mod MODULUS</code>. The groups carry no meaning: it is for splitting a large table into similarly sized pieces when there is no natural dimension (or when the natural dimension has huge cardinality, like <code>cliente_id</code>). Pruning works only for equality (<code>cliente_id = 42</code>, <code>IN (…)</code>), never for ranges.</p>",
+  "allow": "code"
  },
  "c17-2/9:title": {
   "src": "6526fa069fea",
@@ -731,6 +732,11 @@
   "src": "989768a37870",
   "en": "365 partitions: planning time"
  },
+ "c17-6/8:sql": {
+  "src": "1d51a36c9312",
+  "en": "CREATE TABLE leituras (sensor_id int NOT NULL, lido_em date NOT NULL, valor real)\n  PARTITION BY RANGE (lido_em);\nDO $$\nBEGIN\n  FOR d IN 0..364 LOOP\n    EXECUTE format('CREATE TABLE leituras_%s PARTITION OF leituras FOR VALUES FROM (%L) TO (%L)',\n      to_char(date '2025-01-01' + d, 'YYYYMMDD'), date '2025-01-01' + d, date '2025-01-01' + d + 1);\n  END LOOP;\nEND $$;\n\nCREATE FUNCTION plano(consulta text) RETURNS TABLE (ramos int, planejamento_ms numeric)\nLANGUAGE plpgsql AS $$\nDECLARE j jsonb;\nBEGIN\n  EXECUTE 'EXPLAIN (FORMAT JSON, SUMMARY) ' || consulta INTO j;\n  ramos := coalesce(jsonb_array_length(j -> 0 -> 'Plan' -> 'Plans' -> 0 -> 'Plans'), 1);\n  planejamento_ms := round((j -> 0 ->> 'Planning Time')::numeric, 2);\n  RETURN NEXT;\nEND $$;\n\nSELECT 'one day (pruned at planning)' AS consulta, * FROM plano($q$SELECT count(*) FROM leituras WHERE lido_em = '2025-06-01'$q$)\nUNION ALL\nSELECT 'by sensor (no pruning)', * FROM plano($q$SELECT count(*) FROM leituras WHERE sensor_id = 7$q$);",
+  "allow": "literals"
+ },
  "c17-6/9:html": {
   "src": "60ef4a422462",
   "en": "<p>The query that doesn’t filter on the key plans 365 branches. With empty tables and the catalog cached, the absolute time is small; with thousands of partitions, indexes on each one, and real statistics, planning starts to dominate queries that should take milliseconds, and backend memory grows (each session keeps the catalog cache for every relation it has touched). Recent versions improved the pruned case a lot; the practical guidance is still to keep the number of partitions in the hundreds, not the tens of thousands.</p>"
@@ -880,16 +886,16 @@
   "en": "Partition or not?"
  },
  "c17-6/18:task": {
-  "src": "1d5ea6fbe3c5",
-  "en": "<p>A <code>notificacoes</code> table has 300 million rows and grows by 20 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
+  "src": "d38fe46ab02a",
+  "en": "<p>A <code>notificacoes</code> table has 300 million rows and receives 100 million a month. Notifications older than 90 days are deleted every night with a <code>DELETE … WHERE criado_em &lt; now() - interval '90 days'</code> that takes 40 minutes and makes the replicas lag. The queries are almost always <code>WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20</code>. Is it worth partitioning? By which key, at what granularity, and what changes in the indexes?</p>"
  },
  "c17-6/18:solution": {
   "src": "3e846ac1817d",
   "en": "-- Sketch of the proposed solution\nCREATE TABLE notificacoes (\n  id bigint GENERATED ALWAYS AS IDENTITY,\n  usuario_id bigint NOT NULL,\n  criado_em timestamptz NOT NULL,\n  corpo jsonb NOT NULL,\n  PRIMARY KEY (id, criado_em)\n) PARTITION BY RANGE (criado_em);\nCREATE INDEX ON notificacoes (usuario_id, criado_em DESC);\n-- weekly or monthly partitions created ahead of time; retention = DETACH CONCURRENTLY + DROP"
  },
  "c17-6/18/x0:html": {
-  "src": "5e3021668e3c",
-  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of tens of millions of rows. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
+  "src": "edb0b034f3c0",
+  "en": "<p>Yes, by <code>RANGE (criado_em)</code>: the reason is retention, which becomes <code>DETACH CONCURRENTLY</code> + <code>DROP</code> of a partition (seconds, almost no WAL) instead of a <code>DELETE</code> of more than 3 million rows a night. Granularity: monthly gives about 4 live partitions (90 days), with slightly delayed discarding; weekly gives about 13, with more precise retention. Both are small numbers of partitions. The main query doesn’t filter by date, so it reads all the live partitions; with the <code>(usuario_id, criado_em DESC)</code> index on each one, that is a few B-tree descents and a <code>Merge Append</code> that preserves the order. If the query only looks at the last 7 days, adding that filter prunes the rest. The PK becomes <code>(id, criado_em)</code>, and no FK can point to the table by <code>id</code> alone.</p>"
  },
  "c17-7:title": {
   "src": "271ec5ea038b",
@@ -985,7 +991,8 @@
  },
  "c17-7/6:html": {
   "src": "3a73c034a162",
-  "en": "<p>The most common form is <code>shard = hash(chave) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>"
+  "en": "<p>The most common form is <code>shard = hash(key) mod N</code>. It spreads any key well, including sequential ones. PostgreSQL has ready-made hash functions (<code>hashint4</code>, <code>hashint8</code>, <code>hashtext</code>), which return a signed <code>int4</code>. That creates the first pitfall:</p>",
+  "allow": "code"
  },
  "c17-7/7:title": {
   "src": "f63df0c7ebf2",

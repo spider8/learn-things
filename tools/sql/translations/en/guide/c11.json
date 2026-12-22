@@ -28,6 +28,11 @@
   "src": "f17650fb3c02",
   "en": "How many times each fact is recorded"
  },
+ "c11-1/3:sql": {
+  "src": "992462992475",
+  "en": "SELECT 'customer name'  AS fato, count(*) AS copias, count(DISTINCT cliente_email) AS fatos_distintos FROM planilhao\nUNION ALL\nSELECT 'product name', count(*), count(DISTINCT sku) FROM planilhao\nUNION ALL\nSELECT 'order date',  count(*), count(DISTINCT pedido_id) FROM planilhao;",
+  "allow": "literals"
+ },
  "c11-1/4:html": {
   "src": "eccb474dad57",
   "en": "<p>That is 150 rows holding 27 customers, 33 products, and 60 orders. Each product name appears more than four times on average. Now the anomalies.</p>"
@@ -358,13 +363,13 @@
   "src": "36f4283c0dc7",
   "en": "<p>Data only refutes FDs. With 2 million rows the evidence is strong, but phone number is the classic false key: carriers recycle numbers, families share a landline, companies use the same PBX. If the business decides it is a rule, create the <code>UNIQUE</code> constraint, and from then on the database guarantees what used to be coincidence.</p>"
  },
- "c11-2/22:options/A": {
-  "src": "6ccd056fc9d0",
-  "en": "That <code>telefone → cliente_id</code> is a business rule and the phone number can become a key."
- },
  "c11-2/22:options/B": {
   "src": "d30c71c7a3b4",
   "en": "That today no phone number belongs to two customers. Whether that is a rule (and should become <code>UNIQUE</code>) is a domain decision."
+ },
+ "c11-2/22:options/A": {
+  "src": "6ccd056fc9d0",
+  "en": "That <code>telefone → cliente_id</code> is a business rule and the phone number can become a key."
  },
  "c11-2/22:options/C": {
   "src": "87f35356a0f2",
@@ -900,8 +905,8 @@
  },
  "c11-5/6:html": {
   "src": "e94ff0eaeadf",
-  "en": "<p>Two failures at once. The spurious rows come from cities with more than one customer: each São Paulo order was associated with every São Paulo customer. And there are lost rows: orders from customers with a <code>NULL</code> city disappear, because <code>NULL = NULL</code> is not true and the join doesn’t match them. (Notice the use of <code>TABLE nome</code>, the short form of <code>SELECT * FROM nome</code>.)</p>",
-  "allow": "portuguese"
+  "en": "<p>Two failures at once. The spurious rows come from cities with more than one customer: each São Paulo order was associated with every São Paulo customer. And there are lost rows: orders from customers with a <code>NULL</code> city disappear, because <code>NULL = NULL</code> is not true and the join doesn’t match them. (Notice the use of <code>TABLE name</code>, the short form of <code>SELECT * FROM name</code>.)</p>",
+  "allow": "code,portuguese"
  },
  "c11-5/7:text": {
   "src": "41e73013fe35",

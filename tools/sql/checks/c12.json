@@ -39,5 +39,55 @@
   "accepts": [
    "WITH nova AS (INSERT INTO categorias (id, nome, pai_id) VALUES (16, 'Monitores', 4) RETURNING id, pai_id) INSERT INTO cat_closure SELECT c.ancestral_id, n.id, c.profundidade + 1 FROM nova n JOIN cat_closure c ON c.descendente_id = n.pai_id UNION ALL SELECT id, id, 0 FROM nova;"
   ]
+ },
+ "c12-e11": {
+  "expectOn": "\\(\\d+, null, null, ",
+  "rejects": [
+   "INSERT INTO comentarios_arco (id, produto_id, pedido_id, texto) VALUES (20, 1, 10, 'Dois alvos');"
+  ],
+  "accepts": [
+   "INSERT INTO c12.comentarios_arco (texto, id) VALUES ('Nenhum', 99);"
+  ]
+ },
+ "c12-e15": {
+  "cases": [
+   {
+    "pt": "com um livro de exatamente 350 páginas",
+    "en": "with a book of exactly 350 pages",
+    "setup": "UPDATE produtos SET atributos = jsonb_set(atributos, '{paginas}', '350') WHERE id = 28;"
+   }
+  ],
+  "rejects": [
+   "SELECT id, nome, atributos->>'autor' AS autor FROM produtos WHERE atributos @? '$.paginas ? (@ >= 350)';"
+  ],
+  "accepts": [
+   "SELECT id, nome, atributos->>'autor' AS autor FROM produtos WHERE atributos @@ '$.paginas > 350';"
+  ]
+ },
+ "c12-e19": {
+  "cases": [
+   {
+    "pt": "com outro preço em maio",
+    "en": "with another price in May",
+    "setup": "UPDATE precos_hist SET preco = 124.90 WHERE produto_id = 4 AND vigencia @> timestamptz '2025-05-15 12:00-03';"
+   }
+  ],
+  "rejects": [
+   "SELECT 119.90 AS preco;",
+   "SELECT min(preco) AS preco FROM precos_hist WHERE produto_id = 4 AND preco < 120;"
+  ],
+  "accepts": [
+   "SELECT h.preco FROM precos_hist h WHERE h.produto_id = 4 AND lower(h.vigencia) <= '2025-05-15 12:00-03' AND (upper(h.vigencia) > '2025-05-15 12:00-03' OR upper_inf(h.vigencia));"
+  ]
+ },
+ "c12-e20": {
+  "expectOn": "=\\(23, \\[\"2025-06-15 00:00:00-03\",\"2025-07-15 00:00:00-03\"\\)\\)",
+  "rejects": [
+   "INSERT INTO precos_hist VALUES (4, 249.00, '[2025-06-15 00:00-03, 2025-07-15 00:00-03)');",
+   "INSERT INTO precos_hist VALUES (23, 249.00, '[2025-01-01 00:00-03, 2025-02-01 00:00-03)');"
+  ],
+  "accepts": [
+   "INSERT INTO c12.precos_hist (vigencia, preco, produto_id) SELECT tstzrange('2025-06-15 03:00+00', '2025-07-15 03:00+00'), 249, 23;"
+  ]
  }
 }

@@ -215,6 +215,11 @@
   "src": "d8dbbd02f7cf",
   "en": "Orphans"
  },
+ "c13-2/2:sql": {
+  "src": "f65484bd2457",
+  "en": "SELECT 'items without an order' AS problema, count(*) AS linhas\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM pedidos_legado p WHERE p.id = i.pedido_id)\nUNION ALL\nSELECT 'items with a missing product', count(*)\nFROM itens_legado i WHERE NOT EXISTS (SELECT 1 FROM produtos p WHERE p.id = i.produto_id);",
+  "allow": "literals"
+ },
  "c13-2/3:html": {
   "src": "bef6c65db69a",
   "en": "<p>Every orphan is a reporting bug waiting to happen: a <code>JOIN</code> drops them (revenue by product doesn't add up to total revenue), a <code>LEFT JOIN</code> shows <code>NULL</code> where the screen expected a name. And creating the FK afterward isn't immediate, because it validates the existing rows:</p>"
@@ -529,6 +534,11 @@
   "src": "2614551e3d1a",
   "en": "Same value, different sessions"
  },
+ "c13-3/22:sql": {
+  "src": "465f1c0cb8c8",
+  "en": "CREATE TABLE marca (rotulo text, sem_fuso timestamp, com_fuso timestamptz);\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nINSERT INTO marca VALUES ('written in SP', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'Asia/Tokyo';\nINSERT INTO marca VALUES ('written in Tokyo', '2025-06-01 12:00', '2025-06-01 12:00');\nSET LOCAL TimeZone TO 'America/Sao_Paulo';\nSELECT rotulo, sem_fuso, com_fuso, com_fuso - lag(com_fuso) OVER (ORDER BY rotulo DESC) AS diferenca_real FROM marca ORDER BY rotulo DESC;",
+  "allow": "literals"
+ },
  "c13-3/23:html": {
   "src": "07b81f8571cc",
   "en": "<p>The two <code>sem_fuso</code> rows are identical, and they represented instants 12 hours apart. In <code>com_fuso</code>, each session stored its own local noon, converted to an instant; read in São Paulo, they show the real difference. The rule: use <code>timestamptz</code> for anything that happened (events, logs, creation, payments). Use <code>timestamp</code> without time zone only for civil times with no defined place (“the store opens at 09:00”, at any branch) or for future scheduled date-times whose time zone rules may change.</p>",
@@ -758,8 +768,8 @@
   "en": "NOT EXISTS: the correct form"
  },
  "c13-4/14:html": {
-  "src": "9609aa70b386",
-  "en": "<p>Compare the plans: <code>NOT EXISTS</code> becomes an anti-join (here, <code>Hash Right Anti Join</code>: the “inner” side became the hash table); <code>NOT IN</code> becomes a <code>Seq Scan</code> with <code>Filter: (NOT (ANY (... (hashed SubPlan ...))))</code>.</p>"
+  "src": "d415db39f7af",
+  "en": "<p>Compare the plans: <code>NOT EXISTS</code> becomes an anti-join (here, <code>Hash Right Anti Join</code>: the hash table holds <code>clientes c</code>, the rows that may come out, and the subquery probes it, marking who referred someone; the rows left unmarked come out); <code>NOT IN</code> becomes a <code>Seq Scan</code> with <code>Filter: (NOT (ANY (... (hashed SubPlan ...))))</code>.</p>"
  },
  "c13-4/15:label": {
   "src": "50c498779dda",
@@ -1440,7 +1450,7 @@
   "en": "Summary and pitfalls"
  },
  "c13-9/0:html": {
-  "src": "97457ee39f2e",
+  "src": "fe23cbd459f4",
   "en": "<ul>\n  <li><strong>Collections</strong>: a list in a string, <code>tag1..tagN</code> columns and a table per year/customer are the same mistake. One row per element, an association table with a composite PK, declarative partitioning when physical separation is the goal. <code>CROSS JOIN LATERAL (VALUES …)</code> undoes repeated columns.</li>\n  <li><strong>Integrity</strong>: a missing FK produces orphans that only show up as numbers that don't add up; create it with <code>NOT VALID</code> + <code>VALIDATE</code> and index the child side. An association table with an <code>id</code> and no <code>UNIQUE</code> on the pair accepts duplicates. Trees queried with a fixed number of joins lose levels.</li>\n  <li><strong>Types</strong>: money in <code>numeric</code> or <code>bigint</code>, never <code>float</code>. <code>char(n)</code> has spaces that vanish and reappear (<code>LIKE</code>, <code>octet_length</code>); use <code>text</code> + <code>CHECK</code>. <code>varchar(255)</code> is a meaningless limit; a real limit becomes a named <code>CHECK</code>. <code>timestamptz</code> for instants; <code>ALTER … TYPE timestamptz</code> without <code>USING … AT TIME ZONE</code> uses the time zone of whoever ran the migration.</li>\n  <li><strong>Lists of values</strong>: an <code>ENUM</code> can't remove values and can't use a new value in the same transaction (<code>55P04</code>); a list that changes with the business goes into a table + FK; a small fixed list, <code>CHECK</code> or <code>boolean</code>.</li>\n  <li><strong>NULL</strong>: magic values (<code>9999-12-31</code>, <code>-1</code>, <code>''</code>) corrupt aggregates; <code>NOT NULL DEFAULT ''</code> breaks <code>UNIQUE</code>. <code>NOT IN (subquery)</code> with a NULL returns nothing and doesn't become an anti-join; use <code>NOT EXISTS</code>.</li>\n  <li><strong>Queries that lie</strong>: <code>BETWEEN</code> with timestamps loses the last day; use <code>&gt;= start AND &lt; end</code> with an explicit time zone. <code>max(a), max(b)</code> don't come from the same row; use <code>DISTINCT ON</code>/<code>row_number()</code>, and <code>any_value()</code> when it's intentional. Joins with several 1:N relations multiply sums: aggregate each one at its own grain before joining.</li>\n  <li><strong>Performance</strong>: <code>EXISTS</code> stops at the first row, <code>count(*) &gt; 0</code> doesn't. <code>ORDER BY random()</code> reads and sorts everything; use <code>TABLESAMPLE SYSTEM/BERNOULLI … REPEATABLE</code>. <code>LIKE '%x%'</code> needs trigrams. A function or cast on the column turns the index off: use an expression index or rewrite as a range (<code>timestamptz::date</code> isn't even indexable).</li>\n  <li><strong>Code</strong>: <code>SELECT *</code> freezes views, blocks <code>DROP COLUMN</code> and prevents index-only scans. SQL built from strings is injection: values as parameters (<code>$1</code>, <code>USING</code>, <code>%L</code>), identifiers via an allowlist or <code>%I</code>.</li>\n</ul>",
   "allow": "code"
  },

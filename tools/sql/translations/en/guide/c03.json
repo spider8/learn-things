@@ -31,6 +31,11 @@
   "src": "cb41512cec8d",
   "en": "The two forms of CASE"
  },
+ "c03-1/4:sql": {
+  "src": "22f7f32033d5",
+  "en": "SELECT id, nome, preco,\n       CASE\n         WHEN preco < 200   THEN 'cheap'\n         WHEN preco < 1000  THEN 'medium'\n         ELSE 'expensive'\n       END AS faixa,\n       CASE ativo WHEN true THEN 'on sale' WHEN false THEN 'discontinued' END AS situacao\nFROM produtos\nWHERE id IN (4, 12, 14, 19, 33)\nORDER BY id;",
+  "allow": "literals"
+ },
  "c03-1/5:html": {
   "src": "0b8be584d467",
   "en": "<p><code>CASE</code> in <code>ORDER BY</code> handles sorting by a business order that isn't alphabetical. And <code>CASE</code> inside an aggregate was, for a long time, the way to count conditionally; PostgreSQL has the standard <code>FILTER</code> syntax, which is more readable:</p>"
@@ -603,6 +608,10 @@
   "src": "08c2fc03ab92",
   "en": "<p>The executor updates the row with the first match it produces; the following ones find the row already updated by the statement itself and are ignored. The production order depends on the plan. <code>MERGE</code> and a scalar subquery in the <code>SET</code> raise error <code>21000</code> in this case; <code>UPDATE … FROM</code> doesn't.</p>"
  },
+ "c03-5/14:options/C": {
+  "src": "b9c18b96737a",
+  "en": "The row is updated once, with the value of one of the three, with no guarantee of which."
+ },
  "c03-5/14:options/A": {
   "src": "959585c73ba7",
   "en": "Error 21000: more than one row matched."
@@ -610,10 +619,6 @@
  "c03-5/14:options/B": {
   "src": "820804d42d47",
   "en": "The row is updated three times, and the last value in origem.id order wins."
- },
- "c03-5/14:options/C": {
-  "src": "b9c18b96737a",
-  "en": "The row is updated once, with the value of one of the three, with no guarantee of which."
  },
  "c03-5/14:options/D": {
   "src": "bb88ef79286b",
@@ -785,7 +790,8 @@
  },
  "c03-7/8:html": {
   "src": "5de2638d5f42",
-  "en": "<p>The <em>conflict target</em> says which unique index arbitrates the conflict: a list of columns (PostgreSQL infers the index), <code>ON CONSTRAINT nome</code>, or nothing (only allowed with <code>DO NOTHING</code>, in which case any uniqueness violation is ignored). If no unique index matches the list, it is error <code>42P10</code>. With <strong>partial</strong> unique indexes, inference requires you to repeat the predicate:</p>"
+  "en": "<p>The <em>conflict target</em> says which unique index arbitrates the conflict: a list of columns (PostgreSQL infers the index), <code>ON CONSTRAINT name</code>, or nothing (only allowed with <code>DO NOTHING</code>, in which case any uniqueness violation is ignored). If no unique index matches the list, it is error <code>42P10</code>. With <strong>partial</strong> unique indexes, inference requires you to repeat the predicate:</p>",
+  "allow": "code"
  },
  "c03-7/9:title": {
   "src": "cba5fc687f7d",
@@ -1291,13 +1297,13 @@
   "src": "a6bd28131e8c",
   "en": "The number of rows left in t after the DELETE."
  },
- "c03-10/16:options/B": {
-  "src": "98c95b17ce05",
-  "en": "The number of rows in t before the DELETE: the main query uses the same snapshot from the start of the statement."
- },
  "c03-10/16:options/C": {
   "src": "1af82def86a6",
   "en": "Zero, because t is locked by the DELETE."
+ },
+ "c03-10/16:options/B": {
+  "src": "98c95b17ce05",
+  "en": "The number of rows in t before the DELETE: the main query uses the same snapshot from the start of the statement."
  },
  "c03-10/16:options/D": {
   "src": "d79029541124",
@@ -1353,7 +1359,8 @@
  },
  "c03-11/0:html": {
   "src": "32072db7a9c9",
-  "en": "<p><code>COPY</code> is the fastest way to get data into and out of PostgreSQL: a stream of rows in text, CSV or binary, processed without the cost of parsing and planning a statement per row. <code>COPY tabela FROM STDIN</code> reads from the client; <code>COPY tabela FROM '/caminho'</code> reads a file <em>on the server</em> (requires privileges); psql's <code>\\copy</code> is a shortcut that reads a file on your machine and sends it via <code>STDIN</code>. The examples below are read-only: they depend on a file on disk or on a client, such as <code>psql</code>, that sends the rows through <code>STDIN</code>.</p>"
+  "en": "<p><code>COPY</code> is the fastest way to get data into and out of PostgreSQL: a stream of rows in text, CSV or binary, processed without the cost of parsing and planning a statement per row. <code>COPY table FROM STDIN</code> reads from the client; <code>COPY table FROM '/path'</code> reads a file <em>on the server</em> (requires privileges); psql's <code>\\copy</code> is a shortcut that reads a file on your machine and sends it via <code>STDIN</code>. The examples below are read-only: they depend on a file on disk or on a client, such as <code>psql</code>, that sends the rows through <code>STDIN</code>.</p>",
+  "allow": "code"
  },
  "c03-11/1:lang": {
   "src": "15fbbe3ec90e",
@@ -1409,7 +1416,8 @@
  },
  "c03-11/9:html": {
   "src": "6c274ebef2e2",
-  "en": "<p><code>jsonb_to_recordset</code> (or <code>json_populate_recordset(NULL::tabela, …)</code>, which uses the row type of an existing table) turns a JSON array into a typed relation, ready for <code>INSERT … SELECT</code>. It is handy when the API already receives the batch as JSON.</p>"
+  "en": "<p><code>jsonb_to_recordset</code> (or <code>json_populate_recordset(NULL::table, …)</code>, which uses the row type of an existing table) turns a JSON array into a typed relation, ready for <code>INSERT … SELECT</code>. It is handy when the API already receives the batch as JSON.</p>",
+  "allow": "code"
  },
  "c03-11/10:num": {
   "src": "6f36d4169f5c",
