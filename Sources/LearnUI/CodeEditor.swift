@@ -109,6 +109,7 @@ public struct CodeEditor: NSViewRepresentable {
         let container = NSTextContainer(size: wrapsLines ? NSSize(width: 0, height: CGFloat.greatestFiniteMagnitude) : unlimited)
         container.widthTracksTextView = wrapsLines
         layout.addTextContainer(container)
+        layout.delegate = context.coordinator
 
         let editor = EditorTextView(frame: .zero, textContainer: container)
         editor.autoresizingMask = [.width, .height]
@@ -228,7 +229,7 @@ public struct CodeEditor: NSViewRepresentable {
     }
 
     @MainActor
-    public final class Coordinator: NSObject, NSTextViewDelegate {
+    public final class Coordinator: NSObject, NSTextViewDelegate, NSLayoutManagerDelegate {
         var parent: CodeEditor
         weak var textView: EditorTextView?
         weak var gutter: LineNumberGutter?
@@ -301,6 +302,39 @@ public struct CodeEditor: NSViewRepresentable {
             tv.vim?.refresh()
         }
 
+        /// Uma palavra que não cabe quebra no meio, e não depois do recuo: a linha numerada ficaria em branco.
+        public nonisolated func layoutManager(_ layoutManager: NSLayoutManager, shouldBreakLineByWordBeforeCharacterAt index: Int) -> Bool {
+            guard let text = layoutManager.textStorage?.string as NSString? else { return true }
+            let start = text.lineRange(for: NSRange(location: index, length: 0)).location
+            let before = text.rangeOfCharacter(from: CharacterSet.whitespaces.inverted, range: NSRange(location: start, length: index - start))
+            return before.location != NSNotFound
+        }
+
+        /// A continuação de uma linha longa fica dois espaços à direita do recuo dela.
+        private func indentContinuations(of storage: NSTextStorage, font: NSFont) {
+            let text = storage.string as NSString
+            let column = (" " as NSString).size(withAttributes: [.font: font]).width
+            let base = EditorPalette.paragraph(font)
+            var styles: [Int: NSParagraphStyle] = [:]
+            var start = 0
+            while start < text.length {
+                let line = text.lineRange(for: NSRange(location: start, length: 0))
+                var columns = 0
+                for i in line.location..<NSMaxRange(line) {
+                    let c = text.character(at: i)
+                    if c == 0x20 { columns += 1 } else if c == 0x09 { columns = (columns / 4 + 1) * 4 } else { break }
+                }
+                // Num recuo fundo, a continuação não pode ficar sem largura.
+                columns = min(columns, 24) + 2
+                if styles[columns] == nil, let style = base.mutableCopy() as? NSMutableParagraphStyle {
+                    style.headIndent = CGFloat(columns) * column
+                    styles[columns] = style
+                }
+                if let style = styles[columns] { storage.addAttribute(.paragraphStyle, value: style, range: line) }
+                start = NSMaxRange(line)
+            }
+        }
+
         func rehighlight() {
             guard let tv = textView, let storage = tv.textStorage else { return }
             let palette = parent.palette
@@ -310,6 +344,7 @@ public struct CodeEditor: NSViewRepresentable {
             let commentFont = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
             storage.beginEditing()
             storage.setAttributes([.font: font, .foregroundColor: palette.text, .paragraphStyle: EditorPalette.paragraph(font)], range: full)
+            if parent.wrapsLines { indentContinuations(of: storage, font: font) }
             for span in parent.language.highlight(tv.string) where NSMaxRange(span.range) <= storage.length {
                 storage.addAttribute(.foregroundColor, value: palette.token(span.kind), range: span.range)
                 if span.kind == .keyword {
