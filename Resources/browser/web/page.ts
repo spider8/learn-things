@@ -6,6 +6,12 @@
 
 type Pages = Record<string, string>;
 
+/* Um nó da árvore ou uma caixa, em profundidade: o painel desenha as hastes a partir de `depth`. Tudo
+   sai em texto, porque as peças são do aluno: um NaN ou um campo que falta viraria null no JSON, e o
+   painel recusaria o estado inteiro. */
+type DOMRow = { depth: number; kind: string; text: string; attrs: { name: string; value: string }[] };
+type BoxRow = { depth: number; kind: string; label: string; frame: { x: string; y: string; width: string; height: string } | null };
+
 type BlockLines = { block: string; lines: string[] };
 
 type SelectedState = {
@@ -25,8 +31,8 @@ type BrowserState = {
   canForward: boolean;
   crash: string | null;
   tokens: string[];
-  dom: string[];
-  boxes: string[];
+  dom: DOMRow[];
+  boxes: BoxRow[];
   lines: BlockLines[];
   diffs: ShownDifference[] | null;
   /* A diferença escolhida, pelo índice em diffs. */
@@ -34,6 +40,40 @@ type BrowserState = {
   overlay: boolean;
   selected: SelectedState | null;
 };
+
+const round = (v: number) => String(Math.round(v * 100) / 100);
+
+// O texto vai entre aspas com as quebras escapadas, para um nó só de espaço e quebra de linha aparecer.
+function domRows(doc: DocumentNode): DOMRow[] {
+  const out: DOMRow[] = [];
+  const walk = (node: DomNode, depth: number) => {
+    if (node.kind === 'element') {
+      const attrs = Object.keys(node.attrs).map(name => ({ name, value: JSON.stringify(String(node.attrs[name])) }));
+      out.push({ depth, kind: node.kind, text: String(node.tag), attrs });
+      node.children.forEach(child => walk(child, depth + 1));
+    } else {
+      out.push({ depth, kind: String(node.kind), text: node.kind === 'text' ? JSON.stringify(String(node.data)) : String(node.data), attrs: [] });
+    }
+  };
+  doc.children.forEach(child => walk(child, 0));
+  return out.slice(0, 4000);
+}
+
+function boxRows(root: Box): BoxRow[] {
+  const out: BoxRow[] = [];
+  const walk = (box: Box, depth: number) => {
+    const placed = box.kind === 'block' || box.kind === 'anonymous';
+    out.push({
+      depth,
+      kind: String(box.kind),
+      label: boxLabel(box),
+      frame: placed ? { x: round(box.x), y: round(box.y), width: round(box.width), height: round(box.height) } : null,
+    });
+    box.children.forEach(child => walk(child, depth + 1));
+  };
+  walk(root, 0);
+  return out.slice(0, 4000);
+}
 
 const __page = (() => {
   const P: TestPieces = __pieces;
@@ -77,8 +117,8 @@ const __page = (() => {
       canForward: !!history?.canGoForward,
       crash,
       tokens: rendered ? rendered.tokens.slice(0, 4000).map(shownToken) : [],
-      dom: rendered ? domLines(rendered.document) : [],
-      boxes: rendered ? boxTree(rendered.root) : [],
+      dom: rendered ? domRows(rendered.document) : [],
+      boxes: rendered ? boxRows(rendered.root) : [],
       lines: rendered ? linesOf(rendered.root) : [],
       diffs: diffs && diffs.map(({ text, subject, mineValue, webkitValue }) => ({ text, subject, mineValue, webkitValue })),
       focus: focused,
@@ -489,43 +529,6 @@ const __page = (() => {
   function titleOf(): string {
     const title = rendered ? elementsOf(rendered.document).find(el => el.tag === 'title') : null;
     return (title ? textContent(title).trim() : '') || url;
-  }
-
-  const round = (v: number) => String(Math.round(v * 100) / 100);
-
-  // A árvore como nos testes, um nó por linha; o texto entre aspas com as quebras escapadas, para
-  // um nó só de espaço e quebra de linha aparecer, e numa linha só.
-  function domLines(doc: DocumentNode): string[] {
-    const out: string[] = [];
-    const walk = (node: DomNode, depth: number) => {
-      const pad = '  '.repeat(depth);
-      if (node.kind === 'element') {
-        out.push(`${pad}<${node.tag}>`);
-        for (const name of Object.keys(node.attrs).sort()) out.push(`${pad}  ${name}=${JSON.stringify(node.attrs[name])}`);
-        node.children.forEach(child => walk(child, depth + 1));
-      } else if (node.kind === 'text') {
-        out.push(pad + JSON.stringify(node.data));
-      } else {
-        out.push(`${pad}<!-- ${node.data} -->`);
-      }
-    };
-    doc.children.forEach(child => walk(child, 0));
-    return out.slice(0, 4000);
-  }
-
-  function boxTree(root: Box): string[] {
-    const out: string[] = [];
-    const walk = (box: Box, depth: number) => {
-      const pad = '  '.repeat(depth);
-      if (box.kind === 'block' || box.kind === 'anonymous') {
-        out.push(`${pad}${boxLabel(box)}  ${round(box.x)}, ${round(box.y)}  ${round(box.width)} × ${round(box.height)}`);
-      } else {
-        out.push(`${pad}${boxLabel(box)}  ${box.kind}`);
-      }
-      box.children.forEach(child => walk(child, depth + 1));
-    };
-    walk(root, 0);
-    return out.slice(0, 4000);
   }
 
   function linesOf(root: Box): BlockLines[] {

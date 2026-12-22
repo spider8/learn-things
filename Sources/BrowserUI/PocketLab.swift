@@ -8,6 +8,31 @@ import PieceUI
 /// O que a página manda depois de cada navegação, clique ou comparação: o estado que a barra de
 /// endereço e o painel mostram.
 struct PageState: Decodable, Equatable {
+    /// Um nó do DOM: o nome da tag, o texto entre aspas ou o comentário.
+    struct DOMRow: Decodable, Equatable {
+        struct Attribute: Decodable, Equatable {
+            let name: String
+            let value: String
+        }
+
+        let depth: Int
+        let kind: String
+        let text: String
+        let attrs: [Attribute]
+    }
+
+    /// Uma caixa do layout. Só as de bloco e as anônimas têm lugar próprio; as outras moram nas linhas.
+    struct BoxRow: Decodable, Equatable {
+        struct Frame: Decodable, Equatable {
+            let x, y, width, height: String
+        }
+
+        let depth: Int
+        let kind: String
+        let label: String
+        let frame: Frame?
+    }
+
     struct BlockLines: Decodable, Equatable {
         let block: String
         let lines: [String]
@@ -72,8 +97,8 @@ struct PageState: Decodable, Equatable {
     /// A exceção de uma peça, ou um endereço que não abriu.
     let crash: String?
     let tokens: [String]
-    let dom: [String]
-    let boxes: [String]
+    let dom: [DOMRow]
+    let boxes: [BoxRow]
     let lines: [BlockLines]
     /// nil enquanto o lado do WebKit não terminou de carregar.
     let diffs: [Difference]?
