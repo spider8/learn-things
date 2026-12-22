@@ -29,10 +29,8 @@ The name of this projection is **isometric**, "of equal measure": one unit along
 
 Look at the formula as a table. Each screen coordinate is a sum of x, y and z, each one with a weight:
 
-```text
-        x        y      z
-u:    √3/2    −√3/2     0
-v:     1/2      1/2    −1
+```figure iso-weights
+The matrix, each column under the arrow of its axis: x weighs √3/2 in u and 1/2 in v, y weighs −√3/2 and 1/2, and z weighs 0 and −1.
 ```
 
 This table is a **matrix** of two rows and three columns. Each column is the arrow of one axis, and each row is the recipe of one screen coordinate. Applying the matrix to a point means multiplying each row by `(x, y, z)` and adding. There is nothing new in it: it is the sum of the three arrows, tidied up. The shape is worth knowing because the camera of step 10 is another table like this one, with weights that change as you turn.

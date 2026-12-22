@@ -21,12 +21,10 @@ This is not a flaw. It is what you want in a floor plan, a technical drawing or 
 
 Close one eye and stretch out your arm with your thumb up. It covers a whole building across the street. The thumb is not the size of the building: it is closer, and what counts is the angle each thing takes up.
 
-To turn that into arithmetic, stand a sheet of glass at a distance `f` before the eye and draw each point where the line from the eye to it pierces the glass. Look at the scene from the side. The eye, the axis of the camera and the hole form a small triangle. The eye, the axis and the point form a large triangle. The two have the same angles, and triangles like that, **similar** ones, have proportional sides:
+To turn that into arithmetic, stand a sheet of glass at a distance `f` before the eye and draw each point where the line from the eye to it pierces the glass. Look at the scene from above. The eye, the axis of the camera and the hole form a small triangle. The eye, the axis and the point form a large triangle. The two have the same angles, and triangles like that, **similar** ones, have proportional sides:
 
-```text
-offset on the glass       x
-───────────────────  =  ─────
-         f              depth
+```figure similar-triangles
+The eye, the glass and the point seen from above: in both triangles, the side across the axis divided by the side along it gives the same number, so offset on the glass / f = x / depth.
 ```
 
 So the offset on the glass is `f × x / depth`. With `f = 200`, a point 10 to the right, at depth 100, lands 20 from the center. At depth 200, it lands 10 away. Twice the depth gives half the offset, and the same goes for the height. This is the **perspective** projection, and the only new thing in it compared to the orthographic one is a division.

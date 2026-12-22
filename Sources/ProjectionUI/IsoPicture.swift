@@ -2,6 +2,13 @@ import LearnCore
 import LearnUI
 import SwiftUI
 
+/// As cores dos três eixos do mundo, as mesmas do laboratório.
+enum AxisPalette {
+    static let x = Color.adaptive(dark: 0x7f97ff, light: 0x3d5bd9)
+    static let y = Color.adaptive(dark: 0x3ccfbb, light: 0x087a6c)
+    static let z = Color.adaptive(dark: 0xff8168, light: 0xc23f25)
+}
+
 /// O desenho que acompanha um passo dos testes da isométrica: as três setas do ponto pedido, onde
 /// elas terminam e onde a peça do aluno pôs o ponto. Por baixo, a soma parcela por parcela, e em
 /// qual das duas contas a primeira diferença apareceu.
@@ -11,7 +18,6 @@ struct IsoPicture: View {
     let actual: [Double]?
     let language: AppLanguage
     let width: CGFloat
-    @Environment(\.colorScheme) private var scheme
 
     /// O que o teste guardou no passo: o ponto pedido e o que a peça devolveu.
     static func seen(_ snapshot: JSONValue?) -> (point: [Double], value: [Double]?)? {
@@ -22,11 +28,10 @@ struct IsoPicture: View {
 
     private var arrows: [(name: String, step: CGPoint, color: Color)] {
         let half = 3.0.squareRoot() / 2
-        let dark = scheme == .dark
         return [
-            ("X", CGPoint(x: point[0] * half, y: point[0] / 2), Color(hex: dark ? 0x7f97ff : 0x3d5bd9)),
-            ("Y", CGPoint(x: -point[1] * half, y: point[1] / 2), Color(hex: dark ? 0x3ccfbb : 0x087a6c)),
-            ("Z", CGPoint(x: 0, y: -point[2]), Color(hex: dark ? 0xff8168 : 0xc23f25)),
+            ("X", CGPoint(x: point[0] * half, y: point[0] / 2), AxisPalette.x),
+            ("Y", CGPoint(x: -point[1] * half, y: point[1] / 2), AxisPalette.y),
+            ("Z", CGPoint(x: 0, y: -point[2]), AxisPalette.z),
         ]
     }
 
